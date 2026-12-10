@@ -63,3 +63,15 @@ fonts/Fredoka/*
 fonts/Fredoka/static/*
 !fonts/Fredoka/static/Fredoka-Bold.ttf
 !fonts/Fredoka/static/Fredoka-SemiBold.ttf
+!fonts/Noto_Naskh_Arabic/
+fonts/Noto_Naskh_Arabic/*
+!fonts/Noto_Naskh_Arabic/OFL.txt
+!fonts/Noto_Naskh_Arabic/static/
+fonts/Noto_Naskh_Arabic/static/*
+!fonts/Noto_Naskh_Arabic/static/NotoNaskhArabic-Bold.ttf
+!fonts/Noto_Sans_Bengali/
+fonts/Noto_Sans_Bengali/*
+!fonts/Noto_Sans_Bengali/OFL.txt
+!fonts/Noto_Sans_Bengali/static/
+fonts/Noto_Sans_Bengali/static/*
+!fonts/Noto_Sans_Bengali/static/NotoSansBengali-SemiBold.ttf
