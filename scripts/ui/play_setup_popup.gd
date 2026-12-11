@@ -45,6 +45,10 @@ var _summary_difficulty_value: Label
 var _selected_mode: String = "normal"
 var _selected_difficulty: String = MenuFlowCatalog.DEFAULT_DIFFICULTY
 var _selected_quiz_style: String = MenuFlowCatalog.DEFAULT_QUIZ_STYLE
+var _level_field_label: Label
+var _level_row: Control
+var _level_buttons: Array[Button] = []
+var _selected_level: int = 1
 
 
 func _ready() -> void:
@@ -54,6 +58,7 @@ func _ready() -> void:
 	_selected_mode = GameManager.current_mode if not GameManager.current_mode.is_empty() else "normal"
 	_selected_difficulty = GameManager.current_difficulty_id if not GameManager.current_difficulty_id.is_empty() else MenuFlowCatalog.DEFAULT_DIFFICULTY
 	_selected_quiz_style = GameManager.current_quiz_style if not GameManager.current_quiz_style.is_empty() else MenuFlowCatalog.DEFAULT_QUIZ_STYLE
+	_selected_level = ListenManager.get_unlocked_level()
 	_build_popup()
 	_layout_stage()
 	_refresh_runner_preview()
@@ -170,6 +175,8 @@ func _build_left_panel() -> void:
 		button.pressed.connect(func(): _set_difficulty(difficulty_id))
 		_difficulty_buttons[difficulty_id] = button
 		difficulty_x += 175.0
+
+	_build_level_row()
 
 	_runner_preview_label = _add_field_label("Runner Preview", Vector2(382, 544))
 	_runner_panel = _add_texture(_stage, "RunnerPanel", ASSET_ROOT + "runner-panel.png", Rect2(356, 572, 520, 204))
@@ -324,9 +331,11 @@ func _refresh_summary() -> void:
 		var mode_text := _selected_mode.capitalize()
 		if _selected_mode == "quiz":
 			mode_text = "Quiz: %s" % _quiz_style_display(_selected_quiz_style, _selected_quiz_style)
+		elif _selected_mode == "listen":
+			mode_text = "Letters: Level %d" % _selected_level
 		_summary_mode_value.text = mode_text
 	if _summary_difficulty_value:
-		_summary_difficulty_value.text = _selected_difficulty.capitalize()
+		_summary_difficulty_value.text = "Kids" if _selected_mode == "listen" else _selected_difficulty.capitalize()
 
 
 func _refresh_runner_preview() -> void:
@@ -356,6 +365,8 @@ func _on_start_pressed() -> void:
 	if player_name.is_empty():
 		player_name = MenuFlowCatalog.DEFAULT_PLAYER_NAME
 	var quiz_style := _selected_quiz_style if _selected_mode == "quiz" else MenuFlowCatalog.DEFAULT_QUIZ_STYLE
+	if _selected_mode == "listen":
+		GameManager.current_listen_level = _selected_level
 	start_requested.emit(player_name, _selected_difficulty, _selected_mode, quiz_style)
 
 
@@ -367,6 +378,24 @@ func _apply_quiz_style_layout() -> void:
 		_quiz_style_leaf.visible = show_quiz_styles
 	if _quiz_style_row:
 		_quiz_style_row.visible = show_quiz_styles
+
+	# Listen mode: the level row takes the difficulty row's place.
+	var show_levels := _selected_mode == "listen"
+	if _level_field_label:
+		_level_field_label.visible = show_levels
+	var level_leaf := _stage.get_node_or_null("LevelLeaf") as TextureRect
+	if level_leaf:
+		level_leaf.visible = show_levels
+	if _level_row:
+		_level_row.visible = show_levels
+	if _difficulty_field_label:
+		_difficulty_field_label.visible = not show_levels
+	var difficulty_leaf := _stage.get_node_or_null("DifficultyLeaf") as TextureRect
+	if difficulty_leaf:
+		difficulty_leaf.visible = not show_levels
+	for button in _difficulty_buttons.values():
+		if button is Button:
+			(button as Button).visible = not show_levels
 
 	var difficulty_label_y := 514.0 if show_quiz_styles else 442.0
 	var difficulty_button_y := 544.0 if show_quiz_styles else 472.0
@@ -389,6 +418,43 @@ func _apply_quiz_style_layout() -> void:
 		_runner_subtitle.position.y = runner_panel_y + 79.0
 	if _choose_runner_button:
 		_choose_runner_button.position.y = runner_panel_y + 126.0
+
+
+func _build_level_row() -> void:
+	_level_field_label = _add_field_label("Level", Vector2(382, 442))
+	_level_row = Control.new()
+	_level_row.position = Vector2(356, 472)
+	_level_row.size = Vector2(520, 54)
+	_stage.add_child(_level_row)
+	var unlocked := ListenManager.get_unlocked_level()
+	var level_x := 0.0
+	for level in range(1, ListenManager.get_level_count() + 1):
+		var button := _make_selector_button(str(level), Rect2(level_x, 0, 92, 54), level == _selected_level, _level_row, 20)
+		if ListenManager.get_level_stars(level) > 0 and UITheme.icon_check:
+			# Small tick on levels the child has finished.
+			var tick := TextureRect.new()
+			tick.texture = UITheme.icon_check
+			tick.position = Vector2(64, 4)
+			tick.size = Vector2(22, 22)
+			tick.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tick.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			button.add_child(tick)
+		button.pressed.connect(_set_level.bind(level))
+		if level > unlocked:
+			button.disabled = true
+			button.modulate = Color(1, 1, 1, 0.45)
+			button.tooltip_text = "Finish level %d first" % (level - 1)
+		_level_buttons.append(button)
+		level_x += 104.0
+
+
+func _set_level(level: int) -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	_selected_level = level
+	for i in _level_buttons.size():
+		_set_selector_selected(_level_buttons[i], i + 1 == _selected_level)
+	_refresh_summary()
 
 
 func _move_field_label(label: Label, leaf_name: String, pos: Vector2) -> void:

@@ -56,6 +56,9 @@ static func spawn_obstacles(chunk: Node3D, chunk_length: float, generator: Node3
 		_spawn_quiz_obstacles(chunk, chunk_length, generator)
 	elif GameManager.is_pronunciation_mode():
 		_spawn_pronunciation_obstacles(chunk, chunk_length, generator)
+	elif GameManager.is_listen_mode():
+		# Letter gates only: no blocks, rocks or rivers for the little ones.
+		preload("res://scripts/world/listen_gate.gd").spawn_for_chunk(chunk, chunk_length)
 	else:
 		_spawn_natural_obstacles(chunk, chunk_length, generator)
 

@@ -37,14 +37,14 @@ func _create_hud() -> void:
 	_create_top_bar()
 	_create_lives_panel()
 
-	if not GameManager.is_quiz_mode() and not GameManager.is_pronunciation_mode():
+	if not GameManager.is_learning_mode():
 		_create_speed_indicator()
 
 
 func _create_top_bar() -> void:
 	# IMPORTANT:
 	# In quiz/pronunciation mode, do not draw the old top wash strip.
-	if _skin != "cyberprank" and (GameManager.is_quiz_mode() or GameManager.is_pronunciation_mode()):
+	if _skin != "cyberprank" and GameManager.is_learning_mode():
 		_create_learning_mode_top_bar()
 		return
 
@@ -377,7 +377,7 @@ func _on_game_started() -> void:
 	_create_top_bar()
 	_create_lives_panel()
 
-	if not GameManager.is_quiz_mode() and not GameManager.is_pronunciation_mode():
+	if not GameManager.is_learning_mode():
 		_create_speed_indicator()
 
 	visible = true

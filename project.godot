@@ -36,6 +36,7 @@ UITheme="*res://scripts/ui/ui_theme.gd"
 QuizManager="*res://scripts/autoload/quiz_manager.gd"
 PronunciationManager="*res://scripts/autoload/pronunciation_manager.gd"
 LeaderboardService="*res://scripts/autoload/leaderboard_service.gd"
+ListenManager="*res://scripts/autoload/listen_manager.gd"
 
 [display]
 

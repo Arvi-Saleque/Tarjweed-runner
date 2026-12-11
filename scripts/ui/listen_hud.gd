@@ -1,0 +1,442 @@
+extends Control
+## ListenHUD — HUD for the "Listen & Pick" letter stage.
+## - Top: speaker button (plays the letter again), short prompt, level progress
+## - Bottom: three big letter cards matching the three lanes (tap = go there)
+## - Level-complete panel with stars and Next / Again / Menu buttons
+
+const COL_DARK_GREEN := Color("1E5128")
+const COL_CREAM := Color("FFFAE8")
+const COL_HIGHLIGHT := Color("FFF1BF")
+const COL_CORRECT := Color("3CC25B")
+const COL_WRONG := Color("E5534B")
+const COL_BUTTON := Color("2D7A3D")
+const COL_BUTTON_HOVER := Color("37904A")
+const LANE_COLORS: Array[Color] = [Color("2F80ED"), Color("F2994A"), Color("9B51E0")]
+const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
+
+var _prompt_label: Label
+var _name_label: Label
+var _progress_label: Label
+var _speaker_btn: Button
+var _cards_row: HBoxContainer
+var _cards: Array[Button] = []
+var _card_labels: Array[Label] = []
+var _card_styles: Array[StyleBoxFlat] = []
+var _feedback_label: Label
+var _overlay: Control
+var _shown_lane: int = -1
+var _result_lanes: Dictionary = {}   # lane -> Color while a result is shown
+var _cards_tween: Tween
+var _feedback_tween: Tween
+
+
+func _ready() -> void:
+	if not GameManager.is_listen_mode():
+		visible = false
+		set_process(false)
+		return
+
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	_create_top_panel()
+	_create_cards()
+	_create_feedback_label()
+
+	ListenManager.question_changed.connect(_on_question_changed)
+	ListenManager.answer_result.connect(_on_answer_result)
+	ListenManager.progress_changed.connect(_on_progress_changed)
+	ListenManager.level_completed.connect(_on_level_completed)
+	GameManager.game_paused.connect(func(): _cards_row.visible = false)
+	GameManager.game_resumed.connect(func(): _cards_row.visible = true)
+
+	_on_progress_changed(0, ListenManager.get_correct_needed_for(GameManager.current_listen_level))
+	_set_cards_visible(false, true)
+
+
+func _process(_delta: float) -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return
+	var lane_value = player.get("current_lane")
+	if lane_value == null:
+		return
+	var lane: int = int(lane_value)
+	if lane != _shown_lane:
+		_shown_lane = lane
+		_refresh_card_styles()
+
+
+# =============================================================================
+# Building
+# =============================================================================
+
+func _create_top_panel() -> void:
+	var top := CenterContainer.new()
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.offset_top = 14.0
+	top.offset_bottom = 170.0
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(640, 140)
+	panel.add_theme_stylebox_override("panel", _make_style(COL_CREAM, COL_DARK_GREEN, 6, 28))
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	top.add_child(panel)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 18)
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_child(hbox)
+
+	_speaker_btn = Button.new()
+	_speaker_btn.custom_minimum_size = Vector2(104, 104)
+	_speaker_btn.focus_mode = Control.FOCUS_NONE
+	_speaker_btn.icon = UITheme.icon_audio_on
+	_speaker_btn.expand_icon = true
+	_speaker_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_speaker_btn.add_theme_stylebox_override("normal", _make_style(COL_BUTTON, COL_DARK_GREEN, 4, 52))
+	_speaker_btn.add_theme_stylebox_override("hover", _make_style(COL_BUTTON_HOVER, COL_DARK_GREEN, 4, 52))
+	_speaker_btn.add_theme_stylebox_override("pressed", _make_style(COL_DARK_GREEN, COL_DARK_GREEN, 4, 52))
+	_speaker_btn.add_theme_stylebox_override("disabled", _make_style(Color(0.6, 0.6, 0.6), COL_DARK_GREEN, 4, 52))
+	_speaker_btn.pressed.connect(func():
+		ListenManager.replay_current_letter()
+		_pulse(_speaker_btn)
+	)
+	hbox.add_child(_speaker_btn)
+
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 2)
+	vbox.custom_minimum_size = Vector2(440, 0)
+	hbox.add_child(vbox)
+
+	_name_label = _make_bangla_label("", 48, COL_DARK_GREEN)
+	_name_label.visible = false
+	vbox.add_child(_name_label)
+
+	_prompt_label = _make_bangla_label("শোনো, তারপর সেই অক্ষরের পথে যাও", 28, COL_DARK_GREEN)
+	vbox.add_child(_prompt_label)
+
+	_progress_label = _make_bangla_label("", 24, Color("5F604F"))
+	vbox.add_child(_progress_label)
+
+
+func _create_cards() -> void:
+	var bottom := CenterContainer.new()
+	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_top = -230.0
+	bottom.offset_bottom = -24.0
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bottom)
+
+	_cards_row = HBoxContainer.new()
+	_cards_row.add_theme_constant_override("separation", 90)
+	_cards_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(_cards_row)
+
+	for lane in GameManager.LANE_COUNT:
+		var card := Button.new()
+		card.custom_minimum_size = Vector2(210, 190)
+		card.focus_mode = Control.FOCUS_NONE
+		var style := _make_style(COL_CREAM, LANE_COLORS[lane], 8, 30)
+		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+			card.add_theme_stylebox_override(state, style)
+		card.pressed.connect(_on_card_pressed.bind(lane))
+		_cards_row.add_child(card)
+		_cards.append(card)
+		_card_styles.append(style)
+
+		var label := Label.new()
+		label.set_anchors_preset(Control.PRESET_FULL_RECT)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if UITheme.font_arabic:
+			label.add_theme_font_override("font", UITheme.font_arabic)
+		label.add_theme_font_size_override("font_size", 104)
+		label.add_theme_color_override("font_color", COL_DARK_GREEN)
+		card.add_child(label)
+		_card_labels.append(label)
+
+
+func _create_feedback_label() -> void:
+	_feedback_label = _make_bangla_label("", 64, COL_CORRECT)
+	_feedback_label.set_anchors_preset(Control.PRESET_CENTER)
+	_feedback_label.offset_left = -500.0
+	_feedback_label.offset_right = 500.0
+	_feedback_label.offset_top = -170.0
+	_feedback_label.offset_bottom = -70.0
+	_feedback_label.add_theme_color_override("font_outline_color", Color.WHITE)
+	_feedback_label.add_theme_constant_override("outline_size", 14)
+	_feedback_label.modulate.a = 0.0
+	add_child(_feedback_label)
+
+
+# =============================================================================
+# Signals
+# =============================================================================
+
+func _on_question_changed(question: Dictionary) -> void:
+	if question.is_empty():
+		return
+	_result_lanes.clear()
+	var letters: Array = question.get("letters", [])
+	for lane in _card_labels.size():
+		var text := ""
+		if lane < letters.size():
+			text = str((letters[lane] as Dictionary).get("letter", ""))
+		_card_labels[lane].text = text
+	_refresh_card_styles()
+	_set_cards_visible(true)
+
+	var has_audio: bool = bool(question.get("has_audio", false))
+	_speaker_btn.disabled = not has_audio
+	if has_audio:
+		_name_label.visible = false
+		_prompt_label.text = "শোনো, তারপর সেই অক্ষরের পথে যাও"
+	else:
+		# No recording yet for this letter: show its Bangla name instead.
+		var correct_letter: Dictionary = question.get("correct_letter", {})
+		_name_label.text = str(correct_letter.get("bangla", ""))
+		_name_label.visible = true
+		_prompt_label.text = "এই অক্ষরের পথে যাও"
+	_pulse(_speaker_btn if has_audio else _name_label)
+
+
+func _on_answer_result(correct: bool, chosen_lane: int, correct_lane: int) -> void:
+	_result_lanes.clear()
+	_result_lanes[correct_lane] = COL_CORRECT
+	if not correct:
+		_result_lanes[chosen_lane] = COL_WRONG
+	_refresh_card_styles()
+	_show_feedback("সাবাশ!" if correct else "আবার চেষ্টা করো!", COL_CORRECT if correct else COL_WRONG)
+	_set_cards_visible(false, false, 0.9)
+
+
+func _on_progress_changed(correct_count: int, target: int) -> void:
+	_progress_label.text = "লেভেল %s  |  ঠিক উত্তর %s/%s" % [
+		_bn(GameManager.current_listen_level), _bn(correct_count), _bn(target)
+	]
+
+
+func _on_card_pressed(lane: int) -> void:
+	ListenManager.request_lane(lane)
+
+
+func _on_level_completed(level: int, stars: int, is_stage_complete: bool) -> void:
+	_set_cards_visible(false, true)
+	_show_level_panel(level, stars, is_stage_complete)
+
+
+# =============================================================================
+# Cards and feedback
+# =============================================================================
+
+func _refresh_card_styles() -> void:
+	for lane in _cards.size():
+		var style := _card_styles[lane]
+		if _result_lanes.has(lane):
+			var result_color: Color = _result_lanes[lane]
+			style.bg_color = result_color.lightened(0.6)
+			style.border_color = result_color
+			_set_border(style, 12)
+		elif lane == _shown_lane:
+			style.bg_color = COL_HIGHLIGHT
+			style.border_color = LANE_COLORS[lane]
+			_set_border(style, 14)
+		else:
+			style.bg_color = COL_CREAM
+			style.border_color = LANE_COLORS[lane]
+			_set_border(style, 8)
+		_cards[lane].pivot_offset = _cards[lane].custom_minimum_size * 0.5
+		_cards[lane].scale = Vector2(1.08, 1.08) if (lane == _shown_lane and _result_lanes.is_empty()) else Vector2.ONE
+
+
+func _set_cards_visible(should_show: bool, instant: bool = false, delay: float = 0.0) -> void:
+	if _cards_tween and _cards_tween.is_valid():
+		_cards_tween.kill()
+	for card in _cards:
+		card.disabled = not should_show
+	if instant:
+		_cards_row.modulate.a = 1.0 if should_show else 0.0
+		return
+	_cards_tween = create_tween()
+	if delay > 0.0:
+		_cards_tween.tween_interval(delay)
+	_cards_tween.tween_property(_cards_row, "modulate:a", 1.0 if should_show else 0.0, 0.25)
+
+
+func _show_feedback(text: String, color: Color) -> void:
+	_feedback_label.text = text
+	_feedback_label.add_theme_color_override("font_color", color)
+	_feedback_label.pivot_offset = Vector2(500.0, 50.0)
+	if _feedback_tween and _feedback_tween.is_valid():
+		_feedback_tween.kill()
+	_feedback_label.modulate.a = 1.0
+	_feedback_label.scale = Vector2(0.6, 0.6)
+	_feedback_tween = create_tween()
+	_feedback_tween.tween_property(_feedback_label, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_feedback_tween.tween_interval(0.7)
+	_feedback_tween.tween_property(_feedback_label, "modulate:a", 0.0, 0.35)
+
+
+func _pulse(control: Control) -> void:
+	if control == null:
+		return
+	control.pivot_offset = control.size * 0.5
+	var tween := create_tween()
+	tween.tween_property(control, "scale", Vector2(1.12, 1.12), 0.12)
+	tween.tween_property(control, "scale", Vector2.ONE, 0.16)
+
+
+# =============================================================================
+# Level complete panel
+# =============================================================================
+
+func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
+	_overlay = Control.new()
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_overlay)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.05, 0.12, 0.06, 0.55)
+	_overlay.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(760, 440)
+	panel.add_theme_stylebox_override("panel", _make_style(COL_CREAM, COL_DARK_GREEN, 8, 36))
+	center.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 22)
+	panel.add_child(vbox)
+
+	var title_text := "লেভেল %s শেষ!" % _bn(level)
+	if is_stage_complete:
+		title_text = "অভিনন্দন! পুরো স্টেজ শেষ!"
+	vbox.add_child(_make_bangla_label(title_text, 52, COL_DARK_GREEN))
+
+	var stars_row := HBoxContainer.new()
+	stars_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	stars_row.add_theme_constant_override("separation", 18)
+	vbox.add_child(stars_row)
+	for i in 3:
+		var star := TextureRect.new()
+		star.texture = UITheme.icon_star
+		star.custom_minimum_size = Vector2(84, 84)
+		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		star.modulate = Color.WHITE if i < stars else Color(0.35, 0.35, 0.35, 0.6)
+		stars_row.add_child(star)
+
+	var coins_text := "কয়েন পেয়েছ: %s" % _bn(GameManager.coins)
+	vbox.add_child(_make_bangla_label(coins_text, 28, Color("5F604F")))
+
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 24)
+	vbox.add_child(buttons)
+
+	if not is_stage_complete:
+		buttons.add_child(_make_panel_button("পরের লেভেল", func(): _start_level(level + 1)))
+	buttons.add_child(_make_panel_button("আবার খেলি", func(): _start_level(1 if is_stage_complete else level)))
+	buttons.add_child(_make_panel_button("মেনু", _go_to_menu))
+
+	panel.pivot_offset = panel.custom_minimum_size * 0.5
+	panel.scale = Vector2(0.7, 0.7)
+	var tween := create_tween()
+	tween.tween_property(panel, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _start_level(level: int) -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	GameManager.current_listen_level = clampi(level, 1, ListenManager.get_level_count())
+	get_tree().paused = false
+	SceneManager.change_scene("res://scenes/game.tscn")
+
+
+func _go_to_menu() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	GameManager.go_to_menu()
+	SceneManager.change_scene("res://scenes/main_menu.tscn")
+
+
+# =============================================================================
+# Helpers
+# =============================================================================
+
+func _make_bangla_label(text: String, size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if UITheme.font_bangla:
+		label.add_theme_font_override("font", UITheme.font_bangla)
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+
+func _make_panel_button(text: String, on_pressed: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2(210, 84)
+	if UITheme.font_bangla:
+		button.add_theme_font_override("font", UITheme.font_bangla)
+	button.add_theme_font_size_override("font_size", 30)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(state, Color.WHITE)
+	button.add_theme_stylebox_override("normal", _make_style(COL_BUTTON, COL_DARK_GREEN, 4, 24))
+	button.add_theme_stylebox_override("hover", _make_style(COL_BUTTON_HOVER, COL_DARK_GREEN, 4, 24))
+	button.add_theme_stylebox_override("pressed", _make_style(COL_DARK_GREEN, COL_DARK_GREEN, 4, 24))
+	button.pressed.connect(func():
+		for sibling in button.get_parent().get_children():
+			if sibling is Button:
+				(sibling as Button).disabled = true
+		on_pressed.call()
+	)
+	return button
+
+
+func _make_style(bg: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.border_color = border
+	_set_border(style, border_width)
+	style.corner_radius_top_left = radius
+	style.corner_radius_top_right = radius
+	style.corner_radius_bottom_left = radius
+	style.corner_radius_bottom_right = radius
+	style.content_margin_left = 18
+	style.content_margin_right = 18
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	return style
+
+
+func _set_border(style: StyleBoxFlat, width: int) -> void:
+	style.border_width_left = width
+	style.border_width_top = width
+	style.border_width_right = width
+	style.border_width_bottom = width
+
+
+func _bn(value: int) -> String:
+	var digits := str(value)
+	var result := ""
+	for ch in digits:
+		var idx := "0123456789".find(ch)
+		result += BN_DIGITS[idx] if idx >= 0 else ch
+	return result
