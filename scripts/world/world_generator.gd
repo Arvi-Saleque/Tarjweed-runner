@@ -7,6 +7,7 @@ const ChunkScript = preload("res://scripts/world/chunk.gd")
 const GiantRockScript = preload("res://scripts/obstacles/giant_rock.gd")
 const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const ShaderWarmupScript = preload("res://scripts/vfx/shader_warmup.gd")
 
 const CHUNK_LENGTH: float = 20.0
 const PATH_WIDTH: float = 8.0
@@ -344,6 +345,14 @@ func _warm_up_runtime_resources() -> void:
 		# Builds and caches the giant rock / barricade materials (large textures).
 		GiantRockScript._get_nature_rock_material()
 		GiantRockScript._get_nature_wood_material()
+	GiantRockScript.get_debris_materials()
+	# Draws the blast, coin burst, river, bridge and giant rock once, off
+	# screen, while the scene fades in, so their shaders compile before play.
+	var warmup := Node.new()
+	warmup.name = "ShaderWarmup"
+	warmup.set_script(ShaderWarmupScript)
+	warmup.set("generator", self)
+	add_child(warmup)
 
 
 func get_coin_scene(type: String) -> PackedScene:

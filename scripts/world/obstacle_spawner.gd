@@ -8,6 +8,8 @@ const GIANT_ROCK_SCRIPT: String = "res://scripts/obstacles/giant_rock.gd"
 const NATURE_WATER_SHADER_PATH: String = "res://assets/Shaders/Water/water_toon_runtime.gdshader"
 const ObstacleScript = preload("res://scripts/obstacles/obstacle.gd")
 const GiantRockScript = preload("res://scripts/obstacles/giant_rock.gd")
+# Spawn logs go over the debugger link on every chunk; turn on only to debug.
+const DEBUG_SPAWN_LOGS: bool = false
 
 # Natural mode settings
 const SLOT_SPACING: float = 5.0
@@ -89,7 +91,8 @@ static func _spawn_natural_obstacles(chunk: Node3D, chunk_length: float, generat
 		var positions: Array = GameManager.get_meta("_giant_rock_positions", []) as Array
 		positions.append(rock_global_z)
 		GameManager.set_meta("_giant_rock_positions", positions)
-		print("[GiantRock] === SPAWNED at chunk_dist=%.0f global_z=%.0f ==" % [chunk_dist, rock_global_z])
+		if DEBUG_SPAWN_LOGS:
+			print("[GiantRock] === SPAWNED at chunk_dist=%.0f global_z=%.0f ==" % [chunk_dist, rock_global_z])
 
 	# Try spawning a river crossing (deadly water, player must build bridge)
 	var river_z_pos: float = -INF
@@ -279,12 +282,13 @@ static func _create_pronunciation_row_typed(parent: Node3D, z_pos: float, genera
 		"expected_word": expected_word,
 	})
 
-	print("PronunciationSpawner: Pronunciation row spawned: action=%s, word=%s, z=%.2f, row=%d" % [
-		required_action,
-		expected_word,
-		target_node.global_position.z,
-		row_id,
-	])
+	if DEBUG_SPAWN_LOGS:
+		print("PronunciationSpawner: Pronunciation row spawned: action=%s, word=%s, z=%.2f, row=%d" % [
+			required_action,
+			expected_word,
+			target_node.global_position.z,
+			row_id,
+		])
 
 
 static func _get_pronunciation_action_for_type(obs_type: int) -> String:
@@ -1008,7 +1012,8 @@ static func _spawn_river_crossing(chunk: Node3D, chunk_length: float, chunk_dist
 
 	chunk.add_child(river)
 	GameManager.set_meta("_last_river_dist", chunk_dist)
-	print("[River] === SPAWNED at chunk_dist=%.0f ==" % chunk_dist)
+	if DEBUG_SPAWN_LOGS:
+		print("[River] === SPAWNED at chunk_dist=%.0f ==" % chunk_dist)
 	return river_z
 
 
@@ -1117,7 +1122,8 @@ static func _should_spawn_giant_rock(chunk_dist: float, spacing_scale: float = 1
 
 	# GUARANTEED first giant rock early so the blast obstacle is easy to verify.
 	if last_dist < 0 and chunk_dist >= 20.0:
-		print("[GiantRock] GUARANTEED first spawn at chunk_dist=%.0f" % chunk_dist)
+		if DEBUG_SPAWN_LOGS:
+			print("[GiantRock] GUARANTEED first spawn at chunk_dist=%.0f" % chunk_dist)
 		return true
 
 	# After that, random with spacing enforced
@@ -1126,7 +1132,8 @@ static func _should_spawn_giant_rock(chunk_dist: float, spacing_scale: float = 1
 	var chance_scale: float = GameManager.get_special_obstacle_chance_scale()
 	var chance: float = clampf(GIANT_ROCK_CHANCE * chance_scale, 0.10, 0.65)
 	var roll: float = randf()
-	print("[GiantRock] chunk_dist=%.0f last=%.0f roll=%.2f need<%.2f" % [chunk_dist, last_dist, roll, chance])
+	if DEBUG_SPAWN_LOGS:
+		print("[GiantRock] chunk_dist=%.0f last=%.0f roll=%.2f need<%.2f" % [chunk_dist, last_dist, roll, chance])
 	return roll < chance
 
 

@@ -6,6 +6,8 @@ const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const ControlsManager = preload("res://scripts/input/controls_manager.gd")
 const PlayerRunnerAssets = preload("res://scripts/player/player_runner_assets.gd")
 const PlayerTuning = preload("res://scripts/player/player_tuning.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const DustVFXScript = preload("res://scripts/vfx/dust_vfx.gd")
 
 # --- Signals ---
 signal hit_obstacle
@@ -109,8 +111,8 @@ var _jump_anticipation_timer: float = 0.0
 var _land_impact_timer: float = 0.0
 var _runner_shadow: MeshInstance3D = null
 var _runner_shadow_material: StandardMaterial3D = null
-var _movement_dust: GPUParticles3D = null
-var _cyber_trail: GPUParticles3D = null
+var _movement_dust: CPUParticles3D = null
+var _cyber_trail: CPUParticles3D = null
 var _quiz_action_feedback_timer: float = 0.0
 
 
@@ -782,57 +784,19 @@ func _fire_blast_projectile(target_rock: Node) -> void:
 		return
 
 	## Spawn a glowing energy ball that flies from the player to the rock.
-	var projectile := MeshInstance3D.new()
-	var mat := StandardMaterial3D.new()
-	var blast_color := Color(0.84, 0.72, 0.42, 0.92)
-	var emission_color := Color(0.46, 0.82, 0.36)
-	var light_color := Color(0.88, 0.78, 0.42)
-	if GameManager.is_cyberprank_theme():
-		blast_color = Color(0.72, 0.26, 1.0, 0.92)
-		emission_color = Color(0.18, 0.95, 1.0)
-		light_color = Color(0.42, 0.92, 1.0)
-	else:
-		var capsule := CapsuleMesh.new()
-		capsule.radius = 0.12
-		capsule.height = 0.66
-		projectile.mesh = capsule
-		projectile.rotation.z = deg_to_rad(90.0)
-		var halo := MeshInstance3D.new()
-		var halo_torus := TorusMesh.new()
-		halo_torus.inner_radius = 0.18
-		halo_torus.outer_radius = 0.28
-		var halo_mat := StandardMaterial3D.new()
-		halo_mat.albedo_color = Color(0.70, 1.0, 0.62, 0.42)
-		halo_mat.emission_enabled = true
-		halo_mat.emission = Color(0.44, 0.92, 0.30)
-		halo_mat.emission_energy_multiplier = 2.6
-		halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		halo_torus.material = halo_mat
-		halo.mesh = halo_torus
-		halo.rotation.x = deg_to_rad(90.0)
-		projectile.add_child(halo)
-	if projectile.mesh == null:
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.25
-		sphere.height = 0.5
-		projectile.mesh = sphere
-	mat.albedo_color = blast_color
-	mat.emission_enabled = true
-	mat.emission = emission_color
-	mat.emission_energy_multiplier = 4.0 if GameManager.is_nature_theme() else 5.0
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.18 if GameManager.is_nature_theme() else 0.02
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if GameManager.is_cyberprank_theme() else BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	if projectile.mesh is PrimitiveMesh:
-		(projectile.mesh as PrimitiveMesh).material = mat
+	var parts: Dictionary = _build_blast_projectile()
+	var projectile: MeshInstance3D = parts["node"]
+	var mat: StandardMaterial3D = parts["material"]
 
-	# Add a point light to the projectile for glow
-	var light := OmniLight3D.new()
-	light.light_color = light_color
-	light.light_energy = 3.0 if GameManager.is_nature_theme() else 4.0
-	light.omni_range = 5.0
-	projectile.add_child(light)
+	# Point light for glow. Skipped on phones: a new light mid-run is what
+	# made the double-tap blast stutter there (see graphics_settings.gd).
+	var light: OmniLight3D = null
+	if GraphicsSettings.dynamic_effect_lights_enabled():
+		light = OmniLight3D.new()
+		light.light_color = parts["light_color"]
+		light.light_energy = 3.0 if GameManager.is_nature_theme() else 4.0
+		light.omni_range = 5.0
+		projectile.add_child(light)
 
 	# Start position: in front of player (global space)
 	projectile.position = Vector3(global_position.x, 1.2, global_position.z - 0.5)
@@ -872,19 +836,53 @@ func _fire_blast_projectile(target_rock: Node) -> void:
 	)
 
 
-func _fire_cyber_laser(target_rock: Node) -> void:
-	var start_pos := Vector3(global_position.x, 1.24, global_position.z - 0.35)
-	var target_pos := Vector3(target_rock.global_position.x, 1.5, target_rock.global_position.z)
-	var beam_length: float = start_pos.distance_to(target_pos)
+## Builds the blast projectile mesh and its materials (no light, no motion).
+## Also used by the shader warm-up while the game scene loads.
+func _build_blast_projectile() -> Dictionary:
+	var projectile := MeshInstance3D.new()
+	var mat := StandardMaterial3D.new()
+	var blast_color := Color(0.84, 0.72, 0.42, 0.92)
+	var emission_color := Color(0.46, 0.82, 0.36)
+	var light_color := Color(0.88, 0.78, 0.42)
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.12
+	capsule.height = 0.66
+	projectile.mesh = capsule
+	projectile.rotation.z = deg_to_rad(90.0)
+	var halo := MeshInstance3D.new()
+	var halo_torus := TorusMesh.new()
+	halo_torus.inner_radius = 0.18
+	halo_torus.outer_radius = 0.28
+	var halo_mat := StandardMaterial3D.new()
+	halo_mat.albedo_color = Color(0.70, 1.0, 0.62, 0.42)
+	halo_mat.emission_enabled = true
+	halo_mat.emission = Color(0.44, 0.92, 0.30)
+	halo_mat.emission_energy_multiplier = 2.6
+	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo_torus.material = halo_mat
+	halo.mesh = halo_torus
+	halo.rotation.x = deg_to_rad(90.0)
+	projectile.add_child(halo)
+	mat.albedo_color = blast_color
+	mat.emission_enabled = true
+	mat.emission = emission_color
+	mat.emission_energy_multiplier = 4.0 if GameManager.is_nature_theme() else 5.0
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 0.18 if GameManager.is_nature_theme() else 0.02
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	capsule.material = mat
+	return {"node": projectile, "material": mat, "light_color": light_color}
+
+
+## Builds the cyber laser beam (no light, no motion). Also used by the warm-up.
+func _build_cyber_laser(beam_length: float) -> Dictionary:
 	var plasma_core := Color(1.0, 0.82, 0.26, 0.98)
 	var plasma_glow := Color(1.0, 0.36, 0.08, 0.44)
 	var core_emission := Color(1.0, 0.42, 0.06, 1.0)
 	var glow_emission := Color(1.0, 0.18, 0.04, 1.0)
 
 	var laser_root := Node3D.new()
-	laser_root.position = start_pos.lerp(target_pos, 0.5)
-	laser_root.look_at(target_pos, Vector3.UP, true)
-	get_tree().current_scene.add_child(laser_root)
 
 	var core_material := StandardMaterial3D.new()
 	core_material.albedo_color = plasma_core
@@ -930,11 +928,49 @@ func _fire_cyber_laser(target_rock: Node) -> void:
 	impact.position = Vector3(0.0, 0.0, -beam_length * 0.5)
 	laser_root.add_child(impact)
 
-	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.54, 0.16)
-	light.light_energy = 4.4
-	light.omni_range = 7.0
-	laser_root.add_child(light)
+	return {"node": laser_root, "core_material": core_material, "glow_material": glow_material}
+
+
+## Visuals for the shader warm-up: the blast projectile (or cyber laser) with
+## the same materials a real blast uses, without light or motion.
+func build_blast_warmup_visual() -> Node3D:
+	if GameManager.is_cyberprank_theme():
+		return _build_cyber_laser(1.0)["node"]
+	return _build_blast_projectile()["node"]
+
+
+## The bridge model the player builds over a river, for the shader warm-up.
+func build_bridge_warmup_visual() -> Node3D:
+	var root := Node3D.new()
+	if GameManager.is_cyberprank_theme():
+		_build_hologram_bridge(root)
+	else:
+		_build_nature_bridge_model(root)
+	return root
+
+
+func _fire_cyber_laser(target_rock: Node) -> void:
+	var start_pos := Vector3(global_position.x, 1.24, global_position.z - 0.35)
+	var target_pos := Vector3(target_rock.global_position.x, 1.5, target_rock.global_position.z)
+	var beam_length: float = start_pos.distance_to(target_pos)
+
+	var parts: Dictionary = _build_cyber_laser(beam_length)
+	var laser_root: Node3D = parts["node"]
+	var core_material: StandardMaterial3D = parts["core_material"]
+	var glow_material: StandardMaterial3D = parts["glow_material"]
+	laser_root.position = start_pos.lerp(target_pos, 0.5)
+	get_tree().current_scene.add_child(laser_root)
+	# look_at needs the node in the tree (it was called before add_child and
+	# failed with an error each shot). -Z faces the rock, as before.
+	laser_root.look_at(target_pos, Vector3.UP)
+
+	var light: OmniLight3D = null
+	if GraphicsSettings.dynamic_effect_lights_enabled():
+		light = OmniLight3D.new()
+		light.light_color = Color(1.0, 0.54, 0.16)
+		light.light_energy = 4.4
+		light.omni_range = 7.0
+		laser_root.add_child(light)
 
 	AudioManager.play_blast_fire()
 
@@ -942,7 +978,8 @@ func _fire_cyber_laser(target_rock: Node) -> void:
 	fade_tween.tween_method(func(alpha: float):
 		core_material.albedo_color.a = alpha
 		glow_material.albedo_color.a = alpha * 0.50
-		light.light_energy = 4.4 * alpha
+		if light:
+			light.light_energy = 4.4 * alpha
 	, 1.0, 0.0, 0.12)
 	fade_tween.parallel().tween_property(laser_root, "scale", Vector3(1.0, 1.55, 1.0), 0.12)
 	fade_tween.tween_callback(func():
@@ -1076,7 +1113,8 @@ func _build_bridge_stylized_impl(river: Node) -> void:
 	river.add_child(bridge_node)
 
 	AudioManager.play_bridge_build()
-	print("[Bridge] Built on lane %d for river at Z=%.1f" % [current_lane, river.global_position.z])
+	if OS.is_debug_build() and not OS.has_feature("mobile"):
+		print("[Bridge] Built on lane %d for river at Z=%.1f" % [current_lane, river.global_position.z])
 
 
 func _update_bridge_preview(river: Node, progress: float) -> void:
@@ -1512,9 +1550,9 @@ func _setup_runner_fx() -> void:
 		add_child(_runner_shadow)
 
 	if _movement_dust == null and ResourceLoader.exists("res://scripts/vfx/dust_vfx.gd"):
-		var dust := GPUParticles3D.new()
+		var dust := CPUParticles3D.new()
 		dust.name = "MovementDust"
-		dust.set_script(load("res://scripts/vfx/dust_vfx.gd"))
+		dust.set_script(DustVFXScript)
 		add_child(dust)
 		_movement_dust = dust
 		call_deferred("_tune_runner_dust")
@@ -1527,19 +1565,16 @@ func _setup_runner_fx() -> void:
 func _tune_runner_dust() -> void:
 	if _movement_dust == null or not is_instance_valid(_movement_dust):
 		return
-	var process := _movement_dust.process_material as ParticleProcessMaterial
-	if process == null:
-		return
 	if GameManager.is_cyberprank_theme():
-		process.color = Color(0.18, 0.92, 1.0, 0.28)
-		if process.color_ramp:
-			process.color_ramp.gradient = _make_runner_gradient_texture(Color(0.88, 0.26, 1.0, 0.55), Color(0.12, 0.90, 1.0, 0.0)).gradient
+		_movement_dust.color = Color(0.18, 0.92, 1.0, 0.28)
+		if _movement_dust.color_ramp:
+			_movement_dust.color_ramp = _make_runner_gradient_texture(Color(0.88, 0.26, 1.0, 0.55), Color(0.12, 0.90, 1.0, 0.0)).gradient
 	else:
-		process.color = Color(0.65, 0.55, 0.40, 0.35)
+		_movement_dust.color = Color(0.65, 0.55, 0.40, 0.35)
 
 
-func _create_cyber_trail_fx() -> GPUParticles3D:
-	var trail := GPUParticles3D.new()
+func _create_cyber_trail_fx() -> CPUParticles3D:
+	var trail := CPUParticles3D.new()
 	trail.name = "CyberTrail"
 	trail.amount = 10
 	trail.lifetime = 0.34
@@ -1550,19 +1585,17 @@ func _create_cyber_trail_fx() -> GPUParticles3D:
 	trail.position = Vector3(0.0, 0.48, 0.42)
 	trail.emitting = false
 
-	var process := ParticleProcessMaterial.new()
-	process.direction = Vector3(0.0, 0.04, 1.0)
-	process.spread = 16.0
-	process.initial_velocity_min = 0.35
-	process.initial_velocity_max = 0.95
-	process.gravity = Vector3(0.0, 0.0, 0.0)
-	process.damping_min = 3.0
-	process.damping_max = 4.5
-	process.scale_min = 0.35
-	process.scale_max = 0.72
-	process.color = Color(0.16, 0.92, 1.0, 0.34)
-	process.color_ramp = _make_runner_gradient_texture(Color(0.88, 0.24, 1.0, 0.55), Color(0.14, 0.92, 1.0, 0.0))
-	trail.process_material = process
+	trail.direction = Vector3(0.0, 0.04, 1.0)
+	trail.spread = 16.0
+	trail.initial_velocity_min = 0.35
+	trail.initial_velocity_max = 0.95
+	trail.gravity = Vector3(0.0, 0.0, 0.0)
+	trail.damping_min = 3.0
+	trail.damping_max = 4.5
+	trail.scale_amount_min = 0.35
+	trail.scale_amount_max = 0.72
+	trail.color = Color(0.16, 0.92, 1.0, 0.34)
+	trail.color_ramp = _make_runner_gradient_texture(Color(0.88, 0.24, 1.0, 0.55), Color(0.14, 0.92, 1.0, 0.0)).gradient
 
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.10, 0.24)
@@ -1573,7 +1606,7 @@ func _create_cyber_trail_fx() -> GPUParticles3D:
 	draw_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	draw_material.no_depth_test = false
 	quad.material = draw_material
-	trail.draw_pass_1 = quad
+	trail.mesh = quad
 
 	return trail
 

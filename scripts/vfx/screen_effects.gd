@@ -2,6 +2,8 @@ extends CanvasLayer
 ## ScreenEffects — Screen flash, death vignette, and impact effects.
 ## Add as child of game scene. Connects to GameManager signals automatically.
 
+const IMPACT_SMOKE_TEXTURE: Texture2D = preload("res://assets/vfx/kenney_particle_pack/smoke_01.png")
+
 var _flash_rect: ColorRect
 var _vignette_rect: ColorRect
 var _active: bool = false
@@ -108,7 +110,8 @@ func hide_vignette() -> void:
 # --- Impact Burst (3D particles at collision point) ---
 
 static func spawn_impact_burst(parent: Node3D, world_pos: Vector3) -> void:
-	var particles := GPUParticles3D.new()
+	# CPUParticles3D: no GPU particle shader to compile at the moment of a hit.
+	var particles := CPUParticles3D.new()
 	parent.add_child(particles)
 	particles.global_position = world_pos + Vector3(0, 0.5, 0)
 	particles.amount = 16
@@ -117,36 +120,29 @@ static func spawn_impact_burst(parent: Node3D, world_pos: Vector3) -> void:
 	particles.explosiveness = 0.9
 	particles.fixed_fps = 60
 
-	var mat := ParticleProcessMaterial.new()
-	mat.direction = Vector3(0, 1, 0)
-	mat.spread = 160.0
-	mat.initial_velocity_min = 3.0
-	mat.initial_velocity_max = 6.0
-	mat.gravity = Vector3(0, -8.0, 0)
-	mat.damping_min = 2.0
-	mat.damping_max = 4.0
-	mat.scale_min = 0.5
-	mat.scale_max = 1.5
+	particles.direction = Vector3(0, 1, 0)
+	particles.spread = 160.0
+	particles.initial_velocity_min = 3.0
+	particles.initial_velocity_max = 6.0
+	particles.gravity = Vector3(0, -8.0, 0)
+	particles.damping_min = 2.0
+	particles.damping_max = 4.0
+	particles.scale_amount_min = 0.5
+	particles.scale_amount_max = 1.5
 
 	# Orange-red impact color
-	mat.color = Color(0.9, 0.4, 0.1, 0.9)
-	var color_ramp := GradientTexture1D.new()
+	particles.color = Color(0.9, 0.4, 0.1, 0.9)
 	var gradient := Gradient.new()
 	gradient.set_color(0, Color(1.0, 0.6, 0.2, 1.0))
 	gradient.add_point(0.4, Color(0.8, 0.3, 0.1, 0.7))
 	gradient.set_color(gradient.get_point_count() - 1, Color(0.5, 0.2, 0.1, 0.0))
-	color_ramp.gradient = gradient
-	mat.color_ramp = color_ramp
+	particles.color_ramp = gradient
 
-	var scale_curve := CurveTexture.new()
 	var curve := Curve.new()
 	curve.add_point(Vector2(0.0, 0.5))
 	curve.add_point(Vector2(0.15, 1.0))
 	curve.add_point(Vector2(1.0, 0.0))
-	scale_curve.curve = curve
-	mat.scale_curve = scale_curve
-
-	particles.process_material = mat
+	particles.scale_amount_curve = curve
 
 	# Draw pass — smoke/circle texture
 	var quad := QuadMesh.new()
@@ -156,12 +152,10 @@ static func spawn_impact_burst(parent: Node3D, world_pos: Vector3) -> void:
 	draw_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	draw_mat.vertex_color_use_as_albedo = true
 	draw_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-
-	if ResourceLoader.exists("res://assets/vfx/kenney_particle_pack/smoke_01.png"):
-		draw_mat.albedo_texture = load("res://assets/vfx/kenney_particle_pack/smoke_01.png")
+	draw_mat.albedo_texture = IMPACT_SMOKE_TEXTURE
 
 	quad.material = draw_mat
-	particles.draw_pass_1 = quad
+	particles.mesh = quad
 	particles.emitting = true
 
 	# Clean up after lifetime

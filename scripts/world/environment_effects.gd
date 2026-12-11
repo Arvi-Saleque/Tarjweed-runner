@@ -15,8 +15,8 @@ var _environment: Environment
 var _sun_light: DirectionalLight3D
 var _road_fill_light: OmniLight3D
 var _rim_light: OmniLight3D
-var _cyber_particles: GPUParticles3D
-var _cyber_streaks: GPUParticles3D
+var _cyber_particles: CPUParticles3D
+var _cyber_streaks: CPUParticles3D
 var _theme_id: String = "nature"
 var _atmosphere: Dictionary = {}
 var _ambient_motion: Dictionary = {}
@@ -198,8 +198,10 @@ func _update_theme_particles() -> void:
 		_cyber_streaks.emitting = true
 
 
-func _create_cyber_atmosphere_particles() -> GPUParticles3D:
-	var particles := GPUParticles3D.new()
+## Cyber ambience particles use CPUParticles3D: a few dozen quads are cheap on
+## the CPU and avoid the GPU particle pass and its shader on phones.
+func _create_cyber_atmosphere_particles() -> CPUParticles3D:
+	var particles := CPUParticles3D.new()
 	particles.name = "CyberAtmosphereParticles"
 	particles.amount = int(_ambient_motion.get("particle_amount", 36))
 	particles.lifetime = 3.2
@@ -211,33 +213,31 @@ func _create_cyber_atmosphere_particles() -> GPUParticles3D:
 	particles.emitting = true
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(12.0, 2.8, 15.0)
-	process.direction = Vector3(0.0, 0.12, 1.0)
-	process.spread = 14.0
-	process.initial_velocity_min = 0.15
-	process.initial_velocity_max = 0.42
-	process.gravity = Vector3.ZERO
-	process.scale_min = 0.14
-	process.scale_max = 0.32
-	process.color = Color(0.40, 0.92, 1.0, 0.26)
-	process.color_ramp = _make_particle_ramp([
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	particles.emission_box_extents = Vector3(12.0, 2.8, 15.0)
+	particles.direction = Vector3(0.0, 0.12, 1.0)
+	particles.spread = 14.0
+	particles.initial_velocity_min = 0.15
+	particles.initial_velocity_max = 0.42
+	particles.gravity = Vector3.ZERO
+	particles.scale_amount_min = 0.14
+	particles.scale_amount_max = 0.32
+	particles.color = Color(0.40, 0.92, 1.0, 0.26)
+	particles.color_ramp = _make_particle_ramp([
 		Color(0.10, 0.18, 0.26, 0.00),
 		Color(0.16, 0.82, 1.0, 0.20),
 		Color(0.92, 0.20, 1.0, 0.10),
 		Color(0.06, 0.10, 0.16, 0.00),
-	])
-	particles.process_material = process
+	]).gradient
 
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.18, 0.18)
-	particles.draw_pass_1 = quad
+	particles.mesh = quad
 	return particles
 
 
-func _create_cyber_light_streaks() -> GPUParticles3D:
-	var streaks := GPUParticles3D.new()
+func _create_cyber_light_streaks() -> CPUParticles3D:
+	var streaks := CPUParticles3D.new()
 	streaks.name = "CyberLightStreaks"
 	streaks.amount = int(_ambient_motion.get("streak_amount", 10))
 	streaks.lifetime = 1.05
@@ -249,28 +249,26 @@ func _create_cyber_light_streaks() -> GPUParticles3D:
 	streaks.emitting = true
 	streaks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(6.0, 1.0, 12.0)
-	process.direction = Vector3(0.0, 0.0, 1.0)
-	process.spread = 6.0
-	process.initial_velocity_min = 5.5
-	process.initial_velocity_max = 8.5
-	process.gravity = Vector3.ZERO
-	process.scale_min = 0.24
-	process.scale_max = 0.48
-	process.color = Color(0.18, 0.90, 1.0, 0.42)
-	process.color_ramp = _make_particle_ramp([
+	streaks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	streaks.emission_box_extents = Vector3(6.0, 1.0, 12.0)
+	streaks.direction = Vector3(0.0, 0.0, 1.0)
+	streaks.spread = 6.0
+	streaks.initial_velocity_min = 5.5
+	streaks.initial_velocity_max = 8.5
+	streaks.gravity = Vector3.ZERO
+	streaks.scale_amount_min = 0.24
+	streaks.scale_amount_max = 0.48
+	streaks.color = Color(0.18, 0.90, 1.0, 0.42)
+	streaks.color_ramp = _make_particle_ramp([
 		Color(0.00, 0.00, 0.00, 0.00),
 		Color(0.14, 0.90, 1.0, 0.34),
 		Color(0.96, 0.26, 1.0, 0.20),
 		Color(0.00, 0.00, 0.00, 0.00),
-	])
-	streaks.process_material = process
+	]).gradient
 
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.12, 1.35)
-	streaks.draw_pass_1 = quad
+	streaks.mesh = quad
 	return streaks
 
 

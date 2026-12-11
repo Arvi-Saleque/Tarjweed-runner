@@ -20,6 +20,10 @@ const NATURE_ROCK_NORMAL_PATH: String = "res://assets/Obstacles/GiantRock/textur
 const NATURE_ROCK_ROUGHNESS_PATH: String = "res://assets/Obstacles/GiantRock/textures/namaqualand_boulder_02/roughness.exr"
 const NATURE_WOOD_DIFFUSE_PATH: String = "res://assets/world/quaternius_nature/Bark_NormalTree.png"
 const NATURE_WOOD_NORMAL_PATH: String = "res://assets/world/quaternius_nature/Bark_NormalTree_Normal.png"
+const SonicBlastScript = preload("res://scripts/obstacles/sonic_blast.gd")
+const HINT_TEXTURE: Texture2D = preload("res://assets/UI/kenney_input_prompts/touch_tap_double.png")
+const DEBRIS_COUNT: int = 12
+const DEBRIS_VARIANTS: int = 4
 
 var state: RockState = RockState.INTACT
 var _model: Node3D = null
@@ -29,6 +33,10 @@ var _shake_timer: float = 0.0
 var _debris_nodes: Array[Node3D] = []
 static var _cached_nature_rock_material: StandardMaterial3D = null
 static var _cached_nature_wood_material: StandardMaterial3D = null
+# Debris shares one unit cube and a few material shades per theme, so a blast
+# no longer builds 12 new meshes and 12 new materials.
+static var _debris_mesh: BoxMesh = null
+static var _debris_materials: Dictionary = {}
 
 
 func setup(model_scene: PackedScene) -> void:
@@ -106,31 +114,15 @@ func _explode_model() -> void:
 
 	_model.visible = false
 
-	for i in 12:
+	var debris_materials: Array = get_debris_materials()
+	for i in DEBRIS_COUNT:
 		var debris := MeshInstance3D.new()
-		var box_mesh := BoxMesh.new()
 		var size := randf_range(0.2, 0.6)
-		box_mesh.size = Vector3(size, size, size)
+		debris.mesh = _get_debris_mesh()
+		debris.scale = Vector3(size, size, size)
+		if not debris_materials.is_empty():
+			debris.material_override = debris_materials[randi() % debris_materials.size()]
 
-		var mat := StandardMaterial3D.new()
-		if GameManager.is_cyberprank_theme():
-			mat.albedo_color = Color(0.10, 0.18, 0.24).lerp(Color(0.72, 0.26, 1.0), randf() * 0.45)
-			mat.roughness = 0.24
-			mat.metallic = 0.55
-			mat.emission_enabled = true
-			mat.emission = Color(0.14, 0.86, 1.0)
-			mat.emission_energy_multiplier = 1.2
-		else:
-			var nature_material := _get_nature_rock_material()
-			if nature_material != null:
-				mat = nature_material.duplicate() as StandardMaterial3D
-				mat.albedo_color = mat.albedo_color.darkened(randf_range(0.0, 0.12))
-			else:
-				mat.albedo_color = Color(0.5, 0.45, 0.4).lerp(Color(0.35, 0.3, 0.25), randf())
-				mat.roughness = 0.9
-		box_mesh.material = mat
-
-		debris.mesh = box_mesh
 		debris.position = Vector3(
 			randf_range(-1.5, 1.5),
 			randf_range(0.5, 2.5),
@@ -158,13 +150,46 @@ func _explode_model() -> void:
 		tween.tween_callback(debris.queue_free)
 
 
-func _spawn_blast_effect() -> void:
-	var blast_script: GDScript = load("res://scripts/obstacles/sonic_blast.gd") as GDScript
-	if not blast_script:
-		return
+static func _get_debris_mesh() -> BoxMesh:
+	if _debris_mesh == null:
+		_debris_mesh = BoxMesh.new()
+		_debris_mesh.size = Vector3.ONE
+	return _debris_mesh
 
+
+## A few shades of the debris material for the current theme, built once.
+static func get_debris_materials() -> Array:
+	var key: String = "cyber" if GameManager.is_cyberprank_theme() else "nature"
+	if _debris_materials.has(key):
+		return _debris_materials[key]
+
+	var materials: Array = []
+	for v in DEBRIS_VARIANTS:
+		var t: float = float(v) / float(DEBRIS_VARIANTS - 1)
+		var mat := StandardMaterial3D.new()
+		if key == "cyber":
+			mat.albedo_color = Color(0.10, 0.18, 0.24).lerp(Color(0.72, 0.26, 1.0), t * 0.45)
+			mat.roughness = 0.24
+			mat.metallic = 0.55
+			mat.emission_enabled = true
+			mat.emission = Color(0.14, 0.86, 1.0)
+			mat.emission_energy_multiplier = 1.2
+		else:
+			var nature_material := _get_nature_rock_material()
+			if nature_material != null:
+				mat = nature_material.duplicate() as StandardMaterial3D
+				mat.albedo_color = mat.albedo_color.darkened(t * 0.12)
+			else:
+				mat.albedo_color = Color(0.5, 0.45, 0.4).lerp(Color(0.35, 0.3, 0.25), t)
+				mat.roughness = 0.9
+		materials.append(mat)
+	_debris_materials[key] = materials
+	return materials
+
+
+func _spawn_blast_effect() -> void:
 	var blast := Node3D.new()
-	blast.set_script(blast_script)
+	blast.set_script(SonicBlastScript)
 	blast.position = Vector3(0, 1.5, 0)
 	add_child(blast)
 	blast.call("start")
@@ -190,7 +215,7 @@ func _create_hint_label() -> void:
 
 	_hint_icon = Sprite3D.new()
 	_hint_icon.name = "HintIcon"
-	_hint_icon.texture = load("res://assets/UI/kenney_input_prompts/touch_tap_double.png") as Texture2D
+	_hint_icon.texture = HINT_TEXTURE
 	_hint_icon.pixel_size = 0.006
 	_hint_icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_hint_icon.modulate = Color(0.18, 0.92, 1.0, 0.98) if GameManager.is_cyberprank_theme() else Color(1.0, 0.96, 0.86, 0.95)
