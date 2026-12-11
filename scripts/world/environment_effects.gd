@@ -4,6 +4,13 @@ extends Node3D
 
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 
+## The 4K HDR sky is heavy (about 70 MB on disk, large in GPU memory), so it is
+## only used on desktop. game.tscn now ships a light procedural sky tuned to the
+## same colours, which is what phones (and the Web build) use.
+const DESKTOP_SKY_PANORAMA_PATH: String = "res://assets/Environment/Sky/qwantani_noon_puresky_4k.exr"
+## Directional shadows past this distance are skipped on phones.
+const MOBILE_SHADOW_MAX_DISTANCE: float = 50.0
+
 var _environment: Environment
 var _sun_light: DirectionalLight3D
 var _road_fill_light: OmniLight3D
@@ -21,6 +28,7 @@ var _target_fog: float = 0.003
 var _target_glow: float = 0.4
 var _light_pulse_time: float = 0.0
 var _is_game_over: bool = false
+var _is_mobile: bool = OS.has_feature("mobile")
 
 
 func _ready() -> void:
@@ -62,6 +70,7 @@ func _apply_theme_environment() -> void:
 		_environment.background_color = _atmosphere.get("background_color", Color(0.02, 0.03, 0.05, 1.0))
 	else:
 		_environment.background_mode = Environment.BG_SKY
+		_apply_sky_quality()
 
 	var ambient_source: String = _atmosphere.get("ambient_source", "sky")
 	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if ambient_source == "color" else Environment.AMBIENT_SOURCE_SKY
@@ -69,7 +78,8 @@ func _apply_theme_environment() -> void:
 	_environment.ambient_light_energy = _atmosphere.get("ambient_energy", _environment.ambient_light_energy)
 	_environment.tonemap_exposure = _atmosphere.get("exposure", _environment.tonemap_exposure)
 	_environment.tonemap_white = _atmosphere.get("white", _environment.tonemap_white)
-	_environment.glow_enabled = true
+	# Glow is a multi-pass blur; too costly on low-end phones.
+	_environment.glow_enabled = not _is_mobile
 	_environment.glow_strength = _atmosphere.get("glow_strength", _environment.glow_strength)
 	_environment.glow_bloom = _atmosphere.get("glow_bloom", _environment.glow_bloom)
 	_environment.fog_enabled = true
@@ -94,6 +104,25 @@ func _apply_theme_environment() -> void:
 		_sun_light.light_energy = _atmosphere.get("sun_energy", _sun_light.light_energy)
 		_sun_light.light_indirect_energy = _atmosphere.get("sun_indirect_energy", _sun_light.light_indirect_energy)
 		_sun_light.directional_shadow_max_distance = _atmosphere.get("shadow_max_distance", _sun_light.directional_shadow_max_distance)
+		if _is_mobile:
+			_sun_light.directional_shadow_max_distance = minf(_sun_light.directional_shadow_max_distance, MOBILE_SHADOW_MAX_DISTANCE)
+
+
+func _apply_sky_quality() -> void:
+	## Desktop keeps the original HDR panorama; phones keep the procedural sky
+	## from game.tscn.
+	if _is_mobile or _environment.sky == null:
+		return
+	if _environment.sky.sky_material is PanoramaSkyMaterial:
+		return
+	if not ResourceLoader.exists(DESKTOP_SKY_PANORAMA_PATH):
+		return
+	var panorama := load(DESKTOP_SKY_PANORAMA_PATH) as Texture2D
+	if panorama == null:
+		return
+	var sky_material := PanoramaSkyMaterial.new()
+	sky_material.panorama = panorama
+	_environment.sky.sky_material = sky_material
 
 
 func _create_theme_lights() -> void:

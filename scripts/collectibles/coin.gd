@@ -7,6 +7,10 @@ const BOB_SPEED: float = 2.5        # Bob frequency
 const BOB_HEIGHT: float = 0.15      # Bob amplitude
 const MAGNET_RANGE: float = 2.0     # Auto-collect distance
 const MAGNET_SPEED: float = 12.0    # Pull speed when magnetized
+const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
+
+# One shared material per coin type instead of a new material for every coin.
+static var _coin_materials: Dictionary = {}
 
 var coin_type: String = "gold"
 var _model: Node3D = null
@@ -106,7 +110,6 @@ func collect() -> void:
 	AudioManager.play_coin_sound()
 
 	# Spawn particle burst VFX
-	var CoinVFXScript: GDScript = load("res://scripts/vfx/coin_vfx.gd")
 	if CoinVFXScript:
 		var vfx := Node3D.new()
 		vfx.set_script(CoinVFXScript)
@@ -124,6 +127,9 @@ func collect() -> void:
 
 func _apply_coin_material(node: Node, type: String) -> void:
 	## Override coin mesh materials to look like real shiny metal coins.
+	if _coin_materials.has(type):
+		_override_coin_meshes(node, _coin_materials[type])
+		return
 	var mat := StandardMaterial3D.new()
 	match type:
 		"gold":
@@ -147,6 +153,7 @@ func _apply_coin_material(node: Node, type: String) -> void:
 			mat.emission_enabled = true
 			mat.emission = Color(0.7, 0.45, 0.15)
 			mat.emission_energy_multiplier = 0.2
+	_coin_materials[type] = mat
 	_override_coin_meshes(node, mat)
 
 

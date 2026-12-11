@@ -2,6 +2,10 @@ extends Node3D
 ## Chunk — A single segment of the endless runner world.
 ## Creates its own ground, obstacles, decorations, and coins.
 
+const ObstacleSpawnerScript = preload("res://scripts/world/obstacle_spawner.gd")
+const DecorationSpawnerScript = preload("res://scripts/world/decoration_spawner.gd")
+const CoinPatternScript = preload("res://scripts/world/coin_pattern.gd")
+
 var chunk_index: int = 0
 var chunk_length: float = 20.0
 var path_width: float = 8.0
@@ -294,7 +298,7 @@ func _get_chunk_ground_material() -> StandardMaterial3D:
 # --- Obstacles ---
 
 func _spawn_obstacles() -> void:
-	var ObstacleSpawner: GDScript = load("res://scripts/world/obstacle_spawner.gd") as GDScript
+	var ObstacleSpawner: GDScript = ObstacleSpawnerScript
 	if ObstacleSpawner:
 		ObstacleSpawner.call("spawn_obstacles", self, chunk_length, _generator)
 
@@ -302,7 +306,7 @@ func _spawn_obstacles() -> void:
 # --- Decorations ---
 
 func _spawn_decorations() -> void:
-	var DecorationSpawner: GDScript = load("res://scripts/world/decoration_spawner.gd") as GDScript
+	var DecorationSpawner: GDScript = DecorationSpawnerScript
 	if DecorationSpawner:
 		DecorationSpawner.call("spawn_decorations", self, chunk_length, path_width, _generator)
 
@@ -329,7 +333,7 @@ func _spawn_coins() -> void:
 	if randf() > 0.45:
 		return
 
-	var CoinPattern: GDScript = load("res://scripts/world/coin_pattern.gd") as GDScript
+	var CoinPattern: GDScript = CoinPatternScript
 	if not CoinPattern:
 		return
 
@@ -358,7 +362,7 @@ func _spawn_pronunciation_ground_coins() -> void:
 	if randf() > 0.85:
 		return
 
-	var CoinPattern: GDScript = load("res://scripts/world/coin_pattern.gd") as GDScript
+	var CoinPattern: GDScript = CoinPatternScript
 	if not CoinPattern:
 		return
 

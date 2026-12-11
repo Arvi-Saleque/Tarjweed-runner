@@ -222,7 +222,7 @@ func _apply_nature_rock_material(node: Node) -> void:
 		_apply_nature_rock_material(child)
 
 
-func _get_nature_rock_material() -> StandardMaterial3D:
+static func _get_nature_rock_material() -> StandardMaterial3D:
 	if _cached_nature_rock_material != null:
 		return _cached_nature_rock_material
 	if not ResourceLoader.exists(NATURE_ROCK_DIFFUSE_PATH):
@@ -284,7 +284,7 @@ func _add_barricade_piece(parent: Node3D, pos: Vector3, size: Vector3, material:
 	parent.add_child(piece)
 
 
-func _get_nature_wood_material() -> StandardMaterial3D:
+static func _get_nature_wood_material() -> StandardMaterial3D:
 	if _cached_nature_wood_material != null:
 		return _cached_nature_wood_material
 

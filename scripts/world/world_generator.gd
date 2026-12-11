@@ -3,12 +3,24 @@ extends Node3D
 ## The world moves toward the player (player stays at Z=0).
 
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
+const ChunkScript = preload("res://scripts/world/chunk.gd")
+const GiantRockScript = preload("res://scripts/obstacles/giant_rock.gd")
+const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
 
 const CHUNK_LENGTH: float = 20.0
 const PATH_WIDTH: float = 8.0
 const VIEW_DISTANCE: float = 120.0
 const BEHIND_DISTANCE: float = 25.0
 const INITIAL_CHUNKS: int = 8
+# Phones draw less of the road ahead: fewer chunks alive at once.
+const MOBILE_VIEW_DISTANCE: float = 80.0
+const MOBILE_INITIAL_CHUNKS: int = 6
+# Loaded the first time a river, bridge or giant rock appears; loading them
+# up front avoids a hitch in the middle of a run.
+const WARMUP_RESOURCE_PATHS: Array[String] = [
+	"res://assets/Shaders/Water/water_toon_runtime.gdshader",
+	"res://assets/Obstacles/bridges/Nature/Bridge.glb",
+]
 
 var _chunks: Array = []
 var _next_chunk_z: float = 0.0
@@ -17,6 +29,11 @@ var _is_generating: bool = false
 var _chunk_index: int = 0
 var theme_id: String = "nature"
 var theme_profile: Dictionary = {}
+var _is_mobile: bool = OS.has_feature("mobile")
+var _view_distance: float = MOBILE_VIEW_DISTANCE if OS.has_feature("mobile") else VIEW_DISTANCE
+var _initial_chunks: int = MOBILE_INITIAL_CHUNKS if OS.has_feature("mobile") else INITIAL_CHUNKS
+# Strong references keep warmed-up resources in the cache for the whole run.
+var _warm_resources: Array[Resource] = []
 
 # Preloaded resources (passed to chunk spawners)
 var decoration_scenes: Dictionary = {}
@@ -46,6 +63,7 @@ func _ready() -> void:
 	_preload_decorations()
 	_preload_obstacles()
 	_preload_coins()
+	_warm_up_runtime_resources()
 
 	GameManager.game_started.connect(_on_game_started)
 	GameManager.game_over_triggered.connect(_on_game_over)
@@ -81,14 +99,13 @@ func _on_game_over() -> void:
 
 func _spawn_initial_chunks() -> void:
 	var safe_chunk_count: int = 1 if GameManager.is_quiz_mode() else 2
-	for i in INITIAL_CHUNKS:
+	for i in _initial_chunks:
 		_spawn_next_chunk(i < safe_chunk_count)
 
 
 func _spawn_next_chunk(is_safe: bool = false) -> void:
-	var chunk_script: GDScript = load("res://scripts/world/chunk.gd") as GDScript
 	var chunk: Node3D = Node3D.new()
-	chunk.set_script(chunk_script)
+	chunk.set_script(ChunkScript)
 	chunk.position = Vector3(0, 0, _next_chunk_z)
 	_chunk_container.add_child(chunk)
 
@@ -119,7 +136,7 @@ func _ensure_chunks_ahead() -> void:
 
 	# Check if the farthest chunk's front edge is within view distance
 	var farthest_global_z: float = _chunks.back().global_position.z
-	while farthest_global_z > -VIEW_DISTANCE:
+	while farthest_global_z > -_view_distance:
 		_spawn_next_chunk()
 		farthest_global_z = _chunks.back().global_position.z
 
@@ -223,10 +240,11 @@ func _build_nature_road_material() -> StandardMaterial3D:
 		material.normal_texture = load(normal_path) as Texture2D
 		material.normal_scale = 1.1
 
-	if ResourceLoader.exists(rough_path):
+	# Phones skip the roughness and AO maps: two fewer texture reads per pixel.
+	if not _is_mobile and ResourceLoader.exists(rough_path):
 		material.roughness_texture = load(rough_path) as Texture2D
 
-	if ResourceLoader.exists(ao_path):
+	if not _is_mobile and ResourceLoader.exists(ao_path):
 		material.ao_enabled = true
 		material.ao_texture = load(ao_path) as Texture2D
 		material.ao_light_affect = 0.65
@@ -235,10 +253,10 @@ func _build_nature_road_material() -> StandardMaterial3D:
 
 
 func _build_nature_side_material() -> StandardMaterial3D:
-	var diffuse_path := "res://assets/ground/nature_rocky_side/textures/rocky_terrain_02_diff_2k.jpg"
-	var normal_path := "res://assets/ground/nature_rocky_side/textures/rocky_terrain_02_nor_gl_2k.png"
-	var rough_path := "res://assets/ground/nature_rocky_side/textures/rocky_terrain_02_rough_2k.png"
-	var ao_path := "res://assets/ground/nature_rocky_side/textures/rocky_terrain_02_ao_2k.jpg"
+	var diffuse_path := "res://assets/ground/nature_rocky_side/textures/rocky_terrain_02_diff_1k.jpg"
+	var normal_path := "res://assets/ground/nature_rocky_side/textures/rocky_terrain_02_nor_gl_1k.png"
+	var rough_path := "res://assets/ground/nature_rocky_side/textures/rocky_terrain_02_rough_1k.png"
+	var ao_path := "res://assets/ground/nature_rocky_side/textures/rocky_terrain_02_ao_1k.jpg"
 	var road_profile: Dictionary = theme_profile.get("road", {})
 	var fallback := StandardMaterial3D.new()
 	fallback.albedo_color = road_profile.get("side", Color(0.31, 0.47, 0.24, 1.0))
@@ -259,10 +277,10 @@ func _build_nature_side_material() -> StandardMaterial3D:
 		material.normal_texture = load(normal_path) as Texture2D
 		material.normal_scale = 0.75
 
-	if ResourceLoader.exists(rough_path):
+	if not _is_mobile and ResourceLoader.exists(rough_path):
 		material.roughness_texture = load(rough_path) as Texture2D
 
-	if ResourceLoader.exists(ao_path):
+	if not _is_mobile and ResourceLoader.exists(ao_path):
 		material.ao_enabled = true
 		material.ao_texture = load(ao_path) as Texture2D
 		material.ao_light_affect = 0.55
@@ -303,6 +321,21 @@ func _preload_coins() -> void:
 
 	if gold.size() > 0:
 		coin_scenes["gold"] = gold[0]
+
+
+func _warm_up_runtime_resources() -> void:
+	_warm_resources.clear()
+	for path in WARMUP_RESOURCE_PATHS:
+		if ResourceLoader.exists(path):
+			var res: Resource = load(path)
+			if res:
+				_warm_resources.append(res)
+	# Builds the shared coin-burst mesh/material before the first pickup.
+	CoinVFXScript._ensure_shared_resources()
+	if theme_id == "nature":
+		# Builds and caches the giant rock / barricade materials (large textures).
+		GiantRockScript._get_nature_rock_material()
+		GiantRockScript._get_nature_wood_material()
 
 
 func get_coin_scene(type: String) -> PackedScene:

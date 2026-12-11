@@ -5,6 +5,7 @@ extends RefCounted
 enum Pattern { LINE, ARC, ZIGZAG, CLUSTER, RAMP }
 
 const COIN_SCRIPT: String = "res://scripts/collectibles/coin.gd"
+const CoinScript = preload("res://scripts/collectibles/coin.gd")
 const COIN_HEIGHT: float = 0.8
 const COIN_SPACING: float = 2.0
 
@@ -111,7 +112,7 @@ static func _spawn_ramp(parent: Node3D, start: Vector3, lane_idx: int, gen: Node
 # --- Coin Creation ---
 
 static func _create_coin(parent: Node3D, pos: Vector3, type: String, gen: Node3D) -> void:
-	var coin_script: GDScript = load(COIN_SCRIPT) as GDScript
+	var coin_script: GDScript = CoinScript
 	if not coin_script:
 		return
 
