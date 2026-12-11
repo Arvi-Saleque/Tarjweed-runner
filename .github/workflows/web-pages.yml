@@ -1,13 +1,16 @@
 # Builds the browser (Web) version of the game and publishes it on GitHub Pages.
 #
 # Runs on every push to main, and by hand from the Actions tab
-# ("Web build (GitHub Pages)" > Run workflow).
+# ("Web build (GitHub Pages)" > Run workflow). On a pull request it only
+# builds (a check that the web export still works) and publishes nothing.
 # One-time setup: repo Settings > Pages > Source: "GitHub Actions".
 # Link: https://arvi-saleque.github.io/Tarjweed-runner/
 name: Web build (GitHub Pages)
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -17,9 +20,10 @@ permissions:
   id-token: write
 
 # Only one publish at a time; a newer push waits for the running one.
+# Pull requests get their own group, and a newer PR push replaces the old run.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('web-pr-{0}', github.event.pull_request.number) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   GODOT_VERSION: "4.6.3"
@@ -91,14 +95,17 @@ jobs:
           du -sh build/web
 
       - name: Configure Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
 
       - name: Upload site
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-24.04
     environment:
