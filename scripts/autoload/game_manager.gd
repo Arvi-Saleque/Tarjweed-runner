@@ -4,6 +4,7 @@ extends Node
 
 const ControlsManager = preload("res://scripts/input/controls_manager.gd")
 const MenuFlowCatalog = preload("res://scripts/ui/menu_flow_catalog.gd")
+const GameFeatures = preload("res://scripts/game_features.gd")
 
 # --- Signals ---
 signal game_started
@@ -90,7 +91,7 @@ var distance: float = 0.0
 var current_speed: float = BASE_SPEED
 var difficulty_multiplier: float = 1.0
 var play_time: float = 0.0   # Seconds since game_started
-var current_mode: String = "normal"
+var current_mode: String = GameFeatures.default_mode()
 var current_quiz_style: String = "math"
 var current_listen_level: int = 1   # 1..5 in the "listen" (letter sound) stage
 var current_visual_theme: String = "nature"
@@ -236,7 +237,8 @@ func trigger_game_over() -> void:
 		"timestamp": int(Time.get_unix_time_from_system()),
 	}
 	SaveManager.add_leaderboard_entry(_entry)
-	LeaderboardService.submit_entry(_entry)
+	if GameFeatures.ONLINE_LEADERBOARD:
+		LeaderboardService.submit_entry(_entry)
 
 	game_over_triggered.emit()
 
