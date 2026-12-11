@@ -1,0 +1,110 @@
+# Builds the browser (Web) version of the game and publishes it on GitHub Pages.
+#
+# Runs on every push to main, and by hand from the Actions tab
+# ("Web build (GitHub Pages)" > Run workflow).
+# One-time setup: repo Settings > Pages > Source: "GitHub Actions".
+# Link: https://arvi-saleque.github.io/Tarjweed-runner/
+name: Web build (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Only one publish at a time; a newer push waits for the running one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.6.3"
+  GODOT_RELEASE: "4.6.3-stable"
+  # Biggest size (px) for 3D textures in the browser build only.
+  # 512 keeps the download near 90 MB; 1024 looks sharper but is about 150 MB.
+  WEB_TEXTURE_LIMIT: "512"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Godot editor and web templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_RELEASE }}-web-v1
+
+      - name: Download Godot (official release)
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE}"
+          mkdir -p ~/godot/templates
+          cd ~/godot
+          curl -fsSL --retry 3 -o editor.zip "${base}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q editor.zip && rm editor.zip
+          mv "Godot_v${GODOT_RELEASE}_linux.x86_64" godot
+          chmod +x godot
+          # The template bundle is ~1.2 GB; keep only the web files we need.
+          curl -fsSL --retry 3 -o templates.tpz "${base}/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          unzip -j -q templates.tpz \
+            templates/version.txt \
+            templates/web_nothreads_release.zip \
+            templates/web_nothreads_debug.zip \
+            -d templates
+          rm templates.tpz
+
+      - name: Install web export templates
+        run: |
+          set -euo pipefail
+          dest="$HOME/.local/share/godot/export_templates/$(cat ~/godot/templates/version.txt)"
+          mkdir -p "$dest"
+          cp ~/godot/templates/* "$dest/"
+          ~/godot/godot --version
+
+      - name: Import assets
+        run: ~/godot/godot --headless --import
+
+      - name: Shrink 3D textures for the browser
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/web_texture_limit.py . "${WEB_TEXTURE_LIMIT}"
+          ~/godot/godot --headless --import
+
+      - name: Export Web build
+        run: |
+          set -euo pipefail
+          mkdir -p build/web
+          ~/godot/godot --headless --export-release "Web" build/web/index.html
+          test -s build/web/index.pck
+          test -s build/web/index.wasm
+          ls -la build/web
+          du -sh build/web
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
