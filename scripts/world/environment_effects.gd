@@ -4,6 +4,7 @@ extends Node3D
 
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const SkyCloudsScript = preload("res://scripts/world/sky_clouds.gd")
 
 ## The 4K HDR sky is heavy (about 70 MB on disk, large in GPU memory). game.tscn
 ## ships a light procedural sky tuned to the same colours; on High the panorama
@@ -48,6 +49,7 @@ func _ready() -> void:
 		_target_glow = _base_glow_intensity
 		_create_theme_lights()
 		_create_theme_particles()
+		_create_theme_clouds()
 
 	GameManager.speed_changed.connect(_on_speed_changed)
 	GameManager.game_started.connect(_on_game_started)
@@ -169,6 +171,15 @@ func _create_theme_particles() -> void:
 	if _cyber_streaks == null:
 		_cyber_streaks = _create_cyber_light_streaks()
 		add_child(_cyber_streaks)
+
+
+## Soft clouds over the village; the procedural sky on phones has none.
+func _create_theme_clouds() -> void:
+	if _theme_id != "nature":
+		return
+	var clouds: Node3D = SkyCloudsScript.new()
+	clouds.name = "SkyClouds"
+	add_child(clouds)
 
 
 func _update_theme_lights(delta: float) -> void:

@@ -392,15 +392,12 @@ const NATURE_PROFILE: Dictionary = {
 		"enabled": false,
 	},
 	"decorations": {
-		"trees_large": [
-			"res://assets/world/quaternius_nature/trees/CommonTree_2.gltf",
-			"res://assets/world/quaternius_nature/trees/CommonTree_4.gltf",
-		],
-		# No pines in a Bangladesh village: this slot uses the round trees too.
-		"trees_pine": [
-			"res://assets/world/quaternius_nature/trees/CommonTree_4.gltf",
-			"res://assets/world/quaternius_nature/trees/CommonTree_2.gltf",
-		],
+		# Big trees and the tree line are Bangladeshi trees built in code by
+		# VillageScenery (mango, jackfruit, bamboo, taal, coconut, krishnachura),
+		# so the generic round trees, twisted background trees and big rocks are
+		# left out here. Empty lists simply place nothing.
+		"trees_large": [],
+		"trees_pine": [],
 		"bushes": [
 			"res://assets/world/quaternius_nature/plants/Bush_Common.gltf",
 			"res://assets/world/quaternius_nature/plants/Fern_1.gltf",
@@ -408,10 +405,7 @@ const NATURE_PROFILE: Dictionary = {
 		"flowers": [
 			"res://assets/world/quaternius_nature/plants/Flower_4_Group.gltf",
 		],
-		"rocks": [
-			"res://assets/world/quaternius_nature/rocks/Rock_Medium_1.gltf",
-			"res://assets/world/quaternius_nature/rocks/Rock_Medium_2.gltf",
-		],
+		"rocks": [],
 		"rocks_small": [
 			"res://assets/world/quaternius_nature/rocks/RockPath_Round_Small_2.gltf",
 			"res://assets/world/quaternius_nature/rocks/RockPath_Round_Wide.gltf",
@@ -420,10 +414,7 @@ const NATURE_PROFILE: Dictionary = {
 			"res://assets/world/quaternius_nature/plants/Grass_Common_Short.gltf",
 			"res://assets/world/quaternius_nature/plants/Grass_Common_Tall.gltf",
 		],
-		"background": [
-			"res://assets/world/quaternius_nature/background/TwistedTree_4.gltf",
-			"res://assets/world/quaternius_nature/trees/CommonTree_2.gltf",
-		],
+		"background": [],
 	},
 	"obstacles": {
 		"ground": [

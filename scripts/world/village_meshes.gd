@@ -1,9 +1,12 @@
 extends RefCounted
 ## VillageMeshes - Low-poly Bangladesh village props built in code.
 ##
-## Coconut palm, palmyra (taal) palm, banana clump, tin-roof houses, haystack,
-## clay yard and a country boat (nouka). Everything is made here from simple
-## shapes, so there are no model files or textures to load.
+## Coconut palm, palmyra (taal) palm, banana clump, mango, jackfruit and
+## krishnachura trees, a bamboo clump, tin-roof houses, haystack, clay yard, a
+## pond bank with a brick ghat, water lilies (shapla), an egret (bok) and a
+## country boat (nouka). Everything is made here from simple shapes, so there
+## are no model files or textures to load. Clouds for the sky are built here
+## too (get_cloud_mesh), with their own unshaded material.
 ##
 ## Each prop is one mesh with vertex colours and flat normals. All of them use
 ## the paddy field's rice material (vertex colour, double sided), so they add
@@ -63,11 +66,61 @@ const BOAT_PLANK: Color = Color(0.52, 0.38, 0.23)
 const BOAT_CANOPY_A: Color = Color(0.58, 0.45, 0.27)
 const BOAT_CANOPY_B: Color = Color(0.48, 0.36, 0.21)
 
+const MANGO_BARK_A: Color = Color(0.33, 0.25, 0.18)
+const MANGO_BARK_B: Color = Color(0.27, 0.20, 0.14)
+const MANGO_LEAF_TOP: Color = Color(0.27, 0.49, 0.16)
+const MANGO_LEAF_BOTTOM: Color = Color(0.12, 0.28, 0.09)
+
+const JACK_BARK_A: Color = Color(0.36, 0.29, 0.20)
+const JACK_BARK_B: Color = Color(0.30, 0.24, 0.16)
+const JACK_LEAF_TOP: Color = Color(0.20, 0.42, 0.14)
+const JACK_LEAF_BOTTOM: Color = Color(0.08, 0.23, 0.08)
+const JACK_FRUIT: Color = Color(0.56, 0.60, 0.21)
+
+const BAMBOO_CULM_A: Color = Color(0.54, 0.58, 0.27)
+const BAMBOO_CULM_B: Color = Color(0.44, 0.48, 0.22)
+const BAMBOO_LEAF_TOP: Color = Color(0.52, 0.68, 0.25)
+const BAMBOO_LEAF_BOTTOM: Color = Color(0.28, 0.43, 0.14)
+
+const FLAME_BARK: Color = Color(0.40, 0.34, 0.28)
+const FLAME_RED: Color = Color(0.93, 0.29, 0.10)
+const FLAME_DEEP: Color = Color(0.80, 0.19, 0.08)
+const FLAME_LIGHT: Color = Color(0.99, 0.47, 0.14)
+const FLAME_FEATHER: Color = Color(0.30, 0.45, 0.14)
+
+const EGRET_WHITE: Color = Color(0.97, 0.97, 0.95)
+const EGRET_SHADE: Color = Color(0.82, 0.83, 0.82)
+const EGRET_BEAK: Color = Color(0.93, 0.74, 0.18)
+const EGRET_LEG: Color = Color(0.12, 0.12, 0.11)
+
+const LILY_PAD_A: Color = Color(0.20, 0.45, 0.15)
+const LILY_PAD_B: Color = Color(0.29, 0.53, 0.19)
+const SHAPLA_WHITE: Color = Color(0.98, 0.96, 0.94)
+const SHAPLA_PINK: Color = Color(0.96, 0.66, 0.78)
+const SHAPLA_HEART: Color = Color(0.98, 0.80, 0.20)
+
+const POND_MUD_WET: Color = Color(0.33, 0.26, 0.17)
+const POND_MUD: Color = Color(0.47, 0.38, 0.25)
+const POND_GRASS: Color = Color(0.38, 0.54, 0.21)
+const BRICK_SIDE: Color = Color(0.60, 0.26, 0.17)
+const BRICK_TOP: Color = Color(0.70, 0.37, 0.25)
+const PLASTER_TOP: Color = Color(0.74, 0.68, 0.60)
+
+const CLOUD_TOP: Color = Color(1.0, 1.0, 1.0)
+const CLOUD_BOTTOM: Color = Color(0.80, 0.85, 0.91)
+
+## Pond water size (half widths along local X and Z). VillageScenery builds the
+## water surface to match; the "pond" mesh is the bank and the ghat around it.
+const POND_RX: float = 3.2
+const POND_RZ: float = 4.2
+
 const KINDS: Array[String] = [
 	"coconut", "taal", "banana", "house_mud", "house_tin", "haystack", "yard", "boat",
+	"mango", "jackfruit", "bamboo", "krishnachura", "egret", "shapla", "pond",
 ]
 
 static var _meshes: Dictionary = {}
+static var _cloud_mesh: ArrayMesh = null
 
 
 static func get_mesh(kind: String) -> ArrayMesh:
@@ -95,6 +148,20 @@ static func get_mesh(kind: String) -> ArrayMesh:
 			_build_yard(st)
 		"boat":
 			_build_boat(st)
+		"mango":
+			_build_mango(st)
+		"jackfruit":
+			_build_jackfruit(st)
+		"bamboo":
+			_build_bamboo(st)
+		"krishnachura":
+			_build_krishnachura(st)
+		"egret":
+			_build_egret(st)
+		"shapla":
+			_build_shapla(st)
+		"pond":
+			_build_pond(st)
 		_:
 			push_warning("VillageMeshes: unknown kind '%s'" % kind)
 			return null
@@ -103,6 +170,36 @@ static func get_mesh(kind: String) -> ArrayMesh:
 	mesh.surface_set_material(0, PaddyFieldScript._get_rice_material())
 	_meshes[kind] = mesh
 	return mesh
+
+
+## A puffy low-poly cloud about 20 m across, white on top and pale grey-blue
+## underneath. Unshaded, so the sun can't make it look dirty, but fog still
+## softens it with distance.
+static func get_cloud_mesh() -> ArrayMesh:
+	if _cloud_mesh != null:
+		return _cloud_mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var puffs: Array = [
+		[Vector3(0.0, 0.0, 0.0), Vector3(7.0, 2.6, 4.0)],
+		[Vector3(5.2, -0.3, 0.6), Vector3(4.6, 2.1, 3.3)],
+		[Vector3(-5.6, -0.4, -0.4), Vector3(4.8, 2.0, 3.2)],
+		[Vector3(1.6, 2.0, 0.2), Vector3(4.0, 2.4, 3.0)],
+		[Vector3(-2.2, 1.5, 0.9), Vector3(3.6, 2.0, 2.8)],
+	]
+	for i in puffs.size():
+		var puff: Array = puffs[i]
+		_clump(st, puff[0], puff[1], CLOUD_TOP, CLOUD_BOTTOM, 71 + i, 8, 4)
+	st.generate_normals()
+	_cloud_mesh = st.commit()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_cloud_mesh.surface_set_material(0, material)
+	return _cloud_mesh
 
 
 # =============================================================================
@@ -413,6 +510,246 @@ static func _build_boat(st: SurfaceTool) -> void:
 
 	# Bamboo pole (lagi) lying along the boat.
 	_stick(st, Vector3(-2.3, 0.52, 0.18), Vector3(2.0, 0.62, -0.22), 0.035, BAMBOO)
+
+
+# =============================================================================
+# BANGLADESHI TREES
+# =============================================================================
+
+## Mango tree (aam gachh), about 7 m tall: a short thick trunk, three main
+## branches and a broad, dense dark-green dome.
+static func _build_mango(st: SurfaceTool) -> void:
+	var trunk: Array[Vector2] = [Vector2(0.0, 0.36), Vector2(0.9, 0.29), Vector2(2.3, 0.24)]
+	_trunk(st, trunk, MANGO_BARK_A, MANGO_BARK_B)
+	for end: Vector3 in [Vector3(1.4, 3.7, 0.6), Vector3(-1.3, 3.8, -0.7), Vector3(-0.3, 3.9, 1.3)]:
+		_stick(st, Vector3(0.0, 2.1, 0.0), end, 0.12, MANGO_BARK_B)
+	var crowns: Array = [
+		[Vector3(0.0, 4.6, 0.0), Vector3(2.8, 1.9, 2.8)],
+		[Vector3(1.6, 4.1, 0.9), Vector3(1.8, 1.4, 1.7)],
+		[Vector3(-1.6, 4.2, -0.7), Vector3(1.8, 1.5, 1.8)],
+		[Vector3(-0.5, 4.0, 1.7), Vector3(1.6, 1.3, 1.5)],
+		[Vector3(0.4, 5.9, -0.3), Vector3(1.9, 1.3, 1.9)],
+	]
+	for i in crowns.size():
+		var crown: Array = crowns[i]
+		_clump(st, crown[0], crown[1], MANGO_LEAF_TOP, MANGO_LEAF_BOTTOM, 11 + i, 7, 4)
+
+
+## Jackfruit tree (kathal gachh), about 8 m tall: taller and darker than the
+## mango, with big green fruits hanging straight off the trunk.
+static func _build_jackfruit(st: SurfaceTool) -> void:
+	var trunk: Array[Vector2] = [Vector2(0.0, 0.38), Vector2(1.0, 0.31), Vector2(3.0, 0.26), Vector2(4.3, 0.20)]
+	_trunk(st, trunk, JACK_BARK_A, JACK_BARK_B)
+	for end: Vector3 in [Vector3(1.2, 4.3, 0.5), Vector3(-1.1, 4.5, -0.6)]:
+		_stick(st, Vector3(0.0, 3.2, 0.0), end, 0.10, JACK_BARK_B)
+	var crowns: Array = [
+		[Vector3(0.0, 5.1, 0.0), Vector3(2.2, 2.3, 2.2)],
+		[Vector3(0.1, 7.0, -0.1), Vector3(1.5, 1.3, 1.5)],
+		[Vector3(1.4, 4.5, 0.6), Vector3(1.3, 1.1, 1.3)],
+		[Vector3(-1.3, 4.7, -0.8), Vector3(1.4, 1.2, 1.3)],
+	]
+	for i in crowns.size():
+		var crown: Array = crowns[i]
+		_clump(st, crown[0], crown[1], JACK_LEAF_TOP, JACK_LEAF_BOTTOM, 23 + i, 7, 4)
+	# Fruits on the trunk, the jackfruit's give-away.
+	_blob(st, Vector3(0.40, 1.7, 0.05), Vector3(0.21, 0.33, 0.21), JACK_FRUIT)
+	_blob(st, Vector3(-0.30, 2.4, 0.24), Vector3(0.19, 0.30, 0.19), JACK_FRUIT.darkened(0.08))
+	_blob(st, Vector3(0.08, 3.0, -0.34), Vector3(0.18, 0.28, 0.18), JACK_FRUIT)
+
+
+## Bamboo clump (basher jhar), 7-9 m tall: a dozen thin culms that splay out
+## and arch over at the top, with feathery leaf sprays along the upper half.
+static func _build_bamboo(st: SurfaceTool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var culms: int = 12
+	for k in culms:
+		var a: float = TAU * float(k) / float(culms) + rng.randf_range(-0.2, 0.2)
+		var out := Vector3(cos(a), 0.0, sin(a))
+		var base: Vector3 = out * rng.randf_range(0.15, 0.6)
+		var height: float = rng.randf_range(6.6, 8.8)
+		var lean: float = rng.randf_range(1.0, 2.4)
+		var points: Array[Vector3] = []
+		for s in 5:
+			var t: float = float(s) / 4.0
+			# Rises, splays out, then the tip nods over.
+			points.append(base + out * (lean * t * t + 0.9 * pow(t, 4.0)) + Vector3.UP * (height * t - 0.6 * pow(t, 4.0)))
+		for s in 4:
+			_stick(st, points[s], points[s + 1], 0.075 * (1.0 - 0.15 * float(s)), BAMBOO_CULM_A if (s + k) % 2 == 0 else BAMBOO_CULM_B)
+		for s: int in [2, 3, 4]:
+			var size: float = 0.75 + 0.25 * float(s - 2)
+			var center: Vector3 = points[s] + out * 0.35
+			_clump(st, center, Vector3(0.95, 0.45, 0.95) * size, BAMBOO_LEAF_TOP, BAMBOO_LEAF_BOTTOM, 101 + k * 3 + s, 5, 3)
+
+
+## Krishnachura (flame tree), about 5.5 m tall: a short trunk that splits into
+## wide branches under a flat, spreading umbrella of flame-red flowers over
+## feathery green leaves.
+static func _build_krishnachura(st: SurfaceTool) -> void:
+	var trunk: Array[Vector2] = [Vector2(0.0, 0.30), Vector2(1.0, 0.24), Vector2(2.0, 0.21)]
+	_trunk(st, trunk, FLAME_BARK, FLAME_BARK.darkened(0.12))
+	var arms: int = 5
+	for k in arms:
+		var a: float = TAU * float(k) / float(arms) + 0.3
+		_stick(st, Vector3(0.0, 1.9, 0.0), Vector3(cos(a) * 2.2, 3.7, sin(a) * 2.2), 0.10, FLAME_BARK)
+	_clump(st, Vector3(0.0, 4.4, 0.0), Vector3(2.9, 0.95, 2.9), FLAME_RED, FLAME_FEATHER, 31, 8, 3)
+	for k in arms:
+		var a: float = TAU * float(k) / float(arms) + 0.3
+		var top: Color = FLAME_RED if k % 2 == 0 else FLAME_DEEP
+		_clump(st, Vector3(cos(a) * 2.4, 4.0 + 0.15 * float(k % 2), sin(a) * 2.4), Vector3(1.8, 0.8, 1.8), top, FLAME_FEATHER, 41 + k, 7, 3)
+	_clump(st, Vector3(0.7, 5.1, 0.4), Vector3(1.3, 0.55, 1.3), FLAME_LIGHT, FLAME_RED, 51, 6, 3)
+	_clump(st, Vector3(-1.1, 4.9, -0.6), Vector3(1.1, 0.5, 1.1), FLAME_LIGHT, FLAME_DEEP, 52, 6, 3)
+
+
+# =============================================================================
+# WATER LIFE
+# =============================================================================
+
+## Egret (bok), about 0.95 m tall, standing and facing local +X: a white body,
+## an S-shaped neck, a yellow beak and thin black legs.
+static func _build_egret(st: SurfaceTool) -> void:
+	_clump(st, Vector3(0.0, 0.56, 0.0), Vector3(0.24, 0.13, 0.11), EGRET_WHITE, EGRET_SHADE, 61, 6, 3)
+	# Tail.
+	_tri(st, Vector3(-0.18, 0.60, 0.07), Vector3(-0.42, 0.52, 0.0), Vector3(-0.18, 0.60, -0.07), EGRET_SHADE)
+	# Neck in an S, then the head.
+	_stick(st, Vector3(0.16, 0.62, 0.0), Vector3(0.24, 0.74, 0.0), 0.035, EGRET_WHITE)
+	_stick(st, Vector3(0.24, 0.74, 0.0), Vector3(0.18, 0.86, 0.0), 0.03, EGRET_WHITE)
+	_stick(st, Vector3(0.18, 0.86, 0.0), Vector3(0.24, 0.93, 0.0), 0.028, EGRET_WHITE)
+	_blob(st, Vector3(0.26, 0.94, 0.0), Vector3(0.06, 0.05, 0.045), EGRET_WHITE)
+	_stick(st, Vector3(0.30, 0.94, 0.0), Vector3(0.45, 0.91, 0.0), 0.014, EGRET_BEAK)
+	# Legs.
+	for z: float in [-0.04, 0.04]:
+		_stick(st, Vector3(0.0, 0.47, z), Vector3(0.02, 0.0, z * 1.4), 0.012, EGRET_LEG)
+
+
+## Water lilies (shapla), about 1.4 m across: notched round pads lying on the
+## water and two flowers, one white and one pink. Origin at the water line.
+static func _build_shapla(st: SurfaceTool) -> void:
+	var pads: Array = [
+		[Vector2(0.0, 0.0), 0.34], [Vector2(0.55, 0.20), 0.28], [Vector2(-0.45, 0.30), 0.30],
+		[Vector2(0.20, -0.55), 0.26], [Vector2(-0.35, -0.42), 0.24],
+	]
+	for i in pads.size():
+		var pad: Array = pads[i]
+		var c: Vector2 = pad[0]
+		var r: float = float(pad[1])
+		var center := Vector3(c.x, 0.01, c.y)
+		var segments: int = 9
+		var notch: int = i % segments
+		for k in segments:
+			if k == notch:
+				continue
+			var a0: float = TAU * float(k) / float(segments) + float(i)
+			var a1: float = TAU * float(k + 1) / float(segments) + float(i)
+			_tri(st, Vector3(c.x + cos(a0) * r, 0.01, c.y + sin(a0) * r), Vector3(c.x + cos(a1) * r, 0.01, c.y + sin(a1) * r), center, LILY_PAD_A if i % 2 == 0 else LILY_PAD_B)
+	_flower(st, Vector3(0.05, 0.02, 0.02), SHAPLA_WHITE)
+	_flower(st, Vector3(-0.42, 0.02, 0.28), SHAPLA_PINK)
+
+
+static func _flower(st: SurfaceTool, base: Vector3, color: Color) -> void:
+	var petals: int = 7
+	for k in petals:
+		var a: float = TAU * float(k) / float(petals)
+		var a0: float = a - 0.32
+		var a1: float = a + 0.32
+		var tip := base + Vector3(cos(a) * 0.17, 0.17, sin(a) * 0.17)
+		_tri(st, base + Vector3(cos(a0) * 0.05, 0.03, sin(a0) * 0.05), tip, base + Vector3(cos(a1) * 0.05, 0.03, sin(a1) * 0.05), color if k % 2 == 0 else color.darkened(0.06))
+	_blob(st, base + Vector3(0.0, 0.06, 0.0), Vector3(0.04, 0.03, 0.04), SHAPLA_HEART)
+
+
+## Pond bank (pukur par) around an oval of POND_RX by POND_RZ: wet mud at the
+## water, a raised earth lip, then grass sloping down to the ground. A brick
+## ghat with steps into the water and low plastered walls sits on the local -X
+## side, which VillageScenery turns toward the road.
+static func _build_pond(st: SurfaceTool) -> void:
+	var segments: int = 18
+	var rings: Array = [
+		{"d": -0.15, "y": 0.06, "color": POND_MUD_WET},
+		{"d": 0.35, "y": 0.16, "color": POND_MUD},
+		{"d": 1.25, "y": 0.02, "color": POND_GRASS},
+	]
+	var points: Array = []
+	for ring: Dictionary in rings:
+		var row: Array[Vector3] = []
+		for i in segments:
+			var a: float = TAU * float(i) / float(segments)
+			var d: float = float(ring["d"])
+			row.append(Vector3(cos(a) * (POND_RX + d), float(ring["y"]), sin(a) * (POND_RZ + d)))
+		points.append(row)
+	for r in rings.size() - 1:
+		var inner: Array = points[r]
+		var outer: Array = points[r + 1]
+		var ci: Color = rings[r]["color"]
+		var co: Color = rings[r + 1]["color"]
+		for i in segments:
+			var j: int = (i + 1) % segments
+			_tri_colors(st, outer[i], outer[j], inner[j], co, co, ci)
+			_tri_colors(st, outer[i], inner[j], inner[i], co, ci, ci)
+
+	# Brick ghat: a landing, four steps going down into the water, low walls.
+	var edge: float = -POND_RX
+	_box(st, Vector3(edge - 1.45, 0.11, 0.0), Vector3(0.7, 0.32, 2.1), BRICK_SIDE, BRICK_TOP)
+	for k in 4:
+		var top_y: float = 0.27 - 0.085 * float(k)
+		var cx: float = edge - 0.9 + 0.42 * float(k)
+		_box(st, Vector3(cx, (top_y - 0.06) * 0.5, 0.0), Vector3(0.42, top_y + 0.06, 1.7), BRICK_SIDE, BRICK_TOP)
+	for z: float in [-0.95, 0.95]:
+		_box(st, Vector3(edge - 0.6, 0.2, z), Vector3(1.9, 0.52, 0.22), BRICK_SIDE, PLASTER_TOP)
+
+
+# =============================================================================
+# TREE HELPERS
+# =============================================================================
+
+## Trunk from (height, radius) pairs, six sided, in alternating bark colours.
+static func _trunk(st: SurfaceTool, profile: Array[Vector2], color_a: Color, color_b: Color) -> void:
+	var prev: Array[Vector3] = []
+	for i in profile.size():
+		var p: Vector2 = profile[i]
+		var ring := _ring(Vector3(0.0, p.x, 0.0), p.y, 6, 0.2 * float(i))
+		if i > 0:
+			_tube(st, prev, ring, color_a if i % 2 == 0 else color_b)
+		prev = ring
+	_cap(st, prev, Vector3(0.0, profile[profile.size() - 1].x + 0.1, 0.0), color_b)
+
+
+## Lumpy low-poly ellipsoid for tree crowns and clouds. Bands shade from
+## top_color down to bottom_color, and a seeded jitter on every point makes it
+## read as a bunch of leaves rather than a ball. The same seed always gives the
+## same shape, so a mesh built twice looks the same.
+static func _clump(st: SurfaceTool, center: Vector3, radii: Vector3, top_color: Color, bottom_color: Color, seed_value: int, lon: int, lat: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var top := center + Vector3(0.0, radii.y * rng.randf_range(0.95, 1.1), 0.0)
+	var bottom := center - Vector3(0.0, radii.y * 0.85, 0.0)
+	var rows: Array = []
+	for j in range(1, lat):
+		var phi: float = PI * float(j) / float(lat)
+		var phase: float = 0.5 * TAU / float(lon) * float(j % 2)
+		var row: Array[Vector3] = []
+		for i in lon:
+			var theta: float = TAU * float(i) / float(lon) + phase
+			var k: float = rng.randf_range(0.84, 1.12)
+			row.append(center + Vector3(sin(phi) * cos(theta) * radii.x * k, cos(phi) * radii.y * k, sin(phi) * sin(theta) * radii.z * k))
+		rows.append(row)
+
+	var bands: int = rows.size() + 1
+	# Top cap.
+	var first: Array = rows[0]
+	for i in lon:
+		_tri(st, first[i], first[(i + 1) % lon], top, top_color)
+	# Middle bands.
+	for j in rows.size() - 1:
+		var upper: Array = rows[j]
+		var lower: Array = rows[j + 1]
+		var color: Color = top_color.lerp(bottom_color, float(j + 1) / float(bands - 1))
+		for i in lon:
+			var n: int = (i + 1) % lon
+			_quad(st, lower[i], lower[n], upper[n], upper[i], color)
+	# Bottom cap.
+	var last: Array = rows[rows.size() - 1]
+	for i in lon:
+		_tri(st, last[(i + 1) % lon], last[i], bottom, bottom_color)
 
 
 # =============================================================================
