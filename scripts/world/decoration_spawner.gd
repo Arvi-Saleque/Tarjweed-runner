@@ -64,11 +64,10 @@ static func spawn_decorations(chunk: Node3D, chunk_length: float, path_width: fl
 		_spawn_cyber_decorations(chunk, deco_container, chunk_length, path_width, generator)
 		return
 
-	var chunk_index: int = int(chunk.get("chunk_index"))
 	for side in [-1.0, 1.0]:
 		# Where a rice field lies beside the road, only a little grass grows on
 		# the strip between the road and the field, and the trees stand behind it.
-		var has_paddy: bool = PaddyFieldScript.has_field(chunk_index, side)
+		var has_paddy: bool = PaddyFieldScript.has_field_for(chunk, side)
 		if has_paddy:
 			_spawn_embankment_band(deco_container, chunk_length, path_width, generator, side)
 		else:
