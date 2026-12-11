@@ -54,5 +54,5 @@ autostart = false
 wait_time = 0.15
 one_shot = true
 
-[node name="DustVFX" type="GPUParticles3D" parent="."]
+[node name="DustVFX" type="CPUParticles3D" parent="."]
 script = ExtResource("4")

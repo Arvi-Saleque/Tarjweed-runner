@@ -114,3 +114,14 @@ static func apply_rendering(viewport: Viewport, level: String = "") -> void:
 
 static func get_display_name(level: String) -> String:
 	return level.to_upper()
+
+
+## Short-lived point lights (blast flash, projectile glow). On the phone's
+## Compatibility renderer every new light makes each lit object near it draw
+## again, and the first one compiles new light shaders mid-run, which is the
+## stutter seen at the double-tap blast. Phones and desktop Low skip them; the
+## effects keep their emissive glow.
+static func dynamic_effect_lights_enabled() -> bool:
+	if OS.has_feature("mobile"):
+		return false
+	return get_level() != "low"

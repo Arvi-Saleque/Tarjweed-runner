@@ -1,6 +1,8 @@
-extends GPUParticles3D
+extends CPUParticles3D
 ## DustVFX — Running dust particles at the player's feet.
 ## Attach as child of Player. Emits while grounded & running.
+## CPUParticles3D: 8 particles cost nothing on the CPU, and there is no GPU
+## particle shader to compile or transform-feedback pass on the phone.
 
 const DUST_COLOR := Color(0.65, 0.55, 0.4, 0.4)
 
@@ -50,39 +52,31 @@ func _setup_particles() -> void:
 	# Position at feet level
 	position = Vector3(0.0, 0.05, 0.3)  # Slightly behind player
 
-	# Process material
-	var mat := ParticleProcessMaterial.new()
-	mat.direction = Vector3(0, 0.5, 1)  # Kick backward (world moves forward)
-	mat.spread = 35.0
-	mat.initial_velocity_min = 0.5
-	mat.initial_velocity_max = 1.5
-	mat.gravity = Vector3(0, 0.3, 0)  # Slight upward drift
-	mat.damping_min = 3.0
-	mat.damping_max = 5.0
+	direction = Vector3(0, 0.5, 1)  # Kick backward (world moves forward)
+	spread = 35.0
+	initial_velocity_min = 0.5
+	initial_velocity_max = 1.5
+	gravity = Vector3(0, 0.3, 0)  # Slight upward drift
+	damping_min = 3.0
+	damping_max = 5.0
 
 	# Scale over time — grow then fade
-	mat.scale_min = 0.6
-	mat.scale_max = 1.2
+	scale_amount_min = 0.6
+	scale_amount_max = 1.2
 
-	var scale_curve := CurveTexture.new()
 	var curve := Curve.new()
 	curve.add_point(Vector2(0.0, 0.3))
 	curve.add_point(Vector2(0.3, 1.0))
 	curve.add_point(Vector2(1.0, 0.2))
-	scale_curve.curve = curve
-	mat.scale_curve = scale_curve
+	scale_amount_curve = curve
 
 	# Color — brown dust, fades out
-	mat.color = DUST_COLOR
-	var color_ramp := GradientTexture1D.new()
+	color = DUST_COLOR
 	var gradient := Gradient.new()
 	gradient.set_color(0, Color(1, 1, 1, 0.6))
 	gradient.add_point(0.5, Color(1, 1, 1, 0.4))
 	gradient.set_color(gradient.get_point_count() - 1, Color(1, 1, 1, 0))
-	color_ramp.gradient = gradient
-	mat.color_ramp = color_ramp
-
-	process_material = mat
+	color_ramp = gradient
 
 	# Draw pass — billboard dirt texture
 	var quad := QuadMesh.new()
@@ -103,4 +97,4 @@ func _setup_particles() -> void:
 		draw_mat.albedo_color = DUST_COLOR
 
 	quad.material = draw_mat
-	draw_pass_1 = quad
+	mesh = quad
