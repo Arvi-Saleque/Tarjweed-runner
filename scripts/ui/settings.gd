@@ -2,6 +2,7 @@ extends Control
 ## Settings - Audio settings popup with control rebinding.
 
 const ControlsManager = preload("res://scripts/input/controls_manager.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const UISkinIds = preload("res://scripts/ui/ui_skin_ids.gd")
 const SETTINGS_SKIN := UISkinIds.NATURE
 const SETTINGS_FRAME_PATH := "res://assets/UI/mainmenu/settings.png"
@@ -14,6 +15,7 @@ var _sfx_toggle: Button
 var _music_slider: HSlider
 var _sfx_slider: HSlider
 var _close_btn: Button
+var _graphics_btn: Button
 var _binding_buttons: Dictionary = {}
 var _listening_action: String = ""
 var _listening_hint: Label
@@ -93,6 +95,7 @@ func _create_popup() -> void:
 		func(val: float): _on_sfx_volume_changed(val)
 	)
 
+	_create_graphics_selector(_panel)
 	_create_controls_section(_panel)
 
 
@@ -251,6 +254,36 @@ func _style_slider(slider: HSlider) -> void:
 	bg.content_margin_top = 4.0
 	bg.content_margin_bottom = 4.0
 	slider.add_theme_stylebox_override("slider", bg)
+
+
+func _create_graphics_selector(parent: Control) -> void:
+	## Low / Medium / High, in the empty right side of the audio panel.
+	## Tapping the button moves to the next level.
+	var title := UITheme.make_label("GRAPHICS", UITheme.FONT_SMALL, UITheme.get_color("text_ink", SETTINGS_SKIN), SETTINGS_SKIN)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place_control(title, Rect2(0.69, 0.192, 0.19, 0.036))
+	parent.add_child(title)
+
+	_graphics_btn = _make_image_slot_button(GraphicsSettings.get_display_name(GraphicsSettings.get_level()), UITheme.FONT_SMALL, true)
+	var base_color := UITheme.get_color("primary", SETTINGS_SKIN)
+	_graphics_btn.add_theme_stylebox_override("normal", _make_slot_style(base_color, 18))
+	_graphics_btn.add_theme_stylebox_override("hover", _make_slot_style(base_color.lightened(0.12), 18))
+	_graphics_btn.add_theme_stylebox_override("pressed", _make_slot_style(base_color.darkened(0.12), 18))
+	_graphics_btn.tooltip_text = "Low / Medium / High"
+	_graphics_btn.pressed.connect(_on_graphics_pressed)
+	_place_control(_graphics_btn, Rect2(0.70, 0.235, 0.17, 0.062))
+	parent.add_child(_graphics_btn)
+
+
+func _on_graphics_pressed() -> void:
+	var level: String = GraphicsSettings.next_level(GraphicsSettings.get_level())
+	GraphicsSettings.set_level(level)
+	GraphicsSettings.apply_rendering(get_viewport(), level)
+	_set_slot_button_text(_graphics_btn, GraphicsSettings.get_display_name(level))
+	if _listening_hint:
+		_listening_hint.text = "Graphics: %s. Full effect from the next run." % GraphicsSettings.get_display_name(level)
+	AudioManager.play_ui_sound(AudioManager.ui_click)
 
 
 func _create_controls_section(parent: Control) -> void:

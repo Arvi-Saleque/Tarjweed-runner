@@ -6,6 +6,8 @@ extends RefCounted
 const OBSTACLE_SCRIPT: String = "res://scripts/obstacles/obstacle.gd"
 const GIANT_ROCK_SCRIPT: String = "res://scripts/obstacles/giant_rock.gd"
 const NATURE_WATER_SHADER_PATH: String = "res://assets/Shaders/Water/water_toon_runtime.gdshader"
+const ObstacleScript = preload("res://scripts/obstacles/obstacle.gd")
+const GiantRockScript = preload("res://scripts/obstacles/giant_rock.gd")
 
 # Natural mode settings
 const SLOT_SPACING: float = 5.0
@@ -321,7 +323,7 @@ static func _create_pronunciation_jump_row(
 		var lane_x: float = GameManager.LANE_POSITIONS[lane_idx]
 		var pos := Vector3(lane_x, 0.0, 0.0)
 
-		var obs_script: GDScript = load(OBSTACLE_SCRIPT) as GDScript
+		var obs_script: GDScript = ObstacleScript
 		if not obs_script:
 			return jump_row
 
@@ -362,7 +364,7 @@ static func _create_pronunciation_slide_row(
 		var lane_x: float = GameManager.LANE_POSITIONS[lane_idx]
 		var pos := Vector3(lane_x, 0.9, 0.0)
 
-		var obs_script: GDScript = load(OBSTACLE_SCRIPT) as GDScript
+		var obs_script: GDScript = ObstacleScript
 		if not obs_script:
 			return slide_row
 
@@ -393,7 +395,7 @@ static func _create_pronunciation_blast_row(
 	expected_word: String,
 	required_action: String
 ) -> Node3D:
-	var rock_script: GDScript = load(GIANT_ROCK_SCRIPT) as GDScript
+	var rock_script: GDScript = GiantRockScript
 	if not rock_script:
 		return null
 
@@ -546,7 +548,7 @@ static func _create_quiz_row_typed(parent: Node3D, z_pos: float, generator: Node
 			for lane_idx in 3:
 				var lane_x: float = GameManager.LANE_POSITIONS[lane_idx]
 				var pos := Vector3(lane_x, 0.0, 0.0)
-				var obs_script: GDScript = load(OBSTACLE_SCRIPT) as GDScript
+				var obs_script: GDScript = ObstacleScript
 				if not obs_script:
 					return
 				var obstacle := Area3D.new()
@@ -574,7 +576,7 @@ static func _create_quiz_row_typed(parent: Node3D, z_pos: float, generator: Node
 			for lane_idx in 3:
 				var lane_x: float = GameManager.LANE_POSITIONS[lane_idx]
 				var pos := Vector3(lane_x, 0.0, 0.0)
-				var obs_script: GDScript = load(OBSTACLE_SCRIPT) as GDScript
+				var obs_script: GDScript = ObstacleScript
 				if not obs_script:
 					return
 				var obstacle := Area3D.new()
@@ -595,7 +597,7 @@ static func _create_quiz_row_typed(parent: Node3D, z_pos: float, generator: Node
 
 		QUIZ_TYPE_BLAST:
 			# Giant rock across all 3 lanes — answer multiplication to blast
-			var rock_script: GDScript = load(GIANT_ROCK_SCRIPT) as GDScript
+			var rock_script: GDScript = GiantRockScript
 			if not rock_script:
 				return
 			var rock := Area3D.new()
@@ -1039,7 +1041,7 @@ static func _get_lanes_for_pattern(pattern: int) -> Array[int]:
 
 
 static func _create_obstacle(parent: Node3D, pos: Vector3, generator: Node3D) -> void:
-	var obs_script: GDScript = load(OBSTACLE_SCRIPT) as GDScript
+	var obs_script: GDScript = ObstacleScript
 	if not obs_script:
 		return
 
@@ -1070,7 +1072,7 @@ static func _create_obstacle(parent: Node3D, pos: Vector3, generator: Node3D) ->
 
 
 static func _create_overhead_obstacle(parent: Node3D, pos: Vector3, generator: Node3D) -> void:
-	var obs_script: GDScript = load(OBSTACLE_SCRIPT) as GDScript
+	var obs_script: GDScript = ObstacleScript
 	if not obs_script:
 		return
 
@@ -1126,7 +1128,7 @@ static func _should_spawn_giant_rock(chunk_dist: float, spacing_scale: float = 1
 
 
 static func _create_giant_rock(parent: Node3D, pos: Vector3, generator: Node3D) -> void:
-	var rock_script: GDScript = load(GIANT_ROCK_SCRIPT) as GDScript
+	var rock_script: GDScript = GiantRockScript
 	if not rock_script:
 		return
 
