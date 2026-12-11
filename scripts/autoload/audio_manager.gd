@@ -7,10 +7,12 @@ const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
 const BUS_SFX: StringName = &"SFX"
 const BUS_UI: StringName = &"UI"
-# The nature tracks are mixed about 4 dB quieter than the old music files,
-# so they play a little higher to end up at the same level.
-const MENU_MUSIC_TARGET_DB: float = -10.0
-const GAMEPLAY_MUSIC_TARGET_DB: float = -6.0
+## Background nature sound levels. Kept well under the letter audio so the
+## child hears the letter clearly (lowered again after a play test: it was
+## still too loud). The Music slider in Settings scales these further.
+const MENU_MUSIC_TARGET_DB: float = -16.0
+const GAMEPLAY_MUSIC_TARGET_DB: float = -13.0
+const PAUSED_MUSIC_TARGET_DB: float = -19.0
 
 # --- Background sound choice (Settings > Background) ---
 const BACKGROUND_SETTING_KEY := "background_sound"
@@ -320,7 +322,7 @@ func set_background_sound(choice: String) -> void:
 		return
 	if _in_gameplay_music:
 		# While the game is paused the music stays at the softer pause level.
-		var target_db: float = -12.0 if get_tree().paused else GAMEPLAY_MUSIC_TARGET_DB
+		var target_db: float = PAUSED_MUSIC_TARGET_DB if get_tree().paused else GAMEPLAY_MUSIC_TARGET_DB
 		_play_music_track(_get_gameplay_track(), target_db, 0.8, -24.0)
 	else:
 		_play_music_track(_get_menu_track(), MENU_MUSIC_TARGET_DB, 0.8, -24.0)
@@ -713,7 +715,7 @@ func _on_game_paused() -> void:
 	if _music_player.playing:
 		var tween: Tween = create_tween()
 		tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		tween.tween_property(_music_player, "volume_db", -12.0, 0.3)
+		tween.tween_property(_music_player, "volume_db", PAUSED_MUSIC_TARGET_DB, 0.3)
 
 
 func _on_game_resumed() -> void:

@@ -2,8 +2,8 @@ extends Node
 ## ShaderWarmup — Draws, once, everything that otherwise appears for the first
 ## time in the middle of a run: the double-tap blast (projectile or laser,
 ## sparks, smoke, ring, debris), coin burst, river water, bridge, the
-## giant rock models and the village's wind, water, ground, wing-beat and
-## light-mote shaders (NatureFX).
+## giant rock models and the village's wind, water, ground and wing-beat
+## shaders (NatureFX).
 ##
 ## The phone uses the Compatibility (OpenGL) renderer, which compiles a shader
 ## the first time something is drawn with it. Doing that mid-run is the short
@@ -126,7 +126,7 @@ func _add_items() -> void:
 	_place(river, 0.2)
 
 	# Village shaders: wind props, rice, pond water, painted ground, birds
-	# and butterflies, light motes (only those the graphics level uses).
+	# and butterflies (only those the graphics level uses).
 	for node in NatureFXScript.build_warmup_nodes():
 		_place(node)
 

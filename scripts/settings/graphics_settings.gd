@@ -11,8 +11,8 @@ extends RefCounted
 ##
 ## The village's living details (NatureFX) follow the level too: Low keeps the
 ## old plain materials, Medium adds wind, rippling water, painted ground, birds
-## and a few butterflies, High adds water sparkles, flowers and pebbles, more
-## butterflies and floating light motes.
+## and a few butterflies, High adds water sparkles, flowers and pebbles and
+## more butterflies.
 
 const SETTING_KEY: String = "graphics_quality"
 const LEVELS: Array[String] = ["low", "medium", "high"]
@@ -40,7 +40,6 @@ const PROFILES: Dictionary = {
 		"fine_detail": false,
 		"birds": false,
 		"butterflies": 0,
-		"light_motes": false,
 	},
 	"medium": {
 		"shadow_atlas_size": 2048,
@@ -59,7 +58,6 @@ const PROFILES: Dictionary = {
 		"fine_detail": false,
 		"birds": true,
 		"butterflies": 5,
-		"light_motes": false,
 	},
 	"high": {
 		"shadow_atlas_size": 2048,
@@ -78,7 +76,6 @@ const PROFILES: Dictionary = {
 		"fine_detail": true,
 		"birds": true,
 		"butterflies": 10,
-		"light_motes": true,
 	},
 }
 
