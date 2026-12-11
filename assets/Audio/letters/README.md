@@ -1,6 +1,6 @@
 # Letter sounds for the Letters (Listen & Pick) mode
 
-Put one short recording per Arabic letter in this folder. The game picks them up by file name.
+One short recording per Arabic letter lives in this folder. The game picks them up by file name.
 
 - Format: `.ogg` (best), `.wav` or `.mp3`. Mono, 44.1 kHz, about 1 second, no silence at the start.
 - Say the letter's name the way it is taught in Qaida (for example "baa" for ب).
@@ -39,3 +39,13 @@ Put one short recording per Arabic letter in this folder. The game picks them up
 | `28_ya.ogg` | ي | ইয়া |
 
 Levels use these letters: level 1 = 01, 02, 23, 24; level 2 adds 03, 10, 12, 25; level 3 adds 05, 08, 20, 22, 26, 28; level 4 adds 04, 07, 09, 11, 13, 19, 21, 27; level 5 adds 06, 14, 15, 16, 17, 18.
+
+## Source and license of the current recordings
+
+The 28 `.ogg` files come from [razunatmohammed88-cyber/arabic-alphabet-audio](https://github.com/razunatmohammed88-cyber/arabic-alphabet-audio) (commit `43b01d1`), released under the MIT License. A copy of that license is in `LICENSE-audio.txt`; keep it with the files.
+
+- Recorded by one adult male speaker on an Android phone. The speaker is not named, and the MIT license is the uploader's own statement.
+- The pronunciations have not been checked by a Qaida teacher yet. Please have a teacher listen to all 28 before a Play Store release, and replace any that are off (same file name).
+- Processing: high-pass at 70 Hz, silence trimmed at both ends, loudness evened out (about -18 LUFS), mono, 44.1 kHz, Ogg Vorbis quality 5.
+- Source file to game file: `taa.mp3` is ت (`03_ta`), `taa'.mp3` is ط (`16_taa`), `thaa.mp3` is ث (`04_tha`), `thaa'.mp3` is ظ (`17_zaa`), `haa.mp3` is ح (`06_hha`), `haa'.mp3` is ه (`27_ha`). This was checked from the recording sessions and the vowel sound, since the source names are loose.
+- The Web export preset includes `assets/Audio/letters/*` explicitly, because that preset only exports resources used by scenes and these files are loaded by name at runtime.
