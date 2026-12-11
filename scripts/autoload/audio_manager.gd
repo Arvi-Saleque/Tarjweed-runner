@@ -25,6 +25,9 @@ const BACKGROUND_NAMES := {
 }
 const AMBIENCE_BIRDS_PATH := "res://assets/Audio/ambience/morning_birds.ogg"
 const AMBIENCE_POND_PATH := "res://assets/Audio/ambience/pond_frogs_birds.ogg"
+const LEVEL_COMPLETE_PATH := "res://assets/Audio/ambience/level_complete_birds.ogg"
+# How far the background drops while the level-complete panel is open.
+const LEVEL_COMPLETE_DUCK_DB: float = 8.0
 
 # --- Base Gameplay SFX ---
 var sfx_jump: AudioStream
@@ -32,6 +35,7 @@ var sfx_landing: AudioStream
 var sfx_collision: AudioStream
 var sfx_fail: AudioStream
 var sfx_victory: AudioStream
+var sfx_level_complete: AudioStream   # short, soft bird song for a passed level
 var sfx_coin_collect: AudioStream
 var sfx_coin_collect_alt: AudioStream
 var sfx_slide: AudioStream
@@ -276,6 +280,16 @@ func start_menu_music(duration: float = 1.5) -> void:
 	_play_music_track(menu_track, MENU_MUSIC_TARGET_DB, duration, -24.0)
 
 
+## Lowers the background while the level-complete panel is open. The next
+## start_gameplay_music() or start_menu_music() brings it back up.
+func duck_for_level_complete() -> void:
+	if not _music_player.playing:
+		return
+	var tween: Tween = create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(_music_player, "volume_db", GAMEPLAY_MUSIC_TARGET_DB - LEVEL_COMPLETE_DUCK_DB, 0.4)
+
+
 # --- Public API: Background sound choice ---
 
 func get_background_sound() -> String:
@@ -453,6 +467,9 @@ func _load_audio_resources() -> void:
 	sfx_collision = _try_load("res://assets/Audio/collision.wav")
 	sfx_fail = _try_load("res://assets/Audio/fail.wav")
 	sfx_victory = _try_load("res://assets/Audio/victory.wav")
+	sfx_level_complete = _try_load(LEVEL_COMPLETE_PATH)
+	if sfx_level_complete == null:
+		sfx_level_complete = sfx_victory
 	sfx_coin_collect = _try_load("res://assets/Audio/Gameplay/rpg_audio/handleCoins.ogg")
 	sfx_coin_collect_alt = _try_load("res://assets/Audio/Gameplay/rpg_audio/handleCoins2.ogg")
 
