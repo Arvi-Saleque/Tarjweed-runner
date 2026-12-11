@@ -3,6 +3,9 @@ class_name ThemeRegistry
 ## ThemeRegistry - Centralized visual theme profiles for gameplay presentation.
 ## Gameplay mode stays in GameManager.current_mode; visuals come from current_visual_theme.
 
+const GameFeaturesScript = preload("res://scripts/game_features.gd")
+const PlayerOutfitsScript = preload("res://scripts/player/player_outfits.gd")
+
 const CYBERPRANK_PLAYER_VARIANTS: Dictionary = {
 	"character": {
 		"id": "character",
@@ -168,6 +171,61 @@ const CYBERPRANK_PLAYER_VARIANTS: Dictionary = {
 }
 
 const NATURE_PLAYER_VARIANTS: Dictionary = {
+	# Bangladeshi kid outfits (see scripts/player/player_outfits.gd).
+	"bd_panjabi": {
+		"id": "bd_panjabi",
+		"title": "PANJABI",
+		"subtitle": "Panjabi, pajama and tupi",
+		"color": Color(0.93, 0.92, 0.84),
+		"icon_text": "PNJ",
+		"base_scene_path": "res://assets/Characters/nature_variants/Kimono_Male.gltf",
+		"preview_image_path": "res://assets/UI/nature/runner_previews/kimono_male.png",
+		"fallback_scene_paths": [
+			"res://assets/Characters/Animations_GLTF/Rig_Medium/Rig_Medium_MovementBasic.glb",
+		],
+		"extra_anim_scene_paths": [],
+		"visual_scale": 0.58,
+		"style": "bd_outfit",
+		"outfit": "bd_panjabi",
+		"preview_scale": 1.04,
+		"preview_height": -0.98,
+	},
+	"bd_lungi": {
+		"id": "bd_lungi",
+		"title": "LUNGI",
+		"subtitle": "Check lungi and fotua",
+		"color": Color(0.20, 0.34, 0.62),
+		"icon_text": "LNG",
+		"base_scene_path": "res://assets/Characters/nature_variants/Kimono_Male.gltf",
+		"preview_image_path": "res://assets/UI/nature/runner_previews/kimono_male.png",
+		"fallback_scene_paths": [
+			"res://assets/Characters/Animations_GLTF/Rig_Medium/Rig_Medium_MovementBasic.glb",
+		],
+		"extra_anim_scene_paths": [],
+		"visual_scale": 0.58,
+		"style": "bd_outfit",
+		"outfit": "bd_lungi",
+		"preview_scale": 1.04,
+		"preview_height": -0.98,
+	},
+	"bd_school": {
+		"id": "bd_school",
+		"title": "SCHOOL",
+		"subtitle": "School shirt, pants and tie",
+		"color": Color(0.16, 0.22, 0.42),
+		"icon_text": "SCH",
+		"base_scene_path": "res://assets/Characters/nature_variants/Cowboy_Male.gltf",
+		"preview_image_path": "res://assets/UI/nature/runner_previews/cowboy_male.png",
+		"fallback_scene_paths": [
+			"res://assets/Characters/Animations_GLTF/Rig_Medium/Rig_Medium_MovementBasic.glb",
+		],
+		"extra_anim_scene_paths": [],
+		"visual_scale": 0.58,
+		"style": "bd_outfit",
+		"outfit": "bd_school",
+		"preview_scale": 1.04,
+		"preview_height": -0.98,
+	},
 	"elf": {
 		"id": "elf",
 		"title": "ELF",
@@ -692,6 +750,9 @@ static func get_player_profile(theme_id: String = "", variant_id: String = "") -
 	var resolved_theme: String = theme_id if not theme_id.is_empty() else GameManager.current_visual_theme
 	if resolved_theme == "nature":
 		var resolved_nature_variant: String = variant_id if not variant_id.is_empty() else GameManager.current_player_variant
+		# Letters-only build: the runner always wears a Bangladeshi outfit.
+		if GameFeaturesScript.LETTERS_ONLY and not PlayerOutfitsScript.is_outfit(resolved_nature_variant):
+			resolved_nature_variant = PlayerOutfitsScript.DEFAULT_OUTFIT
 		if resolved_nature_variant.is_empty() or resolved_nature_variant == "nature_default" or not NATURE_PLAYER_VARIANTS.has(resolved_nature_variant):
 			resolved_nature_variant = "elf"
 		return NATURE_PLAYER_VARIANTS[resolved_nature_variant].duplicate(true)
