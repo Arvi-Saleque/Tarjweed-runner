@@ -16,6 +16,9 @@ extends RefCounted
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 
 # --- Colours (sRGB) ---
+# A colour's alpha marks a painted surface for NatureFX's props shader (Medium/
+# High): 0.9 mud plaster and clay, 0.8 corrugated tin, 0.7 straw. The props are
+# opaque, so the alpha is never drawn as see-through.
 const PALM_TRUNK_A: Color = Color(0.55, 0.45, 0.33)
 const PALM_TRUNK_B: Color = Color(0.46, 0.37, 0.27)
 const PALM_FROND_BASE: Color = Color(0.27, 0.50, 0.16)
@@ -38,33 +41,33 @@ const BANANA_LEAF_TIP: Color = Color(0.50, 0.74, 0.24)
 const BANANA_LEAF_DRY: Color = Color(0.56, 0.50, 0.26)
 const BANANA_FLOWER: Color = Color(0.45, 0.16, 0.26)
 
-const PLINTH_SIDE: Color = Color(0.50, 0.38, 0.27)
-const PLINTH_TOP: Color = Color(0.60, 0.47, 0.34)
-const MUD_WALL: Color = Color(0.68, 0.54, 0.39)
-const MUD_WALL_DARK: Color = Color(0.62, 0.48, 0.34)
-const TIN_WALL_A: Color = Color(0.27, 0.50, 0.48)
-const TIN_WALL_B: Color = Color(0.22, 0.43, 0.42)
-const TIN_ROOF_A: Color = Color(0.66, 0.68, 0.70)
-const TIN_ROOF_B: Color = Color(0.53, 0.55, 0.58)
-const RUST_ROOF_A: Color = Color(0.56, 0.34, 0.21)
-const RUST_ROOF_B: Color = Color(0.46, 0.27, 0.17)
+const PLINTH_SIDE: Color = Color(0.50, 0.38, 0.27, 0.9)
+const PLINTH_TOP: Color = Color(0.60, 0.47, 0.34, 0.9)
+const MUD_WALL: Color = Color(0.68, 0.54, 0.39, 0.9)
+const MUD_WALL_DARK: Color = Color(0.62, 0.48, 0.34, 0.9)
+const TIN_WALL_A: Color = Color(0.27, 0.50, 0.48, 0.8)
+const TIN_WALL_B: Color = Color(0.22, 0.43, 0.42, 0.8)
+const TIN_ROOF_A: Color = Color(0.66, 0.68, 0.70, 0.8)
+const TIN_ROOF_B: Color = Color(0.53, 0.55, 0.58, 0.8)
+const RUST_ROOF_A: Color = Color(0.56, 0.34, 0.21, 0.8)
+const RUST_ROOF_B: Color = Color(0.46, 0.27, 0.17, 0.8)
 const RIDGE_CAP: Color = Color(0.38, 0.38, 0.40)
 const DOOR: Color = Color(0.33, 0.21, 0.13)
 const WINDOW_FRAME: Color = Color(0.20, 0.36, 0.56)
 const WINDOW_DARK: Color = Color(0.13, 0.11, 0.09)
 
-const HAY_A: Color = Color(0.83, 0.67, 0.33)
-const HAY_B: Color = Color(0.74, 0.58, 0.27)
+const HAY_A: Color = Color(0.83, 0.67, 0.33, 0.7)
+const HAY_B: Color = Color(0.74, 0.58, 0.27, 0.7)
 const BAMBOO: Color = Color(0.52, 0.42, 0.24)
 
-const YARD_EDGE: Color = Color(0.66, 0.53, 0.38)
-const YARD_CENTER: Color = Color(0.76, 0.63, 0.47)
+const YARD_EDGE: Color = Color(0.66, 0.53, 0.38, 0.9)
+const YARD_CENTER: Color = Color(0.76, 0.63, 0.47, 0.9)
 
 const BOAT_HULL: Color = Color(0.19, 0.15, 0.12)
 const BOAT_RIM: Color = Color(0.45, 0.32, 0.19)
 const BOAT_PLANK: Color = Color(0.52, 0.38, 0.23)
-const BOAT_CANOPY_A: Color = Color(0.58, 0.45, 0.27)
-const BOAT_CANOPY_B: Color = Color(0.48, 0.36, 0.21)
+const BOAT_CANOPY_A: Color = Color(0.58, 0.45, 0.27, 0.7)
+const BOAT_CANOPY_B: Color = Color(0.48, 0.36, 0.21, 0.7)
 
 const MANGO_BARK_A: Color = Color(0.33, 0.25, 0.18)
 const MANGO_BARK_B: Color = Color(0.27, 0.20, 0.14)
@@ -100,7 +103,7 @@ const SHAPLA_PINK: Color = Color(0.96, 0.66, 0.78)
 const SHAPLA_HEART: Color = Color(0.98, 0.80, 0.20)
 
 const POND_MUD_WET: Color = Color(0.33, 0.26, 0.17)
-const POND_MUD: Color = Color(0.47, 0.38, 0.25)
+const POND_MUD: Color = Color(0.47, 0.38, 0.25, 0.9)
 const POND_GRASS: Color = Color(0.38, 0.54, 0.21)
 const BRICK_SIDE: Color = Color(0.60, 0.26, 0.17)
 const BRICK_TOP: Color = Color(0.70, 0.37, 0.25)
@@ -129,8 +132,8 @@ const SIGN_WOOD: Color = Color(0.40, 0.27, 0.16)
 const SIGN_BOARD: Color = Color(0.10, 0.36, 0.20)
 const SIGN_BOARD_EDGE: Color = Color(0.86, 0.72, 0.30)
 
-const CLOUD_TOP: Color = Color(1.0, 1.0, 1.0)
-const CLOUD_BOTTOM: Color = Color(0.80, 0.85, 0.91)
+const CLOUD_TOP: Color = Color(1.0, 0.97, 0.91)
+const CLOUD_BOTTOM: Color = Color(0.95, 0.80, 0.74)
 
 ## Pond water size (half widths along local X and Z). VillageScenery builds the
 ## water surface to match; the "pond" mesh is the bank and the ghat around it.
@@ -210,8 +213,8 @@ static func get_mesh(kind: String) -> ArrayMesh:
 	return mesh
 
 
-## A puffy low-poly cloud about 20 m across, white on top and pale grey-blue
-## underneath. Unshaded, so the sun can't make it look dirty, but fog still
+## A puffy low-poly cloud about 20 m across, warm cream on top and peach
+## underneath, lit like late afternoon (golden hour). Unshaded, so the sun can't make it look dirty, but fog still
 ## softens it with distance.
 static func get_cloud_mesh() -> ArrayMesh:
 	if _cloud_mesh != null:

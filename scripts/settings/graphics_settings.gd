@@ -8,6 +8,11 @@ extends RefCounted
 ## Assets are shared by every phone (one Play Store app), so High on a phone
 ## brings back shadows, glow, view distance and the road detail maps, but not
 ## the 4K HDR sky, which is left out of the Android export.
+##
+## The village's living details (NatureFX) follow the level too: Low keeps the
+## old plain materials, Medium adds wind, rippling water, painted ground, birds
+## and a few butterflies, High adds water sparkles, flowers and pebbles, more
+## butterflies and floating light motes.
 
 const SETTING_KEY: String = "graphics_quality"
 const LEVELS: Array[String] = ["low", "medium", "high"]
@@ -28,6 +33,14 @@ const PROFILES: Dictionary = {
 		"render_scale": 0.8,
 		"detail_maps": false,
 		"hdr_sky": false,
+		# Nature look (NatureFX, WildlifeMotion).
+		"wind": false,
+		"fancy_water": false,
+		"painted": false,
+		"fine_detail": false,
+		"birds": false,
+		"butterflies": 0,
+		"light_motes": false,
 	},
 	"medium": {
 		"shadow_atlas_size": 2048,
@@ -39,6 +52,14 @@ const PROFILES: Dictionary = {
 		"render_scale": 1.0,
 		"detail_maps": false,
 		"hdr_sky": false,
+		# Nature look (NatureFX, WildlifeMotion).
+		"wind": true,
+		"fancy_water": true,
+		"painted": true,
+		"fine_detail": false,
+		"birds": true,
+		"butterflies": 5,
+		"light_motes": false,
 	},
 	"high": {
 		"shadow_atlas_size": 2048,
@@ -50,6 +71,14 @@ const PROFILES: Dictionary = {
 		"render_scale": 1.0,
 		"detail_maps": true,
 		"hdr_sky": true,
+		# Nature look (NatureFX, WildlifeMotion).
+		"wind": true,
+		"fancy_water": true,
+		"painted": true,
+		"fine_detail": true,
+		"birds": true,
+		"butterflies": 10,
+		"light_motes": true,
 	},
 }
 

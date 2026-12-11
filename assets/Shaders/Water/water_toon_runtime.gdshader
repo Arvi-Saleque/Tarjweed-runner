@@ -20,6 +20,8 @@ uniform vec2 detail_velocity = vec2(-0.03, 0.04);
 uniform float displacement_amount = 0.10;
 uniform float refraction_amount = 0.012;
 uniform float highlight_amount = 0.18;
+// Small twinkling sun glints (High graphics, nature theme). 0 = off.
+uniform float sparkle_amount = 0.0;
 
 group_uniforms Foam;
 uniform float edge_foam_strength = 1.15;
@@ -108,9 +110,20 @@ void fragment() {
 	float wave_dz = sample_wave_height(world_pos.xz + vec2(0.0, 0.08)) - sample_wave_height(world_pos.xz - vec2(0.0, 0.08));
 	NORMAL = normalize(vec3(-wave_dx * 3.0, 1.0, -wave_dz * 3.0));
 
+	vec3 glint = vec3(0.0);
+	if (sparkle_amount > 0.0) {
+		vec2 g = world_pos.xz * 2.2 + TIME * primary_velocity * 4.0;
+		vec2 cell = floor(g);
+		float h = hash12(cell);
+		vec2 f = fract(g) - 0.5 - (vec2(hash12(cell + vec2(7.1)), hash12(cell + vec2(3.3))) - 0.5) * 0.6;
+		float twinkle = sin(TIME * (2.0 + h * 3.0) + h * 40.0);
+		glint = vec3(1.0, 0.92, 0.74) * step(0.86, h) * smoothstep(0.55, 1.0, twinkle)
+			* smoothstep(0.12, 0.0, length(f)) * (1.0 - foam) * sparkle_amount;
+	}
+
 	ALBEDO = color;
 	ROUGHNESS = mix(0.10, 0.34, foam);
 	SPECULAR = 0.35;
-	EMISSION = highlight_color.rgb * smoothstep(0.70, 1.0, wave) * 0.08;
+	EMISSION = highlight_color.rgb * smoothstep(0.70, 1.0, wave) * 0.08 + glint * 2.0;
 	ALPHA = alpha_strength;
 }

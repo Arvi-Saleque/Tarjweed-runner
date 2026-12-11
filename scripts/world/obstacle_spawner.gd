@@ -8,6 +8,7 @@ const GIANT_ROCK_SCRIPT: String = "res://scripts/obstacles/giant_rock.gd"
 const NATURE_WATER_SHADER_PATH: String = "res://assets/Shaders/Water/water_toon_runtime.gdshader"
 const ObstacleScript = preload("res://scripts/obstacles/obstacle.gd")
 const GiantRockScript = preload("res://scripts/obstacles/giant_rock.gd")
+const NatureFX = preload("res://scripts/world/nature_fx.gd")
 # Spawn logs go over the debugger link on every chunk; turn on only to debug.
 const DEBUG_SPAWN_LOGS: bool = false
 
@@ -728,6 +729,8 @@ static func _create_nature_water_surface(size: Vector2, y: float) -> MeshInstanc
 	material.set_shader_parameter("edge_foam_strength", 1.05)
 	material.set_shader_parameter("wave_foam_threshold", 0.70)
 	material.set_shader_parameter("wave_foam_softness", 0.16)
+	# High: small twinkling sun glints on the river (NatureFX).
+	material.set_shader_parameter("sparkle_amount", 1.0 if NatureFX.fine_detail_enabled() else 0.0)
 
 	plane.material = material
 	mesh_instance.mesh = plane
