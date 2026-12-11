@@ -137,6 +137,7 @@ func _ready() -> void:
 
 	_jingle_player = AudioStreamPlayer.new()
 	_jingle_player.name = "LevelJingle"
+	_jingle_player.bus = &"SFX"
 	_jingle_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_jingle_player)
 
@@ -278,6 +279,7 @@ func create_row_question() -> Dictionary:
 # =============================================================================
 
 func _on_game_started() -> void:
+	stop_jingle()
 	_stop_voice()
 	_reset_runtime()
 	if not GameManager.is_listen_mode():
@@ -537,13 +539,26 @@ func _on_voice_finished() -> void:
 
 
 func _play_jingle() -> void:
+	AudioManager.duck_for_level_complete()
 	if not AudioManager.is_sfx_enabled():
 		return
-	var stream: AudioStream = AudioManager.sfx_victory
+	var stream: AudioStream = AudioManager.sfx_level_complete
 	if stream == null:
 		return
+	_jingle_player.volume_db = 0.0
 	_jingle_player.stream = stream
 	_jingle_player.play()
+
+
+## Stops the level-complete sound with a short fade. Called when the child
+## picks next level, play again or menu, and whenever a new run starts.
+func stop_jingle(fade_seconds: float = 0.25) -> void:
+	if _jingle_player == null or not _jingle_player.playing:
+		return
+	var tween: Tween = create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(_jingle_player, "volume_db", -40.0, fade_seconds)
+	tween.tween_callback(_jingle_player.stop)
 
 
 func _duck_music(enable: bool) -> void:
