@@ -239,7 +239,8 @@ func _setup_recording_backend() -> void:
 	_mic_player.stream = AudioStreamMicrophone.new()
 	_mic_player.bus = capture_bus_name
 	add_child(_mic_player)
-	_mic_player.play()
+	# The microphone is NOT opened here. It opens only when voice mode
+	# gameplay starts (see _start_mic) and closes when that mode ends.
 
 	_warmup_request = HTTPRequest.new()
 	_warmup_request.name = "PronunciationWarmupRequest"
@@ -291,6 +292,7 @@ func _on_game_started() -> void:
 		_player = null
 		_reset_pronunciation_runtime_state()
 		_gameplay_started_msec = Time.get_ticks_msec()
+		_start_mic()
 
 		if startup_warning_message.is_empty():
 			status_changed.emit("Get ready...")
@@ -303,6 +305,7 @@ func _on_game_started() -> void:
 		print("PronunciationManager: Voice mode gameplay started")
 	else:
 		_is_active = false
+		_stop_mic()
 		_reset_pronunciation_runtime_state()
 		_reset_hud_state()
 
@@ -311,10 +314,26 @@ func stop_pronunciation_for_menu() -> void:
 	_is_active = false
 	_question_token += 1
 	_stop_recording_if_needed()
+	_stop_mic()
 	_close_websocket()
 	_reset_pronunciation_runtime_state()
 	_reset_hud_state()
 	question_changed.emit({})
+
+
+## Opens the microphone. Called only when voice (pronunciation) mode is running.
+func _start_mic() -> void:
+	if _mic_player and not _mic_player.playing:
+		_mic_player.play()
+		print("PronunciationManager: Microphone opened for voice mode.")
+
+
+## Closes the microphone so it is not held open outside voice mode.
+func _stop_mic() -> void:
+	if _mic_player and _mic_player.playing:
+		_mic_player.stop()
+		print("PronunciationManager: Microphone closed.")
+
 
 func _on_game_over() -> void:
 	stop_pronunciation_for_menu()
@@ -434,8 +453,7 @@ func _start_recording_for_current_question(token: int) -> void:
 
 	_stop_recording_if_needed()
 
-	if _mic_player and not _mic_player.playing:
-		_mic_player.play()
+	_start_mic()
 
 	var connected := await _wait_for_websocket_open(websocket_open_timeout)
 	if not connected:
