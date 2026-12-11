@@ -16,6 +16,7 @@ var _music_slider: HSlider
 var _sfx_slider: HSlider
 var _close_btn: Button
 var _graphics_btn: Button
+var _background_btn: Button
 var _binding_buttons: Dictionary = {}
 var _listening_action: String = ""
 var _listening_hint: Label
@@ -96,6 +97,7 @@ func _create_popup() -> void:
 	)
 
 	_create_graphics_selector(_panel)
+	_create_background_selector(_panel)
 	_create_controls_section(_panel)
 
 
@@ -257,12 +259,12 @@ func _style_slider(slider: HSlider) -> void:
 
 
 func _create_graphics_selector(parent: Control) -> void:
-	## Low / Medium / High, in the empty right side of the audio panel.
+	## Low / Medium / High, top of the right side of the audio panel.
 	## Tapping the button moves to the next level.
 	var title := UITheme.make_label("GRAPHICS", UITheme.FONT_SMALL, UITheme.get_color("text_ink", SETTINGS_SKIN), SETTINGS_SKIN)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place_control(title, Rect2(0.69, 0.192, 0.19, 0.036))
+	_place_control(title, Rect2(0.69, 0.180, 0.19, 0.030))
 	parent.add_child(title)
 
 	_graphics_btn = _make_image_slot_button(GraphicsSettings.get_display_name(GraphicsSettings.get_level()), UITheme.FONT_SMALL, true)
@@ -272,8 +274,41 @@ func _create_graphics_selector(parent: Control) -> void:
 	_graphics_btn.add_theme_stylebox_override("pressed", _make_slot_style(base_color.darkened(0.12), 18))
 	_graphics_btn.tooltip_text = "Low / Medium / High"
 	_graphics_btn.pressed.connect(_on_graphics_pressed)
-	_place_control(_graphics_btn, Rect2(0.70, 0.235, 0.17, 0.062))
+	_place_control(_graphics_btn, Rect2(0.70, 0.210, 0.17, 0.046))
 	parent.add_child(_graphics_btn)
+
+
+func _create_background_selector(parent: Control) -> void:
+	## Mixed / Birds / Pond nature sound, under the graphics button.
+	## Tapping the button moves to the next choice and plays it right away.
+	var title := UITheme.make_label("BACKGROUND", UITheme.FONT_SMALL, UITheme.get_color("text_ink", SETTINGS_SKIN), SETTINGS_SKIN)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place_control(title, Rect2(0.69, 0.262, 0.19, 0.030))
+	parent.add_child(title)
+
+	_background_btn = _make_image_slot_button(AudioManager.get_background_sound_name(), UITheme.FONT_SMALL, true)
+	var base_color := UITheme.get_color("primary", SETTINGS_SKIN)
+	_background_btn.add_theme_stylebox_override("normal", _make_slot_style(base_color, 18))
+	_background_btn.add_theme_stylebox_override("hover", _make_slot_style(base_color.lightened(0.12), 18))
+	_background_btn.add_theme_stylebox_override("pressed", _make_slot_style(base_color.darkened(0.12), 18))
+	_background_btn.tooltip_text = "Mixed / Birds / Pond"
+	_background_btn.pressed.connect(_on_background_pressed)
+	_place_control(_background_btn, Rect2(0.70, 0.292, 0.17, 0.046))
+	parent.add_child(_background_btn)
+
+
+func _on_background_pressed() -> void:
+	var choice: String = AudioManager.cycle_background_sound()
+	_set_slot_button_text(_background_btn, AudioManager.get_background_sound_name(choice))
+	if _listening_hint:
+		var hints := {
+			AudioManager.BACKGROUND_MIXED: "Background: birds in the menu, pond while playing.",
+			AudioManager.BACKGROUND_BIRDS: "Background: morning birds.",
+			AudioManager.BACKGROUND_POND: "Background: pond frogs and birds.",
+		}
+		_listening_hint.text = hints.get(choice, "")
+	AudioManager.play_ui_sound(AudioManager.ui_click)
 
 
 func _on_graphics_pressed() -> void:

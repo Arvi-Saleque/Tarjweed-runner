@@ -7,8 +7,24 @@ const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
 const BUS_SFX: StringName = &"SFX"
 const BUS_UI: StringName = &"UI"
-const MENU_MUSIC_TARGET_DB: float = -12.0
-const GAMEPLAY_MUSIC_TARGET_DB: float = -10.0
+# The nature tracks are mixed about 4 dB quieter than the old music files,
+# so they play a little higher to end up at the same level.
+const MENU_MUSIC_TARGET_DB: float = -10.0
+const GAMEPLAY_MUSIC_TARGET_DB: float = -6.0
+
+# --- Background sound choice (Settings > Background) ---
+const BACKGROUND_SETTING_KEY := "background_sound"
+const BACKGROUND_MIXED := "mixed"   # birds in the menu, pond during play
+const BACKGROUND_BIRDS := "birds"
+const BACKGROUND_POND := "pond"
+const BACKGROUND_CHOICES: Array[String] = [BACKGROUND_MIXED, BACKGROUND_BIRDS, BACKGROUND_POND]
+const BACKGROUND_NAMES := {
+	BACKGROUND_MIXED: "Mixed",
+	BACKGROUND_BIRDS: "Birds",
+	BACKGROUND_POND: "Pond",
+}
+const AMBIENCE_BIRDS_PATH := "res://assets/Audio/ambience/morning_birds.ogg"
+const AMBIENCE_POND_PATH := "res://assets/Audio/ambience/pond_frogs_birds.ogg"
 
 # --- Base Gameplay SFX ---
 var sfx_jump: AudioStream
@@ -54,6 +70,8 @@ var cyber_ui_notice: AudioStream
 # --- Music / Ambient ---
 var music_menu: AudioStream
 var music_gameplay: AudioStream
+var ambience_birds: AudioStream
+var ambience_pond: AudioStream
 var cyber_ambient_loop: AudioStream
 var _nature_ambient_loop: AudioStream
 
@@ -70,6 +88,8 @@ const MAX_SFX_PLAYERS: int = 8
 var _music_enabled: bool = true
 var _sfx_enabled: bool = true
 var _wind_target_volume: float = -40.0
+var _background_choice: String = BACKGROUND_MIXED
+var _in_gameplay_music: bool = false
 var _speed_milestone_last: int = 0
 
 
@@ -95,7 +115,7 @@ func play_music(stream: AudioStream = null, from_position: float = 0.0) -> void:
 	if stream:
 		_music_player.stream = stream
 	elif not _music_player.stream:
-		_music_player.stream = music_gameplay
+		_music_player.stream = _get_gameplay_track()
 	if _music_player.stream:
 		_music_player.play(from_position)
 
@@ -226,9 +246,10 @@ func play_fail_sound() -> void:
 # --- Public API: Music Management ---
 
 func start_gameplay_music() -> void:
+	_in_gameplay_music = true
 	if not _music_enabled:
 		return
-	_play_music_track(music_gameplay, GAMEPLAY_MUSIC_TARGET_DB, 1.5, -20.0)
+	_play_music_track(_get_gameplay_track(), GAMEPLAY_MUSIC_TARGET_DB, 1.5, -20.0)
 
 
 func fade_out_music(duration: float = 1.0) -> void:
@@ -244,13 +265,51 @@ func fade_in_music(duration: float = 1.5) -> void:
 
 
 func start_menu_music(duration: float = 1.5) -> void:
+	_in_gameplay_music = false
 	if not _music_enabled:
 		return
-	if music_menu == null:
+	var menu_track: AudioStream = _get_menu_track()
+	if menu_track == null:
 		stop_music()
 		push_warning("AudioManager: Menu music is missing, so no track will play in the main menu.")
 		return
-	_play_music_track(music_menu, MENU_MUSIC_TARGET_DB, duration, -24.0)
+	_play_music_track(menu_track, MENU_MUSIC_TARGET_DB, duration, -24.0)
+
+
+# --- Public API: Background sound choice ---
+
+func get_background_sound() -> String:
+	return _background_choice
+
+
+func get_background_sound_name(choice: String = "") -> String:
+	if choice.is_empty():
+		choice = _background_choice
+	return BACKGROUND_NAMES.get(choice, BACKGROUND_NAMES[BACKGROUND_MIXED])
+
+
+## Moves to the next choice (Mixed -> Birds -> Pond -> Mixed), saves it and
+## switches the track that is playing now. Returns the new choice.
+func cycle_background_sound() -> String:
+	var index: int = BACKGROUND_CHOICES.find(_background_choice)
+	var next_choice: String = BACKGROUND_CHOICES[(index + 1) % BACKGROUND_CHOICES.size()]
+	set_background_sound(next_choice)
+	return next_choice
+
+
+func set_background_sound(choice: String) -> void:
+	if not BACKGROUND_CHOICES.has(choice):
+		choice = BACKGROUND_MIXED
+	_background_choice = choice
+	SaveManager.set_setting(BACKGROUND_SETTING_KEY, choice)
+	if not _music_enabled or not _music_player.playing:
+		return
+	if _in_gameplay_music:
+		# While the game is paused the music stays at the softer pause level.
+		var target_db: float = -12.0 if get_tree().paused else GAMEPLAY_MUSIC_TARGET_DB
+		_play_music_track(_get_gameplay_track(), target_db, 0.8, -24.0)
+	else:
+		_play_music_track(_get_menu_track(), MENU_MUSIC_TARGET_DB, 0.8, -24.0)
 
 
 # --- Public API: Ambient ---
@@ -428,14 +487,13 @@ func _load_audio_resources() -> void:
 	ui_switch = _try_load("res://assets/Audio/UI/switch1.ogg")
 	ui_release = _try_load("res://assets/Audio/UI/mouserelease1.ogg")
 
-	music_menu = _make_looping_stream(_try_load("res://assets/Audio/backgroundmainmenu.mp3"))
-	if music_menu == null:
-		music_menu = _make_looping_stream(_try_load("res://assets/Audio/backgroundmainmenu.wav"))
-	music_gameplay = _make_looping_stream(_try_load("res://assets/Audio/playing.mp3"))
-	if music_gameplay == null:
-		music_gameplay = _make_looping_stream(_try_load("res://assets/Audio/playing.wav"))
-	if music_gameplay == null:
-		music_gameplay = _make_looping_stream(_try_load("res://assets/Audio/playing.mpeg"))
+	# Nature sounds (public domain, National Park Service). See
+	# assets/Audio/ambience/README.md. The old instrumental tracks are no
+	# longer played.
+	ambience_birds = _make_looping_stream(_try_load(AMBIENCE_BIRDS_PATH))
+	ambience_pond = _make_looping_stream(_try_load(AMBIENCE_POND_PATH))
+	music_menu = ambience_birds
+	music_gameplay = ambience_pond
 	_load_cyber_audio_resources()
 
 
@@ -496,6 +554,8 @@ func _load_cyber_audio_resources() -> void:
 func _apply_saved_settings() -> void:
 	_music_enabled = SaveManager.get_setting("music_enabled", true)
 	_sfx_enabled = SaveManager.get_setting("sfx_enabled", true)
+	var saved_choice: String = str(SaveManager.get_setting(BACKGROUND_SETTING_KEY, BACKGROUND_MIXED))
+	_background_choice = saved_choice if BACKGROUND_CHOICES.has(saved_choice) else BACKGROUND_MIXED
 	set_music_volume(SaveManager.get_setting("music_volume", 0.8))
 	set_sfx_volume(SaveManager.get_setting("sfx_volume", 1.0))
 	set_music_enabled(_music_enabled)
@@ -556,6 +616,16 @@ func _get_theme_ambient_stream() -> AudioStream:
 	if _is_cyber_theme() and cyber_ambient_loop:
 		return cyber_ambient_loop
 	return _nature_ambient_loop
+
+
+func _get_menu_track() -> AudioStream:
+	var track: AudioStream = ambience_pond if _background_choice == BACKGROUND_POND else ambience_birds
+	return track if track else (ambience_birds if ambience_birds else ambience_pond)
+
+
+func _get_gameplay_track() -> AudioStream:
+	var track: AudioStream = ambience_birds if _background_choice == BACKGROUND_BIRDS else ambience_pond
+	return track if track else (ambience_pond if ambience_pond else ambience_birds)
 
 
 func _make_looping_stream(stream: AudioStream) -> AudioStream:
@@ -645,8 +715,7 @@ func _on_speed_changed(new_speed: float) -> void:
 		if sfx_lane_swoosh:
 			play_sfx(sfx_lane_swoosh, 0.0)
 
-	if _music_player.playing:
-		_music_player.pitch_scale = lerpf(1.0, 1.08, ratio)
+	# Nature sounds keep their natural pitch at every speed.
 
 
 # --- Private: Wind Noise Generation ---
