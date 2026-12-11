@@ -13,6 +13,7 @@ extends RefCounted
 ## - nothing here casts shadows or has collision.
 
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
 
 const FIELD_X_MIN: float = 5.4
 const FIELD_X_MAX: float = 14.8
@@ -53,8 +54,11 @@ static var _rice_multimeshes: Dictionary = {}
 
 ## Whether this side of this chunk is a rice field. Every few chunks one side
 ## keeps the old grove look so the road doesn't feel like one endless field.
+## The Sundarbans stretch has no fields at all.
 static func has_field(chunk_index: int, side: float) -> bool:
 	if not GameManager.is_nature_theme():
+		return false
+	if SundarbansZone.is_zone(chunk_index):
 		return false
 	var cycle: int = posmod(chunk_index, 7)
 	if side < 0.0:

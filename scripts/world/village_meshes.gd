@@ -106,6 +106,29 @@ const BRICK_SIDE: Color = Color(0.60, 0.26, 0.17)
 const BRICK_TOP: Color = Color(0.70, 0.37, 0.25)
 const PLASTER_TOP: Color = Color(0.74, 0.68, 0.60)
 
+const SUNDARI_BARK_A: Color = Color(0.30, 0.27, 0.24)
+const SUNDARI_BARK_B: Color = Color(0.25, 0.22, 0.20)
+const SUNDARI_LEAF_TOP: Color = Color(0.18, 0.38, 0.15)
+const SUNDARI_LEAF_BOTTOM: Color = Color(0.07, 0.19, 0.07)
+const KEORA_BARK: Color = Color(0.42, 0.38, 0.32)
+const KEORA_LEAF_TOP: Color = Color(0.42, 0.56, 0.30)
+const KEORA_LEAF_BOTTOM: Color = Color(0.22, 0.34, 0.17)
+const GOLPATA_BASE: Color = Color(0.25, 0.42, 0.13)
+const GOLPATA_TIP: Color = Color(0.45, 0.60, 0.20)
+const GOLPATA_DRY: Color = Color(0.55, 0.47, 0.24)
+const GARAN_STEM: Color = Color(0.36, 0.28, 0.21)
+const GARAN_LEAF_TOP: Color = Color(0.30, 0.50, 0.18)
+const GARAN_LEAF_BOTTOM: Color = Color(0.13, 0.27, 0.09)
+const ROOT_A: Color = Color(0.34, 0.29, 0.22)
+const ROOT_B: Color = Color(0.43, 0.37, 0.28)
+const CROC_TOP: Color = Color(0.27, 0.31, 0.18)
+const CROC_SIDE: Color = Color(0.36, 0.39, 0.23)
+const CROC_BELLY: Color = Color(0.58, 0.55, 0.37)
+const CROC_EYE: Color = Color(0.85, 0.72, 0.20)
+const SIGN_WOOD: Color = Color(0.40, 0.27, 0.16)
+const SIGN_BOARD: Color = Color(0.10, 0.36, 0.20)
+const SIGN_BOARD_EDGE: Color = Color(0.86, 0.72, 0.30)
+
 const CLOUD_TOP: Color = Color(1.0, 1.0, 1.0)
 const CLOUD_BOTTOM: Color = Color(0.80, 0.85, 0.91)
 
@@ -117,6 +140,7 @@ const POND_RZ: float = 4.2
 const KINDS: Array[String] = [
 	"coconut", "taal", "banana", "house_mud", "house_tin", "haystack", "yard", "boat",
 	"mango", "jackfruit", "bamboo", "krishnachura", "egret", "shapla", "pond",
+	"sundari", "keora", "golpata", "garan", "roots", "crocodile", "sign",
 ]
 
 static var _meshes: Dictionary = {}
@@ -162,6 +186,20 @@ static func get_mesh(kind: String) -> ArrayMesh:
 			_build_shapla(st)
 		"pond":
 			_build_pond(st)
+		"sundari":
+			_build_sundari(st)
+		"keora":
+			_build_keora(st)
+		"golpata":
+			_build_golpata(st)
+		"garan":
+			_build_garan(st)
+		"roots":
+			_build_roots(st)
+		"crocodile":
+			_build_crocodile(st)
+		"sign":
+			_build_sign(st)
 		_:
 			push_warning("VillageMeshes: unknown kind '%s'" % kind)
 			return null
@@ -695,6 +733,160 @@ static func _build_pond(st: SurfaceTool) -> void:
 		_box(st, Vector3(cx, (top_y - 0.06) * 0.5, 0.0), Vector3(0.42, top_y + 0.06, 1.7), BRICK_SIDE, BRICK_TOP)
 	for z: float in [-0.95, 0.95]:
 		_box(st, Vector3(edge - 0.6, 0.2, z), Vector3(1.9, 0.52, 0.22), BRICK_SIDE, PLASTER_TOP)
+
+
+# =============================================================================
+# SUNDARBANS (mangrove forest)
+# =============================================================================
+
+## Sundari tree, about 10 m tall: the tree the Sundarbans is named after. A
+## straight slim grey trunk that flares into buttresses at the foot and a
+## narrow, dark crown in three tiers.
+static func _build_sundari(st: SurfaceTool) -> void:
+	var trunk: Array[Vector2] = [
+		Vector2(0.0, 0.42), Vector2(0.35, 0.24), Vector2(2.5, 0.19),
+		Vector2(5.5, 0.15), Vector2(8.0, 0.11),
+	]
+	_trunk(st, trunk, SUNDARI_BARK_A, SUNDARI_BARK_B)
+	# Buttress fins at the foot.
+	for k in 4:
+		var a: float = TAU * float(k) / 4.0 + 0.4
+		var out := Vector3(cos(a), 0.0, sin(a))
+		var side := Vector3(-out.z, 0.0, out.x) * 0.05
+		var foot: Vector3 = out * 0.75
+		var up := Vector3(0.0, 0.9, 0.0) + out * 0.12
+		_tri(st, foot + side, up + side, Vector3.ZERO + side, SUNDARI_BARK_B)
+		_tri(st, Vector3.ZERO - side, up - side, foot - side, SUNDARI_BARK_B)
+	for end: Vector3 in [Vector3(0.9, 6.2, 0.3), Vector3(-0.8, 6.6, -0.4)]:
+		_stick(st, Vector3(0.0, 5.2, 0.0), end, 0.06, SUNDARI_BARK_B)
+	var crowns: Array = [
+		[Vector3(0.0, 6.4, 0.0), Vector3(1.7, 1.2, 1.6)],
+		[Vector3(0.1, 7.9, -0.1), Vector3(1.4, 1.1, 1.3)],
+		[Vector3(-0.1, 9.3, 0.1), Vector3(0.9, 0.9, 0.9)],
+		[Vector3(1.0, 6.1, 0.4), Vector3(0.9, 0.7, 0.9)],
+	]
+	for i in crowns.size():
+		var crown: Array = crowns[i]
+		_clump(st, crown[0], crown[1], SUNDARI_LEAF_TOP, SUNDARI_LEAF_BOTTOM, 201 + i, 7, 4)
+
+
+## Keora tree, about 7 m tall: a pale trunk leaning out over the water (local
+## +X) with drooping branches and a wide, light grey-green crown. Deer come to
+## eat its leaves.
+static func _build_keora(st: SurfaceTool) -> void:
+	var lean := Vector3(1.6, 0.0, 0.0)
+	var segments: int = 5
+	var prev: Array[Vector3] = []
+	for i in segments + 1:
+		var t: float = float(i) / float(segments)
+		var center: Vector3 = lean * t * t + Vector3(0.0, 4.6 * t, 0.0)
+		var ring := _ring(center, lerpf(0.30, 0.13, t), 6, 0.2 * float(i))
+		if i > 0:
+			_tube(st, prev, ring, KEORA_BARK if i % 2 == 0 else KEORA_BARK.darkened(0.1))
+		prev = ring
+	var top: Vector3 = lean + Vector3(0.0, 4.6, 0.0)
+	var arms: Array[Vector3] = [Vector3(2.0, -0.6, 0.9), Vector3(1.4, -0.4, -1.4), Vector3(-1.6, -0.3, 0.5), Vector3(0.2, 0.6, 0.0)]
+	for arm in arms:
+		_stick(st, top - Vector3(0.0, 0.4, 0.0), top + arm, 0.07, KEORA_BARK)
+	var crowns: Array = [
+		[top + Vector3(0.0, 0.5, 0.0), Vector3(2.2, 1.0, 2.1)],
+		[top + Vector3(1.9, -0.7, 0.9), Vector3(1.3, 0.8, 1.2)],
+		[top + Vector3(1.3, -0.5, -1.4), Vector3(1.2, 0.8, 1.2)],
+		[top + Vector3(-1.5, -0.4, 0.5), Vector3(1.2, 0.8, 1.1)],
+	]
+	for i in crowns.size():
+		var crown: Array = crowns[i]
+		_clump(st, crown[0], crown[1], KEORA_LEAF_TOP, KEORA_LEAF_BOTTOM, 221 + i, 7, 3)
+
+
+## Golpata (nipa palm), about 3.3 m tall: no trunk, just long feathery fronds
+## rising straight out of the mud. Its leaves thatch the roofs of the area.
+static func _build_golpata(st: SurfaceTool) -> void:
+	var fronds: int = 9
+	for k in fronds:
+		var angle: float = TAU * float(k) / float(fronds) + (0.3 if k % 2 == 1 else 0.0)
+		var tall: bool = k % 2 == 0
+		var dry: bool = k == 4
+		_leaf(
+			st,
+			Vector3(cos(angle) * 0.15, 0.0, sin(angle) * 0.15),
+			angle,
+			2.6 if tall else 2.1,
+			2.2 if tall else 1.8,
+			2.4 if tall else 1.8,
+			0.30,
+			0.30,
+			GOLPATA_DRY.darkened(0.1) if dry else GOLPATA_BASE,
+			GOLPATA_DRY if dry else GOLPATA_TIP,
+			5
+		)
+
+
+## Garan, a mangrove shrub about 2.6 m tall standing on arched prop roots.
+static func _build_garan(st: SurfaceTool) -> void:
+	var hub := Vector3(0.0, 0.9, 0.0)
+	_stick(st, hub, Vector3(0.05, 1.9, 0.0), 0.08, GARAN_STEM)
+	for k in 6:
+		var a: float = TAU * float(k) / 6.0 + 0.25
+		var out := Vector3(cos(a), 0.0, sin(a))
+		var knee: Vector3 = out * 0.45 + Vector3(0.0, 0.75, 0.0)
+		_stick(st, hub, knee, 0.045, GARAN_STEM)
+		_stick(st, knee, out * 0.8, 0.04, GARAN_STEM)
+	_clump(st, Vector3(0.0, 2.0, 0.0), Vector3(1.2, 0.75, 1.1), GARAN_LEAF_TOP, GARAN_LEAF_BOTTOM, 241, 7, 3)
+	_clump(st, Vector3(0.5, 1.6, 0.4), Vector3(0.7, 0.5, 0.7), GARAN_LEAF_TOP, GARAN_LEAF_BOTTOM, 242, 6, 3)
+
+
+## A patch of breathing roots (shwasmul), about 2.4 m across: little spikes
+## that the mangrove roots push up through the mud.
+static func _build_roots(st: SurfaceTool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2626
+	for i in 26:
+		var r: float = sqrt(rng.randf()) * 1.2
+		var a: float = rng.randf() * TAU
+		var base := Vector3(cos(a) * r, -0.02, sin(a) * r)
+		var height: float = rng.randf_range(0.14, 0.38) * (1.0 - 0.35 * r / 1.2)
+		var tip: Vector3 = base + Vector3(rng.randf_range(-0.03, 0.03), height, rng.randf_range(-0.03, 0.03))
+		_cap(st, _ring(base, rng.randf_range(0.025, 0.04), 3, rng.randf() * TAU), tip, ROOT_A if i % 3 != 0 else ROOT_B)
+
+
+## Crocodile (kumir) about 3 m long, resting on the mud bank, head toward
+## local +X.
+static func _build_crocodile(st: SurfaceTool) -> void:
+	_clump(st, Vector3(0.0, 0.2, 0.0), Vector3(0.75, 0.18, 0.34), CROC_TOP, CROC_BELLY, 261, 8, 4)
+	# Head and long snout.
+	_clump(st, Vector3(0.85, 0.17, 0.0), Vector3(0.28, 0.12, 0.20), CROC_TOP, CROC_BELLY, 262, 6, 3)
+	_clump(st, Vector3(1.32, 0.11, 0.0), Vector3(0.36, 0.06, 0.10), CROC_SIDE, CROC_BELLY, 263, 6, 3)
+	for z: float in [-0.10, 0.10]:
+		_blob(st, Vector3(0.88, 0.29, z), Vector3(0.045, 0.04, 0.045), CROC_EYE)
+	# Tail, tapering away in a gentle curve.
+	var points: Array[Vector3] = [
+		Vector3(-0.6, 0.2, 0.0), Vector3(-1.05, 0.15, 0.07), Vector3(-1.45, 0.11, 0.18),
+		Vector3(-1.8, 0.07, 0.34),
+	]
+	var radii: Array[float] = [0.2, 0.14, 0.09, 0.05]
+	for i in points.size() - 1:
+		var mid: Vector3 = (points[i] + points[i + 1]) * 0.5
+		var length: float = points[i].distance_to(points[i + 1]) * 0.62
+		_clump(st, mid, Vector3(length, radii[i] * 0.75, radii[i]), CROC_TOP, CROC_SIDE, 264 + i, 5, 3)
+	# Ridge of scutes along the back.
+	for i in 7:
+		var x: float = 0.55 - 0.32 * float(i)
+		_cap(st, _ring(Vector3(x, 0.30 - 0.02 * float(i), 0.0), 0.05, 3, 0.5), Vector3(x, 0.40 - 0.03 * float(i), 0.0), CROC_TOP.darkened(0.15))
+	# Four splayed legs.
+	for leg: Vector3 in [Vector3(0.4, 0.0, 1.0), Vector3(0.4, 0.0, -1.0), Vector3(-0.45, 0.0, 1.0), Vector3(-0.45, 0.0, -1.0)]:
+		var hip := Vector3(leg.x, 0.15, leg.z * 0.25)
+		var foot := Vector3(leg.x + 0.12, 0.02, leg.z * 0.52)
+		_stick(st, hip, foot, 0.06, CROC_SIDE)
+
+
+## Forest signboard on two posts, about 2.3 m tall, its face to local +Z.
+## The words are added as a Label3D by Sundarbans.
+static func _build_sign(st: SurfaceTool) -> void:
+	for x: float in [-1.0, 1.0]:
+		_box(st, Vector3(x, 0.95, 0.0), Vector3(0.12, 1.9, 0.12), SIGN_WOOD, SIGN_WOOD.lightened(0.1))
+	_box(st, Vector3(0.0, 1.6, 0.04), Vector3(2.5, 0.95, 0.08), SIGN_BOARD_EDGE, SIGN_BOARD_EDGE)
+	_box(st, Vector3(0.0, 1.6, 0.085), Vector3(2.3, 0.78, 0.02), SIGN_BOARD, SIGN_BOARD)
 
 
 # =============================================================================

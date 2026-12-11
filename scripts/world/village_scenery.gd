@@ -19,6 +19,9 @@ extends RefCounted
 ## (shapla) and a brick ghat. These replace the generic round trees and rocks
 ## of the old nature decorations.
 ##
+## In the Sundarbans stretch (SundarbansZone) the props come from Sundarbans
+## instead: mud banks, a creek and the mangrove forest.
+##
 ## Cost is kept low for phones: every prop is one shared mesh with one shared
 ## material (VillageMeshes), all copies of a prop in a chunk are one MultiMesh
 ## draw, nothing here casts shadows on phones, and Low places fewer props, no
@@ -27,6 +30,8 @@ extends RefCounted
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const VillageMeshes = preload("res://scripts/world/village_meshes.gd")
+const SundarbansScript = preload("res://scripts/world/sundarbans.gd")
+const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
 
 const RIVER_META: String = "village_river_zs"
 const RIVER_DEPTH: float = 4.0            # same as ObstacleSpawner.RIVER_DEPTH
@@ -59,7 +64,9 @@ const TREE_RADIUS: Dictionary = {
 	"krishnachura": 3.4,
 }
 ## Big trees use tree_range instead of range, so the horizon keeps its trees.
-const TREE_KINDS: Array[String] = ["mango", "jackfruit", "bamboo", "taal", "krishnachura"]
+const TREE_KINDS: Array[String] = ["mango", "jackfruit", "bamboo", "taal", "krishnachura", "sundari", "keora"]
+## Props flat on the ground or water, which never cast shadows.
+const NO_SHADOW_KINDS: Array[String] = ["yard", "pond", "shapla", "egret", "roots", "crocodile"]
 
 const COW_PATH: String = "res://assets/Environment/animals/Cow/Cow.fbx"
 const COW_HEIGHT: float = 1.35
@@ -163,9 +170,9 @@ static var _river_bed_material: StandardMaterial3D = null
 static var _bank_material: StandardMaterial3D = null
 static var _plane_meshes: Dictionary = {}
 static var _bank_meshes: Dictionary = {}
-static var _cow_scene: PackedScene = null
-static var _cow_load_failed: bool = false
-static var _cow_fit: Dictionary = {}
+static var _animal_scenes: Dictionary = {}
+static var _animal_failed: Dictionary = {}
+static var _animal_fits: Dictionary = {}
 
 
 # =============================================================================
@@ -209,9 +216,15 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 
 	# occupied: spots taken by houses, ponds, rivers and trees, so the trees
 	# planned later don't stand inside them.
-	var plan: Dictionary = {"items": {}, "clear": [], "occupied": []}
+	# boats and animals are filled by the Sundarbans planner.
+	var plan: Dictionary = {"items": {}, "clear": [], "occupied": [], "boats": [], "animals": []}
 	var river_zs: Array = get_river_zs(chunk)
-	if not river_zs.is_empty():
+	if SundarbansZone.is_zone(chunk_index):
+		# A river over the road runs on into the creek beside it.
+		for river_z in river_zs:
+			_add_river_extension(chunk, root, float(river_z), profile, SundarbansScript.RIVER_EXTENT)
+		SundarbansScript.plan_chunk(plan, root, chunk_index, chunk_length, level, river_zs, float(profile["range"]))
+	elif not river_zs.is_empty():
 		for river_z in river_zs:
 			_add_river_extension(chunk, root, float(river_z), profile)
 			for side: float in [-1.0, 1.0]:
@@ -232,6 +245,11 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 				_plan_tree_line(plan, side, 11.0, chunk_length, profile)
 
 	_build_instances(root, plan, chunk_length, profile)
+	for boat_info: Array in plan["boats"]:
+		_add_boat(root, boat_info[0], float(boat_info[1]), profile)
+	for animal: Array in plan["animals"]:
+		if bool(profile["cow"]):
+			_spawn_animal(root, String(animal[0]), float(animal[1]), animal[2], float(animal[3]), profile)
 	_clear_decorations(chunk, plan["clear"])
 
 
@@ -496,7 +514,7 @@ static func _build_instances(root: Node3D, plan: Dictionary, chunk_length: float
 		instance.name = "Village_%s" % kind
 		instance.multimesh = multimesh
 		instance.position = center
-		if shadows and not (kind in ["yard", "pond", "shapla", "egret"]):
+		if shadows and not NO_SHADOW_KINDS.has(String(kind)):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		else:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -535,8 +553,8 @@ static func _clear_decorations(chunk: Node3D, rects: Array) -> void:
 ## Carries the river on beyond the road into the fields on both sides. Medium
 ## and High reuse the road river's own water material (no new shader); Low
 ## uses a plain opaque water colour and a shorter stretch.
-static func _add_river_extension(chunk: Node3D, root: Node3D, river_z: float, profile: Dictionary) -> void:
-	var extent: float = float(profile["river_extent"])
+static func _add_river_extension(chunk: Node3D, root: Node3D, river_z: float, profile: Dictionary, extent_override: float = -1.0) -> void:
+	var extent: float = extent_override if extent_override > 0.0 else float(profile["river_extent"])
 	var length: float = extent - ROAD_WATER_HALF_WIDTH
 	if length <= 0.0:
 		return
@@ -591,24 +609,29 @@ static func _find_road_water_material(chunk: Node3D, river_z: float) -> Material
 static func _spawn_boats(root: Node3D, river_z: float, profile: Dictionary) -> void:
 	var count: int = int(profile["boats"])
 	var extent: float = float(profile["river_extent"])
-	var view_range: float = float(profile["range"])
 	var first_side: float = 1.0 if randf() < 0.5 else -1.0
 	for i in count:
 		var side: float = first_side if i % 2 == 0 else -first_side
-		var boat := MeshInstance3D.new()
-		boat.name = "Nouka"
-		boat.mesh = VillageMeshes.get_mesh("boat")
-		boat.position = Vector3(side * randf_range(8.5, maxf(8.6, extent - 3.5)), WATER_Y - 0.06, river_z + randf_range(-0.5, 0.5))
-		boat.rotation.y = randf_range(-0.2, 0.2) + (PI if randf() < 0.5 else 0.0)
-		if bool(profile["shadows"]) and not OS.has_feature("mobile"):
-			boat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		else:
-			boat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if view_range > 0.0:
-			boat.visibility_range_end = view_range
-		root.add_child(boat)
-		if bool(profile["boat_bob"]):
-			_bob(boat)
+		var pos := Vector3(side * randf_range(8.5, maxf(8.6, extent - 3.5)), WATER_Y - 0.06, river_z + randf_range(-0.5, 0.5))
+		_add_boat(root, pos, randf_range(-0.2, 0.2) + (PI if randf() < 0.5 else 0.0), profile)
+
+
+static func _add_boat(root: Node3D, pos: Vector3, yaw: float, profile: Dictionary) -> void:
+	var view_range: float = float(profile["range"])
+	var boat := MeshInstance3D.new()
+	boat.name = "Nouka"
+	boat.mesh = VillageMeshes.get_mesh("boat")
+	boat.position = pos
+	boat.rotation.y = yaw
+	if bool(profile["shadows"]) and not OS.has_feature("mobile"):
+		boat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	else:
+		boat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if view_range > 0.0:
+		boat.visibility_range_end = view_range
+	root.add_child(boat)
+	if bool(profile["boat_bob"]):
+		_bob(boat)
 
 
 ## Gentle rocking on the water.
@@ -702,48 +725,58 @@ static func _get_river_bed_material() -> StandardMaterial3D:
 
 
 # =============================================================================
-# COW
+# ANIMALS
 # =============================================================================
 
 ## Places the existing cow model (Quaternius animal, CC0), sized to about
-## 1.35 m tall. Medium shows it frozen mid-graze; High plays the grazing loop.
+## 1.35 m tall.
 static func _spawn_cow(root: Node3D, pos: Vector3, yaw: float, profile: Dictionary) -> void:
-	if _cow_scene == null and not _cow_load_failed:
-		if ResourceLoader.exists(COW_PATH):
-			_cow_scene = load(COW_PATH) as PackedScene
-		if _cow_scene == null:
-			_cow_load_failed = true
-	if _cow_scene == null:
+	_spawn_animal(root, COW_PATH, COW_HEIGHT, pos, yaw, profile)
+
+
+## Places one of the Quaternius animal models (CC0), sized to the given
+## height. Medium shows it frozen mid-graze; High plays the grazing loop.
+static func _spawn_animal(root: Node3D, path: String, height: float, pos: Vector3, yaw: float, profile: Dictionary) -> void:
+	if not _animal_scenes.has(path) and not _animal_failed.has(path):
+		var scene: PackedScene = null
+		if ResourceLoader.exists(path):
+			scene = load(path) as PackedScene
+		if scene == null:
+			_animal_failed[path] = true
+		else:
+			_animal_scenes[path] = scene
+	if not _animal_scenes.has(path):
 		return
 
-	var cow := _cow_scene.instantiate() as Node3D
-	if cow == null:
+	var animal := (_animal_scenes[path] as PackedScene).instantiate() as Node3D
+	if animal == null:
 		return
-	cow.name = "Cow"
-	root.add_child(cow)
+	animal.name = path.get_file().get_basename()
+	root.add_child(animal)
 
-	if _cow_fit.is_empty():
-		_cow_fit = _measure_cow(cow)
-	var fit_scale: float = float(_cow_fit["scale"])
-	cow.scale = cow.scale * fit_scale
-	cow.position = pos - Vector3(0.0, float(_cow_fit["bottom"]) * fit_scale, 0.0)
-	cow.rotation.y = yaw
+	if not _animal_fits.has(path):
+		_animal_fits[path] = _measure_animal(animal, height)
+	var fit: Dictionary = _animal_fits[path]
+	var fit_scale: float = float(fit["scale"])
+	animal.scale = animal.scale * fit_scale
+	animal.position = pos - Vector3(0.0, float(fit["bottom"]) * fit_scale, 0.0)
+	animal.rotation.y = yaw
 
 	var view_range: float = float(profile["range"])
-	for node in cow.find_children("*", "GeometryInstance3D", true, false):
+	for node in animal.find_children("*", "GeometryInstance3D", true, false):
 		var geometry := node as GeometryInstance3D
 		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if view_range > 0.0:
 			geometry.visibility_range_end = view_range
 
-	_pose_cow(cow, bool(profile["cow_animated"]))
+	_pose_animal(animal, bool(profile["cow_animated"]))
 
 
-static func _measure_cow(cow: Node3D) -> Dictionary:
-	var to_local: Transform3D = cow.global_transform.affine_inverse()
+static func _measure_animal(animal: Node3D, height: float) -> Dictionary:
+	var to_local: Transform3D = animal.global_transform.affine_inverse()
 	var box := AABB()
 	var found: bool = false
-	for node in cow.find_children("*", "MeshInstance3D", true, false):
+	for node in animal.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue
@@ -752,11 +785,11 @@ static func _measure_cow(cow: Node3D) -> Dictionary:
 		found = true
 	if not found or box.size.y < 0.001:
 		return {"scale": 1.0, "bottom": 0.0}
-	return {"scale": COW_HEIGHT / box.size.y, "bottom": box.position.y}
+	return {"scale": height / box.size.y, "bottom": box.position.y}
 
 
-static func _pose_cow(cow: Node3D, animated: bool) -> void:
-	var players: Array[Node] = cow.find_children("*", "AnimationPlayer", true, false)
+static func _pose_animal(animal: Node3D, animated: bool) -> void:
+	var players: Array[Node] = animal.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty():
 		return
 	var player := players[0] as AnimationPlayer
