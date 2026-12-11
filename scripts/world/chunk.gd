@@ -5,6 +5,7 @@ extends Node3D
 const ObstacleSpawnerScript = preload("res://scripts/world/obstacle_spawner.gd")
 const DecorationSpawnerScript = preload("res://scripts/world/decoration_spawner.gd")
 const CoinPatternScript = preload("res://scripts/world/coin_pattern.gd")
+const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 
 var chunk_index: int = 0
 var chunk_length: float = 20.0
@@ -28,6 +29,7 @@ func setup(p_index: int, p_length: float, p_width: float, p_safe: bool, generato
 	if not is_safe:
 		_spawn_obstacles()
 
+	PaddyFieldScript.spawn_for_chunk(self, chunk_length)
 	_spawn_decorations()
 	_spawn_coins()
 
