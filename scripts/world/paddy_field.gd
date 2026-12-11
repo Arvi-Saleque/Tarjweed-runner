@@ -14,6 +14,7 @@ extends RefCounted
 
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
+const NatureFX = preload("res://scripts/world/nature_fx.gd")
 
 const FIELD_X_MIN: float = 5.4
 const FIELD_X_MAX: float = 14.8
@@ -124,6 +125,11 @@ static func _add_plot(root: Node3D, center_z: float, plot_length: float, crop_id
 	base.mesh = _get_base_mesh(plot_size, crop_idx, flooded, level)
 	base.position = Vector3(center_x, BASE_TOP_Y - BASE_THICKNESS * 0.5, center_z)
 	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if flooded:
+		# Medium/High: rippling water between the young rice (NatureFX).
+		var water_material: Material = NatureFX.get_water_material("paddy")
+		if water_material != null:
+			base.material_override = water_material
 	root.add_child(base)
 
 	var spacing: Vector2 = density.get("spacing", Vector2.ZERO)
@@ -136,6 +142,10 @@ static func _add_plot(root: Node3D, center_z: float, plot_length: float, crop_id
 	rice.position = Vector3(center_x, BASE_TOP_Y, center_z)
 	rice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rice.visibility_range_end = float(density.get("range", 60.0))
+	# Medium/High: the rice sways and gusts roll across the field (NatureFX).
+	var rice_material: Material = NatureFX.get_rice_material()
+	if rice_material != null:
+		rice.material_override = rice_material
 	root.add_child(rice)
 
 

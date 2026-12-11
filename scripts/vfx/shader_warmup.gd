@@ -1,8 +1,9 @@
 extends Node
 ## ShaderWarmup — Draws, once, everything that otherwise appears for the first
 ## time in the middle of a run: the double-tap blast (projectile or laser,
-## sparks, smoke, ring, debris), coin burst, river water, bridge and the
-## giant rock models.
+## sparks, smoke, ring, debris), coin burst, river water, bridge, the
+## giant rock models and the village's wind, water, ground, wing-beat and
+## light-mote shaders (NatureFX).
 ##
 ## The phone uses the Compatibility (OpenGL) renderer, which compiles a shader
 ## the first time something is drawn with it. Doing that mid-run is the short
@@ -18,6 +19,7 @@ const SonicBlastScript = preload("res://scripts/obstacles/sonic_blast.gd")
 const GiantRockScript = preload("res://scripts/obstacles/giant_rock.gd")
 const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
 const ObstacleSpawnerScript = preload("res://scripts/world/obstacle_spawner.gd")
+const NatureFXScript = preload("res://scripts/world/nature_fx.gd")
 
 const WARMUP_ORIGIN: Vector3 = Vector3(0.0, -1000.0, 0.0)
 const RENDER_FRAMES: int = 8
@@ -122,6 +124,11 @@ func _add_items() -> void:
 	var river := Node3D.new()
 	ObstacleSpawnerScript._add_river_visuals(river)
 	_place(river, 0.2)
+
+	# Village shaders: wind props, rice, pond water, painted ground, birds
+	# and butterflies, light motes (only those the graphics level uses).
+	for node in NatureFXScript.build_warmup_nodes():
+		_place(node)
 
 	# Giant rock models (the rock first shows up far ahead mid-run).
 	if generator and "giant_rock_scenes" in generator:

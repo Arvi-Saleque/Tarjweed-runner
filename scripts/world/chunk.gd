@@ -7,6 +7,7 @@ const DecorationSpawnerScript = preload("res://scripts/world/decoration_spawner.
 const CoinPatternScript = preload("res://scripts/world/coin_pattern.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const VillageSceneryScript = preload("res://scripts/world/village_scenery.gd")
+const NatureFX = preload("res://scripts/world/nature_fx.gd")
 
 var chunk_index: int = 0
 var chunk_length: float = 20.0
@@ -62,6 +63,10 @@ func _create_ground() -> void:
 	if ground_material:
 		box_mesh.material = ground_material
 	mesh_inst.mesh = box_mesh
+	# Medium/High nature: a hand-painted earth village road (NatureFX).
+	var road_fx: Material = NatureFX.get_road_material()
+	if road_fx != null:
+		mesh_inst.material_override = road_fx
 	mesh_inst.position = Vector3(0, -0.1, -chunk_length / 2.0)
 	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground.add_child(mesh_inst)
@@ -266,6 +271,10 @@ func _create_side_terrain() -> void:
 		if _generator.get("grass_material"):
 			mesh.material = _generator.grass_material
 		terrain.mesh = mesh
+		# Medium/High nature: hand-painted grass (NatureFX).
+		var grass_fx: Material = NatureFX.get_grass_material()
+		if grass_fx != null:
+			terrain.material_override = grass_fx
 		terrain.position = Vector3(side * (path_width / 2.0 + terrain_width / 2.0), -0.11, -chunk_length / 2.0)
 		terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(terrain)

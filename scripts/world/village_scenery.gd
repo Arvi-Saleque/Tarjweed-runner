@@ -32,6 +32,7 @@ const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const VillageMeshes = preload("res://scripts/world/village_meshes.gd")
 const SundarbansScript = preload("res://scripts/world/sundarbans.gd")
 const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
+const NatureFX = preload("res://scripts/world/nature_fx.gd")
 
 const RIVER_META: String = "village_river_zs"
 const RIVER_DEPTH: float = 4.0            # same as ObstacleSpawner.RIVER_DEPTH
@@ -514,6 +515,10 @@ static func _build_instances(root: Node3D, plan: Dictionary, chunk_length: float
 		instance.name = "Village_%s" % kind
 		instance.multimesh = multimesh
 		instance.position = center
+		# Medium/High: wind and the hand-painted finish (NatureFX).
+		var fx_material: Material = NatureFX.get_prop_material(String(kind))
+		if fx_material != null:
+			instance.material_override = fx_material
 		if shadows and not NO_SHADOW_KINDS.has(String(kind)):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		else:
@@ -621,6 +626,9 @@ static func _add_boat(root: Node3D, pos: Vector3, yaw: float, profile: Dictionar
 	var boat := MeshInstance3D.new()
 	boat.name = "Nouka"
 	boat.mesh = VillageMeshes.get_mesh("boat")
+	var fx_material: Material = NatureFX.get_prop_material("boat")
+	if fx_material != null:
+		boat.material_override = fx_material
 	boat.position = pos
 	boat.rotation.y = yaw
 	if bool(profile["shadows"]) and not OS.has_feature("mobile"):
@@ -679,6 +687,10 @@ static func _add_pond_water(root: Node3D, center: Vector3) -> void:
 	water.mesh = _get_pond_water_mesh()
 	water.position = center + Vector3(0.0, POND_WATER_Y, 0.0)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Medium/High: rippling water with a warm sky reflection (NatureFX).
+	var fx_material: Material = NatureFX.get_water_material("pond")
+	if fx_material != null:
+		water.material_override = fx_material
 	root.add_child(water)
 
 

@@ -5,6 +5,16 @@ extends Node3D
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const SkyCloudsScript = preload("res://scripts/world/sky_clouds.gd")
+const NatureFX = preload("res://scripts/world/nature_fx.gd")
+const WildlifeMotionScript = preload("res://scripts/world/wildlife_motion.gd")
+
+## Golden hour (nature theme): the sun comes from the right and a little
+## behind the runner, about 30 degrees up, so shadows fall long across the
+## road. The sky is a warm procedural one on every graphics level.
+const GOLDEN_SUN_FROM: Vector3 = Vector3(0.80, 0.50, 0.33)
+const GOLDEN_SKY_TOP: Color = Color(0.27, 0.47, 0.78)
+const GOLDEN_SKY_HORIZON: Color = Color(0.99, 0.80, 0.60)
+const GOLDEN_GROUND_BOTTOM: Color = Color(0.30, 0.32, 0.22)
 
 ## The 4K HDR sky is heavy (about 70 MB on disk, large in GPU memory). game.tscn
 ## ships a light procedural sky tuned to the same colours; on High the panorama
@@ -18,6 +28,7 @@ var _road_fill_light: OmniLight3D
 var _rim_light: OmniLight3D
 var _cyber_particles: CPUParticles3D
 var _cyber_streaks: CPUParticles3D
+var _light_motes: CPUParticles3D
 var _theme_id: String = "nature"
 var _atmosphere: Dictionary = {}
 var _ambient_motion: Dictionary = {}
@@ -31,6 +42,8 @@ var _light_pulse_time: float = 0.0
 var _is_game_over: bool = false
 var _graphics: Dictionary = {}
 static var _procedural_sky_material: Material = null
+static var _original_sky: Sky = null
+static var _golden_sky: Sky = null
 
 
 func _ready() -> void:
@@ -63,6 +76,7 @@ func _process(delta: float) -> void:
 	_environment.glow_intensity = lerpf(_environment.glow_intensity, _target_glow, delta * 2.0)
 	_update_theme_lights(delta)
 	_update_theme_particles()
+	_update_light_motes()
 
 
 func _apply_theme_environment() -> void:
@@ -75,7 +89,11 @@ func _apply_theme_environment() -> void:
 		_environment.background_color = _atmosphere.get("background_color", Color(0.02, 0.03, 0.05, 1.0))
 	else:
 		_environment.background_mode = Environment.BG_SKY
-		_apply_sky_quality()
+		if bool(_atmosphere.get("golden_hour", false)):
+			_apply_golden_sky()
+		else:
+			_restore_original_sky()
+			_apply_sky_quality()
 
 	var ambient_source: String = _atmosphere.get("ambient_source", "sky")
 	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if ambient_source == "color" else Environment.AMBIENT_SOURCE_SKY
@@ -112,6 +130,36 @@ func _apply_theme_environment() -> void:
 		var shadow_cap: float = float(_graphics.get("shadow_distance", 0.0))
 		if shadow_cap > 0.0:
 			_sun_light.directional_shadow_max_distance = minf(_sun_light.directional_shadow_max_distance, shadow_cap)
+		if bool(_atmosphere.get("golden_hour", false)):
+			# The light shines along its -Z, away from where the sun sits.
+			_sun_light.global_transform.basis = Basis.looking_at(-GOLDEN_SUN_FROM.normalized(), Vector3.UP)
+
+
+## Warm late-afternoon sky: deep blue overhead fading to peach at the
+## horizon. A sky of its own, so game.tscn's sky stays as it was for the
+## other themes. The 4K noon panorama is not used here: it would not match
+## the low warm sun.
+func _apply_golden_sky() -> void:
+	if _environment.sky != _golden_sky and _original_sky == null:
+		_original_sky = _environment.sky
+	if _golden_sky == null:
+		var material := ProceduralSkyMaterial.new()
+		material.sky_top_color = GOLDEN_SKY_TOP
+		material.sky_horizon_color = GOLDEN_SKY_HORIZON
+		material.sky_curve = 0.11
+		material.ground_bottom_color = GOLDEN_GROUND_BOTTOM
+		material.ground_horizon_color = GOLDEN_SKY_HORIZON
+		material.ground_curve = 0.05
+		material.sun_angle_max = 25.0
+		material.sun_curve = 0.12
+		_golden_sky = Sky.new()
+		_golden_sky.sky_material = material
+	_environment.sky = _golden_sky
+
+
+func _restore_original_sky() -> void:
+	if _original_sky != null and _environment.sky == _golden_sky:
+		_environment.sky = _original_sky
 
 
 func _apply_sky_quality() -> void:
@@ -163,6 +211,9 @@ func _create_theme_lights() -> void:
 
 
 func _create_theme_particles() -> void:
+	if _theme_id == "nature" and _light_motes == null and NatureFX.light_motes_enabled():
+		_light_motes = _create_light_motes()
+		add_child(_light_motes)
 	if _theme_id != "cyberprank":
 		return
 	if _cyber_particles == null:
@@ -180,6 +231,11 @@ func _create_theme_clouds() -> void:
 	var clouds: Node3D = SkyCloudsScript.new()
 	clouds.name = "SkyClouds"
 	add_child(clouds)
+	# Medium/High: birds taking off beside the road and butterflies.
+	if NatureFX.birds_enabled() or NatureFX.butterfly_count() > 0:
+		var wildlife: Node3D = WildlifeMotionScript.new()
+		wildlife.name = "WildlifeMotion"
+		add_child(wildlife)
 
 
 func _update_theme_lights(delta: float) -> void:
@@ -207,6 +263,50 @@ func _update_theme_particles() -> void:
 		_cyber_streaks.speed_scale = lerpf(0.9, 1.8, speed_ratio)
 		_cyber_streaks.visible = not _is_game_over
 		_cyber_streaks.emitting = true
+
+
+## High, nature: a few warm specks of dust and pollen floating in the low
+## sun around the road ahead. World-space particles, so the runner passes
+## through them. About 40 tiny additive quads on the CPU.
+func _create_light_motes() -> CPUParticles3D:
+	var motes := CPUParticles3D.new()
+	motes.name = "GoldenLightMotes"
+	motes.amount = 40
+	motes.lifetime = 4.0
+	motes.preprocess = 4.0
+	motes.randomness = 0.6
+	motes.fixed_fps = 30
+	motes.local_coords = false
+	motes.emitting = true
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	motes.emission_box_extents = Vector3(7.0, 1.4, 14.0)
+	motes.direction = Vector3(0.3, 0.4, 0.0)
+	motes.spread = 60.0
+	motes.initial_velocity_min = 0.05
+	motes.initial_velocity_max = 0.25
+	motes.gravity = Vector3.ZERO
+	motes.scale_amount_min = 0.05
+	motes.scale_amount_max = 0.11
+	motes.color_ramp = _make_particle_ramp([
+		Color(1.0, 0.86, 0.55, 0.0),
+		Color(1.0, 0.88, 0.60, 0.55),
+		Color(1.0, 0.92, 0.70, 0.45),
+		Color(1.0, 0.86, 0.55, 0.0),
+	]).gradient
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.0, 1.0)
+	quad.material = NatureFX.get_mote_material()
+	motes.mesh = quad
+	return motes
+
+
+func _update_light_motes() -> void:
+	if _light_motes == null:
+		return
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera != null:
+		_light_motes.global_position = Vector3(0.0, 1.6, camera.global_position.z - 12.0)
 
 
 ## Cyber ambience particles use CPUParticles3D: a few dozen quads are cheap on
