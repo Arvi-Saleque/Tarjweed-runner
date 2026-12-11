@@ -10,7 +10,17 @@ extends RefCounted
 ##   both sides, with coconut palms on the banks and country boats (nouka).
 ##
 ## A homestead is a swept clay yard with one or two tin-roof houses, a straw
-## stack, banana plants, palms and (Medium/High) a cow.
+## stack, banana plants, palms, sometimes a bamboo clump behind it and
+## (Medium/High) a cow.
+##
+## Behind everything stands a line of Bangladeshi trees (mango, jackfruit,
+## bamboo, taal and coconut), sometimes a red krishnachura near the road, white
+## egrets in the rice and, on grove sides, sometimes a pond with water lilies
+## (shapla) and a brick ghat. These replace the generic round trees and rocks
+## of the old nature decorations.
+##
+## In the Sundarbans stretch (SundarbansZone) the props come from Sundarbans
+## instead: mud banks, a creek and the mangrove forest.
 ##
 ## Cost is kept low for phones: every prop is one shared mesh with one shared
 ## material (VillageMeshes), all copies of a prop in a chunk are one MultiMesh
@@ -20,6 +30,8 @@ extends RefCounted
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const VillageMeshes = preload("res://scripts/world/village_meshes.gd")
+const SundarbansScript = preload("res://scripts/world/sundarbans.gd")
+const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
 
 const RIVER_META: String = "village_river_zs"
 const RIVER_DEPTH: float = 4.0            # same as ObstacleSpawner.RIVER_DEPTH
@@ -28,6 +40,33 @@ const WATER_Y: float = 0.11
 const BANK_COLOR: Color = Color(0.30, 0.25, 0.17)
 const PLAIN_WATER_COLOR: Color = Color(0.30, 0.50, 0.46)
 const RIVER_BED_COLOR: Color = Color(0.04, 0.12, 0.11)
+
+const POND_WATER_COLOR: Color = Color(0.20, 0.38, 0.33)
+const POND_WATER_Y: float = 0.035
+const TREE_LINE_X_MAX: float = 33.0
+
+## Tree kinds for the tree line, with how often each is picked and how wide
+## its crown is (radius in metres, used to keep trees from overlapping houses,
+## ponds and each other).
+const TREE_WEIGHTS: Dictionary = {
+	"mango": 3.0,
+	"jackfruit": 2.0,
+	"bamboo": 2.0,
+	"taal": 1.0,
+	"coconut": 1.0,
+}
+const TREE_RADIUS: Dictionary = {
+	"mango": 3.0,
+	"jackfruit": 2.4,
+	"bamboo": 2.4,
+	"taal": 1.6,
+	"coconut": 1.6,
+	"krishnachura": 3.4,
+}
+## Big trees use tree_range instead of range, so the horizon keeps its trees.
+const TREE_KINDS: Array[String] = ["mango", "jackfruit", "bamboo", "taal", "krishnachura", "sundari", "keora"]
+## Props flat on the ground or water, which never cast shadows.
+const NO_SHADOW_KINDS: Array[String] = ["yard", "pond", "shapla", "egret", "roots", "crocodile"]
 
 const COW_PATH: String = "res://assets/Environment/animals/Cow/Cow.fbx"
 const COW_HEIGHT: float = 1.35
@@ -56,6 +95,13 @@ const PROFILES: Dictionary = {
 		"bank_palms": Vector2i(0, 1),
 		"boats": 1,
 		"boat_bob": false,
+		"tree_line": Vector2i(2, 3),
+		"tree_range": 80.0,
+		"krishnachura_chance": 0.12,
+		"pond_chance": 0.25,
+		"shapla": Vector2i(1, 2),
+		"egrets": Vector2i(0, 1),
+		"homestead_bamboo_chance": 0.0,
 	},
 	"medium": {
 		"range": 90.0,
@@ -78,6 +124,13 @@ const PROFILES: Dictionary = {
 		"bank_palms": Vector2i(1, 2),
 		"boats": 1,
 		"boat_bob": true,
+		"tree_line": Vector2i(3, 5),
+		"tree_range": 0.0,
+		"krishnachura_chance": 0.22,
+		"pond_chance": 0.4,
+		"shapla": Vector2i(2, 4),
+		"egrets": Vector2i(1, 2),
+		"homestead_bamboo_chance": 0.5,
 	},
 	"high": {
 		"range": 0.0,
@@ -100,17 +153,26 @@ const PROFILES: Dictionary = {
 		"bank_palms": Vector2i(1, 3),
 		"boats": 2,
 		"boat_bob": true,
+		"tree_line": Vector2i(5, 7),
+		"tree_range": 0.0,
+		"krishnachura_chance": 0.3,
+		"pond_chance": 0.45,
+		"shapla": Vector2i(3, 5),
+		"egrets": Vector2i(1, 3),
+		"homestead_bamboo_chance": 0.7,
 	},
 }
 
 static var _plain_water_material: StandardMaterial3D = null
+static var _pond_water_material: StandardMaterial3D = null
+static var _pond_water_mesh: ArrayMesh = null
 static var _river_bed_material: StandardMaterial3D = null
 static var _bank_material: StandardMaterial3D = null
 static var _plane_meshes: Dictionary = {}
 static var _bank_meshes: Dictionary = {}
-static var _cow_scene: PackedScene = null
-static var _cow_load_failed: bool = false
-static var _cow_fit: Dictionary = {}
+static var _animal_scenes: Dictionary = {}
+static var _animal_failed: Dictionary = {}
+static var _animal_fits: Dictionary = {}
 
 
 # =============================================================================
@@ -152,22 +214,42 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 	root.name = "Village"
 	chunk.add_child(root)
 
-	var plan: Dictionary = {"items": {}, "clear": []}
+	# occupied: spots taken by houses, ponds, rivers and trees, so the trees
+	# planned later don't stand inside them.
+	# boats and animals are filled by the Sundarbans planner.
+	var plan: Dictionary = {"items": {}, "clear": [], "occupied": [], "boats": [], "animals": []}
 	var river_zs: Array = get_river_zs(chunk)
-	if not river_zs.is_empty():
+	if SundarbansZone.is_zone(chunk_index):
+		# A river over the road runs on into the creek beside it.
+		for river_z in river_zs:
+			_add_river_extension(chunk, root, float(river_z), profile, SundarbansScript.RIVER_EXTENT)
+		SundarbansScript.plan_chunk(plan, root, chunk_index, chunk_length, level, river_zs, float(profile["range"]))
+	elif not river_zs.is_empty():
 		for river_z in river_zs:
 			_add_river_extension(chunk, root, float(river_z), profile)
 			for side: float in [-1.0, 1.0]:
 				_plan_riverbank(plan, side, float(river_z), chunk_length, profile)
 			_spawn_boats(root, float(river_z), profile)
+		for side: float in [-1.0, 1.0]:
+			_plan_tree_line(plan, side, 9.0, chunk_length, profile)
 	else:
 		for side: float in [-1.0, 1.0]:
 			if PaddyFieldScript.has_field_for(chunk, side):
 				_plan_field_side(plan, root, side, chunk_index, chunk_length, profile)
+				_plan_egrets(plan, side, chunk_length, profile)
+				_plan_krishnachura(plan, side, PaddyFieldScript.FIELD_X_MAX + 2.6, PaddyFieldScript.FIELD_X_MAX + 4.5, chunk_length, profile)
+				_plan_tree_line(plan, side, PaddyFieldScript.FIELD_X_MAX + 2.2, chunk_length, profile)
 			else:
 				_plan_grove_side(plan, root, side, chunk_length, profile)
+				_plan_krishnachura(plan, side, 9.5, 12.0, chunk_length, profile)
+				_plan_tree_line(plan, side, 11.0, chunk_length, profile)
 
 	_build_instances(root, plan, chunk_length, profile)
+	for boat_info: Array in plan["boats"]:
+		_add_boat(root, boat_info[0], float(boat_info[1]), profile)
+	for animal: Array in plan["animals"]:
+		if bool(profile["cow"]):
+			_spawn_animal(root, String(animal[0]), float(animal[1]), animal[2], float(animal[3]), profile)
 	_clear_decorations(chunk, plan["clear"])
 
 
@@ -199,6 +281,7 @@ static func _plan_field_side(plan: Dictionary, root: Node3D, side: float, chunk_
 		var pos := Vector3(side * randf_range(field_back + 1.0, palm_x_max), 0.0, randf_range(-1.5, -chunk_length + 1.5))
 		_add_palm(plan, pos, randf() * TAU)
 		plan["clear"].append(_rect_around(pos, 1.6))
+		plan["occupied"].append(_rect_around(pos, 1.0))
 
 	# Sometimes a palm on the ridge between the two plots.
 	if randf() < float(profile["ridge_palm_chance"]):
@@ -210,17 +293,23 @@ static func _plan_grove_side(plan: Dictionary, root: Node3D, side: float, chunk_
 		_plan_homestead(plan, root, side, randf_range(13.0, 15.0), -chunk_length * 0.5 + randf_range(-1.5, 1.5), profile)
 		return
 
+	if randf() < float(profile["pond_chance"]):
+		_plan_pond(plan, root, side, randf_range(12.0, 13.5), -chunk_length * 0.5 + randf_range(-1.5, 1.5), profile)
+		return
+
 	var palms: Vector2i = profile["grove_palms"]
 	for i in randi_range(palms.x, palms.y):
 		var pos := Vector3(side * randf_range(10.0, 17.0), 0.0, randf_range(-1.5, -chunk_length + 1.5))
 		_add_palm(plan, pos, randf() * TAU)
 		plan["clear"].append(_rect_around(pos, 1.6))
+		plan["occupied"].append(_rect_around(pos, 1.0))
 
 	var bananas: Vector2i = profile["grove_bananas"]
 	for i in randi_range(bananas.x, bananas.y):
 		var pos := Vector3(side * randf_range(7.0, 9.5), 0.0, randf_range(-1.5, -chunk_length + 1.5))
 		_add(plan, "banana", pos, randf() * TAU, randf_range(0.85, 1.15), randf_range(0.88, 1.0))
 		plan["clear"].append(_rect_around(pos, 1.2))
+		plan["occupied"].append(_rect_around(pos, 0.8))
 
 
 ## A homestead centred at distance cx from the road and depth cz in the chunk.
@@ -251,10 +340,15 @@ static func _plan_homestead(plan: Dictionary, root: Node3D, side: float, cx: flo
 		var dz: float = randf_range(4.8, 6.6) * (1.0 if i % 2 == 0 else -1.0)
 		_add_palm(plan, Vector3(side * (cx + randf_range(3.0, 5.5)), 0.0, cz + dz), randf() * TAU)
 
+	# Most homesteads keep a bamboo clump at the back.
+	if randf() < float(profile["homestead_bamboo_chance"]):
+		_add(plan, "bamboo", Vector3(side * (cx + randf_range(6.0, 7.0)), 0.0, cz - house_side * randf_range(1.5, 3.5)), randf() * TAU, randf_range(0.9, 1.1), randf_range(0.88, 1.0))
+
 	if bool(profile["cow"]):
 		_spawn_cow(root, Vector3(side * (cx - 2.6), 0.0, cz - house_side * 1.6), randf() * TAU, profile)
 
 	plan["clear"].append(_rect(side * (cx - 4.6), side * (cx + 7.2), cz - 7.6, cz + 7.6))
+	plan["occupied"].append(_rect(side * (cx - 4.6), side * (cx + 8.5), cz - 7.6, cz + 7.6))
 
 
 static func _plan_riverbank(plan: Dictionary, side: float, river_z: float, chunk_length: float, profile: Dictionary) -> void:
@@ -270,6 +364,99 @@ static func _plan_riverbank(plan: Dictionary, side: float, river_z: float, chunk
 		_add_palm(plan, Vector3(side * randf_range(7.0, extent - 1.0), 0.0, z), yaw)
 
 	plan["clear"].append(_rect(side * 4.4, side * (extent + 1.5), river_z - RIVER_DEPTH * 0.5 - 1.0, river_z + RIVER_DEPTH * 0.5 + 1.0))
+	plan["occupied"].append(_rect(side * 4.4, side * (extent + 1.5), river_z - RIVER_DEPTH * 0.5 - 0.8, river_z + RIVER_DEPTH * 0.5 + 0.8))
+
+
+## A village pond (pukur) centred at distance cx from the road: water, a bank
+## with a brick ghat facing the road, water lilies and a palm leaning over it.
+static func _plan_pond(plan: Dictionary, root: Node3D, side: float, cx: float, cz: float, profile: Dictionary) -> void:
+	var center := Vector3(side * cx, 0.0, cz)
+	# The ghat is built on the mesh's local -X side; turn it to the road.
+	var yaw: float = 0.0 if side > 0.0 else PI
+	_add(plan, "pond", center, yaw, 1.0, randf_range(0.94, 1.0))
+	_add_pond_water(root, center)
+
+	var rx: float = VillageMeshes.POND_RX
+	var rz: float = VillageMeshes.POND_RZ
+	var lilies: Vector2i = profile["shapla"]
+	for i in randi_range(lilies.x, lilies.y):
+		# Keep the lilies off the ghat side.
+		var a: float = randf_range(-PI * 0.6, PI * 0.6)
+		var r: float = randf_range(0.25, 0.68)
+		var offset := Vector3(cos(a) * rx * r * side, 0.0, sin(a) * rz * r)
+		_add(plan, "shapla", center + offset + Vector3(0.0, POND_WATER_Y, 0.0), randf() * TAU, randf_range(0.8, 1.2), randf_range(0.92, 1.0))
+
+	# A coconut palm on the far bank leans out over the water.
+	var lean_yaw: float = PI if side > 0.0 else 0.0
+	_add_palm(plan, center + Vector3(side * (rx + 0.7), 0.0, randf_range(-rz * 0.5, rz * 0.5)), lean_yaw + randf_range(-0.3, 0.3))
+
+	plan["clear"].append(_rect(side * (cx - rx - 2.2), side * (cx + rx + 1.6), cz - rz - 1.5, cz + rz + 1.5))
+	plan["occupied"].append(_rect(side * (cx - rx - 2.2), side * (cx + rx + 1.6), cz - rz - 1.5, cz + rz + 1.5))
+
+
+## Sometimes a flame-red krishnachura stands between x_min and x_max.
+static func _plan_krishnachura(plan: Dictionary, side: float, x_min: float, x_max: float, chunk_length: float, profile: Dictionary) -> void:
+	if randf() >= float(profile["krishnachura_chance"]):
+		return
+	for _attempt in 4:
+		var pos := Vector3(side * randf_range(x_min, x_max), 0.0, randf_range(-2.0, -chunk_length + 2.0))
+		if _try_add_tree(plan, "krishnachura", pos):
+			return
+
+
+## White egrets standing in the rice.
+static func _plan_egrets(plan: Dictionary, side: float, chunk_length: float, profile: Dictionary) -> void:
+	var count: Vector2i = profile["egrets"]
+	for i in randi_range(count.x, count.y):
+		var x: float = side * randf_range(PaddyFieldScript.FIELD_X_MIN + 1.0, PaddyFieldScript.FIELD_X_MAX - 1.0)
+		var z: float = randf_range(-1.0, -chunk_length + 1.0)
+		_add(plan, "egret", Vector3(x, 0.03, z), randf() * TAU, randf_range(0.95, 1.15), randf_range(0.95, 1.0))
+
+
+## A loose line of Bangladeshi trees from x_min out to the edge of view.
+static func _plan_tree_line(plan: Dictionary, side: float, x_min: float, chunk_length: float, profile: Dictionary) -> void:
+	var count: Vector2i = profile["tree_line"]
+	var wanted: int = randi_range(count.x, count.y)
+	var placed: int = 0
+	var attempts: int = 0
+	while placed < wanted and attempts < wanted * 5:
+		attempts += 1
+		var kind: String = _pick_tree_kind()
+		var pos := Vector3(side * randf_range(x_min, TREE_LINE_X_MAX), 0.0, randf_range(-0.6, -chunk_length + 0.6))
+		if _try_add_tree(plan, kind, pos):
+			placed += 1
+
+
+static func _pick_tree_kind() -> String:
+	var total: float = 0.0
+	for kind in TREE_WEIGHTS.keys():
+		total += float(TREE_WEIGHTS[kind])
+	var roll: float = randf() * total
+	for kind in TREE_WEIGHTS.keys():
+		roll -= float(TREE_WEIGHTS[kind])
+		if roll <= 0.0:
+			return String(kind)
+	return "mango"
+
+
+## Adds a tree if its trunk is clear of everything taken so far, and marks its
+## own spot as taken. Returns whether it was added.
+static func _try_add_tree(plan: Dictionary, kind: String, pos: Vector3) -> bool:
+	var radius: float = float(TREE_RADIUS.get(kind, 2.0))
+	var point := Vector2(pos.x, pos.z)
+	for rect in plan["occupied"]:
+		if (rect as Rect2).grow(radius * 0.6).has_point(point):
+			return false
+	match kind:
+		"coconut":
+			_add_palm(plan, pos, randf() * TAU)
+		"taal":
+			_add(plan, "taal", pos, randf() * TAU, randf_range(0.9, 1.12), randf_range(0.86, 1.0))
+		_:
+			_add(plan, kind, pos, randf() * TAU, randf_range(0.85, 1.15), randf_range(0.85, 1.0))
+	plan["occupied"].append(_rect_around(pos, radius * 0.7))
+	plan["clear"].append(_rect_around(pos, 0.9))
+	return true
 
 
 static func _add_palm(plan: Dictionary, pos: Vector3, yaw: float) -> void:
@@ -327,12 +514,15 @@ static func _build_instances(root: Node3D, plan: Dictionary, chunk_length: float
 		instance.name = "Village_%s" % kind
 		instance.multimesh = multimesh
 		instance.position = center
-		if shadows and kind != "yard":
+		if shadows and not NO_SHADOW_KINDS.has(String(kind)):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		else:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if view_range > 0.0:
-			instance.visibility_range_end = view_range
+		var kind_range: float = view_range
+		if TREE_KINDS.has(String(kind)):
+			kind_range = float(profile.get("tree_range", view_range))
+		if kind_range > 0.0:
+			instance.visibility_range_end = kind_range
 		root.add_child(instance)
 
 
@@ -363,8 +553,8 @@ static func _clear_decorations(chunk: Node3D, rects: Array) -> void:
 ## Carries the river on beyond the road into the fields on both sides. Medium
 ## and High reuse the road river's own water material (no new shader); Low
 ## uses a plain opaque water colour and a shorter stretch.
-static func _add_river_extension(chunk: Node3D, root: Node3D, river_z: float, profile: Dictionary) -> void:
-	var extent: float = float(profile["river_extent"])
+static func _add_river_extension(chunk: Node3D, root: Node3D, river_z: float, profile: Dictionary, extent_override: float = -1.0) -> void:
+	var extent: float = extent_override if extent_override > 0.0 else float(profile["river_extent"])
 	var length: float = extent - ROAD_WATER_HALF_WIDTH
 	if length <= 0.0:
 		return
@@ -419,24 +609,29 @@ static func _find_road_water_material(chunk: Node3D, river_z: float) -> Material
 static func _spawn_boats(root: Node3D, river_z: float, profile: Dictionary) -> void:
 	var count: int = int(profile["boats"])
 	var extent: float = float(profile["river_extent"])
-	var view_range: float = float(profile["range"])
 	var first_side: float = 1.0 if randf() < 0.5 else -1.0
 	for i in count:
 		var side: float = first_side if i % 2 == 0 else -first_side
-		var boat := MeshInstance3D.new()
-		boat.name = "Nouka"
-		boat.mesh = VillageMeshes.get_mesh("boat")
-		boat.position = Vector3(side * randf_range(8.5, maxf(8.6, extent - 3.5)), WATER_Y - 0.06, river_z + randf_range(-0.5, 0.5))
-		boat.rotation.y = randf_range(-0.2, 0.2) + (PI if randf() < 0.5 else 0.0)
-		if bool(profile["shadows"]) and not OS.has_feature("mobile"):
-			boat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		else:
-			boat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if view_range > 0.0:
-			boat.visibility_range_end = view_range
-		root.add_child(boat)
-		if bool(profile["boat_bob"]):
-			_bob(boat)
+		var pos := Vector3(side * randf_range(8.5, maxf(8.6, extent - 3.5)), WATER_Y - 0.06, river_z + randf_range(-0.5, 0.5))
+		_add_boat(root, pos, randf_range(-0.2, 0.2) + (PI if randf() < 0.5 else 0.0), profile)
+
+
+static func _add_boat(root: Node3D, pos: Vector3, yaw: float, profile: Dictionary) -> void:
+	var view_range: float = float(profile["range"])
+	var boat := MeshInstance3D.new()
+	boat.name = "Nouka"
+	boat.mesh = VillageMeshes.get_mesh("boat")
+	boat.position = pos
+	boat.rotation.y = yaw
+	if bool(profile["shadows"]) and not OS.has_feature("mobile"):
+		boat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	else:
+		boat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if view_range > 0.0:
+		boat.visibility_range_end = view_range
+	root.add_child(boat)
+	if bool(profile["boat_bob"]):
+		_bob(boat)
 
 
 ## Gentle rocking on the water.
@@ -477,6 +672,42 @@ static func _get_bank_mesh(length: float) -> BoxMesh:
 	return box
 
 
+## Still pond water: a flat oval just inside the pond bank, one shared mesh.
+static func _add_pond_water(root: Node3D, center: Vector3) -> void:
+	var water := MeshInstance3D.new()
+	water.name = "PondWater"
+	water.mesh = _get_pond_water_mesh()
+	water.position = center + Vector3(0.0, POND_WATER_Y, 0.0)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(water)
+
+
+static func _get_pond_water_mesh() -> ArrayMesh:
+	if _pond_water_mesh != null:
+		return _pond_water_mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var segments: int = 18
+	var rx: float = VillageMeshes.POND_RX + 0.05
+	var rz: float = VillageMeshes.POND_RZ + 0.05
+	for i in segments:
+		var a0: float = TAU * float(i) / float(segments)
+		var a1: float = TAU * float(i + 1) / float(segments)
+		st.add_vertex(Vector3(cos(a0) * rx, 0.0, sin(a0) * rz))
+		st.add_vertex(Vector3(cos(a1) * rx, 0.0, sin(a1) * rz))
+		st.add_vertex(Vector3.ZERO)
+	_pond_water_mesh = st.commit()
+	if _pond_water_material == null:
+		_pond_water_material = StandardMaterial3D.new()
+		_pond_water_material.albedo_color = POND_WATER_COLOR
+		_pond_water_material.roughness = 0.08
+		_pond_water_material.metallic_specular = 0.7
+		_pond_water_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_pond_water_mesh.surface_set_material(0, _pond_water_material)
+	return _pond_water_mesh
+
+
 static func _get_plain_water_material() -> StandardMaterial3D:
 	if _plain_water_material == null:
 		_plain_water_material = StandardMaterial3D.new()
@@ -494,48 +725,58 @@ static func _get_river_bed_material() -> StandardMaterial3D:
 
 
 # =============================================================================
-# COW
+# ANIMALS
 # =============================================================================
 
 ## Places the existing cow model (Quaternius animal, CC0), sized to about
-## 1.35 m tall. Medium shows it frozen mid-graze; High plays the grazing loop.
+## 1.35 m tall.
 static func _spawn_cow(root: Node3D, pos: Vector3, yaw: float, profile: Dictionary) -> void:
-	if _cow_scene == null and not _cow_load_failed:
-		if ResourceLoader.exists(COW_PATH):
-			_cow_scene = load(COW_PATH) as PackedScene
-		if _cow_scene == null:
-			_cow_load_failed = true
-	if _cow_scene == null:
+	_spawn_animal(root, COW_PATH, COW_HEIGHT, pos, yaw, profile)
+
+
+## Places one of the Quaternius animal models (CC0), sized to the given
+## height. Medium shows it frozen mid-graze; High plays the grazing loop.
+static func _spawn_animal(root: Node3D, path: String, height: float, pos: Vector3, yaw: float, profile: Dictionary) -> void:
+	if not _animal_scenes.has(path) and not _animal_failed.has(path):
+		var scene: PackedScene = null
+		if ResourceLoader.exists(path):
+			scene = load(path) as PackedScene
+		if scene == null:
+			_animal_failed[path] = true
+		else:
+			_animal_scenes[path] = scene
+	if not _animal_scenes.has(path):
 		return
 
-	var cow := _cow_scene.instantiate() as Node3D
-	if cow == null:
+	var animal := (_animal_scenes[path] as PackedScene).instantiate() as Node3D
+	if animal == null:
 		return
-	cow.name = "Cow"
-	root.add_child(cow)
+	animal.name = path.get_file().get_basename()
+	root.add_child(animal)
 
-	if _cow_fit.is_empty():
-		_cow_fit = _measure_cow(cow)
-	var fit_scale: float = float(_cow_fit["scale"])
-	cow.scale = cow.scale * fit_scale
-	cow.position = pos - Vector3(0.0, float(_cow_fit["bottom"]) * fit_scale, 0.0)
-	cow.rotation.y = yaw
+	if not _animal_fits.has(path):
+		_animal_fits[path] = _measure_animal(animal, height)
+	var fit: Dictionary = _animal_fits[path]
+	var fit_scale: float = float(fit["scale"])
+	animal.scale = animal.scale * fit_scale
+	animal.position = pos - Vector3(0.0, float(fit["bottom"]) * fit_scale, 0.0)
+	animal.rotation.y = yaw
 
 	var view_range: float = float(profile["range"])
-	for node in cow.find_children("*", "GeometryInstance3D", true, false):
+	for node in animal.find_children("*", "GeometryInstance3D", true, false):
 		var geometry := node as GeometryInstance3D
 		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if view_range > 0.0:
 			geometry.visibility_range_end = view_range
 
-	_pose_cow(cow, bool(profile["cow_animated"]))
+	_pose_animal(animal, bool(profile["cow_animated"]))
 
 
-static func _measure_cow(cow: Node3D) -> Dictionary:
-	var to_local: Transform3D = cow.global_transform.affine_inverse()
+static func _measure_animal(animal: Node3D, height: float) -> Dictionary:
+	var to_local: Transform3D = animal.global_transform.affine_inverse()
 	var box := AABB()
 	var found: bool = false
-	for node in cow.find_children("*", "MeshInstance3D", true, false):
+	for node in animal.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue
@@ -544,11 +785,11 @@ static func _measure_cow(cow: Node3D) -> Dictionary:
 		found = true
 	if not found or box.size.y < 0.001:
 		return {"scale": 1.0, "bottom": 0.0}
-	return {"scale": COW_HEIGHT / box.size.y, "bottom": box.position.y}
+	return {"scale": height / box.size.y, "bottom": box.position.y}
 
 
-static func _pose_cow(cow: Node3D, animated: bool) -> void:
-	var players: Array[Node] = cow.find_children("*", "AnimationPlayer", true, false)
+static func _pose_animal(animal: Node3D, animated: bool) -> void:
+	var players: Array[Node] = animal.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty():
 		return
 	var player := players[0] as AnimationPlayer

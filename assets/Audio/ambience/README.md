@@ -26,6 +26,7 @@ Recordings used:
 
 - `morning_birds.ogg`: "Birds - Dawn Chorus"
 - `pond_frogs_birds.ogg`: "Boreal Chorus Frogs", "Bird - Warbling Vireo", "Bird - Western Meadow Lark"
+- `level_complete_birds.ogg`: one short song phrase from "Bird - Warbling Vireo" (plays when a level is passed)
 
 Credit line for the store page or an about screen:
 
@@ -36,3 +37,7 @@ Credit line for the store page or an about screen:
 Each recording was filtered (high-pass to remove low rumble, light noise reduction),
 mixed to mono 44.1 kHz, made into a seamless loop with a 3 second crossfade, set to about
 -18 LUFS and saved as Ogg Vorbis (quality 3).
+
+`level_complete_birds.ogg` is a 2.3 second cut of one song phrase, high-passed at 1200 Hz,
+noise-reduced, faded in and out, about -20 LUFS, Ogg Vorbis (quality 4). It replaces the old
+`victory.wav` jingle in Letters mode; `victory.wav` is now only a fallback if the file is missing.

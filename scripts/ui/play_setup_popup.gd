@@ -7,6 +7,7 @@ signal start_requested(player_name: String, difficulty_id: String, mode_id: Stri
 const MenuFlowCatalog = preload("res://scripts/ui/menu_flow_catalog.gd")
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const GameFeatures = preload("res://scripts/game_features.gd")
+const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
 
 const ASSET_ROOT := "res://assets/UI/play_setup/"
 const MAINMENU_ASSET_ROOT := "res://assets/UI/mainmenu/"
@@ -47,6 +48,7 @@ var _selected_mode: String = "normal"
 var _selected_difficulty: String = MenuFlowCatalog.DEFAULT_DIFFICULTY
 var _selected_quiz_style: String = MenuFlowCatalog.DEFAULT_QUIZ_STYLE
 var _level_field_label: Label
+var _outfit_buttons: Dictionary = {}
 var _level_row: Control
 var _level_buttons: Array[Button] = []
 var _selected_level: int = 1
@@ -461,14 +463,46 @@ func _build_letters_only_layout() -> void:
 		"৩. স্পিকারে চাপ দিলে আবার শোনা যাবে",
 		"৪. লেভেল শেষ হলে পরের লেভেল খুলবে",
 	]
-	var y := 522.0
+	var y := 516.0
 	for step in steps:
 		var line := _make_bangla_label(str(step), 21, TEXT_BROWN)
 		line.position = Vector2(386, y)
 		line.size = Vector2(470, 36)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_stage.add_child(line)
-		y += 52.0
+		y += 46.0
+
+	_build_outfit_row()
+
+
+## Letters-only: three Bangladeshi outfits for the runner, under "how to play".
+func _build_outfit_row() -> void:
+	var title := _make_bangla_label("পোশাক বেছে নাও", 22, TEXT_DARK)
+	title.position = Vector2(356, 708)
+	title.size = Vector2(520, 34)
+	_stage.add_child(title)
+
+	var selected := str(GameManager.current_player_variant)
+	if not PlayerOutfits.is_outfit(selected):
+		selected = PlayerOutfits.DEFAULT_OUTFIT
+	var x := 356.0
+	for outfit_id in PlayerOutfits.OUTFIT_ORDER:
+		var text := str(PlayerOutfits.OUTFIT_TITLES_BN.get(outfit_id, outfit_id))
+		var button := _make_selector_button(text, Rect2(x, 748, 164, 54), outfit_id == selected, null, 19)
+		var label := button.get_node_or_null("Label") as Label
+		if label and UITheme.font_bangla:
+			label.add_theme_font_override("font", UITheme.font_bangla)
+		button.pressed.connect(_set_outfit.bind(outfit_id))
+		_outfit_buttons[outfit_id] = button
+		x += 178.0
+
+
+func _set_outfit(outfit_id: String) -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	GameManager.current_player_variant = outfit_id
+	SaveManager.set_selected_runner_id(outfit_id)
+	for id in _outfit_buttons.keys():
+		_set_selector_selected(_outfit_buttons[id], id == outfit_id)
 
 
 func _make_bangla_label(text: String, font_size: int, color: Color) -> Label:

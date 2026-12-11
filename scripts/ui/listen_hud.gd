@@ -359,6 +359,7 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 
 
 func _start_level(level: int) -> void:
+	ListenManager.stop_jingle()
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	GameManager.current_listen_level = clampi(level, 1, ListenManager.get_level_count())
 	get_tree().paused = false
@@ -366,6 +367,7 @@ func _start_level(level: int) -> void:
 
 
 func _go_to_menu() -> void:
+	ListenManager.stop_jingle()
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	GameManager.go_to_menu()
 	SceneManager.change_scene("res://scenes/main_menu.tscn")

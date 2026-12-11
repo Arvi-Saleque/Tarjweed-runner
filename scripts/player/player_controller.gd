@@ -5,6 +5,7 @@ extends CharacterBody3D
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const ControlsManager = preload("res://scripts/input/controls_manager.gd")
 const PlayerRunnerAssets = preload("res://scripts/player/player_runner_assets.gd")
+const PlayerOutfitsScript = preload("res://scripts/player/player_outfits.gd")
 const PlayerTuning = preload("res://scripts/player/player_tuning.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const DustVFXScript = preload("res://scripts/vfx/dust_vfx.gd")
@@ -1743,7 +1744,13 @@ func _build_runner_visual() -> Node3D:
 			visual_root.queue_free()
 			continue
 
-		_apply_runner_palette(visual_root, player_profile.get("style", "nature_gradient"))
+		var style: String = player_profile.get("style", "nature_gradient")
+		if style == "bd_outfit":
+			# Bangladeshi outfits only fit their own model, not the fallback rig.
+			if scene_path == str(player_profile.get("base_scene_path", "")):
+				PlayerOutfitsScript.apply(visual_root, str(player_profile.get("outfit", "")))
+		else:
+			_apply_runner_palette(visual_root, style)
 		return visual_root
 
 	return null
