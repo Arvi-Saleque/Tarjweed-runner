@@ -489,6 +489,9 @@ func _format_number(n: int) -> String:
 
 func _create_lives_panel() -> void:
 	_life_labels.clear()
+	# Letters (listen) mode has no lives to lose, so no hearts panel.
+	if GameManager.is_listen_mode():
+		return
 
 	var lives_outer := UITheme.make_panel("dark", _skin)
 	lives_outer.custom_minimum_size = Vector2(170, 64)

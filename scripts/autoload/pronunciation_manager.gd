@@ -54,6 +54,7 @@ signal status_changed(text: String)
 const PRONUNCIATION_PASS_Z: float = 2.0
 const RECENT_WORD_LIMIT: int = 4
 const PlayerTuning = preload("res://scripts/player/player_tuning.gd")
+const GameFeatures = preload("res://scripts/game_features.gd")
 
 var pronunciation_state := "idle"
 var current_expected_word := ""
@@ -110,7 +111,9 @@ var _no_challenge_error_printed: bool = false
 
 
 func _ready() -> void:
-	_setup_recording_backend()
+	# Voice mode is switched off in game_features.gd: don't touch the mic at all.
+	if GameFeatures.PRONUNCIATION_MODE:
+		_setup_recording_backend()
 	apply_saved_server_ip()
 	GameManager.game_started.connect(_on_game_started)
 	GameManager.game_over_triggered.connect(_on_game_over)

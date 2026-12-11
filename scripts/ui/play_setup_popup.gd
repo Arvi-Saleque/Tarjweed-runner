@@ -6,6 +6,7 @@ signal start_requested(player_name: String, difficulty_id: String, mode_id: Stri
 
 const MenuFlowCatalog = preload("res://scripts/ui/menu_flow_catalog.gd")
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
+const GameFeatures = preload("res://scripts/game_features.gd")
 
 const ASSET_ROOT := "res://assets/UI/play_setup/"
 const MAINMENU_ASSET_ROOT := "res://assets/UI/mainmenu/"
@@ -55,7 +56,9 @@ func _ready() -> void:
 	anchors_preset = Control.PRESET_FULL_RECT
 	anchor_right = 1.0
 	anchor_bottom = 1.0
-	_selected_mode = GameManager.current_mode if not GameManager.current_mode.is_empty() else "normal"
+	_selected_mode = GameManager.current_mode if not GameManager.current_mode.is_empty() else GameFeatures.default_mode()
+	if not GameFeatures.is_mode_enabled(_selected_mode):
+		_selected_mode = GameFeatures.default_mode()
 	_selected_difficulty = GameManager.current_difficulty_id if not GameManager.current_difficulty_id.is_empty() else MenuFlowCatalog.DEFAULT_DIFFICULTY
 	_selected_quiz_style = GameManager.current_quiz_style if not GameManager.current_quiz_style.is_empty() else MenuFlowCatalog.DEFAULT_QUIZ_STYLE
 	_selected_level = ListenManager.get_unlocked_level()
@@ -134,10 +137,13 @@ func _build_left_panel() -> void:
 	_name_input.add_theme_stylebox_override("read_only", _transparent_style())
 	_stage.add_child(_name_input)
 
-	_add_field_label("Mode", Vector2(382, 342))
+	if GameFeatures.SHOW_MODE_CHOOSER:
+		_add_field_label("Mode", Vector2(382, 342))
 	var mode_x := 356.0
 	for mode in MenuFlowCatalog.MODES:
 		var mode_id := str(mode.get("id", "normal"))
+		if not GameFeatures.SHOW_MODE_CHOOSER or not GameFeatures.is_mode_enabled(mode_id):
+			continue
 		var width := 150.0 if mode_id != "pronunciation" else 190.0
 		var button := _make_selector_button(str(mode.get("title", "")).capitalize(), Rect2(mode_x, 372, width, 54), mode_id == _selected_mode)
 		button.pressed.connect(func(): _set_mode(mode_id))
@@ -204,13 +210,20 @@ func _build_left_panel() -> void:
 	)
 	_add_button_label(_choose_runner_button, "Choose Runner", 22, Color("FFF8DD"), Vector2(22, 0), Vector2(198, 58))
 	_apply_quiz_style_layout()
+	if not GameFeatures.SHOW_CHOOSE_RUNNER:
+		_hide_runner_preview()
+	if GameFeatures.LETTERS_ONLY:
+		_build_letters_only_layout()
 
 
 func _build_right_panel() -> void:
 	_add_panel(Rect2(926, 205, 420, 640), 24)
 	_add_ribbon("Start Run", Vector2(960, 188), Vector2(230, 56))
 
-	var copy := _make_label("The game launches with the current\nrunner and saved setup.\nMode and difficulty now change how\nthe run plays, so you can pick a\ncalmer or tougher challenge here.", 18, TEXT_BROWN)
+	var copy_text := "The game launches with the current\nrunner and saved setup.\nMode and difficulty now change how\nthe run plays, so you can pick a\ncalmer or tougher challenge here."
+	if GameFeatures.LETTERS_ONLY:
+		copy_text = "Pick a level and press Start.\nListen to the Arabic letter,\nthen run into the lane that\nshows the same letter.\nFinish a level to open the next."
+	var copy := _make_label(copy_text, 18, TEXT_BROWN)
 	copy.position = Vector2(972, 262)
 	copy.size = Vector2(310, 122)
 	copy.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -418,6 +431,51 @@ func _apply_quiz_style_layout() -> void:
 		_runner_subtitle.position.y = runner_panel_y + 79.0
 	if _choose_runner_button:
 		_choose_runner_button.position.y = runner_panel_y + 126.0
+
+
+## Letters-only: hides the runner preview and its Choose Runner button.
+func _hide_runner_preview() -> void:
+	for node in [_runner_preview_label, _runner_panel, _runner_avatar, _runner_title, _runner_subtitle, _choose_runner_button]:
+		if node is CanvasItem:
+			(node as CanvasItem).visible = false
+	var leaf := _stage.get_node_or_null("RunnerPreviewLeaf") as TextureRect
+	if leaf:
+		leaf.visible = false
+
+
+## Letters-only: the level row moves up into the empty Mode slot and a short
+## Bangla "how to play" fills the space under it.
+func _build_letters_only_layout() -> void:
+	_move_field_label(_level_field_label, "LevelLeaf", Vector2(382, 352))
+	if _level_row:
+		_level_row.position.y = 382.0
+
+	var how_title := _make_bangla_label("কীভাবে খেলবে", 26, TEXT_DARK)
+	how_title.position = Vector2(356, 470)
+	how_title.size = Vector2(520, 40)
+	_stage.add_child(how_title)
+
+	var steps := [
+		"১. আরবি অক্ষরের আওয়াজ শোনো",
+		"২. যে লেনে সেই অক্ষর, সেই লেনে যাও",
+		"৩. স্পিকারে চাপ দিলে আবার শোনা যাবে",
+		"৪. লেভেল শেষ হলে পরের লেভেল খুলবে",
+	]
+	var y := 522.0
+	for step in steps:
+		var line := _make_bangla_label(str(step), 21, TEXT_BROWN)
+		line.position = Vector2(386, y)
+		line.size = Vector2(470, 36)
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_stage.add_child(line)
+		y += 52.0
+
+
+func _make_bangla_label(text: String, font_size: int, color: Color) -> Label:
+	var label := _make_label(text, font_size, color)
+	if UITheme.font_bangla:
+		label.add_theme_font_override("font", UITheme.font_bangla)
+	return label
 
 
 func _build_level_row() -> void:

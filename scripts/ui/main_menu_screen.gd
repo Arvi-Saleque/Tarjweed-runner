@@ -4,6 +4,7 @@ const ChooseRunnerScene = preload("res://scenes/ui/ChooseRunner.tscn")
 const LeaderboardScene = preload("res://scenes/ui/Leaderboard.tscn")
 const PlaySetupPopupScene = preload("res://scenes/ui/PlaySetupPopup.tscn")
 const SettingsScript = preload("res://scripts/ui/settings.gd")
+const GameFeatures = preload("res://scripts/game_features.gd")
 
 const BASE_SIZE := Vector2(1600.0, 900.0)
 const ASSET_ROOT := "res://assets/UI/mainmenu/"
@@ -66,56 +67,52 @@ func _build_stage() -> void:
 	_add_texture(_stage, "HeadingArt", ASSET_ROOT + "head-part.png", Rect2(384, 24, 836, 173))
 	_add_texture(_stage, "MenuCardArt", ASSET_ROOT + "menu-card.png", Rect2(520, 198, 560, 651))
 
-	_add_menu_button(
-		Rect2(592, 316, 432, 89),
-		"play.png",
-		"green-circle.png",
-		UITheme.icon_play,
-		"Play",
-		Color("FFF5DB"),
-		42,
-		func(): _open_play_setup()
-	)
-	_add_menu_button(
-		Rect2(592, 435, 432, 74),
-		"default.png",
-		"green-circle.png",
-		UITheme.icon_home,
-		"Choose Runner",
-		Color("214E22"),
-		28,
-		func(): _open_choose_runner()
-	)
-	_add_menu_button(
-		Rect2(592, 520, 432, 74),
-		"default.png",
-		"green-circle.png",
-		UITheme.icon_trophy,
-		"Leaderboard",
-		Color("214E22"),
-		28,
-		func(): _open_leaderboard()
-	)
-	_add_menu_button(
-		Rect2(592, 605, 432, 74),
-		"default.png",
-		"green-circle.png",
-		UITheme.icon_gear,
-		"Settings",
-		Color("214E22"),
-		28,
-		func(): _open_settings()
-	)
-	_add_menu_button(
-		Rect2(592, 700, 432, 84),
-		"exit.png",
-		"red-circle.png",
-		load(ASSET_ROOT + "exitic.png") as Texture2D,
-		"Exit",
-		Color("FFF5DB"),
-		32,
-		func(): _exit_game()
-	)
+	# Buttons hidden in game_features.gd are skipped; the rest are centred in
+	# the same space on the menu card (top 316, bottom 784).
+	var entries: Array[Dictionary] = []
+	entries.append({
+		"height": 89.0, "art": "play.png", "circle": "green-circle.png", "icon": UITheme.icon_play,
+		"text": "Play", "color": Color("FFF5DB"), "size": 42, "action": _open_play_setup,
+	})
+	if GameFeatures.SHOW_CHOOSE_RUNNER:
+		entries.append({
+			"height": 74.0, "art": "default.png", "circle": "green-circle.png", "icon": UITheme.icon_home,
+			"text": "Choose Runner", "color": Color("214E22"), "size": 28, "action": _open_choose_runner,
+		})
+	if GameFeatures.SHOW_LEADERBOARD:
+		entries.append({
+			"height": 74.0, "art": "default.png", "circle": "green-circle.png", "icon": UITheme.icon_trophy,
+			"text": "Leaderboard", "color": Color("214E22"), "size": 28, "action": _open_leaderboard,
+		})
+	entries.append({
+		"height": 74.0, "art": "default.png", "circle": "green-circle.png", "icon": UITheme.icon_gear,
+		"text": "Settings", "color": Color("214E22"), "size": 28, "action": _open_settings,
+	})
+	entries.append({
+		"height": 84.0, "art": "exit.png", "circle": "red-circle.png", "icon": load(ASSET_ROOT + "exitic.png") as Texture2D,
+		"text": "Exit", "color": Color("FFF5DB"), "size": 32, "action": _exit_game,
+	})
+
+	var area_top := 316.0
+	var area_bottom := 784.0
+	var gap := 11.0 if entries.size() >= 5 else 36.0
+	var total := gap * float(entries.size() - 1)
+	for entry in entries:
+		total += float(entry["height"])
+	var y := area_top + maxf(0.0, (area_bottom - area_top - total) * 0.5)
+	for entry in entries:
+		var height := float(entry["height"])
+		_add_menu_button(
+			Rect2(592, y, 432, height),
+			str(entry["art"]),
+			str(entry["circle"]),
+			entry["icon"] as Texture2D,
+			str(entry["text"]),
+			entry["color"] as Color,
+			int(entry["size"]),
+			entry["action"]
+		)
+		y += height + gap
 
 
 func _build_overlay_host() -> void:
@@ -329,6 +326,8 @@ func _start_game_from_setup(player_name: String, difficulty_id: String, mode_id:
 	if _start_in_progress:
 		return
 	_start_in_progress = true
+	if not GameFeatures.is_mode_enabled(mode_id):
+		mode_id = GameFeatures.default_mode()
 	GameManager.current_mode = mode_id
 	GameManager.current_quiz_style = quiz_style_id
 	GameManager.current_visual_theme = "nature"
