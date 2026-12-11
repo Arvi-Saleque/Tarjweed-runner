@@ -3,13 +3,13 @@ extends Node3D
 ## Smoothly ramps fog density and glow intensity as the player accelerates.
 
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 
-## The 4K HDR sky is heavy (about 70 MB on disk, large in GPU memory), so it is
-## only used on desktop. game.tscn now ships a light procedural sky tuned to the
-## same colours, which is what phones (and the Web build) use.
-const DESKTOP_SKY_PANORAMA_PATH: String = "res://assets/Environment/Sky/qwantani_noon_puresky_4k.exr"
-## Directional shadows past this distance are skipped on phones.
-const MOBILE_SHADOW_MAX_DISTANCE: float = 50.0
+## The 4K HDR sky is heavy (about 70 MB on disk, large in GPU memory). game.tscn
+## ships a light procedural sky tuned to the same colours; on High the panorama
+## is swapped back in where it exists. The Android export leaves it out, so
+## phones always use the procedural sky.
+const HDR_SKY_PANORAMA_PATH: String = "res://assets/Environment/Sky/qwantani_noon_puresky_4k.exr"
 
 var _environment: Environment
 var _sun_light: DirectionalLight3D
@@ -28,10 +28,13 @@ var _target_fog: float = 0.003
 var _target_glow: float = 0.4
 var _light_pulse_time: float = 0.0
 var _is_game_over: bool = false
-var _is_mobile: bool = OS.has_feature("mobile")
+var _graphics: Dictionary = {}
+static var _procedural_sky_material: Material = null
 
 
 func _ready() -> void:
+	_graphics = GraphicsSettings.get_profile()
+	GraphicsSettings.apply_rendering(get_viewport())
 	var world_env: WorldEnvironment = get_parent().get_node_or_null("WorldEnvironment")
 	_sun_light = get_parent().get_node_or_null("DirectionalLight3D") as DirectionalLight3D
 	_theme_id = GameManager.current_visual_theme
@@ -78,8 +81,8 @@ func _apply_theme_environment() -> void:
 	_environment.ambient_light_energy = _atmosphere.get("ambient_energy", _environment.ambient_light_energy)
 	_environment.tonemap_exposure = _atmosphere.get("exposure", _environment.tonemap_exposure)
 	_environment.tonemap_white = _atmosphere.get("white", _environment.tonemap_white)
-	# Glow is a multi-pass blur; too costly on low-end phones.
-	_environment.glow_enabled = not _is_mobile
+	# Glow is a multi-pass blur; only High keeps it.
+	_environment.glow_enabled = bool(_graphics.get("glow", true))
 	_environment.glow_strength = _atmosphere.get("glow_strength", _environment.glow_strength)
 	_environment.glow_bloom = _atmosphere.get("glow_bloom", _environment.glow_bloom)
 	_environment.fog_enabled = true
@@ -104,22 +107,30 @@ func _apply_theme_environment() -> void:
 		_sun_light.light_energy = _atmosphere.get("sun_energy", _sun_light.light_energy)
 		_sun_light.light_indirect_energy = _atmosphere.get("sun_indirect_energy", _sun_light.light_indirect_energy)
 		_sun_light.directional_shadow_max_distance = _atmosphere.get("shadow_max_distance", _sun_light.directional_shadow_max_distance)
-		if _is_mobile:
-			_sun_light.directional_shadow_max_distance = minf(_sun_light.directional_shadow_max_distance, MOBILE_SHADOW_MAX_DISTANCE)
+		var shadow_cap: float = float(_graphics.get("shadow_distance", 0.0))
+		if shadow_cap > 0.0:
+			_sun_light.directional_shadow_max_distance = minf(_sun_light.directional_shadow_max_distance, shadow_cap)
 
 
 func _apply_sky_quality() -> void:
-	## Desktop keeps the original HDR panorama; phones keep the procedural sky
-	## from game.tscn.
-	if _is_mobile or _environment.sky == null:
+	## High uses the original HDR panorama where it was exported (desktop);
+	## otherwise the procedural sky from game.tscn stays.
+	if _environment.sky == null:
 		return
-	if _environment.sky.sky_material is PanoramaSkyMaterial:
+	var want_hdr: bool = bool(_graphics.get("hdr_sky", false)) and not OS.has_feature("mobile")
+	var has_hdr: bool = _environment.sky.sky_material is PanoramaSkyMaterial
+	if want_hdr == has_hdr:
 		return
-	if not ResourceLoader.exists(DESKTOP_SKY_PANORAMA_PATH):
+	if not want_hdr:
+		if _procedural_sky_material:
+			_environment.sky.sky_material = _procedural_sky_material
 		return
-	var panorama := load(DESKTOP_SKY_PANORAMA_PATH) as Texture2D
+	if not ResourceLoader.exists(HDR_SKY_PANORAMA_PATH):
+		return
+	var panorama := load(HDR_SKY_PANORAMA_PATH) as Texture2D
 	if panorama == null:
 		return
+	_procedural_sky_material = _environment.sky.sky_material
 	var sky_material := PanoramaSkyMaterial.new()
 	sky_material.panorama = panorama
 	_environment.sky.sky_material = sky_material
@@ -286,6 +297,8 @@ func _on_speed_changed(_speed: float) -> void:
 
 
 func _on_game_started() -> void:
+	_graphics = GraphicsSettings.get_profile()
+	GraphicsSettings.apply_rendering(get_viewport())
 	_target_fog = _base_fog_density
 	_target_glow = _base_glow_intensity
 	_is_game_over = false

@@ -6,15 +6,13 @@ const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const ChunkScript = preload("res://scripts/world/chunk.gd")
 const GiantRockScript = preload("res://scripts/obstacles/giant_rock.gd")
 const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 
 const CHUNK_LENGTH: float = 20.0
 const PATH_WIDTH: float = 8.0
 const VIEW_DISTANCE: float = 120.0
 const BEHIND_DISTANCE: float = 25.0
 const INITIAL_CHUNKS: int = 8
-# Phones draw less of the road ahead: fewer chunks alive at once.
-const MOBILE_VIEW_DISTANCE: float = 80.0
-const MOBILE_INITIAL_CHUNKS: int = 6
 # Loaded the first time a river, bridge or giant rock appears; loading them
 # up front avoids a hitch in the middle of a run.
 const WARMUP_RESOURCE_PATHS: Array[String] = [
@@ -29,9 +27,10 @@ var _is_generating: bool = false
 var _chunk_index: int = 0
 var theme_id: String = "nature"
 var theme_profile: Dictionary = {}
-var _is_mobile: bool = OS.has_feature("mobile")
-var _view_distance: float = MOBILE_VIEW_DISTANCE if OS.has_feature("mobile") else VIEW_DISTANCE
-var _initial_chunks: int = MOBILE_INITIAL_CHUNKS if OS.has_feature("mobile") else INITIAL_CHUNKS
+# Set from the Low / Medium / High graphics level (see graphics_settings.gd).
+var _view_distance: float = VIEW_DISTANCE
+var _initial_chunks: int = INITIAL_CHUNKS
+var _use_detail_maps: bool = true
 # Strong references keep warmed-up resources in the cache for the whole run.
 var _warm_resources: Array[Resource] = []
 
@@ -59,6 +58,7 @@ func _ready() -> void:
 
 	theme_id = GameManager.current_visual_theme
 	theme_profile = ThemeRegistryScript.get_profile(theme_id)
+	_read_graphics_level()
 	_setup_materials()
 	_preload_decorations()
 	_preload_obstacles()
@@ -82,7 +82,15 @@ func _process(delta: float) -> void:
 
 # --- Game Flow ---
 
+func _read_graphics_level() -> void:
+	var graphics: Dictionary = GraphicsSettings.get_profile()
+	_view_distance = float(graphics.get("view_distance", VIEW_DISTANCE))
+	_initial_chunks = int(graphics.get("initial_chunks", INITIAL_CHUNKS))
+	_use_detail_maps = bool(graphics.get("detail_maps", true))
+
+
 func _on_game_started() -> void:
+	_view_distance = float(GraphicsSettings.get_profile().get("view_distance", VIEW_DISTANCE))
 	_clear_all_chunks()
 	_chunk_index = 0
 	# First chunk at +CHUNK_LENGTH so it extends behind the player at start
@@ -240,11 +248,11 @@ func _build_nature_road_material() -> StandardMaterial3D:
 		material.normal_texture = load(normal_path) as Texture2D
 		material.normal_scale = 1.1
 
-	# Phones skip the roughness and AO maps: two fewer texture reads per pixel.
-	if not _is_mobile and ResourceLoader.exists(rough_path):
+	# Low and Medium skip the roughness and AO maps: two fewer texture reads per pixel.
+	if _use_detail_maps and ResourceLoader.exists(rough_path):
 		material.roughness_texture = load(rough_path) as Texture2D
 
-	if not _is_mobile and ResourceLoader.exists(ao_path):
+	if _use_detail_maps and ResourceLoader.exists(ao_path):
 		material.ao_enabled = true
 		material.ao_texture = load(ao_path) as Texture2D
 		material.ao_light_affect = 0.65
@@ -277,10 +285,10 @@ func _build_nature_side_material() -> StandardMaterial3D:
 		material.normal_texture = load(normal_path) as Texture2D
 		material.normal_scale = 0.75
 
-	if not _is_mobile and ResourceLoader.exists(rough_path):
+	if _use_detail_maps and ResourceLoader.exists(rough_path):
 		material.roughness_texture = load(rough_path) as Texture2D
 
-	if not _is_mobile and ResourceLoader.exists(ao_path):
+	if _use_detail_maps and ResourceLoader.exists(ao_path):
 		material.ao_enabled = true
 		material.ao_texture = load(ao_path) as Texture2D
 		material.ao_light_affect = 0.55
