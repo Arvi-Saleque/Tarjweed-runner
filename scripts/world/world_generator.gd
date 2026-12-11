@@ -238,7 +238,7 @@ func _build_nature_road_material() -> StandardMaterial3D:
 
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = load(diffuse_path) as Texture2D
-	material.albedo_color = Color(0.96, 0.94, 0.90, 1.0)
+	material.albedo_color = road_profile.get("texture_tint", Color(0.96, 0.94, 0.90, 1.0))
 	material.roughness = 0.76
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	material.uv1_scale = Vector3(2.2, 1.0, 4.4)
@@ -275,7 +275,7 @@ func _build_nature_side_material() -> StandardMaterial3D:
 
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = load(diffuse_path) as Texture2D
-	material.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
+	material.albedo_color = road_profile.get("side_texture_tint", Color(1.0, 1.0, 1.0, 1.0))
 	material.roughness = 0.9
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	material.uv1_scale = Vector3(6.0, 1.0, 8.0)

@@ -4,6 +4,7 @@ extends RefCounted
 ## and low-distraction silhouettes in the far background.
 
 const CyberAmbientMotionScript = preload("res://scripts/world/cyber_ambient_motion.gd")
+const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 
 const NEAR_MIN_PER_SIDE: int = 8
 const NEAR_MAX_PER_SIDE: int = 12
@@ -63,9 +64,16 @@ static func spawn_decorations(chunk: Node3D, chunk_length: float, path_width: fl
 		_spawn_cyber_decorations(chunk, deco_container, chunk_length, path_width, generator)
 		return
 
+	var chunk_index: int = int(chunk.get("chunk_index"))
 	for side in [-1.0, 1.0]:
-		_spawn_near_band(deco_container, chunk_length, path_width, generator, side)
-		_spawn_mid_band(deco_container, chunk_length, generator, side)
+		# Where a rice field lies beside the road, only a little grass grows on
+		# the strip between the road and the field, and the trees stand behind it.
+		var has_paddy: bool = PaddyFieldScript.has_field(chunk_index, side)
+		if has_paddy:
+			_spawn_embankment_band(deco_container, chunk_length, path_width, generator, side)
+		else:
+			_spawn_near_band(deco_container, chunk_length, path_width, generator, side)
+		_spawn_mid_band(deco_container, chunk_length, generator, side, has_paddy)
 		_spawn_far_band(deco_container, chunk_length, generator, side)
 
 
@@ -334,7 +342,28 @@ static func _spawn_near_band(container: Node3D, chunk_length: float, path_width:
 		container.add_child(instance)
 
 
-static func _spawn_mid_band(container: Node3D, chunk_length: float, generator: Node3D, side: float) -> void:
+static func _spawn_embankment_band(container: Node3D, chunk_length: float, path_width: float, generator: Node3D, side: float) -> void:
+	var categories: Array[String] = ["grass", "grass", "grass", "flowers"]
+	var x_min: float = path_width * 0.5 + 0.35
+	var x_max: float = PaddyFieldScript.FIELD_X_MIN - 0.45
+	var count: int = randi_range(3, 5)
+
+	for i in count:
+		var category: String = categories[randi() % categories.size()]
+		var scene := _pick_scene(generator, category)
+		if scene == null:
+			continue
+
+		var instance: Node3D = scene.instantiate()
+		instance.position = Vector3(side * randf_range(x_min, x_max), 0.0, randf_range(0.0, -chunk_length))
+		instance.rotation.y = randf_range(0.0, TAU)
+		var scale_range: Vector2 = _get_near_scale(generator, category)
+		var s: float = randf_range(scale_range.x, scale_range.y) * 0.8
+		instance.scale = Vector3(s, s, s)
+		container.add_child(instance)
+
+
+static func _spawn_mid_band(container: Node3D, chunk_length: float, generator: Node3D, side: float, behind_paddy: bool = false) -> void:
 	var mid_categories: Array[String] = ["bushes", "bushes", "rocks", "trees_large", "trees_pine"]
 	if _is_cyber_theme(generator):
 		mid_categories = ["bushes", "rocks", "trees_pine", "trees_pine", "flowers"]
@@ -347,8 +376,13 @@ static func _spawn_mid_band(container: Node3D, chunk_length: float, generator: N
 			continue
 
 		var instance: Node3D = scene.instantiate()
+		var x_min: float = MID_X_MIN
+		var x_max: float = MID_X_MAX
+		if behind_paddy:
+			x_min = PaddyFieldScript.FIELD_X_MAX + 1.2
+			x_max = x_min + 7.0
 		instance.position = Vector3(
-			side * randf_range(MID_X_MIN, MID_X_MAX),
+			side * randf_range(x_min, x_max),
 			0.0,
 			randf_range(0.0, -chunk_length)
 		)
