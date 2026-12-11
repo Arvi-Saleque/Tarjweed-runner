@@ -62,6 +62,14 @@ static func has_field(chunk_index: int, side: float) -> bool:
 	return cycle != 5
 
 
+## Same as has_field, but a chunk with a river crossing gets no field: the
+## river carries on through the land beside the road instead (VillageScenery).
+static func has_field_for(chunk: Node3D, side: float) -> bool:
+	if chunk.has_meta("village_river_zs") and not (chunk.get_meta("village_river_zs") as Array).is_empty():
+		return false
+	return has_field(int(chunk.get("chunk_index")), side)
+
+
 static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 	var chunk_index: int = int(chunk.get("chunk_index"))
 	var level: String = GraphicsSettings.get_level()
@@ -69,7 +77,7 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 	var plot_length: float = chunk_length / float(PLOTS_PER_CHUNK)
 
 	for side in [-1.0, 1.0]:
-		if not has_field(chunk_index, side):
+		if not has_field_for(chunk, side):
 			continue
 		# Everything is laid out for the right-hand side (+x, z from 0 to
 		# -chunk_length). The left side is the same layout turned half a turn.

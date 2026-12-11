@@ -1,0 +1,576 @@
+extends RefCounted
+## VillageMeshes - Low-poly Bangladesh village props built in code.
+##
+## Coconut palm, palmyra (taal) palm, banana clump, tin-roof houses, haystack,
+## clay yard and a country boat (nouka). Everything is made here from simple
+## shapes, so there are no model files or textures to load.
+##
+## Each prop is one mesh with vertex colours and flat normals. All of them use
+## the paddy field's rice material (vertex colour, double sided), so they add
+## no new shader for the phone to compile, and every copy of a prop can be drawn
+## in one call with a MultiMesh.
+
+const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
+
+# --- Colours (sRGB) ---
+const PALM_TRUNK_A: Color = Color(0.55, 0.45, 0.33)
+const PALM_TRUNK_B: Color = Color(0.46, 0.37, 0.27)
+const PALM_FROND_BASE: Color = Color(0.27, 0.50, 0.16)
+const PALM_FROND_TIP: Color = Color(0.46, 0.67, 0.22)
+const PALM_FROND_DRY: Color = Color(0.62, 0.55, 0.28)
+const COCONUT_GREEN: Color = Color(0.42, 0.50, 0.16)
+const COCONUT_BROWN: Color = Color(0.45, 0.32, 0.18)
+
+const TAAL_TRUNK_A: Color = Color(0.30, 0.27, 0.23)
+const TAAL_TRUNK_B: Color = Color(0.25, 0.22, 0.19)
+const TAAL_LEAF: Color = Color(0.24, 0.44, 0.20)
+const TAAL_LEAF_LIGHT: Color = Color(0.33, 0.54, 0.24)
+const TAAL_LEAF_DRY: Color = Color(0.58, 0.50, 0.28)
+const TAAL_STALK: Color = Color(0.36, 0.40, 0.22)
+
+const BANANA_STEM: Color = Color(0.44, 0.54, 0.24)
+const BANANA_STEM_DARK: Color = Color(0.36, 0.40, 0.20)
+const BANANA_LEAF_BASE: Color = Color(0.34, 0.62, 0.18)
+const BANANA_LEAF_TIP: Color = Color(0.50, 0.74, 0.24)
+const BANANA_LEAF_DRY: Color = Color(0.56, 0.50, 0.26)
+const BANANA_FLOWER: Color = Color(0.45, 0.16, 0.26)
+
+const PLINTH_SIDE: Color = Color(0.50, 0.38, 0.27)
+const PLINTH_TOP: Color = Color(0.60, 0.47, 0.34)
+const MUD_WALL: Color = Color(0.68, 0.54, 0.39)
+const MUD_WALL_DARK: Color = Color(0.62, 0.48, 0.34)
+const TIN_WALL_A: Color = Color(0.27, 0.50, 0.48)
+const TIN_WALL_B: Color = Color(0.22, 0.43, 0.42)
+const TIN_ROOF_A: Color = Color(0.66, 0.68, 0.70)
+const TIN_ROOF_B: Color = Color(0.53, 0.55, 0.58)
+const RUST_ROOF_A: Color = Color(0.56, 0.34, 0.21)
+const RUST_ROOF_B: Color = Color(0.46, 0.27, 0.17)
+const RIDGE_CAP: Color = Color(0.38, 0.38, 0.40)
+const DOOR: Color = Color(0.33, 0.21, 0.13)
+const WINDOW_FRAME: Color = Color(0.20, 0.36, 0.56)
+const WINDOW_DARK: Color = Color(0.13, 0.11, 0.09)
+
+const HAY_A: Color = Color(0.83, 0.67, 0.33)
+const HAY_B: Color = Color(0.74, 0.58, 0.27)
+const BAMBOO: Color = Color(0.52, 0.42, 0.24)
+
+const YARD_EDGE: Color = Color(0.66, 0.53, 0.38)
+const YARD_CENTER: Color = Color(0.76, 0.63, 0.47)
+
+const BOAT_HULL: Color = Color(0.19, 0.15, 0.12)
+const BOAT_RIM: Color = Color(0.45, 0.32, 0.19)
+const BOAT_PLANK: Color = Color(0.52, 0.38, 0.23)
+const BOAT_CANOPY_A: Color = Color(0.58, 0.45, 0.27)
+const BOAT_CANOPY_B: Color = Color(0.48, 0.36, 0.21)
+
+const KINDS: Array[String] = [
+	"coconut", "taal", "banana", "house_mud", "house_tin", "haystack", "yard", "boat",
+]
+
+static var _meshes: Dictionary = {}
+
+
+static func get_mesh(kind: String) -> ArrayMesh:
+	if _meshes.has(kind):
+		return _meshes[kind]
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Smooth group -1 gives flat (faceted) normals, the low-poly look.
+	st.set_smooth_group(-1)
+	match kind:
+		"coconut":
+			_build_coconut(st)
+		"taal":
+			_build_taal(st)
+		"banana":
+			_build_banana(st)
+		"house_mud":
+			_build_house(st, false)
+		"house_tin":
+			_build_house(st, true)
+		"haystack":
+			_build_haystack(st)
+		"yard":
+			_build_yard(st)
+		"boat":
+			_build_boat(st)
+		_:
+			push_warning("VillageMeshes: unknown kind '%s'" % kind)
+			return null
+	st.generate_normals()
+	var mesh: ArrayMesh = st.commit()
+	mesh.surface_set_material(0, PaddyFieldScript._get_rice_material())
+	_meshes[kind] = mesh
+	return mesh
+
+
+# =============================================================================
+# TREES
+# =============================================================================
+
+## Coconut palm, about 7 m tall: a curved ringed trunk leaning to local +X,
+## eleven arching fronds and a few coconuts under the crown.
+static func _build_coconut(st: SurfaceTool) -> void:
+	var height: float = 7.0
+	var lean: float = 1.3
+	var segments: int = 8
+	var prev: Array[Vector3] = []
+	for i in segments + 1:
+		var t: float = float(i) / float(segments)
+		var center := Vector3(lean * t * t, height * t, 0.0)
+		var radius: float = 0.32 if i == 0 else lerpf(0.23, 0.15, t)
+		var ring := _ring(center, radius, 6)
+		if i > 0:
+			_tube(st, prev, ring, PALM_TRUNK_A if i % 2 == 0 else PALM_TRUNK_B)
+		prev = ring
+
+	var top := Vector3(lean, height, 0.0)
+	_cap(st, prev, top + Vector3(0.0, 0.28, 0.0), PALM_FROND_BASE)
+
+	var frond_count: int = 11
+	for k in frond_count:
+		var angle: float = TAU * float(k) / float(frond_count) + (0.28 if k % 2 == 1 else 0.0)
+		var upper: bool = k % 2 == 0
+		var dry: bool = k == 5
+		_leaf(
+			st,
+			top + Vector3(0.0, 0.18, 0.0),
+			angle,
+			3.1 if upper else 3.5,
+			0.45 if upper else 0.10,
+			1.5 if upper else 2.2,
+			0.48,
+			0.35,
+			PALM_FROND_DRY.darkened(0.15) if dry else PALM_FROND_BASE,
+			PALM_FROND_DRY if dry else PALM_FROND_TIP,
+			5
+		)
+
+	for k in 4:
+		var angle: float = TAU * float(k) / 4.0 + 0.4
+		var pos := top + Vector3(cos(angle) * 0.30, -0.32 - 0.12 * float(k % 2), sin(angle) * 0.30)
+		_blob(st, pos, Vector3(0.17, 0.19, 0.17), COCONUT_BROWN if k == 2 else COCONUT_GREEN)
+
+
+## Palmyra (taal) palm, about 11 m tall: a straight dark trunk and a round
+## crown of fan-shaped leaves, a few of them dry.
+static func _build_taal(st: SurfaceTool) -> void:
+	var height: float = 9.0
+	var profile: Array[Vector2] = [
+		Vector2(0.0, 0.36), Vector2(0.10, 0.29), Vector2(0.35, 0.24),
+		Vector2(0.70, 0.27), Vector2(0.90, 0.24), Vector2(1.0, 0.23),
+	]
+	var prev: Array[Vector3] = []
+	for i in profile.size():
+		var p: Vector2 = profile[i]
+		var ring := _ring(Vector3(0.0, height * p.x, 0.0), p.y, 6)
+		if i > 0:
+			_tube(st, prev, ring, TAAL_TRUNK_A if i % 2 == 0 else TAAL_TRUNK_B)
+		prev = ring
+
+	var top := Vector3(0.0, height, 0.0)
+	_cap(st, prev, top + Vector3(0.0, 0.35, 0.0), TAAL_TRUNK_B)
+
+	# Three rings of fans: drooping, level and upright.
+	var rings: Array = [
+		{"elev": -30.0, "count": 6, "offset": 0.0},
+		{"elev": 12.0, "count": 7, "offset": 0.45},
+		{"elev": 52.0, "count": 5, "offset": 0.2},
+	]
+	var idx: int = 0
+	for ring_info: Dictionary in rings:
+		var elev: float = deg_to_rad(float(ring_info["elev"]))
+		var count: int = int(ring_info["count"])
+		for k in count:
+			var az: float = TAU * float(k) / float(count) + float(ring_info["offset"])
+			var dir := Vector3(cos(elev) * cos(az), sin(elev), cos(elev) * sin(az)).normalized()
+			var base := top + Vector3(0.0, 0.2, 0.0)
+			var fan_center := base + dir * 1.55
+			_stick(st, base, fan_center, 0.04, TAAL_STALK)
+			var color: Color = TAAL_LEAF if idx % 3 != 1 else TAAL_LEAF_LIGHT
+			if float(ring_info["elev"]) < 0.0 and k % 3 == 0:
+				color = TAAL_LEAF_DRY
+			_fan(st, fan_center, dir, 1.3, color)
+			idx += 1
+
+
+## Banana clump: three short stems with wide paddle leaves and one purple bud.
+static func _build_banana(st: SurfaceTool) -> void:
+	var stems: Array = [
+		{"pos": Vector2(0.0, 0.0), "height": 2.3, "radius": 0.13, "leaves": 5},
+		{"pos": Vector2(0.42, 0.18), "height": 1.75, "radius": 0.10, "leaves": 4},
+		{"pos": Vector2(-0.22, 0.36), "height": 1.3, "radius": 0.08, "leaves": 3},
+	]
+	var leaf_idx: int = 0
+	for stem_info: Dictionary in stems:
+		var p: Vector2 = stem_info["pos"]
+		var h: float = float(stem_info["height"])
+		var r: float = float(stem_info["radius"])
+		var base := Vector3(p.x, 0.0, p.y)
+		var mid := base + Vector3(0.0, h * 0.55, 0.0)
+		var top := base + Vector3(0.0, h, 0.0)
+		var ring0 := _ring(base, r * 1.15, 5)
+		var ring1 := _ring(mid, r, 5, 0.3)
+		var ring2 := _ring(top, r * 0.75, 5)
+		_tube(st, ring0, ring1, BANANA_STEM_DARK)
+		_tube(st, ring1, ring2, BANANA_STEM)
+
+		var leaves: int = int(stem_info["leaves"])
+		for k in leaves:
+			var angle: float = TAU * float(k) / float(leaves) + float(leaf_idx) * 0.7
+			var dry: bool = leaf_idx % 6 == 4
+			_leaf(
+				st,
+				top,
+				angle,
+				1.55 + 0.25 * float(k % 2),
+				0.75,
+				1.65,
+				0.30,
+				0.10,
+				BANANA_LEAF_DRY if dry else BANANA_LEAF_BASE,
+				BANANA_LEAF_DRY.lightened(0.1) if dry else BANANA_LEAF_TIP,
+				5
+			)
+			leaf_idx += 1
+
+	# Hanging flower bud on the tallest stem.
+	_stick(st, Vector3(0.0, 2.2, 0.0), Vector3(0.38, 1.75, 0.10), 0.025, BANANA_STEM)
+	_blob(st, Vector3(0.40, 1.58, 0.10), Vector3(0.11, 0.20, 0.11), BANANA_FLOWER)
+
+
+# =============================================================================
+# HOUSES, HAYSTACK, YARD
+# =============================================================================
+
+## Village house on a raised mud plinth with a corrugated tin roof. The door
+## side faces local +Z. Mud walls with a silver roof, or painted tin walls
+## with a rusty roof.
+static func _build_house(st: SurfaceTool, painted_tin: bool) -> void:
+	var w: float = 4.4
+	var d: float = 3.2
+	var plinth_h: float = 0.35
+	var wall_h: float = 2.1
+	var wall_top: float = plinth_h + wall_h
+	var ridge_y: float = wall_top + 1.05
+	var hw: float = w * 0.5
+	var hd: float = d * 0.5
+
+	# Raised mud plinth and a front step.
+	_box(st, Vector3(0.0, plinth_h * 0.5, 0.15), Vector3(w + 0.6, plinth_h, d + 1.1), PLINTH_SIDE, PLINTH_TOP)
+	_box(st, Vector3(-0.6, plinth_h * 0.25, hd + 0.9), Vector3(1.0, plinth_h * 0.5, 0.4), PLINTH_SIDE, PLINTH_TOP)
+
+	var wall_a: Color = TIN_WALL_A if painted_tin else MUD_WALL
+	var wall_b: Color = TIN_WALL_B if painted_tin else MUD_WALL
+	var strips: int = 10 if painted_tin else 1
+	_wall(st, Vector3(-hw, 0.0, hd), Vector3(hw, 0.0, hd), plinth_h, wall_top, strips, wall_a, wall_b)
+	_wall(st, Vector3(hw, 0.0, -hd), Vector3(-hw, 0.0, -hd), plinth_h, wall_top, strips, wall_a, wall_b)
+	_wall(st, Vector3(hw, 0.0, hd), Vector3(hw, 0.0, -hd), plinth_h, wall_top, maxi(1, int(strips * 0.75)), wall_a, wall_b)
+	_wall(st, Vector3(-hw, 0.0, -hd), Vector3(-hw, 0.0, hd), plinth_h, wall_top, maxi(1, int(strips * 0.75)), wall_a, wall_b)
+	# A darker band at the bottom of mud walls, where rain splashes.
+	if not painted_tin:
+		_wall(st, Vector3(-hw - 0.01, 0.0, hd + 0.01), Vector3(hw + 0.01, 0.0, hd + 0.01), plinth_h, plinth_h + 0.35, 1, MUD_WALL_DARK, MUD_WALL_DARK)
+
+	# Gable ends.
+	var gable: Color = wall_b if painted_tin else MUD_WALL
+	for x: float in [-hw, hw]:
+		_tri(st, Vector3(x, wall_top, -hd), Vector3(x, wall_top, hd), Vector3(x, ridge_y, 0.0), gable)
+
+	# Corrugated roof: alternating light and dark strips with an overhang.
+	var roof_a: Color = RUST_ROOF_A if painted_tin else TIN_ROOF_A
+	var roof_b: Color = RUST_ROOF_B if painted_tin else TIN_ROOF_B
+	var over_x: float = 0.35
+	var over_z: float = 0.55
+	var slope: float = (ridge_y - wall_top) / hd
+	var lift: float = 0.04
+	var eave_y: float = wall_top - slope * over_z + lift
+	var roof_strips: int = 18
+	for i in roof_strips:
+		var x0: float = lerpf(-hw - over_x, hw + over_x, float(i) / float(roof_strips))
+		var x1: float = lerpf(-hw - over_x, hw + over_x, float(i + 1) / float(roof_strips))
+		var color: Color = roof_a if i % 2 == 0 else roof_b
+		for zs: float in [1.0, -1.0]:
+			_quad(st,
+				Vector3(x0, ridge_y + lift, 0.0),
+				Vector3(x1, ridge_y + lift, 0.0),
+				Vector3(x1, eave_y, zs * (hd + over_z)),
+				Vector3(x0, eave_y, zs * (hd + over_z)),
+				color)
+	_box(st, Vector3(0.0, ridge_y + lift + 0.04, 0.0), Vector3(w + over_x * 2.0, 0.08, 0.22), RIDGE_CAP, RIDGE_CAP)
+
+	# Door and window on the front, a window at the back.
+	var fz: float = hd + 0.02
+	_quad(st, Vector3(-1.05, plinth_h, fz), Vector3(-0.15, plinth_h, fz), Vector3(-0.15, plinth_h + 1.75, fz), Vector3(-1.05, plinth_h + 1.75, fz), DOOR)
+	_window(st, Vector3(1.15, plinth_h + 1.2, fz), 1.0)
+	_window(st, Vector3(-0.6, plinth_h + 1.2, -fz), -1.0)
+
+
+static func _window(st: SurfaceTool, center: Vector3, facing: float) -> void:
+	var fr := Vector2(0.42, 0.38)
+	var gl := Vector2(0.32, 0.28)
+	var z1: float = center.z + 0.012 * facing
+	_quad(st,
+		Vector3(center.x - fr.x, center.y - fr.y, center.z), Vector3(center.x + fr.x, center.y - fr.y, center.z),
+		Vector3(center.x + fr.x, center.y + fr.y, center.z), Vector3(center.x - fr.x, center.y + fr.y, center.z),
+		WINDOW_FRAME)
+	_quad(st,
+		Vector3(center.x - gl.x, center.y - gl.y, z1), Vector3(center.x + gl.x, center.y - gl.y, z1),
+		Vector3(center.x + gl.x, center.y + gl.y, z1), Vector3(center.x - gl.x, center.y + gl.y, z1),
+		WINDOW_DARK)
+	# Middle bar.
+	var z2: float = center.z + 0.02 * facing
+	_quad(st,
+		Vector3(center.x - 0.03, center.y - gl.y, z2), Vector3(center.x + 0.03, center.y - gl.y, z2),
+		Vector3(center.x + 0.03, center.y + gl.y, z2), Vector3(center.x - 0.03, center.y + gl.y, z2),
+		WINDOW_FRAME)
+
+
+## Straw stack (kher-er gada) wound round a bamboo pole, about 3 m tall.
+static func _build_haystack(st: SurfaceTool) -> void:
+	var profile: Array[Vector2] = [
+		Vector2(0.0, 0.85), Vector2(0.35, 1.05), Vector2(1.15, 1.0),
+		Vector2(1.85, 0.78), Vector2(2.45, 0.42), Vector2(2.80, 0.12),
+	]
+	var prev: Array[Vector3] = []
+	for i in profile.size():
+		var p: Vector2 = profile[i]
+		var ring := _ring(Vector3(0.0, p.x, 0.0), p.y, 9, 0.17 * float(i))
+		if i > 0:
+			_tube(st, prev, ring, HAY_A if i % 2 == 1 else HAY_B)
+		prev = ring
+	_cap(st, prev, Vector3(0.0, 2.95, 0.0), HAY_B)
+	_stick(st, Vector3(0.0, 2.6, 0.0), Vector3(0.0, 3.55, 0.0), 0.05, BAMBOO)
+
+
+## Swept clay yard (uthan): a flat oval, lighter in the middle. 9 m by 7 m.
+static func _build_yard(st: SurfaceTool) -> void:
+	var y: float = 0.025
+	var segments: int = 14
+	var center := Vector3(0.0, y, 0.0)
+	for i in segments:
+		var a0: float = TAU * float(i) / float(segments)
+		var a1: float = TAU * float(i + 1) / float(segments)
+		var p0 := Vector3(cos(a0) * 4.6, y, sin(a0) * 3.6)
+		var p1 := Vector3(cos(a1) * 4.6, y, sin(a1) * 3.6)
+		_tri_colors(st, center, p0, p1, YARD_CENTER, YARD_EDGE, YARD_EDGE)
+
+
+# =============================================================================
+# BOAT
+# =============================================================================
+
+## Country boat (nouka), 5.6 m long along local X, with upswept ends, three
+## thwarts, a straw canopy (chhoi) and a bamboo pole. Origin at the waterline.
+static func _build_boat(st: SurfaceTool) -> void:
+	var length: float = 5.6
+	var beam: float = 0.66
+	var sections: int = 12
+	var prev: Array[Vector3] = []
+	for i in sections + 1:
+		var t: float = float(i) / float(sections)
+		var x: float = (t - 0.5) * length
+		var e: float = absf(2.0 * t - 1.0)
+		var half_w: float = beam * pow(sin(PI * t), 0.8)
+		var rim_y: float = 0.42 + 0.60 * pow(e, 3.0)
+		var keel_y: float = -0.16 + 0.52 * pow(e, 2.5)
+		var mid_y: float = lerpf(keel_y, rim_y, 0.35)
+		var section: Array[Vector3] = [
+			Vector3(x, rim_y, -half_w),
+			Vector3(x, mid_y, -half_w * 0.82),
+			Vector3(x, keel_y, 0.0),
+			Vector3(x, mid_y, half_w * 0.82),
+			Vector3(x, rim_y, half_w),
+		]
+		if i > 0:
+			for j in 4:
+				var color: Color = BOAT_RIM if j == 0 or j == 3 else BOAT_HULL
+				# Outer top panels show a lighter wooden band under the rim.
+				_quad(st, prev[j], section[j], section[j + 1], prev[j + 1], color)
+		prev = section
+
+	# Thwarts (seat planks).
+	for x: float in [-1.5, 0.0, 1.5]:
+		var t: float = x / length + 0.5
+		var half_w: float = beam * pow(sin(PI * t), 0.8)
+		_box(st, Vector3(x, 0.36, 0.0), Vector3(0.22, 0.05, half_w * 1.9), BOAT_PLANK, BOAT_PLANK)
+
+	# Straw canopy over the middle: a half tube made of bands.
+	var canopy_len: float = 1.8
+	var radius: float = 0.62
+	var arc_steps: int = 7
+	for k in arc_steps:
+		var a0: float = PI * float(k) / float(arc_steps)
+		var a1: float = PI * float(k + 1) / float(arc_steps)
+		var y0: float = 0.38 + sin(a0) * radius
+		var y1: float = 0.38 + sin(a1) * radius
+		var z0: float = cos(a0) * radius
+		var z1: float = cos(a1) * radius
+		_quad(st,
+			Vector3(-canopy_len * 0.5 + 0.3, y0, z0), Vector3(canopy_len * 0.5 + 0.3, y0, z0),
+			Vector3(canopy_len * 0.5 + 0.3, y1, z1), Vector3(-canopy_len * 0.5 + 0.3, y1, z1),
+			BOAT_CANOPY_A if k % 2 == 0 else BOAT_CANOPY_B)
+
+	# Bamboo pole (lagi) lying along the boat.
+	_stick(st, Vector3(-2.3, 0.52, 0.18), Vector3(2.0, 0.62, -0.22), 0.035, BAMBOO)
+
+
+# =============================================================================
+# SHAPE HELPERS
+# =============================================================================
+
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
+	_tri_colors(st, a, b, c, color, color, color)
+
+
+static func _tri_colors(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color) -> void:
+	st.set_color(ca)
+	st.add_vertex(a)
+	st.set_color(cb)
+	st.add_vertex(b)
+	st.set_color(cc)
+	st.add_vertex(c)
+
+
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
+	_tri(st, a, b, c, color)
+	_tri(st, a, c, d, color)
+
+
+static func _ring(center: Vector3, radius: float, sides: int, phase: float = 0.0) -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	for i in sides:
+		var a: float = phase + TAU * float(i) / float(sides)
+		points.append(center + Vector3(cos(a) * radius, 0.0, sin(a) * radius))
+	return points
+
+
+static func _tube(st: SurfaceTool, lower: Array[Vector3], upper: Array[Vector3], color: Color) -> void:
+	var n: int = mini(lower.size(), upper.size())
+	for i in n:
+		var j: int = (i + 1) % n
+		_quad(st, lower[i], lower[j], upper[j], upper[i], color)
+
+
+static func _cap(st: SurfaceTool, ring: Array[Vector3], apex: Vector3, color: Color) -> void:
+	var n: int = ring.size()
+	for i in n:
+		_tri(st, ring[i], ring[(i + 1) % n], apex, color)
+
+
+## Thin three-sided stick from a to b.
+static func _stick(st: SurfaceTool, a: Vector3, b: Vector3, radius: float, color: Color) -> void:
+	var axis: Vector3 = (b - a).normalized()
+	var ref: Vector3 = Vector3.UP if absf(axis.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
+	var u: Vector3 = axis.cross(ref).normalized()
+	var v: Vector3 = axis.cross(u).normalized()
+	var ra: Array[Vector3] = []
+	var rb: Array[Vector3] = []
+	for i in 3:
+		var ang: float = TAU * float(i) / 3.0
+		var off: Vector3 = (u * cos(ang) + v * sin(ang)) * radius
+		ra.append(a + off)
+		rb.append(b + off)
+	_tube(st, ra, rb, color)
+
+
+## Small eight-sided blob (octahedron) for coconuts and the banana bud.
+static func _blob(st: SurfaceTool, center: Vector3, radii: Vector3, color: Color) -> void:
+	var top := center + Vector3(0.0, radii.y, 0.0)
+	var bottom := center - Vector3(0.0, radii.y, 0.0)
+	var around: Array[Vector3] = [
+		center + Vector3(radii.x, 0.0, 0.0),
+		center + Vector3(0.0, 0.0, radii.z),
+		center - Vector3(radii.x, 0.0, 0.0),
+		center - Vector3(0.0, 0.0, radii.z),
+	]
+	for i in 4:
+		var a: Vector3 = around[i]
+		var b: Vector3 = around[(i + 1) % 4]
+		_tri(st, a, b, top, color)
+		_tri(st, b, a, bottom, color.darkened(0.12))
+
+
+## Box with a separate top colour. No bottom face.
+static func _box(st: SurfaceTool, center: Vector3, size: Vector3, side_color: Color, top_color: Color) -> void:
+	var h: Vector3 = size * 0.5
+	var c := center
+	var p := [
+		c + Vector3(-h.x, -h.y, -h.z), c + Vector3(h.x, -h.y, -h.z),
+		c + Vector3(h.x, -h.y, h.z), c + Vector3(-h.x, -h.y, h.z),
+		c + Vector3(-h.x, h.y, -h.z), c + Vector3(h.x, h.y, -h.z),
+		c + Vector3(h.x, h.y, h.z), c + Vector3(-h.x, h.y, h.z),
+	]
+	_quad(st, p[4], p[5], p[6], p[7], top_color)
+	_quad(st, p[3], p[2], p[6], p[7], side_color)
+	_quad(st, p[1], p[0], p[4], p[5], side_color)
+	_quad(st, p[2], p[1], p[5], p[6], side_color)
+	_quad(st, p[0], p[3], p[7], p[4], side_color)
+
+
+## Vertical wall from p0 to p1 between y0 and y1, cut into vertical strips of
+## alternating colour (corrugated tin) when strips > 1.
+static func _wall(st: SurfaceTool, p0: Vector3, p1: Vector3, y0: float, y1: float, strips: int, color_a: Color, color_b: Color) -> void:
+	for i in strips:
+		var a: Vector3 = p0.lerp(p1, float(i) / float(strips))
+		var b: Vector3 = p0.lerp(p1, float(i + 1) / float(strips))
+		_quad(st,
+			Vector3(a.x, y0, a.z), Vector3(b.x, y0, b.z),
+			Vector3(b.x, y1, b.z), Vector3(a.x, y1, a.z),
+			color_a if i % 2 == 0 else color_b)
+
+
+## Arching leaf or frond: a strip along a curve that rises, then droops, folded
+## into a shallow V along its midrib.
+static func _leaf(
+	st: SurfaceTool,
+	base: Vector3,
+	angle: float,
+	length: float,
+	rise: float,
+	droop: float,
+	width: float,
+	fold: float,
+	base_color: Color,
+	tip_color: Color,
+	steps: int
+) -> void:
+	var dir := Vector3(cos(angle), 0.0, sin(angle))
+	var side := Vector3(-dir.z, 0.0, dir.x)
+	var prev_c := Vector3.ZERO
+	var prev_l := Vector3.ZERO
+	var prev_r := Vector3.ZERO
+	for i in steps + 1:
+		var s: float = float(i) / float(steps)
+		var c: Vector3 = base + dir * (length * s) + Vector3.UP * (rise * length * s - droop * s * s)
+		var w: float = 0.0
+		if i < steps:
+			w = width * pow(sin(PI * (s * 0.85 + 0.1)), 0.7)
+		var dip := Vector3.UP * (w * fold)
+		var l: Vector3 = c + side * w - dip
+		var r: Vector3 = c - side * w - dip
+		if i > 0:
+			var color: Color = base_color.lerp(tip_color, s)
+			_quad(st, prev_c, c, l, prev_l, color)
+			_quad(st, prev_r, r, c, prev_c, color)
+		prev_c = c
+		prev_l = l
+		prev_r = r
+
+
+## Palmyra fan leaf: a pleated disc facing outward along dir.
+static func _fan(st: SurfaceTool, center: Vector3, dir: Vector3, radius: float, color: Color) -> void:
+	var ref: Vector3 = Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
+	var u: Vector3 = dir.cross(ref).normalized()
+	var v: Vector3 = dir.cross(u).normalized()
+	var hub: Vector3 = center - dir * 0.18
+	var points: int = 10
+	var rim: Array[Vector3] = []
+	for i in points:
+		var a: float = TAU * float(i) / float(points)
+		var pleat: bool = i % 2 == 1
+		var r: float = radius * (0.84 if pleat else 1.0)
+		rim.append(center + (u * cos(a) + v * sin(a)) * r + dir * (0.10 if pleat else 0.0))
+	for i in points:
+		var shade: Color = color if i % 2 == 0 else color.darkened(0.10)
+		_tri(st, hub, rim[i], rim[(i + 1) % points], shade)
