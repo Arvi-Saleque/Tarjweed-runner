@@ -22,7 +22,7 @@ extends RefCounted
 ## Which parts are on comes from GraphicsSettings: Low keeps the old simple
 ## materials (only the golden light and sky colours change there), Medium
 ## turns on wind, water, painted ground, birds and a few butterflies, and High
-## adds sparkles, flowers, pebbles, more butterflies and floating light motes.
+## adds sparkles, flowers, pebbles and more butterflies.
 ##
 ## Every shader here is drawn once by ShaderWarmup before play, so the phone
 ## compiles it while the scene fades in, not in the middle of a run.
@@ -335,10 +335,6 @@ static func birds_enabled() -> bool:
 	return is_nature() and _flag("birds")
 
 
-static func light_motes_enabled() -> bool:
-	return is_nature() and _flag("light_motes")
-
-
 static func butterfly_count() -> int:
 	if not is_nature():
 		return 0
@@ -508,33 +504,6 @@ static func get_flap_material(body_half_width: float = 0.05) -> Material:
 	return material
 
 
-## Small soft dot used by the floating light motes (High).
-static func get_mote_material() -> Material:
-	var cache: Dictionary = _cache()
-	if cache.has("mote"):
-		return cache["mote"]
-	var gradient := Gradient.new()
-	gradient.offsets = PackedFloat32Array([0.0, 1.0])
-	gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.5)
-	texture.fill_to = Vector2(0.5, 0.0)
-	texture.width = 32
-	texture.height = 32
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.vertex_color_use_as_albedo = true
-	material.albedo_texture = texture
-	material.disable_receive_shadows = true
-	cache["mote"] = material
-	return material
-
-
 # --- Warmup ---
 
 ## One small object per new material, for ShaderWarmup to draw once before
@@ -559,15 +528,6 @@ static func build_warmup_nodes() -> Array[Node3D]:
 			nodes.append(mesh_instance)
 	if birds_enabled() or butterfly_count() > 0:
 		nodes.append(_warmup_multimesh(quad, get_flap_material(), true))
-	if light_motes_enabled():
-		var motes := CPUParticles3D.new()
-		var mote_quad := QuadMesh.new()
-		mote_quad.material = get_mote_material()
-		motes.mesh = mote_quad
-		motes.amount = 2
-		motes.lifetime = 1.0
-		motes.emitting = true
-		nodes.append(motes)
 	return nodes
 
 

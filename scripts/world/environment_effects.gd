@@ -28,7 +28,6 @@ var _road_fill_light: OmniLight3D
 var _rim_light: OmniLight3D
 var _cyber_particles: CPUParticles3D
 var _cyber_streaks: CPUParticles3D
-var _light_motes: CPUParticles3D
 var _theme_id: String = "nature"
 var _atmosphere: Dictionary = {}
 var _ambient_motion: Dictionary = {}
@@ -76,7 +75,6 @@ func _process(delta: float) -> void:
 	_environment.glow_intensity = lerpf(_environment.glow_intensity, _target_glow, delta * 2.0)
 	_update_theme_lights(delta)
 	_update_theme_particles()
-	_update_light_motes()
 
 
 func _apply_theme_environment() -> void:
@@ -211,9 +209,6 @@ func _create_theme_lights() -> void:
 
 
 func _create_theme_particles() -> void:
-	if _theme_id == "nature" and _light_motes == null and NatureFX.light_motes_enabled():
-		_light_motes = _create_light_motes()
-		add_child(_light_motes)
 	if _theme_id != "cyberprank":
 		return
 	if _cyber_particles == null:
@@ -263,50 +258,6 @@ func _update_theme_particles() -> void:
 		_cyber_streaks.speed_scale = lerpf(0.9, 1.8, speed_ratio)
 		_cyber_streaks.visible = not _is_game_over
 		_cyber_streaks.emitting = true
-
-
-## High, nature: a few warm specks of dust and pollen floating in the low
-## sun around the road ahead. World-space particles, so the runner passes
-## through them. About 40 tiny additive quads on the CPU.
-func _create_light_motes() -> CPUParticles3D:
-	var motes := CPUParticles3D.new()
-	motes.name = "GoldenLightMotes"
-	motes.amount = 40
-	motes.lifetime = 4.0
-	motes.preprocess = 4.0
-	motes.randomness = 0.6
-	motes.fixed_fps = 30
-	motes.local_coords = false
-	motes.emitting = true
-	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	motes.emission_box_extents = Vector3(7.0, 1.4, 14.0)
-	motes.direction = Vector3(0.3, 0.4, 0.0)
-	motes.spread = 60.0
-	motes.initial_velocity_min = 0.05
-	motes.initial_velocity_max = 0.25
-	motes.gravity = Vector3.ZERO
-	motes.scale_amount_min = 0.05
-	motes.scale_amount_max = 0.11
-	motes.color_ramp = _make_particle_ramp([
-		Color(1.0, 0.86, 0.55, 0.0),
-		Color(1.0, 0.88, 0.60, 0.55),
-		Color(1.0, 0.92, 0.70, 0.45),
-		Color(1.0, 0.86, 0.55, 0.0),
-	]).gradient
-	var quad := QuadMesh.new()
-	quad.size = Vector2(1.0, 1.0)
-	quad.material = NatureFX.get_mote_material()
-	motes.mesh = quad
-	return motes
-
-
-func _update_light_motes() -> void:
-	if _light_motes == null:
-		return
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera != null:
-		_light_motes.global_position = Vector3(0.0, 1.6, camera.global_position.z - 12.0)
 
 
 ## Cyber ambience particles use CPUParticles3D: a few dozen quads are cheap on
