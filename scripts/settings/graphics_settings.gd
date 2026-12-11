@@ -105,7 +105,17 @@ static func get_profile(level: String = "") -> Dictionary:
 	return PROFILES[resolved]
 
 
+## True when the game runs inside a phone or tablet browser (web build).
+static func is_mobile_web() -> bool:
+	return OS.has_feature("web_android") or OS.has_feature("web_ios")
+
+
 static func detect_default_level() -> String:
+	# Browser build: it always runs on the Compatibility (WebGL 2) renderer,
+	# like the phone app. Phone browsers start on Low, computer browsers on
+	# Medium. Players can still change it in Settings.
+	if OS.has_feature("web"):
+		return "low" if is_mobile_web() else "medium"
 	if not OS.has_feature("mobile"):
 		return "high"
 	var memory: Dictionary = OS.get_memory_info()
@@ -145,9 +155,9 @@ static func get_display_name(level: String) -> String:
 ## Short-lived point lights (blast flash, projectile glow). On the phone's
 ## Compatibility renderer every new light makes each lit object near it draw
 ## again, and the first one compiles new light shaders mid-run, which is the
-## stutter seen at the double-tap blast. Phones and desktop Low skip them; the
-## effects keep their emissive glow.
+## stutter seen at the double-tap blast. Phones, browsers (same renderer) and
+## desktop Low skip them; the effects keep their emissive glow.
 static func dynamic_effect_lights_enabled() -> bool:
-	if OS.has_feature("mobile"):
+	if OS.has_feature("mobile") or OS.has_feature("web"):
 		return false
 	return get_level() != "low"
