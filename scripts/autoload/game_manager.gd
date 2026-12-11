@@ -92,6 +92,7 @@ var difficulty_multiplier: float = 1.0
 var play_time: float = 0.0   # Seconds since game_started
 var current_mode: String = "normal"
 var current_quiz_style: String = "math"
+var current_listen_level: int = 1   # 1..5 in the "listen" (letter sound) stage
 var current_visual_theme: String = "nature"
 var current_player_variant: String = "nature_default"
 var current_player_name: String = MenuFlowCatalog.DEFAULT_PLAYER_NAME
@@ -147,8 +148,8 @@ func _process(delta: float) -> void:
 	distance_updated.emit(distance)
 
 	# Speed ramp
-	# Pronunciation mode must keep constant start speed for stable voice timing.
-	if is_pronunciation_mode():
+	# Pronunciation and listen modes keep a constant speed for stable timing.
+	if is_pronunciation_mode() or is_listen_mode():
 		if not is_equal_approx(current_speed, effective_base_speed):
 			current_speed = effective_base_speed
 			speed_changed.emit(current_speed)
@@ -197,6 +198,8 @@ func start_game() -> void:
 		remove_meta("_pronun_obstacle_seq")
 	if has_meta("_pronun_row_seq_id"):
 		remove_meta("_pronun_row_seq_id")
+	if has_meta("_listen_next_track_z"):
+		remove_meta("_listen_next_track_z")
 	# Reset giant rock tracking
 	if has_meta("_last_giant_rock_dist"):
 		remove_meta("_last_giant_rock_dist")
@@ -236,6 +239,15 @@ func trigger_game_over() -> void:
 	LeaderboardService.submit_entry(_entry)
 
 	game_over_triggered.emit()
+
+
+## Listen mode: the level's goal was reached. Stops the run without the
+## game-over screen or a leaderboard entry; ListenHUD shows the result.
+func finish_listen_level() -> void:
+	if current_state != GameState.PLAYING:
+		return
+	current_state = GameState.GAME_OVER
+	get_tree().paused = true
 
 
 func pause_game() -> void:
@@ -294,8 +306,8 @@ func get_speed_ratio() -> float:
 
 
 func get_difficulty_profile() -> Dictionary:
-	# Quiz mode runs at Easy speed/obstacle profile.
-	if is_quiz_mode():
+	# Quiz and listen modes run at Easy speed/obstacle profile.
+	if is_quiz_mode() or is_listen_mode():
 		return DIFFICULTY_PROFILES["easy"] as Dictionary
 	return DIFFICULTY_PROFILES.get(current_difficulty_id, DIFFICULTY_PROFILES[MenuFlowCatalog.DEFAULT_DIFFICULTY]) as Dictionary
 
@@ -308,6 +320,8 @@ func get_effective_max_speed() -> float:
 func get_effective_base_speed() -> float:
 	if is_pronunciation_mode():
 		return PRONUNCIATION_SPEED
+	if is_listen_mode():
+		return ListenManager.get_level_speed()
 	var profile: Dictionary = get_difficulty_profile()
 	return BASE_SPEED * float(profile.get("base_speed_scale", 1.0))
 
@@ -341,6 +355,15 @@ func is_quiz_mode() -> bool:
 
 func is_pronunciation_mode() -> bool:
 	return current_mode == "pronunciation"
+
+
+func is_listen_mode() -> bool:
+	return current_mode == "listen"
+
+
+## Modes with the learning HUD (no speed bar, coin + stats panels).
+func is_learning_mode() -> bool:
+	return is_quiz_mode() or is_pronunciation_mode() or is_listen_mode()
 
 
 func is_nature_theme() -> bool:

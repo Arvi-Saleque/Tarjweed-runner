@@ -337,6 +337,13 @@ func _switch_lane(direction: int) -> void:
 	AudioManager.play_sfx(AudioManager.sfx_lane_swoosh, 0.0 if GameManager.is_cyberprank_theme() else 0.15)
 
 
+## Jump straight to a lane (0..2). Used by the listen mode's letter cards.
+func move_to_lane(lane: int) -> void:
+	if current_state == PlayerState.DEAD:
+		return
+	_switch_lane(clampi(lane, 0, GameManager.LANE_COUNT - 1) - current_lane)
+
+
 func _jump() -> void:
 	if current_state == PlayerState.SLIDING:
 		_end_slide()

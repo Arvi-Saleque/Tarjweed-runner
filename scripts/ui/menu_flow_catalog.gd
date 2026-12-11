@@ -57,6 +57,11 @@ const MODES: Array[Dictionary] = [
 		"title": "QUIZ",
 		"subtitle": "Answer and learn",
 	},
+	{
+		"id": "listen",
+		"title": "LETTERS",
+		"subtitle": "Listen and pick the letter",
+	},
 	# Pronunciation mode UI hidden — backend & code kept for future use.
 	# {
 	# 	"id": "pronunciation",
