@@ -14,6 +14,7 @@ signal start_requested(stage: int, level: int)
 const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
 const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 const LetterGardenScript = preload("res://scripts/ui/letter_garden.gd")
+const ParentReportScript = preload("res://scripts/ui/parent_report.gd")
 const STOP_ICONS: Array[String] = ["village", "ghat", "tea", "forest", "fair"]
 
 const BASE_SIZE := Vector2(1600.0, 900.0)
@@ -117,6 +118,11 @@ func _build() -> void:
 	garden.position = Vector2(1314, 32)
 	garden.pressed.connect(_open_garden)
 	_stage_root.add_child(garden)
+
+	var grown_ups := _make_button("বড়দের জন্য", 22, Vector2(170, 54))
+	grown_ups.position = Vector2(1120, 37)
+	grown_ups.pressed.connect(_open_parent_report)
+	_stage_root.add_child(grown_ups)
 
 	_build_path()
 	_build_stops()
@@ -393,6 +399,14 @@ func _open_garden() -> void:
 	var garden := Control.new()
 	garden.set_script(LetterGardenScript)
 	add_child(garden)
+
+
+## Grown-ups' learning report, behind a small multiplication question.
+func _open_parent_report() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	var report := Control.new()
+	report.set_script(ParentReportScript)
+	add_child(report)
 
 
 func _close() -> void:
