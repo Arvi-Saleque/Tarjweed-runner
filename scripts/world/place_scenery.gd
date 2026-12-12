@@ -19,7 +19,7 @@ const RIVER_SIDE: float = -1.0
 const RIVER_BANK_X: float = 9.6
 const RIVER_FAR_X: float = 112.0
 const RIVER_Y: float = 0.05
-const RIVER_COLOR: Color = Color(0.30, 0.50, 0.55)
+const RIVER_COLOR: Color = Color(0.22, 0.42, 0.46)
 const BANK_MUD_COLOR: Color = Color(0.42, 0.34, 0.24)
 
 ## Sea beach: the sea is on the right (x > 0).
@@ -27,7 +27,7 @@ const SEA_SIDE: float = 1.0
 const SEA_X: float = 21.0
 const SEA_FAR_X: float = 190.0
 const SEA_Y: float = 0.03
-const SEA_COLOR: Color = Color(0.22, 0.52, 0.62)
+const SEA_COLOR: Color = Color(0.14, 0.40, 0.54)
 const WET_SAND_COLOR: Color = Color(0.70, 0.60, 0.44)
 
 const TERRACE_X: float = 5.2
@@ -84,7 +84,7 @@ static func plan_ghat(plan: Dictionary, root: Node3D, chunk_index: int, chunk_le
 	_add_plane(root, "RiverBank", side * (RIVER_BANK_X - 0.6), side * (RIVER_BANK_X + 1.2), chunk_length, 0.012, _plain_material("bank", BANK_MUD_COLOR, 0.8))
 	var water_mat: Material = NatureFX.get_water_material("river")
 	if water_mat == null:
-		water_mat = _plain_material("river", RIVER_COLOR, 0.1)
+		water_mat = _plain_material("river", RIVER_COLOR, 0.55)
 	_add_plane(root, "River", side * (RIVER_BANK_X + 0.6), side * RIVER_FAR_X, chunk_length, RIVER_Y, water_mat)
 	plan["clear"].append(_rect(side * (RIVER_BANK_X - 1.5), side * 60.0, 0.0, -chunk_length))
 
@@ -181,7 +181,7 @@ static func plan_beach(plan: Dictionary, root: Node3D, chunk_index: int, chunk_l
 	_add_plane(root, "WetSand", sea * (SEA_X - 4.0), sea * (SEA_X + 0.6), chunk_length, 0.012, _plain_material("wet_sand", WET_SAND_COLOR, 0.35))
 	var sea_mat: Material = NatureFX.get_water_material("sea")
 	if sea_mat == null:
-		sea_mat = _plain_material("sea", SEA_COLOR, 0.1)
+		sea_mat = _plain_material("sea", SEA_COLOR, 0.55)
 	_add_plane(root, "Sea", sea * SEA_X, sea * SEA_FAR_X, chunk_length, SEA_Y, sea_mat)
 
 	# Surf: white foam lines along the shore and a little out at sea.

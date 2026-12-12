@@ -517,7 +517,7 @@ static func get_place_ground_material(place: String) -> Material:
 		material = shader_material
 	else:
 		var plain := StandardMaterial3D.new()
-		plain.albedo_color = (colors[0] as Color).lerp(colors[1], 0.5)
+		plain.albedo_color = (colors[0] as Color).lerp(colors[2], 0.5).darkened(0.15)
 		plain.roughness = 1.0
 		material = plain
 	cache[key] = material
