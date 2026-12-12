@@ -18,6 +18,10 @@ const X_SPAN: float = 110.0
 const HEIGHT_RANGE: Vector2 = Vector2(24.0, 38.0)
 const AHEAD_RANGE: Vector2 = Vector2(70.0, 140.0)
 
+## Colour the clouds are multiplied by (time of day: peach at evening, dark
+## blue at night). Set before the node enters the tree.
+var tint: Color = Color.WHITE
+
 
 func _ready() -> void:
 	var level: String = GraphicsSettings.get_level()
@@ -39,6 +43,10 @@ func _ready() -> void:
 	instance.name = "Clouds"
 	instance.multimesh = multimesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not tint.is_equal_approx(Color.WHITE):
+		var material := (multimesh.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
+		material.albedo_color = tint
+		instance.material_override = material
 	add_child(instance)
 
 

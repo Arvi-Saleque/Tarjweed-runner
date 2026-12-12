@@ -1,7 +1,8 @@
 extends Control
 ## StageMap - the village path map that opens from Play (Letters mode).
 ##
-## Five stops along one path: গ্রাম, ঘাট, টিলা, বন, মেলা. The stop the child
+## Five stops along one path: গ্রাম, ঘাট, চা বাগান, বন, মেলা, each with a
+## little picture of its place. The stop the child
 ## plays now wears a bobbing "তুমি এখানে" (you are here) tag; later stops show
 ## but stay locked until the one before is finished. Under the map: the
 ## chosen stage's letters, its 5 levels with stars, the outfit button and a
@@ -11,6 +12,10 @@ signal closed
 signal start_requested(stage: int, level: int)
 
 const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
+const MapIconScript = preload("res://scripts/ui/map_icon.gd")
+const LetterGardenScript = preload("res://scripts/ui/letter_garden.gd")
+const ParentReportScript = preload("res://scripts/ui/parent_report.gd")
+const STOP_ICONS: Array[String] = ["village", "ghat", "tea", "forest", "fair"]
 
 const BASE_SIZE := Vector2(1600.0, 900.0)
 const BG_TEXTURE := "res://assets/UI/play_setup/bg.png"
@@ -109,6 +114,16 @@ func _build() -> void:
 	back.pressed.connect(_close)
 	_stage_root.add_child(back)
 
+	var garden := _make_button("অক্ষরের বাগান", 26, Vector2(250, 64))
+	garden.position = Vector2(1314, 32)
+	garden.pressed.connect(_open_garden)
+	_stage_root.add_child(garden)
+
+	var grown_ups := _make_button("বড়দের জন্য", 22, Vector2(170, 54))
+	grown_ups.position = Vector2(1120, 37)
+	grown_ups.pressed.connect(_open_parent_report)
+	_stage_root.add_child(grown_ups)
+
 	_build_path()
 	_build_stops()
 	_build_bottom_panel()
@@ -154,15 +169,26 @@ func _build_stops() -> void:
 		_stop_buttons.append(button)
 		_stop_styles.append(style)
 
-		var number := _make_bangla_label(_bn(stage), 56, Color.WHITE)
-		number.set_anchors_preset(Control.PRESET_FULL_RECT)
-		number.offset_bottom = -18
-		button.add_child(number)
+		var icon := Control.new()
+		icon.set_script(MapIconScript)
+		icon.set("kind", STOP_ICONS[i % STOP_ICONS.size()])
+		icon.name = "Icon"
+		icon.position = Vector2(STOP_SIZE * 0.5 - 40, 10)
+		icon.size = Vector2(80, 80)
+		button.add_child(icon)
+
+		var badge := PanelContainer.new()
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.position = Vector2(-10, -10)
+		badge.size = Vector2(50, 50)
+		badge.add_theme_stylebox_override("panel", _make_style(COL_DARK_GREEN, COL_CREAM, 3, 25))
+		badge.add_child(_make_bangla_label(_bn(stage), 30, Color.WHITE))
+		button.add_child(badge)
 
 		var stars := _make_bangla_label("", 20, Color.WHITE)
 		stars.name = "Stars"
 		stars.set_anchors_preset(Control.PRESET_FULL_RECT)
-		stars.offset_top = 70
+		stars.offset_top = 88
 		button.add_child(stars)
 
 		var name_label := _make_bangla_label(str(ListenManager.get_stage_info(stage).get("place", "")), 28, COL_DARK_GREEN)
@@ -269,6 +295,9 @@ func _refresh() -> void:
 		else:
 			stars_label.text = "বন্ধ"
 		_stop_buttons[i].modulate = Color.WHITE if unlocked else Color(1, 1, 1, 0.75)
+		var icon := _stop_buttons[i].get_node("Icon") as Control
+		icon.set("locked", not unlocked)
+		icon.queue_redraw()
 
 	_place_here_tag(current_stage)
 
@@ -362,6 +391,22 @@ func _cycle_outfit() -> void:
 	GameManager.current_player_variant = next_id
 	SaveManager.set_selected_runner_id(next_id)
 	_refresh()
+
+
+## Opens the letter garden over the map: one flower per letter, bigger the
+## more times the child picked it right.
+func _open_garden() -> void:
+	var garden := Control.new()
+	garden.set_script(LetterGardenScript)
+	add_child(garden)
+
+
+## Grown-ups' learning report, behind a small multiplication question.
+func _open_parent_report() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	var report := Control.new()
+	report.set_script(ParentReportScript)
+	add_child(report)
 
 
 func _close() -> void:

@@ -1,0 +1,109 @@
+extends RefCounted
+## ScenePlace - which place and which time of day a Letters run shows.
+##
+## Each stage of the Letters map is a different part of Bangladesh at a
+## different time of day:
+##   1 ধানক্ষেতের পথ   village (paddy fields)   morning
+##   2 নদীর ঘাট        river ghat               noon
+##   3 চা বাগান        tea garden hills         afternoon
+##   4 সুন্দরবন        mangrove forest          evening
+##   5 অক্ষর মেলা      village fair             night
+##   6 অক্ষরের রূপ     sea beach                morning
+##
+## Settings > দৃশ্য (scene_place) can pin one place for every stage; the time
+## of day always follows the stage. Other game modes keep the classic run
+## (village with a Sundarbans stretch now and then, golden afternoon).
+
+const SETTING_KEY: String = "scene_place"
+
+const PLACE_CLASSIC: String = "classic"
+const PLACE_VILLAGE: String = "village"
+const PLACE_GHAT: String = "ghat"
+const PLACE_TEA: String = "tea"
+const PLACE_BEACH: String = "beach"
+const PLACE_SUNDARBANS: String = "sundarbans"
+const PLACE_FAIR: String = "fair"
+
+const CHOICE_STAGE: String = "stage"
+## The order Settings cycles through.
+const CHOICES: Array[String] = [CHOICE_STAGE, PLACE_VILLAGE, PLACE_GHAT, PLACE_TEA, PLACE_BEACH, PLACE_SUNDARBANS, PLACE_FAIR]
+const CHOICE_NAMES_BN: Dictionary = {
+	CHOICE_STAGE: "স্টেজ অনুযায়ী",
+	PLACE_VILLAGE: "গ্রাম",
+	PLACE_GHAT: "নদীর ঘাট",
+	PLACE_TEA: "চা বাগান",
+	PLACE_BEACH: "সমুদ্র সৈকত",
+	PLACE_SUNDARBANS: "সুন্দরবন",
+	PLACE_FAIR: "মেলা",
+}
+
+const STAGE_PLACES: Array[String] = [PLACE_VILLAGE, PLACE_GHAT, PLACE_TEA, PLACE_SUNDARBANS, PLACE_FAIR, PLACE_BEACH]
+
+const TIME_MORNING: String = "morning"
+const TIME_NOON: String = "noon"
+const TIME_AFTERNOON: String = "afternoon"
+const TIME_EVENING: String = "evening"
+const TIME_NIGHT: String = "night"
+const STAGE_TIMES: Array[String] = [TIME_MORNING, TIME_NOON, TIME_AFTERNOON, TIME_EVENING, TIME_NIGHT, TIME_MORNING]
+
+
+static func get_choice() -> String:
+	var choice: String = String(SaveManager.get_setting(SETTING_KEY, CHOICE_STAGE))
+	return choice if CHOICES.has(choice) else CHOICE_STAGE
+
+
+static func set_choice(choice: String) -> void:
+	if not CHOICES.has(choice):
+		choice = CHOICE_STAGE
+	SaveManager.set_setting(SETTING_KEY, choice)
+
+
+static func cycle_choice() -> String:
+	var index: int = CHOICES.find(get_choice())
+	var next_choice: String = CHOICES[(index + 1) % CHOICES.size()]
+	set_choice(next_choice)
+	return next_choice
+
+
+static func get_choice_name(choice: String = "") -> String:
+	if choice == "":
+		choice = get_choice()
+	return String(CHOICE_NAMES_BN.get(choice, CHOICE_NAMES_BN[CHOICE_STAGE]))
+
+
+## The place a stage shows when Settings is on "by stage".
+static func place_for_stage(stage: int) -> String:
+	return STAGE_PLACES[clampi(stage, 1, STAGE_PLACES.size()) - 1]
+
+
+static func time_for_stage(stage: int) -> String:
+	return STAGE_TIMES[clampi(stage, 1, STAGE_TIMES.size()) - 1]
+
+
+## The place of the run being played now. "" outside the nature theme.
+static func current_place() -> String:
+	if not GameManager.is_nature_theme():
+		return ""
+	if not GameManager.is_listen_mode():
+		return PLACE_CLASSIC
+	var choice: String = get_choice()
+	if choice != CHOICE_STAGE:
+		return choice
+	return place_for_stage(GameManager.current_listen_stage)
+
+
+static func current_time() -> String:
+	if not GameManager.is_nature_theme() or not GameManager.is_listen_mode():
+		return TIME_AFTERNOON
+	return time_for_stage(GameManager.current_listen_stage)
+
+
+## Rice fields grow only in the village.
+static func has_paddy() -> bool:
+	var place: String = current_place()
+	return place == PLACE_CLASSIC or place == PLACE_VILLAGE
+
+
+static func is_dark() -> bool:
+	var time: String = current_time()
+	return time == TIME_EVENING or time == TIME_NIGHT

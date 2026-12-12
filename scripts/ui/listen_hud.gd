@@ -412,6 +412,7 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 	if is_stage_complete:
 		# A natural place to stop for today; no pressure to keep going.
 		vbox.add_child(_make_bangla_label("আজকের মতো দারুণ খেলেছ!", 30, Color("5F604F")))
+		vbox.add_child(_make_copybook_card(stage))
 	else:
 		var coins_text := "কয়েন পেয়েছ: %s" % _bn(GameManager.coins)
 		vbox.add_child(_make_bangla_label(coins_text, 28, Color("5F604F")))
@@ -432,6 +433,39 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 	panel.scale = Vector2(0.7, 0.7)
 	var tween := create_tween()
 	tween.tween_property(panel, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## "খাতায় লেখো": at the end of a stage, the stage's letters on a lined
+## card, so the child writes them in a notebook and shows a grown-up.
+func _make_copybook_card(stage: int) -> Control:
+	var card := PanelContainer.new()
+	var style := _make_style(Color("FFFDF5"), Color("7DA7D9"), 3, 18)
+	style.content_margin_left = 22
+	style.content_margin_right = 22
+	style.content_margin_top = 10
+	style.content_margin_bottom = 12
+	card.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	card.add_child(box)
+	box.add_child(_make_bangla_label("খাতায় লেখো: এই অক্ষরগুলো লিখে বড়দের দেখাও", 26, Color("2F5D8A")))
+
+	var glyphs: PackedStringArray = []
+	for letter in ListenManager.get_stage_letters(stage):
+		var text := str(letter.get("letter", ""))
+		if not glyphs.has(text):
+			glyphs.append(text)
+	var letters := Label.new()
+	letters.text = "   ".join(glyphs)
+	letters.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	letters.text_direction = Control.TEXT_DIRECTION_RTL
+	letters.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if UITheme.font_arabic:
+		letters.add_theme_font_override("font", UITheme.font_arabic)
+	letters.add_theme_font_size_override("font_size", 50 if glyphs.size() <= 7 else 34)
+	letters.add_theme_color_override("font_color", COL_DARK_GREEN)
+	box.add_child(letters)
+	return card
 
 
 func _start_level(stage: int, level: int) -> void:

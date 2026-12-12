@@ -101,7 +101,7 @@ const STAGES: Array[Dictionary] = [
 		"letters": ["12_sin", "08_dal", "20_fa", "22_kaf", "26_waw", "28_ya", "05_jim"],
 	},
 	{
-		"name": "চা বাগান", "place": "টিলা",
+		"name": "চা বাগান", "place": "চা বাগান",
 		"letters": ["04_tha", "07_kha", "09_dhal", "11_zay", "13_shin", "19_ghain", "21_qaf"],
 	},
 	{
@@ -401,6 +401,16 @@ func get_letter_stats() -> Dictionary:
 # =============================================================================
 # Public API: during a run
 # =============================================================================
+
+## All 28 letters in alphabet order (for the letter garden).
+func get_all_letters() -> Array[Dictionary]:
+	return LETTERS
+
+
+## Plays one letter's sound (the letter garden).
+func play_letter(letter_id: String) -> void:
+	_play_letter(letter_id)
+
 
 ## Plays the current gate's letter again (the HUD speaker button).
 func replay_current_letter() -> void:

@@ -2,14 +2,30 @@ extends Node3D
 ## ListenGate — one row of three letter gates (one per lane) for the
 ## "Listen & Pick" mode. The runner passes under the board of the lane it is in.
 ## Built from simple shared meshes and materials so it stays cheap on phones.
+## Each gate is a little village toron: two bamboo poles with a crossbar and a
+## marigold (genda) garland, built once in code and shared by every gate.
+## A right answer makes flowers open round the board and petals burst out.
 
 const BOARD_CENTER_Y: float = 2.75
 const FRAME_SIZE := Vector3(1.74, 1.34, 0.10)
 const FACE_SIZE := Vector3(1.50, 1.10, 0.05)
 const POST_HALF_SPACING: float = 0.82
 const POST_RADIUS: float = 0.07
-const LETTER_FONT_SIZE: int = 200
-const LETTER_PIXEL_SIZE: float = 0.0042
+const LETTER_FONT_SIZE: int = 220
+const LETTER_PIXEL_SIZE: float = 0.0040
+const LETTER_OUTLINE_SIZE: int = 18
+const CROSSBAR_Y: float = BOARD_CENTER_Y + 0.86
+
+const VM = preload("res://scripts/world/village_meshes.gd")
+const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+
+const COLOR_BAMBOO_A := Color(0.56, 0.60, 0.24)
+const COLOR_BAMBOO_B := Color(0.48, 0.53, 0.20)
+const COLOR_BAMBOO_NODE := Color(0.36, 0.34, 0.14)
+const COLOR_MARIGOLD: Array[Color] = [Color(1.0, 0.52, 0.06), Color(1.0, 0.76, 0.12)]
+const COLOR_GARLAND_LEAF := Color(0.30, 0.55, 0.22)
+const COLOR_BLOOM: Array[Color] = [Color("F28DB2"), Color("FFD166"), Color("FFFFFF"), Color("FF8A3D")]
 
 const LANE_COLORS: Array[Color] = [
 	Color("2F80ED"),   # left: blue
@@ -17,7 +33,6 @@ const LANE_COLORS: Array[Color] = [
 	Color("9B51E0"),   # right: purple
 ]
 const COLOR_FACE := Color("FFF8E6")
-const COLOR_POST := Color("8A5A35")
 const COLOR_CORRECT := Color("3CC25B")
 const COLOR_WRONG := Color("E5534B")
 const COLOR_DIM := Color("9A9A9A")
@@ -134,14 +149,11 @@ func _build_gate(lane: int, letter_text: String) -> void:
 	_gates.append(gate)
 
 	var lane_color: Color = LANE_COLORS[lane % LANE_COLORS.size()]
-	var post_height: float = BOARD_CENTER_Y + FRAME_SIZE.y * 0.5
-	for side in [-1.0, 1.0]:
-		var post := MeshInstance3D.new()
-		post.mesh = _get_post_mesh(post_height)
-		post.material_override = _get_material("post", COLOR_POST)
-		post.position = Vector3(POST_HALF_SPACING * side, post_height * 0.5, 0.0)
-		post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		gate.add_child(post)
+	# Bamboo poles, crossbar and marigold garland: one shared mesh.
+	var toron := MeshInstance3D.new()
+	toron.mesh = _get_toron_mesh()
+	toron.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gate.add_child(toron)
 
 	var frame := MeshInstance3D.new()
 	frame.mesh = _get_box_mesh("frame", FRAME_SIZE)
@@ -170,7 +182,8 @@ func _build_gate(lane: int, letter_text: String) -> void:
 	label.text = letter_text
 	label.font_size = LETTER_FONT_SIZE
 	label.pixel_size = LETTER_PIXEL_SIZE
-	label.outline_size = 0
+	label.outline_size = LETTER_OUTLINE_SIZE
+	label.outline_modulate = Color.WHITE
 	label.modulate = COLOR_LETTER
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -205,6 +218,8 @@ func show_result(correct_lane: int, chosen_lane: int) -> void:
 			for i in pulses:
 				tween.tween_property(gate, "scale", Vector3(1.25, 1.25, 1.25), 0.12).set_ease(Tween.EASE_OUT)
 				tween.tween_property(gate, "scale", Vector3.ONE, 0.16).set_ease(Tween.EASE_IN)
+			if not was_wrong:
+				_bloom(gate)
 		elif lane == chosen_lane:
 			_frames[lane].material_override = _get_material("wrong", COLOR_WRONG)
 			_strips[lane].material_override = _get_material("wrong", COLOR_WRONG)
@@ -216,23 +231,159 @@ func show_result(correct_lane: int, chosen_lane: int) -> void:
 			tween.tween_property(gate, "scale", Vector3(0.85, 0.85, 0.85), 0.2)
 
 
+## Right answer: flowers open all round the board and petals burst out.
+func _bloom(gate: Node3D) -> void:
+	var ring := MeshInstance3D.new()
+	ring.mesh = _get_bloom_mesh()
+	ring.position = Vector3(0.0, BOARD_CENTER_Y, FRAME_SIZE.z * 0.5 + 0.04)
+	ring.scale = Vector3(0.01, 0.01, 0.01)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gate.add_child(ring)
+	var tween := ring.create_tween()
+	tween.tween_property(ring, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	var amount: int = _petal_amount()
+	if amount <= 0:
+		return
+	var petals := CPUParticles3D.new()
+	petals.name = "Petals"
+	petals.position = Vector3(0.0, BOARD_CENTER_Y + 0.2, 0.3)
+	petals.one_shot = true
+	petals.explosiveness = 0.95
+	petals.amount = amount
+	petals.lifetime = 1.1
+	petals.mesh = _get_petal_mesh()
+	petals.material_override = _get_petal_material()
+	petals.direction = Vector3(0.0, 1.0, 0.4)
+	petals.spread = 75.0
+	petals.initial_velocity_min = 2.6
+	petals.initial_velocity_max = 4.6
+	petals.gravity = Vector3(0.0, -6.5, 0.0)
+	petals.angular_velocity_min = -360.0
+	petals.angular_velocity_max = 360.0
+	petals.scale_amount_min = 0.7
+	petals.scale_amount_max = 1.3
+	petals.particle_flag_align_y = false
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.33, 0.66, 1.0])
+	ramp.colors = PackedColorArray(COLOR_BLOOM)
+	petals.color_initial_ramp = ramp
+	petals.emitting = true
+	gate.add_child(petals)
+
+
+static func _petal_amount() -> int:
+	match GraphicsSettings.get_level():
+		"low":
+			return 0
+		"medium":
+			return 14
+	return 26
+
+
+static func _get_petal_mesh() -> QuadMesh:
+	if not _meshes.has("petal"):
+		var mesh := QuadMesh.new()
+		mesh.size = Vector2(0.12, 0.09)
+		_meshes["petal"] = mesh
+	return _meshes["petal"]
+
+
+static func _get_petal_material() -> StandardMaterial3D:
+	if not _materials.has("petal"):
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.vertex_color_use_as_albedo = true
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_materials["petal"] = mat
+	return _materials["petal"]
+
+
+## Two bamboo poles with node rings, a crossbar on top, and a marigold garland
+## that sags across the front with two short strands hanging at the poles.
+static func _get_toron_mesh() -> ArrayMesh:
+	if _meshes.has("toron"):
+		return _meshes["toron"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var pole_top: float = CROSSBAR_Y + 0.12
+	for side: float in [-1.0, 1.0]:
+		var x: float = POST_HALF_SPACING * side
+		var segments: int = 5
+		for k in segments:
+			var y0: float = pole_top * float(k) / float(segments)
+			var y1: float = pole_top * float(k + 1) / float(segments)
+			VM._stick(st, Vector3(x, y0, 0.0), Vector3(x, y1, 0.0), POST_RADIUS, COLOR_BAMBOO_A if k % 2 == 0 else COLOR_BAMBOO_B)
+			VM._stick(st, Vector3(x, y1 - 0.03, 0.0), Vector3(x, y1 + 0.03, 0.0), POST_RADIUS * 1.35, COLOR_BAMBOO_NODE)
+	# Crossbar, a little wider than the poles, tied with a node at each end.
+	var bar_half: float = POST_HALF_SPACING + 0.12
+	VM._stick(st, Vector3(-bar_half, CROSSBAR_Y, 0.0), Vector3(bar_half, CROSSBAR_Y, 0.0), POST_RADIUS * 0.9, COLOR_BAMBOO_A)
+	for side: float in [-1.0, 1.0]:
+		var x: float = POST_HALF_SPACING * side
+		VM._stick(st, Vector3(x - 0.05, CROSSBAR_Y, 0.0), Vector3(x + 0.05, CROSSBAR_Y, 0.0), POST_RADIUS * 1.3, COLOR_BAMBOO_NODE)
+	# Garland: marigold heads along a sagging curve in front of the frame top.
+	var z: float = FRAME_SIZE.z * 0.5 + 0.08
+	var heads: int = 13
+	var sag: float = 0.30
+	for i in heads:
+		var t: float = float(i) / float(heads - 1)
+		var x: float = lerpf(-POST_HALF_SPACING, POST_HALF_SPACING, t)
+		var y: float = CROSSBAR_Y - 0.06 - sag * (1.0 - pow(2.0 * t - 1.0, 2.0))
+		VM._blob(st, Vector3(x, y, z), Vector3(0.095, 0.095, 0.07), COLOR_MARIGOLD[i % 2])
+		if i % 3 == 1:
+			VM._blob(st, Vector3(x, y + 0.07, z - 0.03), Vector3(0.06, 0.025, 0.04), COLOR_GARLAND_LEAF)
+	for side: float in [-1.0, 1.0]:
+		var x: float = POST_HALF_SPACING * side + 0.02 * side
+		for k in 4:
+			var y: float = CROSSBAR_Y - 0.14 - 0.16 * float(k)
+			VM._blob(st, Vector3(x, y, z), Vector3(0.085, 0.085, 0.065), COLOR_MARIGOLD[(k + 1) % 2])
+	st.generate_normals()
+	var mesh: ArrayMesh = st.commit()
+	mesh.surface_set_material(0, PaddyFieldScript._get_rice_material())
+	_meshes["toron"] = mesh
+	return mesh
+
+
+## A ring of little flowers round the board, opened (scaled up) on a right answer.
+static func _get_bloom_mesh() -> ArrayMesh:
+	if _meshes.has("bloom"):
+		return _meshes["bloom"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var hx: float = FRAME_SIZE.x * 0.5 + 0.02
+	var hy: float = FRAME_SIZE.y * 0.5 + 0.02
+	var spots: Array[Vector2] = []
+	for i in 5:
+		var t: float = lerpf(-1.0, 1.0, float(i) / 4.0)
+		spots.append(Vector2(t * hx, -hy))
+	for i in 3:
+		var t: float = lerpf(-0.6, 0.6, float(i) / 2.0)
+		spots.append(Vector2(-hx, t * hy))
+		spots.append(Vector2(hx, t * hy))
+	for i in spots.size():
+		var c := Vector3(spots[i].x, spots[i].y, 0.0)
+		var color: Color = COLOR_BLOOM[i % COLOR_BLOOM.size()]
+		var petals: int = 6
+		for k in petals:
+			var a: float = TAU * float(k) / float(petals)
+			var tip := c + Vector3(cos(a) * 0.17, sin(a) * 0.17, 0.02)
+			var l := c + Vector3(cos(a - 0.4) * 0.06, sin(a - 0.4) * 0.06, 0.02)
+			var r := c + Vector3(cos(a + 0.4) * 0.06, sin(a + 0.4) * 0.06, 0.02)
+			VM._tri(st, l, tip, r, color if k % 2 == 0 else color.darkened(0.08))
+		VM._blob(st, c + Vector3(0.0, 0.0, 0.03), Vector3(0.045, 0.045, 0.03), Color(1.0, 0.85, 0.2))
+	st.generate_normals()
+	var mesh: ArrayMesh = st.commit()
+	mesh.surface_set_material(0, PaddyFieldScript._get_rice_material())
+	_meshes["bloom"] = mesh
+	return mesh
+
+
 static func _get_box_mesh(key: String, size: Vector3) -> BoxMesh:
 	if not _meshes.has(key):
 		var mesh := BoxMesh.new()
 		mesh.size = size
-		_meshes[key] = mesh
-	return _meshes[key]
-
-
-static func _get_post_mesh(height: float) -> CylinderMesh:
-	var key := "post_%.2f" % height
-	if not _meshes.has(key):
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = POST_RADIUS
-		mesh.bottom_radius = POST_RADIUS
-		mesh.height = height
-		mesh.radial_segments = 8
-		mesh.rings = 1
 		_meshes[key] = mesh
 	return _meshes[key]
 
