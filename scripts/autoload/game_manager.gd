@@ -26,6 +26,7 @@ const BASE_SPEED: float = 12.0
 const MAX_SPEED: float = 28.0
 const PRONUNCIATION_SPEED: float = 13.5
 const SPEED_INCREMENT: float = 0.15        # Speed increase per second of play
+const LISTEN_SPEED_EASE: float = 0.6       # m/s per second when the letters game changes speed
 const MAX_LIVES: int = 3
 const LANE_WIDTH: float = 2.0
 const LANE_COUNT: int = 3
@@ -93,7 +94,10 @@ var difficulty_multiplier: float = 1.0
 var play_time: float = 0.0   # Seconds since game_started
 var current_mode: String = GameFeatures.default_mode()
 var current_quiz_style: String = "math"
-var current_listen_level: int = 1   # 1..5 in the "listen" (letter sound) stage
+var current_listen_stage: int = 1   # 1..5 on the letters stage map
+var current_listen_level: int = 1   # 1..5 inside that stage
+## Set before going back to the main menu to open the stage map right away.
+var open_stage_map_on_menu: bool = false
 var current_visual_theme: String = "nature"
 var current_player_variant: String = "nature_default"
 var current_player_name: String = MenuFlowCatalog.DEFAULT_PLAYER_NAME
@@ -149,8 +153,13 @@ func _process(delta: float) -> void:
 	distance_updated.emit(distance)
 
 	# Speed ramp
-	# Pronunciation and listen modes keep a constant speed for stable timing.
-	if is_pronunciation_mode() or is_listen_mode():
+	# Letters mode: the speed eases toward ListenManager's adaptive speed.
+	if is_listen_mode():
+		if not is_equal_approx(current_speed, effective_base_speed):
+			current_speed = move_toward(current_speed, effective_base_speed, LISTEN_SPEED_EASE * delta)
+			speed_changed.emit(current_speed)
+	# Pronunciation mode keeps a constant speed for stable timing.
+	elif is_pronunciation_mode():
 		if not is_equal_approx(current_speed, effective_base_speed):
 			current_speed = effective_base_speed
 			speed_changed.emit(current_speed)

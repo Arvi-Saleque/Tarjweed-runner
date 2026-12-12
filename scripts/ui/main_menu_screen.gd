@@ -5,6 +5,7 @@ const LeaderboardScene = preload("res://scenes/ui/Leaderboard.tscn")
 const PlaySetupPopupScene = preload("res://scenes/ui/PlaySetupPopup.tscn")
 const SettingsScript = preload("res://scripts/ui/settings.gd")
 const GameFeatures = preload("res://scripts/game_features.gd")
+const StageMapScript = preload("res://scripts/ui/stage_map.gd")
 
 const BASE_SIZE := Vector2(1600.0, 900.0)
 const ASSET_ROOT := "res://assets/UI/mainmenu/"
@@ -30,6 +31,10 @@ func _ready() -> void:
 	_layout_stage()
 	_refresh_wallet()
 	AudioManager.fade_in_music(2.0)
+	if GameFeatures.LETTERS_ONLY and GameManager.open_stage_map_on_menu:
+		# Coming back from a level via "ম্যাপ": open the stage map right away.
+		GameManager.open_stage_map_on_menu = false
+		_open_stage_map.call_deferred()
 
 
 func _notification(what: int) -> void:
@@ -266,6 +271,10 @@ func _exit_game() -> void:
 
 
 func _open_play_setup() -> void:
+	if GameFeatures.LETTERS_ONLY:
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		_open_stage_map()
+		return
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	if _play_popup and is_instance_valid(_play_popup):
 		return
@@ -277,6 +286,26 @@ func _open_play_setup() -> void:
 	)
 	_play_popup.start_requested.connect(_start_game_from_setup)
 	_overlay_host.add_child(_play_popup)
+
+
+## Letters mode: Play opens the village stage map instead of the setup popup.
+func _open_stage_map() -> void:
+	if _play_popup and is_instance_valid(_play_popup):
+		return
+	_play_popup = Control.new()
+	_play_popup.set_script(StageMapScript)
+	_play_popup.closed.connect(_on_play_popup_closed)
+	_play_popup.start_requested.connect(_start_from_stage_map)
+	_overlay_host.add_child(_play_popup)
+
+
+func _start_from_stage_map(stage: int, level: int) -> void:
+	GameManager.current_listen_stage = stage
+	GameManager.current_listen_level = level
+	var player_name := GameManager.current_player_name
+	if player_name.is_empty():
+		player_name = SaveManager.get_player_name()
+	_start_game_from_setup(player_name, GameManager.current_difficulty_id, "listen", GameManager.current_quiz_style)
 
 
 func _open_choose_runner() -> void:
