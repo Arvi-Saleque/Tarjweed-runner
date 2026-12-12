@@ -191,6 +191,13 @@ func _build_gate(lane: int, letter_text: String) -> void:
 	label.position = Vector3(0.0, BOARD_CENTER_Y + 0.05, FRAME_SIZE.z * 0.5 + FACE_SIZE.z * 0.5 + 0.02)
 	if UITheme.font_arabic:
 		label.font = UITheme.font_arabic
+		# Letter shapes with joining strokes (forms stage) can be wider than
+		# the board: shrink them to fit.
+		if letter_text.length() > 1:
+			var width: float = UITheme.font_arabic.get_string_size(letter_text, HORIZONTAL_ALIGNMENT_LEFT, -1, LETTER_FONT_SIZE).x * LETTER_PIXEL_SIZE
+			var room: float = FACE_SIZE.x * 0.92
+			if width > room:
+				label.font_size = maxi(110, int(float(LETTER_FONT_SIZE) * room / width))
 	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gate.add_child(label)
 	_labels.append(label)

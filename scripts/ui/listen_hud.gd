@@ -14,6 +14,9 @@ const COL_BUTTON := Color("2D7A3D")
 const COL_BUTTON_HOVER := Color("37904A")
 const LANE_COLORS: Array[Color] = [Color("2F80ED"), Color("F2994A"), Color("9B51E0")]
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
+const LevelIntroScript = preload("res://scripts/ui/level_intro.gd")
+## Example letters on the forms stage's "খাতায় লেখো" card.
+const COPYBOOK_FORM_LETTERS: Array[String] = ["02_ba", "05_jim", "18_ain"]
 
 var _prompt_label: Label
 var _name_label: Label
@@ -58,9 +61,30 @@ func _ready() -> void:
 	ListenManager.level_completed.connect(_on_level_completed)
 	GameManager.game_paused.connect(func(): _cards_row.visible = false)
 	GameManager.game_resumed.connect(func(): _cards_row.visible = true)
+	GameManager.game_started.connect(_on_game_started)
 
 	_on_progress_changed(0, ListenManager.get_correct_needed_for(GameManager.current_listen_level))
 	_set_cards_visible(false, true)
+
+
+## The first time a level is played, a card shows its new letters (or, on
+## the forms stage, a few letters in their four shapes). The run waits.
+func _on_game_started() -> void:
+	var stage: int = GameManager.current_listen_stage
+	var level: int = GameManager.current_listen_level
+	if not ListenManager.should_show_intro(stage, level):
+		return
+	get_tree().paused = true
+	var card := Control.new()
+	card.set_script(LevelIntroScript)
+	card.set("intro", ListenManager.get_level_intro(stage, level))
+	card.connect("finished", _on_intro_finished)
+	add_child(card)
+
+
+func _on_intro_finished() -> void:
+	if GameManager.is_playing():
+		get_tree().paused = false
 
 
 func _process(_delta: float) -> void:
@@ -236,14 +260,20 @@ func _on_question_changed(question: Dictionary) -> void:
 			if bool(entry.get("flower", false)):
 				_flower_lanes[lane] = true
 		_card_labels[lane].text = text
+		# Letter shapes with a joining stroke are wider than a single letter.
+		_card_labels[lane].add_theme_font_size_override("font_size", 104 if text.length() <= 1 else 84)
 	_refresh_card_styles()
 	_set_cards_visible(true)
 
 	var has_audio: bool = bool(question.get("has_audio", false))
+	var correct_entry: Dictionary = question.get("correct_letter", {})
+	var form_bn: String = str(correct_entry.get("form_bn", ""))
 	_speaker_btn.disabled = not has_audio
 	if has_audio:
 		_name_label.visible = false
 		_prompt_label.text = "শোনো, তারপর সেই অক্ষরের পথে যাও"
+		if not form_bn.is_empty():
+			_prompt_label.text = "শোনো, অক্ষরটা শব্দের %s কেমন দেখায়? সেই পথে যাও" % form_bn
 	else:
 		# No recording yet for this letter: show its Bangla name instead.
 		var correct_letter: Dictionary = question.get("correct_letter", {})
@@ -271,6 +301,9 @@ func _on_wrong_answer_letter(letter: Dictionary) -> void:
 		return
 	_hint_letter.text = str(letter.get("letter", ""))
 	_hint_name.text = "এটা ছিল %s" % str(letter.get("bangla", ""))
+	var form_bn: String = str(letter.get("form_bn", ""))
+	if not form_bn.is_empty() and str(letter.get("form", "")) != ListenManager.FORM_ISOLATED:
+		_hint_name.text = "এটা ছিল %s, শব্দের %s" % [str(letter.get("bangla", "")), form_bn]
 	_hint_panel.pivot_offset = _hint_panel.size * 0.5
 	if _hint_tween and _hint_tween.is_valid():
 		_hint_tween.kill()
@@ -451,10 +484,16 @@ func _make_copybook_card(stage: int) -> Control:
 	box.add_child(_make_bangla_label("খাতায় লেখো: এই অক্ষরগুলো লিখে বড়দের দেখাও", 26, Color("2F5D8A")))
 
 	var glyphs: PackedStringArray = []
-	for letter in ListenManager.get_stage_letters(stage):
-		var text := str(letter.get("letter", ""))
-		if not glyphs.has(text):
-			glyphs.append(text)
+	if ListenManager.is_forms_stage(stage):
+		# Forms stage: a few letters in their start, middle and end shapes.
+		for letter_id in COPYBOOK_FORM_LETTERS:
+			var forms: Dictionary = ListenManager.get_letter_forms(letter_id)
+			glyphs.append("%s %s %s" % [forms.get("initial", ""), forms.get("medial", ""), forms.get("final", "")])
+	else:
+		for letter in ListenManager.get_stage_letters(stage):
+			var text := str(letter.get("letter", ""))
+			if not glyphs.has(text):
+				glyphs.append(text)
 	var letters := Label.new()
 	letters.text = "   ".join(glyphs)
 	letters.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
