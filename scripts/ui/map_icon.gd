@@ -1,7 +1,8 @@
 extends Control
 ## MapIcon - small round picture badges drawn in code, for the stage map
 ## stops and the letter garden: a village hut, a ghat with a boat, a tea
-## hill, the Sundarbans trees, the fair's nagordola, and a flower that grows
+## hill, the Sundarbans trees, the fair's nagordola, a sea beach, the three
+## mini-games (fireflies, boat race, finger tracing) and a flower that grows
 ## from a seed to full bloom (growth 0..3).
 
 @export var kind: String = "village"
@@ -49,6 +50,14 @@ func _draw() -> void:
 			_forest(c, r)
 		"fair":
 			_fair(c, r)
+		"beach":
+			_beach(c, r)
+		"firefly":
+			_firefly(c, r)
+		"boat_race":
+			_boat_race(c, r)
+		"trace":
+			_trace(c, r)
 		"flower":
 			_flower(c, r)
 	if locked and draw_badge:
@@ -133,6 +142,62 @@ func _fair(c: Vector2, r: float) -> void:
 	draw_line(hub, _p(c, r, -0.35, 0.6), WOOD, maxf(2.0, r * 0.06))
 	draw_line(hub, _p(c, r, 0.35, 0.6), WOOD, maxf(2.0, r * 0.06))
 	draw_circle(hub, r * 0.07, Color("FFD166"))
+
+
+func _beach(c: Vector2, r: float) -> void:
+	# Sea, foam line and sand.
+	_poly(c, r, [Vector2(-0.95, -0.05), Vector2(0.95, -0.05), Vector2(0.95, 0.3), Vector2(-0.95, 0.3)], WATER)
+	draw_line(_p(c, r, -0.9, 0.3), _p(c, r, 0.9, 0.3), Color.WHITE, maxf(2.0, r * 0.06))
+	_poly(c, r, [Vector2(-0.95, 0.32), Vector2(0.95, 0.32), Vector2(0.75, 0.62), Vector2(0.4, 0.86), Vector2(-0.4, 0.86), Vector2(-0.75, 0.62)], Color("EFD9A0"))
+	# Sun.
+	draw_circle(_p(c, r, -0.45, -0.45), r * 0.18, Color("FFD166"))
+	# Coconut palm.
+	draw_line(_p(c, r, 0.45, 0.62), _p(c, r, 0.58, -0.38), WOOD, maxf(2.0, r * 0.07))
+	for a in [-2.6, -2.0, -1.3, -0.6, -0.1]:
+		var tip := _p(c, r, 0.58, -0.38) + Vector2(cos(a), sin(a)) * r * 0.34
+		draw_line(_p(c, r, 0.58, -0.38), tip, GRASS_DARK, maxf(2.0, r * 0.08))
+	# Fishing boat on the water.
+	_poly(c, r, [Vector2(-0.6, 0.08), Vector2(-0.05, 0.08), Vector2(-0.15, 0.2), Vector2(-0.5, 0.2)], Color("C0643F"))
+
+
+func _firefly(c: Vector2, r: float) -> void:
+	if draw_badge:
+		draw_circle(c, r - 3.0, Color("1B2A4A"))
+	_ground(c, r, Color("24452A"))
+	for q: Vector3 in [Vector3(-0.45, -0.3, 0.13), Vector3(0.1, -0.5, 0.1), Vector3(0.5, -0.15, 0.14), Vector3(-0.1, 0.05, 0.09), Vector3(0.35, 0.35, 0.08)]:
+		var at := _p(c, r, q.x, q.y)
+		draw_circle(at, r * q.z * 1.9, Color(1.0, 0.95, 0.45, 0.25))
+		draw_circle(at, r * q.z, Color("FFF27A"))
+
+
+func _boat_race(c: Vector2, r: float) -> void:
+	_poly(c, r, [Vector2(-0.95, -0.1), Vector2(0.95, -0.1), Vector2(0.8, 0.6), Vector2(0.4, 0.86), Vector2(-0.4, 0.86), Vector2(-0.8, 0.6)], WATER)
+	for row in 2:
+		var y: float = 0.05 + 0.38 * float(row)
+		var x0: float = -0.75 + 0.25 * float(row)
+		_poly(c, r, [Vector2(x0, y), Vector2(x0 + 1.3, y), Vector2(x0 + 1.15, y + 0.14), Vector2(x0 + 0.12, y + 0.14)], Color("C0643F") if row == 0 else WOOD)
+		for k in 4:
+			draw_circle(_p(c, r, x0 + 0.25 + 0.25 * float(k), y - 0.06), r * 0.06, Color("F6E7C8"))
+
+
+func _trace(c: Vector2, r: float) -> void:
+	if draw_badge:
+		draw_circle(c, r - 3.0, CREAM)
+	# Lined copybook page.
+	_poly(c, r, [Vector2(-0.6, -0.65), Vector2(0.6, -0.65), Vector2(0.6, 0.7), Vector2(-0.6, 0.7)], Color.WHITE)
+	for i in 4:
+		var y: float = -0.4 + 0.3 * float(i)
+		draw_line(_p(c, r, -0.55, y), _p(c, r, 0.55, y), Color("BFD4EE"), maxf(1.0, r * 0.02))
+	# A dotted ب-like curve with its dot, and a pencil.
+	var points: Array[Vector2] = []
+	for k in 9:
+		var t: float = float(k) / 8.0
+		points.append(_p(c, r, 0.4 - 0.8 * t, 0.05 + 0.25 * sin(t * PI)))
+	for i in points.size():
+		draw_circle(points[i], r * 0.045, Color("1E5128"))
+	draw_circle(_p(c, r, 0.0, 0.5), r * 0.07, Color("1E5128"))
+	draw_line(_p(c, r, 0.35, -0.55), _p(c, r, 0.75, -0.15), Color("F2C94C"), maxf(3.0, r * 0.12))
+	draw_line(_p(c, r, 0.35, -0.55), _p(c, r, 0.28, -0.62), Color("8A5A35"), maxf(3.0, r * 0.12))
 
 
 func _flower(c: Vector2, r: float) -> void:

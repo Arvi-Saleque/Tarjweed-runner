@@ -57,14 +57,16 @@ static func ensure_controls_ready() -> void:
 			InputMap.add_action(action)
 
 	var stored_bindings: Dictionary = _get_saved_bindings()
+	var used: Array[int] = []
 	for action in ACTION_ORDER:
 		_clear_key_events(action)
-		var default_keys: Array = ACTION_CONFIG.get(action, {}).get("defaults", [])
-		if stored_bindings.has(action):
-			InputMap.action_add_event(action, _make_key_event(int(stored_bindings[action])))
-		else:
-			for keycode in default_keys:
-				InputMap.action_add_event(action, _make_key_event(int(keycode)))
+		var keys: Array = stored_bindings.get(action, ACTION_CONFIG.get(action, {}).get("defaults", []))
+		for keycode in keys:
+			# One key drives one action only.
+			if int(keycode) == 0 or used.has(int(keycode)):
+				continue
+			used.append(int(keycode))
+			InputMap.action_add_event(action, _make_key_event(int(keycode)))
 
 static func get_actions() -> Array[Dictionary]:
 	ensure_controls_ready()
@@ -91,16 +93,25 @@ static func get_binding_display(action: String) -> String:
 	return "UNBOUND"
 
 
+## Remapping changes an action's main key and keeps its other keys (the
+## arrow keys), so a new letter key no longer drops the arrows.
 static func set_binding(action: String, keycode: int) -> void:
 	ensure_controls_ready()
 	if not ACTION_ORDER.has(action) or keycode == 0:
 		return
 
+	var keys: Array[int] = _get_keycodes(action)
 	for managed_action in ACTION_ORDER:
 		_remove_key_from_action(managed_action, keycode)
+	keys.erase(keycode)
+	if keys.is_empty():
+		keys.append(keycode)
+	else:
+		keys[0] = keycode
 
 	_clear_key_events(action)
-	InputMap.action_add_event(action, _make_key_event(keycode))
+	for key in keys:
+		InputMap.action_add_event(action, _make_key_event(key))
 	_save_current_bindings()
 	SaveManager.save_now()
 
@@ -111,24 +122,50 @@ static func reset_to_defaults() -> void:
 	ensure_controls_ready()
 
 
+## action -> list of keycodes. Older saves kept one key per action (which
+## lost the arrow keys); those get the action's other default keys back.
 static func _get_saved_bindings() -> Dictionary:
 	var stored: Variant = SaveManager.get_setting(SETTINGS_KEY, {})
-	if stored is Dictionary:
-		var result: Dictionary = {}
-		for action in ACTION_ORDER:
-			if stored.has(action):
-				result[action] = int(stored[action])
+	var result: Dictionary = {}
+	if not stored is Dictionary:
 		return result
-	return {}
+	for action in ACTION_ORDER:
+		if not (stored as Dictionary).has(action):
+			continue
+		var value: Variant = (stored as Dictionary)[action]
+		var keys: Array[int] = []
+		if value is Array:
+			for keycode in value:
+				if int(keycode) != 0 and not keys.has(int(keycode)):
+					keys.append(int(keycode))
+		else:
+			keys.append(int(value))
+			var defaults: Array = ACTION_CONFIG.get(action, {}).get("defaults", [])
+			for i in range(1, defaults.size()):
+				if not keys.has(int(defaults[i])):
+					keys.append(int(defaults[i]))
+		if not keys.is_empty():
+			result[action] = keys
+	return result
 
 
 static func _save_current_bindings() -> void:
 	var bindings: Dictionary = {}
 	for action in ACTION_ORDER:
-		var keycode: int = _get_primary_keycode(action)
-		if keycode != 0:
-			bindings[action] = keycode
+		var keys: Array[int] = _get_keycodes(action)
+		if not keys.is_empty():
+			bindings[action] = keys
 	SaveManager.set_setting(SETTINGS_KEY, bindings)
+
+
+static func _get_keycodes(action: String) -> Array[int]:
+	var keys: Array[int] = []
+	for event in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			var keycode: int = _extract_keycode(event as InputEventKey)
+			if keycode != 0 and not keys.has(keycode):
+				keys.append(keycode)
+	return keys
 
 
 static func _get_primary_keycode(action: String) -> int:

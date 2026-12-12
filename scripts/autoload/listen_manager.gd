@@ -7,7 +7,8 @@ extends Node
 ##
 ## The game is split into STAGES (a village path on the stage map). Stages 1-4
 ## teach 7 letters each in the game's easy-first order; stage 5 is a review of
-## letters that sound alike. Every stage has the same 5 levels:
+## letters that sound alike; stage 6 shows every letter in the shapes it takes
+## inside a word (start, middle, end). Every stage has the same 5 levels:
 ##   1 intro (3 letters, only 2 lanes, the third lane is a flower)
 ##   2 new friends (+2 letters)
 ##   3 whole group (all 7)
@@ -34,7 +35,7 @@ const AUDIO_EXTENSIONS: Array[String] = ["ogg", "wav", "mp3"]
 const OLD_PROGRESS_KEY := "listen_stage_progress"   # single 5-level stage (before stages)
 const PROGRESS_KEY := "letters_progress"            # stages + levels
 const LEVEL_COUNT: int = 5
-const STAGE_COUNT: int = 5
+const STAGE_COUNT: int = 6
 
 # Gate timing (seconds before the gate reaches the runner).
 const ANNOUNCE_SECONDS: float = 4.6      # first time the letter sound plays
@@ -117,6 +118,17 @@ const STAGES: Array[Dictionary] = [
 			"22_kaf", "21_qaf", "09_dhal", "11_zay", "17_zaa", "01_alif", "18_ain",
 		],
 	},
+	{
+		# Letter forms: the gate shows the letter as it looks at the start,
+		# middle or end of a word; the sound is still the letter's own name.
+		"name": "অক্ষরের রূপ", "place": "সৈকত", "forms": true,
+		"letters": [
+			"01_alif", "02_ba", "24_mim", "23_lam", "03_ta", "25_nun", "10_ra",
+			"12_sin", "08_dal", "20_fa", "22_kaf", "26_waw", "28_ya", "05_jim",
+			"04_tha", "07_kha", "09_dhal", "11_zay", "13_shin", "19_ghain", "21_qaf",
+			"27_ha", "06_hha", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain",
+		],
+	},
 ]
 
 # The 5 levels of stages 1-4. "letter_count" = how many of the stage's letters
@@ -146,6 +158,46 @@ const REVIEW_LEVELS: Array[Dictionary] = [
 		"speed": 9.5, "gate_gap": 56.0, "similar_chance": 0.6, "all_letters": true},
 	{"name": "উৎসব দৌড়", "letter_count": 15, "lanes": 3, "correct_needed": 10,
 		"speed": 10.0, "gate_gap": 54.0, "similar_chance": 0.5, "all_letters": true},
+]
+
+# The 5 levels of the letter-forms stage. "form" is the shape every gate of a
+# row shows; "mixed" picks start, middle or end per row, "any" adds the plain
+# letter too. "letter_stages" = letters of stages 1..n are in play;
+# "connectors_only" keeps out ا د ذ ر ز و, which never join the next letter
+# (their start form is the plain letter).
+const FORMS_LEVELS: Array[Dictionary] = [
+	{"name": "শুরুর রূপ", "form": "initial", "letter_stages": 2, "connectors_only": true,
+		"lanes": 2, "correct_needed": 6, "speed": 8.0, "gate_gap": 62.0, "similar_chance": 0.0},
+	{"name": "মাঝের রূপ", "form": "medial", "letter_stages": 2, "connectors_only": true,
+		"lanes": 3, "correct_needed": 7, "speed": 8.5, "gate_gap": 60.0, "similar_chance": 0.2},
+	{"name": "শেষের রূপ", "form": "final", "letter_stages": 3,
+		"lanes": 3, "correct_needed": 7, "speed": 8.5, "gate_gap": 60.0, "similar_chance": 0.25},
+	{"name": "রূপের যমজ", "form": "mixed", "letter_stages": 4,
+		"lanes": 3, "correct_needed": 8, "speed": 9.0, "gate_gap": 58.0, "similar_chance": 0.8, "look_alike": true},
+	{"name": "উৎসব দৌড়", "form": "any", "letter_stages": 4,
+		"lanes": 3, "correct_needed": 10, "speed": 9.5, "gate_gap": 56.0, "similar_chance": 0.4},
+]
+
+const TATWEEL: String = "\u0640"
+## Letters that never join the letter after them.
+const NON_CONNECTORS: Array[String] = ["01_alif", "08_dal", "09_dhal", "10_ra", "11_zay", "26_waw"]
+const FORM_INITIAL: String = "initial"
+const FORM_MEDIAL: String = "medial"
+const FORM_FINAL: String = "final"
+const FORM_ISOLATED: String = "isolated"
+const FORM_NAMES_BN: Dictionary = {
+	FORM_ISOLATED: "একা",
+	FORM_INITIAL: "শুরুতে",
+	FORM_MEDIAL: "মাঝে",
+	FORM_FINAL: "শেষে",
+}
+## Example letters the forms intro card shows for each level.
+const FORMS_INTRO_LETTERS: Array = [
+	["02_ba", "24_mim", "23_lam"],
+	["02_ba", "12_sin", "05_jim"],
+	["02_ba", "10_ra", "27_ha"],
+	["18_ain", "27_ha", "22_kaf"],
+	[],
 ]
 
 # Letters that look alike (same body, different dots). Used by "catch the twins".
@@ -191,6 +243,7 @@ var _mistakes: int = 0
 var _streak: int = 0
 var _speed_offset: float = 0.0      # adaptive speed; kept for the whole app session
 var _letter_results: Dictionary = {}   # id -> {"right", "wrong"} for this run
+var _row_form_bag: Array[String] = []   # forms stage: shapes still to show this cycle
 var _resolved_rows: Dictionary = {}   # row instance id -> true
 var _next_row_id: int = 1
 
@@ -223,6 +276,7 @@ func _ready() -> void:
 	add_child(_jingle_player)
 
 	_migrate_old_progress()
+	_open_stages_after_finished_ones()
 	GameManager.current_listen_stage = get_unlocked_stage()
 	GameManager.current_listen_level = get_unlocked_level_in(GameManager.current_listen_stage)
 
@@ -267,8 +321,103 @@ func get_stage_letters(stage: int) -> Array[Dictionary]:
 
 
 func get_level_config_for(stage: int, level: int) -> Dictionary:
-	var table: Array[Dictionary] = REVIEW_LEVELS if bool(get_stage_info(stage).get("review", false)) else STAGE_LEVELS
+	var info: Dictionary = get_stage_info(stage)
+	var table: Array[Dictionary] = STAGE_LEVELS
+	if bool(info.get("review", false)):
+		table = REVIEW_LEVELS
+	elif bool(info.get("forms", false)):
+		table = FORMS_LEVELS
 	return table[clampi(level, 1, LEVEL_COUNT) - 1]
+
+
+## True for the letter-forms stage (start, middle and end shapes).
+func is_forms_stage(stage: int) -> bool:
+	return bool(get_stage_info(stage).get("forms", false))
+
+
+## A letter's shapes: {"isolated", "initial", "medial", "final"}. A kashida
+## (U+0640) stands in for the neighbouring letters, so the font joins it.
+func get_letter_forms(letter_id: String) -> Dictionary:
+	var plain: String = str(get_letter(letter_id).get("letter", ""))
+	if plain.is_empty():
+		return {}
+	if NON_CONNECTORS.has(letter_id):
+		return {
+			FORM_ISOLATED: plain,
+			FORM_INITIAL: plain,
+			FORM_MEDIAL: TATWEEL + plain,
+			FORM_FINAL: TATWEEL + plain,
+		}
+	return {
+		FORM_ISOLATED: plain,
+		FORM_INITIAL: plain + TATWEEL,
+		FORM_MEDIAL: TATWEEL + plain + TATWEEL,
+		FORM_FINAL: TATWEEL + plain,
+	}
+
+
+## The letter entry with "letter" swapped for one of its shapes. The plain
+## letter stays in "plain", the shape name in "form".
+func get_letter_in_form(letter_id: String, form: String) -> Dictionary:
+	var entry: Dictionary = get_letter(letter_id).duplicate()
+	if entry.is_empty():
+		return entry
+	var forms: Dictionary = get_letter_forms(letter_id)
+	entry["plain"] = str(entry.get("letter", ""))
+	entry["letter"] = str(forms.get(form, entry["plain"]))
+	entry["form"] = form
+	entry["form_bn"] = str(FORM_NAMES_BN.get(form, ""))
+	return entry
+
+
+## What the level-start card shows the first time a level is played:
+## {"title", "subtitle", "items": [letter entries]}; forms items also carry
+## "forms" (isolated, initial, medial, final) and "focus_form". {} = no card.
+func get_level_intro(stage: int, level: int) -> Dictionary:
+	var info: Dictionary = get_stage_info(stage)
+	if bool(info.get("review", false)):
+		return {}
+	var items: Array[Dictionary] = []
+	if bool(info.get("forms", false)):
+		var config: Dictionary = get_level_config_for(stage, level)
+		var focus_form: String = str(config.get("form", FORM_INITIAL))
+		var ids: Array = FORMS_INTRO_LETTERS[clampi(level, 1, LEVEL_COUNT) - 1]
+		for letter_id in ids:
+			var entry: Dictionary = get_letter(str(letter_id)).duplicate()
+			var forms: Dictionary = get_letter_forms(str(letter_id))
+			entry["forms"] = [forms[FORM_ISOLATED], forms[FORM_INITIAL], forms[FORM_MEDIAL], forms[FORM_FINAL]]
+			entry["focus_form"] = focus_form
+			items.append(entry)
+		if items.is_empty():
+			return {}
+		var subtitle := "একই অক্ষর, শব্দের কোথায় আছে তাই দেখতে একটু আলাদা"
+		match focus_form:
+			FORM_INITIAL:
+				subtitle = "শব্দের শুরুতে অক্ষরের একটা লেজ হয়, পরের অক্ষরকে ধরে"
+			FORM_MEDIAL:
+				subtitle = "শব্দের মাঝে অক্ষর দুই পাশের অক্ষরকেই ধরে"
+			FORM_FINAL:
+				subtitle = "শব্দের শেষে অক্ষর আগের অক্ষরকে ধরে"
+		return {"title": str(config.get("name", "")), "subtitle": subtitle, "items": items, "forms": true}
+
+	# Stages 1-4: level 1 meets the first 3 letters, level 2 two more,
+	# level 3 the last two.
+	var stage_letters: Array = info.get("letters", [])
+	var ranges: Array = [[0, 3], [3, 5], [5, 7]]
+	if level < 1 or level > ranges.size():
+		return {}
+	var from: int = int(ranges[level - 1][0])
+	var to: int = mini(int(ranges[level - 1][1]), stage_letters.size())
+	for i in range(from, to):
+		items.append(get_letter(str(stage_letters[i])))
+	if items.is_empty():
+		return {}
+	return {"title": "নতুন বন্ধু" if level > 1 else "নতুন অক্ষর", "subtitle": "ছুঁয়ে শোনো, তারপর খেলা শুরু", "items": items}
+
+
+## The intro card shows only until the level is finished once.
+func should_show_intro(stage: int, level: int) -> bool:
+	return get_stage_level_stars(stage, level) == 0 and not get_level_intro(stage, level).is_empty()
 
 
 ## Kept for older callers: the config of `level` in the current stage.
@@ -392,10 +541,52 @@ func set_all_unlocked(enabled: bool) -> void:
 	SaveManager.save_now()
 
 
-## Right and wrong counts per letter across all play (for a parent screen later).
+## Right and wrong counts per letter across all play (garden, grown-ups' report).
 func get_letter_stats() -> Dictionary:
 	var stats: Variant = _get_progress().get("letter_stats", {})
 	return stats if stats is Dictionary else {}
+
+
+## Adds right/wrong counts from a mini-game ({"02_ba": {"right": n, "wrong": n}})
+## to the saved letter stats, so the garden and the grown-ups' report count them.
+func record_letter_results(results: Dictionary) -> void:
+	if results.is_empty():
+		return
+	var progress: Dictionary = _get_progress().duplicate(true)
+	var stats: Dictionary = progress.get("letter_stats", {}) if progress.get("letter_stats", {}) is Dictionary else {}
+	for letter_id in results.keys():
+		var run_entry: Variant = results[letter_id]
+		if not (run_entry is Dictionary) or not _letter_by_id.has(str(letter_id)):
+			continue
+		var saved: Dictionary = stats.get(letter_id, {}) if stats.get(letter_id, {}) is Dictionary else {}
+		saved["right"] = int(saved.get("right", 0)) + int((run_entry as Dictionary).get("right", 0))
+		saved["wrong"] = int(saved.get("wrong", 0)) + int((run_entry as Dictionary).get("wrong", 0))
+		stats[str(letter_id)] = saved
+	progress["letter_stats"] = stats
+	SaveManager.set_setting(PROGRESS_KEY, progress)
+	SaveManager.save_now()
+
+
+## Letters of the stages the child has reached (at least stage 1), for the
+## mini-games. Stages 5 and 6 add no new letters.
+func get_reached_letter_ids() -> Array[String]:
+	var result: Array[String] = []
+	var last: int = clampi(get_reached_stage(), 1, 4)
+	if is_all_unlocked():
+		last = 4
+	for stage in range(1, last + 1):
+		for letter_id in get_stage_info(stage).get("letters", []):
+			if not result.has(str(letter_id)):
+				result.append(str(letter_id))
+	return result
+
+
+## Plays one letter's sound; returns false when the file is missing.
+func play_letter_sound(letter_id: String) -> bool:
+	if not has_letter_audio(letter_id):
+		return false
+	_play_letter(letter_id)
+	return true
 
 
 # =============================================================================
@@ -470,9 +661,13 @@ func create_row_question() -> Dictionary:
 		if _can_add_choice(entry["id"], choice_ids):
 			choice_ids.append(entry["id"])
 
+	var row_form: String = _pick_row_form(config) if is_forms_stage(_stage) else ""
 	var letters: Array = []
 	for letter_id in choice_ids:
-		letters.append(get_letter(letter_id))
+		if row_form.is_empty():
+			letters.append(get_letter(letter_id))
+		else:
+			letters.append(get_letter_in_form(letter_id, row_form))
 	while letters.size() < GameManager.LANE_COUNT:
 		letters.append({"id": "", "letter": "", "bangla": "", "flower": true})
 	letters.shuffle()
@@ -494,6 +689,7 @@ func create_row_question() -> Dictionary:
 		"letters": letters,
 		"correct_lane": correct_lane,
 		"correct_id": correct_id,
+		"form": row_form,
 	}
 
 
@@ -538,6 +734,9 @@ func _reset_runtime() -> void:
 
 func _process(_delta: float) -> void:
 	if not _active or not GameManager.is_listen_mode() or not GameManager.is_playing():
+		return
+	# The level's intro card holds the run paused: no letter call over it.
+	if get_tree().paused:
 		return
 
 	if _current_row == null or not is_instance_valid(_current_row):
@@ -591,7 +790,7 @@ func _announce_current_row() -> void:
 	var correct_id: String = str(_current_question.get("correct_id", ""))
 	var payload := _current_question.duplicate()
 	payload["has_audio"] = has_letter_audio(correct_id)
-	payload["correct_letter"] = get_letter(correct_id)
+	payload["correct_letter"] = _question_correct_entry(_current_question)
 	payload["level"] = _level
 	payload["stage"] = _stage
 	question_changed.emit(payload)
@@ -635,7 +834,7 @@ func _resolve_current_row() -> void:
 		_schedule_review(correct_id)
 		# Let the child hear the right letter once more while its gate glows.
 		_play_letter(correct_id)
-		wrong_answer_letter.emit(get_letter(correct_id))
+		wrong_answer_letter.emit(_question_correct_entry(question))
 
 	answer_result.emit(is_correct, chosen_lane, correct_lane)
 	progress_changed.emit(_correct_count, get_correct_needed())
@@ -686,7 +885,20 @@ func _build_pool(stage: int, level: int) -> void:
 	_focus.clear()
 	_earlier.clear()
 	_pool.clear()
+	_row_form_bag.clear()
 	var config: Dictionary = get_level_config_for(_stage, _level)
+	if is_forms_stage(_stage):
+		var last_stage: int = clampi(int(config.get("letter_stages", 4)), 1, 4)
+		var connectors_only: bool = bool(config.get("connectors_only", false))
+		for letter_stage in range(1, last_stage + 1):
+			for letter_id in get_stage_info(letter_stage).get("letters", []):
+				var id_text := str(letter_id)
+				if connectors_only and NON_CONNECTORS.has(id_text):
+					continue
+				if not _focus.has(id_text):
+					_focus.append(id_text)
+		_pool.append_array(_focus)
+		return
 	var stage_letters: Array = get_stage_info(_stage).get("letters", [])
 	var count: int = clampi(int(config.get("letter_count", stage_letters.size())), 1, stage_letters.size())
 
@@ -815,6 +1027,32 @@ func _can_add_choice(candidate: String, chosen: Array[String]) -> bool:
 
 func _bangla_key(letter_id: String) -> String:
 	return str(get_letter(letter_id).get("bangla", letter_id))
+
+
+## Forms stage: the shape every gate of the next row shows. Mixed levels go
+## through start, middle and end in a shuffled cycle so each comes up often.
+func _pick_row_form(config: Dictionary) -> String:
+	var form: String = str(config.get("form", FORM_INITIAL))
+	if form != "mixed" and form != "any":
+		return form
+	if _row_form_bag.is_empty():
+		_row_form_bag = [FORM_INITIAL, FORM_MEDIAL, FORM_FINAL]
+		if form == "any":
+			_row_form_bag.append(FORM_ISOLATED)
+		_row_form_bag.shuffle()
+	return _row_form_bag.pop_back()
+
+
+## The right answer's entry as the gate shows it (with its shape on the
+## forms stage), falling back to the plain letter.
+func _question_correct_entry(question: Dictionary) -> Dictionary:
+	var letters: Array = question.get("letters", [])
+	var lane: int = int(question.get("correct_lane", -1))
+	if lane >= 0 and lane < letters.size() and letters[lane] is Dictionary:
+		var entry: Dictionary = letters[lane]
+		if str(entry.get("id", "")) == str(question.get("correct_id", "")):
+			return entry
+	return get_letter(str(question.get("correct_id", "")))
 
 
 # =============================================================================
@@ -984,3 +1222,18 @@ func _migrate_old_progress() -> void:
 		progress["stage_unlocked"] = clampi(maxi(1, finished), 1, STAGE_COUNT)
 		progress["migrated_from_old"] = finished
 	SaveManager.set_setting(PROGRESS_KEY, progress)
+
+
+## Stage 6 came after stage 5 shipped: earlier saves stopped "stage_unlocked"
+## at 5 even when stage 5 was finished. Opens the stage after every finished one.
+func _open_stages_after_finished_ones() -> void:
+	var progress: Dictionary = _get_progress().duplicate(true)
+	var unlocked: int = int(progress.get("stage_unlocked", 1))
+	var target: int = unlocked
+	for stage in range(1, STAGE_COUNT):
+		if is_stage_complete(stage):
+			target = maxi(target, stage + 1)
+	target = clampi(target, 1, STAGE_COUNT)
+	if target != unlocked:
+		progress["stage_unlocked"] = target
+		SaveManager.set_setting(PROGRESS_KEY, progress)

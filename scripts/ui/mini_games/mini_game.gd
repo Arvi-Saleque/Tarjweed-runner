@@ -1,0 +1,397 @@
+extends Control
+## MiniGame - shared base of the play-corner games (খেলাঘর): জোনাকি ধরো,
+## নৌকা বাইচ and আঙুলে আঁকো.
+##
+## A game is a few short rounds. Each round a letter's sound plays and the
+## child finds it. A miss is never punished: the letter plays again and the
+## right answer glows. Letters come from the stages the child has reached,
+## the ones missed most come up more. At the end the right/wrong counts are
+## added to the saved letter stats (letter garden, grown-ups' report).
+##
+## Subclasses override _build_scene() and _start_round(question), and call
+## _answer(letter_id) when the child picks and _round_done() when its
+## animation has finished.
+
+signal closed
+
+const BASE_SIZE := Vector2(1600.0, 900.0)
+const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
+const COL_DARK_GREEN := Color("1E5128")
+const COL_CREAM := Color("FFFAE8")
+const COL_PANEL_LINE := Color("9B7445")
+const COL_BUTTON := Color("2D7A3D")
+const COL_BUTTON_HOVER := Color("37904A")
+const COL_GOLD := Color("E3A41E")
+const COL_SOFT := Color("5F604F")
+const LOOK_ALIKE_CHANCE: float = 0.5
+
+var game_title: String = ""
+var rounds_total: int = 8
+
+var _root: Control
+var _pool: Array[String] = []
+var _recent: Array[String] = []
+var _results: Dictionary = {}   # letter id -> {"right", "wrong"}
+var _round: int = 0
+var _mistakes: int = 0
+var _round_missed: bool = false
+var _round_locked: bool = false
+var _current: Dictionary = {}   # {"correct": id, "choices": [ids]}
+var _progress_label: Label
+var _name_hint: Label
+var _end_panel: Control
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_pool = ListenManager.get_reached_letter_ids()
+
+	_root = Control.new()
+	_root.size = BASE_SIZE
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.clip_contents = true
+	add_child(_root)
+
+	_build_scene()
+	_build_header()
+	_layout()
+	resized.connect(_layout)
+	_next_round.call_deferred()
+
+
+func _layout() -> void:
+	if _root == null:
+		return
+	var viewport_size := get_viewport_rect().size
+	var scale_value := minf(viewport_size.x / BASE_SIZE.x, viewport_size.y / BASE_SIZE.y)
+	_root.scale = Vector2(scale_value, scale_value)
+	_root.position = (viewport_size - BASE_SIZE * scale_value) * 0.5
+
+
+# =============================================================================
+# For subclasses
+# =============================================================================
+
+## Builds the backdrop and the game's pieces inside _root.
+func _build_scene() -> void:
+	pass
+
+
+## Shows a new round. question = {"correct": id, "choices": [ids, shuffled]}.
+func _start_round(_question: Dictionary) -> void:
+	pass
+
+
+## How many answers a round offers.
+func _choice_count() -> int:
+	return 3 if _round <= 3 else 4
+
+
+## The child picked a letter. Returns true when it is the right one. A miss
+## plays the letter again; only the first try of a round counts in the stats.
+func _answer(letter_id: String) -> bool:
+	if _round_locked or _current.is_empty():
+		return false
+	var correct_id: String = str(_current.get("correct", ""))
+	var is_right: bool = letter_id == correct_id
+	if is_right:
+		if not _round_missed:
+			_count(correct_id, true)
+		_round_locked = true
+		AudioManager.play_coin_sound()
+	else:
+		if not _round_missed:
+			_round_missed = true
+			_mistakes += 1
+			_count(correct_id, false)
+		_say_current()
+	return is_right
+
+
+## The round's animation is over: next round, or the end card.
+func _round_done() -> void:
+	_next_round()
+
+
+# =============================================================================
+# Rounds
+# =============================================================================
+
+func _next_round() -> void:
+	if not is_inside_tree():
+		return
+	if _round >= rounds_total:
+		_finish()
+		return
+	_round += 1
+	_round_missed = false
+	_round_locked = false
+	_progress_label.text = "%s / %s" % [_bn(_round), _bn(rounds_total)]
+	_current = _make_question(_choice_count())
+	_start_round(_current)
+	_say_current()
+
+
+func _say_current() -> void:
+	var correct_id: String = str(_current.get("correct", ""))
+	var has_audio: bool = ListenManager.play_letter_sound(correct_id)
+	# No recording: show the letter's Bangla name instead.
+	_name_hint.text = "" if has_audio else str(ListenManager.get_letter(correct_id).get("bangla", ""))
+	_name_hint.visible = not has_audio
+
+
+func _make_question(count: int) -> Dictionary:
+	var correct_id: String = _pick_correct()
+	var choices: Array[String] = [correct_id]
+	if randf() < LOOK_ALIKE_CHANCE:
+		var twins: Array[String] = []
+		for group in ListenManager.LOOK_ALIKE_GROUPS:
+			if correct_id in group:
+				for other in group:
+					if _pool.has(str(other)) and str(other) != correct_id:
+						twins.append(str(other))
+		twins.shuffle()
+		if not twins.is_empty():
+			choices.append(twins[0])
+	var others: Array[String] = _pool.duplicate()
+	others.shuffle()
+	for candidate in others:
+		if choices.size() >= count:
+			break
+		if not choices.has(candidate):
+			choices.append(candidate)
+	choices.shuffle()
+	return {"correct": correct_id, "choices": choices}
+
+
+## Letters missed before come up three times as often; the last two are skipped.
+func _pick_correct() -> String:
+	var stats: Dictionary = ListenManager.get_letter_stats()
+	var weighted: Array[String] = []
+	for letter_id in _pool:
+		if _recent.has(letter_id):
+			continue
+		weighted.append(letter_id)
+		var entry: Variant = stats.get(letter_id, {})
+		if entry is Dictionary and int((entry as Dictionary).get("wrong", 0)) * 3 > int((entry as Dictionary).get("right", 0)):
+			weighted.append(letter_id)
+			weighted.append(letter_id)
+	if weighted.is_empty():
+		weighted = _pool.duplicate()
+	var picked: String = weighted[randi() % weighted.size()]
+	_recent.append(picked)
+	while _recent.size() > mini(2, _pool.size() - 1):
+		_recent.pop_front()
+	return picked
+
+
+func _count(letter_id: String, is_right: bool) -> void:
+	var entry: Dictionary = _results.get(letter_id, {"right": 0, "wrong": 0})
+	var key := "right" if is_right else "wrong"
+	entry[key] = int(entry.get(key, 0)) + 1
+	_results[letter_id] = entry
+
+
+func _finish() -> void:
+	ListenManager.record_letter_results(_results)
+	_results = {}
+	var stars: int = 3
+	if _mistakes > 2:
+		stars = 1
+	elif _mistakes > 0:
+		stars = 2
+	_show_end_panel(stars)
+
+
+# =============================================================================
+# Header and end card
+# =============================================================================
+
+func _build_header() -> void:
+	var back := make_button("ফিরে যাও", 26, Vector2(190, 64))
+	back.position = Vector2(36, 28)
+	back.pressed.connect(_close)
+	_root.add_child(back)
+
+	var title_panel := PanelContainer.new()
+	title_panel.position = Vector2(560, 22)
+	title_panel.size = Vector2(480, 76)
+	title_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_panel.add_theme_stylebox_override("panel", make_style(COL_CREAM, COL_PANEL_LINE, 4, 30))
+	_root.add_child(title_panel)
+	title_panel.add_child(make_bangla_label(game_title, 38, COL_DARK_GREEN))
+
+	var progress_panel := PanelContainer.new()
+	progress_panel.position = Vector2(1080, 30)
+	progress_panel.size = Vector2(130, 60)
+	progress_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress_panel.add_theme_stylebox_override("panel", make_style(COL_CREAM, COL_PANEL_LINE, 3, 24))
+	_root.add_child(progress_panel)
+	_progress_label = make_bangla_label("", 30, COL_DARK_GREEN)
+	progress_panel.add_child(_progress_label)
+
+	var again := make_button("আবার শোনো", 26, Vector2(220, 64))
+	again.position = Vector2(1344, 28)
+	again.pressed.connect(_say_current)
+	_root.add_child(again)
+
+	_name_hint = make_bangla_label("", 40, COL_DARK_GREEN)
+	_name_hint.position = Vector2(600, 110)
+	_name_hint.size = Vector2(400, 60)
+	_name_hint.add_theme_stylebox_override("normal", make_style(Color(1, 0.98, 0.9, 0.9), Color(0, 0, 0, 0), 0, 20))
+	_name_hint.visible = false
+	_root.add_child(_name_hint)
+
+
+func _show_end_panel(stars: int) -> void:
+	_end_panel = Control.new()
+	_end_panel.size = BASE_SIZE
+	_end_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.add_child(_end_panel)
+
+	var dim := ColorRect.new()
+	dim.size = BASE_SIZE
+	dim.color = Color(0.05, 0.12, 0.06, 0.5)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_end_panel.add_child(dim)
+
+	var panel := PanelContainer.new()
+	panel.position = Vector2(470, 220)
+	panel.size = Vector2(660, 420)
+	panel.add_theme_stylebox_override("panel", make_style(COL_CREAM, COL_DARK_GREEN, 8, 36))
+	_end_panel.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 22)
+	panel.add_child(vbox)
+	vbox.add_child(make_bangla_label("দারুণ খেলেছ!", 52, COL_DARK_GREEN))
+
+	var stars_row := HBoxContainer.new()
+	stars_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	stars_row.add_theme_constant_override("separation", 18)
+	vbox.add_child(stars_row)
+	for i in 3:
+		var star := TextureRect.new()
+		star.texture = UITheme.icon_star
+		star.custom_minimum_size = Vector2(80, 80)
+		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		star.modulate = Color.WHITE if i < stars else Color(0.35, 0.35, 0.35, 0.6)
+		stars_row.add_child(star)
+
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 24)
+	vbox.add_child(buttons)
+	var again := make_button("আবার খেলি", 30, Vector2(220, 80))
+	again.pressed.connect(_restart)
+	buttons.add_child(again)
+	var back := make_button("ফিরে যাও", 30, Vector2(220, 80))
+	back.pressed.connect(_close)
+	buttons.add_child(back)
+
+	panel.pivot_offset = panel.size * 0.5
+	panel.scale = Vector2(0.75, 0.75)
+	var tween := create_tween()
+	tween.tween_property(panel, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _restart() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	if _end_panel:
+		_end_panel.queue_free()
+		_end_panel = null
+	_round = 0
+	_mistakes = 0
+	_next_round()
+
+
+func _close() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	# Counts from an unfinished game still help the garden and the report.
+	ListenManager.record_letter_results(_results)
+	_results = {}
+	closed.emit()
+	queue_free()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close()
+
+
+# =============================================================================
+# Helpers (also used by the games)
+# =============================================================================
+
+func make_arabic_label(text: String, size: int, color: Color = COL_DARK_GREEN) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.text_direction = Control.TEXT_DIRECTION_RTL
+	if UITheme.font_arabic:
+		label.add_theme_font_override("font", UITheme.font_arabic)
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+
+func make_bangla_label(text: String, size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if UITheme.font_bangla:
+		label.add_theme_font_override("font", UITheme.font_bangla)
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+
+func make_button(text: String, size: int, min_size: Vector2) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = min_size
+	button.size = min_size
+	button.focus_mode = Control.FOCUS_NONE
+	if UITheme.font_bangla:
+		button.add_theme_font_override("font", UITheme.font_bangla)
+	button.add_theme_font_size_override("font_size", size)
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(color_name, Color.WHITE)
+	button.add_theme_stylebox_override("normal", make_style(COL_BUTTON, COL_DARK_GREEN, 3, 22))
+	button.add_theme_stylebox_override("hover", make_style(COL_BUTTON_HOVER, COL_DARK_GREEN, 3, 22))
+	button.add_theme_stylebox_override("pressed", make_style(COL_DARK_GREEN, COL_DARK_GREEN, 3, 22))
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	return button
+
+
+func make_style(bg: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.border_color = border
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(radius)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 6
+	style.content_margin_bottom = 6
+	return style
+
+
+func letter_text(letter_id: String) -> String:
+	return str(ListenManager.get_letter(letter_id).get("letter", ""))
+
+
+func _bn(value: int) -> String:
+	var text := str(value)
+	var out := ""
+	for ch in text:
+		out += BN_DIGITS[int(ch)] if ch >= "0" and ch <= "9" else ch
+	return out

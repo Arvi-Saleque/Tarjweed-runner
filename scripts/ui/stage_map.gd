@@ -1,12 +1,13 @@
 extends Control
 ## StageMap - the village path map that opens from Play (Letters mode).
 ##
-## Five stops along one path: গ্রাম, ঘাট, চা বাগান, বন, মেলা, each with a
-## little picture of its place. The stop the child
+## Six stops along one path: গ্রাম, ঘাট, চা বাগান, বন, মেলা, সৈকত (letter
+## shapes), each with a little picture of its place. The stop the child
 ## plays now wears a bobbing "তুমি এখানে" (you are here) tag; later stops show
 ## but stay locked until the one before is finished. Under the map: the
 ## chosen stage's letters, its 5 levels with stars, the outfit button and a
-## big "খেলো" (play) button. Everything is built in code (no new art files).
+## big "খেলো" (play) button. "খেলাঘর" opens the three mini-games.
+## Everything is built in code (no new art files).
 
 signal closed
 signal start_requested(stage: int, level: int)
@@ -15,7 +16,10 @@ const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
 const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 const LetterGardenScript = preload("res://scripts/ui/letter_garden.gd")
 const ParentReportScript = preload("res://scripts/ui/parent_report.gd")
-const STOP_ICONS: Array[String] = ["village", "ghat", "tea", "forest", "fair"]
+const PlayCornerScript = preload("res://scripts/ui/mini_games/play_corner.gd")
+const STOP_ICONS: Array[String] = ["village", "ghat", "tea", "forest", "fair", "beach"]
+## Letters the forms stage shows on the map, each as start, middle, end.
+const FORMS_PREVIEW_IDS: Array[String] = ["02_ba", "05_jim", "18_ain", "27_ha"]
 
 const BASE_SIZE := Vector2(1600.0, 900.0)
 const BG_TEXTURE := "res://assets/UI/play_setup/bg.png"
@@ -32,12 +36,12 @@ const COL_BUTTON_HOVER := Color("37904A")
 const COL_GOLD := Color("E3A41E")
 const COL_LOCKED := Color("9A9A8E")
 const COL_SELECTED := Color("FFF1BF")
-## One colour per stop: field green, river blue, tea green, forest, fair pink.
+## One colour per stop: field green, river blue, tea green, forest, fair pink, sea.
 const STOP_COLORS: Array[Color] = [
-	Color("6FB24A"), Color("3E8ED0"), Color("2E9C6A"), Color("3F6B34"), Color("D9577A"),
+	Color("6FB24A"), Color("3E8ED0"), Color("2E9C6A"), Color("3F6B34"), Color("D9577A"), Color("2BA7C9"),
 ]
 const STOP_POINTS: Array[Vector2] = [
-	Vector2(230, 400), Vector2(520, 250), Vector2(800, 395), Vector2(1080, 245), Vector2(1370, 380),
+	Vector2(170, 400), Vector2(422, 250), Vector2(674, 395), Vector2(926, 245), Vector2(1178, 390), Vector2(1430, 255),
 ]
 const STOP_SIZE := 128.0
 
@@ -113,6 +117,11 @@ func _build() -> void:
 	back.position = Vector2(36, 32)
 	back.pressed.connect(_close)
 	_stage_root.add_child(back)
+
+	var play_corner := _make_button("খেলাঘর", 26, Vector2(190, 64))
+	play_corner.position = Vector2(246, 32)
+	play_corner.pressed.connect(_open_play_corner)
+	_stage_root.add_child(play_corner)
 
 	var garden := _make_button("অক্ষরের বাগান", 26, Vector2(250, 64))
 	garden.position = Vector2(1314, 32)
@@ -305,10 +314,17 @@ func _refresh() -> void:
 	_stage_title.text = "স্টেজ %s · %s" % [_bn(_selected_stage), str(info.get("name", ""))]
 	var letters := ListenManager.get_stage_letters(_selected_stage)
 	var glyphs: PackedStringArray = []
-	for letter in letters:
-		glyphs.append(str(letter.get("letter", "")))
-	_letters_label.text = "   ".join(glyphs)
-	_letters_label.add_theme_font_size_override("font_size", 58 if letters.size() <= 7 else 40)
+	if ListenManager.is_forms_stage(_selected_stage):
+		for letter_id in FORMS_PREVIEW_IDS:
+			var forms: Dictionary = ListenManager.get_letter_forms(letter_id)
+			glyphs.append("%s %s %s" % [forms.get("initial", ""), forms.get("medial", ""), forms.get("final", "")])
+		_letters_label.text = "     ".join(glyphs)
+		_letters_label.add_theme_font_size_override("font_size", 46)
+	else:
+		for letter in letters:
+			glyphs.append(str(letter.get("letter", "")))
+		_letters_label.text = "   ".join(glyphs)
+		_letters_label.add_theme_font_size_override("font_size", 58 if letters.size() <= 7 else 40)
 
 	for i in _level_buttons.size():
 		var level := i + 1
@@ -399,6 +415,14 @@ func _open_garden() -> void:
 	var garden := Control.new()
 	garden.set_script(LetterGardenScript)
 	add_child(garden)
+
+
+## The three mini-games: জোনাকি ধরো, নৌকা বাইচ, আঙুলে আঁকো.
+func _open_play_corner() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	var corner := Control.new()
+	corner.set_script(PlayCornerScript)
+	add_child(corner)
 
 
 ## Grown-ups' learning report, behind a small multiplication question.
