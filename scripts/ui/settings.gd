@@ -5,6 +5,7 @@ const ControlsManager = preload("res://scripts/input/controls_manager.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const UISkinIds = preload("res://scripts/ui/ui_skin_ids.gd")
 const GameFeatures = preload("res://scripts/game_features.gd")
+const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 const SETTINGS_SKIN := UISkinIds.NATURE
 const SETTINGS_FRAME_PATH := "res://assets/UI/mainmenu/settings.png"
@@ -20,6 +21,7 @@ var _close_btn: Button
 var _graphics_btn: Button
 var _background_btn: Button
 var _parent_unlock_btn: Button
+var _scene_btn: Button
 var _math_gate: Control
 var _binding_buttons: Dictionary = {}
 var _listening_action: String = ""
@@ -104,6 +106,7 @@ func _create_popup() -> void:
 	_create_background_selector(_panel)
 	if GameFeatures.LETTERS_ONLY:
 		_create_parent_unlock(_panel)
+		_create_scene_selector(_panel)
 	_create_controls_section(_panel)
 
 
@@ -314,8 +317,34 @@ func _create_parent_unlock(parent: Control) -> void:
 	_parent_unlock_btn.add_theme_stylebox_override("pressed", _make_slot_style(base_color.darkened(0.12), 18))
 	_use_bangla_font(_parent_unlock_btn.get_node_or_null("SlotLabel") as Label)
 	_parent_unlock_btn.pressed.connect(_open_math_gate)
-	_place_control(_parent_unlock_btn, Rect2(0.20, 0.343, 0.46, 0.038))
+	_place_control(_parent_unlock_btn, Rect2(0.13, 0.343, 0.43, 0.038))
 	parent.add_child(_parent_unlock_btn)
+
+
+## Letters mode: which place the run goes through. "স্টেজ অনুযায়ী" (default)
+## gives each stage its own place and time of day; the others keep one place.
+func _create_scene_selector(parent: Control) -> void:
+	_scene_btn = _make_image_slot_button(_scene_text(), UITheme.FONT_SMALL, true)
+	var base_color := UITheme.get_color("primary", SETTINGS_SKIN)
+	_scene_btn.add_theme_stylebox_override("normal", _make_slot_style(base_color, 18))
+	_scene_btn.add_theme_stylebox_override("hover", _make_slot_style(base_color.lightened(0.12), 18))
+	_scene_btn.add_theme_stylebox_override("pressed", _make_slot_style(base_color.darkened(0.12), 18))
+	_use_bangla_font(_scene_btn.get_node_or_null("SlotLabel") as Label)
+	_scene_btn.pressed.connect(_on_scene_pressed)
+	_place_control(_scene_btn, Rect2(0.58, 0.343, 0.29, 0.038))
+	parent.add_child(_scene_btn)
+
+
+func _scene_text() -> String:
+	return "দৃশ্য: %s" % ScenePlace.get_choice_name()
+
+
+func _on_scene_pressed() -> void:
+	ScenePlace.cycle_choice()
+	_set_slot_button_text(_scene_btn, _scene_text())
+	if _listening_hint:
+		_listening_hint.text = "Scene changes from the next run."
+	AudioManager.play_ui_sound(AudioManager.ui_click)
 
 
 func _parent_unlock_text() -> String:

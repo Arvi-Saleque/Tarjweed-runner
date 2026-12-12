@@ -33,6 +33,9 @@ const VillageMeshes = preload("res://scripts/world/village_meshes.gd")
 const SundarbansScript = preload("res://scripts/world/sundarbans.gd")
 const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
+const ScenePlace = preload("res://scripts/world/scene_place.gd")
+const PlaceScenery = preload("res://scripts/world/place_scenery.gd")
+const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
 
 const RIVER_META: String = "village_river_zs"
 const RIVER_DEPTH: float = 4.0            # same as ObstacleSpawner.RIVER_DEPTH
@@ -220,11 +223,28 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 	# boats and animals are filled by the Sundarbans planner.
 	var plan: Dictionary = {"items": {}, "clear": [], "occupied": [], "boats": [], "animals": []}
 	var river_zs: Array = get_river_zs(chunk)
+	var place: String = ScenePlace.current_place()
 	if SundarbansZone.is_zone(chunk_index):
 		# A river over the road runs on into the creek beside it.
 		for river_z in river_zs:
 			_add_river_extension(chunk, root, float(river_z), profile, SundarbansScript.RIVER_EXTENT)
 		SundarbansScript.plan_chunk(plan, root, chunk_index, chunk_length, level, river_zs, float(profile["range"]))
+	elif place == ScenePlace.PLACE_GHAT:
+		# River on one side, a village grove (or a tea stall) on the other.
+		PlaceScenery.plan_ghat(plan, root, chunk_index, chunk_length, level)
+		var grove_side: float = -PlaceScenery.RIVER_SIDE
+		if not PlaceScenery.plan_ghat_stall(plan, chunk_index, chunk_length):
+			_plan_grove_side(plan, root, grove_side, chunk_length, profile)
+		_plan_krishnachura(plan, grove_side, 9.5, 12.0, chunk_length, profile)
+		_plan_tree_line(plan, grove_side, 11.0, chunk_length, profile)
+	elif place == ScenePlace.PLACE_TEA:
+		PlaceScenery.plan_tea(plan, root, chunk_index, chunk_length, level)
+	elif place == ScenePlace.PLACE_BEACH:
+		PlaceScenery.plan_beach(plan, root, chunk_index, chunk_length, level)
+	elif place == ScenePlace.PLACE_FAIR:
+		PlaceScenery.plan_fair(plan, root, chunk_index, chunk_length, level, float(profile["range"]))
+		for side: float in [-1.0, 1.0]:
+			_plan_tree_line(plan, side, PlaceScenery.fair_tree_line_x(), chunk_length, profile)
 	elif not river_zs.is_empty():
 		for river_z in river_zs:
 			_add_river_extension(chunk, root, float(river_z), profile)
@@ -244,6 +264,9 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 				_plan_grove_side(plan, root, side, chunk_length, profile)
 				_plan_krishnachura(plan, side, 9.5, 12.0, chunk_length, profile)
 				_plan_tree_line(plan, side, 11.0, chunk_length, profile)
+
+	if chunk_index == 2 and PlaceScenery.SIGN_TEXTS.has(place):
+		PlaceScenery.add_sign(root, place, float(profile["range"]))
 
 	_build_instances(root, plan, chunk_length, profile)
 	for boat_info: Array in plan["boats"]:
@@ -495,7 +518,8 @@ static func _build_instances(root: Node3D, plan: Dictionary, chunk_length: float
 		var entries: Array = items[kind]
 		if entries.is_empty():
 			continue
-		var mesh: ArrayMesh = VillageMeshes.get_mesh(String(kind))
+		var is_place_kind: bool = PlaceMeshes.has_kind(String(kind))
+		var mesh: ArrayMesh = PlaceMeshes.get_mesh(String(kind)) if is_place_kind else VillageMeshes.get_mesh(String(kind))
 		if mesh == null:
 			continue
 
@@ -516,15 +540,16 @@ static func _build_instances(root: Node3D, plan: Dictionary, chunk_length: float
 		instance.multimesh = multimesh
 		instance.position = center
 		# Medium/High: wind and the hand-painted finish (NatureFX).
-		var fx_material: Material = NatureFX.get_prop_material(String(kind))
+		# Bulbs and lanterns keep their own glowing material.
+		var fx_material: Material = null if PlaceMeshes.GLOW_KINDS.has(String(kind)) else NatureFX.get_prop_material(String(kind))
 		if fx_material != null:
 			instance.material_override = fx_material
-		if shadows and not NO_SHADOW_KINDS.has(String(kind)):
+		if shadows and not NO_SHADOW_KINDS.has(String(kind)) and not PlaceMeshes.NO_SHADOW_KINDS.has(String(kind)):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		else:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var kind_range: float = view_range
-		if TREE_KINDS.has(String(kind)):
+		if TREE_KINDS.has(String(kind)) or PlaceMeshes.FAR_KINDS.has(String(kind)):
 			kind_range = float(profile.get("tree_range", view_range))
 		if kind_range > 0.0:
 			instance.visibility_range_end = kind_range

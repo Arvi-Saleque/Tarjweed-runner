@@ -7,6 +7,9 @@ const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const SkyCloudsScript = preload("res://scripts/world/sky_clouds.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
 const WildlifeMotionScript = preload("res://scripts/world/wildlife_motion.gd")
+const ScenePlace = preload("res://scripts/world/scene_place.gd")
+const NightLifeScript = preload("res://scripts/world/night_life.gd")
+const DoelCompanionScript = preload("res://scripts/world/doel_companion.gd")
 
 ## Golden hour (nature theme): the sun comes from the right and a little
 ## behind the runner, about 30 degrees up, so shadows fall long across the
@@ -43,6 +46,82 @@ var _graphics: Dictionary = {}
 static var _procedural_sky_material: Material = null
 static var _original_sky: Sky = null
 static var _golden_sky: Sky = null
+static var _time_skies: Dictionary = {}
+
+## Time of day for Letters runs (ScenePlace): each stage has its own light.
+## "afternoon" is the golden hour above and needs no preset. Values replace
+## the theme's atmosphere; sky colours build a sky of their own.
+const TIME_PRESETS: Dictionary = {
+	"morning": {
+		"sun_from": Vector3(-0.72, 0.48, 0.50),
+		"sky_top": Color(0.36, 0.60, 0.90),
+		"sky_horizon": Color(0.97, 0.89, 0.78),
+		"ground_bottom": Color(0.30, 0.34, 0.24),
+		"sun_color": Color(1.0, 0.92, 0.78),
+		"sun_energy": 1.35,
+		"ambient_color": Color(0.88, 0.88, 0.84),
+		"ambient_energy": 0.85,
+		"fog_color": Color(0.93, 0.92, 0.88),
+		"fog_density_base": 0.0048,
+		"fog_density_max": 0.008,
+		"exposure": 1.02,
+		"adjustment_saturation": 1.18,
+		"cloud_tint": Color(1.0, 1.0, 1.0),
+	},
+	"noon": {
+		"sun_from": Vector3(0.30, 0.90, 0.30),
+		"sky_top": Color(0.20, 0.47, 0.88),
+		"sky_horizon": Color(0.72, 0.86, 0.97),
+		"ground_bottom": Color(0.30, 0.34, 0.24),
+		"sun_color": Color(1.0, 0.98, 0.92),
+		"sun_energy": 1.45,
+		"ambient_color": Color(0.88, 0.90, 0.95),
+		"ambient_energy": 0.85,
+		"fog_color": Color(0.80, 0.88, 0.96),
+		"fog_density_base": 0.0028,
+		"fog_density_max": 0.006,
+		"exposure": 0.98,
+		"adjustment_saturation": 1.16,
+		"cloud_tint": Color(1.0, 1.05, 1.08),
+	},
+	"evening": {
+		"sun_from": Vector3(0.88, 0.17, 0.44),
+		"sky_top": Color(0.20, 0.24, 0.50),
+		"sky_horizon": Color(0.98, 0.56, 0.38),
+		"ground_bottom": Color(0.20, 0.18, 0.18),
+		"sun_color": Color(1.0, 0.60, 0.38),
+		"sun_energy": 1.15,
+		"ambient_color": Color(0.78, 0.66, 0.70),
+		"ambient_energy": 0.80,
+		"ambient_from_color": true,
+		"fog_color": Color(0.88, 0.58, 0.48),
+		"fog_density_base": 0.0045,
+		"fog_density_max": 0.008,
+		"exposure": 1.04,
+		"adjustment_saturation": 1.22,
+		"cloud_tint": Color(1.0, 0.70, 0.64),
+		"fireflies": true,
+	},
+	"night": {
+		"sun_from": Vector3(-0.45, 0.62, 0.55),
+		"sky_top": Color(0.03, 0.05, 0.15),
+		"sky_horizon": Color(0.13, 0.17, 0.34),
+		"ground_bottom": Color(0.05, 0.06, 0.08),
+		"sun_color": Color(0.62, 0.72, 1.0),
+		"sun_energy": 0.55,
+		"ambient_color": Color(0.50, 0.56, 0.80),
+		"ambient_energy": 0.95,
+		"ambient_from_color": true,
+		"fog_color": Color(0.12, 0.15, 0.28),
+		"fog_density_base": 0.0055,
+		"fog_density_max": 0.009,
+		"exposure": 1.12,
+		"adjustment_saturation": 1.10,
+		"cloud_tint": Color(0.22, 0.25, 0.40),
+		"fireflies": true,
+		"stars": true,
+	},
+}
 
 
 func _ready() -> void:
@@ -62,6 +141,12 @@ func _ready() -> void:
 		_create_theme_lights()
 		_create_theme_particles()
 		_create_theme_clouds()
+
+	if GameManager.is_listen_mode():
+		var doel := Node3D.new()
+		doel.name = "DoelCompanion"
+		doel.set_script(DoelCompanionScript)
+		add_child(doel)
 
 	GameManager.speed_changed.connect(_on_speed_changed)
 	GameManager.game_started.connect(_on_game_started)
@@ -131,6 +216,58 @@ func _apply_theme_environment() -> void:
 		if bool(_atmosphere.get("golden_hour", false)):
 			# The light shines along its -Z, away from where the sun sits.
 			_sun_light.global_transform.basis = Basis.looking_at(-GOLDEN_SUN_FROM.normalized(), Vector3.UP)
+	_apply_time_of_day()
+
+
+## Letters runs: the stage's time of day over the golden-hour base.
+func _apply_time_of_day() -> void:
+	if not bool(_atmosphere.get("golden_hour", false)):
+		return
+	var preset: Dictionary = get_time_preset()
+	if preset.is_empty():
+		NatureFX.set_water_sky(NatureFX.DEFAULT_WATER_SKY)
+		return
+	var horizon: Color = preset["sky_horizon"]
+	NatureFX.set_water_sky(horizon.lerp(preset["sky_top"], 0.3))
+	_environment.sky = _get_time_sky(ScenePlace.current_time(), preset)
+	if bool(preset.get("ambient_from_color", false)):
+		_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_environment.ambient_light_color = preset["ambient_color"]
+	_environment.ambient_light_energy = preset["ambient_energy"]
+	_environment.tonemap_exposure = preset["exposure"]
+	_environment.adjustment_saturation = preset["adjustment_saturation"]
+	_environment.fog_light_color = preset["fog_color"]
+	_base_fog_density = preset["fog_density_base"]
+	_max_fog_density = preset["fog_density_max"]
+	_environment.fog_density = _base_fog_density
+	if _sun_light:
+		_sun_light.light_color = preset["sun_color"]
+		_sun_light.light_energy = preset["sun_energy"]
+		var sun_from: Vector3 = preset["sun_from"]
+		_sun_light.global_transform.basis = Basis.looking_at(-sun_from.normalized(), Vector3.UP)
+
+
+## The preset for this run, or {} for the golden afternoon.
+static func get_time_preset() -> Dictionary:
+	return TIME_PRESETS.get(ScenePlace.current_time(), {})
+
+
+static func _get_time_sky(time: String, preset: Dictionary) -> Sky:
+	if _time_skies.has(time):
+		return _time_skies[time]
+	var material := ProceduralSkyMaterial.new()
+	material.sky_top_color = preset["sky_top"]
+	material.sky_horizon_color = preset["sky_horizon"]
+	material.sky_curve = 0.13
+	material.ground_bottom_color = preset["ground_bottom"]
+	material.ground_horizon_color = preset["sky_horizon"]
+	material.ground_curve = 0.05
+	material.sun_angle_max = 20.0 if time != "night" else 6.0
+	material.sun_curve = 0.12 if time != "night" else 0.4
+	var sky := Sky.new()
+	sky.sky_material = material
+	_time_skies[time] = sky
+	return sky
 
 
 ## Warm late-afternoon sky: deep blue overhead fading to peach at the
@@ -223,10 +360,21 @@ func _create_theme_particles() -> void:
 func _create_theme_clouds() -> void:
 	if _theme_id != "nature":
 		return
+	var preset: Dictionary = get_time_preset()
 	var clouds: Node3D = SkyCloudsScript.new()
 	clouds.name = "SkyClouds"
+	clouds.set("tint", preset.get("cloud_tint", Color.WHITE))
 	add_child(clouds)
-	# Medium/High: birds taking off beside the road and butterflies.
+	# Evening and night: fireflies, and stars at night.
+	if bool(preset.get("fireflies", false)) or bool(preset.get("stars", false)):
+		var night_life: Node3D = NightLifeScript.new()
+		night_life.name = "NightLife"
+		night_life.set("fireflies", bool(preset.get("fireflies", false)))
+		night_life.set("stars", bool(preset.get("stars", false)))
+		add_child(night_life)
+	# Medium/High: birds taking off beside the road and butterflies, by day.
+	if ScenePlace.is_dark():
+		return
 	if NatureFX.birds_enabled() or NatureFX.butterfly_count() > 0:
 		var wildlife: Node3D = WildlifeMotionScript.new()
 		wildlife.name = "WildlifeMotion"

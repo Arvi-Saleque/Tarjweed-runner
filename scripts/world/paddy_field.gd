@@ -13,6 +13,7 @@ extends RefCounted
 ## - nothing here casts shadows or has collision.
 
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
 
@@ -60,6 +61,8 @@ static func has_field(chunk_index: int, side: float) -> bool:
 	if not GameManager.is_nature_theme():
 		return false
 	if SundarbansZone.is_zone(chunk_index):
+		return false
+	if not ScenePlace.has_paddy():
 		return false
 	var cycle: int = posmod(chunk_index, 7)
 	if side < 0.0:

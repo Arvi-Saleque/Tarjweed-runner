@@ -405,7 +405,22 @@ static func get_rice_material() -> Material:
 	return material
 
 
-## Water for "pond", "paddy" (flooded rice plot) or "creek" (Sundarbans).
+## Sky colour the water reflects (time of day). Golden by default.
+const DEFAULT_WATER_SKY: Color = Color(0.98, 0.84, 0.66)
+static var _water_sky: Color = DEFAULT_WATER_SKY
+
+
+## Sets the sky colour reflected by every water material, now and later.
+static func set_water_sky(color: Color) -> void:
+	_water_sky = color
+	var cache: Dictionary = _cache()
+	for key in cache.keys():
+		if String(key).begins_with("water_"):
+			(cache[key] as ShaderMaterial).set_shader_parameter("sky_color", color)
+
+
+## Water for "pond", "paddy" (flooded rice plot), "creek" (Sundarbans),
+## "river" (the ghat) or "sea" (the beach).
 static func get_water_material(kind: String) -> Material:
 	if not fancy_water_enabled():
 		return null
@@ -416,6 +431,7 @@ static func get_water_material(kind: String) -> Material:
 	var material := ShaderMaterial.new()
 	material.shader = _get_shader("water", WATER_SHADER)
 	material.set_shader_parameter("sparkle", 1.0 if fine_detail_enabled() else 0.0)
+	material.set_shader_parameter("sky_color", _water_sky)
 	match kind:
 		"pond":
 			material.set_shader_parameter("deep_color", Color(0.10, 0.27, 0.24))
@@ -430,6 +446,20 @@ static func get_water_material(kind: String) -> Material:
 			material.set_shader_parameter("ripple_speed", 0.8)
 			material.set_shader_parameter("ripple_strength", 0.18)
 			material.set_shader_parameter("reflect_amount", 0.65)
+		"river":
+			material.set_shader_parameter("deep_color", Color(0.16, 0.34, 0.40))
+			material.set_shader_parameter("shallow_color", Color(0.34, 0.54, 0.56))
+			material.set_shader_parameter("flow", Vector2(0.0, 0.18))
+			material.set_shader_parameter("ripple_speed", 0.9)
+			material.set_shader_parameter("reflect_amount", 0.32)
+		"sea":
+			material.set_shader_parameter("deep_color", Color(0.08, 0.32, 0.46))
+			material.set_shader_parameter("shallow_color", Color(0.24, 0.60, 0.66))
+			material.set_shader_parameter("flow", Vector2(-0.22, 0.0))
+			material.set_shader_parameter("ripple_scale", 0.7)
+			material.set_shader_parameter("ripple_speed", 1.2)
+			material.set_shader_parameter("ripple_strength", 0.3)
+			material.set_shader_parameter("reflect_amount", 0.35)
 		"creek":
 			material.set_shader_parameter("deep_color", Color(0.16, 0.24, 0.18))
 			material.set_shader_parameter("shallow_color", Color(0.30, 0.40, 0.29))
@@ -453,6 +483,44 @@ static func get_grass_material() -> Material:
 	material.set_shader_parameter("color_c", Color(0.70, 0.64, 0.30))
 	material.set_shader_parameter("detail", 1.0 if fine_detail_enabled() else 0.0)
 	cache["grass"] = material
+	return material
+
+
+## Ground beside the road for a Letters place (ScenePlace): sand at the
+## beach, trodden earth and dry grass at the fair. null keeps the grass.
+## Low gets a plain colour, Medium/High the painted ground.
+const PLACE_GROUND: Dictionary = {
+	"beach": [Color(0.78, 0.66, 0.46), Color(0.86, 0.75, 0.55), Color(0.72, 0.60, 0.42)],
+	"fair": [Color(0.56, 0.47, 0.30), Color(0.47, 0.54, 0.26), Color(0.66, 0.56, 0.38)],
+	"tea": [Color(0.22, 0.42, 0.14), Color(0.36, 0.56, 0.18), Color(0.50, 0.50, 0.26)],
+}
+
+
+static func get_place_ground_material(place: String) -> Material:
+	if not PLACE_GROUND.has(place):
+		return null
+	var colors: Array = PLACE_GROUND[place]
+	var cache: Dictionary = _cache()
+	var key: String = "ground_%s" % place
+	if cache.has(key):
+		return cache[key]
+	var material: Material
+	if painted_enabled():
+		var shader_material := ShaderMaterial.new()
+		shader_material.shader = _get_shader("ground", GROUND_SHADER)
+		shader_material.set_shader_parameter("ground_mode", 0)
+		shader_material.set_shader_parameter("color_a", colors[0])
+		shader_material.set_shader_parameter("color_b", colors[1])
+		shader_material.set_shader_parameter("color_c", colors[2])
+		# Wild flowers only where there is grass.
+		shader_material.set_shader_parameter("detail", 1.0 if fine_detail_enabled() and place != "beach" else 0.0)
+		material = shader_material
+	else:
+		var plain := StandardMaterial3D.new()
+		plain.albedo_color = (colors[0] as Color).lerp(colors[1], 0.5)
+		plain.roughness = 1.0
+		material = plain
+	cache[key] = material
 	return material
 
 

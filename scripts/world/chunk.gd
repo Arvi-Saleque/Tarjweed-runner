@@ -8,6 +8,7 @@ const CoinPatternScript = preload("res://scripts/world/coin_pattern.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const VillageSceneryScript = preload("res://scripts/world/village_scenery.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
+const ScenePlace = preload("res://scripts/world/scene_place.gd")
 
 var chunk_index: int = 0
 var chunk_length: float = 20.0
@@ -273,6 +274,10 @@ func _create_side_terrain() -> void:
 		terrain.mesh = mesh
 		# Medium/High nature: hand-painted grass (NatureFX).
 		var grass_fx: Material = NatureFX.get_grass_material()
+		# Letters places: sand at the beach, earth at the fair (ScenePlace).
+		var place_ground: Material = NatureFX.get_place_ground_material(ScenePlace.current_place())
+		if place_ground != null:
+			grass_fx = place_ground
 		if grass_fx != null:
 			terrain.material_override = grass_fx
 		terrain.position = Vector3(side * (path_width / 2.0 + terrain_width / 2.0), -0.11, -chunk_length / 2.0)
