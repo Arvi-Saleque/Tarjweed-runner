@@ -4,6 +4,8 @@ extends Control
 const ControlsManager = preload("res://scripts/input/controls_manager.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const UISkinIds = preload("res://scripts/ui/ui_skin_ids.gd")
+const GameFeatures = preload("res://scripts/game_features.gd")
+const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 const SETTINGS_SKIN := UISkinIds.NATURE
 const SETTINGS_FRAME_PATH := "res://assets/UI/mainmenu/settings.png"
 const SETTINGS_FRAME_SIZE := Vector2(1120.0, 1348.0)
@@ -17,6 +19,8 @@ var _sfx_slider: HSlider
 var _close_btn: Button
 var _graphics_btn: Button
 var _background_btn: Button
+var _parent_unlock_btn: Button
+var _math_gate: Control
 var _binding_buttons: Dictionary = {}
 var _listening_action: String = ""
 var _listening_hint: Label
@@ -98,6 +102,8 @@ func _create_popup() -> void:
 
 	_create_graphics_selector(_panel)
 	_create_background_selector(_panel)
+	if GameFeatures.LETTERS_ONLY:
+		_create_parent_unlock(_panel)
 	_create_controls_section(_panel)
 
 
@@ -296,6 +302,140 @@ func _create_background_selector(parent: Control) -> void:
 	_background_btn.pressed.connect(_on_background_pressed)
 	_place_control(_background_btn, Rect2(0.70, 0.292, 0.17, 0.046))
 	parent.add_child(_background_btn)
+
+
+## Letters mode: a grown-up button that opens every stage (or locks them
+## again). A small sum guards it so a child doesn't tap it by chance.
+func _create_parent_unlock(parent: Control) -> void:
+	_parent_unlock_btn = _make_image_slot_button(_parent_unlock_text(), UITheme.FONT_SMALL, true)
+	var base_color := UITheme.get_color("primary", SETTINGS_SKIN)
+	_parent_unlock_btn.add_theme_stylebox_override("normal", _make_slot_style(base_color, 18))
+	_parent_unlock_btn.add_theme_stylebox_override("hover", _make_slot_style(base_color.lightened(0.12), 18))
+	_parent_unlock_btn.add_theme_stylebox_override("pressed", _make_slot_style(base_color.darkened(0.12), 18))
+	_use_bangla_font(_parent_unlock_btn.get_node_or_null("SlotLabel") as Label)
+	_parent_unlock_btn.pressed.connect(_open_math_gate)
+	_place_control(_parent_unlock_btn, Rect2(0.20, 0.343, 0.46, 0.038))
+	parent.add_child(_parent_unlock_btn)
+
+
+func _parent_unlock_text() -> String:
+	if ListenManager.is_all_unlocked():
+		return "বড়দের জন্য: স্টেজ আবার আগের মতো করো"
+	return "বড়দের জন্য: সব স্টেজ খুলে দাও"
+
+
+func _use_bangla_font(label: Label) -> void:
+	if label and UITheme.font_bangla:
+		label.add_theme_font_override("font", UITheme.font_bangla)
+
+
+func _open_math_gate() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	if _math_gate and is_instance_valid(_math_gate):
+		return
+	var a := randi_range(6, 9)
+	var b := randi_range(6, 9)
+	var answer := a * b
+	var choices: Array[int] = [answer]
+	for offset in [a, -b, 10, -10, b + 1]:
+		var wrong: int = answer + int(offset)
+		if wrong > 0 and not choices.has(wrong) and choices.size() < 3:
+			choices.append(wrong)
+	choices.shuffle()
+
+	_math_gate = ColorRect.new()
+	(_math_gate as ColorRect).color = Color(0, 0, 0, 0.55)
+	_math_gate.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_math_gate.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_math_gate)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_math_gate.add_child(center)
+
+	var box := PanelContainer.new()
+	var style := _make_slot_style(Color("FFF7E3"), 26)
+	style.content_margin_left = 32
+	style.content_margin_right = 32
+	style.content_margin_top = 24
+	style.content_margin_bottom = 24
+	style.border_color = Color("9B7445")
+	style.set_border_width_all(4)
+	box.add_theme_stylebox_override("panel", style)
+	center.add_child(box)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 16)
+	box.add_child(vbox)
+
+	var ink := UITheme.get_color("text_ink", SETTINGS_SKIN)
+	var heading := UITheme.make_label("বড়দের জন্য", 30, ink, SETTINGS_SKIN)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_use_bangla_font(heading)
+	vbox.add_child(heading)
+
+	var question := UITheme.make_label("%s × %s = কত?" % [_bn(a), _bn(b)], 40, ink, SETTINGS_SKIN)
+	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_use_bangla_font(question)
+	vbox.add_child(question)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	vbox.add_child(row)
+	var base_color := UITheme.get_color("primary", SETTINGS_SKIN)
+	for choice in choices:
+		var btn := Button.new()
+		btn.text = _bn(choice)
+		btn.custom_minimum_size = Vector2(120, 72)
+		if UITheme.font_bangla:
+			btn.add_theme_font_override("font", UITheme.font_bangla)
+		btn.add_theme_font_size_override("font_size", 34)
+		btn.add_theme_color_override("font_color", Color("FFF5DB"))
+		btn.add_theme_color_override("font_hover_color", Color.WHITE)
+		btn.add_theme_stylebox_override("normal", _make_slot_style(base_color, 18))
+		btn.add_theme_stylebox_override("hover", _make_slot_style(base_color.lightened(0.12), 18))
+		btn.add_theme_stylebox_override("pressed", _make_slot_style(base_color.darkened(0.12), 18))
+		btn.pressed.connect(_on_math_choice.bind(choice == answer))
+		row.add_child(btn)
+
+	var cancel := Button.new()
+	cancel.text = "বাতিল"
+	cancel.flat = true
+	if UITheme.font_bangla:
+		cancel.add_theme_font_override("font", UITheme.font_bangla)
+	cancel.add_theme_font_size_override("font_size", 26)
+	cancel.add_theme_color_override("font_color", ink)
+	cancel.pressed.connect(_close_math_gate)
+	vbox.add_child(cancel)
+
+
+func _on_math_choice(is_right: bool) -> void:
+	_close_math_gate()
+	if not is_right:
+		if _listening_hint:
+			_listening_hint.text = "Wrong answer. Stages are unchanged."
+		return
+	var unlock := not ListenManager.is_all_unlocked()
+	ListenManager.set_all_unlocked(unlock)
+	_set_slot_button_text(_parent_unlock_btn, _parent_unlock_text())
+	_use_bangla_font(_parent_unlock_btn.get_node_or_null("SlotLabel") as Label)
+	if _listening_hint:
+		_listening_hint.text = "All stages are open." if unlock else "Stages lock again until finished."
+
+
+func _close_math_gate() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	if _math_gate and is_instance_valid(_math_gate):
+		_math_gate.queue_free()
+	_math_gate = null
+
+
+func _bn(value: int) -> String:
+	var out := ""
+	for ch in str(value):
+		out += BN_DIGITS[int(ch)] if ch >= "0" and ch <= "9" else ch
+	return out
 
 
 func _on_background_pressed() -> void:

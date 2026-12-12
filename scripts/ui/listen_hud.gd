@@ -2,7 +2,8 @@ extends Control
 ## ListenHUD — HUD for the "Listen & Pick" letter stage.
 ## - Top: speaker button (plays the letter again), short prompt, level progress
 ## - Bottom: three big letter cards matching the three lanes (tap = go there)
-## - Level-complete panel with stars and Next / Again / Menu buttons
+## - After a miss: a big card with the right letter, "এটা ছিল ..." (that was ...)
+## - Level-complete panel with stars and Next / Again / Map buttons
 
 const COL_DARK_GREEN := Color("1E5128")
 const COL_CREAM := Color("FFFAE8")
@@ -23,6 +24,11 @@ var _cards: Array[Button] = []
 var _card_labels: Array[Label] = []
 var _card_styles: Array[StyleBoxFlat] = []
 var _feedback_label: Label
+var _hint_panel: PanelContainer
+var _hint_letter: Label
+var _hint_name: Label
+var _hint_tween: Tween
+var _flower_lanes: Dictionary = {}   # lane -> true for the flower lane of intro levels
 var _overlay: Control
 var _shown_lane: int = -1
 var _result_lanes: Dictionary = {}   # lane -> Color while a result is shown
@@ -43,9 +49,11 @@ func _ready() -> void:
 	_create_top_panel()
 	_create_cards()
 	_create_feedback_label()
+	_create_hint_panel()
 
 	ListenManager.question_changed.connect(_on_question_changed)
 	ListenManager.answer_result.connect(_on_answer_result)
+	ListenManager.wrong_answer_letter.connect(_on_wrong_answer_letter)
 	ListenManager.progress_changed.connect(_on_progress_changed)
 	ListenManager.level_completed.connect(_on_level_completed)
 	GameManager.game_paused.connect(func(): _cards_row.visible = false)
@@ -162,6 +170,41 @@ func _create_cards() -> void:
 		_card_labels.append(label)
 
 
+## The "that was ..." card shown after a miss: the right letter big, its name under it.
+func _create_hint_panel() -> void:
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.offset_bottom = -120.0
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+
+	_hint_panel = PanelContainer.new()
+	_hint_panel.custom_minimum_size = Vector2(420, 300)
+	_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_panel.add_theme_stylebox_override("panel", _make_style(COL_CREAM, COL_CORRECT, 10, 36))
+	_hint_panel.modulate.a = 0.0
+	center.add_child(_hint_panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 0)
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_panel.add_child(vbox)
+
+	_hint_letter = Label.new()
+	_hint_letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hint_letter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if UITheme.font_arabic:
+		_hint_letter.add_theme_font_override("font", UITheme.font_arabic)
+	_hint_letter.add_theme_font_size_override("font_size", 150)
+	_hint_letter.add_theme_color_override("font_color", COL_DARK_GREEN)
+	vbox.add_child(_hint_letter)
+
+	_hint_name = _make_bangla_label("", 44, COL_DARK_GREEN)
+	vbox.add_child(_hint_name)
+
+
 func _create_feedback_label() -> void:
 	_feedback_label = _make_bangla_label("", 64, COL_CORRECT)
 	_feedback_label.set_anchors_preset(Control.PRESET_CENTER)
@@ -183,11 +226,15 @@ func _on_question_changed(question: Dictionary) -> void:
 	if question.is_empty():
 		return
 	_result_lanes.clear()
+	_flower_lanes.clear()
 	var letters: Array = question.get("letters", [])
 	for lane in _card_labels.size():
 		var text := ""
 		if lane < letters.size():
-			text = str((letters[lane] as Dictionary).get("letter", ""))
+			var entry: Dictionary = letters[lane]
+			text = str(entry.get("letter", ""))
+			if bool(entry.get("flower", false)):
+				_flower_lanes[lane] = true
 		_card_labels[lane].text = text
 	_refresh_card_styles()
 	_set_cards_visible(true)
@@ -212,13 +259,33 @@ func _on_answer_result(correct: bool, chosen_lane: int, correct_lane: int) -> vo
 	if not correct:
 		_result_lanes[chosen_lane] = COL_WRONG
 	_refresh_card_styles()
-	_show_feedback("সাবাশ!" if correct else "আবার চেষ্টা করো!", COL_CORRECT if correct else COL_WRONG)
-	_set_cards_visible(false, false, 0.9)
+	if correct:
+		_show_feedback("সাবাশ!", COL_CORRECT)
+	_set_cards_visible(false, false, 1.4 if not correct else 0.9)
+
+
+## After a miss: show the right letter big with "এটা ছিল <name>" (that was ...).
+## No red, no shaking; the letter also plays again (ListenManager).
+func _on_wrong_answer_letter(letter: Dictionary) -> void:
+	if letter.is_empty() or _hint_panel == null:
+		return
+	_hint_letter.text = str(letter.get("letter", ""))
+	_hint_name.text = "এটা ছিল %s" % str(letter.get("bangla", ""))
+	_hint_panel.pivot_offset = _hint_panel.size * 0.5
+	if _hint_tween and _hint_tween.is_valid():
+		_hint_tween.kill()
+	_hint_panel.modulate.a = 1.0
+	_hint_panel.scale = Vector2(0.7, 0.7)
+	_hint_tween = create_tween()
+	_hint_tween.tween_property(_hint_panel, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_hint_tween.tween_interval(1.6)
+	_hint_tween.tween_property(_hint_panel, "modulate:a", 0.0, 0.4)
 
 
 func _on_progress_changed(correct_count: int, target: int) -> void:
-	_progress_label.text = "লেভেল %s  |  ঠিক উত্তর %s/%s" % [
-		_bn(GameManager.current_listen_level), _bn(correct_count), _bn(target)
+	_progress_label.text = "স্টেজ %s · লেভেল %s  |  ঠিক %s/%s" % [
+		_bn(GameManager.current_listen_stage), _bn(GameManager.current_listen_level),
+		_bn(correct_count), _bn(target)
 	]
 
 
@@ -238,6 +305,7 @@ func _on_level_completed(level: int, stars: int, is_stage_complete: bool) -> voi
 func _refresh_card_styles() -> void:
 	for lane in _cards.size():
 		var style := _card_styles[lane]
+		_cards[lane].modulate.a = 0.35 if _flower_lanes.has(lane) else 1.0
 		if _result_lanes.has(lane):
 			var result_color: Color = _result_lanes[lane]
 			style.bg_color = result_color.lightened(0.6)
@@ -258,8 +326,8 @@ func _refresh_card_styles() -> void:
 func _set_cards_visible(should_show: bool, instant: bool = false, delay: float = 0.0) -> void:
 	if _cards_tween and _cards_tween.is_valid():
 		_cards_tween.kill()
-	for card in _cards:
-		card.disabled = not should_show
+	for lane in _cards.size():
+		_cards[lane].disabled = not should_show or _flower_lanes.has(lane)
 	if instant:
 		_cards_row.modulate.a = 1.0 if should_show else 0.0
 		return
@@ -321,9 +389,11 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 	vbox.add_theme_constant_override("separation", 22)
 	panel.add_child(vbox)
 
+	var stage: int = GameManager.current_listen_stage
+	var is_last_stage: bool = stage >= ListenManager.get_stage_count()
 	var title_text := "লেভেল %s শেষ!" % _bn(level)
 	if is_stage_complete:
-		title_text = "অভিনন্দন! পুরো স্টেজ শেষ!"
+		title_text = "অভিনন্দন! সব স্টেজ শেষ!" if is_last_stage else "অভিনন্দন! স্টেজ %s শেষ!" % _bn(stage)
 	vbox.add_child(_make_bangla_label(title_text, 52, COL_DARK_GREEN))
 
 	var stars_row := HBoxContainer.new()
@@ -339,8 +409,12 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 		star.modulate = Color.WHITE if i < stars else Color(0.35, 0.35, 0.35, 0.6)
 		stars_row.add_child(star)
 
-	var coins_text := "কয়েন পেয়েছ: %s" % _bn(GameManager.coins)
-	vbox.add_child(_make_bangla_label(coins_text, 28, Color("5F604F")))
+	if is_stage_complete:
+		# A natural place to stop for today; no pressure to keep going.
+		vbox.add_child(_make_bangla_label("আজকের মতো দারুণ খেলেছ!", 30, Color("5F604F")))
+	else:
+		var coins_text := "কয়েন পেয়েছ: %s" % _bn(GameManager.coins)
+		vbox.add_child(_make_bangla_label(coins_text, 28, Color("5F604F")))
 
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -348,9 +422,11 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 	vbox.add_child(buttons)
 
 	if not is_stage_complete:
-		buttons.add_child(_make_panel_button("পরের লেভেল", func(): _start_level(level + 1)))
-	buttons.add_child(_make_panel_button("আবার খেলি", func(): _start_level(1 if is_stage_complete else level)))
-	buttons.add_child(_make_panel_button("মেনু", _go_to_menu))
+		buttons.add_child(_make_panel_button("পরের লেভেল", func(): _start_level(stage, level + 1)))
+	elif not is_last_stage:
+		buttons.add_child(_make_panel_button("পরের স্টেজ", func(): _start_level(stage + 1, 1)))
+	buttons.add_child(_make_panel_button("আবার খেলি", func(): _start_level(stage, level)))
+	buttons.add_child(_make_panel_button("ম্যাপ", _go_to_map))
 
 	panel.pivot_offset = panel.custom_minimum_size * 0.5
 	panel.scale = Vector2(0.7, 0.7)
@@ -358,17 +434,20 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 	tween.tween_property(panel, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _start_level(level: int) -> void:
+func _start_level(stage: int, level: int) -> void:
 	ListenManager.stop_jingle()
 	AudioManager.play_ui_sound(AudioManager.ui_click)
+	GameManager.current_listen_stage = clampi(stage, 1, ListenManager.get_stage_count())
 	GameManager.current_listen_level = clampi(level, 1, ListenManager.get_level_count())
 	get_tree().paused = false
 	SceneManager.change_scene("res://scenes/game.tscn")
 
 
-func _go_to_menu() -> void:
+## Back to the main menu, which opens the stage map right away.
+func _go_to_map() -> void:
 	ListenManager.stop_jingle()
 	AudioManager.play_ui_sound(AudioManager.ui_click)
+	GameManager.open_stage_map_on_menu = true
 	GameManager.go_to_menu()
 	SceneManager.change_scene("res://scenes/main_menu.tscn")
 

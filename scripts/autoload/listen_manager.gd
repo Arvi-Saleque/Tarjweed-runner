@@ -1,9 +1,22 @@
 extends Node
-## ListenManager — "Listen & Pick" letter stage for young kids.
+## ListenManager — "Listen & Pick" letter game for young kids.
 ##
-## A gate row with three Arabic letters (one per lane) comes toward the runner.
-## When it gets close, the sound of one letter plays. The child moves into the
-## lane whose gate shows that letter. 5 levels make one stage.
+## A gate row with Arabic letters (one per lane) comes toward the runner. When
+## it gets close, the sound of one letter plays. The child moves into the lane
+## whose gate shows that letter.
+##
+## The game is split into STAGES (a village path on the stage map). Stages 1-4
+## teach 7 letters each in the game's easy-first order; stage 5 is a review of
+## letters that sound alike. Every stage has the same 5 levels:
+##   1 intro (3 letters, only 2 lanes, the third lane is a flower)
+##   2 new friends (+2 letters)
+##   3 whole group (all 7)
+##   4 catch the twins (look-alike letters side by side, with earlier stages)
+##   5 festival run (earlier stages' letters come back)
+##
+## A missed letter comes back a little later (spaced: about 1, 3, 6 and 13
+## gates after the miss). Speed goes up a little after 3 right answers in a
+## row and down a little after a miss, within a small range.
 ##
 ## Letter audio lives in AUDIO_DIR, one file per letter, named by LETTERS[i].id
 ## (for example res://assets/Audio/letters/02_ba.ogg). .ogg, .wav and .mp3 work.
@@ -12,13 +25,16 @@ extends Node
 
 signal question_changed(question: Dictionary)   # {} when no gate is active
 signal answer_result(correct: bool, chosen_lane: int, correct_lane: int)
+signal wrong_answer_letter(letter: Dictionary)  # the letter that was right
 signal progress_changed(correct_count: int, target: int)
 signal level_completed(level: int, stars: int, is_stage_complete: bool)
 
 const AUDIO_DIR := "res://assets/Audio/letters/"
 const AUDIO_EXTENSIONS: Array[String] = ["ogg", "wav", "mp3"]
-const PROGRESS_KEY := "listen_stage_progress"
+const OLD_PROGRESS_KEY := "listen_stage_progress"   # single 5-level stage (before stages)
+const PROGRESS_KEY := "letters_progress"            # stages + levels
 const LEVEL_COUNT: int = 5
+const STAGE_COUNT: int = 5
 
 # Gate timing (seconds before the gate reaches the runner).
 const ANNOUNCE_SECONDS: float = 4.6      # first time the letter sound plays
@@ -29,6 +45,18 @@ const FIRST_GATE_DISTANCE: float = 62.0  # metres from the start line
 const NEXT_TRACK_Z_KEY := "_listen_next_track_z"
 const MUSIC_DUCK_DB: float = 9.0
 
+# Adaptive speed: small steps inside a small range around the level's speed.
+const STREAK_FOR_SPEED_UP: int = 3
+const SPEED_STEP_UP: float = 0.4
+const SPEED_STEP_DOWN: float = 0.6
+const SPEED_OFFSET_LIMIT: float = 1.5
+const SPEED_MIN: float = 7.0
+const SPEED_MAX: float = 11.5
+
+# A missed letter is asked again this many gates later (counted from the next
+# gate that is built; a gate or two are usually built ahead of the runner).
+const REVIEW_OFFSETS: Array[int] = [0, 2, 5, 12]
+
 # Standard order of the 28 letters. "id" is also the audio file name.
 const LETTERS: Array[Dictionary] = [
 	{"id": "01_alif", "letter": "ا", "bangla": "আলিফ"},
@@ -36,7 +64,7 @@ const LETTERS: Array[Dictionary] = [
 	{"id": "03_ta", "letter": "ت", "bangla": "তা"},
 	{"id": "04_tha", "letter": "ث", "bangla": "ছা"},
 	{"id": "05_jim", "letter": "ج", "bangla": "জিম"},
-	{"id": "06_hha", "letter": "ح", "bangla": "হা (ح)"},
+	{"id": "06_hha", "letter": "ح", "bangla": "পেট কাটা হা"},
 	{"id": "07_kha", "letter": "خ", "bangla": "খা"},
 	{"id": "08_dal", "letter": "د", "bangla": "দাল"},
 	{"id": "09_dhal", "letter": "ذ", "bangla": "জাল"},
@@ -57,59 +85,112 @@ const LETTERS: Array[Dictionary] = [
 	{"id": "24_mim", "letter": "م", "bangla": "মিম"},
 	{"id": "25_nun", "letter": "ن", "bangla": "নুন"},
 	{"id": "26_waw", "letter": "و", "bangla": "ওয়াও"},
-	{"id": "27_ha", "letter": "ه", "bangla": "হা (ه)"},
+	{"id": "27_ha", "letter": "ه", "bangla": "গোল হা"},
 	{"id": "28_ya", "letter": "ي", "bangla": "ইয়া"},
 ]
 
-# Each level adds new letters to the ones before it, needs a few more right
-# answers, runs a little faster and, from level 3, sometimes puts letters that
-# sound or look alike side by side.
-const LEVELS: Array[Dictionary] = [
+# The stage map: 4 stages of 7 letters in the game's easy-first order, then a
+# review stage of letters that sound alike. "letters" is in teaching order.
+const STAGES: Array[Dictionary] = [
 	{
-		"new_letters": ["01_alif", "02_ba", "24_mim", "23_lam"],
-		"correct_needed": 5, "speed": 9.0, "gate_gap": 62.0, "similar_chance": 0.0,
+		"name": "ধানক্ষেতের পথ", "place": "গ্রাম",
+		"letters": ["01_alif", "02_ba", "24_mim", "23_lam", "03_ta", "25_nun", "10_ra"],
 	},
 	{
-		"new_letters": ["03_ta", "25_nun", "10_ra", "12_sin"],
-		"correct_needed": 6, "speed": 9.5, "gate_gap": 60.0, "similar_chance": 0.0,
+		"name": "নদীর ঘাট", "place": "ঘাট",
+		"letters": ["12_sin", "08_dal", "20_fa", "22_kaf", "26_waw", "28_ya", "05_jim"],
 	},
 	{
-		"new_letters": ["08_dal", "20_fa", "22_kaf", "26_waw", "28_ya", "05_jim"],
-		"correct_needed": 7, "speed": 10.0, "gate_gap": 58.0, "similar_chance": 0.25,
+		"name": "চা বাগান", "place": "টিলা",
+		"letters": ["04_tha", "07_kha", "09_dhal", "11_zay", "13_shin", "19_ghain", "21_qaf"],
 	},
 	{
-		"new_letters": ["04_tha", "07_kha", "09_dhal", "11_zay", "13_shin", "19_ghain", "21_qaf", "27_ha"],
-		"correct_needed": 8, "speed": 10.5, "gate_gap": 56.0, "similar_chance": 0.45,
+		"name": "সুন্দরবন", "place": "বন",
+		"letters": ["27_ha", "06_hha", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain"],
 	},
 	{
-		"new_letters": ["06_hha", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain"],
-		"correct_needed": 10, "speed": 11.0, "gate_gap": 54.0, "similar_chance": 0.65,
+		"name": "অক্ষর মেলা", "place": "মেলা", "review": true,
+		# Sound-alike groups: ت ط, س ص ث, ح ه خ, ك ق, ذ ز ظ, ا ع
+		"letters": [
+			"03_ta", "16_taa", "12_sin", "14_sad", "04_tha",
+			"06_hha", "27_ha", "07_kha",
+			"22_kaf", "21_qaf", "09_dhal", "11_zay", "17_zaa", "01_alif", "18_ain",
+		],
 	},
 ]
 
-# Letters that sound or look alike. Used for the harder levels.
-const SIMILAR_GROUPS: Array = [
+# The 5 levels of stages 1-4. "letter_count" = how many of the stage's letters
+# (from the start of its list) are in play.
+const STAGE_LEVELS: Array[Dictionary] = [
+	{"name": "পরিচয়", "letter_count": 3, "lanes": 2, "correct_needed": 5,
+		"speed": 8.0, "gate_gap": 62.0, "similar_chance": 0.0},
+	{"name": "নতুন বন্ধু", "letter_count": 5, "lanes": 3, "correct_needed": 6,
+		"speed": 8.5, "gate_gap": 60.0, "similar_chance": 0.0},
+	{"name": "পুরো দল", "letter_count": 7, "lanes": 3, "correct_needed": 7,
+		"speed": 9.0, "gate_gap": 58.0, "similar_chance": 0.25},
+	{"name": "যমজ ধরো", "letter_count": 7, "lanes": 3, "correct_needed": 8,
+		"speed": 9.5, "gate_gap": 56.0, "similar_chance": 0.8, "look_alike": true, "with_earlier": true},
+	{"name": "উৎসব দৌড়", "letter_count": 7, "lanes": 3, "correct_needed": 10,
+		"speed": 10.0, "gate_gap": 54.0, "similar_chance": 0.35, "with_earlier": true, "review_earlier": true},
+]
+
+# The 5 levels of the review stage (sound-alike letters, then all 28).
+const REVIEW_LEVELS: Array[Dictionary] = [
+	{"name": "কান খাড়া", "letter_count": 5, "lanes": 3, "correct_needed": 6,
+		"speed": 8.5, "gate_gap": 60.0, "similar_chance": 0.9, "sound_alike": true},
+	{"name": "আরও জোড়া", "letter_count": 8, "lanes": 3, "correct_needed": 7,
+		"speed": 9.0, "gate_gap": 58.0, "similar_chance": 0.9, "sound_alike": true},
+	{"name": "সব জোড়া", "letter_count": 15, "lanes": 3, "correct_needed": 8,
+		"speed": 9.0, "gate_gap": 58.0, "similar_chance": 0.85, "sound_alike": true},
+	{"name": "সব অক্ষর", "letter_count": 15, "lanes": 3, "correct_needed": 8,
+		"speed": 9.5, "gate_gap": 56.0, "similar_chance": 0.6, "all_letters": true},
+	{"name": "উৎসব দৌড়", "letter_count": 15, "lanes": 3, "correct_needed": 10,
+		"speed": 10.0, "gate_gap": 54.0, "similar_chance": 0.5, "all_letters": true},
+]
+
+# Letters that look alike (same body, different dots). Used by "catch the twins".
+const LOOK_ALIKE_GROUPS: Array = [
+	["02_ba", "03_ta", "04_tha", "25_nun", "28_ya"],
+	["05_jim", "06_hha", "07_kha"],
+	["08_dal", "09_dhal"],
+	["10_ra", "11_zay"],
+	["12_sin", "13_shin"],
+	["14_sad", "15_dad"],
+	["16_taa", "17_zaa"],
+	["18_ain", "19_ghain"],
+	["20_fa", "21_qaf"],
+	["22_kaf", "23_lam"],
+	["24_mim", "27_ha"],
+]
+
+# Letters that sound alike. Used by the review stage.
+const SOUND_ALIKE_GROUPS: Array = [
 	["03_ta", "16_taa"],
 	["12_sin", "14_sad", "04_tha"],
-	["09_dhal", "11_zay", "17_zaa"],
-	["08_dal", "15_dad"],
 	["06_hha", "27_ha", "07_kha"],
-	["01_alif", "18_ain"],
 	["22_kaf", "21_qaf"],
-	["19_ghain", "07_kha", "18_ain"],
-	["02_ba", "03_ta", "04_tha", "25_nun"],
-	["05_jim", "06_hha", "07_kha"],
+	["09_dhal", "11_zay", "17_zaa"],
+	["01_alif", "18_ain"],
+	["08_dal", "15_dad"],
+	["19_ghain", "07_kha"],
 ]
 
 var _letter_by_id: Dictionary = {}
 var _audio_cache: Dictionary = {}   # id -> AudioStream or null
 
 var _active: bool = false
+var _stage: int = 1
 var _level: int = 1
-var _pool: Array[String] = []
+var _focus: Array[String] = []      # letters this level teaches (right answers)
+var _earlier: Array[String] = []    # letters from earlier stages in play
+var _pool: Array[String] = []       # every letter that may show on a gate
 var _recent: Array[String] = []
+var _review_due: Array[Dictionary] = []   # [{"id", "due"}] missed letters to ask again
 var _correct_count: int = 0
 var _mistakes: int = 0
+var _streak: int = 0
+var _speed_offset: float = 0.0      # adaptive speed; kept for the whole app session
+var _letter_results: Dictionary = {}   # id -> {"right", "wrong"} for this run
 var _resolved_rows: Dictionary = {}   # row instance id -> true
 var _next_row_id: int = 1
 
@@ -141,28 +222,68 @@ func _ready() -> void:
 	_jingle_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_jingle_player)
 
+	_migrate_old_progress()
+	GameManager.current_listen_stage = get_unlocked_stage()
+	GameManager.current_listen_level = get_unlocked_level_in(GameManager.current_listen_stage)
+
 	GameManager.game_started.connect(_on_game_started)
 	GameManager.game_over_triggered.connect(_on_game_over)
 
 
 # =============================================================================
-# Public API
+# Public API: stages and levels
 # =============================================================================
+
+func get_stage() -> int:
+	return _stage
+
 
 func get_level() -> int:
 	return _level
+
+
+func get_stage_count() -> int:
+	return STAGE_COUNT
 
 
 func get_level_count() -> int:
 	return LEVEL_COUNT
 
 
+func get_stage_info(stage: int) -> Dictionary:
+	return STAGES[clampi(stage, 1, STAGE_COUNT) - 1]
+
+
+func get_stage_name(stage: int) -> String:
+	return str(get_stage_info(stage).get("name", ""))
+
+
+## The Arabic letters a stage teaches, in teaching order.
+func get_stage_letters(stage: int) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for letter_id in get_stage_info(stage).get("letters", []):
+		result.append(get_letter(str(letter_id)))
+	return result
+
+
+func get_level_config_for(stage: int, level: int) -> Dictionary:
+	var table: Array[Dictionary] = REVIEW_LEVELS if bool(get_stage_info(stage).get("review", false)) else STAGE_LEVELS
+	return table[clampi(level, 1, LEVEL_COUNT) - 1]
+
+
+## Kept for older callers: the config of `level` in the current stage.
 func get_level_config(level: int) -> Dictionary:
-	return LEVELS[clampi(level, 1, LEVEL_COUNT) - 1]
+	return get_level_config_for(GameManager.current_listen_stage, level)
 
 
+func get_level_name(stage: int, level: int) -> String:
+	return str(get_level_config_for(stage, level).get("name", ""))
+
+
+## The level's own speed plus the adaptive step (how the child is playing).
 func get_level_speed() -> float:
-	return float(get_level_config(GameManager.current_listen_level).get("speed", 10.0))
+	var base: float = float(get_level_config(GameManager.current_listen_level).get("speed", 9.0))
+	return clampf(base + _speed_offset, SPEED_MIN, SPEED_MAX)
 
 
 func get_gate_gap() -> float:
@@ -170,7 +291,7 @@ func get_gate_gap() -> float:
 
 
 func get_correct_needed() -> int:
-	return int(get_level_config(_level).get("correct_needed", 5))
+	return int(get_level_config_for(_stage, _level).get("correct_needed", 5))
 
 
 func get_correct_needed_for(level: int) -> int:
@@ -197,18 +318,89 @@ func get_missing_audio_ids() -> Array[String]:
 	return missing
 
 
-## Highest level the child may start (1..5).
-func get_unlocked_level() -> int:
-	var progress: Dictionary = _get_progress()
-	return clampi(int(progress.get("unlocked", 1)), 1, LEVEL_COUNT)
+# =============================================================================
+# Public API: progress (what is open, stars)
+# =============================================================================
+
+## Highest stage the child may open (1..STAGE_COUNT).
+func get_unlocked_stage() -> int:
+	if is_all_unlocked():
+		return STAGE_COUNT
+	return clampi(int(_get_progress().get("stage_unlocked", 1)), 1, STAGE_COUNT)
+
+
+## The stage the child has reached by playing (ignores the parent unlock).
+func get_reached_stage() -> int:
+	return clampi(int(_get_progress().get("stage_unlocked", 1)), 1, STAGE_COUNT)
+
+
+func is_stage_unlocked(stage: int) -> bool:
+	return stage >= 1 and stage <= get_unlocked_stage()
+
+
+## Highest level the child may start inside a stage (0 when the stage is locked).
+func get_unlocked_level_in(stage: int) -> int:
+	if not is_stage_unlocked(stage):
+		return 0
+	if is_all_unlocked():
+		return LEVEL_COUNT
+	var stage_data: Dictionary = _get_stage_data(stage)
+	return clampi(int(stage_data.get("unlocked", 1)), 1, LEVEL_COUNT)
+
+
+func is_level_unlocked(stage: int, level: int) -> bool:
+	return level >= 1 and level <= get_unlocked_level_in(stage)
 
 
 ## Stars earned on a level (0 = not finished yet).
-func get_level_stars(level: int) -> int:
-	var progress: Dictionary = _get_progress()
-	var stars: Dictionary = progress.get("stars", {})
+func get_stage_level_stars(stage: int, level: int) -> int:
+	var stars: Dictionary = _get_stage_data(stage).get("stars", {})
 	return int(stars.get(str(level), 0))
 
+
+## Stars of all 5 levels of a stage (0..15).
+func get_stage_stars(stage: int) -> int:
+	var total := 0
+	for level in range(1, LEVEL_COUNT + 1):
+		total += get_stage_level_stars(stage, level)
+	return total
+
+
+func is_stage_complete(stage: int) -> bool:
+	return get_stage_level_stars(stage, LEVEL_COUNT) > 0
+
+
+## Kept for the old Play screen: unlocked level of the current stage.
+func get_unlocked_level() -> int:
+	return maxi(1, get_unlocked_level_in(GameManager.current_listen_stage))
+
+
+## Kept for the old Play screen: stars of a level in the current stage.
+func get_level_stars(level: int) -> int:
+	return get_stage_level_stars(GameManager.current_listen_stage, level)
+
+
+## Parents can open every stage from Settings (after a small sum).
+func is_all_unlocked() -> bool:
+	return bool(_get_progress().get("all_unlocked", false))
+
+
+func set_all_unlocked(enabled: bool) -> void:
+	var progress: Dictionary = _get_progress().duplicate(true)
+	progress["all_unlocked"] = enabled
+	SaveManager.set_setting(PROGRESS_KEY, progress)
+	SaveManager.save_now()
+
+
+## Right and wrong counts per letter across all play (for a parent screen later).
+func get_letter_stats() -> Dictionary:
+	var stats: Variant = _get_progress().get("letter_stats", {})
+	return stats if stats is Dictionary else {}
+
+
+# =============================================================================
+# Public API: during a run
+# =============================================================================
 
 ## Plays the current gate's letter again (the HUD speaker button).
 func replay_current_letter() -> void:
@@ -227,16 +419,26 @@ func request_lane(lane: int) -> void:
 
 
 ## Called by the gate spawner when it builds a gate row. The spawner stores the
-## result on the row as meta "listen_question". Shape: {"row_id", "letters": [3 dicts], "correct_lane", "correct_id"}.
+## result on the row as meta "listen_question".
+## Shape: {"row_id", "letters": [3 dicts], "correct_lane", "correct_id"}.
+## In 2-lane levels one of the three entries is a flower: {"flower": true, "letter": ""}.
 func create_row_question() -> Dictionary:
 	if _pool.is_empty():
-		_build_pool(GameManager.current_listen_level)
+		_build_pool(GameManager.current_listen_stage, GameManager.current_listen_level)
 
-	var correct_id: String = _pick_correct_id()
+	var row_id: int = _next_row_id
+	_next_row_id += 1
+	var config: Dictionary = get_level_config_for(_stage, _level)
+	var lanes: int = clampi(int(config.get("lanes", 3)), 2, GameManager.LANE_COUNT)
+
+	var correct_id: String = _take_review_letter(row_id)
+	if correct_id.is_empty():
+		correct_id = _pick_correct_id(config)
+
 	var choice_ids: Array[String] = [correct_id]
-	var similar_chance: float = float(get_level_config(_level).get("similar_chance", 0.0))
+	var similar_chance: float = float(config.get("similar_chance", 0.0))
 	if randf() < similar_chance:
-		var similar: Array[String] = _get_similar_ids(correct_id)
+		var similar: Array[String] = _get_similar_ids(correct_id, config)
 		similar.shuffle()
 		for candidate in similar:
 			if choice_ids.size() >= 2:
@@ -247,31 +449,42 @@ func create_row_question() -> Dictionary:
 	var others: Array[String] = _pool.duplicate()
 	others.shuffle()
 	for candidate in others:
-		if choice_ids.size() >= 3:
+		if choice_ids.size() >= lanes:
 			break
 		if _can_add_choice(candidate, choice_ids):
 			choice_ids.append(candidate)
-	# Tiny pools (never at level 1+, but keep it safe).
+	# Tiny pools: fill from all letters so a row never has an empty lane.
 	for entry in LETTERS:
-		if choice_ids.size() >= 3:
+		if choice_ids.size() >= lanes:
 			break
 		if _can_add_choice(entry["id"], choice_ids):
 			choice_ids.append(entry["id"])
 
-	choice_ids.shuffle()
 	var letters: Array = []
 	for letter_id in choice_ids:
 		letters.append(get_letter(letter_id))
+	while letters.size() < GameManager.LANE_COUNT:
+		letters.append({"id": "", "letter": "", "bangla": "", "flower": true})
+	letters.shuffle()
+	# Keep a flower on a side lane so the two letters sit next to each other.
+	if letters.size() == 3 and bool((letters[1] as Dictionary).get("flower", false)):
+		var side := 0 if randf() < 0.5 else 2
+		var tmp = letters[side]
+		letters[side] = letters[1]
+		letters[1] = tmp
 
-	var row_id: int = _next_row_id
-	_next_row_id += 1
-	var question := {
+	var correct_lane := 1
+	for lane in letters.size():
+		if str((letters[lane] as Dictionary).get("id", "")) == correct_id:
+			correct_lane = lane
+			break
+
+	return {
 		"row_id": row_id,
 		"letters": letters,
-		"correct_lane": choice_ids.find(correct_id),
+		"correct_lane": correct_lane,
 		"correct_id": correct_id,
 	}
-	return question
 
 
 # =============================================================================
@@ -286,8 +499,7 @@ func _on_game_started() -> void:
 		_active = false
 		return
 	_active = true
-	_level = clampi(GameManager.current_listen_level, 1, LEVEL_COUNT)
-	_build_pool(_level)
+	_build_pool(GameManager.current_listen_stage, GameManager.current_listen_level)
 	progress_changed.emit(_correct_count, get_correct_needed())
 
 
@@ -297,10 +509,15 @@ func _on_game_over() -> void:
 
 
 func _reset_runtime() -> void:
+	_focus.clear()
+	_earlier.clear()
 	_pool.clear()
 	_recent.clear()
+	_review_due.clear()
+	_letter_results.clear()
 	_correct_count = 0
 	_mistakes = 0
+	_streak = 0
 	_resolved_rows.clear()
 	_next_row_id = 1
 	_current_row = null
@@ -366,6 +583,7 @@ func _announce_current_row() -> void:
 	payload["has_audio"] = has_letter_audio(correct_id)
 	payload["correct_letter"] = get_letter(correct_id)
 	payload["level"] = _level
+	payload["stage"] = _stage
 	question_changed.emit(payload)
 	_play_letter(correct_id)
 
@@ -383,6 +601,7 @@ func _resolve_current_row() -> void:
 		question_changed.emit({})
 		return
 
+	var correct_id: String = str(question.get("correct_id", ""))
 	var correct_lane: int = int(question.get("correct_lane", 1))
 	var chosen_lane: int = _get_player_lane()
 	var is_correct: bool = chosen_lane == correct_lane
@@ -390,14 +609,23 @@ func _resolve_current_row() -> void:
 	if row.has_method("show_result"):
 		row.call("show_result", correct_lane, chosen_lane)
 
+	_count_letter_result(correct_id, is_correct)
 	if is_correct:
 		_correct_count += 1
+		_streak += 1
+		if _streak >= STREAK_FOR_SPEED_UP:
+			_streak = 0
+			_change_speed_offset(SPEED_STEP_UP)
 		GameManager.apply_quiz_answer_coin_delta(true)
 		AudioManager.play_coin_sound()
 	else:
 		_mistakes += 1
+		_streak = 0
+		_change_speed_offset(-SPEED_STEP_DOWN)
+		_schedule_review(correct_id)
 		# Let the child hear the right letter once more while its gate glows.
-		_play_letter(str(question.get("correct_id", "")))
+		_play_letter(correct_id)
+		wrong_answer_letter.emit(get_letter(correct_id))
 
 	answer_result.emit(is_correct, chosen_lane, correct_lane)
 	progress_changed.emit(_correct_count, get_correct_needed())
@@ -417,7 +645,7 @@ func _complete_level_after_delay() -> void:
 		stars = 1
 	elif _mistakes > 0:
 		stars = 2
-	_save_level_result(_level, stars)
+	_save_level_result(_stage, _level, stars)
 	SaveManager.add_coins(GameManager.coins)
 	SaveManager.save_now()
 	GameManager.finish_listen_level()
@@ -434,27 +662,85 @@ func _get_player_lane() -> int:
 	return 1
 
 
+func _change_speed_offset(step: float) -> void:
+	_speed_offset = clampf(_speed_offset + step, -SPEED_OFFSET_LIMIT, SPEED_OFFSET_LIMIT)
+
+
 # =============================================================================
 # Question helpers
 # =============================================================================
 
-func _build_pool(level: int) -> void:
+func _build_pool(stage: int, level: int) -> void:
+	_stage = clampi(stage, 1, STAGE_COUNT)
 	_level = clampi(level, 1, LEVEL_COUNT)
+	_focus.clear()
+	_earlier.clear()
 	_pool.clear()
-	for i in _level:
-		for letter_id in LEVELS[i].get("new_letters", []):
-			if not _pool.has(letter_id):
-				_pool.append(letter_id)
+	var config: Dictionary = get_level_config_for(_stage, _level)
+	var stage_letters: Array = get_stage_info(_stage).get("letters", [])
+	var count: int = clampi(int(config.get("letter_count", stage_letters.size())), 1, stage_letters.size())
+
+	if bool(config.get("all_letters", false)):
+		for entry in LETTERS:
+			_focus.append(str(entry["id"]))
+	else:
+		for i in count:
+			_focus.append(str(stage_letters[i]))
+
+	if bool(config.get("with_earlier", false)):
+		for earlier_stage in range(1, _stage):
+			for letter_id in get_stage_info(earlier_stage).get("letters", []):
+				var id_text := str(letter_id)
+				if not _focus.has(id_text) and not _earlier.has(id_text):
+					_earlier.append(id_text)
+
+	_pool.append_array(_focus)
+	_pool.append_array(_earlier)
 
 
-func _pick_correct_id() -> String:
+## A missed letter whose turn has come (or "" when none is due).
+func _take_review_letter(row_id: int) -> String:
+	for i in _review_due.size():
+		var entry: Dictionary = _review_due[i]
+		if int(entry.get("due", 0)) <= row_id:
+			_review_due.remove_at(i)
+			var letter_id: String = str(entry.get("id", ""))
+			if _pool.has(letter_id):
+				_remember_recent(letter_id, _pool.size())
+				return letter_id
+			return ""
+	return ""
+
+
+func _schedule_review(letter_id: String) -> void:
+	if letter_id.is_empty():
+		return
+	# A new miss starts the spacing again for that letter.
+	for i in range(_review_due.size() - 1, -1, -1):
+		if str(_review_due[i].get("id", "")) == letter_id:
+			_review_due.remove_at(i)
+	for offset in REVIEW_OFFSETS:
+		_review_due.append({"id": letter_id, "due": _next_row_id + offset})
+	_review_due.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("due", 0)) < int(b.get("due", 0))
+	)
+
+
+func _pick_correct_id(config: Dictionary) -> String:
+	var source: Array[String] = _focus
+	# Festival run: about a third of the right answers come from earlier
+	# stages, letters the child often missed first.
+	if bool(config.get("review_earlier", false)) and not _earlier.is_empty() and randf() < 0.35:
+		source = _weighted_earlier_choices()
+
 	# Prefer letters with recorded audio when only some are recorded, so a
 	# half-finished audio folder still plays as a listening game.
 	var with_audio: Array[String] = []
-	for letter_id in _pool:
+	for letter_id in source:
 		if has_letter_audio(letter_id):
 			with_audio.append(letter_id)
-	var source: Array[String] = with_audio if with_audio.size() >= 3 else _pool
+	if with_audio.size() >= mini(3, source.size()) and not with_audio.is_empty():
+		source = with_audio
 
 	var candidates: Array[String] = []
 	for letter_id in source:
@@ -463,15 +749,39 @@ func _pick_correct_id() -> String:
 	if candidates.is_empty():
 		candidates = source.duplicate()
 	var picked: String = candidates[randi() % candidates.size()]
-	_recent.append(picked)
-	while _recent.size() > mini(2, source.size() - 1):
-		_recent.pop_front()
+	_remember_recent(picked, _focus.size())
 	return picked
 
 
-func _get_similar_ids(letter_id: String) -> Array[String]:
+## Earlier-stage letters, the ones missed before listed more than once.
+func _weighted_earlier_choices() -> Array[String]:
+	var stats: Dictionary = get_letter_stats()
 	var result: Array[String] = []
-	for group in SIMILAR_GROUPS:
+	for letter_id in _earlier:
+		result.append(letter_id)
+		var entry: Variant = stats.get(letter_id, {})
+		if entry is Dictionary and int((entry as Dictionary).get("wrong", 0)) * 3 > int((entry as Dictionary).get("right", 0)):
+			result.append(letter_id)
+			result.append(letter_id)
+	return result
+
+
+func _remember_recent(letter_id: String, source_size: int) -> void:
+	_recent.append(letter_id)
+	while _recent.size() > clampi(source_size - 1, 0, 2):
+		_recent.pop_front()
+
+
+func _get_similar_ids(letter_id: String, config: Dictionary) -> Array[String]:
+	var groups: Array = []
+	if bool(config.get("look_alike", false)):
+		groups = LOOK_ALIKE_GROUPS
+	elif bool(config.get("sound_alike", false)):
+		groups = SOUND_ALIKE_GROUPS
+	else:
+		groups = LOOK_ALIKE_GROUPS + SOUND_ALIKE_GROUPS
+	var result: Array[String] = []
+	for group in groups:
 		if not (letter_id in group):
 			continue
 		for other in group:
@@ -482,10 +792,10 @@ func _get_similar_ids(letter_id: String) -> Array[String]:
 
 
 func _can_add_choice(candidate: String, chosen: Array[String]) -> bool:
-	if chosen.has(candidate):
+	if candidate.is_empty() or chosen.has(candidate):
 		return false
 	# Without audio the HUD shows the Bangla name, so never put two letters
-	# with the same sound name (ح and ه) in one row.
+	# with the same name in one row.
 	var name_a: String = _bangla_key(candidate)
 	for existing in chosen:
 		if _bangla_key(existing) == name_a:
@@ -494,8 +804,7 @@ func _can_add_choice(candidate: String, chosen: Array[String]) -> bool:
 
 
 func _bangla_key(letter_id: String) -> String:
-	var bangla: String = str(get_letter(letter_id).get("bangla", letter_id))
-	return bangla.split(" ")[0]
+	return str(get_letter(letter_id).get("bangla", letter_id))
 
 
 # =============================================================================
@@ -576,6 +885,9 @@ func _duck_music(enable: bool) -> void:
 
 # =============================================================================
 # Progress (saved in SaveManager settings)
+# Shape: {"stage_unlocked": n, "all_unlocked": bool,
+#         "stages": {"1": {"unlocked": n, "stars": {"1": 3, ...}}, ...},
+#         "letter_stats": {"02_ba": {"right": n, "wrong": n}, ...}}
 # =============================================================================
 
 func _get_progress() -> Dictionary:
@@ -585,11 +897,80 @@ func _get_progress() -> Dictionary:
 	return {}
 
 
-func _save_level_result(level: int, stars: int) -> void:
+func _get_stage_data(stage: int) -> Dictionary:
+	var stages: Variant = _get_progress().get("stages", {})
+	if stages is Dictionary:
+		var data: Variant = (stages as Dictionary).get(str(stage), {})
+		if data is Dictionary:
+			return data
+	return {}
+
+
+func _count_letter_result(letter_id: String, is_correct: bool) -> void:
+	if letter_id.is_empty():
+		return
+	var entry: Dictionary = _letter_results.get(letter_id, {"right": 0, "wrong": 0})
+	var key := "right" if is_correct else "wrong"
+	entry[key] = int(entry.get(key, 0)) + 1
+	_letter_results[letter_id] = entry
+
+
+func _save_level_result(stage: int, level: int, stars: int) -> void:
 	var progress: Dictionary = _get_progress().duplicate(true)
-	var all_stars: Dictionary = progress.get("stars", {})
-	var key := str(level)
-	all_stars[key] = maxi(int(all_stars.get(key, 0)), stars)
-	progress["stars"] = all_stars
-	progress["unlocked"] = clampi(maxi(int(progress.get("unlocked", 1)), level + 1), 1, LEVEL_COUNT)
+	var stages: Dictionary = progress.get("stages", {}) if progress.get("stages", {}) is Dictionary else {}
+	var key := str(stage)
+	var stage_data: Dictionary = stages.get(key, {}) if stages.get(key, {}) is Dictionary else {}
+	var all_stars: Dictionary = stage_data.get("stars", {}) if stage_data.get("stars", {}) is Dictionary else {}
+	all_stars[str(level)] = maxi(int(all_stars.get(str(level), 0)), stars)
+	stage_data["stars"] = all_stars
+	stage_data["unlocked"] = clampi(maxi(int(stage_data.get("unlocked", 1)), level + 1), 1, LEVEL_COUNT)
+	stages[key] = stage_data
+	progress["stages"] = stages
+	var stage_unlocked: int = int(progress.get("stage_unlocked", 1))
+	if level >= LEVEL_COUNT:
+		stage_unlocked = maxi(stage_unlocked, stage + 1)
+	progress["stage_unlocked"] = clampi(stage_unlocked, 1, STAGE_COUNT)
+
+	var stats: Dictionary = progress.get("letter_stats", {}) if progress.get("letter_stats", {}) is Dictionary else {}
+	for letter_id in _letter_results.keys():
+		var run_entry: Dictionary = _letter_results[letter_id]
+		var saved: Dictionary = stats.get(letter_id, {}) if stats.get(letter_id, {}) is Dictionary else {}
+		saved["right"] = int(saved.get("right", 0)) + int(run_entry.get("right", 0))
+		saved["wrong"] = int(saved.get("wrong", 0)) + int(run_entry.get("wrong", 0))
+		stats[letter_id] = saved
+	progress["letter_stats"] = stats
+	_letter_results.clear()
+
+	SaveManager.set_setting(PROGRESS_KEY, progress)
+
+
+## Moves progress from the old single 5-level stage into the new stages, once.
+## Old level 1 taught ا ب م ل, level 2 finished stage 1's letters, level 3
+## stage 2's, level 4 stage 3's and level 5 stage 4's.
+func _migrate_old_progress() -> void:
+	var current: Variant = SaveManager.get_setting(PROGRESS_KEY, null)
+	if current is Dictionary:
+		return
+	var progress := {"stage_unlocked": 1, "all_unlocked": false, "stages": {}, "letter_stats": {}}
+	var old: Variant = SaveManager.get_setting(OLD_PROGRESS_KEY, null)
+	if old is Dictionary:
+		var old_stars: Dictionary = (old as Dictionary).get("stars", {}) if (old as Dictionary).get("stars", {}) is Dictionary else {}
+		var finished := 0
+		for old_level in range(1, LEVEL_COUNT + 1):
+			if int(old_stars.get(str(old_level), 0)) > 0:
+				finished = old_level
+		var stages: Dictionary = {}
+		if finished >= 1:
+			var first_star: int = clampi(int(old_stars.get("1", 1)), 1, 3)
+			stages["1"] = {"unlocked": 2, "stars": {"1": first_star}}
+		# Old level n (2..5) finished => new stage n-1 finished.
+		for old_level in range(2, finished + 1):
+			var star: int = clampi(int(old_stars.get(str(old_level), 1)), 1, 3)
+			var stage_stars := {}
+			for level in range(1, LEVEL_COUNT + 1):
+				stage_stars[str(level)] = star
+			stages[str(old_level - 1)] = {"unlocked": LEVEL_COUNT, "stars": stage_stars}
+		progress["stages"] = stages
+		progress["stage_unlocked"] = clampi(maxi(1, finished), 1, STAGE_COUNT)
+		progress["migrated_from_old"] = finished
 	SaveManager.set_setting(PROGRESS_KEY, progress)

@@ -1,0 +1,444 @@
+extends Control
+## StageMap - the village path map that opens from Play (Letters mode).
+##
+## Five stops along one path: গ্রাম, ঘাট, টিলা, বন, মেলা. The stop the child
+## plays now wears a bobbing "তুমি এখানে" (you are here) tag; later stops show
+## but stay locked until the one before is finished. Under the map: the
+## chosen stage's letters, its 5 levels with stars, the outfit button and a
+## big "খেলো" (play) button. Everything is built in code (no new art files).
+
+signal closed
+signal start_requested(stage: int, level: int)
+
+const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
+
+const BASE_SIZE := Vector2(1600.0, 900.0)
+const BG_TEXTURE := "res://assets/UI/play_setup/bg.png"
+const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
+
+const COL_DARK_GREEN := Color("1E5128")
+const COL_TEXT_SOFT := Color("5F604F")
+const COL_CREAM := Color("FFFAE8")
+const COL_PANEL_LINE := Color("9B7445")
+const COL_PATH := Color("D9B47A")
+const COL_PATH_EDGE := Color("A9834C")
+const COL_BUTTON := Color("2D7A3D")
+const COL_BUTTON_HOVER := Color("37904A")
+const COL_GOLD := Color("E3A41E")
+const COL_LOCKED := Color("9A9A8E")
+const COL_SELECTED := Color("FFF1BF")
+## One colour per stop: field green, river blue, tea green, forest, fair pink.
+const STOP_COLORS: Array[Color] = [
+	Color("6FB24A"), Color("3E8ED0"), Color("2E9C6A"), Color("3F6B34"), Color("D9577A"),
+]
+const STOP_POINTS: Array[Vector2] = [
+	Vector2(230, 400), Vector2(520, 250), Vector2(800, 395), Vector2(1080, 245), Vector2(1370, 380),
+]
+const STOP_SIZE := 128.0
+
+var _stage_root: Control
+var _stop_buttons: Array[Button] = []
+var _stop_styles: Array[StyleBoxFlat] = []
+var _here_tag: Control
+var _here_tween: Tween
+var _stage_title: Label
+var _letters_label: Label
+var _level_box: HBoxContainer
+var _level_buttons: Array[Button] = []
+var _play_button: Button
+var _outfit_button: Button
+var _selected_stage: int = 1
+var _selected_level: int = 1
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_selected_stage = clampi(GameManager.current_listen_stage, 1, ListenManager.get_stage_count())
+	if not ListenManager.is_stage_unlocked(_selected_stage):
+		_selected_stage = ListenManager.get_unlocked_stage()
+	_selected_level = _default_level_for(_selected_stage)
+	if GameManager.current_listen_stage == _selected_stage \
+			and ListenManager.is_level_unlocked(_selected_stage, GameManager.current_listen_level):
+		_selected_level = GameManager.current_listen_level
+	_build()
+	_layout()
+	_refresh()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_layout()
+
+
+# =============================================================================
+# Building
+# =============================================================================
+
+func _build() -> void:
+	var bg := TextureRect.new()
+	bg.texture = load(BG_TEXTURE) as Texture2D
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+
+	var wash := ColorRect.new()
+	wash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wash.color = Color(0.05, 0.10, 0.03, 0.18)
+	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(wash)
+
+	_stage_root = Control.new()
+	_stage_root.size = BASE_SIZE
+	_stage_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_stage_root)
+
+	# Title ribbon
+	var title_panel := PanelContainer.new()
+	title_panel.position = Vector2(560, 26)
+	title_panel.size = Vector2(480, 76)
+	title_panel.add_theme_stylebox_override("panel", _make_style(COL_CREAM, COL_PANEL_LINE, 4, 30))
+	title_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage_root.add_child(title_panel)
+	title_panel.add_child(_make_bangla_label("অক্ষরের গ্রাম", 40, COL_DARK_GREEN))
+
+	var back := _make_button("ফিরে যাও", 26, Vector2(190, 64))
+	back.position = Vector2(36, 32)
+	back.pressed.connect(_close)
+	_stage_root.add_child(back)
+
+	_build_path()
+	_build_stops()
+	_build_bottom_panel()
+
+
+func _build_path() -> void:
+	# Wide sandy edge first, then the lighter path on top.
+	for pass_index in 2:
+		var line := Line2D.new()
+		line.width = 46.0 if pass_index == 0 else 34.0
+		line.default_color = COL_PATH_EDGE if pass_index == 0 else COL_PATH
+		line.joint_mode = Line2D.LINE_JOINT_ROUND
+		line.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		line.end_cap_mode = Line2D.LINE_CAP_ROUND
+		line.antialiased = true
+		var points := PackedVector2Array()
+		for i in STOP_POINTS.size() - 1:
+			var a: Vector2 = STOP_POINTS[i]
+			var b: Vector2 = STOP_POINTS[i + 1]
+			var mid := (a + b) * 0.5 + Vector2(0, 40 if i % 2 == 0 else -40)
+			for step in 12:
+				var t := float(step) / 12.0
+				points.append(a.lerp(mid, t).lerp(mid.lerp(b, t), t))
+		points.append(STOP_POINTS[STOP_POINTS.size() - 1])
+		line.points = points
+		_stage_root.add_child(line)
+
+
+func _build_stops() -> void:
+	for i in ListenManager.get_stage_count():
+		var stage := i + 1
+		var center: Vector2 = STOP_POINTS[i]
+
+		var button := Button.new()
+		button.position = center - Vector2(STOP_SIZE, STOP_SIZE) * 0.5
+		button.size = Vector2(STOP_SIZE, STOP_SIZE)
+		button.focus_mode = Control.FOCUS_NONE
+		var style := _make_style(STOP_COLORS[i], COL_CREAM, 6, int(STOP_SIZE * 0.5))
+		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+			button.add_theme_stylebox_override(state, style)
+		button.pressed.connect(_on_stop_pressed.bind(stage))
+		_stage_root.add_child(button)
+		_stop_buttons.append(button)
+		_stop_styles.append(style)
+
+		var number := _make_bangla_label(_bn(stage), 56, Color.WHITE)
+		number.set_anchors_preset(Control.PRESET_FULL_RECT)
+		number.offset_bottom = -18
+		button.add_child(number)
+
+		var stars := _make_bangla_label("", 20, Color.WHITE)
+		stars.name = "Stars"
+		stars.set_anchors_preset(Control.PRESET_FULL_RECT)
+		stars.offset_top = 70
+		button.add_child(stars)
+
+		var name_label := _make_bangla_label(str(ListenManager.get_stage_info(stage).get("place", "")), 28, COL_DARK_GREEN)
+		name_label.position = center + Vector2(-110, STOP_SIZE * 0.5 + 4)
+		name_label.size = Vector2(220, 40)
+		var name_bg := _make_style(Color(1, 0.98, 0.9, 0.85), Color(0, 0, 0, 0), 0, 16)
+		name_label.add_theme_stylebox_override("normal", name_bg)
+		_stage_root.add_child(name_label)
+
+	# "You are here" tag; moved over the current stop in _refresh().
+	_here_tag = PanelContainer.new()
+	_here_tag.size = Vector2(170, 48)
+	_here_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	(_here_tag as PanelContainer).add_theme_stylebox_override("panel", _make_style(COL_GOLD, Color.WHITE, 3, 22))
+	_here_tag.add_child(_make_bangla_label("তুমি এখানে", 24, Color.WHITE))
+	_stage_root.add_child(_here_tag)
+
+
+func _build_bottom_panel() -> void:
+	var panel := PanelContainer.new()
+	panel.position = Vector2(80, 560)
+	panel.size = Vector2(1440, 316)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.add_theme_stylebox_override("panel", _make_style(COL_CREAM, COL_PANEL_LINE, 5, 34))
+	_stage_root.add_child(panel)
+
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24)
+	panel.add_child(margin)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 28)
+	margin.add_child(row)
+
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 8)
+	row.add_child(left)
+
+	_stage_title = _make_bangla_label("", 32, COL_DARK_GREEN)
+	_stage_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	left.add_child(_stage_title)
+
+	_letters_label = Label.new()
+	_letters_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_letters_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_letters_label.custom_minimum_size = Vector2(0, 76)
+	_letters_label.text_direction = Control.TEXT_DIRECTION_RTL
+	if UITheme.font_arabic:
+		_letters_label.add_theme_font_override("font", UITheme.font_arabic)
+	_letters_label.add_theme_color_override("font_color", COL_DARK_GREEN)
+	left.add_child(_letters_label)
+
+	_level_box = HBoxContainer.new()
+	_level_box.add_theme_constant_override("separation", 12)
+	left.add_child(_level_box)
+	for level in range(1, ListenManager.get_level_count() + 1):
+		var button := _make_button("", 20, Vector2(170, 92))
+		button.pressed.connect(_on_level_pressed.bind(level))
+		_level_box.add_child(button)
+		_level_buttons.append(button)
+
+	var right := VBoxContainer.new()
+	right.alignment = BoxContainer.ALIGNMENT_CENTER
+	right.add_theme_constant_override("separation", 16)
+	right.custom_minimum_size = Vector2(300, 0)
+	row.add_child(right)
+
+	_play_button = _make_button("খেলো", 52, Vector2(300, 130))
+	_play_button.pressed.connect(_on_play_pressed)
+	right.add_child(_play_button)
+
+	_outfit_button = _make_button("", 22, Vector2(300, 64))
+	_outfit_button.pressed.connect(_cycle_outfit)
+	right.add_child(_outfit_button)
+
+
+func _layout() -> void:
+	if _stage_root == null:
+		return
+	var viewport_size := get_viewport_rect().size
+	var scale_value := minf(viewport_size.x / BASE_SIZE.x, viewport_size.y / BASE_SIZE.y)
+	_stage_root.scale = Vector2(scale_value, scale_value)
+	_stage_root.position = (viewport_size - BASE_SIZE * scale_value) * 0.5
+
+
+# =============================================================================
+# State
+# =============================================================================
+
+func _refresh() -> void:
+	var current_stage := ListenManager.get_reached_stage()
+	for i in _stop_buttons.size():
+		var stage := i + 1
+		var unlocked := ListenManager.is_stage_unlocked(stage)
+		var style := _stop_styles[i]
+		style.bg_color = STOP_COLORS[i] if unlocked else COL_LOCKED
+		style.border_color = COL_SELECTED if stage == _selected_stage else COL_CREAM
+		style.set_border_width_all(10 if stage == _selected_stage else 5)
+		var stars_label := _stop_buttons[i].get_node("Stars") as Label
+		if unlocked:
+			stars_label.text = "★ %s/১৫" % _bn(ListenManager.get_stage_stars(stage))
+		else:
+			stars_label.text = "বন্ধ"
+		_stop_buttons[i].modulate = Color.WHITE if unlocked else Color(1, 1, 1, 0.75)
+
+	_place_here_tag(current_stage)
+
+	var info := ListenManager.get_stage_info(_selected_stage)
+	_stage_title.text = "স্টেজ %s · %s" % [_bn(_selected_stage), str(info.get("name", ""))]
+	var letters := ListenManager.get_stage_letters(_selected_stage)
+	var glyphs: PackedStringArray = []
+	for letter in letters:
+		glyphs.append(str(letter.get("letter", "")))
+	_letters_label.text = "   ".join(glyphs)
+	_letters_label.add_theme_font_size_override("font_size", 58 if letters.size() <= 7 else 40)
+
+	for i in _level_buttons.size():
+		var level := i + 1
+		var button := _level_buttons[i]
+		var unlocked := ListenManager.is_level_unlocked(_selected_stage, level)
+		var stars := ListenManager.get_stage_level_stars(_selected_stage, level)
+		var star_text := "★".repeat(stars) + "☆".repeat(3 - stars)
+		var level_name := ListenManager.get_level_name(_selected_stage, level)
+		button.text = "%s. %s\n%s" % [_bn(level), level_name, star_text if unlocked else "বন্ধ"]
+		button.disabled = not unlocked
+		_set_button_selected(button, level == _selected_level)
+
+	_play_button.disabled = not ListenManager.is_level_unlocked(_selected_stage, _selected_level)
+	var outfit := _current_outfit()
+	_outfit_button.text = "পোশাক: %s" % str(PlayerOutfits.OUTFIT_TITLES_BN.get(outfit, outfit))
+
+
+func _place_here_tag(stage: int) -> void:
+	var index := clampi(stage, 1, STOP_POINTS.size()) - 1
+	var base := STOP_POINTS[index] + Vector2(-_here_tag.size.x * 0.5, -STOP_SIZE * 0.5 - 62)
+	_here_tag.position = base
+	if _here_tween and _here_tween.is_valid():
+		_here_tween.kill()
+	_here_tween = create_tween().set_loops()
+	_here_tween.tween_property(_here_tag, "position:y", base.y - 10, 0.6).set_trans(Tween.TRANS_SINE)
+	_here_tween.tween_property(_here_tag, "position:y", base.y, 0.6).set_trans(Tween.TRANS_SINE)
+
+
+func _default_level_for(stage: int) -> int:
+	# The first level without stars yet, else the last one that is open.
+	var open := ListenManager.get_unlocked_level_in(stage)
+	for level in range(1, open + 1):
+		if ListenManager.get_stage_level_stars(stage, level) == 0:
+			return level
+	return maxi(1, open)
+
+
+func _current_outfit() -> String:
+	var outfit := str(GameManager.current_player_variant)
+	if not PlayerOutfits.is_outfit(outfit):
+		outfit = PlayerOutfits.DEFAULT_OUTFIT
+	return outfit
+
+
+# =============================================================================
+# Input
+# =============================================================================
+
+func _on_stop_pressed(stage: int) -> void:
+	if not ListenManager.is_stage_unlocked(stage):
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		_stage_title.text = "আগের স্টেজ শেষ করলে এটা খুলবে"
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	_selected_stage = stage
+	_selected_level = _default_level_for(stage)
+	_refresh()
+
+
+func _on_level_pressed(level: int) -> void:
+	if not ListenManager.is_level_unlocked(_selected_stage, level):
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	_selected_level = level
+	_refresh()
+
+
+func _on_play_pressed() -> void:
+	if not ListenManager.is_level_unlocked(_selected_stage, _selected_level):
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	start_requested.emit(_selected_stage, _selected_level)
+
+
+func _cycle_outfit() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	var order := PlayerOutfits.OUTFIT_ORDER
+	var index := order.find(_current_outfit())
+	var next_id: String = order[(index + 1) % order.size()]
+	GameManager.current_player_variant = next_id
+	SaveManager.set_selected_runner_id(next_id)
+	_refresh()
+
+
+func _close() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	closed.emit()
+	queue_free()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close()
+
+
+# =============================================================================
+# Helpers
+# =============================================================================
+
+func _make_bangla_label(text: String, size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if UITheme.font_bangla:
+		label.add_theme_font_override("font", UITheme.font_bangla)
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+
+func _make_button(text: String, size: int, min_size: Vector2) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = min_size
+	button.size = min_size
+	button.focus_mode = Control.FOCUS_NONE
+	if UITheme.font_bangla:
+		button.add_theme_font_override("font", UITheme.font_bangla)
+	button.add_theme_font_size_override("font_size", size)
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(color_name, Color.WHITE)
+	button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.7))
+	button.add_theme_stylebox_override("normal", _make_style(COL_BUTTON, COL_DARK_GREEN, 3, 22))
+	button.add_theme_stylebox_override("hover", _make_style(COL_BUTTON_HOVER, COL_DARK_GREEN, 3, 22))
+	button.add_theme_stylebox_override("pressed", _make_style(COL_DARK_GREEN, COL_DARK_GREEN, 3, 22))
+	button.add_theme_stylebox_override("disabled", _make_style(COL_LOCKED, Color("7C7C72"), 3, 22))
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	return button
+
+
+func _set_button_selected(button: Button, selected: bool) -> void:
+	var border := COL_GOLD if selected else COL_DARK_GREEN
+	var width := 6 if selected else 3
+	for state in ["normal", "hover"]:
+		var style := button.get_theme_stylebox(state) as StyleBoxFlat
+		if style:
+			style.border_color = border
+			style.set_border_width_all(width)
+
+
+func _make_style(bg: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.border_color = border
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(radius)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 6
+	style.content_margin_bottom = 6
+	return style
+
+
+func _bn(value: int) -> String:
+	var text := str(value)
+	var out := ""
+	for ch in text:
+		out += BN_DIGITS[int(ch)] if ch >= "0" and ch <= "9" else ch
+	return out

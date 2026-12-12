@@ -3,10 +3,14 @@ extends Node
 ## Saves/loads high scores, total coins, and settings to a JSON file.
 
 const SAVE_PATH: String = "user://save_data.json"
+const TMP_PATH: String = "user://save_data.tmp.json"
+const BACKUP_PATH: String = "user://save_data.backup.json"
+const CORRUPT_PATH: String = "user://save_data.corrupt.json"
 const MenuFlowCatalog = preload("res://scripts/ui/menu_flow_catalog.gd")
 
 var _data: Dictionary = {}
 var _dirty: bool = false
+var _main_is_good: bool = false   # true when save_data.json is known to read fine
 
 
 func _ready() -> void:
@@ -189,59 +193,124 @@ func _save_to_disk() -> void:
 		return
 	_dirty = false
 
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if not file:
-		push_error("SaveManager: Failed to open %s for writing: %s" % [SAVE_PATH, error_string(FileAccess.get_open_error())])
+	# Safe write: write a temp file, check it reads back, keep the last good
+	# save as a backup, then swap the temp file in. A crash or power cut in
+	# the middle leaves either the old file, the temp file or the backup,
+	# never only a half-written save.
+	var json_string: String = JSON.stringify(_data, "\t")
+	if not _write_text(TMP_PATH, json_string):
+		return
+	if _read_save_file(TMP_PATH) == null:
+		push_error("SaveManager: temp save did not read back; keeping the old save.")
+		DirAccess.remove_absolute(TMP_PATH)
 		return
 
-	var json_string: String = JSON.stringify(_data, "\t")
-	file.store_string(json_string)
+	if _main_is_good and FileAccess.file_exists(SAVE_PATH):
+		if FileAccess.file_exists(BACKUP_PATH):
+			DirAccess.remove_absolute(BACKUP_PATH)
+		DirAccess.rename_absolute(SAVE_PATH, BACKUP_PATH)
+	elif FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(SAVE_PATH)
+
+	var err := DirAccess.rename_absolute(TMP_PATH, SAVE_PATH)
+	if err != OK:
+		# Rename failed (rare): write the main file directly instead.
+		push_warning("SaveManager: rename failed (%s), writing directly." % error_string(err))
+		if not _write_text(SAVE_PATH, json_string):
+			return
+		DirAccess.remove_absolute(TMP_PATH)
+	_main_is_good = true
+
+
+func _write_text(path: String, text: String) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not file:
+		push_error("SaveManager: Failed to open %s for writing: %s" % [path, error_string(FileAccess.get_open_error())])
+		return false
+	file.store_string(text)
 	file.close()
+	return true
+
+
+## Returns the save Dictionary in `path`, or null when the file is missing,
+## empty or broken.
+func _read_save_file(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var file := FileAccess.open(path, FileAccess.READ)
+	if not file:
+		return null
+	var json_string: String = file.get_as_text()
+	file.close()
+	if json_string.strip_edges().is_empty():
+		return null
+	var json := JSON.new()
+	if json.parse(json_string) != OK:
+		push_warning("SaveManager: %s is broken (line %d: %s)." % [path, json.get_error_line(), json.get_error_message()])
+		return null
+	if not (json.data is Dictionary):
+		return null
+	return json.data
+
+
+func _default_data() -> Dictionary:
+	return {
+		"high_score": 0,
+		"total_coins": 0,
+		"wallet_coins": 0,
+		"player_name": MenuFlowCatalog.DEFAULT_PLAYER_NAME,
+		"selected_difficulty": MenuFlowCatalog.DEFAULT_DIFFICULTY,
+		"selected_runner_id": "elf",
+		"leaderboard": [],
+		"unlocked_runners": MenuFlowCatalog.DEFAULT_UNLOCKED_RUNNERS.duplicate(),
+		"settings": {
+			"music_enabled": true,
+			"sfx_enabled": true,
+			"music_volume": 0.8,
+			"sfx_volume": 1.0,
+		}
+	}
 
 
 func _load_from_disk() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
-		_data = {
-			"high_score": 0,
-			"total_coins": 0,
-			"wallet_coins": 0,
-			"player_name": MenuFlowCatalog.DEFAULT_PLAYER_NAME,
-			"selected_difficulty": MenuFlowCatalog.DEFAULT_DIFFICULTY,
-			"selected_runner_id": "elf",
-			"leaderboard": [],
-			"unlocked_runners": MenuFlowCatalog.DEFAULT_UNLOCKED_RUNNERS.duplicate(),
-			"settings": {
-				"music_enabled": true,
-				"sfx_enabled": true,
-				"music_volume": 0.8,
-				"sfx_volume": 1.0,
-			}
-		}
+	_main_is_good = false
+	var any_file := FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(TMP_PATH) \
+			or FileAccess.file_exists(BACKUP_PATH)
+	if not any_file:
+		_data = _default_data()
 		return
 
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if not file:
-		push_error("SaveManager: Failed to open %s for reading." % SAVE_PATH)
-		_data = {}
+	# Main file first, then a temp file left by an interrupted save, then the
+	# backup of the last good save.
+	for path in [SAVE_PATH, TMP_PATH, BACKUP_PATH]:
+		var loaded = _read_save_file(path)
+		if loaded == null:
+			continue
+		_data = loaded
+		if path == SAVE_PATH:
+			_main_is_good = true
+		else:
+			push_warning("SaveManager: main save missing or broken, loaded %s instead." % path)
+			_keep_broken_main()
+			_mark_dirty()   # write a fresh main file from what was saved
+		_ensure_defaults()
 		return
 
-	var json_string: String = file.get_as_text()
-	file.close()
-
-	var json := JSON.new()
-	var parse_result: Error = json.parse(json_string)
-	if parse_result != OK:
-		push_error("SaveManager: JSON parse error at line %d: %s" % [json.get_error_line(), json.get_error_message()])
-		_data = {}
-		return
-
-	if json.data is Dictionary:
-		_data = json.data
-	else:
-		push_error("SaveManager: Save data is not a Dictionary.")
-		_data = {}
-
+	# Every file is broken: keep a copy for later and start clean, so the
+	# game still opens.
+	push_error("SaveManager: no readable save found; starting fresh.")
+	_keep_broken_main()
+	_data = _default_data()
 	_ensure_defaults()
+
+
+## Moves a broken main save aside as save_data.corrupt.json (never deleted).
+func _keep_broken_main() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	if FileAccess.file_exists(CORRUPT_PATH):
+		DirAccess.remove_absolute(CORRUPT_PATH)
+	DirAccess.rename_absolute(SAVE_PATH, CORRUPT_PATH)
 
 
 func _ensure_defaults() -> void:
