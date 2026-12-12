@@ -80,6 +80,26 @@ const PROFILES: Dictionary = {
 }
 
 
+## Browser build only: changes laid over PROFILES. A browser draws through
+## WebGL 2 on a single thread, so each extra object and shadow pass costs more
+## than in the phone app. Low (phone browsers' default) drops the sun's shadow
+## and draws a little less far; Medium (computer browsers' default) keeps the
+## shadow but over a shorter distance.
+const WEB_OVERRIDES: Dictionary = {
+	"low": {"sun_shadows": false, "view_distance": 70.0, "initial_chunks": 5},
+	"medium": {"shadow_distance": 45.0, "view_distance": 90.0, "initial_chunks": 6},
+	"high": {},
+}
+## Browser build only: about how many pixels the 3D world is drawn at, per
+## level. A browser canvas uses the screen's full pixel density (a phone is
+## often 2.5 million pixels), so the 3D view is scaled down to this budget and
+## stretched to fit. Menus and text stay sharp.
+const WEB_3D_PIXEL_BUDGET: Dictionary = {"low": 800000.0, "medium": 1200000.0, "high": 1800000.0}
+const WEB_MIN_RENDER_SCALE: float = 0.5
+
+static var _web_profiles: Dictionary = {}
+
+
 static func get_level() -> String:
 	var saved: String = str(SaveManager.get_setting(SETTING_KEY, ""))
 	if LEVELS.has(saved):
@@ -102,7 +122,26 @@ static func next_level(level: String) -> String:
 
 static func get_profile(level: String = "") -> Dictionary:
 	var resolved: String = level if LEVELS.has(level) else get_level()
-	return PROFILES[resolved]
+	if not OS.has_feature("web"):
+		return PROFILES[resolved]
+	if not _web_profiles.has(resolved):
+		var merged: Dictionary = (PROFILES[resolved] as Dictionary).duplicate()
+		merged.merge(WEB_OVERRIDES.get(resolved, {}), true)
+		_web_profiles[resolved] = merged
+	return _web_profiles[resolved]
+
+
+## Browser build only: 3D render scale that keeps the drawn pixels near the
+## level's budget, never above the level's own render_scale.
+static func web_render_scale(level: String = "") -> float:
+	var resolved: String = level if LEVELS.has(level) else get_level()
+	var cap: float = float(get_profile(resolved).get("render_scale", 1.0))
+	var window: Vector2i = DisplayServer.window_get_size()
+	var pixels: float = float(window.x) * float(window.y)
+	if pixels <= 0.0:
+		return cap
+	var budget: float = float(WEB_3D_PIXEL_BUDGET.get(resolved, 1200000.0))
+	return clampf(sqrt(budget / pixels), WEB_MIN_RENDER_SCALE, cap)
 
 
 ## True when the game runs inside a phone or tablet browser (web build).
@@ -145,7 +184,10 @@ static func apply_rendering(viewport: Viewport, level: String = "") -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(shadow_quality)
 	if viewport:
 		viewport.positional_shadow_atlas_size = atlas_size
-		viewport.scaling_3d_scale = float(profile.get("render_scale", 1.0))
+		var render_scale: float = float(profile.get("render_scale", 1.0))
+		if OS.has_feature("web"):
+			render_scale = web_render_scale(level)
+		viewport.scaling_3d_scale = render_scale
 
 
 static func get_display_name(level: String) -> String:

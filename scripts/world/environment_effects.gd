@@ -128,6 +128,8 @@ func _apply_theme_environment() -> void:
 		var shadow_cap: float = float(_graphics.get("shadow_distance", 0.0))
 		if shadow_cap > 0.0:
 			_sun_light.directional_shadow_max_distance = minf(_sun_light.directional_shadow_max_distance, shadow_cap)
+		# Only the browser's Low turns this off (GraphicsSettings.WEB_OVERRIDES).
+		_sun_light.shadow_enabled = bool(_graphics.get("sun_shadows", true))
 		if bool(_atmosphere.get("golden_hour", false)):
 			# The light shines along its -Z, away from where the sun sits.
 			_sun_light.global_transform.basis = Basis.looking_at(-GOLDEN_SUN_FROM.normalized(), Vector3.UP)
