@@ -2,6 +2,8 @@ extends CanvasLayer
 ## PauseMenu — Overlay shown when game is paused.
 ## Dim background, centered panel with Resume/Settings/Main Menu buttons.
 
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
+
 var _overlay: ColorRect
 var _panel: PanelContainer
 var _resume_btn: Button
@@ -24,64 +26,50 @@ func _ready() -> void:
 func _create_overlay() -> void:
 	# Dim background
 	_overlay = ColorRect.new()
-	_overlay.anchors_preset = Control.PRESET_FULL_RECT
-	_overlay.anchor_right = 1.0
-	_overlay.anchor_bottom = 1.0
-	_overlay.color = UITheme.get_color("overlay", _skin)
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.color = Color(0.05, 0.12, 0.06, 0.6)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP  # Block clicks
 	add_child(_overlay)
 
-	# Center container
 	var center := CenterContainer.new()
-	center.anchors_preset = Control.PRESET_FULL_RECT
-	center.anchor_right = 1.0
-	center.anchor_bottom = 1.0
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.add_child(center)
 
-	# Panel
-	_panel = UITheme.make_panel("dark", _skin)
-	_panel.custom_minimum_size = Vector2(360, 0)
+	# A cream card in Bangla, like the rest of the kids' screens.
+	_panel = PanelContainer.new()
+	_panel.custom_minimum_size = Vector2(460, 0)
+	var card := KidUI.make_style(KidUI.COL_CREAM, KidUI.COL_PANEL_LINE, 6, 34, 34)
+	card.content_margin_top = 26
+	card.content_margin_bottom = 30
+	card.shadow_color = Color(0, 0, 0, 0.25)
+	card.shadow_size = 18
+	_panel.add_theme_stylebox_override("panel", card)
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 16)
+	vbox.add_theme_constant_override("separation", 18)
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	_panel.add_child(vbox)
 
-	# Title
-	var title := UITheme.make_banner("PAUSED", UITheme.FONT_BODY, UITheme.get_color("text", _skin), _skin)
-	vbox.add_child(title)
+	vbox.add_child(KidUI.make_label("একটু থামি", 50, KidUI.COL_DARK_GREEN))
+	vbox.add_child(KidUI.make_label("খেলা অপেক্ষা করছে", 24, KidUI.COL_SOFT))
 
-	# Separator
-	var sep := HSeparator.new()
-	sep.add_theme_stylebox_override("separator", StyleBoxFlat.new())
-	var sep_style := sep.get_theme_stylebox("separator") as StyleBoxFlat
-	if sep_style:
-		sep_style.bg_color = UITheme.get_color("panel_line", _skin)
-		sep_style.content_margin_top = 1.0
-		sep_style.content_margin_bottom = 8.0
-	vbox.add_child(sep)
-
-	# Resume button
-	_resume_btn = UITheme.make_button("  RESUME", UITheme.icon_play, UITheme.FONT_BODY, "primary", _skin)
-	UITheme.align_text_button_left(_resume_btn)
+	# Resume is the big, first, obvious choice.
+	_resume_btn = KidUI.make_button("▶  খেলা চালাও", 36, Vector2(380, 96))
 	_resume_btn.pressed.connect(_on_resume_pressed)
-	_resume_btn.mouse_entered.connect(func(): AudioManager.play_ui_sound(AudioManager.ui_hover))
 	vbox.add_child(_resume_btn)
 
-	# Settings button
-	_settings_btn = UITheme.make_button("  SETTINGS", UITheme.icon_gear, UITheme.FONT_BODY, "secondary", _skin)
-	UITheme.align_text_button_left(_settings_btn)
+	_settings_btn = KidUI.make_button("⚙  সেটিংস", 28, Vector2(380, 74), Color("3F7FA8"))
 	_settings_btn.pressed.connect(_on_settings_pressed)
-	_settings_btn.mouse_entered.connect(func(): AudioManager.play_ui_sound(AudioManager.ui_hover))
 	vbox.add_child(_settings_btn)
 
-	# Main menu button
-	_menu_btn = UITheme.make_button("  MAIN MENU", UITheme.icon_home, UITheme.FONT_BODY, "danger", _skin)
-	UITheme.align_text_button_left(_menu_btn)
+	_menu_btn = KidUI.make_button("⌂  মেনুতে যাও", 28, Vector2(380, 74), Color("B9783A"))
 	_menu_btn.pressed.connect(_on_menu_pressed)
-	_menu_btn.mouse_entered.connect(func(): AudioManager.play_ui_sound(AudioManager.ui_hover))
 	vbox.add_child(_menu_btn)
+
+	for button in [_resume_btn, _settings_btn, _menu_btn]:
+		button.mouse_entered.connect(func(): AudioManager.play_ui_sound(AudioManager.ui_hover))
 
 
 func _connect_signals() -> void:
@@ -99,6 +87,8 @@ func _input(event: InputEvent) -> void:
 
 func _on_game_paused() -> void:
 	visible = true
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	_panel.pivot_offset = _panel.size * 0.5
 	# Slide in animation
 	_panel.scale = Vector2(0.8, 0.8)
 	_panel.modulate.a = 0.0
@@ -107,7 +97,7 @@ func _on_game_paused() -> void:
 	var tween := create_tween()
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tween.tween_property(_overlay, "color:a", UITheme.get_color("overlay", _skin).a, 0.2)
+	tween.tween_property(_overlay, "color:a", 0.6, 0.2)
 	tween.parallel().tween_property(_panel, "scale", Vector2.ONE, 0.3)
 	tween.parallel().tween_property(_panel, "modulate:a", 1.0, 0.2)
 

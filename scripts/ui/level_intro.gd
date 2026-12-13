@@ -32,7 +32,7 @@ var _done: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
 	# Let the panel appear, then say each letter once.
@@ -47,13 +47,13 @@ func _ready() -> void:
 
 func _build() -> void:
 	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.05, 0.12, 0.06, 0.55)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
@@ -115,19 +115,31 @@ func _build() -> void:
 ## One big letter with its Bangla name (stages 1-4).
 func _make_letter_tile(item: Dictionary) -> Control:
 	var tile := Button.new()
-	tile.custom_minimum_size = Vector2(200, 220)
+	tile.custom_minimum_size = Vector2(200, 250)
 	tile.focus_mode = Control.FOCUS_NONE
 	var style := _make_style(COL_TILE, Color("9B7445"), 4, 28, 8)
 	for state in ["normal", "hover", "pressed", "focus"]:
 		tile.add_theme_stylebox_override(state, style)
-	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.layout_direction = Control.LAYOUT_DIRECTION_LTR
-	tile.add_child(box)
-	box.add_child(_make_arabic_label(str(item.get("letter", "")), 120))
-	box.add_child(_make_bangla_label(str(item.get("bangla", "")), 30, COL_DARK_GREEN))
+	# The letter fills the top of the tile and its name sits on a soft strip
+	# at the bottom, both placed by anchors so a tall Arabic line can't push
+	# the name out of the tile.
+	var letter := _make_arabic_label(str(item.get("letter", "")), 112)
+	letter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	letter.offset_bottom = -58
+	letter.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	tile.add_child(letter)
+	var strip := Panel.new()
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	strip.offset_top = -58
+	strip.offset_left = 8
+	strip.offset_right = -8
+	strip.offset_bottom = -8
+	strip.add_theme_stylebox_override("panel", _make_style(Color("EAF4DF"), Color(0, 0, 0, 0), 0, 20, 0))
+	tile.add_child(strip)
+	var name_label := _make_bangla_label(str(item.get("bangla", "")), 30, COL_DARK_GREEN)
+	name_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	strip.add_child(name_label)
 	var index := _tiles.size()
 	tile.pressed.connect(_on_tile_pressed.bind(index))
 	_tiles.append({"id": str(item.get("id", "")), "style": style, "control": tile})
@@ -144,7 +156,7 @@ func _make_forms_row(item: Dictionary) -> Control:
 	for state in ["normal", "hover", "pressed", "focus"]:
 		tile.add_theme_stylebox_override(state, style)
 	var row := HBoxContainer.new()
-	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE

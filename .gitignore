@@ -75,3 +75,9 @@ fonts/Noto_Sans_Bengali/*
 !fonts/Noto_Sans_Bengali/static/
 fonts/Noto_Sans_Bengali/static/*
 !fonts/Noto_Sans_Bengali/static/NotoSansBengali-SemiBold.ttf
+!fonts/Baloo_Da_2/
+fonts/Baloo_Da_2/*
+!fonts/Baloo_Da_2/BalooDa2-SemiBold.ttf
+!fonts/Baloo_Da_2/OFL.txt
+!fonts/Noto_Sans_Symbols/
+!fonts/Noto_Sans_Symbols_2/

@@ -9,6 +9,8 @@ extends Control
 ## Top right: "খেলার সময়", the play time before the calm goodbye card
 ## (10 / 15 / 20 minutes or no limit; a bit shorter at night).
 
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
+
 const BASE_SIZE := Vector2(1600.0, 900.0)
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 const COL_DARK_GREEN := Color("1E5128")
@@ -35,10 +37,10 @@ var _gate: Control
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var wash := ColorRect.new()
-	wash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	wash.color = Color(0.05, 0.08, 0.04, 0.78)
 	add_child(wash)
 	_root = Control.new()
@@ -337,9 +339,7 @@ func _make_button(text: String, font_size: int, min_size: Vector2) -> Button:
 	button.add_theme_font_size_override("font_size", font_size)
 	button.add_theme_color_override("font_color", Color.WHITE)
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_stylebox_override("normal", _make_style(COL_BUTTON, COL_CREAM, 3, 20))
-	button.add_theme_stylebox_override("hover", _make_style(COL_BUTTON_HOVER, COL_CREAM, 3, 20))
-	button.add_theme_stylebox_override("pressed", _make_style(COL_BUTTON.darkened(0.1), COL_CREAM, 3, 20))
+	KidUI.apply_candy_style(button, COL_BUTTON, 20)
 	return button
 
 

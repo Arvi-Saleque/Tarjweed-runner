@@ -53,13 +53,33 @@ static func make_button(text: String, size: int, min_size: Vector2, bg: Color = 
 	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(color_name, Color.WHITE)
 	button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.7))
-	var hover := COL_BUTTON_HOVER if bg == COL_BUTTON else bg.lightened(0.12)
-	button.add_theme_stylebox_override("normal", make_style(bg, COL_DARK_GREEN, 3, 22))
-	button.add_theme_stylebox_override("hover", make_style(hover, COL_DARK_GREEN, 3, 22))
-	button.add_theme_stylebox_override("pressed", make_style(COL_DARK_GREEN, COL_DARK_GREEN, 3, 22))
-	button.add_theme_stylebox_override("disabled", make_style(COL_LOCKED, Color("7C7C72"), 3, 22))
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	apply_candy_style(button, bg)
 	return button
+
+
+## The "candy" look shared by the kids' buttons: a soft top shine, a darker
+## lip under the button that flattens when it is pressed, so a tap looks and
+## feels like pushing a real button (ButtonFeel adds the squish and sound).
+static func apply_candy_style(button: Button, bg: Color, radius: int = 22) -> void:
+	var hover := COL_BUTTON_HOVER if bg == COL_BUTTON else bg.lightened(0.12)
+	button.add_theme_stylebox_override("normal", make_candy_style(bg, radius, false))
+	button.add_theme_stylebox_override("hover", make_candy_style(hover, radius, false))
+	button.add_theme_stylebox_override("pressed", make_candy_style(bg.darkened(0.12), radius, true))
+	button.add_theme_stylebox_override("disabled", make_candy_style(COL_LOCKED, radius, false))
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+
+static func make_candy_style(bg: Color, radius: int, pressed: bool) -> StyleBoxFlat:
+	var style := make_style(bg, bg.darkened(0.38), 3, radius)
+	# The lip: a thick, dark bottom edge that is nearly gone when pressed.
+	style.border_width_bottom = 3 if pressed else 8
+	# Keep the text in the same place on screen as the lip shrinks.
+	style.content_margin_top += 5.0 if pressed else 0.0
+	style.shadow_color = Color(0, 0, 0, 0.0 if pressed else 0.18)
+	style.shadow_size = 0 if pressed else 6
+	style.shadow_offset = Vector2(0, 3)
+	style.anti_aliasing = true
+	return style
 
 
 static func make_style(bg: Color, border: Color, border_width: int, radius: int, margin: int = 12) -> StyleBoxFlat:
@@ -78,10 +98,10 @@ static func make_style(bg: Color, border: Color, border_width: int, radius: int,
 ## A full-screen dimmed backdrop and a 1600x900 root that scales to fit.
 ## Returns the scaled root; call fit_root() again on resize.
 static func make_screen(owner: Control, dim_color: Color = Color(0.05, 0.12, 0.06, 0.6)) -> Control:
-	owner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	owner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	owner.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.color = dim_color
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	owner.add_child(dim)

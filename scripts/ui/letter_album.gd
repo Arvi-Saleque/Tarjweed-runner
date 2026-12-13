@@ -143,7 +143,7 @@ func _make_card(letter_id: String) -> Control:
 		card.add_theme_stylebox_override(state, style)
 
 	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.offset_left = 10
 	box.offset_right = -10
 	box.offset_top = 10

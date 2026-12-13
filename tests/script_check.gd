@@ -125,6 +125,25 @@ func _run() -> void:
 	await _frames(4)
 	page.queue_free()
 
+	# Polish batch: Bangla settings (every tab), the living village behind
+	# the menu, and the star burst after a right answer.
+	var settings := Control.new()
+	settings.set_script(load("res://scripts/ui/settings.gd"))
+	add_child(settings)
+	await _frames(3)
+	for tab in [1, 2, 0]:
+		settings.call("_show_tab", tab)
+		await _frames(2)
+	settings.call("_on_close_pressed")
+	await _frames(20)
+	await _show("res://scripts/ui/village_backdrop.gd", {}, 6)
+	var burst := Control.new()
+	burst.set_script(load("res://scripts/ui/star_burst.gd"))
+	add_child(burst)
+	burst.call("burst", Vector2(400, 300))
+	await _frames(6)
+	await _show("res://scripts/ui/main_menu_screen.gd", {}, 6)
+
 	for path in _failed:
 		printerr("script_check: FAILED ", path)
 	get_tree().quit(1 if not _failed.is_empty() else 0)

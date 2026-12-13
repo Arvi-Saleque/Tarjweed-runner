@@ -134,7 +134,7 @@ func _start_round(question: Dictionary) -> void:
 
 func _fly_label(text: String) -> Label:
 	var label := make_arabic_label(text, 96, Color("1E3A2A"))
-	label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return label
 
 

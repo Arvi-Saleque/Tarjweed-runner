@@ -13,6 +13,8 @@ extends Control
 ## The first time the map opens, the hero maker opens by itself.
 ## Everything is built in code (no new art files).
 
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
+
 signal closed
 signal start_requested(stage: int, level: int)
 
@@ -39,7 +41,7 @@ const STOP_ICONS: Array[String] = ["village", "ghat", "tea", "forest", "fair", "
 const FORMS_PREVIEW_IDS: Array[String] = ["02_ba", "05_jim", "18_ain", "27_ha"]
 
 const BASE_SIZE := Vector2(1600.0, 900.0)
-const BG_TEXTURE := "res://assets/UI/play_setup/bg.png"
+const VillageBackdropScript = preload("res://scripts/ui/village_backdrop.gd")
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 
 const COL_DARK_GREEN := Color("1E5128")
@@ -83,7 +85,7 @@ var _selected_level: int = 1
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_selected_stage = clampi(GameManager.current_listen_stage, 1, ListenManager.get_stage_count())
 	if not ListenManager.is_stage_unlocked(_selected_stage):
@@ -111,17 +113,15 @@ func _notification(what: int) -> void:
 # =============================================================================
 
 func _build() -> void:
-	var bg := TextureRect.new()
-	bg.texture = load(BG_TEXTURE) as Texture2D
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The same living village as the main menu, a little calmer here.
+	var bg := Control.new()
+	bg.set_script(VillageBackdropScript)
+	bg.set("calm", true)
 	add_child(bg)
 
 	var wash := ColorRect.new()
-	wash.set_anchors_preset(Control.PRESET_FULL_RECT)
-	wash.color = Color(0.05, 0.10, 0.03, 0.18)
+	wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wash.color = Color(0.05, 0.10, 0.03, 0.10)
 	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(wash)
 
@@ -229,14 +229,17 @@ func _build_stops() -> void:
 		badge.add_child(_make_bangla_label(_bn(stage), 30, Color.WHITE))
 		button.add_child(badge)
 
+		# Stars sit on a small pill across the bottom edge of the circle, so
+		# the text is never cut by the round shape.
 		var stars := _make_bangla_label("", 20, Color.WHITE)
 		stars.name = "Stars"
-		stars.set_anchors_preset(Control.PRESET_FULL_RECT)
-		stars.offset_top = 88
+		stars.position = Vector2(STOP_SIZE * 0.5 - 56, STOP_SIZE - 20)
+		stars.size = Vector2(112, 34)
+		stars.add_theme_stylebox_override("normal", _make_style(COL_DARK_GREEN, COL_CREAM, 3, 17))
 		button.add_child(stars)
 
 		var name_label := _make_bangla_label(str(ListenManager.get_stage_info(stage).get("place", "")), 28, COL_DARK_GREEN)
-		name_label.position = center + Vector2(-110, STOP_SIZE * 0.5 + 4)
+		name_label.position = center + Vector2(-110, STOP_SIZE * 0.5 + 20)
 		name_label.size = Vector2(220, 40)
 		var name_bg := _make_style(Color(1, 0.98, 0.9, 0.85), Color(0, 0, 0, 0), 0, 16)
 		name_label.add_theme_stylebox_override("normal", name_bg)
@@ -395,8 +398,10 @@ func _refresh() -> void:
 		var stars_label := _stop_buttons[i].get_node("Stars") as Label
 		if unlocked:
 			stars_label.text = "★ %s/১৫" % _bn(ListenManager.get_stage_stars(stage))
+			(stars_label.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = COL_GOLD.darkened(0.2)
 		else:
 			stars_label.text = "বন্ধ"
+			(stars_label.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = Color("7C7C72")
 		_stop_buttons[i].modulate = Color.WHITE if unlocked else Color(1, 1, 1, 0.75)
 		var icon := _stop_buttons[i].get_node("Icon") as Control
 		icon.set("locked", not unlocked)
@@ -663,22 +668,21 @@ func _make_button(text: String, size: int, min_size: Vector2) -> Button:
 	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(color_name, Color.WHITE)
 	button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.7))
-	button.add_theme_stylebox_override("normal", _make_style(COL_BUTTON, COL_DARK_GREEN, 3, 22))
-	button.add_theme_stylebox_override("hover", _make_style(COL_BUTTON_HOVER, COL_DARK_GREEN, 3, 22))
-	button.add_theme_stylebox_override("pressed", _make_style(COL_DARK_GREEN, COL_DARK_GREEN, 3, 22))
-	button.add_theme_stylebox_override("disabled", _make_style(COL_LOCKED, Color("7C7C72"), 3, 22))
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	KidUI.apply_candy_style(button, COL_BUTTON)
 	return button
 
 
 func _set_button_selected(button: Button, selected: bool) -> void:
-	var border := COL_GOLD if selected else COL_DARK_GREEN
 	var width := 6 if selected else 3
 	for state in ["normal", "hover"]:
 		var style := button.get_theme_stylebox(state) as StyleBoxFlat
 		if style:
-			style.border_color = border
-			style.set_border_width_all(width)
+			style.border_color = COL_GOLD if selected else style.bg_color.darkened(0.38)
+			style.border_width_left = width
+			style.border_width_right = width
+			style.border_width_top = width
+			# Keep the candy lip under the button.
+			style.border_width_bottom = maxi(width, 8)
 
 
 func _make_style(bg: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:

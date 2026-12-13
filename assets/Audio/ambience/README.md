@@ -7,7 +7,7 @@ Two looping background tracks. They replace the old instrumental music.
 | `morning_birds.ogg` | Many birds singing at dawn | about 59 s |
 | `pond_frogs_birds.ogg` | A steady frog chorus with a few birds | about 61 s |
 
-The player picks one in **Settings > Background**:
+The player picks one in **সেটিংস > শব্দ > প্রকৃতির শব্দ** (Settings > Sound > nature sound):
 
 - **Mixed** (default): birds in the menu, pond during play
 - **Birds**: birds everywhere

@@ -161,7 +161,7 @@ func _start_round(question: Dictionary) -> void:
 		board.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		board.add_theme_stylebox_override("disabled", style)
 		var label := make_arabic_label(letter_text(letter_id), 104, COL_DARK_GREEN)
-		label.set_anchors_preset(Control.PRESET_FULL_RECT)
+		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		board.add_child(label)
 		var center_x: float = 200.0 + gap * (float(i) + 0.5)
 		board.position = Vector2(center_x - BOARD_SIZE.x * 0.5, GHAT_Y - BOARD_SIZE.y * 0.5)

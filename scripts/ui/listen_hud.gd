@@ -36,6 +36,7 @@ const CertificateCardScript = preload("res://scripts/ui/certificate_card.gd")
 const FestivalDecorScript = preload("res://scripts/world/festival_decor.gd")
 const LetterMagicScript = preload("res://scripts/ui/letter_magic.gd")
 const DoelNest = preload("res://scripts/story/doel_nest.gd")
+const StarBurstScript = preload("res://scripts/ui/star_burst.gd")
 ## Right answers in a row for the letter magic, and how often it may come
 ## in one level (so it stays a surprise).
 const MAGIC_STREAK := 3
@@ -76,7 +77,7 @@ func _ready() -> void:
 		return
 
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Playing together (map > পরিবার): in "বড়রা বলবে" the phone stays quiet.
 	ListenManager.prompt_voice_enabled = FamilyPlay.mode != FamilyPlay.GROWNUP_SAYS
@@ -272,7 +273,7 @@ func _create_cards() -> void:
 		_card_styles.append(style)
 
 		var label := Label.new()
-		label.set_anchors_preset(Control.PRESET_FULL_RECT)
+		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -287,7 +288,7 @@ func _create_cards() -> void:
 ## The "that was ..." card shown after a miss: the right letter big, its name under it.
 func _create_hint_panel() -> void:
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.offset_bottom = -120.0
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
@@ -408,6 +409,7 @@ func _on_answer_result(correct: bool, chosen_lane: int, correct_lane: int) -> vo
 	else:
 		_magic_streak = 0
 	if correct:
+		_celebrate_card(correct_lane)
 		var praise := HeroProfile.get_praise()
 		if FamilyPlay.mode == FamilyPlay.TURNS:
 			praise = "সাবাশ, %s!" % FamilyPlay.get_turn_name(HeroProfile.get_call_name())
@@ -571,6 +573,21 @@ func _show_feedback(text: String, color: Color) -> void:
 	_feedback_tween.tween_property(_feedback_label, "modulate:a", 0.0, 0.35)
 
 
+## A right answer: gold stars fly out of the right card, it bounces once,
+## and a light chime plays just after the coin sound.
+func _celebrate_card(lane: int) -> void:
+	if lane < 0 or lane >= _cards.size():
+		return
+	var card := _cards[lane]
+	_pulse(card)
+	var burst := StarBurstScript.new()
+	add_child(burst)
+	burst.burst(card.get_global_rect().get_center() - get_global_rect().position)
+	get_tree().create_timer(0.12).timeout.connect(func():
+		AudioManager.play_ui_sound(AudioManager.ui_sparkle)
+	)
+
+
 func _pulse(control: Control) -> void:
 	if control == null:
 		return
@@ -586,17 +603,17 @@ func _pulse(control: Control) -> void:
 
 func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 	_overlay = Control.new()
-	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_overlay)
 
 	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.05, 0.12, 0.06, 0.55)
 	_overlay.add_child(dim)
 
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_overlay.add_child(center)
 
 	var panel := PanelContainer.new()
