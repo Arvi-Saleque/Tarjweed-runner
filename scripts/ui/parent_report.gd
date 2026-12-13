@@ -6,6 +6,8 @@ extends Control
 ## stars, letters learned, the letters that need more practice and the ones
 ## they know well, and every letter with how often it was picked right.
 ## Counts come from finished levels (ListenManager letter stats).
+## Top right: "খেলার সময়", the play time before the calm goodbye card
+## (10 / 15 / 20 minutes or no limit; a bit shorter at night).
 
 const BASE_SIZE := Vector2(1600.0, 900.0)
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
@@ -23,6 +25,7 @@ const COL_NONE := Color("B8B4A6")
 ## this share of right answers.
 const LEARNED_RIGHT: int = 3
 const LEARNED_SHARE: float = 0.7
+const PlayTime = preload("res://scripts/story/play_time.gd")
 
 var _root: Control
 var _gate: Control
@@ -115,6 +118,15 @@ func _build_report() -> void:
 	back.position = Vector2(86, 40)
 	back.pressed.connect(_close)
 	_root.add_child(back)
+
+	var time_button := _make_button("", 22, Vector2(300, 60))
+	time_button.position = Vector2(1180, 40)
+	time_button.text = "খেলার সময়: %s" % PlayTime.get_option_label(PlayTime.get_limit_minutes())
+	time_button.pressed.connect(func() -> void:
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		PlayTime.cycle_limit()
+		time_button.text = "খেলার সময়: %s" % PlayTime.get_option_label(PlayTime.get_limit_minutes()))
+	_root.add_child(time_button)
 
 	var stats: Dictionary = ListenManager.get_letter_stats()
 	var letters: Array[Dictionary] = ListenManager.get_all_letters()

@@ -1,0 +1,598 @@
+extends RefCounted
+## StoryArt - simple flat pictures drawn in code for the story pages, the
+## bridge game, the goodbye card and the hero maker. No image files.
+##
+## Every function draws on a CanvasItem (call it from _draw()). Scenes are
+## drawn inside a Rect2; positions are given as fractions of that rect, and
+## sizes scale with its height (a 520 px high rect is scale 1).
+##
+## Scene kinds (draw_scene):
+##   village_calm, storm, letters_gone, doel_meets_hero, paddy, ghat, tea,
+##   forest, fair, beach, letters_home, night_sleep, doel_yawn, celebrate
+
+const HeroProfile = preload("res://scripts/story/hero_profile.gd")
+const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
+
+const SKY_DAY_TOP := Color("8FD0F2")
+const SKY_DAY_LOW := Color("DFF3F8")
+const SKY_EVENING_TOP := Color("F3A66B")
+const SKY_EVENING_LOW := Color("FCE3B3")
+const SKY_STORM_TOP := Color("4A5568")
+const SKY_STORM_LOW := Color("8A94A6")
+const SKY_NIGHT_TOP := Color("1F2A4D")
+const SKY_NIGHT_LOW := Color("44507A")
+const GRASS := Color("7CC051")
+const GRASS_DARK := Color("4E9A3A")
+const PADDY := Color("B9D65A")
+const WATER := Color("4FA3D9")
+const WATER_LIGHT := Color("8CCBEF")
+const SAND := Color("F0D9A0")
+const MUD := Color("9C7A4F")
+const WOOD := Color("8A5A2B")
+const WOOD_DARK := Color("5E3B1A")
+const ROOF := Color("C9653A")
+const WALL := Color("F4E2B8")
+const LEAF := Color("3E8E41")
+const LEAF_DARK := Color("2E6B30")
+const DOEL_BLACK := Color("1D2230")
+const DOEL_WHITE := Color("F7F7F2")
+const SKIN := Color("C68A5E")
+const HAIR := Color("2A1B12")
+const TIGER := Color("E98A2C")
+const TIGER_STRIPE := Color("3A2412")
+const ELEPHANT := Color("9AA3AE")
+const ELEPHANT_DARK := Color("6F7883")
+const SUN := Color("FFD54A")
+const LETTER_INK := Color("1E5128")
+
+
+# =============================================================================
+# Whole scenes
+# =============================================================================
+
+static func draw_scene(ci: CanvasItem, kind: String, rect: Rect2, t: float = 0.0) -> void:
+	var s := rect.size.y / 520.0
+	match kind:
+		"village_calm":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			sun(ci, _p(rect, 0.84, 0.18), 46.0 * s)
+			cloud(ci, _p(rect, 0.22 + 0.02 * sin(t * 0.4), 0.16), 1.0 * s)
+			_ground(ci, rect, 0.62, GRASS)
+			paddy_rows(ci, rect, 0.70)
+			tree(ci, _p(rect, 0.12, 0.62), 1.1 * s)
+			maktab(ci, _p(rect, 0.55, 0.62), 1.0 * s, true)
+			doel(ci, _p(rect, 0.55, 0.30), 0.8 * s, "happy", t)
+		"storm":
+			_sky(ci, rect, SKY_STORM_TOP, SKY_STORM_LOW)
+			cloud(ci, _p(rect, 0.25, 0.14), 1.4 * s, Color("5D6677"))
+			cloud(ci, _p(rect, 0.70, 0.12), 1.6 * s, Color("5D6677"))
+			_ground(ci, rect, 0.64, GRASS_DARK)
+			tree(ci, _p(rect, 0.14, 0.64), 1.1 * s, 0.25 + 0.05 * sin(t * 3.0))
+			maktab(ci, _p(rect, 0.40, 0.64), 0.9 * s, true)
+			_rain(ci, rect, t)
+			var flying := ["ا", "ب", "ت", "م", "ن", "ل", "ر"]
+			for i in flying.size():
+				var fx := 0.50 + 0.07 * float(i) + 0.02 * sin(t * 2.0 + float(i))
+				var fy := 0.20 + 0.06 * float(i % 3) + 0.03 * cos(t * 2.4 + float(i))
+				letter_glyph(ci, flying[i], _p(rect, fx, fy), 54.0 * s, Color(1, 1, 1, 0.95), 0.4 * sin(t + float(i)))
+			doel(ci, _p(rect, 0.20, 0.34), 0.7 * s, "scared", t)
+		"letters_gone":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			_ground(ci, rect, 0.62, GRASS)
+			maktab(ci, _p(rect, 0.50, 0.62), 1.2 * s, false)
+			doel(ci, _p(rect, 0.27, 0.44), 0.9 * s, "sad_soft", t)
+			hero(ci, _p(rect, 0.75, 0.86), 1.0 * s, t)
+		"doel_meets_hero":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			sun(ci, _p(rect, 0.12, 0.16), 40.0 * s)
+			_ground(ci, rect, 0.66, GRASS)
+			tree(ci, _p(rect, 0.80, 0.66), 1.2 * s)
+			hero(ci, _p(rect, 0.40, 0.90), 1.3 * s, t)
+			doel(ci, _p(rect, 0.58, 0.42 + 0.02 * sin(t * 3.0)), 0.9 * s, "happy", t)
+			_heart(ci, _p(rect, 0.50, 0.30), 16.0 * s)
+		"paddy":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			sun(ci, _p(rect, 0.84, 0.16), 42.0 * s)
+			_ground(ci, rect, 0.52, PADDY)
+			paddy_rows(ci, rect, 0.56)
+			paddy_rows(ci, rect, 0.72)
+			hero(ci, _p(rect, 0.32, 0.92), 1.1 * s, t)
+			doel(ci, _p(rect, 0.45, 0.48), 0.7 * s, "happy", t)
+			letter_glyph(ci, "ب", _p(rect, 0.70, 0.62), 70.0 * s, LETTER_INK, 0.0, true)
+		"ghat":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			_ground(ci, rect, 0.48, GRASS)
+			_water(ci, rect, 0.56, t)
+			boat(ci, _p(rect, 0.58 + 0.01 * sin(t), 0.68), 1.3 * s, true)
+			for i in 4:
+				ci.draw_rect(Rect2(_p(rect, 0.06 + 0.05 * float(i), 0.52), Vector2(60 * s, 10 * s)), MUD)
+			hero(ci, _p(rect, 0.18, 0.62), 0.9 * s, t)
+			doel(ci, _p(rect, 0.34, 0.34), 0.7 * s, "happy", t)
+			letter_glyph(ci, "س", _p(rect, 0.82, 0.30), 64.0 * s, LETTER_INK, 0.0, true)
+		"tea":
+			_sky(ci, rect, SKY_EVENING_TOP, SKY_EVENING_LOW)
+			sun(ci, _p(rect, 0.80, 0.30), 50.0 * s)
+			for row in 5:
+				var y := 0.46 + 0.11 * float(row)
+				var hill := PackedVector2Array()
+				for k in 17:
+					var x := float(k) / 16.0
+					hill.append(_p(rect, x, y - 0.04 * sin(x * 6.0 + float(row))))
+				hill.append(_p(rect, 1.0, 1.0))
+				hill.append(_p(rect, 0.0, 1.0))
+				ci.draw_colored_polygon(hill, LEAF.lerp(GRASS, 0.18 * float(row)))
+			hero(ci, _p(rect, 0.30, 0.92), 1.1 * s, t)
+			doel(ci, _p(rect, 0.44, 0.50), 0.7 * s, "happy", t)
+			letter_glyph(ci, "ش", _p(rect, 0.68, 0.40), 64.0 * s, Color.WHITE, 0.0, true)
+		"forest":
+			_sky(ci, rect, Color("9ED9C9"), Color("E3F5EA"))
+			_water(ci, rect, 0.72, t)
+			for i in 6:
+				mangrove(ci, _p(rect, 0.06 + 0.18 * float(i), 0.74), (0.9 + 0.2 * float(i % 2)) * s)
+			tiger_cub(ci, _p(rect, 0.66, 0.74), 1.0 * s, t)
+			hero(ci, _p(rect, 0.30, 0.86), 1.0 * s, t)
+			doel(ci, _p(rect, 0.46, 0.40), 0.7 * s, "happy", t)
+		"fair":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			_ground(ci, rect, 0.64, SAND.darkened(0.08))
+			var stall_colors := [Color("E45A5A"), Color("F2B33D"), Color("4FA3D9"), Color("8E5BC8")]
+			for i in 4:
+				_stall(ci, _p(rect, 0.12 + 0.24 * float(i), 0.64), 0.9 * s, stall_colors[i])
+			_bunting(ci, rect, 0.10)
+			hero(ci, _p(rect, 0.50, 0.94), 1.0 * s, t)
+			letter_glyph(ci, "ح", _p(rect, 0.30, 0.80), 58.0 * s, LETTER_INK, 0.0, true)
+			letter_glyph(ci, "ه", _p(rect, 0.70, 0.80), 58.0 * s, LETTER_INK, 0.0, true)
+			doel(ci, _p(rect, 0.62, 0.46), 0.7 * s, "happy", t)
+		"beach":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			sun(ci, _p(rect, 0.18, 0.18), 44.0 * s)
+			_water(ci, rect, 0.42, t)
+			_ground(ci, rect, 0.62, SAND)
+			for i in 3:
+				var wx := 0.15 + 0.3 * float(i)
+				ci.draw_arc(_p(rect, wx, 0.61), 40.0 * s, PI, TAU, 12, Color(1, 1, 1, 0.9), 4.0 * s)
+			hero(ci, _p(rect, 0.28, 0.94), 1.0 * s, t)
+			doel(ci, _p(rect, 0.42, 0.52), 0.7 * s, "happy", t)
+			letter_glyph(ci, "بـ", _p(rect, 0.66, 0.80), 48.0 * s, MUD.darkened(0.2))
+			letter_glyph(ci, "ـبـ", _p(rect, 0.76, 0.80), 48.0 * s, MUD.darkened(0.2))
+			letter_glyph(ci, "ـب", _p(rect, 0.86, 0.80), 48.0 * s, MUD.darkened(0.2))
+		"letters_home":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			sun(ci, _p(rect, 0.86, 0.16), 44.0 * s)
+			_ground(ci, rect, 0.64, GRASS)
+			maktab(ci, _p(rect, 0.46, 0.64), 1.2 * s, true)
+			hero(ci, _p(rect, 0.80, 0.92), 1.0 * s, t)
+			doel(ci, _p(rect, 0.64, 0.40 + 0.02 * sin(t * 4.0)), 0.8 * s, "happy", t)
+			for i in 6:
+				var sp := _p(rect, 0.15 + 0.14 * float(i), 0.12 + 0.05 * float(i % 2))
+				_sparkle(ci, sp, (8.0 + 3.0 * sin(t * 3.0 + float(i))) * s, SUN)
+		"night_sleep":
+			_sky(ci, rect, SKY_NIGHT_TOP, SKY_NIGHT_LOW)
+			_moon(ci, _p(rect, 0.80, 0.18), 36.0 * s)
+			for i in 9:
+				_sparkle(ci, _p(rect, 0.06 + 0.1 * float(i), 0.08 + 0.08 * float(i % 3)), 5.0 * s, Color(1, 1, 0.8, 0.8))
+			_ground(ci, rect, 0.70, GRASS_DARK.darkened(0.3))
+			tree(ci, _p(rect, 0.45, 0.70), 1.4 * s, 0.0, LEAF_DARK.darkened(0.3))
+			doel(ci, _p(rect, 0.45, 0.36), 0.9 * s, "sleep", t)
+		"doel_yawn":
+			_sky(ci, rect, SKY_EVENING_TOP, SKY_EVENING_LOW)
+			sun(ci, _p(rect, 0.82, 0.62), 50.0 * s)
+			_ground(ci, rect, 0.70, GRASS_DARK)
+			tree(ci, _p(rect, 0.40, 0.70), 1.4 * s)
+			doel(ci, _p(rect, 0.40, 0.36), 0.9 * s, "yawn", t)
+			hero(ci, _p(rect, 0.70, 0.96), 0.9 * s, t)
+		"celebrate":
+			_sky(ci, rect, SKY_EVENING_TOP, SKY_EVENING_LOW)
+			_ground(ci, rect, 0.66, GRASS)
+			hero(ci, _p(rect, 0.40, 0.94), 1.2 * s, t, true)
+			doel(ci, _p(rect, 0.60, 0.36 + 0.03 * sin(t * 5.0)), 0.9 * s, "happy", t)
+			_confetti(ci, rect, t)
+		_:
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			_ground(ci, rect, 0.64, GRASS)
+
+
+# =============================================================================
+# Pieces
+# =============================================================================
+
+static func sun(ci: CanvasItem, center: Vector2, radius: float) -> void:
+	for i in 12:
+		var a := TAU * float(i) / 12.0
+		ci.draw_line(center + Vector2(cos(a), sin(a)) * radius * 1.15,
+				center + Vector2(cos(a), sin(a)) * radius * 1.45, SUN, maxf(2.0, radius * 0.08))
+	ci.draw_circle(center, radius, SUN)
+
+
+static func cloud(ci: CanvasItem, center: Vector2, s: float, color: Color = Color(1, 1, 1, 0.95)) -> void:
+	ci.draw_circle(center + Vector2(-40, 8) * s, 28.0 * s, color)
+	ci.draw_circle(center + Vector2(0, -6) * s, 38.0 * s, color)
+	ci.draw_circle(center + Vector2(42, 8) * s, 28.0 * s, color)
+	ci.draw_rect(Rect2(center + Vector2(-40, 8) * s, Vector2(82, 28) * s), color)
+
+
+static func tree(ci: CanvasItem, base: Vector2, s: float, bend: float = 0.0, leaf: Color = LEAF) -> void:
+	var top := base + Vector2(bend * 60.0, -120.0) * s
+	ci.draw_line(base, top, WOOD, 16.0 * s)
+	ci.draw_circle(top + Vector2(-30, 10) * s, 46.0 * s, leaf.darkened(0.12))
+	ci.draw_circle(top + Vector2(30, 10) * s, 46.0 * s, leaf.darkened(0.12))
+	ci.draw_circle(top + Vector2(0, -24) * s, 54.0 * s, leaf)
+
+
+static func mangrove(ci: CanvasItem, base: Vector2, s: float) -> void:
+	for k in 4:
+		var foot := base + Vector2(-30.0 + 20.0 * float(k), 0.0) * s
+		ci.draw_line(foot, base + Vector2(0, -40) * s, WOOD_DARK, 4.0 * s)
+	ci.draw_line(base + Vector2(0, -40) * s, base + Vector2(0, -110) * s, WOOD_DARK, 8.0 * s)
+	ci.draw_circle(base + Vector2(-22, -116) * s, 34.0 * s, LEAF_DARK)
+	ci.draw_circle(base + Vector2(22, -116) * s, 34.0 * s, LEAF_DARK)
+	ci.draw_circle(base + Vector2(0, -140) * s, 38.0 * s, LEAF)
+
+
+## Village school (maktab): mud walls, tin roof, a slate on the wall.
+## with_letters puts letters back on the slate.
+static func maktab(ci: CanvasItem, base: Vector2, s: float, with_letters: bool) -> void:
+	var w := 220.0 * s
+	var h := 120.0 * s
+	ci.draw_rect(Rect2(base + Vector2(-w * 0.5, -h), Vector2(w, h)), WALL)
+	var roof := PackedVector2Array([
+		base + Vector2(-w * 0.62, -h), base + Vector2(w * 0.62, -h), base + Vector2(0, -h - 80.0 * s),
+	])
+	ci.draw_colored_polygon(roof, ROOF)
+	ci.draw_rect(Rect2(base + Vector2(-24, -70) * s, Vector2(48, 70) * s), WOOD)
+	var slate := Rect2(base + Vector2(40, -100) * s, Vector2(64, 44) * s)
+	ci.draw_rect(slate, Color("2F4F3A"))
+	ci.draw_rect(slate, WOOD, false, 3.0 * s)
+	if with_letters:
+		letter_glyph(ci, "ا ب ت", slate.get_center(), 22.0 * s, Color.WHITE)
+	var left_slate := Rect2(base + Vector2(-104, -100) * s, Vector2(64, 44) * s)
+	ci.draw_rect(left_slate, Color("2F4F3A"))
+	ci.draw_rect(left_slate, WOOD, false, 3.0 * s)
+	if with_letters:
+		letter_glyph(ci, "م ن", left_slate.get_center(), 22.0 * s, Color.WHITE)
+
+
+## Small country boat. with_boatman adds the boatman (মাঝি চাচা) with an oar.
+static func boat(ci: CanvasItem, center: Vector2, s: float, with_boatman: bool = false) -> void:
+	var hull := PackedVector2Array([
+		center + Vector2(-110, -10) * s, center + Vector2(110, -10) * s,
+		center + Vector2(80, 22) * s, center + Vector2(-80, 22) * s,
+	])
+	ci.draw_colored_polygon(hull, WOOD)
+	ci.draw_line(center + Vector2(-110, -10) * s, center + Vector2(110, -10) * s, WOOD_DARK, 5.0 * s)
+	ci.draw_arc(center + Vector2(0, -12) * s, 46.0 * s, PI, TAU, 12, Color("D9B47A"), 10.0 * s)
+	if with_boatman:
+		var feet := center + Vector2(78, -12) * s
+		ci.draw_line(feet, feet + Vector2(0, -50) * s, Color("F4F1E6"), 18.0 * s)
+		ci.draw_circle(feet + Vector2(0, -64) * s, 14.0 * s, SKIN.darkened(0.15))
+		ci.draw_rect(Rect2(feet + Vector2(-16, -82) * s, Vector2(32, 8) * s), Color("F4F1E6"))
+		ci.draw_line(feet + Vector2(-30, -60) * s, feet + Vector2(40, 30) * s, WOOD_DARK, 4.0 * s)
+
+
+## Doel (magpie robin): black with a white wing bar and belly, tail up.
+## mood: happy, scared, sad_soft, sleep, yawn.
+static func doel(ci: CanvasItem, center: Vector2, s: float, mood: String = "happy", t: float = 0.0) -> void:
+	var tail := PackedVector2Array([
+		center + Vector2(-36, -4) * s, center + Vector2(-74, -54) * s,
+		center + Vector2(-60, -62) * s, center + Vector2(-24, -16) * s,
+	])
+	ci.draw_colored_polygon(tail, DOEL_BLACK)
+	ellipse(ci, center, 44.0 * s, 30.0 * s, DOEL_BLACK)
+	ellipse(ci, center + Vector2(8, 12) * s, 30.0 * s, 15.0 * s, DOEL_WHITE)
+	var wing_up := 0.0
+	if mood == "happy":
+		wing_up = 6.0 * sin(t * 6.0)
+	var wing := PackedVector2Array([
+		center + Vector2(-20, -10 - wing_up) * s, center + Vector2(18, -14 - wing_up) * s,
+		center + Vector2(6, 0) * s, center + Vector2(-26, 2) * s,
+	])
+	ci.draw_colored_polygon(wing, DOEL_BLACK.lightened(0.15))
+	ci.draw_line(center + Vector2(-18, -2) * s, center + Vector2(10, -6) * s, DOEL_WHITE, 5.0 * s)
+	var head := center + Vector2(38, -26) * s
+	ci.draw_circle(head, 21.0 * s, DOEL_BLACK)
+	var beak := PackedVector2Array([
+		head + Vector2(18, -4) * s, head + Vector2(38, 2) * s, head + Vector2(18, 6) * s,
+	])
+	ci.draw_colored_polygon(beak, Color("2B2B2B"))
+	var eye := head + Vector2(6, -6) * s
+	match mood:
+		"sleep":
+			ci.draw_arc(eye, 5.0 * s, 0.2, PI - 0.2, 6, DOEL_WHITE, 2.5 * s)
+			var zpos := head + Vector2(10, -40) * s
+			var bob := 6.0 * sin(t * 1.5)
+			draw_text(ci, "z", zpos + Vector2(0, bob) * s, 22.0 * s, Color(1, 1, 1, 0.9))
+			draw_text(ci, "z", zpos + Vector2(20, -22 + bob) * s, 30.0 * s, Color(1, 1, 1, 0.8))
+		"yawn":
+			ci.draw_arc(eye, 5.0 * s, 0.2, PI - 0.2, 6, DOEL_WHITE, 2.5 * s)
+			ci.draw_circle(head + Vector2(20, 2) * s, 6.0 * s, Color("C0392B"))
+		"scared":
+			ci.draw_circle(eye, 6.0 * s, DOEL_WHITE)
+			ci.draw_circle(eye, 3.0 * s, DOEL_BLACK)
+		"sad_soft":
+			ci.draw_circle(eye, 4.5 * s, DOEL_WHITE)
+			ci.draw_circle(eye + Vector2(0, 1) * s, 2.2 * s, DOEL_BLACK)
+		_:
+			ci.draw_circle(eye, 5.0 * s, DOEL_WHITE)
+			ci.draw_circle(eye + Vector2(1, 0) * s, 2.5 * s, DOEL_BLACK)
+	# Little feet.
+	ci.draw_line(center + Vector2(-4, 28) * s, center + Vector2(-8, 42) * s, Color("3A3A3A"), 3.0 * s)
+	ci.draw_line(center + Vector2(10, 28) * s, center + Vector2(8, 42) * s, Color("3A3A3A"), 3.0 * s)
+
+
+## The child's own hero, in the outfit and colour picked in the hero maker.
+## base is where the feet stand. cheer raises both arms.
+static func hero(ci: CanvasItem, base: Vector2, s: float, t: float = 0.0, cheer: bool = false,
+		outfit: String = "", color: Color = Color(0, 0, 0, 0)) -> void:
+	if outfit.is_empty():
+		outfit = HeroProfile.get_outfit()
+		color = HeroProfile.get_main_color()
+	elif color.a <= 0.0:
+		color = PlayerOutfits.get_color(outfit, 0)
+	var girl := PlayerOutfits.is_girl_outfit(outfit)
+	var bob := 3.0 * sin(t * 4.0) * s
+	var hip := base + Vector2(0, -70) * s + Vector2(0, bob)
+	var neck := hip + Vector2(0, -78) * s
+	var head := neck + Vector2(0, -34) * s
+	var leg_color := Color("1E2A44")
+	match outfit:
+		"bd_panjabi":
+			leg_color = Color("F4F1E6")
+		"bd_lungi":
+			leg_color = Color("234A8C")
+		"bd_school":
+			leg_color = color
+		"bd_salwar":
+			leg_color = PlayerOutfits.SALWAR_CREAM
+		"bd_frock":
+			leg_color = PlayerOutfits.LEGGING_WHITE
+		"bd_school_girl":
+			leg_color = Color.WHITE
+	# Legs
+	ci.draw_line(hip + Vector2(-12, 0) * s, base + Vector2(-14, 0), leg_color, 16.0 * s)
+	ci.draw_line(hip + Vector2(12, 0) * s, base + Vector2(14, 0), leg_color, 16.0 * s)
+	ci.draw_circle(base + Vector2(-16, 0), 8.0 * s, Color("3A2414"))
+	ci.draw_circle(base + Vector2(16, 0), 8.0 * s, Color("3A2414"))
+	# Body
+	var body_color := color
+	if outfit == "bd_school":
+		body_color = Color(0.96, 0.97, 0.98)
+	var hem := 26.0 if not girl else 40.0
+	var body := PackedVector2Array([
+		neck + Vector2(-24, 0) * s, neck + Vector2(24, 0) * s,
+		hip + Vector2(hem, 14) * s, hip + Vector2(-hem, 14) * s,
+	])
+	if outfit == "bd_lungi":
+		body = PackedVector2Array([
+			neck + Vector2(-24, 0) * s, neck + Vector2(24, 0) * s,
+			hip + Vector2(26, -24) * s, hip + Vector2(-26, -24) * s,
+		])
+		var lungi := PackedVector2Array([
+			hip + Vector2(-26, -24) * s, hip + Vector2(26, -24) * s,
+			base + Vector2(24, -14) * s, base + Vector2(-24, -14) * s,
+		])
+		ci.draw_colored_polygon(lungi, Color("234A8C"))
+		for k in 3:
+			var y := hip.y + (-16.0 + 22.0 * float(k)) * s
+			ci.draw_line(Vector2(hip.x - 24 * s, y), Vector2(hip.x + 24 * s, y), Color("2E7D57"), 4.0 * s)
+	ci.draw_colored_polygon(body, body_color)
+	if outfit == "bd_frock":
+		ci.draw_line(hip + Vector2(-hem, 12) * s, hip + Vector2(hem, 12) * s, color.lerp(Color.WHITE, 0.62), 6.0 * s)
+	if outfit == "bd_school":
+		ci.draw_line(neck + Vector2(0, 4) * s, neck + Vector2(0, 44) * s, color, 7.0 * s)
+	# Arms
+	var arm_color := body_color if girl or outfit == "bd_panjabi" else SKIN
+	if outfit == "bd_frock":
+		arm_color = SKIN
+	var hand_l := neck + (Vector2(-52, -60) if cheer else Vector2(-40, 50)) * s
+	var hand_r := neck + (Vector2(52, -60) if cheer else Vector2(40, 50)) * s
+	if not cheer:
+		hand_r += Vector2(0, -6.0 * sin(t * 4.0)) * s
+	ci.draw_line(neck + Vector2(-20, 6) * s, hand_l, arm_color, 12.0 * s)
+	ci.draw_line(neck + Vector2(20, 6) * s, hand_r, arm_color, 12.0 * s)
+	ci.draw_circle(hand_l, 7.0 * s, SKIN)
+	ci.draw_circle(hand_r, 7.0 * s, SKIN)
+	# Head
+	var scarf := outfit == "bd_salwar" or outfit == "bd_school_girl"
+	if scarf:
+		var scarf_color := Color.WHITE if outfit == "bd_school_girl" else color.lerp(Color.WHITE, 0.55)
+		ci.draw_circle(head + Vector2(0, 4) * s, 36.0 * s, scarf_color)
+		var drape := PackedVector2Array([
+			head + Vector2(-34, 10) * s, head + Vector2(34, 10) * s,
+			neck + Vector2(34, 22) * s, neck + Vector2(-34, 22) * s,
+		])
+		ci.draw_colored_polygon(drape, scarf_color)
+	elif girl:
+		ci.draw_circle(head + Vector2(0, -2) * s, 33.0 * s, HAIR)
+		ci.draw_rect(Rect2(head + Vector2(-33, -2) * s, Vector2(66, 44) * s), HAIR)
+	ci.draw_circle(head, 27.0 * s, SKIN)
+	if outfit == "bd_frock":
+		ci.draw_circle(head + Vector2(0, -24) * s, 22.0 * s, HAIR)
+		ci.draw_circle(head + Vector2(26, -26) * s, 9.0 * s, color)
+		var orna := PackedVector2Array([
+			neck + Vector2(-26, -2) * s, neck + Vector2(26, -2) * s,
+			neck + Vector2(20, 12) * s, neck + Vector2(-20, 12) * s,
+		])
+		ci.draw_colored_polygon(orna, color.lerp(Color.WHITE, 0.62))
+	elif not girl:
+		ci.draw_arc(head + Vector2(0, -4) * s, 27.0 * s, PI + 0.3, TAU - 0.3, 10, HAIR, 10.0 * s)
+		if outfit == "bd_panjabi":
+			ci.draw_rect(Rect2(head + Vector2(-26, -34) * s, Vector2(52, 16) * s), Color("FBFBF6"))
+	# Face
+	ci.draw_circle(head + Vector2(-9, -2) * s, 3.5 * s, Color("2A1B12"))
+	ci.draw_circle(head + Vector2(9, -2) * s, 3.5 * s, Color("2A1B12"))
+	ci.draw_arc(head + Vector2(0, 6) * s, 9.0 * s, 0.3, PI - 0.3, 8, Color("7A3B22"), 2.5 * s)
+
+
+static func tiger_cub(ci: CanvasItem, base: Vector2, s: float, t: float = 0.0) -> void:
+	var body := base + Vector2(0, -40) * s
+	ellipse(ci, body, 58.0 * s, 34.0 * s, TIGER)
+	for k in 4:
+		var x := body.x + (-30.0 + 18.0 * float(k)) * s
+		ci.draw_line(Vector2(x, body.y - 30 * s), Vector2(x + 6 * s, body.y - 8 * s), TIGER_STRIPE, 5.0 * s)
+	var tail_tip := body + Vector2(-90, -30 + 8.0 * sin(t * 3.0)) * s
+	ci.draw_line(body + Vector2(-54, -6) * s, tail_tip, TIGER, 9.0 * s)
+	for k in 4:
+		var lx := body.x + (-38.0 + 24.0 * float(k)) * s
+		ci.draw_line(Vector2(lx, body.y + 20 * s), Vector2(lx, base.y), TIGER, 13.0 * s)
+	var head := body + Vector2(56, -26) * s
+	ci.draw_circle(head + Vector2(-20, -26) * s, 12.0 * s, TIGER)
+	ci.draw_circle(head + Vector2(20, -26) * s, 12.0 * s, TIGER)
+	ci.draw_circle(head, 34.0 * s, TIGER)
+	ellipse(ci, head + Vector2(0, 12) * s, 20.0 * s, 13.0 * s, Color("FFF4E0"))
+	ci.draw_line(head + Vector2(-6, -32) * s, head + Vector2(-2, -18) * s, TIGER_STRIPE, 4.0 * s)
+	ci.draw_line(head + Vector2(6, -32) * s, head + Vector2(2, -18) * s, TIGER_STRIPE, 4.0 * s)
+	ci.draw_circle(head + Vector2(-12, -4) * s, 4.5 * s, Color("1B1B1B"))
+	ci.draw_circle(head + Vector2(12, -4) * s, 4.5 * s, Color("1B1B1B"))
+	ci.draw_circle(head + Vector2(0, 8) * s, 4.0 * s, Color("5A2E1B"))
+
+
+static func elephant(ci: CanvasItem, base: Vector2, s: float, t: float = 0.0) -> void:
+	var body := base + Vector2(0, -60) * s
+	ellipse(ci, body, 74.0 * s, 48.0 * s, ELEPHANT)
+	for k in 4:
+		var lx := body.x + (-48.0 + 30.0 * float(k)) * s
+		ci.draw_rect(Rect2(Vector2(lx - 10 * s, body.y + 20 * s), Vector2(20, 40) * s), ELEPHANT)
+	var head := body + Vector2(70, -22) * s
+	ellipse(ci, head + Vector2(-16, 0) * s, 26.0 * s, 34.0 * s, ELEPHANT_DARK)
+	ci.draw_circle(head, 36.0 * s, ELEPHANT)
+	var swing := 10.0 * sin(t * 2.0)
+	var trunk := PackedVector2Array([
+		head + Vector2(22, 6) * s, head + Vector2(40, 40) * s,
+		head + Vector2(46 + swing, 70) * s, head + Vector2(34 + swing, 74) * s,
+		head + Vector2(26, 44) * s, head + Vector2(10, 16) * s,
+	])
+	ci.draw_colored_polygon(trunk, ELEPHANT)
+	ci.draw_circle(head + Vector2(10, -8) * s, 4.5 * s, Color("1B1B1B"))
+	ci.draw_line(body + Vector2(-72, -8) * s, body + Vector2(-86, 16) * s, ELEPHANT_DARK, 4.0 * s)
+
+
+## An Arabic letter (or short text) centred on a point.
+static func letter_glyph(ci: CanvasItem, text: String, center: Vector2, size: float, color: Color,
+		_tilt: float = 0.0, with_halo: bool = false) -> void:
+	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
+	var font_size := int(maxf(8.0, size))
+	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+	if with_halo:
+		ci.draw_circle(center, size * 0.75, Color(1, 1, 0.9, 0.75))
+	var pos := center + Vector2(-text_size.x * 0.5, font.get_ascent(font_size) - text_size.y * 0.5)
+	ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+
+## Plain Latin / Bangla text (used for the sleeping "z").
+static func draw_text(ci: CanvasItem, text: String, pos: Vector2, size: float, color: Color) -> void:
+	var font: Font = UITheme.font_bangla if UITheme.font_bangla else ThemeDB.fallback_font
+	ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(maxf(8.0, size)), color)
+
+
+static func ellipse(ci: CanvasItem, center: Vector2, rx: float, ry: float, color: Color, segments: int = 20) -> void:
+	var points := PackedVector2Array()
+	for i in segments:
+		var a := TAU * float(i) / float(segments)
+		points.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+	ci.draw_colored_polygon(points, color)
+
+
+static func paddy_rows(ci: CanvasItem, rect: Rect2, y_frac: float) -> void:
+	var s := rect.size.y / 520.0
+	var y := rect.position.y + rect.size.y * y_frac
+	var x := rect.position.x + 10.0 * s
+	while x < rect.end.x:
+		ci.draw_line(Vector2(x, y), Vector2(x - 6 * s, y - 22 * s), GRASS_DARK, 3.0 * s)
+		ci.draw_line(Vector2(x, y), Vector2(x + 6 * s, y - 24 * s), GRASS_DARK, 3.0 * s)
+		x += 26.0 * s
+
+
+# =============================================================================
+# Inner helpers
+# =============================================================================
+
+static func _p(rect: Rect2, fx: float, fy: float) -> Vector2:
+	return rect.position + Vector2(rect.size.x * fx, rect.size.y * fy)
+
+
+static func _sky(ci: CanvasItem, rect: Rect2, top: Color, low: Color) -> void:
+	var bands := 8
+	for i in bands:
+		var f := float(i) / float(bands)
+		var band := Rect2(rect.position + Vector2(0, rect.size.y * f), Vector2(rect.size.x, rect.size.y / float(bands) + 1.0))
+		ci.draw_rect(band, top.lerp(low, f))
+
+
+static func _ground(ci: CanvasItem, rect: Rect2, from_y: float, color: Color) -> void:
+	var top := rect.position.y + rect.size.y * from_y
+	ci.draw_rect(Rect2(Vector2(rect.position.x, top), Vector2(rect.size.x, rect.end.y - top)), color)
+
+
+static func _water(ci: CanvasItem, rect: Rect2, from_y: float, t: float) -> void:
+	var s := rect.size.y / 520.0
+	_ground(ci, rect, from_y, WATER)
+	var top := rect.position.y + rect.size.y * from_y
+	for row in 3:
+		var y := top + (20.0 + 30.0 * float(row)) * s
+		var x := rect.position.x + fmod(t * 20.0 + float(row) * 40.0, 80.0) * s
+		while x < rect.end.x:
+			ci.draw_arc(Vector2(x, y), 14.0 * s, PI + 0.4, TAU - 0.4, 6, WATER_LIGHT, 3.0 * s)
+			x += 80.0 * s
+
+
+static func _rain(ci: CanvasItem, rect: Rect2, t: float) -> void:
+	var s := rect.size.y / 520.0
+	for i in 40:
+		var fx := fmod(float(i) * 0.137 + t * 0.15, 1.0)
+		var fy := fmod(float(i) * 0.291 + t * 0.9, 1.0)
+		var p := _p(rect, fx, fy)
+		ci.draw_line(p, p + Vector2(-8, 22) * s, Color(0.85, 0.9, 1.0, 0.7), 2.0 * s)
+
+
+static func _moon(ci: CanvasItem, center: Vector2, radius: float) -> void:
+	ci.draw_circle(center, radius, Color("FFF4C2"))
+	ci.draw_circle(center + Vector2(radius * 0.45, -radius * 0.2), radius * 0.85, SKY_NIGHT_TOP)
+
+
+static func _sparkle(ci: CanvasItem, center: Vector2, size: float, color: Color) -> void:
+	ci.draw_line(center + Vector2(-size, 0), center + Vector2(size, 0), color, maxf(1.5, size * 0.25))
+	ci.draw_line(center + Vector2(0, -size), center + Vector2(0, size), color, maxf(1.5, size * 0.25))
+
+
+static func _heart(ci: CanvasItem, center: Vector2, size: float) -> void:
+	var red := Color("E5534B")
+	ci.draw_circle(center + Vector2(-size * 0.5, 0), size * 0.6, red)
+	ci.draw_circle(center + Vector2(size * 0.5, 0), size * 0.6, red)
+	ci.draw_colored_polygon(PackedVector2Array([
+		center + Vector2(-size * 1.05, size * 0.2), center + Vector2(size * 1.05, size * 0.2),
+		center + Vector2(0, size * 1.3),
+	]), red)
+
+
+static func _stall(ci: CanvasItem, base: Vector2, s: float, color: Color) -> void:
+	ci.draw_rect(Rect2(base + Vector2(-60, -90) * s, Vector2(120, 90) * s), Color("F7E7C4"))
+	var roof := PackedVector2Array([
+		base + Vector2(-72, -90) * s, base + Vector2(72, -90) * s, base + Vector2(0, -140) * s,
+	])
+	ci.draw_colored_polygon(roof, color)
+	for k in 3:
+		ci.draw_circle(base + Vector2(-34 + 34 * k, -40) * s, 12.0 * s, color.lerp(Color.WHITE, 0.3))
+
+
+static func _bunting(ci: CanvasItem, rect: Rect2, y_frac: float) -> void:
+	var s := rect.size.y / 520.0
+	var y := rect.position.y + rect.size.y * y_frac
+	ci.draw_line(Vector2(rect.position.x, y), Vector2(rect.end.x, y), Color("7A5A3A"), 2.0 * s)
+	var colors := [Color("E45A5A"), Color("F2B33D"), Color("4FA3D9"), Color("6FB24A")]
+	var x := rect.position.x + 20.0 * s
+	var i := 0
+	while x < rect.end.x - 20.0 * s:
+		ci.draw_colored_polygon(PackedVector2Array([
+			Vector2(x - 14 * s, y), Vector2(x + 14 * s, y), Vector2(x, y + 26 * s),
+		]), colors[i % colors.size()])
+		x += 44.0 * s
+		i += 1
+
+
+static func _confetti(ci: CanvasItem, rect: Rect2, t: float) -> void:
+	var colors := [Color("E45A5A"), Color("F2B33D"), Color("4FA3D9"), Color("6FB24A"), Color("C86BD9")]
+	for i in 36:
+		var fx := fmod(float(i) * 0.173, 1.0)
+		var fy := fmod(float(i) * 0.311 + t * 0.25, 1.0)
+		var p := _p(rect, fx, fy * 0.8)
+		ci.draw_rect(Rect2(p, Vector2(8, 12) * (rect.size.y / 520.0)), colors[i % colors.size()])

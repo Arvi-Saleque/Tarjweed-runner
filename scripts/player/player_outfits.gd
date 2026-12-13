@@ -6,6 +6,14 @@ extends RefCounted
 ##   bd_panjabi - Kimono_Male model: white panjabi + pajama, white tupi.
 ##   bd_lungi   - Kimono_Male model: check lungi, mustard fotua, red gamchha.
 ##   bd_school  - Cowboy_Male model: white shirt, navy pants, navy tie.
+##   bd_salwar      - Witch model: salwar-kameez with long sleeves and a hijab.
+##   bd_frock       - Witch model: frock with leggings and an orna (scarf).
+##   bd_school_girl - Witch model: school tunic, white belt, salwar, hijab.
+##
+## Each outfit has four colours to pick from (COLOR_CHOICES). In LOOKS the
+## word "main" stands for the picked colour, "main_dark" / "main_light" for a
+## darker / lighter shade of it. The pick is kept in the hero profile
+## (scripts/story/hero_profile.gd, setting "hero_profile").
 ##
 ## How it works:
 ##   1. Each surface of the model is found by its material name (Clothes,
@@ -19,11 +27,56 @@ extends RefCounted
 ## Heights below are in the model's own units (feet at 0, head top at ~3.1).
 
 const DEFAULT_OUTFIT := "bd_panjabi"
-const OUTFIT_ORDER: Array[String] = ["bd_panjabi", "bd_lungi", "bd_school"]
+const DEFAULT_GIRL_OUTFIT := "bd_salwar"
+const BOY_OUTFITS: Array[String] = ["bd_panjabi", "bd_lungi", "bd_school"]
+const GIRL_OUTFITS: Array[String] = ["bd_salwar", "bd_frock", "bd_school_girl"]
+const OUTFIT_ORDER: Array[String] = [
+	"bd_panjabi", "bd_lungi", "bd_school", "bd_salwar", "bd_frock", "bd_school_girl",
+]
 const OUTFIT_TITLES_BN: Dictionary = {
 	"bd_panjabi": "পাঞ্জাবি",
 	"bd_lungi": "লুঙ্গি",
 	"bd_school": "স্কুল ড্রেস",
+	"bd_salwar": "সালোয়ার-কামিজ",
+	"bd_frock": "ফ্রক",
+	"bd_school_girl": "স্কুল ড্রেস",
+}
+const HERO_PROFILE_KEY := "hero_profile"
+
+## The witch model's own dark body colour (kept on the face and hands).
+const SKIN_DARK := Color(0.12, 0.12, 0.12)
+const SALWAR_CREAM := Color(0.97, 0.95, 0.89)
+const TRIM_GOLD := Color(0.95, 0.76, 0.28)
+const LEGGING_WHITE := Color(0.95, 0.95, 0.93)
+const HAIR_BROWN := Color(0.16, 0.10, 0.07)
+const SANDAL_BROWN := Color(0.30, 0.17, 0.09)
+
+## Four colours per outfit: [Bangla name, colour]. The first is the default.
+const COLOR_CHOICES: Dictionary = {
+	"bd_panjabi": [
+		["সাদা", Color(0.97, 0.96, 0.91)], ["আকাশি", Color(0.62, 0.80, 0.95)],
+		["সবুজ", Color(0.56, 0.78, 0.52)], ["মেরুন", Color(0.55, 0.13, 0.19)],
+	],
+	"bd_lungi": [
+		["হলুদ", Color(0.93, 0.66, 0.20)], ["কমলা", Color(0.95, 0.48, 0.16)],
+		["সবুজ", Color(0.30, 0.64, 0.36)], ["নীল", Color(0.27, 0.46, 0.80)],
+	],
+	"bd_school": [
+		["নেভি", Color(0.10, 0.15, 0.33)], ["খয়েরি", Color(0.36, 0.22, 0.12)],
+		["সবুজ", Color(0.14, 0.35, 0.20)], ["কালো", Color(0.09, 0.09, 0.10)],
+	],
+	"bd_salwar": [
+		["গোলাপি", Color(0.95, 0.55, 0.70)], ["নীল", Color(0.30, 0.50, 0.85)],
+		["সবুজ", Color(0.35, 0.70, 0.45)], ["বেগুনি", Color(0.56, 0.36, 0.76)],
+	],
+	"bd_frock": [
+		["লাল", Color(0.88, 0.22, 0.22)], ["গোলাপি", Color(0.96, 0.52, 0.68)],
+		["হলুদ", Color(0.98, 0.80, 0.24)], ["আকাশি", Color(0.50, 0.75, 0.96)],
+	],
+	"bd_school_girl": [
+		["আকাশি", Color(0.55, 0.75, 0.95)], ["নীল", Color(0.20, 0.35, 0.70)],
+		["সবুজ", Color(0.25, 0.55, 0.35)], ["মেরুন", Color(0.52, 0.13, 0.19)],
+	],
 }
 
 const PANJABI_WHITE := Color(0.97, 0.96, 0.91)
@@ -52,13 +105,13 @@ const SHOE_BLACK := Color(0.07, 0.06, 0.06)
 ## A material name that is not listed keeps the model's own colour.
 const LOOKS: Dictionary = {
 	"bd_panjabi": {
-		"Clothes": {"color": PANJABI_WHITE},
-		# Waist band stays as a white belt; the red head band goes under the tupi.
-		"Band": {"color": PANJABI_BELT, "hide_above": 2.5},
+		"Clothes": {"color": "main"},
+		# Waist band stays as a belt; the red head band goes under the tupi.
+		"Band": {"color": "main_dark", "hide_above": 2.5},
 	},
 	"bd_lungi": {
 		"Clothes": {
-			"color": FOTUA_MUSTARD,
+			"color": "main",
 			"split": 1.15,
 			"low": LUNGI_BLUE,
 			"plaid": [LUNGI_GREEN, LUNGI_LINE],
@@ -75,12 +128,49 @@ const LOOKS: Dictionary = {
 		"Jacket": {"color": SHIRT_WHITE},
 		"Top": {"color": SHIRT_FRONT},
 		"Scarf": {"color": SHIRT_WHITE},
-		"Pants": {"color": SCHOOL_NAVY},
+		"Pants": {"color": "main"},
 		# Brown parts: the hat on the head goes away, the belt turns black.
 		"HatBrown": {"color": SHOE_BLACK, "hide_above": 2.6},
 		"HatLightBrown": {"hide": true},
 		# "Hair" on this model is a moustache: not for a school kid.
 		"Hair": {"hide": true},
+	},
+	# Girls (Witch model). Clothes = the long dress, Belt = waist belt and the
+	# hat band, Gold = trims, Hat = the witch hat, Hair = long hair.
+	# On "Skin": legs below "leg_y" become salwar / leggings, feet below
+	# "foot_y" become sandals, and arms between "sleeve_x" become sleeves.
+	"bd_salwar": {
+		"Clothes": {"color": "main"},
+		"Belt": {"color": "main_dark", "hide_above": 2.3},
+		"Gold": {"color": TRIM_GOLD},
+		"Hat": {"hide": true},
+		"Hair": {"hide": true},
+		"Skin": {
+			"color": SKIN_DARK, "leg_y": 0.74, "legs": SALWAR_CREAM,
+			"foot_y": 0.13, "feet": SANDAL_BROWN, "sleeve_x": [0.6, 1.36], "sleeve": "main",
+		},
+	},
+	"bd_frock": {
+		"Clothes": {"color": "main", "split": 0.86, "low": "main_light"},
+		"Belt": {"color": "main_light", "hide_above": 2.3},
+		"Gold": {"color": "main_light"},
+		"Hat": {"hide": true},
+		"Hair": {"color": HAIR_BROWN},
+		"Skin": {
+			"color": SKIN_DARK, "leg_y": 0.74, "legs": LEGGING_WHITE,
+			"foot_y": 0.13, "feet": SANDAL_BROWN,
+		},
+	},
+	"bd_school_girl": {
+		"Clothes": {"color": "main"},
+		"Belt": {"color": SHIRT_WHITE, "hide_above": 2.3},
+		"Gold": {"color": "main_dark"},
+		"Hat": {"hide": true},
+		"Hair": {"hide": true},
+		"Skin": {
+			"color": SKIN_DARK, "leg_y": 0.74, "legs": SHIRT_WHITE,
+			"foot_y": 0.13, "feet": SHOE_BLACK, "sleeve_x": [0.6, 1.36], "sleeve": "main",
+		},
 	},
 }
 
@@ -88,6 +178,9 @@ const LOOKS: Dictionary = {
 const EXTRAS: Dictionary = {
 	"bd_panjabi": [{"bone": "Head", "shape": "tupi"}],
 	"bd_school": [{"bone": "Torso", "shape": "tie"}],
+	"bd_salwar": [{"bone": "Head", "shape": "hijab"}, {"bone": "Torso", "shape": "hijab_drape"}],
+	"bd_frock": [{"bone": "Torso", "shape": "orna"}],
+	"bd_school_girl": [{"bone": "Head", "shape": "hijab_white"}, {"bone": "Torso", "shape": "hijab_drape_white"}],
 }
 
 const CLOTH_SHADER_CODE := """
@@ -103,6 +196,12 @@ uniform float hide_above_y = 100.0;
 uniform float use_plaid = 0.0;
 uniform float check_size = 0.17;
 uniform float roughness_value = 0.9;
+uniform vec4 leg_color : source_color = vec4(1.0);
+uniform float leg_y = -100.0;
+uniform vec4 foot_color : source_color = vec4(1.0);
+uniform float foot_y = -100.0;
+uniform vec4 sleeve_color : source_color = vec4(1.0);
+uniform vec2 sleeve_x = vec2(100.0, 100.0);
 
 // Standing-pose position, stored in UV (x, y) and UV2 (z) by player_outfits.gd.
 varying vec3 bind_pos;
@@ -130,12 +229,48 @@ void fragment() {
 			col = mix(col, line_color.rgb, max(band(u + 0.5, 0.07), band(v + 0.5, 0.07)));
 		}
 	}
+	float side = abs(bind_pos.x);
+	if (side > sleeve_x.x && side < sleeve_x.y && bind_pos.y > 1.5) {
+		col = sleeve_color.rgb;
+	}
+	if (bind_pos.y < leg_y) {
+		col = leg_color.rgb;
+	}
+	if (bind_pos.y < foot_y) {
+		col = foot_color.rgb;
+	}
 	ALBEDO = col;
 	ROUGHNESS = roughness_value;
 }
 """
 
+## Head scarf: a box around the head with the face left open. LOCAL is
+## the piece's own position (centre of the box at 0).
+const HIJAB_SHADER_CODE := """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+
+uniform vec4 scarf_color : source_color = vec4(1.0);
+uniform vec4 face_hole = vec4(0.36, -0.36, 0.22, 0.2);
+
+varying vec3 local_pos;
+
+void vertex() {
+	local_pos = VERTEX;
+}
+
+void fragment() {
+	if (local_pos.z > face_hole.w && abs(local_pos.x) < face_hole.x
+			&& local_pos.y > face_hole.y && local_pos.y < face_hole.z) {
+		discard;
+	}
+	ALBEDO = scarf_color.rgb;
+	ROUGHNESS = 0.95;
+}
+"""
+
 static var _cloth_shader: Shader = null
+static var _hijab_shader: Shader = null
 static var _bind_uv_meshes: Dictionary = {}
 
 
@@ -143,18 +278,78 @@ static func is_outfit(outfit_id: String) -> bool:
 	return OUTFIT_ORDER.has(outfit_id)
 
 
+static func is_girl_outfit(outfit_id: String) -> bool:
+	return GIRL_OUTFITS.has(outfit_id)
+
+
+## Bangla colour names of an outfit, in order.
+static func get_color_names(outfit_id: String) -> Array[String]:
+	var names: Array[String] = []
+	for choice in COLOR_CHOICES.get(outfit_id, []):
+		names.append(str(choice[0]))
+	return names
+
+
+static func get_color(outfit_id: String, color_index: int) -> Color:
+	var choices: Array = COLOR_CHOICES.get(outfit_id, [])
+	if choices.is_empty():
+		return Color.WHITE
+	return choices[clampi(color_index, 0, choices.size() - 1)][1]
+
+
+## The colour picked in the hero profile for this outfit (0 when the
+## profile is for another outfit or not made yet).
+static func get_saved_color_index(outfit_id: String) -> int:
+	var profile = SaveManager.get_setting(HERO_PROFILE_KEY, {})
+	if profile is Dictionary and str(profile.get("outfit", "")) == outfit_id:
+		return int(profile.get("color", 0))
+	return 0
+
+
 ## Repaints the model under visual_root and adds the outfit's extra pieces.
-static func apply(visual_root: Node, outfit_id: String) -> void:
+## color_index -1 uses the colour saved in the hero profile.
+static func apply(visual_root: Node, outfit_id: String, color_index: int = -1) -> void:
 	if not is_outfit(outfit_id):
 		outfit_id = DEFAULT_OUTFIT
-	var looks: Dictionary = LOOKS.get(outfit_id, {})
+	if color_index < 0:
+		color_index = get_saved_color_index(outfit_id)
+	var main := get_color(outfit_id, color_index)
+	var palette := {
+		"main": main,
+		"main_dark": main.darkened(0.18),
+		"main_light": main.lerp(Color.WHITE, 0.62),
+	}
+	var looks := _resolve_looks(LOOKS.get(outfit_id, {}), palette)
 	var extras: Array = EXTRAS.get(outfit_id, [])
 	var extras_done := false
 	for mesh_instance in _find_mesh_instances(visual_root):
 		_paint_mesh(mesh_instance, looks)
 		if not extras_done and mesh_instance.skin != null:
-			_add_extras(mesh_instance, extras)
+			_add_extras(mesh_instance, extras, palette)
 			extras_done = true
+
+
+## Replaces the words "main", "main_dark", "main_light" with real colours.
+static func _resolve_looks(looks: Dictionary, palette: Dictionary) -> Dictionary:
+	var out := {}
+	for surface_name in looks.keys():
+		var look: Dictionary = looks[surface_name]
+		var resolved := {}
+		for key in look.keys():
+			resolved[key] = _resolve_value(look[key], palette)
+		out[surface_name] = resolved
+	return out
+
+
+static func _resolve_value(value: Variant, palette: Dictionary) -> Variant:
+	if value is String and palette.has(value):
+		return palette[value]
+	if value is Array:
+		var items := []
+		for item in value:
+			items.append(_resolve_value(item, palette))
+		return items
+	return value
 
 
 static func _find_mesh_instances(node: Node) -> Array[MeshInstance3D]:
@@ -216,7 +411,8 @@ static func _look_for(looks: Dictionary, surface_name: String) -> Dictionary:
 
 
 static func _look_needs_shader(look: Dictionary) -> bool:
-	return look.has("split") or look.has("hide_above") or look.has("plaid")
+	return look.has("split") or look.has("hide_above") or look.has("plaid") \
+			or look.has("leg_y") or look.has("sleeve_x")
 
 
 static func _make_material(look: Dictionary) -> Material:
@@ -249,6 +445,16 @@ static func _make_material(look: Dictionary) -> Material:
 		material.set_shader_parameter("split_y", float(look.get("split", 100.0)))
 	else:
 		material.set_shader_parameter("split_y", float(look.get("split", -100.0)))
+	if look.has("leg_y"):
+		material.set_shader_parameter("leg_y", float(look.get("leg_y", -100.0)))
+		material.set_shader_parameter("leg_color", look.get("legs", main_color))
+	if look.has("foot_y"):
+		material.set_shader_parameter("foot_y", float(look.get("foot_y", -100.0)))
+		material.set_shader_parameter("foot_color", look.get("feet", main_color))
+	var sleeve_range: Array = look.get("sleeve_x", [])
+	if sleeve_range.size() >= 2:
+		material.set_shader_parameter("sleeve_x", Vector2(float(sleeve_range[0]), float(sleeve_range[1])))
+		material.set_shader_parameter("sleeve_color", look.get("sleeve", main_color))
 	return material
 
 
@@ -286,7 +492,7 @@ static func _get_bind_uv_mesh(source: ArrayMesh) -> ArrayMesh:
 	return out
 
 
-static func _add_extras(mesh_instance: MeshInstance3D, extras: Array) -> void:
+static func _add_extras(mesh_instance: MeshInstance3D, extras: Array, palette: Dictionary) -> void:
 	if extras.is_empty():
 		return
 	var skeleton := mesh_instance.get_node_or_null(mesh_instance.skeleton) as Skeleton3D
@@ -303,7 +509,7 @@ static func _add_extras(mesh_instance: MeshInstance3D, extras: Array) -> void:
 		attachment.name = "Outfit_%s" % str(extra.get("shape", "piece"))
 		skeleton.add_child(attachment)
 		attachment.bone_name = bone_name
-		var piece := _build_piece(str(extra.get("shape", "")))
+		var piece := _build_piece(str(extra.get("shape", "")), palette)
 		if piece == null:
 			continue
 		# Pieces are modelled in the standing-pose space of the mesh; the bind
@@ -323,12 +529,23 @@ static func _bind_pose(mesh_instance: MeshInstance3D, skeleton: Skeleton3D, bone
 	return skeleton.get_bone_global_rest(bone_idx).affine_inverse()
 
 
-static func _build_piece(shape: String) -> Node3D:
+static func _build_piece(shape: String, palette: Dictionary) -> Node3D:
+	var main: Color = palette.get("main", Color.WHITE)
 	match shape:
 		"tupi":
 			return _build_tupi()
 		"tie":
-			return _build_tie()
+			return _build_tie(main)
+		"hijab":
+			return _build_hijab(main.lerp(Color.WHITE, 0.55))
+		"hijab_white":
+			return _build_hijab(SHIRT_WHITE)
+		"hijab_drape":
+			return _build_hijab_drape(main.lerp(Color.WHITE, 0.55))
+		"hijab_drape_white":
+			return _build_hijab_drape(SHIRT_WHITE)
+		"orna":
+			return _build_orna(palette.get("main_light", Color.WHITE))
 	return null
 
 
@@ -358,10 +575,10 @@ static func _build_tupi() -> Node3D:
 
 
 ## Navy school tie on the front of the shirt (chest front is at z ~0.23).
-static func _build_tie() -> Node3D:
+static func _build_tie(color: Color = SCHOOL_NAVY) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Tie"
-	var tie_material := _plain_material(SCHOOL_NAVY)
+	var tie_material := _plain_material(color)
 
 	var knot := BoxMesh.new()
 	knot.size = Vector3(0.15, 0.09, 0.06)
@@ -380,6 +597,73 @@ static func _build_tie() -> Node3D:
 	tip_node.rotation.z = PI
 	root.add_child(tip_node)
 	return root
+
+
+## Head scarf on the witch model's head (cube-like, y 2.15-3.13, sides at
+## +-0.49, face on the front at y ~2.45-2.65). The box sits just outside
+## the head; the shader cuts the face open.
+static func _build_hijab(color: Color) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Hijab"
+	var box := BoxMesh.new()
+	box.size = Vector3(1.10, 1.08, 1.10)
+	var material := ShaderMaterial.new()
+	material.shader = _get_hijab_shader()
+	material.set_shader_parameter("scarf_color", color)
+	# Face hole: |x| < 0.36, y between -0.36 and 0.22 of the box centre, front.
+	material.set_shader_parameter("face_hole", Vector4(0.36, -0.36, 0.22, 0.2))
+	box.material = material
+	root.add_child(_mesh_node("Scarf", box, Vector3(0.0, 2.67, -0.02)))
+	return root
+
+
+## The scarf falling over the shoulders and chest (on the Torso bone).
+static func _build_hijab_drape(color: Color) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HijabDrape"
+	var drape := CylinderMesh.new()
+	drape.top_radius = 0.52
+	drape.bottom_radius = 0.78
+	drape.height = 0.50
+	drape.radial_segments = 10
+	drape.rings = 1
+	drape.material = _plain_material(color)
+	var node := _mesh_node("Drape", drape, Vector3(0.0, 1.96, -0.02))
+	node.scale = Vector3(1.0, 1.0, 0.62)
+	root.add_child(node)
+	return root
+
+
+## Orna (long scarf): a soft ring around the neck and two ends behind.
+static func _build_orna(color: Color) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Orna"
+	var material := _plain_material(color)
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.30
+	ring.outer_radius = 0.46
+	ring.rings = 12
+	ring.ring_segments = 6
+	ring.material = material
+	var ring_node := _mesh_node("Ring", ring, Vector3(0.0, 2.08, 0.0))
+	ring_node.scale = Vector3(1.0, 0.7, 0.72)
+	ring_node.rotation.x = -0.18
+	root.add_child(ring_node)
+	for side in [-1.0, 1.0]:
+		var tail := BoxMesh.new()
+		tail.size = Vector3(0.20, 0.72, 0.05)
+		tail.material = material
+		var tail_node := _mesh_node("Tail", tail, Vector3(0.16 * side, 1.70, -0.27))
+		tail_node.rotation.z = 0.08 * side
+		root.add_child(tail_node)
+	return root
+
+
+static func _get_hijab_shader() -> Shader:
+	if _hijab_shader == null:
+		_hijab_shader = Shader.new()
+		_hijab_shader.code = HIJAB_SHADER_CODE
+	return _hijab_shader
 
 
 static func _mesh_node(node_name: String, mesh: Mesh, pos: Vector3) -> MeshInstance3D:

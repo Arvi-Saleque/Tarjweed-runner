@@ -4,6 +4,9 @@ extends Control
 ## - Bottom: three big letter cards matching the three lanes (tap = go there)
 ## - After a miss: a big card with the right letter, "এটা ছিল ..." (that was ...)
 ## - Level-complete panel with stars and Next / Again / Map buttons
+## - Story pages at a stage's start and end, the "সাঁকো বানাও" bridge game
+##   after a stage's last level, the calm goodbye after today's play time,
+##   and the small roadside surprises (scripts/world/path_surprises.gd)
 
 const COL_DARK_GREEN := Color("1E5128")
 const COL_CREAM := Color("FFFAE8")
@@ -15,6 +18,14 @@ const COL_BUTTON_HOVER := Color("37904A")
 const LANE_COLORS: Array[Color] = [Color("2F80ED"), Color("F2994A"), Color("9B51E0")]
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 const LevelIntroScript = preload("res://scripts/ui/level_intro.gd")
+const StorySceneScript = preload("res://scripts/ui/story_scene.gd")
+const BridgeFinaleScript = preload("res://scripts/ui/bridge_finale.gd")
+const GoodbyeCardScript = preload("res://scripts/ui/goodbye_card.gd")
+const PathSurprisesScript = preload("res://scripts/world/path_surprises.gd")
+const HeroProfile = preload("res://scripts/story/hero_profile.gd")
+const StoryData = preload("res://scripts/story/story_data.gd")
+const PlayTime = preload("res://scripts/story/play_time.gd")
+const LetterPictures = preload("res://scripts/story/letter_pictures.gd")
 ## Example letters on the forms stage's "খাতায় লেখো" card.
 const COPYBOOK_FORM_LETTERS: Array[String] = ["02_ba", "05_jim", "18_ain"]
 
@@ -65,6 +76,20 @@ func _ready() -> void:
 
 	_on_progress_changed(0, ListenManager.get_correct_needed_for(GameManager.current_listen_level))
 	_set_cards_visible(false, true)
+	_add_path_surprises.call_deferred()
+
+
+## The roadside surprises live in the 3D world (the game scene's root).
+func _add_path_surprises() -> void:
+	var world: Node = get_tree().current_scene
+	if not (world is Node3D):
+		world = get_parent().get_parent() if get_parent() else null
+	if world == null or not (world is Node3D):
+		return
+	var surprises := Node3D.new()
+	surprises.name = "PathSurprises"
+	surprises.set_script(PathSurprisesScript)
+	world.add_child(surprises)
 
 
 ## The first time a level is played, a card shows its new letters (or, on
@@ -72,7 +97,28 @@ func _ready() -> void:
 func _on_game_started() -> void:
 	var stage: int = GameManager.current_listen_stage
 	var level: int = GameManager.current_listen_level
+	# A stage's story opens before its first level, once.
+	if level == 1 and StoryData.should_show(stage, "start"):
+		get_tree().paused = true
+		var story := Control.new()
+		story.set_script(StorySceneScript)
+		story.set("pages", StoryData.get_pages(stage, "start"))
+		story.connect("finished", _on_start_story_finished.bind(stage))
+		add_child(story)
+		return
+	_show_level_intro()
+
+
+func _on_start_story_finished(stage: int) -> void:
+	StoryData.mark_seen(stage, "start")
+	_show_level_intro()
+
+
+func _show_level_intro() -> void:
+	var stage: int = GameManager.current_listen_stage
+	var level: int = GameManager.current_listen_level
 	if not ListenManager.should_show_intro(stage, level):
+		_on_intro_finished()
 		return
 	get_tree().paused = true
 	var card := Control.new()
@@ -87,7 +133,9 @@ func _on_intro_finished() -> void:
 		get_tree().paused = false
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if GameManager.is_playing() and not get_tree().paused:
+		PlayTime.add(delta)
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
 		return
@@ -290,7 +338,7 @@ func _on_answer_result(correct: bool, chosen_lane: int, correct_lane: int) -> vo
 		_result_lanes[chosen_lane] = COL_WRONG
 	_refresh_card_styles()
 	if correct:
-		_show_feedback("সাবাশ!", COL_CORRECT)
+		_show_feedback(HeroProfile.get_praise(), COL_CORRECT)
 	_set_cards_visible(false, false, 1.4 if not correct else 0.9)
 
 
@@ -326,9 +374,57 @@ func _on_card_pressed(lane: int) -> void:
 	ListenManager.request_lane(lane)
 
 
+## Level end: after a stage's last level comes the bridge game and (once)
+## the stage's closing story; then, when today's play time is over, the
+## doel's goodbye; otherwise the usual level panel.
 func _on_level_completed(level: int, stars: int, is_stage_complete: bool) -> void:
 	_set_cards_visible(false, true)
+	var stage: int = GameManager.current_listen_stage
+	var after := _after_level_extras.bind(level, stars, is_stage_complete)
+	if is_stage_complete:
+		var bridge := Control.new()
+		bridge.set_script(BridgeFinaleScript)
+		bridge.set("stage", stage)
+		bridge.connect("finished", _show_end_story.bind(stage, after))
+		add_child(bridge)
+		return
+	after.call()
+
+
+func _show_end_story(stage: int, after: Callable) -> void:
+	if not StoryData.should_show(stage, "end"):
+		after.call()
+		return
+	var story := Control.new()
+	story.set_script(StorySceneScript)
+	story.set("pages", StoryData.get_pages(stage, "end"))
+	story.set("last_button_text", "ঠিক আছে")
+	story.connect("finished", func():
+		StoryData.mark_seen(stage, "end")
+		after.call())
+	add_child(story)
+
+
+func _after_level_extras(level: int, stars: int, is_stage_complete: bool) -> void:
+	if PlayTime.is_time_up():
+		var card := Control.new()
+		card.set_script(GoodbyeCardScript)
+		card.connect("closed", func(more_time: bool):
+			if more_time:
+				_show_level_panel(level, stars, is_stage_complete)
+			else:
+				_go_to_menu_for_today())
+		add_child(card)
+		return
 	_show_level_panel(level, stars, is_stage_complete)
+
+
+## After the goodbye: back to the main menu (not the map).
+func _go_to_menu_for_today() -> void:
+	ListenManager.stop_jingle()
+	GameManager.open_stage_map_on_menu = false
+	GameManager.go_to_menu()
+	SceneManager.change_scene("res://scenes/main_menu.tscn")
 
 
 # =============================================================================
@@ -441,6 +537,25 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		star.modulate = Color.WHITE if i < stars else Color(0.35, 0.35, 0.35, 0.6)
 		stars_row.add_child(star)
+
+	var new_pictures := LetterPictures.get_new_unlocked()
+	if not new_pictures.is_empty():
+		var glyphs: PackedStringArray = []
+		for letter_id in new_pictures:
+			glyphs.append(str(ListenManager.get_letter(letter_id).get("letter", "")))
+		var album_row := HBoxContainer.new()
+		album_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		album_row.add_theme_constant_override("separation", 14)
+		album_row.add_child(_make_bangla_label("ছবি-অ্যালবামে নতুন ছবি এসেছে:", 26, Color("2F5D8A")))
+		var album_letters := Label.new()
+		album_letters.text = "  ".join(glyphs)
+		album_letters.text_direction = Control.TEXT_DIRECTION_RTL
+		if UITheme.font_arabic:
+			album_letters.add_theme_font_override("font", UITheme.font_arabic)
+		album_letters.add_theme_font_size_override("font_size", 40)
+		album_letters.add_theme_color_override("font_color", Color("2F5D8A"))
+		album_row.add_child(album_letters)
+		vbox.add_child(album_row)
 
 	if is_stage_complete:
 		# A natural place to stop for today; no pressure to keep going.
