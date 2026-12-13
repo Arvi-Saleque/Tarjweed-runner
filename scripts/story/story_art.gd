@@ -8,7 +8,9 @@ extends RefCounted
 ##
 ## Scene kinds (draw_scene):
 ##   village_calm, storm, letters_gone, doel_meets_hero, paddy, ghat, tea,
-##   forest, fair, beach, letters_home, night_sleep, doel_yawn, celebrate
+##   forest, fair, beach, letters_home, night_sleep, doel_yawn, celebrate,
+##   ramadan_moon, iftar, eid_morning, eid_gift_gold, eid_gift_emerald,
+##   eid_adha, teacher
 
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
@@ -187,6 +189,63 @@ static func draw_scene(ci: CanvasItem, kind: String, rect: Rect2, t: float = 0.0
 			hero(ci, _p(rect, 0.40, 0.94), 1.2 * s, t, true)
 			doel(ci, _p(rect, 0.60, 0.36 + 0.03 * sin(t * 5.0)), 0.9 * s, "happy", t)
 			_confetti(ci, rect, t)
+		"ramadan_moon":
+			_sky(ci, rect, SKY_NIGHT_TOP, Color("6B5B95"))
+			crescent(ci, _p(rect, 0.80, 0.20), 40.0 * s, Color("FFF4C2"))
+			for i in 10:
+				_sparkle(ci, _p(rect, 0.05 + 0.09 * float(i), 0.07 + 0.07 * float(i % 3)), (4.0 + 1.5 * sin(t * 2.0 + float(i))) * s, Color(1, 1, 0.8, 0.85))
+			_ground(ci, rect, 0.70, GRASS_DARK.darkened(0.25))
+			mosque(ci, _p(rect, 0.30, 0.70), 1.0 * s, Color("E9E2D0"))
+			_lantern_string(ci, rect, 0.36, t)
+			hero(ci, _p(rect, 0.66, 0.96), 1.0 * s, t)
+			doel(ci, _p(rect, 0.82, 0.52 + 0.02 * sin(t * 3.0)), 0.7 * s, "happy", t)
+		"iftar":
+			_sky(ci, rect, SKY_EVENING_TOP, SKY_EVENING_LOW)
+			sun(ci, _p(rect, 0.84, 0.50), 40.0 * s)
+			_ground(ci, rect, 0.62, GRASS)
+			_lantern_string(ci, rect, 0.12, t)
+			iftar_mat(ci, _p(rect, 0.46, 0.84), 1.0 * s)
+			hero(ci, _p(rect, 0.18, 0.96), 1.0 * s, t)
+			doel(ci, _p(rect, 0.78, 0.50 + 0.02 * sin(t * 3.0)), 0.75 * s, "happy", t)
+			ellipse(ci, _p(rect, 0.83, 0.52), 7.0 * s, 4.0 * s, Color("6B3A1E"))
+		"eid_morning":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			sun(ci, _p(rect, 0.86, 0.16), 44.0 * s)
+			_ground(ci, rect, 0.66, GRASS)
+			mosque(ci, _p(rect, 0.26, 0.66), 1.0 * s, Color("F4EBD6"))
+			_bunting(ci, rect, 0.08)
+			hero(ci, _p(rect, 0.64, 0.95), 1.2 * s, t, true)
+			doel(ci, _p(rect, 0.82, 0.38 + 0.03 * sin(t * 5.0)), 0.8 * s, "happy", t)
+			for i in 6:
+				_sparkle(ci, _p(rect, 0.45 + 0.09 * float(i), 0.22 + 0.06 * float(i % 2)), (7.0 + 3.0 * sin(t * 3.0 + float(i))) * s, SUN)
+		"eid_gift_gold", "eid_gift_emerald":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			_ground(ci, rect, 0.66, GRASS)
+			_bunting(ci, rect, 0.08)
+			var gift_color := Color(0.93, 0.74, 0.25) if kind == "eid_gift_gold" else Color(0.05, 0.55, 0.42)
+			hero(ci, _p(rect, 0.36, 0.95), 1.2 * s, t, true, HeroProfile.get_outfit(), gift_color)
+			gift_box(ci, _p(rect, 0.64, 0.90), 1.0 * s, gift_color, t)
+			doel(ci, _p(rect, 0.80, 0.40 + 0.03 * sin(t * 4.0)), 0.8 * s, "happy", t)
+			_confetti(ci, rect, t)
+		"eid_adha":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			sun(ci, _p(rect, 0.14, 0.16), 40.0 * s)
+			_ground(ci, rect, 0.64, GRASS)
+			_bunting(ci, rect, 0.08)
+			tree(ci, _p(rect, 0.88, 0.64), 1.1 * s)
+			cow(ci, _p(rect, 0.62, 0.90), 1.0 * s, t)
+			hero(ci, _p(rect, 0.28, 0.95), 1.1 * s, t)
+			doel(ci, _p(rect, 0.44, 0.40 + 0.02 * sin(t * 3.0)), 0.7 * s, "happy", t)
+		"teacher":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			_ground(ci, rect, 0.68, Color("E8D3A6"))
+			ci.draw_rect(Rect2(_p(rect, 0.40, 0.18), Vector2(0.30 * rect.size.x, 0.36 * rect.size.y)), Color("2E4A3A"))
+			ci.draw_rect(Rect2(_p(rect, 0.40, 0.18), Vector2(0.30 * rect.size.x, 0.36 * rect.size.y)), WOOD, false, 8.0 * s)
+			letter_glyph(ci, "ب", _p(rect, 0.55, 0.36), 90.0 * s, Color.WHITE)
+			hero(ci, _p(rect, 0.30, 0.96), 1.1 * s, t)
+			grown_up(ci, _p(rect, 0.80, 0.96), 1.0 * s, t)
+			doel(ci, _p(rect, 0.22, 0.30 + 0.02 * sin(t * 3.0)), 0.6 * s, "happy", t)
+			_heart(ci, _p(rect, 0.62, 0.62), 14.0 * s)
 		_:
 			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
 			_ground(ci, rect, 0.64, GRASS)
@@ -423,6 +482,117 @@ static func hero(ci: CanvasItem, base: Vector2, s: float, t: float = 0.0, cheer:
 	ci.draw_arc(head + Vector2(0, 6) * s, 9.0 * s, 0.3, PI - 0.3, 8, Color("7A3B22"), 2.5 * s)
 
 
+## A crescent moon opening to the right (a real crescent shape, so it shows
+## on any sky).
+static func crescent(ci: CanvasItem, center: Vector2, radius: float, color: Color) -> void:
+	ci.draw_colored_polygon(crescent_points(center, radius), color)
+
+
+static func crescent_points(center: Vector2, radius: float) -> PackedVector2Array:
+	var d := 0.5 * radius
+	var r2 := 0.85 * radius
+	var theta0 := acos((radius * radius + d * d - r2 * r2) / (2.0 * radius * d))
+	var p0 := Vector2(cos(theta0), sin(theta0)) * radius
+	var phi0 := atan2(p0.y, p0.x - d)
+	var points := PackedVector2Array()
+	var steps := 18
+	for i in steps + 1:
+		var a := lerpf(theta0, TAU - theta0, float(i) / float(steps))
+		points.append(center + Vector2(cos(a), sin(a)) * radius)
+	for i in range(1, steps):
+		var a := lerpf(TAU - phi0, phi0, float(i) / float(steps))
+		points.append(center + Vector2(d, 0) + Vector2(cos(a), sin(a)) * r2)
+	return points
+
+
+## A paper lantern (ফানুস-লণ্ঠন) hanging from top.
+static func lantern(ci: CanvasItem, top: Vector2, s: float, color: Color, t: float = 0.0) -> void:
+	var swing := 3.0 * sin(t * 2.0 + top.x * 0.05) * s
+	var body := top + Vector2(swing, 34.0 * s)
+	ci.draw_line(top, body + Vector2(0, -16) * s, Color("5E3B1A"), 2.0 * s)
+	ci.draw_circle(body, 26.0 * s, Color(color, 0.25))
+	ci.draw_rect(Rect2(body + Vector2(-8, -20) * s, Vector2(16, 6) * s), Color("8A5A2B"))
+	ellipse(ci, body, 12.0 * s, 16.0 * s, color)
+	ellipse(ci, body, 5.0 * s, 9.0 * s, color.lerp(Color.WHITE, 0.6))
+	ci.draw_rect(Rect2(body + Vector2(-6, 15) * s, Vector2(12, 5) * s), Color("8A5A2B"))
+
+
+## A simple village mosque: white walls, a dome and one minaret.
+static func mosque(ci: CanvasItem, base: Vector2, s: float, wall: Color) -> void:
+	ci.draw_rect(Rect2(base + Vector2(-90, -80) * s, Vector2(180, 80) * s), wall)
+	ci.draw_rect(Rect2(base + Vector2(-22, -54) * s, Vector2(44, 54) * s), Color("6B4A2B"))
+	ci.draw_circle(base + Vector2(0, -54) * s, 22.0 * s, Color("6B4A2B"))
+	ellipse(ci, base + Vector2(0, -88) * s, 54.0 * s, 44.0 * s, Color("3E9C72"))
+	ci.draw_rect(Rect2(base + Vector2(-90, -88) * s, Vector2(180, 10) * s), wall)
+	ci.draw_line(base + Vector2(0, -132) * s, base + Vector2(0, -150) * s, Color("D9A52A"), 3.0 * s)
+	crescent(ci, base + Vector2(0, -158) * s, 8.0 * s, Color("F2C744"))
+	ci.draw_rect(Rect2(base + Vector2(100, -170) * s, Vector2(22, 170) * s), wall)
+	ellipse(ci, base + Vector2(111, -172) * s, 16.0 * s, 14.0 * s, Color("3E9C72"))
+	crescent(ci, base + Vector2(111, -196) * s, 6.0 * s, Color("F2C744"))
+
+
+## The iftar mat: dates, piyaju, muri and a jug of sherbet.
+static func iftar_mat(ci: CanvasItem, center: Vector2, s: float) -> void:
+	ellipse(ci, center, 210.0 * s, 46.0 * s, Color("C9653A"))
+	ellipse(ci, center, 196.0 * s, 38.0 * s, Color("E8A25A"))
+	ellipse(ci, center + Vector2(-110, -6) * s, 42.0 * s, 14.0 * s, Color.WHITE)
+	for k in 4:
+		ellipse(ci, center + Vector2(-128 + 12 * k, -10) * s, 6.0 * s, 4.0 * s, Color("6B3A1E"))
+	ellipse(ci, center + Vector2(-10, -4) * s, 46.0 * s, 15.0 * s, Color.WHITE)
+	for k in 5:
+		ci.draw_circle(center + Vector2(-34 + 12 * k, -8 + 3 * (k % 2)) * s, 5.0 * s, Color("D98B2B"))
+	ellipse(ci, center + Vector2(96, -6) * s, 40.0 * s, 14.0 * s, Color.WHITE)
+	ellipse(ci, center + Vector2(96, -10) * s, 30.0 * s, 9.0 * s, Color("F3E2B3"))
+	ci.draw_rect(Rect2(center + Vector2(150, -52) * s, Vector2(26, 44) * s), Color(1, 0.55, 0.55, 0.85))
+
+
+static func gift_box(ci: CanvasItem, base: Vector2, s: float, color: Color, t: float = 0.0) -> void:
+	var hop := absf(sin(t * 3.0)) * 6.0 * s
+	var box := Rect2(base + Vector2(-56, -100) * s + Vector2(0, -hop), Vector2(112, 100) * s)
+	ci.draw_rect(box, color)
+	ci.draw_rect(Rect2(box.position + Vector2(-8, -24) * s, Vector2(128, 26) * s), color.darkened(0.15))
+	ci.draw_rect(Rect2(box.position + Vector2(48, -24) * s, Vector2(16, 124) * s), Color("E45A5A"))
+	ci.draw_circle(box.position + Vector2(44, -32) * s, 14.0 * s, Color("E45A5A"))
+	ci.draw_circle(box.position + Vector2(68, -32) * s, 14.0 * s, Color("E45A5A"))
+
+
+## A grown-up (আম্মু or আব্বু) sitting and listening, kept simple.
+static func grown_up(ci: CanvasItem, base: Vector2, s: float, t: float = 0.0) -> void:
+	var body := base + Vector2(0, -60) * s
+	ci.draw_colored_polygon(PackedVector2Array([
+		body + Vector2(-46, -90) * s, body + Vector2(46, -90) * s,
+		body + Vector2(70, 60) * s, body + Vector2(-70, 60) * s,
+	]), Color("7A4E8C"))
+	var head := body + Vector2(0, -124) * s + Vector2(0, 2.0 * sin(t * 2.0)) * s
+	ci.draw_circle(head + Vector2(0, 4) * s, 42.0 * s, Color("EDE3F0"))
+	ci.draw_circle(head, 32.0 * s, SKIN)
+	ci.draw_circle(head + Vector2(-11, -2) * s, 4.0 * s, Color("2A1B12"))
+	ci.draw_circle(head + Vector2(11, -2) * s, 4.0 * s, Color("2A1B12"))
+	ci.draw_arc(head + Vector2(0, 8) * s, 11.0 * s, 0.3, PI - 0.3, 8, Color("7A3B22"), 3.0 * s)
+
+
+## A cow with a flower garland (for Eid ul-Adha).
+static func cow(ci: CanvasItem, base: Vector2, s: float, t: float = 0.0) -> void:
+	var body := base + Vector2(0, -70) * s
+	ellipse(ci, body, 80.0 * s, 42.0 * s, Color("8C5A3C"))
+	ellipse(ci, body + Vector2(-20, -6) * s, 22.0 * s, 16.0 * s, Color("F2E6D8"))
+	for k in 4:
+		var lx := body.x + (-54.0 + 34.0 * float(k)) * s
+		ci.draw_line(Vector2(lx, body.y + 24 * s), Vector2(lx, base.y), Color("6E4530"), 13.0 * s)
+	var nod := 4.0 * sin(t * 2.0) * s
+	var head := body + Vector2(88, -20) * s + Vector2(0, nod)
+	ellipse(ci, head, 30.0 * s, 26.0 * s, Color("8C5A3C"))
+	ellipse(ci, head + Vector2(14, 12) * s, 18.0 * s, 12.0 * s, Color("E8B9A2"))
+	ci.draw_line(head + Vector2(-14, -20) * s, head + Vector2(-26, -40) * s, Color("EFE6C9"), 6.0 * s)
+	ci.draw_line(head + Vector2(10, -22) * s, head + Vector2(20, -42) * s, Color("EFE6C9"), 6.0 * s)
+	ci.draw_circle(head + Vector2(2, -6) * s, 4.0 * s, Color("1B1B1B"))
+	var colors := [Color("E45A5A"), Color("F2B33D"), Color("F7F7F2")]
+	for k in 7:
+		var a := 0.6 + 0.3 * float(k)
+		ci.draw_circle(head + Vector2(-34, 6) * s + Vector2(cos(a), sin(a)) * 30.0 * s, 7.0 * s, colors[k % colors.size()])
+	ci.draw_line(body + Vector2(-78, -10) * s, body + Vector2(-92, 26 + 4.0 * sin(t * 3.0)) * s, Color("6E4530"), 4.0 * s)
+
+
 static func tiger_cub(ci: CanvasItem, base: Vector2, s: float, t: float = 0.0) -> void:
 	var body := base + Vector2(0, -40) * s
 	ellipse(ci, body, 58.0 * s, 34.0 * s, TIGER)
@@ -596,3 +766,17 @@ static func _confetti(ci: CanvasItem, rect: Rect2, t: float) -> void:
 		var fy := fmod(float(i) * 0.311 + t * 0.25, 1.0)
 		var p := _p(rect, fx, fy * 0.8)
 		ci.draw_rect(Rect2(p, Vector2(8, 12) * (rect.size.y / 520.0)), colors[i % colors.size()])
+
+
+## A string of lanterns across the top of a picture.
+static func _lantern_string(ci: CanvasItem, rect: Rect2, y_frac: float, t: float) -> void:
+	var s := rect.size.y / 520.0
+	var y := rect.position.y + rect.size.y * y_frac
+	ci.draw_line(Vector2(rect.position.x, y), Vector2(rect.end.x, y), Color("7A5A3A"), 2.0 * s)
+	var colors := [Color("F2B33D"), Color("E45A5A"), Color("4FC3A1"), Color("C86BD9")]
+	var x := rect.position.x + 60.0 * s
+	var i := 0
+	while x < rect.end.x - 40.0 * s:
+		lantern(ci, Vector2(x, y), s, colors[i % colors.size()], t)
+		x += 120.0 * s
+		i += 1

@@ -252,6 +252,13 @@ var _current_question: Dictionary = {}
 var _announced_at_ms: int = -1
 var _replayed: bool = false
 
+## Family play (scripts/family/family_play.gd) turns these off: in "বড়রা বলবে"
+## the grown-up says the letter, so the app stays quiet (the speaker button
+## still plays it); on a grown-up's turn the answers don't count in the
+## child's letter report.
+var prompt_voice_enabled: bool = true
+var record_letter_stats: bool = true
+
 var _voice_player: AudioStreamPlayer
 var _jingle_player: AudioStreamPlayer
 var _music_duck_active: bool = false
@@ -758,7 +765,8 @@ func _process(_delta: float) -> void:
 		var since_announce: float = float(Time.get_ticks_msec() - _announced_at_ms) / 1000.0
 		if since_announce >= REPLAY_AFTER_SECONDS and seconds_left >= REPLAY_MIN_SECONDS_LEFT:
 			_replayed = true
-			replay_current_letter()
+			if prompt_voice_enabled:
+				replay_current_letter()
 
 	if row_z >= RESOLVE_Z:
 		_resolve_current_row()
@@ -794,7 +802,8 @@ func _announce_current_row() -> void:
 	payload["level"] = _level
 	payload["stage"] = _stage
 	question_changed.emit(payload)
-	_play_letter(correct_id)
+	if prompt_voice_enabled:
+		_play_letter(correct_id)
 
 
 func _resolve_current_row() -> void:
@@ -1155,7 +1164,7 @@ func _get_stage_data(stage: int) -> Dictionary:
 
 
 func _count_letter_result(letter_id: String, is_correct: bool) -> void:
-	if letter_id.is_empty():
+	if letter_id.is_empty() or not record_letter_stats:
 		return
 	var entry: Dictionary = _letter_results.get(letter_id, {"right": 0, "wrong": 0})
 	var key := "right" if is_correct else "wrong"

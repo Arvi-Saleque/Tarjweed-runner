@@ -11,7 +11,16 @@ extends Node
 const STORY_KINDS := [
 	"village_calm", "storm", "letters_gone", "doel_meets_hero", "paddy",
 	"ghat", "tea", "forest", "fair", "beach", "letters_home", "night_sleep",
-	"doel_yawn", "celebrate",
+	"doel_yawn", "celebrate", "ramadan_moon", "iftar", "eid_morning",
+	"eid_gift_gold", "eid_gift_emerald", "eid_adha", "teacher",
+]
+## Gregorian date -> festival expected from the tabular Hijri calendar with
+## Bangladesh's one-day lag (scripts/family/festival.gd).
+const FESTIVAL_DATES := [
+	[{"year": 2027, "month": 2, "day": 20}, "ramadan"],
+	[{"year": 2027, "month": 3, "day": 11}, "eid_fitr"],
+	[{"year": 2027, "month": 5, "day": 18}, "eid_adha"],
+	[{"year": 2026, "month": 12, "day": 13}, ""],
 ]
 const OUTFITS := ["bd_panjabi", "bd_lungi", "bd_school", "bd_salwar", "bd_frock", "bd_school_girl"]
 
@@ -31,6 +40,16 @@ func _run() -> void:
 			_failed.append(path)
 	print("script_check: %d scripts loaded, %d failed" % [paths.size(), _failed.size()])
 
+	var Festival: Script = load("res://scripts/family/festival.gd")
+	for item in FESTIVAL_DATES:
+		var got := str(Festival.call("festival_for_date", item[0]))
+		print("script_check: festival %s -> '%s'" % [item[0], got])
+		if got != str(item[1]):
+			_failed.append("festival date %s gave '%s', expected '%s'" % [item[0], got, item[1]])
+	Festival.call("give_gift", "eid_gold")
+	Festival.call("give_gift", "eid_emerald")
+	Festival.call("give_gift", "ramadan_lantern")
+
 	var HeroProfile: Script = load("res://scripts/story/hero_profile.gd")
 	for outfit in OUTFITS:
 		HeroProfile.call("save_profile", outfit, 2, "আয়েশা")
@@ -43,6 +62,26 @@ func _run() -> void:
 		await _show("res://scripts/ui/bridge_finale.gd", {"stage": stage}, 10)
 	await _show("res://scripts/ui/goodbye_card.gd", {}, 6)
 	await _show("res://scripts/ui/stage_map.gd", {}, 8)
+
+	# Batch 5: family corner screens, festival map and road decor.
+	await _show("res://scripts/ui/family_corner.gd", {}, 4)
+	await _show("res://scripts/ui/teacher_mode.gd", {}, 4)
+	await _show("res://scripts/ui/home_hunt_card.gd", {}, 4)
+	for stage in [1, 5, 6]:
+		await _show("res://scripts/ui/certificate_card.gd", {"stage": stage}, 4)
+	var FamilyPlay: Script = load("res://scripts/family/family_play.gd")
+	for override in ["ramadan", "eid_fitr", "eid_adha", "off", "auto"]:
+		SaveManager.set_setting("festival_override", override)
+		FamilyPlay.call("set_mode", "turns" if override == "eid_fitr" else "grownup_says", "আব্বু")
+		await _show("res://scripts/ui/stage_map.gd", {}, 6)
+		if override != "off" and override != "auto":
+			var decor := Node3D.new()
+			decor.set_script(load("res://scripts/world/festival_decor.gd"))
+			decor.set("kind", override)
+			get_tree().root.add_child(decor)
+			await _frames(4)
+			decor.queue_free()
+	FamilyPlay.call("set_mode", "solo")
 	await _show("res://scripts/ui/parent_report.gd", {}, 4)
 	var report: Script = load("res://scripts/ui/parent_report.gd")
 	var page := Control.new()

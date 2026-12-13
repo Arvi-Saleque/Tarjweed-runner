@@ -79,6 +79,12 @@ const COLOR_CHOICES: Dictionary = {
 	],
 }
 
+## Eid gifts (scripts/family/festival.gd GIFT_COLOR_INDEX): 4 and 5.
+const FESTIVE_COLORS: Array = [
+	["ঈদের সোনালি", Color(0.93, 0.74, 0.25)],
+	["ঈদের পান্না", Color(0.05, 0.55, 0.42)],
+]
+
 const PANJABI_WHITE := Color(0.97, 0.96, 0.91)
 const PANJABI_BELT := Color(0.91, 0.90, 0.85)
 const TUPI_WHITE := Color(0.99, 0.99, 0.96)
@@ -283,18 +289,27 @@ static func is_girl_outfit(outfit_id: String) -> bool:
 
 
 ## Bangla colour names of an outfit, in order.
+## After the four colours come the two Eid gift colours (FESTIVE_COLORS,
+## indexes 4 and 5); the hero maker shows them once the gift is given.
 static func get_color_names(outfit_id: String) -> Array[String]:
 	var names: Array[String] = []
-	for choice in COLOR_CHOICES.get(outfit_id, []):
+	for choice in _choices(outfit_id):
 		names.append(str(choice[0]))
 	return names
 
 
 static func get_color(outfit_id: String, color_index: int) -> Color:
-	var choices: Array = COLOR_CHOICES.get(outfit_id, [])
+	var choices := _choices(outfit_id)
 	if choices.is_empty():
 		return Color.WHITE
 	return choices[clampi(color_index, 0, choices.size() - 1)][1]
+
+
+static func _choices(outfit_id: String) -> Array:
+	var choices: Array = COLOR_CHOICES.get(outfit_id, []).duplicate()
+	if not choices.is_empty():
+		choices.append_array(FESTIVE_COLORS)
+	return choices
 
 
 ## The colour picked in the hero profile for this outfit (0 when the

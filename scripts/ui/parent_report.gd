@@ -26,6 +26,9 @@ const COL_NONE := Color("B8B4A6")
 const LEARNED_RIGHT: int = 3
 const LEARNED_SHARE: float = 0.7
 const PlayTime = preload("res://scripts/story/play_time.gd")
+const Festival = preload("res://scripts/family/festival.gd")
+const Certificates = preload("res://scripts/family/certificates.gd")
+const HomeHunt = preload("res://scripts/family/home_hunt.gd")
 
 var _root: Control
 var _gate: Control
@@ -111,8 +114,8 @@ func _build_report() -> void:
 	_root.add_child(panel)
 
 	var title := _make_bangla_label("শেখার হিসাব", 42, COL_DARK_GREEN)
-	title.position = Vector2(500, 36)
-	title.size = Vector2(600, 60)
+	title.position = Vector2(290, 36)
+	title.size = Vector2(440, 60)
 	_root.add_child(title)
 	var back := _make_button("বন্ধ করো", 26, Vector2(180, 60))
 	back.position = Vector2(86, 40)
@@ -127,6 +130,16 @@ func _build_report() -> void:
 		PlayTime.cycle_limit()
 		time_button.text = "খেলার সময়: %s" % PlayTime.get_option_label(PlayTime.get_limit_minutes()))
 	_root.add_child(time_button)
+
+	# Festivals follow the phone's date. Grown-ups can preview one here, or
+	# turn festivals off.
+	var festival_button := _make_button("", 22, Vector2(400, 60))
+	festival_button.position = Vector2(760, 40)
+	festival_button.text = "উৎসব: %s" % Festival.get_override_label(Festival.get_override())
+	festival_button.pressed.connect(func() -> void:
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		festival_button.text = "উৎসব: %s" % Festival.get_override_label(Festival.cycle_override()))
+	_root.add_child(festival_button)
 
 	var stats: Dictionary = ListenManager.get_letter_stats()
 	var letters: Array[Dictionary] = ListenManager.get_all_letters()
@@ -187,8 +200,16 @@ func _build_report() -> void:
 	# Every letter, right to left, coloured by how often it was right.
 	var all_title := _make_bangla_label("সব অক্ষর (ঠিক / মোট)", 26, COL_DARK_GREEN)
 	all_title.position = Vector2(110, 440)
-	all_title.size = Vector2(1380, 40)
+	all_title.size = Vector2(640, 40)
+	all_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_root.add_child(all_title)
+	var teacher := Certificates.get_teacher_stats()
+	var family_line := _make_bangla_label("পরিবারের সাথে: শিক্ষক হয়ে %s বার (%sটা অক্ষর) · ঘরে খুঁজে পেয়েছে %sটা" % [
+		_bn(int(teacher["sessions"])), _bn(int(teacher["letters"])), _bn(HomeHunt.get_found_count())], 22, COL_TEXT_SOFT)
+	family_line.position = Vector2(750, 444)
+	family_line.size = Vector2(740, 36)
+	family_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_root.add_child(family_line)
 	var columns: int = 14
 	var cell := Vector2(98, 150)
 	for i in rows.size():

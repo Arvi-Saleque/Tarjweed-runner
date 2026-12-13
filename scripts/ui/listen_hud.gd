@@ -26,6 +26,12 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const StoryData = preload("res://scripts/story/story_data.gd")
 const PlayTime = preload("res://scripts/story/play_time.gd")
 const LetterPictures = preload("res://scripts/story/letter_pictures.gd")
+const FamilyPlay = preload("res://scripts/family/family_play.gd")
+const Festival = preload("res://scripts/family/festival.gd")
+const Certificates = preload("res://scripts/family/certificates.gd")
+const HomeHunt = preload("res://scripts/family/home_hunt.gd")
+const CertificateCardScript = preload("res://scripts/ui/certificate_card.gd")
+const FestivalDecorScript = preload("res://scripts/world/festival_decor.gd")
 ## Example letters on the forms stage's "খাতায় লেখো" card.
 const COPYBOOK_FORM_LETTERS: Array[String] = ["02_ba", "05_jim", "18_ain"]
 
@@ -48,6 +54,7 @@ var _shown_lane: int = -1
 var _result_lanes: Dictionary = {}   # lane -> Color while a result is shown
 var _cards_tween: Tween
 var _feedback_tween: Tween
+var _festival_greeted: bool = false
 
 
 func _ready() -> void:
@@ -59,6 +66,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Playing together (map > পরিবার): in "বড়রা বলবে" the phone stays quiet.
+	ListenManager.prompt_voice_enabled = FamilyPlay.mode != FamilyPlay.GROWNUP_SAYS
+	ListenManager.record_letter_stats = true
+	FamilyPlay.partner_turn = false
 
 	_create_top_panel()
 	_create_cards()
@@ -79,6 +90,11 @@ func _ready() -> void:
 	_add_path_surprises.call_deferred()
 
 
+func _exit_tree() -> void:
+	ListenManager.prompt_voice_enabled = true
+	ListenManager.record_letter_stats = true
+
+
 ## The roadside surprises live in the 3D world (the game scene's root).
 func _add_path_surprises() -> void:
 	var world: Node = get_tree().current_scene
@@ -90,6 +106,13 @@ func _add_path_surprises() -> void:
 	surprises.name = "PathSurprises"
 	surprises.set_script(PathSurprisesScript)
 	world.add_child(surprises)
+	var festival := Festival.get_today()
+	if not festival.is_empty():
+		var decor := Node3D.new()
+		decor.name = "FestivalDecor"
+		decor.set_script(FestivalDecorScript)
+		decor.set("kind", festival)
+		world.add_child(decor)
 
 
 ## The first time a level is played, a card shows its new letters (or, on
@@ -131,6 +154,10 @@ func _show_level_intro() -> void:
 func _on_intro_finished() -> void:
 	if GameManager.is_playing():
 		get_tree().paused = false
+	var festival := Festival.get_today()
+	if not festival.is_empty() and not _festival_greeted:
+		_festival_greeted = true
+		_show_feedback(Festival.get_greeting(festival) + "!", Color("E3A41E"))
 
 
 func _process(delta: float) -> void:
@@ -317,6 +344,16 @@ func _on_question_changed(question: Dictionary) -> void:
 	var correct_entry: Dictionary = question.get("correct_letter", {})
 	var form_bn: String = str(correct_entry.get("form_bn", ""))
 	_speaker_btn.disabled = not has_audio
+	if FamilyPlay.mode == FamilyPlay.GROWNUP_SAYS:
+		# The grown-up reads the name and says it aloud.
+		var said: Dictionary = question.get("correct_letter", {})
+		_name_label.text = "জোরে বলুন: %s" % str(said.get("bangla", ""))
+		if not form_bn.is_empty():
+			_name_label.text += " (শব্দের %s)" % form_bn
+		_name_label.visible = true
+		_prompt_label.text = "বড়রা নাম বলবে, তুমি সেই পথে যাও"
+		_pulse(_name_label)
+		return
 	if has_audio:
 		_name_label.visible = false
 		_prompt_label.text = "শোনো, তারপর সেই অক্ষরের পথে যাও"
@@ -328,6 +365,11 @@ func _on_question_changed(question: Dictionary) -> void:
 		_name_label.text = str(correct_letter.get("bangla", ""))
 		_name_label.visible = true
 		_prompt_label.text = "এই অক্ষরের পথে যাও"
+	if FamilyPlay.mode == FamilyPlay.TURNS:
+		# Only the child's own turns go into the learning report.
+		ListenManager.record_letter_stats = not FamilyPlay.partner_turn
+		_prompt_label.text = "এবার পালা: %s · %s" % [
+			FamilyPlay.get_turn_name(HeroProfile.get_call_name()), _prompt_label.text]
 	_pulse(_speaker_btn if has_audio else _name_label)
 
 
@@ -338,7 +380,11 @@ func _on_answer_result(correct: bool, chosen_lane: int, correct_lane: int) -> vo
 		_result_lanes[chosen_lane] = COL_WRONG
 	_refresh_card_styles()
 	if correct:
-		_show_feedback(HeroProfile.get_praise(), COL_CORRECT)
+		var praise := HeroProfile.get_praise()
+		if FamilyPlay.mode == FamilyPlay.TURNS:
+			praise = "সাবাশ, %s!" % FamilyPlay.get_turn_name(HeroProfile.get_call_name())
+		_show_feedback(praise, COL_CORRECT)
+	FamilyPlay.next_turn()
 	_set_cards_visible(false, false, 1.4 if not correct else 0.9)
 
 
@@ -364,9 +410,10 @@ func _on_wrong_answer_letter(letter: Dictionary) -> void:
 
 
 func _on_progress_changed(correct_count: int, target: int) -> void:
-	_progress_label.text = "স্টেজ %s · লেভেল %s  |  ঠিক %s/%s" % [
+	var right_word := "দুজনে মিলে ঠিক" if FamilyPlay.mode == FamilyPlay.TURNS else "ঠিক"
+	_progress_label.text = "স্টেজ %s · লেভেল %s  |  %s %s/%s" % [
 		_bn(GameManager.current_listen_stage), _bn(GameManager.current_listen_level),
-		_bn(correct_count), _bn(target)
+		right_word, _bn(correct_count), _bn(target)
 	]
 
 
@@ -382,6 +429,12 @@ func _on_level_completed(level: int, stars: int, is_stage_complete: bool) -> voi
 	var stage: int = GameManager.current_listen_stage
 	var after := _after_level_extras.bind(level, stars, is_stage_complete)
 	if is_stage_complete:
+		# The first time a stage is finished, its হাতেখড়ি সনদ comes after
+		# the closing story (later it waits in map > পরিবার).
+		var first_time := not Certificates.is_remembered(stage)
+		Certificates.remember_stage(stage)
+		if first_time:
+			after = _show_certificate.bind(stage, after)
 		var bridge := Control.new()
 		bridge.set_script(BridgeFinaleScript)
 		bridge.set("stage", stage)
@@ -403,6 +456,14 @@ func _show_end_story(stage: int, after: Callable) -> void:
 		StoryData.mark_seen(stage, "end")
 		after.call())
 	add_child(story)
+
+
+func _show_certificate(stage: int, after: Callable) -> void:
+	var card := Control.new()
+	card.set_script(CertificateCardScript)
+	card.set("stage", stage)
+	card.connect("closed", after)
+	add_child(card)
 
 
 func _after_level_extras(level: int, stars: int, is_stage_complete: bool) -> void:
@@ -564,6 +625,13 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 	else:
 		var coins_text := "কয়েন পেয়েছ: %s" % _bn(GameManager.coins)
 		vbox.add_child(_make_bangla_label(coins_text, 28, Color("5F604F")))
+		if level == 3:
+			# A small thing to find at home ("ঘরে খুঁজে দেখো").
+			var hunt := HomeHunt.pick()
+			var hunt_label := _make_bangla_label("ঘরে খুঁজে দেখো: %s" % str(hunt.get("text", "")), 24, Color("2F5D8A"))
+			hunt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			hunt_label.custom_minimum_size = Vector2(680, 0)
+			vbox.add_child(hunt_label)
 
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
