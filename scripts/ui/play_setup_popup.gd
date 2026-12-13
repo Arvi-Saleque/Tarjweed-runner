@@ -8,6 +8,7 @@ const MenuFlowCatalog = preload("res://scripts/ui/menu_flow_catalog.gd")
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const GameFeatures = preload("res://scripts/game_features.gd")
 const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
+const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 
 const ASSET_ROOT := "res://assets/UI/play_setup/"
 const MAINMENU_ASSET_ROOT := "res://assets/UI/mainmenu/"
@@ -475,7 +476,7 @@ func _build_letters_only_layout() -> void:
 	_build_outfit_row()
 
 
-## Letters-only: three Bangladeshi outfits for the runner, under "how to play".
+## Letters-only: the hero's three Bangladeshi outfits (boy or girl), under "how to play".
 func _build_outfit_row() -> void:
 	var title := _make_bangla_label("পোশাক বেছে নাও", 22, TEXT_DARK)
 	title.position = Vector2(356, 708)
@@ -486,7 +487,11 @@ func _build_outfit_row() -> void:
 	if not PlayerOutfits.is_outfit(selected):
 		selected = PlayerOutfits.DEFAULT_OUTFIT
 	var x := 356.0
+	# Only the three outfits of the chosen hero (boy or girl), so the row fits.
+	var girl := PlayerOutfits.is_girl_outfit(selected)
 	for outfit_id in PlayerOutfits.OUTFIT_ORDER:
+		if PlayerOutfits.is_girl_outfit(outfit_id) != girl:
+			continue
 		var text := str(PlayerOutfits.OUTFIT_TITLES_BN.get(outfit_id, outfit_id))
 		var button := _make_selector_button(text, Rect2(x, 748, 164, 54), outfit_id == selected, null, 19)
 		var label := button.get_node_or_null("Label") as Label
@@ -501,6 +506,8 @@ func _set_outfit(outfit_id: String) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	GameManager.current_player_variant = outfit_id
 	SaveManager.set_selected_runner_id(outfit_id)
+	if HeroProfile.is_created():
+		HeroProfile.save_profile(outfit_id, HeroProfile.get_color_index(), HeroProfile.get_hero_name())
 	for id in _outfit_buttons.keys():
 		_set_selector_selected(_outfit_buttons[id], id == outfit_id)
 

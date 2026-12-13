@@ -78,6 +78,18 @@ jobs:
       - name: Import assets
         run: ~/godot/godot --headless --import
 
+      # Pull requests only (never blocks a publish): every script must compile,
+      # and the kid screens are opened once headless (tests/script_check.tscn).
+      - name: Check scripts
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          timeout 600 ~/godot/godot --headless --path . res://tests/script_check.tscn 2>&1 | tee script_check.log
+          if grep -nE "SCRIPT ERROR|Parse Error|Failed to load script" script_check.log; then
+            echo "Script errors found (see lines above)."
+            exit 1
+          fi
+
       - name: Shrink 3D textures for the browser
         run: |
           set -euo pipefail

@@ -5,8 +5,10 @@ extends Control
 ## shapes), each with a little picture of its place. The stop the child
 ## plays now wears a bobbing "তুমি এখানে" (you are here) tag; later stops show
 ## but stay locked until the one before is finished. Under the map: the
-## chosen stage's letters, its 5 levels with stars, the outfit button and a
-## big "খেলো" (play) button. "খেলাঘর" opens the three mini-games.
+## chosen stage's letters, its 5 levels with stars, a big "খেলো" (play)
+## button, "আমার হিরো" (the hero maker), the letter picture album and
+## "গল্প শোনো" (the stage's story again). "খেলাঘর" opens the mini-games.
+## The first time the map opens, the hero maker opens by itself.
 ## Everything is built in code (no new art files).
 
 signal closed
@@ -17,6 +19,16 @@ const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 const LetterGardenScript = preload("res://scripts/ui/letter_garden.gd")
 const ParentReportScript = preload("res://scripts/ui/parent_report.gd")
 const PlayCornerScript = preload("res://scripts/ui/mini_games/play_corner.gd")
+const HeroCreatorScript = preload("res://scripts/ui/hero_creator.gd")
+const LetterAlbumScript = preload("res://scripts/ui/letter_album.gd")
+const StorySceneScript = preload("res://scripts/ui/story_scene.gd")
+const HeroProfile = preload("res://scripts/story/hero_profile.gd")
+const StoryData = preload("res://scripts/story/story_data.gd")
+const LetterPictures = preload("res://scripts/story/letter_pictures.gd")
+const FamilyCornerScript = preload("res://scripts/ui/family_corner.gd")
+const FestivalBadgeScript = preload("res://scripts/ui/festival_badge.gd")
+const FamilyPlay = preload("res://scripts/family/family_play.gd")
+const Festival = preload("res://scripts/family/festival.gd")
 const STOP_ICONS: Array[String] = ["village", "ghat", "tea", "forest", "fair", "beach"]
 ## Letters the forms stage shows on the map, each as start, middle, end.
 const FORMS_PREVIEW_IDS: Array[String] = ["02_ba", "05_jim", "18_ain", "27_ha"]
@@ -55,7 +67,10 @@ var _letters_label: Label
 var _level_box: HBoxContainer
 var _level_buttons: Array[Button] = []
 var _play_button: Button
-var _outfit_button: Button
+var _hero_button: Button
+var _album_button: Button
+var _festival_badge: Control
+var _map_title: Label
 var _selected_stage: int = 1
 var _selected_level: int = 1
 
@@ -73,6 +88,10 @@ func _ready() -> void:
 	_build()
 	_layout()
 	_refresh()
+	if not HeroProfile.is_created():
+		_open_hero_creator.call_deferred()
+	else:
+		_maybe_show_festival_story.call_deferred()
 
 
 func _notification(what: int) -> void:
@@ -111,7 +130,15 @@ func _build() -> void:
 	title_panel.add_theme_stylebox_override("panel", _make_style(COL_CREAM, COL_PANEL_LINE, 4, 30))
 	title_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage_root.add_child(title_panel)
-	title_panel.add_child(_make_bangla_label("অক্ষরের গ্রাম", 40, COL_DARK_GREEN))
+	_map_title = _make_bangla_label("অক্ষরের গ্রাম", 40, COL_DARK_GREEN)
+	title_panel.add_child(_map_title)
+
+	# Festival moons on the ribbon and the Ramadan lanterns under it.
+	_festival_badge = Control.new()
+	_festival_badge.set_script(FestivalBadgeScript)
+	_festival_badge.position = Vector2(560, 26)
+	_festival_badge.size = Vector2(480, 76)
+	_stage_root.add_child(_festival_badge)
 
 	var back := _make_button("ফিরে যাও", 26, Vector2(190, 64))
 	back.position = Vector2(36, 32)
@@ -267,13 +294,30 @@ func _build_bottom_panel() -> void:
 	right.custom_minimum_size = Vector2(300, 0)
 	row.add_child(right)
 
-	_play_button = _make_button("খেলো", 52, Vector2(300, 130))
+	right.add_theme_constant_override("separation", 10)
+	_play_button = _make_button("খেলো", 52, Vector2(300, 112))
 	_play_button.pressed.connect(_on_play_pressed)
 	right.add_child(_play_button)
 
-	_outfit_button = _make_button("", 22, Vector2(300, 64))
-	_outfit_button.pressed.connect(_cycle_outfit)
-	right.add_child(_outfit_button)
+	var small_row := HBoxContainer.new()
+	small_row.add_theme_constant_override("separation", 10)
+	right.add_child(small_row)
+	_hero_button = _make_button("আমার হিরো", 21, Vector2(145, 60))
+	_hero_button.pressed.connect(_open_hero_creator)
+	small_row.add_child(_hero_button)
+	_album_button = _make_button("অ্যালবাম", 21, Vector2(145, 60))
+	_album_button.pressed.connect(_open_album)
+	small_row.add_child(_album_button)
+
+	var story_row := HBoxContainer.new()
+	story_row.add_theme_constant_override("separation", 10)
+	right.add_child(story_row)
+	var story_button := _make_button("গল্প শোনো", 21, Vector2(145, 58))
+	story_button.pressed.connect(_open_story)
+	story_row.add_child(story_button)
+	var family_button := _make_button("পরিবার", 21, Vector2(145, 58))
+	family_button.pressed.connect(_open_family_corner)
+	story_row.add_child(family_button)
 
 
 func _layout() -> void:
@@ -338,8 +382,22 @@ func _refresh() -> void:
 		_set_button_selected(button, level == _selected_level)
 
 	_play_button.disabled = not ListenManager.is_level_unlocked(_selected_stage, _selected_level)
-	var outfit := _current_outfit()
-	_outfit_button.text = "পোশাক: %s" % str(PlayerOutfits.OUTFIT_TITLES_BN.get(outfit, outfit))
+	var hero_name := HeroProfile.get_hero_name()
+	_hero_button.text = hero_name if not hero_name.is_empty() else "আমার হিরো"
+	var has_new_pictures := not LetterPictures.get_new_unlocked().is_empty()
+	_album_button.text = "নতুন ছবি!" if has_new_pictures else "অ্যালবাম"
+	_set_button_selected(_album_button, has_new_pictures)
+	if FamilyPlay.is_together():
+		_play_button.text = "খেলো\n%s" % FamilyPlay.get_mode_label()
+		_play_button.add_theme_font_size_override("font_size", 30)
+	else:
+		_play_button.text = "খেলো"
+		_play_button.add_theme_font_size_override("font_size", 52)
+	var festival := Festival.get_today()
+	_map_title.text = Festival.get_greeting(festival) if not festival.is_empty() else "অক্ষরের গ্রাম"
+	_festival_badge.set("kind", festival)
+	_festival_badge.set("lanterns", Festival.has_gift("ramadan_lantern"))
+	_festival_badge.call("refresh")
 
 
 func _place_here_tag(stage: int) -> void:
@@ -360,13 +418,6 @@ func _default_level_for(stage: int) -> int:
 		if ListenManager.get_stage_level_stars(stage, level) == 0:
 			return level
 	return maxi(1, open)
-
-
-func _current_outfit() -> String:
-	var outfit := str(GameManager.current_player_variant)
-	if not PlayerOutfits.is_outfit(outfit):
-		outfit = PlayerOutfits.DEFAULT_OUTFIT
-	return outfit
 
 
 # =============================================================================
@@ -399,14 +450,71 @@ func _on_play_pressed() -> void:
 	start_requested.emit(_selected_stage, _selected_level)
 
 
-func _cycle_outfit() -> void:
+## "তোমার হিরো বানাও": boy or girl, outfit, colour and name.
+func _open_hero_creator() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
-	var order := PlayerOutfits.OUTFIT_ORDER
-	var index := order.find(_current_outfit())
-	var next_id: String = order[(index + 1) % order.size()]
-	GameManager.current_player_variant = next_id
-	SaveManager.set_selected_runner_id(next_id)
-	_refresh()
+	if has_node("HeroCreator"):
+		return
+	var creator := Control.new()
+	creator.name = "HeroCreator"
+	creator.set_script(HeroCreatorScript)
+	creator.connect("done", func() -> void:
+		_refresh()
+		_maybe_show_festival_story.call_deferred())
+	add_child(creator)
+
+
+## The letter picture album (one memory picture per letter).
+func _open_album() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	var album := Control.new()
+	album.set_script(LetterAlbumScript)
+	album.connect("closed", _refresh)
+	add_child(album)
+
+
+## The chosen stage's story again: its opening pages, and its closing
+## pages too once the stage is finished.
+func _open_story() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	var pages: Array = StoryData.get_pages(_selected_stage, "start").duplicate()
+	if ListenManager.is_stage_complete(_selected_stage):
+		pages.append_array(StoryData.get_pages(_selected_stage, "end"))
+	if pages.is_empty():
+		return
+	var story := Control.new()
+	story.set_script(StorySceneScript)
+	story.set("pages", pages)
+	story.set("last_button_text", "ঠিক আছে")
+	add_child(story)
+
+
+## "পরিবারের সাথে": play together, the child teaches, home hunts and the
+## হাতেখড়ি সনদ.
+func _open_family_corner() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	var corner := Control.new()
+	corner.set_script(FamilyCornerScript)
+	corner.connect("closed", _refresh)
+	corner.connect("mode_changed", _refresh)
+	add_child(corner)
+
+
+## Once per festival per year: a short story from the doel and a gift
+## (lanterns on the map for Ramadan, a new outfit colour for each Eid).
+func _maybe_show_festival_story() -> void:
+	var kind := Festival.get_today()
+	if not Festival.should_show_story(kind) or has_node("FestivalStory"):
+		return
+	var story := Control.new()
+	story.name = "FestivalStory"
+	story.set_script(StorySceneScript)
+	story.set("pages", Festival.get_pages(kind))
+	story.set("last_button_text", "ঠিক আছে")
+	story.connect("finished", func() -> void:
+		Festival.mark_story_seen(kind)
+		_refresh())
+	add_child(story)
 
 
 ## Opens the letter garden over the map: one flower per letter, bigger the
