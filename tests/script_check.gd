@@ -4,7 +4,8 @@ extends Node
 ## 1) Loads every .gd under res://scripts and fails if one does not compile.
 ## 2) Opens the new kid screens one after another for a few frames (hero
 ##    maker, picture album, every story picture, bridge game, goodbye card,
-##    stage map, grown-ups' report) so their _ready/_draw code runs once.
+##    stage map, grown-ups' report, doel's nest, my village, letter magic)
+##    so their _ready/_draw code runs once.
 ## Run: godot --headless --path . res://tests/script_check.tscn
 ## CI also fails when the output has "SCRIPT ERROR".
 
@@ -82,6 +83,37 @@ func _run() -> void:
 			await _frames(4)
 			decor.queue_free()
 	FamilyPlay.call("set_mode", "solo")
+
+	# Batch 6: the doel's nest, "আমার গ্রাম" and the letter magic.
+	ListenManager.set_all_unlocked(true)
+	var DoelNest: Script = load("res://scripts/story/doel_nest.gd")
+	await _show("res://scripts/ui/doel_nest_screen.gd", {}, 4)
+	var nest_items: Array = []
+	for kind in ["straw", "feather", "kash", "leaf", "cotton", "twig", "joba", "bokul"]:
+		nest_items.append([kind, -150.0 + 40.0 * float(nest_items.size()), -20.0, 0.3])
+	SaveManager.set_setting("doel_nest", {"placed": nest_items})
+	print("script_check: nest earned %s, placed %s" % [DoelNest.call("get_earned_count"), DoelNest.call("get_placed").size()])
+	await _show("res://scripts/ui/doel_nest_screen.gd", {}, 6)
+	var all_pieces: Array = []
+	var VillagePieces: Script = load("res://scripts/story/village_pieces.gd")
+	for id in VillagePieces.get_script_constant_map()["ORDER"]:
+		all_pieces.append([id, 200.0 + 70.0 * float(all_pieces.size()), 300.0 + 12.0 * float(all_pieces.size())])
+	for letter_id in ["02_ba", "18_ain", "28_ya"]:
+		all_pieces.append(["letter:" + letter_id, 400.0, 500.0])
+	SaveManager.set_setting("my_village", {"pieces": all_pieces})
+	await _show("res://scripts/ui/my_village.gd", {}, 6)
+	SaveManager.set_setting("my_village", null)
+	await _show("res://scripts/ui/my_village.gd", {}, 4)
+	var magic := Control.new()
+	magic.set_script(load("res://scripts/ui/letter_magic.gd"))
+	get_tree().root.add_child(magic)
+	await _frames(2)
+	for letter_id in ["02_ba", "24_mim", "27_ha"]:
+		magic.call("play", letter_id)
+		await _frames(6)
+	magic.queue_free()
+	await _show("res://scripts/ui/stage_map.gd", {}, 6)
+	ListenManager.set_all_unlocked(false)
 	await _show("res://scripts/ui/parent_report.gd", {}, 4)
 	var report: Script = load("res://scripts/ui/parent_report.gd")
 	var page := Control.new()
