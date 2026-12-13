@@ -8,6 +8,8 @@ extends Control
 ## chosen stage's letters, its 5 levels with stars, a big "খেলো" (play)
 ## button, "আমার হিরো" (the hero maker), the letter picture album and
 ## "গল্প শোনো" (the stage's story again). "খেলাঘর" opens the mini-games.
+## On the map itself: the doel's nest (top left, "নতুন!" when something
+## waits to go in it) and "আমার গ্রাম", the village to decorate.
 ## The first time the map opens, the hero maker opens by itself.
 ## Everything is built in code (no new art files).
 
@@ -29,6 +31,9 @@ const FamilyCornerScript = preload("res://scripts/ui/family_corner.gd")
 const FestivalBadgeScript = preload("res://scripts/ui/festival_badge.gd")
 const FamilyPlay = preload("res://scripts/family/family_play.gd")
 const Festival = preload("res://scripts/family/festival.gd")
+const DoelNestScreenScript = preload("res://scripts/ui/doel_nest_screen.gd")
+const MyVillageScript = preload("res://scripts/ui/my_village.gd")
+const DoelNest = preload("res://scripts/story/doel_nest.gd")
 const STOP_ICONS: Array[String] = ["village", "ghat", "tea", "forest", "fair", "beach"]
 ## Letters the forms stage shows on the map, each as start, middle, end.
 const FORMS_PREVIEW_IDS: Array[String] = ["02_ba", "05_jim", "18_ain", "27_ha"]
@@ -71,6 +76,8 @@ var _hero_button: Button
 var _album_button: Button
 var _festival_badge: Control
 var _map_title: Label
+var _nest_new_tag: Control
+var _nest_tween: Tween
 var _selected_stage: int = 1
 var _selected_level: int = 1
 
@@ -162,6 +169,7 @@ func _build() -> void:
 
 	_build_path()
 	_build_stops()
+	_build_map_spots()
 	_build_bottom_panel()
 
 
@@ -241,6 +249,48 @@ func _build_stops() -> void:
 	(_here_tag as PanelContainer).add_theme_stylebox_override("panel", _make_style(COL_GOLD, Color.WHITE, 3, 22))
 	_here_tag.add_child(_make_bangla_label("তুমি এখানে", 24, Color.WHITE))
 	_stage_root.add_child(_here_tag)
+
+
+## The doel's nest (top left) and "আমার গ্রাম" (right, under the sea stop).
+func _build_map_spots() -> void:
+	var nest := _make_map_spot("nest", "দোয়েলের বাসা", Vector2(36, 112), Vector2(150, 144))
+	nest.pressed.connect(_open_nest)
+	_nest_new_tag = PanelContainer.new()
+	_nest_new_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nest_new_tag.position = Vector2(92, -6)
+	_nest_new_tag.size = Vector2(76, 36)
+	(_nest_new_tag as PanelContainer).add_theme_stylebox_override("panel", _make_style(Color("E5534B"), Color.WHITE, 3, 18))
+	_nest_new_tag.add_child(_make_bangla_label("নতুন!", 20, Color.WHITE))
+	nest.add_child(_nest_new_tag)
+
+	var village := _make_map_spot("my_village", "আমার গ্রাম", Vector2(1318, 402), Vector2(160, 150))
+	village.pressed.connect(_open_my_village)
+
+
+func _make_map_spot(kind: String, title: String, pos: Vector2, spot_size: Vector2) -> Button:
+	var button := Button.new()
+	button.position = pos
+	button.size = spot_size
+	button.focus_mode = Control.FOCUS_NONE
+	var clear := StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		button.add_theme_stylebox_override(state, clear)
+	_stage_root.add_child(button)
+
+	var icon := Control.new()
+	icon.set_script(MapIconScript)
+	icon.set("kind", kind)
+	var icon_size := minf(spot_size.x, spot_size.y - 40.0)
+	icon.position = Vector2((spot_size.x - icon_size) * 0.5, 0)
+	icon.size = Vector2(icon_size, icon_size)
+	button.add_child(icon)
+
+	var label := _make_bangla_label(title, 22, COL_DARK_GREEN)
+	label.position = Vector2(-10, spot_size.y - 38)
+	label.size = Vector2(spot_size.x + 20, 36)
+	label.add_theme_stylebox_override("normal", _make_style(Color(1, 0.98, 0.9, 0.9), Color(0, 0, 0, 0), 0, 14))
+	button.add_child(label)
+	return button
 
 
 func _build_bottom_panel() -> void:
@@ -398,6 +448,19 @@ func _refresh() -> void:
 	_festival_badge.set("kind", festival)
 	_festival_badge.set("lanterns", Festival.has_gift("ramadan_lantern"))
 	_festival_badge.call("refresh")
+	_refresh_nest_tag()
+
+
+func _refresh_nest_tag() -> void:
+	var waiting := DoelNest.get_pending_count() > 0
+	_nest_new_tag.visible = waiting
+	if _nest_tween and _nest_tween.is_valid():
+		_nest_tween.kill()
+	if waiting:
+		_nest_new_tag.pivot_offset = _nest_new_tag.size * 0.5
+		_nest_tween = create_tween().set_loops()
+		_nest_tween.tween_property(_nest_new_tag, "scale", Vector2(1.12, 1.12), 0.5).set_trans(Tween.TRANS_SINE)
+		_nest_tween.tween_property(_nest_new_tag, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
 
 
 func _place_here_tag(stage: int) -> void:
@@ -515,6 +578,24 @@ func _maybe_show_festival_story() -> void:
 		Festival.mark_story_seen(kind)
 		_refresh())
 	add_child(story)
+
+
+## "দোয়েলের বাসা": put today's new things in the doel's nest.
+func _open_nest() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	var nest := Control.new()
+	nest.set_script(DoelNestScreenScript)
+	nest.connect("closed", _refresh)
+	add_child(nest)
+
+
+## "আমার গ্রাম": the toy box village.
+func _open_my_village() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	var village := Control.new()
+	village.set_script(MyVillageScript)
+	village.connect("closed", _refresh)
+	add_child(village)
 
 
 ## Opens the letter garden over the map: one flower per letter, bigger the

@@ -4,6 +4,8 @@ extends Control
 ## - Bottom: three big letter cards matching the three lanes (tap = go there)
 ## - After a miss: a big card with the right letter, "এটা ছিল ..." (that was ...)
 ## - Level-complete panel with stars and Next / Again / Map buttons
+## - "অক্ষর-জাদু": three right in a row turns the last letter into its
+##   album picture for a moment (scripts/ui/letter_magic.gd)
 ## - Story pages at a stage's start and end, the "সাঁকো বানাও" bridge game
 ##   after a stage's last level, the calm goodbye after today's play time,
 ##   and the small roadside surprises (scripts/world/path_surprises.gd)
@@ -32,6 +34,12 @@ const Certificates = preload("res://scripts/family/certificates.gd")
 const HomeHunt = preload("res://scripts/family/home_hunt.gd")
 const CertificateCardScript = preload("res://scripts/ui/certificate_card.gd")
 const FestivalDecorScript = preload("res://scripts/world/festival_decor.gd")
+const LetterMagicScript = preload("res://scripts/ui/letter_magic.gd")
+const DoelNest = preload("res://scripts/story/doel_nest.gd")
+## Right answers in a row for the letter magic, and how often it may come
+## in one level (so it stays a surprise).
+const MAGIC_STREAK := 3
+const MAGIC_PER_LEVEL := 2
 ## Example letters on the forms stage's "খাতায় লেখো" card.
 const COPYBOOK_FORM_LETTERS: Array[String] = ["02_ba", "05_jim", "18_ain"]
 
@@ -55,6 +63,10 @@ var _result_lanes: Dictionary = {}   # lane -> Color while a result is shown
 var _cards_tween: Tween
 var _feedback_tween: Tween
 var _festival_greeted: bool = false
+var _magic: Control
+var _magic_streak: int = 0
+var _magic_count: int = 0
+var _last_letter_id: String = ""
 
 
 func _ready() -> void:
@@ -75,6 +87,9 @@ func _ready() -> void:
 	_create_cards()
 	_create_feedback_label()
 	_create_hint_panel()
+	_magic = Control.new()
+	_magic.set_script(LetterMagicScript)
+	add_child(_magic)
 
 	ListenManager.question_changed.connect(_on_question_changed)
 	ListenManager.answer_result.connect(_on_answer_result)
@@ -324,6 +339,11 @@ func _create_feedback_label() -> void:
 func _on_question_changed(question: Dictionary) -> void:
 	if question.is_empty():
 		return
+	# A new letter is being called: the magic makes room for listening.
+	if _magic and _magic.call("is_playing"):
+		_magic.call("stop")
+	var called: Dictionary = question.get("correct_letter", {})
+	_last_letter_id = str(called.get("id", question.get("correct_id", "")))
 	_result_lanes.clear()
 	_flower_lanes.clear()
 	var letters: Array = question.get("letters", [])
@@ -380,6 +400,14 @@ func _on_answer_result(correct: bool, chosen_lane: int, correct_lane: int) -> vo
 		_result_lanes[chosen_lane] = COL_WRONG
 	_refresh_card_styles()
 	if correct:
+		_magic_streak += 1
+		if _magic_streak >= MAGIC_STREAK and _magic_count < MAGIC_PER_LEVEL and not _last_letter_id.is_empty():
+			_magic_streak = 0
+			_magic_count += 1
+			_magic.call("play", _last_letter_id)
+	else:
+		_magic_streak = 0
+	if correct:
 		var praise := HeroProfile.get_praise()
 		if FamilyPlay.mode == FamilyPlay.TURNS:
 			praise = "সাবাশ, %s!" % FamilyPlay.get_turn_name(HeroProfile.get_call_name())
@@ -426,6 +454,8 @@ func _on_card_pressed(lane: int) -> void:
 ## doel's goodbye; otherwise the usual level panel.
 func _on_level_completed(level: int, stars: int, is_stage_complete: bool) -> void:
 	_set_cards_visible(false, true)
+	if _magic:
+		_magic.call("stop")
 	var stage: int = GameManager.current_listen_stage
 	var after := _after_level_extras.bind(level, stars, is_stage_complete)
 	if is_stage_complete:
@@ -617,6 +647,12 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 		album_letters.add_theme_color_override("font_color", Color("2F5D8A"))
 		album_row.add_child(album_letters)
 		vbox.add_child(album_row)
+
+	# A first-time finished level brings something for the doel's nest.
+	if DoelNest.get_pending_count() > 0:
+		var nest_text := "দোয়েলের বাসার জন্য নতুন জিনিস: %s! ম্যাপে বাসায় বসাও" % \
+				DoelNest.item_name(DoelNest.get_next_kind())
+		vbox.add_child(_make_bangla_label(nest_text, 26, Color("8A5A2B")))
 
 	if is_stage_complete:
 		# A natural place to stop for today; no pressure to keep going.

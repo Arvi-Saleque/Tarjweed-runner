@@ -2,8 +2,9 @@ extends Control
 ## MapIcon - small round picture badges drawn in code, for the stage map
 ## stops and the letter garden: a village hut, a ghat with a boat, a tea
 ## hill, the Sundarbans trees, the fair's nagordola, a sea beach, the three
-## mini-games (fireflies, boat race, finger tracing) and a flower that grows
-## from a seed to full bloom (growth 0..3).
+## mini-games (fireflies, boat race, finger tracing), a flower that grows
+## from a seed to full bloom (growth 0..3), the doel's nest and "আমার গ্রাম"
+## (two little huts with a fence).
 
 @export var kind: String = "village"
 ## For "flower": 0 seed, 1 sprout, 2 bud, 3 full flower.
@@ -60,6 +61,10 @@ func _draw() -> void:
 			_trace(c, r)
 		"flower":
 			_flower(c, r)
+		"nest":
+			_nest(c, r)
+		"my_village":
+			_my_village(c, r)
 	if locked and draw_badge:
 		draw_circle(c, r - 3.0, Color(0.55, 0.55, 0.5, 0.55))
 
@@ -225,3 +230,41 @@ func _flower(c: Vector2, r: float) -> void:
 		var a: float = TAU * float(k) / float(petals)
 		draw_circle(head + Vector2(cos(a), sin(a)) * r * 0.25, r * 0.17, petal_color if k % 2 == 0 else petal_color.lightened(0.15))
 	draw_circle(head, r * 0.15, Color("FFD166"))
+
+
+func _nest(c: Vector2, r: float) -> void:
+	# A branch with leaves, the nest on it and the doel beside it.
+	draw_line(_p(c, r, -0.95, 0.42), _p(c, r, 0.95, 0.3), WOOD, maxf(3.0, r * 0.12))
+	for x in [-0.7, -0.2, 0.55]:
+		_poly(c, r, [Vector2(x, 0.36), Vector2(x + 0.12, 0.52), Vector2(x + 0.26, 0.36), Vector2(x + 0.12, 0.28)], GRASS_DARK)
+	var bowl: Array = []
+	for i in 9:
+		var a := PI * float(i) / 8.0
+		bowl.append(Vector2(-0.18 + cos(a) * 0.48, 0.2 + sin(a) * 0.22))
+	_poly(c, r, bowl, Color("8A5E36"))
+	draw_line(_p(c, r, -0.62, 0.22), _p(c, r, 0.28, 0.22), Color("C79A5E"), maxf(2.0, r * 0.06))
+	draw_line(_p(c, r, -0.56, 0.32), _p(c, r, 0.2, 0.3), Color("6E4A2A"), maxf(1.5, r * 0.04))
+	# Doel: black body, white belly bar, tail up.
+	_poly(c, r, [Vector2(0.38, -0.02), Vector2(0.24, -0.42), Vector2(0.32, -0.44), Vector2(0.46, -0.08)], Color("1D2230"))
+	draw_circle(_p(c, r, 0.52, 0.0), r * 0.17, Color("1D2230"))
+	draw_circle(_p(c, r, 0.68, -0.16), r * 0.1, Color("1D2230"))
+	draw_line(_p(c, r, 0.44, 0.06), _p(c, r, 0.62, 0.06), Color("F7F7F2"), maxf(2.0, r * 0.06))
+	draw_circle(_p(c, r, 0.7, -0.18), maxf(1.0, r * 0.025), Color("F7F7F2"))
+	_poly(c, r, [Vector2(0.77, -0.18), Vector2(0.88, -0.15), Vector2(0.77, -0.12)], Color("2B2B2B"))
+
+
+func _my_village(c: Vector2, r: float) -> void:
+	_ground(c, r, GRASS)
+	for hut in [[-0.42, 0.0, 0.7], [0.3, 0.1, 0.85]]:
+		var x: float = hut[0]
+		var y: float = hut[1]
+		var k: float = hut[2]
+		_poly(c, r, [Vector2(x - 0.3 * k, y), Vector2(x + 0.3 * k, y), Vector2(x + 0.3 * k, y + 0.36 * k), Vector2(x - 0.3 * k, y + 0.36 * k)], MUD)
+		_poly(c, r, [Vector2(x - 0.42 * k, y + 0.03), Vector2(x, y - 0.42 * k), Vector2(x + 0.42 * k, y + 0.03)], THATCH)
+		_poly(c, r, [Vector2(x - 0.07 * k, y + 0.14 * k), Vector2(x + 0.07 * k, y + 0.14 * k), Vector2(x + 0.07 * k, y + 0.36 * k), Vector2(x - 0.07 * k, y + 0.36 * k)], WOOD)
+	for i in 6:
+		var fx := -0.75 + 0.3 * float(i)
+		draw_line(_p(c, r, fx, 0.72), _p(c, r, fx, 0.5), Color("C9A867"), maxf(2.0, r * 0.05))
+	draw_line(_p(c, r, -0.8, 0.6), _p(c, r, 0.8, 0.6), Color("A9834C"), maxf(1.5, r * 0.04))
+	draw_circle(_p(c, r, -0.05, 0.55), r * 0.07, PINK)
+	draw_circle(_p(c, r, 0.72, 0.42), r * 0.06, Color("F2C94C"))
