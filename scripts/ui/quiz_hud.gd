@@ -64,7 +64,7 @@ func _create_question_panel() -> void:
 	add_child(top_strip)
 
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.anchor_right = 1.0
 	center.anchor_bottom = 1.0
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -105,7 +105,7 @@ func _create_answer_area() -> void:
 	add_child(area)
 
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.anchor_right = 1.0
 	center.anchor_bottom = 1.0
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -197,7 +197,7 @@ func _create_answer_area() -> void:
 	add_child(left_side)
 
 	var left_center := CenterContainer.new()
-	left_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	left_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	left_center.anchor_right = 1.0
 	left_center.anchor_bottom = 1.0
 	left_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -221,7 +221,7 @@ func _create_answer_area() -> void:
 	add_child(right_side)
 
 	var right_center := CenterContainer.new()
-	right_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	right_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	right_center.anchor_right = 1.0
 	right_center.anchor_bottom = 1.0
 	right_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -247,7 +247,7 @@ func _create_answer_card(index: int) -> Control:
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 
 	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.anchor_right = 1.0
 	panel.anchor_bottom = 1.0
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -256,7 +256,7 @@ func _create_answer_card(index: int) -> Control:
 	_choice_panels.append(panel)
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.anchor_right = 1.0
 	margin.anchor_bottom = 1.0
 	margin.add_theme_constant_override("margin_left", 5)
@@ -321,7 +321,7 @@ func _create_answer_card(index: int) -> Control:
 	_choice_labels.append(answer_lbl)
 
 	var click_overlay := Button.new()
-	click_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	click_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	click_overlay.anchor_right = 1.0
 	click_overlay.anchor_bottom = 1.0
 	click_overlay.focus_mode = Control.FOCUS_NONE

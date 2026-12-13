@@ -6,6 +6,9 @@ const PlaySetupPopupScene = preload("res://scenes/ui/PlaySetupPopup.tscn")
 const SettingsScript = preload("res://scripts/ui/settings.gd")
 const GameFeatures = preload("res://scripts/game_features.gd")
 const StageMapScript = preload("res://scripts/ui/stage_map.gd")
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const HeroProfile = preload("res://scripts/story/hero_profile.gd")
+const VillageBackdropScript = preload("res://scripts/ui/village_backdrop.gd")
 
 const BASE_SIZE := Vector2(1600.0, 900.0)
 const ASSET_ROOT := "res://assets/UI/mainmenu/"
@@ -25,8 +28,12 @@ func _ready() -> void:
 	anchor_right = 1.0
 	anchor_bottom = 1.0
 
-	_build_background()
-	_build_stage()
+	if GameFeatures.LETTERS_ONLY:
+		_build_kid_background()
+		_build_kid_stage()
+	else:
+		_build_background()
+		_build_stage()
 	_build_overlay_host()
 	_layout_stage()
 	_refresh_wallet()
@@ -118,6 +125,164 @@ func _build_stage() -> void:
 			entry["action"]
 		)
 		y += height + gap
+
+
+# =============================================================================
+# Kids' menu (Letters mode)
+# =============================================================================
+# Built from what young children need (see docs/ui-guidelines.md): one big,
+# round "খেলো" button that can't be missed, Bangla words with pictures,
+# a greeting by the hero's own name, a living village behind it all, and the
+# grown-up things (settings, leaving the game) small and out of the way.
+
+func _build_kid_background() -> void:
+	var backdrop := Control.new()
+	backdrop.name = "VillageBackdrop"
+	backdrop.set_script(VillageBackdropScript)
+	backdrop.set("show_hero", true)
+	add_child(backdrop)
+
+
+func _build_kid_stage() -> void:
+	_stage = Control.new()
+	_stage.name = "MainMenuStage"
+	_stage.size = BASE_SIZE
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_stage)
+
+	# --- Title card ---
+	var title_card := PanelContainer.new()
+	title_card.position = Vector2(430, 34)
+	title_card.size = Vector2(740, 0)
+	title_card.custom_minimum_size = Vector2(740, 0)
+	var card_style := KidUI.make_style(Color(1.0, 0.98, 0.91, 0.95), KidUI.COL_GOLD, 6, 40, 30)
+	card_style.content_margin_top = 14
+	card_style.content_margin_bottom = 18
+	card_style.shadow_color = Color(0, 0, 0, 0.18)
+	card_style.shadow_size = 14
+	card_style.shadow_offset = Vector2(0, 6)
+	title_card.add_theme_stylebox_override("panel", card_style)
+	title_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(title_card)
+	var title_box := VBoxContainer.new()
+	title_box.add_theme_constant_override("separation", -6)
+	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_card.add_child(title_box)
+	var title := KidUI.make_label("তাজউইদ রানার", 86, KidUI.COL_DARK_GREEN)
+	title.add_theme_color_override("font_outline_color", Color.WHITE)
+	title.add_theme_constant_override("outline_size", 10)
+	title_box.add_child(title)
+	title_box.add_child(KidUI.make_label("আরবি অক্ষরের হাতেখড়ি", 34, Color("B26A1E")))
+	_float_gently(title_card, 6.0, 3.2)
+
+	# Alif and ba in gold coins on either side of the title.
+	for side in [{"x": 326.0, "letter": "ب"}, {"x": 1184.0, "letter": "ا"}]:
+		var coin := PanelContainer.new()
+		coin.position = Vector2(float(side["x"]), 64)
+		coin.custom_minimum_size = Vector2(90, 90)
+		coin.size = Vector2(90, 90)
+		var coin_style := KidUI.make_style(Color("FFE07A"), Color("C9861A"), 5, 45, 0)
+		coin.add_theme_stylebox_override("panel", coin_style)
+		coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var letter := KidUI.make_arabic_label(str(side["letter"]), 54, KidUI.COL_DARK_GREEN)
+		coin.add_child(letter)
+		_stage.add_child(coin)
+		_float_gently(coin, 8.0, 2.6 + float(side["x"]) * 0.0004)
+
+	# --- Stars earned (top left) ---
+	var stars := PanelContainer.new()
+	stars.position = Vector2(34, 30)
+	stars.custom_minimum_size = Vector2(190, 76)
+	stars.add_theme_stylebox_override("panel", KidUI.make_style(Color(1.0, 0.98, 0.91, 0.95), KidUI.COL_PANEL_LINE, 4, 38, 18))
+	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(stars)
+	_wallet_value = KidUI.make_label("★ ০", 40, Color("C9861A"))
+	stars.add_child(_wallet_value)
+
+	# --- Settings (top right): small, for grown-ups ---
+	var gear := _make_round_icon_button("⚙", 52, 104, Color("3F7FA8"))
+	gear.position = Vector2(1462, 26)
+	gear.pressed.connect(_open_settings)
+	_stage.add_child(gear)
+	var gear_label := KidUI.make_label("সেটিংস", 22, KidUI.COL_DARK_GREEN)
+	gear_label.add_theme_color_override("font_outline_color", Color.WHITE)
+	gear_label.add_theme_constant_override("outline_size", 6)
+	gear_label.position = Vector2(1442, 132)
+	gear_label.size = Vector2(144, 32)
+	_stage.add_child(gear_label)
+
+	# --- Greeting from the hero ---
+	var bubble := PanelContainer.new()
+	bubble.position = Vector2(110, 360)
+	bubble.custom_minimum_size = Vector2(380, 0)
+	bubble.add_theme_stylebox_override("panel", KidUI.make_style(Color.WHITE, KidUI.COL_PANEL_LINE, 4, 30, 22))
+	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(bubble)
+	var call_name := HeroProfile.get_call_name()
+	var hello := "আসসালামু আলাইকুম!"
+	if not call_name.is_empty():
+		hello = "আসসালামু আলাইকুম,\n%s!" % call_name
+	var hello_label := KidUI.make_label(hello, 30, KidUI.COL_DARK_GREEN)
+	bubble.add_child(hello_label)
+	var tail := Polygon2D.new()
+	tail.polygon = PackedVector2Array([Vector2(150, -6), Vector2(196, -6), Vector2(176, 34)])
+	tail.color = Color.WHITE
+	tail.position = Vector2(0, 0)
+	bubble.add_child.call_deferred(tail)
+	bubble.resized.connect(func(): tail.position = Vector2(0, bubble.size.y))
+	KidUI.pop_in(bubble, false)
+
+	# --- The big round play button ---
+	var play_holder := Control.new()
+	play_holder.position = Vector2(800 - 140, 380)
+	play_holder.size = Vector2(280, 280)
+	play_holder.pivot_offset = Vector2(140, 140)
+	play_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(play_holder)
+	var ring := Panel.new()
+	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ring_style := KidUI.make_style(Color(1, 0.92, 0.55, 0.55), Color("FFD54A"), 8, 140, 0)
+	ring.add_theme_stylebox_override("panel", ring_style)
+	play_holder.add_child(ring)
+	var play := _make_round_icon_button("খেলো", 74, 236, KidUI.COL_BUTTON)
+	play.position = Vector2(22, 18)
+	play.pressed.connect(_open_play_setup)
+	play_holder.add_child(play)
+	var pulse := play_holder.create_tween().set_loops()
+	pulse.tween_property(play_holder, "scale", Vector2(1.05, 1.05), 0.9).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(play_holder, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_SINE)
+
+	var hint := PanelContainer.new()
+	hint.position = Vector2(800 - 170, 684)
+	hint.custom_minimum_size = Vector2(340, 0)
+	hint.add_theme_stylebox_override("panel", KidUI.make_style(Color(1.0, 0.98, 0.91, 0.92), Color(0, 0, 0, 0), 0, 26, 18))
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(hint)
+	hint.add_child(KidUI.make_label("অক্ষরের গ্রামে চলো!", 30, KidUI.COL_DARK_GREEN))
+
+	# --- Leave the game: only on a computer, small, in the corner ---
+	if OS.has_feature("pc") and not OS.has_feature("web"):
+		var leave := KidUI.make_button("বের হও", 24, Vector2(150, 62), Color("B9783A"))
+		leave.position = Vector2(1420, 806)
+		leave.pressed.connect(_exit_game)
+		_stage.add_child(leave)
+
+
+func _make_round_icon_button(text: String, font_size: int, diameter: float, color: Color) -> Button:
+	var button := KidUI.make_button(text, font_size, Vector2(diameter, diameter), color)
+	KidUI.apply_candy_style(button, color, int(diameter * 0.5))
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.mouse_entered.connect(func(): AudioManager.play_ui_sound(AudioManager.ui_hover))
+	return button
+
+
+## A slow up-and-down float, so the menu feels alive.
+func _float_gently(control: Control, height: float, seconds: float) -> void:
+	var start_y := control.position.y
+	var tween := control.create_tween().set_loops()
+	tween.tween_property(control, "position:y", start_y - height, seconds * 0.5).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(control, "position:y", start_y, seconds * 0.5).set_trans(Tween.TRANS_SINE)
 
 
 func _build_overlay_host() -> void:
@@ -216,6 +381,7 @@ func _add_menu_button(
 	button.add_child(label)
 
 	button.pressed.connect(pressed_callback)
+	button.set_meta("no_feel", true)  # this old menu animates its own buttons
 	button.mouse_entered.connect(func():
 		AudioManager.play_ui_sound(AudioManager.ui_hover)
 		var tween := button.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -261,8 +427,16 @@ func _circle_style(is_danger: bool, diameter: float) -> StyleBoxFlat:
 
 
 func _refresh_wallet() -> void:
-	if _wallet_value:
-		_wallet_value.text = "Wallet: %d" % SaveManager.get_wallet_coins()
+	if _wallet_value == null:
+		return
+	if GameFeatures.LETTERS_ONLY:
+		# The kids' menu shows the stars earned on the letter path, not coins.
+		var stars := 0
+		for stage in range(1, ListenManager.get_stage_count() + 1):
+			stars += ListenManager.get_stage_stars(stage)
+		_wallet_value.text = "★ %s" % KidUI.bn(stars)
+		return
+	_wallet_value.text = "Wallet: %d" % SaveManager.get_wallet_coins()
 
 
 func _exit_game() -> void:

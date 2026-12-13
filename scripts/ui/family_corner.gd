@@ -233,7 +233,7 @@ func _open_certificate_list() -> void:
 
 func _make_sub_panel(heading: String, panel_size: Vector2) -> Control:
 	var holder := Control.new()
-	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(holder)
 	var dim := ColorRect.new()

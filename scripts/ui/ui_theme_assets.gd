@@ -6,6 +6,18 @@ const FONT_DISPLAY := "res://fonts/Fredoka/static/Fredoka-Bold.ttf"
 const FONT_BUTTON := "res://fonts/Fredoka/static/Fredoka-SemiBold.ttf"
 const FONT_ARABIC := "res://fonts/Noto_Naskh_Arabic/static/NotoNaskhArabic-Bold.ttf"
 const FONT_BANGLA := "res://fonts/Noto_Sans_Bengali/static/NotoSansBengali-SemiBold.ttf"
+## Rounded, friendly Bangla for the kids' screens (OFL, Google Fonts).
+## Noto Sans Bengali stays as its fallback for any missing glyph.
+## Baloo Da 2 SemiBold: a round, friendly Bangla face (static wght 600
+## instance of the OFL variable font, made with fonttools varLib.instancer).
+const FONT_BANGLA_ROUNDED := "res://fonts/Baloo_Da_2/BalooDa2-SemiBold.ttf"
+## Tiny subsets of Noto Sans Symbols / Symbols 2 (OFL) with only the signs the
+## UI uses (★ ☆ ▶ ⚙ ⌂ ✓ ✕ ♪ ☀ ...). Phones and browsers don't all have these
+## signs in their own fonts; without them a ★ can show as an empty box.
+const FONT_SYMBOLS: Array[String] = [
+	"res://fonts/Noto_Sans_Symbols_2/NotoSansSymbols2-UISubset.ttf",
+	"res://fonts/Noto_Sans_Symbols/NotoSansSymbols-UISubset.ttf",
+]
 
 const BTN_PRIMARY := "res://assets/UI/kenney_adventure/button_brown.png"
 const BTN_SECONDARY := "res://assets/UI/kenney_adventure/button_grey.png"

@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## HUD — In-game heads-up display showing score, coins, distance, and pause button.
 
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
+
 var _score_label: Label
 var _coins_label: Label
 var _distance_label: Label
@@ -210,11 +212,12 @@ func _create_learning_mode_top_bar() -> void:
 	coin_hbox.add_child(_coin_icon)
 
 	_coins_label = UITheme.make_label("0", UITheme.FONT_HUD, UITheme.get_color("accent", _skin), _skin)
+	_use_bangla_font(_coins_label)
 	_coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_coins_label.custom_minimum_size = Vector2(80, 0)
 	coin_hbox.add_child(_coins_label)
 
-		# --- Right: Stats panel ---
+	# --- Right: Stats panel ---
 	var stats_outer := UITheme.make_panel("dark", _skin)
 	stats_outer.custom_minimum_size = Vector2(270, 120)
 	stats_outer.anchor_left = 1.0
@@ -248,7 +251,8 @@ func _create_learning_mode_top_bar() -> void:
 	score_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_vbox.add_child(score_row)
 
-	var score_title := UITheme.make_label("Score", UITheme.FONT_SMALL, UITheme.get_color("text_ink", _skin), _skin)
+	var score_title := UITheme.make_label("পয়েন্ট", UITheme.FONT_SMALL + 2, UITheme.get_color("text_ink", _skin), _skin)
+	_use_bangla_font(score_title)
 	score_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	score_row.add_child(score_title)
 
@@ -271,6 +275,7 @@ func _create_learning_mode_top_bar() -> void:
 	score_pill.add_child(score_pill_center)
 
 	_score_label = UITheme.make_label("0", UITheme.FONT_BODY, Color.WHITE, _skin)
+	_use_bangla_font(_score_label)
 	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	score_pill_center.add_child(_score_label)
 
@@ -287,7 +292,8 @@ func _create_learning_mode_top_bar() -> void:
 	distance_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_vbox.add_child(distance_row)
 
-	var distance_title := UITheme.make_label("Distance", UITheme.FONT_SMALL, UITheme.get_color("text_ink", _skin), _skin)
+	var distance_title := UITheme.make_label("পথ", UITheme.FONT_SMALL + 2, UITheme.get_color("text_ink", _skin), _skin)
+	_use_bangla_font(distance_title)
 	distance_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	distance_row.add_child(distance_title)
 
@@ -310,6 +316,7 @@ func _create_learning_mode_top_bar() -> void:
 	distance_pill.add_child(distance_pill_center)
 
 	_distance_label = UITheme.make_label("0m", UITheme.FONT_BODY - 2, Color.WHITE, _skin)
+	_use_bangla_font(_distance_label)
 	_distance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	distance_pill_center.add_child(_distance_label)
 
@@ -381,9 +388,9 @@ func _on_game_started() -> void:
 		_create_speed_indicator()
 
 	visible = true
-	_coins_label.text = "0"
-	_score_label.text = "0"
-	_distance_label.text = "0m"
+	_coins_label.text = _num(0)
+	_score_label.text = _num(0)
+	_distance_label.text = _metres(0)
 	_refresh_lives(GameManager.current_lives, GameManager.get_max_lives())
 
 	if _speed_bar:
@@ -408,11 +415,11 @@ func _on_game_over() -> void:
 
 
 func _on_score_updated(new_score: int) -> void:
-	_score_label.text = _format_number(new_score)
+	_score_label.text = _num(new_score)
 
 
 func _on_coin_collected(value: int) -> void:
-	_coins_label.text = str(GameManager.coins)
+	_coins_label.text = _num(GameManager.coins)
 	if value == 0:
 		return
 
@@ -442,7 +449,7 @@ func _on_lives_changed(current_lives: int, max_lives: int) -> void:
 
 
 func _on_distance_updated(new_distance: float) -> void:
-	_distance_label.text = "%dm" % int(new_distance)
+	_distance_label.text = _metres(int(new_distance))
 
 
 func _on_speed_changed(new_speed: float) -> void:
@@ -469,6 +476,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and GameManager.is_playing():
 		_on_pause_pressed()
 		get_viewport().set_input_as_handled()
+
+
+## In the letters game the HUD speaks Bangla, Bangla digits included
+## (the children read ১২৩ at school); the old modes keep 123.
+func _num(n: int) -> String:
+	if GameManager.is_learning_mode():
+		return KidUI.bn(n)
+	return _format_number(n)
+
+
+func _metres(n: int) -> String:
+	if GameManager.is_learning_mode():
+		return "%s মি." % KidUI.bn(n)
+	return "%dm" % n
+
+
+func _use_bangla_font(label: Label) -> void:
+	if GameManager.is_learning_mode() and UITheme.font_bangla:
+		label.add_theme_font_override("font", UITheme.font_bangla)
 
 
 func _format_number(n: int) -> String:

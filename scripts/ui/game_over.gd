@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## GameOver — End-of-run screen with score display, high score comparison, and navigation.
 
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
+
 var _overlay: ColorRect
 var _panel: PanelContainer
 var _score_value: Label
@@ -26,114 +28,80 @@ func _ready() -> void:
 func _create_screen() -> void:
 	# Dim overlay
 	_overlay = ColorRect.new()
-	_overlay.anchors_preset = Control.PRESET_FULL_RECT
-	_overlay.anchor_right = 1.0
-	_overlay.anchor_bottom = 1.0
-	_overlay.color = UITheme.get_color("overlay", _skin)
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.color = Color(0.05, 0.12, 0.06, 0.62)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_overlay)
 
-	# Center
 	var center := CenterContainer.new()
-	center.anchors_preset = Control.PRESET_FULL_RECT
-	center.anchor_right = 1.0
-	center.anchor_bottom = 1.0
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.add_child(center)
 
-	# Main panel
-	_panel = UITheme.make_panel("dark", _skin)
-	_panel.custom_minimum_size = Vector2(420, 0)
+	# The run ended: a warm card that praises the try, never a "GAME OVER".
+	_panel = PanelContainer.new()
+	_panel.custom_minimum_size = Vector2(560, 0)
+	var card := KidUI.make_style(KidUI.COL_CREAM, KidUI.COL_PANEL_LINE, 6, 34, 36)
+	card.content_margin_top = 26
+	card.content_margin_bottom = 30
+	card.shadow_color = Color(0, 0, 0, 0.25)
+	card.shadow_size = 18
+	_panel.add_theme_stylebox_override("panel", card)
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
+	vbox.add_theme_constant_override("separation", 14)
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	_panel.add_child(vbox)
 
-	# "GAME OVER" title
-	var title := UITheme.make_banner("GAME OVER", UITheme.FONT_BODY, UITheme.get_color("text", _skin), _skin)
-	vbox.add_child(title)
+	vbox.add_child(KidUI.make_label("দারুণ চেষ্টা!", 54, KidUI.COL_DARK_GREEN))
+	vbox.add_child(KidUI.make_label("চলো, আরেকবার দৌড়াই", 26, KidUI.COL_SOFT))
 
-	# Separator
-	var sep := HSeparator.new()
-	var sep_style := StyleBoxFlat.new()
-	sep_style.bg_color = UITheme.get_color("panel_line", _skin)
-	sep_style.content_margin_top = 1.0
-	sep_style.content_margin_bottom = 8.0
-	sep.add_theme_stylebox_override("separator", sep_style)
-	vbox.add_child(sep)
-
-	# Score section
-	var score_label := UITheme.make_label("SCORE", UITheme.FONT_SMALL, UITheme.get_color("text_dim", _skin), _skin)
-	vbox.add_child(score_label)
-
-	_score_value = UITheme.make_label("0", UITheme.FONT_TITLE, UITheme.get_color("text", _skin), _skin)
+	vbox.add_child(KidUI.make_label("পয়েন্ট", 24, KidUI.COL_SOFT))
+	_score_value = KidUI.make_label(KidUI.bn(0), 64, KidUI.COL_DARK_GREEN)
 	vbox.add_child(_score_value)
 
-	# NEW BEST label (hidden by default)
-	_new_best_label = UITheme.make_label("NEW BEST!", UITheme.FONT_BODY, UITheme.get_color("accent", _skin), _skin)
+	_new_best_label = KidUI.make_label("★ নতুন রেকর্ড!", 34, KidUI.COL_GOLD.darkened(0.15))
 	_new_best_label.visible = false
 	vbox.add_child(_new_best_label)
 
-	# High score
-	_high_score_label = UITheme.make_label("BEST: 0", UITheme.FONT_SMALL, UITheme.get_color("text_dim", _skin), _skin)
+	_high_score_label = KidUI.make_label("", 22, KidUI.COL_SOFT)
 	vbox.add_child(_high_score_label)
 
-	# Spacer
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 8)
-	vbox.add_child(spacer)
+	# Two small tiles: coins and how far the hero ran.
+	var tiles := HBoxContainer.new()
+	tiles.alignment = BoxContainer.ALIGNMENT_CENTER
+	tiles.add_theme_constant_override("separation", 18)
+	vbox.add_child(tiles)
+	_coins_label = _add_stat_tile(tiles, "মুদ্রা")
+	_distance_label = _add_stat_tile(tiles, "পথ")
 
-	# Stats row
-	var stats_hbox := HBoxContainer.new()
-	stats_hbox.add_theme_constant_override("separation", 40)
-	stats_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_child(stats_hbox)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 18)
+	vbox.add_child(buttons)
 
-	# Coins earned
-	var coins_vbox := VBoxContainer.new()
-	coins_vbox.add_theme_constant_override("separation", 4)
-	stats_hbox.add_child(coins_vbox)
-	var coins_title := UITheme.make_label("COINS", UITheme.FONT_SMALL - 4, UITheme.get_color("text_dim", _skin), _skin)
-	coins_vbox.add_child(coins_title)
-	_coins_label = UITheme.make_label("0", UITheme.FONT_HUD, UITheme.get_color("accent", _skin), _skin)
-	coins_vbox.add_child(_coins_label)
-
-	# Distance
-	var dist_vbox := VBoxContainer.new()
-	dist_vbox.add_theme_constant_override("separation", 4)
-	stats_hbox.add_child(dist_vbox)
-	var dist_title := UITheme.make_label("DISTANCE", UITheme.FONT_SMALL - 4, UITheme.get_color("text_dim", _skin), _skin)
-	dist_vbox.add_child(dist_title)
-	_distance_label = UITheme.make_label("0m", UITheme.FONT_HUD, UITheme.get_color("text", _skin), _skin)
-	dist_vbox.add_child(_distance_label)
-
-	# Separator
-	var sep2 := HSeparator.new()
-	var sep2_style := StyleBoxFlat.new()
-	sep2_style.bg_color = UITheme.get_color("panel_line", _skin)
-	sep2_style.content_margin_top = 8.0
-	sep2_style.content_margin_bottom = 4.0
-	sep2.add_theme_stylebox_override("separator", sep2_style)
-	vbox.add_child(sep2)
-
-	# Buttons
-	var btn_hbox := HBoxContainer.new()
-	btn_hbox.add_theme_constant_override("separation", 16)
-	btn_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_child(btn_hbox)
-
-	_retry_btn = UITheme.make_button("RETRY", UITheme.icon_play, UITheme.FONT_BODY, "primary", _skin)
-	_retry_btn.custom_minimum_size = Vector2(180, 60)
+	_retry_btn = KidUI.make_button("▶  আবার খেলি", 32, Vector2(260, 88))
 	_retry_btn.pressed.connect(_on_retry_pressed)
-	_retry_btn.mouse_entered.connect(func(): AudioManager.play_ui_sound(AudioManager.ui_hover))
-	btn_hbox.add_child(_retry_btn)
+	buttons.add_child(_retry_btn)
 
-	_menu_btn = UITheme.make_button("HOME", UITheme.icon_home, UITheme.FONT_BODY, "secondary", _skin)
-	_menu_btn.custom_minimum_size = Vector2(180, 60)
+	_menu_btn = KidUI.make_button("⌂  মেনু", 28, Vector2(190, 88), Color("B9783A"))
 	_menu_btn.pressed.connect(_on_menu_pressed)
-	_menu_btn.mouse_entered.connect(func(): AudioManager.play_ui_sound(AudioManager.ui_hover))
-	btn_hbox.add_child(_menu_btn)
+	buttons.add_child(_menu_btn)
+
+
+func _add_stat_tile(row: HBoxContainer, title: String) -> Label:
+	var tile := PanelContainer.new()
+	tile.custom_minimum_size = Vector2(190, 0)
+	tile.add_theme_stylebox_override("panel", KidUI.make_style(Color("EAF4DF"), Color(0, 0, 0, 0), 0, 22, 14))
+	row.add_child(tile)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	tile.add_child(box)
+	box.add_child(KidUI.make_label(title, 22, KidUI.COL_SOFT))
+	var value := KidUI.make_label(KidUI.bn(0), 34, KidUI.COL_DARK_GREEN)
+	box.add_child(value)
+	return value
 
 
 func _on_game_over() -> void:
@@ -149,25 +117,26 @@ func _on_game_over() -> void:
 	var high_score: int = SaveManager.get_high_score()
 	var is_new_best: bool = final_score > previous_best and final_score > 0
 
-	_high_score_label.text = "BEST: %d" % high_score
-	_coins_label.text = str(final_coins)
-	_distance_label.text = "%dm" % int(final_dist)
+	_high_score_label.text = "সবচেয়ে বেশি: %s" % KidUI.bn(high_score)
+	_coins_label.text = KidUI.bn(final_coins)
+	_distance_label.text = "%s মি." % KidUI.bn(int(final_dist))
 	_new_best_label.visible = is_new_best
 
 	# Entrance animation
 	_overlay.color.a = 0.0
+	_panel.pivot_offset = _panel.size * 0.5
 	_panel.scale = Vector2(0.7, 0.7)
 	_panel.modulate.a = 0.0
 
 	var tween := create_tween()
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tween.tween_property(_overlay, "color:a", UITheme.get_color("overlay", _skin).a, 0.3)
+	tween.tween_property(_overlay, "color:a", 0.62, 0.3)
 	tween.parallel().tween_property(_panel, "scale", Vector2.ONE, 0.4)
 	tween.parallel().tween_property(_panel, "modulate:a", 1.0, 0.3)
 
 	# Score counting animation
-	_score_value.text = "0"
+	_score_value.text = KidUI.bn(0)
 	await tween.finished
 	_animate_score_count(final_score)
 
@@ -175,7 +144,8 @@ func _on_game_over() -> void:
 	if is_new_best:
 		_animate_new_best()
 
-	AudioManager.play_fail_sound()
+	# A soft "well done" instead of a fail buzz: no penalty, only another try.
+	AudioManager.play_ui_sound(AudioManager.ui_cheer)
 
 
 func _animate_score_count(target: int) -> void:
@@ -183,11 +153,12 @@ func _animate_score_count(target: int) -> void:
 	var tween := create_tween()
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.tween_method(func(val: float):
-		_score_value.text = str(int(val))
+		_score_value.text = KidUI.bn(int(val))
 	, 0.0, float(target), duration)
 
 
 func _animate_new_best() -> void:
+	_new_best_label.pivot_offset = _new_best_label.size * 0.5
 	_new_best_label.scale = Vector2(0.5, 0.5)
 	_new_best_label.modulate.a = 0.0
 	var tween := create_tween()

@@ -148,7 +148,7 @@ func _build() -> void:
 	_say_label.size = Vector2(1300, 50)
 	_root.add_child(_say_label)
 
-	_speaker = KidUI.make_button("🔊 আবার শোনো", 26, Vector2(240, 110))
+	_speaker = KidUI.make_button("♪ আবার শোনো", 26, Vector2(240, 110))
 	_speaker.position = Vector2(150, 640)
 	_speaker.pressed.connect(_say_current)
 	_root.add_child(_speaker)

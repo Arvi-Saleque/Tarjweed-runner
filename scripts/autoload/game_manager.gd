@@ -139,6 +139,10 @@ func apply_menu_setup(player_name: String, difficulty_id: String, runner_id: Str
 func _process(delta: float) -> void:
 	if current_state != GameState.PLAYING:
 		return
+	# A story page, a new-letters card or a letter card pauses the tree while
+	# the state stays PLAYING; the run (score, distance, speed) waits too.
+	if get_tree().paused:
+		return
 
 	play_time += delta
 	var profile: Dictionary = get_difficulty_profile()

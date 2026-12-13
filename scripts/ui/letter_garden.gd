@@ -6,6 +6,8 @@ extends Control
 ## in a run the flower grows: sprout, bud, then full bloom. Tapping a bed
 ## plays the letter's sound and makes the flower wiggle. Built in code.
 
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
+
 const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 
 const BASE_SIZE := Vector2(1600.0, 900.0)
@@ -29,7 +31,7 @@ var _icons: Dictionary = {}   # letter id -> MapIcon control
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
 	_layout()
@@ -38,7 +40,7 @@ func _ready() -> void:
 
 func _build() -> void:
 	var wash := ColorRect.new()
-	wash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	wash.color = Color(0.06, 0.12, 0.05, 0.72)
 	add_child(wash)
 
@@ -198,9 +200,7 @@ func _make_button(text: String, font_size: int, min_size: Vector2) -> Button:
 	button.add_theme_font_size_override("font_size", font_size)
 	button.add_theme_color_override("font_color", Color.WHITE)
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_stylebox_override("normal", _make_style(COL_BUTTON, COL_CREAM, 3, 20))
-	button.add_theme_stylebox_override("hover", _make_style(COL_BUTTON_HOVER, COL_CREAM, 3, 20))
-	button.add_theme_stylebox_override("pressed", _make_style(COL_BUTTON.darkened(0.1), COL_CREAM, 3, 20))
+	KidUI.apply_candy_style(button, COL_BUTTON, 20)
 	return button
 
 

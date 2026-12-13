@@ -65,6 +65,10 @@ var ui_click: AudioStream
 var ui_hover: AudioStream
 var ui_switch: AudioStream
 var ui_release: AudioStream
+var ui_open: AudioStream     # a window/popup opens
+var ui_cheer: AudioStream    # a small "well done"
+var ui_sparkle: AudioStream  # a light chime (stars, sparkles)
+const UI_SOUND_DIR := "res://assets/Audio/UI/kenney_interface/"
 
 # --- Cyberprank UI Sounds ---
 var cyber_ui_click: AudioStream
@@ -501,10 +505,23 @@ func _load_audio_resources() -> void:
 		if rpg_stream:
 			sfx_footsteps.append(rpg_stream)
 
-	ui_click = _try_load("res://assets/Audio/UI/click1.ogg")
-	ui_hover = _try_load("res://assets/Audio/UI/rollover1.ogg")
-	ui_switch = _try_load("res://assets/Audio/UI/switch1.ogg")
-	ui_release = _try_load("res://assets/Audio/UI/mouserelease1.ogg")
+	# Soft, rounded taps for small children (Kenney "Interface Sounds", CC0;
+	# see CREDITS.md). The older clicks stay as a fallback.
+	ui_click = _try_load(UI_SOUND_DIR + "drop_002.ogg")
+	if ui_click == null:
+		ui_click = _try_load("res://assets/Audio/UI/click1.ogg")
+	ui_hover = _try_load(UI_SOUND_DIR + "select_001.ogg")
+	if ui_hover == null:
+		ui_hover = _try_load("res://assets/Audio/UI/rollover1.ogg")
+	ui_switch = _try_load(UI_SOUND_DIR + "toggle_001.ogg")
+	if ui_switch == null:
+		ui_switch = _try_load("res://assets/Audio/UI/switch1.ogg")
+	ui_release = _try_load(UI_SOUND_DIR + "minimize_006.ogg")
+	if ui_release == null:
+		ui_release = _try_load("res://assets/Audio/UI/mouserelease1.ogg")
+	ui_open = _try_load(UI_SOUND_DIR + "maximize_006.ogg")
+	ui_cheer = _try_load(UI_SOUND_DIR + "confirmation_004.ogg")
+	ui_sparkle = _try_load(UI_SOUND_DIR + "glass_002.ogg")
 
 	# Nature sounds (public domain, National Park Service). See
 	# assets/Audio/ambience/README.md. The old instrumental tracks are no

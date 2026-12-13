@@ -79,6 +79,11 @@ var icon_warning: Texture2D
 func _ready() -> void:
 	_load_fonts()
 	_load_textures()
+	# Every button squishes when tapped (scripts/ui/button_feel.gd).
+	var feel := Node.new()
+	feel.name = "ButtonFeel"
+	feel.set_script(load("res://scripts/ui/button_feel.gd"))
+	add_child(feel)
 
 
 func _load_fonts() -> void:
@@ -87,11 +92,48 @@ func _load_fonts() -> void:
 	font_display = _try_load_font(UIThemeAssets.FONT_DISPLAY)
 	font_button = _try_load_font(UIThemeAssets.FONT_BUTTON)
 	font_arabic = _try_load_font(UIThemeAssets.FONT_ARABIC)
-	font_bangla = _try_load_font(UIThemeAssets.FONT_BANGLA)
+	font_bangla = _make_rounded_bangla(_try_load_font(UIThemeAssets.FONT_BANGLA))
 	if font_primary == null and ThemeDB.fallback_font != null:
 		font_primary = ThemeDB.fallback_font
 	if font_button == null:
 		font_button = font_display if font_display != null else font_primary
+	_add_symbol_fallbacks()
+
+
+## Lets every UI font draw the little signs (★ ▶ ⚙ ✓ ...) from the bundled
+## symbol subsets when the font itself has no such glyph.
+func _add_symbol_fallbacks() -> void:
+	var symbols: Array[Font] = []
+	for path in UIThemeAssets.FONT_SYMBOLS:
+		var symbol_font := _try_load_font(path)
+		if symbol_font:
+			symbols.append(symbol_font)
+	if symbols.is_empty():
+		return
+	for font in [font_primary, font_narrow, font_display, font_button, font_bangla]:
+		if font == null or font == ThemeDB.fallback_font:
+			continue
+		var fallbacks: Array[Font] = font.fallbacks.duplicate()
+		for symbol_font in symbols:
+			if not fallbacks.has(symbol_font):
+				fallbacks.append(symbol_font)
+		font.fallbacks = fallbacks
+
+
+## Baloo Da 2 (rounded, easy for young readers) at semi-bold, falling back to
+## Noto Sans Bengali. Returns the Noto font alone if Baloo can't be loaded.
+func _make_rounded_bangla(noto: Font) -> Font:
+	var rounded := _try_load_font(UIThemeAssets.FONT_BANGLA_ROUNDED)
+	if rounded == null:
+		return noto
+	# Baloo Da 2 draws the Bangla; Noto stays behind it for any glyph it lacks.
+	var wrapped := FontVariation.new()
+	wrapped.base_font = rounded
+	var fallbacks: Array[Font] = []
+	if noto:
+		fallbacks.append(noto)
+	wrapped.fallbacks = fallbacks
+	return wrapped
 
 
 func _load_textures() -> void:

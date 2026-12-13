@@ -53,7 +53,7 @@ func _create_ui() -> void:
 	add_child(top_strip)
 
 	var top_center := CenterContainer.new()
-	top_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	top_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	top_center.anchor_right = 1.0
 	top_center.anchor_bottom = 1.0
 	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -119,7 +119,7 @@ func _create_ui() -> void:
 	add_child(_mid_area)
 
 	var mid_center := CenterContainer.new()
-	mid_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mid_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mid_center.anchor_right = 1.0
 	mid_center.anchor_bottom = 1.0
 	mid_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
