@@ -8,6 +8,7 @@ const BOB_HEIGHT: float = 0.15      # Bob amplitude
 const MAGNET_RANGE: float = 2.0     # Auto-collect distance
 const MAGNET_SPEED: float = 12.0    # Pull speed when magnetized
 const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 
 # One shared material per coin type instead of a new material for every coin.
 static var _coin_materials: Dictionary = {}
@@ -19,6 +20,10 @@ var _time: float = 0.0
 var _collected: bool = false
 var _magnetized: bool = false
 var _player_ref: Node3D = null
+## A little four-point star that flashes on the coin now and then
+## (Medium / High only).
+var _glint: Sprite3D = null
+static var _glint_texture: Texture2D = null
 
 
 func setup(model_scene: PackedScene, type: String = "gold") -> void:
@@ -45,6 +50,15 @@ func setup(model_scene: PackedScene, type: String = "gold") -> void:
 
 	_base_y = position.y
 	_time = randf() * TAU  # Random phase offset
+	if GraphicsSettings.get_level() != "low":
+		_glint = Sprite3D.new()
+		_glint.texture = _get_glint_texture()
+		_glint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_glint.shaded = false
+		_glint.pixel_size = 0.0075
+		_glint.position = Vector3(0.14, 0.16, 0.0)
+		_glint.modulate = Color(1.0, 0.97, 0.8, 0.0)
+		add_child(_glint)
 
 
 func _create_placeholder() -> void:
@@ -80,6 +94,11 @@ func _process(delta: float) -> void:
 
 	# Bob
 	position.y = _base_y + sin(_time * BOB_SPEED) * BOB_HEIGHT
+	if _glint:
+		# A quick flash every ~2.5 s, each coin at its own moment.
+		var flash := maxf(0.0, sin(_time * 2.5) - 0.86) / 0.14
+		_glint.modulate.a = flash
+		_glint.rotation.z = _time * 1.5
 
 	# Magnet pull toward player
 	if _magnetized and _player_ref and is_instance_valid(_player_ref):
@@ -125,6 +144,25 @@ func collect() -> void:
 	tween.chain().tween_callback(queue_free)
 
 
+## A soft four-point star, drawn once into a small picture.
+static func _get_glint_texture() -> Texture2D:
+	if _glint_texture:
+		return _glint_texture
+	var size := 48
+	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var c := (size - 1) * 0.5
+	for y in size:
+		for x in size:
+			var dx := absf(x - c) / c
+			var dy := absf(y - c) / c
+			var star := maxf(1.0 - dx * 9.0 * dy - dx, 0.0) + maxf(1.0 - dy * 9.0 * dx - dy, 0.0)
+			var core := maxf(1.0 - sqrt(dx * dx + dy * dy) * 2.6, 0.0)
+			var a := clampf(star * 0.8 + core, 0.0, 1.0)
+			image.set_pixel(x, y, Color(1, 1, 1, a))
+	_glint_texture = ImageTexture.create_from_image(image)
+	return _glint_texture
+
+
 func _apply_coin_material(node: Node, type: String) -> void:
 	## Override coin mesh materials to look like real shiny metal coins.
 	if _coin_materials.has(type):
@@ -139,6 +177,9 @@ func _apply_coin_material(node: Node, type: String) -> void:
 			mat.emission_enabled = true
 			mat.emission = Color(1.0, 0.78, 0.0)
 			mat.emission_energy_multiplier = 0.6
+			mat.rim_enabled = true
+			mat.rim = 0.6
+			mat.rim_tint = 0.2
 		"silver":
 			mat.albedo_color = Color(0.85, 0.85, 0.88)
 			mat.metallic = 1.0
