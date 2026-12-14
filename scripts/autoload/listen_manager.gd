@@ -29,7 +29,10 @@ signal answer_result(correct: bool, chosen_lane: int, correct_lane: int)
 signal wrong_answer_letter(letter: Dictionary)  # the letter that was right
 signal progress_changed(correct_count: int, target: int)
 signal level_completed(level: int, stars: int, is_stage_complete: bool)
+signal firefly_caught(kind: String)   # a firefly / butterfly on the path was caught
 
+const PlayDifficultyScript = preload("res://scripts/settings/play_difficulty.gd")
+const WeatherChoiceScript = preload("res://scripts/settings/weather_choice.gd")
 const AUDIO_DIR := "res://assets/Audio/letters/"
 const AUDIO_EXTENSIONS: Array[String] = ["ogg", "wav", "mp3"]
 const OLD_PROGRESS_KEY := "listen_stage_progress"   # single 5-level stage (before stages)
@@ -241,6 +244,8 @@ var _review_due: Array[Dictionary] = []   # [{"id", "due"}] missed letters to as
 var _correct_count: int = 0
 var _mistakes: int = 0
 var _streak: int = 0
+## The weather of the run playing now (sun, rain or storm), set by Weather.
+var run_weather: String = "sun"
 var _speed_offset: float = 0.0      # adaptive speed; kept for the whole app session
 var _letter_results: Dictionary = {}   # id -> {"right", "wrong"} for this run
 var _row_form_bag: Array[String] = []   # forms stage: shapes still to show this cycle
@@ -437,9 +442,13 @@ func get_level_name(stage: int, level: int) -> String:
 
 
 ## The level's own speed plus the adaptive step (how the child is playing).
+## সহজ / মাঝারি / কঠিন add a little on top (and raise the top speed), and
+## rain or a storm slows the run a little.
 func get_level_speed() -> float:
 	var base: float = float(get_level_config(GameManager.current_listen_level).get("speed", 9.0))
-	return clampf(base + _speed_offset, SPEED_MIN, SPEED_MAX)
+	var bonus: float = PlayDifficultyScript.speed_bonus()
+	var speed := clampf(base + bonus + _speed_offset, SPEED_MIN, SPEED_MAX + bonus)
+	return speed * WeatherChoiceScript.speed_factor(run_weather)
 
 
 func get_gate_gap() -> float:
@@ -710,8 +719,12 @@ func _on_game_started() -> void:
 	_reset_runtime()
 	if not GameManager.is_listen_mode():
 		_active = false
+		run_weather = "sun"
 		return
 	_active = true
+	# Weather for this run (chosen before the first chunks are built, so the
+	# bumps on the path match it: hay in sun, puddles in rain, branches in a storm).
+	run_weather = WeatherChoiceScript.pick_for_run()
 	_build_pool(GameManager.current_listen_stage, GameManager.current_listen_level)
 	progress_changed.emit(_correct_count, get_correct_needed())
 

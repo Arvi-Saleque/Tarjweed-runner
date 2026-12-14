@@ -64,7 +64,7 @@ func _create_overlay() -> void:
 	_settings_btn.pressed.connect(_on_settings_pressed)
 	vbox.add_child(_settings_btn)
 
-	_menu_btn = KidUI.make_button("⌂  মেনুতে যাও", 28, Vector2(380, 74), Color("B9783A"))
+	_menu_btn = KidUI.make_button("⌂  বাড়ি", 28, Vector2(380, 74), Color("B9783A"))
 	_menu_btn.pressed.connect(_on_menu_pressed)
 	vbox.add_child(_menu_btn)
 

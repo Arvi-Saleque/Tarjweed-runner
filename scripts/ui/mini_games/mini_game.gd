@@ -14,6 +14,7 @@ extends Control
 
 signal closed
 
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const BASE_SIZE := Vector2(1600.0, 900.0)
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 const COL_DARK_GREEN := Color("1E5128")
@@ -209,8 +210,8 @@ func _finish() -> void:
 # =============================================================================
 
 func _build_header() -> void:
-	var back := make_button("ফিরে যাও", 26, Vector2(190, 64))
-	back.position = Vector2(36, 28)
+	var back := KidUI.make_close_button()
+	back.position = Vector2(1494, 24)
 	back.pressed.connect(_close)
 	_root.add_child(back)
 
@@ -232,7 +233,7 @@ func _build_header() -> void:
 	progress_panel.add_child(_progress_label)
 
 	var again := make_button("আবার শোনো", 26, Vector2(220, 64))
-	again.position = Vector2(1344, 28)
+	again.position = Vector2(36, 28)
 	again.pressed.connect(_say_current)
 	_root.add_child(again)
 
@@ -288,7 +289,7 @@ func _show_end_panel(stars: int) -> void:
 	var again := make_button("আবার খেলি", 30, Vector2(220, 80))
 	again.pressed.connect(_restart)
 	buttons.add_child(again)
-	var back := make_button("ফিরে যাও", 30, Vector2(220, 80))
+	var back := make_button("খেলাঘরে ফিরি", 30, Vector2(260, 80))
 	back.pressed.connect(_close)
 	buttons.add_child(back)
 

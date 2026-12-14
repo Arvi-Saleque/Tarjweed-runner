@@ -27,9 +27,12 @@ var _camera: Camera3D
 var _player: CharacterBody3D
 var _target_position: Vector3
 var _target_fov: float
+## A short widening of the view (the letters game's dash after a right answer).
+var _fov_kick: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group("camera_rig")
 	_player = get_parent() as CharacterBody3D
 	_camera = $Camera3D as Camera3D
 
@@ -81,7 +84,13 @@ func _update_fov(delta: float) -> void:
 	# FOV increases with speed for a sense of acceleration
 	var speed_ratio: float = GameManager.get_speed_ratio()
 	_target_fov = lerpf(base_fov, max_fov, speed_ratio)
-	_camera.fov = lerpf(_camera.fov, _target_fov, fov_speed * delta)
+	_fov_kick = move_toward(_fov_kick, 0.0, 9.0 * delta)
+	_camera.fov = lerpf(_camera.fov, _target_fov + _fov_kick, fov_speed * delta)
+
+
+## Widen the view for a moment (eases back by itself).
+func kick_fov(amount: float = 8.0) -> void:
+	_fov_kick = maxf(_fov_kick, amount)
 
 
 func _update_shake(delta: float) -> void:

@@ -1,0 +1,222 @@
+extends Node3D
+## Weather - the sky of a letter run: রোদ (sun), বৃষ্টি (rain) or ঝড় (storm).
+## ListenManager picks the run's weather when it starts (WeatherChoice:
+## Settings can fix one, otherwise the difficulty decides how wild it gets).
+##
+## Rain: falling drops around the runner, little splashes on the path, a grey
+## sky, more mist and a soft rain sound. Storm: heavier slanted rain, leaves
+## blowing across the path, and now and then a soft lightning flash with a
+## far, quiet rumble. Never frightening: no loud thunder, no shaking screen.
+##
+## The drops are drawn in the world near the runner (who stays at x≈lane, z=0),
+## so they cost the same on any track length. Low graphics: fewer drops, no
+## splashes or leaves.
+
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const WeatherChoice = preload("res://scripts/settings/weather_choice.gd")
+const Chime = preload("res://scripts/world/chime.gd")
+
+var _weather: String = ""
+var _rain: CPUParticles3D
+var _splash: CPUParticles3D
+var _leaves: CPUParticles3D
+var _sound: AudioStreamPlayer
+var _flash_timer: float = 0.0
+var _player: Node3D
+
+
+func _ready() -> void:
+	add_to_group("weather")
+	GameManager.game_started.connect(_on_game_started)
+	GameManager.game_over_triggered.connect(_on_game_over)
+	if GameManager.is_playing():
+		_apply(ListenManager.run_weather)
+
+
+func _on_game_started() -> void:
+	_apply.call_deferred(ListenManager.run_weather)
+
+
+func _on_game_over() -> void:
+	if _sound:
+		var tween := create_tween()
+		tween.tween_property(_sound, "volume_db", -40.0, 1.2)
+
+
+func get_weather() -> String:
+	return _weather
+
+
+func _apply(weather: String) -> void:
+	if weather == _weather and _rain != null:
+		return
+	_weather = weather
+	_clear()
+	var env_fx := get_tree().get_first_node_in_group("environment_effects")
+	match weather:
+		WeatherChoice.RAIN:
+			_build_rain(false)
+			if env_fx:
+				env_fx.call("set_weather", 0.45, 1.25)
+		WeatherChoice.STORM:
+			_build_rain(true)
+			_build_leaves()
+			_flash_timer = randf_range(5.0, 8.0)
+			if env_fx:
+				env_fx.call("set_weather", 0.7, 1.45)
+		_:
+			if env_fx:
+				env_fx.call("set_weather", 0.0, 1.0)
+
+
+func _clear() -> void:
+	for node in [_rain, _splash, _leaves, _sound]:
+		if node != null and is_instance_valid(node):
+			node.queue_free()
+	_rain = null
+	_splash = null
+	_leaves = null
+	_sound = null
+
+
+func _process(delta: float) -> void:
+	if _player == null or not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node3D
+	if _player != null:
+		# Follow the runner across the lanes (gently, so the rain doesn't jump).
+		global_position.x = lerpf(global_position.x, _player.global_position.x, clampf(delta * 3.0, 0.0, 1.0))
+	if _weather != WeatherChoice.STORM or not GameManager.is_playing():
+		return
+	_flash_timer -= delta
+	if _flash_timer <= 0.0:
+		_flash_timer = randf_range(8.0, 14.0)
+		_lightning()
+
+
+func _lightning() -> void:
+	var env_fx := get_tree().get_first_node_in_group("environment_effects")
+	if env_fx:
+		env_fx.call("weather_flash", 0.8)
+		# A second, smaller flicker right after: real lightning flickers.
+		get_tree().create_timer(0.16, false).timeout.connect(func():
+			if is_instance_valid(env_fx):
+				env_fx.call("weather_flash", 0.45))
+	# The rumble comes a moment later, far away and quiet.
+	get_tree().create_timer(0.9, false).timeout.connect(func():
+		if is_inside_tree() and AudioManager.is_sfx_enabled():
+			AudioManager.play_sfx(Chime.rumble(), 0.1))
+
+
+# =============================================================================
+# Building
+# =============================================================================
+
+func _build_rain(heavy: bool) -> void:
+	var low := GraphicsSettings.get_level() == "low"
+	_rain = CPUParticles3D.new()
+	_rain.name = "Rain"
+	var drop := BoxMesh.new()
+	drop.size = Vector3(0.035, 0.6 if heavy else 0.48, 0.035)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.84, 0.91, 1.0, 0.62)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	drop.material = mat
+	_rain.mesh = drop
+	var amount := 420 if heavy else 280
+	if low:
+		amount = amount / 3
+	_rain.amount = amount
+	_rain.lifetime = 0.85
+	_rain.preprocess = 0.85
+	_rain.local_coords = false
+	_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_rain.emission_box_extents = Vector3(9.0, 0.5, 22.0)
+	_rain.position = Vector3(0.0, 13.0, -14.0)
+	_rain.direction = Vector3(0.35, -1.0, 0.25) if heavy else Vector3(0.05, -1.0, 0.15)
+	_rain.spread = 3.0
+	_rain.gravity = Vector3(0.0, -6.0, 0.0)
+	_rain.initial_velocity_min = 15.0
+	_rain.initial_velocity_max = 19.0
+	_rain.particle_flag_align_y = true
+	_rain.visibility_aabb = AABB(Vector3(-12, -16, -26), Vector3(24, 20, 52))
+	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_rain)
+
+	if not low:
+		_splash = CPUParticles3D.new()
+		_splash.name = "Splashes"
+		var ring := SphereMesh.new()
+		ring.radius = 0.07
+		ring.height = 0.03
+		ring.radial_segments = 8
+		ring.rings = 2
+		var smat := StandardMaterial3D.new()
+		smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		smat.albedo_color = Color(0.9, 0.95, 1.0, 0.55)
+		ring.material = smat
+		_splash.mesh = ring
+		_splash.amount = 90 if heavy else 60
+		_splash.lifetime = 0.35
+		_splash.local_coords = false
+		_splash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_splash.emission_box_extents = Vector3(3.4, 0.0, 14.0)
+		_splash.position = Vector3(0.0, 0.06, -9.0)
+		_splash.direction = Vector3.UP
+		_splash.spread = 0.0
+		_splash.gravity = Vector3.ZERO
+		_splash.initial_velocity_min = 0.0
+		_splash.initial_velocity_max = 0.0
+		var grow := Curve.new()
+		grow.add_point(Vector2(0.0, 0.3))
+		grow.add_point(Vector2(1.0, 1.6))
+		_splash.scale_amount_curve = grow
+		_splash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_splash)
+
+	_sound = AudioStreamPlayer.new()
+	_sound.name = "RainSound"
+	_sound.stream = Chime.rain_loop(heavy)
+	_sound.bus = "SFX"
+	_sound.volume_db = -9.0 if heavy else -12.0
+	add_child(_sound)
+	if AudioManager.is_sfx_enabled():
+		_sound.play()
+
+
+func _build_leaves() -> void:
+	if GraphicsSettings.get_level() == "low":
+		return
+	_leaves = CPUParticles3D.new()
+	_leaves.name = "BlowingLeaves"
+	var leaf := QuadMesh.new()
+	leaf.size = Vector2(0.22, 0.14)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.vertex_color_use_as_albedo = true
+	leaf.material = mat
+	_leaves.mesh = leaf
+	_leaves.amount = 36
+	_leaves.lifetime = 2.4
+	_leaves.preprocess = 2.4
+	_leaves.local_coords = false
+	_leaves.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_leaves.emission_box_extents = Vector3(0.5, 1.4, 18.0)
+	_leaves.position = Vector3(-8.0, 1.8, -12.0)
+	_leaves.direction = Vector3(1.0, 0.15, 0.1)
+	_leaves.spread = 18.0
+	_leaves.gravity = Vector3(0.0, -0.6, 0.0)
+	_leaves.initial_velocity_min = 5.0
+	_leaves.initial_velocity_max = 8.0
+	_leaves.angular_velocity_min = -300.0
+	_leaves.angular_velocity_max = 300.0
+	var colors := Gradient.new()
+	colors.set_color(0, Color("5E8C2F"))
+	colors.set_color(1, Color("B5862F"))
+	_leaves.color_initial_ramp = colors
+	_leaves.visibility_aabb = AABB(Vector3(-12, -4, -32), Vector3(30, 12, 44))
+	_leaves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_leaves)

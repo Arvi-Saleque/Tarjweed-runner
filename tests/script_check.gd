@@ -4,8 +4,11 @@ extends Node
 ## 1) Loads every .gd under res://scripts and fails if one does not compile.
 ## 2) Opens the new kid screens one after another for a few frames (hero
 ##    maker, picture album, every story picture, bridge game, goodbye card,
-##    stage map, grown-ups' report, doel's nest, my village, letter magic)
-##    so their _ready/_draw code runs once.
+##    home screen and its cards, grown-ups' report, doel's nest, my village, letter magic,
+##    the play-corner games) so their _ready/_draw code runs once.
+## 3) Builds the run's new 3D pieces off screen once: fireflies, butterflies,
+##    soft bumps, rain and storm, the run juice, and the planner that puts
+##    them between the letter gates.
 ## Run: godot --headless --path . res://tests/script_check.tscn
 ## CI also fails when the output has "SCRIPT ERROR".
 
@@ -62,7 +65,27 @@ func _run() -> void:
 	for stage in [1, 2]:
 		await _show("res://scripts/ui/bridge_finale.gd", {"stage": stage}, 10)
 	await _show("res://scripts/ui/goodbye_card.gd", {}, 6)
-	await _show("res://scripts/ui/stage_map.gd", {}, 8)
+	await _show("res://scripts/ui/home_hub.gd", {}, 8)
+
+	# Home flow: the stop card, my bag, the grown-ups' corner and its gate.
+	for stage in [1, 6]:
+		await _show("res://scripts/ui/stage_sheet.gd", {"stage": stage, "level": 1}, 4)
+	await _show("res://scripts/ui/my_bag.gd", {}, 4)
+	await _show("res://scripts/ui/parent_gate.gd", {}, 3)
+	await _show("res://scripts/ui/grown_up_corner.gd", {}, 3)
+	var corner := Control.new()
+	corner.set_script(load("res://scripts/ui/grown_up_corner.gd"))
+	add_child(corner)
+	await _frames(2)
+	if corner.has_method("_build"):
+		corner.call("_build")
+	await _frames(3)
+	corner.queue_free()
+	await _show("res://scripts/ui/parent_report.gd", {"skip_gate": true}, 4)
+	var PlayDifficulty: Script = load("res://scripts/settings/play_difficulty.gd")
+	for id in ["medium", "hard", "easy"]:
+		PlayDifficulty.call("set_id", id)
+		await _show("res://scripts/ui/home_hub.gd", {}, 4)
 
 	# Batch 5: family corner screens, festival map and road decor.
 	await _show("res://scripts/ui/family_corner.gd", {}, 4)
@@ -74,7 +97,7 @@ func _run() -> void:
 	for override in ["ramadan", "eid_fitr", "eid_adha", "off", "auto"]:
 		SaveManager.set_setting("festival_override", override)
 		FamilyPlay.call("set_mode", "turns" if override == "eid_fitr" else "grownup_says", "আব্বু")
-		await _show("res://scripts/ui/stage_map.gd", {}, 6)
+		await _show("res://scripts/ui/home_hub.gd", {}, 6)
 		if override != "off" and override != "auto":
 			var decor := Node3D.new()
 			decor.set_script(load("res://scripts/world/festival_decor.gd"))
@@ -112,7 +135,7 @@ func _run() -> void:
 		magic.call("play", letter_id)
 		await _frames(6)
 	magic.queue_free()
-	await _show("res://scripts/ui/stage_map.gd", {}, 6)
+	await _show("res://scripts/ui/home_hub.gd", {}, 6)
 	ListenManager.set_all_unlocked(false)
 	await _show("res://scripts/ui/parent_report.gd", {}, 4)
 	var report: Script = load("res://scripts/ui/parent_report.gd")
@@ -124,6 +147,12 @@ func _run() -> void:
 		page.call("_build_report")
 	await _frames(4)
 	page.queue_free()
+
+	# Fun on the path and in the play corner.
+	await _show("res://scripts/ui/mini_games/play_corner.gd", {}, 4)
+	for game in ["firefly_catch", "butterfly_catch"]:
+		await _show("res://scripts/ui/mini_games/%s.gd" % game, {}, 40)
+	await _check_run_pieces()
 
 	# Polish batch: Bangla settings (every tab), the living village behind
 	# the menu, and the star burst after a right answer.
@@ -147,6 +176,57 @@ func _run() -> void:
 	for path in _failed:
 		printerr("script_check: FAILED ", path)
 	get_tree().quit(1 if not _failed.is_empty() else 0)
+
+
+## The 3D pieces of a letter run, built once in a small test world.
+func _check_run_pieces() -> void:
+	var world := Node3D.new()
+	world.name = "TestWorld"
+	get_tree().root.add_child(world)
+	var bug_script: Script = load("res://scripts/world/firefly_pickups.gd")
+	for kind in ["firefly", "golden", "butterfly"]:
+		for high in [false, true]:
+			var bug := Node3D.new()
+			bug.set_script(bug_script)
+			bug.set("kind", kind)
+			bug.set("high", high)
+			world.add_child(bug)
+	var bump_script: Script = load("res://scripts/world/path_bump.gd")
+	for kind in ["hay", "puddle", "branch"]:
+		var bump := Node3D.new()
+		bump.set_script(bump_script)
+		bump.set("kind", kind)
+		world.add_child(bump)
+	var weather := Node3D.new()
+	weather.set_script(load("res://scripts/world/weather.gd"))
+	world.add_child(weather)
+	await _frames(2)
+	for sky in ["rain", "storm", "sun"]:
+		weather.call("_apply", sky)
+		await _frames(4)
+	weather.call("_lightning")
+	var extras: Script = load("res://scripts/world/listen_extras.gd")
+	var PlayDifficulty: Script = load("res://scripts/settings/play_difficulty.gd")
+	for id in ["easy", "medium", "hard"]:
+		PlayDifficulty.call("set_id", id)
+		extras.call("reset")
+		for i in 12:
+			var chunk := Node3D.new()
+			chunk.position = Vector3(0.0, 0.0, 20.0 - 20.0 * float(i))
+			world.add_child(chunk)
+			extras.call("spawn_for_chunk", chunk, 20.0, ["sun", "rain", "storm"][i % 3])
+		await _frames(2)
+	var juice := Node.new()
+	juice.set_script(load("res://scripts/world/run_juice.gd"))
+	world.add_child(juice)
+	await _frames(1)
+	juice.call("_dash")
+	juice.call("_super_run")
+	await _frames(4)
+	print("script_check: run pieces built (%d nodes)" % world.get_child_count())
+	world.queue_free()
+	PlayDifficulty.call("set_id", "easy")
+	await _frames(2)
 
 
 func _show(path: String, values: Dictionary, frames: int) -> void:

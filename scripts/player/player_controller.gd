@@ -9,6 +9,7 @@ const PlayerOutfitsScript = preload("res://scripts/player/player_outfits.gd")
 const PlayerTuning = preload("res://scripts/player/player_tuning.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const DustVFXScript = preload("res://scripts/vfx/dust_vfx.gd")
+const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
 
 # --- Signals ---
 signal hit_obstacle
@@ -16,6 +17,8 @@ signal landed
 signal started_slide
 signal ended_slide
 signal lane_changed(new_lane: int)
+## Letters mode: the runner tripped on a soft bump (no life lost).
+signal bumped
 
 # --- Constants ---
 const GRAVITY: float = 35.0
@@ -258,7 +261,10 @@ func _process_swipe(end_pos: Vector2) -> void:
 			_switch_lane(1)
 	else:
 		# Vertical swipe — jump / slide (natural mode only, quiz/pronunciation uses answer buttons)
-		if GameManager.is_normal_mode():
+		if _listen_jump_allowed():
+			if delta_v.y < 0:
+				listen_jump()
+		elif GameManager.is_normal_mode():
 			if delta_v.y < 0:
 				# Swipe up — jump (blocked near river)
 				if not _near_river_no_jump:
@@ -285,6 +291,11 @@ func _handle_input() -> void:
 		_switch_lane(-1)
 	elif Input.is_action_just_pressed("move_right"):
 		_switch_lane(1)
+
+	# Letters mode on মাঝারি / কঠিন: only a jump, over the soft bumps.
+	if _listen_jump_allowed():
+		if Input.is_action_just_pressed("jump"):
+			listen_jump()
 
 	# In Quiz/Pronunciation mode, spacebar jump is disabled — use quiz_jump() from manager
 	if GameManager.is_normal_mode():
@@ -338,6 +349,49 @@ func _switch_lane(direction: int) -> void:
 	_lane_lean_impulse = clampf(_lane_lean_impulse + float(direction) * -0.26, -0.32, 0.32)
 	lane_changed.emit(current_lane)
 	AudioManager.play_sfx(AudioManager.sfx_lane_swoosh, 0.0 if GameManager.is_cyberprank_theme() else 0.15)
+
+
+## Letters mode: jumping is on only when the path has bumps (মাঝারি, কঠিন).
+func _listen_jump_allowed() -> bool:
+	return GameManager.is_listen_mode() and PlayDifficulty.has_bumps()
+
+
+## Letters mode jump, from the jump key, a swipe up or the HUD's "লাফ"
+## button. A press just before landing still counts.
+func listen_jump() -> void:
+	if current_state == PlayerState.DEAD or not GameManager.is_playing():
+		return
+	if is_grounded or not coyote_timer.is_stopped():
+		_jump()
+	else:
+		_input_buffer_jump = true
+		_buffer_timer = 0.15
+
+
+## Letters mode: a soft bump (hay, a puddle, a fallen branch). The runner
+## wobbles and slows for a moment; no life and no star is lost.
+func soft_bump(hit_node: Node3D = null) -> void:
+	if current_state == PlayerState.DEAD or _is_invincible:
+		return
+	_is_invincible = true
+	_invincible_timer = 0.9
+	_lane_lean_impulse = 0.0
+	GameManager.current_speed = maxf(GameManager.current_speed - 1.8, 4.0)
+	GameManager.speed_changed.emit(GameManager.current_speed)
+	AudioManager.play_sfx(AudioManager.sfx_landing, 0.15)
+	bumped.emit()
+	var side: float = 1.0
+	if hit_node:
+		side = signf(global_position.x - hit_node.global_position.x)
+		if is_zero_approx(side):
+			side = 1.0 if current_lane != 2 else -1.0
+	if player_model:
+		var tween := create_tween().set_trans(Tween.TRANS_SINE)
+		tween.tween_property(player_model, "rotation:z", deg_to_rad(-10.0 * side), 0.09)
+		tween.parallel().tween_property(player_model, "position:y", 0.12, 0.09)
+		tween.tween_property(player_model, "rotation:z", deg_to_rad(6.0 * side), 0.12)
+		tween.tween_property(player_model, "rotation:z", 0.0, 0.16)
+		tween.parallel().tween_property(player_model, "position:y", 0.0, 0.16)
 
 
 ## Jump straight to a lane (0..2). Used by the listen mode's letter cards.

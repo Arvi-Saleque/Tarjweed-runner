@@ -3,9 +3,15 @@ extends Control
 ## - Top: speaker button (plays the letter again), short prompt, level progress
 ## - Bottom: three big letter cards matching the three lanes (tap = go there)
 ## - After a miss: a big card with the right letter, "এটা ছিল ..." (that was ...)
-## - Level-complete panel with stars and Next / Again / Map buttons
+## - Level-complete panel: big stars, small reward chips (fireflies, new
+##   album pictures, the nest), one big "▶ পরের লেভেল" and small "আবার খেলি"
+##   and "⌂ বাড়ি"
 ## - "অক্ষর-জাদু": three right in a row turns the last letter into its
 ##   album picture for a moment (scripts/ui/letter_magic.gd)
+## - The fun on the path: a firefly jar (top left) that counts the bugs
+##   caught, "সুপার দৌড়!" / "জোনাকির ঝাঁক!" / "লাফ দাও!" banners
+##   (scripts/world/run_juice.gd), a round "লাফ" button on মাঝারি and কঠিন,
+##   and the run's weather (scripts/world/weather.gd)
 ## - Story pages at a stage's start and end, the "সাঁকো বানাও" bridge game
 ##   after a stage's last level, the calm goodbye after today's play time,
 ##   and the small roadside surprises (scripts/world/path_surprises.gd)
@@ -37,6 +43,13 @@ const FestivalDecorScript = preload("res://scripts/world/festival_decor.gd")
 const LetterMagicScript = preload("res://scripts/ui/letter_magic.gd")
 const DoelNest = preload("res://scripts/story/doel_nest.gd")
 const StarBurstScript = preload("res://scripts/ui/star_burst.gd")
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const FireflyPickups = preload("res://scripts/world/firefly_pickups.gd")
+const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
+const WeatherChoice = preload("res://scripts/settings/weather_choice.gd")
+const WeatherScript = preload("res://scripts/world/weather.gd")
+const RunJuiceScript = preload("res://scripts/world/run_juice.gd")
+const BugArt = preload("res://scripts/ui/bug_art.gd")
 ## Right answers in a row for the letter magic, and how often it may come
 ## in one level (so it stays a surprise).
 const MAGIC_STREAK := 3
@@ -68,6 +81,27 @@ var _magic: Control
 var _magic_streak: int = 0
 var _magic_count: int = 0
 var _last_letter_id: String = ""
+var _jar: PanelContainer
+var _jar_count: Label
+var _jar_icon: Control
+var _banner: Label
+var _banner_tween: Tween
+var _jump_btn: Button
+var _juice: Node
+
+
+## The little glowing bug drawn on the firefly jar.
+class JarIcon extends Control:
+	const BugArtScript = preload("res://scripts/ui/bug_art.gd")
+	var t: float = 0.0
+	var golden: bool = false
+
+	func _process(delta: float) -> void:
+		t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		BugArtScript.firefly(self, size * 0.5, minf(size.x, size.y) * 0.9, t, 0.0, 0.0, golden)
 
 
 func _ready() -> void:
@@ -88,6 +122,7 @@ func _ready() -> void:
 	_create_cards()
 	_create_feedback_label()
 	_create_hint_panel()
+	_create_fun_layer()
 	_magic = Control.new()
 	_magic.set_script(LetterMagicScript)
 	add_child(_magic)
@@ -97,6 +132,7 @@ func _ready() -> void:
 	ListenManager.wrong_answer_letter.connect(_on_wrong_answer_letter)
 	ListenManager.progress_changed.connect(_on_progress_changed)
 	ListenManager.level_completed.connect(_on_level_completed)
+	ListenManager.firefly_caught.connect(_on_firefly_caught)
 	GameManager.game_paused.connect(func(): _cards_row.visible = false)
 	GameManager.game_resumed.connect(func(): _cards_row.visible = true)
 	GameManager.game_started.connect(_on_game_started)
@@ -122,6 +158,10 @@ func _add_path_surprises() -> void:
 	surprises.name = "PathSurprises"
 	surprises.set_script(PathSurprisesScript)
 	world.add_child(surprises)
+	var weather := Node3D.new()
+	weather.name = "Weather"
+	weather.set_script(WeatherScript)
+	world.add_child(weather)
 	var festival := Festival.get_today()
 	if not festival.is_empty():
 		var decor := Node3D.new()
@@ -134,6 +174,8 @@ func _add_path_surprises() -> void:
 ## The first time a level is played, a card shows its new letters (or, on
 ## the forms stage, a few letters in their four shapes). The run waits.
 func _on_game_started() -> void:
+	_update_jar(false)
+	_tell_weather_soon()
 	var stage: int = GameManager.current_listen_stage
 	var level: int = GameManager.current_listen_level
 	# A stage's story opens before its first level, once.
@@ -598,6 +640,127 @@ func _pulse(control: Control) -> void:
 
 
 # =============================================================================
+# Fun on the path: firefly jar, banners, the jump button
+# =============================================================================
+
+func _create_fun_layer() -> void:
+	# The firefly jar: top left, counts the bugs caught this run.
+	_jar = PanelContainer.new()
+	_jar.position = Vector2(24, 176)
+	_jar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_jar.add_theme_stylebox_override("panel", _make_style(Color(0.12, 0.2, 0.14, 0.72), Color("E3A41E"), 4, 26))
+	add_child(_jar)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_jar.add_child(row)
+	_jar_icon = JarIcon.new()
+	_jar_icon.custom_minimum_size = Vector2(64, 64)
+	_jar_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_jar_icon)
+	_jar_count = _make_bangla_label("০", 40, Color("FFE9A8"))
+	_jar_count.custom_minimum_size = Vector2(56, 0)
+	row.add_child(_jar_count)
+
+	# Banners ("সুপার দৌড়!", "জোনাকির ঝাঁক!", "লাফ দাও!", the weather).
+	_banner = _make_bangla_label("", 58, Color("FFF4C2"))
+	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_banner.offset_left = -520.0
+	_banner.offset_right = 520.0
+	_banner.offset_top = 182.0
+	_banner.offset_bottom = 262.0
+	_banner.add_theme_color_override("font_outline_color", Color("5A3A12"))
+	_banner.add_theme_constant_override("outline_size", 14)
+	_banner.modulate.a = 0.0
+	add_child(_banner)
+
+	# A big round "লাফ" button on মাঝারি / কঠিন, where bumps lie on the path.
+	if PlayDifficulty.has_bumps():
+		_jump_btn = Button.new()
+		_jump_btn.text = "▲\nলাফ"
+		_jump_btn.focus_mode = Control.FOCUS_NONE
+		_jump_btn.custom_minimum_size = Vector2(170, 170)
+		_jump_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		_jump_btn.offset_left = -206.0
+		_jump_btn.offset_top = -420.0
+		_jump_btn.offset_right = -36.0
+		_jump_btn.offset_bottom = -250.0
+		if UITheme.font_bangla:
+			_jump_btn.add_theme_font_override("font", UITheme.font_bangla)
+		_jump_btn.add_theme_font_size_override("font_size", 40)
+		_jump_btn.add_theme_color_override("font_color", Color.WHITE)
+		_jump_btn.add_theme_color_override("font_pressed_color", Color.WHITE)
+		_jump_btn.add_theme_color_override("font_hover_color", Color.WHITE)
+		var jump_col: Color = PlayDifficulty.get_color()
+		_jump_btn.add_theme_stylebox_override("normal", _make_style(jump_col, Color.WHITE, 6, 85))
+		_jump_btn.add_theme_stylebox_override("hover", _make_style(jump_col.lightened(0.12), Color.WHITE, 6, 85))
+		_jump_btn.add_theme_stylebox_override("pressed", _make_style(jump_col.darkened(0.2), Color.WHITE, 6, 85))
+		# button_down, not pressed: the jump should come the moment a finger lands.
+		_jump_btn.button_down.connect(func():
+			var player := get_tree().get_first_node_in_group("player")
+			if player and player.has_method("listen_jump"):
+				player.call("listen_jump")
+			_pulse(_jump_btn)
+		)
+		add_child(_jump_btn)
+
+	_juice = Node.new()
+	_juice.name = "RunJuice"
+	_juice.set_script(RunJuiceScript)
+	add_child(_juice)
+	_juice.connect("super_run_started", func(_seconds: float):
+		_show_banner("সুপার দৌড়! ✦ জোনাকি নিজে আসছে", Color("FFD54A")))
+	_juice.connect("swarm_ahead", func():
+		_show_banner("জোনাকির ঝাঁক! সব ধরো!", Color("C8F56A")))
+	_juice.connect("bump_ahead", func():
+		_show_banner("সামনে বাধা: লাফ দাও! ▲", Color("FFB46A"))
+		if _jump_btn:
+			_pulse(_jump_btn))
+
+
+func _on_firefly_caught(_kind: String) -> void:
+	_update_jar(true)
+
+
+func _update_jar(bounce: bool) -> void:
+	if _jar_count == null:
+		return
+	_jar_count.text = _bn(FireflyPickups.caught_this_run)
+	if _jar_icon:
+		_jar_icon.set("golden", FireflyPickups.golden_this_run > 0)
+	if bounce:
+		_pulse(_jar)
+
+
+## Say what the sky is doing, a moment after the run gets going.
+func _tell_weather_soon() -> void:
+	# This timer stops while the level's intro card holds the game paused.
+	get_tree().create_timer(2.2, false).timeout.connect(func():
+		match ListenManager.run_weather:
+			WeatherChoice.RAIN:
+				_show_banner("টাপুর টুপুর বৃষ্টি!", Color("BFE3FF"))
+			WeatherChoice.STORM:
+				_show_banner("ঝড় উঠেছে! শক্ত করে দৌড়াও!", Color("D9D2FF"))
+	)
+
+
+func _show_banner(text: String, color: Color) -> void:
+	if _banner == null:
+		return
+	_banner.text = text
+	_banner.add_theme_color_override("font_color", color)
+	_banner.pivot_offset = Vector2(520.0, 40.0)
+	if _banner_tween and _banner_tween.is_valid():
+		_banner_tween.kill()
+	_banner.modulate.a = 1.0
+	_banner.scale = Vector2(0.5, 0.5)
+	_banner_tween = create_tween()
+	_banner_tween.tween_property(_banner, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_banner_tween.tween_interval(1.6)
+	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.4)
+
+
+# =============================================================================
 # Level complete panel
 # =============================================================================
 
@@ -617,13 +780,16 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 	_overlay.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760, 440)
-	panel.add_theme_stylebox_override("panel", _make_style(COL_CREAM, COL_DARK_GREEN, 8, 36))
+	panel.custom_minimum_size = Vector2(800, 440)
+	var panel_style := _make_style(COL_CREAM, COL_DARK_GREEN, 8, 40)
+	panel_style.content_margin_top = 26
+	panel_style.content_margin_bottom = 28
+	panel.add_theme_stylebox_override("panel", panel_style)
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 22)
+	vbox.add_theme_constant_override("separation", 18)
 	panel.add_child(vbox)
 
 	var stage: int = GameManager.current_listen_stage
@@ -631,77 +797,120 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 	var title_text := "লেভেল %s শেষ!" % _bn(level)
 	if is_stage_complete:
 		title_text = "অভিনন্দন! সব স্টেজ শেষ!" if is_last_stage else "অভিনন্দন! স্টেজ %s শেষ!" % _bn(stage)
-	vbox.add_child(_make_bangla_label(title_text, 52, COL_DARK_GREEN))
+	vbox.add_child(_make_bangla_label(title_text, 54, COL_DARK_GREEN))
 
+	# Big stars, popping in one after another.
 	var stars_row := HBoxContainer.new()
 	stars_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	stars_row.add_theme_constant_override("separation", 18)
+	stars_row.add_theme_constant_override("separation", 22)
 	vbox.add_child(stars_row)
 	for i in 3:
 		var star := TextureRect.new()
 		star.texture = UITheme.icon_star
-		star.custom_minimum_size = Vector2(84, 84)
+		star.custom_minimum_size = Vector2(112, 112)
 		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		star.modulate = Color.WHITE if i < stars else Color(0.35, 0.35, 0.35, 0.6)
 		stars_row.add_child(star)
+		if i < stars:
+			star.pivot_offset = Vector2(56, 56)
+			star.scale = Vector2(0.2, 0.2)
+			var pop := star.create_tween()
+			pop.tween_interval(0.25 + 0.22 * float(i))
+			pop.tween_property(star, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+	# What this level brought, as small chips in one row.
+	var chips := HFlowContainer.new()
+	chips.alignment = FlowContainer.ALIGNMENT_CENTER
+	chips.add_theme_constant_override("h_separation", 12)
+	chips.add_theme_constant_override("v_separation", 10)
+	chips.custom_minimum_size = Vector2(740, 0)
+	vbox.add_child(chips)
+	var caught: int = FireflyPickups.caught_this_run
+	if caught > 0:
+		var butterflies: int = FireflyPickups.butterflies_this_run
+		var firefly_text := "জোনাকি ধরেছ: %s" % _bn(caught - butterflies)
+		if FireflyPickups.golden_this_run > 0:
+			firefly_text += " · সোনালি %s" % _bn(FireflyPickups.golden_this_run)
+		if butterflies > 0:
+			firefly_text += " · প্রজাপতি %s" % _bn(butterflies)
+		chips.add_child(_make_reward_chip(firefly_text, Color("E3A41E")))
 	var new_pictures := LetterPictures.get_new_unlocked()
 	if not new_pictures.is_empty():
 		var glyphs: PackedStringArray = []
 		for letter_id in new_pictures:
 			glyphs.append(str(ListenManager.get_letter(letter_id).get("letter", "")))
-		var album_row := HBoxContainer.new()
-		album_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		album_row.add_theme_constant_override("separation", 14)
-		album_row.add_child(_make_bangla_label("ছবি-অ্যালবামে নতুন ছবি এসেছে:", 26, Color("2F5D8A")))
+		var album_chip := _make_reward_chip("নতুন ছবি:", Color("2F5D8A"))
 		var album_letters := Label.new()
-		album_letters.text = "  ".join(glyphs)
+		album_letters.text = " ".join(glyphs)
 		album_letters.text_direction = Control.TEXT_DIRECTION_RTL
+		album_letters.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if UITheme.font_arabic:
 			album_letters.add_theme_font_override("font", UITheme.font_arabic)
-		album_letters.add_theme_font_size_override("font_size", 40)
+		album_letters.add_theme_font_size_override("font_size", 34)
 		album_letters.add_theme_color_override("font_color", Color("2F5D8A"))
-		album_row.add_child(album_letters)
-		vbox.add_child(album_row)
-
+		album_chip.get_child(0).add_child(album_letters)
+		chips.add_child(album_chip)
 	# A first-time finished level brings something for the doel's nest.
 	if DoelNest.get_pending_count() > 0:
-		var nest_text := "দোয়েলের বাসার জন্য নতুন জিনিস: %s! ম্যাপে বাসায় বসাও" % \
-				DoelNest.item_name(DoelNest.get_next_kind())
-		vbox.add_child(_make_bangla_label(nest_text, 26, Color("8A5A2B")))
+		chips.add_child(_make_reward_chip("বাসার জন্য %s! ঝুলিতে আছে" % DoelNest.item_name(DoelNest.get_next_kind()), Color("8A5A2B")))
 
 	if is_stage_complete:
 		# A natural place to stop for today; no pressure to keep going.
 		vbox.add_child(_make_bangla_label("আজকের মতো দারুণ খেলেছ!", 30, Color("5F604F")))
 		vbox.add_child(_make_copybook_card(stage))
-	else:
-		var coins_text := "কয়েন পেয়েছ: %s" % _bn(GameManager.coins)
-		vbox.add_child(_make_bangla_label(coins_text, 28, Color("5F604F")))
-		if level == 3:
-			# A small thing to find at home ("ঘরে খুঁজে দেখো").
-			var hunt := HomeHunt.pick()
-			var hunt_label := _make_bangla_label("ঘরে খুঁজে দেখো: %s" % str(hunt.get("text", "")), 24, Color("2F5D8A"))
-			hunt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			hunt_label.custom_minimum_size = Vector2(680, 0)
-			vbox.add_child(hunt_label)
+	elif level == 3:
+		# A small thing to find at home ("ঘরে খুঁজে দেখো").
+		var hunt := HomeHunt.pick()
+		var hunt_label := _make_bangla_label("ঘরে খুঁজে দেখো: %s" % str(hunt.get("text", "")), 24, Color("2F5D8A"))
+		hunt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hunt_label.custom_minimum_size = Vector2(700, 0)
+		vbox.add_child(hunt_label)
 
+	# One big green "next" button; "again" and "home" small beside it.
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 24)
+	buttons.add_theme_constant_override("separation", 18)
 	vbox.add_child(buttons)
-
+	var main_button: Button
 	if not is_stage_complete:
-		buttons.add_child(_make_panel_button("পরের লেভেল", func(): _start_level(stage, level + 1)))
+		main_button = _make_panel_button("▶  পরের লেভেল", func(): _start_level(stage, level + 1), true)
 	elif not is_last_stage:
-		buttons.add_child(_make_panel_button("পরের স্টেজ", func(): _start_level(stage + 1, 1)))
-	buttons.add_child(_make_panel_button("আবার খেলি", func(): _start_level(stage, level)))
-	buttons.add_child(_make_panel_button("ম্যাপ", _go_to_map))
+		main_button = _make_panel_button("▶  পরের জায়গা", func(): _start_level(stage + 1, 1), true)
+	else:
+		main_button = _make_panel_button("⌂  বাড়ি", _go_to_map, true)
+	buttons.add_child(main_button)
+	var small := VBoxContainer.new()
+	small.add_theme_constant_override("separation", 10)
+	buttons.add_child(small)
+	small.add_child(_make_panel_button("আবার খেলি", func(): _start_level(stage, level), false))
+	if main_button.text.find("বাড়ি") < 0:
+		small.add_child(_make_panel_button("⌂  বাড়ি", _go_to_map, false))
+	var breathe := main_button.create_tween().set_loops()
+	main_button.pivot_offset = main_button.custom_minimum_size * 0.5
+	breathe.tween_property(main_button, "scale", Vector2(1.05, 1.05), 0.8).set_trans(Tween.TRANS_SINE)
+	breathe.tween_property(main_button, "scale", Vector2.ONE, 0.8).set_trans(Tween.TRANS_SINE)
 
 	panel.pivot_offset = panel.custom_minimum_size * 0.5
 	panel.scale = Vector2(0.7, 0.7)
 	var tween := create_tween()
 	tween.tween_property(panel, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## A small rounded chip for one thing the level brought.
+func _make_reward_chip(text: String, color: Color) -> PanelContainer:
+	var chip := PanelContainer.new()
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := _make_style(Color.WHITE, color, 3, 22)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	chip.add_theme_stylebox_override("panel", style)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	chip.add_child(row)
+	row.add_child(_make_bangla_label(text, 24, color.darkened(0.15)))
+	return chip
 
 
 ## "খাতায় লেখো": at the end of a stage, the stage's letters on a lined
@@ -752,7 +961,7 @@ func _start_level(stage: int, level: int) -> void:
 	SceneManager.change_scene("res://scenes/game.tscn")
 
 
-## Back to the main menu, which opens the stage map right away.
+## Back home (the main menu shows the village path).
 func _go_to_map() -> void:
 	ListenManager.stop_jingle()
 	AudioManager.play_ui_sound(AudioManager.ui_click)
@@ -778,23 +987,23 @@ func _make_bangla_label(text: String, size: int, color: Color) -> Label:
 	return label
 
 
-func _make_panel_button(text: String, on_pressed: Callable) -> Button:
+## big: the one main green button; otherwise a smaller tan one.
+func _make_panel_button(text: String, on_pressed: Callable, big: bool = true) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(210, 84)
+	button.custom_minimum_size = Vector2(380, 150) if big else Vector2(230, 70)
 	if UITheme.font_bangla:
 		button.add_theme_font_override("font", UITheme.font_bangla)
-	button.add_theme_font_size_override("font_size", 30)
+	button.add_theme_font_size_override("font_size", 46 if big else 28)
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(state, Color.WHITE)
-	button.add_theme_stylebox_override("normal", _make_style(COL_BUTTON, COL_DARK_GREEN, 4, 24))
-	button.add_theme_stylebox_override("hover", _make_style(COL_BUTTON_HOVER, COL_DARK_GREEN, 4, 24))
-	button.add_theme_stylebox_override("pressed", _make_style(COL_DARK_GREEN, COL_DARK_GREEN, 4, 24))
+	var bg := COL_BUTTON if big else Color("B9783A")
+	KidUI.apply_candy_style(button, bg, 36 if big else 24)
 	button.pressed.connect(func():
-		for sibling in button.get_parent().get_children():
-			if sibling is Button:
-				(sibling as Button).disabled = true
+		var holder: Node = _overlay if _overlay and is_instance_valid(_overlay) else button.get_parent()
+		for other in holder.find_children("*", "Button", true, false):
+			(other as Button).disabled = true
 		on_pressed.call()
 	)
 	return button

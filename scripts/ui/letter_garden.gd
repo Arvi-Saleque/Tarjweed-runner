@@ -71,8 +71,8 @@ func _build() -> void:
 	sub.size = Vector2(1000, 40)
 	_root.add_child(sub)
 
-	var back := _make_button("ফিরে যাও", 26, Vector2(190, 64))
-	back.position = Vector2(96, 54)
+	var back := KidUI.make_close_button()
+	back.position = Vector2(1490, 30)
 	back.pressed.connect(_close)
 	_root.add_child(back)
 
