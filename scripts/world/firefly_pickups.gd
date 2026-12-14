@@ -16,7 +16,7 @@ const Chime = preload("res://scripts/world/chime.gd")
 const FIREFLY := "firefly"
 const GOLDEN := "golden"
 const BUTTERFLY := "butterfly"
-const CATCH_HALF_WIDTH: float = 0.95
+const CATCH_HALF_WIDTH: float = 1.05   # a little generous: near enough counts
 const CATCH_HALF_DEPTH: float = 0.9
 const BUTTERFLY_COLORS: Array[Color] = [Color("FF8A3D"), Color("F28DB2"), Color("5DB7F0"), Color("FFD166")]
 
@@ -213,7 +213,9 @@ func _process(delta: float) -> void:
 			_halo.modulate.a = 0.55 + 0.35 * sin(_t * 5.0 + _phase)
 	if not _pulled:
 		position.y = _base_y + sin(_t * 2.6 + _phase) * 0.16
-		position.x += sin(_t * 1.3 + _phase) * 0.12 * delta
+		# In a storm the wind makes them sway wider (they still stay in their lane).
+		var sway := 0.42 if ListenManager.run_weather == "storm" else 0.12
+		position.x += sin(_t * 1.3 + _phase) * sway * delta
 
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null or not GameManager.is_playing():
@@ -284,9 +286,17 @@ func _pop() -> void:
 		burst.material_override = mat
 		add_child(burst)
 		burst.emitting = true
+	# The bug pops bigger, then zips up to the hero's shoulder as it fades.
 	var tween := create_tween()
-	tween.tween_property(_body, "scale", _body.scale * 1.8, 0.1)
-	tween.tween_property(_body, "scale", Vector3.ZERO, 0.12)
+	tween.tween_property(_body, "scale", _body.scale * 1.8, 0.08)
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player:
+		# (The path moves toward the camera meanwhile, so aim a little ahead.)
+		var goal := player.global_position + Vector3(0.25, 1.7, 0.2 - GameManager.current_speed * 0.16) - global_position
+		tween.tween_property(_body, "position", _body.position + goal, 0.16).set_ease(Tween.EASE_IN)
+		tween.parallel().tween_property(_body, "scale", Vector3.ZERO, 0.16).set_ease(Tween.EASE_IN)
+	else:
+		tween.tween_property(_body, "scale", Vector3.ZERO, 0.12)
 	tween.tween_interval(0.5)
 	tween.tween_callback(queue_free)
 

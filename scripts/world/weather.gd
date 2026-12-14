@@ -89,18 +89,19 @@ func _process(delta: float) -> void:
 		return
 	_flash_timer -= delta
 	if _flash_timer <= 0.0:
-		_flash_timer = randf_range(8.0, 14.0)
+		# Never over a letter being said: wait a moment and try again.
+		if AudioManager.is_voice_ducked():
+			_flash_timer = 1.0
+			return
+		_flash_timer = randf_range(12.0, 20.0)
 		_lightning()
 
 
 func _lightning() -> void:
 	var env_fx := get_tree().get_first_node_in_group("environment_effects")
 	if env_fx:
-		env_fx.call("weather_flash", 0.8)
-		# A second, smaller flicker right after: real lightning flickers.
-		get_tree().create_timer(0.16, false).timeout.connect(func():
-			if is_instance_valid(env_fx):
-				env_fx.call("weather_flash", 0.45))
+		# One soft glow, no flicker (calmer for young eyes).
+		env_fx.call("weather_flash", 0.45)
 	# The rumble comes a moment later, far away and quiet.
 	get_tree().create_timer(0.9, false).timeout.connect(func():
 		if is_inside_tree() and AudioManager.is_sfx_enabled():
@@ -116,11 +117,11 @@ func _build_rain(heavy: bool) -> void:
 	_rain = CPUParticles3D.new()
 	_rain.name = "Rain"
 	var drop := BoxMesh.new()
-	drop.size = Vector3(0.035, 0.6 if heavy else 0.48, 0.035)
+	drop.size = Vector3(0.025, 0.55 if heavy else 0.42, 0.025)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.84, 0.91, 1.0, 0.62)
+	mat.albedo_color = Color(0.84, 0.91, 1.0, 0.42)
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	drop.material = mat
 	_rain.mesh = drop
@@ -132,8 +133,10 @@ func _build_rain(heavy: bool) -> void:
 	_rain.preprocess = 0.85
 	_rain.local_coords = false
 	_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_rain.emission_box_extents = Vector3(9.0, 0.5, 22.0)
-	_rain.position = Vector3(0.0, 13.0, -14.0)
+	# Drops start in front of the runner only: none fall right past the
+	# camera, where they used to show as big white bars.
+	_rain.emission_box_extents = Vector3(9.0, 0.5, 18.0)
+	_rain.position = Vector3(0.0, 13.0, -22.0)
 	_rain.direction = Vector3(0.35, -1.0, 0.25) if heavy else Vector3(0.05, -1.0, 0.15)
 	_rain.spread = 3.0
 	_rain.gravity = Vector3(0.0, -6.0, 0.0)

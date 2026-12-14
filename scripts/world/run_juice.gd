@@ -1,8 +1,10 @@
 extends Node
 ## RunJuice - the "wow" moments of a letter run, so the run itself feels
 ## exciting and not only the letters:
-## - every right answer: a short dash forward (a little speed, a wider view,
-##   speed lines and a soft whoosh), then the run settles back
+## - every right answer: the hero hops for joy and makes a short dash forward
+##   (a little speed, a slightly wider view, speed lines and a soft whoosh),
+##   then the run settles back to the same speed as before: right answers
+##   never make the run itself harder
 ## - three right in a row: "সুপার দৌড়!" - for six seconds fireflies fly to
 ##   the runner by themselves and a sparkle trail follows the runner
 ## - a firefly swarm ahead: "জোনাকির ঝাঁক!" so the child gets ready
@@ -18,8 +20,10 @@ const Chime = preload("res://scripts/world/chime.gd")
 signal super_run_started(seconds: float)
 signal swarm_ahead
 signal bump_ahead
+## A bump was jumped over cleanly (count = clean jumps this run).
+signal bump_cleared(count: int)
 
-const DASH_SPEED: float = 2.4
+const DASH_SPEED: float = 1.4
 const SUPER_STREAK: int = 3
 const SUPER_SECONDS: float = 6.0
 const BUMP_HINTS_PER_RUN: int = 2
@@ -28,12 +32,14 @@ var _streak: int = 0
 var _swarm_told: bool = false
 var _bump_hints: int = 0
 var _bump_hint_cooldown: float = 0.0
+var _bumps_cleared: int = 0
 var _look_timer: float = 0.0
 var _trail: CPUParticles3D
 var _trail_until_ms: int = 0
 
 
 func _ready() -> void:
+	add_to_group("bump_listeners")
 	ListenManager.answer_result.connect(_on_answer_result)
 	GameManager.game_started.connect(_on_game_started)
 
@@ -42,7 +48,17 @@ func _on_game_started() -> void:
 	_streak = 0
 	_swarm_told = false
 	_bump_hints = 0
+	_bumps_cleared = 0
 	FireflyPickups.reset_run()
+
+
+## Called by a PathBump when the runner jumps cleanly over it: a bright note
+## climbing the pickup scale, and the HUD says so the first times.
+func on_bump_cleared(_kind: String) -> void:
+	_bumps_cleared += 1
+	AudioManager.play_sfx_at_pitch(Chime.catch_note(2), AudioManager.next_chain_pitch())
+	if _bumps_cleared <= 2 or _bumps_cleared % 3 == 0:
+		bump_cleared.emit(_bumps_cleared)
 
 
 func _on_answer_result(correct: bool, _chosen_lane: int, _correct_lane: int) -> void:
@@ -50,6 +66,9 @@ func _on_answer_result(correct: bool, _chosen_lane: int, _correct_lane: int) -> 
 		_streak = 0
 		return
 	_streak += 1
+	var player := get_tree().get_first_node_in_group("player")
+	if player and player.has_method("celebrate"):
+		player.call("celebrate")
 	_dash()
 	if _streak % SUPER_STREAK == 0:
 		_super_run()
@@ -60,7 +79,7 @@ func _dash() -> void:
 	GameManager.speed_changed.emit(GameManager.current_speed)
 	var rig := get_tree().get_first_node_in_group("camera_rig")
 	if rig:
-		rig.call("kick_fov", 9.0)
+		rig.call("kick_fov", 4.0)
 	var lines := get_tree().get_first_node_in_group("speed_lines")
 	if lines:
 		lines.call("burst", 1.0)

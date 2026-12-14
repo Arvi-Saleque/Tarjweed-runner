@@ -118,3 +118,22 @@ Keep new screens to the same rules.
   graphics only (Low stays as it was for small phones).
 - Pause and end-of-run cards use the same storybook board as the level-done
   card: wooden frame, parchment page, ribbon title, round picture buttons.
+
+## Game feel (letters run)
+
+- Learning and running are separate. A wrong letter never slows the run or
+  takes a life: the gate dims, the right letter is said again, and the next
+  letter waits a moment and gives a little more listening time
+  (`ListenManager` listen help). Three right in a row take that help back.
+- A gate counts the lane the child reaches, even a quarter second late.
+- The first run (no `letters_tutorial_done` setting) is slower and shows a
+  golden "এই পথে" arrow over the right card until three letters are right.
+- Bumps (hay, clay pots, a basket, puddles, branches) only wobble the runner
+  and slow it a little; a clean jump gets a sparkle and "দারুণ লাফ!".
+  They sit just after a gate, never on top of a letter call.
+- No red for wrong answers, no loud flashes; lightning waits while a letter
+  is being said. Effects and footsteps go quiet under the letter voice
+  (`AudioManager.set_voice_duck`).
+- Light cloth (white panjabi) stays below pure white so it keeps its folds.
+- Check it: `godot --rendering-method gl_compatibility --path . res://tests/game_feel_check.tscn`
+  (14 checks; add `--write-movie out.avi --fixed-fps 30` for a video).
