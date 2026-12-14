@@ -759,6 +759,11 @@ func _process(_delta: float) -> void:
 	if get_tree().paused:
 		return
 
+	# A row of a scene that is being swapped out (home, next level) has left
+	# the tree but is not freed yet: drop it, or reading its position errors
+	# and resolving it plays sounds on nodes that are gone too.
+	if _current_row != null and is_instance_valid(_current_row) and not _current_row.is_inside_tree():
+		_current_row = null
 	if _current_row == null or not is_instance_valid(_current_row):
 		_current_row = _find_next_row()
 		_current_question = {}
@@ -789,7 +794,7 @@ func _find_next_row() -> Node3D:
 	var best: Node3D = null
 	var best_z: float = -INF
 	for node in get_tree().get_nodes_in_group("listen_gate_rows"):
-		if not (node is Node3D) or not is_instance_valid(node):
+		if not (node is Node3D) or not is_instance_valid(node) or not node.is_inside_tree():
 			continue
 		var row := node as Node3D
 		if _resolved_rows.has(row.get_instance_id()):
