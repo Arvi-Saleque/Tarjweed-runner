@@ -5,6 +5,8 @@ extends Node
 ## between "SHOT <name> BEGIN" and "SHOT <name> END" lines, so a reviewer
 ## can see the screens without a phone. Needs a display (CI uses xvfb).
 ## Run: godot --rendering-method gl_compatibility --path . res://tests/screenshots.tscn
+## With SHOTS_ONLY=menus set, only the home, map, level cards and play
+## corner are taken (a quick look while working on the menus).
 
 const SHOT_SIZE := Vector2i(960, 540)
 const CHUNK: int = 8000
@@ -39,7 +41,15 @@ func _run() -> void:
 	await _screen("home_medium", "res://scripts/ui/home_hub.gd", {}, 40)
 	PlayDifficulty.call("set_id", "hard")
 	await _screen("home_hard", "res://scripts/ui/home_hub.gd", {}, 40)
+	await _screen("world_map", "res://scripts/ui/world_map.gd", {}, 40)
 	await _screen("stage_sheet", "res://scripts/ui/stage_sheet.gd", {"stage": 1, "level": 2}, 30)
+	await _screen("stage_sheet_review", "res://scripts/ui/stage_sheet.gd", {"stage": 5, "level": 1, "icon_kind": "fair", "stage_color": Color("D9577A")}, 30)
+	await _screen("stage_sheet_forms", "res://scripts/ui/stage_sheet.gd", {"stage": 6, "level": 1, "icon_kind": "beach", "stage_color": Color("2BA7C9")}, 30)
+	if OS.get_environment("SHOTS_ONLY") == "menus":
+		await _screen("play_corner", "res://scripts/ui/mini_games/play_corner.gd", {}, 30)
+		print("screenshots: %d pictures" % _count)
+		get_tree().quit(0)
+		return
 	await _screen("my_bag", "res://scripts/ui/my_bag.gd", {}, 30)
 	await _screen("parent_gate", "res://scripts/ui/parent_gate.gd", {}, 20)
 	var corner := Control.new()

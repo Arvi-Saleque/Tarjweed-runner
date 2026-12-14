@@ -173,166 +173,98 @@ func _create_top_bar() -> void:
 
 
 func _create_learning_mode_top_bar() -> void:
-	# --- Left: Coins ---
-	var coin_outer := UITheme.make_panel("dark", _skin)
-	coin_outer.custom_minimum_size = Vector2(200, 84)
-	coin_outer.anchor_left = 0.0
-	coin_outer.anchor_top = 0.0
-	coin_outer.anchor_right = 0.0
-	coin_outer.anchor_bottom = 0.0
-	coin_outer.offset_left = 20.0
-	coin_outer.offset_top = 12.0
-	coin_outer.offset_right = 220.0
-	coin_outer.offset_bottom = 96.0
-	_root.add_child(coin_outer)
-
-	var coin_outer_margin := MarginContainer.new()
-	coin_outer_margin.add_theme_constant_override("margin_left", 10)
-	coin_outer_margin.add_theme_constant_override("margin_right", 10)
-	coin_outer_margin.add_theme_constant_override("margin_top", 10)
-	coin_outer_margin.add_theme_constant_override("margin_bottom", 10)
-	coin_outer.add_child(coin_outer_margin)
-
-	var coin_panel := UITheme.make_panel("light", _skin)
-	coin_outer_margin.add_child(coin_panel)
-
-	var coin_hbox := HBoxContainer.new()
-	coin_hbox.add_theme_constant_override("separation", 8)
-	coin_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	coin_panel.add_child(coin_hbox)
-
+	# Two soft cream pills (coins on the left, points and path on the
+	# right) and a round pause button: small, so the letters stay the star.
+	var coin_pill := _make_top_pill(Color("E3A41E"))
+	coin_pill.position = Vector2(20, 14)
+	_root.add_child(coin_pill)
+	var coin_hbox := coin_pill.get_child(0) as HBoxContainer
 	_coin_icon = TextureRect.new()
 	if UITheme.icon_coin:
 		_coin_icon.texture = UITheme.icon_coin
 	elif UITheme.icon_trophy:
 		_coin_icon.texture = UITheme.icon_trophy
-	_coin_icon.custom_minimum_size = Vector2(44, 44)
+	_coin_icon.custom_minimum_size = Vector2(46, 46)
+	_coin_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_coin_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_coin_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coin_hbox.add_child(_coin_icon)
-
-	_coins_label = UITheme.make_label("0", UITheme.FONT_HUD, UITheme.get_color("accent", _skin), _skin)
+	_coins_label = UITheme.make_label("0", UITheme.FONT_HUD, Color("8A5A0E"), _skin)
 	_use_bangla_font(_coins_label)
 	_coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_coins_label.custom_minimum_size = Vector2(80, 0)
+	_coins_label.custom_minimum_size = Vector2(64, 0)
 	coin_hbox.add_child(_coins_label)
 
-	# --- Right: Stats panel ---
-	var stats_outer := UITheme.make_panel("dark", _skin)
-	stats_outer.custom_minimum_size = Vector2(270, 120)
-	stats_outer.anchor_left = 1.0
-	stats_outer.anchor_top = 0.0
-	stats_outer.anchor_right = 1.0
-	stats_outer.anchor_bottom = 0.0
-	stats_outer.offset_left = -350.0
-	stats_outer.offset_top = 8.0
-	stats_outer.offset_right = -100.0
-	stats_outer.offset_bottom = 128.0
-	_root.add_child(stats_outer)
-
-	var stats_margin := MarginContainer.new()
-	stats_margin.add_theme_constant_override("margin_left", 10)
-	stats_margin.add_theme_constant_override("margin_right", 10)
-	stats_margin.add_theme_constant_override("margin_top", 10)
-	stats_margin.add_theme_constant_override("margin_bottom", 10)
-	stats_outer.add_child(stats_margin)
-
-	var stats_inner := UITheme.make_panel("light", _skin)
-	stats_margin.add_child(stats_inner)
-
-	var stats_vbox := VBoxContainer.new()
-	stats_vbox.add_theme_constant_override("separation", 8)
-	stats_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats_inner.add_child(stats_vbox)
-
-	# Score row
-	var score_row := HBoxContainer.new()
-	score_row.add_theme_constant_override("separation", 8)
-	score_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats_vbox.add_child(score_row)
-
-	var score_title := UITheme.make_label("পয়েন্ট", UITheme.FONT_SMALL + 2, UITheme.get_color("text_ink", _skin), _skin)
-	_use_bangla_font(score_title)
-	score_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	score_row.add_child(score_title)
-
-	var score_pill := PanelContainer.new()
-	score_pill.custom_minimum_size = Vector2(78, 34)
-	score_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var score_pill_style := StyleBoxFlat.new()
-	score_pill_style.bg_color = Color("2D7A3D")
-	score_pill_style.corner_radius_top_left = 14
-	score_pill_style.corner_radius_top_right = 14
-	score_pill_style.corner_radius_bottom_left = 14
-	score_pill_style.corner_radius_bottom_right = 14
-	score_pill.add_theme_stylebox_override("panel", score_pill_style)
-	score_row.add_child(score_pill)
-
-	var score_pill_center := CenterContainer.new()
-	score_pill_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	score_pill_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	score_pill_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	score_pill.add_child(score_pill_center)
-
-	_score_label = UITheme.make_label("0", UITheme.FONT_BODY, Color.WHITE, _skin)
+	var stats_pill := _make_top_pill(Color("3E9A52"))
+	stats_pill.anchor_left = 1.0
+	stats_pill.anchor_right = 1.0
+	stats_pill.offset_left = -114.0
+	stats_pill.offset_right = -114.0
+	stats_pill.offset_top = 14.0
+	stats_pill.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_root.add_child(stats_pill)
+	var stats_hbox := stats_pill.get_child(0) as HBoxContainer
+	var star := KidUI.make_star(40.0, true)
+	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stats_hbox.add_child(star)
+	_score_label = UITheme.make_label("0", UITheme.FONT_HUD, Color("1E5128"), _skin)
 	_use_bangla_font(_score_label)
-	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	score_pill_center.add_child(_score_label)
-
-	# Divider
-	var divider := ColorRect.new()
-	divider.custom_minimum_size = Vector2(0, 2)
-	divider.color = Color(0.55, 0.40, 0.24, 0.28)
-	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats_vbox.add_child(divider)
-
-	# Distance row
-	var distance_row := HBoxContainer.new()
-	distance_row.add_theme_constant_override("separation", 8)
-	distance_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats_vbox.add_child(distance_row)
-
-	var distance_title := UITheme.make_label("পথ", UITheme.FONT_SMALL + 2, UITheme.get_color("text_ink", _skin), _skin)
-	_use_bangla_font(distance_title)
-	distance_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	distance_row.add_child(distance_title)
-
-	var distance_pill := PanelContainer.new()
-	distance_pill.custom_minimum_size = Vector2(90, 34)
-	distance_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var distance_pill_style := StyleBoxFlat.new()
-	distance_pill_style.bg_color = Color("2D7A3D")
-	distance_pill_style.corner_radius_top_left = 14
-	distance_pill_style.corner_radius_top_right = 14
-	distance_pill_style.corner_radius_bottom_left = 14
-	distance_pill_style.corner_radius_bottom_right = 14
-	distance_pill.add_theme_stylebox_override("panel", distance_pill_style)
-	distance_row.add_child(distance_pill)
-
-	var distance_pill_center := CenterContainer.new()
-	distance_pill_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	distance_pill_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	distance_pill_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	distance_pill.add_child(distance_pill_center)
-
-	_distance_label = UITheme.make_label("0m", UITheme.FONT_BODY - 2, Color.WHITE, _skin)
+	_score_label.custom_minimum_size = Vector2(70, 0)
+	_score_label.tooltip_text = "পয়েন্ট"
+	stats_hbox.add_child(_score_label)
+	var dot := ColorRect.new()
+	dot.custom_minimum_size = Vector2(3, 34)
+	dot.color = Color(0.55, 0.40, 0.24, 0.3)
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats_hbox.add_child(dot)
+	var path_title := UITheme.make_label("পথ", UITheme.FONT_SMALL, Color("7A6A52"), _skin)
+	_use_bangla_font(path_title)
+	stats_hbox.add_child(path_title)
+	_distance_label = UITheme.make_label("0m", UITheme.FONT_BODY - 2, Color("1E5128"), _skin)
 	_use_bangla_font(_distance_label)
-	_distance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	distance_pill_center.add_child(_distance_label)
+	_distance_label.custom_minimum_size = Vector2(76, 0)
+	stats_hbox.add_child(_distance_label)
 
-	# --- Far right: Pause ---
-	_pause_btn = UITheme.make_icon_button(UITheme.icon_pause, "Pause", "light", _skin)
-	_pause_btn.custom_minimum_size = Vector2(68, 68)
+	_pause_btn = Button.new()
+	_pause_btn.focus_mode = Control.FOCUS_NONE
+	_pause_btn.icon = UITheme.icon_pause
+	_pause_btn.expand_icon = true
+	_pause_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pause_btn.add_theme_constant_override("icon_max_width", 36)
+	_pause_btn.tooltip_text = "থামাও"
+	KidUI.apply_candy_style(_pause_btn, KidUI.COL_WOOD, 40)
+	KidUI.add_shine(_pause_btn, 40)
+	_pause_btn.custom_minimum_size = Vector2(80, 80)
 	_pause_btn.anchor_left = 1.0
-	_pause_btn.anchor_top = 0.0
 	_pause_btn.anchor_right = 1.0
-	_pause_btn.anchor_bottom = 0.0
-	_pause_btn.offset_left = -88.0
-	_pause_btn.offset_top = 16.0
-	_pause_btn.offset_right = -20.0
-	_pause_btn.offset_bottom = 84.0
+	_pause_btn.offset_left = -98.0
+	_pause_btn.offset_top = 10.0
+	_pause_btn.offset_right = -18.0
+	_pause_btn.offset_bottom = 90.0
 	_pause_btn.pressed.connect(_on_pause_pressed)
 	_root.add_child(_pause_btn)
+
+
+## A rounded cream pill with a coloured rim and a darker lip under it.
+## Its first child is the HBoxContainer to fill.
+func _make_top_pill(rim: Color) -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := KidUI.make_style(Color(1.0, 0.98, 0.91, 0.95), rim, 4, 34, 14)
+	style.border_width_bottom = 9
+	style.content_margin_left = 18
+	style.content_margin_right = 22
+	style.content_margin_top = 6
+	style.content_margin_bottom = 8
+	style.shadow_color = Color(0, 0, 0, 0.2)
+	style.shadow_size = 6
+	style.shadow_offset = Vector2(0, 3)
+	pill.add_theme_stylebox_override("panel", style)
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 10)
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(hbox)
+	return pill
 
 
 func _create_speed_indicator() -> void:

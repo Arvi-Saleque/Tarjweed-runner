@@ -87,6 +87,16 @@ func _run() -> void:
 	# Home flow: the stop card, my bag, the grown-ups' corner and its gate.
 	for stage in [1, 6]:
 		await _show("res://scripts/ui/stage_sheet.gd", {"stage": stage, "level": 1}, 4)
+	# The village path map, and a stop's card opened from it.
+	var map := Control.new()
+	map.set_script(load("res://scripts/ui/world_map.gd"))
+	get_tree().root.add_child(map)
+	await _frames(4)
+	map.call("open_stage", 1)
+	await _frames(4)
+	map.queue_free()
+	await _frames(1)
+	await _show("res://scripts/ui/mini_games/play_corner.gd", {}, 4)
 	await _show("res://scripts/ui/my_bag.gd", {}, 4)
 	await _show("res://scripts/ui/parent_gate.gd", {}, 3)
 	await _show("res://scripts/ui/grown_up_corner.gd", {}, 3)

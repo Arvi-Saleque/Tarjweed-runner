@@ -24,6 +24,7 @@ const COL_WRONG := Color("E5534B")
 const COL_BUTTON := Color("2D7A3D")
 const COL_BUTTON_HOVER := Color("37904A")
 const LANE_COLORS: Array[Color] = [Color("2F80ED"), Color("F2994A"), Color("9B51E0")]
+const CARD_SIZE := Vector2(232, 212)
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 const LevelIntroScript = preload("res://scripts/ui/level_intro.gd")
 const StorySceneScript = preload("res://scripts/ui/story_scene.gd")
@@ -44,6 +45,7 @@ const LetterMagicScript = preload("res://scripts/ui/letter_magic.gd")
 const DoelNest = preload("res://scripts/story/doel_nest.gd")
 const StarBurstScript = preload("res://scripts/ui/star_burst.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const SunRaysScript = preload("res://scripts/ui/kit/sun_rays.gd")
 const FireflyPickups = preload("res://scripts/world/firefly_pickups.gd")
 const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
 const WeatherChoice = preload("res://scripts/settings/weather_choice.gd")
@@ -61,6 +63,7 @@ var _prompt_label: Label
 var _name_label: Label
 var _progress_label: Label
 var _speaker_btn: Button
+var _progress_pips: HBoxContainer
 var _cards_row: HBoxContainer
 var _cards: Array[Button] = []
 var _card_labels: Array[Label] = []
@@ -240,32 +243,40 @@ func _process(delta: float) -> void:
 func _create_top_panel() -> void:
 	var top := CenterContainer.new()
 	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.offset_top = 14.0
-	top.offset_bottom = 170.0
+	top.offset_top = 12.0
+	top.offset_bottom = 172.0
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top)
 
+	# A cream pill with a big round blue "listen again" button on its left.
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(640, 140)
-	panel.add_theme_stylebox_override("panel", _make_style(COL_CREAM, COL_DARK_GREEN, 6, 28))
+	panel.custom_minimum_size = Vector2(620, 128)
+	var panel_style := _make_style(Color(1.0, 0.98, 0.91, 0.96), Color("C99A5B"), 5, 64)
+	panel_style.border_width_bottom = 10
+	panel_style.shadow_color = Color(0, 0, 0, 0.22)
+	panel_style.shadow_size = 10
+	panel_style.shadow_offset = Vector2(0, 5)
+	panel_style.content_margin_left = 12
+	panel_style.content_margin_right = 30
+	panel.add_theme_stylebox_override("panel", panel_style)
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	top.add_child(panel)
 
 	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 18)
+	hbox.add_theme_constant_override("separation", 20)
 	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(hbox)
 
 	_speaker_btn = Button.new()
-	_speaker_btn.custom_minimum_size = Vector2(104, 104)
+	_speaker_btn.custom_minimum_size = Vector2(108, 108)
 	_speaker_btn.focus_mode = Control.FOCUS_NONE
 	_speaker_btn.icon = UITheme.icon_audio_on
 	_speaker_btn.expand_icon = true
 	_speaker_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_speaker_btn.add_theme_stylebox_override("normal", _make_style(COL_BUTTON, COL_DARK_GREEN, 4, 52))
-	_speaker_btn.add_theme_stylebox_override("hover", _make_style(COL_BUTTON_HOVER, COL_DARK_GREEN, 4, 52))
-	_speaker_btn.add_theme_stylebox_override("pressed", _make_style(COL_DARK_GREEN, COL_DARK_GREEN, 4, 52))
-	_speaker_btn.add_theme_stylebox_override("disabled", _make_style(Color(0.6, 0.6, 0.6), COL_DARK_GREEN, 4, 52))
+	_speaker_btn.add_theme_constant_override("icon_max_width", 58)
+	KidUI.apply_candy_style(_speaker_btn, KidUI.COL_SKY, 54)
+	_speaker_btn.add_theme_stylebox_override("disabled", KidUI.make_candy_style(Color(0.62, 0.64, 0.66), 54, false))
+	KidUI.add_shine(_speaker_btn, 54)
 	_speaker_btn.pressed.connect(func():
 		ListenManager.replay_current_letter()
 		_pulse(_speaker_btn)
@@ -274,39 +285,54 @@ func _create_top_panel() -> void:
 
 	var vbox := VBoxContainer.new()
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 2)
-	vbox.custom_minimum_size = Vector2(440, 0)
+	vbox.add_theme_constant_override("separation", 6)
+	vbox.custom_minimum_size = Vector2(430, 0)
 	hbox.add_child(vbox)
 
-	_name_label = _make_bangla_label("", 48, COL_DARK_GREEN)
+	_name_label = _make_bangla_label("", 46, KidUI.COL_INK)
 	_name_label.visible = false
 	vbox.add_child(_name_label)
 
-	_prompt_label = _make_bangla_label("শোনো, তারপর সেই অক্ষরের পথে যাও", 28, COL_DARK_GREEN)
+	_prompt_label = _make_bangla_label("শোনো, তারপর সেই অক্ষরের পথে যাও", 27, KidUI.COL_INK)
 	vbox.add_child(_prompt_label)
 
-	_progress_label = _make_bangla_label("", 24, Color("5F604F"))
-	vbox.add_child(_progress_label)
+	# Progress as a row of little dots that fill green, so a child who
+	# can't read numbers yet still sees how far the level has come.
+	var progress_row := HBoxContainer.new()
+	progress_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	progress_row.add_theme_constant_override("separation", 14)
+	progress_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(progress_row)
+	_progress_label = _make_bangla_label("", 22, Color("7A6A52"))
+	progress_row.add_child(_progress_label)
+	_progress_pips = HBoxContainer.new()
+	_progress_pips.add_theme_constant_override("separation", 6)
+	_progress_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_progress_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress_row.add_child(_progress_pips)
 
 
 func _create_cards() -> void:
 	var bottom := CenterContainer.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_top = -230.0
-	bottom.offset_bottom = -24.0
+	bottom.offset_top = -250.0
+	bottom.offset_bottom = -22.0
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bottom)
 
 	_cards_row = HBoxContainer.new()
-	_cards_row.add_theme_constant_override("separation", 90)
+	_cards_row.add_theme_constant_override("separation", 80)
 	_cards_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(_cards_row)
 
 	for lane in GameManager.LANE_COUNT:
 		var card := Button.new()
-		card.custom_minimum_size = Vector2(210, 190)
+		card.custom_minimum_size = CARD_SIZE
 		card.focus_mode = Control.FOCUS_NONE
-		var style := _make_style(COL_CREAM, LANE_COLORS[lane], 8, 30)
+		var style := _make_style(COL_CREAM, LANE_COLORS[lane], 8, 34)
+		style.shadow_color = Color(0, 0, 0, 0.25)
+		style.shadow_size = 8
+		style.shadow_offset = Vector2(0, 5)
 		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
 			card.add_theme_stylebox_override(state, style)
 		card.pressed.connect(_on_card_pressed.bind(lane))
@@ -316,13 +342,14 @@ func _create_cards() -> void:
 
 		var label := Label.new()
 		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		label.offset_bottom = -8.0
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if UITheme.font_arabic:
 			label.add_theme_font_override("font", UITheme.font_arabic)
-		label.add_theme_font_size_override("font_size", 104)
-		label.add_theme_color_override("font_color", COL_DARK_GREEN)
+		label.add_theme_font_size_override("font_size", 116)
+		label.add_theme_color_override("font_color", KidUI.COL_INK)
 		card.add_child(label)
 		_card_labels.append(label)
 
@@ -399,7 +426,7 @@ func _on_question_changed(question: Dictionary) -> void:
 				_flower_lanes[lane] = true
 		_card_labels[lane].text = text
 		# Letter shapes with a joining stroke are wider than a single letter.
-		_card_labels[lane].add_theme_font_size_override("font_size", 104 if text.length() <= 1 else 84)
+		_card_labels[lane].add_theme_font_size_override("font_size", 116 if text.length() <= 1 else 92)
 	_refresh_card_styles()
 	_set_cards_visible(true)
 
@@ -483,10 +510,31 @@ func _on_wrong_answer_letter(letter: Dictionary) -> void:
 
 func _on_progress_changed(correct_count: int, target: int) -> void:
 	var right_word := "দুজনে মিলে ঠিক" if FamilyPlay.mode == FamilyPlay.TURNS else "ঠিক"
-	_progress_label.text = "স্টেজ %s · লেভেল %s  |  %s %s/%s" % [
-		_bn(GameManager.current_listen_stage), _bn(GameManager.current_listen_level),
-		right_word, _bn(correct_count), _bn(target)
+	_progress_label.text = "লেভেল %s  ·  %s %s/%s" % [
+		_bn(GameManager.current_listen_level), right_word, _bn(correct_count), _bn(target)
 	]
+	_progress_label.tooltip_text = "স্টেজ %s" % _bn(GameManager.current_listen_stage)
+	if _progress_pips == null:
+		return
+	while _progress_pips.get_child_count() < target:
+		var pip := Panel.new()
+		pip.custom_minimum_size = Vector2(22, 22)
+		pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_progress_pips.add_child(pip)
+	while _progress_pips.get_child_count() > target:
+		var extra := _progress_pips.get_child(_progress_pips.get_child_count() - 1)
+		_progress_pips.remove_child(extra)
+		extra.queue_free()
+	for i in _progress_pips.get_child_count():
+		var pip := _progress_pips.get_child(i) as Panel
+		var done := i < correct_count
+		var pip_style := _make_style(COL_CORRECT if done else Color("EADFC8"), COL_CORRECT.darkened(0.3) if done else Color("C9B894"), 3, 11)
+		pip.add_theme_stylebox_override("panel", pip_style)
+		if done and i == correct_count - 1:
+			pip.pivot_offset = Vector2(11, 11)
+			pip.scale = Vector2(1.6, 1.6)
+			pip.create_tween().tween_property(pip, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _on_card_pressed(lane: int) -> void:
@@ -575,14 +623,17 @@ func _refresh_card_styles() -> void:
 			style.bg_color = result_color.lightened(0.6)
 			style.border_color = result_color
 			_set_border(style, 12)
+			style.border_width_bottom = 20
 		elif lane == _shown_lane:
 			style.bg_color = COL_HIGHLIGHT
 			style.border_color = LANE_COLORS[lane]
 			_set_border(style, 14)
+			style.border_width_bottom = 22
 		else:
 			style.bg_color = COL_CREAM
 			style.border_color = LANE_COLORS[lane]
 			_set_border(style, 8)
+			style.border_width_bottom = 18
 		_cards[lane].pivot_offset = _cards[lane].custom_minimum_size * 0.5
 		_cards[lane].scale = Vector2(1.08, 1.08) if (lane == _shown_lane and _result_lanes.is_empty()) else Vector2.ONE
 
@@ -772,18 +823,38 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.05, 0.12, 0.06, 0.55)
+	dim.color = Color(0.05, 0.12, 0.06, 0.62)
 	_overlay.add_child(dim)
+
+	# Warm rays turning slowly behind the board.
+	var rays := Control.new()
+	rays.set_script(SunRaysScript)
+	rays.set("color", Color(1.0, 0.86, 0.45, 0.42))
+	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rays.set_anchors_preset(Control.PRESET_CENTER)
+	rays.offset_left = -620.0
+	rays.offset_right = 620.0
+	rays.offset_top = -720.0
+	rays.offset_bottom = 520.0
+	_overlay.add_child(rays)
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.offset_top = 40.0
 	_overlay.add_child(center)
 
+	# A storybook board: a wooden frame around a parchment page.
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(800, 440)
-	var panel_style := _make_style(COL_CREAM, COL_DARK_GREEN, 8, 40)
-	panel_style.content_margin_top = 26
-	panel_style.content_margin_bottom = 28
+	panel.custom_minimum_size = Vector2(840, 440)
+	var panel_style := _make_style(KidUI.COL_PARCHMENT, KidUI.COL_WOOD, 18, 46)
+	panel_style.border_width_bottom = 26
+	panel_style.shadow_color = Color(0, 0, 0, 0.4)
+	panel_style.shadow_size = 18
+	panel_style.shadow_offset = Vector2(0, 10)
+	panel_style.content_margin_top = 64
+	panel_style.content_margin_bottom = 30
+	panel_style.content_margin_left = 34
+	panel_style.content_margin_right = 34
 	panel.add_theme_stylebox_override("panel", panel_style)
 	center.add_child(panel)
 
@@ -797,27 +868,38 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 	var title_text := "লেভেল %s শেষ!" % _bn(level)
 	if is_stage_complete:
 		title_text = "অভিনন্দন! সব স্টেজ শেষ!" if is_last_stage else "অভিনন্দন! স্টেজ %s শেষ!" % _bn(stage)
-	vbox.add_child(_make_bangla_label(title_text, 54, COL_DARK_GREEN))
+	# The title rides on a green ribbon across the top of the frame.
+	var ribbon_holder := Control.new()
+	ribbon_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(ribbon_holder)
+	var ribbon := KidUI.make_ribbon(title_text, 680.0 if is_stage_complete else 560.0, KidUI.COL_RIBBON, 44)
+	ribbon.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	ribbon.offset_left = -ribbon.size.x * 0.5
+	ribbon.offset_right = ribbon.size.x * 0.5
+	ribbon.offset_top = -166.0
+	ribbon.offset_bottom = -166.0 + ribbon.size.y
+	ribbon_holder.add_child(ribbon)
 
-	# Big stars, popping in one after another.
+	# Three big glossy stars; the earned ones spin in one after another,
+	# the middle one a little bigger and higher.
 	var stars_row := HBoxContainer.new()
 	stars_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	stars_row.add_theme_constant_override("separation", 22)
+	stars_row.add_theme_constant_override("separation", 18)
+	stars_row.custom_minimum_size = Vector2(0, 150)
 	vbox.add_child(stars_row)
 	for i in 3:
-		var star := TextureRect.new()
-		star.texture = UITheme.icon_star
-		star.custom_minimum_size = Vector2(112, 112)
-		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		star.modulate = Color.WHITE if i < stars else Color(0.35, 0.35, 0.35, 0.6)
+		var big := i == 1
+		var star := KidUI.make_star(150.0 if big else 118.0, i < stars)
+		star.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if big else Control.SIZE_SHRINK_END
 		stars_row.add_child(star)
 		if i < stars:
-			star.pivot_offset = Vector2(56, 56)
-			star.scale = Vector2(0.2, 0.2)
-			var pop := star.create_tween()
-			pop.tween_interval(0.25 + 0.22 * float(i))
-			pop.tween_property(star, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			var delay := 0.3 + 0.28 * float(i)
+			star.call_deferred("pop", delay)
+			var ding := create_tween()
+			ding.tween_interval(delay + 0.2)
+			ding.tween_callback(func(): AudioManager.play_ui_sound(AudioManager.ui_sparkle))
+	if stars > 0:
+		KidUI.add_confetti(_overlay, 70 + 30 * stars)
 
 	# What this level brought, as small chips in one row.
 	var chips := HFlowContainer.new()
@@ -872,6 +954,9 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 18)
 	vbox.add_child(buttons)
+	buttons.add_theme_constant_override("separation", 26)
+	# Round "again" and "home" buttons sit either side of the big ▶.
+	buttons.add_child(_make_round_panel_button("replay", Color("E8892B"), "আবার", func(): _start_level(stage, level)))
 	var main_button: Button
 	if not is_stage_complete:
 		main_button = _make_panel_button("▶  পরের লেভেল", func(): _start_level(stage, level + 1), true)
@@ -879,22 +964,23 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 		main_button = _make_panel_button("▶  পরের জায়গা", func(): _start_level(stage + 1, 1), true)
 	else:
 		main_button = _make_panel_button("⌂  বাড়ি", _go_to_map, true)
-	buttons.add_child(main_button)
-	var small := VBoxContainer.new()
-	small.add_theme_constant_override("separation", 10)
-	buttons.add_child(small)
-	small.add_child(_make_panel_button("আবার খেলি", func(): _start_level(stage, level), false))
+	var main_holder := Control.new()
+	main_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main_holder.custom_minimum_size = main_button.custom_minimum_size
+	main_holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	main_holder.add_child(main_button)
+	buttons.add_child(main_holder)
 	if main_button.text.find("বাড়ি") < 0:
-		small.add_child(_make_panel_button("⌂  বাড়ি", _go_to_map, false))
-	var breathe := main_button.create_tween().set_loops()
-	main_button.pivot_offset = main_button.custom_minimum_size * 0.5
-	breathe.tween_property(main_button, "scale", Vector2(1.05, 1.05), 0.8).set_trans(Tween.TRANS_SINE)
-	breathe.tween_property(main_button, "scale", Vector2.ONE, 0.8).set_trans(Tween.TRANS_SINE)
+		buttons.add_child(_make_round_panel_button("home", KidUI.COL_WOOD, "বাড়ি", _go_to_map))
+	main_holder.size = main_holder.custom_minimum_size
+	KidUI.breathe(main_holder, 0.05, 1.6)
 
 	panel.pivot_offset = panel.custom_minimum_size * 0.5
 	panel.scale = Vector2(0.7, 0.7)
-	var tween := create_tween()
-	tween.tween_property(panel, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	panel.modulate.a = 0.0
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(panel, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(panel, "modulate:a", 1.0, 0.2)
 
 
 ## A small rounded chip for one thing the level brought.
@@ -1000,6 +1086,12 @@ func _make_panel_button(text: String, on_pressed: Callable, big: bool = true) ->
 		button.add_theme_color_override(state, Color.WHITE)
 	var bg := COL_BUTTON if big else Color("B9783A")
 	KidUI.apply_candy_style(button, bg, 36 if big else 24)
+	if big:
+		button.custom_minimum_size = Vector2(420, 140)
+		button.size = button.custom_minimum_size
+		button.add_theme_color_override("font_outline_color", bg.darkened(0.5))
+		button.add_theme_constant_override("outline_size", 8)
+		KidUI.add_shine(button, 36)
 	button.pressed.connect(func():
 		var holder: Node = _overlay if _overlay and is_instance_valid(_overlay) else button.get_parent()
 		for other in holder.find_children("*", "Button", true, false):
@@ -1007,6 +1099,26 @@ func _make_panel_button(text: String, on_pressed: Callable, big: bool = true) ->
 		on_pressed.call()
 	)
 	return button
+
+
+## A round picture button (again / home) with a one-word label under it.
+## Like the big button, a press locks every button on the panel.
+func _make_round_panel_button(kind: String, color: Color, caption: String, on_pressed: Callable) -> Control:
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 2)
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var button := KidUI.make_round_button(kind, 112.0, color)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.pressed.connect(func():
+		var holder: Node = _overlay if _overlay and is_instance_valid(_overlay) else box
+		for other in holder.find_children("*", "Button", true, false):
+			(other as Button).disabled = true
+		on_pressed.call()
+	)
+	box.add_child(button)
+	box.add_child(_make_bangla_label(caption, 26, color.darkened(0.35)))
+	return box
 
 
 func _make_style(bg: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:
