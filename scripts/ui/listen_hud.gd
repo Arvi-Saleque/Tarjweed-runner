@@ -646,7 +646,7 @@ func _pulse(control: Control) -> void:
 func _create_fun_layer() -> void:
 	# The firefly jar: top left, counts the bugs caught this run.
 	_jar = PanelContainer.new()
-	_jar.position = Vector2(24, 24)
+	_jar.position = Vector2(24, 176)
 	_jar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_jar.add_theme_stylebox_override("panel", _make_style(Color(0.12, 0.2, 0.14, 0.72), Color("E3A41E"), 4, 26))
 	add_child(_jar)

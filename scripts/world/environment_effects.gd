@@ -146,6 +146,7 @@ func _ready() -> void:
 	_ambient_motion = theme_profile.get("ambient_motion", {})
 	if world_env and world_env.environment:
 		_environment = world_env.environment
+		_restore_original_environment()
 		_apply_theme_environment()
 		_target_fog = _base_fog_density
 		_target_glow = _base_glow_intensity
@@ -167,7 +168,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not _environment:
 		return
-	_environment.fog_density = lerpf(_environment.fog_density, _target_fog * _weather_fog_scale, delta * 2.0)
+	var fog_goal: float = minf(_target_fog * _weather_fog_scale, MAX_WEATHER_FOG)
+	_environment.fog_density = lerpf(_environment.fog_density, fog_goal, delta * 2.0)
 	_environment.glow_intensity = lerpf(_environment.glow_intensity, _target_glow, delta * 2.0)
 	_update_weather(delta)
 	_update_theme_lights(delta)
@@ -175,6 +177,35 @@ func _process(delta: float) -> void:
 
 
 ## Weather look for this run. dim: 0 clear .. 1 dark storm sky.
+## The Environment resource can be shared between scene loads, so whatever a
+## run changed (fog, brightness, saturation) is put back from a first-time
+## snapshot before each new run instead of compounding.
+const ORIGINAL_ENV_META := "_tr_original_env"
+const ORIGINAL_ENV_KEYS := ["fog_density", "adjustment_brightness", "adjustment_saturation",
+	"glow_intensity", "fog_light_color"]
+const MAX_WEATHER_FOG := 0.0115
+
+
+func _restore_original_environment() -> void:
+	if not _environment:
+		return
+	if _environment.has_meta(ORIGINAL_ENV_META):
+		var original: Dictionary = _environment.get_meta(ORIGINAL_ENV_META)
+		for key in original.keys():
+			_environment.set(key, original[key])
+		return
+	var snapshot := {}
+	for key in ORIGINAL_ENV_KEYS:
+		snapshot[key] = _environment.get(key)
+	_environment.set_meta(ORIGINAL_ENV_META, snapshot)
+
+
+func _exit_tree() -> void:
+	_restore_original_environment()
+	if _sun_light and _weather_captured and is_instance_valid(_sun_light):
+		_sun_light.light_energy = _weather_base_sun
+
+
 func set_weather(dim: float, fog_scale: float) -> void:
 	if _environment == null:
 		return

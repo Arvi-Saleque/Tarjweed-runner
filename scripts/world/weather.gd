@@ -57,13 +57,13 @@ func _apply(weather: String) -> void:
 		WeatherChoice.RAIN:
 			_build_rain(false)
 			if env_fx:
-				env_fx.call("set_weather", 0.5, 1.7)
+				env_fx.call("set_weather", 0.45, 1.25)
 		WeatherChoice.STORM:
 			_build_rain(true)
 			_build_leaves()
 			_flash_timer = randf_range(5.0, 8.0)
 			if env_fx:
-				env_fx.call("set_weather", 0.85, 2.3)
+				env_fx.call("set_weather", 0.7, 1.45)
 		_:
 			if env_fx:
 				env_fx.call("set_weather", 0.0, 1.0)
@@ -116,11 +116,11 @@ func _build_rain(heavy: bool) -> void:
 	_rain = CPUParticles3D.new()
 	_rain.name = "Rain"
 	var drop := BoxMesh.new()
-	drop.size = Vector3(0.025, 0.55 if heavy else 0.42, 0.025)
+	drop.size = Vector3(0.035, 0.6 if heavy else 0.48, 0.035)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.82, 0.9, 1.0, 0.5)
+	mat.albedo_color = Color(0.84, 0.91, 1.0, 0.62)
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	drop.material = mat
 	_rain.mesh = drop

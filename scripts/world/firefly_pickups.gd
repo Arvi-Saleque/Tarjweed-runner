@@ -70,9 +70,9 @@ func _ready() -> void:
 	add_to_group("firefly_pickups")
 	_body = Node3D.new()
 	add_child(_body)
-	var size_scale := 2.4 if kind != BUTTERFLY else 2.0
+	var size_scale := 3.4 if kind != BUTTERFLY else 3.0
 	if kind == GOLDEN:
-		size_scale = 3.0
+		size_scale = 4.0
 	_body.scale = Vector3.ONE * size_scale
 	if kind == BUTTERFLY:
 		_build_butterfly()
