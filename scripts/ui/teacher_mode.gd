@@ -71,13 +71,13 @@ func _build() -> void:
 	title.size = Vector2(1360, 60)
 	_root.add_child(title)
 
-	var back := KidUI.make_button("ফিরে যাও", 24, Vector2(170, 60), Color("7C7C72"))
-	back.position = Vector2(150, 54)
+	var back := KidUI.make_close_button()
+	back.position = Vector2(1430, 46)
 	back.pressed.connect(_close)
 	_root.add_child(back)
 
 	_count_label = KidUI.make_label("", 26, KidUI.COL_SOFT)
-	_count_label.position = Vector2(1180, 60)
+	_count_label.position = Vector2(150, 60)
 	_count_label.size = Vector2(260, 50)
 	_root.add_child(_count_label)
 

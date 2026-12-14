@@ -10,6 +10,11 @@ const COL_BUTTON_HOVER := Color("37904A")
 const COL_GOLD := Color("E3A41E")
 const COL_SOFT := Color("5F604F")
 const COL_LOCKED := Color("9A9A8E")
+## Colours with one meaning everywhere: green = play / go on, orange = fun
+## extras, blue = grown-ups, red round ✕ = close.
+const COL_FUN := Color("E8892B")
+const COL_GROWN_UP := Color("3F7FA8")
+const COL_CLOSE := Color("D9534F")
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 const BASE_SIZE := Vector2(1600.0, 900.0)
 
@@ -55,6 +60,53 @@ static func make_button(text: String, size: int, min_size: Vector2, bg: Color = 
 	button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.7))
 	apply_candy_style(button, bg)
 	return button
+
+
+## The round red ✕ that closes every kids' screen, always in the top right.
+static func make_close_button(diameter: float = 76.0) -> Button:
+	var close := make_button("✕", int(diameter * 0.47), Vector2(diameter, diameter), COL_CLOSE)
+	apply_candy_style(close, COL_CLOSE, int(diameter * 0.5))
+	return close
+
+
+## A big picture button: a MapIcon picture on top and a short name under it.
+## `bg` follows the colour meanings above.
+static func make_picture_button(kind: String, title: String, tile_size: Vector2, bg: Color, font_size: int = 28) -> Button:
+	var button := make_button("", font_size, tile_size, bg)
+	var icon := Control.new()
+	icon.set_script(load("res://scripts/ui/map_icon.gd"))
+	icon.set("kind", kind)
+	if kind == "flower":
+		icon.set("growth", 3)
+	icon.name = "Icon"
+	var icon_size: float = minf(tile_size.x - 30.0, tile_size.y - font_size * 1.7 - 26.0)
+	icon.position = Vector2((tile_size.x - icon_size) * 0.5, 12)
+	icon.size = Vector2(icon_size, icon_size)
+	button.add_child(icon)
+	var label := make_label(title, font_size, Color.WHITE)
+	label.name = "Title"
+	label.add_theme_color_override("font_outline_color", bg.darkened(0.45))
+	label.add_theme_constant_override("outline_size", 6)
+	label.position = Vector2(4, tile_size.y - font_size * 1.6 - 12)
+	label.size = Vector2(tile_size.x - 8, font_size * 1.6)
+	button.add_child(label)
+	return button
+
+
+## A small bobbing "নতুন!" tag for the corner of a button.
+static func add_new_tag(parent: Control, at: Vector2, text: String = "নতুন!") -> Control:
+	var tag := PanelContainer.new()
+	tag.name = "NewTag"
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.position = at
+	tag.add_theme_stylebox_override("panel", make_style(Color("E5534B"), Color.WHITE, 3, 18, 10))
+	tag.add_child(make_label(text, 20, Color.WHITE))
+	parent.add_child(tag)
+	tag.pivot_offset = Vector2(40, 18)
+	var tween := tag.create_tween().set_loops()
+	tween.tween_property(tag, "scale", Vector2(1.12, 1.12), 0.5).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(tag, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
+	return tag
 
 
 ## The "candy" look shared by the kids' buttons: a soft top shine, a darker

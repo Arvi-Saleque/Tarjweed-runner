@@ -50,8 +50,8 @@ func _build() -> void:
 	title.size = Vector2(1280, 60)
 	_root.add_child(title)
 
-	var back := KidUI.make_button("ফিরে যাও", 24, Vector2(170, 60), Color("7C7C72"))
-	back.position = Vector2(190, 74)
+	var back := KidUI.make_close_button()
+	back.position = Vector2(1360, 66)
 	back.pressed.connect(_close)
 	_root.add_child(back)
 

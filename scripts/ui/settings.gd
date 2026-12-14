@@ -114,8 +114,7 @@ func _build() -> void:
 	var title := KidUI.make_label("⚙  সেটিংস", 46, KidUI.COL_DARK_GREEN)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	var close := KidUI.make_button("✕", 36, Vector2(76, 76), COL_RED)
-	KidUI.apply_candy_style(close, COL_RED, 38)
+	var close := KidUI.make_close_button()
 	close.pressed.connect(_on_close_pressed)
 	header.add_child(close)
 

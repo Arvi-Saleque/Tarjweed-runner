@@ -1,8 +1,9 @@
 extends Control
 ## PlayCorner - the খেলাঘর opened from the stage map: three short letter
 ## games to play between runs. Each tile opens its game on top; closing the
-## game comes back here, and "ফিরে যাও" goes back to the map.
+## game comes back here, and the red ✕ goes back home.
 
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 const FireflyScript = preload("res://scripts/ui/mini_games/firefly_catch.gd")
 const BoatRaceScript = preload("res://scripts/ui/mini_games/boat_race.gd")
@@ -62,8 +63,8 @@ func _ready() -> void:
 		tile.pressed.connect(_open_game.bind(i))
 		_root.add_child(tile)
 
-	var back := _button("ফিরে যাও", 30, Vector2(240, 72))
-	back.position = Vector2(150, 116)
+	var back := KidUI.make_close_button()
+	back.position = Vector2(1490, 30)
 	back.pressed.connect(_close)
 	_root.add_child(back)
 

@@ -78,8 +78,8 @@ func _build() -> void:
 	title.size = Vector2(800, 70)
 	_root.add_child(title)
 
-	var back := KidUI.make_button("ফিরে যাও", 26, Vector2(190, 64))
-	back.position = Vector2(40, 32)
+	var back := KidUI.make_close_button()
+	back.position = Vector2(1490, 30)
 	back.pressed.connect(_close)
 	_root.add_child(back)
 
@@ -250,8 +250,8 @@ func _make_sub_panel(heading: String, panel_size: Vector2) -> Control:
 	title.position = Vector2(0, 24)
 	title.size = Vector2(panel_size.x, 60)
 	panel.add_child(title)
-	var close := KidUI.make_button("বন্ধ", 24, Vector2(110, 60), Color("7C7C72"))
-	close.position = Vector2(panel_size.x - 130, 22)
+	var close := KidUI.make_close_button(64.0)
+	close.position = Vector2(panel_size.x - 84, 20)
 	close.pressed.connect(_close_sub)
 	panel.add_child(close)
 	KidUI.pop_in(panel)

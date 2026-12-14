@@ -32,6 +32,9 @@ const Festival = preload("res://scripts/family/festival.gd")
 const Certificates = preload("res://scripts/family/certificates.gd")
 const HomeHunt = preload("res://scripts/family/home_hunt.gd")
 
+## Opened from the grown-ups' corner, which already asked its question.
+var skip_gate: bool = false
+
 var _root: Control
 var _gate: Control
 
@@ -49,7 +52,10 @@ func _ready() -> void:
 	add_child(_root)
 	resized.connect(_layout)
 	_layout()
-	_build_gate()
+	if skip_gate:
+		_build_report()
+	else:
+		_build_gate()
 
 
 # =============================================================================
@@ -116,16 +122,17 @@ func _build_report() -> void:
 	_root.add_child(panel)
 
 	var title := _make_bangla_label("শেখার হিসাব", 42, COL_DARK_GREEN)
-	title.position = Vector2(290, 36)
-	title.size = Vector2(440, 60)
+	title.position = Vector2(100, 36)
+	title.size = Vector2(560, 60)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_root.add_child(title)
-	var back := _make_button("বন্ধ করো", 26, Vector2(180, 60))
-	back.position = Vector2(86, 40)
+	var back := KidUI.make_close_button(68.0)
+	back.position = Vector2(1456, 36)
 	back.pressed.connect(_close)
 	_root.add_child(back)
 
 	var time_button := _make_button("", 22, Vector2(300, 60))
-	time_button.position = Vector2(1180, 40)
+	time_button.position = Vector2(1130, 40)
 	time_button.text = "খেলার সময়: %s" % PlayTime.get_option_label(PlayTime.get_limit_minutes())
 	time_button.pressed.connect(func() -> void:
 		AudioManager.play_ui_sound(AudioManager.ui_click)
@@ -136,7 +143,7 @@ func _build_report() -> void:
 	# Festivals follow the phone's date. Grown-ups can preview one here, or
 	# turn festivals off.
 	var festival_button := _make_button("", 22, Vector2(400, 60))
-	festival_button.position = Vector2(760, 40)
+	festival_button.position = Vector2(710, 40)
 	festival_button.text = "উৎসব: %s" % Festival.get_override_label(Festival.get_override())
 	festival_button.pressed.connect(func() -> void:
 		AudioManager.play_ui_sound(AudioManager.ui_click)

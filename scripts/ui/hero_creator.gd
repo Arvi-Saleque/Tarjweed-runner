@@ -108,8 +108,8 @@ func _build() -> void:
 	_root.add_child(ok)
 
 	if not _first_time:
-		var cancel := KidUI.make_button("ফিরে যাও", 26, Vector2(190, 64), Color("7C7C72"))
-		cancel.position = Vector2(90, 40)
+		var cancel := KidUI.make_close_button()
+		cancel.position = Vector2(1490, 30)
 		cancel.pressed.connect(_close)
 		_root.add_child(cancel)
 
