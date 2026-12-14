@@ -67,11 +67,31 @@ func _run() -> void:
 	settings.queue_free()
 	await _frames(3)
 
+	# Pohela Boishakh and Bijoy Dibosh (the grown-ups' "show me" setting):
+	# the map, two story pages and the hero maker with every gift colour.
+	# A sunny Bijoy Dibosh run with the flags on the road comes after the
+	# other runs.
+	var Festival: Script = load("res://scripts/family/festival.gd")
+	for gift in ["eid_gold", "eid_emerald", "boishakh_red", "bijoy_flag"]:
+		Festival.call("give_gift", gift)
+	for kind in ["boishakh", "bijoy"]:
+		SaveManager.set_setting("festival_override", kind)
+		Festival.call("mark_story_seen", kind)   # the map without the story on top
+		await _screen("home_%s" % kind, "res://scripts/ui/home_hub.gd", {}, 40)
+	await _screen("story_boishakh_mela", "res://scripts/ui/story_scene.gd", {"pages": Festival.call("get_pages", "boishakh").slice(1, 2)}, 30)
+	await _screen("story_bijoy_flag", "res://scripts/ui/story_scene.gd", {"pages": Festival.call("get_pages", "bijoy").slice(1, 2)}, 30)
+	await _screen("hero_maker_gift_colours", "res://scripts/ui/hero_creator.gd", {}, 30)
+	SaveManager.set_setting("festival_override", "auto")
+
 	# Two short letter runs: a storm, then rain (loaded the way the game
 	# loads a level, with change_scene_to_file).
 	for weather in ["storm", "rain"]:
 		SaveManager.set_setting("weather_choice", weather)
 		await _run_game(weather)
+	SaveManager.set_setting("festival_override", "bijoy")
+	SaveManager.set_setting("weather_choice", "sun")
+	await _run_game("bijoy")
+	SaveManager.set_setting("festival_override", "auto")
 
 	print("screenshots: %d pictures" % _count)
 	get_tree().quit(0)

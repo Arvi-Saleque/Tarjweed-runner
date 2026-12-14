@@ -252,12 +252,13 @@ func _refresh() -> void:
 	var open_indexes := Festival.get_open_color_indexes()
 	if not open_indexes.has(_color):
 		open_indexes.append(_color)
-	var button_width := 160.0 if open_indexes.size() <= 4 else 124.0
+	_color_box.add_theme_constant_override("separation", 14 if open_indexes.size() <= 6 else 8)
+	var button_width := 160.0 if open_indexes.size() <= 4 else (124.0 if open_indexes.size() <= 6 else 100.0)
 	for i in names.size():
 		if not open_indexes.has(i):
 			continue
 		var color := PlayerOutfits.get_color(_outfit, i)
-		var button := KidUI.make_button(names[i], 22 if i < 4 else 18, Vector2(button_width, 80), color)
+		var button := KidUI.make_button(names[i], 22 if i < 4 else (18 if button_width > 110.0 else 16), Vector2(button_width, 80), color)
 		var dark_text := color.get_luminance() > 0.6
 		for color_name in ["font_color", "font_hover_color", "font_pressed_color"]:
 			button.add_theme_color_override(color_name, KidUI.COL_DARK_GREEN if dark_text else Color.WHITE)

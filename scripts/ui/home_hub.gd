@@ -422,6 +422,7 @@ func _refresh() -> void:
 	_title.text = Festival.get_greeting(festival) if not festival.is_empty() else "অক্ষরের গ্রাম"
 	_festival_badge.set("kind", festival)
 	_festival_badge.set("lanterns", Festival.has_gift("ramadan_lantern"))
+	_festival_badge.set("flags", Festival.has_gift("bijoy_flag"))
 	_festival_badge.call("refresh")
 
 
@@ -559,7 +560,8 @@ func _open_grown_up_corner() -> void:
 
 
 ## Once per festival per year: a short story from the doel and a gift
-## (lanterns for Ramadan, a new outfit colour for each Eid).
+## (lanterns for Ramadan, a new outfit colour for each Eid and Pohela
+## Boishakh, a small flag on the map for Bijoy Dibosh).
 func _maybe_show_festival_story() -> void:
 	var kind := Festival.get_today()
 	if not Festival.should_show_story(kind) or has_node("FestivalStory"):

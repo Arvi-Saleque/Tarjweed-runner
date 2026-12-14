@@ -10,7 +10,8 @@ extends RefCounted
 ##   village_calm, storm, letters_gone, doel_meets_hero, paddy, ghat, tea,
 ##   forest, fair, beach, letters_home, night_sleep, doel_yawn, celebrate,
 ##   ramadan_moon, iftar, eid_morning, eid_gift_gold, eid_gift_emerald,
-##   eid_adha, teacher
+##   eid_adha, boishakh_morning, boishakh_mela, boishakh_gift, bijoy_sunrise,
+##   bijoy_flag, bijoy_gift, teacher
 
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
@@ -46,6 +47,12 @@ const ELEPHANT := Color("9AA3AE")
 const ELEPHANT_DARK := Color("6F7883")
 const SUN := Color("FFD54A")
 const LETTER_INK := Color("1E5128")
+## Bangladesh flag colours (green field, red disc).
+const FLAG_GREEN := Color("006A4E")
+const FLAG_RED := Color("F42A41")
+## Pohela Boishakh red and white.
+const BOISHAKH_RED := Color(0.80, 0.11, 0.13)
+const BOISHAKH_WHITE := Color("FBF7EE")
 
 
 # =============================================================================
@@ -236,6 +243,62 @@ static func draw_scene(ci: CanvasItem, kind: String, rect: Rect2, t: float = 0.0
 			cow(ci, _p(rect, 0.62, 0.90), 1.0 * s, t)
 			hero(ci, _p(rect, 0.28, 0.95), 1.1 * s, t)
 			doel(ci, _p(rect, 0.44, 0.40 + 0.02 * sin(t * 3.0)), 0.7 * s, "happy", t)
+		"boishakh_morning":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			sun(ci, _p(rect, 0.84, 0.18), 46.0 * s)
+			_ground(ci, rect, 0.64, GRASS)
+			_bunting(ci, rect, 0.08, [BOISHAKH_RED, BOISHAKH_WHITE, Color("F2B33D")])
+			tree(ci, _p(rect, 0.12, 0.64), 1.1 * s)
+			_alpona(ci, _p(rect, 0.62, 0.86), 1.0 * s)
+			hero(ci, _p(rect, 0.42, 0.95), 1.2 * s, t, true)
+			doel(ci, _p(rect, 0.66, 0.36 + 0.03 * sin(t * 5.0)), 0.8 * s, "happy", t)
+		"boishakh_mela":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			kite(ci, _p(rect, 0.20 + 0.02 * sin(t * 0.9), 0.18), 0.9 * s, BOISHAKH_RED, t)
+			kite(ci, _p(rect, 0.72 + 0.02 * cos(t * 1.1), 0.12), 0.7 * s, Color("F2B33D"), t + 1.0)
+			_ground(ci, rect, 0.64, SAND.darkened(0.08))
+			nagordola(ci, _p(rect, 0.80, 0.64), 1.0 * s, t)
+			_stall(ci, _p(rect, 0.14, 0.64), 0.85 * s, BOISHAKH_RED)
+			_stall(ci, _p(rect, 0.40, 0.64), 0.85 * s, Color("F2B33D"))
+			_bunting(ci, rect, 0.06, [BOISHAKH_RED, BOISHAKH_WHITE])
+			hero(ci, _p(rect, 0.56, 0.95), 1.1 * s, t)
+			doel(ci, _p(rect, 0.40, 0.30 + 0.03 * sin(t * 4.0)), 0.7 * s, "happy", t)
+		"boishakh_gift":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			_ground(ci, rect, 0.66, GRASS)
+			_bunting(ci, rect, 0.08, [BOISHAKH_RED, BOISHAKH_WHITE, Color("F2B33D")])
+			hero(ci, _p(rect, 0.36, 0.95), 1.2 * s, t, true, HeroProfile.get_outfit(), BOISHAKH_RED)
+			gift_box(ci, _p(rect, 0.64, 0.90), 1.0 * s, BOISHAKH_WHITE.darkened(0.05), t)
+			doel(ci, _p(rect, 0.80, 0.40 + 0.03 * sin(t * 4.0)), 0.8 * s, "happy", t)
+			_confetti(ci, rect, t)
+		"bijoy_sunrise":
+			_sky(ci, rect, Color("F6B57A"), Color("FFE9C2"))
+			ci.draw_circle(_p(rect, 0.50, 0.62), 70.0 * s, FLAG_RED)
+			_ground(ci, rect, 0.62, FLAG_GREEN.lightened(0.15))
+			paddy_rows(ci, rect, 0.70)
+			tree(ci, _p(rect, 0.10, 0.62), 1.0 * s)
+			tree(ci, _p(rect, 0.90, 0.62), 0.9 * s)
+			hero(ci, _p(rect, 0.30, 0.96), 1.0 * s, t)
+			doel(ci, _p(rect, 0.70, 0.30 + 0.03 * sin(t * 3.0)), 0.75 * s, "happy", t)
+		"bijoy_flag":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			sun(ci, _p(rect, 0.86, 0.16), 40.0 * s)
+			_ground(ci, rect, 0.68, GRASS)
+			bd_flag(ci, _p(rect, 0.50, 0.70), 1.3 * s, t, 200.0)
+			for i in 5:
+				_flower(ci, _p(rect, 0.40 + 0.05 * float(i), 0.73), 1.0 * s, [FLAG_RED, Color("F2B33D"), BOISHAKH_WHITE][i % 3])
+			hero(ci, _p(rect, 0.22, 0.96), 1.0 * s, t)
+			grown_up(ci, _p(rect, 0.82, 0.96), 1.0 * s, t)
+			doel(ci, _p(rect, 0.70, 0.30 + 0.02 * sin(t * 3.0)), 0.6 * s, "happy", t)
+		"bijoy_gift":
+			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
+			_ground(ci, rect, 0.66, GRASS)
+			_bunting(ci, rect, 0.08, [FLAG_GREEN, FLAG_RED])
+			hero(ci, _p(rect, 0.36, 0.95), 1.2 * s, t, true)
+			bd_flag(ci, _p(rect, 0.50, 0.92), 0.8 * s, t, 200.0)
+			doel(ci, _p(rect, 0.74, 0.40 + 0.03 * sin(t * 4.0)), 0.8 * s, "happy", t)
+			_sparkle(ci, _p(rect, 0.62, 0.30), 10.0 * s, SUN)
+			_sparkle(ci, _p(rect, 0.86, 0.26), 8.0 * s, SUN)
 		"teacher":
 			_sky(ci, rect, SKY_DAY_TOP, SKY_DAY_LOW)
 			_ground(ci, rect, 0.68, Color("E8D3A6"))
@@ -744,11 +807,11 @@ static func _stall(ci: CanvasItem, base: Vector2, s: float, color: Color) -> voi
 		ci.draw_circle(base + Vector2(-34 + 34 * k, -40) * s, 12.0 * s, color.lerp(Color.WHITE, 0.3))
 
 
-static func _bunting(ci: CanvasItem, rect: Rect2, y_frac: float) -> void:
+static func _bunting(ci: CanvasItem, rect: Rect2, y_frac: float, palette: Array = []) -> void:
 	var s := rect.size.y / 520.0
 	var y := rect.position.y + rect.size.y * y_frac
 	ci.draw_line(Vector2(rect.position.x, y), Vector2(rect.end.x, y), Color("7A5A3A"), 2.0 * s)
-	var colors := [Color("E45A5A"), Color("F2B33D"), Color("4FA3D9"), Color("6FB24A")]
+	var colors := palette if not palette.is_empty() else [Color("E45A5A"), Color("F2B33D"), Color("4FA3D9"), Color("6FB24A")]
 	var x := rect.position.x + 20.0 * s
 	var i := 0
 	while x < rect.end.x - 20.0 * s:
@@ -780,3 +843,78 @@ static func _lantern_string(ci: CanvasItem, rect: Rect2, y_frac: float, t: float
 		lantern(ci, Vector2(x, y), s, colors[i % colors.size()], t)
 		x += 120.0 * s
 		i += 1
+
+
+## The Bangladesh flag on a bamboo pole: green field, red disc a little
+## toward the pole (10:6, disc radius 1/5 of the length). `base` is the
+## pole's foot; the cloth waves gently.
+static func bd_flag(ci: CanvasItem, base: Vector2, s: float, t: float = 0.0, pole_height: float = 180.0) -> void:
+	var top := base + Vector2(0, -pole_height) * s
+	ci.draw_line(base, top + Vector2(0, -6) * s, WOOD, 6.0 * s)
+	ci.draw_circle(top + Vector2(0, -8) * s, 5.0 * s, SUN)
+	var w := 100.0 * s
+	var h := 60.0 * s
+	var cols := 10
+	var wave := func(x: float) -> float:
+		return sin(t * 3.0 - x / w * 4.0) * 4.0 * s * (x / w)
+	for i in cols:
+		var x0 := w * float(i) / float(cols)
+		var x1 := w * float(i + 1) / float(cols)
+		ci.draw_colored_polygon(PackedVector2Array([
+			top + Vector2(x0, wave.call(x0)), top + Vector2(x1, wave.call(x1)),
+			top + Vector2(x1, h + wave.call(x1)), top + Vector2(x0, h + wave.call(x0)),
+		]), FLAG_GREEN)
+	var cx := w * 0.45
+	ci.draw_circle(top + Vector2(cx, h * 0.5 + wave.call(cx)), w * 0.2, FLAG_RED)
+
+
+## A paper kite (ঘুড়ি) with a wavy tail.
+static func kite(ci: CanvasItem, center: Vector2, s: float, color: Color, t: float = 0.0) -> void:
+	var pts := PackedVector2Array([
+		center + Vector2(0, -40) * s, center + Vector2(30, 0) * s,
+		center + Vector2(0, 46) * s, center + Vector2(-30, 0) * s,
+	])
+	ci.draw_colored_polygon(pts, color)
+	ci.draw_line(pts[0], pts[2], color.darkened(0.3), 2.0 * s)
+	ci.draw_line(pts[1], pts[3], color.darkened(0.3), 2.0 * s)
+	var prev := pts[2]
+	for i in 6:
+		var p := pts[2] + Vector2(10.0 * sin(t * 3.0 + float(i)), 14.0 * float(i + 1)) * s
+		ci.draw_line(prev, p, Color("7A5A3A"), 2.0 * s)
+		prev = p
+
+
+## A small fair wheel (নাগরদোলা) turning slowly.
+static func nagordola(ci: CanvasItem, base: Vector2, s: float, t: float = 0.0) -> void:
+	var hub := base + Vector2(0, -120) * s
+	var r := 90.0 * s
+	ci.draw_line(base + Vector2(-60, 0) * s, hub, WOOD, 8.0 * s)
+	ci.draw_line(base + Vector2(60, 0) * s, hub, WOOD, 8.0 * s)
+	ci.draw_arc(hub, r, 0.0, TAU, 40, WOOD_DARK, 5.0 * s)
+	var seat_colors := [Color("E45A5A"), Color("F2B33D"), Color("4FA3D9"), Color("6FB24A"), Color("C86BD9"), Color("F2994A")]
+	for i in 6:
+		var a := t * 0.4 + TAU * float(i) / 6.0
+		var p := hub + Vector2(cos(a), sin(a)) * r
+		ci.draw_line(hub, p, WOOD_DARK, 3.0 * s)
+		ci.draw_rect(Rect2(p + Vector2(-14, 2) * s, Vector2(28, 18) * s), seat_colors[i])
+	ci.draw_circle(hub, 9.0 * s, WOOD)
+
+
+## A simple round floor pattern (আলপনা) in white on red earth.
+static func _alpona(ci: CanvasItem, center: Vector2, s: float) -> void:
+	ellipse(ci, center, 120.0 * s, 34.0 * s, BOISHAKH_RED.darkened(0.1))
+	for i in 12:
+		var a := TAU * float(i) / 12.0
+		ellipse(ci, center + Vector2(cos(a) * 78.0, sin(a) * 20.0) * s, 12.0 * s, 5.0 * s, BOISHAKH_WHITE)
+	ellipse(ci, center, 40.0 * s, 12.0 * s, BOISHAKH_WHITE)
+	ellipse(ci, center, 22.0 * s, 6.0 * s, Color("F2B33D"))
+
+
+## A small flower on a short stem.
+static func _flower(ci: CanvasItem, base: Vector2, s: float, color: Color) -> void:
+	var head := base + Vector2(0, -26) * s
+	ci.draw_line(base, head, LEAF, 3.0 * s)
+	for i in 5:
+		var a := TAU * float(i) / 5.0
+		ci.draw_circle(head + Vector2(cos(a), sin(a)) * 7.0 * s, 6.0 * s, color)
+	ci.draw_circle(head, 4.0 * s, SUN)

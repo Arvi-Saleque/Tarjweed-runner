@@ -26,6 +26,15 @@ leaves and lightning are built in code (`scripts/ui/bug_art.gd`,
 rumble sounds are made in code too (`scripts/world/chime.gd`), so they need
 no credit.
 
+## Added in the festivals and leaderboard batch (feat/festivals-leaderboard-security)
+
+No new outside files. The Pohela Boishakh and Bijoy Dibosh pictures (fair,
+fair wheel, kites, alpona, sunrise, flowers), the road decorations and the
+flags are drawn in code (`scripts/story/story_art.gd`,
+`scripts/ui/festival_badge.gd`, `scripts/world/festival_decor.gd`). The flag
+follows the Bangladesh flag's own proportions (10:6, red disc of radius one
+fifth of the length, set a little toward the pole), so it needs no credit.
+
 ## Already in the game before
 
 | What | Where | Source | License |

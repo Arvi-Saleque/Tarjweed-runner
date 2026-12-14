@@ -79,10 +79,12 @@ const COLOR_CHOICES: Dictionary = {
 	],
 }
 
-## Eid gifts (scripts/family/festival.gd GIFT_COLOR_INDEX): 4 and 5.
+## Festival gifts (scripts/family/festival.gd GIFT_COLOR_INDEX): the two Eid
+## colours (4 and 5) and the Pohela Boishakh red (6).
 const FESTIVE_COLORS: Array = [
 	["ঈদের সোনালি", Color(0.93, 0.74, 0.25)],
 	["ঈদের পান্না", Color(0.05, 0.55, 0.42)],
+	["বৈশাখী লাল", Color(0.80, 0.11, 0.13)],
 ]
 
 const PANJABI_WHITE := Color(0.97, 0.96, 0.91)
@@ -289,8 +291,8 @@ static func is_girl_outfit(outfit_id: String) -> bool:
 
 
 ## Bangla colour names of an outfit, in order.
-## After the four colours come the two Eid gift colours (FESTIVE_COLORS,
-## indexes 4 and 5); the hero maker shows them once the gift is given.
+## After the four colours come the festival gift colours (FESTIVE_COLORS,
+## indexes 4 to 6); the hero maker shows them once the gift is given.
 static func get_color_names(outfit_id: String) -> Array[String]:
 	var names: Array[String] = []
 	for choice in _choices(outfit_id):
