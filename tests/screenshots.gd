@@ -1,7 +1,7 @@
 extends Node
 ## Screenshots for pull requests (not part of the game; left out of every
-## export). Opens the kid screens and two short letter runs (rain on কঠিন,
-## a storm), takes a picture of each and prints it into the log as base64
+## export). Opens the kid screens and two short letter runs (a storm, then
+## rain), takes a picture of each and prints it into the log as base64
 ## between "SHOT <name> BEGIN" and "SHOT <name> END" lines, so a reviewer
 ## can see the screens without a phone. Needs a display (CI uses xvfb).
 ## Run: godot --rendering-method gl_compatibility --path . res://tests/screenshots.tscn
@@ -21,6 +21,11 @@ func _move_to_root() -> void:
 	var root := get_tree().root
 	get_parent().remove_child(self)
 	root.add_child(self)
+	# A stand-in current scene, so change_scene_to_file frees that, not us.
+	var stand_in := Node.new()
+	stand_in.name = "StandIn"
+	root.add_child(stand_in)
+	get_tree().current_scene = stand_in
 	_run.call_deferred()
 
 
@@ -62,8 +67,9 @@ func _run() -> void:
 	settings.queue_free()
 	await _frames(3)
 
-	# Two short letter runs: rain on কঠিন, then a storm.
-	for weather in ["rain", "storm"]:
+	# Two short letter runs: a storm, then rain (loaded the way the game
+	# loads a level, with change_scene_to_file).
+	for weather in ["storm", "rain"]:
 		SaveManager.set_setting("weather_choice", weather)
 		await _run_game(weather)
 
@@ -77,9 +83,9 @@ func _run_game(weather: String) -> void:
 	GameManager.current_listen_stage = 1
 	GameManager.current_listen_level = 2
 	get_tree().paused = false
-	var game: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
-	get_tree().root.add_child(game)
-	get_tree().current_scene = game
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
+	await _frames(3)
+	var game: Node = get_tree().current_scene
 	await _seconds(1.5)
 	_skip_cards()
 	await _seconds(1.2)
@@ -97,7 +103,6 @@ func _run_game(weather: String) -> void:
 		await _seconds(1.5)
 		await _shot("level_done")
 	get_tree().paused = false
-	game.queue_free()
 	await _frames(5)
 
 
