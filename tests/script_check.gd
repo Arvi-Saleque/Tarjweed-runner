@@ -16,7 +16,9 @@ const STORY_KINDS := [
 	"village_calm", "storm", "letters_gone", "doel_meets_hero", "paddy",
 	"ghat", "tea", "forest", "fair", "beach", "letters_home", "night_sleep",
 	"doel_yawn", "celebrate", "ramadan_moon", "iftar", "eid_morning",
-	"eid_gift_gold", "eid_gift_emerald", "eid_adha", "teacher",
+	"eid_gift_gold", "eid_gift_emerald", "eid_adha", "boishakh_morning",
+	"boishakh_mela", "boishakh_gift", "bijoy_sunrise", "bijoy_flag",
+	"bijoy_gift", "teacher",
 ]
 ## Gregorian date -> festival expected from the tabular Hijri calendar with
 ## Bangladesh's one-day lag (scripts/family/festival.gd).
@@ -25,6 +27,12 @@ const FESTIVAL_DATES := [
 	[{"year": 2027, "month": 3, "day": 11}, "eid_fitr"],
 	[{"year": 2027, "month": 5, "day": 18}, "eid_adha"],
 	[{"year": 2026, "month": 12, "day": 13}, ""],
+	[{"year": 2026, "month": 12, "day": 16}, "bijoy"],
+	[{"year": 2026, "month": 12, "day": 17}, ""],
+	[{"year": 2027, "month": 4, "day": 14}, "boishakh"],
+	[{"year": 2024, "month": 4, "day": 14}, "boishakh"],   # Shawwal 4, after Eid
+	[{"year": 2023, "month": 4, "day": 14}, "ramadan"],    # Ramadan comes first
+	[{"year": 2031, "month": 12, "day": 16}, "bijoy"],     # Bijoy before Ramadan
 ]
 const OUTFITS := ["bd_panjabi", "bd_lungi", "bd_school", "bd_salwar", "bd_frock", "bd_school_girl"]
 
@@ -50,9 +58,18 @@ func _run() -> void:
 		print("script_check: festival %s -> '%s'" % [item[0], got])
 		if got != str(item[1]):
 			_failed.append("festival date %s gave '%s', expected '%s'" % [item[0], got, item[1]])
+	# Online leaderboard: entries are cleaned to what the Firebase rules accept.
+	var Leaderboard: Script = load("res://scripts/autoload/leaderboard_service.gd")
+	var clean: Dictionary = Leaderboard.call("clean_entry", {"name": "  আয়েশা\n খান এর নামটা অনেক লম্বা  ", "distance": 120, "coins": 4, "mode": "Listen!", "difficulty": "easy", "runner_id": ""})
+	if str(clean.get("name", "")).length() > 16 or str(clean.get("name", "")).contains("\n") or str(clean.get("mode", "")) != "listen" or str(clean.get("runner_id", "")) != "none":
+		_failed.append("leaderboard clean_entry gave %s" % clean)
+	if not (Leaderboard.call("clean_entry", {"name": "x", "distance": 999999}) as Dictionary).is_empty():
+		_failed.append("leaderboard clean_entry kept an impossible distance")
 	Festival.call("give_gift", "eid_gold")
 	Festival.call("give_gift", "eid_emerald")
 	Festival.call("give_gift", "ramadan_lantern")
+	Festival.call("give_gift", "boishakh_red")
+	Festival.call("give_gift", "bijoy_flag")
 
 	var HeroProfile: Script = load("res://scripts/story/hero_profile.gd")
 	for outfit in OUTFITS:
@@ -94,7 +111,7 @@ func _run() -> void:
 	for stage in [1, 5, 6]:
 		await _show("res://scripts/ui/certificate_card.gd", {"stage": stage}, 4)
 	var FamilyPlay: Script = load("res://scripts/family/family_play.gd")
-	for override in ["ramadan", "eid_fitr", "eid_adha", "off", "auto"]:
+	for override in ["ramadan", "eid_fitr", "eid_adha", "boishakh", "bijoy", "off", "auto"]:
 		SaveManager.set_setting("festival_override", override)
 		FamilyPlay.call("set_mode", "turns" if override == "eid_fitr" else "grownup_says", "আব্বু")
 		await _show("res://scripts/ui/home_hub.gd", {}, 6)

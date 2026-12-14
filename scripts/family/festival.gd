@@ -1,6 +1,6 @@
 extends RefCounted
-## Festival - "উৎসবের দিন": Ramadan and the two Eids, from the phone's own
-## date (no internet).
+## Festival - "উৎসবের দিন": Ramadan, the two Eids, Pohela Boishakh and
+## Bijoy Dibosh, from the phone's own date (no internet).
 ##
 ## The Islamic date comes from the tabular (arithmetic) Hijri calendar with
 ## a one-day lag for Bangladesh, which usually starts a month a day after
@@ -12,6 +12,13 @@ extends RefCounted
 ##   eid_fitr  - Shawwal 1-3: bunting and lanterns, "ঈদ মোবারক", the hero's
 ##               Eid gift: the golden outfit colour (kept for good)
 ##   eid_adha  - Dhul Hijjah 10-13: the same, gift: the emerald colour
+##   boishakh  - 14 April (Bangla new year): a village fair, paper flags and
+##               kites, "শুভ নববর্ষ", gift: the Boishakh red colour
+##   bijoy     - 16 December (Victory Day): red-and-green flags along the
+##               road, "শুভ বিজয় দিবস", gift: a small flag kept on the map
+##
+## When two fall on one day, the Eids come first, then Bijoy Dibosh, then
+## Ramadan, then Pohela Boishakh (no fair story while people are fasting).
 ##
 ## Missing a festival loses nothing; what was given stays. Grown-ups can
 ## turn festivals off, or show one now to try it, on the "বড়দের জন্য" page
@@ -25,12 +32,19 @@ const BD_DAY_LAG := 1
 const RAMADAN := "ramadan"
 const EID_FITR := "eid_fitr"
 const EID_ADHA := "eid_adha"
+const BOISHAKH := "boishakh"
+const BIJOY := "bijoy"
+## Festivals that follow the Gregorian calendar (seen once per Gregorian year).
+const SOLAR_FESTIVALS: Array[String] = [BOISHAKH, BIJOY]
 ## Override values in the order the grown-ups' button cycles them.
-const OVERRIDES: Array[String] = ["auto", RAMADAN, EID_FITR, EID_ADHA, "off"]
+const OVERRIDES: Array[String] = ["auto", RAMADAN, EID_FITR, EID_ADHA, BOISHAKH, BIJOY, "off"]
 
-## Outfit colour index of each Eid gift (see PlayerOutfits.FESTIVE_COLORS).
-const GIFT_COLOR_INDEX: Dictionary = {"eid_gold": 4, "eid_emerald": 5}
-const GIFT_OF: Dictionary = {RAMADAN: "ramadan_lantern", EID_FITR: "eid_gold", EID_ADHA: "eid_emerald"}
+## Outfit colour index of each colour gift (see PlayerOutfits.FESTIVE_COLORS).
+const GIFT_COLOR_INDEX: Dictionary = {"eid_gold": 4, "eid_emerald": 5, "boishakh_red": 6}
+const GIFT_OF: Dictionary = {
+	RAMADAN: "ramadan_lantern", EID_FITR: "eid_gold", EID_ADHA: "eid_emerald",
+	BOISHAKH: "boishakh_red", BIJOY: "bijoy_flag",
+}
 
 ## Story pages shown once per festival per year (kind, text).
 const PAGES: Dictionary = {
@@ -46,6 +60,16 @@ const PAGES: Dictionary = {
 	EID_ADHA: [
 		["eid_adha", "ঈদ মোবারক, {name}! আজ ঈদুল আযহা। সবাই মিলে ভাগ করে খাওয়ার দিন।"],
 		["eid_gift_emerald", "দোয়েল তোমার জন্য উপহার এনেছে: ঈদের পান্না-সবুজ জামা! আমার হিরো থেকে পরে দেখো।"],
+	],
+	BOISHAKH: [
+		["boishakh_morning", "শুভ নববর্ষ, {name}! আজ পহেলা বৈশাখ, বাংলা বছরের প্রথম দিন।"],
+		["boishakh_mela", "গ্রামে বৈশাখী মেলা বসেছে: নাগরদোলা, রঙিন ঘুড়ি আর মুড়ি-মুড়কি। দোয়েলও খুশিতে গান গাইছে!"],
+		["boishakh_gift", "দোয়েল তোমার জন্য উপহার এনেছে: বৈশাখের লাল জামা! আমার হিরো থেকে পরে দেখো।"],
+	],
+	BIJOY: [
+		["bijoy_sunrise", "আজ ১৬ ডিসেম্বর, বিজয় দিবস! ১৯৭১ সালের এই দিনে আমাদের দেশ বাংলাদেশ বিজয় পেয়েছিল।"],
+		["bijoy_flag", "সবুজ মাঠে লাল সূর্য, এই আমাদের পতাকা। যাঁরা দেশের জন্য লড়েছেন, চলো তাঁদের জন্য দোয়া করি।"],
+		["bijoy_gift", "দোয়েল তোমার জন্য একটা ছোট্ট পতাকা এনেছে! এখন থেকে তোমার গ্রামে সবসময় উড়বে।"],
 	],
 }
 
@@ -65,13 +89,24 @@ static func festival_for_date(date: Dictionary) -> String:
 	var hijri := hijri_for_date(date)
 	var month := hijri.y
 	var day := hijri.z
-	if month == 9:
-		return RAMADAN
 	if month == 10 and day <= 3:
 		return EID_FITR
 	if month == 12 and day >= 10 and day <= 13:
 		return EID_ADHA
+	var g_month := int(date.get("month", 1))
+	var g_day := int(date.get("day", 1))
+	if g_month == 12 and g_day == 16:
+		return BIJOY
+	if month == 9:
+		return RAMADAN
+	if g_month == 4 and g_day == 14:
+		return BOISHAKH
 	return ""
+
+
+## True for Ramadan and the Eids (moon and lanterns belong to these).
+static func is_islamic(kind: String) -> bool:
+	return kind == RAMADAN or kind == EID_FITR or kind == EID_ADHA
 
 
 ## Islamic (Hijri) date as Vector3i(year, month, day) for a Gregorian date,
@@ -101,7 +136,8 @@ static func get_override() -> String:
 	return value if OVERRIDES.has(value) else "auto"
 
 
-## Next override (auto -> ramadan -> eid_fitr -> eid_adha -> off -> auto).
+## Next override (auto -> ramadan -> eid_fitr -> eid_adha -> boishakh ->
+## bijoy -> off -> auto).
 static func cycle_override() -> String:
 	var index := OVERRIDES.find(get_override())
 	var next_value: String = OVERRIDES[(index + 1) % OVERRIDES.size()]
@@ -118,6 +154,10 @@ static func get_override_label(value: String) -> String:
 			return "ঈদুল ফিতর (দেখার জন্য)"
 		EID_ADHA:
 			return "ঈদুল আযহা (দেখার জন্য)"
+		BOISHAKH:
+			return "পহেলা বৈশাখ (দেখার জন্য)"
+		BIJOY:
+			return "বিজয় দিবস (দেখার জন্য)"
 		"off":
 			return "বন্ধ"
 	return "তারিখ দেখে"
@@ -130,6 +170,10 @@ static func get_greeting(kind: String) -> String:
 			return "রমজান মোবারক"
 		EID_FITR, EID_ADHA:
 			return "ঈদ মোবারক"
+		BOISHAKH:
+			return "শুভ নববর্ষ"
+		BIJOY:
+			return "শুভ বিজয় দিবস"
 	return ""
 
 
@@ -141,15 +185,21 @@ static func get_name_bn(kind: String) -> String:
 			return "ঈদুল ফিতর"
 		EID_ADHA:
 			return "ঈদুল আযহা"
+		BOISHAKH:
+			return "পহেলা বৈশাখ"
+		BIJOY:
+			return "বিজয় দিবস"
 	return ""
 
 
 # =============================================================================
-# Story pages and gifts (once per festival per Hijri year)
+# Story pages and gifts (once per festival per year: Hijri year for Ramadan
+# and the Eids, Gregorian year for Pohela Boishakh and Bijoy Dibosh)
 # =============================================================================
 
 static func _seen_key(kind: String) -> String:
-	var year := hijri_for_date(Time.get_date_dict_from_system()).x
+	var today := Time.get_date_dict_from_system()
+	var year := int(today.get("year", 2026)) if SOLAR_FESTIVALS.has(kind) else hijri_for_date(today).x
 	if get_override() != "auto":
 		year = 0   # a grown-up's "show me" try counts as its own year
 	return "%s_%d" % [kind, year]
@@ -199,7 +249,7 @@ static func give_gift(gift_id: String) -> void:
 
 
 ## Outfit colour indexes the hero may wear: the four usual ones and any
-## Eid colours already given.
+## festival colours already given.
 static func get_open_color_indexes() -> Array[int]:
 	var out: Array[int] = [0, 1, 2, 3]
 	for gift_id in GIFT_COLOR_INDEX.keys():
