@@ -160,7 +160,10 @@ func _process(delta: float) -> void:
 	# Letters mode: the speed eases toward ListenManager's adaptive speed.
 	if is_listen_mode():
 		if not is_equal_approx(current_speed, effective_base_speed):
-			current_speed = move_toward(current_speed, effective_base_speed, LISTEN_SPEED_EASE * delta)
+			# A dash after a right answer (above the base) settles back quickly;
+			# a slow-down from a bump eases back at the normal, gentle rate.
+			var ease_rate: float = LISTEN_SPEED_EASE * (2.2 if current_speed > effective_base_speed else 1.0)
+			current_speed = move_toward(current_speed, effective_base_speed, ease_rate * delta)
 			speed_changed.emit(current_speed)
 	# Pronunciation mode keeps a constant speed for stable timing.
 	elif is_pronunciation_mode():
@@ -214,6 +217,8 @@ func start_game() -> void:
 		remove_meta("_pronun_row_seq_id")
 	if has_meta("_listen_next_track_z"):
 		remove_meta("_listen_next_track_z")
+	# Fireflies / bumps planned between the letter gates.
+	preload("res://scripts/world/listen_extras.gd").reset()
 	# Reset giant rock tracking
 	if has_meta("_last_giant_rock_dist"):
 		remove_meta("_last_giant_rock_dist")

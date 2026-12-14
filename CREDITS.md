@@ -17,6 +17,15 @@ answer, the slider knob and the candy buttons are drawn in code
 (`scripts/ui/village_backdrop.gd`, `scripts/ui/star_burst.gd`,
 `scripts/ui/kid_ui.gd`), so they need no credit.
 
+## Added in the kid-flow batch (feat/kid-flow-weather)
+
+No new outside files. The fireflies, butterflies, bumps, rain, storm,
+leaves and lightning are built in code (`scripts/ui/bug_art.gd`,
+`scripts/world/firefly_pickups.gd`, `scripts/world/path_bump.gd`,
+`scripts/world/weather.gd`), and the catch chimes, whoosh, rain and far
+rumble sounds are made in code too (`scripts/world/chime.gd`), so they need
+no credit.
+
 ## Already in the game before
 
 | What | Where | Source | License |

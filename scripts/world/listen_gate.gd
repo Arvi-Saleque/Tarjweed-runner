@@ -69,6 +69,8 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 		next_z -= gap
 
 	GameManager.set_meta(ListenManager.NEXT_TRACK_Z_KEY, next_z)
+	# Fireflies, butterflies and soft bumps between the gates.
+	preload("res://scripts/world/listen_extras.gd").spawn_for_chunk(chunk, chunk_length, ListenManager.run_weather)
 
 
 static func _create_row(chunk: Node3D, local_z: float) -> void:

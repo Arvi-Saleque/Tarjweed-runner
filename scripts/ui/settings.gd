@@ -1,19 +1,22 @@
 extends Control
 ## Settings - a Bangla settings card in the same look as the kids' screens.
 ##
-## Three tabs, so no page is crowded:
-##   শব্দ        music and game sounds (on/off and how loud), and the
-##               nature sound behind the game (birds, pond or both);
-##   ছবি         picture quality and the place the run goes through;
-##   বড়দের জন্য  open every stage (behind a small sum), keyboard keys.
-## Opened from the main menu and from the pause menu; closes itself and
-## saves on "ঠিক আছে" or the round close button.
+## Short tabs, so no page is crowded:
+##   শব্দ     music and game sounds (on/off and how loud), and the nature
+##            sound behind the game (birds, pond or both);
+##   ছবি      picture quality, the place the run goes through and the
+##            weather (by itself, sun, rain or storm);
+##   কিবোর্ড   keyboard keys (only on a computer; a phone has two tabs).
+## Opening every stage lives in the grown-ups' corner on the home screen.
+## Opened from the grown-ups' corner and from the pause menu; closes itself
+## and saves on "ঠিক আছে" or the round red close button.
 
 const ControlsManager = preload("res://scripts/input/controls_manager.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const GameFeatures = preload("res://scripts/game_features.gd")
 const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const WeatherChoice = preload("res://scripts/settings/weather_choice.gd")
 
 const COL_TAB := Color("E9DDBE")
 const COL_ROW := Color("F6EED8")
@@ -53,8 +56,7 @@ var _sfx_slider: HSlider
 var _graphics_btn: Button
 var _background_btn: Button
 var _scene_btn: Button
-var _parent_unlock_btn: Button
-var _math_gate: Control
+var _weather_btn: Button
 var _binding_buttons: Dictionary = {}
 var _listening_action: String = ""
 var _hint: Label
@@ -123,7 +125,9 @@ func _build() -> void:
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
 	tabs.add_theme_constant_override("separation", 14)
 	vbox.add_child(tabs)
-	var tab_names: Array[String] = ["♪  শব্দ", "☀  ছবি", "★  বড়দের জন্য"]
+	var tab_names: Array[String] = ["♪  শব্দ", "☀  ছবি"]
+	if _has_keys_page():
+		tab_names.append("■  কিবোর্ড")
 	for i in tab_names.size():
 		var tab := KidUI.make_button(tab_names[i], 30, Vector2(300, 64), COL_TAB)
 		tab.pressed.connect(func():
@@ -140,7 +144,8 @@ func _build() -> void:
 	vbox.add_child(page_area)
 	_pages.append(_build_sound_page())
 	_pages.append(_build_picture_page())
-	_pages.append(_build_grown_up_page())
+	if _has_keys_page():
+		_pages.append(_build_grown_up_page())
 	for page in _pages:
 		page_area.add_child(page)
 
@@ -173,7 +178,8 @@ func _build_picture_page() -> Control:
 	_graphics_btn = _add_choice_row(page, "☀", "ছবির মান", _graphics_text(GraphicsSettings.get_level()), _on_graphics_pressed)
 	if GameFeatures.LETTERS_ONLY:
 		_scene_btn = _add_choice_row(page, "⛰", "খেলার জায়গা", ScenePlace.get_choice_name(), _on_scene_pressed)
-	var note := KidUI.make_label("ফোন ধীরে চললে \"হালকা\" বেছে নাও। জায়গা বদলালে পরের খেলা থেকে দেখা যাবে।", 24, KidUI.COL_SOFT)
+		_weather_btn = _add_choice_row(page, "✦", "আবহাওয়া", WeatherChoice.get_choice_name(), _on_weather_pressed)
+	var note := KidUI.make_label("ফোন ধীরে চললে \"হালকা\" বেছে নাও। জায়গা বা আবহাওয়া বদলালে পরের খেলা থেকে দেখা যাবে।", 24, KidUI.COL_SOFT)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(980, 0)
 	page.add_child(note)
@@ -183,12 +189,6 @@ func _build_picture_page() -> Control:
 func _build_grown_up_page() -> Control:
 	var page := _make_page()
 	page.add_theme_constant_override("separation", 10)
-	if GameFeatures.LETTERS_ONLY:
-		_parent_unlock_btn = _add_choice_row(page, "★", "সব স্টেজ", _parent_unlock_text(), _open_math_gate)
-
-	# Keyboard keys only matter on a computer; a phone or tablet hides them.
-	if OS.has_feature("mobile"):
-		return page
 	var keys_title := KidUI.make_label("কিবোর্ডের বাটন (কম্পিউটারে খেলার জন্য)", 24, KidUI.COL_DARK_GREEN)
 	keys_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	page.add_child(keys_title)
@@ -207,6 +207,11 @@ func _build_grown_up_page() -> Control:
 	reset_cell.add_child(reset)
 	grid.add_child(reset_cell)
 	return page
+
+
+## Keyboard keys only matter on a computer; a phone or tablet hides the tab.
+func _has_keys_page() -> bool:
+	return not OS.has_feature("mobile")
 
 
 func _make_page() -> VBoxContainer:
@@ -387,12 +392,6 @@ func _background_text(choice: String = "") -> String:
 	return str(BACKGROUND_NAMES_BN.get(choice, AudioManager.get_background_sound_name(choice)))
 
 
-func _parent_unlock_text() -> String:
-	if ListenManager.is_all_unlocked():
-		return "আবার আগের মতো করো"
-	return "সব খুলে দাও"
-
-
 # =============================================================================
 # Actions
 # =============================================================================
@@ -438,87 +437,18 @@ func _on_graphics_pressed() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 
 
+func _on_weather_pressed() -> void:
+	WeatherChoice.cycle_choice()
+	_weather_btn.text = WeatherChoice.get_choice_name()
+	_set_hint("নতুন আবহাওয়া পরের খেলা থেকে দেখা যাবে।")
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+
+
 func _on_scene_pressed() -> void:
 	ScenePlace.cycle_choice()
 	_scene_btn.text = ScenePlace.get_choice_name()
 	_set_hint("নতুন জায়গা পরের খেলা থেকে দেখা যাবে।")
 	AudioManager.play_ui_sound(AudioManager.ui_click)
-
-
-## Letters mode: a grown-up button that opens every stage (or locks them
-## again). A small sum guards it so a child doesn't tap it by chance.
-func _open_math_gate() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_open)
-	if _math_gate and is_instance_valid(_math_gate):
-		return
-	var a := randi_range(6, 9)
-	var b := randi_range(6, 9)
-	var answer := a * b
-	var choices: Array[int] = [answer]
-	for offset in [a, -b, 10, -10, b + 1]:
-		var wrong: int = answer + int(offset)
-		if wrong > 0 and not choices.has(wrong) and choices.size() < 3:
-			choices.append(wrong)
-	choices.shuffle()
-
-	var gate := ColorRect.new()
-	gate.color = Color(0, 0, 0, 0.55)
-	gate.position = Vector2.ZERO
-	gate.size = KidUI.BASE_SIZE
-	gate.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.add_child(gate)
-	_math_gate = gate
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	gate.add_child(center)
-
-	var box := PanelContainer.new()
-	var style := KidUI.make_style(KidUI.COL_CREAM, KidUI.COL_PANEL_LINE, 5, 30, 34)
-	style.content_margin_top = 24
-	style.content_margin_bottom = 24
-	box.add_theme_stylebox_override("panel", style)
-	center.add_child(box)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 16)
-	box.add_child(vbox)
-	vbox.add_child(KidUI.make_label("বড়দের জন্য", 30, KidUI.COL_SOFT))
-	vbox.add_child(KidUI.make_label("%s × %s = কত?" % [KidUI.bn(a), KidUI.bn(b)], 48, KidUI.COL_DARK_GREEN))
-
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
-	vbox.add_child(row)
-	for choice in choices:
-		var btn := KidUI.make_button(KidUI.bn(choice), 36, Vector2(130, 80), COL_BLUE)
-		btn.pressed.connect(_on_math_choice.bind(choice == answer))
-		row.add_child(btn)
-
-	var cancel := KidUI.make_button("বাতিল", 26, Vector2(180, 60), COL_TAN)
-	cancel.pressed.connect(_close_math_gate)
-	var cancel_row := CenterContainer.new()
-	cancel_row.add_child(cancel)
-	vbox.add_child(cancel_row)
-
-
-func _on_math_choice(is_right: bool) -> void:
-	_close_math_gate()
-	if not is_right:
-		_set_hint("উত্তর মেলেনি, স্টেজ যেমন ছিল তেমনই আছে।")
-		return
-	var unlock := not ListenManager.is_all_unlocked()
-	ListenManager.set_all_unlocked(unlock)
-	_parent_unlock_btn.text = _parent_unlock_text()
-	_set_hint("সব স্টেজ খোলা হলো।" if unlock else "স্টেজ আবার একটা একটা করে খুলবে।")
-	AudioManager.play_ui_sound(AudioManager.ui_cheer)
-
-
-func _close_math_gate() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-	if _math_gate and is_instance_valid(_math_gate):
-		_math_gate.queue_free()
-	_math_gate = null
 
 
 func _begin_rebind(action: String) -> void:

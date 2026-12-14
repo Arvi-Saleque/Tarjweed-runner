@@ -3,12 +3,19 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ## fireflies drift over the dark water, each carrying a letter. A letter
 ## plays; the child taps the firefly with that letter and it flies into the
 ## jar. After a miss the right firefly glows brighter and waits to be tapped.
+## Each firefly is a real little beetle (scripts/ui/bug_art.gd): head and
+## feelers, flapping see-through wings, and a big glowing tail that holds
+## the letter. The tap target stays a big 170 px square.
+
+const BugArt = preload("res://scripts/ui/bug_art.gd")
 
 const COL_NIGHT_TOP := Color("0E1A33")
 const COL_NIGHT_LOW := Color("1B3A3A")
-const COL_GLOW := Color("FFF27A")
-const COL_GLOW_SOFT := Color(1.0, 0.95, 0.45, 0.35)
 const FLY_SIZE := Vector2(170.0, 170.0)
+## The beetle is drawn bigger than the tap square; its tail sits in the
+## square's lower middle with the letter inside it.
+const BUG_DRAW_SIZE: float = 230.0
+const BUG_CENTER := Vector2(85.0, 58.0)
 const PLAY_AREA := Rect2(160.0, 190.0, 1280.0, 440.0)
 const JAR_CENTER := Vector2(800.0, 790.0)
 
@@ -17,6 +24,24 @@ var _fly_ids: Array[String] = []
 var _drift_tweens: Array[Tween] = []
 var _jar_fill: ColorRect
 var _jar_count: int = 0
+
+
+## One drawn firefly (sits behind the letter inside its button).
+class FlyArt extends Control:
+	const BugArtScript = preload("res://scripts/ui/bug_art.gd")
+	var t: float = 0.0
+	var phase: float = 0.0
+	var glow_boost: float = 0.0
+	var draw_size: float = 230.0
+	var center := Vector2(85.0, 58.0)
+
+	func _process(delta: float) -> void:
+		t += delta
+		glow_boost = move_toward(glow_boost, 0.0, delta * 0.35)
+		queue_redraw()
+
+	func _draw() -> void:
+		BugArtScript.firefly(self, center, draw_size, t, phase, glow_boost)
 
 
 func _ready() -> void:
@@ -107,11 +132,15 @@ func _start_round(question: Dictionary) -> void:
 		var fly := Button.new()
 		fly.size = FLY_SIZE
 		fly.focus_mode = Control.FOCUS_NONE
-		var style := make_style(COL_GLOW_SOFT, COL_GLOW, 6, int(FLY_SIZE.x * 0.5))
-		style.shadow_color = Color(1.0, 0.95, 0.4, 0.55)
-		style.shadow_size = 26
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-			fly.add_theme_stylebox_override(state, style)
+			fly.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		var art := FlyArt.new()
+		art.size = FLY_SIZE
+		art.draw_size = BUG_DRAW_SIZE
+		art.center = BUG_CENTER
+		art.phase = randf() * TAU
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fly.add_child(art)
 		fly.add_child(_fly_label(letter_text(letter_id)))
 		var home := Vector2(PLAY_AREA.position.x + slot_width * (float(i) + 0.5), PLAY_AREA.position.y + randf_range(60, PLAY_AREA.size.y - 60))
 		fly.position = home - FLY_SIZE * 0.5
@@ -133,8 +162,11 @@ func _start_round(question: Dictionary) -> void:
 
 
 func _fly_label(text: String) -> Label:
-	var label := make_arabic_label(text, 96, Color("1E3A2A"))
-	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var label := make_arabic_label(text, 80, Color("1E3A2A"))
+	var tail := BUG_CENTER + Vector2(0.0, BUG_DRAW_SIZE * 0.18)
+	var r: float = BUG_DRAW_SIZE * 0.30
+	label.position = tail - Vector2(r, r)
+	label.size = Vector2(r * 2.0, r * 2.0)
 	return label
 
 
@@ -156,6 +188,9 @@ func _on_fly_pressed(index: int) -> void:
 	var right_index: int = _fly_ids.find(str(_current.get("correct", "")))
 	if right_index >= 0:
 		var right_fly: Button = _flies[right_index]
+		var right_art := right_fly.get_child(0)
+		if right_art is FlyArt:
+			(right_art as FlyArt).glow_boost = 0.9
 		var glow := create_tween().set_loops(3)
 		glow.tween_property(right_fly, "scale", Vector2(1.18, 1.18), 0.3)
 		glow.tween_property(right_fly, "scale", Vector2.ONE, 0.3)

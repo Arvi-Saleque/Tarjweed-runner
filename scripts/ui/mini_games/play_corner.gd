@@ -1,16 +1,20 @@
 extends Control
-## PlayCorner - the খেলাঘর opened from the stage map: three short letter
+## PlayCorner - the খেলাঘর opened from the home screen: four short letter
 ## games to play between runs. Each tile opens its game on top; closing the
 ## game comes back here, and the red ✕ goes back home.
+
+signal closed
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 const FireflyScript = preload("res://scripts/ui/mini_games/firefly_catch.gd")
 const BoatRaceScript = preload("res://scripts/ui/mini_games/boat_race.gd")
 const TraceScript = preload("res://scripts/ui/mini_games/letter_trace.gd")
+const ButterflyScript = preload("res://scripts/ui/mini_games/butterfly_catch.gd")
 const GAMES: Array[Dictionary] = [
 	{"name": "জোনাকি ধরো", "note": "শুনে ঠিক জোনাকিটা ধরো", "icon": "firefly", "game": 0},
 	{"name": "নৌকা বাইচ", "note": "শুনে ঠিক ঘাটে নৌকা নাও", "icon": "boat_race", "game": 1},
+	{"name": "প্রজাপতি ধরো", "note": "উড়ন্ত প্রজাপতির পিছে ছোটো", "icon": "butterfly", "game": 3},
 	{"name": "আঙুলে আঁকো", "note": "অক্ষরের উপর আঙুলে আঁকো", "icon": "trace", "game": 2},
 ]
 const BASE_SIZE := Vector2(1600.0, 900.0)
@@ -20,7 +24,8 @@ const COL_PANEL_LINE := Color("9B7445")
 const COL_BUTTON := Color("2D7A3D")
 const COL_BUTTON_HOVER := Color("37904A")
 const COL_GOLD := Color("E3A41E")
-const TILE_SIZE := Vector2(380.0, 440.0)
+const TILE_SIZE := Vector2(300.0, 420.0)
+const ICON_SIZE: float = 200.0
 
 var _root: Control
 var _game: Control
@@ -59,7 +64,7 @@ func _ready() -> void:
 
 	for i in GAMES.size():
 		var tile := _make_tile(GAMES[i])
-		tile.position = Vector2(190.0 + 430.0 * float(i), 270.0)
+		tile.position = Vector2(140.0 + 340.0 * float(i), 270.0)
 		tile.pressed.connect(_open_game.bind(i))
 		_root.add_child(tile)
 
@@ -91,17 +96,17 @@ func _make_tile(game: Dictionary) -> Button:
 	var icon := Control.new()
 	icon.set_script(MapIconScript)
 	icon.set("kind", str(game.get("icon", "")))
-	icon.size = Vector2(220, 220)
-	icon.position = Vector2((TILE_SIZE.x - 220.0) * 0.5, 36)
+	icon.size = Vector2(ICON_SIZE, ICON_SIZE)
+	icon.position = Vector2((TILE_SIZE.x - ICON_SIZE) * 0.5, 30)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.add_child(icon)
 
-	var name_label := _bangla_label(str(game.get("name", "")), 40, COL_DARK_GREEN)
-	name_label.position = Vector2(0, 276)
+	var name_label := _bangla_label(str(game.get("name", "")), 38, COL_DARK_GREEN)
+	name_label.position = Vector2(0, 250)
 	name_label.size = Vector2(TILE_SIZE.x, 60)
 	tile.add_child(name_label)
 	var note := _bangla_label(str(game.get("note", "")), 24, Color("5F604F"))
-	note.position = Vector2(10, 340)
+	note.position = Vector2(10, 312)
 	note.size = Vector2(TILE_SIZE.x - 20, 70)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tile.add_child(note)
@@ -112,7 +117,7 @@ func _open_game(index: int) -> void:
 	if _game != null and is_instance_valid(_game):
 		return
 	AudioManager.play_ui_sound(AudioManager.ui_click)
-	var scripts: Array[Script] = [FireflyScript, BoatRaceScript, TraceScript]
+	var scripts: Array[Script] = [FireflyScript, BoatRaceScript, TraceScript, ButterflyScript]
 	var script: Script = scripts[int(GAMES[index].get("game", 0))]
 	_game = Control.new()
 	_game.set_script(script)
@@ -128,6 +133,7 @@ func _on_game_closed() -> void:
 
 func _close() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
+	closed.emit()
 	queue_free()
 
 

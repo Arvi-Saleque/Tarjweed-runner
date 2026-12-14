@@ -11,11 +11,14 @@ var _line_data: Array[Dictionary] = []  # {speed, y_pos, x_offset}
 var _trace_texture: Texture2D
 var _active: bool = false
 var _current_alpha: float = 0.0
+## Seconds of a speed burst left (the letters game's dash).
+var _burst: float = 0.0
 
 const LINE_COUNT: int = 12
 
 
 func _ready() -> void:
+	add_to_group("speed_lines")
 	layer = 5
 	_load_texture()
 	_create_container()
@@ -31,6 +34,9 @@ func _process(delta: float) -> void:
 		return
 
 	var ratio: float = GameManager.get_speed_ratio()
+	if _burst > 0.0:
+		_burst -= delta
+		ratio = maxf(ratio, 0.85)
 
 	# Fade in/out based on speed threshold
 	var target_alpha: float = 0.0
@@ -111,6 +117,11 @@ func _spawn_lines() -> void:
 			"x_offset": randf_range(0, viewport_size.x),
 		})
 		line.position = Vector2(_line_data[i]["x_offset"], _line_data[i]["y_pos"])
+
+
+## Show the lines strongly for a moment, whatever the speed.
+func burst(seconds: float = 0.9) -> void:
+	_burst = maxf(_burst, seconds)
 
 
 func _on_game_over() -> void:
