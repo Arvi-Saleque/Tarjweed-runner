@@ -1,0 +1,166 @@
+extends Node
+## Screenshots for pull requests (not part of the game; left out of every
+## export). Opens the kid screens and two short letter runs (rain on কঠিন,
+## a storm), takes a picture of each and prints it into the log as base64
+## between "SHOT <name> BEGIN" and "SHOT <name> END" lines, so a reviewer
+## can see the screens without a phone. Needs a display (CI uses xvfb).
+## Run: godot --rendering-method gl_compatibility --path . res://tests/screenshots.tscn
+
+const SHOT_SIZE := Vector2i(960, 540)
+const CHUNK: int = 8000
+
+var _count: int = 0
+
+
+func _ready() -> void:
+	# Stay alive while the game scene is swapped in and out.
+	_move_to_root.call_deferred()
+
+
+func _move_to_root() -> void:
+	var root := get_tree().root
+	get_parent().remove_child(self)
+	root.add_child(self)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var HeroProfile: Script = load("res://scripts/story/hero_profile.gd")
+	HeroProfile.call("save_profile", "bd_salwar", 1, "আয়েশা")
+	var PlayDifficulty: Script = load("res://scripts/settings/play_difficulty.gd")
+	await _frames(10)
+
+	PlayDifficulty.call("set_id", "medium")
+	await _screen("home_medium", "res://scripts/ui/home_hub.gd", {}, 40)
+	PlayDifficulty.call("set_id", "hard")
+	await _screen("home_hard", "res://scripts/ui/home_hub.gd", {}, 40)
+	await _screen("stage_sheet", "res://scripts/ui/stage_sheet.gd", {"stage": 1, "level": 2}, 30)
+	await _screen("my_bag", "res://scripts/ui/my_bag.gd", {}, 30)
+	await _screen("parent_gate", "res://scripts/ui/parent_gate.gd", {}, 20)
+	var corner := Control.new()
+	corner.set_script(load("res://scripts/ui/grown_up_corner.gd"))
+	get_tree().root.add_child(corner)
+	await _frames(5)
+	for child in corner.get_children():
+		if child.has_signal("passed") or child.has_signal("cancelled"):
+			child.queue_free()
+	if corner.has_method("_build"):
+		corner.call("_build")
+	await _frames(25)
+	await _shot("grown_up_corner")
+	corner.queue_free()
+	await _screen("play_corner", "res://scripts/ui/mini_games/play_corner.gd", {}, 30)
+	await _screen("firefly_catch", "res://scripts/ui/mini_games/firefly_catch.gd", {}, 70)
+	await _screen("butterfly_catch", "res://scripts/ui/mini_games/butterfly_catch.gd", {}, 110)
+	var settings := Control.new()
+	settings.set_script(load("res://scripts/ui/settings.gd"))
+	get_tree().root.add_child(settings)
+	await _frames(10)
+	settings.call("_show_tab", 1)
+	await _frames(15)
+	await _shot("settings_pictures")
+	settings.queue_free()
+	await _frames(3)
+
+	# Two short letter runs: rain on কঠিন, then a storm.
+	for weather in ["rain", "storm"]:
+		SaveManager.set_setting("weather_choice", weather)
+		await _run_game(weather)
+
+	print("screenshots: %d pictures" % _count)
+	get_tree().quit(0)
+
+
+func _run_game(weather: String) -> void:
+	GameManager.current_mode = "listen"
+	GameManager.current_visual_theme = "nature"
+	GameManager.current_listen_stage = 1
+	GameManager.current_listen_level = 2
+	get_tree().paused = false
+	var game: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(game)
+	get_tree().current_scene = game
+	await _seconds(1.5)
+	_skip_cards()
+	await _seconds(1.2)
+	_skip_cards()
+	await _shot("run_%s_start" % weather)
+	await _seconds(4.0)
+	_skip_cards()
+	await _shot("run_%s_path" % weather)
+	await _seconds(5.0)
+	await _shot("run_%s_later" % weather)
+	# The level-end screen.
+	var hud := _find_listen_hud(game)
+	if hud and hud.has_method("_show_level_panel") and weather == "rain":
+		hud.call("_show_level_panel", 2, 3, false)
+		await _seconds(1.5)
+		await _shot("level_done")
+	get_tree().paused = false
+	game.queue_free()
+	await _frames(5)
+
+
+func _find_listen_hud(node: Node) -> Node:
+	if node == null:
+		return null
+	if node.has_method("_show_level_panel"):
+		return node
+	for child in node.get_children():
+		var found := _find_listen_hud(child)
+		if found:
+			return found
+	return null
+
+
+## Story pages and the level's intro card wait for a tap: close them.
+func _skip_cards() -> void:
+	var hud := _find_listen_hud(get_tree().current_scene)
+	if hud == null:
+		return
+	for child in hud.get_children():
+		if child.has_signal("finished"):
+			child.emit_signal("finished")
+			if is_instance_valid(child):
+				child.queue_free()
+	if GameManager.is_playing():
+		get_tree().paused = false
+
+
+func _screen(name: String, path: String, values: Dictionary, frames: int) -> void:
+	var node := Control.new()
+	node.set_script(load(path))
+	for key in values.keys():
+		node.set(key, values[key])
+	get_tree().root.add_child(node)
+	await _frames(frames)
+	await _shot(name)
+	if is_instance_valid(node):
+		node.queue_free()
+	await _frames(2)
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	if image == null or image.is_empty():
+		print("SHOT %s FAILED" % name)
+		return
+	image.resize(SHOT_SIZE.x, SHOT_SIZE.y, Image.INTERPOLATE_BILINEAR)
+	var data := Marshalls.raw_to_base64(image.save_png_to_buffer())
+	print("SHOT %s BEGIN" % name)
+	var i := 0
+	while i < data.length():
+		print("B64 " + data.substr(i, CHUNK))
+		i += CHUNK
+	print("SHOT %s END" % name)
+	_count += 1
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+
+func _seconds(value: float) -> void:
+	await get_tree().create_timer(value, true, false, true).timeout

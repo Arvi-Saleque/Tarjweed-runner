@@ -90,6 +90,22 @@ jobs:
             exit 1
           fi
 
+      # Pull requests only, never blocks: pictures of the kid screens and two
+      # short letter runs, printed into this step's log as base64 PNGs
+      # (tests/screenshots.gd), so the screens can be looked at without a phone.
+      - name: Screenshots
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 > /dev/null
+          timeout 600 xvfb-run -a -s "-screen 0 1600x900x24" \
+            ~/godot/godot --rendering-method gl_compatibility --rendering-driver opengl3 \
+            --resolution 1600x900 --path . res://tests/screenshots.tscn > shots.log 2>&1 || true
+          grep -vE "^B64 " shots.log | tail -80
+          grep -E "^(SHOT|B64) " shots.log || true
+
       - name: Shrink 3D textures for the browser
         run: |
           set -euo pipefail
