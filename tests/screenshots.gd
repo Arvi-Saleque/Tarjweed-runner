@@ -7,6 +7,8 @@ extends Node
 ## Run: godot --rendering-method gl_compatibility --path . res://tests/screenshots.tscn
 ## With SHOTS_ONLY=menus set, only the home, map, level cards and play
 ## corner are taken (a quick look while working on the menus).
+## With SHOTS_ONLY=run set, only a sunny village run, its pause card and the
+## end-of-run card are taken (a quick look while working on the 3D look).
 
 const SHOT_SIZE := Vector2i(960, 540)
 const CHUNK: int = 8000
@@ -36,6 +38,17 @@ func _run() -> void:
 	HeroProfile.call("save_profile", "bd_salwar", 1, "আয়েশা")
 	var PlayDifficulty: Script = load("res://scripts/settings/play_difficulty.gd")
 	await _frames(10)
+
+	if OS.get_environment("SHOTS_ONLY") == "run":
+		HeroProfile.call("save_profile", "bd_panjabi", 0, "")
+		SaveManager.set_setting("weather_choice", "sun")
+		await _run_game("sun")
+		HeroProfile.call("save_profile", "bd_salwar", 1, "")
+		SaveManager.set_setting("weather_choice", "rain")
+		await _run_game("girl_rain")
+		print("screenshots: %d pictures" % _count)
+		get_tree().quit(0)
+		return
 
 	PlayDifficulty.call("set_id", "medium")
 	await _screen("home_medium", "res://scripts/ui/home_hub.gd", {}, 40)
@@ -132,6 +145,15 @@ func _run_game(weather: String) -> void:
 		hud.call("_show_level_panel", 2, 3, false)
 		await _seconds(1.5)
 		await _shot("level_done")
+	if weather == "sun":
+		GameManager.pause_game()
+		await _seconds(0.8)
+		await _shot("pause_card")
+		GameManager.resume_game()
+		await _seconds(0.5)
+		GameManager.trigger_game_over()
+		await _seconds(3.5)
+		await _shot("run_end_card")
 	get_tree().paused = false
 	await _frames(5)
 

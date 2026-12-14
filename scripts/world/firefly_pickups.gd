@@ -126,6 +126,47 @@ func _build_firefly() -> void:
 	# See-through wings that flap.
 	_wing_l = _make_wing("wing", Vector2(0.15, 0.07), Color(0.92, 0.96, 1.0, 0.55), -1.0)
 	_wing_r = _make_wing("wing", Vector2(0.15, 0.07), Color(0.92, 0.96, 1.0, 0.55), 1.0)
+	_add_glow_trail(golden)
+
+
+## A short trail of tiny lights the firefly leaves as it drifts (not on Low).
+func _add_glow_trail(golden: bool) -> void:
+	if GraphicsSettings.get_level() == "low":
+		return
+	var trail := CPUParticles3D.new()
+	trail.name = "GlowTrail"
+	trail.amount = 10 if golden else 6
+	trail.lifetime = 0.9
+	trail.local_coords = false
+	trail.direction = Vector3.UP
+	trail.spread = 180.0
+	trail.initial_velocity_min = 0.05
+	trail.initial_velocity_max = 0.25
+	trail.gravity = Vector3(0, 0.15, 0)
+	trail.scale_amount_min = 0.5
+	trail.scale_amount_max = 1.0
+	var curve := Curve.new()
+	curve.add_point(Vector2(0.0, 1.0))
+	curve.add_point(Vector2(1.0, 0.0))
+	trail.scale_amount_curve = curve
+	trail.mesh = _quad("trail_spark", Vector2(0.16, 0.16))
+	trail.material_override = _trail_mat(golden)
+	trail.position = Vector3(0, 0, 0.13)
+	_body.add_child(trail)
+
+
+static func _trail_mat(golden: bool) -> StandardMaterial3D:
+	var key := "trail_gold" if golden else "trail"
+	if not _materials.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.albedo_texture = _glow_texture()
+		mat.albedo_color = Color(1.0, 0.85, 0.3, 0.9) if golden else Color(0.8, 1.0, 0.4, 0.8)
+		_materials[key] = mat
+	return _materials[key]
 
 
 func _build_butterfly() -> void:

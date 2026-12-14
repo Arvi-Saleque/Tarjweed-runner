@@ -101,3 +101,20 @@ Keep new screens to the same rules.
 - https://www.nngroup.com/articles/children-ux-physical-development/
 - https://developers.google.com/building-for-kids/designing-engaging-apps
 - https://www.smashingmagazine.com/2024/02/practical-guide-design-children/
+
+## Heroes and the 3D look (Phase 3)
+
+- The six heroes are the free Quaternius character models already in
+  `assets/Characters/nature_variants`, dressed in code by
+  `scripts/player/player_outfits.gd`: warm brown skin, dark eyes, a small
+  smile and rosy cheeks, short black hair for the boys, a soft rounded hijab
+  with an oval face opening for the girls, smooth (not faceted) shading and a
+  light rim light. No new model files.
+- Stage 1 (the paddy-field village, morning) is the benchmark light: deep blue
+  sky, warm low sun, soft blue-tinted shadows, thin haze. Other stages keep
+  their own presets in `environment_effects.gd`.
+- Rain and storm grey the sky and haze and soften the shadows as they come in.
+- Fireflies leave a short glow trail and coins twinkle, on Medium and High
+  graphics only (Low stays as it was for small phones).
+- Pause and end-of-run cards use the same storybook board as the level-done
+  card: wooden frame, parchment page, ribbon title, round picture buttons.
