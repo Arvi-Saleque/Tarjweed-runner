@@ -47,6 +47,11 @@ var _target_position: Vector3
 var _target_fov: float
 ## A short widening of the view (the letters game's dash after a right answer).
 var _fov_kick: float = 0.0
+## Extreme: how strong camera shakes are (0 off .. 1 full, a player setting)
+## and a lean into the bends of the road (radians).
+var shake_scale: float = 1.0
+var extreme_roll: float = 0.0
+var _roll: float = 0.0
 
 
 func _ready() -> void:
@@ -163,13 +168,16 @@ func _apply_camera_transform(delta: float) -> void:
 	# Lane tilt: a slight roll while the player is still moving across
 	var lane_offset: float = _player.position.x - _player.target_x
 	var tilt_angle: float = deg_to_rad(clampf(lane_offset * lane_tilt_amount, -2.5, 2.5))
-	_camera.rotation.z = lerpf(_camera.rotation.z, tilt_angle, _ease(lane_tilt_sharpness, delta))
+	_roll = lerpf(_roll, extreme_roll, _ease(2.5, delta))
+	_camera.rotation.z = lerpf(_camera.rotation.z, tilt_angle + _roll, _ease(lane_tilt_sharpness, delta))
 
 
 # --- Public API ---
 
 func shake(intensity: float = 0.3, decay: float = 5.0) -> void:
-	_shake_intensity = maxf(_shake_intensity, intensity)
+	if shake_scale <= 0.0:
+		return
+	_shake_intensity = maxf(_shake_intensity, intensity * shake_scale)
 	_shake_decay = decay
 	_shake_time = randf() * 10.0
 

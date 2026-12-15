@@ -22,6 +22,9 @@ extends Control
 signal start_requested(stage: int, level: int)
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
+const ExtremeLaunchScript = preload("res://scripts/extreme/extreme_launch.gd")
+const GameFeatures = preload("res://scripts/game_features.gd")
 const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 const HomeDioramaScript = preload("res://scripts/ui/home_diorama.gd")
 const WorldMapScript = preload("res://scripts/ui/world_map.gd")
@@ -91,6 +94,10 @@ func _ready() -> void:
 	elif GameManager.open_stage_map_on_menu:
 		# Back from a level: show where the child is on the map.
 		_open_map.call_deferred(false)
+	elif GameManager.open_extreme_on_menu:
+		# Back from an Extreme run ("অন্য রাইড"): its start screen again.
+		GameManager.open_extreme_on_menu = false
+		_open_extreme.call_deferred()
 	else:
 		_maybe_show_festival_story.call_deferred()
 
@@ -104,6 +111,7 @@ func _build() -> void:
 	_build_play()
 	_build_bottom()
 	_build_modes()
+	_build_extreme()
 
 	_toast = PanelContainer.new()
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -316,11 +324,70 @@ func _build_modes() -> void:
 		_root.add_child(chip)
 
 
+## Extreme Adventure: a dark flame button of its own, away from the
+## children's play button and ride chips, for teenagers and grown-ups.
+## Hidden when a grown-up turns Extreme off.
+func _build_extreme() -> void:
+	if not ExtremeMode.is_enabled() or not GameFeatures.is_mode_enabled(ExtremeMode.MODE):
+		return
+	var button := KidUI.make_button("", 26, Vector2(270, 196), Color("2A1418"))
+	KidUI.apply_candy_style(button, Color("2A1418"), 30)
+	KidUI.add_shine(button, 30)
+	button.name = "ExtremeButton"
+	button.position = Vector2(1300, 200)
+	button.pivot_offset = button.size * 0.5
+	var ring := Panel.new()
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.position = Vector2(-5, -5)
+	ring.size = button.size + Vector2(10, 10)
+	var ring_style := KidUI.make_style(Color(0, 0, 0, 0), Color("FF7A1A"), 5, 34, 0)
+	ring_style.draw_center = false
+	ring.add_theme_stylebox_override("panel", ring_style)
+	button.add_child(ring)
+	var flame := Control.new()
+	flame.set_script(load("res://scripts/ui/map_icon.gd"))
+	flame.set("kind", "flame")
+	flame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flame.position = Vector2(95, 8)
+	flame.size = Vector2(80, 80)
+	button.add_child(flame)
+	var title := KidUI.make_label("এক্সট্রিম", 40, Color("FFF3E6"))
+	title.add_theme_constant_override("outline_size", 6)
+	title.add_theme_color_override("font_outline_color", Color("5A1A08"))
+	title.position = Vector2(0, 86)
+	title.size = Vector2(270, 54)
+	button.add_child(title)
+	var sub := KidUI.make_label("বড়দের রোমাঞ্চ", 22, Color("FFB070"))
+	sub.position = Vector2(0, 138)
+	sub.size = Vector2(270, 36)
+	button.add_child(sub)
+	button.pressed.connect(_open_extreme)
+	_root.add_child(button)
+	KidUI.breathe(button, 0.02, 2.2)
+
+
+func _open_extreme() -> void:
+	if has_node("ExtremeLaunch"):
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	var launch := Control.new()
+	launch.name = "ExtremeLaunch"
+	launch.set_script(ExtremeLaunchScript)
+	launch.connect("closed", _refresh)
+	add_child(launch)
+
+
 # =============================================================================
 # State
 # =============================================================================
 
 func _refresh() -> void:
+	# Extreme on/off (a grown-up can switch it in their corner).
+	var extreme_button := _root.get_node_or_null("ExtremeButton")
+	if ExtremeMode.is_enabled() and extreme_button == null:
+		_build_extreme()
+	elif extreme_button != null:
+		extreme_button.visible = ExtremeMode.is_enabled()
 	var total_stars := 0
 	for i in ListenManager.get_stage_count():
 		total_stars += ListenManager.get_stage_stars(i + 1)

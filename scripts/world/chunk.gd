@@ -426,6 +426,10 @@ func _spawn_coins() -> void:
 		_spawn_pronunciation_ground_coins()
 		return
 
+	# Extreme places its own coins in the free lanes, clear of the hazards.
+	if GameManager.is_extreme_mode():
+		return
+
 	# No coins on chunks with a giant rock
 	if _has_giant_rock():
 		return

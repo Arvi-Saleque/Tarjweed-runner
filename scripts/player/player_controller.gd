@@ -12,6 +12,7 @@ const DustVFXScript = preload("res://scripts/vfx/dust_vfx.gd")
 const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const VehicleRigScript = preload("res://scripts/adventure/vehicle_rig.gd")
+const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
 
 # --- Signals ---
 signal hit_obstacle
@@ -304,6 +305,11 @@ func _process_swipe(end_pos: Vector2) -> void:
 		if _listen_jump_allowed():
 			if delta_v.y < 0:
 				listen_jump()
+		elif GameManager.is_extreme_mode():
+			if delta_v.y < 0:
+				extreme_jump()
+			else:
+				extreme_slide()
 		elif GameManager.is_normal_mode():
 			if delta_v.y < 0:
 				# Swipe up — jump (blocked near river)
@@ -336,6 +342,13 @@ func _handle_input() -> void:
 	if _listen_jump_allowed():
 		if Input.is_action_just_pressed("jump"):
 			listen_jump()
+
+	# Extreme: jump / slide where the ride can (runner both, bike a hop).
+	if GameManager.is_extreme_mode():
+		if Input.is_action_just_pressed("jump"):
+			extreme_jump()
+		if Input.is_action_just_pressed("slide"):
+			extreme_slide()
 
 	# In Quiz/Pronunciation mode, spacebar jump is disabled — use quiz_jump() from manager
 	if GameManager.is_normal_mode():
@@ -414,6 +427,85 @@ func listen_jump() -> void:
 		_buffer_timer = INPUT_BUFFER_TIME
 
 
+# --- Extreme Adventure ---
+
+func _extreme_can(ability: String) -> bool:
+	var ride: String = AdventureMode.get_mode()
+	if ability == "jump":
+		return ride == "runner" or ride == "bike"
+	return ride == "runner"
+
+
+## Extreme: a jump from the key, a swipe up or the HUD (runner, bike).
+func extreme_jump() -> void:
+	if current_state == PlayerState.DEAD or not GameManager.is_playing() or not _extreme_can("jump"):
+		return
+	if is_grounded or not coyote_timer.is_stopped():
+		_jump()
+		if ExtremeMode.get_haptics():
+			Input.vibrate_handheld(12)
+	else:
+		_input_buffer_jump = true
+		_buffer_timer = INPUT_BUFFER_TIME
+
+
+## Extreme: a slide (runner only); in the air it slams down first.
+func extreme_slide() -> void:
+	if current_state == PlayerState.DEAD or not GameManager.is_playing() or not _extreme_can("slide"):
+		return
+	if is_grounded or current_state == PlayerState.JUMPING:
+		_start_slide()
+	else:
+		_input_buffer_slide = true
+		_buffer_timer = INPUT_BUFFER_TIME
+
+
+func is_sliding() -> bool:
+	return current_state == PlayerState.SLIDING
+
+
+## Extreme: a ramp throws the ride into the air.
+func extreme_launch(force: float) -> void:
+	if current_state == PlayerState.DEAD:
+		return
+	if current_state == PlayerState.SLIDING:
+		_end_slide()
+	current_state = PlayerState.JUMPING
+	vertical_velocity = force
+	is_grounded = false
+	_settle_time = 0.0
+	coyote_timer.stop()
+	AudioManager.play_sfx(AudioManager.sfx_jump, 0.05)
+
+
+## Extreme: a crash ends the run.
+func extreme_crash(hit_node: Node3D = null) -> void:
+	if current_state == PlayerState.DEAD:
+		return
+	hit_obstacle.emit()
+	AudioManager.play_impact()
+	_die(hit_node)
+
+
+## Extreme: dropped into a gap (or the water): down and out of sight.
+func extreme_fall() -> void:
+	if current_state == PlayerState.DEAD:
+		return
+	hit_obstacle.emit()
+	current_state = PlayerState.DEAD
+	vertical_velocity = 0.0
+	footstep_timer.stop()
+	coyote_timer.stop()
+	var tween := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(self, "position:y", -4.5, 0.55)
+
+
+## Extreme: the Shield took the hit: a wobble and a moment to get clear.
+func extreme_shield_hit(hit_node: Node3D = null) -> void:
+	soft_bump(hit_node)
+	_invincible_timer = 1.0
+
+
 ## Letters mode: a soft bump (hay, a puddle, a fallen branch). The runner
 ## wobbles and slows for a moment; no life and no star is lost.
 func soft_bump(hit_node: Node3D = null) -> void:
@@ -455,7 +547,7 @@ func celebrate() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventScreenTouch) or event.pressed:
 		return
-	if current_state == PlayerState.DEAD or not GameManager.is_playing() or not GameManager.is_listen_mode():
+	if current_state == PlayerState.DEAD or not GameManager.is_playing() or not GameManager.is_adventure_world():
 		return
 	if not _last_release_was_tap:
 		return
@@ -484,7 +576,7 @@ func _spawn_step_puff(direction: int) -> void:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.vertex_color_use_as_albedo = true
-	var wet: bool = GameManager.is_listen_mode() and ListenManager.run_weather != "sun"
+	var wet: bool = GameManager.is_adventure_world() and ListenManager.run_weather != "sun"
 	mat.albedo_color = Color(0.82, 0.90, 1.0, 0.55) if wet else Color(0.80, 0.68, 0.50, 0.45)
 	dot.material = mat
 	puff.mesh = dot
@@ -673,7 +765,7 @@ func _apply_gravity(delta: float) -> void:
 
 func _update_lane_position(delta: float) -> void:
 	# Ease X to the target lane: time-based, so it feels the same at any fps.
-	var weather: String = ListenManager.run_weather if GameManager.is_listen_mode() else "sun"
+	var weather: String = ListenManager.run_weather if GameManager.is_adventure_world() else "sun"
 	var sharpness: float = LANE_SHARPNESS * float(LANE_SHARPNESS_WEATHER.get(weather, 1.0))
 	position.x = lerpf(position.x, target_x, 1.0 - exp(-sharpness * delta))
 
