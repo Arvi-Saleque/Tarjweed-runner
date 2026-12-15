@@ -32,7 +32,7 @@ const APEX_SPEED := 1.8
 const APEX_SCALE := 0.55
 const LANE_SHARPNESS := 15.0
 const SEE_AHEAD := 1.5
-const REACTION := 0.25
+var REACTION: float = float(OS.get_environment("EXTREME_REACTION")) if not OS.get_environment("EXTREME_REACTION").is_empty() else 0.25
 
 var _passed: int = 0
 var _failed: int = 0
@@ -70,11 +70,12 @@ func _run() -> void:
 	for r in (rides_env if not rides_env.is_empty() else "car").split(","):
 		rides.append(r)
 	var seeds := int(OS.get_environment("EXTREME_SEEDS")) if not OS.get_environment("EXTREME_SEEDS").is_empty() else 8
-	var seconds := float(OS.get_environment("EXTREME_SECONDS")) if not OS.get_environment("EXTREME_SECONDS").is_empty() else 260.0
+	var seconds := float(OS.get_environment("EXTREME_SECONDS")) if not OS.get_environment("EXTREME_SECONDS").is_empty() else 420.0
 	_check_rules()
 	for ride in rides:
 		_check_fairness(ride, seeds, seconds)
 	ExtremeSpawner.forced_seed = -1
+	ExtremeSpawner.keep_rows = 400
 	await _check_live_run(rides[0])
 	print("extreme_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
@@ -100,7 +101,13 @@ func _check_rules() -> void:
 		and ExtremeMode.speed_for_time(90.0) > ExtremeMode.speed_for_time(60.0)
 		and ExtremeMode.speed_for_time(120.0) > ExtremeMode.speed_for_time(90.0),
 		"%.0f %.0f %.0f %.0f %.0f" % [ExtremeMode.speed_for_time(0.0), ExtremeMode.speed_for_time(30.0), ExtremeMode.speed_for_time(60.0), ExtremeMode.speed_for_time(90.0), ExtremeMode.speed_for_time(120.0)])
-	_check("speed: stops climbing at the top speed", is_equal_approx(ExtremeMode.speed_for_time(1000.0), ExtremeMode.TOP_SPEED))
+	_check("speed: keeps climbing after 2 min, to the top level at 5 min",
+		ExtremeMode.speed_for_time(180.0) > ExtremeMode.speed_for_time(120.0) + 3.0
+		and ExtremeMode.speed_for_time(270.0) > ExtremeMode.speed_for_time(180.0) + 3.0
+		and is_equal_approx(ExtremeMode.speed_for_time(ExtremeMode.TOP_TIME), ExtremeMode.TOP_SPEED),
+		"%.0f %.0f %.0f %.0f m/s" % [ExtremeMode.speed_for_time(120.0), ExtremeMode.speed_for_time(180.0), ExtremeMode.speed_for_time(270.0), ExtremeMode.speed_for_time(300.0)])
+	_check("speed: stays at the top level after 5 min", is_equal_approx(ExtremeMode.speed_for_time(480.0), ExtremeMode.TOP_SPEED)
+		and is_equal_approx(ExtremeMode.speed_for_time(1000.0), ExtremeMode.TOP_SPEED))
 	_check("phases: 0-30-60-90-120 s", ExtremeMode.phase_for_time(10.0) == 0 and ExtremeMode.phase_for_time(45.0) == 1
 		and ExtremeMode.phase_for_time(75.0) == 2 and ExtremeMode.phase_for_time(100.0) == 3 and ExtremeMode.phase_for_time(150.0) == 4)
 	_check("weather: sun, then rain, then storm", ExtremeMode.weather_for_time(20.0) == "sun"
@@ -169,6 +176,7 @@ func _build_track(ride: String, seed_value: int, metres: float) -> Array:
 	ExtremeMode.time_offset = 0.0
 	ExtremeMode.set_ride(ride)
 	ExtremeSpawner.forced_seed = seed_value
+	ExtremeSpawner.keep_rows = 100000
 	ExtremeSpawner.reset(seed_value)
 	var holder := Node3D.new()
 	var list: Array = []
@@ -264,6 +272,11 @@ func _check_fairness(ride: String, seeds: int, seconds: float) -> void:
 				if absf(ht - ct) < 2.0:
 					print("  HAZ t %.2f z %.1f x %.1f %s/%s hw %.1f hd %.1f" % [ht, h.track_z, h.x, h.kind, h.prop, h.hw, h.hd])
 	var ms := Time.get_ticks_msec() - start_ms
+	# Rows get closer together after 2 min, then stay tight past 5 min.
+	var early := _mean_gap(100.0, 120.0)
+	var top := _mean_gap(ExtremeMode.TOP_TIME + 10.0, seconds)
+	if seconds > ExtremeMode.TOP_TIME + 30.0:
+		_check("%s: rows tighter at the top level than at 2 min" % ride, top < early - 0.1, "%.2f s -> %.2f s between rows" % [early, top])
 	_check("%s fairness: bot survives %d runs of %d s (no impossible row)" % [ride, seeds, int(seconds)], crashes == 0,
 		"%d crashes, %d rows, %d ms %s" % [crashes, total_rows, ms, detail])
 	_check("%s: all five phases reached" % ride, phases_seen.size() == 5, str(phases_seen.keys()))
@@ -275,6 +288,22 @@ func _check_fairness(ride: String, seeds: int, seconds: float) -> void:
 		if not kinds_seen.has(k):
 			missing.append(k)
 	_check("%s: row kinds used (%s)" % [ride, ", ".join(want)], missing.is_empty(), "missing %s, seen %s" % [str(missing), str(kinds_seen.keys())])
+
+
+## Mean seconds between planned rows in a time window (last seed's run).
+func _mean_gap(from_t: float, to_t: float) -> float:
+	var last := -1.0
+	var sum := 0.0
+	var n := 0
+	for row: Dictionary in ExtremeSpawner.planned:
+		var t := float(row["t"])
+		if t < from_t or t > to_t:
+			continue
+		if last >= 0.0:
+			sum += t - last
+			n += 1
+		last = t
+	return sum / float(maxi(n, 1))
 
 
 ## Drives one run. Returns {ok, why}.

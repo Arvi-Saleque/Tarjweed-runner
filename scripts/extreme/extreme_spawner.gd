@@ -34,6 +34,7 @@ const FIRST_ROW_DISTANCE := 72.0
 const MIN_GAP_AFTER_ACTION := 1.0
 const GAP_BY_PHASE: Array[float] = [1.5, 1.25, 1.05, 0.9, 0.8]
 const BEND_GAP := 0.62
+const BEND_GAP_TOP := 0.5
 const PICKUPS: Array[String] = ["nitro", "shield", "magnet", "slowmo"]
 
 ## Planner state for the run being played (reset when a new run's first
@@ -49,10 +50,14 @@ static var _pickup_cycle: Array[String] = []
 static var _rng := RandomNumberGenerator.new()
 ## Rows planned this run (the check scene reads this).
 static var rows_planned: int = 0
+## 0..1: how far past two minutes the row being planned is (see pressure_for_time).
+static var _pressure: float = 0.0
 static var log_rows: bool = false
 static var planned: Array[Dictionary] = []
 ## The check scene sets this so each test run plans the same path again.
 static var forced_seed: int = -1
+## How many planned rows to keep (the check scene keeps a whole run).
+static var keep_rows: int = 400
 
 
 static func reset(seed_value: int = -1) -> void:
@@ -112,6 +117,8 @@ static func _plan_row(chunk: Node3D, chunk_start: float, ride: String, generator
 	var local_z: float = row_z - chunk_start
 	var can := abilities(ride)
 
+	_pressure = ExtremeMode.pressure_for_time(t)
+	var bend_gap: float = lerpf(BEND_GAP, BEND_GAP_TOP, _pressure)
 	var row := {"z": row_z, "t": t, "phase": phase, "type": "", "passable": [], "action": false}
 	var gap_s: float = _gap_for(phase, t)
 	var passable: Array[int] = []
@@ -130,7 +137,7 @@ static func _plan_row(chunk: Node3D, chunk_start: float, ride: String, generator
 				h.bend = bend_dir
 		passable = [free_lane]
 		row["type"] = "bend"
-		gap_s = BEND_GAP if not _bend_rows.is_empty() else maxf(gap_s, 1.0)
+		gap_s = bend_gap if not _bend_rows.is_empty() else maxf(gap_s, 1.0)
 		_coins_line(chunk, local_z, free_lane, generator, 3)
 	elif t >= _next_rest_time:
 		# A breather: a power-up in a lane you can reach, coins around it.
@@ -140,7 +147,8 @@ static func _plan_row(chunk: Node3D, chunk_start: float, ride: String, generator
 		passable = [0, 1, 2]
 		row["type"] = "rest"
 		gap_s = maxf(gap_s, 1.8)
-		_next_rest_time = t + _rng.randf_range(16.0, 22.0)
+		# Power-ups (a Shield is a second chance) come less often near the top.
+		_next_rest_time = t + _rng.randf_range(16.0, 22.0) + _pressure * 12.0
 	else:
 		var type: String = _pick_type(ride, phase, can, dt)
 		row["type"] = type
@@ -239,7 +247,7 @@ static func _plan_row(chunk: Node3D, chunk_start: float, ride: String, generator
 			"bend":
 				_start_bends(chunk, local_z, safe, ride)
 				passable = [safe]
-				gap_s = BEND_GAP
+				gap_s = bend_gap
 			"boost":
 				for lane in 3:
 					if lane != safe and _rng.randf() < 0.7:
@@ -266,7 +274,7 @@ static func _plan_row(chunk: Node3D, chunk_start: float, ride: String, generator
 	row["reach"] = reach
 	row["dt"] = dt
 	planned.append(row)
-	if planned.size() > 400:
+	if planned.size() > keep_rows:
 		planned.pop_front()
 	rows_planned += 1
 	if log_rows:
@@ -280,9 +288,11 @@ static func _plan_row(chunk: Node3D, chunk_start: float, ride: String, generator
 
 static func _gap_for(phase: int, t: float) -> float:
 	var base: float = GAP_BY_PHASE[clampi(phase, 0, GAP_BY_PHASE.size() - 1)]
-	if t > 150.0:
-		base = lerpf(0.8, 0.72, clampf((t - 150.0) / 90.0, 0.0, 1.0))
-	return base + ExtremeMode.visibility_slack(t) + _rng.randf_range(0.0, 0.25)
+	# Past two minutes the rows keep closing in until the top level (5 min).
+	var p := ExtremeMode.pressure_for_time(t)
+	if p > 0.0:
+		base = lerpf(0.8, 0.5, p)
+	return base + ExtremeMode.visibility_slack(t) + _rng.randf_range(0.0, lerpf(0.25, 0.06, p))
 
 
 static func _reachable(from: Array[int], dt: float) -> Array[int]:
@@ -313,7 +323,8 @@ static func _closest(lanes: Array[int], target: int) -> int:
 static func _pick_type(ride: String, phase: int, can: Dictionary, dt: float) -> String:
 	var options: Dictionary = {}
 	options["single"] = [6.0, 3.0, 1.5, 1.0, 0.6][phase]
-	options["double"] = [1.5, 4.0, 4.0, 4.0, 4.0][phase]
+	options["double"] = [1.5, 4.0, 4.0, 4.0, 4.0][phase] + _pressure * 2.0
+	options["single"] = float(options["single"]) * (1.0 - _pressure * 0.6)
 	var after_action_ok: bool = dt >= MIN_GAP_AFTER_ACTION - 0.01
 	if bool(can["jump"]) and after_action_ok:
 		options["jump_wide"] = [1.2, 1.2, 1.0, 1.0, 1.0][phase]
@@ -321,16 +332,16 @@ static func _pick_type(ride: String, phase: int, can: Dictionary, dt: float) -> 
 	if bool(can["slide"]) and after_action_ok:
 		options["slide_wide"] = [1.0, 1.0, 1.0, 1.0, 1.0][phase]
 	if (bool(can["jump"]) or bool(can["slide"])) and phase >= 2 and after_action_ok:
-		options["mixed"] = [0.0, 0.0, 1.5, 2.0, 2.5][phase]
+		options["mixed"] = [0.0, 0.0, 1.5, 2.0, 2.5][phase] + _pressure * 1.0
 	if phase >= 2:
-		options["moving"] = [0.0, 0.0, 1.5, 2.0, 2.2][phase]
+		options["moving"] = [0.0, 0.0, 1.5, 2.0, 2.2][phase] + _pressure * 1.5
 	if ride == "car" or ride == "bike":
 		options["ramp_gap"] = [0.0, 0.6, 0.8, 0.9, 1.0][phase] if ride == "car" else [0.0, 0.3, 0.5, 0.5, 0.5][phase]
 		options["ramp_bonus"] = [0.3, 0.5, 0.4, 0.3, 0.3][phase]
 	if (ride == "bike" or ride == "boat") and phase >= 2:
 		options["narrow"] = [0.0, 0.0, 0.8, 1.0, 1.0][phase]
 	if phase >= 3:
-		options["bend"] = [0.0, 0.0, 0.0, 0.9, 1.1][phase]
+		options["bend"] = [0.0, 0.0, 0.0, 0.9, 1.1][phase] + _pressure * 0.9
 	if ride == "boat" and phase >= 1:
 		options["boost"] = [0.0, 0.7, 0.6, 0.5, 0.5][phase]
 	var total := 0.0
