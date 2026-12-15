@@ -361,14 +361,14 @@ func get_difficulty_profile() -> Dictionary:
 
 func get_effective_max_speed() -> float:
 	if is_extreme_mode():
-		return ExtremeMode.TOP_SPEED
+		return ExtremeMode.top_speed()
 	var profile: Dictionary = get_difficulty_profile()
 	return MAX_SPEED * float(profile.get("max_speed_scale", 1.0))
 
 
 func get_effective_base_speed() -> float:
 	if is_extreme_mode():
-		return ExtremeMode.START_SPEED
+		return ExtremeMode.start_speed()
 	if is_pronunciation_mode():
 		return PRONUNCIATION_SPEED
 	if is_listen_mode():

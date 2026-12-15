@@ -551,6 +551,7 @@ func _build_extreme_stack() -> void:
 	var parent := get_parent()
 	var parts := [
 		["ExtremeDirector", "res://scripts/extreme/extreme_director.gd", "Node"],
+		["ExtremeBend", "res://scripts/extreme/extreme_bend.gd", "Node"],
 		["ExtremeAudio", "res://scripts/extreme/extreme_audio.gd", "Node"],
 		["ExtremeHUD", "res://scripts/extreme/extreme_hud.gd", "CanvasLayer"],
 		["ExtremeGameOver", "res://scripts/extreme/extreme_game_over.gd", "CanvasLayer"],

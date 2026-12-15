@@ -18,9 +18,12 @@ extends RefCounted
 ##   extreme_flash     bool, lightning flashes on screen
 ##   extreme_haptics   bool, phone vibration
 ##   extreme_volume    0..1, the Extreme soundtrack layers
-##   extreme_records   {ride: {score, distance, time, runs}}
+##   extreme_difficulty hard | extreme | nightmare
+##   extreme_records   {ride: {...}} for Extreme, {"ride:hard": {...}} and
+##                     {"ride:nightmare": {...}} for the other two levels
 
 const MODE := "extreme"
+const ExtremeEvents = preload("res://scripts/extreme/extreme_events.gd")
 
 const KEY_ENABLED := "extreme_enabled"
 const KEY_RIDE := "extreme_ride"
@@ -31,6 +34,56 @@ const KEY_FLASH := "extreme_flash"
 const KEY_HAPTICS := "extreme_haptics"
 const KEY_VOLUME := "extreme_volume"
 const KEY_RECORDS := "extreme_records"
+const KEY_DIFFICULTY := "extreme_difficulty"
+
+## Three levels. Each has its own speed curve per ride, how soon it reaches
+## its top level, how tight the rows get there, how often power-ups and
+## events come, and how many mistakes it forgives.
+const DIFFICULTIES: Array[String] = ["hard", "extreme", "nightmare"]
+const DIFFICULTY_NAMES := {
+	"hard": "হার্ড",
+	"extreme": "এক্সট্রিম",
+	"nightmare": "নাইটমেয়ার",
+}
+const DIFFICULTY_LINES := {
+	"hard": "দ্রুত, একটা ভুল মাফ",
+	"extreme": "খুব দ্রুত, ভুলের সুযোগ নেই",
+	"nightmare": "সর্বোচ্চ গতি, জটিল বাধা, ঝড়-রাত",
+}
+const DIFFICULTY_COLORS := {
+	"hard": Color("FFB02E"),
+	"extreme": Color("FF5A1F"),
+	"nightmare": Color("B44CFF"),
+}
+## top_time: seconds until the top level (speed and row gaps stop changing).
+## min_gap: seconds between rows at the top level. rest: seconds between
+## power-up breathers. spare: mistakes forgiven in a run. events: seconds
+## between random events. shield_every: a Shield every n-th breather.
+const DIFFICULTY_RULES := {
+	"hard": {"top_time": 240.0, "min_gap": 0.62, "rest": Vector2(18.0, 24.0), "spare": 1,
+		"events": Vector2(38.0, 50.0), "shield_every": 2, "combo": 0.0},
+	"extreme": {"top_time": 160.0, "min_gap": 0.55, "rest": Vector2(24.0, 32.0), "spare": 0,
+		"events": Vector2(28.0, 38.0), "shield_every": 3, "combo": 0.6},
+	"nightmare": {"top_time": 100.0, "min_gap": 0.5, "rest": Vector2(34.0, 44.0), "spare": 0,
+		"events": Vector2(18.0, 26.0), "shield_every": 5, "combo": 1.0},
+}
+## Game speed (m/s) per ride: start, and top for hard / extreme / nightmare.
+## The world of each ride is built at its own scale, so the speedometer
+## shows each ride in its own unit at believable numbers (SPEED_UNITS).
+const RIDE_SPEEDS := {
+	"runner": {"start": 12.0, "top": [30.0, 34.0, 38.0]},
+	"car": {"start": 16.0, "top": [42.0, 48.0, 54.0]},
+	"bike": {"start": 14.0, "top": [34.0, 38.0, 42.0]},
+	"boat": {"start": 12.0, "top": [32.0, 36.0, 40.0]},
+}
+## [unit, game m/s -> shown number]. Car: real km/h. Runner: a sprint
+## (13 to 40 km/h). Bike: a mountain bike (20 to 59 km/h). Boat: knots.
+const SPEED_UNITS := {
+	"runner": ["কিমি/ঘ", 1.05],
+	"car": ["কিমি/ঘ", 3.6],
+	"bike": ["কিমি/ঘ", 1.4],
+	"boat": ["নট", 1.1],
+}
 
 const RIDES: Array[String] = ["runner", "car", "bike", "boat"]
 const RIDE_NAMES := {
@@ -81,15 +134,101 @@ const SPEED_CURVE: Array[Vector2] = [
 	Vector2(210.0, 38.0),
 	Vector2(300.0, 46.0),
 ]
-const START_SPEED := 14.0
-const TOP_SPEED := 46.0
-## When the run reaches its top level (speed and how tight the rows are).
-const TOP_TIME := 300.0
+## The shape every level and ride follows (speeds of the original car
+## curve; speed_for_time maps it onto the ride's own start and top speed and
+## squeezes it into the level's top_time).
+const BASE_START := 14.0
+const BASE_TOP := 46.0
+const BASE_TOP_TIME := 300.0
 const PHASE_TIMES: Array[float] = [0.0, 30.0, 60.0, 90.0, 120.0]
 const PHASE_NAMES: Array[String] = ["শুরু", "গতি বাড়ছে", "বৃষ্টি নামছে", "ঝড়", "এক্সট্রিম"]
 
 ## A test or the video can start a run further along the curve.
 static var time_offset: float = 0.0
+
+## The level and ride the curve functions answer for (see configure).
+static var _cfg_ride: String = ""
+static var _cfg_diff: String = ""
+static var _k: float = 1.0
+static var _v0: float = 14.0
+static var _v1: float = 46.0
+static var _rules: Dictionary = {}
+
+
+## Reads the chosen ride and level (or takes them from a test) and sets the
+## curve up for them. Called when a run starts; cheap to call again.
+static func configure(ride: String = "", diff: String = "") -> void:
+	if ride.is_empty():
+		ride = get_ride()
+	if diff.is_empty():
+		diff = get_difficulty()
+	_cfg_ride = ride
+	_cfg_diff = diff
+	_rules = DIFFICULTY_RULES.get(diff, DIFFICULTY_RULES["extreme"])
+	_k = BASE_TOP_TIME / float(_rules["top_time"])
+	var speeds: Dictionary = RIDE_SPEEDS.get(ride, RIDE_SPEEDS["car"])
+	_v0 = float(speeds["start"])
+	_v1 = float((speeds["top"] as Array)[maxi(DIFFICULTIES.find(diff), 0)])
+
+
+static func _ensure() -> void:
+	if _cfg_ride.is_empty():
+		configure()
+
+
+static func rules() -> Dictionary:
+	_ensure()
+	return _rules
+
+
+static func get_difficulty() -> String:
+	var diff := str(SaveManager.get_setting(KEY_DIFFICULTY, "extreme"))
+	return diff if DIFFICULTIES.has(diff) else "extreme"
+
+
+static func set_difficulty(diff: String) -> void:
+	if DIFFICULTIES.has(diff):
+		SaveManager.set_setting(KEY_DIFFICULTY, diff)
+
+
+static func current_difficulty() -> String:
+	_ensure()
+	return _cfg_diff
+
+
+static func current_ride() -> String:
+	_ensure()
+	return _cfg_ride
+
+
+static func top_time() -> float:
+	_ensure()
+	return float(_rules["top_time"])
+
+
+static func start_speed() -> float:
+	_ensure()
+	return _v0
+
+
+static func top_speed() -> float:
+	_ensure()
+	return _v1
+
+
+## Curve time: the run time squeezed so every level reaches its top at its
+## own top_time (the weather, the phases and the sound follow it too).
+static func curve_t(t: float) -> float:
+	_ensure()
+	return t * _k
+
+
+## The speedometer: [number, unit] for a game speed on a ride.
+static func display_speed(game_speed: float, ride: String = "") -> Array:
+	if ride.is_empty():
+		ride = current_ride()
+	var unit: Array = SPEED_UNITS.get(ride, SPEED_UNITS["car"])
+	return [int(round(game_speed * float(unit[1]))), str(unit[0])]
 
 
 static func is_enabled() -> bool:
@@ -172,34 +311,44 @@ static func set_volume(value: float) -> void:
 # Difficulty curve
 # =============================================================================
 
-static func speed_for_time(t: float) -> float:
-	if t <= SPEED_CURVE[0].x:
+static func _base_speed(ct: float) -> float:
+	if ct <= SPEED_CURVE[0].x:
 		return SPEED_CURVE[0].y
 	for i in range(1, SPEED_CURVE.size()):
 		var a: Vector2 = SPEED_CURVE[i - 1]
 		var b: Vector2 = SPEED_CURVE[i]
-		if t <= b.x:
-			return lerpf(a.y, b.y, (t - a.x) / (b.x - a.x))
+		if ct <= b.x:
+			# Smooth steps, so the climb eases in and out (warm-up, survival,
+			# then flat at the top).
+			return lerpf(a.y, b.y, smoothstep(0.0, 1.0, (ct - a.x) / (b.x - a.x)) * 0.35 + (ct - a.x) / (b.x - a.x) * 0.65)
 	return SPEED_CURVE[SPEED_CURVE.size() - 1].y
 
 
+## Speed (m/s) at run time t for the configured ride and level.
+static func speed_for_time(t: float) -> float:
+	_ensure()
+	var n := (_base_speed(t * _k) - BASE_START) / (BASE_TOP - BASE_START)
+	return lerpf(_v0, _v1, n)
+
+
 static func phase_for_time(t: float) -> int:
+	var ct := curve_t(t)
 	var phase := 0
 	for i in PHASE_TIMES.size():
-		if t >= PHASE_TIMES[i]:
+		if ct >= PHASE_TIMES[i]:
 			phase = i
 	return phase
 
 
-## 0 until two minutes, then up to 1 at the top level (five minutes):
-## how much tighter and faster the path gets after the last phase.
+## 0 until the last phase, then up to 1 at the level's top level: how much
+## tighter and faster the path gets after the last phase.
 static func pressure_for_time(t: float) -> float:
-	return clampf((t - 120.0) / (TOP_TIME - 120.0), 0.0, 1.0)
+	return clampf((curve_t(t) - 120.0) / (BASE_TOP_TIME - 120.0), 0.0, 1.0)
 
 
-## 0 at the start .. 1 at 2.5 minutes: how wild the weather and sound are.
+## 0 at the start .. 1 half-way to the top: how wild the weather and sound are.
 static func intensity_for_time(t: float) -> float:
-	return clampf(t / 150.0, 0.0, 1.0)
+	return clampf(curve_t(t) / 150.0, 0.0, 1.0)
 
 
 # =============================================================================
@@ -211,9 +360,18 @@ static func get_records() -> Dictionary:
 	return (data as Dictionary).duplicate(true) if data is Dictionary else {}
 
 
-static func get_record(ride: String) -> Dictionary:
+## Where a ride's records for a level are kept (Extreme keeps the ride's
+## own key, so records from before the levels came stay Extreme records).
+static func record_key(ride: String, diff: String = "") -> String:
+	if diff.is_empty():
+		diff = get_difficulty()
+	return ride if diff == "extreme" else "%s:%s" % [ride, diff]
+
+
+static func get_record(ride: String, diff: String = "") -> Dictionary:
 	var all := get_records()
-	var record: Dictionary = all.get(ride, {}) if all.get(ride, {}) is Dictionary else {}
+	var key := record_key(ride, diff)
+	var record: Dictionary = all.get(key, {}) if all.get(key, {}) is Dictionary else {}
 	return {
 		"score": int(record.get("score", 0)),
 		"distance": int(record.get("distance", 0)),
@@ -224,8 +382,8 @@ static func get_record(ride: String) -> Dictionary:
 
 ## Saves a finished run; returns which records it beat
 ## {"score": bool, "distance": bool, "time": bool, "before": old record}.
-static func submit_run(ride: String, score: int, distance: int, time: float) -> Dictionary:
-	var before := get_record(ride)
+static func submit_run(ride: String, score: int, distance: int, time: float, diff: String = "") -> Dictionary:
+	var before := get_record(ride, diff)
 	var beat := {
 		"score": score > int(before["score"]),
 		"distance": distance > int(before["distance"]),
@@ -239,7 +397,7 @@ static func submit_run(ride: String, score: int, distance: int, time: float) -> 
 		"runs": int(before["runs"]) + 1,
 	}
 	var all := get_records()
-	all[ride] = after
+	all[record_key(ride, diff)] = after
 	SaveManager.set_setting(KEY_RECORDS, all)
 	SaveManager.save_now()
 	return beat
@@ -272,7 +430,11 @@ static func format_time(seconds: float) -> String:
 ## 0-60 s clear (a golden sunset from ~35 s), rain from 62 s, storm from
 ## 92 s, fog rolls in from 120 s; after 150 s it keeps cycling (storm, rain
 ## with fog, a short clear spell, storm in the night ...).
-static func weather_for_time(t: float) -> String:
+static func weather_for_time(run_t: float) -> String:
+	var forced := ExtremeEvents.weather_override(run_t)
+	if not forced.is_empty():
+		return forced
+	var t := curve_t(run_t)
 	if t < 62.0:
 		return "sun"
 	if t < 92.0:
@@ -287,7 +449,8 @@ static func weather_for_time(t: float) -> String:
 	return "storm"
 
 
-static func fog_for_time(t: float) -> float:
+static func fog_for_time(run_t: float) -> float:
+	var t := curve_t(run_t)
 	if t < 115.0:
 		return 0.0
 	if t < 150.0:
@@ -303,7 +466,18 @@ static func fog_for_time(t: float) -> float:
 
 ## Time of day as a blend: 0 noon, 1 sunset, 2 night. Noon to 35 s, sunset
 ## by 55 s, night by 145 s; after that it stays night with a dawn now and then.
-static func daylight_for_time(t: float) -> float:
+static func daylight_for_time(run_t: float) -> float:
+	var base := _daylight_base(run_t)
+	if ExtremeEvents.is_active(run_t, "night"):
+		# Night falls (and lifts) over 3 s, not in one frame.
+		var now: Dictionary = ExtremeEvents.at(run_t)
+		var w := clampf(minf(run_t - float(now["start"]), float(now["end"]) - run_t) / 3.0, 0.0, 1.0)
+		return lerpf(base, 2.0, w)
+	return base
+
+
+static func _daylight_base(run_t: float) -> float:
+	var t := curve_t(run_t)
 	if t < 35.0:
 		return 0.0
 	if t < 55.0:

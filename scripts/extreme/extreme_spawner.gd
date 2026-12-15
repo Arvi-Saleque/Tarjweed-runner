@@ -28,6 +28,8 @@ const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
 const ExtremeProps = preload("res://scripts/extreme/extreme_props.gd")
 const HazardScript = preload("res://scripts/extreme/extreme_hazard.gd")
 const CoinScript = preload("res://scripts/collectibles/coin.gd")
+const ExtremeEvents = preload("res://scripts/extreme/extreme_events.gd")
+const ExtremeTrack = preload("res://scripts/extreme/extreme_track.gd")
 
 const LANE_X: Array[float] = [-2.0, 0.0, 2.0]
 const FIRST_ROW_DISTANCE := 72.0
@@ -58,6 +60,9 @@ static var planned: Array[Dictionary] = []
 static var forced_seed: int = -1
 ## How many planned rows to keep (the check scene keeps a whole run).
 static var keep_rows: int = 400
+## The run's seed (shared with the events and the track layout).
+static var run_seed: int = 0
+static var _pickups_since_shield: int = 0
 
 
 static func reset(seed_value: int = -1) -> void:
@@ -71,10 +76,21 @@ static func reset(seed_value: int = -1) -> void:
 	_pickup_cycle = []
 	rows_planned = 0
 	planned.clear()
+	_pickups_since_shield = 0
+	# The level and ride chosen for this run set the speed curve and rules.
+	ExtremeMode.configure()
 	if seed_value >= 0:
-		_rng.seed = seed_value
+		run_seed = seed_value
 	else:
 		_rng.randomize()
+		run_seed = _rng.randi() % 1000000
+	_rng.seed = run_seed
+	var rules: Dictionary = ExtremeMode.rules()
+	var rest: Vector2 = rules["rest"]
+	_next_rest_time = ExtremeMode.time_offset + minf(16.0, rest.x)
+	var ride := ExtremeMode.current_ride()
+	ExtremeEvents.reset(run_seed, ride, rules["events"], ExtremeMode.time_offset + 24.0)
+	ExtremeTrack.reset(run_seed, ride, ExtremeMode.current_difficulty())
 
 
 static func abilities(ride: String) -> Dictionary:
@@ -118,8 +134,12 @@ static func _plan_row(chunk: Node3D, chunk_start: float, ride: String, generator
 	var can := abilities(ride)
 
 	_pressure = ExtremeMode.pressure_for_time(t)
-	var bend_gap: float = lerpf(BEND_GAP, BEND_GAP_TOP, _pressure)
+	var bend_gap: float = maxf(lerpf(BEND_GAP, BEND_GAP_TOP, _pressure), float(ExtremeMode.rules()["min_gap"]) - 0.02)
 	var row := {"z": row_z, "t": t, "phase": phase, "type": "", "passable": [], "action": false}
+	var event: String = ExtremeEvents.kind_at(t)
+	var piece: Dictionary = ExtremeTrack.piece_at(-row_z)
+	row["event"] = event
+	row["piece"] = str(piece.get("kind", ""))
 	var gap_s: float = _gap_for(phase, t)
 	var passable: Array[int] = []
 	var action := false
@@ -148,12 +168,109 @@ static func _plan_row(chunk: Node3D, chunk_start: float, ride: String, generator
 		row["type"] = "rest"
 		gap_s = maxf(gap_s, 1.8)
 		# Power-ups (a Shield is a second chance) come less often near the top.
-		_next_rest_time = t + _rng.randf_range(16.0, 22.0) + _pressure * 12.0
+		var rest: Vector2 = ExtremeMode.rules()["rest"]
+		_next_rest_time = t + _rng.randf_range(rest.x, rest.y)
 	else:
-		var type: String = _pick_type(ride, phase, can, dt)
+		var type: String = _event_type(event, str(row["piece"]), ride, phase, can, dt)
+		if type.is_empty():
+			type = _pick_type(ride, phase, can, dt)
 		row["type"] = type
 		var safe: int = reach[_rng.randi() % reach.size()]
 		match type:
+			"rush":
+				# Traffic rush: two lanes of traffic (one of them often still
+				# changing lane far ahead), the third lane free.
+				if safe == 1 or _rng.randf() < 0.4:
+					for lane in 3:
+						if lane != safe:
+							_block(chunk, local_z, lane, _traffic_kind(ride), ride, speed)
+					passable = [safe]
+				else:
+					# The far lane has a vehicle moving over from the middle,
+					# and a second one right behind it keeps the middle. Only
+					# 3 m apart, so the pair is one row to the eye and eats
+					# none of the time to the next row.
+					var other: int = 2 if safe == 0 else 0
+					_moving(chunk, local_z, 1, other, ride, speed)
+					_block(chunk, local_z - 3.0, 1, _traffic_kind(ride), ride, speed)
+					passable = [safe]
+				_coins_line(chunk, local_z, safe, generator, 4)
+			"rockfall":
+				# Rocks fall onto the road well ahead, each on a red warning
+				# mark that is there from the moment the row comes into view.
+				var count: int = 2 if (_rng.randf() < 0.55 + _pressure * 0.3) else 1
+				var lanes_hit: Array[int] = []
+				for lane in 3:
+					if lane != safe:
+						lanes_hit.append(lane)
+				if count == 1:
+					lanes_hit = [lanes_hit[_rng.randi() % 2]]
+				for lane in lanes_hit:
+					_falling_rock(chunk, local_z, lane, ride, speed)
+				for lane in 3:
+					if not lanes_hit.has(lane):
+						passable.append(lane)
+				_coins_line(chunk, local_z, safe, generator, 3)
+			"flood":
+				# Flood water over the road: deep water slows you in one
+				# lane, something stuck in the water blocks another.
+				_flood_sheet(chunk, local_z, ride)
+				var lanes_left: Array[int] = []
+				for lane in 3:
+					if lane != safe:
+						lanes_left.append(lane)
+				var blocked: int = lanes_left[_rng.randi() % 2]
+				_block(chunk, local_z, blocked, _block_kind(ride, phase), ride, speed)
+				for lane in lanes_left:
+					if lane != blocked:
+						_slow_patch(chunk, local_z, lane, ride, "flood")
+						passable.append(lane)
+				passable.append(safe)
+				_coins_line(chunk, local_z, safe, generator, 3)
+			"giant_wave":
+				# A giant wave over two lanes: steer to the gap.
+				var wave_lanes: Array[int] = []
+				if safe == 2 or (safe == 1 and _rng.randf() < 0.5):
+					wave_lanes.assign([0, 1])
+				else:
+					wave_lanes.assign([1, 2])
+				if safe == 1:
+					safe = 2 if wave_lanes == [0, 1] else 0
+					if not reach.has(safe):
+						# Cannot get there in time: a single wave instead.
+						wave_lanes.assign([0] if safe == 2 else [2])
+						safe = 1
+				_giant_wave(chunk, local_z, wave_lanes, ride)
+				for lane in 3:
+					if not wave_lanes.has(lane):
+						passable.append(lane)
+				_coins_line(chunk, local_z, safe, generator, 3)
+			"rapids":
+				# Rapids: a fast current in the free lane, rocks in the rest.
+				for lane in 3:
+					if lane != safe:
+						_block(chunk, local_z, lane, "water_rock" if _rng.randf() < 0.7 else "float_log", ride, speed)
+				_boost(chunk, local_z + 3.0, safe, ride)
+				passable = [safe]
+			"bridge_gap":
+				# A broken bridge: holes in two lanes, one lane still whole.
+				for lane in 3:
+					if lane != safe:
+						_lane_gap(chunk, local_z, lane, ride, 3.2)
+				passable = [safe]
+				_coins_line(chunk, local_z + 3.0, safe, generator, 3)
+				gap_s = maxf(gap_s, 0.9)
+			"pillars":
+				# The boat under a bridge: pillars stand in two lanes.
+				for lane in 3:
+					if lane != safe:
+						var pillar := _block(chunk, local_z, lane, "pillar", ride, speed)
+						pillar.set("half_depth", 0.7)
+				var deck := ExtremeProps.build("bridge_deck", ride, _rng)
+				deck.position = Vector3(0.0, 0.0, local_z)
+				chunk.add_child(deck)
+				passable = [safe]
+				_coins_line(chunk, local_z, safe, generator, 3)
 			"single":
 				var lane: int = _rng.randi() % 3
 				if reach.size() == 1 and lane == reach[0]:
@@ -291,7 +408,7 @@ static func _gap_for(phase: int, t: float) -> float:
 	# Past two minutes the rows keep closing in until the top level (5 min).
 	var p := ExtremeMode.pressure_for_time(t)
 	if p > 0.0:
-		base = lerpf(0.8, 0.5, p)
+		base = lerpf(0.8, float(ExtremeMode.rules()["min_gap"]), p)
 	return base + ExtremeMode.visibility_slack(t) + _rng.randf_range(0.0, lerpf(0.25, 0.06, p))
 
 
@@ -344,6 +461,17 @@ static func _pick_type(ride: String, phase: int, can: Dictionary, dt: float) -> 
 		options["bend"] = [0.0, 0.0, 0.0, 0.9, 1.1][phase] + _pressure * 0.9
 	if ride == "boat" and phase >= 1:
 		options["boost"] = [0.0, 0.7, 0.6, 0.5, 0.5][phase]
+	# Harder levels mix more: more two-lane walls, lane-changing traffic and
+	# rows that need a jump or a slide in the only free lane.
+	var combo: float = float(ExtremeMode.rules()["combo"])
+	if combo > 0.0:
+		options["double"] = float(options["double"]) + combo * 1.5
+		if options.has("mixed"):
+			options["mixed"] = float(options["mixed"]) + combo * 1.2
+		if options.has("moving"):
+			options["moving"] = float(options["moving"]) + combo * 1.2
+		if options.has("bend"):
+			options["bend"] = float(options["bend"]) + combo * 0.5
 	var total := 0.0
 	for key: String in options:
 		total += float(options[key])
@@ -495,13 +623,15 @@ static func _ramp(chunk: Node3D, local_z: float, lane: int, ride: String) -> voi
 	h.set("lanes", [lane] as Array[int])
 
 
-static func _slow_patch(chunk: Node3D, local_z: float, lane: int, ride: String) -> void:
+static func _slow_patch(chunk: Node3D, local_z: float, lane: int, ride: String, force_prop: String = "") -> void:
 	var prop := "mud"
 	match ride:
 		"car":
 			prop = "oil"
 		"boat":
 			prop = "hyacinth"
+	if not force_prop.is_empty():
+		prop = force_prop
 	var h := _hazard(chunk, local_z, LANE_X[lane], "slow", prop, ride)
 	h.set("half_depth", 1.2)
 	h.set("lanes", [lane] as Array[int])
@@ -528,8 +658,14 @@ static func _pickup(chunk: Node3D, local_z: float, lane: int, pickup_kind: Strin
 
 
 static func _next_pickup(ride: String) -> String:
+	# A Shield (a second chance) every `shield_every` power-ups: every other
+	# one on Hard, every third on Extreme, every fifth on Nightmare.
+	_pickups_since_shield += 1
+	if _pickups_since_shield >= int(ExtremeMode.rules()["shield_every"]):
+		_pickups_since_shield = 0
+		return "shield"
 	if _pickup_cycle.is_empty():
-		_pickup_cycle = PICKUPS.duplicate()
+		_pickup_cycle = ["nitro", "magnet", "slowmo"]
 		# Shuffle with our own generator (repeatable in the check scene).
 		for i in range(_pickup_cycle.size() - 1, 0, -1):
 			var j := _rng.randi() % (i + 1)
@@ -538,7 +674,7 @@ static func _next_pickup(ride: String) -> String:
 			_pickup_cycle[j] = tmp
 	var kind: String = _pickup_cycle.pop_front()
 	if ride == "runner" and kind == "nitro" and _rng.randf() < 0.3:
-		kind = "shield"
+		kind = "magnet"
 	return kind
 
 
@@ -576,6 +712,69 @@ static func _lane_is_free(chunk: Node3D, local_z: float, lane: int) -> bool:
 			if absf(child.position.z - local_z) < 0.1 and absf(child.position.x - LANE_X[lane]) < 0.5 and str(child.get("kind")) == "block":
 				return false
 	return true
+
+
+## The row type an event or a set piece of the track asks for ("" = the
+## usual mix). Events take about two rows in three; the rest stay normal so
+## an event never turns into one repeated pattern.
+static func _event_type(event: String, piece: String, ride: String, phase: int, can: Dictionary, dt: float) -> String:
+	if piece == "bridge" and _rng.randf() < 0.55:
+		return "pillars" if ride == "boat" else "bridge_gap"
+	if piece == "tunnel" and _rng.randf() < 0.5:
+		return "rush" if (ride == "car" or ride == "bike") else "double"
+	match event:
+		"rush":
+			if _rng.randf() < 0.75:
+				return "rush"
+		"rockfall":
+			if _rng.randf() < 0.7:
+				return "rockfall"
+		"flood":
+			if _rng.randf() < 0.65:
+				return "flood"
+		"giant_wave":
+			if _rng.randf() < 0.7:
+				return "giant_wave"
+		"rapids":
+			if _rng.randf() < 0.7:
+				return "rapids"
+	return ""
+
+
+static func _traffic_kind(ride: String) -> String:
+	match ride:
+		"runner":
+			return "rickshaw" if _rng.randf() < 0.6 else "cart"
+		"bike":
+			return "traffic" if _rng.randf() < 0.7 else "truck"
+		"boat":
+			return "boat"
+	return "truck" if _rng.randf() < 0.45 else "traffic"
+
+
+static func _falling_rock(chunk: Node3D, local_z: float, lane: int, ride: String, _speed: float) -> void:
+	var h := _block(chunk, local_z, lane, "boulder", ride, 0.0)
+	h.set("drop_height", 14.0)
+	var ring := ExtremeProps.build("warn_ring", ride, _rng)
+	h.add_child(ring)
+
+
+static func _flood_sheet(chunk: Node3D, local_z: float, ride: String) -> void:
+	var sheet := ExtremeProps.build("flood_sheet", ride, _rng)
+	sheet.position = Vector3(0.0, 0.0, local_z)
+	chunk.add_child(sheet)
+
+
+static func _giant_wave(chunk: Node3D, local_z: float, wave_lanes: Array[int], ride: String) -> void:
+	var x := 0.0
+	for lane in wave_lanes:
+		x += LANE_X[lane]
+	x /= float(wave_lanes.size())
+	var h := _hazard(chunk, local_z, x, "block", "giant_wave" if wave_lanes.size() > 1 else "wave", ride)
+	h.set("half_width", 0.8 + absf(LANE_X[wave_lanes[0]] - x))
+	h.set("half_depth", 0.9)
+	h.set("lanes", wave_lanes)
+	h.set("rise", true)
 
 
 # =============================================================================

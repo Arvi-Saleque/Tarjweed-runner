@@ -14,11 +14,16 @@ signal phase_changed(index: int, title: String)
 signal powers_changed
 signal score_changed(score: int, multiplier: float, combo: int)
 signal run_finished(result: Dictionary)
+## A random event is coming (warning) or has started.
+signal event_banner(title: String, line: String, color: Color, warning: bool)
 
 const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
 const ExtremeSpawner = preload("res://scripts/extreme/extreme_spawner.gd")
 const WeatherScript = preload("res://scripts/world/weather.gd")
 const Chime = preload("res://scripts/world/chime.gd")
+const ExtremeEvents = preload("res://scripts/extreme/extreme_events.gd")
+const ExtremeTrack = preload("res://scripts/extreme/extreme_track.gd")
+const HazardScript = preload("res://scripts/extreme/extreme_hazard.gd")
 
 const POWER_TIME := {"nitro": 4.0, "shield": 15.0, "magnet": 10.0, "slowmo": 5.0}
 const POWER_NAMES := {"nitro": "নাইট্রো", "shield": "ঢাল", "magnet": "চুম্বক", "slowmo": "স্লো মোশন"}
@@ -32,6 +37,8 @@ const RAMP_POINTS := 40
 const SMASH_POINTS := 60
 const PICKUP_POINTS := 100
 const COIN_POINTS := 10
+const PERFECT_POINTS := 1500
+const GRACE_TIME := 1.6
 
 var ride: String = "car"
 var score: int = 0
@@ -63,6 +70,24 @@ var _over: bool = false
 var _shield_bubble: MeshInstance3D
 ## For the check scene: set true and the director never ends the run.
 var god_mode: bool = false
+## Spare lives left (Hard has one: a crash knocks the thing away instead).
+var spare: int = 0
+var spares_used: int = 0
+var events_seen: int = 0
+var perfect_runs: int = 0
+var difficulty: String = "extreme"
+var _grace: float = 0.0
+var _event_warned: float = -1.0
+var _event_started: float = -1.0
+var _event_kind: String = ""
+var _perfect_from: float = -1.0
+var _perfect_until: float = -1.0
+var _perfect_broken: bool = false
+var _bend: Node
+var _headlight: SpotLight3D
+var top_speed_seen: float = 0.0
+var _nitro_fx: Node3D
+var _nitro_sparks: CPUParticles3D
 
 
 func _ready() -> void:
@@ -95,9 +120,26 @@ func _on_game_started() -> void:
 	_env_fx = get_tree().get_first_node_in_group("environment_effects")
 	_speed_lines = get_tree().get_first_node_in_group("speed_lines")
 	_audio = get_tree().get_first_node_in_group("extreme_audio")
+	_bend = get_tree().get_first_node_in_group("extreme_bend")
+	ExtremeMode.configure()
+	difficulty = ExtremeMode.current_difficulty()
+	spare = int(ExtremeMode.rules()["spare"])
+	spares_used = 0
+	top_speed_seen = 0.0
+	events_seen = 0
+	perfect_runs = 0
+	_grace = 0.0
+	_event_warned = -1.0
+	_event_started = -1.0
+	_event_kind = ""
+	_perfect_from = -1.0
+	_top_shown = false
 	if _camera_rig:
 		_camera_rig.set("shake_scale", [0.0, 0.5, 1.0][clampi(ExtremeMode.get_shake(), 0, 2)])
-		_camera_rig.set("max_fov", 80.0)
+		# A wider view at top speed: the road rushes past at the edges.
+		_camera_rig.set("max_fov", 84.0 if difficulty == "nightmare" else 82.0)
+	if _speed_lines:
+		_speed_lines.set("max_alpha", 0.55)
 	score = 0
 	bonus = 0.0
 	combo = 0
@@ -124,6 +166,7 @@ func _process(delta: float) -> void:
 	if _over or not GameManager.is_playing() or _player == null:
 		return
 	run_time += delta
+	top_speed_seen = maxf(top_speed_seen, GameManager.current_speed)
 	var t := curve_time()
 
 	# Phase banner (+ a bonus for reaching it).
@@ -138,17 +181,21 @@ func _process(delta: float) -> void:
 		phase_changed.emit(phase, ExtremeMode.PHASE_NAMES[phase])
 
 	# The top level: from here the run stays at its fastest and tightest.
-	if not _top_shown and curve_time() >= ExtremeMode.TOP_TIME:
+	if not _top_shown and curve_time() >= ExtremeMode.top_time():
 		_top_shown = true
 		popup.emit("সর্বোচ্চ গতি! এখন একটা ভুলেই শেষ", Color("FF3B1F"))
 		if _camera_rig:
 			_camera_rig.call("kick_fov", 6.0)
 		_haptic(120)
 
+	if _grace > 0.0:
+		_grace -= delta
 	_update_powers(delta)
 	_check_hazards()
 	_update_combo(delta)
 	_update_bend_roll()
+	_update_events()
+	_update_nitro_trail(delta)
 
 	# Score: distance, plus the multiplier on the distance run while it is up.
 	bonus += GameManager.current_speed * delta * (multiplier - 1.0)
@@ -261,7 +308,7 @@ func _hit(h: Node3D, invincible: bool) -> void:
 			_camera_rig.call("shake", 0.22, 6.0)
 		_haptic(60)
 		return
-	if invincible or god_mode:
+	if invincible or god_mode or _grace > 0.0:
 		h.set("done", true)
 		return
 	if powers["shield"] > 0.0:
@@ -275,6 +322,13 @@ func _hit(h: Node3D, invincible: bool) -> void:
 			_camera_rig.call("shake", 0.18, 6.0)
 		_haptic(120)
 		_break_combo()
+		_mistake()
+		return
+	if spare > 0:
+		# Hard: a spare life. The thing is knocked away, a short safe time.
+		h.set("done", true)
+		_use_spare()
+		_knock_away(h)
 		return
 	h.set("done", true)
 	crash_reason = _reason_for(str(h.get("prop_kind")), str(h.get("kind")))
@@ -283,12 +337,19 @@ func _hit(h: Node3D, invincible: bool) -> void:
 
 
 func _gap(h: Node3D) -> void:
+	if _grace > 0.0 or (spare > 0 and powers["nitro"] <= 0.0 and powers["shield"] <= 0.0 and not god_mode):
+		if _grace <= 0.0:
+			_use_spare()
+		h.set("done", true)
+		_player.call("extreme_launch", 12.0)
+		return
 	if powers["nitro"] > 0.0 or powers["shield"] > 0.0 or god_mode:
 		# A protected ride is thrown over the gap (the Shield is used up).
 		if powers["nitro"] <= 0.0 and not god_mode:
 			powers["shield"] = 0.0
 			powers_changed.emit()
 			popup.emit("ঢাল বাঁচাল!", POWER_COLORS["shield"])
+			_mistake()
 		h.set("done", true)
 		_player.call("extreme_launch", 12.0)
 		return
@@ -301,12 +362,15 @@ func _gap(h: Node3D) -> void:
 func _slow(prop_kind: String) -> void:
 	GameManager.current_speed *= 0.8
 	_break_combo()
+	_mistake()
 	var word := "কাদা!"
 	match prop_kind:
 		"oil":
 			word = "তেলে পিছলে গেলে!"
 		"hyacinth":
 			word = "কচুরিপানা!"
+		"flood":
+			word = "গভীর পানি!"
 	popup.emit(word, Color("C9A56B"))
 	_player.call("soft_bump", null)
 	if _camera_rig:
@@ -336,6 +400,13 @@ func _reason_for(prop_kind: String, kind: String) -> String:
 			return "বড় ঢেউয়ে উল্টে গেলে"
 		"float_log", "float_tree":
 			return "ভাসমান গাছে ধাক্কা"
+		"giant_wave":
+			return "বিশাল ঢেউয়ে উল্টে গেলে"
+		"pillar":
+			return "সেতুর পিলারে ধাক্কা"
+		"boulder":
+			if ride != "boat":
+				return "পড়ন্ত পাথরে ধাক্কা"
 	if kind == "high":
 		return "বাঁশে মাথা ঠুকে গেল"
 	if kind == "low":
@@ -408,6 +479,57 @@ func _apply_speed_scale() -> void:
 		_audio.call("set_slowmo", powers["slowmo"] > 0.0)
 
 
+## Nitro: two glowing streaks behind the ride and a spray of sparks that
+## fly back past the camera while nitro lasts.
+func _update_nitro_trail(delta: float) -> void:
+	var on: bool = powers["nitro"] > 0.0
+	if _nitro_fx == null:
+		if not on:
+			return
+		_nitro_fx = Node3D.new()
+		_nitro_fx.name = "NitroTrail"
+		_player.add_child(_nitro_fx)
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		glow.albedo_color = Color(1.0, 0.45, 0.1, 0.8)
+		glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+		for side in [-1.0, 1.0]:
+			var streak := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			box.size = Vector3(0.16, 0.16, 3.6)
+			box.material = glow
+			streak.mesh = box
+			streak.position = Vector3(side * 0.38, 0.45, 2.3)
+			streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_nitro_fx.add_child(streak)
+		_nitro_sparks = CPUParticles3D.new()
+		_nitro_sparks.amount = 60
+		_nitro_sparks.lifetime = 0.35
+		_nitro_sparks.local_coords = false
+		_nitro_sparks.position = Vector3(0, 0.5, 0.8)
+		_nitro_sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_nitro_sparks.emission_box_extents = Vector3(0.45, 0.25, 0.1)
+		_nitro_sparks.direction = Vector3(0, 0.1, 1)
+		_nitro_sparks.spread = 8.0
+		_nitro_sparks.gravity = Vector3.ZERO
+		_nitro_sparks.initial_velocity_min = 22.0
+		_nitro_sparks.initial_velocity_max = 34.0
+		var spark := BoxMesh.new()
+		spark.size = Vector3(0.05, 0.05, 0.7)
+		var spark_mat := glow.duplicate() as StandardMaterial3D
+		spark_mat.albedo_color = Color(1.0, 0.8, 0.3, 0.9)
+		spark.material = spark_mat
+		_nitro_sparks.mesh = spark
+		_nitro_fx.add_child(_nitro_sparks)
+	_nitro_fx.visible = on
+	_nitro_sparks.emitting = on
+	if on:
+		var flick := 0.85 + 0.15 * sin(run_time * 40.0)
+		_nitro_fx.scale = _nitro_fx.scale.lerp(Vector3(1, 1, flick), clampf(delta * 20.0, 0.0, 1.0))
+
+
 func _show_shield(on: bool) -> void:
 	if _shield_bubble == null and on:
 		_shield_bubble = MeshInstance3D.new()
@@ -458,7 +580,8 @@ func _award(points: int, text: String, color: Color) -> void:
 
 func _on_coin(_value: int) -> void:
 	coins += 1
-	bonus += COIN_POINTS * multiplier
+	var golden := ExtremeEvents.is_active(curve_time(), "golden")
+	bonus += COIN_POINTS * multiplier * (3.0 if golden else 1.0)
 	if combo > 0:
 		combo_timer = COMBO_WINDOW
 
@@ -466,17 +589,106 @@ func _on_coin(_value: int) -> void:
 func _update_bend_roll() -> void:
 	if _camera_rig == null:
 		return
+	# The camera leans into the track's real turns and looks a little into
+	# them and up or down the hills ahead (ExtremeBend draws the road).
 	var roll := 0.0
-	for node in get_tree().get_nodes_in_group("extreme_hazards"):
-		var h := node as Node3D
-		var bend: int = int(h.get("bend"))
-		if bend == 0:
-			continue
-		var z: float = h.global_position.z
-		if z > -28.0 and z < 4.0:
-			roll = -float(bend) * deg_to_rad(4.5)
-			break
+	var look := Vector2.ZERO
+	if _bend:
+		var k: float = float(_bend.get("curvature_here"))
+		roll = -clampf(k * 900.0, -7.0, 7.0) * PI / 180.0
+		look = Vector2(float(_bend.get("look_offset")) * 0.45, float(_bend.get("slope_ahead")) * 6.0)
 	_camera_rig.set("extreme_roll", roll)
+	_camera_rig.set("extreme_look", look)
+
+
+# =============================================================================
+# Random events, the perfect run, the spare life
+# =============================================================================
+
+func _update_events() -> void:
+	var t := curve_time()
+	var next: Dictionary = ExtremeEvents.next_after(t - 0.01)
+	if not next.is_empty():
+		var start: float = next["start"]
+		if start - t <= ExtremeEvents.WARNING and not is_equal_approx(_event_warned, start) and start > t:
+			_event_warned = start
+			var kind: String = next["kind"]
+			event_banner.emit(ExtremeEvents.title(kind), ExtremeEvents.line(kind), ExtremeEvents.color(kind), true)
+			if _audio:
+				_audio.call("event_warning")
+			_haptic(50)
+	var now: Dictionary = ExtremeEvents.at(t)
+	if now.is_empty():
+		_event_kind = ""
+	elif not is_equal_approx(_event_started, float(now["start"])):
+		_event_started = float(now["start"])
+		_event_kind = str(now["kind"])
+		events_seen += 1
+		event_banner.emit(ExtremeEvents.title(_event_kind), ExtremeEvents.line(_event_kind), ExtremeEvents.color(_event_kind), false)
+		if _camera_rig:
+			_camera_rig.call("kick_fov", 3.0)
+		if _event_kind == "perfect":
+			_perfect_from = float(now["start"])
+			_perfect_until = float(now["end"])
+			_perfect_broken = false
+	if _perfect_from >= 0.0 and t >= _perfect_until:
+		_perfect_from = -1.0
+		if not _perfect_broken:
+			perfect_runs += 1
+			bonus += PERFECT_POINTS
+			popup.emit("নিখুঁত দৌড়! +%d" % PERFECT_POINTS, Color("7CFF8A"))
+			if _audio:
+				_audio.call("power_up")
+			_haptic(90)
+	# Night and storm: headlights on, and the glowing danger lines in front
+	# of every obstacle, so nothing is ever hidden in the dark.
+	var dark := ExtremeMode.daylight_for_time(t) > 1.35 or _weather_now == "storm" or ExtremeMode.fog_for_time(t) > 0.45
+	HazardScript.glow_on = dark
+	_set_headlight(ExtremeMode.daylight_for_time(t) > 1.2 or _weather_now == "storm")
+
+
+## A mistake ends the perfect-run challenge.
+func _mistake() -> void:
+	if _perfect_from >= 0.0 and not _perfect_broken:
+		_perfect_broken = true
+		popup.emit("নিখুঁত দৌড় ভাঙল", Color("C8C8C8"))
+
+
+func _use_spare() -> void:
+	spare -= 1
+	spares_used += 1
+	_grace = GRACE_TIME
+	_break_combo()
+	_mistake()
+	GameManager.current_speed *= 0.85
+	popup.emit("বেঁচে গেলে! আর কোনো সুযোগ নেই", Color("FFB02E"))
+	if _camera_rig:
+		_camera_rig.call("shake", 0.28, 5.0)
+	_haptic(160)
+	if _player and _player.has_method("soft_bump"):
+		_player.call("soft_bump", null)
+	powers_changed.emit()
+
+
+func _set_headlight(on: bool) -> void:
+	if _player == null:
+		return
+	if _headlight == null:
+		if not on:
+			return
+		_headlight = SpotLight3D.new()
+		_headlight.name = "ExtremeHeadlight"
+		_headlight.light_color = Color(1.0, 0.95, 0.82)
+		_headlight.light_energy = 0.0
+		_headlight.spot_range = 70.0
+		_headlight.spot_angle = 24.0
+		_headlight.spot_attenuation = 0.6
+		_headlight.shadow_enabled = false
+		_headlight.position = Vector3(0.0, 1.6, -0.6)
+		_headlight.rotation = Vector3(deg_to_rad(-6.0), 0.0, 0.0)
+		_player.add_child(_headlight)
+	_headlight.light_energy = move_toward(_headlight.light_energy, 3.2 if on else 0.0, 0.08)
+	_headlight.visible = _headlight.light_energy > 0.01
 
 
 # =============================================================================
@@ -543,7 +755,7 @@ func _on_game_over() -> void:
 		crash_reason = "রান শেষ"
 	score = int(GameManager.distance + bonus)
 	var distance := int(GameManager.distance)
-	var record := ExtremeMode.submit_run(ride, score, distance, run_time)
+	var record := ExtremeMode.submit_run(ride, score, distance, run_time, difficulty)
 	result = {
 		"ride": ride,
 		"score": score,
@@ -559,6 +771,11 @@ func _on_game_over() -> void:
 		"new_time": bool(record.get("time", false)),
 		"before": record.get("before", {}),
 		"phase": phase,
+		"difficulty": difficulty,
+		"events": events_seen,
+		"perfect": perfect_runs,
+		"spares_used": spares_used,
+		"top_speed": ExtremeMode.display_speed(top_speed_seen, ride),
 	}
 	run_finished.emit(result)
 

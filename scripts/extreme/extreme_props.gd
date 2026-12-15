@@ -90,6 +90,19 @@ static func build(kind: String, ride: String, rng: RandomNumberGenerator) -> Nod
 			_current(root)
 		"hyacinth":
 			_hyacinth(root, rng)
+		"flood":
+			_flood_lane(root)
+		"flood_sheet":
+			_flood_sheet(root)
+		"warn_ring":
+			_warn_ring(root)
+		"giant_wave":
+			_wave(root, 3.9)
+			root.scale = Vector3(1.0, 1.7, 1.3)
+		"pillar":
+			_pillar(root)
+		"bridge_deck":
+			_bridge_deck(root)
 		_:
 			_part(root, _box(Vector3(1.5, 1.2, 1.0)), _mat("default", Color("A04030")), Vector3(0, 0.6, 0))
 	return root
@@ -408,6 +421,73 @@ static func _hyacinth(root: Node3D, rng: RandomNumberGenerator) -> void:
 		_part(root, _sphere(0.28), leaf, p).scale = Vector3(1.0, 0.45, 1.0)
 		if i % 2 == 0:
 			_part(root, _sphere(0.1), flower, p + Vector3(0, 0.2, 0))
+
+
+static func _flood_lane(root: Node3D) -> void:
+	# Deep muddy water in one lane, with ripples.
+	var water := _mat("flood_deep", Color(0.36, 0.42, 0.40, 0.9), 0.08)
+	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_part(root, _box(Vector3(1.9, 0.04, 2.6)), water, Vector3(0, 0.06, 0))
+	var ripple := _mat("flood_ripple", Color(0.85, 0.92, 0.95, 0.6), 0.2)
+	ripple.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for i in 3:
+		_part(root, _cyl(0.25 + i * 0.22, 0.01), ripple, Vector3(0.2 * (i - 1), 0.09, -0.4 + i * 0.4))
+
+
+static func _flood_sheet(root: Node3D) -> void:
+	# Shallow flood water over the whole road and its sides (looks only).
+	var water := _mat("flood_sheet", Color(0.42, 0.52, 0.50, 0.55), 0.05)
+	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_part(root, _box(Vector3(16.0, 0.02, 9.0)), water, Vector3(0, 0.035, 0))
+
+
+static func _warn_ring(root: Node3D) -> void:
+	# A red warning mark where a rock will land (glows in rain and at night).
+	var glow := _glow_mat("warn_ring", Color(1.0, 0.18, 0.1), 2.4)
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.albedo_color.a = 0.85
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.72
+	torus.outer_radius = 0.9
+	torus.rings = 24
+	torus.ring_segments = 6
+	ring.mesh = torus
+	ring.material_override = glow
+	ring.position.y = 0.06
+	ring.scale = Vector3(1.0, 0.15, 1.0)
+	ring.name = "WarnRing"
+	root.add_child(ring)
+	var cross := _part(root, _box(Vector3(1.3, 0.02, 0.16)), glow, Vector3(0, 0.07, 0))
+	cross.rotation.y = PI * 0.25
+	var cross2 := _part(root, _box(Vector3(1.3, 0.02, 0.16)), glow, Vector3(0, 0.07, 0))
+	cross2.rotation.y = -PI * 0.25
+
+
+static func _bridge_deck(root: Node3D) -> void:
+	# An old road bridge across the river, on top of the pillar row.
+	var concrete := _mat("deck_concrete", Color("A8A196"), 0.9)
+	_part(root, _box(Vector3(60.0, 1.0, 6.0)), concrete, Vector3(0, 6.9, 0))
+	var rail := _mat("deck_rail", Color("D9534F"), 0.6)
+	for side in [-1.0, 1.0]:
+		_part(root, _box(Vector3(60.0, 0.8, 0.15)), rail, Vector3(0, 7.8, 2.9 * side))
+	var lamp := _glow_mat("deck_lamp", Color(1.0, 0.85, 0.5), 2.4)
+	for i in 5:
+		_part(root, _box(Vector3(0.3, 0.2, 0.3)), lamp, Vector3(-12.0 + i * 6.0, 6.35, 0))
+	# Banks where the bridge lands, far to the sides.
+	for side in [-1.0, 1.0]:
+		_part(root, _box(Vector3(2.0, 7.4, 6.0)), concrete, Vector3(29.0 * side, 3.2, 0))
+
+
+static func _pillar(root: Node3D) -> void:
+	# A brick and concrete bridge pillar standing in the river.
+	var concrete := _mat("pillar_concrete", Color("9A938A"), 0.9)
+	_part(root, _box(Vector3(1.5, 7.0, 1.2)), concrete, Vector3(0, 3.0, 0))
+	_part(root, _box(Vector3(1.8, 0.4, 1.5)), _mat("pillar_cap", Color("7C756C"), 0.9), Vector3(0, 0.1, 0))
+	var stripe := _glow_mat("pillar_stripe", Color(1.0, 0.75, 0.1), 1.2)
+	for i in 3:
+		_part(root, _box(Vector3(1.52, 0.18, 1.22)), stripe, Vector3(0, 0.6 + i * 0.6, 0))
+	_foam_ring(root, 1.0)
 
 
 # =============================================================================

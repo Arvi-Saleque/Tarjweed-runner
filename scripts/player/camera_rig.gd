@@ -52,6 +52,9 @@ var _fov_kick: float = 0.0
 var shake_scale: float = 1.0
 var extreme_roll: float = 0.0
 var _roll: float = 0.0
+## Extreme: where the road goes ahead (sideways, up), to look into turns.
+var extreme_look: Vector2 = Vector2.ZERO
+var _look: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -156,6 +159,8 @@ func _apply_camera_transform(delta: float) -> void:
 	# Look ahead along the path; only half of a jump tips the view up.
 	var player_pos: Vector3 = _player.global_position
 	var look_target: Vector3 = Vector3(player_pos.x * 0.8, player_pos.y * 0.5, player_pos.z) + look_ahead
+	_look = _look.lerp(extreme_look, _ease(2.0, delta))
+	look_target += Vector3(_look.x, _look.y, 0.0)
 
 	_camera.global_position = global_position + _shake_offset + Vector3(0.0, _dip, 0.0)
 

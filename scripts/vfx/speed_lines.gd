@@ -11,6 +11,8 @@ var _line_data: Array[Dictionary] = []  # {speed, y_pos, x_offset}
 var _trace_texture: Texture2D
 var _active: bool = false
 var _current_alpha: float = 0.0
+## Extreme turns the lines up a little.
+var max_alpha: float = MAX_ALPHA
 ## Seconds of a speed burst left (the letters game's dash).
 var _burst: float = 0.0
 
@@ -41,7 +43,7 @@ func _process(delta: float) -> void:
 	# Fade in/out based on speed threshold
 	var target_alpha: float = 0.0
 	if ratio > MIN_SPEED_RATIO:
-		target_alpha = remap(ratio, MIN_SPEED_RATIO, 1.0, 0.0, MAX_ALPHA)
+		target_alpha = remap(ratio, MIN_SPEED_RATIO, 1.0, 0.0, max_alpha)
 	_current_alpha = lerpf(_current_alpha, target_alpha, delta * 4.0)
 
 	if _current_alpha < 0.01:

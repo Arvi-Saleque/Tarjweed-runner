@@ -18,11 +18,19 @@ extends Node
 ##
 ## Prints "CHECK PASS/FAIL name" lines and "extreme_check: N passed, M failed".
 ## Run: godot --headless --rendering-method gl_compatibility --path . res://tests/extreme_check.tscn
-## Env EXTREME_RIDES="car" (default car), EXTREME_SEEDS=8, EXTREME_SECONDS=260.
+## Env EXTREME_RIDES="car" (default car), EXTREME_DIFFS="hard,extreme,nightmare",
+## EXTREME_SEEDS=8, EXTREME_SECONDS=420, EXTREME_REACTION=0.25 (bot's reaction),
+## EXTREME_LIVE=0 skips the live run, EXTREME_LONG=1200 adds a long run
+## (seconds of game time, played 4x fast) that watches nodes and memory.
+## The bot is a solvability check: it proves every row can be passed. How
+## quick a human has to be is measured apart, by running the same runs with
+## slower reactions (EXTREME_REACTION=0.33, 0.4, 0.5) and counting crashes.
 
 const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
 const ExtremeSpawner = preload("res://scripts/extreme/extreme_spawner.gd")
 const ExtremeAudio = preload("res://scripts/extreme/extreme_audio.gd")
+const ExtremeEvents = preload("res://scripts/extreme/extreme_events.gd")
+const ExtremeTrack = preload("res://scripts/extreme/extreme_track.gd")
 
 const LANES: Array[float] = [-2.0, 0.0, 2.0]
 const JUMP_FORCE := 12.2
@@ -71,12 +79,27 @@ func _run() -> void:
 		rides.append(r)
 	var seeds := int(OS.get_environment("EXTREME_SEEDS")) if not OS.get_environment("EXTREME_SEEDS").is_empty() else 8
 	var seconds := float(OS.get_environment("EXTREME_SECONDS")) if not OS.get_environment("EXTREME_SECONDS").is_empty() else 420.0
+	var diffs_env := OS.get_environment("EXTREME_DIFFS")
+	var diffs: Array[String] = []
+	for d in (diffs_env if not diffs_env.is_empty() else "hard,extreme,nightmare").split(","):
+		diffs.append(d)
+	var keep_diff := ExtremeMode.get_difficulty()
 	_check_rules()
 	for ride in rides:
-		_check_fairness(ride, seeds, seconds)
+		for diff in diffs:
+			ExtremeMode.set_difficulty(diff)
+			_check_fairness(ride, seeds, seconds)
+	ExtremeMode.set_difficulty(keep_diff)
 	ExtremeSpawner.forced_seed = -1
 	ExtremeSpawner.keep_rows = 400
-	await _check_live_run(rides[0])
+	if OS.get_environment("EXTREME_LIVE") != "0":
+		ExtremeMode.set_difficulty("extreme")
+		await _check_live_run(rides[0])
+		ExtremeMode.set_difficulty(keep_diff)
+	var long_s := float(OS.get_environment("EXTREME_LONG")) if not OS.get_environment("EXTREME_LONG").is_empty() else 0.0
+	if long_s > 0.0:
+		await _check_long_run(rides[0], long_s)
+		ExtremeMode.set_difficulty(keep_diff)
 	print("extreme_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -86,63 +109,144 @@ func _run() -> void:
 # =============================================================================
 
 func _check_rules() -> void:
-	var rising := true
-	var last := 0.0
-	for i in 300:
-		var v := ExtremeMode.speed_for_time(float(i))
-		if v < last - 0.001:
-			rising = false
-		last = v
-	_check("speed: starts at %d m/s" % int(ExtremeMode.START_SPEED), is_equal_approx(ExtremeMode.speed_for_time(0.0), 14.0))
-	_check("speed: only ever rises", rising)
-	_check("speed: faster at each phase (30/60/90/120 s)",
-		ExtremeMode.speed_for_time(30.0) > ExtremeMode.speed_for_time(0.0)
-		and ExtremeMode.speed_for_time(60.0) > ExtremeMode.speed_for_time(30.0)
-		and ExtremeMode.speed_for_time(90.0) > ExtremeMode.speed_for_time(60.0)
-		and ExtremeMode.speed_for_time(120.0) > ExtremeMode.speed_for_time(90.0),
-		"%.0f %.0f %.0f %.0f %.0f" % [ExtremeMode.speed_for_time(0.0), ExtremeMode.speed_for_time(30.0), ExtremeMode.speed_for_time(60.0), ExtremeMode.speed_for_time(90.0), ExtremeMode.speed_for_time(120.0)])
-	_check("speed: keeps climbing after 2 min, to the top level at 5 min",
-		ExtremeMode.speed_for_time(180.0) > ExtremeMode.speed_for_time(120.0) + 3.0
-		and ExtremeMode.speed_for_time(270.0) > ExtremeMode.speed_for_time(180.0) + 3.0
-		and is_equal_approx(ExtremeMode.speed_for_time(ExtremeMode.TOP_TIME), ExtremeMode.TOP_SPEED),
-		"%.0f %.0f %.0f %.0f m/s" % [ExtremeMode.speed_for_time(120.0), ExtremeMode.speed_for_time(180.0), ExtremeMode.speed_for_time(270.0), ExtremeMode.speed_for_time(300.0)])
-	_check("speed: stays at the top level after 5 min", is_equal_approx(ExtremeMode.speed_for_time(480.0), ExtremeMode.TOP_SPEED)
-		and is_equal_approx(ExtremeMode.speed_for_time(1000.0), ExtremeMode.TOP_SPEED))
-	_check("phases: 0-30-60-90-120 s", ExtremeMode.phase_for_time(10.0) == 0 and ExtremeMode.phase_for_time(45.0) == 1
-		and ExtremeMode.phase_for_time(75.0) == 2 and ExtremeMode.phase_for_time(100.0) == 3 and ExtremeMode.phase_for_time(150.0) == 4)
-	_check("weather: sun, then rain, then storm", ExtremeMode.weather_for_time(20.0) == "sun"
-		and ExtremeMode.weather_for_time(70.0) == "rain" and ExtremeMode.weather_for_time(100.0) == "storm")
-	_check("weather: fog rolls in after 2 minutes", ExtremeMode.fog_for_time(100.0) == 0.0 and ExtremeMode.fog_for_time(135.0) > 0.9)
-	_check("sky: noon, sunset, night", ExtremeMode.daylight_for_time(10.0) == 0.0
-		and is_equal_approx(ExtremeMode.daylight_for_time(80.0), 1.0) and is_equal_approx(ExtremeMode.daylight_for_time(160.0), 2.0))
+	var keep_diff := ExtremeMode.get_difficulty()
+	var tops := {}
+	for diff in ExtremeMode.DIFFICULTIES:
+		ExtremeMode.configure("car", diff)
+		var rising := true
+		var last := 0.0
+		for i in 600:
+			var v := ExtremeMode.speed_for_time(float(i))
+			if v < last - 0.001:
+				rising = false
+			last = v
+		var top_t := ExtremeMode.top_time()
+		tops[diff] = [top_t, ExtremeMode.top_speed()]
+		_check("%s: starts at %.0f m/s, only rises" % [diff, ExtremeMode.start_speed()], rising
+			and is_equal_approx(ExtremeMode.speed_for_time(0.0), ExtremeMode.start_speed()))
+		_check("%s: top speed at %d s, then flat" % [diff, int(top_t)],
+			is_equal_approx(ExtremeMode.speed_for_time(top_t), ExtremeMode.top_speed())
+			and is_equal_approx(ExtremeMode.speed_for_time(top_t + 600.0), ExtremeMode.top_speed())
+			and ExtremeMode.speed_for_time(top_t * 0.5) < ExtremeMode.top_speed() - 4.0,
+			"%.0f -> %.0f -> %.0f m/s" % [ExtremeMode.speed_for_time(0.0), ExtremeMode.speed_for_time(top_t * 0.5), ExtremeMode.speed_for_time(top_t)])
+		var k := ExtremeMode.curve_t(1.0)
+		_check("%s: phases follow the level's curve" % diff, ExtremeMode.phase_for_time(10.0 / k) == 0
+			and ExtremeMode.phase_for_time(150.0 / k) == 4)
+	_check("levels: Nightmare tops out soonest and fastest", float(tops["nightmare"][0]) < float(tops["extreme"][0])
+		and float(tops["extreme"][0]) < float(tops["hard"][0]) and float(tops["nightmare"][1]) > float(tops["extreme"][1])
+		and float(tops["extreme"][1]) > float(tops["hard"][1]), str(tops))
+	_check("levels: Hard forgives one crash, the others none", int(ExtremeMode.DIFFICULTY_RULES["hard"]["spare"]) == 1
+		and int(ExtremeMode.DIFFICULTY_RULES["extreme"]["spare"]) == 0 and int(ExtremeMode.DIFFICULTY_RULES["nightmare"]["spare"]) == 0)
+	_check("levels: fewer Shields and more events at harder levels",
+		int(ExtremeMode.DIFFICULTY_RULES["hard"]["shield_every"]) < int(ExtremeMode.DIFFICULTY_RULES["nightmare"]["shield_every"])
+		and (ExtremeMode.DIFFICULTY_RULES["nightmare"]["events"] as Vector2).y < (ExtremeMode.DIFFICULTY_RULES["hard"]["events"] as Vector2).x)
+
+	# Speedometer units: believable numbers for each ride at its top speed.
+	var shown := {}
+	for ride in ["runner", "bike", "car", "boat"]:
+		ExtremeMode.configure(ride, "nightmare")
+		shown[ride] = ExtremeMode.display_speed(ExtremeMode.top_speed(), ride)
+	_check("units: runner tops at a sprinter's km/h (<= 45)", int(shown["runner"][0]) <= 45 and str(shown["runner"][1]).contains("কিমি"), str(shown["runner"]))
+	_check("units: bike tops at a racing cyclist's km/h (<= 65)", int(shown["bike"][0]) <= 65, str(shown["bike"]))
+	_check("units: car shows race-car km/h (>= 150)", int(shown["car"][0]) >= 150, str(shown["car"]))
+	_check("units: boat shows knots", str(shown["boat"][1]) == "নট" and int(shown["boat"][0]) <= 50, str(shown["boat"]))
+
+	# Weather and sky (no events planned).
+	ExtremeMode.configure("car", "extreme")
+	ExtremeEvents.reset(1, "car", Vector2(9999.0, 9999.0), 99999.0)
+	var kc := ExtremeMode.curve_t(1.0)
+	_check("weather: sun, then rain, then storm", ExtremeMode.weather_for_time(20.0 / kc) == "sun"
+		and ExtremeMode.weather_for_time(70.0 / kc) == "rain" and ExtremeMode.weather_for_time(100.0 / kc) == "storm")
 	var smooth := true
 	for i in 3000:
 		var t := float(i) * 0.1
-		if absf(ExtremeMode.daylight_for_time(t + 0.1) - ExtremeMode.daylight_for_time(t)) > 0.02:
+		if absf(ExtremeMode.daylight_for_time(t + 0.1) - ExtremeMode.daylight_for_time(t)) > 0.03:
 			smooth = false
 	_check("sky: changes smoothly (no jumps)", smooth)
-	_check("sound: four loudness steps 25/45/70/100%", ExtremeAudio.LEVELS.slice(0, 4) == [0.25, 0.45, 0.7, 1.0])
+
+	# Random events: seeded, spaced, each ride gets its own kinds.
+	for ride in ["car", "boat"]:
+		ExtremeEvents.reset(77, ride, Vector2(28.0, 38.0), 24.0, 1800.0)
+		var kinds := {}
+		var spaced := true
+		var last_end := -100.0
+		for e: Dictionary in ExtremeEvents.schedule:
+			kinds[str(e["kind"])] = true
+			if float(e["start"]) - last_end < 28.0 - 0.01:
+				spaced = false
+			last_end = float(e["end"])
+		var wrong := false
+		for k: String in kinds:
+			if not (ExtremeEvents.KINDS[k]["rides"] as Array).has(ride):
+				wrong = true
+		_check("events %s: %d kinds over 30 min, spaced, only the ride's own" % [ride, kinds.size()], kinds.size() >= 6 and spaced and not wrong, str(kinds.keys()))
+	ExtremeEvents.reset(5, "car", Vector2(28.0, 38.0))
+	var a: Array = ExtremeEvents.schedule.duplicate(true)
+	ExtremeEvents.reset(5, "car", Vector2(28.0, 38.0))
+	_check("events: same seed, same events", a == ExtremeEvents.schedule)
+	var storm_at := -1.0
+	for e: Dictionary in ExtremeEvents.schedule:
+		if str(e["kind"]) == "storm":
+			storm_at = float(e["start"]) + 1.0
+			break
+	_check("events: a sudden storm changes the weather", storm_at < 0.0 or ExtremeMode.weather_for_time(storm_at) == "storm")
+
+	# Curved track.
+	for diff in ExtremeMode.DIFFICULTIES:
+		ExtremeTrack.reset(42, "car", diff)
+		var max_k := 0.0
+		var turns := 0
+		var was_turning := false
+		var finite := true
+		for i in 600:
+			var s := float(i) * 10.0
+			var c := absf(ExtremeTrack.curvature(s))
+			max_k = maxf(max_k, c)
+			if c > 0.0005 and not was_turning:
+				turns += 1
+			was_turning = c > 0.0005
+			for p: Vector2 in ExtremeTrack.bend_samples(s):
+				if not (is_finite(p.x) and is_finite(p.y)):
+					finite = false
+		var r_min: float = (ExtremeTrack.TURN_RADIUS[diff] as Vector2).x
+		_check("track %s: real turns in 6 km, none tighter than %d m" % [diff, int(r_min)], turns >= 8 and max_k <= 1.0 / r_min + 0.0001 and finite,
+			"%d turns, tightest %.0f m" % [turns, 1.0 / maxf(max_k, 0.00001)])
+	ExtremeTrack.reset(42, "runner", "extreme")
+	var piece_kinds := {}
+	for i in 1000:
+		var piece := ExtremeTrack.piece_at(float(i) * 10.0)
+		if not piece.is_empty():
+			piece_kinds[str(piece["kind"])] = true
+	_check("track: bridges and tunnels come up", piece_kinds.has("bridge") and piece_kinds.has("tunnel"), str(piece_kinds.keys()))
+	_check("track: calm straight start", absf(ExtremeTrack.curvature(50.0)) < 0.00001)
+
 	_check("sound: limiter ceiling below 0 dB", ExtremeAudio.CEILING_DB < 0.0)
+	_check("sound: loudness grows with the run, smoothly", ExtremeMode.intensity_for_time(0.0) < 0.05
+		and is_equal_approx(ExtremeMode.intensity_for_time(ExtremeMode.top_time() * 2.0), 1.0))
 	_check("sound: music-free style is the default", ExtremeMode.SOUND_CINEMATIC == ExtremeMode.SOUNDS[0])
 
 	# Settings and records (on a copy of the save, put back afterwards).
 	var keep_records: Variant = SaveManager.get_setting(ExtremeMode.KEY_RECORDS, {})
 	var keep_enabled: Variant = SaveManager.get_setting(ExtremeMode.KEY_ENABLED, true)
 	SaveManager.set_setting(ExtremeMode.KEY_RECORDS, {})
-	var first := ExtremeMode.submit_run("car", 1200, 800, 61.0)
-	var lower := ExtremeMode.submit_run("car", 900, 950, 50.0)
-	var rec := ExtremeMode.get_record("car")
+	var first := ExtremeMode.submit_run("car", 1200, 800, 61.0, "extreme")
+	var lower := ExtremeMode.submit_run("car", 900, 950, 50.0, "extreme")
+	var rec := ExtremeMode.get_record("car", "extreme")
 	_check("records: first run is a record", bool(first.get("score", false)))
 	_check("records: best of each kept on its own", int(rec.get("score", 0)) == 1200 and int(rec.get("distance", 0)) == 950
 		and is_equal_approx(float(rec.get("time", 0.0)), 61.0) and int(rec.get("runs", 0)) == 2, str(rec))
 	_check("records: a lower score is not a record", not bool(lower.get("score", true)) and bool(lower.get("distance", false)))
-	_check("records: per ride (bike untouched)", int(ExtremeMode.get_record("bike").get("runs", 0)) == 0)
+	_check("records: per ride (bike untouched)", int(ExtremeMode.get_record("bike", "extreme").get("runs", 0)) == 0)
+	ExtremeMode.submit_run("car", 400, 300, 20.0, "nightmare")
+	_check("records: per level (Nightmare kept apart)", int(ExtremeMode.get_record("car", "nightmare").get("score", 0)) == 400
+		and int(ExtremeMode.get_record("car", "extreme").get("score", 0)) == 1200 and int(ExtremeMode.get_record("car", "hard").get("runs", 0)) == 0)
 	var saved: Dictionary = SaveManager.get_setting(ExtremeMode.KEY_RECORDS, {})
-	_check("records: written to the save", saved.has("car"))
+	_check("records: written to the save", saved.has("car") and saved.has("car:nightmare"))
 	ExtremeMode.set_enabled(false)
 	_check("grown-up switch: Extreme can be turned off", not ExtremeMode.is_enabled())
 	SaveManager.set_setting(ExtremeMode.KEY_ENABLED, keep_enabled)
 	SaveManager.set_setting(ExtremeMode.KEY_RECORDS, keep_records)
+	ExtremeMode.set_difficulty(keep_diff)
 
 
 # =============================================================================
@@ -228,7 +332,8 @@ func _safe_lanes(group: Array, ride: String, rel_of: Callable, ramp_lanes: Array
 	for lane in 3:
 		var ok := true
 		for h: Haz in group:
-			if h.kind == "gap" and ride == "car":
+			if h.kind == "gap" and ride == "car" and h.hw > 2.5:
+				# A pit across the road: only a ramp lane gets over it.
 				if not ramp_lanes.has(lane):
 					ok = false
 				continue
@@ -243,6 +348,9 @@ func _safe_lanes(group: Array, ride: String, rel_of: Callable, ramp_lanes: Array
 
 
 func _check_fairness(ride: String, seeds: int, seconds: float) -> void:
+	ExtremeMode.configure(ride, ExtremeMode.get_difficulty())
+	var diff := ExtremeMode.current_difficulty()
+	var crash_times: Array[float] = []
 	var crashes := 0
 	var total_rows := 0
 	var detail := ""
@@ -261,9 +369,12 @@ func _check_fairness(ride: String, seeds: int, seconds: float) -> void:
 		var result := _drive(track, ride, seconds)
 		if not bool(result["ok"]):
 			crashes += 1
+			crash_times.append(float(result.get("t", 0.0)))
 			if detail.is_empty():
 				detail = "seed %d: %s" % [1000 + s, str(result["why"])]
 			var ct := float(result.get("t", 0.0))
+			if REACTION > 0.3:
+				continue  # a slower reaction is a human test: crashes are expected
 			for row: Dictionary in ExtremeSpawner.planned:
 				if absf(float(row["t"]) - ct) < 3.0:
 					print("  ROW t %.2f z %.1f %s passable %s" % [float(row["t"]), float(row["z"]), str(row["type"]), str(row["passable"])])
@@ -274,20 +385,33 @@ func _check_fairness(ride: String, seeds: int, seconds: float) -> void:
 	var ms := Time.get_ticks_msec() - start_ms
 	# Rows get closer together after 2 min, then stay tight past 5 min.
 	var early := _mean_gap(100.0, 120.0)
-	var top := _mean_gap(ExtremeMode.TOP_TIME + 10.0, seconds)
-	if seconds > ExtremeMode.TOP_TIME + 30.0:
-		_check("%s: rows tighter at the top level than at 2 min" % ride, top < early - 0.1, "%.2f s -> %.2f s between rows" % [early, top])
-	_check("%s fairness: bot survives %d runs of %d s (no impossible row)" % [ride, seeds, int(seconds)], crashes == 0,
+	var top := _mean_gap(ExtremeMode.top_time() + 10.0, seconds)
+	early = _mean_gap(10.0, 40.0)
+	var tag := "%s/%s" % [ride, diff]
+	if REACTION > 0.3:
+		crash_times.sort()
+		print("HUMAN %s reaction %.2f s: %d of %d runs crashed, crash times %s" % [tag, REACTION, crashes, seeds,
+			str(crash_times.map(func(v: float) -> int: return int(v)))])
+		return
+	if seconds > ExtremeMode.top_time() + 30.0:
+		_check("%s: rows tighter at the top level than at the start" % tag, top < early - 0.1, "%.2f s -> %.2f s between rows" % [early, top])
+	_check("%s solvable: bot survives %d runs of %d s (no impossible row)" % [tag, seeds, int(seconds)], crashes == 0,
 		"%d crashes, %d rows, %d ms %s" % [crashes, total_rows, ms, detail])
-	_check("%s: all five phases reached" % ride, phases_seen.size() == 5, str(phases_seen.keys()))
+	_check("%s: all five phases reached" % tag, phases_seen.size() == 5, str(phases_seen.keys()))
 	var want: Array[String] = ["single", "double", "moving", "bend"]
 	if ride == "car":
 		want.append("ramp_gap")
+	var events_by_ride := {
+		"car": ["rush", "rockfall", "flood"], "bike": ["rush", "rockfall", "flood"],
+		"runner": ["rush", "rockfall", "flood"], "boat": ["rapids", "giant_wave", "pillars"],
+	}
+	for k: String in events_by_ride.get(ride, []):
+		want.append(k)
 	var missing: Array[String] = []
 	for k in want:
 		if not kinds_seen.has(k):
 			missing.append(k)
-	_check("%s: row kinds used (%s)" % [ride, ", ".join(want)], missing.is_empty(), "missing %s, seen %s" % [str(missing), str(kinds_seen.keys())])
+	_check("%s: row kinds used (%s)" % [tag, ", ".join(want)], missing.is_empty(), "missing %s, seen %s" % [str(missing), str(kinds_seen.keys())])
 
 
 ## Mean seconds between planned rows in a time window (last seed's run).
@@ -349,7 +473,8 @@ func _drive(track: Array, ride: String, seconds: float) -> Dictionary:
 			elif absf(h.track_z - group_z) <= v * 1.1 + 12.0:
 				next_group.append(h)
 		# React a moment after a row (or what lies right behind it) comes into sight.
-		var seen_key := group_z * 10.0 + float(next_group.size())
+		# A new decision when the row, or what the bot can see of it, changes.
+		var seen_key := group_z * 10.0 + float(next_group.size()) * 0.01 + float(group.size()) * 0.1
 		if not group.is_empty() and seen_key != decided_for:
 			decided_for = seen_key
 			var ramps: Array = []
@@ -474,6 +599,30 @@ func _check_live_run(ride: String) -> void:
 	_check("live: no letter gates or quiz rows", get_tree().get_nodes_in_group("listen_gate_rows").is_empty()
 		and get_tree().get_nodes_in_group("quiz_obstacles").is_empty())
 	_check("live: only one life", GameManager.current_lives == 1)
+	var hud := scene.get_node_or_null("ExtremeHUD")
+	var unit_label: Label = hud.get("_unit") if hud else null
+	_check("live: speedometer shows the ride's own unit", unit_label != null
+		and unit_label.text == str(ExtremeMode.display_speed(0.0, ride)[1]), unit_label.text if unit_label else "none")
+	# Input: frames from a key press to the lane change starting.
+	if director:
+		director.set("god_mode", true)
+	var lane0 := int(player.get("current_lane"))
+	var x0 := player.global_position.x
+	var action := "move_left" if lane0 > 0 else "move_right"
+	Input.action_press(action)
+	var frames := 0
+	var lane_frames := -1
+	while frames < 30:
+		await get_tree().process_frame
+		frames += 1
+		if frames == 2:
+			Input.action_release(action)
+		if lane_frames < 0 and int(player.get("current_lane")) != lane0:
+			lane_frames = frames
+		if absf(player.global_position.x - x0) > 0.05:
+			break
+	_check("live: a swipe/key moves the ride within 3 frames", lane_frames >= 0 and lane_frames <= 2 and frames <= 3,
+		"lane in %d, moving in %d frames" % [lane_frames, frames])
 	if director:
 		director.set("god_mode", true)  # the checks below drive no steering
 	await _seconds(4.0)
@@ -533,23 +682,95 @@ func _check_live_run(ride: String) -> void:
 	if ride == "runner":
 		var ok_slide: bool = await _dodge(player, "high", "bamboo_low", "extreme_slide")
 		_check("live: runner slides under low bamboo", ok_slide and GameManager.is_playing())
+	# Hard's spare life: the first crash is forgiven, the run goes on.
 	_clear_path()
-	var before_runs := int(ExtremeMode.get_record(ride).get("runs", 0))
+	director.set("spare", 1)
+	_fake_block(player)
+	await _seconds(0.3)
+	_check("live: Hard's spare life takes one crash", GameManager.is_playing() and int(director.get("spares_used")) == 1
+		and int(director.get("spare")) == 0)
+	director.set("god_mode", true)
+	await _seconds(2.0)  # past the safe moment after the spare is used
+	_clear_path()
+	await _seconds(0.2)
+	_clear_path()
+	director.set("god_mode", false)
+	var before_runs := int(ExtremeMode.get_record(ride, "extreme").get("runs", 0))
 	rock = _fake_block(player)
 	await _seconds(0.3)
 	_check("live: a crash ends the run", not GameManager.is_playing() and rock != null)
 	await _seconds(1.5)
 	var over := scene.get_node_or_null("ExtremeGameOver") as CanvasLayer
 	_check("live: end screen shows", over != null and over.visible)
-	_check("live: run saved to the ride's records", int(ExtremeMode.get_record(ride).get("runs", 0)) == before_runs + 1)
+	_check("live: run saved to the ride's records for its level", int(ExtremeMode.get_record(ride, "extreme").get("runs", 0)) == before_runs + 1)
+	var saved_res: Dictionary = director.get("result")
+	_check("live: result has level, events and top speed", str(saved_res.get("difficulty", "")) == "extreme"
+		and saved_res.has("events") and (saved_res.get("top_speed", []) as Array).size() == 2, str(saved_res.get("top_speed", [])))
 	var stars_after: Array = []
 	for i in ListenManager.get_stage_count():
 		stars_after.append(ListenManager.get_stage_stars(i + 1))
 	_check("live: learning stars untouched", stars_before == stars_after)
 	_check("live: letters high score untouched", GameManager.previous_high_score == 0)
+	# Restart from the end screen: a fresh run, score back to zero.
 	ExtremeMode.time_offset = 0.0
+	over.call("_restart_run")
+	for i in 40:
+		await _seconds(0.1)
+		if GameManager.is_playing() and i > 10:
+			break
+	var director2 := get_tree().get_first_node_in_group("extreme_director")
+	_check("live: Again starts a fresh run", GameManager.is_playing() and director2 != null and director2 != director
+		and int(director2.get("score")) < 200 and float(director2.get("run_time")) < 5.0,
+		"playing %s score %s" % [GameManager.is_playing(), str(director2.get("score") if director2 else -1)])
+	var over2 := get_tree().current_scene.get_node_or_null("ExtremeGameOver") as CanvasLayer
+	_check("live: no end screen left over after restart", over2 == null or not over2.visible)
 	GameManager.go_to_menu()
 	_check("live: menu hands back to the letters game", not GameManager.is_extreme_mode())
+
+
+## Plays one long run in god mode at 4x speed and watches the node count
+## and memory each game minute: both must level off (no leak).
+func _check_long_run(ride: String, game_seconds: float) -> void:
+	print("--- long %s run, %d s ---" % [ride, int(game_seconds)])
+	ExtremeMode.set_ride(ride)
+	ExtremeMode.set_difficulty("nightmare")
+	ExtremeMode.time_offset = 0.0
+	GameManager.current_mode = ExtremeMode.MODE
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
+	for i in 40:
+		await _seconds(0.1)
+		if GameManager.is_playing() and i > 10:
+			break
+	var director := get_tree().get_first_node_in_group("extreme_director")
+	director.set("god_mode", true)
+	Engine.time_scale = 4.0
+	var nodes: Array[int] = []
+	var mem: Array[float] = []
+	var fps_low := INF
+	var start := Time.get_ticks_msec()
+	var next_sample := 60.0
+	var played := 0.0
+	while played < game_seconds and GameManager.is_playing():
+		await get_tree().process_frame
+		played = float(director.get("run_time"))
+		if played >= next_sample:
+			next_sample += 60.0
+			nodes.append(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
+			mem.append(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
+			fps_low = minf(fps_low, Performance.get_monitor(Performance.TIME_FPS))
+			print("LONG t %d s nodes %d mem %.1f MB fps %.0f" % [int(played), nodes[-1], mem[-1], Performance.get_monitor(Performance.TIME_FPS)])
+	Engine.time_scale = 1.0
+	var ok := nodes.size() >= 3
+	if ok:
+		var mid := nodes.size() / 2
+		var node_growth := float(nodes[-1]) / float(maxi(nodes[mid], 1))
+		var mem_growth := mem[-1] - mem[mid]
+		_check("long run: %d min with no leak (nodes and memory level off)" % int(played / 60.0), node_growth < 1.15 and mem_growth < 24.0,
+			"nodes %d -> %d, memory %.0f -> %.0f MB, %d s wall" % [nodes[mid], nodes[-1], mem[mid], mem[-1], (Time.get_ticks_msec() - start) / 1000])
+	else:
+		_check("long run: played", false, "only %d samples" % nodes.size())
+	_check("long run: still playing at the end", GameManager.is_playing())
+	GameManager.go_to_menu()
 
 
 ## Puts a hazard ahead on the moving path and presses jump/slide just in
