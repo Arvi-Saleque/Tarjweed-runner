@@ -38,6 +38,7 @@ const PlaceScenery = preload("res://scripts/world/place_scenery.gd")
 const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
 const WaterPlaces = preload("res://scripts/world/water_places.gd")
 const WaterMeshes = preload("res://scripts/world/water_meshes.gd")
+const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
 const RIVER_META: String = "village_river_zs"
@@ -536,6 +537,8 @@ static func _build_instances(root: Node3D, plan: Dictionary, chunk_length: float
 		var mesh: ArrayMesh = PlaceMeshes.get_mesh(String(kind)) if is_place_kind else VillageMeshes.get_mesh(String(kind))
 		if WaterMeshes.has_kind(String(kind)):
 			mesh = WaterMeshes.get_mesh(String(kind))
+		if KitMeshes.has_kind(String(kind)):
+			mesh = KitMeshes.get_mesh(String(kind))
 		if mesh == null:
 			continue
 
@@ -560,12 +563,12 @@ static func _build_instances(root: Node3D, plan: Dictionary, chunk_length: float
 		var fx_material: Material = null if PlaceMeshes.GLOW_KINDS.has(String(kind)) else NatureFX.get_prop_material(String(kind))
 		if fx_material != null:
 			instance.material_override = fx_material
-		if shadows and not NO_SHADOW_KINDS.has(String(kind)) and not PlaceMeshes.NO_SHADOW_KINDS.has(String(kind)) and not WaterMeshes.NO_SHADOW_KINDS.has(String(kind)):
+		if shadows and not NO_SHADOW_KINDS.has(String(kind)) and not PlaceMeshes.NO_SHADOW_KINDS.has(String(kind)) and not WaterMeshes.NO_SHADOW_KINDS.has(String(kind)) and not KitMeshes.NO_SHADOW_KINDS.has(String(kind)):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		else:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var kind_range: float = view_range
-		if TREE_KINDS.has(String(kind)) or PlaceMeshes.FAR_KINDS.has(String(kind)) or WaterMeshes.FAR_KINDS.has(String(kind)):
+		if TREE_KINDS.has(String(kind)) or PlaceMeshes.FAR_KINDS.has(String(kind)) or WaterMeshes.FAR_KINDS.has(String(kind)) or KitMeshes.FAR_KINDS.has(String(kind)):
 			kind_range = float(profile.get("tree_range", view_range))
 		if kind_range > 0.0:
 			instance.visibility_range_end = kind_range

@@ -28,6 +28,7 @@ extends RefCounted
 ## compiles it while the scene fades in, not in the middle of a run.
 
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
 
 ## Vertex colour alpha codes used by VillageMeshes for painted surfaces.
 const WALL_CODE_EARTH: float = 0.9
@@ -83,6 +84,9 @@ uniform float sway_max = 0.3;
 uniform float flutter = 0.0;
 uniform float flutter_height = 2.0;
 uniform float painted = 1.0;
+// Art kit models: soft ground shade low down, a rim of sky light and light
+// through the leaves, like a picture-book toy diorama.
+uniform float kit_soft = 0.0;
 
 varying vec3 local_pos;
 varying vec3 world_pos;
@@ -137,6 +141,12 @@ void fragment() {
 				albedo *= 0.82 + 0.32 * strand;
 			}
 		}
+	}
+	if (kit_soft > 0.5) {
+		albedo *= mix(0.72, 1.0, smoothstep(0.0, 1.6, local_pos.y));
+		RIM = 0.35;
+		RIM_TINT = 0.6;
+		BACKLIGHT = albedo * 0.35;
 	}
 	ALBEDO = albedo;
 	ROUGHNESS = 0.95;
@@ -377,14 +387,16 @@ static func get_prop_material(kind: String) -> Material:
 	var painted: bool = painted_enabled()
 	if not wind and not painted:
 		return null
-	var params: Array = KIND_WIND.get(kind, []) if wind else []
-	var key: String = "prop_%s" % (kind if not params.is_empty() else "still")
+	var params: Array = (KIND_WIND.get(kind, KitMeshes.WIND.get(kind, [])) as Array) if wind else []
+	var soft: bool = kind.begins_with("kit_")
+	var key: String = "prop_%s" % (kind if not params.is_empty() else ("kit_still" if soft else "still"))
 	var cache: Dictionary = _cache()
 	if cache.has(key):
 		return cache[key]
 	var material := ShaderMaterial.new()
 	material.shader = _get_shader("prop", PROP_SHADER)
 	material.set_shader_parameter("painted", 1.0 if painted else 0.0)
+	material.set_shader_parameter("kit_soft", 1.0 if soft else 0.0)
 	if not params.is_empty():
 		material.set_shader_parameter("sway_scale", params[0])
 		material.set_shader_parameter("sway_max", params[1])
