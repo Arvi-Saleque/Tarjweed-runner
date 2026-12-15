@@ -7,12 +7,20 @@ extends CanvasLayer
 ## goes there first), pause top-right, speed bottom-right, power-ups
 ## bottom-left, and the middle of the screen left clear for the road.
 ## Every number has a dark outline so it reads over sky, road and rain.
+## Colours: charcoal panels, ember orange, metallic gold for records and
+## electric blue for speed. The score counts up to its value, the level
+## shows as a badge, and random events get a banner (a warning first, then
+## a bar that runs down while the event lasts).
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
 const Director = preload("res://scripts/extreme/extreme_director.gd")
 
 const COL_EMBER := Color("FF7A1A")
+const COL_GOLD := Color("FFC94A")
+const COL_BLUE := Color("3EC8FF")
+const COL_CHARCOAL := Color(0.07, 0.07, 0.09, 0.66)
+const ExtremeEvents = preload("res://scripts/extreme/extreme_events.gd")
 const COL_TEXT := Color("FFFFFF")
 const COL_DIM := Color(1, 1, 1, 0.78)
 const POWER_ORDER: Array[String] = ["nitro", "shield", "magnet", "slowmo"]
@@ -30,7 +38,7 @@ class Gauge extends Control:
 		draw_circle(c, r + 10.0, Color(0.05, 0.05, 0.08, 0.55))
 		draw_arc(c, r, start, start + sweep, 48, Color(1, 1, 1, 0.18), 12.0, true)
 		var k := clampf(value / top, 0.0, 1.0)
-		var col := Color("4FD1FF").lerp(Color("FF5A1F"), k)
+		var col := Color("3EC8FF").lerp(Color("FF5A1F"), k * k)
 		draw_arc(c, r, start, start + sweep * k, 48, col, 12.0, true)
 		for i in 9:
 			var a := start + sweep * float(i) / 8.0
@@ -54,6 +62,16 @@ var _pop_layer: Control
 var _hint: Label
 var _best_score: int = 0
 var _record_shown: bool = false
+var _unit: Label
+var _badge: Label
+var _spare: Label
+var _event_panel: Panel
+var _event_title: Label
+var _event_bar: ColorRect
+var _warn: Label
+var _shown_score: float = 0.0
+var _target_score: int = 0
+var _top_display: float = 200.0
 
 
 func _ready() -> void:
@@ -72,7 +90,9 @@ func _ready() -> void:
 	holder.add_child(_root)
 	holder.resized.connect(func() -> void: KidUI.fit_root(holder, _root))
 	KidUI.fit_root.call_deferred(holder, _root)
-	_best_score = int(ExtremeMode.get_record(ExtremeMode.get_ride()).get("score", 0))
+	ExtremeMode.configure()
+	_best_score = int(ExtremeMode.get_record(ExtremeMode.current_ride(), ExtremeMode.current_difficulty()).get("score", 0))
+	_top_display = float(ExtremeMode.display_speed(ExtremeMode.top_speed())[0]) * 1.12
 	_build()
 	_connect.call_deferred()
 
@@ -85,6 +105,7 @@ func _connect() -> void:
 	_director.connect("phase_changed", _on_phase)
 	_director.connect("powers_changed", _refresh_powers)
 	_director.connect("score_changed", _on_score)
+	_director.connect("event_banner", _on_event)
 	GameManager.game_over_triggered.connect(func() -> void: visible = false)
 
 
@@ -101,7 +122,7 @@ func _build() -> void:
 	panel.position = Vector2(24, 20)
 	panel.size = Vector2(430, 170)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(0.06, 0.05, 0.08, 0.45), Color(1, 0.48, 0.1, 0.55), 2, 22))
+	panel.add_theme_stylebox_override("panel", KidUI.make_style(COL_CHARCOAL, Color(1, 0.48, 0.1, 0.7), 2, 22))
 	_root.add_child(panel)
 	_score = _label("০", 64, COL_TEXT)
 	_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -129,11 +150,57 @@ func _build() -> void:
 	_stats.position = Vector2(48, 116)
 	_stats.size = Vector2(390, 36)
 	_root.add_child(_stats)
-	_best = _label("সেরা: %s" % KidUI.bn(_best_score), 22, Color(1, 0.85, 0.5, 0.9), 5)
+	_best = _label("সেরা: %s" % KidUI.bn(_best_score), 22, COL_GOLD, 5)
 	_best.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_best.position = Vector2(48, 148)
 	_best.size = Vector2(390, 32)
 	_root.add_child(_best)
+
+	# Level badge (on the score panel's top edge) and a spare life (Hard).
+	var diff := ExtremeMode.current_difficulty()
+	_badge = _label(str(ExtremeMode.DIFFICULTY_NAMES.get(diff, "")), 22, COL_TEXT, 5)
+	var badge_panel := Panel.new()
+	badge_panel.position = Vector2(300, 6)
+	badge_panel.size = Vector2(140, 34)
+	badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge_panel.add_theme_stylebox_override("panel", KidUI.make_style(ExtremeMode.DIFFICULTY_COLORS.get(diff, COL_EMBER), Color(1, 1, 1, 0.5), 2, 14))
+	_root.add_child(badge_panel)
+	_badge.position = Vector2(0, -2)
+	_badge.size = badge_panel.size
+	badge_panel.add_child(_badge)
+	_spare = _label("", 22, Color("FFB02E"), 5)
+	_spare.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_spare.position = Vector2(48, 192)
+	_spare.size = Vector2(390, 32)
+	_root.add_child(_spare)
+
+	# Event banner: the warning (big, centre) and the running event (a bar).
+	_warn = _label("", 46, COL_TEXT, 10)
+	_warn.position = Vector2(300, 200)
+	_warn.size = Vector2(1000, 120)
+	_warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_warn.modulate.a = 0.0
+	_root.add_child(_warn)
+	_event_panel = Panel.new()
+	_event_panel.position = Vector2(600, 22)
+	_event_panel.size = Vector2(400, 74)
+	_event_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_event_panel.add_theme_stylebox_override("panel", KidUI.make_style(COL_CHARCOAL, COL_EMBER, 2, 18))
+	_event_panel.visible = false
+	_root.add_child(_event_panel)
+	_event_title = _label("", 28, COL_TEXT, 6)
+	_event_title.position = Vector2(0, 4)
+	_event_title.size = Vector2(400, 40)
+	_event_panel.add_child(_event_title)
+	var ev_back := ColorRect.new()
+	ev_back.color = Color(1, 1, 1, 0.15)
+	ev_back.position = Vector2(24, 52)
+	ev_back.size = Vector2(352, 8)
+	_event_panel.add_child(ev_back)
+	_event_bar = ColorRect.new()
+	_event_bar.position = ev_back.position
+	_event_bar.size = ev_back.size
+	_event_panel.add_child(_event_bar)
 
 	# Pause (top right).
 	var pause := KidUI.make_button("॥", 40, Vector2(92, 92), Color(0.12, 0.1, 0.14, 0.8))
@@ -162,10 +229,11 @@ func _build() -> void:
 	_speed_label.position = Vector2(1360, 724)
 	_speed_label.size = Vector2(220, 70)
 	_root.add_child(_speed_label)
-	var unit := _label("কিমি/ঘণ্টা", 20, COL_DIM, 4)
-	unit.position = Vector2(1360, 790)
-	unit.size = Vector2(220, 30)
-	_root.add_child(unit)
+	_unit = _label(str(ExtremeMode.display_speed(0.0)[1]), 20, COL_BLUE, 4)
+	_unit.position = Vector2(1360, 790)
+	_unit.size = Vector2(220, 30)
+	_root.add_child(_unit)
+	_gauge.top = _top_display
 
 	# Power-ups (bottom left).
 	_power_box = VBoxContainer.new()
@@ -201,16 +269,24 @@ func _hint_text() -> String:
 	return "← → লেন  ·  ↑ লাফ  ·  ↓ স্লাইড"
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not GameManager.is_playing():
 		return
-	var kmh := int(round(GameManager.current_speed * 3.6))
-	_speed_label.text = KidUI.bn(kmh)
-	_gauge.value = float(kmh)
+	# Each ride shows its own speed: a runner's or a cyclist's real km/h, a
+	# car's km/h, a boat's knots.
+	var shown: Array = ExtremeMode.display_speed(GameManager.current_speed)
+	_speed_label.text = KidUI.bn(int(shown[0]))
+	_gauge.value = float(shown[0])
 	_gauge.queue_redraw()
+	# The score counts up to its value.
+	_shown_score = move_toward(_shown_score, float(_target_score), maxf(absf(float(_target_score) - _shown_score) * delta * 8.0, delta * 60.0))
+	_score.text = KidUI.bn(int(_shown_score))
+	_update_event_bar()
 	var time_text := ExtremeMode.format_time(GameManager.play_time)
 	_stats.text = "%s মি  ·  %s" % [KidUI.bn(int(GameManager.distance)), _bn_any(time_text)]
 	if _director:
+		var spare_left: int = int(_director.get("spare"))
+		_spare.text = "বাড়তি জীবন: %s" % KidUI.bn(spare_left) if spare_left > 0 else ""
 		var left: float = float(_director.get("combo_timer"))
 		_combo_bar.size.x = 386.0 * clampf(left / 4.0, 0.0, 1.0)
 		var powers: Dictionary = _director.get("powers")
@@ -229,7 +305,12 @@ static func _bn_any(text: String) -> String:
 
 
 func _on_score(score: int, multiplier: float, _combo: int) -> void:
-	_score.text = KidUI.bn(score)
+	if score - _target_score >= 40:
+		var pulse := _score.create_tween()
+		_score.pivot_offset = Vector2(0, 40)
+		pulse.tween_property(_score, "scale", Vector2(1.12, 1.12), 0.08)
+		pulse.tween_property(_score, "scale", Vector2.ONE, 0.16)
+	_target_score = score
 	var mult_text := ("%.2f" % multiplier).rstrip("0").rstrip(".")
 	_mult.text = "×" + _bn_any(mult_text)
 	_mult.modulate.a = 1.0 if multiplier > 1.0 else 0.45
@@ -302,3 +383,42 @@ func _refresh_powers() -> void:
 			var old: Dictionary = _power_rows[key]
 			(old["row"] as Control).queue_free()
 			_power_rows.erase(key)
+
+
+# =============================================================================
+# Events
+# =============================================================================
+
+func _on_event(title: String, line: String, color: Color, warning: bool) -> void:
+	if warning:
+		_warn.text = "সামনে %s\n%s" % [title, line]
+		_warn.add_theme_color_override("font_color", color)
+		_warn.pivot_offset = _warn.size * 0.5
+		_warn.scale = Vector2(0.85, 0.85)
+		var tween := _warn.create_tween()
+		_warn.modulate.a = 0.0
+		tween.tween_property(_warn, "modulate:a", 1.0, 0.15)
+		tween.parallel().tween_property(_warn, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		for i in 2:
+			tween.tween_property(_warn, "modulate:a", 0.55, 0.25)
+			tween.tween_property(_warn, "modulate:a", 1.0, 0.25)
+		tween.tween_property(_warn, "modulate:a", 0.0, 0.4)
+	else:
+		_event_title.text = title
+		_event_title.add_theme_color_override("font_color", color)
+		_event_bar.color = color
+		(_event_panel.get_theme_stylebox("panel") as StyleBoxFlat).border_color = color
+		_event_panel.visible = true
+
+
+func _update_event_bar() -> void:
+	if not _event_panel.visible:
+		return
+	var t: float = GameManager.play_time + ExtremeMode.time_offset
+	var now: Dictionary = ExtremeEvents.at(t)
+	if now.is_empty():
+		_event_panel.visible = false
+		return
+	var start: float = now["start"]
+	var end: float = now["end"]
+	_event_bar.size.x = 352.0 * clampf((end - t) / maxf(end - start, 0.1), 0.0, 1.0)

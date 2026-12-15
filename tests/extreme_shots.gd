@@ -32,6 +32,10 @@ func _move_to_root() -> void:
 		_video.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "rides":
 		_rides.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "bend":
+		_bend.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "arcade":
+		_arcade.call_deferred()
 	else:
 		_pictures.call_deferred()
 
@@ -196,6 +200,154 @@ func _rides() -> void:
 		await _seconds(0.5)
 	ExtremeMode.set_ride("car")
 	get_tree().quit(0)
+
+
+## Turns, hills, tunnels and bridges on every ride (EXTREME_SHOTS=bend);
+## also prints anything in the world that could not be drawn bent.
+func _bend() -> void:
+	_settings()
+	var Track = load("res://scripts/extreme/extreme_track.gd")
+	var Bend = load("res://scripts/extreme/extreme_bend.gd")
+	Track.first_turn = 40.0
+	var only := OS.get_environment("EXTREME_BEND_ONLY")
+	var list := [
+		["car", "marine_drive"], ["car", "village_road"], ["runner", "village"], ["runner", "sundarbans"],
+		["bike", "tea_garden"], ["bike", "village_road"], ["boat", "haor"], ["boat", "guava_canal"],
+	]
+	for entry: Array in list:
+		var tag := "%s_%s" % [entry[0], entry[1]]
+		if not only.is_empty() and not only.contains(tag):
+			continue
+		ExtremeMode.set_ride(str(entry[0]))
+		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
+		ExtremeMode.time_offset = 0.0
+		await _start_run()
+		for i in 4:
+			await _autopilot(3.0)
+			await _shot("bend_%s_%d" % [tag, i])
+		var flat := 0
+		var gen := get_tree().get_first_node_in_group("world_generator")
+		var container: Node = gen.get_node("ChunkContainer") if gen else null
+		var kinds := {}
+		if container:
+			for node in container.find_children("*", "GeometryInstance3D", true, false):
+				var gi := node as GeometryInstance3D
+				if not gi.is_visible_in_tree():
+					continue
+				var mats: Array = []
+				if gi.material_override:
+					mats.append(gi.material_override)
+				elif gi is MeshInstance3D and (gi as MeshInstance3D).mesh:
+					var mi := gi as MeshInstance3D
+					for s in mi.mesh.get_surface_count():
+						mats.append(mi.get_active_material(s))
+				elif gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh and (gi as MultiMeshInstance3D).multimesh.mesh:
+					var mm := (gi as MultiMeshInstance3D).multimesh.mesh
+					for s in mm.get_surface_count():
+						mats.append(mm.surface_get_material(s))
+				for m in mats:
+					var ok := false
+					if m is ShaderMaterial and (m as ShaderMaterial).shader and (m as ShaderMaterial).shader.code.contains("_xb_offset"):
+						ok = true
+					if not ok:
+						flat += 1
+						var k := "%s/%s/%s" % [gi.get_class(), m.get_class() if m else "null", gi.name]
+						kinds[k] = int(kids_get(kinds, k)) + 1
+		print("BEND %s flat=%d unhandled=%s" % [tag, flat, str(Bend.unhandled)])
+		for k in kinds:
+			print("  FLAT %s x%d" % [k, kinds[k]])
+		GameManager.go_to_menu()
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.5)
+	Track.first_turn = Track.FIRST_TURN
+	get_tree().quit(0)
+
+
+## The round-3 features (EXTREME_SHOTS=arcade): the level picker, a curved
+## road, an event warning and the event itself, Nitro's trail, night with
+## the headlight, a tunnel or bridge, and the end screen with a record.
+func _arcade() -> void:
+	_settings()
+	var Track = load("res://scripts/extreme/extreme_track.gd")
+	var Events = load("res://scripts/extreme/extreme_events.gd")
+	var only := OS.get_environment("EXTREME_ARCADE_ONLY")
+	Track.first_turn = 60.0
+	ExtremeMode.set_difficulty("nightmare")
+	await _frames(5)
+	if only.is_empty() or only.contains("launcher"):
+		var home := _home()
+		await _seconds(2.0)
+		home.call("_open_extreme")
+		await _seconds(1.2)
+		await _shot("a01_launcher_levels")
+		home.queue_free()
+		await _frames(3)
+	var list := [["car", "marine_drive", "storm"], ["runner", "village", "rockfall"], ["boat", "haor", "giant_wave"], ["bike", "tea_garden", "flood"]]
+	for entry: Array in list:
+		var ride := str(entry[0])
+		if not only.is_empty() and not only.contains(ride):
+			continue
+		ExtremeMode.set_ride(ride)
+		ExtremeMode.set_place(ride, str(entry[1]))
+		ExtremeMode.time_offset = 40.0
+		var records: Dictionary = ExtremeMode.get_records()
+		records.erase(ExtremeMode.record_key(ride, "nightmare"))
+		SaveManager.set_setting(ExtremeMode.KEY_RECORDS, records)
+		var director: Node = await _start_run()
+		await _autopilot(4.0)
+		await _shot("a_%s_1_curve" % ride)
+		# An event right now: the warning, then the event itself.
+		var t: float = GameManager.play_time + ExtremeMode.time_offset
+		var kind := str(entry[2])
+		var plan: Array = Events.schedule
+		plan.clear()
+		plan.append({"kind": kind, "start": t + 2.6, "end": t + 18.0})
+		plan.append({"kind": "night", "start": t + 19.0, "end": t + 40.0})
+		await _autopilot(0.9)
+		await _shot("a_%s_2_warning" % ride)
+		await _autopilot(5.5)
+		await _shot("a_%s_3_%s" % [ride, kind])
+		if director:
+			director.call("_activate", "nitro")
+		await _autopilot(1.2)
+		await _shot("a_%s_4_nitro" % ride)
+		await _autopilot(16.0)
+		await _shot("a_%s_5_night" % ride)
+		# A tunnel or a bridge (laid on the long straights).
+		var gen := get_tree().get_first_node_in_group("world_generator")
+		var container: Node3D = gen.get_node("ChunkContainer") if gen else null
+		var waited := 0.0
+		var got := false
+		while container and waited < 40.0 and ride != "boat":
+			var piece: Dictionary = Track.piece_at(container.position.z + 30.0)
+			if not piece.is_empty():
+				await _autopilot(0.6)
+				await _shot("a_%s_6_%s" % [ride, str(piece["kind"])])
+				got = true
+				break
+			await _autopilot(0.25)
+			waited += 0.25
+		if not got:
+			print("SHOT no piece for %s" % ride)
+		if director and ride == "car":
+			director.set("god_mode", false)
+			var powers: Dictionary = director.get("powers")
+			for key: String in powers:
+				powers[key] = 0.0
+			director.set("crash_reason", "ট্রাকের সাথে ধাক্কা")
+			director.call("_end_run")
+			await _seconds(1.9)
+			await _shot("a_%s_7_game_over" % ride)
+		GameManager.go_to_menu()
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.5)
+	Track.first_turn = Track.FIRST_TURN
+	ExtremeMode.time_offset = 0.0
+	get_tree().quit(0)
+
+
+func kids_get(d: Dictionary, k: String) -> int:
+	return int(d.get(k, 0))
 
 
 func _video() -> void:

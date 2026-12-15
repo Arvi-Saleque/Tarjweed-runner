@@ -8,16 +8,18 @@ extends Node
 ##   rhythm    - a dhol-and-tak beat that speeds up with the run.
 ## Every style has the ride's own sound (engine, wheels, water, steps).
 ##
-## Intensity steps with the run's phase: 25% / 45% / 70% / 100% of the
-## player's Extreme volume, eased over ~2 s so nothing jumps. Everything goes
-## through an "Extreme" bus with a hard limiter (-3 dB ceiling) into SFX, so
-## the soundtrack can never get painfully loud and the game's SFX switch
-## still mutes it.
+## Intensity follows the run: it grows smoothly from 25% to 100% of the
+## player's Extreme volume as the speed climbs, lifts a little during an
+## event, and is eased so nothing jumps. The engine changes gear as it
+## speeds up (car and bike). Everything goes through an "Extreme" bus with a
+## gentle compressor and a hard limiter (-3 dB ceiling) into SFX, so the
+## soundtrack can never get painfully loud, and the game's SFX switch still
+## mutes it.
 
 const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
+const ExtremeEvents = preload("res://scripts/extreme/extreme_events.gd")
 const RATE := 22050
 const BUS := "Extreme"
-const LEVELS: Array[float] = [0.25, 0.45, 0.7, 1.0, 1.0]
 const CEILING_DB := -3.0
 
 static var _cache: Dictionary = {}
@@ -40,7 +42,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_sound = ExtremeMode.get_sound()
 	_ride = ExtremeMode.get_ride()
-	_volume = ExtremeMode.get_volume()
+	_volume = clampf(ExtremeMode.get_volume(), 0.0, 1.0)
 	_ensure_bus()
 	_add_layer("wind", _wind_loop())
 	_add_layer("ride", _ride_loop(_ride))
@@ -61,6 +63,12 @@ static func ensure_bus() -> void:
 	AudioServer.set_bus_name(index, BUS)
 	var target := "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 	AudioServer.set_bus_send(index, target)
+	var comp := AudioEffectCompressor.new()
+	comp.threshold = -14.0
+	comp.ratio = 3.0
+	comp.attack_us = 2000.0
+	comp.release_ms = 220.0
+	AudioServer.add_bus_effect(index, comp)
 	var limiter := AudioEffectHardLimiter.new()
 	limiter.ceiling_db = CEILING_DB
 	AudioServer.add_bus_effect(index, limiter)
@@ -101,8 +109,9 @@ func current_level() -> float:
 
 func _process(delta: float) -> void:
 	var t: float = GameManager.play_time + ExtremeMode.time_offset
-	var phase: int = ExtremeMode.phase_for_time(t)
-	var goal_level: float = LEVELS[clampi(phase, 0, LEVELS.size() - 1)]
+	var goal_level: float = lerpf(0.25, 1.0, clampf(ExtremeMode.intensity_for_time(t), 0.0, 1.0))
+	if not ExtremeEvents.kind_at(t).is_empty():
+		goal_level = minf(goal_level + 0.15, 1.0)
 	_level = move_toward(_level, goal_level, delta * 0.35)
 	var on: bool = AudioManager.is_sfx_enabled() and GameManager.is_playing()
 	var ratio: float = clampf(GameManager.get_speed_ratio(), 0.0, 1.0)
@@ -126,7 +135,15 @@ func _process(delta: float) -> void:
 		var pitch := 1.0
 		match key:
 			"ride":
-				pitch = lerpf(0.85, 1.45, ratio)
+				if _ride == "car" or _ride == "bike":
+					# Gears: the engine climbs, drops at each shift, climbs again.
+					var g := ratio * 4.999
+					var gear := floorf(g)
+					pitch = lerpf(0.82, 1.18, g - gear) + gear * 0.07
+				else:
+					pitch = lerpf(0.85, 1.45, ratio)
+				if GameManager.extreme_speed_scale > 1.05:
+					pitch *= 1.12
 			"pulse", "beat":
 				pitch = lerpf(0.9, 1.35, _level)
 			"wind":
@@ -155,6 +172,11 @@ func power_up() -> void:
 
 func thunder() -> void:
 	_one_shot(_thunder_sound(), -3.0)
+
+
+## Two short rising tones before a random event.
+func event_warning() -> void:
+	_one_shot(_alert_sound(), -7.0)
 
 
 func _one_shot(stream: AudioStream, db: float) -> void:
@@ -384,4 +406,23 @@ static func _thunder_sound() -> AudioStream:
 		s[i] = (low * 2.2 + crackle) * minf(1.0, k * 30.0) * pow(1.0 - k, 1.4)
 	var stream := _make(s, false)
 	_cache["thunder"] = stream
+	return stream
+
+
+static func _alert_sound() -> AudioStream:
+	if _cache.has("alert"):
+		return _cache["alert"]
+	var n := int(RATE * 0.42)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var phase := 0.0
+	for i in n:
+		var k := float(i) / float(n)
+		var f := 620.0 if k < 0.45 else 880.0
+		phase += TAU * f / RATE
+		var local := fmod(k, 0.5) / 0.45
+		var env := minf(1.0, local * 30.0) * maxf(0.0, 1.0 - local) if local <= 1.0 else 0.0
+		s[i] = (sin(phase) * 0.55 + sin(phase * 3.0) * 0.12) * env * 0.8
+	var stream := _make(s, false)
+	_cache["alert"] = stream
 	return stream

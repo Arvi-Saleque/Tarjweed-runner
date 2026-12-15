@@ -22,6 +22,11 @@ extends Node3D
 
 signal resolved(hazard: Node3D, outcome: String)
 
+## Night, storm and thick fog: a glowing danger line in front of every
+## obstacle (set by the director).
+static var glow_on: bool = false
+static var _glow_mat: StandardMaterial3D
+
 var kind: String = "block"
 var prop_kind: String = ""
 var pickup_kind: String = ""
@@ -38,6 +43,12 @@ var move_start_z: float = -70.0
 var move_end_z: float = -24.0
 ## Bend rows carry the direction (-1 left, 1 right) for the camera lean.
 var bend: int = 0
+## A falling rock: its look starts this high and drops into place while
+## still far away (the hit box is on the road from the start, under a red
+## warning mark).
+var drop_height: float = 0.0
+## A giant wave grows up out of the water as it comes closer.
+var rise: bool = false
 ## Set by the director once this hazard was hit, passed or picked up.
 var done: bool = false
 ## Was the player in this hazard's lane while it was close (near-miss check)?
@@ -46,6 +57,10 @@ var threatened: bool = false
 var _blink: Node3D
 var _time: float = 0.0
 var _spin: Node3D
+var _look: Node3D
+var _landed: bool = false
+var _look_scale: Vector3 = Vector3.ONE
+var _glow: MeshInstance3D
 
 
 func _ready() -> void:
@@ -54,6 +69,18 @@ func _ready() -> void:
 	_spin = find_child("Spin", true, false) as Node3D
 	if moving:
 		position.x = move_from_x
+	if kind == "block" or kind == "low" or kind == "high" or kind == "gap":
+		_add_glow()
+	if drop_height > 0.0 or rise:
+		for child in get_children():
+			if child is Node3D and str(child.name).begins_with("Prop_") and str(child.name) != "Prop_warn_ring":
+				_look = child
+				break
+		if _look and drop_height > 0.0:
+			_look.position.y = drop_height
+		elif _look and rise:
+			_look_scale = _look.scale
+			_look.scale = _look_scale * Vector3(1.0, 0.25, 1.0)
 
 
 func covers_x(x: float, margin: float = 0.0) -> bool:
@@ -75,8 +102,52 @@ func _process(delta: float) -> void:
 			_blink.visible = t < 1.0 and int(_time * 6.0) % 2 == 0
 	elif _blink:
 		_blink.visible = int(_time * 3.0) % 2 == 0
+	if _look and drop_height > 0.0 and not _landed:
+		# Falls between 90 and 55 m ahead: down long before the last call.
+		var f := clampf(inverse_lerp(-90.0, -55.0, z), 0.0, 1.0)
+		_look.position.y = drop_height * (1.0 - f * f)
+		_look.rotation.x = f * 2.4
+		if f >= 1.0:
+			_landed = true
+			_look.position.y = 0.0
+	if _look and rise:
+		var r := clampf(inverse_lerp(-80.0, -35.0, z), 0.0, 1.0)
+		_look.scale = _look_scale * Vector3(1.0, lerpf(0.25, 1.0, r * r * (3.0 - 2.0 * r)), 1.0)
+	if _glow:
+		_glow.visible = glow_on and not done
 	if _spin:
 		_spin.rotation.y += delta * 2.4
 		_spin.position.y = 1.15 + sin(_time * 3.0) * 0.12
 	if kind == "pickup" and done:
 		visible = false
+
+
+func _add_glow() -> void:
+	if _glow_mat == null:
+		_glow_mat = StandardMaterial3D.new()
+		_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_glow_mat.albedo_color = Color(1.0, 0.42, 0.12)
+		_glow_mat.emission_enabled = true
+		_glow_mat.emission = Color(1.0, 0.42, 0.12)
+		_glow_mat.emission_energy_multiplier = 3.0
+	_glow = MeshInstance3D.new()
+	_glow.name = "DangerGlow"
+	var box := BoxMesh.new()
+	box.size = Vector3(maxf(half_width * 2.0 - 0.2, 0.8), 0.05, 0.22)
+	_glow.mesh = box
+	_glow.material_override = _glow_mat
+	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glow.position = Vector3(0.0, 0.06, half_depth + 0.25)
+	_glow.visible = false
+	add_child(_glow)
+	if kind == "block" or kind == "low":
+		# And a light bar on top, seen from far away.
+		var top := MeshInstance3D.new()
+		var bar := BoxMesh.new()
+		bar.size = Vector3(maxf(half_width * 1.2, 0.6), 0.08, 0.08)
+		top.mesh = bar
+		top.material_override = _glow_mat
+		top.position = Vector3(0.0, (1.0 if kind == "low" else 1.9), half_depth * 0.5)
+		top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_glow.add_child(top)
+		top.position -= _glow.position
