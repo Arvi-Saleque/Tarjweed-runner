@@ -497,6 +497,14 @@ func _check_live_run(ride: String) -> void:
 	await _seconds(0.2)
 	_clear_path()
 	director.set("god_mode", false)
+	# Jump and slide over real moving hazards (runner and bike only).
+	if ride == "runner" or ride == "bike":
+		var ok_jump: bool = await _dodge(player, "low", "log", "extreme_jump")
+		_check("live: %s jumps a log" % ride, ok_jump and GameManager.is_playing())
+	if ride == "runner":
+		var ok_slide: bool = await _dodge(player, "high", "bamboo_low", "extreme_slide")
+		_check("live: runner slides under low bamboo", ok_slide and GameManager.is_playing())
+	_clear_path()
 	var before_runs := int(ExtremeMode.get_record(ride).get("runs", 0))
 	rock = _fake_block(player)
 	await _seconds(0.3)
@@ -513,6 +521,47 @@ func _check_live_run(ride: String) -> void:
 	ExtremeMode.time_offset = 0.0
 	GameManager.go_to_menu()
 	_check("live: menu hands back to the letters game", not GameManager.is_extreme_mode())
+
+
+## Puts a hazard ahead on the moving path and presses jump/slide just in
+## time, like a player would. True when the hazard went past with no crash.
+func _dodge(player: Node3D, kind: String, prop: String, action: String) -> bool:
+	_clear_path()
+	var gen := get_tree().get_root().find_child("ChunkContainer", true, false) as Node3D
+	var chunk: Node3D = null
+	for c in gen.get_children():
+		var n := c as Node3D
+		if n and n.global_position.z < -20.0 and n.global_position.z > -100.0:
+			chunk = n
+			break
+	if chunk == null:
+		print("DODGE no chunk; chunks at %s" % str(gen.get_children().map(func(c: Node) -> float: return (c as Node3D).global_position.z if c is Node3D else 0.0)))
+		return false
+	var h := Node3D.new()
+	h.set_script(preload("res://scripts/extreme/extreme_hazard.gd"))
+	h.set("kind", kind)
+	h.set("prop_kind", prop)
+	h.set("half_depth", 0.45)
+	h.set("height", 0.9)
+	chunk.add_child(h)
+	h.global_position = Vector3(player.global_position.x, 0.0, -35.0)
+	var lead := 0.1 if kind == "low" else 0.2
+	var pressed := false
+	var waited := 0.0
+	while is_instance_valid(h) and waited < 5.0:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+		if not GameManager.is_playing():
+			return false
+		var z := h.global_position.z
+		if not pressed and z > -0.9 - GameManager.current_speed * lead:
+			player.call(action)
+			pressed = true
+		if z > 3.0:
+			break
+	await _seconds(0.6)
+	print("DODGE %s pressed %s playing %s reason %s" % [prop, pressed, GameManager.is_playing(), str(get_tree().get_first_node_in_group("extreme_director").get("crash_reason"))])
+	return pressed and GameManager.is_playing()
 
 
 func _clear_path() -> void:

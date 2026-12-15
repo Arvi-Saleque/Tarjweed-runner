@@ -17,7 +17,7 @@ const ModeIconScript = preload("res://scripts/ui/mode_icon.gd")
 const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 
 ## Rides that are ready to play. The others show "শীঘ্রই" for now.
-const READY_RIDES: Array[String] = ["car"]
+const READY_RIDES: Array[String] = ["runner", "car", "bike", "boat"]
 const GAME_SCENE := "res://scenes/game.tscn"
 const COL_BG_TOP := Color("1A0F14")
 const COL_BG_BOTTOM := Color("4A1A0C")
@@ -168,8 +168,8 @@ func _build() -> void:
 	rec_title.position = Vector2(150, 556)
 	rec_title.size = Vector2(620, 40)
 	_root.add_child(rec_title)
-	_records = _label("", 28, COL_TEXT)
-	_records.position = Vector2(170, 596)
+	_records = _label("", 25, COL_TEXT)
+	_records.position = Vector2(170, 594)
 	_records.size = Vector2(580, 96)
 	_records.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_root.add_child(_records)
