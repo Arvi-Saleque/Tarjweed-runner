@@ -45,6 +45,7 @@ var coins: int = 0
 var smashed: int = 0
 var powers: Dictionary = {"nitro": 0.0, "shield": 0.0, "magnet": 0.0, "slowmo": 0.0}
 var phase: int = -1
+var _top_shown: bool = false
 var run_time: float = 0.0
 var crash_reason: String = ""
 var result: Dictionary = {}
@@ -135,6 +136,14 @@ func _process(delta: float) -> void:
 				_camera_rig.call("kick_fov", 4.0)
 		phase = new_phase
 		phase_changed.emit(phase, ExtremeMode.PHASE_NAMES[phase])
+
+	# The top level: from here the run stays at its fastest and tightest.
+	if not _top_shown and curve_time() >= ExtremeMode.TOP_TIME:
+		_top_shown = true
+		popup.emit("সর্বোচ্চ গতি! এখন একটা ভুলেই শেষ", Color("FF3B1F"))
+		if _camera_rig:
+			_camera_rig.call("kick_fov", 6.0)
+		_haptic(120)
 
 	_update_powers(delta)
 	_check_hazards()
