@@ -168,8 +168,8 @@ func _build() -> void:
 	rec_title.position = Vector2(150, 556)
 	rec_title.size = Vector2(620, 40)
 	_root.add_child(rec_title)
-	_records = _label("", 28, COL_TEXT)
-	_records.position = Vector2(170, 596)
+	_records = _label("", 25, COL_TEXT)
+	_records.position = Vector2(170, 594)
 	_records.size = Vector2(580, 96)
 	_records.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_root.add_child(_records)
