@@ -266,14 +266,15 @@ func apply_time_mix(from_time: String, to_time: String, mix: float) -> void:
 	_mix_sky.ground_horizon_color = horizon
 	_mix_sky.sun_angle_max = lerpf(20.0 if from_time != "night" else 6.0, 20.0 if to_time != "night" else 6.0, t)
 	_environment.ambient_light_color = (a["ambient_color"] as Color).lerp(b["ambient_color"], t)
-	_environment.ambient_light_energy = lerpf(float(a["ambient_energy"]), float(b["ambient_energy"]), t)
-	_environment.tonemap_exposure = lerpf(float(a["exposure"]), float(b["exposure"]), t) * EXPOSURE_SCALE
+	# extreme_dark (Extreme's night event only): a truly dark night.
+	_environment.ambient_light_energy = lerpf(float(a["ambient_energy"]), float(b["ambient_energy"]), t) * (1.0 - 0.8 * extreme_dark)
+	_environment.tonemap_exposure = lerpf(float(a["exposure"]), float(b["exposure"]), t) * EXPOSURE_SCALE * (1.0 - 0.4 * extreme_dark)
 	var fog_color: Color = (a["fog_color"] as Color).lerp(b["fog_color"], t)
 	var saturation: float = lerpf(float(a["adjustment_saturation"]), float(b["adjustment_saturation"]), t)
 	_base_fog_density = lerpf(float(a["fog_density_base"]), float(b["fog_density_base"]), t)
 	_max_fog_density = lerpf(float(a["fog_density_max"]), float(b["fog_density_max"]), t)
 	NatureFX.set_water_sky(horizon.lerp(_mix_sky.sky_top_color, 0.3))
-	var sun_energy: float = lerpf(float(a["sun_energy"]), float(b["sun_energy"]), t)
+	var sun_energy: float = lerpf(float(a["sun_energy"]), float(b["sun_energy"]), t) * (1.0 - 0.75 * extreme_dark)
 	var shadow: float = lerpf(float(a.get("shadow_opacity", 1.0)), float(b.get("shadow_opacity", 1.0)), t)
 	if _sun_light:
 		_sun_light.light_color = (a["sun_color"] as Color).lerp(b["sun_color"], t)
@@ -295,6 +296,8 @@ func apply_time_mix(from_time: String, to_time: String, mix: float) -> void:
 
 ## Extreme: fog on top of the weather (0 none .. 1 thick).
 var extreme_fog: float = 0.0
+## Extreme: 0 normal .. 1 the dark night of the night event.
+var extreme_dark: float = 0.0
 
 
 ## A soft lightning flash (no loud thunder: this is a game for small children).
