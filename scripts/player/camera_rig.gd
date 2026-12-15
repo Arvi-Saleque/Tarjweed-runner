@@ -1,26 +1,42 @@
 extends Node3D
-## CameraRig — Smooth 3rd-person follow camera for the runner.
+## CameraRig - a calm, smooth 3rd-person follow camera for the runner.
 ## Placed as a child of Player but set to top_level=true so it moves independently.
+##
+## Built for young children: every movement is eased with a time-based
+## curve (the same feel at 30 or 60 fps), the camera follows only part of a
+## lane change and part of a jump (so the hero visibly moves inside the
+## picture), a landing gives a tiny dip, and a shake is a soft wobble,
+## never a jitter. The field of view widens only a little with speed.
 
 # --- Camera Offset ---
 @export var offset: Vector3 = Vector3(0.0, 3.0, 5.5)
 @export var look_ahead: Vector3 = Vector3(0.0, 1.0, -5.0)  # Point the camera looks at (relative to player)
 
-# --- Smoothing ---
-@export var follow_speed: float = 8.0
-@export var look_speed: float = 10.0
-@export var lane_tilt_amount: float = 2.0  # Degrees to tilt on lane change
-@export var lane_tilt_speed: float = 6.0
+# --- Smoothing (sharpness: higher = quicker, time-based) ---
+@export var follow_sharpness_x: float = 6.0
+@export var follow_sharpness_y: float = 5.0
+@export var look_sharpness: float = 9.0
+## How much of a lane change the camera follows (0..1).
+@export var lane_follow: float = 0.55
+## How much of a jump the camera follows (0..1): less, so the jump reads.
+@export var jump_follow: float = 0.35
+@export var lane_tilt_amount: float = 1.2  # Degrees of roll per metre still to travel
+@export var lane_tilt_sharpness: float = 6.0
 
 # --- FOV ---
 @export var base_fov: float = 65.0
-@export var max_fov: float = 80.0
-@export var fov_speed: float = 3.0
+@export var max_fov: float = 73.0
+@export var fov_sharpness: float = 3.0
 
-# --- Shake ---
+# --- Shake (a soft wobble) ---
 var _shake_intensity: float = 0.0
 var _shake_decay: float = 5.0
+var _shake_time: float = 0.0
 var _shake_offset: Vector3 = Vector3.ZERO
+
+# --- Landing dip (a small spring) ---
+var _dip: float = 0.0
+var _dip_velocity: float = 0.0
 
 # --- References ---
 var _camera: Camera3D
@@ -40,10 +56,10 @@ func _ready() -> void:
 		push_error("CameraRig: No Camera3D child found!")
 		return
 
-	# Initialize position immediately (no lerp on first frame)
+	# Initialize position immediately (no easing on the first frame)
 	if _player:
 		var player_pos: Vector3 = _player.global_position
-		global_position = player_pos + offset
+		global_position = Vector3(player_pos.x * lane_follow, player_pos.y * jump_follow + offset.y, player_pos.z + offset.z)
 		_target_position = global_position
 
 	_target_fov = base_fov
@@ -53,97 +69,131 @@ func _ready() -> void:
 	GameManager.game_over_triggered.connect(_on_game_over)
 	if _player.has_signal("hit_obstacle"):
 		_player.hit_obstacle.connect(_on_player_hit)
+	if _player.has_signal("landed"):
+		_player.landed.connect(_on_player_landed)
+	if _player.has_signal("bumped"):
+		_player.bumped.connect(_on_player_bumped)
 
 
 func _process(delta: float) -> void:
 	if not _player or not _camera:
 		return
+	delta = minf(delta, 0.1)
 
 	_update_follow(delta)
+	_update_dip(delta)
 	_update_fov(delta)
 	_update_shake(delta)
 	_apply_camera_transform(delta)
 
 
+## 1 - e^(-k*dt): the share of the way to move this frame, the same at any fps.
+static func _ease(sharpness: float, delta: float) -> float:
+	return 1.0 - exp(-sharpness * delta)
+
+
 func _update_follow(delta: float) -> void:
 	var player_pos: Vector3 = _player.global_position
 
-	# Target position: behind and above the player
-	# X follows player lanes, Y/Z stay at offset
 	_target_position = Vector3(
-		player_pos.x * 0.6,   # Partially follow X (smoother lane tracking)
-		player_pos.y + offset.y,
+		player_pos.x * lane_follow,
+		player_pos.y * jump_follow + offset.y,
 		player_pos.z + offset.z
 	)
 
-	# Smooth follow
-	global_position = global_position.lerp(_target_position, follow_speed * delta)
+	global_position.x = lerpf(global_position.x, _target_position.x, _ease(follow_sharpness_x, delta))
+	global_position.y = lerpf(global_position.y, _target_position.y, _ease(follow_sharpness_y, delta))
+	global_position.z = _target_position.z
+
+
+func _update_dip(delta: float) -> void:
+	var stiffness := 90.0
+	var damping := 13.0
+	_dip_velocity += (-stiffness * _dip - damping * _dip_velocity) * delta
+	_dip += _dip_velocity * delta
 
 
 func _update_fov(delta: float) -> void:
-	# FOV increases with speed for a sense of acceleration
+	# FOV widens a little with speed for a sense of pace (kept small for comfort)
 	var speed_ratio: float = GameManager.get_speed_ratio()
 	_target_fov = lerpf(base_fov, max_fov, speed_ratio)
-	_fov_kick = move_toward(_fov_kick, 0.0, 9.0 * delta)
-	_camera.fov = lerpf(_camera.fov, _target_fov + _fov_kick, fov_speed * delta)
+	_fov_kick = move_toward(_fov_kick, 0.0, 7.0 * delta)
+	_camera.fov = lerpf(_camera.fov, _target_fov + _fov_kick, _ease(fov_sharpness, delta))
 
 
 ## Widen the view for a moment (eases back by itself).
-func kick_fov(amount: float = 8.0) -> void:
-	_fov_kick = maxf(_fov_kick, amount)
+func kick_fov(amount: float = 5.0) -> void:
+	_fov_kick = maxf(_fov_kick, minf(amount, 6.0))
 
 
 func _update_shake(delta: float) -> void:
-	if _shake_intensity > 0.01:
+	if _shake_intensity > 0.005:
+		_shake_time += delta
+		# A smooth wobble from a few sines, never random per-frame jitter.
 		_shake_offset = Vector3(
-			randf_range(-1, 1) * _shake_intensity,
-			randf_range(-1, 1) * _shake_intensity,
-			randf_range(-1, 1) * _shake_intensity * 0.3
-		)
-		_shake_intensity = lerpf(_shake_intensity, 0.0, _shake_decay * delta)
+			sin(_shake_time * 31.0) * 0.6 + sin(_shake_time * 17.0) * 0.4,
+			sin(_shake_time * 27.0 + 1.3) * 0.6 + sin(_shake_time * 13.0) * 0.4,
+			0.0
+		) * _shake_intensity
+		_shake_intensity *= exp(-_shake_decay * delta)
 	else:
 		_shake_offset = Vector3.ZERO
 		_shake_intensity = 0.0
 
 
 func _apply_camera_transform(delta: float) -> void:
-	# Look at point ahead of player
-	var look_target: Vector3 = _player.global_position + look_ahead
+	# Look ahead along the path; only half of a jump tips the view up.
+	var player_pos: Vector3 = _player.global_position
+	var look_target: Vector3 = Vector3(player_pos.x * 0.8, player_pos.y * 0.5, player_pos.z) + look_ahead
 
-	# Apply shake offset to look target
-	_camera.global_position = global_position + _shake_offset
+	_camera.global_position = global_position + _shake_offset + Vector3(0.0, _dip, 0.0)
 
 	# Smooth look
 	var current_basis: Basis = _camera.global_transform.basis
 	_camera.look_at(look_target, Vector3.UP)
 	var target_basis: Basis = _camera.global_transform.basis
-	_camera.global_transform.basis = current_basis.slerp(target_basis, look_speed * delta)
+	_camera.global_transform.basis = current_basis.slerp(target_basis, _ease(look_sharpness, delta)).orthonormalized()
 
-	# Lane tilt — slight roll when player changes lanes
+	# Lane tilt: a slight roll while the player is still moving across
 	var lane_offset: float = _player.position.x - _player.target_x
-	var tilt_angle: float = deg_to_rad(lane_offset * lane_tilt_amount)
-	_camera.rotation.z = lerpf(_camera.rotation.z, tilt_angle, lane_tilt_speed * delta)
+	var tilt_angle: float = deg_to_rad(clampf(lane_offset * lane_tilt_amount, -2.5, 2.5))
+	_camera.rotation.z = lerpf(_camera.rotation.z, tilt_angle, _ease(lane_tilt_sharpness, delta))
 
 
 # --- Public API ---
 
 func shake(intensity: float = 0.3, decay: float = 5.0) -> void:
-	_shake_intensity = intensity
+	_shake_intensity = maxf(_shake_intensity, intensity)
 	_shake_decay = decay
+	_shake_time = randf() * 10.0
 
 
-func set_offset(new_offset: Vector3, lerp_speed: float = 3.0) -> void:
+## A tiny downward nudge, e.g. a landing (springs back by itself).
+func dip(amount: float = 0.12) -> void:
+	_dip_velocity -= amount * 9.0
+
+
+func set_offset(new_offset: Vector3, _lerp_speed: float = 3.0) -> void:
 	offset = new_offset
 
 
 # --- Signal Callbacks ---
 
 func _on_player_hit() -> void:
-	shake(0.4, 4.0)
+	shake(0.25, 4.0)
+
+
+func _on_player_landed() -> void:
+	dip(0.10)
+
+
+func _on_player_bumped() -> void:
+	shake(0.08, 6.0)
+	dip(0.06)
 
 
 func _on_game_over() -> void:
-	shake(0.5, 3.0)
-	# Dramatic zoom on death
+	shake(0.2, 3.0)
+	# Gentle zoom in at the end
 	var tween: Tween = create_tween()
-	tween.tween_property(self, "offset", Vector3(0.0, 2.0, 3.5), 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+	tween.tween_property(self, "offset", Vector3(0.0, 2.4, 4.2), 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)

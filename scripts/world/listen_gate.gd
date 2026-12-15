@@ -230,9 +230,15 @@ func show_result(correct_lane: int, chosen_lane: int) -> void:
 			if not was_wrong:
 				_bloom(gate)
 		elif lane == chosen_lane:
-			_frames[lane].material_override = _get_material("wrong", COLOR_WRONG)
-			_strips[lane].material_override = _get_material("wrong", COLOR_WRONG)
-			tween.tween_property(gate, "scale", Vector3(0.85, 0.85, 0.85), 0.2)
+			# Gentle: no red. The chosen board goes quiet and gives a small
+			# "not this one" sway, while the right one glows.
+			_frames[lane].material_override = _get_material("dim", COLOR_DIM)
+			_strips[lane].material_override = _get_material("dim", COLOR_DIM)
+			_labels[lane].modulate = Color(COLOR_LETTER, 0.5)
+			tween.tween_property(gate, "rotation:z", 0.08, 0.12).set_trans(Tween.TRANS_SINE)
+			tween.tween_property(gate, "rotation:z", -0.06, 0.16).set_trans(Tween.TRANS_SINE)
+			tween.tween_property(gate, "rotation:z", 0.0, 0.14).set_trans(Tween.TRANS_SINE)
+			tween.parallel().tween_property(gate, "scale", Vector3(0.9, 0.9, 0.9), 0.14)
 		else:
 			_frames[lane].material_override = _get_material("dim", COLOR_DIM)
 			_strips[lane].material_override = _get_material("dim", COLOR_DIM)

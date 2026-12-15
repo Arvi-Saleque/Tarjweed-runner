@@ -471,7 +471,7 @@ const NATURE_PROFILE: Dictionary = {
 		"patch_emission": Color(0.0, 0.0, 0.0, 1.0),
 		"patch_emission_energy": 0.0,
 		# Bangladesh village look: warm earthy road, green land beside it.
-		"texture_tint": Color(1.0, 0.89, 0.76, 1.0),
+		"texture_tint": Color(0.80, 0.68, 0.55, 1.0),   # a warmer, less glaring mud road
 		"side_texture_tint": Color(0.68, 0.84, 0.50, 1.0),
 	},
 	"atmosphere": {

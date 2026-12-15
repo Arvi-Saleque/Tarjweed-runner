@@ -33,6 +33,7 @@ signal firefly_caught(kind: String)   # a firefly / butterfly on the path was ca
 
 const PlayDifficultyScript = preload("res://scripts/settings/play_difficulty.gd")
 const WeatherChoiceScript = preload("res://scripts/settings/weather_choice.gd")
+const FamilyPlayScript = preload("res://scripts/family/family_play.gd")
 const AUDIO_DIR := "res://assets/Audio/letters/"
 const AUDIO_EXTENSIONS: Array[String] = ["ogg", "wav", "mp3"]
 const OLD_PROGRESS_KEY := "listen_stage_progress"   # single 5-level stage (before stages)
@@ -49,13 +50,29 @@ const FIRST_GATE_DISTANCE: float = 62.0  # metres from the start line
 const NEXT_TRACK_Z_KEY := "_listen_next_track_z"
 const MUSIC_DUCK_DB: float = 9.0
 
-# Adaptive speed: small steps inside a small range around the level's speed.
-const STREAK_FOR_SPEED_UP: int = 3
-const SPEED_STEP_UP: float = 0.4
-const SPEED_STEP_DOWN: float = 0.6
-const SPEED_OFFSET_LIMIT: float = 1.5
+# Learning help is kept apart from running speed. Running speed comes only
+# from the level, the সহজ / মাঝারি / কঠিন choice and the weather. The
+# letters adapt in their own way: after a miss the next letter is called a
+# little earlier (more time to listen and think); a run of right answers
+# slowly takes that extra time away again. A right or wrong answer never
+# makes the run faster or slower.
+const STREAK_FOR_LESS_HELP: int = 3
+const LISTEN_HELP_STEP: float = 0.5      # seconds added after a miss
+const LISTEN_HELP_EASE: float = 0.25     # seconds taken away after 3 right in a row
+const LISTEN_HELP_MAX: float = 1.5
 const SPEED_MIN: float = 7.0
 const SPEED_MAX: float = 11.5
+# A child who moves to the right lane just a moment late still counts as
+# right: the gate waits this long (seconds) after reaching the runner.
+const LATE_GRACE_SECONDS: float = 0.28
+# After a miss the right letter is heard once more; the next letter waits
+# this long so the two never cut each other off.
+const AFTER_MISS_QUIET_MS: int = 1100
+# First letter run ever: the run is a little slower and a hand shows the way
+# for the first right answers (see listen_hud.gd). Saved once done.
+const TUTORIAL_KEY := "letters_tutorial_done"
+const TUTORIAL_RIGHT_NEEDED: int = 3
+const TUTORIAL_SPEED_FACTOR: float = 0.82
 
 # A missed letter is asked again this many gates later (counted from the next
 # gate that is built; a gate or two are usually built ahead of the runner).
@@ -246,7 +263,10 @@ var _mistakes: int = 0
 var _streak: int = 0
 ## The weather of the run playing now (sun, rain or storm), set by Weather.
 var run_weather: String = "sun"
-var _speed_offset: float = 0.0      # adaptive speed; kept for the whole app session
+var _listen_help: float = 0.0       # extra listening seconds; kept for the whole app session
+var _hold_announce_until_ms: int = 0
+var _tutorial: bool = false
+var _tutorial_right: int = 0
 var _letter_results: Dictionary = {}   # id -> {"right", "wrong"} for this run
 var _row_form_bag: Array[String] = []   # forms stage: shapes still to show this cycle
 var _resolved_rows: Dictionary = {}   # row instance id -> true
@@ -447,8 +467,20 @@ func get_level_name(stage: int, level: int) -> String:
 func get_level_speed() -> float:
 	var base: float = float(get_level_config(GameManager.current_listen_level).get("speed", 9.0))
 	var bonus: float = PlayDifficultyScript.speed_bonus()
-	var speed := clampf(base + bonus + _speed_offset, SPEED_MIN, SPEED_MAX + bonus)
+	var speed := clampf(base + bonus, SPEED_MIN, SPEED_MAX + bonus)
+	if _tutorial:
+		speed *= TUTORIAL_SPEED_FACTOR
 	return speed * WeatherChoiceScript.speed_factor(run_weather)
+
+
+## Seconds before a gate when its letter is first called (more after a miss).
+func get_announce_seconds() -> float:
+	return ANNOUNCE_SECONDS + _listen_help
+
+
+## True during the very first letter run (the hand shows the way).
+func is_tutorial() -> bool:
+	return _tutorial
 
 
 func get_gate_gap() -> float:
@@ -725,6 +757,8 @@ func _on_game_started() -> void:
 	# Weather for this run (chosen before the first chunks are built, so the
 	# bumps on the path match it: hay in sun, puddles in rain, branches in a storm).
 	run_weather = WeatherChoiceScript.pick_for_run()
+	_tutorial = not bool(SaveManager.get_setting(TUTORIAL_KEY, false)) and FamilyPlayScript.mode == FamilyPlayScript.SOLO
+	_tutorial_right = 0
 	_build_pool(GameManager.current_listen_stage, GameManager.current_listen_level)
 	progress_changed.emit(_correct_count, get_correct_needed())
 
@@ -750,6 +784,7 @@ func _reset_runtime() -> void:
 	_current_question = {}
 	_announced_at_ms = -1
 	_replayed = false
+	_hold_announce_until_ms = 0
 
 
 func _process(_delta: float) -> void:
@@ -776,7 +811,8 @@ func _process(_delta: float) -> void:
 	var speed: float = maxf(GameManager.current_speed, 0.1)
 	var seconds_left: float = -row_z / speed
 
-	if _announced_at_ms < 0 and seconds_left <= ANNOUNCE_SECONDS:
+	if _announced_at_ms < 0 and seconds_left <= get_announce_seconds() \
+			and Time.get_ticks_msec() >= _hold_announce_until_ms:
 		_announce_current_row()
 
 	if _announced_at_ms >= 0 and not _replayed:
@@ -787,7 +823,12 @@ func _process(_delta: float) -> void:
 				replay_current_letter()
 
 	if row_z >= RESOLVE_Z:
-		_resolve_current_row()
+		# Right lane: resolve now. Not yet: wait a short moment, a child who
+		# moves just a little late still gets it right.
+		var late_by: float = (row_z - RESOLVE_Z) / speed
+		if _get_player_lane() == int(_current_row.get_meta("listen_question", {}).get("correct_lane", 1)) \
+				or late_by >= LATE_GRACE_SECONDS:
+			_resolve_current_row()
 
 
 func _find_next_row() -> Node3D:
@@ -849,15 +890,21 @@ func _resolve_current_row() -> void:
 	if is_correct:
 		_correct_count += 1
 		_streak += 1
-		if _streak >= STREAK_FOR_SPEED_UP:
+		if _streak >= STREAK_FOR_LESS_HELP:
 			_streak = 0
-			_change_speed_offset(SPEED_STEP_UP)
+			_change_listen_help(-LISTEN_HELP_EASE)
+		if _tutorial:
+			_tutorial_right += 1
+			if _tutorial_right >= TUTORIAL_RIGHT_NEEDED:
+				_tutorial = false
+				SaveManager.set_setting(TUTORIAL_KEY, true)
 		GameManager.apply_quiz_answer_coin_delta(true)
 		AudioManager.play_coin_sound()
 	else:
 		_mistakes += 1
 		_streak = 0
-		_change_speed_offset(-SPEED_STEP_DOWN)
+		_change_listen_help(LISTEN_HELP_STEP)
+		_hold_announce_until_ms = Time.get_ticks_msec() + AFTER_MISS_QUIET_MS
 		_schedule_review(correct_id)
 		# Let the child hear the right letter once more while its gate glows.
 		_play_letter(correct_id)
@@ -876,10 +923,11 @@ func _complete_level_after_delay() -> void:
 	await get_tree().create_timer(1.1).timeout
 	if not GameManager.is_listen_mode():
 		return
+	# Gentle stars: one slip still earns all three.
 	var stars: int = 3
-	if _mistakes > 2:
+	if _mistakes > 3:
 		stars = 1
-	elif _mistakes > 0:
+	elif _mistakes > 1:
 		stars = 2
 	_save_level_result(_stage, _level, stars)
 	SaveManager.add_coins(GameManager.coins)
@@ -898,8 +946,8 @@ func _get_player_lane() -> int:
 	return 1
 
 
-func _change_speed_offset(step: float) -> void:
-	_speed_offset = clampf(_speed_offset + step, -SPEED_OFFSET_LIMIT, SPEED_OFFSET_LIMIT)
+func _change_listen_help(step: float) -> void:
+	_listen_help = clampf(_listen_help + step, 0.0, LISTEN_HELP_MAX)
 
 
 # =============================================================================
@@ -1107,6 +1155,7 @@ func _play_letter(letter_id: String) -> void:
 	if stream == null:
 		return
 	_duck_music(true)
+	AudioManager.set_voice_duck(true)
 	_voice_player.stop()
 	_voice_player.stream = stream
 	_voice_player.play()
@@ -1116,10 +1165,12 @@ func _stop_voice() -> void:
 	if _voice_player:
 		_voice_player.stop()
 	_duck_music(false)
+	AudioManager.set_voice_duck(false)
 
 
 func _on_voice_finished() -> void:
 	_duck_music(false)
+	AudioManager.set_voice_duck(false)
 
 
 func _play_jingle() -> void:

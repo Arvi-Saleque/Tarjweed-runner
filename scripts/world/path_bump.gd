@@ -5,10 +5,19 @@ extends Node3D
 ## (branch with leaves) in a storm. All are low (under 0.6 m), so a jump
 ## clears them. Running into one makes the runner wobble and slow for a
 ## moment: no life, no star, no "wrong" is ever lost to a bump.
+##
+## Sunny days also bring মাটির কলসি (two clay pots) and a বাঁশের ঝুড়ি
+## (an upturned bamboo basket); rain can bring the basket too. Every bump
+## answers the runner: hay throws up straw, a puddle splashes, pots wobble
+## and roll aside, leaves fly off a branch. Jumping cleanly over one gives a
+## little sparkle and tells the HUD (group "bump_listeners").
 
 const HAY := "hay"
 const PUDDLE := "puddle"
 const BRANCH := "branch"
+const POTS := "pots"
+const BASKET := "basket"
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const HALF_WIDTH: float = 0.85
 const HALF_DEPTH: float = 0.55
 ## A jump this high (runner's feet) clears the bump.
@@ -19,6 +28,7 @@ static var _materials: Dictionary = {}
 
 var kind: String = HAY
 var _done: bool = false
+var _was_over: bool = false   # the runner was right above it in the air
 
 
 func _ready() -> void:
@@ -28,6 +38,10 @@ func _ready() -> void:
 			_build_puddle()
 		BRANCH:
 			_build_branch()
+		POTS:
+			_build_pots()
+		BASKET:
+			_build_basket()
 		_:
 			_build_hay()
 
@@ -81,6 +95,55 @@ func _build_puddle() -> void:
 		add_child(lump)
 
 
+## Two মাটির কলসি (clay pots) side by side, with a painted white band.
+func _build_pots() -> void:
+	for i in 2:
+		var x := -0.36 + 0.72 * float(i)
+		var body := MeshInstance3D.new()
+		body.mesh = _sphere("pot_body", 0.25)
+		body.position = Vector3(x, 0.23, randf_range(-0.08, 0.08))
+		body.scale = Vector3(1.0, 0.92, 1.0)
+		body.material_override = _mat("clay", Color("B8673C"))
+		add_child(body)
+		var band := MeshInstance3D.new()
+		band.mesh = _cylinder("pot_band", 0.252, 0.045)
+		band.position = Vector3(x, 0.28, body.position.z)
+		band.material_override = _mat("pot_white", Color("F2E6CF"))
+		add_child(band)
+		var neck := MeshInstance3D.new()
+		neck.mesh = _cylinder("pot_neck", 0.09, 0.1)
+		neck.position = Vector3(x, 0.47, body.position.z)
+		neck.material_override = _mat("clay", Color("B8673C"))
+		add_child(neck)
+		var lip := MeshInstance3D.new()
+		lip.mesh = _cylinder("pot_lip", 0.12, 0.035)
+		lip.position = Vector3(x, 0.53, body.position.z)
+		lip.material_override = _mat("clay_dark", Color("9A5230"))
+		add_child(lip)
+
+
+## An upturned বাঁশের ঝুড়ি (bamboo basket) with woven rings.
+func _build_basket() -> void:
+	var dome := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.42
+	mesh.bottom_radius = 0.6
+	mesh.height = 0.44
+	mesh.radial_segments = 14
+	mesh.rings = 1
+	dome.mesh = mesh
+	dome.position.y = 0.22
+	dome.material_override = _mat("bamboo_weave", Color("C9A35C"))
+	add_child(dome)
+	for i in 3:
+		var ring := MeshInstance3D.new()
+		var r: float = lerpf(0.6, 0.44, float(i) / 2.0) + 0.012
+		ring.mesh = _cylinder("weave_ring_%d" % i, r, 0.04)
+		ring.position.y = 0.05 + 0.16 * float(i)
+		ring.material_override = _mat("bamboo_dark", Color("9C7A3C"))
+		add_child(ring)
+
+
 func _build_branch() -> void:
 	var log_mesh := MeshInstance3D.new()
 	log_mesh.mesh = _cylinder("log", 0.14, 1.5)
@@ -109,15 +172,77 @@ func _physics_process(_delta: float) -> void:
 	var dz := here.z - target.z
 	if dz > HALF_DEPTH:
 		_done = true   # passed
+		if _was_over:
+			_cleared()
 		return
 	if dz < -HALF_DEPTH or absf(here.x - target.x) > HALF_WIDTH:
 		return
 	if target.y - here.y > CLEAR_HEIGHT:
+		_was_over = true
 		return   # jumped over
 	_done = true
 	if player.has_method("soft_bump"):
 		player.call("soft_bump", self)
 	_squash()
+	_react(target)
+
+
+## A clean jump over it: a small golden sparkle, and the HUD may cheer.
+func _cleared() -> void:
+	_burst(Color(1.0, 0.86, 0.35, 0.9), 10, 2.4, Vector3(0, 0.6, 0))
+	get_tree().call_group("bump_listeners", "on_bump_cleared", kind)
+
+
+## What each bump does when run into (on top of the squash).
+func _react(runner_pos: Vector3) -> void:
+	match kind:
+		HAY:
+			_burst(Color("F2D27A"), 14, 3.0, Vector3(0, 0.5, 0))
+		PUDDLE:
+			_burst(Color(0.78, 0.88, 1.0, 0.8), 16, 3.4, Vector3(0, 0.1, 0))
+		BRANCH:
+			_burst(Color("6FB24A"), 12, 2.6, Vector3(0, 0.35, 0))
+		BASKET:
+			_burst(Color("C9A35C"), 8, 2.2, Vector3(0, 0.4, 0))
+		POTS:
+			# The pots wobble and roll to the side of the path, away from the runner.
+			var side: float = signf(global_position.x - runner_pos.x)
+			if is_zero_approx(side):
+				side = 1.0
+			var tween := create_tween().set_parallel(true)
+			tween.tween_property(self, "position:x", position.x + side * 1.4, 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+			tween.tween_property(self, "rotation:z", -side * 1.2, 0.5).set_ease(Tween.EASE_OUT)
+
+
+## A one-shot puff of little bits (skipped on the low graphics level).
+func _burst(color: Color, amount: int, speed: float, at: Vector3) -> void:
+	if GraphicsSettings.get_level() == "low":
+		return
+	var burst := CPUParticles3D.new()
+	burst.one_shot = true
+	burst.explosiveness = 0.92
+	burst.amount = amount
+	burst.lifetime = 0.6
+	burst.direction = Vector3(0, 1, 0.3)
+	burst.spread = 70.0
+	burst.initial_velocity_min = speed * 0.55
+	burst.initial_velocity_max = speed
+	burst.gravity = Vector3(0, -7.0, 0)
+	burst.scale_amount_min = 0.6
+	burst.scale_amount_max = 1.2
+	var bit := QuadMesh.new()
+	bit.size = Vector2(0.12, 0.12)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = color
+	bit.material = mat
+	burst.mesh = bit
+	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	burst.position = at
+	add_child(burst)
+	burst.emitting = true
 
 
 ## The bump squashes a little when it is run into.

@@ -26,6 +26,9 @@ var _has_animations: bool = false
 var _player: CharacterBody3D = null
 var _model: Node3D = null
 var _land_timer: float = 0.0
+## A short stumble after running into a soft bump (letters mode).
+var _bump_timer: float = 0.0
+const BUMP_STUMBLE_SECONDS: float = 0.32
 var _run_bob_time: float = 0.0
 
 
@@ -46,6 +49,8 @@ func _deferred_init() -> void:
 		_player.ended_slide.connect(_on_player_ended_slide)
 	if _player.has_signal("hit_obstacle"):
 		_player.hit_obstacle.connect(_on_player_hit)
+	if _player.has_signal("bumped"):
+		_player.bumped.connect(_on_player_bumped)
 
 
 func _process(delta: float) -> void:
@@ -53,9 +58,13 @@ func _process(delta: float) -> void:
 		return
 
 	_update_land_timer(delta)
+	if _bump_timer > 0.0:
+		_bump_timer -= delta
 
 	if _has_animations:
 		_update_animation_state()
+		if current_anim_state == AnimState.RUN:
+			_sync_run_speed(delta)
 	else:
 		_update_procedural_animation(delta)
 
@@ -70,12 +79,15 @@ func _update_animation_state() -> void:
 
 	current_anim_state = new_state
 
+	if current_anim_state != AnimState.RUN and _anim_player:
+		_anim_player.speed_scale = 1.0
+
 	match current_anim_state:
 		AnimState.IDLE:
 			_play_first_available(ANIM_IDLE_OPTIONS, XFADE)
 		AnimState.RUN:
-			_play_first_available(ANIM_RUN_OPTIONS, XFADE)
-			_sync_run_speed()
+			# A softer blend back into the run after a jump or a stumble.
+			_play_first_available(ANIM_RUN_OPTIONS, XFADE * 1.4)
 		AnimState.JUMP_UP:
 			_play_first_available(ANIM_JUMP_UP_OPTIONS, XFADE_FAST)
 		AnimState.JUMP_FALL:
@@ -103,15 +115,20 @@ func _determine_state() -> AnimState:
 				return AnimState.JUMP_UP
 			return AnimState.JUMP_FALL
 		_:
+			if _bump_timer > 0.0:
+				return AnimState.STUMBLE
 			if _land_timer > 0:
 				return AnimState.LAND
 			return AnimState.RUN
 
 
-func _sync_run_speed() -> void:
+## The run cycle follows the running speed every frame (smoothly), so the
+## feet keep up with the dash after a right answer and slow after a bump.
+func _sync_run_speed(delta: float = 1.0) -> void:
 	if _anim_player and _has_animations:
 		var speed_ratio: float = GameManager.get_speed_ratio()
-		_anim_player.speed_scale = lerpf(1.0, 1.6, speed_ratio)
+		var target: float = lerpf(1.0, 1.45, speed_ratio)
+		_anim_player.speed_scale = lerpf(_anim_player.speed_scale, target, 1.0 - exp(-6.0 * delta))
 
 
 func _update_procedural_animation(delta: float) -> void:
@@ -139,7 +156,11 @@ func _update_procedural_animation(delta: float) -> void:
 
 
 func _on_player_landed() -> void:
-	_land_timer = 0.2
+	_land_timer = 0.16
+
+
+func _on_player_bumped() -> void:
+	_bump_timer = BUMP_STUMBLE_SECONDS
 
 
 func _on_player_started_slide() -> void:
@@ -175,7 +196,7 @@ func _find_animation_player() -> void:
 			_set_loop_modes()
 			current_anim_state = AnimState.RUN
 			_play_first_available(ANIM_RUN_OPTIONS, 0.0)
-			_sync_run_speed()
+			_sync_run_speed(1.0)
 			print("PlayerAnimation: Found AnimationPlayer with %d animations: %s" % [
 				_anim_player.get_animation_list().size(),
 				", ".join(_anim_player.get_animation_list())

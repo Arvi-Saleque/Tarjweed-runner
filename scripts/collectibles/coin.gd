@@ -126,7 +126,7 @@ func collect() -> void:
 	_collected = true
 
 	GameManager.collect_coin(coin_type)
-	AudioManager.play_coin_sound()
+	AudioManager.play_coin_chain()
 
 	# Spawn particle burst VFX
 	if CoinVFXScript:
@@ -136,12 +136,12 @@ func collect() -> void:
 		vfx.global_position = global_position
 		vfx._emit()
 
-	# Pickup animation — scale down and fade
+	# Pickup: a quick pop bigger, then up and away while it shrinks.
 	var tween := create_tween()
-	tween.set_parallel(true)
+	tween.tween_property(self, "scale", Vector3(1.45, 1.45, 1.45), 0.07).set_ease(Tween.EASE_OUT)
 	tween.tween_property(self, "scale", Vector3(0.01, 0.01, 0.01), 0.2).set_ease(Tween.EASE_IN)
-	tween.tween_property(self, "position:y", position.y + 1.0, 0.2)
-	tween.chain().tween_callback(queue_free)
+	tween.parallel().tween_property(self, "position:y", position.y + 1.3, 0.2).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(queue_free)
 
 
 ## A soft four-point star, drawn once into a small picture.

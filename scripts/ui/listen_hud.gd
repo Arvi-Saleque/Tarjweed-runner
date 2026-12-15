@@ -21,6 +21,7 @@ const COL_CREAM := Color("FFFAE8")
 const COL_HIGHLIGHT := Color("FFF1BF")
 const COL_CORRECT := Color("3CC25B")
 const COL_WRONG := Color("E5534B")
+const COL_QUIET := Color("B9B2A4")
 const COL_BUTTON := Color("2D7A3D")
 const COL_BUTTON_HOVER := Color("37904A")
 const LANE_COLORS: Array[Color] = [Color("2F80ED"), Color("F2994A"), Color("9B51E0")]
@@ -91,6 +92,13 @@ var _banner: Label
 var _banner_tween: Tween
 var _jump_btn: Button
 var _juice: Node
+## First letter run: a golden arrow shows the right card if the child has
+## not moved there after a moment (see ListenManager.is_tutorial()).
+const TUTORIAL_HINT_DELAY: float = 1.6
+var _tutorial_lane: int = -1
+var _tutorial_wait: float = 0.0
+var _tutorial_arrow: Label
+var _tutorial_tween: Tween
 
 
 ## The little glowing bug drawn on the firefly jar.
@@ -234,6 +242,51 @@ func _process(delta: float) -> void:
 	if lane != _shown_lane:
 		_shown_lane = lane
 		_refresh_card_styles()
+	_update_tutorial_hint(delta, lane)
+
+
+## Shows (or hides) the golden "this way" arrow over the right card.
+func _update_tutorial_hint(delta: float, lane: int) -> void:
+	if _tutorial_lane < 0:
+		return
+	if lane == _tutorial_lane:
+		_hide_tutorial_hint()
+		_tutorial_lane = -1
+		return
+	if _tutorial_arrow != null and _tutorial_arrow.visible:
+		return
+	_tutorial_wait += delta
+	if _tutorial_wait < TUTORIAL_HINT_DELAY or _tutorial_lane >= _cards.size():
+		return
+	if _tutorial_arrow == null:
+		_tutorial_arrow = Label.new()
+		_tutorial_arrow.text = "এই পথে\n▼"
+		_tutorial_arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_tutorial_arrow.add_theme_font_size_override("font_size", 40)
+		_tutorial_arrow.add_theme_color_override("font_color", Color("FFD54A"))
+		_tutorial_arrow.add_theme_color_override("font_outline_color", Color("6B3E12"))
+		_tutorial_arrow.add_theme_constant_override("outline_size", 12)
+		_tutorial_arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tutorial_arrow.size = Vector2(200, 110)
+		add_child(_tutorial_arrow)
+	var card := _cards[_tutorial_lane]
+	var rect := card.get_global_rect()
+	var base := Vector2(rect.get_center().x - 100.0, rect.position.y - 132.0) - get_global_rect().position
+	_tutorial_arrow.position = base
+	_tutorial_arrow.visible = true
+	if _tutorial_tween and _tutorial_tween.is_valid():
+		_tutorial_tween.kill()
+	_tutorial_tween = create_tween().set_loops()
+	_tutorial_tween.tween_property(_tutorial_arrow, "position:y", base.y + 12.0, 0.35).set_trans(Tween.TRANS_SINE)
+	_tutorial_tween.tween_property(_tutorial_arrow, "position:y", base.y, 0.35).set_trans(Tween.TRANS_SINE)
+	_pulse(card)
+
+
+func _hide_tutorial_hint() -> void:
+	if _tutorial_tween and _tutorial_tween.is_valid():
+		_tutorial_tween.kill()
+	if _tutorial_arrow:
+		_tutorial_arrow.visible = false
 
 
 # =============================================================================
@@ -429,6 +482,9 @@ func _on_question_changed(question: Dictionary) -> void:
 		_card_labels[lane].add_theme_font_size_override("font_size", 116 if text.length() <= 1 else 92)
 	_refresh_card_styles()
 	_set_cards_visible(true)
+	_hide_tutorial_hint()
+	_tutorial_lane = int(question.get("correct_lane", -1)) if ListenManager.is_tutorial() else -1
+	_tutorial_wait = 0.0
 
 	var has_audio: bool = bool(question.get("has_audio", false))
 	var correct_entry: Dictionary = question.get("correct_letter", {})
@@ -464,10 +520,13 @@ func _on_question_changed(question: Dictionary) -> void:
 
 
 func _on_answer_result(correct: bool, chosen_lane: int, correct_lane: int) -> void:
+	_tutorial_lane = -1
+	_hide_tutorial_hint()
 	_result_lanes.clear()
 	_result_lanes[correct_lane] = COL_CORRECT
 	if not correct:
-		_result_lanes[chosen_lane] = COL_WRONG
+		# No red: the chosen card only goes quiet, the right one glows.
+		_result_lanes[chosen_lane] = COL_QUIET
 	_refresh_card_styles()
 	if correct:
 		_magic_streak += 1
@@ -763,6 +822,8 @@ func _create_fun_layer() -> void:
 		_show_banner("সুপার দৌড়! ✦ জোনাকি নিজে আসছে", Color("FFD54A")))
 	_juice.connect("swarm_ahead", func():
 		_show_banner("জোনাকির ঝাঁক! সব ধরো!", Color("C8F56A")))
+	_juice.connect("bump_cleared", func(_count: int):
+		_show_banner("দারুণ লাফ!", Color("FFE27A")))
 	_juice.connect("bump_ahead", func():
 		_show_banner("সামনে বাধা: লাফ দাও! ▲", Color("FFB46A"))
 		if _jump_btn:

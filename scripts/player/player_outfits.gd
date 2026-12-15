@@ -59,7 +59,7 @@ const SANDAL_BROWN := Color(0.30, 0.17, 0.09)
 ## Four colours per outfit: [Bangla name, colour]. The first is the default.
 const COLOR_CHOICES: Dictionary = {
 	"bd_panjabi": [
-		["সাদা", Color(0.97, 0.96, 0.91)], ["আকাশি", Color(0.62, 0.80, 0.95)],
+		["সাদা", Color(0.95, 0.92, 0.84)], ["আকাশি", Color(0.62, 0.80, 0.95)],
 		["সবুজ", Color(0.56, 0.78, 0.52)], ["মেরুন", Color(0.55, 0.13, 0.19)],
 	],
 	"bd_lungi": [
@@ -256,10 +256,14 @@ void fragment() {
 	if (bind_pos.y < foot_y) {
 		col = foot_color.rgb;
 	}
+	// Very light cloth (white panjabi, cream) is held a little below pure
+	// white, so it keeps its folds in bright sun instead of glowing.
+	float top = max(col.r, max(col.g, col.b));
+	col *= min(1.0, 0.78 / max(top, 0.001));
 	ALBEDO = col;
 	ROUGHNESS = roughness_value;
-	RIM = 0.3;
-	RIM_TINT = 0.55;
+	RIM = 0.12;
+	RIM_TINT = 0.3;
 }
 """
 
@@ -299,10 +303,12 @@ void fragment() {
 			discard;
 		}
 	}
+	float top = max(col.r, max(col.g, col.b));
+	col *= min(1.0, 0.78 / max(top, 0.001));
 	ALBEDO = col;
 	ROUGHNESS = (mode < 0.5) ? 0.95 : 0.55;
-	RIM = 0.35;
-	RIM_TINT = 0.5;
+	RIM = 0.12;
+	RIM_TINT = 0.3;
 }
 """
 
@@ -477,12 +483,12 @@ static func _make_material(look: Dictionary) -> Material:
 	var main_color: Color = look.get("color", Color.WHITE)
 	if not _look_needs_shader(look):
 		var plain := StandardMaterial3D.new()
-		plain.albedo_color = main_color
+		plain.albedo_color = _soften_white(main_color)
 		plain.roughness = 0.9
 		plain.cull_mode = BaseMaterial3D.CULL_DISABLED
 		plain.rim_enabled = true
-		plain.rim = 0.3
-		plain.rim_tint = 0.55
+		plain.rim = 0.12
+		plain.rim_tint = 0.3
 		return plain
 
 	var material := ShaderMaterial.new()
@@ -847,9 +853,19 @@ static func _mesh_node(node_name: String, mesh: Mesh, pos: Vector3) -> MeshInsta
 
 static func _plain_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = color
+	material.albedo_color = _soften_white(color)
 	material.roughness = 0.9
 	material.rim_enabled = true
-	material.rim = 0.3
-	material.rim_tint = 0.55
+	material.rim = 0.12
+	material.rim_tint = 0.3
 	return material
+
+
+## Holds very light colours a little below pure white (same rule as the
+## cloth shader), so white clothes keep their shape in the sun.
+static func _soften_white(color: Color) -> Color:
+	var top: float = maxf(color.r, maxf(color.g, color.b))
+	if top <= 0.78:
+		return color
+	var k: float = 0.78 / top
+	return Color(color.r * k, color.g * k, color.b * k, color.a)

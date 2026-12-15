@@ -1,6 +1,6 @@
 extends RefCounted
 
-const SWIPE_MIN_DISTANCE: float = 50.0
+const SWIPE_MIN_DISTANCE: float = 44.0
 const TOUCH_HOLD_THRESHOLD: float = 0.3
 const DOUBLE_TAP_WINDOW: float = 0.6
 const GIANT_ROCK_DETECT_RANGE: float = 45.0
