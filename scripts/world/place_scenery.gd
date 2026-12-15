@@ -209,7 +209,8 @@ static func plan_beach(plan: Dictionary, root: Node3D, chunk_index: int, chunk_l
 	# Jhau forest and coconut palms on the land side.
 	for i in _count(p["jhau"]):
 		_try_add(plan, "jhau", Vector3(land * randf_range(13.0, 34.0), 0.0, _z(chunk_length)), randf() * TAU, randf_range(0.85, 1.2), 1.4)
-	if randf() < 0.6:
+	# Marine Drive has its own palm avenue (BenchmarkScenery).
+	if randf() < 0.6 and not AdventureMode.paved_road():
 		_try_add(plan, "coconut", Vector3(land * randf_range(9.0, 12.0), 0.0, _z(chunk_length)), randf() * TAU, randf_range(0.9, 1.1), 1.2)
 
 

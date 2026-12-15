@@ -26,6 +26,7 @@ const KINDS: Dictionary = {
 	"kit_flower_a": "nature/flower_a.glb",
 	"kit_flower_b": "nature/flower_b.glb",
 	"kit_flower_c": "nature/flower_c.glb",
+	"kit_shapla": "nature/flower_c.glb",
 	"kit_flower_red": "nature/k_flower_redA.glb",
 	"kit_flower_yellow": "nature/k_flower_yellowA.glb",
 	"kit_flower_purple": "nature/k_flower_purpleA.glb",
@@ -80,7 +81,7 @@ const FAR_KINDS: Array[String] = [
 ]
 const NO_SHADOW_KINDS: Array[String] = [
 	"kit_grass", "kit_flower_a", "kit_flower_b", "kit_flower_c", "kit_flower_red",
-	"kit_flower_yellow", "kit_flower_purple", "kit_lily_large", "kit_lily_small",
+	"kit_flower_yellow", "kit_flower_purple", "kit_lily_large", "kit_lily_small", "kit_shapla",
 	"kit_rock_flat", "kit_cloud_a", "kit_cloud_b", "kit_cloud_c", "kit_cloud_d",
 ]
 

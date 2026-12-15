@@ -36,10 +36,10 @@ const STICKER_NAMES := {"none": "কিছু না", "star": "তারা", "
 const VEHICLES := {
 	AdventureMode.CAR: [
 		{"id": "jeep", "name": "জিপ", "kind": "jeep", "stars": 0, "color": 3, "kenney": "suv"},
-		{"id": "mini", "name": "ছোট্ট গাড়ি", "kind": "mini", "stars": 0, "color": 2, "kenney": "hatchback-sports"},
+		{"id": "mini", "name": "ছোট্ট গাড়ি", "kind": "mini", "stars": 0, "color": 2, "kenney": "speedster"},
 		{"id": "cng", "name": "সিএনজি", "kind": "cng", "stars": 4, "color": 3, "kenney": ""},
-		{"id": "pickup", "name": "পিকআপ", "kind": "pickup", "stars": 10, "color": 0, "kenney": "truck"},
-		{"id": "sports", "name": "স্পোর্টস কার", "kind": "sports", "stars": 18, "color": 0, "kenney": "race"},
+		{"id": "pickup", "name": "পিকআপ", "kind": "pickup", "stars": 10, "color": 0, "kenney": ""},
+		{"id": "sports", "name": "স্পোর্টস কার", "kind": "sports", "stars": 18, "color": 0, "kenney": "racer"},
 	],
 	AdventureMode.BIKE: [
 		{"id": "bicycle", "name": "সাইকেল", "kind": "bicycle", "stars": 0, "color": 1, "kenney": ""},

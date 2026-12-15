@@ -46,7 +46,7 @@ func _ready() -> void:
 			look["sticker"] = VehicleCatalog.STICKERS[(col + 1) % VehicleCatalog.STICKERS.size()]
 			look["mode"] = m
 			var v := VehicleBuilder.build(look)
-			v.position = Vector3(-6.0 + col * 3.2, 0, -row * 4.2)
+			v.position = Vector3(-6.4 + col * 2.9, 0, -row * 4.2)
 			v.rotation.y = deg_to_rad(-35)
 			add_child(v)
 			col += 1

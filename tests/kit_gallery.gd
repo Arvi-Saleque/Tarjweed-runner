@@ -33,6 +33,8 @@ func _ready() -> void:
 	ground.material_override = gm
 	add_child(ground)
 	var kinds: Array = KitMeshes.KINDS.keys()
+	if OS.get_environment("KINDS") != "":
+		kinds = Array(OS.get_environment("KINDS").split(","))
 	var per_row := 9
 	for i in kinds.size():
 		var kind: String = kinds[i]
@@ -53,6 +55,13 @@ func _ready() -> void:
 		@warning_ignore("integer_division")
 		node.position = Vector3(-14.0 + (i % per_row) * 3.5, 0.0, -float(i / per_row) * 4.5)
 		add_child(node)
+		var label := Label3D.new()
+		label.text = kind.trim_prefix("kit_")
+		label.font_size = 48
+		label.pixel_size = 0.006
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.position = node.position + Vector3(0.0, -0.4, 1.2)
+		add_child(label)
 	var cam := Camera3D.new()
 	cam.fov = 45
 	add_child(cam)

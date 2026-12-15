@@ -144,9 +144,9 @@ void fragment() {
 	}
 	if (kit_soft > 0.5) {
 		albedo *= mix(0.72, 1.0, smoothstep(0.0, 1.6, local_pos.y));
-		RIM = 0.35;
+		RIM = 0.22;
 		RIM_TINT = 0.6;
-		BACKLIGHT = albedo * 0.35;
+		BACKLIGHT = albedo * 0.12;
 	}
 	ALBEDO = albedo;
 	ROUGHNESS = 0.95;
@@ -174,6 +174,10 @@ uniform float gloss_specular = 0.6;
 // How far the world has slid toward the camera: the boat's own canal keeps
 // its ripples on the water, so they flow past the boat (0 = still water).
 uniform float scroll = 0.0;
+// Benchmark places: painted white wave crests and a bluer far water.
+uniform float crest_amount = 0.0;
+uniform vec4 far_color : source_color = vec4(0.30, 0.55, 0.72, 1.0);
+uniform float far_amount = 0.0;
 
 varying vec3 world_pos;
 
@@ -204,6 +208,17 @@ void fragment() {
 	float band = clamp(0.5 + w.z * 0.8, 0.0, 1.0);
 	vec3 col = mix(deep_color.rgb, shallow_color.rgb, band);
 	col = mix(col, sky_color.rgb, clamp(fres * reflect_amount, 0.0, 0.85));
+	if (far_amount > 0.0) {
+		float dist = length(world_pos.xz - cam.xz);
+		col = mix(col, far_color.rgb, smoothstep(12.0, 70.0, dist) * far_amount);
+	}
+	if (crest_amount > 0.0) {
+		// Short soft white strokes on the tops of the bigger waves.
+		vec2 q = wp * 0.55 - flow * TIME * 0.6;
+		float breakup = 0.5 + 0.5 * sin(q.x * 1.3 + 2.0 * sin(q.y * 0.9 + q.x * 0.4));
+		float crest = smoothstep(0.36, 0.48, w.z) * smoothstep(0.35, 0.9, breakup);
+		col = mix(col, vec3(0.94, 0.98, 1.0), crest * crest_amount);
+	}
 
 	vec3 glint = vec3(0.0);
 	if (sparkle > 0.0) {
@@ -488,6 +503,9 @@ static func get_water_material(kind: String) -> Material:
 			material.set_shader_parameter("ripple_speed", 1.2)
 			material.set_shader_parameter("ripple_strength", 0.3)
 			material.set_shader_parameter("reflect_amount", 0.35)
+			material.set_shader_parameter("crest_amount", 0.7)
+			material.set_shader_parameter("far_color", Color(0.30, 0.58, 0.78))
+			material.set_shader_parameter("far_amount", 0.5)
 		"canal", "haor":
 			# The adventure boat's water (WaterPlaces): green-brown canal
 			# water in Barishal, clear blue-green haor water.
@@ -495,8 +513,11 @@ static func get_water_material(kind: String) -> Material:
 				material.set_shader_parameter("deep_color", Color(0.12, 0.26, 0.20))
 				material.set_shader_parameter("shallow_color", Color(0.24, 0.40, 0.30))
 			else:
-				material.set_shader_parameter("deep_color", Color(0.07, 0.24, 0.32))
-				material.set_shader_parameter("shallow_color", Color(0.16, 0.40, 0.44))
+				material.set_shader_parameter("deep_color", Color(0.05, 0.30, 0.40))
+				material.set_shader_parameter("shallow_color", Color(0.16, 0.52, 0.55))
+				material.set_shader_parameter("crest_amount", 0.55)
+				material.set_shader_parameter("far_color", Color(0.34, 0.62, 0.78))
+				material.set_shader_parameter("far_amount", 0.6)
 			material.set_shader_parameter("ripple_scale", 0.8)
 			material.set_shader_parameter("ripple_speed", 0.8)
 			material.set_shader_parameter("ripple_strength", 0.22)

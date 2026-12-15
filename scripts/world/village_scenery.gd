@@ -39,6 +39,7 @@ const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
 const WaterPlaces = preload("res://scripts/world/water_places.gd")
 const WaterMeshes = preload("res://scripts/world/water_meshes.gd")
 const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
+const BenchmarkScenery = preload("res://scripts/world/benchmark_scenery.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
 const RIVER_META: String = "village_river_zs"
@@ -241,6 +242,7 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 		WaterPlaces.plan_guava(plan, root, chunk_index, chunk_length, level, gate_zs)
 	elif place == ScenePlace.PLACE_HAOR:
 		WaterPlaces.plan_haor(plan, root, chunk_index, chunk_length, level)
+		BenchmarkScenery.plan_haor(plan, root, chunk_index, chunk_length, level)
 	elif place == ScenePlace.PLACE_GHAT:
 		# River on one side, a village grove (or a tea stall) on the other.
 		PlaceScenery.plan_ghat(plan, root, chunk_index, chunk_length, level)
@@ -256,6 +258,8 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 		if AdventureMode.paved_road() and posmod(chunk_index, 2) == 0:
 			# Marine Drive: green hills rise behind the road on the land side.
 			PlaceScenery._add(plan, "tea_hill", Vector3(-PlaceScenery.SEA_SIDE * randf_range(40.0, 48.0), -1.5, -chunk_length * 0.5), randf() * TAU, randf_range(0.9, 1.2))
+		if AdventureMode.paved_road():
+			BenchmarkScenery.plan_marine_drive(plan, chunk_index, chunk_length, level)
 	elif place == ScenePlace.PLACE_FAIR:
 		PlaceScenery.plan_fair(plan, root, chunk_index, chunk_length, level, float(profile["range"]))
 		for side: float in [-1.0, 1.0]:
