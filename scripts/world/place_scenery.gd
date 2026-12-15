@@ -13,6 +13,7 @@ const VillageMeshes = preload("res://scripts/world/village_meshes.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
 const UiThemeAssets = preload("res://scripts/ui/ui_theme_assets.gd")
 const SpinnerScript = preload("res://scripts/world/spinner.gd")
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
 ## River ghat: the river is on the left (x < 0).
 const RIVER_SIDE: float = -1.0
@@ -37,6 +38,8 @@ const SIGN_TEXTS: Dictionary = {
 	"tea": "চা বাগান",
 	"beach": "সমুদ্র সৈকত",
 	"fair": "অক্ষর মেলা",
+	"guava": "পেয়ারা বাগান",
+	"haor": "টাঙ্গুয়ার হাওর",
 }
 
 ## Vector2i values are (min, max) counts per chunk.
@@ -282,6 +285,10 @@ static func _add_wheel(root: Node3D, hub: Vector3, spin: bool, view_range: float
 ## Sundarbans sign.
 static func add_sign(root: Node3D, place: String, view_range: float) -> void:
 	var text: String = String(SIGN_TEXTS.get(place, ""))
+	# The adventure modes name the real place: "সিলেটের চা বাগান".
+	var adventure_text: String = AdventureMode.sign_text()
+	if adventure_text != "":
+		text = adventure_text
 	if text == "":
 		return
 	# The beach sign stands on the land side, the ghat sign on the village side.
@@ -293,6 +300,11 @@ static func add_sign(root: Node3D, place: String, view_range: float) -> void:
 	var sign_root := Node3D.new()
 	sign_root.name = "PlaceSign"
 	sign_root.position = Vector3(side * 5.4, 0.0, -3.0)
+	if place == "guava":
+		sign_root.position = Vector3(side * 7.6, 0.0, -3.0)
+	elif place == "haor":
+		# On a bamboo post standing in the water.
+		sign_root.position = Vector3(side * 5.6, -0.25, -3.0)
 	sign_root.rotation.y = -side * 0.35
 	root.add_child(sign_root)
 	var board := MeshInstance3D.new()
@@ -306,7 +318,7 @@ static func add_sign(root: Node3D, place: String, view_range: float) -> void:
 	if _sign_font == null and ResourceLoader.exists(UiThemeAssets.FONT_BANGLA):
 		_sign_font = load(UiThemeAssets.FONT_BANGLA) as Font
 	label.font = _sign_font
-	label.font_size = 96 if text.length() <= 8 else 72
+	label.font_size = 96 if text.length() <= 8 else (72 if text.length() <= 14 else 54)
 	label.pixel_size = 0.0042
 	label.outline_size = 0
 	label.modulate = Color(1.0, 0.92, 0.62)

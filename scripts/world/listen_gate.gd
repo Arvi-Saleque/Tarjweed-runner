@@ -2,29 +2,37 @@ extends Node3D
 ## ListenGate — one row of three letter gates (one per lane) for the
 ## "Listen & Pick" mode. The runner passes under the board of the lane it is in.
 ## Built from simple shared meshes and materials so it stays cheap on phones.
-## Each gate is a little village toron: two bamboo poles with a crossbar and a
-## marigold (genda) garland, built once in code and shared by every gate.
-## A right answer makes flowers open round the board and petals burst out.
+## Each gate is a floating cartoon letter card: a rounded, lane-coloured
+## frame with a cream face and the letter on it, a soft glow behind it, a
+## shadow on the path under it and a few sparkles drifting round it. The
+## card bobs gently in the air; the letter always stays upright and is never
+## squashed or stretched (a long form or a letter with harakat only makes
+## the font smaller to fit).
+## A right answer: flowers open round the card, it rises and shrinks away in
+## a puff of golden sparkles. A wrong one is never broken: that card only
+## goes quiet and sways "not this one" while the right card glows.
 
 const BOARD_CENTER_Y: float = 2.75
 const FRAME_SIZE := Vector3(1.74, 1.34, 0.10)
 const FACE_SIZE := Vector3(1.50, 1.10, 0.05)
-const POST_HALF_SPACING: float = 0.82
-const POST_RADIUS: float = 0.07
 const LETTER_FONT_SIZE: int = 220
 const LETTER_PIXEL_SIZE: float = 0.0040
 const LETTER_OUTLINE_SIZE: int = 18
-const CROSSBAR_Y: float = BOARD_CENTER_Y + 0.86
+## Vehicles are taller than the runner: their cards float a little higher.
+const VEHICLE_LIFT: float = 0.25
+## Metres past the child after which the row shrinks away.
+const PASS_FADE_Z: float = 2.2
+const CARD_RADIUS: float = 0.26
+const FACE_RADIUS: float = 0.18
+const FLOAT_HEIGHT: float = 0.07
+const FLOAT_SPEED: float = 1.6
+const COLOR_GOLD := Color(1.0, 0.84, 0.32)
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
 const VM = preload("res://scripts/world/village_meshes.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 
-const COLOR_BAMBOO_A := Color(0.56, 0.60, 0.24)
-const COLOR_BAMBOO_B := Color(0.48, 0.53, 0.20)
-const COLOR_BAMBOO_NODE := Color(0.36, 0.34, 0.14)
-const COLOR_MARIGOLD: Array[Color] = [Color(1.0, 0.52, 0.06), Color(1.0, 0.76, 0.12)]
-const COLOR_GARLAND_LEAF := Color(0.30, 0.55, 0.22)
 const COLOR_BLOOM: Array[Color] = [Color("F28DB2"), Color("FFD166"), Color("FFFFFF"), Color("FF8A3D")]
 
 const LANE_COLORS: Array[Color] = [
@@ -48,7 +56,13 @@ var _gates: Array[Node3D] = []
 var _frames: Array[MeshInstance3D] = []
 var _strips: Array[MeshInstance3D] = []
 var _labels: Array[Label3D] = []
+var _cards: Array[Node3D] = []
 var _shown_result: bool = false
+## Set once the row has gone past the child, so it shrinks away before the
+## camera (which rides behind, high up in a boat) flies through the cards.
+var _passing: bool = false
+var _time: float = 0.0
+var _board_y: float = BOARD_CENTER_Y
 
 
 # =============================================================================
@@ -90,6 +104,9 @@ static func _create_row(chunk: Node3D, local_z: float) -> void:
 # =============================================================================
 
 func setup(question: Dictionary) -> void:
+	if AdventureMode.is_vehicle():
+		_board_y = BOARD_CENTER_Y + VEHICLE_LIFT
+	_time = randf() * 10.0
 	var letters: Array = question.get("letters", [])
 	for lane in GameManager.LANE_COUNT:
 		var letter_text := ""
@@ -115,6 +132,7 @@ func _build_flower(lane: int) -> void:
 	_frames.append(null)
 	_strips.append(null)
 	_labels.append(null)
+	_cards.append(null)
 
 	var bush := MeshInstance3D.new()
 	bush.mesh = _get_sphere_mesh("bush", 0.55)
@@ -151,25 +169,60 @@ func _build_gate(lane: int, letter_text: String) -> void:
 	_gates.append(gate)
 
 	var lane_color: Color = LANE_COLORS[lane % LANE_COLORS.size()]
-	# Bamboo poles, crossbar and marigold garland: one shared mesh.
-	var toron := MeshInstance3D.new()
-	toron.mesh = _get_toron_mesh()
-	toron.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	gate.add_child(toron)
+	var long_text: bool = letter_text.length() > 2
+	var card_w: float = FRAME_SIZE.x + (0.08 if long_text else 0.0)
+	var card_h: float = FRAME_SIZE.y
+
+	# The floating card: everything that bobs hangs under this node.
+	var card := Node3D.new()
+	card.name = "Card"
+	card.position = Vector3(0.0, _board_y, 0.0)
+	gate.add_child(card)
+	_cards.append(card)
+
+	# Soft glow behind the card (unshaded, fades out at the edge).
+	if GraphicsSettings.get_level() != "low":
+		var glow := MeshInstance3D.new()
+		glow.mesh = _get_quad_mesh("glow", Vector2(card_w + 1.0, card_h + 1.0))
+		glow.material_override = _get_glow_material("glow_%d" % lane, lane_color)
+		glow.position = Vector3(0.0, 0.0, -0.1)
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		card.add_child(glow)
 
 	var frame := MeshInstance3D.new()
-	frame.mesh = _get_box_mesh("frame", FRAME_SIZE)
+	frame.mesh = _get_panel_mesh("frame_%d" % int(card_w * 100.0), card_w, card_h, CARD_RADIUS, FRAME_SIZE.z * 1.6)
 	frame.material_override = _get_material("lane_%d" % lane, lane_color)
-	frame.position = Vector3(0.0, BOARD_CENTER_Y, 0.0)
-	gate.add_child(frame)
+	frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	card.add_child(frame)
 	_frames.append(frame)
 
 	var face := MeshInstance3D.new()
-	face.mesh = _get_box_mesh("face", FACE_SIZE)
+	face.mesh = _get_panel_mesh("face_%d" % int(card_w * 100.0), card_w - 0.24, card_h - 0.24, FACE_RADIUS, FACE_SIZE.z)
 	face.material_override = _get_material("face", COLOR_FACE)
-	face.position = Vector3(0.0, BOARD_CENTER_Y, FRAME_SIZE.z * 0.5)
+	face.position = Vector3(0.0, 0.0, FRAME_SIZE.z * 0.8)
 	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	gate.add_child(face)
+	card.add_child(face)
+	# A light shine across the top corner of the face.
+	var shine := MeshInstance3D.new()
+	shine.mesh = _get_quad_mesh("shine", Vector2(card_w * 0.55, 0.07))
+	shine.material_override = _get_material("shine", Color(1.0, 1.0, 1.0, 0.55), false, true)
+	shine.position = Vector3(-card_w * 0.12, card_h * 0.5 - 0.2, FRAME_SIZE.z * 0.8 + FACE_SIZE.z * 0.5 + 0.005)
+	shine.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	card.add_child(shine)
+
+	# Its soft shadow on the path, which shrinks a little as the card rises.
+	var shadow := MeshInstance3D.new()
+	shadow.name = "CardShadow"
+	shadow.mesh = _get_quad_mesh("shadow", Vector2(card_w * 0.9, 0.7))
+	shadow.rotation.x = -PI * 0.5
+	shadow.material_override = _get_shadow_material()
+	shadow.position = Vector3(0.0, 0.05, 0.0)
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gate.add_child(shadow)
+
+	# A few sparkles drifting round the card (Medium and High).
+	if GraphicsSettings.get_level() != "low":
+		card.add_child(_make_sparkles(card_w, card_h, lane_color.lerp(Color.WHITE, 0.6), 6, false))
 
 	# Coloured strip on the road so small kids can see which lane is which.
 	var strip := MeshInstance3D.new()
@@ -190,7 +243,7 @@ func _build_gate(lane: int, letter_text: String) -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.double_sided = false
-	label.position = Vector3(0.0, BOARD_CENTER_Y + 0.05, FRAME_SIZE.z * 0.5 + FACE_SIZE.z * 0.5 + 0.02)
+	label.position = Vector3(0.0, 0.05, FRAME_SIZE.z * 0.8 + FACE_SIZE.z * 0.5 + 0.02)
 	if UITheme.font_arabic:
 		label.font = UITheme.font_arabic
 		# Letter shapes with joining strokes (forms stage) can be wider than
@@ -201,8 +254,27 @@ func _build_gate(lane: int, letter_text: String) -> void:
 			if width > room:
 				label.font_size = maxi(110, int(float(LETTER_FONT_SIZE) * room / width))
 	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	gate.add_child(label)
+	card.add_child(label)
 	_labels.append(label)
+
+
+## The cards bob gently (each lane a little out of step) until the answer.
+func _process(delta: float) -> void:
+	if not _passing and is_inside_tree() and global_position.z > PASS_FADE_Z:
+		_passing = true
+		var fade := create_tween()
+		fade.tween_property(self, "scale", Vector3(0.02, 0.02, 0.02), 0.22).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+		fade.tween_callback(hide)
+	if _shown_result:
+		return
+	_time += delta
+	for lane in _cards.size():
+		var card := _cards[lane]
+		if card == null:
+			continue
+		var phase: float = _time * FLOAT_SPEED + float(lane) * 1.9
+		card.position.y = _board_y + sin(phase) * FLOAT_HEIGHT
+		card.rotation.z = sin(phase * 0.7 + 0.5) * 0.025
 
 
 ## Called by ListenManager when the row reaches the runner. After a miss the
@@ -219,26 +291,39 @@ func show_result(correct_lane: int, chosen_lane: int) -> void:
 			# Flower lane: nothing to colour, just shrink it away a little.
 			tween.tween_property(gate, "scale", Vector3(0.85, 0.85, 0.85), 0.2)
 			continue
+		var card: Node3D = _cards[lane] if lane < _cards.size() else null
 		if lane == correct_lane:
 			var key := "correct_glow" if was_wrong else "correct"
 			_frames[lane].material_override = _get_material(key, COLOR_CORRECT, was_wrong)
 			_strips[lane].material_override = _get_material(key, COLOR_CORRECT, was_wrong)
 			var pulses: int = 3 if was_wrong else 1
+			var target: Node3D = card if card else gate
 			for i in pulses:
-				tween.tween_property(gate, "scale", Vector3(1.25, 1.25, 1.25), 0.12).set_ease(Tween.EASE_OUT)
-				tween.tween_property(gate, "scale", Vector3.ONE, 0.16).set_ease(Tween.EASE_IN)
+				tween.tween_property(target, "scale", Vector3(1.22, 1.22, 1.22), 0.12).set_ease(Tween.EASE_OUT)
+				tween.tween_property(target, "scale", Vector3.ONE, 0.16).set_ease(Tween.EASE_IN)
 			if not was_wrong:
 				_bloom(gate)
+				if card:
+					# The card rises and shrinks away in golden sparkles.
+					var gold := _make_sparkles(1.2, 1.0, COLOR_GOLD, 24 if GraphicsSettings.get_level() == "high" else 14, true)
+					gold.position = card.position
+					gate.add_child(gold)
+					tween.tween_property(card, "position:y", card.position.y + 1.3, 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+					tween.parallel().tween_property(card, "scale", Vector3(0.05, 0.05, 0.05), 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
+					var shadow := gate.get_node_or_null("CardShadow") as Node3D
+					if shadow:
+						tween.parallel().tween_property(shadow, "scale", Vector3(0.1, 0.1, 0.1), 0.45)
 		elif lane == chosen_lane:
 			# Gentle: no red. The chosen board goes quiet and gives a small
 			# "not this one" sway, while the right one glows.
 			_frames[lane].material_override = _get_material("dim", COLOR_DIM)
 			_strips[lane].material_override = _get_material("dim", COLOR_DIM)
 			_labels[lane].modulate = Color(COLOR_LETTER, 0.5)
-			tween.tween_property(gate, "rotation:z", 0.08, 0.12).set_trans(Tween.TRANS_SINE)
-			tween.tween_property(gate, "rotation:z", -0.06, 0.16).set_trans(Tween.TRANS_SINE)
-			tween.tween_property(gate, "rotation:z", 0.0, 0.14).set_trans(Tween.TRANS_SINE)
-			tween.parallel().tween_property(gate, "scale", Vector3(0.9, 0.9, 0.9), 0.14)
+			var sway: Node3D = card if card else gate
+			tween.tween_property(sway, "rotation:z", 0.1, 0.12).set_trans(Tween.TRANS_SINE)
+			tween.tween_property(sway, "rotation:z", -0.07, 0.16).set_trans(Tween.TRANS_SINE)
+			tween.tween_property(sway, "rotation:z", 0.0, 0.14).set_trans(Tween.TRANS_SINE)
+			tween.parallel().tween_property(sway, "scale", Vector3(0.9, 0.9, 0.9), 0.14)
 		else:
 			_frames[lane].material_override = _get_material("dim", COLOR_DIM)
 			_strips[lane].material_override = _get_material("dim", COLOR_DIM)
@@ -250,7 +335,7 @@ func show_result(correct_lane: int, chosen_lane: int) -> void:
 func _bloom(gate: Node3D) -> void:
 	var ring := MeshInstance3D.new()
 	ring.mesh = _get_bloom_mesh()
-	ring.position = Vector3(0.0, BOARD_CENTER_Y, FRAME_SIZE.z * 0.5 + 0.04)
+	ring.position = Vector3(0.0, _board_y, FRAME_SIZE.z * 0.8 + 0.08)
 	ring.scale = Vector3(0.01, 0.01, 0.01)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gate.add_child(ring)
@@ -262,7 +347,7 @@ func _bloom(gate: Node3D) -> void:
 		return
 	var petals := CPUParticles3D.new()
 	petals.name = "Petals"
-	petals.position = Vector3(0.0, BOARD_CENTER_Y + 0.2, 0.3)
+	petals.position = Vector3(0.0, _board_y + 0.2, 0.3)
 	petals.one_shot = true
 	petals.explosiveness = 0.95
 	petals.amount = amount
@@ -314,52 +399,6 @@ static func _get_petal_material() -> StandardMaterial3D:
 	return _materials["petal"]
 
 
-## Two bamboo poles with node rings, a crossbar on top, and a marigold garland
-## that sags across the front with two short strands hanging at the poles.
-static func _get_toron_mesh() -> ArrayMesh:
-	if _meshes.has("toron"):
-		return _meshes["toron"]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	var pole_top: float = CROSSBAR_Y + 0.12
-	for side: float in [-1.0, 1.0]:
-		var x: float = POST_HALF_SPACING * side
-		var segments: int = 5
-		for k in segments:
-			var y0: float = pole_top * float(k) / float(segments)
-			var y1: float = pole_top * float(k + 1) / float(segments)
-			VM._stick(st, Vector3(x, y0, 0.0), Vector3(x, y1, 0.0), POST_RADIUS, COLOR_BAMBOO_A if k % 2 == 0 else COLOR_BAMBOO_B)
-			VM._stick(st, Vector3(x, y1 - 0.03, 0.0), Vector3(x, y1 + 0.03, 0.0), POST_RADIUS * 1.35, COLOR_BAMBOO_NODE)
-	# Crossbar, a little wider than the poles, tied with a node at each end.
-	var bar_half: float = POST_HALF_SPACING + 0.12
-	VM._stick(st, Vector3(-bar_half, CROSSBAR_Y, 0.0), Vector3(bar_half, CROSSBAR_Y, 0.0), POST_RADIUS * 0.9, COLOR_BAMBOO_A)
-	for side: float in [-1.0, 1.0]:
-		var x: float = POST_HALF_SPACING * side
-		VM._stick(st, Vector3(x - 0.05, CROSSBAR_Y, 0.0), Vector3(x + 0.05, CROSSBAR_Y, 0.0), POST_RADIUS * 1.3, COLOR_BAMBOO_NODE)
-	# Garland: marigold heads along a sagging curve in front of the frame top.
-	var z: float = FRAME_SIZE.z * 0.5 + 0.08
-	var heads: int = 13
-	var sag: float = 0.30
-	for i in heads:
-		var t: float = float(i) / float(heads - 1)
-		var x: float = lerpf(-POST_HALF_SPACING, POST_HALF_SPACING, t)
-		var y: float = CROSSBAR_Y - 0.06 - sag * (1.0 - pow(2.0 * t - 1.0, 2.0))
-		VM._blob(st, Vector3(x, y, z), Vector3(0.095, 0.095, 0.07), COLOR_MARIGOLD[i % 2])
-		if i % 3 == 1:
-			VM._blob(st, Vector3(x, y + 0.07, z - 0.03), Vector3(0.06, 0.025, 0.04), COLOR_GARLAND_LEAF)
-	for side: float in [-1.0, 1.0]:
-		var x: float = POST_HALF_SPACING * side + 0.02 * side
-		for k in 4:
-			var y: float = CROSSBAR_Y - 0.14 - 0.16 * float(k)
-			VM._blob(st, Vector3(x, y, z), Vector3(0.085, 0.085, 0.065), COLOR_MARIGOLD[(k + 1) % 2])
-	st.generate_normals()
-	var mesh: ArrayMesh = st.commit()
-	mesh.surface_set_material(0, PaddyFieldScript._get_rice_material())
-	_meshes["toron"] = mesh
-	return mesh
-
-
 ## A ring of little flowers round the board, opened (scaled up) on a right answer.
 static func _get_bloom_mesh() -> ArrayMesh:
 	if _meshes.has("bloom"):
@@ -395,6 +434,139 @@ static func _get_bloom_mesh() -> ArrayMesh:
 	return mesh
 
 
+## Sparkles round a card: a slow drifting few (burst false), or a golden
+## one-shot puff when the card flies away (burst true).
+static func _make_sparkles(w: float, h: float, color: Color, amount: int, burst: bool) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = "Sparkles"
+	p.amount = amount
+	p.lifetime = 1.0 if burst else 2.4
+	p.one_shot = burst
+	p.explosiveness = 0.9 if burst else 0.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(w * 0.55, h * 0.55, 0.15)
+	p.direction = Vector3(0, 1, 0.2)
+	p.spread = 60.0 if burst else 30.0
+	p.gravity = Vector3(0, -1.5, 0) if burst else Vector3(0, 0.15, 0)
+	p.initial_velocity_min = 1.5 if burst else 0.05
+	p.initial_velocity_max = 3.2 if burst else 0.25
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(color, 0.0))
+	ramp.add_point(0.2, Color(color, 1.0))
+	ramp.set_color(ramp.get_point_count() - 1, Color(color, 0.0))
+	p.color_ramp = ramp
+	p.mesh = _get_quad_mesh("sparkle", Vector2(0.12, 0.12))
+	p.material_override = _get_sparkle_material()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emitting = true
+	return p
+
+
+static func _get_sparkle_material() -> StandardMaterial3D:
+	if not _materials.has("sparkle"):
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.vertex_color_use_as_albedo = true
+		mat.albedo_texture = _soft_dot()
+		_materials["sparkle"] = mat
+	return _materials["sparkle"]
+
+
+static func _get_glow_material(key: String, color: Color) -> StandardMaterial3D:
+	if not _materials.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.albedo_color = Color(color.lerp(Color.WHITE, 0.3), 0.45)
+		mat.albedo_texture = _soft_dot()
+		_materials[key] = mat
+	return _materials[key]
+
+
+static func _get_shadow_material() -> StandardMaterial3D:
+	if not _materials.has("card_shadow"):
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(0.05, 0.04, 0.02, 0.24)
+		mat.albedo_texture = _soft_dot()
+		_materials["card_shadow"] = mat
+	return _materials["card_shadow"]
+
+
+## A round soft white dot, clear at the edge (glow, shadow and sparkles).
+static func _soft_dot() -> GradientTexture2D:
+	if not _meshes.has("soft_dot"):
+		var gradient := Gradient.new()
+		gradient.set_color(0, Color(1, 1, 1, 1))
+		gradient.set_color(1, Color(1, 1, 1, 0))
+		gradient.add_point(0.45, Color(1, 1, 1, 0.55))
+		var tex := GradientTexture2D.new()
+		tex.gradient = gradient
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+		tex.width = 64
+		tex.height = 64
+		_meshes["soft_dot"] = tex
+	return _meshes["soft_dot"]
+
+
+static func _get_quad_mesh(key: String, size: Vector2) -> QuadMesh:
+	if not _meshes.has(key):
+		var mesh := QuadMesh.new()
+		mesh.size = size
+		_meshes[key] = mesh
+	return _meshes[key]
+
+
+## A rounded-corner panel (front, back and edge), centred, depth along Z.
+static func _get_panel_mesh(key: String, w: float, h: float, radius: float, depth: float) -> ArrayMesh:
+	if _meshes.has(key):
+		return _meshes[key]
+	var outline: Array[Vector2] = []
+	var hx: float = w * 0.5 - radius
+	var hy: float = h * 0.5 - radius
+	var corners: Array[Vector2] = [Vector2(hx, hy), Vector2(-hx, hy), Vector2(-hx, -hy), Vector2(hx, -hy)]
+	var steps: int = 6
+	for c in 4:
+		for k in steps + 1:
+			var a: float = PI * 0.5 * float(c) + PI * 0.5 * float(k) / float(steps)
+			outline.append(corners[c] + Vector2(cos(a), sin(a)) * radius)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var zf: float = depth * 0.5
+	var zb: float = -depth * 0.5
+	var n: int = outline.size()
+	for i in n:
+		var a: Vector2 = outline[i]
+		var b: Vector2 = outline[(i + 1) % n]
+		# Front (+Z) and back fans.
+		st.add_vertex(Vector3(0, 0, zf))
+		st.add_vertex(Vector3(b.x, b.y, zf))
+		st.add_vertex(Vector3(a.x, a.y, zf))
+		st.add_vertex(Vector3(0, 0, zb))
+		st.add_vertex(Vector3(a.x, a.y, zb))
+		st.add_vertex(Vector3(b.x, b.y, zb))
+		# Edge.
+		st.add_vertex(Vector3(a.x, a.y, zf))
+		st.add_vertex(Vector3(b.x, b.y, zf))
+		st.add_vertex(Vector3(b.x, b.y, zb))
+		st.add_vertex(Vector3(a.x, a.y, zf))
+		st.add_vertex(Vector3(b.x, b.y, zb))
+		st.add_vertex(Vector3(a.x, a.y, zb))
+	st.generate_normals()
+	var mesh: ArrayMesh = st.commit()
+	_meshes[key] = mesh
+	return mesh
+
+
 static func _get_box_mesh(key: String, size: Vector3) -> BoxMesh:
 	if not _meshes.has(key):
 		var mesh := BoxMesh.new()
@@ -414,11 +586,14 @@ static func _get_sphere_mesh(key: String, radius: float) -> SphereMesh:
 	return _meshes[key]
 
 
-static func _get_material(key: String, color: Color, glow: bool = false) -> StandardMaterial3D:
+static func _get_material(key: String, color: Color, glow: bool = false, see_through: bool = false) -> StandardMaterial3D:
 	if not _materials.has(key):
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
-		mat.roughness = 0.8
+		mat.roughness = 0.55
+		if see_through:
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		if glow:
 			mat.emission_enabled = true
 			mat.emission = color

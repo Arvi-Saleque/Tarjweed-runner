@@ -7,6 +7,7 @@ const BOB_SPEED: float = 2.5        # Bob frequency
 const BOB_HEIGHT: float = 0.15      # Bob amplitude
 const MAGNET_RANGE: float = 2.0     # Auto-collect distance
 const MAGNET_SPEED: float = 12.0    # Pull speed when magnetized
+const MAGNET_TARGET := Vector3(0.0, 2.15, 0.0)  # Above the hero's head
 const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 
@@ -101,10 +102,14 @@ func _process(delta: float) -> void:
 		_glint.rotation.z = _time * 1.5
 
 	# Magnet pull toward player
+	# The coin flies to a point just above the hero's head (not into the
+	# body, where it would cross the hero on screen) and is taken a little
+	# before it gets there.
 	if _magnetized and _player_ref and is_instance_valid(_player_ref):
-		var dir: Vector3 = (_player_ref.global_position + Vector3(0, 0.8, 0) - global_position).normalized()
+		var target: Vector3 = _player_ref.global_position + MAGNET_TARGET
+		var dir: Vector3 = (target - global_position).normalized()
 		global_position += dir * MAGNET_SPEED * delta
-		if global_position.distance_to(_player_ref.global_position + Vector3(0, 0.8, 0)) < 0.3:
+		if global_position.distance_to(target) < 0.75 or global_position.z > _player_ref.global_position.z + 0.2:
 			collect()
 		return
 

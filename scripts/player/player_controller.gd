@@ -10,6 +10,8 @@ const PlayerTuning = preload("res://scripts/player/player_tuning.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const DustVFXScript = preload("res://scripts/vfx/dust_vfx.gd")
 const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
+const VehicleRigScript = preload("res://scripts/adventure/vehicle_rig.gd")
 
 # --- Signals ---
 signal hit_obstacle
@@ -64,6 +66,9 @@ var target_x: float = 0.0
 var vertical_velocity: float = 0.0
 var is_grounded: bool = true
 var _was_grounded: bool = true
+## The first moments of a level: the path pieces are still being laid, so
+## the hero waits on the start line instead of falling through.
+var _settle_time: float = 0.35
 var _slide_timer: float = 0.0
 var _stumble_timer: float = 0.0
 var _is_invincible: bool = false
@@ -128,6 +133,8 @@ var _lane_lean_impulse: float = 0.0
 var _jump_anticipation_timer: float = 0.0
 var _land_impact_timer: float = 0.0
 var _runner_shadow: MeshInstance3D = null
+## Adventure modes: the car, bike or boat the hero rides (VehicleRig).
+var vehicle_rig: Node3D = null
 var _runner_shadow_material: StandardMaterial3D = null
 var _movement_dust: CPUParticles3D = null
 var _cyber_trail: CPUParticles3D = null
@@ -165,6 +172,10 @@ func _ready() -> void:
 	# Create visible player mesh if PlayerModel is empty
 	_ensure_player_visible()
 	_setup_runner_fx()
+	if AdventureMode.is_vehicle():
+		vehicle_rig = VehicleRigScript.new()
+		vehicle_rig.call("setup", self, player_model)
+		landed.connect(func() -> void: vehicle_rig.call("on_landed"))
 
 	# Connect signals
 	hit_area.body_entered.connect(_on_hit_area_body_entered)
@@ -181,6 +192,16 @@ func _physics_process(delta: float) -> void:
 
 	if not GameManager.is_playing():
 		return
+
+	if _settle_time > 0.0:
+		_settle_time -= delta
+		position.y = maxf(position.y, 0.0)
+		vertical_velocity = maxf(vertical_velocity, 0.0)
+	# Letters mode has no holes in the path: if the hero ever ends up under
+	# it, put them back on it (never a fall out of the world).
+	if GameManager.is_listen_mode() and position.y < -1.5:
+		position.y = 0.05
+		vertical_velocity = 0.0
 
 	_handle_input()
 	_process_input_buffer(delta)
@@ -368,19 +389,23 @@ func _switch_lane(direction: int) -> void:
 	_lane_lean_impulse = clampf(_lane_lean_impulse + float(direction) * -0.26, -0.32, 0.32)
 	lane_changed.emit(current_lane)
 	AudioManager.play_sfx(AudioManager.sfx_lane_swoosh, 0.0 if GameManager.is_cyberprank_theme() else 0.15)
-	if is_grounded and not GameManager.is_cyberprank_theme():
+	if is_grounded and not GameManager.is_cyberprank_theme() and not AdventureMode.is_boat():
 		_spawn_step_puff(direction)
 
 
 ## Letters mode: jumping is on only when the path has bumps (মাঝারি, কঠিন).
+## A boat has no jump: it steers around things (and has a paddle push).
 func _listen_jump_allowed() -> bool:
-	return GameManager.is_listen_mode() and PlayDifficulty.has_bumps()
+	return GameManager.is_listen_mode() and PlayDifficulty.has_bumps() and AdventureMode.can_jump()
 
 
 ## Letters mode jump, from the jump key, a swipe up or the HUD's "লাফ"
 ## button. A press just before landing still counts.
 func listen_jump() -> void:
 	if current_state == PlayerState.DEAD or not GameManager.is_playing():
+		return
+	# A boat never jumps (a key, a swipe or anything else): it steers round.
+	if not AdventureMode.can_jump():
 		return
 	if is_grounded or not coyote_timer.is_stopped():
 		_jump()
@@ -705,6 +730,11 @@ func _update_runner_presentation(delta: float) -> void:
 	var lane_diff: float = target_x - position.x
 	var target_roll: float = clampf(-lane_diff * 0.18, -0.24, 0.24) + _lane_lean_impulse
 	var target_pitch: float = deg_to_rad(-4.0) if current_state == PlayerState.RUNNING else 0.0
+	if vehicle_rig != null:
+		# The vehicle leans and pitches itself (VehicleRig): keep the whole
+		# model nearly level.
+		target_roll *= 0.25
+		target_pitch = 0.0
 	var target_visual_pos := Vector3.ZERO
 
 	if current_state == PlayerState.SLIDING:
@@ -873,7 +903,7 @@ func _on_game_over() -> void:
 
 
 func _on_footstep_timer_timeout() -> void:
-	if current_state == PlayerState.RUNNING and is_grounded and GameManager.is_playing():
+	if current_state == PlayerState.RUNNING and is_grounded and GameManager.is_playing() and vehicle_rig == null:
 		AudioManager.play_footstep()
 		# Adjust footstep speed based on game speed
 		var speed_ratio: float = GameManager.get_speed_ratio()

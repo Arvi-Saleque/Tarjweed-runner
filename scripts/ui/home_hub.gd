@@ -4,6 +4,9 @@ extends Control
 ## Kept small on purpose, so a 5-7 year old knows at once what to press:
 ##   - middle: one giant round green ▶ that plays the next level straight
 ##     away, with the place and level under it on a small plate;
+##   - bottom middle: how to travel (দৌড় / গাড়ি / বাইক / নৌকা), with a
+##     gold ring on the chosen one, and "আমার গ্যারেজ" to pick and paint
+##     the car, bike or boat (GarageScreen);
 ##   - bottom left: "পথ" (the storybook map of the six places, WorldMap);
 ##     bottom right: "খেলাঘর" (the mini-games);
 ##   - top left: the child's hero in a round frame with name and stars; a
@@ -33,9 +36,21 @@ const LetterPictures = preload("res://scripts/story/letter_pictures.gd")
 const DoelNest = preload("res://scripts/story/doel_nest.gd")
 const FamilyPlay = preload("res://scripts/family/family_play.gd")
 const Festival = preload("res://scripts/family/festival.gd")
+const ModeIconScript = preload("res://scripts/ui/mode_icon.gd")
+const GarageScreenScript = preload("res://scripts/ui/garage_screen.gd")
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
+const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
 
 const PLAY_SIZE := 300.0
 const PLAY_CENTER := Vector2(800, 448)
+## The small picture on the place plate for each ride place.
+const RIDE_ICONS := {
+	"marine_drive": "beach",
+	"village_road": "village",
+	"tea_garden": "tea",
+	"guava_canal": "ghat",
+	"haor": "boat_race",
+}
 
 var _root: Control
 var _title_ribbon: Control
@@ -55,6 +70,7 @@ var _toast: PanelContainer
 var _toast_tween: Tween
 var _next_stage: int = 1
 var _next_level: int = 1
+var _mode_chips: Dictionary = {}
 
 
 func _ready() -> void:
@@ -85,6 +101,7 @@ func _build() -> void:
 	_build_top_bar()
 	_build_play()
 	_build_bottom()
+	_build_modes()
 
 	_toast = PanelContainer.new()
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -249,6 +266,54 @@ func _build_bottom() -> void:
 	_root.add_child(corner)
 
 
+## The travel chips: one tap picks how the child goes through the next
+## level. Every mode teaches the same letters; only the ride changes.
+func _build_modes() -> void:
+	var chip_size := Vector2(150, 150)
+	var gap := 14.0
+	var keys: Array[String] = AdventureMode.MODES.duplicate()
+	keys.append("garage")
+	var width := chip_size.x * keys.size() + gap * (keys.size() - 1)
+	var x0 := PLAY_CENTER.x - width * 0.5
+	for i in keys.size():
+		var key := keys[i]
+		var color: Color = AdventureMode.MODE_COLORS.get(key, Color("7E57C2"))
+		var chip := KidUI.make_button("", 26, chip_size, color)
+		KidUI.add_shine(chip, 22)
+		chip.position = Vector2(x0 + (chip_size.x + gap) * i, 726)
+		chip.pivot_offset = chip_size * 0.5
+		var icon := Control.new()
+		icon.set_script(ModeIconScript)
+		icon.set("kind", key)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.position = Vector2(25, 8)
+		icon.size = Vector2(100, 92)
+		chip.add_child(icon)
+		var title := "গ্যারেজ" if key == "garage" else AdventureMode.get_mode_name(key)
+		var label := KidUI.make_label(title, 30, Color.WHITE)
+		label.add_theme_color_override("font_outline_color", color.darkened(0.45))
+		label.add_theme_constant_override("outline_size", 6)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.position = Vector2(0, 98)
+		label.size = Vector2(chip_size.x, 44)
+		chip.add_child(label)
+		if key == "garage":
+			chip.pressed.connect(_open_garage)
+		else:
+			chip.pressed.connect(_pick_mode.bind(key))
+			var ring := Panel.new()
+			ring.name = "Ring"
+			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ring.position = Vector2(-9, -9)
+			ring.size = chip_size + Vector2(18, 18)
+			var ring_style := KidUI.make_style(Color(0, 0, 0, 0), Color("FFD54A"), 8, 30, 0)
+			ring_style.draw_center = false
+			ring.add_theme_stylebox_override("panel", ring_style)
+			chip.add_child(ring)
+			_mode_chips[key] = chip
+		_root.add_child(chip)
+
+
 # =============================================================================
 # State
 # =============================================================================
@@ -272,10 +337,21 @@ func _refresh() -> void:
 	var place := str(ListenManager.get_stage_info(_next_stage).get("place", ""))
 	_place_icon.set("kind", WorldMapScript.STOP_ICONS[(_next_stage - 1) % WorldMapScript.STOP_ICONS.size()])
 	_place_icon.queue_redraw()
+	var mode := AdventureMode.get_mode()
+	if mode != AdventureMode.RUNNER:
+		var ride := AdventureMode.get_place(mode)
+		place = "%s · %s" % [AdventureMode.get_mode_name(mode), AdventureMode.get_place_name(ride, true)]
+		_place_icon.set("kind", str(RIDE_ICONS.get(ride, "village")))
 	if FamilyPlay.is_together():
 		_play_sub.text = "%s · লেভেল %s · %s" % [place, KidUI.bn(_next_level), FamilyPlay.get_mode_label()]
 	else:
 		_play_sub.text = "%s · লেভেল %s" % [place, KidUI.bn(_next_level)]
+	for key: String in _mode_chips:
+		var chip := _mode_chips[key] as Control
+		var chosen := key == mode
+		chip.get_node("Ring").visible = chosen
+		chip.scale = Vector2(1.08, 1.08) if chosen else Vector2.ONE
+		chip.modulate = Color.WHITE if chosen else Color(1, 1, 1, 0.82)
 
 	# Sound picture.
 	var sound_on := AudioManager.is_music_enabled() or AudioManager.is_sfx_enabled()
@@ -370,6 +446,30 @@ func _open_bag() -> void:
 	bag.set_script(MyBagScript)
 	bag.connect("closed", _refresh)
 	add_child(bag)
+
+
+func _pick_mode(mode: String) -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	AdventureMode.set_mode(mode)
+	_refresh()
+	if mode != AdventureMode.RUNNER:
+		_show_toast("%s · %s" % [AdventureMode.get_mode_name(mode), AdventureMode.get_place_name(AdventureMode.get_place(mode))])
+	else:
+		_show_toast("দৌড়ে চলো অক্ষরের গ্রামে!")
+
+
+func _open_garage() -> void:
+	if has_node("Garage"):
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	var garage := Control.new()
+	garage.name = "Garage"
+	garage.set_script(GarageScreenScript)
+	var mode := AdventureMode.get_mode()
+	garage.set("start_mode", mode if mode != AdventureMode.RUNNER else AdventureMode.CAR)
+	garage.connect("closed", _refresh)
+	garage.connect("play_requested", _on_play_pressed)
+	add_child(garage)
 
 
 func _open_play_corner() -> void:

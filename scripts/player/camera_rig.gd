@@ -8,6 +8,8 @@ extends Node3D
 ## picture), a landing gives a tiny dip, and a shake is a soft wobble,
 ## never a jitter. The field of view widens only a little with speed.
 
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
+
 # --- Camera Offset ---
 @export var offset: Vector3 = Vector3(0.0, 3.0, 5.5)
 @export var look_ahead: Vector3 = Vector3(0.0, 1.0, -5.0)  # Point the camera looks at (relative to player)
@@ -49,6 +51,10 @@ var _fov_kick: float = 0.0
 
 func _ready() -> void:
 	add_to_group("camera_rig")
+	# Adventure modes: a vehicle wants the camera a little higher and back.
+	if AdventureMode.is_vehicle():
+		offset = AdventureMode.camera_offset()
+		look_ahead = AdventureMode.camera_look()
 	_player = get_parent() as CharacterBody3D
 	_camera = $Camera3D as Camera3D
 

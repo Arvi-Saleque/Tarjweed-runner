@@ -83,6 +83,8 @@ func _run() -> void:
 		await _show("res://scripts/ui/bridge_finale.gd", {"stage": stage}, 10)
 	await _show("res://scripts/ui/goodbye_card.gd", {}, 6)
 	await _show("res://scripts/ui/home_hub.gd", {}, 8)
+	for mode in ["car", "bike", "boat"]:
+		await _show("res://scripts/ui/garage_screen.gd", {"start_mode": mode}, 6)
 
 	# Home flow: the stop card, my bag, the grown-ups' corner and its gate.
 	for stage in [1, 6]:

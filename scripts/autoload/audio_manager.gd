@@ -2,6 +2,8 @@ extends Node
 ## AudioManager - Centralized audio playback singleton.
 ## Handles music, SFX, UI sounds, and theme-aware ambient audio.
 
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
+
 # --- Audio Bus Names ---
 const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
@@ -106,7 +108,11 @@ var _speed_milestone_last: int = 0
 ## with an Amplify effect on the SFX bus, so the player's own volume
 ## setting for that bus is never touched.
 const VOICE_DUCK_DB: float = -10.0
+## The background (water, birds, wind of the place) dips a little too while
+## a letter is said, so the Arabic voice always stands out.
+const VOICE_DUCK_MUSIC_DB: float = -6.0
 var _voice_duck: AudioEffectAmplify = null
+var _voice_duck_music: AudioEffectAmplify = null
 var _voice_duck_tween: Tween = null
 var _voice_ducked: bool = false
 ## Pickups in quick succession climb a little scale (do, re, mi, ...).
@@ -270,12 +276,21 @@ func set_voice_duck(enabled: bool) -> void:
 		_voice_duck = AudioEffectAmplify.new()
 		_voice_duck.volume_db = 0.0
 		AudioServer.add_bus_effect(bus_idx, _voice_duck)
+	if _voice_duck_music == null:
+		var music_idx := AudioServer.get_bus_index(BUS_MUSIC)
+		if music_idx >= 0:
+			_voice_duck_music = AudioEffectAmplify.new()
+			_voice_duck_music.volume_db = 0.0
+			AudioServer.add_bus_effect(music_idx, _voice_duck_music)
 	if _voice_duck_tween and _voice_duck_tween.is_valid():
 		_voice_duck_tween.kill()
-	_voice_duck_tween = create_tween()
+	_voice_duck_tween = create_tween().set_parallel(true)
 	_voice_duck_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_voice_duck_tween.tween_property(_voice_duck, "volume_db", VOICE_DUCK_DB if enabled else 0.0,
 			0.12 if enabled else 0.45)
+	if _voice_duck_music:
+		_voice_duck_tween.tween_property(_voice_duck_music, "volume_db", VOICE_DUCK_MUSIC_DB if enabled else 0.0,
+				0.15 if enabled else 0.6)
 
 
 func is_voice_ducked() -> bool:
@@ -735,6 +750,9 @@ func _get_menu_track() -> AudioStream:
 
 func _get_gameplay_track() -> AudioStream:
 	var track: AudioStream = ambience_birds if _background_choice == BACKGROUND_BIRDS else ambience_pond
+	# With "Mixed": water and frogs in a boat, birds on the car and bike roads.
+	if _background_choice == BACKGROUND_MIXED and AdventureMode.is_vehicle():
+		track = ambience_pond if AdventureMode.is_boat() else ambience_birds
 	return track if track else (ambience_pond if ambience_pond else ambience_birds)
 
 

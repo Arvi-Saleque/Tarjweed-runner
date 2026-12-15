@@ -157,6 +157,13 @@ uniform float ripple_strength = 0.30;
 uniform vec2 flow = vec2(0.0, 0.0);
 uniform float reflect_amount = 0.55;
 uniform float sparkle = 0.0;
+// How shiny: still ponds are glassy; the boat's wide water is a little
+// rougher, so the sky does not turn it white.
+uniform float gloss_roughness = 0.12;
+uniform float gloss_specular = 0.6;
+// How far the world has slid toward the camera: the boat's own canal keeps
+// its ripples on the water, so they flow past the boat (0 = still water).
+uniform float scroll = 0.0;
 
 varying vec3 world_pos;
 
@@ -172,7 +179,8 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 p = world_pos.xz * ripple_scale - flow * TIME;
+	vec2 wp = world_pos.xz - vec2(0.0, scroll);
+	vec2 p = wp * ripple_scale - flow * TIME;
 	float t = TIME * ripple_speed;
 	vec3 w = fx_wave(p, vec2(0.944, 0.330), 1.9, 1.6, 0.30, t);
 	w += fx_wave(p, vec2(-0.514, 0.857), 2.7, 2.1, 0.20, t);
@@ -189,7 +197,7 @@ void fragment() {
 
 	vec3 glint = vec3(0.0);
 	if (sparkle > 0.0) {
-		vec2 g = world_pos.xz * 2.2 - flow * TIME * 2.2;
+		vec2 g = wp * 2.2 - flow * TIME * 2.2;
 		vec2 cell = floor(g);
 		float h = fx_hash(cell);
 		vec2 f = fract(g) - 0.5 - (vec2(fx_hash(cell + vec2(7.1)), fx_hash(cell + vec2(3.3))) - 0.5) * 0.6;
@@ -200,8 +208,8 @@ void fragment() {
 
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = col;
-	ROUGHNESS = 0.12;
-	SPECULAR = 0.6;
+	ROUGHNESS = gloss_roughness;
+	SPECULAR = gloss_specular;
 	EMISSION = glint * 2.0;
 }
 """
@@ -411,6 +419,14 @@ static var _water_sky: Color = DEFAULT_WATER_SKY
 
 
 ## Sets the sky colour reflected by every water material, now and later.
+## Moves the ripples of the boat's water with the run (VehicleRig).
+static func set_water_scroll(value: float) -> void:
+	var cache: Dictionary = _cache()
+	for key: String in ["water_canal", "water_haor"]:
+		if cache.has(key):
+			(cache[key] as ShaderMaterial).set_shader_parameter("scroll", value)
+
+
 static func set_water_sky(color: Color) -> void:
 	_water_sky = color
 	var cache: Dictionary = _cache()
@@ -460,6 +476,22 @@ static func get_water_material(kind: String) -> Material:
 			material.set_shader_parameter("ripple_speed", 1.2)
 			material.set_shader_parameter("ripple_strength", 0.3)
 			material.set_shader_parameter("reflect_amount", 0.35)
+		"canal", "haor":
+			# The adventure boat's water (WaterPlaces): green-brown canal
+			# water in Barishal, clear blue-green haor water.
+			if kind == "canal":
+				material.set_shader_parameter("deep_color", Color(0.12, 0.26, 0.20))
+				material.set_shader_parameter("shallow_color", Color(0.24, 0.40, 0.30))
+			else:
+				material.set_shader_parameter("deep_color", Color(0.07, 0.24, 0.32))
+				material.set_shader_parameter("shallow_color", Color(0.16, 0.40, 0.44))
+			material.set_shader_parameter("ripple_scale", 0.8)
+			material.set_shader_parameter("ripple_speed", 0.8)
+			material.set_shader_parameter("ripple_strength", 0.22)
+			material.set_shader_parameter("reflect_amount", 0.16)
+			material.set_shader_parameter("gloss_roughness", 0.5)
+			material.set_shader_parameter("gloss_specular", 0.28)
+			material.set_shader_parameter("sparkle", 0.45 if fine_detail_enabled() else 0.0)
 		"creek":
 			material.set_shader_parameter("deep_color", Color(0.16, 0.24, 0.18))
 			material.set_shader_parameter("shallow_color", Color(0.30, 0.40, 0.29))
@@ -493,6 +525,7 @@ const PLACE_GROUND: Dictionary = {
 	"beach": [Color(0.78, 0.66, 0.46), Color(0.86, 0.75, 0.55), Color(0.72, 0.60, 0.42)],
 	"fair": [Color(0.56, 0.47, 0.30), Color(0.47, 0.54, 0.26), Color(0.66, 0.56, 0.38)],
 	"tea": [Color(0.22, 0.42, 0.14), Color(0.36, 0.56, 0.18), Color(0.50, 0.50, 0.26)],
+	"guava": [Color(0.30, 0.48, 0.16), Color(0.42, 0.58, 0.20), Color(0.46, 0.40, 0.24)],
 }
 
 
