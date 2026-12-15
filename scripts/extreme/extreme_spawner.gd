@@ -396,7 +396,9 @@ static func _bend_kind(ride: String) -> String:
 		"car":
 			return "barrier" if _rng.randf() < 0.6 else "cones"
 		"boat":
-			return "bank"
+			# River bends are marked by rocks and floating logs: a long reed
+			# bank here would leave too little water to steer between bends.
+			return "water_rock" if _rng.randf() < 0.6 else "float_log"
 		"bike":
 			return "rock"
 	return "boulder"

@@ -30,6 +30,8 @@ func _move_to_root() -> void:
 	_out = OS.get_environment("EXTREME_OUT")
 	if OS.get_environment("EXTREME_VIDEO") == "1":
 		_video.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "rides":
+		_rides.call_deferred()
 	else:
 		_pictures.call_deferred()
 
@@ -158,6 +160,41 @@ func _pictures() -> void:
 	await _shot("06_game_over")
 	ExtremeMode.time_offset = 0.0
 	GameManager.go_to_menu()
+	get_tree().quit(0)
+
+
+## One picture for each ride and place (EXTREME_SHOTS=rides).
+func _rides() -> void:
+	_settings()
+	await _frames(5)
+	var home := _home()
+	await _seconds(1.0)
+	ExtremeMode.set_ride("runner")
+	home.call("_open_extreme")
+	await _seconds(1.2)
+	await _shot("10_launcher_all_rides")
+	home.queue_free()
+	await _frames(3)
+	var list := [
+		["runner", "village", 6.0, "11_runner_village_noon"],
+		["runner", "sundarbans", 100.0, "12_runner_sundarbans_storm"],
+		["bike", "tea_garden", 6.0, "13_bike_tea_garden_noon"],
+		["bike", "village_road", 66.0, "14_bike_village_road_sunset"],
+		["boat", "haor", 6.0, "15_boat_haor_noon"],
+		["boat", "guava_canal", 150.0, "16_boat_guava_canal_night"],
+	]
+	for entry: Array in list:
+		ExtremeMode.set_ride(str(entry[0]))
+		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
+		ExtremeMode.time_offset = float(entry[2])
+		await _start_run()
+		await _autopilot(8.0)
+		await _shot(str(entry[3]))
+		ExtremeMode.time_offset = 0.0
+		GameManager.go_to_menu()
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.5)
+	ExtremeMode.set_ride("car")
 	get_tree().quit(0)
 
 

@@ -17,7 +17,7 @@ const ModeIconScript = preload("res://scripts/ui/mode_icon.gd")
 const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 
 ## Rides that are ready to play. The others show "শীঘ্রই" for now.
-const READY_RIDES: Array[String] = ["car"]
+const READY_RIDES: Array[String] = ["runner", "car", "bike", "boat"]
 const GAME_SCENE := "res://scenes/game.tscn"
 const COL_BG_TOP := Color("1A0F14")
 const COL_BG_BOTTOM := Color("4A1A0C")
