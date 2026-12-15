@@ -17,6 +17,12 @@ const PUDDLE := "puddle"
 const BRANCH := "branch"
 const POTS := "pots"
 const BASKET := "basket"
+## On the water (the boat's places): a floating log and an empty basket
+## bobbing on the ripples. The boat can't jump, so these are steered round;
+## bumping one only splashes and slows the boat a moment.
+const LOG := "log"
+const FLOAT_BASKET := "float_basket"
+const WATER_KINDS: Array[String] = [LOG, FLOAT_BASKET]
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const HALF_WIDTH: float = 0.85
 const HALF_DEPTH: float = 0.55
@@ -42,8 +48,14 @@ func _ready() -> void:
 			_build_pots()
 		BASKET:
 			_build_basket()
+		LOG:
+			_build_log()
+		FLOAT_BASKET:
+			_build_float_basket()
 		_:
 			_build_hay()
+	if WATER_KINDS.has(kind):
+		_float_bob()
 
 
 func _build_hay() -> void:
@@ -144,6 +156,91 @@ func _build_basket() -> void:
 		add_child(ring)
 
 
+## A floating log: a bark-brown trunk lying across the lane, half under
+## water, with a broken stub and a little moss.
+func _build_log() -> void:
+	var trunk := MeshInstance3D.new()
+	trunk.mesh = _cylinder("float_log", 0.2, 1.6)
+	trunk.rotation.z = PI * 0.5
+	trunk.position.y = 0.04
+	trunk.material_override = _mat("bark", Color("6B4428"))
+	add_child(trunk)
+	for x: float in [-0.8, 0.8]:
+		var end := MeshInstance3D.new()
+		end.mesh = _cylinder("log_end", 0.17, 0.02)
+		end.rotation.z = PI * 0.5
+		end.position = Vector3(x, 0.04, 0.0)
+		end.material_override = _mat("log_end", Color("C9A06A"))
+		add_child(end)
+	var stub := MeshInstance3D.new()
+	stub.mesh = _cylinder("log_stub", 0.07, 0.4)
+	stub.rotation = Vector3(0.0, 0.0, -0.6)
+	stub.position = Vector3(0.35, 0.25, 0.0)
+	stub.material_override = _mat("bark", Color("6B4428"))
+	add_child(stub)
+	for i in 3:
+		var moss := MeshInstance3D.new()
+		moss.mesh = _sphere("moss", 0.1)
+		moss.position = Vector3(-0.4 + 0.35 * float(i), 0.2, randf_range(-0.06, 0.06))
+		moss.scale = Vector3(1.6, 0.5, 1.2)
+		moss.material_override = _mat("moss", Color("5E8C3A"))
+		add_child(moss)
+	_add_ripple(0.95)
+
+
+## An empty bamboo basket floating mouth up, tipped a little.
+func _build_float_basket() -> void:
+	var bowl := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.55
+	mesh.bottom_radius = 0.36
+	mesh.height = 0.36
+	mesh.radial_segments = 14
+	mesh.rings = 1
+	bowl.mesh = mesh
+	bowl.position.y = 0.1
+	bowl.rotation.x = 0.18
+	bowl.material_override = _mat("bamboo_weave", Color("C9A35C"))
+	add_child(bowl)
+	for i in 2:
+		var ring := MeshInstance3D.new()
+		ring.mesh = _cylinder("float_ring_%d" % i, lerpf(0.42, 0.56, float(i)) + 0.012, 0.04)
+		ring.material_override = _mat("bamboo_dark", Color("9C7A3C"))
+		ring.position = Vector3(0.0, -0.12 + 0.24 * float(i), 0.0)
+		bowl.add_child(ring)
+	_add_ripple(0.75)
+
+
+## A pale ring of ripples round something floating.
+func _add_ripple(radius: float) -> void:
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = radius
+	torus.outer_radius = radius + 0.07
+	torus.rings = 20
+	torus.ring_segments = 4
+	ring.mesh = torus
+	ring.scale = Vector3(1.0, 0.1, 0.8)
+	ring.position.y = 0.0
+	var mat := _mat("ripple", Color(0.92, 0.97, 1.0, 0.45))
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material_override = mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ring)
+
+
+## Floating things rise and fall a little on the ripples and turn slowly.
+func _float_bob() -> void:
+	var period := randf_range(1.3, 1.8)
+	var lift := create_tween().set_loops()
+	lift.tween_property(self, "position:y", 0.05, period).set_trans(Tween.TRANS_SINE)
+	lift.tween_property(self, "position:y", -0.03, period).set_trans(Tween.TRANS_SINE)
+	var rock := create_tween().set_loops()
+	rock.tween_property(self, "rotation:z", 0.06, period * 1.4).set_trans(Tween.TRANS_SINE)
+	rock.tween_property(self, "rotation:z", -0.06, period * 1.4).set_trans(Tween.TRANS_SINE)
+
+
 func _build_branch() -> void:
 	var log_mesh := MeshInstance3D.new()
 	log_mesh.mesh = _cylinder("log", 0.14, 1.5)
@@ -204,6 +301,14 @@ func _react(runner_pos: Vector3) -> void:
 			_burst(Color("6FB24A"), 12, 2.6, Vector3(0, 0.35, 0))
 		BASKET:
 			_burst(Color("C9A35C"), 8, 2.2, Vector3(0, 0.4, 0))
+		LOG, FLOAT_BASKET:
+			# A splash, and the floating thing drifts out of the way.
+			_burst(Color(0.82, 0.92, 1.0, 0.85), 18, 3.2, Vector3(0, 0.1, 0))
+			var drift: float = signf(global_position.x - runner_pos.x)
+			if is_zero_approx(drift):
+				drift = 1.0
+			var away := create_tween()
+			away.tween_property(self, "position:x", position.x + drift * 1.6, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 		POTS:
 			# The pots wobble and roll to the side of the path, away from the runner.
 			var side: float = signf(global_position.x - runner_pos.x)

@@ -36,6 +36,9 @@ const NatureFX = preload("res://scripts/world/nature_fx.gd")
 const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const PlaceScenery = preload("res://scripts/world/place_scenery.gd")
 const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
+const WaterPlaces = preload("res://scripts/world/water_places.gd")
+const WaterMeshes = preload("res://scripts/world/water_meshes.gd")
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
 const RIVER_META: String = "village_river_zs"
 const RIVER_DEPTH: float = 4.0            # same as ObstacleSpawner.RIVER_DEPTH
@@ -229,6 +232,14 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 		for river_z in river_zs:
 			_add_river_extension(chunk, root, float(river_z), profile, SundarbansScript.RIVER_EXTENT)
 		SundarbansScript.plan_chunk(plan, root, chunk_index, chunk_length, level, river_zs, float(profile["range"]))
+	elif place == ScenePlace.PLACE_GUAVA:
+		var gate_zs: Array = []
+		for child in chunk.get_children():
+			if child is Node3D and child.is_in_group("listen_gate_rows"):
+				gate_zs.append((child as Node3D).position.z)
+		WaterPlaces.plan_guava(plan, root, chunk_index, chunk_length, level, gate_zs)
+	elif place == ScenePlace.PLACE_HAOR:
+		WaterPlaces.plan_haor(plan, root, chunk_index, chunk_length, level)
 	elif place == ScenePlace.PLACE_GHAT:
 		# River on one side, a village grove (or a tea stall) on the other.
 		PlaceScenery.plan_ghat(plan, root, chunk_index, chunk_length, level)
@@ -241,6 +252,9 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 		PlaceScenery.plan_tea(plan, root, chunk_index, chunk_length, level)
 	elif place == ScenePlace.PLACE_BEACH:
 		PlaceScenery.plan_beach(plan, root, chunk_index, chunk_length, level)
+		if AdventureMode.paved_road() and posmod(chunk_index, 2) == 0:
+			# Marine Drive: green hills rise behind the road on the land side.
+			PlaceScenery._add(plan, "tea_hill", Vector3(-PlaceScenery.SEA_SIDE * randf_range(40.0, 48.0), -1.5, -chunk_length * 0.5), randf() * TAU, randf_range(0.9, 1.2))
 	elif place == ScenePlace.PLACE_FAIR:
 		PlaceScenery.plan_fair(plan, root, chunk_index, chunk_length, level, float(profile["range"]))
 		for side: float in [-1.0, 1.0]:
@@ -265,7 +279,7 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 				_plan_krishnachura(plan, side, 9.5, 12.0, chunk_length, profile)
 				_plan_tree_line(plan, side, 11.0, chunk_length, profile)
 
-	if chunk_index == 2 and PlaceScenery.SIGN_TEXTS.has(place):
+	if chunk_index == 2 and (PlaceScenery.SIGN_TEXTS.has(place) or AdventureMode.sign_text() != ""):
 		PlaceScenery.add_sign(root, place, float(profile["range"]))
 
 	_build_instances(root, plan, chunk_length, profile)
@@ -520,6 +534,8 @@ static func _build_instances(root: Node3D, plan: Dictionary, chunk_length: float
 			continue
 		var is_place_kind: bool = PlaceMeshes.has_kind(String(kind))
 		var mesh: ArrayMesh = PlaceMeshes.get_mesh(String(kind)) if is_place_kind else VillageMeshes.get_mesh(String(kind))
+		if WaterMeshes.has_kind(String(kind)):
+			mesh = WaterMeshes.get_mesh(String(kind))
 		if mesh == null:
 			continue
 
@@ -544,12 +560,12 @@ static func _build_instances(root: Node3D, plan: Dictionary, chunk_length: float
 		var fx_material: Material = null if PlaceMeshes.GLOW_KINDS.has(String(kind)) else NatureFX.get_prop_material(String(kind))
 		if fx_material != null:
 			instance.material_override = fx_material
-		if shadows and not NO_SHADOW_KINDS.has(String(kind)) and not PlaceMeshes.NO_SHADOW_KINDS.has(String(kind)):
+		if shadows and not NO_SHADOW_KINDS.has(String(kind)) and not PlaceMeshes.NO_SHADOW_KINDS.has(String(kind)) and not WaterMeshes.NO_SHADOW_KINDS.has(String(kind)):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		else:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var kind_range: float = view_range
-		if TREE_KINDS.has(String(kind)) or PlaceMeshes.FAR_KINDS.has(String(kind)):
+		if TREE_KINDS.has(String(kind)) or PlaceMeshes.FAR_KINDS.has(String(kind)) or WaterMeshes.FAR_KINDS.has(String(kind)):
 			kind_range = float(profile.get("tree_range", view_range))
 		if kind_range > 0.0:
 			instance.visibility_range_end = kind_range

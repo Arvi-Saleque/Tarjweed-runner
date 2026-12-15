@@ -65,6 +65,10 @@ static var _time_skies: Dictionary = {}
 ## Time of day for Letters runs (ScenePlace): each stage has its own light.
 ## "afternoon" is the golden hour above and needs no preset. Values replace
 ## the theme's atmosphere; sky colours build a sky of their own.
+## Play-tests found the levels a little too bright (white sand, water and
+## sky glare on a phone): every look is drawn about 7% darker.
+const EXPOSURE_SCALE: float = 0.93
+
 const TIME_PRESETS: Dictionary = {
 	"morning": {
 		# Benchmark look (stage 1, the paddy-field village): a clear deep
@@ -272,7 +276,7 @@ func _apply_theme_environment() -> void:
 	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if ambient_source == "color" else Environment.AMBIENT_SOURCE_SKY
 	_environment.ambient_light_color = _atmosphere.get("ambient_color", _environment.ambient_light_color)
 	_environment.ambient_light_energy = _atmosphere.get("ambient_energy", _environment.ambient_light_energy)
-	_environment.tonemap_exposure = _atmosphere.get("exposure", _environment.tonemap_exposure)
+	_environment.tonemap_exposure = float(_atmosphere.get("exposure", _environment.tonemap_exposure)) * EXPOSURE_SCALE
 	_environment.tonemap_white = _atmosphere.get("white", _environment.tonemap_white)
 	# Glow is a multi-pass blur; only High keeps it.
 	_environment.glow_enabled = bool(_graphics.get("glow", true))
@@ -324,7 +328,7 @@ func _apply_time_of_day() -> void:
 		_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_environment.ambient_light_color = preset["ambient_color"]
 	_environment.ambient_light_energy = preset["ambient_energy"]
-	_environment.tonemap_exposure = preset["exposure"]
+	_environment.tonemap_exposure = float(preset["exposure"]) * EXPOSURE_SCALE
 	_environment.adjustment_saturation = preset["adjustment_saturation"]
 	_environment.adjustment_contrast = preset.get("adjustment_contrast", _environment.adjustment_contrast)
 	_environment.fog_light_color = preset["fog_color"]

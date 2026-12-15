@@ -16,6 +16,7 @@ extends Control
 ##   after a stage's last level, the calm goodbye after today's play time,
 ##   and the small roadside surprises (scripts/world/path_surprises.gd)
 
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const COL_DARK_GREEN := Color("1E5128")
 const COL_CREAM := Color("FFFAE8")
 const COL_HIGHLIGHT := Color("FFF1BF")
@@ -151,6 +152,28 @@ func _ready() -> void:
 	_on_progress_changed(0, ListenManager.get_correct_needed_for(GameManager.current_listen_level))
 	_set_cards_visible(false, true)
 	_add_path_surprises.call_deferred()
+	_add_start_cover()
+
+
+## A soft cover over the first moments of a level, so the child never sees
+## the path, trees and houses popping in while they are first built; it
+## fades away once a few frames have drawn.
+func _add_start_cover() -> void:
+	var cover := ColorRect.new()
+	cover.name = "StartCover"
+	cover.color = Color("EAF2E4")
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(cover)
+	for i in 6:
+		await get_tree().process_frame
+	if not is_instance_valid(cover):
+		return
+	var fade := cover.create_tween()
+	fade.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	fade.tween_interval(0.15)
+	fade.tween_property(cover, "modulate:a", 0.0, 0.45)
+	fade.tween_callback(cover.queue_free)
 
 
 func _exit_tree() -> void:
@@ -551,6 +574,8 @@ func _on_answer_result(correct: bool, chosen_lane: int, correct_lane: int) -> vo
 func _on_wrong_answer_letter(letter: Dictionary) -> void:
 	if letter.is_empty() or _hint_panel == null:
 		return
+	_hide_message(_banner, _banner_tween)
+	_hide_message(_feedback_label, _feedback_tween)
 	_hint_letter.text = str(letter.get("letter", ""))
 	_hint_name.text = "এটা ছিল %s" % str(letter.get("bangla", ""))
 	var form_bn: String = str(letter.get("form_bn", ""))
@@ -711,7 +736,24 @@ func _set_cards_visible(should_show: bool, instant: bool = false, delay: float =
 	_cards_tween.tween_property(_cards_row, "modulate:a", 1.0 if should_show else 0.0, 0.25)
 
 
+## Only one message on the screen at a time: a letter message (praise, or
+## "এটা ছিল ...") clears any path banner, and a path banner waits until the
+## letter message has gone.
+func _hide_message(label: Control, tween: Tween) -> void:
+	if tween and tween.is_valid():
+		tween.kill()
+	if label:
+		label.modulate.a = 0.0
+
+
+func _learning_message_showing() -> bool:
+	return (_feedback_label != null and _feedback_label.modulate.a > 0.05) \
+		or (_hint_panel != null and _hint_panel.modulate.a > 0.05)
+
+
 func _show_feedback(text: String, color: Color) -> void:
+	_hide_message(_banner, _banner_tween)
+	_hide_message(_hint_panel, _hint_tween)
 	_feedback_label.text = text
 	_feedback_label.add_theme_color_override("font_color", color)
 	_feedback_label.pivot_offset = Vector2(500.0, 50.0)
@@ -785,9 +827,12 @@ func _create_fun_layer() -> void:
 	add_child(_banner)
 
 	# A big round "লাফ" button on মাঝারি / কঠিন, where bumps lie on the path.
-	if PlayDifficulty.has_bumps():
+	# The boat can't jump: it gets a "বৈঠা" (paddle push) button instead,
+	# on every level, just for the fun of paddling harder.
+	var in_boat: bool = AdventureMode.is_boat()
+	if PlayDifficulty.has_bumps() or in_boat:
 		_jump_btn = Button.new()
-		_jump_btn.text = "▲\nলাফ"
+		_jump_btn.text = "≋\nবৈঠা" if in_boat else "▲\nলাফ"
 		_jump_btn.focus_mode = Control.FOCUS_NONE
 		_jump_btn.custom_minimum_size = Vector2(170, 170)
 		_jump_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -801,14 +846,18 @@ func _create_fun_layer() -> void:
 		_jump_btn.add_theme_color_override("font_color", Color.WHITE)
 		_jump_btn.add_theme_color_override("font_pressed_color", Color.WHITE)
 		_jump_btn.add_theme_color_override("font_hover_color", Color.WHITE)
-		var jump_col: Color = PlayDifficulty.get_color()
+		var jump_col: Color = Color("2E8FB8") if in_boat else PlayDifficulty.get_color()
 		_jump_btn.add_theme_stylebox_override("normal", _make_style(jump_col, Color.WHITE, 6, 85))
 		_jump_btn.add_theme_stylebox_override("hover", _make_style(jump_col.lightened(0.12), Color.WHITE, 6, 85))
 		_jump_btn.add_theme_stylebox_override("pressed", _make_style(jump_col.darkened(0.2), Color.WHITE, 6, 85))
 		# button_down, not pressed: the jump should come the moment a finger lands.
 		_jump_btn.button_down.connect(func():
 			var player := get_tree().get_first_node_in_group("player")
-			if player and player.has_method("listen_jump"):
+			if in_boat:
+				var rig: Node = player.get("vehicle_rig") if player else null
+				if rig and rig.has_method("paddle_boost"):
+					rig.call("paddle_boost")
+			elif player and player.has_method("listen_jump"):
 				player.call("listen_jump")
 			_pulse(_jump_btn)
 		)
@@ -825,6 +874,9 @@ func _create_fun_layer() -> void:
 	_juice.connect("bump_cleared", func(_count: int):
 		_show_banner("দারুণ লাফ!", Color("FFE27A")))
 	_juice.connect("bump_ahead", func():
+		if AdventureMode.is_boat():
+			_show_banner("সামনে ভাসছে কিছু: পাশ দিয়ে যাও! ◀ ▶", Color("A8E4FF"))
+			return
 		_show_banner("সামনে বাধা: লাফ দাও! ▲", Color("FFB46A"))
 		if _jump_btn:
 			_pulse(_jump_btn))
@@ -852,12 +904,16 @@ func _tell_weather_soon() -> void:
 			WeatherChoice.RAIN:
 				_show_banner("টাপুর টুপুর বৃষ্টি!", Color("BFE3FF"))
 			WeatherChoice.STORM:
-				_show_banner("ঝড় উঠেছে! শক্ত করে দৌড়াও!", Color("D9D2FF"))
+				_show_banner("ঝড় উঠেছে! শক্ত করে ধরো!" if AdventureMode.is_vehicle() else "ঝড় উঠেছে! শক্ত করে দৌড়াও!", Color("D9D2FF"))
 	)
 
 
-func _show_banner(text: String, color: Color) -> void:
+func _show_banner(text: String, color: Color, tries: int = 0) -> void:
 	if _banner == null:
+		return
+	if _learning_message_showing():
+		if tries < 3 and is_inside_tree():
+			get_tree().create_timer(0.9).timeout.connect(_show_banner.bind(text, color, tries + 1))
 		return
 	_banner.text = text
 	_banner.add_theme_color_override("font_color", color)

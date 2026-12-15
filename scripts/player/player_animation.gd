@@ -14,6 +14,8 @@ const ANIM_SLIDE_OPTIONS: Array[String] = PlayerAnimationCatalog.SLIDE_OPTIONS
 const ANIM_DEATH_OPTIONS: Array[String] = PlayerAnimationCatalog.DEATH_OPTIONS
 const ANIM_STUMBLE_OPTIONS: Array[String] = PlayerAnimationCatalog.STUMBLE_OPTIONS
 
+## A looping, calm idle for riding a vehicle (the upper body breathes).
+const RIDE_IDLE_OPTIONS: Array[String] = ["Idle_A", "Idle_Rail_Loop", "Idle_B", "Idle"]
 const XFADE: float = PlayerAnimationCatalog.XFADE
 const XFADE_FAST: float = PlayerAnimationCatalog.XFADE_FAST
 
@@ -84,7 +86,10 @@ func _update_animation_state() -> void:
 
 	match current_anim_state:
 		AnimState.IDLE:
-			_play_first_available(ANIM_IDLE_OPTIONS, XFADE)
+			if _player.get("vehicle_rig") != null:
+				_play_first_available(RIDE_IDLE_OPTIONS, XFADE)
+			else:
+				_play_first_available(ANIM_IDLE_OPTIONS, XFADE)
 		AnimState.RUN:
 			# A softer blend back into the run after a jump or a stumble.
 			_play_first_available(ANIM_RUN_OPTIONS, XFADE * 1.4)
@@ -103,6 +108,10 @@ func _update_animation_state() -> void:
 
 
 func _determine_state() -> AnimState:
+	# Riding a car, a bike or a boat: the hero sits (SeatedPose bends the
+	# legs); only the calm idle plays under it, and a bump is a small flinch.
+	if _player.get("vehicle_rig") != null and _player.current_state != _player.PlayerState.DEAD:
+		return AnimState.STUMBLE if _bump_timer > 0.0 else AnimState.IDLE
 	match _player.current_state:
 		_player.PlayerState.DEAD:
 			return AnimState.DEATH

@@ -226,7 +226,7 @@ func _process(delta: float) -> void:
 	# "সুপার দৌড়": bugs just ahead fly to the runner.
 	if is_magnet_on() and dz < 0.0 and dz > -16.0:
 		_pulled = true
-		var goal := target + Vector3(0, 1.1, 0)
+		var goal := target + Vector3(0, 1.85, 0)
 		global_position = here.lerp(goal, minf(1.0, delta * 7.0))
 		here = global_position
 		dz = here.z - target.z
