@@ -21,6 +21,7 @@ extends RefCounted
 
 const KENNEY_CAR_DIR := "res://assets/Vehicles/kenney_car_kit/"
 const KENNEY_BOAT_DIR := "res://assets/Vehicles/kenney_watercraft_kit/"
+const KIT_CAR_DIR := "res://assets/Kit/vehicles/"
 
 const TIRE := Color("2B2B2E")
 const RIM := Color("E9E4D6")
@@ -783,36 +784,123 @@ static func _try_kenney(root: Node3D, info: Dictionary) -> bool:
 	var model := str(info.get("kenney", ""))
 	if model.is_empty():
 		return false
-	var dir: String = KENNEY_BOAT_DIR if str(info.get("mode", "")) == "boat" else KENNEY_CAR_DIR
-	if true:
-		for sub in ["", "Models/GLB format/", "Models/GLTF format/"]:
-			for ext in [".glb", ".gltf"]:
-				var path: String = dir + sub + model + ext
-				if not ResourceLoader.exists(path):
-					continue
-				var scene := load(path) as PackedScene
-				if scene == null:
-					continue
-				var body := scene.instantiate() as Node3D
-				# Kenney cars face +Z: turn them to face -Z like ours.
-				body.rotation.y = PI
-				root.add_child(body)
-				_collect_kenney_wheels(root, body)
-				var boat := dir == KENNEY_BOAT_DIR
-				root.set_meta("seat", Vector3(0, 0.25 if boat else 0.55, 0.1))
-				root.set_meta("pose", "row" if boat else "drive")
-				root.set_meta("kenney", path)
-				if boat:
-					_paddle(root, 0.9)
-				return true
+	var boat_mode: bool = str(info.get("mode", "")) == "boat"
+	var dir: String = KENNEY_BOAT_DIR if boat_mode else KENNEY_CAR_DIR
+	# The art kit's cars (tools/blender/bake_kit.py: rounded edges, open
+	# tops, a "Paint" surface for the garage colour) come first.
+	var paths: Array[String] = []
+	if not boat_mode:
+		paths.append(KIT_CAR_DIR + "toy_" + model + ".glb")
+	for sub in ["", "Models/GLB format/", "Models/GLTF format/"]:
+		for ext in [".glb", ".gltf"]:
+			paths.append(dir + sub + model + ext)
+	for path: String in paths:
+		if not ResourceLoader.exists(path):
+			continue
+		var scene := load(path) as PackedScene
+		if scene == null:
+			continue
+		var body := scene.instantiate() as Node3D
+		var kit: bool = path.begins_with(KIT_CAR_DIR)
+		# Kenney Car Kit cars face +Z: turn them to face -Z like ours. The
+		# Toy Car Kit already faces -Z.
+		if not kit:
+			body.rotation.y = PI
+		root.add_child(body)
+		_collect_kenney_wheels(root, body)
+		if kit:
+			_paint_kit_car(body, info.get("color", Color("D94B3D")))
+		var seat: Dictionary = KIT_SEATS.get(model, {"seat": Vector3(0, 0.55, 0.1)})
+		root.set_meta("seat", Vector3(0, 0.25, 0.1) if boat_mode else seat["seat"])
+		root.set_meta("pose", "row" if boat_mode else "drive")
+		root.set_meta("kenney", path)
+		if kit:
+			_add_kit_lights(root, model)
+		if boat_mode:
+			_paddle(root, 0.9)
+		return true
 	return false
+
+
+## Seat for the rider in each art-kit toy car (Kenney Toy Car Kit, x3).
+const KIT_SEATS: Dictionary = {
+	"suv": {"seat": Vector3(0, 0.62, 0.30), "front": -1.28, "lamp_y": 0.75},
+	"speedster": {"seat": Vector3(0, 0.40, 0.45), "front": -1.30, "lamp_y": 0.55},
+	"truck": {"seat": Vector3(0, 0.70, 0.55), "front": -1.25, "lamp_y": 0.80},
+	"racer": {"seat": Vector3(0, 0.45, 0.25), "front": -1.30, "lamp_y": 0.55},
+	"vintage-racer": {"seat": Vector3(0, 0.45, 0.30), "front": -1.30, "lamp_y": 0.50},
+}
+
+
+## Glossy toy paint on the "Paint" surface, the baked colours elsewhere.
+static func _paint_kit_car(body: Node, color: Color) -> void:
+	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		for s in mi.mesh.get_surface_count():
+			var surface_name: String = ""
+			var src: Material = mi.mesh.surface_get_material(s)
+			if src != null:
+				surface_name = src.resource_name
+			mi.set_surface_override_material(s, _kit_paint(color) if surface_name == "Paint" else _kit_base(str(mi.name).begins_with("wheel")))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+static func _kit_paint(color: Color) -> StandardMaterial3D:
+	var key: String = "kit_paint_" + color.to_html()
+	if _materials.has(key):
+		return _materials[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.32
+	m.metallic_specular = 0.7
+	m.rim_enabled = true
+	m.rim = 0.35
+	m.rim_tint = 0.4
+	_materials[key] = m
+	return m
+
+
+static func _kit_base(wheel: bool) -> StandardMaterial3D:
+	var key: String = "kit_base_wheel" if wheel else "kit_base"
+	if _materials.has(key):
+		return _materials[key]
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.75 if wheel else 0.45
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_materials[key] = m
+	return m
+
+
+## Small glowing headlights on the front corners of an art-kit car.
+static func _add_kit_lights(root: Node3D, model: String) -> void:
+	var info: Dictionary = KIT_SEATS.get(model, {})
+	var front: float = float(info.get("front", -1.3))
+	var lamp_y: float = float(info.get("lamp_y", 0.62))
+	for x: float in [-0.40, 0.40]:
+		var lamp := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.07
+		mesh.height = 0.1
+		lamp.mesh = mesh
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(1.0, 0.96, 0.8)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.93, 0.7)
+		m.emission_energy_multiplier = 1.4
+		lamp.material_override = m
+		lamp.position = Vector3(x, lamp_y, front)
+		root.add_child(lamp)
+		(root.get_meta("lights") as Array).append(lamp)
 
 
 static func _collect_kenney_wheels(root: Node3D, node: Node) -> void:
 	for child in node.get_children():
 		if child is Node3D and str(child.name).to_lower().begins_with("wheel"):
 			(root.get_meta("wheels") as Array).append(child)
-			if str(child.name).to_lower().contains("front"):
+			var wheel_name: String = str(child.name).to_lower()
+			if wheel_name.contains("front") or wheel_name.ends_with("-fl") or wheel_name.ends_with("-fr"):
 				(root.get_meta("steer") as Array).append(child)
 		_collect_kenney_wheels(root, child)
 

@@ -11,6 +11,7 @@ const NatureFX = preload("res://scripts/world/nature_fx.gd")
 const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const WaterPlaces = preload("res://scripts/world/water_places.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
+const RoadFX = preload("res://scripts/world/road_fx.gd")
 
 ## Marine Drive's paved road (the car's place).
 const ASPHALT_COLOR: Color = Color(0.30, 0.31, 0.33)
@@ -87,8 +88,9 @@ func _create_ground() -> void:
 		mesh_inst.position.y = -0.12
 		return
 	if AdventureMode.paved_road():
-		mesh_inst.material_override = _road_material("asphalt", ASPHALT_COLOR)
+		mesh_inst.material_override = RoadFX.asphalt()
 		_create_paved_lines()
+		_create_kerbs_and_verge()
 		return
 
 	# Add layered visual details so the road reads as a custom authored runner track.
@@ -123,6 +125,30 @@ func _create_paved_lines() -> void:
 		line.position = Vector3(x, 0.006, -chunk_length / 2.0)
 		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(line)
+
+
+## Marine Drive: red-and-white kerbs on both edges and a grass verge with
+## flower beds on the hill side (BenchmarkScenery dresses it).
+func _create_kerbs_and_verge() -> void:
+	var kerb_mesh := BoxMesh.new()
+	kerb_mesh.size = Vector3(0.32, 0.18, chunk_length)
+	kerb_mesh.material = RoadFX.kerb()
+	for x: float in [-path_width * 0.5 - 0.12, path_width * 0.5 + 0.12]:
+		var kerb := MeshInstance3D.new()
+		kerb.name = "Kerb"
+		kerb.mesh = kerb_mesh
+		kerb.position = Vector3(x, 0.0, -chunk_length / 2.0)
+		kerb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(kerb)
+	var verge_mesh := PlaneMesh.new()
+	verge_mesh.size = Vector2(11.0, chunk_length)
+	verge_mesh.material = RoadFX.verge()
+	var verge := MeshInstance3D.new()
+	verge.name = "Verge"
+	verge.mesh = verge_mesh
+	verge.position = Vector3(-(path_width * 0.5 + 0.28 + 5.5), 0.012, -chunk_length / 2.0)
+	verge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(verge)
 
 
 static func _road_material(key: String, color: Color) -> StandardMaterial3D:

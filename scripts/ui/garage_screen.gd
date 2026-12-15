@@ -18,7 +18,7 @@ signal play_requested
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const ModeIconScript = preload("res://scripts/ui/mode_icon.gd")
 const MapIconScript = preload("res://scripts/ui/map_icon.gd")
-const VillageBackdropScript = preload("res://scripts/ui/village_backdrop.gd")
+const ShowroomWorldScript = preload("res://scripts/ui/showroom_world.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
 const VehicleBuilder = preload("res://scripts/adventure/vehicle_builder.gd")
@@ -37,8 +37,9 @@ var _tabs: Dictionary = {}
 var _rows: Control
 var _viewport: SubViewport
 var _viewport_box: SubViewportContainer
+var _showroom: Node3D
 var _turntable: Node3D
-var _stand: MeshInstance3D
+var _drag_hold: float = 0.0
 var _vehicle: Node3D
 var _name_label: Label
 var _lock_label: Label
@@ -46,12 +47,21 @@ var _stars_label: Label
 
 
 func _ready() -> void:
-	var backdrop := Control.new()
-	backdrop.set_script(VillageBackdropScript)
-	backdrop.set("calm", true)
-	_root = KidUI.make_screen(self, Color(0.04, 0.10, 0.14, 0.30))
-	add_child(backdrop)
-	move_child(backdrop, 0)
+	# The 3D showroom fills the whole screen behind the buttons.
+	_viewport_box = SubViewportContainer.new()
+	_viewport_box.stretch = true
+	_viewport_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_viewport_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_viewport_box)
+	_viewport = SubViewport.new()
+	_viewport.own_world_3d = true
+	_viewport.msaa_3d = Viewport.MSAA_2X
+	_viewport_box.add_child(_viewport)
+	_showroom = Node3D.new()
+	_showroom.set_script(ShowroomWorldScript)
+	_viewport.add_child(_showroom)
+	_turntable = _showroom.get("turntable")
+	_root = KidUI.make_screen(self, Color(0, 0, 0, 0))
 	resized.connect(func() -> void: KidUI.fit_root(self, _root))
 
 	var ribbon := KidUI.make_ribbon("আমার গ্যারেজ", 600, Color("2E6FA8"), 48)
@@ -96,8 +106,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _turntable:
-		_turntable.rotation.y += delta * 0.55
+	_drag_hold = maxf(0.0, _drag_hold - delta)
+	if _turntable and _drag_hold <= 0.0:
+		_turntable.rotation.y += delta * 0.45
 
 
 # =============================================================================
@@ -124,86 +135,54 @@ func _make_tab(mode: String) -> Button:
 
 
 func _build_preview() -> void:
-	var frame := Panel.new()
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.position = PREVIEW_RECT.position - Vector2(8, 8)
-	frame.size = PREVIEW_RECT.size + Vector2(16, 16)
-	var frame_style := KidUI.make_style(Color("FFF6DE"), KidUI.COL_WOOD, 8, 30, 0)
-	frame_style.shadow_color = Color(0, 0, 0, 0.25)
-	frame_style.shadow_size = 10
-	frame_style.shadow_offset = Vector2(0, 5)
-	frame.add_theme_stylebox_override("panel", frame_style)
-	_root.add_child(frame)
+	# A finger on the left half turns the vehicle round.
+	var spin := Control.new()
+	spin.name = "SpinArea"
+	spin.position = PREVIEW_RECT.position
+	spin.size = PREVIEW_RECT.size
+	spin.mouse_filter = Control.MOUSE_FILTER_STOP
+	spin.gui_input.connect(_on_spin_input)
+	_root.add_child(spin)
 
-	_viewport_box = SubViewportContainer.new()
-	_viewport_box.stretch = true
-	_viewport_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_viewport_box.position = PREVIEW_RECT.position
-	_viewport_box.size = PREVIEW_RECT.size
-	_root.add_child(_viewport_box)
-	_viewport = SubViewport.new()
-	_viewport.own_world_3d = true
-	_viewport.msaa_3d = Viewport.MSAA_2X
-	_viewport.size = Vector2i(PREVIEW_RECT.size)
-	_viewport_box.add_child(_viewport)
+	# The options sit on a soft frosted card on the right.
+	var card := Panel.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.position = Vector2(RIGHT_X - 26, 128)
+	card.size = Vector2(1600 - RIGHT_X - 14, 660)
+	var card_style := KidUI.make_style(Color(1.0, 0.99, 0.96, 0.86), Color(1, 1, 1, 0.95), 3, 30, 0)
+	card_style.shadow_color = Color(0.1, 0.2, 0.3, 0.18)
+	card_style.shadow_size = 16
+	card_style.shadow_offset = Vector2(0, 6)
+	card.add_theme_stylebox_override("panel", card_style)
+	_root.add_child(card)
 
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("BFD9E8")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.92, 0.92, 0.96)
-	env.ambient_light_energy = 0.42
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var world_env := WorldEnvironment.new()
-	world_env.environment = env
-	_viewport.add_child(world_env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -30, 0)
-	sun.light_energy = 0.82
-	sun.shadow_enabled = true
-	_viewport.add_child(sun)
-	var camera := Camera3D.new()
-	camera.fov = 34
-	camera.position = Vector3(0, 2.1, 5.6)
-	_viewport.add_child(camera)
-	camera.look_at(Vector3(0, 0.55, 0))
-
-	_turntable = Node3D.new()
-	_turntable.rotation.y = deg_to_rad(-30)
-	_viewport.add_child(_turntable)
-	_stand = MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 2.1
-	disc.bottom_radius = 2.2
-	disc.height = 0.16
-	disc.radial_segments = 48
-	_stand.mesh = disc
-	_stand.position.y = -0.08
-	_turntable.add_child(_stand)
-
-	# Corner frame on top, so the 3D picture looks set into the board.
-	var border := Panel.new()
-	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	border.position = PREVIEW_RECT.position - Vector2(8, 8)
-	border.size = PREVIEW_RECT.size + Vector2(16, 16)
-	var border_style := KidUI.make_style(Color(0, 0, 0, 0), KidUI.COL_WOOD, 10, 30, 0)
-	border_style.draw_center = false
-	border.add_theme_stylebox_override("panel", border_style)
-	_root.add_child(border)
-
+	var name_plate := PanelContainer.new()
+	name_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_plate.add_theme_stylebox_override("panel", KidUI.make_style(Color(1.0, 0.98, 0.92, 0.92), KidUI.COL_GOLD, 4, 30, 14))
 	_name_label = KidUI.make_label("", 40, KidUI.COL_DARK_GREEN)
-	_name_label.add_theme_color_override("font_outline_color", Color(1, 1, 1, 0.9))
-	_name_label.add_theme_constant_override("outline_size", 8)
-	_name_label.position = Vector2(PREVIEW_RECT.position.x, PREVIEW_RECT.end.y + 14)
-	_name_label.size = Vector2(PREVIEW_RECT.size.x, 56)
-	_root.add_child(_name_label)
+	name_plate.add_child(_name_label)
+	name_plate.position = Vector2(PREVIEW_RECT.position.x + 230, PREVIEW_RECT.end.y + 18)
+	name_plate.custom_minimum_size = Vector2(340, 0)
+	_root.add_child(name_plate)
 
 	_lock_label = KidUI.make_label("", 32, Color("7A4A00"))
-	_lock_label.position = Vector2(PREVIEW_RECT.position.x + 60, PREVIEW_RECT.position.y + 20)
+	_lock_label.position = Vector2(PREVIEW_RECT.position.x + 60, PREVIEW_RECT.position.y + 10)
 	_lock_label.size = Vector2(PREVIEW_RECT.size.x - 120, 56)
 	_lock_label.add_theme_color_override("font_outline_color", Color("FFF3C8"))
 	_lock_label.add_theme_constant_override("outline_size", 10)
 	_root.add_child(_lock_label)
+
+
+func _on_spin_input(event: InputEvent) -> void:
+	var drag := event as InputEventScreenDrag
+	if drag:
+		_turntable.rotation.y += drag.relative.x * 0.012
+		_drag_hold = 2.0
+		return
+	var motion := event as InputEventMouseMotion
+	if motion and (motion.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		_turntable.rotation.y += motion.relative.x * 0.012
+		_drag_hold = 2.0
 
 
 # =============================================================================
@@ -236,16 +215,15 @@ func _rebuild_vehicle() -> void:
 	info.merge(VehicleCatalog.get_look(_mode, _shown), true)
 	info["mode"] = _mode
 	_vehicle = VehicleBuilder.build(info)
-	var scale_value: float = {"car": 1.0, "bike": 1.25, "boat": 0.95}.get(_mode, 1.0)
+	var scale_value: float = {"car": 1.55, "bike": 2.0, "boat": 1.4}.get(_mode, 1.0)
 	_vehicle.scale = Vector3.ONE * scale_value
+	_vehicle.position.y = 0.04 if _mode == AdventureMode.BOAT else 0.03
 	_turntable.add_child(_vehicle)
-	var stand_mat := StandardMaterial3D.new()
-	stand_mat.albedo_color = Color("2F7FA3") if _mode == AdventureMode.BOAT else Color("6E8A4C")
-	_stand.position.y = -0.30 if _mode == AdventureMode.BOAT else -0.08
-	stand_mat.roughness = 0.8
-	_stand.material_override = stand_mat
+	_showroom.call("paint_stand", _mode == AdventureMode.BOAT)
 	var locked := not VehicleCatalog.is_unlocked(_mode, _shown)
-	_viewport_box.modulate = Color(0.62, 0.62, 0.68) if locked else Color.WHITE
+	_vehicle.visible = true
+	if locked:
+		_ghost(_vehicle)
 	_name_label.text = str(info.get("name", ""))
 	if locked:
 		_lock_label.text = "আরও ★ %s টা তারা পেলে খুলবে" % KidUI.bn(VehicleCatalog.stars_needed(_mode, _shown))
@@ -329,11 +307,18 @@ func _rebuild_rows() -> void:
 			_ring(chip)
 
 
+## A locked vehicle shows as a soft blue-grey silhouette.
+func _ghost(node: Node) -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.55, 0.62, 0.72)
+	material.roughness = 0.6
+	for child: Node in node.find_children("*", "GeometryInstance3D", true, false):
+		(child as GeometryInstance3D).material_override = material
+
+
 func _heading(text: String, y: float) -> void:
-	var label := KidUI.make_label(text, 30, Color.WHITE)
+	var label := KidUI.make_label(text, 30, Color("2B5A33"))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.add_theme_color_override("font_outline_color", Color("1E3A22"))
-	label.add_theme_constant_override("outline_size", 10)
 	label.position = Vector2(RIGHT_X + 4, y - 8)
 	label.size = Vector2(600, 38)
 	_rows.add_child(label)

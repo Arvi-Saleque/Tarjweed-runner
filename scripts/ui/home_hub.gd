@@ -23,7 +23,7 @@ signal start_requested(stage: int, level: int)
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const MapIconScript = preload("res://scripts/ui/map_icon.gd")
-const VillageBackdropScript = preload("res://scripts/ui/village_backdrop.gd")
+const HomeDioramaScript = preload("res://scripts/ui/home_diorama.gd")
 const WorldMapScript = preload("res://scripts/ui/world_map.gd")
 const MyBagScript = preload("res://scripts/ui/my_bag.gd")
 const GrownUpCornerScript = preload("res://scripts/ui/grown_up_corner.gd")
@@ -71,16 +71,18 @@ var _toast_tween: Tween
 var _next_stage: int = 1
 var _next_level: int = 1
 var _mode_chips: Dictionary = {}
+var _diorama: Control
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var backdrop := Control.new()
-	backdrop.name = "VillageBackdrop"
-	backdrop.set_script(VillageBackdropScript)
-	backdrop.set("calm", true)
-	add_child(backdrop)
-	_root = KidUI.make_screen(self, Color(0.05, 0.10, 0.03, 0.08))
+	# The living 3D picture: the hero in the chosen car, bike or boat.
+	_diorama = Control.new()
+	_diorama.name = "HomeDiorama"
+	_diorama.set_script(HomeDioramaScript)
+	add_child(_diorama)
+	_diorama.call("show_mode", AdventureMode.get_mode(), false)
+	_root = KidUI.make_screen(self, Color(0.05, 0.10, 0.03, 0.0))
 	resized.connect(func() -> void: KidUI.fit_root(self, _root))
 	_build()
 	_refresh()
@@ -451,6 +453,7 @@ func _open_bag() -> void:
 func _pick_mode(mode: String) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	AdventureMode.set_mode(mode)
+	_diorama.call("show_mode", mode)
 	_refresh()
 	if mode != AdventureMode.RUNNER:
 		_show_toast("%s · %s" % [AdventureMode.get_mode_name(mode), AdventureMode.get_place_name(AdventureMode.get_place(mode))])
@@ -468,6 +471,7 @@ func _open_garage() -> void:
 	var mode := AdventureMode.get_mode()
 	garage.set("start_mode", mode if mode != AdventureMode.RUNNER else AdventureMode.CAR)
 	garage.connect("closed", _refresh)
+	garage.connect("closed", func() -> void: _diorama.call("rebuild", AdventureMode.get_mode()))
 	garage.connect("play_requested", _on_play_pressed)
 	add_child(garage)
 
