@@ -22,8 +22,12 @@ const LETTER_OUTLINE_SIZE: int = 18
 const VEHICLE_LIFT: float = 0.25
 ## Metres past the child after which the row shrinks away.
 const PASS_FADE_Z: float = 2.2
-const CARD_RADIUS: float = 0.26
-const FACE_RADIUS: float = 0.18
+const CARD_RADIUS: float = 0.22
+const FACE_RADIUS: float = 0.14
+## Tile thickness, its bevelled edge, and the coloured border width.
+const TILE_DEPTH: float = 0.07
+const TILE_BEVEL: float = 0.025
+const BORDER: float = 0.085
 const FLOAT_HEIGHT: float = 0.07
 const FLOAT_SPEED: float = 1.6
 const COLOR_GOLD := Color(1.0, 0.84, 0.32)
@@ -180,40 +184,42 @@ func _build_gate(lane: int, letter_text: String) -> void:
 	gate.add_child(card)
 	_cards.append(card)
 
-	# Soft glow behind the card (unshaded, fades out at the edge).
+	# A faint halo behind the tile so it reads against busy scenery.
 	if GraphicsSettings.get_level() != "low":
 		var glow := MeshInstance3D.new()
-		glow.mesh = _get_quad_mesh("glow", Vector2(card_w + 1.0, card_h + 1.0))
+		glow.mesh = _get_quad_mesh("glow", Vector2(card_w + 0.7, card_h + 0.7))
 		glow.material_override = _get_glow_material("glow_%d" % lane, lane_color)
-		glow.position = Vector3(0.0, 0.0, -0.1)
+		glow.position = Vector3(0.0, 0.0, -0.08)
 		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		card.add_child(glow)
 
+	# Slim lane-coloured tile with a bevelled edge that catches the light.
 	var frame := MeshInstance3D.new()
-	frame.mesh = _get_panel_mesh("frame_%d" % int(card_w * 100.0), card_w, card_h, CARD_RADIUS, FRAME_SIZE.z * 1.6)
+	frame.mesh = _get_tile_mesh("frame_%d" % int(card_w * 100.0), card_w, card_h, CARD_RADIUS, TILE_DEPTH, TILE_BEVEL)
 	frame.material_override = _get_material("lane_%d" % lane, lane_color)
 	frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	card.add_child(frame)
 	_frames.append(frame)
 
+	# A thin white line between the coloured edge and the face.
+	var inlay := MeshInstance3D.new()
+	inlay.mesh = _get_tile_mesh("inlay_%d" % int(card_w * 100.0), card_w - BORDER * 2.0 + 0.06, card_h - BORDER * 2.0 + 0.06, FACE_RADIUS + 0.03, 0.012, 0.006)
+	inlay.material_override = _get_material("inlay", Color("FFFFFF"))
+	inlay.position = Vector3(0.0, 0.0, TILE_DEPTH * 0.5 + 0.004)
+	inlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	card.add_child(inlay)
+
 	var face := MeshInstance3D.new()
-	face.mesh = _get_panel_mesh("face_%d" % int(card_w * 100.0), card_w - 0.24, card_h - 0.24, FACE_RADIUS, FACE_SIZE.z)
+	face.mesh = _get_tile_mesh("face_%d" % int(card_w * 100.0), card_w - BORDER * 2.0, card_h - BORDER * 2.0, FACE_RADIUS, 0.012, 0.004)
 	face.material_override = _get_material("face", COLOR_FACE)
-	face.position = Vector3(0.0, 0.0, FRAME_SIZE.z * 0.8)
+	face.position = Vector3(0.0, 0.0, TILE_DEPTH * 0.5 + 0.012)
 	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	card.add_child(face)
-	# A light shine across the top corner of the face.
-	var shine := MeshInstance3D.new()
-	shine.mesh = _get_quad_mesh("shine", Vector2(card_w * 0.55, 0.07))
-	shine.material_override = _get_material("shine", Color(1.0, 1.0, 1.0, 0.55), false, true)
-	shine.position = Vector3(-card_w * 0.12, card_h * 0.5 - 0.2, FRAME_SIZE.z * 0.8 + FACE_SIZE.z * 0.5 + 0.005)
-	shine.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	card.add_child(shine)
 
 	# Its soft shadow on the path, which shrinks a little as the card rises.
 	var shadow := MeshInstance3D.new()
 	shadow.name = "CardShadow"
-	shadow.mesh = _get_quad_mesh("shadow", Vector2(card_w * 0.9, 0.7))
+	shadow.mesh = _get_quad_mesh("shadow", Vector2(card_w * 0.85, 0.55))
 	shadow.rotation.x = -PI * 0.5
 	shadow.material_override = _get_shadow_material()
 	shadow.position = Vector3(0.0, 0.05, 0.0)
@@ -243,7 +249,7 @@ func _build_gate(lane: int, letter_text: String) -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.double_sided = false
-	label.position = Vector3(0.0, 0.05, FRAME_SIZE.z * 0.8 + FACE_SIZE.z * 0.5 + 0.02)
+	label.position = Vector3(0.0, 0.03, TILE_DEPTH * 0.5 + 0.03)
 	if UITheme.font_arabic:
 		label.font = UITheme.font_arabic
 		# Letter shapes with joining strokes (forms stage) can be wider than
@@ -483,7 +489,7 @@ static func _get_glow_material(key: String, color: Color) -> StandardMaterial3D:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		mat.albedo_color = Color(color.lerp(Color.WHITE, 0.3), 0.45)
+		mat.albedo_color = Color(color.lerp(Color.WHITE, 0.4), 0.22)
 		mat.albedo_texture = _soft_dot()
 		_materials[key] = mat
 	return _materials[key]
@@ -494,7 +500,7 @@ static func _get_shadow_material() -> StandardMaterial3D:
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color = Color(0.05, 0.04, 0.02, 0.24)
+		mat.albedo_color = Color(0.05, 0.04, 0.02, 0.34)
 		mat.albedo_texture = _soft_dot()
 		_materials["card_shadow"] = mat
 	return _materials["card_shadow"]
@@ -526,45 +532,64 @@ static func _get_quad_mesh(key: String, size: Vector2) -> QuadMesh:
 	return _meshes[key]
 
 
-## A rounded-corner panel (front, back and edge), centred, depth along Z.
-static func _get_panel_mesh(key: String, w: float, h: float, radius: float, depth: float) -> ArrayMesh:
+## A thin rounded tile: flat back, straight sides and a bevelled front edge,
+## so the rim catches a crisp line of light instead of looking puffy.
+static func _get_tile_mesh(key: String, w: float, h: float, radius: float, depth: float, bevel: float) -> ArrayMesh:
 	if _meshes.has(key):
 		return _meshes[key]
-	var outline: Array[Vector2] = []
-	var hx: float = w * 0.5 - radius
-	var hy: float = h * 0.5 - radius
-	var corners: Array[Vector2] = [Vector2(hx, hy), Vector2(-hx, hy), Vector2(-hx, -hy), Vector2(hx, -hy)]
-	var steps: int = 6
-	for c in 4:
-		for k in steps + 1:
-			var a: float = PI * 0.5 * float(c) + PI * 0.5 * float(k) / float(steps)
-			outline.append(corners[c] + Vector2(cos(a), sin(a)) * radius)
+	var outer: Array[Vector2] = _rounded_outline(w, h, radius)
+	var inner: Array[Vector2] = _rounded_outline(w - bevel * 2.0, h - bevel * 2.0, maxf(radius - bevel, 0.01))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var zf: float = depth * 0.5
+	var zm: float = zf - bevel
 	var zb: float = -depth * 0.5
-	var n: int = outline.size()
+	var n: int = outer.size()
 	for i in n:
-		var a: Vector2 = outline[i]
-		var b: Vector2 = outline[(i + 1) % n]
-		# Front (+Z) and back fans.
+		var j: int = (i + 1) % n
+		var a: Vector2 = outer[i]
+		var b: Vector2 = outer[j]
+		var ia: Vector2 = inner[i]
+		var ib: Vector2 = inner[j]
+		# Front face (inner outline).
 		st.add_vertex(Vector3(0, 0, zf))
-		st.add_vertex(Vector3(b.x, b.y, zf))
-		st.add_vertex(Vector3(a.x, a.y, zf))
+		st.add_vertex(Vector3(ib.x, ib.y, zf))
+		st.add_vertex(Vector3(ia.x, ia.y, zf))
+		# Back face.
 		st.add_vertex(Vector3(0, 0, zb))
 		st.add_vertex(Vector3(a.x, a.y, zb))
 		st.add_vertex(Vector3(b.x, b.y, zb))
-		# Edge.
-		st.add_vertex(Vector3(a.x, a.y, zf))
-		st.add_vertex(Vector3(b.x, b.y, zf))
+		# Bevel ring.
+		st.add_vertex(Vector3(ia.x, ia.y, zf))
+		st.add_vertex(Vector3(ib.x, ib.y, zf))
+		st.add_vertex(Vector3(b.x, b.y, zm))
+		st.add_vertex(Vector3(ia.x, ia.y, zf))
+		st.add_vertex(Vector3(b.x, b.y, zm))
+		st.add_vertex(Vector3(a.x, a.y, zm))
+		# Side.
+		st.add_vertex(Vector3(a.x, a.y, zm))
+		st.add_vertex(Vector3(b.x, b.y, zm))
 		st.add_vertex(Vector3(b.x, b.y, zb))
-		st.add_vertex(Vector3(a.x, a.y, zf))
+		st.add_vertex(Vector3(a.x, a.y, zm))
 		st.add_vertex(Vector3(b.x, b.y, zb))
 		st.add_vertex(Vector3(a.x, a.y, zb))
 	st.generate_normals()
 	var mesh: ArrayMesh = st.commit()
 	_meshes[key] = mesh
 	return mesh
+
+
+static func _rounded_outline(w: float, h: float, radius: float) -> Array[Vector2]:
+	var outline: Array[Vector2] = []
+	var hx: float = w * 0.5 - radius
+	var hy: float = h * 0.5 - radius
+	var corners: Array[Vector2] = [Vector2(hx, hy), Vector2(-hx, hy), Vector2(-hx, -hy), Vector2(hx, -hy)]
+	var steps: int = 8
+	for c in 4:
+		for k in steps + 1:
+			var a: float = PI * 0.5 * float(c) + PI * 0.5 * float(k) / float(steps)
+			outline.append(corners[c] + Vector2(cos(a), sin(a)) * radius)
+	return outline
 
 
 static func _get_box_mesh(key: String, size: Vector3) -> BoxMesh:
@@ -590,7 +615,8 @@ static func _get_material(key: String, color: Color, glow: bool = false, see_thr
 	if not _materials.has(key):
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
-		mat.roughness = 0.55
+		mat.roughness = 0.42
+		mat.metallic_specular = 0.6
 		if see_through:
 			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
