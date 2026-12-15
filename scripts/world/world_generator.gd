@@ -2,6 +2,7 @@ extends Node3D
 ## WorldGenerator — Manages infinite procedural chunk spawning and world scrolling.
 ## The world moves toward the player (player stays at Z=0).
 
+const RoadFX = preload("res://scripts/world/road_fx.gd")
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const ChunkScript = preload("res://scripts/world/chunk.gd")
 const GiantRockScript = preload("res://scripts/obstacles/giant_rock.gd")
@@ -76,6 +77,7 @@ func _process(delta: float) -> void:
 
 	# Move world toward player (+Z direction)
 	_chunk_container.position.z += GameManager.current_speed * delta
+	RoadFX.set_scroll(fposmod(_chunk_container.position.z, 4000.0))
 
 	_cleanup_behind_chunks()
 	_ensure_chunks_ahead()

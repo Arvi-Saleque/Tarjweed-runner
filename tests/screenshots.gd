@@ -73,9 +73,9 @@ func _run() -> void:
 
 	if OS.get_environment("SHOTS_ONLY") == "garage":
 		# The home screen with each travel mode chosen, and the garage tabs.
-		for mode in ["runner", "boat"]:
+		for mode in ["car", "boat", "bike", "runner"]:
 			SaveManager.set_setting("adventure_mode", mode)
-			await _screen("home_mode_%s" % mode, "res://scripts/ui/home_hub.gd", {}, 40)
+			await _screen("home_mode_%s" % mode, "res://scripts/ui/home_hub.gd", {}, 60)
 		for mode in ["car", "bike", "boat"]:
 			await _screen("garage_%s" % mode, "res://scripts/ui/garage_screen.gd", {"start_mode": mode}, 50)
 		SaveManager.set_setting("adventure_mode", "runner")
@@ -276,6 +276,11 @@ func _shot(name: String) -> void:
 	if image == null or image.is_empty():
 		print("SHOT %s FAILED" % name)
 		return
+	print("PERF %s draw_calls=%d primitives=%d objects=%d fps=%d" % [name,
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+		Engine.get_frames_per_second()])
 	image.resize(SHOT_SIZE.x, SHOT_SIZE.y, Image.INTERPOLATE_BILINEAR)
 	var data := Marshalls.raw_to_base64(image.save_png_to_buffer())
 	print("SHOT %s BEGIN" % name)

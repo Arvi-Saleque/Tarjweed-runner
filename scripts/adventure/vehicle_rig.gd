@@ -29,6 +29,8 @@ const MODE_SCALE: Dictionary = {"car": 1.15, "bike": 1.08, "boat": 1.3}
 const FALLBACK_HIP_HEIGHT: float = 0.52
 
 var info: Dictionary = {}
+## Speed used outside a run (garage and home previews).
+var preview_speed: float = 2.5
 var vehicle: Node3D
 var mode: String = ""
 var _player: Node3D
@@ -208,7 +210,7 @@ func _process(delta: float) -> void:
 	var playing := GameManager.is_playing()
 	var speed: float = GameManager.current_speed if playing else 0.0
 	if not playing and not is_instance_valid(_player):
-		speed = 2.5   # garage preview: slow turning wheels
+		speed = preview_speed   # garage and home previews
 	_time += delta
 	_hop = maxf(0.0, _hop - delta * 3.0)
 	_boost = maxf(0.0, _boost - delta * 0.8)

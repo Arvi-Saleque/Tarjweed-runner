@@ -3,6 +3,21 @@
 Every outside file the game uses should be listed here with where it came from
 and its license. Add a line whenever a new asset goes in.
 
+## Added in the premium visuals batch (feat/premium-visuals)
+
+| What | Where in the repo | Source | License |
+|---|---|---|---|
+| Palms, bushes, grass, flowers, lily pads, bamboo, rocks, log, stump (re-coloured and re-sized with `tools/blender/bake_kit.py`) | `assets/Kit/nature/k_*.glb` | Kenney, "Nature Kit" 2.1 (kenney.nl), taken from the mirror https://github.com/ETdoFresh/kenney.nl | CC0 1.0, see `assets/Kit/nature/KENNEY_NATURE_KIT_LICENSE.txt` |
+| Toy cars: SUV (jeep), speedster (small car), racer (sports car) | `assets/Kit/vehicles/toy_*.glb` | Kenney, "Toy Car Kit" 1.2 (kenney.nl), taken from the mirror https://github.com/eturner58/game-assets | CC0 1.0, see `assets/Kit/vehicles/KENNEY_TOY_CAR_KIT_LICENSE.txt` |
+| Round trees, krishnachura and radhachura (re-coloured), bushes, flowers and the pink shapla, rocks | `assets/Kit/nature/*.glb` (files without `k_`) | Quaternius: "Textured Fantasy Nature", "Tree Pack", "Rocks Flowers Grass" (quaternius.com), taken from the mirror https://github.com/beep2bleep/FreeAssetsByKenneyNLandQuaternius | CC0 1.0, see `assets/Kit/QUATERNIUS_LICENSE.txt` |
+| Clouds | `assets/Kit/sky/` | Quaternius, "Cloud Pack" (same mirror) | CC0 1.0 |
+| Three fish with a swim animation | `assets/Kit/fish/` | Quaternius, "Fish Pack Animated" (same mirror) | CC0 1.0 |
+
+The road, kerbs and verge (`scripts/world/road_fx.gd`), the water crests
+(`scripts/world/nature_fx.gd`), the letter tiles (`scripts/world/listen_gate.gd`),
+the 3D home picture (`scripts/ui/showcase_world.gd`) and the garage showroom
+(`scripts/ui/showroom_world.gd`) are made in code, so they need no credit.
+
 ## Added in the polish batch (feat/polish-ui-ux)
 
 | What | Where in the repo | Source | License |
