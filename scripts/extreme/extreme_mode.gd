@@ -69,18 +69,22 @@ const SOUND_NAMES := {
 }
 
 ## Speed (m/s) at each moment of the run. 0-30 s normal, 30-60 faster,
-## 60-90 rain, 90-120 storm, 120+ extreme; past four minutes it stops
-## climbing, so a long run stays playable.
+## 60-90 rain, 90-120 storm, 120+ extreme. After two minutes it keeps
+## climbing (and the rows keep getting tighter) until the top level at five
+## minutes; from then on it stays there, where one small mistake ends the run.
 const SPEED_CURVE: Array[Vector2] = [
 	Vector2(0.0, 14.0),
 	Vector2(30.0, 18.0),
 	Vector2(60.0, 22.0),
 	Vector2(90.0, 26.0),
 	Vector2(120.0, 30.0),
-	Vector2(240.0, 36.0),
+	Vector2(210.0, 38.0),
+	Vector2(300.0, 46.0),
 ]
 const START_SPEED := 14.0
-const TOP_SPEED := 36.0
+const TOP_SPEED := 46.0
+## When the run reaches its top level (speed and how tight the rows are).
+const TOP_TIME := 300.0
 const PHASE_TIMES: Array[float] = [0.0, 30.0, 60.0, 90.0, 120.0]
 const PHASE_NAMES: Array[String] = ["শুরু", "গতি বাড়ছে", "বৃষ্টি নামছে", "ঝড়", "এক্সট্রিম"]
 
@@ -187,7 +191,13 @@ static func phase_for_time(t: float) -> int:
 	return phase
 
 
-## 0 at the start .. 1 at four minutes: how wild the run is now.
+## 0 until two minutes, then up to 1 at the top level (five minutes):
+## how much tighter and faster the path gets after the last phase.
+static func pressure_for_time(t: float) -> float:
+	return clampf((t - 120.0) / (TOP_TIME - 120.0), 0.0, 1.0)
+
+
+## 0 at the start .. 1 at 2.5 minutes: how wild the weather and sound are.
 static func intensity_for_time(t: float) -> float:
 	return clampf(t / 150.0, 0.0, 1.0)
 

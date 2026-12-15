@@ -20,7 +20,7 @@ const POWER_ORDER: Array[String] = ["nitro", "shield", "magnet", "slowmo"]
 
 class Gauge extends Control:
 	var value: float = 0.0
-	var top: float = 140.0
+	var top: float = 200.0
 
 	func _draw() -> void:
 		var c := size * 0.5 + Vector2(0, 14)
