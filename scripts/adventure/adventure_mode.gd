@@ -16,6 +16,10 @@ extends RefCounted
 ##         সুনামগঞ্জের টাঙ্গুয়ার হাওর (wide water, hijol trees, blue hills)
 ##
 ## Saved with SaveManager settings: the mode, and per mode the place.
+## The Extreme Adventure rides in the same vehicles and places but keeps
+## its own choice (ExtremeMode), so it never changes the child's.
+
+const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
 
 const MODE_KEY := "adventure_mode"
 const PLACE_KEY := "adventure_place_%s"
@@ -78,6 +82,8 @@ static var override_place: String = ""
 static func get_mode() -> String:
 	if MODES.has(override_mode):
 		return override_mode
+	if GameManager.is_extreme_mode():
+		return ExtremeMode.get_ride()
 	var mode := str(SaveManager.get_setting(MODE_KEY, RUNNER))
 	return mode if MODES.has(mode) else RUNNER
 
@@ -88,9 +94,10 @@ static func set_mode(mode: String) -> void:
 	SaveManager.set_setting(MODE_KEY, mode)
 
 
-## True while a letter level is played in a car, on a bike or in a boat.
+## True while a letter level (or an Extreme run) is played in a car, on a
+## bike or in a boat.
 static func is_vehicle() -> bool:
-	return GameManager.is_listen_mode() and get_mode() != RUNNER
+	return GameManager.is_adventure_world() and get_mode() != RUNNER
 
 
 static func is_boat() -> bool:
@@ -100,7 +107,7 @@ static func is_boat() -> bool:
 ## The jump button and hops over bumps: the runner, the car and the bike
 ## hop; a boat steers around things and has a paddle push instead.
 static func can_jump() -> bool:
-	return get_mode() != BOAT or not GameManager.is_listen_mode()
+	return get_mode() != BOAT or not GameManager.is_adventure_world()
 
 
 static func get_mode_name(mode: String = "") -> String:
@@ -122,6 +129,10 @@ static func get_place(mode: String = "") -> String:
 		return ""
 	if mode == get_mode() and places.has(override_place):
 		return override_place
+	if GameManager.is_extreme_mode():
+		var extreme_place := ExtremeMode.get_place(mode)
+		if places.has(extreme_place):
+			return extreme_place
 	var place := str(SaveManager.get_setting(PLACE_KEY % mode, places[0]))
 	return place if places.has(place) else str(places[0])
 
@@ -163,10 +174,10 @@ static func sign_text() -> String:
 
 
 static func camera_offset() -> Vector3:
-	var mode := get_mode() if GameManager.is_listen_mode() else RUNNER
+	var mode := get_mode() if GameManager.is_adventure_world() else RUNNER
 	return CAMERA.get(mode, CAMERA[RUNNER])["offset"]
 
 
 static func camera_look() -> Vector3:
-	var mode := get_mode() if GameManager.is_listen_mode() else RUNNER
+	var mode := get_mode() if GameManager.is_adventure_world() else RUNNER
 	return CAMERA.get(mode, CAMERA[RUNNER])["look"]

@@ -1,0 +1,599 @@
+extends RefCounted
+## ExtremeSpawner - plans the Extreme path, one row of hazards at a time,
+## so that every row can be passed (no "impossible wall").
+##
+## Rows are planned in track metres (chunk.position.z, which never changes
+## for a chunk) and timed with the run's speed curve: the gap between two
+## rows is a gap in SECONDS (1.5 s at the start, 0.72 s at full speed, a
+## little more in rain, storm, fog or at night), so faster running never
+## means less time to react.
+##
+## Fairness rules, checked for every row:
+##   1. At least one lane can be passed with what this ride can do
+##      (runner: jump + slide, bike: hop, car: ramps only, boat: steer).
+##   2. That lane can be reached from where the player could be after the
+##      last row in the time between them (one lane per 0.5 s, two per
+##      0.85 s, the lane change itself takes about a quarter of a second).
+##   3. After a row that needs a jump or a slide, the next row is at least
+##      1.0 s later (a jump is in the air for about 0.8 s).
+##   4. A moving hazard (a truck changing lanes, a boat crossing) never
+##      starts or ends in the free lane, never crosses it, and is settled in
+##      its lane at least 1.2 s before it reaches the player.
+##   5. A car only meets a gap right after a ramp in its free lane.
+##
+## Rows get denser by phase (see ExtremeMode.PHASE_TIMES); every 16-22 s
+## there is a short breather with a power-up and coins.
+
+const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
+const ExtremeProps = preload("res://scripts/extreme/extreme_props.gd")
+const HazardScript = preload("res://scripts/extreme/extreme_hazard.gd")
+const CoinScript = preload("res://scripts/collectibles/coin.gd")
+
+const LANE_X: Array[float] = [-2.0, 0.0, 2.0]
+const FIRST_ROW_DISTANCE := 72.0
+const MIN_GAP_AFTER_ACTION := 1.0
+const GAP_BY_PHASE: Array[float] = [1.5, 1.25, 1.05, 0.9, 0.8]
+const BEND_GAP := 0.62
+const PICKUPS: Array[String] = ["nitro", "shield", "magnet", "slowmo"]
+
+## Planner state for the run being played (reset when a new run's first
+## chunks come in: a new run's chunks start again at the top of the track).
+static var _next_z: float = -FIRST_ROW_DISTANCE
+static var _last_chunk_z: float = -INF
+static var _last_row_time: float = 0.0
+static var _min_next_gap: float = 0.0
+static var _passable: Array[int] = [0, 1, 2]
+static var _next_rest_time: float = 18.0
+static var _bend_rows: Array[int] = []
+static var _pickup_cycle: Array[String] = []
+static var _rng := RandomNumberGenerator.new()
+## Rows planned this run (the check scene reads this).
+static var rows_planned: int = 0
+static var log_rows: bool = false
+static var planned: Array[Dictionary] = []
+## The check scene sets this so each test run plans the same path again.
+static var forced_seed: int = -1
+
+
+static func reset(seed_value: int = -1) -> void:
+	_next_z = -FIRST_ROW_DISTANCE
+	_last_chunk_z = -INF
+	_last_row_time = ExtremeMode.time_offset
+	_min_next_gap = 0.0
+	_passable = [0, 1, 2]
+	_next_rest_time = ExtremeMode.time_offset + 16.0
+	_bend_rows = []
+	_pickup_cycle = []
+	rows_planned = 0
+	planned.clear()
+	if seed_value >= 0:
+		_rng.seed = seed_value
+	else:
+		_rng.randomize()
+
+
+static func abilities(ride: String) -> Dictionary:
+	match ride:
+		"runner":
+			return {"jump": true, "slide": true}
+		"bike":
+			return {"jump": true, "slide": false}
+	return {"jump": false, "slide": false}
+
+
+static func spawn_for_chunk(chunk: Node3D, chunk_length: float, generator: Node3D) -> void:
+	var chunk_start: float = chunk.position.z
+	# A new run (or the very first one): its chunks start near the top again.
+	if chunk_start >= _last_chunk_z - 0.5:
+		reset(forced_seed)
+	_last_chunk_z = chunk_start
+	var chunk_end: float = chunk_start - chunk_length
+	var ride := ExtremeMode.get_ride()
+	var guard := 0
+	while _next_z > chunk_end and guard < 32:
+		guard += 1
+		if _next_z > chunk_start:
+			# Planned before this chunk existed (should not happen): skip on.
+			_next_z = chunk_start - 0.5
+		_plan_row(chunk, chunk_start, ride, generator)
+
+
+# =============================================================================
+# Planning one row
+# =============================================================================
+
+static func _plan_row(chunk: Node3D, chunk_start: float, ride: String, generator: Node3D) -> void:
+	var row_z: float = _next_z
+	var t: float = ExtremeMode.time_after_distance(ExtremeMode.time_offset, -row_z)
+	var speed: float = ExtremeMode.speed_for_time(t)
+	var phase: int = ExtremeMode.phase_for_time(t)
+	var dt: float = t - _last_row_time
+	var reach: Array[int] = _reachable(_passable, dt)
+	var local_z: float = row_z - chunk_start
+	var can := abilities(ride)
+
+	var row := {"z": row_z, "t": t, "phase": phase, "type": "", "passable": [], "action": false}
+	var gap_s: float = _gap_for(phase, t)
+	var passable: Array[int] = []
+	var action := false
+
+	if not _bend_rows.is_empty():
+		# Inside a run of bends: the free lane steps across the road.
+		var free_lane: int = _bend_rows.pop_front()
+		if not reach.has(free_lane):
+			free_lane = _closest(reach, free_lane)
+		var next_lane: int = free_lane if _bend_rows.is_empty() else _bend_rows[0]
+		var bend_dir: int = signi(next_lane - free_lane)
+		for lane in 3:
+			if lane != free_lane:
+				var h := _block(chunk, local_z, lane, _bend_kind(ride), ride, speed)
+				h.bend = bend_dir
+		passable = [free_lane]
+		row["type"] = "bend"
+		gap_s = BEND_GAP if not _bend_rows.is_empty() else maxf(gap_s, 1.0)
+		_coins_line(chunk, local_z, free_lane, generator, 3)
+	elif t >= _next_rest_time:
+		# A breather: a power-up in a lane you can reach, coins around it.
+		var lane: int = reach[_rng.randi() % reach.size()]
+		_pickup(chunk, local_z, lane, _next_pickup(ride))
+		_coins_line(chunk, local_z + speed * 0.6, lane, generator, 4)
+		passable = [0, 1, 2]
+		row["type"] = "rest"
+		gap_s = maxf(gap_s, 1.8)
+		_next_rest_time = t + _rng.randf_range(16.0, 22.0)
+	else:
+		var type: String = _pick_type(ride, phase, can, dt)
+		row["type"] = type
+		var safe: int = reach[_rng.randi() % reach.size()]
+		match type:
+			"single":
+				var lane: int = _rng.randi() % 3
+				if reach.size() == 1 and lane == reach[0]:
+					lane = (lane + 1) % 3
+				_block(chunk, local_z, lane, _block_kind(ride, phase), ride, speed)
+				for l in 3:
+					if l != lane:
+						passable.append(l)
+				_coins_line(chunk, local_z, safe if safe != lane else (lane + 1) % 3, generator, 4)
+			"double":
+				for lane in 3:
+					if lane != safe:
+						_block(chunk, local_z, lane, _block_kind(ride, phase), ride, speed)
+				passable = [safe]
+				_coins_line(chunk, local_z, safe, generator, 4)
+				if phase >= 1 and _rng.randf() < 0.25:
+					_slow_patch(chunk, local_z - speed * 0.45, safe, ride)
+			"jump_wide":
+				_wide(chunk, local_z, "low", ride)
+				passable = [0, 1, 2]
+				action = true
+			"slide_wide":
+				_wide(chunk, local_z, "high", ride)
+				passable = [0, 1, 2]
+				action = true
+			"gap_wide":
+				_wide(chunk, local_z, "gap", ride)
+				passable = [0, 1, 2]
+				action = true
+			"mixed":
+				# Two lanes blocked, the free lane has something to jump or
+				# slide under.
+				for lane in 3:
+					if lane != safe:
+						_block(chunk, local_z, lane, _block_kind(ride, phase), ride, speed)
+				_action_in_lane(chunk, local_z, safe, ride, can)
+				passable = [safe]
+				action = true
+			"moving":
+				# Only when the free lane is at the edge, so the moving thing
+				# never crosses it.
+				if safe == 1:
+					safe = 0 if reach.has(0) else 2
+					if not reach.has(safe):
+						safe = 1
+				if safe == 1:
+					for lane in [0, 2]:
+						_block(chunk, local_z, lane, _block_kind(ride, phase), ride, speed)
+					passable = [1]
+				else:
+					var from_lane: int = 1
+					var to_lane: int = 2 if safe == 0 else 0
+					if _rng.randf() < 0.5:
+						from_lane = to_lane
+						to_lane = 1
+					_moving(chunk, local_z, from_lane, to_lane, ride, speed)
+					passable = [safe, from_lane]
+				_coins_line(chunk, local_z, safe, generator, 4)
+			"ramp_gap":
+				# Car / bike: a ramp in the free lane, then a gap over the
+				# whole road. The gap starts a quarter of a second after the
+				# ramp, so the jump clears it at any speed.
+				_ramp(chunk, local_z, safe, ride)
+				var gap_z: float = local_z - 1.3 - speed * 0.25 - 1.8
+				var gap := _wide(chunk, gap_z, "gap", ride)
+				gap.set_meta("after_ramp", true)
+				passable = [safe]
+				gap_s = maxf(gap_s, 1.3) + (1.8 + 3.6) / speed
+				_coins_arc(chunk, local_z - 1.3, safe, speed, generator)
+			"ramp_bonus":
+				_ramp(chunk, local_z, safe, ride)
+				passable = [0, 1, 2]
+				_coins_arc(chunk, local_z - 1.3, safe, speed, generator)
+				gap_s = maxf(gap_s, 1.1)
+			"narrow":
+				# Bike: a bamboo plank bridge over a gap. Boat: a narrow
+				# channel between reed banks.
+				for lane in 3:
+					if lane != safe:
+						if ride == "boat":
+							_block(chunk, local_z, lane, "bank", ride, speed)
+						else:
+							_lane_gap(chunk, local_z, lane, ride, 3.0)
+				if ride != "boat":
+					var plank := ExtremeProps.build("plank", ride, _rng)
+					plank.position = Vector3(LANE_X[safe], 0.0, local_z)
+					chunk.add_child(plank)
+				passable = [safe]
+				_coins_line(chunk, local_z + 3.0, safe, generator, 3)
+				gap_s = maxf(gap_s, 1.1)
+			"bend":
+				_start_bends(chunk, local_z, safe, ride)
+				passable = [safe]
+				gap_s = BEND_GAP
+			"boost":
+				for lane in 3:
+					if lane != safe and _rng.randf() < 0.7:
+						_block(chunk, local_z, lane, _block_kind(ride, phase), ride, speed)
+				_boost(chunk, local_z + 2.0, safe, ride)
+				passable = [safe]
+				for lane in 3:
+					if lane != safe and _lane_is_free(chunk, local_z, lane):
+						passable.append(lane)
+			_:
+				passable = [0, 1, 2]
+
+	# Where the player could be after this row: a lane of the row they
+	# could pass AND get to in time.
+	var after: Array[int] = []
+	for lane in passable:
+		if reach.has(lane):
+			after.append(lane)
+	if after.is_empty():
+		after = reach.duplicate()
+	_passable = after
+	row["passable"] = after
+	row["action"] = action
+	row["reach"] = reach
+	row["dt"] = dt
+	planned.append(row)
+	if planned.size() > 400:
+		planned.pop_front()
+	rows_planned += 1
+	if log_rows:
+		print("ROW t=%.1f phase=%d type=%s passable=%s dt=%.2f" % [t, phase, row["type"], str(after), dt])
+
+	_last_row_time = t
+	if action:
+		gap_s = maxf(gap_s, MIN_GAP_AFTER_ACTION)
+	_next_z = row_z - gap_s * ExtremeMode.speed_for_time(t + gap_s * 0.5)
+
+
+static func _gap_for(phase: int, t: float) -> float:
+	var base: float = GAP_BY_PHASE[clampi(phase, 0, GAP_BY_PHASE.size() - 1)]
+	if t > 150.0:
+		base = lerpf(0.8, 0.72, clampf((t - 150.0) / 90.0, 0.0, 1.0))
+	return base + ExtremeMode.visibility_slack(t) + _rng.randf_range(0.0, 0.25)
+
+
+static func _reachable(from: Array[int], dt: float) -> Array[int]:
+	var steps := 0
+	if dt >= 0.85:
+		steps = 2
+	elif dt >= 0.5:
+		steps = 1
+	var out: Array[int] = []
+	for lane in 3:
+		for f in from:
+			if absi(lane - f) <= steps:
+				out.append(lane)
+				break
+	if out.is_empty():
+		out = from.duplicate()
+	return out
+
+
+static func _closest(lanes: Array[int], target: int) -> int:
+	var best: int = lanes[0]
+	for lane in lanes:
+		if absi(lane - target) < absi(best - target):
+			best = lane
+	return best
+
+
+static func _pick_type(ride: String, phase: int, can: Dictionary, dt: float) -> String:
+	var options: Dictionary = {}
+	options["single"] = [6.0, 3.0, 1.5, 1.0, 0.6][phase]
+	options["double"] = [1.5, 4.0, 4.0, 4.0, 4.0][phase]
+	var after_action_ok: bool = dt >= MIN_GAP_AFTER_ACTION - 0.01
+	if bool(can["jump"]) and after_action_ok:
+		options["jump_wide"] = [1.2, 1.2, 1.0, 1.0, 1.0][phase]
+		options["gap_wide"] = [0.0, 0.8, 1.0, 1.0, 1.2][phase]
+	if bool(can["slide"]) and after_action_ok:
+		options["slide_wide"] = [1.0, 1.0, 1.0, 1.0, 1.0][phase]
+	if (bool(can["jump"]) or bool(can["slide"])) and phase >= 2 and after_action_ok:
+		options["mixed"] = [0.0, 0.0, 1.5, 2.0, 2.5][phase]
+	if phase >= 2:
+		options["moving"] = [0.0, 0.0, 1.5, 2.0, 2.2][phase]
+	if ride == "car" or ride == "bike":
+		options["ramp_gap"] = [0.0, 0.6, 0.8, 0.9, 1.0][phase] if ride == "car" else [0.0, 0.3, 0.5, 0.5, 0.5][phase]
+		options["ramp_bonus"] = [0.3, 0.5, 0.4, 0.3, 0.3][phase]
+	if (ride == "bike" or ride == "boat") and phase >= 2:
+		options["narrow"] = [0.0, 0.0, 0.8, 1.0, 1.0][phase]
+	if phase >= 3:
+		options["bend"] = [0.0, 0.0, 0.0, 0.9, 1.1][phase]
+	if ride == "boat" and phase >= 1:
+		options["boost"] = [0.0, 0.7, 0.6, 0.5, 0.5][phase]
+	var total := 0.0
+	for key: String in options:
+		total += float(options[key])
+	var roll := _rng.randf() * total
+	for key: String in options:
+		roll -= float(options[key])
+		if roll <= 0.0:
+			return key
+	return "single"
+
+
+# =============================================================================
+# Hazard makers
+# =============================================================================
+
+static func _hazard(chunk: Node3D, local_z: float, x: float, kind: String, prop_kind: String, ride: String) -> Node3D:
+	var hazard := Node3D.new()
+	hazard.set_script(HazardScript)
+	hazard.name = "Extreme_%s" % prop_kind
+	hazard.set("kind", kind)
+	hazard.set("prop_kind", prop_kind)
+	hazard.position = Vector3(x, 0.0, local_z)
+	if not prop_kind.is_empty():
+		hazard.add_child(ExtremeProps.build(prop_kind, ride, _rng))
+	chunk.add_child(hazard)
+	return hazard
+
+
+## Half depth (along the path) of a one-lane block by its look.
+const BLOCK_DEPTH := {
+	"rock": 0.65, "boulder": 0.75, "barrier": 0.3, "cones": 0.55, "traffic": 2.0, "truck": 3.0,
+	"rickshaw": 1.2, "cart": 1.9, "boat": 2.0, "float_log": 0.45, "float_tree": 0.9,
+	"water_rock": 0.75, "wave": 0.6, "bank": 3.5, "bamboo_wall": 0.4,
+}
+
+
+static func _block_kind(ride: String, phase: int) -> String:
+	var pool: Array[String] = []
+	match ride:
+		"runner":
+			pool = ["rock", "rock", "boulder", "cart"]
+			if phase >= 1:
+				pool.append("rickshaw")
+		"car":
+			pool = ["traffic", "traffic", "barrier", "cones"]
+			if phase >= 1:
+				pool.append("truck")
+		"bike":
+			pool = ["rock", "boulder", "traffic", "cart"]
+		"boat":
+			pool = ["water_rock", "float_log", "float_tree", "boat"]
+			if phase >= 2:
+				pool.append("wave")
+		_:
+			pool = ["rock"]
+	return pool[_rng.randi() % pool.size()]
+
+
+static func _bend_kind(ride: String) -> String:
+	match ride:
+		"car":
+			return "barrier" if _rng.randf() < 0.6 else "cones"
+		"boat":
+			return "bank"
+		"bike":
+			return "rock"
+	return "boulder"
+
+
+static func _block(chunk: Node3D, local_z: float, lane: int, prop_kind: String, ride: String, _speed: float) -> Node3D:
+	var h := _hazard(chunk, local_z, LANE_X[lane], "block", prop_kind, ride)
+	h.set("half_depth", float(BLOCK_DEPTH.get(prop_kind, 0.6)))
+	h.set("lanes", [lane] as Array[int])
+	return h
+
+
+static func _wide(chunk: Node3D, local_z: float, need: String, ride: String) -> Node3D:
+	var prop := ""
+	var h: Node3D
+	match need:
+		"low":
+			prop = "log_wide"
+			h = _hazard(chunk, local_z, 0.0, "low", prop, ride)
+			h.set("height", 0.85)
+			h.set("half_depth", 0.38)
+		"high":
+			prop = "bamboo_low_wide"
+			h = _hazard(chunk, local_z, 0.0, "high", prop, ride)
+			h.set("height", 1.0)
+			h.set("half_depth", 0.28)
+		_:
+			prop = "broken_bridge" if (ride == "runner" and _rng.randf() < 0.5) else "pit_wide"
+			h = _hazard(chunk, local_z, 0.0, "gap", prop, ride)
+			h.set("half_depth", 1.8)
+	h.set("half_width", 3.2)
+	h.set("lanes", [0, 1, 2] as Array[int])
+	return h
+
+
+static func _action_in_lane(chunk: Node3D, local_z: float, lane: int, ride: String, can: Dictionary) -> void:
+	var h: Node3D
+	if bool(can["slide"]) and _rng.randf() < 0.45:
+		h = _hazard(chunk, local_z, LANE_X[lane], "high", "bamboo_low", ride)
+		h.set("height", 1.0)
+		h.set("half_depth", 0.28)
+	elif _rng.randf() < 0.35:
+		_lane_gap(chunk, local_z, lane, ride, 3.2)
+		return
+	else:
+		var prop := "log" if _rng.randf() < 0.6 else "stump"
+		h = _hazard(chunk, local_z, LANE_X[lane], "low", prop, ride)
+		h.set("height", 0.85 if prop == "log" else 0.72)
+		h.set("half_depth", 0.38 if prop == "log" else 0.45)
+	h.set("lanes", [lane] as Array[int])
+
+
+static func _lane_gap(chunk: Node3D, local_z: float, lane: int, ride: String, depth: float) -> Node3D:
+	var h := _hazard(chunk, local_z, LANE_X[lane], "gap", "pit", ride)
+	h.set("half_depth", depth * 0.5)
+	h.set("lanes", [lane] as Array[int])
+	return h
+
+
+static func _moving(chunk: Node3D, local_z: float, from_lane: int, to_lane: int, ride: String, speed: float) -> void:
+	var prop := "truck"
+	match ride:
+		"runner":
+			prop = "rickshaw"
+		"car":
+			prop = "truck" if _rng.randf() < 0.6 else "traffic"
+		"bike":
+			prop = "traffic"
+		"boat":
+			prop = "boat" if _rng.randf() < 0.6 else "wave"
+	var h := _block(chunk, local_z, to_lane, prop, ride, speed)
+	h.set("moving", true)
+	h.set("move_from_x", LANE_X[from_lane])
+	h.set("x_target", LANE_X[to_lane])
+	var settle: float = -maxf(26.0, speed * 1.25)
+	h.set("move_end_z", settle)
+	h.set("move_start_z", settle - maxf(30.0, speed * 1.3))
+
+
+static func _ramp(chunk: Node3D, local_z: float, lane: int, ride: String) -> void:
+	var h := _hazard(chunk, local_z, LANE_X[lane], "ramp", "ramp", ride)
+	h.set("half_depth", 1.3)
+	h.set("lanes", [lane] as Array[int])
+
+
+static func _slow_patch(chunk: Node3D, local_z: float, lane: int, ride: String) -> void:
+	var prop := "mud"
+	match ride:
+		"car":
+			prop = "oil"
+		"boat":
+			prop = "hyacinth"
+	var h := _hazard(chunk, local_z, LANE_X[lane], "slow", prop, ride)
+	h.set("half_depth", 1.2)
+	h.set("lanes", [lane] as Array[int])
+
+
+static func _boost(chunk: Node3D, local_z: float, lane: int, ride: String) -> void:
+	var h := _hazard(chunk, local_z, LANE_X[lane], "boost", "current", ride)
+	h.set("half_depth", 2.0)
+	h.set("lanes", [lane] as Array[int])
+
+
+static func _pickup(chunk: Node3D, local_z: float, lane: int, pickup_kind: String) -> void:
+	var h := Node3D.new()
+	h.set_script(HazardScript)
+	h.name = "Extreme_pickup_%s" % pickup_kind
+	h.set("kind", "pickup")
+	h.set("pickup_kind", pickup_kind)
+	h.set("half_depth", 0.8)
+	h.set("half_width", 0.9)
+	h.set("lanes", [lane] as Array[int])
+	h.position = Vector3(LANE_X[lane], 0.0, local_z)
+	h.add_child(ExtremeProps.pickup(pickup_kind))
+	chunk.add_child(h)
+
+
+static func _next_pickup(ride: String) -> String:
+	if _pickup_cycle.is_empty():
+		_pickup_cycle = PICKUPS.duplicate()
+		# Shuffle with our own generator (repeatable in the check scene).
+		for i in range(_pickup_cycle.size() - 1, 0, -1):
+			var j := _rng.randi() % (i + 1)
+			var tmp: String = _pickup_cycle[i]
+			_pickup_cycle[i] = _pickup_cycle[j]
+			_pickup_cycle[j] = tmp
+	var kind: String = _pickup_cycle.pop_front()
+	if ride == "runner" and kind == "nitro" and _rng.randf() < 0.3:
+		kind = "shield"
+	return kind
+
+
+static func _start_bends(chunk: Node3D, local_z: float, safe: int, ride: String) -> void:
+	# A run of 4-5 rows where the free lane steps 0-1-2-1 (or the other way):
+	# the road swings left and right, with warning boards at the side.
+	var lanes: Array[int] = [safe]
+	var dir: int = 1 if safe == 0 else (-1 if safe == 2 else (1 if _rng.randf() < 0.5 else -1))
+	var lane: int = safe
+	var count: int = _rng.randi_range(4, 5)
+	for i in count:
+		var next: int = lane + dir
+		if next < 0 or next > 2:
+			dir = -dir
+			next = lane + dir
+		lanes.append(next)
+		lane = next
+	# This row is the first of them.
+	var first_dir: int = signi(lanes[1] - lanes[0])
+	for l in 3:
+		if l != safe:
+			var h := _block(chunk, local_z, l, _bend_kind(ride), ride, 0.0)
+			h.set("bend", first_dir)
+	for side in [-1, 1]:
+		var sign_node := ExtremeProps.bend_sign(first_dir)
+		sign_node.position = Vector3(4.3 * float(side), 0.0, local_z + 18.0)
+		chunk.add_child(sign_node)
+	lanes.pop_front()
+	_bend_rows = lanes
+
+
+static func _lane_is_free(chunk: Node3D, local_z: float, lane: int) -> bool:
+	for child in chunk.get_children():
+		if child.is_in_group("extreme_hazards") or child.get_script() == HazardScript:
+			if absf(child.position.z - local_z) < 0.1 and absf(child.position.x - LANE_X[lane]) < 0.5 and str(child.get("kind")) == "block":
+				return false
+	return true
+
+
+# =============================================================================
+# Coins
+# =============================================================================
+
+static func _coins_line(chunk: Node3D, row_local_z: float, lane: int, generator: Node3D, count: int) -> void:
+	if _rng.randf() > 0.65:
+		return
+	var y: float = 1.0
+	# Coins sit in front of the row (closer to the player), clear of it.
+	for i in count:
+		var z: float = row_local_z + 5.0 + float(i) * 3.2
+		_coin(chunk, Vector3(LANE_X[lane], y, z), generator)
+
+
+static func _coins_arc(chunk: Node3D, ramp_top_local_z: float, lane: int, speed: float, generator: Node3D) -> void:
+	# Coins along the jump off a ramp: launch 13.4 m/s up, ~30 m/s^2 down.
+	for i in 5:
+		var tt: float = 0.12 + float(i) * 0.15
+		var y: float = 0.9 + 13.4 * tt - 0.5 * 34.0 * tt * tt
+		_coin(chunk, Vector3(LANE_X[lane], maxf(y, 1.0), ramp_top_local_z - speed * tt), generator)
+
+
+static func _coin(chunk: Node3D, pos: Vector3, generator: Node3D) -> void:
+	var coin := Area3D.new()
+	coin.set_script(CoinScript)
+	coin.position = pos
+	coin.name = "Coin"
+	chunk.add_child(coin)
+	var model_scene: PackedScene = null
+	if generator and generator.has_method("get_coin_scene"):
+		model_scene = generator.get_coin_scene("gold")
+	coin.call("setup", model_scene, "gold")

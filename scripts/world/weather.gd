@@ -23,18 +23,28 @@ var _leaves: CPUParticles3D
 var _sound: AudioStreamPlayer
 var _flash_timer: float = 0.0
 var _player: Node3D
+## Extreme Adventure drives the weather itself (set_weather), with its own
+## lightning; this node then ignores the letters game's weather choice.
+var extreme_driven: bool = false
 
 
 func _ready() -> void:
 	add_to_group("weather")
 	GameManager.game_started.connect(_on_game_started)
 	GameManager.game_over_triggered.connect(_on_game_over)
-	if GameManager.is_playing():
+	if GameManager.is_playing() and not extreme_driven:
 		_apply(ListenManager.run_weather)
 
 
 func _on_game_started() -> void:
+	if extreme_driven:
+		return
 	_apply.call_deferred(ListenManager.run_weather)
+
+
+## Extreme: change the weather (sun, rain or storm) right now.
+func set_weather(weather: String) -> void:
+	_apply(weather)
 
 
 func _on_game_over() -> void:
@@ -85,7 +95,7 @@ func _process(delta: float) -> void:
 	if _player != null:
 		# Follow the runner across the lanes (gently, so the rain doesn't jump).
 		global_position.x = lerpf(global_position.x, _player.global_position.x, clampf(delta * 3.0, 0.0, 1.0))
-	if _weather != WeatherChoice.STORM or not GameManager.is_playing():
+	if _weather != WeatherChoice.STORM or not GameManager.is_playing() or extreme_driven:
 		return
 	_flash_timer -= delta
 	if _flash_timer <= 0.0:

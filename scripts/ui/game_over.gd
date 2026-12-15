@@ -19,6 +19,9 @@ var _retry_holder: Control
 
 
 func _ready() -> void:
+	if GameManager.is_extreme_mode():
+		queue_free()  # Extreme has its own end screen.
+		return
 	layer = 25
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false

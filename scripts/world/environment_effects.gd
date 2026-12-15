@@ -183,6 +183,10 @@ func _process(delta: float) -> void:
 	if not _environment:
 		return
 	var fog_goal: float = minf(_target_fog * _weather_fog_scale, MAX_WEATHER_FOG)
+	if extreme_fog > 0.0:
+		# Extreme fog: thick enough to feel, never so thick a row is hidden
+		# until the last second (the spawner adds reaction time in fog).
+		fog_goal = minf(fog_goal + extreme_fog * 0.008, 0.017)
 	_environment.fog_density = lerpf(_environment.fog_density, fog_goal, delta * 2.0)
 	_environment.glow_intensity = lerpf(_environment.glow_intensity, _target_glow, delta * 2.0)
 	_update_weather(delta)
@@ -233,6 +237,64 @@ func set_weather(dim: float, fog_scale: float) -> void:
 		_weather_base_shadow = _sun_light.shadow_opacity if _sun_light else 1.0
 	_weather_dim_target = clampf(dim, 0.0, 1.0)
 	_weather_fog_scale = maxf(fog_scale, 0.1)
+
+
+## Extreme Adventure: the sky and light glide between two time presets
+## ("noon", "evening", "night", "morning") with mix 0..1, every frame, so a
+## run goes from noon to sunset to night with no jump. The weather layer
+## (rain, storm) stays on top of it.
+var _mix_sky: ProceduralSkyMaterial = null
+
+func apply_time_mix(from_time: String, to_time: String, mix: float) -> void:
+	if _environment == null:
+		return
+	var a: Dictionary = TIME_PRESETS.get(from_time, TIME_PRESETS["noon"])
+	var b: Dictionary = TIME_PRESETS.get(to_time, a)
+	var t := clampf(mix, 0.0, 1.0)
+	if _mix_sky == null:
+		_mix_sky = ProceduralSkyMaterial.new()
+		_mix_sky.sky_curve = 0.13
+		_mix_sky.ground_curve = 0.05
+		var sky := Sky.new()
+		sky.sky_material = _mix_sky
+		_environment.sky = sky
+		_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	var horizon: Color = (a["sky_horizon"] as Color).lerp(b["sky_horizon"], t)
+	_mix_sky.sky_top_color = (a["sky_top"] as Color).lerp(b["sky_top"], t)
+	_mix_sky.sky_horizon_color = horizon
+	_mix_sky.ground_bottom_color = (a["ground_bottom"] as Color).lerp(b["ground_bottom"], t)
+	_mix_sky.ground_horizon_color = horizon
+	_mix_sky.sun_angle_max = lerpf(20.0 if from_time != "night" else 6.0, 20.0 if to_time != "night" else 6.0, t)
+	_environment.ambient_light_color = (a["ambient_color"] as Color).lerp(b["ambient_color"], t)
+	_environment.ambient_light_energy = lerpf(float(a["ambient_energy"]), float(b["ambient_energy"]), t)
+	_environment.tonemap_exposure = lerpf(float(a["exposure"]), float(b["exposure"]), t) * EXPOSURE_SCALE
+	var fog_color: Color = (a["fog_color"] as Color).lerp(b["fog_color"], t)
+	var saturation: float = lerpf(float(a["adjustment_saturation"]), float(b["adjustment_saturation"]), t)
+	_base_fog_density = lerpf(float(a["fog_density_base"]), float(b["fog_density_base"]), t)
+	_max_fog_density = lerpf(float(a["fog_density_max"]), float(b["fog_density_max"]), t)
+	NatureFX.set_water_sky(horizon.lerp(_mix_sky.sky_top_color, 0.3))
+	var sun_energy: float = lerpf(float(a["sun_energy"]), float(b["sun_energy"]), t)
+	var shadow: float = lerpf(float(a.get("shadow_opacity", 1.0)), float(b.get("shadow_opacity", 1.0)), t)
+	if _sun_light:
+		_sun_light.light_color = (a["sun_color"] as Color).lerp(b["sun_color"], t)
+		var sun_from: Vector3 = (a["sun_from"] as Vector3).lerp(b["sun_from"], t)
+		_sun_light.global_transform.basis = Basis.looking_at(-sun_from.normalized(), Vector3.UP)
+	if _weather_captured:
+		# The weather layer works from these, so it darkens the right sky.
+		_weather_base_saturation = saturation
+		_weather_base_fog_color = fog_color
+		_weather_base_sun = sun_energy
+		_weather_base_shadow = shadow
+	else:
+		_environment.adjustment_saturation = saturation
+		_environment.fog_light_color = fog_color
+		if _sun_light:
+			_sun_light.light_energy = sun_energy
+			_sun_light.shadow_opacity = shadow
+
+
+## Extreme: fog on top of the weather (0 none .. 1 thick).
+var extreme_fog: float = 0.0
 
 
 ## A soft lightning flash (no loud thunder: this is a game for small children).

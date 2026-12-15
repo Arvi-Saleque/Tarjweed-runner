@@ -108,6 +108,8 @@ func _draw() -> void:
 			_home_glyph(c, r)
 		"map":
 			_map_scroll(c, r)
+		"flame":
+			_flame(c, r)
 	if locked and draw_badge:
 		draw_circle(c, r - 3.0, Color(0.55, 0.55, 0.5, 0.55))
 
@@ -549,3 +551,21 @@ func _map_scroll(c: Vector2, r: float) -> void:
 	var flag := _p(c, r, 0.4, -0.2)
 	draw_line(flag, flag + Vector2(0, -r * 0.38), WOOD, maxf(2.0, r * 0.05))
 	draw_colored_polygon(PackedVector2Array([flag + Vector2(0, -r * 0.38), flag + Vector2(r * 0.28, -r * 0.3), flag + Vector2(0, -r * 0.2)]), Color("E23B3B"))
+
+
+## Extreme Adventure: a flame (three layers, orange to yellow).
+func _flame(c: Vector2, r: float) -> void:
+	var layers: Array = [[Color("E8361C"), 1.0], [Color("FF8A1E"), 0.72], [Color("FFD54A"), 0.42]]
+	for layer: Array in layers:
+		var k: float = float(layer[1])
+		var pts := PackedVector2Array()
+		for i in 40:
+			var a := TAU * float(i) / 40.0
+			# A teardrop: round at the bottom, a flicking tip at the top.
+			var x := sin(a) * 0.62 * k
+			var y := -cos(a) * 0.62 * k
+			if y < 0.0:
+				x *= 1.0 + y * 0.9
+				y *= 1.0 + 0.85 * (1.0 - absf(sin(a)))
+			pts.append(c + Vector2(x, y + 0.22 - (1.0 - k) * 0.18) * r)
+		draw_colored_polygon(pts, layer[0])

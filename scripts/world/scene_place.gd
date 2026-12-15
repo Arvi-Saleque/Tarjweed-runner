@@ -91,6 +91,12 @@ static func time_for_stage(stage: int) -> String:
 static func current_place() -> String:
 	if not GameManager.is_nature_theme():
 		return ""
+	if GameManager.is_extreme_mode():
+		# Extreme: the vehicle's place, or the runner's own Extreme path.
+		var extreme_place: String = AdventureMode.scene_place()
+		if not extreme_place.is_empty():
+			return extreme_place
+		return AdventureMode.ExtremeMode.get_place("runner")
 	if not GameManager.is_listen_mode():
 		return PLACE_CLASSIC
 	# A car, bike or boat run goes to the place of that vehicle.
@@ -104,6 +110,10 @@ static func current_place() -> String:
 
 
 static func current_time() -> String:
+	# Extreme starts at noon; its director then moves the sky on through
+	# sunset, rain, storm, fog and night.
+	if GameManager.is_nature_theme() and GameManager.is_extreme_mode():
+		return TIME_NOON
 	if not GameManager.is_nature_theme() or not GameManager.is_listen_mode():
 		return TIME_AFTERNOON
 	var adventure_time: String = AdventureMode.scene_time()

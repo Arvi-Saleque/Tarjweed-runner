@@ -46,6 +46,9 @@ static func is_mode_enabled(mode_id: String) -> bool:
 	match mode_id:
 		"listen":
 			return true
+		"extreme":
+			# Extreme Adventure is its own game (a grown-up can hide it).
+			return true
 		"normal":
 			return NORMAL_MODE
 		"quiz":
