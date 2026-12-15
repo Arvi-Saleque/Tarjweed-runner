@@ -36,8 +36,8 @@ static func plan_marine_drive(plan: Dictionary, chunk_index: int, chunk_length: 
 		var bush: String = ["kit_bush_b", "kit_bush_leafy", "kit_bush_leafy"][randi() % 3]
 		PlaceScenery._add(plan, bush, Vector3(land * randf_range(4.9, 5.5), 0.0, z), randf() * TAU, randf_range(0.65, 0.95))
 		if rich:
-			var flower: String = ["kit_flower_red", "kit_flower_yellow", "kit_flower_purple", "kit_flower_b"][randi() % 4]
-			for i in 3:
+			var flower: String = ["kit_flower_red", "kit_flower_yellow", "kit_flower_purple"][randi() % 3]
+			for i in 2:
 				PlaceScenery._add(plan, flower, Vector3(land * randf_range(4.5, 5.9), 0.0, z - randf_range(0.6, 2.0)), randf() * TAU, randf_range(0.8, 1.2))
 		z -= randf_range(2.4, 3.4)
 	if rich:
@@ -46,7 +46,7 @@ static func plan_marine_drive(plan: Dictionary, chunk_index: int, chunk_length: 
 
 	# Behind the palms: a green slope with round trees, a flame-red
 	# krishnachura now and then, and rocks where the hill meets the road.
-	for i in (5 if rich else 3):
+	for i in (4 if rich else 3):
 		var tree: String = ["kit_round_tree_a", "kit_round_tree_b", "kit_round_tree_a", "kit_tree_small"][randi() % 4]
 		PlaceScenery._try_add(plan, tree, Vector3(land * randf_range(10.0, 22.0), 0.0, -randf() * chunk_length), randf() * TAU, randf_range(0.85, 1.15), 3.0)
 	if posmod(chunk_index, 2) == 0:

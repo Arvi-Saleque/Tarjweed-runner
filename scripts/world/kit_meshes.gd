@@ -82,7 +82,7 @@ const FAR_KINDS: Array[String] = [
 const NO_SHADOW_KINDS: Array[String] = [
 	"kit_grass", "kit_flower_a", "kit_flower_b", "kit_flower_c", "kit_flower_red",
 	"kit_flower_yellow", "kit_flower_purple", "kit_lily_large", "kit_lily_small", "kit_shapla",
-	"kit_rock_flat", "kit_cloud_a", "kit_cloud_b", "kit_cloud_c", "kit_cloud_d",
+	"kit_rock_flat", "kit_rock_small", "kit_log", "kit_bush_leafy", "kit_cloud_a", "kit_cloud_b", "kit_cloud_c", "kit_cloud_d",
 ]
 
 static var _meshes: Dictionary = {}

@@ -35,6 +35,8 @@ const SHOTS := {
 	"runner": [Vector3(-2.0, 1.7, -6.4), Vector3(1.6, 0.6, 0.3)],
 }
 const COL_GRASS := Color("6DB34A")
+## Only these kinds cast sun shadows in the picture.
+const SHADOW_KINDS: Array[String] = ["kit_palm_tall", "kit_palm_bend", "kit_palm_short", "kit_round_tree_a", "kit_round_tree_b", "kit_bush_b", "kit_bush_leafy"]
 const COL_SAND := Color("D2B886")
 const COL_LANE := Color("C9A272")
 
@@ -166,7 +168,7 @@ func _build_sky_and_light() -> void:
 
 func _build_marine_drive() -> void:
 	# The road, kerbs and verge, long enough for every loop of the scroller.
-	var length := PERIOD * 7.0
+	var length := PERIOD * 6.0
 	var mid := PERIOD * 1.5
 	_strip(Vector3(0.0, 0.0, mid), Vector2(8.0, length), RoadFX.asphalt())
 	for side: float in [-1.0, 1.0]:
@@ -215,7 +217,7 @@ func _build_marine_drive() -> void:
 
 
 func _build_village_lane() -> void:
-	var length := PERIOD * 7.0
+	var length := PERIOD * 6.0
 	var mid := PERIOD * 1.5
 	var lane_material: Material = NatureFX.get_road_material()
 	_strip(Vector3(0.0, 0.0, mid), Vector2(3.6, length), lane_material if lane_material != null else _plain(COL_LANE))
@@ -235,8 +237,10 @@ func _build_village_lane() -> void:
 			_put(items, ["kit_flower_red", "kit_flower_yellow", "kit_flower_purple"][rng.randi() % 3], Vector3(side * rng.randf_range(2.2, 3.6), 0.0, z + float(k) * 1.8), rng.randf() * TAU, rng.randf_range(0.8, 1.2))
 		_put(items, "kit_grass", Vector3(-rng.randf_range(2.1, 4.0), 0.0, z + 3.0), rng.randf() * TAU, 1.0)
 		_put(items, "kit_grass", Vector3(rng.randf_range(2.1, 4.0), 0.0, z + 7.0), rng.randf() * TAU, 1.0)
-		_put(items, ["kit_round_tree_a", "kit_krishnachura", "kit_tree_small"][rng.randi() % 3], Vector3(-rng.randf_range(12.0, 22.0), 0.0, z + 5.0), rng.randf() * TAU, rng.randf_range(0.9, 1.2))
-		_put(items, ["kit_round_tree_b", "kit_radhachura", "kit_tree_small"][rng.randi() % 3], Vector3(rng.randf_range(12.0, 22.0), 0.0, z + 1.0), rng.randf() * TAU, rng.randf_range(0.9, 1.2))
+		if int(z) % 16 == 0:
+			_put(items, ["kit_round_tree_a", "kit_krishnachura", "kit_tree_small"][rng.randi() % 3], Vector3(-rng.randf_range(12.0, 22.0), 0.0, z + 5.0), rng.randf() * TAU, rng.randf_range(0.9, 1.2))
+		else:
+			_put(items, ["kit_round_tree_b", "kit_radhachura", "kit_tree_small"][rng.randi() % 3], Vector3(rng.randf_range(12.0, 22.0), 0.0, z + 1.0), rng.randf() * TAU, rng.randf_range(0.9, 1.2))
 		z += 8.0
 	_instance_items(items)
 	_add_clouds(rng)
@@ -376,7 +380,7 @@ func _put(items: Dictionary, kind: String, pos: Vector3, yaw: float, scale_value
 		return
 	if not items.has(kind):
 		items[kind] = []
-	for copy in range(-2, 5):
+	for copy in range(-1, 4):
 		var turn := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_value)
 		(items[kind] as Array).append(Transform3D(turn, pos + Vector3(0.0, 0.0, float(copy) * PERIOD)))
 
@@ -398,7 +402,10 @@ func _instance_items(items: Dictionary) -> void:
 		var material: Material = NatureFX.get_prop_material(kind)
 		if material != null:
 			instance.material_override = material
-		if KitMeshes.NO_SHADOW_KINDS.has(kind):
+		instance.visibility_range_end = 110.0
+		# Small plants and anything far from the hero cast no shadow (the
+		# shadow pass would draw them all a second time).
+		if KitMeshes.NO_SHADOW_KINDS.has(kind) or not SHADOW_KINDS.has(kind):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_scroller.add_child(instance)
 
