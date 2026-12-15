@@ -89,14 +89,14 @@ func _build(result: Dictionary) -> void:
 	_root.add_child(ride_line)
 
 	var score_label := _label(KidUI.bn(int(result.get("score", 0))), 110, Color.WHITE, 10)
-	score_label.position = Vector2(400, 186)
-	score_label.size = Vector2(800, 140)
+	score_label.position = Vector2(400, 172)
+	score_label.size = Vector2(800, 130)
 	_root.add_child(score_label)
 	if new_best:
-		var badge := _label("নতুন রেকর্ড!", 40, Color("1A0E05"))
+		var badge := _label("নতুন রেকর্ড!", 36, Color("1A0E05"))
 		var badge_panel := Panel.new()
-		badge_panel.position = Vector2(620, 322)
-		badge_panel.size = Vector2(360, 62)
+		badge_panel.position = Vector2(630, 334)
+		badge_panel.size = Vector2(340, 56)
 		badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge_panel.add_theme_stylebox_override("panel", KidUI.make_style(Color("FFD54A"), Color("FFB300"), 3, 31))
 		_root.add_child(badge_panel)
