@@ -9,6 +9,14 @@ const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const VillageSceneryScript = preload("res://scripts/world/village_scenery.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
 const ScenePlace = preload("res://scripts/world/scene_place.gd")
+const WaterPlaces = preload("res://scripts/world/water_places.gd")
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
+
+## Marine Drive's paved road (the car's place).
+const ASPHALT_COLOR: Color = Color(0.30, 0.31, 0.33)
+const ROAD_LINE_WHITE: Color = Color(0.95, 0.95, 0.92)
+const ROAD_LINE_YELLOW: Color = Color(0.98, 0.80, 0.22)
+static var _road_materials: Dictionary = {}
 
 var chunk_index: int = 0
 var chunk_length: float = 20.0
@@ -72,11 +80,59 @@ func _create_ground() -> void:
 	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground.add_child(mesh_inst)
 
+	# Adventure modes: the boat floats on a canal or the haor, the car
+	# drives Marine Drive's paved road (AdventureMode).
+	if ScenePlace.is_water_place():
+		mesh_inst.material_override = WaterPlaces.water_material(ScenePlace.current_place())
+		mesh_inst.position.y = -0.12
+		return
+	if AdventureMode.paved_road():
+		mesh_inst.material_override = _road_material("asphalt", ASPHALT_COLOR)
+		_create_paved_lines()
+		return
+
 	# Add layered visual details so the road reads as a custom authored runner track.
 	_create_road_surface_details()
 	_create_lane_markers()
 	if _is_cyber_theme():
 		_create_cyber_track_accents()
+
+
+## White dashes between the lanes and a yellow line along each edge.
+func _create_paved_lines() -> void:
+	var white := _road_material("white", ROAD_LINE_WHITE)
+	var yellow := _road_material("yellow", ROAD_LINE_YELLOW)
+	var dash := BoxMesh.new()
+	dash.size = Vector3(0.12, 0.01, 2.0)
+	dash.material = white
+	for x: float in [-1.0, 1.0]:
+		var z := -1.5
+		while z > -chunk_length:
+			var piece := MeshInstance3D.new()
+			piece.mesh = dash
+			piece.position = Vector3(x, 0.006, z)
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(piece)
+			z -= 5.0
+	var edge := BoxMesh.new()
+	edge.size = Vector3(0.14, 0.01, chunk_length)
+	edge.material = yellow
+	for x: float in [-3.55, 3.55]:
+		var line := MeshInstance3D.new()
+		line.mesh = edge
+		line.position = Vector3(x, 0.006, -chunk_length / 2.0)
+		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(line)
+
+
+static func _road_material(key: String, color: Color) -> StandardMaterial3D:
+	if _road_materials.has(key):
+		return _road_materials[key]
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.85
+	_road_materials[key] = material
+	return material
 
 
 func _create_lane_markers() -> void:
@@ -278,6 +334,8 @@ func _create_side_terrain() -> void:
 		var place_ground: Material = NatureFX.get_place_ground_material(ScenePlace.current_place())
 		if place_ground != null:
 			grass_fx = place_ground
+		if ScenePlace.current_place() == ScenePlace.PLACE_HAOR:
+			grass_fx = WaterPlaces.water_material(ScenePlace.PLACE_HAOR)
 		if grass_fx != null:
 			terrain.material_override = grass_fx
 		terrain.position = Vector3(side * (path_width / 2.0 + terrain_width / 2.0), -0.11, -chunk_length / 2.0)
@@ -287,6 +345,8 @@ func _create_side_terrain() -> void:
 
 func _create_path_edges() -> void:
 	if not _generator:
+		return
+	if ScenePlace.is_water_place():
 		return
 	for side in [-1.0, 1.0]:
 		var edge := MeshInstance3D.new()

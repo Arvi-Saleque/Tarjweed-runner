@@ -10,6 +10,8 @@ const PlayerTuning = preload("res://scripts/player/player_tuning.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const DustVFXScript = preload("res://scripts/vfx/dust_vfx.gd")
 const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
+const VehicleRigScript = preload("res://scripts/adventure/vehicle_rig.gd")
 
 # --- Signals ---
 signal hit_obstacle
@@ -22,8 +24,21 @@ signal bumped
 
 # --- Constants ---
 const GRAVITY: float = 35.0
-const JUMP_FORCE: float = 13.0
+## Game-feel jump: lighter going up, a softer float at the top, quicker
+## coming down, so a jump feels snappy but easy to aim (same air time and
+## nearly the same height as before).
+const GRAVITY_UP: float = 30.0
+const GRAVITY_DOWN: float = 46.0
+const APEX_SPEED: float = 1.8          # |vertical speed| below this = the float at the top
+const APEX_GRAVITY_SCALE: float = 0.55
+const JUMP_FORCE: float = 12.2
 const LANE_SWITCH_SPEED: float = 10.0
+## Lane change sharpness (time-based easing); rain and storm feel a little
+## slippery, the sun is crisp.
+const LANE_SHARPNESS: float = 15.0
+const LANE_SHARPNESS_WEATHER := {"sun": 1.0, "rain": 0.82, "storm": 0.74}
+## A jump or slide pressed just before landing still counts.
+const INPUT_BUFFER_TIME: float = 0.2
 const SLIDE_DURATION: float = 0.8
 const STUMBLE_DURATION: float = 0.60
 const HIT_INVINCIBILITY_DURATION: float = 1.35
@@ -51,6 +66,9 @@ var target_x: float = 0.0
 var vertical_velocity: float = 0.0
 var is_grounded: bool = true
 var _was_grounded: bool = true
+## The first moments of a level: the path pieces are still being laid, so
+## the hero waits on the start line instead of falling through.
+var _settle_time: float = 0.35
 var _slide_timer: float = 0.0
 var _stumble_timer: float = 0.0
 var _is_invincible: bool = false
@@ -66,6 +84,7 @@ var _touch_active: bool = false
 var _touch_start_time: float = 0.0        # When touch began (for hold detection)
 var _touch_hold_building: bool = false     # True while touch-holding to build bridge
 var _touch_swipe_consumed: bool = false    # True after a drag-triggered swipe is processed
+var _last_release_was_tap: bool = false   # the touch that just ended was a short tap
 const TOUCH_HOLD_THRESHOLD: float = PlayerTuning.TOUCH_HOLD_THRESHOLD   # Seconds before touch counts as hold
 
 # --- Giant Rock / Double-Tap Blast ---
@@ -114,10 +133,15 @@ var _lane_lean_impulse: float = 0.0
 var _jump_anticipation_timer: float = 0.0
 var _land_impact_timer: float = 0.0
 var _runner_shadow: MeshInstance3D = null
+## Adventure modes: the car, bike or boat the hero rides (VehicleRig).
+var vehicle_rig: Node3D = null
 var _runner_shadow_material: StandardMaterial3D = null
 var _movement_dust: CPUParticles3D = null
 var _cyber_trail: CPUParticles3D = null
 var _quiz_action_feedback_timer: float = 0.0
+## A happy hop after a right letter (visual only, see celebrate()).
+var _cheer_timer: float = 0.0
+const CHEER_DURATION: float = 0.5
 
 
 func _ready() -> void:
@@ -148,6 +172,10 @@ func _ready() -> void:
 	# Create visible player mesh if PlayerModel is empty
 	_ensure_player_visible()
 	_setup_runner_fx()
+	if AdventureMode.is_vehicle():
+		vehicle_rig = VehicleRigScript.new()
+		vehicle_rig.call("setup", self, player_model)
+		landed.connect(func() -> void: vehicle_rig.call("on_landed"))
 
 	# Connect signals
 	hit_area.body_entered.connect(_on_hit_area_body_entered)
@@ -164,6 +192,16 @@ func _physics_process(delta: float) -> void:
 
 	if not GameManager.is_playing():
 		return
+
+	if _settle_time > 0.0:
+		_settle_time -= delta
+		position.y = maxf(position.y, 0.0)
+		vertical_velocity = maxf(vertical_velocity, 0.0)
+	# Letters mode has no holes in the path: if the hero ever ends up under
+	# it, put them back on it (never a fall out of the world).
+	if GameManager.is_listen_mode() and position.y < -1.5:
+		position.y = 0.05
+		vertical_velocity = 0.0
 
 	_handle_input()
 	_process_input_buffer(delta)
@@ -220,6 +258,8 @@ func _input(event: InputEvent) -> void:
 			if _touch_active:
 				var delta_v: Vector2 = event.position - _touch_start
 				var hold_duration: float = (Time.get_ticks_msec() / 1000.0) - _touch_start_time
+				_last_release_was_tap = not _touch_hold_building and not _touch_swipe_consumed \
+						and delta_v.length() < SWIPE_MIN_DISTANCE and hold_duration < TOUCH_HOLD_THRESHOLD
 				if _touch_hold_building:
 					# Was holding to build bridge — already handled in _process
 					pass
@@ -272,14 +312,14 @@ func _process_swipe(end_pos: Vector2) -> void:
 						_jump()
 					else:
 						_input_buffer_jump = true
-						_buffer_timer = 0.15
+						_buffer_timer = INPUT_BUFFER_TIME
 			else:
 				# Swipe down — slide
 				if is_grounded:
 					_start_slide()
 				else:
 					_input_buffer_slide = true
-					_buffer_timer = 0.15
+					_buffer_timer = INPUT_BUFFER_TIME
 
 
 func _handle_input() -> void:
@@ -306,14 +346,14 @@ func _handle_input() -> void:
 				_jump()
 			else:
 				_input_buffer_jump = true
-				_buffer_timer = 0.15
+				_buffer_timer = INPUT_BUFFER_TIME
 
 		if Input.is_action_just_pressed("slide"):
 			if is_grounded:
 				_start_slide()
 			else:
 				_input_buffer_slide = true
-				_buffer_timer = 0.15
+				_buffer_timer = INPUT_BUFFER_TIME
 
 		if Input.is_action_just_pressed("blast"):
 			_try_giant_rock_blast()
@@ -349,11 +389,14 @@ func _switch_lane(direction: int) -> void:
 	_lane_lean_impulse = clampf(_lane_lean_impulse + float(direction) * -0.26, -0.32, 0.32)
 	lane_changed.emit(current_lane)
 	AudioManager.play_sfx(AudioManager.sfx_lane_swoosh, 0.0 if GameManager.is_cyberprank_theme() else 0.15)
+	if is_grounded and not GameManager.is_cyberprank_theme() and not AdventureMode.is_boat():
+		_spawn_step_puff(direction)
 
 
 ## Letters mode: jumping is on only when the path has bumps (মাঝারি, কঠিন).
+## A boat has no jump: it steers around things (and has a paddle push).
 func _listen_jump_allowed() -> bool:
-	return GameManager.is_listen_mode() and PlayDifficulty.has_bumps()
+	return GameManager.is_listen_mode() and PlayDifficulty.has_bumps() and AdventureMode.can_jump()
 
 
 ## Letters mode jump, from the jump key, a swipe up or the HUD's "লাফ"
@@ -361,11 +404,14 @@ func _listen_jump_allowed() -> bool:
 func listen_jump() -> void:
 	if current_state == PlayerState.DEAD or not GameManager.is_playing():
 		return
+	# A boat never jumps (a key, a swipe or anything else): it steers round.
+	if not AdventureMode.can_jump():
+		return
 	if is_grounded or not coyote_timer.is_stopped():
 		_jump()
 	else:
 		_input_buffer_jump = true
-		_buffer_timer = 0.15
+		_buffer_timer = INPUT_BUFFER_TIME
 
 
 ## Letters mode: a soft bump (hay, a puddle, a fallen branch). The runner
@@ -392,6 +438,71 @@ func soft_bump(hit_node: Node3D = null) -> void:
 		tween.tween_property(player_model, "rotation:z", deg_to_rad(6.0 * side), 0.12)
 		tween.tween_property(player_model, "rotation:z", 0.0, 0.16)
 		tween.parallel().tween_property(player_model, "position:y", 0.0, 0.16)
+
+
+## A right letter: a small happy hop with a golden ring at the feet. Visual
+## only, so it never changes where the runner is or what it can do.
+func celebrate() -> void:
+	if current_state == PlayerState.DEAD:
+		return
+	_cheer_timer = CHEER_DURATION
+	_spawn_landing_pulse(Color(1.0, 0.82, 0.30, 0.55))
+
+
+## Letters mode: a short tap on the left or right side of the screen moves
+## one lane that way (young children tap more easily than they swipe).
+## Taps on buttons and cards never reach here: the GUI takes them first.
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventScreenTouch) or event.pressed:
+		return
+	if current_state == PlayerState.DEAD or not GameManager.is_playing() or not GameManager.is_listen_mode():
+		return
+	if not _last_release_was_tap:
+		return
+	_last_release_was_tap = false
+	var width: float = get_viewport().get_visible_rect().size.x
+	if event.position.x < width * 0.3:
+		_switch_lane(-1)
+	elif event.position.x > width * 0.7:
+		_switch_lane(1)
+
+
+## A small puff of dust (or a splash in the rain) at the feet on a lane change.
+func _spawn_step_puff(direction: int) -> void:
+	if GraphicsSettings.get_level() == "low":
+		return
+	var puff := CPUParticles3D.new()
+	puff.one_shot = true
+	puff.explosiveness = 0.9
+	puff.amount = 8
+	puff.lifetime = 0.45
+	puff.local_coords = false
+	var dot := QuadMesh.new()
+	dot.size = Vector2(0.22, 0.22)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	var wet: bool = GameManager.is_listen_mode() and ListenManager.run_weather != "sun"
+	mat.albedo_color = Color(0.82, 0.90, 1.0, 0.55) if wet else Color(0.80, 0.68, 0.50, 0.45)
+	dot.material = mat
+	puff.mesh = dot
+	puff.direction = Vector3(-float(direction), 0.6, 0.6)
+	puff.spread = 35.0
+	puff.initial_velocity_min = 1.2
+	puff.initial_velocity_max = 2.4
+	puff.gravity = Vector3(0.0, -3.0, 0.0)
+	var fade := Curve.new()
+	fade.add_point(Vector2(0.0, 0.6))
+	fade.add_point(Vector2(0.3, 1.0))
+	fade.add_point(Vector2(1.0, 0.0))
+	puff.scale_amount_curve = fade
+	puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(puff)
+	puff.global_position = global_position + Vector3(0.0, 0.08, 0.15)
+	puff.emitting = true
+	get_tree().create_timer(1.0).timeout.connect(puff.queue_free)
 
 
 ## Jump straight to a lane (0..2). Used by the listen mode's letter cards.
@@ -549,7 +660,10 @@ func _on_land() -> void:
 
 func _apply_gravity(delta: float) -> void:
 	if not is_grounded:
-		vertical_velocity -= GRAVITY * delta
+		var g: float = GRAVITY_UP if vertical_velocity > 0.0 else GRAVITY_DOWN
+		if absf(vertical_velocity) < APEX_SPEED:
+			g *= APEX_GRAVITY_SCALE
+		vertical_velocity -= g * delta
 		# Terminal velocity
 		vertical_velocity = maxf(vertical_velocity, -50.0)
 	else:
@@ -558,9 +672,10 @@ func _apply_gravity(delta: float) -> void:
 
 
 func _update_lane_position(delta: float) -> void:
-	# Smoothly interpolate X position to target lane
-	var current_x: float = position.x
-	position.x = lerp(current_x, target_x, LANE_SWITCH_SPEED * delta)
+	# Ease X to the target lane: time-based, so it feels the same at any fps.
+	var weather: String = ListenManager.run_weather if GameManager.is_listen_mode() else "sun"
+	var sharpness: float = LANE_SHARPNESS * float(LANE_SHARPNESS_WEATHER.get(weather, 1.0))
+	position.x = lerpf(position.x, target_x, 1.0 - exp(-sharpness * delta))
 
 	# Snap when very close
 	if absf(position.x - target_x) < 0.01:
@@ -608,11 +723,18 @@ func _update_runner_presentation(delta: float) -> void:
 		_land_impact_timer = maxf(0.0, _land_impact_timer - delta)
 	if _quiz_action_feedback_timer > 0.0:
 		_quiz_action_feedback_timer = maxf(0.0, _quiz_action_feedback_timer - delta)
+	if _cheer_timer > 0.0:
+		_cheer_timer = maxf(0.0, _cheer_timer - delta)
 
 	_lane_lean_impulse = lerpf(_lane_lean_impulse, 0.0, delta * 8.5)
 	var lane_diff: float = target_x - position.x
 	var target_roll: float = clampf(-lane_diff * 0.18, -0.24, 0.24) + _lane_lean_impulse
 	var target_pitch: float = deg_to_rad(-4.0) if current_state == PlayerState.RUNNING else 0.0
+	if vehicle_rig != null:
+		# The vehicle leans and pitches itself (VehicleRig): keep the whole
+		# model nearly level.
+		target_roll *= 0.25
+		target_pitch = 0.0
 	var target_visual_pos := Vector3.ZERO
 
 	if current_state == PlayerState.SLIDING:
@@ -635,9 +757,14 @@ func _update_runner_presentation(delta: float) -> void:
 		var pulse_strength: float = sin(feedback_progress * PI)
 		target_visual_pos.y += 0.05 * pulse_strength
 
+	if _cheer_timer > 0.0 and current_state == PlayerState.RUNNING:
+		var cheer: float = sin((1.0 - _cheer_timer / CHEER_DURATION) * PI)
+		target_visual_pos.y += 0.32 * cheer
+		target_pitch -= deg_to_rad(8.0) * cheer
+
 	player_model.rotation.x = lerpf(player_model.rotation.x, target_pitch, delta * 10.0)
 	player_model.rotation.z = lerpf(player_model.rotation.z, target_roll, delta * 10.0)
-	player_model.position = player_model.position.lerp(target_visual_pos, delta * 9.0)
+	player_model.position = player_model.position.lerp(target_visual_pos, 1.0 - exp(-12.0 * delta))
 
 	var target_scale := Vector3.ONE
 	if _jump_anticipation_timer > 0.0:
@@ -776,7 +903,7 @@ func _on_game_over() -> void:
 
 
 func _on_footstep_timer_timeout() -> void:
-	if current_state == PlayerState.RUNNING and is_grounded and GameManager.is_playing():
+	if current_state == PlayerState.RUNNING and is_grounded and GameManager.is_playing() and vehicle_rig == null:
 		AudioManager.play_footstep()
 		# Adjust footstep speed based on game speed
 		var speed_ratio: float = GameManager.get_speed_ratio()
@@ -1704,7 +1831,7 @@ func _update_runner_fx() -> void:
 		_cyber_trail.visible = current_state != PlayerState.DEAD
 
 
-func _spawn_landing_pulse() -> void:
+func _spawn_landing_pulse(tint: Color = Color(0, 0, 0, 0)) -> void:
 	var pulse := MeshInstance3D.new()
 	var ring := CylinderMesh.new()
 	ring.top_radius = 0.18
@@ -1714,6 +1841,8 @@ func _spawn_landing_pulse() -> void:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = Color(0.18, 0.92, 1.0, 0.42) if GameManager.is_cyberprank_theme() else Color(0.78, 0.64, 0.42, 0.30)
+	if tint.a > 0.0:
+		material.albedo_color = tint
 	material.emission_enabled = GameManager.is_cyberprank_theme()
 	material.emission = Color(0.86, 0.26, 1.0, 1.0)
 	material.emission_energy_multiplier = 1.4

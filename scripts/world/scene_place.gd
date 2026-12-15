@@ -23,6 +23,13 @@ const PLACE_TEA: String = "tea"
 const PLACE_BEACH: String = "beach"
 const PLACE_SUNDARBANS: String = "sundarbans"
 const PLACE_FAIR: String = "fair"
+## Adventure-mode places for the boat (AdventureMode): a canal through the
+## guava orchards of Barishal and the wide water of Tanguar Haor.
+const PLACE_GUAVA: String = "guava"
+const PLACE_HAOR: String = "haor"
+const WATER_PLACES: Array[String] = [PLACE_GUAVA, PLACE_HAOR]
+
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
 const CHOICE_STAGE: String = "stage"
 ## The order Settings cycles through.
@@ -86,6 +93,10 @@ static func current_place() -> String:
 		return ""
 	if not GameManager.is_listen_mode():
 		return PLACE_CLASSIC
+	# A car, bike or boat run goes to the place of that vehicle.
+	var adventure_place: String = AdventureMode.scene_place()
+	if not adventure_place.is_empty():
+		return adventure_place
 	var choice: String = get_choice()
 	if choice != CHOICE_STAGE:
 		return choice
@@ -95,6 +106,9 @@ static func current_place() -> String:
 static func current_time() -> String:
 	if not GameManager.is_nature_theme() or not GameManager.is_listen_mode():
 		return TIME_AFTERNOON
+	var adventure_time: String = AdventureMode.scene_time()
+	if not adventure_time.is_empty():
+		return adventure_time
 	return time_for_stage(GameManager.current_listen_stage)
 
 
@@ -107,3 +121,8 @@ static func has_paddy() -> bool:
 static func is_dark() -> bool:
 	var time: String = current_time()
 	return time == TIME_EVENING or time == TIME_NIGHT
+
+
+## The boat places: the path itself is water.
+static func is_water_place() -> bool:
+	return WATER_PLACES.has(current_place())

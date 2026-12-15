@@ -1,30 +1,30 @@
 extends Control
 ## HomeHub - the one home screen of the letter game (Letters mode).
 ##
-## Everything a child needs is on this one screen, and every other screen
-## comes back here with the same round red ✕:
-##   - top left: the child's hero with its name and the stars earned
-##     (tap to change the hero), and a short hello under it;
-##   - top middle: "অক্ষরের গ্রাম" (or the festival greeting);
-##   - top right: a sound on/off button and the blue "বড়দের কোণা"
-##     (grown-ups' corner, behind a small sum: sound and pictures, the
-##     learning report, playing together, play time, unlock all, exit);
-##   - middle: the village path with its six places. "তুমি এখানে" sits over
-##     the place the child plays now. Tapping an open place opens its card
-##     (letters, five levels, story, play); a locked place wiggles;
-##   - bottom: a big green "▶ খেলো" that plays the next level straight
-##     away, with সহজ / মাঝারি / কঠিন under it; "খেলাঘর" (the mini-games)
-##     on the left and "আমার ঝুলি" (my bag: hero, album, garden, nest,
-##     my village, stories, certificates) on the right.
-## Orange is for fun things, green is for playing, blue is for grown-ups,
-## red is for closing. The first time, the hero maker opens by itself.
+## Kept small on purpose, so a 5-7 year old knows at once what to press:
+##   - middle: one giant round green ▶ that plays the next level straight
+##     away, with the place and level under it on a small plate;
+##   - bottom middle: how to travel (দৌড় / গাড়ি / বাইক / নৌকা), with a
+##     gold ring on the chosen one, and "আমার গ্যারেজ" to pick and paint
+##     the car, bike or boat (GarageScreen);
+##   - bottom left: "পথ" (the storybook map of the six places, WorldMap);
+##     bottom right: "খেলাঘর" (the mini-games);
+##   - top left: the child's hero in a round frame with name and stars; a
+##     tap opens "আমার ঝুলি" (hero, album, garden, nest, my village,
+##     stories, certificates); a "নতুন!" tag shows when something is new;
+##   - top middle: the ribbon "অক্ষরের গ্রাম" (or the festival greeting);
+##   - top right: sound on/off and a small blue lock for grown-ups (behind
+##     a sum: settings, report, family, play time, how fast the game runs).
+## Green is for playing, orange for fun things, blue for grown-ups, red ✕
+## for closing. The first time, the hero maker opens by itself; coming back
+## from a level, the map opens by itself.
 
 signal start_requested(stage: int, level: int)
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 const VillageBackdropScript = preload("res://scripts/ui/village_backdrop.gd")
-const StageSheetScript = preload("res://scripts/ui/stage_sheet.gd")
+const WorldMapScript = preload("res://scripts/ui/world_map.gd")
 const MyBagScript = preload("res://scripts/ui/my_bag.gd")
 const GrownUpCornerScript = preload("res://scripts/ui/grown_up_corner.gd")
 const PlayCornerScript = preload("res://scripts/ui/mini_games/play_corner.gd")
@@ -36,43 +36,41 @@ const LetterPictures = preload("res://scripts/story/letter_pictures.gd")
 const DoelNest = preload("res://scripts/story/doel_nest.gd")
 const FamilyPlay = preload("res://scripts/family/family_play.gd")
 const Festival = preload("res://scripts/family/festival.gd")
-const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
+const ModeIconScript = preload("res://scripts/ui/mode_icon.gd")
+const GarageScreenScript = preload("res://scripts/ui/garage_screen.gd")
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
+const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
 
-const STOP_ICONS: Array[String] = ["village", "ghat", "tea", "forest", "fair", "beach"]
-## One colour per place: field green, river blue, tea green, forest, fair pink, sea.
-const STOP_COLORS: Array[Color] = [
-	Color("6FB24A"), Color("3E8ED0"), Color("2E9C6A"), Color("3F6B34"), Color("D9577A"), Color("2BA7C9"),
-]
-const STOP_POINTS: Array[Vector2] = [
-	Vector2(176, 440), Vector2(428, 292), Vector2(680, 436), Vector2(932, 288), Vector2(1184, 432), Vector2(1430, 296),
-]
-const STOP_SIZE := 132.0
-const COL_PATH := Color("D9B47A")
-const COL_PATH_EDGE := Color("A9834C")
-const COL_LOCKED := Color("9A9A8E")
+const PLAY_SIZE := 300.0
+const PLAY_CENTER := Vector2(800, 448)
+## The small picture on the place plate for each ride place.
+const RIDE_ICONS := {
+	"marine_drive": "beach",
+	"village_road": "village",
+	"tea_garden": "tea",
+	"guava_canal": "ghat",
+	"haor": "boat_race",
+}
 
 var _root: Control
-var _stop_buttons: Array[Button] = []
-var _stop_styles: Array[StyleBoxFlat] = []
-var _here_tag: Control
-var _here_tween: Tween
-var _title: Label
+var _title_ribbon: Control
 var _festival_badge: Control
+var _hero_button: Button
 var _hero_icon: Control
 var _hero_name: Label
 var _hero_stars: Label
 var _hello: Control
-var _sound_icon: Control
+var _sound_button: Button
 var _play_holder: Control
 var _play: Button
+var _place_icon: Control
 var _play_sub: Label
-var _chips: Dictionary = {}
-var _bag_tile: Button
 var _bag_tag: Control
 var _toast: PanelContainer
 var _toast_tween: Tween
 var _next_stage: int = 1
 var _next_level: int = 1
+var _mode_chips: Dictionary = {}
 
 
 func _ready() -> void:
@@ -88,6 +86,9 @@ func _ready() -> void:
 	_refresh()
 	if not HeroProfile.is_created():
 		_open_hero_creator.call_deferred()
+	elif GameManager.open_stage_map_on_menu:
+		# Back from a level: show where the child is on the map.
+		_open_map.call_deferred(false)
 	else:
 		_maybe_show_festival_story.call_deferred()
 
@@ -97,57 +98,61 @@ func _ready() -> void:
 # =============================================================================
 
 func _build() -> void:
-	_build_path()
-	_build_stops()
 	_build_top_bar()
+	_build_play()
 	_build_bottom()
+	_build_modes()
 
 	_toast = PanelContainer.new()
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast.add_theme_stylebox_override("panel", KidUI.make_style(Color("FFF6D8"), KidUI.COL_GOLD, 4, 26, 20))
 	_toast.add_child(KidUI.make_label("", 30, KidUI.COL_DARK_GREEN))
-	_toast.position = Vector2(440, 548)
+	_toast.position = Vector2(440, 150)
 	_toast.custom_minimum_size = Vector2(720, 0)
 	_toast.modulate.a = 0.0
 	_root.add_child(_toast)
 
 
 func _build_top_bar() -> void:
-	# The hero chip: picture, name and stars. Tap it to change the hero.
-	var chip := Button.new()
-	chip.position = Vector2(28, 20)
-	chip.size = Vector2(360, 108)
-	chip.focus_mode = Control.FOCUS_NONE
-	chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var chip_style := KidUI.make_style(Color(1.0, 0.98, 0.91, 0.96), KidUI.COL_PANEL_LINE, 4, 54)
-	chip_style.shadow_color = Color(0, 0, 0, 0.15)
-	chip_style.shadow_size = 8
-	chip_style.shadow_offset = Vector2(0, 4)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		chip.add_theme_stylebox_override(state, chip_style)
-	chip.pressed.connect(_open_hero_creator)
-	_root.add_child(chip)
-	_hero_icon = Control.new()
-	_hero_icon.set_script(MapIconScript)
-	_hero_icon.set("kind", "hero")
-	_hero_icon.position = Vector2(8, 6)
-	_hero_icon.size = Vector2(96, 96)
-	chip.add_child(_hero_icon)
+	# The hero in a round wooden frame; a tap opens "আমার ঝুলি".
+	_hero_button = KidUI.make_round_button("hero", 156, KidUI.COL_WOOD, true)
+	_hero_button.position = Vector2(30, 18)
+	_hero_button.pressed.connect(_open_bag)
+	_root.add_child(_hero_button)
+	_hero_icon = _hero_button.get_node("Icon")
+	var bag := Control.new()
+	bag.set_script(MapIconScript)
+	bag.set("kind", "bag")
+	bag.position = Vector2(104, 104)
+	bag.size = Vector2(58, 58)
+	_hero_button.add_child(bag)
+
+	var plate := PanelContainer.new()
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var plate_style := KidUI.make_style(Color(1.0, 0.98, 0.91, 0.96), KidUI.COL_WOOD, 4, 30, 18)
+	plate_style.shadow_color = Color(0, 0, 0, 0.15)
+	plate_style.shadow_size = 6
+	plate_style.shadow_offset = Vector2(0, 3)
+	plate.add_theme_stylebox_override("panel", plate_style)
+	plate.position = Vector2(196, 40)
+	plate.custom_minimum_size = Vector2(250, 0)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", -4)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(box)
 	_hero_name = KidUI.make_label("", 32, KidUI.COL_DARK_GREEN)
 	_hero_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_hero_name.position = Vector2(116, 8)
-	_hero_name.size = Vector2(236, 50)
 	_hero_name.clip_text = true
-	chip.add_child(_hero_name)
+	_hero_name.custom_minimum_size = Vector2(220, 0)
+	box.add_child(_hero_name)
 	_hero_stars = KidUI.make_label("", 30, Color("C9861A"))
 	_hero_stars.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_hero_stars.position = Vector2(116, 54)
-	_hero_stars.size = Vector2(236, 44)
-	chip.add_child(_hero_stars)
+	box.add_child(_hero_stars)
+	_root.add_child(plate)
 
-	# A short hello under the chip; it fades away by itself.
+	# A short hello under the hero; it fades away by itself.
 	var bubble := PanelContainer.new()
-	bubble.position = Vector2(40, 146)
+	bubble.position = Vector2(40, 190)
 	bubble.custom_minimum_size = Vector2(300, 0)
 	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bubble.add_theme_stylebox_override("panel", KidUI.make_style(Color.WHITE, KidUI.COL_PANEL_LINE, 3, 24, 14))
@@ -165,185 +170,148 @@ func _build_top_bar() -> void:
 	fade.tween_callback(bubble.hide)
 
 	# Title ribbon, with the festival moons and lanterns on it.
-	var title_panel := PanelContainer.new()
-	title_panel.position = Vector2(560, 26)
-	title_panel.size = Vector2(480, 80)
-	title_panel.custom_minimum_size = Vector2(480, 80)
-	title_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var title_style := KidUI.make_style(Color(1.0, 0.98, 0.91, 0.96), KidUI.COL_GOLD, 5, 34, 18)
-	title_style.shadow_color = Color(0, 0, 0, 0.15)
-	title_style.shadow_size = 8
-	title_style.shadow_offset = Vector2(0, 4)
-	title_panel.add_theme_stylebox_override("panel", title_style)
-	_root.add_child(title_panel)
-	_title = KidUI.make_label("অক্ষরের গ্রাম", 42, KidUI.COL_DARK_GREEN)
-	title_panel.add_child(_title)
+	_title_ribbon = KidUI.make_ribbon("অক্ষরের গ্রাম", 620, KidUI.COL_RIBBON, 44)
+	_title_ribbon.position = Vector2(490, 22)
+	_root.add_child(_title_ribbon)
 	_festival_badge = Control.new()
 	_festival_badge.set_script(FestivalBadgeScript)
-	_festival_badge.position = Vector2(560, 26)
+	_festival_badge.position = Vector2(560, 22)
 	_festival_badge.size = Vector2(480, 80)
 	_root.add_child(_festival_badge)
 
 	# Sound on/off: one tap, a speaker picture.
-	var sound := KidUI.make_button("", 20, Vector2(96, 96), Color("5E9CC2"))
-	KidUI.apply_candy_style(sound, Color("5E9CC2"), 48)
-	sound.position = Vector2(1262, 26)
-	sound.pressed.connect(_toggle_sound)
-	_root.add_child(sound)
-	_sound_icon = Control.new()
-	_sound_icon.set_script(MapIconScript)
-	_sound_icon.set("draw_badge", false)
-	_sound_icon.position = Vector2(12, 10)
-	_sound_icon.size = Vector2(72, 72)
-	sound.add_child(_sound_icon)
+	_sound_button = KidUI.make_round_button("sound_on", 100, Color("5E9CC2"))
+	_sound_button.position = Vector2(1336, 26)
+	_sound_button.pressed.connect(_toggle_sound)
+	_root.add_child(_sound_button)
 
-	# Grown-ups' corner: blue, behind a small sum.
-	var grown := KidUI.make_picture_button("grownups", "বড়দের কোণা", Vector2(196, 128), KidUI.COL_GROWN_UP, 22)
-	grown.position = Vector2(1376, 14)
+	# Grown-ups: a small blue lock, behind a sum.
+	var grown := KidUI.make_round_button("lock", 100, KidUI.COL_GROWN_UP)
+	grown.position = Vector2(1460, 26)
 	grown.pressed.connect(_open_grown_up_corner)
 	_root.add_child(grown)
+	var grown_label := KidUI.make_label("বড়দের", 22, Color.WHITE)
+	grown_label.add_theme_color_override("font_outline_color", Color(0.05, 0.15, 0.25, 0.9))
+	grown_label.add_theme_constant_override("outline_size", 6)
+	grown_label.position = Vector2(1440, 130)
+	grown_label.size = Vector2(140, 34)
+	_root.add_child(grown_label)
 
 
-func _build_path() -> void:
-	# Wide sandy edge first, then the lighter path on top.
-	for pass_index in 2:
-		var line := Line2D.new()
-		line.width = 48.0 if pass_index == 0 else 36.0
-		line.default_color = COL_PATH_EDGE if pass_index == 0 else COL_PATH
-		line.joint_mode = Line2D.LINE_JOINT_ROUND
-		line.begin_cap_mode = Line2D.LINE_CAP_ROUND
-		line.end_cap_mode = Line2D.LINE_CAP_ROUND
-		line.antialiased = true
-		var points := PackedVector2Array()
-		for i in STOP_POINTS.size() - 1:
-			var a: Vector2 = STOP_POINTS[i]
-			var b: Vector2 = STOP_POINTS[i + 1]
-			var mid := (a + b) * 0.5 + Vector2(0, 40 if i % 2 == 0 else -40)
-			for step in 12:
-				var t := float(step) / 12.0
-				points.append(a.lerp(mid, t).lerp(mid.lerp(b, t), t))
-		points.append(STOP_POINTS[STOP_POINTS.size() - 1])
-		line.points = points
-		_root.add_child(line)
+## The giant round green play button: the next level, straight away.
+func _build_play() -> void:
+	# A soft sunny glow behind it, slowly turning rays.
+	var glow := Control.new()
+	glow.set_script(load("res://scripts/ui/kit/sun_rays.gd"))
+	glow.size = Vector2(PLAY_SIZE, PLAY_SIZE) * 1.9
+	glow.position = PLAY_CENTER - glow.size * 0.5
+	_root.add_child(glow)
 
+	_play_holder = Control.new()
+	_play_holder.position = PLAY_CENTER - Vector2(PLAY_SIZE, PLAY_SIZE) * 0.5
+	_play_holder.size = Vector2(PLAY_SIZE, PLAY_SIZE)
+	_play_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_play_holder)
+	_play = KidUI.make_round_button("play", PLAY_SIZE, KidUI.COL_BUTTON)
+	for state in ["normal", "hover", "pressed"]:
+		var style := _play.get_theme_stylebox(state) as StyleBoxFlat
+		style.border_color = Color("FFD54A")
+		style.border_width_left = 10
+		style.border_width_right = 10
+		style.border_width_top = 10
+	var glyph := _play.get_node("Icon") as Control
+	glyph.position = Vector2(PLAY_SIZE * 0.26, PLAY_SIZE * 0.22)
+	glyph.size = Vector2(PLAY_SIZE * 0.5, PLAY_SIZE * 0.5)
+	_play.pressed.connect(_on_play_pressed)
+	_play_holder.add_child(_play)
+	KidUI.breathe(_play_holder, 0.045, 1.8)
 
-func _build_stops() -> void:
-	for i in ListenManager.get_stage_count():
-		var stage := i + 1
-		var center: Vector2 = STOP_POINTS[i % STOP_POINTS.size()]
-
-		var button := Button.new()
-		button.position = center - Vector2(STOP_SIZE, STOP_SIZE) * 0.5
-		button.size = Vector2(STOP_SIZE, STOP_SIZE)
-		button.pivot_offset = Vector2(STOP_SIZE, STOP_SIZE) * 0.5
-		button.focus_mode = Control.FOCUS_NONE
-		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var style := KidUI.make_style(STOP_COLORS[i % STOP_COLORS.size()], KidUI.COL_CREAM, 6, int(STOP_SIZE * 0.5))
-		style.shadow_color = Color(0, 0, 0, 0.22)
-		style.shadow_size = 8
-		style.shadow_offset = Vector2(0, 5)
-		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-			button.add_theme_stylebox_override(state, style)
-		button.pressed.connect(_on_stop_pressed.bind(stage))
-		_root.add_child(button)
-		_stop_buttons.append(button)
-		_stop_styles.append(style)
-
-		var icon := Control.new()
-		icon.set_script(MapIconScript)
-		icon.set("kind", STOP_ICONS[i % STOP_ICONS.size()])
-		icon.name = "Icon"
-		icon.position = Vector2(STOP_SIZE * 0.5 - 42, 10)
-		icon.size = Vector2(84, 84)
-		button.add_child(icon)
-
-		var lock := Control.new()
-		lock.set_script(MapIconScript)
-		lock.set("kind", "lock")
-		lock.set("draw_badge", false)
-		lock.name = "Lock"
-		lock.position = Vector2(STOP_SIZE * 0.5 - 30, 22)
-		lock.size = Vector2(60, 60)
-		button.add_child(lock)
-
-		var badge := PanelContainer.new()
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.position = Vector2(-10, -10)
-		badge.size = Vector2(52, 52)
-		badge.add_theme_stylebox_override("panel", KidUI.make_style(KidUI.COL_DARK_GREEN, KidUI.COL_CREAM, 3, 26, 6))
-		badge.add_child(KidUI.make_label(KidUI.bn(stage), 30, Color.WHITE))
-		button.add_child(badge)
-
-		# Stars sit on a small pill across the bottom edge of the circle.
-		var stars := KidUI.make_label("", 22, Color.WHITE)
-		stars.name = "Stars"
-		stars.position = Vector2(STOP_SIZE * 0.5 - 58, STOP_SIZE - 22)
-		stars.size = Vector2(116, 36)
-		stars.add_theme_stylebox_override("normal", KidUI.make_style(Color("B5831A"), KidUI.COL_CREAM, 3, 18, 4))
-		button.add_child(stars)
-
-		var name_label := KidUI.make_label(str(ListenManager.get_stage_info(stage).get("place", "")), 28, KidUI.COL_DARK_GREEN)
-		name_label.position = center + Vector2(-112, STOP_SIZE * 0.5 + 22)
-		name_label.size = Vector2(224, 42)
-		name_label.add_theme_stylebox_override("normal", KidUI.make_style(Color(1, 0.98, 0.9, 0.88), Color(0, 0, 0, 0), 0, 16, 6))
-		_root.add_child(name_label)
-
-	# "তুমি এখানে" over the place the child plays now; moved in _refresh().
-	_here_tag = PanelContainer.new()
-	_here_tag.size = Vector2(172, 50)
-	_here_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	(_here_tag as PanelContainer).add_theme_stylebox_override("panel", KidUI.make_style(KidUI.COL_GOLD, Color.WHITE, 3, 24, 8))
-	_here_tag.add_child(KidUI.make_label("তুমি এখানে", 24, Color.WHITE))
-	_root.add_child(_here_tag)
+	# Under it: where the next level is, as a picture and a short line.
+	var plate := PanelContainer.new()
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var plate_style := KidUI.make_style(Color(1.0, 0.98, 0.91, 0.96), KidUI.COL_WOOD, 4, 34, 16)
+	plate_style.shadow_color = Color(0, 0, 0, 0.18)
+	plate_style.shadow_size = 6
+	plate_style.shadow_offset = Vector2(0, 3)
+	plate.add_theme_stylebox_override("panel", plate_style)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(row)
+	_place_icon = Control.new()
+	_place_icon.set_script(MapIconScript)
+	_place_icon.custom_minimum_size = Vector2(60, 60)
+	row.add_child(_place_icon)
+	_play_sub = KidUI.make_label("", 30, KidUI.COL_DARK_GREEN)
+	row.add_child(_play_sub)
+	plate.custom_minimum_size = Vector2(420, 0)
+	plate.position = Vector2(PLAY_CENTER.x - 210, PLAY_CENTER.y + PLAY_SIZE * 0.5 + 24)
+	_root.add_child(plate)
+	plate.resized.connect(func() -> void: plate.position.x = PLAY_CENTER.x - plate.size.x * 0.5)
 
 
 func _build_bottom() -> void:
-	# খেলাঘর (left) and আমার ঝুলি (right): orange, the fun things.
-	var corner := KidUI.make_picture_button("playhouse", "খেলাঘর", Vector2(290, 250), KidUI.COL_FUN, 32)
-	corner.position = Vector2(48, 618)
+	# পথ (the map, wood like the map's board) and খেলাঘর (orange, fun).
+	var map_tile := KidUI.make_picture_button("map", "পথ", Vector2(280, 250), Color("B9783A"), 36)
+	KidUI.add_shine(map_tile, 22)
+	map_tile.position = Vector2(60, 616)
+	map_tile.pressed.connect(_open_map.bind(true))
+	_root.add_child(map_tile)
+
+	var corner := KidUI.make_picture_button("playhouse", "খেলাঘর", Vector2(280, 250), KidUI.COL_FUN, 36)
+	KidUI.add_shine(corner, 22)
+	corner.position = Vector2(1260, 616)
 	corner.pressed.connect(_open_play_corner)
 	_root.add_child(corner)
 
-	_bag_tile = KidUI.make_picture_button("bag", "আমার ঝুলি", Vector2(290, 250), KidUI.COL_FUN, 32)
-	_bag_tile.position = Vector2(1262, 618)
-	_bag_tile.pressed.connect(_open_bag)
-	_root.add_child(_bag_tile)
 
-	# The big green play button: the next level, straight away.
-	_play_holder = Control.new()
-	_play_holder.position = Vector2(520, 596)
-	_play_holder.size = Vector2(560, 172)
-	_play_holder.pivot_offset = _play_holder.size * 0.5
-	_play_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_play_holder)
-	_play = KidUI.make_button("", 20, Vector2(560, 172), KidUI.COL_BUTTON)
-	KidUI.apply_candy_style(_play, KidUI.COL_BUTTON, 54)
-	_play.pressed.connect(_on_play_pressed)
-	_play_holder.add_child(_play)
-	var big := KidUI.make_label("▶  খেলো", 70, Color.WHITE)
-	big.add_theme_color_override("font_outline_color", KidUI.COL_BUTTON.darkened(0.45))
-	big.add_theme_constant_override("outline_size", 8)
-	big.position = Vector2(0, 8)
-	big.size = Vector2(560, 104)
-	_play.add_child(big)
-	_play_sub = KidUI.make_label("", 26, Color("FFF6D8"))
-	_play_sub.position = Vector2(0, 106)
-	_play_sub.size = Vector2(560, 44)
-	_play.add_child(_play_sub)
-	var pulse := _play_holder.create_tween().set_loops()
-	pulse.tween_property(_play_holder, "scale", Vector2(1.04, 1.04), 0.9).set_trans(Tween.TRANS_SINE)
-	pulse.tween_property(_play_holder, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_SINE)
-
-	# সহজ / মাঝারি / কঠিন chips under the play button.
-	var x := 520.0
-	for id in PlayDifficulty.IDS:
-		var chip := KidUI.make_button(PlayDifficulty.get_label(id), 28, Vector2(176, 70), PlayDifficulty.get_color(id))
-		KidUI.apply_candy_style(chip, PlayDifficulty.get_color(id), 35)
-		chip.position = Vector2(x, 796)
-		chip.pressed.connect(_on_chip_pressed.bind(id))
+## The travel chips: one tap picks how the child goes through the next
+## level. Every mode teaches the same letters; only the ride changes.
+func _build_modes() -> void:
+	var chip_size := Vector2(150, 150)
+	var gap := 14.0
+	var keys: Array[String] = AdventureMode.MODES.duplicate()
+	keys.append("garage")
+	var width := chip_size.x * keys.size() + gap * (keys.size() - 1)
+	var x0 := PLAY_CENTER.x - width * 0.5
+	for i in keys.size():
+		var key := keys[i]
+		var color: Color = AdventureMode.MODE_COLORS.get(key, Color("7E57C2"))
+		var chip := KidUI.make_button("", 26, chip_size, color)
+		KidUI.add_shine(chip, 22)
+		chip.position = Vector2(x0 + (chip_size.x + gap) * i, 726)
+		chip.pivot_offset = chip_size * 0.5
+		var icon := Control.new()
+		icon.set_script(ModeIconScript)
+		icon.set("kind", key)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.position = Vector2(25, 8)
+		icon.size = Vector2(100, 92)
+		chip.add_child(icon)
+		var title := "গ্যারেজ" if key == "garage" else AdventureMode.get_mode_name(key)
+		var label := KidUI.make_label(title, 30, Color.WHITE)
+		label.add_theme_color_override("font_outline_color", color.darkened(0.45))
+		label.add_theme_constant_override("outline_size", 6)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.position = Vector2(0, 98)
+		label.size = Vector2(chip_size.x, 44)
+		chip.add_child(label)
+		if key == "garage":
+			chip.pressed.connect(_open_garage)
+		else:
+			chip.pressed.connect(_pick_mode.bind(key))
+			var ring := Panel.new()
+			ring.name = "Ring"
+			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ring.position = Vector2(-9, -9)
+			ring.size = chip_size + Vector2(18, 18)
+			var ring_style := KidUI.make_style(Color(0, 0, 0, 0), Color("FFD54A"), 8, 30, 0)
+			ring_style.draw_center = false
+			ring.add_theme_stylebox_override("panel", ring_style)
+			chip.add_child(ring)
+			_mode_chips[key] = chip
 		_root.add_child(chip)
-		_chips[id] = chip
-		x += 192.0
 
 
 # =============================================================================
@@ -351,99 +319,60 @@ func _build_bottom() -> void:
 # =============================================================================
 
 func _refresh() -> void:
-	var current := ListenManager.get_reached_stage()
 	var total_stars := 0
-	for i in _stop_buttons.size():
-		var stage := i + 1
-		var unlocked := ListenManager.is_stage_unlocked(stage)
-		total_stars += ListenManager.get_stage_stars(stage)
-		var style := _stop_styles[i]
-		style.bg_color = STOP_COLORS[i % STOP_COLORS.size()] if unlocked else COL_LOCKED
-		style.border_color = Color("FFF1BF") if stage == current else KidUI.COL_CREAM
-		style.set_border_width_all(10 if stage == current else 6)
-		var button := _stop_buttons[i]
-		var stars_label := button.get_node("Stars") as Label
-		stars_label.text = "★ %s/১৫" % KidUI.bn(ListenManager.get_stage_stars(stage))
-		stars_label.visible = unlocked
-		var icon := button.get_node("Icon") as Control
-		icon.set("locked", not unlocked)
-		icon.queue_redraw()
-		(button.get_node("Lock") as Control).visible = not unlocked
-	_place_here_tag(current)
+	for i in ListenManager.get_stage_count():
+		total_stars += ListenManager.get_stage_stars(i + 1)
 
-	# Hero chip.
+	# Hero.
 	var hero_name := HeroProfile.get_hero_name()
 	_hero_name.text = hero_name if not hero_name.is_empty() else "আমার হিরো"
 	_hero_stars.text = "★ %s" % KidUI.bn(total_stars)
 	_hero_icon.queue_redraw()
 
 	# The next level to play.
-	_next_stage = clampi(current, 1, ListenManager.get_stage_count())
+	_next_stage = clampi(ListenManager.get_reached_stage(), 1, ListenManager.get_stage_count())
 	if not ListenManager.is_stage_unlocked(_next_stage):
 		_next_stage = ListenManager.get_unlocked_stage()
-	_next_level = _default_level_for(_next_stage)
+	_next_level = WorldMapScript.default_level_for(_next_stage)
 	var place := str(ListenManager.get_stage_info(_next_stage).get("place", ""))
+	_place_icon.set("kind", WorldMapScript.STOP_ICONS[(_next_stage - 1) % WorldMapScript.STOP_ICONS.size()])
+	_place_icon.queue_redraw()
+	var mode := AdventureMode.get_mode()
+	if mode != AdventureMode.RUNNER:
+		var ride := AdventureMode.get_place(mode)
+		place = "%s · %s" % [AdventureMode.get_mode_name(mode), AdventureMode.get_place_name(ride, true)]
+		_place_icon.set("kind", str(RIDE_ICONS.get(ride, "village")))
 	if FamilyPlay.is_together():
 		_play_sub.text = "%s · লেভেল %s · %s" % [place, KidUI.bn(_next_level), FamilyPlay.get_mode_label()]
 	else:
 		_play_sub.text = "%s · লেভেল %s" % [place, KidUI.bn(_next_level)]
-
-	# Difficulty chips: the chosen one is bright with a gold ring.
-	var chosen := PlayDifficulty.get_id()
-	for id in _chips:
-		var chip := _chips[id] as Button
-		var on: bool = id == chosen
-		chip.modulate = Color.WHITE if on else Color(1, 1, 1, 0.62)
-		chip.scale = Vector2(1.06, 1.06) if on else Vector2.ONE
-		chip.pivot_offset = chip.size * 0.5
-		for state in ["normal", "hover"]:
-			var style := chip.get_theme_stylebox(state) as StyleBoxFlat
-			if style:
-				style.border_color = KidUI.COL_GOLD if on else style.bg_color.darkened(0.38)
-				style.border_width_left = 6 if on else 0
-				style.border_width_right = 6 if on else 0
-				style.border_width_top = 6 if on else 0
-		chip.text = ("✓ " if on else "") + PlayDifficulty.get_label(id)
+	for key: String in _mode_chips:
+		var chip := _mode_chips[key] as Control
+		var chosen := key == mode
+		chip.get_node("Ring").visible = chosen
+		chip.scale = Vector2(1.08, 1.08) if chosen else Vector2.ONE
+		chip.modulate = Color.WHITE if chosen else Color(1, 1, 1, 0.82)
 
 	# Sound picture.
 	var sound_on := AudioManager.is_music_enabled() or AudioManager.is_sfx_enabled()
-	_sound_icon.set("kind", "sound_on" if sound_on else "sound_off")
-	_sound_icon.queue_redraw()
+	var sound_icon := _sound_button.get_node("Icon") as Control
+	sound_icon.set("kind", "sound_on" if sound_on else "sound_off")
+	sound_icon.queue_redraw()
 
 	# Something new waits in the bag?
 	var has_new := not LetterPictures.get_new_unlocked().is_empty() or DoelNest.get_pending_count() > 0
 	if has_new and (_bag_tag == null or not is_instance_valid(_bag_tag)):
-		_bag_tag = KidUI.add_new_tag(_bag_tile, Vector2(186, -14))
+		_bag_tag = KidUI.add_new_tag(_hero_button, Vector2(96, -16))
 	elif not has_new and _bag_tag and is_instance_valid(_bag_tag):
 		_bag_tag.queue_free()
 		_bag_tag = null
 
 	var festival := Festival.get_today()
-	_title.text = Festival.get_greeting(festival) if not festival.is_empty() else "অক্ষরের গ্রাম"
+	_title_ribbon.set("text", Festival.get_greeting(festival) if not festival.is_empty() else "অক্ষরের গ্রাম")
 	_festival_badge.set("kind", festival)
 	_festival_badge.set("lanterns", Festival.has_gift("ramadan_lantern"))
 	_festival_badge.set("flags", Festival.has_gift("bijoy_flag"))
 	_festival_badge.call("refresh")
-
-
-func _place_here_tag(stage: int) -> void:
-	var index := clampi(stage, 1, STOP_POINTS.size()) - 1
-	var base := STOP_POINTS[index] + Vector2(-_here_tag.size.x * 0.5, -STOP_SIZE * 0.5 - 64)
-	_here_tag.position = base
-	if _here_tween and _here_tween.is_valid():
-		_here_tween.kill()
-	_here_tween = create_tween().set_loops()
-	_here_tween.tween_property(_here_tag, "position:y", base.y - 10, 0.6).set_trans(Tween.TRANS_SINE)
-	_here_tween.tween_property(_here_tag, "position:y", base.y, 0.6).set_trans(Tween.TRANS_SINE)
-
-
-## The first level without stars yet, else the last one that is open.
-func _default_level_for(stage: int) -> int:
-	var open := ListenManager.get_unlocked_level_in(stage)
-	for level in range(1, open + 1):
-		if ListenManager.get_stage_level_stars(stage, level) == 0:
-			return level
-	return maxi(1, open)
 
 
 func _show_toast(text: String) -> void:
@@ -468,42 +397,19 @@ func _on_play_pressed() -> void:
 	start_requested.emit(_next_stage, _next_level)
 
 
-func _on_chip_pressed(id: String) -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_switch)
-	PlayDifficulty.set_id(id)
-	SaveManager.save_now()
-	_refresh()
-	match id:
-		PlayDifficulty.EASY:
-			_show_toast("সহজ: ধীরে দৌড়, পথে কোনো বাধা নেই")
-		PlayDifficulty.MEDIUM:
-			_show_toast("মাঝারি: একটু জোরে, মাঝে মাঝে লাফ দাও!")
-		PlayDifficulty.HARD:
-			_show_toast("কঠিন: আরো জোরে, অনেক বাধা, লাফ দাও!")
-
-
-func _on_stop_pressed(stage: int) -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-	var button := _stop_buttons[stage - 1]
-	if not ListenManager.is_stage_unlocked(stage):
-		var wiggle := button.create_tween()
-		for angle in [0.12, -0.12, 0.08, -0.06, 0.0]:
-			wiggle.tween_property(button, "rotation", angle, 0.07)
-		_show_toast("আগের জায়গাটা শেষ করলে এটা খুলবে")
+## "পথ": the storybook map of the six places. With `with_sound` false it
+## opens quietly (coming back from a level).
+func _open_map(with_sound: bool = true) -> void:
+	if has_node("WorldMap"):
 		return
-	var sheet := Control.new()
-	sheet.set_script(StageSheetScript)
-	sheet.set("stage", stage)
-	sheet.set("stage_color", STOP_COLORS[(stage - 1) % STOP_COLORS.size()])
-	sheet.set("icon_kind", STOP_ICONS[(stage - 1) % STOP_ICONS.size()])
-	var level := _default_level_for(stage)
-	if GameManager.current_listen_stage == stage \
-			and ListenManager.is_level_unlocked(stage, GameManager.current_listen_level):
-		level = GameManager.current_listen_level
-	sheet.set("level", level)
-	sheet.connect("closed", _refresh)
-	sheet.connect("start_requested", func(s: int, l: int) -> void: start_requested.emit(s, l))
-	add_child(sheet)
+	if with_sound:
+		AudioManager.play_ui_sound(AudioManager.ui_open)
+	var map := Control.new()
+	map.name = "WorldMap"
+	map.set_script(WorldMapScript)
+	map.connect("closed", _refresh)
+	map.connect("start_requested", func(s: int, l: int) -> void: start_requested.emit(s, l))
+	add_child(map)
 
 
 func _toggle_sound() -> void:
@@ -540,6 +446,30 @@ func _open_bag() -> void:
 	bag.set_script(MyBagScript)
 	bag.connect("closed", _refresh)
 	add_child(bag)
+
+
+func _pick_mode(mode: String) -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	AdventureMode.set_mode(mode)
+	_refresh()
+	if mode != AdventureMode.RUNNER:
+		_show_toast("%s · %s" % [AdventureMode.get_mode_name(mode), AdventureMode.get_place_name(AdventureMode.get_place(mode))])
+	else:
+		_show_toast("দৌড়ে চলো অক্ষরের গ্রামে!")
+
+
+func _open_garage() -> void:
+	if has_node("Garage"):
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	var garage := Control.new()
+	garage.name = "Garage"
+	garage.set_script(GarageScreenScript)
+	var mode := AdventureMode.get_mode()
+	garage.set("start_mode", mode if mode != AdventureMode.RUNNER else AdventureMode.CAR)
+	garage.connect("closed", _refresh)
+	garage.connect("play_requested", _on_play_pressed)
+	add_child(garage)
 
 
 func _open_play_corner() -> void:

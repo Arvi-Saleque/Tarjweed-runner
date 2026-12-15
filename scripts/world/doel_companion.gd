@@ -126,7 +126,9 @@ func _on_answer_result(correct: bool, _chosen_lane: int, correct_lane: int) -> v
 
 
 func _sing(pitch: float) -> void:
-	if not AudioManager.is_sfx_enabled():
+	# ListenManager is an autoload: its signal can still reach this bird in
+	# the frame its scene is being swapped out, when it can't play sound.
+	if not is_inside_tree() or not AudioManager.is_sfx_enabled():
 		return
 	_audio.pitch_scale = pitch
 	_audio.play()

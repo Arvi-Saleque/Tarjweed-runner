@@ -46,23 +46,22 @@ func _ready() -> void:
 	resized.connect(func() -> void: KidUI.fit_root(self, _root))
 	_build()
 	_refresh()
+	KidUI.open_screen(self, _root)
 
 
 func _build() -> void:
+	var ribbon := KidUI.make_ribbon("আমার ঝুলি", 600, KidUI.COL_FUN.darkened(0.08), 48)
+	ribbon.position = Vector2(500, 26)
+	_root.add_child(ribbon)
 	var bag := Control.new()
 	bag.set_script(MapIconScript)
 	bag.set("kind", "bag")
-	bag.position = Vector2(470, 26)
-	bag.size = Vector2(96, 96)
+	bag.position = Vector2(380, 14)
+	bag.size = Vector2(124, 124)
 	_root.add_child(bag)
-	var title := KidUI.make_label("আমার ঝুলি", 54, KidUI.COL_CREAM)
-	title.position = Vector2(580, 36)
-	title.size = Vector2(500, 76)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_root.add_child(title)
 
-	var close := KidUI.make_close_button()
-	close.position = Vector2(1490, 32)
+	var close := KidUI.make_close_button(84.0)
+	close.position = Vector2(1480, 30)
 	close.pressed.connect(_close)
 	_root.add_child(close)
 
@@ -74,6 +73,8 @@ func _build() -> void:
 		var col: int = i if row == 0 else i - 4
 		var start_x: float = (KidUI.BASE_SIZE.x - (TILE.x * in_row + 40.0 * (in_row - 1))) * 0.5
 		var tile := KidUI.make_picture_button(str(info[1]), str(info[2]), TILE, KidUI.COL_FUN, 30)
+		KidUI.apply_candy_style(tile, KidUI.COL_FUN, 32)
+		KidUI.add_shine(tile, 32)
 		tile.position = Vector2(start_x + col * (TILE.x + 40.0), 160 + row * (TILE.y + 44.0))
 		tile.pressed.connect(_on_tile.bind(str(info[0])))
 		_root.add_child(tile)

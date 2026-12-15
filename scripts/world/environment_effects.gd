@@ -49,6 +49,10 @@ var _weather_captured: bool = false
 var _weather_base_brightness: float = 1.0
 var _weather_base_saturation: float = 1.0
 var _weather_base_sun: float = 1.0
+var _weather_base_fog_color: Color = Color.WHITE
+var _weather_base_shadow: float = 1.0
+## Rain and storm haze: a soft blue-grey.
+const WEATHER_FOG_COLOR := Color(0.66, 0.71, 0.76)
 var _target_glow: float = 0.4
 var _light_pulse_time: float = 0.0
 var _is_game_over: bool = false
@@ -61,21 +65,31 @@ static var _time_skies: Dictionary = {}
 ## Time of day for Letters runs (ScenePlace): each stage has its own light.
 ## "afternoon" is the golden hour above and needs no preset. Values replace
 ## the theme's atmosphere; sky colours build a sky of their own.
+## Play-tests found the levels a little too bright (white sand, water and
+## sky glare on a phone): every look is drawn about 7% darker.
+const EXPOSURE_SCALE: float = 0.93
+
 const TIME_PRESETS: Dictionary = {
 	"morning": {
-		"sun_from": Vector3(-0.72, 0.48, 0.50),
-		"sky_top": Color(0.36, 0.60, 0.90),
-		"sky_horizon": Color(0.97, 0.89, 0.78),
+		# Benchmark look (stage 1, the paddy-field village): a clear deep
+		# blue sky, a warm low sun, soft blue-tinted shadows and only a thin
+		# morning haze far away, so the village reads crisp and bright.
+		"sun_from": Vector3(-0.72, 0.52, 0.46),
+		"sky_top": Color(0.24, 0.53, 0.93),
+		"sky_horizon": Color(0.90, 0.87, 0.80),
 		"ground_bottom": Color(0.30, 0.34, 0.24),
-		"sun_color": Color(1.0, 0.92, 0.78),
-		"sun_energy": 1.35,
-		"ambient_color": Color(0.88, 0.88, 0.84),
-		"ambient_energy": 0.85,
-		"fog_color": Color(0.93, 0.92, 0.88),
-		"fog_density_base": 0.0048,
-		"fog_density_max": 0.008,
-		"exposure": 1.02,
-		"adjustment_saturation": 1.18,
+		"sun_color": Color(1.0, 0.91, 0.76),
+		"sun_energy": 1.26,
+		"ambient_color": Color(0.74, 0.82, 1.0),
+		"ambient_energy": 0.84,
+		"ambient_from_color": true,
+		"fog_color": Color(0.88, 0.91, 0.94),
+		"fog_density_base": 0.0026,
+		"fog_density_max": 0.0055,
+		"exposure": 0.88,
+		"adjustment_saturation": 1.26,
+		"adjustment_contrast": 1.12,
+		"shadow_opacity": 0.78,
 		"cloud_tint": Color(1.0, 1.0, 1.0),
 	},
 	"noon": {
@@ -182,7 +196,7 @@ func _process(delta: float) -> void:
 ## snapshot before each new run instead of compounding.
 const ORIGINAL_ENV_META := "_tr_original_env"
 const ORIGINAL_ENV_KEYS := ["fog_density", "adjustment_brightness", "adjustment_saturation",
-	"glow_intensity", "fog_light_color"]
+	"glow_intensity", "fog_light_color", "background_energy_multiplier"]
 const MAX_WEATHER_FOG := 0.0115
 
 
@@ -204,6 +218,7 @@ func _exit_tree() -> void:
 	_restore_original_environment()
 	if _sun_light and _weather_captured and is_instance_valid(_sun_light):
 		_sun_light.light_energy = _weather_base_sun
+		_sun_light.shadow_opacity = _weather_base_shadow
 
 
 func set_weather(dim: float, fog_scale: float) -> void:
@@ -214,6 +229,8 @@ func set_weather(dim: float, fog_scale: float) -> void:
 		_weather_base_brightness = _environment.adjustment_brightness
 		_weather_base_saturation = _environment.adjustment_saturation
 		_weather_base_sun = _sun_light.light_energy if _sun_light else 1.0
+		_weather_base_fog_color = _environment.fog_light_color
+		_weather_base_shadow = _sun_light.shadow_opacity if _sun_light else 1.0
 	_weather_dim_target = clampf(dim, 0.0, 1.0)
 	_weather_fog_scale = maxf(fog_scale, 0.1)
 
@@ -228,10 +245,15 @@ func _update_weather(delta: float) -> void:
 		return
 	_weather_dim = move_toward(_weather_dim, _weather_dim_target, delta * 0.6)
 	_weather_flash = move_toward(_weather_flash, 0.0, delta * 2.6)
-	_environment.adjustment_brightness = _weather_base_brightness * (1.0 - 0.17 * _weather_dim) + _weather_flash * 0.5
-	_environment.adjustment_saturation = _weather_base_saturation * (1.0 - 0.28 * _weather_dim)
+	_environment.adjustment_brightness = _weather_base_brightness * (1.0 - 0.24 * _weather_dim) + _weather_flash * 0.5
+	_environment.adjustment_saturation = _weather_base_saturation * (1.0 - 0.5 * _weather_dim)
+	# A greyer, dimmer sky and haze as the clouds come in.
+	_environment.background_energy_multiplier = 1.0 - 0.5 * _weather_dim + _weather_flash * 0.4
+	_environment.fog_light_color = _weather_base_fog_color.lerp(WEATHER_FOG_COLOR, clampf(_weather_dim * 1.3, 0.0, 1.0))
 	if _sun_light:
-		_sun_light.light_energy = _weather_base_sun * (1.0 - 0.5 * _weather_dim) + _weather_flash * 1.2
+		_sun_light.light_energy = _weather_base_sun * (1.0 - 0.6 * _weather_dim) + _weather_flash * 1.2
+		# Clouds soften the shadows.
+		_sun_light.shadow_opacity = _weather_base_shadow * (1.0 - 0.6 * _weather_dim)
 
 
 func _apply_theme_environment() -> void:
@@ -254,7 +276,7 @@ func _apply_theme_environment() -> void:
 	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if ambient_source == "color" else Environment.AMBIENT_SOURCE_SKY
 	_environment.ambient_light_color = _atmosphere.get("ambient_color", _environment.ambient_light_color)
 	_environment.ambient_light_energy = _atmosphere.get("ambient_energy", _environment.ambient_light_energy)
-	_environment.tonemap_exposure = _atmosphere.get("exposure", _environment.tonemap_exposure)
+	_environment.tonemap_exposure = float(_atmosphere.get("exposure", _environment.tonemap_exposure)) * EXPOSURE_SCALE
 	_environment.tonemap_white = _atmosphere.get("white", _environment.tonemap_white)
 	# Glow is a multi-pass blur; only High keeps it.
 	_environment.glow_enabled = bool(_graphics.get("glow", true))
@@ -306,8 +328,9 @@ func _apply_time_of_day() -> void:
 		_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_environment.ambient_light_color = preset["ambient_color"]
 	_environment.ambient_light_energy = preset["ambient_energy"]
-	_environment.tonemap_exposure = preset["exposure"]
+	_environment.tonemap_exposure = float(preset["exposure"]) * EXPOSURE_SCALE
 	_environment.adjustment_saturation = preset["adjustment_saturation"]
+	_environment.adjustment_contrast = preset.get("adjustment_contrast", _environment.adjustment_contrast)
 	_environment.fog_light_color = preset["fog_color"]
 	_base_fog_density = preset["fog_density_base"]
 	_max_fog_density = preset["fog_density_max"]
@@ -315,6 +338,7 @@ func _apply_time_of_day() -> void:
 	if _sun_light:
 		_sun_light.light_color = preset["sun_color"]
 		_sun_light.light_energy = preset["sun_energy"]
+		_sun_light.shadow_opacity = preset.get("shadow_opacity", 1.0)
 		var sun_from: Vector3 = preset["sun_from"]
 		_sun_light.global_transform.basis = Basis.looking_at(-sun_from.normalized(), Vector3.UP)
 

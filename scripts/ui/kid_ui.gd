@@ -1,6 +1,14 @@
 extends RefCounted
 ## KidUI - small shared helpers for the code-built kids' screens
-## (hero maker, story pages, letter album, bridge, goodbye card).
+## (hero maker, story pages, letter album, bridge, goodbye card), and the
+## design kit every screen shares (see docs/ui-guidelines.md):
+##   - glossy candy buttons with a light shine (make_glossy_button) and round
+##     picture buttons (make_round_button);
+##   - the wooden storybook board (make_board), the cloth ribbon title
+##     (make_ribbon), big gold stars (make_star) and confetti (add_confetti);
+##   - letter tiles: dark ink on cream, the clearest way to show an Arabic
+##     letter to a young child (make_letter_tile);
+##   - one way to open and close every screen (open_screen / close_screen).
 
 const COL_DARK_GREEN := Color("1E5128")
 const COL_CREAM := Color("FFFAE8")
@@ -15,6 +23,16 @@ const COL_LOCKED := Color("9A9A8E")
 const COL_FUN := Color("E8892B")
 const COL_GROWN_UP := Color("3F7FA8")
 const COL_CLOSE := Color("D9534F")
+## The storybook board, its page and the dark ink for Arabic letters.
+const COL_WOOD := Color("8A5A35")
+const COL_PARCHMENT := Color("FBEFCF")
+const COL_INK := Color("2A1A0E")
+const COL_RIBBON := Color("2E8B45")
+const COL_SKY := Color("4FA3E0")
+const WoodBoardScript = preload("res://scripts/ui/kit/wood_board.gd")
+const RibbonScript = preload("res://scripts/ui/kit/ribbon_banner.gd")
+const StarScript = preload("res://scripts/ui/kit/star_shape.gd")
+const ConfettiScript = preload("res://scripts/ui/kit/confetti.gd")
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 const BASE_SIZE := Vector2(1600.0, 900.0)
 
@@ -190,3 +208,156 @@ static func pop_in(control: Control, pause_safe: bool = true) -> void:
 	if pause_safe:
 		tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.tween_property(control, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# =============================================================================
+# Design kit
+# =============================================================================
+
+## A soft white shine across the top of a button, so it looks glossy.
+static func add_shine(button: Control, radius: int) -> void:
+	var shine := Panel.new()
+	shine.name = "Shine"
+	shine.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(1, 1, 1, 0.2)
+	var r := maxi(4, radius - 6)
+	style.corner_radius_top_left = r
+	style.corner_radius_top_right = r
+	style.corner_radius_bottom_left = int(r * 0.6)
+	style.corner_radius_bottom_right = int(r * 0.6)
+	style.anti_aliasing = true
+	shine.add_theme_stylebox_override("panel", style)
+	shine.anchor_right = 1.0
+	shine.anchor_bottom = 0.42
+	shine.offset_left = 8.0
+	shine.offset_right = -8.0
+	shine.offset_top = 6.0
+	button.add_child(shine)
+	button.move_child(shine, 0)
+
+
+## A big glossy candy button (green = play / go on).
+static func make_glossy_button(text: String, font_size: int, min_size: Vector2, bg: Color = COL_BUTTON, radius: int = -1) -> Button:
+	var button := make_button(text, font_size, min_size, bg)
+	var r := radius if radius >= 0 else int(minf(min_size.y * 0.5, 44.0))
+	apply_candy_style(button, bg, r)
+	button.add_theme_color_override("font_outline_color", bg.darkened(0.5))
+	button.add_theme_constant_override("outline_size", maxi(4, font_size / 8))
+	add_shine(button, r)
+	return button
+
+
+## A round glossy button with a drawn picture (MapIcon kind) in it.
+static func make_round_button(kind: String, diameter: float, bg: Color, badge: bool = false) -> Button:
+	var button := make_button("", 20, Vector2(diameter, diameter), bg)
+	apply_candy_style(button, bg, int(diameter * 0.5))
+	add_shine(button, int(diameter * 0.5))
+	var icon := Control.new()
+	icon.set_script(load("res://scripts/ui/map_icon.gd"))
+	icon.set("kind", kind)
+	icon.set("draw_badge", badge)
+	icon.name = "Icon"
+	var inner := diameter * (0.74 if badge else 0.66)
+	icon.position = Vector2((diameter - inner) * 0.5, (diameter - inner) * 0.5 - 3.0)
+	icon.size = Vector2(inner, inner)
+	button.add_child(icon)
+	return button
+
+
+static func make_board(board_size: Vector2) -> Control:
+	var board := Control.new()
+	board.set_script(WoodBoardScript)
+	board.size = board_size
+	return board
+
+
+static func make_ribbon(text: String, width: float, color: Color = COL_RIBBON, font_size: int = 46) -> Control:
+	var ribbon := Control.new()
+	ribbon.set_script(RibbonScript)
+	ribbon.set("text", text)
+	ribbon.set("color", color)
+	ribbon.set("font_size", font_size)
+	ribbon.size = Vector2(width, font_size * 2.3)
+	return ribbon
+
+
+static func make_star(star_size: float, filled: bool = true) -> Control:
+	var star := Control.new()
+	star.set_script(StarScript)
+	star.set("filled", filled)
+	star.custom_minimum_size = Vector2(star_size, star_size)
+	star.size = Vector2(star_size, star_size)
+	return star
+
+
+static func add_confetti(parent: Node, pieces: int = 90) -> Control:
+	var confetti := Control.new()
+	confetti.set_script(ConfettiScript)
+	confetti.set("count", pieces)
+	parent.add_child(confetti)
+	return confetti
+
+
+## An Arabic letter as a child sees it in a primer: dark ink, big, on a
+## cream tile with a coloured rim. `rim` follows the screen's colours.
+static func make_letter_tile(text: String, tile_size: Vector2, font_size: int, rim: Color = COL_PANEL_LINE) -> PanelContainer:
+	var tile := PanelContainer.new()
+	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.custom_minimum_size = tile_size
+	var style := make_style(Color("FFFDF4"), rim, 4, int(minf(tile_size.x, tile_size.y) * 0.2), 4)
+	style.border_width_bottom = 8
+	style.shadow_color = Color(0, 0, 0, 0.12)
+	style.shadow_size = 4
+	style.shadow_offset = Vector2(0, 3)
+	tile.add_theme_stylebox_override("panel", style)
+	var label := make_arabic_label(text, font_size, COL_INK)
+	label.name = "Letter"
+	tile.add_child(label)
+	return tile
+
+
+## The one way every screen opens: the dim fades in and the content grows
+## in with a soft bounce. `root` is the 1600x900 root from make_screen.
+static func open_screen(owner: Control, root: Control) -> void:
+	owner.modulate.a = 0.0
+	var fade := owner.create_tween()
+	fade.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	fade.tween_property(owner, "modulate:a", 1.0, 0.18)
+	if root == null:
+		return
+	var end_scale := root.scale
+	var end_pos := root.position
+	root.scale = end_scale * 0.92
+	root.position = end_pos + BASE_SIZE * end_scale * 0.04
+	var grow := root.create_tween().set_parallel(true)
+	grow.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	grow.tween_property(root, "scale", end_scale, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	grow.tween_property(root, "position", end_pos, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Fades a screen out, then calls `done` (which usually frees it).
+static func close_screen(owner: Control, done: Callable) -> void:
+	owner.mouse_filter = Control.MOUSE_FILTER_STOP
+	var fade := owner.create_tween()
+	fade.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	fade.tween_property(owner, "modulate:a", 0.0, 0.14)
+	fade.tween_callback(done)
+
+
+## A gentle up-and-down float, for markers and "look here" things.
+static func bob(control: Control, height: float = 10.0, period: float = 1.2) -> Tween:
+	var base_y := control.position.y
+	var tween := control.create_tween().set_loops()
+	tween.tween_property(control, "position:y", base_y - height, period * 0.5).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(control, "position:y", base_y, period * 0.5).set_trans(Tween.TRANS_SINE)
+	return tween
+
+
+## A slow "breathe" (scale up and back) for the one main button on a screen.
+static func breathe(control: Control, amount: float = 0.04, period: float = 1.8) -> Tween:
+	control.pivot_offset = control.size * 0.5
+	var tween := control.create_tween().set_loops()
+	tween.tween_property(control, "scale", Vector2.ONE * (1.0 + amount), period * 0.5).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(control, "scale", Vector2.ONE, period * 0.5).set_trans(Tween.TRANS_SINE)
+	return tween

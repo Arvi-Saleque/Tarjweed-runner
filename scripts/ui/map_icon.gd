@@ -100,6 +100,14 @@ func _draw() -> void:
 			_exit(c, r)
 		"hero":
 			_hero(c, r)
+		"play":
+			_play_glyph(c, r)
+		"replay":
+			_replay_glyph(c, r)
+		"home":
+			_home_glyph(c, r)
+		"map":
+			_map_scroll(c, r)
 	if locked and draw_badge:
 		draw_circle(c, r - 3.0, Color(0.55, 0.55, 0.5, 0.55))
 
@@ -492,3 +500,52 @@ func _hero(c: Vector2, r: float) -> void:
 		draw_circle(c, r - 3.0, Color("FFE9C2"))
 	_ground(c, r, GRASS)
 	StoryArt.hero(self, _p(c, r, 0.0, 0.82), r * 0.0075, 0.0, false)
+
+
+## White button glyphs (drawn with a soft shadow, for coloured buttons).
+func _play_glyph(c: Vector2, r: float) -> void:
+	var pts := [Vector2(-0.34, -0.56), Vector2(0.6, 0.0), Vector2(-0.34, 0.56)]
+	_poly(c + Vector2(0, r * 0.06), r, pts, Color(0, 0, 0, 0.2))
+	_poly(c, r, pts, Color.WHITE)
+	for i in pts.size():
+		draw_line(_p(c, r, pts[i].x, pts[i].y), _p(c, r, pts[(i + 1) % 3].x, pts[(i + 1) % 3].y), Color.WHITE, r * 0.16, true)
+		draw_circle(_p(c, r, pts[i].x, pts[i].y), r * 0.08, Color.WHITE)
+
+
+func _replay_glyph(c: Vector2, r: float) -> void:
+	var w := maxf(3.0, r * 0.18)
+	draw_arc(c + Vector2(0, r * 0.05), r * 0.5, -PI * 0.35, PI * 1.45, 28, Color(0, 0, 0, 0.2), w, true)
+	draw_arc(c, r * 0.5, -PI * 0.35, PI * 1.45, 28, Color.WHITE, w, true)
+	var tip := c + Vector2(cos(-PI * 0.35), sin(-PI * 0.35)) * r * 0.5
+	draw_colored_polygon(PackedVector2Array([tip + Vector2(-r * 0.34, -r * 0.08), tip + Vector2(r * 0.12, -r * 0.3), tip + Vector2(r * 0.08, r * 0.2)]), Color.WHITE)
+
+
+func _home_glyph(c: Vector2, r: float) -> void:
+	var shadow := Vector2(0, r * 0.06)
+	for pass_i in 2:
+		var off := shadow if pass_i == 0 else Vector2.ZERO
+		var col := Color(0, 0, 0, 0.2) if pass_i == 0 else Color.WHITE
+		_poly(c + off, r, [Vector2(-0.66, -0.02), Vector2(0.0, -0.62), Vector2(0.66, -0.02)], col)
+		_poly(c + off, r, [Vector2(-0.46, -0.08), Vector2(0.46, -0.08), Vector2(0.46, 0.56), Vector2(-0.46, 0.56)], col)
+	_poly(c, r, [Vector2(-0.13, 0.16), Vector2(0.13, 0.16), Vector2(0.13, 0.56), Vector2(-0.13, 0.56)], Color("2E8B45"))
+
+
+## A parchment map with a dashed path and a little flag: "the village path".
+func _map_scroll(c: Vector2, r: float) -> void:
+	var paper := Color("FBEFCF")
+	_poly(c, r, [Vector2(-0.66, -0.5), Vector2(0.66, -0.5), Vector2(0.66, 0.52), Vector2(-0.66, 0.52)], paper)
+	for side: float in [-1.0, 1.0]:
+		draw_circle(_p(c, r, 0.66 * side, -0.5), r * 0.1, Color("D9B47A"))
+		draw_circle(_p(c, r, 0.66 * side, 0.52), r * 0.1, Color("D9B47A"))
+	_poly(c, r, [Vector2(-0.5, 0.1), Vector2(-0.1, -0.05), Vector2(0.15, 0.3), Vector2(-0.4, 0.4)], Color("A8D98A"))
+	_poly(c, r, [Vector2(0.18, -0.38), Vector2(0.55, -0.32), Vector2(0.5, 0.0), Vector2(0.2, -0.05)], Color("9CCBEA"))
+	var path := [Vector2(-0.5, 0.36), Vector2(-0.22, 0.12), Vector2(0.02, 0.22), Vector2(0.22, -0.06), Vector2(0.4, -0.2)]
+	for i in path.size() - 1:
+		var a := _p(c, r, path[i].x, path[i].y)
+		var b := _p(c, r, path[i + 1].x, path[i + 1].y)
+		for k in 3:
+			var t0 := float(k) / 3.0
+			draw_line(a.lerp(b, t0), a.lerp(b, t0 + 0.17), Color("A9583A"), maxf(2.0, r * 0.06), true)
+	var flag := _p(c, r, 0.4, -0.2)
+	draw_line(flag, flag + Vector2(0, -r * 0.38), WOOD, maxf(2.0, r * 0.05))
+	draw_colored_polygon(PackedVector2Array([flag + Vector2(0, -r * 0.38), flag + Vector2(r * 0.28, -r * 0.3), flag + Vector2(0, -r * 0.2)]), Color("E23B3B"))

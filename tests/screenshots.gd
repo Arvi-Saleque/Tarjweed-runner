@@ -5,6 +5,10 @@ extends Node
 ## between "SHOT <name> BEGIN" and "SHOT <name> END" lines, so a reviewer
 ## can see the screens without a phone. Needs a display (CI uses xvfb).
 ## Run: godot --rendering-method gl_compatibility --path . res://tests/screenshots.tscn
+## With SHOTS_ONLY=menus set, only the home, map, level cards and play
+## corner are taken (a quick look while working on the menus).
+## With SHOTS_ONLY=run set, only a sunny village run, its pause card and the
+## end-of-run card are taken (a quick look while working on the 3D look).
 
 const SHOT_SIZE := Vector2i(960, 540)
 const CHUNK: int = 8000
@@ -35,11 +39,63 @@ func _run() -> void:
 	var PlayDifficulty: Script = load("res://scripts/settings/play_difficulty.gd")
 	await _frames(10)
 
+	if OS.get_environment("SHOTS_ONLY") == "adventure":
+		# Each entry is mode:place:vehicle, e.g. car:marine_drive:jeep.
+		var AdventureModeScript: Script = load("res://scripts/adventure/adventure_mode.gd")
+		var CatalogScript: Script = load("res://scripts/adventure/vehicle_catalog.gd")
+		var list: String = OS.get_environment("SHOTS_MODES")
+		if list.is_empty():
+			list = "car:marine_drive:jeep,boat:guava_canal:dingi,boat:haor:sail,bike:tea_garden:bicycle"
+		SaveManager.set_setting("weather_choice", "sun")
+		for entry: String in list.split(","):
+			var parts: PackedStringArray = entry.split(":")
+			AdventureModeScript.set("override_mode", parts[0])
+			AdventureModeScript.set("override_place", parts[1] if parts.size() > 1 else "")
+			CatalogScript.set("override_vehicle", parts[2] if parts.size() > 2 else "")
+			await _run_adventure(entry.replace(":", "_"))
+		AdventureModeScript.set("override_mode", "")
+		AdventureModeScript.set("override_place", "")
+		CatalogScript.set("override_vehicle", "")
+		print("screenshots: %d pictures" % _count)
+		get_tree().quit(0)
+		return
+
+	if OS.get_environment("SHOTS_ONLY") == "run":
+		HeroProfile.call("save_profile", "bd_panjabi", 0, "")
+		SaveManager.set_setting("weather_choice", "sun")
+		await _run_game("sun")
+		HeroProfile.call("save_profile", "bd_salwar", 1, "")
+		SaveManager.set_setting("weather_choice", "rain")
+		await _run_game("girl_rain")
+		print("screenshots: %d pictures" % _count)
+		get_tree().quit(0)
+		return
+
+	if OS.get_environment("SHOTS_ONLY") == "garage":
+		# The home screen with each travel mode chosen, and the garage tabs.
+		for mode in ["runner", "boat"]:
+			SaveManager.set_setting("adventure_mode", mode)
+			await _screen("home_mode_%s" % mode, "res://scripts/ui/home_hub.gd", {}, 40)
+		for mode in ["car", "bike", "boat"]:
+			await _screen("garage_%s" % mode, "res://scripts/ui/garage_screen.gd", {"start_mode": mode}, 50)
+		SaveManager.set_setting("adventure_mode", "runner")
+		print("screenshots: %d pictures" % _count)
+		get_tree().quit(0)
+		return
+
 	PlayDifficulty.call("set_id", "medium")
 	await _screen("home_medium", "res://scripts/ui/home_hub.gd", {}, 40)
 	PlayDifficulty.call("set_id", "hard")
 	await _screen("home_hard", "res://scripts/ui/home_hub.gd", {}, 40)
+	await _screen("world_map", "res://scripts/ui/world_map.gd", {}, 40)
 	await _screen("stage_sheet", "res://scripts/ui/stage_sheet.gd", {"stage": 1, "level": 2}, 30)
+	await _screen("stage_sheet_review", "res://scripts/ui/stage_sheet.gd", {"stage": 5, "level": 1, "icon_kind": "fair", "stage_color": Color("D9577A")}, 30)
+	await _screen("stage_sheet_forms", "res://scripts/ui/stage_sheet.gd", {"stage": 6, "level": 1, "icon_kind": "beach", "stage_color": Color("2BA7C9")}, 30)
+	if OS.get_environment("SHOTS_ONLY") == "menus":
+		await _screen("play_corner", "res://scripts/ui/mini_games/play_corner.gd", {}, 30)
+		print("screenshots: %d pictures" % _count)
+		get_tree().quit(0)
+		return
 	await _screen("my_bag", "res://scripts/ui/my_bag.gd", {}, 30)
 	await _screen("parent_gate", "res://scripts/ui/parent_gate.gd", {}, 20)
 	var corner := Control.new()
@@ -122,6 +178,55 @@ func _run_game(weather: String) -> void:
 		hud.call("_show_level_panel", 2, 3, false)
 		await _seconds(1.5)
 		await _shot("level_done")
+	if weather == "sun":
+		GameManager.pause_game()
+		await _seconds(0.8)
+		await _shot("pause_card")
+		GameManager.resume_game()
+		await _seconds(0.5)
+		GameManager.trigger_game_over()
+		await _seconds(3.5)
+		await _shot("run_end_card")
+	get_tree().paused = false
+	await _frames(5)
+
+
+## A short vehicle run: the start, the path a little later and one more.
+func _run_adventure(name: String) -> void:
+	GameManager.current_mode = "listen"
+	GameManager.current_visual_theme = "nature"
+	GameManager.current_listen_stage = 1
+	GameManager.current_listen_level = 2
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
+	await _frames(3)
+	await _seconds(1.5)
+	_skip_cards()
+	await _seconds(1.2)
+	_skip_cards()
+	await _shot("adv_%s_start" % name)
+	await _seconds(4.0)
+	_skip_cards()
+	await _shot("adv_%s_path" % name)
+	await _seconds(4.0)
+	_skip_cards()
+	await _shot("adv_%s_later" % name)
+	# A side look at the hero in the seat (the camera rig stops following).
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var cam := get_viewport().get_camera_3d()
+	if player and cam:
+		var rig := cam.get_parent()
+		while rig and not (rig.get_script() and str(rig.get_script().resource_path).ends_with("camera_rig.gd")):
+			rig = rig.get_parent()
+		if rig:
+			rig.set_process(false)
+		for side in [Vector3(3.2, 1.3, 0.6), Vector3(-2.2, 1.6, -3.0)]:
+			cam.global_position = player.global_position + side
+			cam.look_at(player.global_position + Vector3(0, 0.7, 0))
+			await _frames(2)
+			await _shot("adv_%s_side%d" % [name, 0 if side.x > 0 else 1])
+		if rig:
+			rig.set_process(true)
 	get_tree().paused = false
 	await _frames(5)
 

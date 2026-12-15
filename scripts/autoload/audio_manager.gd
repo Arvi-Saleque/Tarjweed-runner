@@ -2,6 +2,8 @@ extends Node
 ## AudioManager - Centralized audio playback singleton.
 ## Handles music, SFX, UI sounds, and theme-aware ambient audio.
 
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
+
 # --- Audio Bus Names ---
 const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
@@ -101,6 +103,23 @@ var _wind_target_volume: float = -40.0
 var _background_choice: String = BACKGROUND_MIXED
 var _in_gameplay_music: bool = false
 var _speed_milestone_last: int = 0
+## While an Arabic letter is being said, the path sounds (footsteps, rain,
+## chimes, pickups) dip down so the letter is always heard clearly. Done
+## with an Amplify effect on the SFX bus, so the player's own volume
+## setting for that bus is never touched.
+const VOICE_DUCK_DB: float = -10.0
+## The background (water, birds, wind of the place) dips a little too while
+## a letter is said, so the Arabic voice always stands out.
+const VOICE_DUCK_MUSIC_DB: float = -6.0
+var _voice_duck: AudioEffectAmplify = null
+var _voice_duck_music: AudioEffectAmplify = null
+var _voice_duck_tween: Tween = null
+var _voice_ducked: bool = false
+## Pickups in quick succession climb a little scale (do, re, mi, ...).
+const CHAIN_WINDOW_MS: int = 1100
+const CHAIN_STEPS: Array[int] = [0, 2, 4, 5, 7, 9, 11, 12]
+var _chain_index: int = 0
+var _chain_last_ms: int = -10000
 
 
 func _ready() -> void:
@@ -175,7 +194,7 @@ func play_notice_sound() -> void:
 
 
 func play_footstep() -> void:
-	if not _sfx_enabled:
+	if not _sfx_enabled or _voice_ducked:
 		return
 	var active_pool: Array[AudioStream] = sfx_footsteps
 	if _is_cyber_theme() and not cyber_sfx_footsteps.is_empty():
@@ -206,6 +225,76 @@ func play_impact() -> void:
 		return
 	var stream: AudioStream = active_impacts[randi() % active_impacts.size()]
 	play_sfx(stream, 0.08 if _is_cyber_theme() else 0.06)
+
+
+## Plays a sound at an exact pitch (1.0 = as recorded).
+func play_sfx_at_pitch(stream: AudioStream, pitch: float) -> void:
+	if not _sfx_enabled:
+		return
+	var resolved_stream: AudioStream = _resolve_sfx_stream(stream)
+	if not resolved_stream:
+		return
+	var player: AudioStreamPlayer = _get_available_sfx_player()
+	if not player:
+		return
+	player.stream = resolved_stream
+	player.pitch_scale = clampf(pitch, 0.5, 2.5)
+	player.play()
+
+
+## The next step of the pickup scale: quick pickups rise in pitch, a pause
+## starts again from the bottom. Returns the pitch scale to use.
+func next_chain_pitch() -> float:
+	var now := Time.get_ticks_msec()
+	if now - _chain_last_ms > CHAIN_WINDOW_MS:
+		_chain_index = 0
+	else:
+		_chain_index = mini(_chain_index + 1, CHAIN_STEPS.size() - 1)
+	_chain_last_ms = now
+	return pow(2.0, float(CHAIN_STEPS[_chain_index]) / 12.0)
+
+
+## A path coin: the coin sound climbing the pickup scale.
+func play_coin_chain() -> void:
+	if not _sfx_enabled:
+		return
+	var stream: AudioStream = sfx_coin_collect
+	if _is_cyber_theme() and cyber_sfx_coin_collect:
+		stream = cyber_sfx_coin_collect
+	play_sfx_at_pitch(stream, next_chain_pitch())
+
+
+## Dips the path sounds while a letter is being said (see VOICE_DUCK_DB).
+func set_voice_duck(enabled: bool) -> void:
+	if enabled == _voice_ducked:
+		return
+	_voice_ducked = enabled
+	if _voice_duck == null:
+		var bus_idx := AudioServer.get_bus_index(BUS_SFX)
+		if bus_idx < 0:
+			return
+		_voice_duck = AudioEffectAmplify.new()
+		_voice_duck.volume_db = 0.0
+		AudioServer.add_bus_effect(bus_idx, _voice_duck)
+	if _voice_duck_music == null:
+		var music_idx := AudioServer.get_bus_index(BUS_MUSIC)
+		if music_idx >= 0:
+			_voice_duck_music = AudioEffectAmplify.new()
+			_voice_duck_music.volume_db = 0.0
+			AudioServer.add_bus_effect(music_idx, _voice_duck_music)
+	if _voice_duck_tween and _voice_duck_tween.is_valid():
+		_voice_duck_tween.kill()
+	_voice_duck_tween = create_tween().set_parallel(true)
+	_voice_duck_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_voice_duck_tween.tween_property(_voice_duck, "volume_db", VOICE_DUCK_DB if enabled else 0.0,
+			0.12 if enabled else 0.45)
+	if _voice_duck_music:
+		_voice_duck_tween.tween_property(_voice_duck_music, "volume_db", VOICE_DUCK_MUSIC_DB if enabled else 0.0,
+				0.15 if enabled else 0.6)
+
+
+func is_voice_ducked() -> bool:
+	return _voice_ducked
 
 
 func play_coin_sound() -> void:
@@ -661,6 +750,9 @@ func _get_menu_track() -> AudioStream:
 
 func _get_gameplay_track() -> AudioStream:
 	var track: AudioStream = ambience_birds if _background_choice == BACKGROUND_BIRDS else ambience_pond
+	# With "Mixed": water and frogs in a boat, birds on the car and bike roads.
+	if _background_choice == BACKGROUND_MIXED and AdventureMode.is_vehicle():
+		track = ambience_pond if AdventureMode.is_boat() else ambience_birds
 	return track if track else (ambience_pond if ambience_pond else ambience_birds)
 
 

@@ -45,6 +45,11 @@ const HERO_PROFILE_KEY := "hero_profile"
 
 ## The witch model's own dark body colour (kept on the face and hands).
 const SKIN_DARK := Color(0.12, 0.12, 0.12)
+## Warm brown skin for every hero (the models ship with black skin).
+const SKIN_TONE := Color(0.72, 0.47, 0.32)
+## Eyes and brows (the "Face" surface): dark on the brown skin.
+const EYE_DARK := Color(0.12, 0.07, 0.06)
+const HAIR_BLACK := Color(0.09, 0.06, 0.05)
 const SALWAR_CREAM := Color(0.97, 0.95, 0.89)
 const TRIM_GOLD := Color(0.95, 0.76, 0.28)
 const LEGGING_WHITE := Color(0.95, 0.95, 0.93)
@@ -54,7 +59,7 @@ const SANDAL_BROWN := Color(0.30, 0.17, 0.09)
 ## Four colours per outfit: [Bangla name, colour]. The first is the default.
 const COLOR_CHOICES: Dictionary = {
 	"bd_panjabi": [
-		["সাদা", Color(0.97, 0.96, 0.91)], ["আকাশি", Color(0.62, 0.80, 0.95)],
+		["সাদা", Color(0.95, 0.92, 0.84)], ["আকাশি", Color(0.62, 0.80, 0.95)],
 		["সবুজ", Color(0.56, 0.78, 0.52)], ["মেরুন", Color(0.55, 0.13, 0.19)],
 	],
 	"bd_lungi": [
@@ -116,6 +121,7 @@ const LOOKS: Dictionary = {
 		"Clothes": {"color": "main"},
 		# Waist band stays as a belt; the red head band goes under the tupi.
 		"Band": {"color": "main_dark", "hide_above": 2.5},
+		"Skin": {"color": SKIN_TONE},
 	},
 	"bd_lungi": {
 		"Clothes": {
@@ -131,6 +137,7 @@ const LOOKS: Dictionary = {
 			"plaid": [GAMCHHA_DARK, LUNGI_LINE],
 			"check_size": 0.09,
 		},
+		"Skin": {"color": SKIN_TONE},
 	},
 	"bd_school": {
 		"Jacket": {"color": SHIRT_WHITE},
@@ -142,6 +149,7 @@ const LOOKS: Dictionary = {
 		"HatLightBrown": {"hide": true},
 		# "Hair" on this model is a moustache: not for a school kid.
 		"Hair": {"hide": true},
+		"Skin": {"color": SKIN_TONE},
 	},
 	# Girls (Witch model). Clothes = the long dress, Belt = waist belt and the
 	# hat band, Gold = trims, Hat = the witch hat, Hair = long hair.
@@ -154,7 +162,7 @@ const LOOKS: Dictionary = {
 		"Hat": {"hide": true},
 		"Hair": {"hide": true},
 		"Skin": {
-			"color": SKIN_DARK, "leg_y": 0.74, "legs": SALWAR_CREAM,
+			"color": SKIN_TONE, "leg_y": 0.74, "legs": SALWAR_CREAM,
 			"foot_y": 0.13, "feet": SANDAL_BROWN, "sleeve_x": [0.6, 1.36], "sleeve": "main",
 		},
 	},
@@ -165,7 +173,7 @@ const LOOKS: Dictionary = {
 		"Hat": {"hide": true},
 		"Hair": {"color": HAIR_BROWN},
 		"Skin": {
-			"color": SKIN_DARK, "leg_y": 0.74, "legs": LEGGING_WHITE,
+			"color": SKIN_TONE, "leg_y": 0.74, "legs": LEGGING_WHITE,
 			"foot_y": 0.13, "feet": SANDAL_BROWN,
 		},
 	},
@@ -176,7 +184,7 @@ const LOOKS: Dictionary = {
 		"Hat": {"hide": true},
 		"Hair": {"hide": true},
 		"Skin": {
-			"color": SKIN_DARK, "leg_y": 0.74, "legs": SHIRT_WHITE,
+			"color": SKIN_TONE, "leg_y": 0.74, "legs": SHIRT_WHITE,
 			"foot_y": 0.13, "feet": SHOE_BLACK, "sleeve_x": [0.6, 1.36], "sleeve": "main",
 		},
 	},
@@ -184,8 +192,9 @@ const LOOKS: Dictionary = {
 
 ## Extra pieces hung on bones.
 const EXTRAS: Dictionary = {
-	"bd_panjabi": [{"bone": "Head", "shape": "tupi"}],
-	"bd_school": [{"bone": "Torso", "shape": "tie"}],
+	"bd_panjabi": [{"bone": "Head", "shape": "hair"}, {"bone": "Head", "shape": "tupi"}],
+	"bd_lungi": [{"bone": "Head", "shape": "hair"}],
+	"bd_school": [{"bone": "Head", "shape": "hair"}, {"bone": "Torso", "shape": "tie"}],
 	"bd_salwar": [{"bone": "Head", "shape": "hijab"}, {"bone": "Torso", "shape": "hijab_drape"}],
 	"bd_frock": [{"bone": "Torso", "shape": "orna"}],
 	"bd_school_girl": [{"bone": "Head", "shape": "hijab_white"}, {"bone": "Torso", "shape": "hijab_drape_white"}],
@@ -247,19 +256,28 @@ void fragment() {
 	if (bind_pos.y < foot_y) {
 		col = foot_color.rgb;
 	}
+	// Very light cloth (white panjabi, cream) is held a little below pure
+	// white, so it keeps its folds in bright sun instead of glowing.
+	float top = max(col.r, max(col.g, col.b));
+	col *= min(1.0, 0.78 / max(top, 0.001));
 	ALBEDO = col;
 	ROUGHNESS = roughness_value;
+	RIM = 0.12;
+	RIM_TINT = 0.3;
 }
 """
 
-## Head scarf: a box around the head with the face left open. LOCAL is
-## the piece's own position (centre of the box at 0).
-const HIJAB_SHADER_CODE := """
+## Soft shell around the head (a hijab or short hair). LOCAL is the
+## shell's own position: centre of the head at 0, front of the face at +z.
+##   mode 0 (hijab): an oval opening for the face with a folded rim.
+##   mode 1 (hair):  only the top and back stay, with a wavy fringe.
+const SHELL_SHADER_CODE := """
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 
-uniform vec4 scarf_color : source_color = vec4(1.0);
-uniform vec4 face_hole = vec4(0.36, -0.36, 0.22, 0.2);
+uniform vec4 shell_color : source_color = vec4(1.0);
+uniform float mode = 0.0;
+uniform vec4 face_oval = vec4(0.0, -0.03, 0.37, 0.35);
 
 varying vec3 local_pos;
 
@@ -268,17 +286,36 @@ void vertex() {
 }
 
 void fragment() {
-	if (local_pos.z > face_hole.w && abs(local_pos.x) < face_hole.x
-			&& local_pos.y > face_hole.y && local_pos.y < face_hole.z) {
-		discard;
+	vec3 col = shell_color.rgb;
+	if (mode < 0.5) {
+		vec2 d = (local_pos.xy - face_oval.xy) / face_oval.zw;
+		float o = dot(d, d);
+		if (local_pos.z > 0.12 && o < 1.0) {
+			discard;
+		}
+		// Folded edge around the face, a little darker.
+		float edge = (local_pos.z > 0.05) ? (1.0 - smoothstep(1.0, 1.55, o)) : 0.0;
+		col *= 1.0 - 0.16 * edge;
+	} else {
+		float back = smoothstep(0.45, -0.45, local_pos.z);
+		float cut = 0.25 - 0.47 * back + 0.035 * sin(local_pos.x * 22.0) * (1.0 - back);
+		if (local_pos.y < cut) {
+			discard;
+		}
 	}
-	ALBEDO = scarf_color.rgb;
-	ROUGHNESS = 0.95;
+	float top = max(col.r, max(col.g, col.b));
+	col *= min(1.0, 0.78 / max(top, 0.001));
+	ALBEDO = col;
+	ROUGHNESS = (mode < 0.5) ? 0.95 : 0.55;
+	RIM = 0.12;
+	RIM_TINT = 0.3;
 }
 """
 
 static var _cloth_shader: Shader = null
-static var _hijab_shader: Shader = null
+static var _shell_shader: Shader = null
+static var _smile_shader: Shader = null
+static var _shell_meshes: Dictionary = {}
 static var _bind_uv_meshes: Dictionary = {}
 
 
@@ -337,7 +374,10 @@ static func apply(visual_root: Node, outfit_id: String, color_index: int = -1) -
 		"main_light": main.lerp(Color.WHITE, 0.62),
 	}
 	var looks := _resolve_looks(LOOKS.get(outfit_id, {}), palette)
-	var extras: Array = EXTRAS.get(outfit_id, [])
+	if not looks.has("Face"):
+		looks["Face"] = {"color": EYE_DARK}
+	var extras: Array = EXTRAS.get(outfit_id, []).duplicate()
+	extras.append({"bone": "Head", "shape": "smile"})
 	var extras_done := false
 	for mesh_instance in _find_mesh_instances(visual_root):
 		_paint_mesh(mesh_instance, looks)
@@ -401,7 +441,8 @@ static func _paint_mesh(mesh_instance: MeshInstance3D, looks: Dictionary) -> voi
 			print("[PlayerOutfits] no outfit colours matched surfaces: ", names)
 		return
 
-	var mesh := _get_bind_uv_mesh(source) if needs_bind_uv else source
+	# Always the copy: it also carries smooth normals (softer, rounder look).
+	var mesh := _get_bind_uv_mesh(source)
 	mesh_instance.mesh = mesh
 	for surface_idx in mesh.get_surface_count():
 		var look := _look_for(looks, _surface_name(source, surface_idx))
@@ -442,9 +483,12 @@ static func _make_material(look: Dictionary) -> Material:
 	var main_color: Color = look.get("color", Color.WHITE)
 	if not _look_needs_shader(look):
 		var plain := StandardMaterial3D.new()
-		plain.albedo_color = main_color
+		plain.albedo_color = _soften_white(main_color)
 		plain.roughness = 0.9
 		plain.cull_mode = BaseMaterial3D.CULL_DISABLED
+		plain.rim_enabled = true
+		plain.rim = 0.12
+		plain.rim_tint = 0.3
 		return plain
 
 	var material := ShaderMaterial.new()
@@ -501,11 +545,31 @@ static func _get_bind_uv_mesh(source: ArrayMesh) -> ArrayMesh:
 			uv2[i] = Vector2(p.z, 0.0)
 		arrays[Mesh.ARRAY_TEX_UV] = uv
 		arrays[Mesh.ARRAY_TEX_UV2] = uv2
+		if not _surface_name(source, surface_idx).begins_with("Face"):
+			arrays[Mesh.ARRAY_NORMAL] = _smooth_normals(verts, arrays[Mesh.ARRAY_NORMAL])
 		var flags := source.surface_get_format(surface_idx) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		out.add_surface_from_arrays(source.surface_get_primitive_type(surface_idx), arrays, [], {}, flags)
 		out.surface_set_name(surface_idx, source.surface_get_name(surface_idx))
 		out.surface_set_material(surface_idx, source.surface_get_material(surface_idx))
 	_bind_uv_meshes[source] = out
+	return out
+
+
+## The models are flat-shaded (each face its own normal). Averaging the
+## normals of vertices that share a spot rounds the look off without
+## changing the shape.
+static func _smooth_normals(verts: PackedVector3Array, normals: PackedVector3Array) -> PackedVector3Array:
+	if normals.size() != verts.size():
+		return normals
+	var sums := {}
+	for i in verts.size():
+		var key := (verts[i] * 1000.0).round()
+		sums[key] = sums.get(key, Vector3.ZERO) + normals[i]
+	var out := PackedVector3Array()
+	out.resize(verts.size())
+	for i in verts.size():
+		var sum: Vector3 = sums[(verts[i] * 1000.0).round()]
+		out[i] = sum.normalized() if sum.length() > 0.0001 else normals[i]
 	return out
 
 
@@ -551,6 +615,10 @@ static func _build_piece(shape: String, palette: Dictionary) -> Node3D:
 	match shape:
 		"tupi":
 			return _build_tupi()
+		"hair":
+			return _build_hair()
+		"smile":
+			return _build_smile()
 		"tie":
 			return _build_tie(main)
 		"hijab":
@@ -572,22 +640,22 @@ static func _build_tupi() -> Node3D:
 	root.name = "Tupi"
 
 	var cap := CylinderMesh.new()
-	cap.top_radius = 0.50
-	cap.bottom_radius = 0.545
-	cap.height = 0.34
-	cap.radial_segments = 16
+	cap.top_radius = 0.56
+	cap.bottom_radius = 0.62
+	cap.height = 0.36
+	cap.radial_segments = 28
 	cap.rings = 1
 	cap.material = _plain_material(TUPI_WHITE)
-	root.add_child(_mesh_node("Cap", cap, Vector3(0.0, 3.03, 0.0)))
+	root.add_child(_mesh_node("Cap", cap, Vector3(0.0, 3.05, 0.0)))
 
 	var rim := CylinderMesh.new()
-	rim.top_radius = 0.556
-	rim.bottom_radius = 0.556
-	rim.height = 0.06
-	rim.radial_segments = 16
+	rim.top_radius = 0.635
+	rim.bottom_radius = 0.635
+	rim.height = 0.07
+	rim.radial_segments = 28
 	rim.rings = 1
 	rim.material = _plain_material(TUPI_RIM)
-	root.add_child(_mesh_node("Rim", rim, Vector3(0.0, 2.89, 0.0)))
+	root.add_child(_mesh_node("Rim", rim, Vector3(0.0, 2.90, 0.0)))
 	return root
 
 
@@ -616,22 +684,114 @@ static func _build_tie(color: Color = SCHOOL_NAVY) -> Node3D:
 	return root
 
 
-## Head scarf on the witch model's head (cube-like, y 2.15-3.13, sides at
-## +-0.49, face on the front at y ~2.45-2.65). The box sits just outside
-## the head; the shader cuts the face open.
+## Head scarf on the head (a rounded cube: y 2.10-3.13, sides at +-0.49,
+## eyes on the front at y ~2.47-2.76). A soft shell sits just outside the
+## head; the shader opens an oval for the face.
 static func _build_hijab(color: Color) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Hijab"
-	var box := BoxMesh.new()
-	box.size = Vector3(1.10, 1.08, 1.10)
-	var material := ShaderMaterial.new()
-	material.shader = _get_hijab_shader()
-	material.set_shader_parameter("scarf_color", color)
-	# Face hole: |x| < 0.36, y between -0.36 and 0.22 of the box centre, front.
-	material.set_shader_parameter("face_hole", Vector4(0.36, -0.36, 0.22, 0.2))
-	box.material = material
-	root.add_child(_mesh_node("Scarf", box, Vector3(0.0, 2.67, -0.02)))
+	var material := _shell_material(color, 0.0)
+	var shell := _mesh_node("Scarf", _get_shell_mesh(Vector3(0.585, 0.60, 0.585)), Vector3(0.0, 2.63, -0.02))
+	shell.material_override = material
+	root.add_child(shell)
 	return root
+
+
+## A small smile and rosy cheeks on the front of the head (face at z 0.49).
+static func _build_smile() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Smile"
+	var mouth := TorusMesh.new()
+	mouth.inner_radius = 0.085
+	mouth.outer_radius = 0.115
+	mouth.rings = 20
+	mouth.ring_segments = 6
+	var mouth_material := ShaderMaterial.new()
+	mouth_material.shader = _get_smile_shader()
+	mouth.material = mouth_material
+	var mouth_node := _mesh_node("Mouth", mouth, Vector3(0.0, 2.38, 0.50))
+	mouth_node.rotation.x = PI * 0.5
+	mouth_node.scale = Vector3(1.0, 0.35, 1.0)
+	root.add_child(mouth_node)
+	var cheek := SphereMesh.new()
+	cheek.radius = 0.075
+	cheek.height = 0.15
+	cheek.radial_segments = 12
+	cheek.rings = 6
+	var cheek_material := _plain_material(Color(0.93, 0.47, 0.45))
+	cheek_material.rim_enabled = false
+	cheek.material = cheek_material
+	for side in [-1.0, 1.0]:
+		var node := _mesh_node("Cheek", cheek, Vector3(0.30 * side, 2.43, 0.48))
+		node.scale = Vector3(1.0, 0.65, 0.35)
+		root.add_child(node)
+	return root
+
+
+static func _get_smile_shader() -> Shader:
+	if _smile_shader == null:
+		_smile_shader = Shader.new()
+		_smile_shader.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+varying float keep;
+void vertex() {
+	keep = VERTEX.z;
+}
+void fragment() {
+	if (keep < 0.0) {
+		discard;
+	}
+	ALBEDO = vec3(0.36, 0.10, 0.09);
+}
+"""
+	return _smile_shader
+
+
+## Short black hair for the boys: the top and back of a shell over the head.
+static func _build_hair() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Hair"
+	var shell := _mesh_node("Hair", _get_shell_mesh(Vector3(0.535, 0.545, 0.535)), Vector3(0.0, 2.63, 0.0))
+	shell.material_override = _shell_material(HAIR_BLACK, 1.0)
+	root.add_child(shell)
+	return root
+
+
+static func _shell_material(color: Color, mode: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = _get_shell_shader()
+	material.set_shader_parameter("shell_color", color)
+	material.set_shader_parameter("mode", mode)
+	return material
+
+
+## A rounded cube (superellipsoid) with smooth normals, made once per size.
+static func _get_shell_mesh(half: Vector3) -> ArrayMesh:
+	var key := str(half)
+	if _shell_meshes.has(key):
+		return _shell_meshes[key]
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0
+	sphere.height = 2.0
+	sphere.radial_segments = 28
+	sphere.rings = 18
+	var arrays := sphere.get_mesh_arrays()
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in verts.size():
+		var n := verts[i].normalized()
+		var norm := pow(pow(absf(n.x), 4.0) + pow(absf(n.y), 4.0) + pow(absf(n.z), 4.0), 0.25)
+		verts[i] = (n / maxf(norm, 0.0001)) * half
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	for idx in indices:
+		tool.add_vertex(verts[idx])
+	tool.index()
+	tool.generate_normals()
+	var mesh := tool.commit()
+	_shell_meshes[key] = mesh
+	return mesh
 
 
 ## The scarf falling over the shoulders and chest (on the Torso bone).
@@ -642,7 +802,7 @@ static func _build_hijab_drape(color: Color) -> Node3D:
 	drape.top_radius = 0.52
 	drape.bottom_radius = 0.78
 	drape.height = 0.50
-	drape.radial_segments = 10
+	drape.radial_segments = 24
 	drape.rings = 1
 	drape.material = _plain_material(color)
 	var node := _mesh_node("Drape", drape, Vector3(0.0, 1.96, -0.02))
@@ -676,11 +836,11 @@ static func _build_orna(color: Color) -> Node3D:
 	return root
 
 
-static func _get_hijab_shader() -> Shader:
-	if _hijab_shader == null:
-		_hijab_shader = Shader.new()
-		_hijab_shader.code = HIJAB_SHADER_CODE
-	return _hijab_shader
+static func _get_shell_shader() -> Shader:
+	if _shell_shader == null:
+		_shell_shader = Shader.new()
+		_shell_shader.code = SHELL_SHADER_CODE
+	return _shell_shader
 
 
 static func _mesh_node(node_name: String, mesh: Mesh, pos: Vector3) -> MeshInstance3D:
@@ -693,6 +853,19 @@ static func _mesh_node(node_name: String, mesh: Mesh, pos: Vector3) -> MeshInsta
 
 static func _plain_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = color
+	material.albedo_color = _soften_white(color)
 	material.roughness = 0.9
+	material.rim_enabled = true
+	material.rim = 0.12
+	material.rim_tint = 0.3
 	return material
+
+
+## Holds very light colours a little below pure white (same rule as the
+## cloth shader), so white clothes keep their shape in the sun.
+static func _soften_white(color: Color) -> Color:
+	var top: float = maxf(color.r, maxf(color.g, color.b))
+	if top <= 0.78:
+		return color
+	var k: float = 0.78 / top
+	return Color(color.r * k, color.g * k, color.b * k, color.a)

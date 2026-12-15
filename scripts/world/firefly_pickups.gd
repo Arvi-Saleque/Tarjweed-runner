@@ -16,7 +16,7 @@ const Chime = preload("res://scripts/world/chime.gd")
 const FIREFLY := "firefly"
 const GOLDEN := "golden"
 const BUTTERFLY := "butterfly"
-const CATCH_HALF_WIDTH: float = 0.95
+const CATCH_HALF_WIDTH: float = 1.05   # a little generous: near enough counts
 const CATCH_HALF_DEPTH: float = 0.9
 const BUTTERFLY_COLORS: Array[Color] = [Color("FF8A3D"), Color("F28DB2"), Color("5DB7F0"), Color("FFD166")]
 
@@ -126,6 +126,47 @@ func _build_firefly() -> void:
 	# See-through wings that flap.
 	_wing_l = _make_wing("wing", Vector2(0.15, 0.07), Color(0.92, 0.96, 1.0, 0.55), -1.0)
 	_wing_r = _make_wing("wing", Vector2(0.15, 0.07), Color(0.92, 0.96, 1.0, 0.55), 1.0)
+	_add_glow_trail(golden)
+
+
+## A short trail of tiny lights the firefly leaves as it drifts (not on Low).
+func _add_glow_trail(golden: bool) -> void:
+	if GraphicsSettings.get_level() == "low":
+		return
+	var trail := CPUParticles3D.new()
+	trail.name = "GlowTrail"
+	trail.amount = 10 if golden else 6
+	trail.lifetime = 0.9
+	trail.local_coords = false
+	trail.direction = Vector3.UP
+	trail.spread = 180.0
+	trail.initial_velocity_min = 0.05
+	trail.initial_velocity_max = 0.25
+	trail.gravity = Vector3(0, 0.15, 0)
+	trail.scale_amount_min = 0.5
+	trail.scale_amount_max = 1.0
+	var curve := Curve.new()
+	curve.add_point(Vector2(0.0, 1.0))
+	curve.add_point(Vector2(1.0, 0.0))
+	trail.scale_amount_curve = curve
+	trail.mesh = _quad("trail_spark", Vector2(0.16, 0.16))
+	trail.material_override = _trail_mat(golden)
+	trail.position = Vector3(0, 0, 0.13)
+	_body.add_child(trail)
+
+
+static func _trail_mat(golden: bool) -> StandardMaterial3D:
+	var key := "trail_gold" if golden else "trail"
+	if not _materials.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.albedo_texture = _glow_texture()
+		mat.albedo_color = Color(1.0, 0.85, 0.3, 0.9) if golden else Color(0.8, 1.0, 0.4, 0.8)
+		_materials[key] = mat
+	return _materials[key]
 
 
 func _build_butterfly() -> void:
@@ -172,7 +213,9 @@ func _process(delta: float) -> void:
 			_halo.modulate.a = 0.55 + 0.35 * sin(_t * 5.0 + _phase)
 	if not _pulled:
 		position.y = _base_y + sin(_t * 2.6 + _phase) * 0.16
-		position.x += sin(_t * 1.3 + _phase) * 0.12 * delta
+		# In a storm the wind makes them sway wider (they still stay in their lane).
+		var sway := 0.42 if ListenManager.run_weather == "storm" else 0.12
+		position.x += sin(_t * 1.3 + _phase) * sway * delta
 
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null or not GameManager.is_playing():
@@ -183,7 +226,7 @@ func _process(delta: float) -> void:
 	# "সুপার দৌড়": bugs just ahead fly to the runner.
 	if is_magnet_on() and dz < 0.0 and dz > -16.0:
 		_pulled = true
-		var goal := target + Vector3(0, 1.1, 0)
+		var goal := target + Vector3(0, 1.85, 0)
 		global_position = here.lerp(goal, minf(1.0, delta * 7.0))
 		here = global_position
 		dz = here.z - target.z
@@ -243,9 +286,17 @@ func _pop() -> void:
 		burst.material_override = mat
 		add_child(burst)
 		burst.emitting = true
+	# The bug pops bigger, then zips up to the hero's shoulder as it fades.
 	var tween := create_tween()
-	tween.tween_property(_body, "scale", _body.scale * 1.8, 0.1)
-	tween.tween_property(_body, "scale", Vector3.ZERO, 0.12)
+	tween.tween_property(_body, "scale", _body.scale * 1.8, 0.08)
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player:
+		# (The path moves toward the camera meanwhile, so aim a little ahead.)
+		var goal := player.global_position + Vector3(0.25, 1.7, 0.2 - GameManager.current_speed * 0.16) - global_position
+		tween.tween_property(_body, "position", _body.position + goal, 0.16).set_ease(Tween.EASE_IN)
+		tween.parallel().tween_property(_body, "scale", Vector3.ZERO, 0.16).set_ease(Tween.EASE_IN)
+	else:
+		tween.tween_property(_body, "scale", Vector3.ZERO, 0.12)
 	tween.tween_interval(0.5)
 	tween.tween_callback(queue_free)
 
