@@ -1,0 +1,28 @@
+# Tajweed Runner: notes for Claude Code
+
+Godot 4.6.3 game: a 3D runner for 5-7 year olds learning Arabic letters
+(Learning Adventure) plus a separate Extreme Adventure Mode for teens and
+adults. Owner talks in Bangla (English tech words are fine).
+
+## Current phase: visual overhaul (feature freeze)
+
+- No new gameplay features. Keep all gameplay, controls, learning systems,
+  difficulty settings and saved progress exactly as they are.
+- Do not make new primitive or code-built models. Code only places,
+  colours and animates real models from `assets/premium/`.
+- Plan and asset list: `docs/visual-overhaul/` (asset-manifest.md,
+  art-direction.md, ui-redesign.md, blender-claude-code-workflow.md).
+- Raw downloads go in `art_source/` (not in git, not imported by Godot).
+- Every outside file gets a line in `CREDITS.md` (source link + license).
+  Only CC0, MIT/OFL or a royalty-free license that allows commercial games.
+
+## Rules
+
+- Work on a new branch and open a pull request; the owner merges.
+- Phones and the web use the Compatibility renderer: no SSR, no
+  volumetric fog. Fake reflections and beams in shaders.
+- Keep collision sizes and lane width (2 m) when swapping a model.
+- Before a PR run: `tests/script_check.tscn` (headless),
+  `tests/adventure_check.tscn`, `tests/game_feel_check.tscn`,
+  `tests/extreme_check.tscn`.
+- Do not change `project.godot` unless the change is needed and explained.

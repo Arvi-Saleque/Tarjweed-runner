@@ -81,3 +81,8 @@ fonts/Baloo_Da_2/*
 !fonts/Baloo_Da_2/OFL.txt
 !fonts/Noto_Sans_Symbols/
 !fonts/Noto_Sans_Symbols_2/
+
+# Raw art downloads and Blender sources (visual overhaul)
+art_source/*
+!art_source/README.txt
+!art_source/.gdignore
