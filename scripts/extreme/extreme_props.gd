@@ -321,6 +321,12 @@ static func _ramp(root: Node3D) -> void:
 		arrow.rotation.x = -PI * 0.5 + atan2(0.75, 2.6)
 
 
+## Kenney Car Kit cars for the traffic (their own colours), with the
+## code-built CNG mixed in so the road still looks like Bangladesh.
+const TRAFFIC_CARS: Array[String] = ["sedan", "taxi", "van", "hatchback-sports", "suv", "police", "sedan-sports", "suv-luxury"]
+const TRAFFIC_BIG: Array[String] = ["truck", "delivery", "garbage-truck", "firetruck"]
+
+
 static func _traffic(root: Node3D, rng: RandomNumberGenerator, big: bool) -> void:
 	var kinds: Array = ["pickup", "cng"] if big else ["jeep", "mini", "cng", "sports"]
 	var info := {
@@ -328,7 +334,21 @@ static func _traffic(root: Node3D, rng: RandomNumberGenerator, big: bool) -> voi
 		"color": TRAFFIC_COLORS[rng.randi() % TRAFFIC_COLORS.size()],
 		"trim": rng.randi() % 3,
 	}
+	var kit_model := ""
+	if info["kind"] != "cng" or rng.randf() < 0.4:
+		var pool: Array[String] = TRAFFIC_BIG if big else TRAFFIC_CARS
+		kit_model = pool[rng.randi() % pool.size()]
+		if ResourceLoader.exists(VehicleBuilder.CAR_KIT_DIR + kit_model + ".glb"):
+			info = {"kind": "sports", "car_kit": kit_model, "premium": true, "own_colour": true}
+		else:
+			kit_model = ""
 	_vehicle(root, info)
+	if not kit_model.is_empty():
+		# Tail lights face the player.
+		var kit_tail := _glow_mat("tail", Color("FF3B2F"), 2.4)
+		for side in [-1.0, 1.0]:
+			_part(root, _box(Vector3(0.22, 0.1, 0.04)), kit_tail, Vector3(0.52 * side, 0.62, 1.4 if not big else 1.62))
+		return
 	if big:
 		# A load of crates on the pickup (reads as a small truck).
 		var crate := _mat("crate", Color("A77B4B"), 0.9)

@@ -36,6 +36,12 @@ func _move_to_root() -> void:
 		_bend.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "arcade":
 		_arcade.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "home":
+		_home_shots.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "launcher":
+		_launcher_shots.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "look":
+		_look.call_deferred()
 	else:
 		_pictures.call_deferred()
 
@@ -167,6 +173,46 @@ func _pictures() -> void:
 	get_tree().quit(0)
 
 
+## The home screen without the festival story, and the garage
+## (EXTREME_SHOTS=home).
+func _home_shots() -> void:
+	_settings()
+	var festival: GDScript = load("res://scripts/family/festival.gd")
+	festival.mark_story_seen(festival.get_today())
+	await _frames(5)
+	var home := _home()
+	await _seconds(2.5)
+	await _shot("40_home")
+	home.call("_open_garage")
+	await _seconds(2.0)
+	await _shot("41_garage")
+	get_tree().quit(0)
+
+
+## The start screen with each ride and level, and its settings window
+## (EXTREME_SHOTS=launcher).
+func _launcher_shots() -> void:
+	_settings()
+	await _frames(5)
+	var home := _home()
+	await _seconds(1.0)
+	ExtremeMode.set_ride("car")
+	ExtremeMode.set_difficulty("extreme")
+	home.call("_open_extreme")
+	await _seconds(2.0)
+	var launch: Node = home.get_node("ExtremeLaunch")
+	var list := [["car", "extreme"], ["car", "hard"], ["runner", "nightmare"], ["bike", "hard"], ["boat", "extreme"]]
+	for entry: Array in list:
+		launch.call("_pick_ride", str(entry[0]))
+		launch.call("_pick_difficulty", str(entry[1]))
+		await _seconds(1.4)
+		await _shot("30_launcher_%s_%s" % [entry[0], entry[1]])
+	launch.call("_open_settings")
+	await _seconds(0.5)
+	await _shot("31_launcher_settings")
+	get_tree().quit(0)
+
+
 ## One picture for each ride and place (EXTREME_SHOTS=rides).
 func _rides() -> void:
 	_settings()
@@ -179,6 +225,7 @@ func _rides() -> void:
 	await _shot("10_launcher_all_rides")
 	home.queue_free()
 	await _frames(3)
+	var only := OS.get_environment("EXTREME_RIDES_ONLY")
 	var list := [
 		["runner", "village", 6.0, "11_runner_village_noon"],
 		["runner", "sundarbans", 100.0, "12_runner_sundarbans_storm"],
@@ -188,6 +235,8 @@ func _rides() -> void:
 		["boat", "guava_canal", 150.0, "16_boat_guava_canal_night"],
 	]
 	for entry: Array in list:
+		if not only.is_empty() and not only.contains(str(entry[0])):
+			continue
 		ExtremeMode.set_ride(str(entry[0]))
 		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
 		ExtremeMode.time_offset = float(entry[2])
@@ -352,11 +401,20 @@ func kids_get(d: Dictionary, k: String) -> int:
 
 func _video() -> void:
 	_settings()
+	var festival: GDScript = load("res://scripts/family/festival.gd")
+	festival.mark_story_seen(festival.get_today())
 	await _frames(3)
 	var home := _home()
 	await _seconds(3.0)
 	home.call("_open_extreme")
-	await _seconds(3.5)
+	await _seconds(3.0)
+	# A short look at the start screen: each ride and level.
+	var launch: Node = home.get_node_or_null("ExtremeLaunch")
+	if launch:
+		for entry: Array in [["boat", "hard"], ["runner", "nightmare"], ["bike", "hard"], ["car", "extreme"]]:
+			launch.call("_pick_ride", str(entry[0]))
+			launch.call("_pick_difficulty", str(entry[1]))
+			await _seconds(2.2)
 	home.queue_free()
 	var director: Node = await _start_run()
 	# Run time moves 7x faster than the clock: ~25 s of video covers the
@@ -373,3 +431,30 @@ func _video() -> void:
 	ExtremeMode.time_offset = 0.0
 	GameManager.go_to_menu()
 	get_tree().quit(0)
+
+
+## The visual batch (EXTREME_SHOTS=look): wet road in rain, headlights and
+## tail lights at night, the nitro flame.
+func _look() -> void:
+	_settings()
+	await _frames(5)
+	var director: Node = await _start_run()
+	ExtremeMode.time_offset = 66.0
+	await _autopilot(9.0)
+	await _shot("20_rain_wet_road")
+	ExtremeMode.time_offset = 150.0
+	await _autopilot(8.0)
+	await _shot("21_storm_night_headlights")
+	if director:
+		director.call("_activate", "nitro")
+	await _autopilot(1.2)
+	await _shot("22_night_nitro")
+	ExtremeMode.time_offset = 6.0
+	await _autopilot(4.0)
+	if director:
+		director.call("_activate", "nitro")
+	await _autopilot(1.0)
+	await _shot("23_day_nitro")
+	GameManager.go_to_menu()
+	get_tree().quit(0)
+

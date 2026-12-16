@@ -22,6 +22,16 @@ extends RefCounted
 const KENNEY_CAR_DIR := "res://assets/Vehicles/kenney_car_kit/"
 const KENNEY_BOAT_DIR := "res://assets/Vehicles/kenney_watercraft_kit/"
 const KIT_CAR_DIR := "res://assets/Kit/vehicles/"
+## Kenney Car Kit 3.1 (CC0): the cars of Extreme Adventure, the player's and
+## the traffic. Textured from one colour map; the garage colour repaints
+## the body (CAR_KIT_PAINT).
+const CAR_KIT_DIR := "res://assets/premium/vehicles/cars/kenney_car_kit/"
+## The body paint's hue in the colour map of each Car Kit car (from the
+## model's own "body" mesh), so the garage colour replaces only the paint.
+const CAR_KIT_PAINT_HUE: Dictionary = {
+	"sedan": 0.025, "sedan-sports": 0.025, "race": 0.025, "hatchback-sports": 0.42,
+	"suv": 0.42, "truck": 0.42, "delivery": 0.42, "suv-luxury": 0.10, "taxi": 0.10, "van": 0.63,
+}
 
 const TIRE := Color("2B2B2E")
 const RIM := Color("E9E4D6")
@@ -51,6 +61,8 @@ static func build(info: Dictionary) -> Node3D:
 	var color: Color = info.get("color", Color("D94B3D"))
 	var trim := int(info.get("trim", 0))
 	var sticker := str(info.get("sticker", "none"))
+	if _try_car_kit(root, info):
+		return root
 	if _try_kenney(root, info):
 		return root
 	match kind:
@@ -779,6 +791,118 @@ static func _sticker(root: Node3D, sticker: String, at: Vector3, body: Color, sc
 # =============================================================================
 # KENNEY MODELS (if the user adds them)
 # =============================================================================
+
+## Extreme Adventure's cars: a Kenney Car Kit model (info "car_kit") when
+## Extreme is being played or info asks for it ("premium": true).
+static func _try_car_kit(root: Node3D, info: Dictionary) -> bool:
+	var model := str(info.get("car_kit", ""))
+	if model.is_empty():
+		return false
+	var wanted: bool = bool(info.get("premium", false))
+	if not wanted:
+		var gm: Node = Engine.get_main_loop().root.get_node_or_null("GameManager") if Engine.get_main_loop() is SceneTree else null
+		wanted = gm != null and str(gm.get("current_mode")) == "extreme"
+	if not wanted:
+		return false
+	var path := CAR_KIT_DIR + model + ".glb"
+	if not ResourceLoader.exists(path):
+		return false
+	var scene := load(path) as PackedScene
+	if scene == null:
+		return false
+	var body := scene.instantiate() as Node3D
+	# The Car Kit's cars face +Z; ours face -Z.
+	body.rotation.y = PI
+	root.add_child(body)
+	_collect_kenney_wheels(root, body)
+	var paint: Variant = info.get("color", null)
+	var keep_colour: bool = bool(info.get("own_colour", false)) or paint == null
+	var hue: float = float(CAR_KIT_PAINT_HUE.get(model, -1.0))
+	var material := _car_kit_material(paint if not keep_colour else Color.WHITE, -1.0 if keep_colour else hue)
+	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		mi.material_override = material
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# Where the lamps are: front corners, a third of the way up.
+	var box := AABB(Vector3(-0.75, 0.0, -1.35), Vector3(1.5, 1.3, 2.7))
+	for mi: Node in body.find_children("body", "MeshInstance3D", true, false):
+		var b: AABB = (mi as MeshInstance3D).mesh.get_aabb()
+		box = AABB(Vector3(-b.end.x, b.position.y, -b.end.z), b.size)
+		break
+	for x: float in [box.position.x + box.size.x * 0.2, box.end.x - box.size.x * 0.2]:
+		var lamp := Node3D.new()
+		lamp.name = "Lamp"
+		lamp.position = Vector3(x, box.position.y + box.size.y * 0.33, box.position.z + 0.02)
+		root.add_child(lamp)
+		(root.get_meta("lights") as Array).append(lamp)
+	root.set_meta("seat", Vector3(-0.3, 0.45, 0.0))
+	root.set_meta("pose", "drive")
+	root.set_meta("closed", true)
+	root.set_meta("kenney", path)
+	return true
+
+
+const CAR_KIT_SHADER := """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D colormap : source_color, filter_linear_mipmap;
+uniform vec3 paint : source_color = vec3(1.0);
+// Hue of the model's own paint in the colour map (-1: keep its colours).
+uniform float paint_hue = -1.0;
+vec3 rgb2hsv(vec3 c) {
+	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+	vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+	vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+	float d = q.x - min(q.w, q.y);
+	return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
+}
+void fragment() {
+	vec3 c = texture(colormap, UV).rgb;
+	float rough = 0.55;
+	float spec = 0.4;
+	float clear = 0.0;
+	vec3 hsv = rgb2hsv(c);
+	if (paint_hue >= 0.0) {
+		float dh = abs(hsv.x - paint_hue);
+		dh = min(dh, 1.0 - dh);
+		float is_paint = (1.0 - smoothstep(0.06, 0.09, dh)) * smoothstep(0.28, 0.42, hsv.y);
+		vec3 painted = paint * clamp(hsv.z / 0.88, 0.45, 1.15);
+		c = mix(c, painted, is_paint);
+		clear = is_paint;
+	} else {
+		clear = smoothstep(0.35, 0.5, hsv.y) * step(0.5, hsv.z);
+	}
+	// Glossy car paint, shinier glass (pale blue), matte tyres.
+	float glass = smoothstep(0.75, 0.9, hsv.z) * (1.0 - smoothstep(0.1, 0.3, hsv.y)) * step(c.r, c.b);
+	rough = mix(rough, 0.22, clear);
+	rough = mix(rough, 0.06, glass);
+	rough = mix(rough, 0.85, 1.0 - smoothstep(0.15, 0.3, hsv.z));
+	spec = mix(spec, 0.7, max(clear, glass));
+	ALBEDO = c;
+	ROUGHNESS = rough;
+	SPECULAR = spec;
+	RIM = 0.25 * clear;
+	RIM_TINT = 0.5;
+}
+"""
+
+
+static func _car_kit_material(paint: Color, hue: float) -> ShaderMaterial:
+	var key := "carkit_%s_%.3f" % [paint.to_html(), hue]
+	if _materials.has(key):
+		return _materials[key]
+	if not _materials.has("carkit_shader"):
+		var shader := Shader.new()
+		shader.code = CAR_KIT_SHADER
+		_materials["carkit_shader"] = shader
+	var m := ShaderMaterial.new()
+	m.shader = _materials["carkit_shader"]
+	m.set_shader_parameter("colormap", load(CAR_KIT_DIR + "Textures/colormap.png"))
+	m.set_shader_parameter("paint", paint)
+	m.set_shader_parameter("paint_hue", hue)
+	_materials[key] = m
+	return m
+
 
 static func _try_kenney(root: Node3D, info: Dictionary) -> bool:
 	var model := str(info.get("kenney", ""))

@@ -200,13 +200,28 @@ void fragment() {
 	w += fx_wave(p, vec2(-0.514, 0.857), 2.7, 2.1, 0.20, t);
 	w += fx_wave(p, vec2(0.287, -0.958), 4.3, 2.9, 0.12, t);
 	w += fx_wave(p, vec2(-0.981, -0.196), 6.1, 3.7, 0.08, t);
-	vec3 n = normalize(vec3(-w.x * ripple_strength, 1.0, -w.y * ripple_strength));
+	// Small, irregular ripples on top of the swell (two layers of noise
+	// drifting different ways), so the water never looks like a pattern.
+	vec2 d1 = wp * 1.35 + vec2(TIME * 0.21, TIME * 0.13) - flow * TIME;
+	vec2 d2 = wp * 2.9 + vec2(-TIME * 0.17, TIME * 0.27) - flow * TIME;
+	float e = 0.05;
+	float h1 = fx_noise(d1) + fx_noise(d2) * 0.5;
+	float hx = fx_noise(d1 + vec2(e, 0.0)) + fx_noise(d2 + vec2(e, 0.0)) * 0.5;
+	float hz = fx_noise(d1 + vec2(0.0, e)) + fx_noise(d2 + vec2(0.0, e)) * 0.5;
+	vec2 detail = vec2(hx - h1, hz - h1) / e;
+	float dist_cam = length(world_pos.xz - INV_VIEW_MATRIX[3].xz);
+	// Fade the small ripples with distance (they would only shimmer).
+	detail *= 0.12 * (1.0 - smoothstep(18.0, 60.0, dist_cam));
+	vec3 n = normalize(vec3(-w.x * ripple_strength - detail.x, 1.0, -w.y * ripple_strength - detail.y));
 
 	vec3 cam = INV_VIEW_MATRIX[3].xyz;
 	vec3 to_cam = normalize(cam - world_pos);
 	float fres = pow(1.0 - clamp(dot(n, to_cam), 0.0, 1.0), 3.0);
 	float band = clamp(0.5 + w.z * 0.8, 0.0, 1.0);
 	vec3 col = mix(deep_color.rgb, shallow_color.rgb, band);
+	// Light shining through the thin tops of the waves: a clear green-blue.
+	col += vec3(0.02, 0.10, 0.08) * smoothstep(0.25, 0.55, w.z) * (1.0 - fres);
+	col *= 0.92 + 0.16 * fx_noise(wp * 0.08 + vec2(TIME * 0.02));
 	col = mix(col, sky_color.rgb, clamp(fres * reflect_amount, 0.0, 0.85));
 	if (far_amount > 0.0) {
 		float dist = length(world_pos.xz - cam.xz);
@@ -217,6 +232,7 @@ void fragment() {
 		vec2 q = wp * 0.55 - flow * TIME * 0.6;
 		float breakup = 0.5 + 0.5 * sin(q.x * 1.3 + 2.0 * sin(q.y * 0.9 + q.x * 0.4));
 		float crest = smoothstep(0.36, 0.48, w.z) * smoothstep(0.35, 0.9, breakup);
+		crest *= smoothstep(0.3, 0.7, fx_noise(q * 1.7 + vec2(TIME * 0.3)));
 		col = mix(col, vec3(0.94, 0.98, 1.0), crest * crest_amount);
 	}
 
@@ -249,6 +265,8 @@ uniform vec4 color_b : source_color = vec4(0.45, 0.62, 0.22, 1.0);
 uniform vec4 color_c : source_color = vec4(0.66, 0.62, 0.32, 1.0);
 uniform float detail = 0.0;
 uniform vec3 lanes = vec3(-2.0, 0.0, 2.0);
+// Rain: 0 dry .. 1 soaked (set_wet).
+uniform float rain_wet = 0.0;
 
 varying vec3 world_pos;
 
@@ -301,9 +319,23 @@ void fragment() {
 		col *= 0.9 + 0.16 * fx_noise(p * vec2(0.6, 2.2));
 		rough = mix(0.85, 0.18, wet);
 	}
+	float spec = ground_mode == 2 ? 0.5 : 0.25;
+	if (rain_wet > 0.001) {
+		if (ground_mode == 1) {
+			// A wet earth road: darker, with shining puddles in the hollows.
+			float puddle = smoothstep(0.56, 0.68, broad + fx_noise(p * 0.7) * 0.2) * smoothstep(0.3, 0.9, rain_wet);
+			col *= mix(1.0, 0.62, rain_wet);
+			col = mix(col, col * 0.55, puddle);
+			rough = mix(mix(rough, 0.38, rain_wet), 0.03, puddle);
+			spec = mix(spec, 0.7, max(rain_wet * 0.6, puddle));
+		} else {
+			col *= mix(1.0, 0.8, rain_wet);
+			rough = mix(rough, 0.6, rain_wet);
+		}
+	}
 	ALBEDO = col;
 	ROUGHNESS = rough;
-	SPECULAR = ground_mode == 2 ? 0.5 : 0.25;
+	SPECULAR = spec;
 }
 """
 
@@ -513,17 +545,18 @@ static func get_water_material(kind: String) -> Material:
 				material.set_shader_parameter("deep_color", Color(0.12, 0.26, 0.20))
 				material.set_shader_parameter("shallow_color", Color(0.24, 0.40, 0.30))
 			else:
-				material.set_shader_parameter("deep_color", Color(0.05, 0.30, 0.40))
-				material.set_shader_parameter("shallow_color", Color(0.16, 0.52, 0.55))
-				material.set_shader_parameter("crest_amount", 0.55)
-				material.set_shader_parameter("far_color", Color(0.34, 0.62, 0.78))
-				material.set_shader_parameter("far_amount", 0.6)
+				# Deep enough that the noon sun doesn't wash it out pale cyan.
+				material.set_shader_parameter("deep_color", Color(0.02, 0.17, 0.25))
+				material.set_shader_parameter("shallow_color", Color(0.07, 0.35, 0.40))
+				material.set_shader_parameter("crest_amount", 0.45)
+				material.set_shader_parameter("far_color", Color(0.20, 0.42, 0.56))
+				material.set_shader_parameter("far_amount", 0.45)
 			material.set_shader_parameter("ripple_scale", 0.8)
 			material.set_shader_parameter("ripple_speed", 0.8)
 			material.set_shader_parameter("ripple_strength", 0.22)
-			material.set_shader_parameter("reflect_amount", 0.16)
-			material.set_shader_parameter("gloss_roughness", 0.5)
-			material.set_shader_parameter("gloss_specular", 0.28)
+			material.set_shader_parameter("reflect_amount", 0.12)
+			material.set_shader_parameter("gloss_roughness", 0.55)
+			material.set_shader_parameter("gloss_specular", 0.2)
 			material.set_shader_parameter("sparkle", 0.45 if fine_detail_enabled() else 0.0)
 		"creek":
 			material.set_shader_parameter("deep_color", Color(0.16, 0.24, 0.18))
@@ -607,6 +640,17 @@ static func get_road_material() -> Material:
 	material.set_shader_parameter("lanes", Vector3(lanes[0], lanes[1], lanes[2]))
 	cache["road"] = material
 	return material
+
+
+## Rain on the ground and the earth road: 0 dry, 1 soaked.
+static func set_wet(value: float) -> void:
+	if not _shaders.has("ground"):
+		return
+	var ground: Shader = _shaders["ground"]
+	for material: Variant in _materials.values():
+		var sm := material as ShaderMaterial
+		if sm != null and sm.shader == ground:
+			sm.set_shader_parameter("rain_wet", value)
 
 
 static func get_mud_material() -> Material:

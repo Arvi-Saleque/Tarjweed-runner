@@ -96,7 +96,7 @@ func _ready() -> void:
 	_root.add_child(_rows)
 
 	var play := KidUI.make_glossy_button("▶  খেলো", 46, Vector2(460, 86), KidUI.COL_BUTTON)
-	play.position = Vector2(1080, 804)
+	play.position = Vector2(1080, 792)
 	play.pressed.connect(_on_play)
 	_root.add_child(play)
 	KidUI.breathe(play, 0.03, 1.8)
