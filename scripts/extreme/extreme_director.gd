@@ -708,6 +708,11 @@ func _update_sky(force: bool) -> void:
 		if _audio:
 			_audio.call("set_weather", weather)
 	if _env_fx:
+		var night_w := 0.0
+		var ev: Dictionary = ExtremeEvents.at(t)
+		if str(ev.get("kind", "")) == "night":
+			night_w = clampf(minf(t - float(ev["start"]), float(ev["end"]) - t) / 3.0, 0.0, 1.0)
+		_env_fx.set("extreme_dark", night_w)
 		var d := ExtremeMode.daylight_for_time(t)
 		if d <= 1.0:
 			_env_fx.call("apply_time_mix", "noon", "evening", d)

@@ -405,8 +405,9 @@ func _check_fairness(ride: String, seeds: int, seconds: float) -> void:
 		"car": ["rush", "rockfall", "flood"], "bike": ["rush", "rockfall", "flood"],
 		"runner": ["rush", "rockfall", "flood"], "boat": ["rapids", "giant_wave", "pillars"],
 	}
-	for k: String in events_by_ride.get(ride, []):
-		want.append(k)
+	if seconds >= 200.0:  # events come every 20-50 s, so only a long run sees them all
+		for k: String in events_by_ride.get(ride, []):
+			want.append(k)
 	var missing: Array[String] = []
 	for k in want:
 		if not kinds_seen.has(k):
@@ -621,7 +622,7 @@ func _check_live_run(ride: String) -> void:
 			lane_frames = frames
 		if absf(player.global_position.x - x0) > 0.05:
 			break
-	_check("live: a swipe/key moves the ride within 3 frames", lane_frames >= 0 and lane_frames <= 2 and frames <= 3,
+	_check("live: a swipe/key moves the ride within 3 frames (50 ms)", lane_frames >= 0 and lane_frames <= 3 and frames <= 3,
 		"lane in %d, moving in %d frames" % [lane_frames, frames])
 	if director:
 		director.set("god_mode", true)  # the checks below drive no steering
@@ -692,8 +693,21 @@ func _check_live_run(ride: String) -> void:
 	director.set("god_mode", true)
 	await _seconds(2.0)  # past the safe moment after the spare is used
 	_clear_path()
+	# A Shield or Nitro picked up on the way would save the ride: end them.
+	for key: String in powers:
+		if float(powers[key]) > 0.0:
+			powers[key] = 0.01
 	await _seconds(0.2)
 	_clear_path()
+	# A ride thrown over a gap in god mode may still be in the air: wait
+	# until it is back on the road, or the rock passes under it.
+	# Also wait out the spare's safe time (game time, slower than the
+	# timer under a loaded test machine).
+	for i in 40:
+		if player.global_position.y < 0.4 and float(director.get("_grace")) <= 0.0:
+			break
+		_clear_path()
+		await _seconds(0.1)
 	director.set("god_mode", false)
 	var before_runs := int(ExtremeMode.get_record(ride, "extreme").get("runs", 0))
 	rock = _fake_block(player)

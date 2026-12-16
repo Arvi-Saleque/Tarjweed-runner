@@ -450,6 +450,9 @@ static func weather_for_time(run_t: float) -> String:
 
 
 static func fog_for_time(run_t: float) -> float:
+	# The night event is a clear dark night (fog would light it up grey).
+	if ExtremeEvents.is_active(run_t, "night"):
+		return 0.0
 	var t := curve_t(run_t)
 	if t < 115.0:
 		return 0.0
