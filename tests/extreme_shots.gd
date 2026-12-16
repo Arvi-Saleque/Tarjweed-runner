@@ -42,6 +42,8 @@ func _move_to_root() -> void:
 		_launcher_shots.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "look":
 		_look.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "popups":
+		_popups.call_deferred()
 	else:
 		_pictures.call_deferred()
 
@@ -458,3 +460,26 @@ func _look() -> void:
 	GameManager.go_to_menu()
 	get_tree().quit(0)
 
+
+
+## Where the words that pop up during a run sit (EXTREME_SHOTS=popups): a
+## near-miss word and an event warning shown together, in the rain.
+func _popups() -> void:
+	_settings()
+	ExtremeMode.set_difficulty("nightmare")
+	await _frames(5)
+	var director: Node = await _start_run()
+	ExtremeMode.time_offset = 50.0
+	await _autopilot(6.0)
+	if director:
+		director.emit_signal("event_banner", "রাতের লড়াই!", "হেডলাইটের আলোয় পথ দেখো", Color("9DB8FF"), true)
+		director.emit_signal("popup", "একচুলের জন্য! +88", Color("FF9E3D"))
+	await _autopilot(0.25)
+	await _shot("30_popups")
+	if director:
+		director.emit_signal("popup", "ভেঙে বেরিয়ে গেলে! +120", Color("FF6A1A"))
+		director.emit_signal("popup", "লাফ! +40", Color("8CF29A"))
+	await _autopilot(0.3)
+	await _shot("31_popups_queue")
+	GameManager.go_to_menu()
+	get_tree().quit(0)
