@@ -19,8 +19,11 @@ extends RefCounted
 ##   accent    the map card colour
 ##
 ## The ids of the maps that came before (village, sundarbans, marine_drive,
-## village_road, tea_garden, guava_canal, haor) are kept as they were, so a
-## saved choice and saved records still point to the same map.
+## village_road, tea_garden, guava_canal, haor) are kept, so a saved choice
+## and saved records still point to the same map. Phase 2 rebuilt the
+## runner's village (now the village fair) and Sundarbans and the bike's
+## tea garden as Extreme-only places of their own, and the bike's village
+## road became the paddy field path (RENAMED keeps a saved choice).
 
 const RIDES: Array[String] = ["runner", "car", "bike", "boat", "plane"]
 
@@ -31,10 +34,14 @@ const PLANE_ALTS: Array[float] = [1.5, 3.9, 6.3]
 
 const MAPS := {
 	# --- Runner ---------------------------------------------------------------
-	"village": {"ride": "runner", "scene": "village", "name": "গ্রামের পথ", "short": "গ্রামের পথ",
-		"line": "ধানক্ষেত, পুকুর আর বাঁশঝাড়", "accent": Color("6FB04A"), "old": true},
-	"sundarbans": {"ride": "runner", "scene": "sundarbans", "name": "সুন্দরবন", "short": "সুন্দরবন",
-		"line": "ম্যানগ্রোভ বন আর খাল", "accent": Color("2F8A5B"), "old": true},
+	"village": {"ride": "runner", "scene": "mela", "name": "গ্রামের মেলা", "short": "গ্রামের মেলা",
+		"line": "রঙিন দোকান, বাতির মালা আর নাগরদোলা", "accent": Color("E0574A"),
+		"track": {"piece_chance": 0.2, "pieces": {"bridge": 1.0}, "hill": 0.5, "turn": 1.1},
+		"blocks": ["fair_stall", "wood_cart", "haystack", "fair_bench", "fence"]},
+	"sundarbans": {"ride": "runner", "scene": "sundarbans_trail", "name": "সুন্দরবন অভিযান", "short": "সুন্দরবন",
+		"line": "কাদার পথ, শ্বাসমূল আর কাঠের সাঁকো", "accent": Color("2F8A5B"),
+		"track": {"piece_chance": 0.4, "pieces": {"bridge": 1.0}, "piece_len": Vector2(60.0, 120.0), "hill": 0.3, "turn": 0.9},
+		"blocks": ["mangrove_log", "big_log", "mangrove_log", "hill_rock", "log_stack"]},
 	"mustard": {"ride": "runner", "scene": "mustard", "name": "সরিষার রাজ্য", "short": "সরিষার রাজ্য",
 		"line": "হলুদ সরিষাক্ষেত, খড়ের গাদা আর কাঠের গাড়ি", "accent": Color("F2C230"),
 		"track": {"piece_chance": 0.25, "pieces": {"bridge": 1.0}, "hill": 0.6, "turn": 1.1},
@@ -43,6 +50,14 @@ const MAPS := {
 		"line": "হাজার বছরের পুরোনো ইটের দুর্গের ধ্বংসাবশেষ", "accent": Color("C46A3A"),
 		"track": {"piece_chance": 0.45, "pieces": {"tunnel": 1.0}, "piece_len": Vector2(60.0, 110.0), "hill": 1.3, "turn": 0.95},
 		"blocks": ["brick_wall", "brick_pile", "fallen_pillar", "boulder", "ruin_block"]},
+	"madhabkunda": {"ride": "runner", "scene": "madhabkunda", "name": "মাধবকুণ্ড ঝরনা", "short": "মাধবকুণ্ড",
+		"line": "পাথুরে খাদ, উঁচু ঝরনা আর পাহাড়ি বন", "accent": Color("3FA7C9"),
+		"track": {"piece_chance": 0.35, "pieces": {"bridge": 0.7, "tunnel": 0.3}, "piece_len": Vector2(50.0, 100.0), "hill": 1.5, "turn": 0.85},
+		"blocks": ["boulder", "hill_rock", "big_log", "landslide", "boulder"]},
+	"firefly_village": {"ride": "runner", "scene": "firefly", "name": "জোনাকির গ্রাম", "short": "জোনাকির গ্রাম",
+		"line": "রাতের গ্রাম, পুকুর, লণ্ঠন আর জোনাকি", "accent": Color("C6E04A"), "theme": "night",
+		"track": {"piece_chance": 0.2, "pieces": {"bridge": 1.0}, "hill": 0.5, "turn": 1.0},
+		"blocks": ["haystack", "wood_cart", "log_stack", "fence", "haystack"]},
 	# --- Car ------------------------------------------------------------------
 	"marine_drive": {"ride": "car", "scene": "beach", "name": "কক্সবাজারের মেরিন ড্রাইভ", "short": "মেরিন ড্রাইভ",
 		"line": "এক পাশে সাগর, অন্য পাশে পাহাড়", "accent": Color("2E9BD6"), "old": true},
@@ -57,8 +72,22 @@ const MAPS := {
 		"track": {"piece_chance": 1.0, "pieces": {"tunnel": 1.0}, "piece_len": Vector2(320.0, 520.0), "hill": 0.5, "turn": 1.3},
 		"blocks": ["truck", "traffic", "barrier_wall", "cones", "traffic"]},
 	# --- Bike -----------------------------------------------------------------
-	"tea_garden": {"ride": "bike", "scene": "tea", "name": "সিলেটের চা বাগান", "short": "চা বাগান",
-		"line": "সবুজ টিলা আর চা গাছের সারি", "accent": Color("4FA34B"), "old": true},
+	"tea_garden": {"ride": "bike", "scene": "tea_estate", "name": "শ্রীমঙ্গলের চা বাগান", "short": "চা বাগান",
+		"line": "ঢালু টিলায় চা গাছের সারি আর ছায়াগাছ", "accent": Color("4FA34B"),
+		"track": {"piece_chance": 0.15, "pieces": {"bridge": 1.0}, "hill": 1.6, "turn": 0.9},
+		"blocks": ["tea_hedge", "rock", "wood_cart", "log_stack", "hill_rock"]},
+	"paddy_path": {"ride": "bike", "scene": "paddy", "name": "ধানক্ষেতের আল পথ", "short": "ধানক্ষেতের পথ",
+		"line": "সবুজ ধানক্ষেত, খড়ের গাদা আর তালগাছ", "accent": Color("8BAA3C"),
+		"track": {"piece_chance": 0.2, "pieces": {"bridge": 1.0}, "hill": 0.4, "turn": 1.2},
+		"blocks": ["haystack", "wood_cart", "fence", "log_stack", "haystack"]},
+	"bamboo_forest": {"ride": "bike", "scene": "bamboo", "name": "বাঁশবনের পথ", "short": "বাঁশবন",
+		"line": "ঘন বাঁশঝাড়, পড়ে থাকা বাঁশ আর ছায়া", "accent": Color("6DBE45"),
+		"track": {"piece_chance": 0.25, "pieces": {"tunnel": 0.5, "bridge": 0.5}, "piece_len": Vector2(60.0, 110.0), "hill": 0.9, "turn": 0.8},
+		"blocks": ["bamboo_clump", "bamboo_fallen", "big_log", "bamboo_clump", "rock"]},
+	"nilgiri": {"ride": "bike", "scene": "nilgiri", "name": "নীলগিরি অফরোড", "short": "নীলগিরি",
+		"line": "মেঘের ওপরের পাহাড়ি কাঁচা পথ, পাইন আর খাদ", "accent": Color("5C8FD6"),
+		"track": {"piece_chance": 0.3, "pieces": {"bridge": 0.6, "tunnel": 0.4}, "hill": 2.3, "turn": 0.75},
+		"blocks": ["landslide", "hill_rock", "pine_log", "boulder", "landslide"]},
 	"madhupur": {"ride": "bike", "scene": "madhupur", "name": "মধুপুরের আনারস বাগান", "short": "আনারস বাগান",
 		"line": "শাল বন আর আনারসের সারি", "accent": Color("D9A23A"),
 		"track": {"piece_chance": 0.2, "pieces": {"bridge": 1.0}, "hill": 0.9, "turn": 1.0},
@@ -90,15 +119,20 @@ const MAPS := {
 ## The maps of each ride, in the order the map cards show them (the old
 ## maps first, so a returning player finds their map where it was).
 const RIDE_MAPS := {
-	"runner": ["village", "sundarbans", "mustard", "mahasthangarh"],
+	"runner": ["village", "sundarbans", "mustard", "mahasthangarh", "madhabkunda", "firefly_village"],
 	"car": ["marine_drive", "village_road", "padma_bridge", "karnaphuli_tunnel"],
-	"bike": ["tea_garden", "village_road", "madhupur", "kaptai"],
+	"bike": ["tea_garden", "paddy_path", "madhupur", "kaptai", "bamboo_forest", "nilgiri"],
 	"boat": ["haor", "guava_canal", "sundarbans_canal", "st_martin"],
 	"plane": ["sajek_sky"],
 }
 
 ## The new ScenePlace ids (only Extreme builds these places).
-const NEW_SCENES: Array[String] = ["mustard", "mahasthangarh", "padma", "karnaphuli", "madhupur", "kaptai", "sundarbans_canal", "st_martin", "sajek"]
+const NEW_SCENES: Array[String] = ["mustard", "mahasthangarh", "padma", "karnaphuli", "madhupur", "kaptai", "sundarbans_canal", "st_martin", "sajek",
+	"mela", "sundarbans_trail", "madhabkunda", "firefly", "tea_estate", "paddy", "bamboo", "nilgiri"]
+
+## Saved map ids that a later phase replaced, per ride (old -> new), so a
+## saved choice still opens the map that took its place.
+const RENAMED := {"bike": {"village_road": "paddy_path"}}
 const WATER_SCENES: Array[String] = ["sundarbans_canal", "st_martin"]
 
 # =============================================================================
@@ -180,9 +214,16 @@ static func blocks(map_id: String) -> Array:
 	return info(map_id).get("blocks", [])
 
 
+## A map's own starting theme (the firefly village starts at night).
+static func default_theme(map_id: String) -> String:
+	var own := str(info(map_id).get("theme", "auto"))
+	return own if THEMES.has(own) else "auto"
+
+
 static func get_theme(map_id: String) -> String:
-	var theme := str(SaveManager.get_setting(KEY_THEME % map_id, "auto"))
-	return theme if THEMES.has(theme) else "auto"
+	var fallback := default_theme(map_id)
+	var theme := str(SaveManager.get_setting(KEY_THEME % map_id, fallback))
+	return theme if THEMES.has(theme) else fallback
 
 
 static func set_theme(map_id: String, theme: String) -> void:

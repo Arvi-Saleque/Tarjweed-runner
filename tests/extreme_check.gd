@@ -33,6 +33,8 @@ const ExtremeEvents = preload("res://scripts/extreme/extreme_events.gd")
 const ExtremeTrack = preload("res://scripts/extreme/extreme_track.gd")
 const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
 const PlaneRig = preload("res://scripts/extreme/plane_rig.gd")
+const ExtremeMapDress = preload("res://scripts/extreme/extreme_map_dress.gd")
+const ExtremeMapProps = preload("res://scripts/extreme/extreme_map_props.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
 const LANES: Array[float] = [-2.0, 0.0, 2.0]
@@ -220,11 +222,11 @@ func _check_rules() -> void:
 		var r_min: float = (ExtremeTrack.TURN_RADIUS[diff] as Vector2).x
 		_check("track %s: real turns in 6 km, none tighter than %d m" % [diff, int(r_min)], turns >= 8 and max_k <= 1.0 / r_min + 0.0001 and finite,
 			"%d turns, tightest %.0f m" % [turns, 1.0 / maxf(max_k, 0.00001)])
-	# The old runner map (the village) keeps the old mix of set pieces; the
-	# new maps built round one (the Padma Bridge, the Karnaphuli Tunnel)
-	# always get theirs.
+	# A map with both kinds of set piece (Madhabkunda) gets both; the maps
+	# built round one (the Padma Bridge, the Karnaphuli Tunnel) always get
+	# theirs.
 	var keep_override := ExtremeMaps.override_map
-	ExtremeMaps.override_map = "village"
+	ExtremeMaps.override_map = "madhabkunda"
 	ExtremeTrack.reset(42, "runner", "extreme")
 	var piece_kinds := {}
 	for i in 1000:
@@ -318,7 +320,7 @@ class Haz:
 
 func _check_maps() -> void:
 	var old_ids := {"runner": ["village", "sundarbans"], "car": ["marine_drive", "village_road"],
-		"bike": ["tea_garden", "village_road"], "boat": ["haor", "guava_canal"]}
+		"bike": ["tea_garden"], "boat": ["haor", "guava_canal"]}
 	var ok_old := true
 	for ride: String in old_ids:
 		for id: String in old_ids[ride]:
@@ -332,8 +334,38 @@ func _check_maps() -> void:
 		for id: String in ExtremeMaps.RIDE_MAPS[ride]:
 			if not ExtremeMaps.exists(id) or ExtremeMaps.name_of(id) == "":
 				ok_new = false
-	_check("maps: 2 new maps per ride, plus Sajek for the plane", int(counts["runner"]) == 4 and int(counts["car"]) == 4
-		and int(counts["bike"]) == 4 and int(counts["boat"]) == 4 and int(counts["plane"]) == 1 and ok_new, str(counts))
+	_check("maps: 6 runner and 6 bike maps, 4 car, 4 boat, Sajek for the plane", int(counts["runner"]) == 6 and int(counts["car"]) == 4
+		and int(counts["bike"]) == 6 and int(counts["boat"]) == 4 and int(counts["plane"]) == 1 and ok_new, str(counts))
+	# Phase 2b: the bike's old village road is now the paddy path (the car
+	# keeps its own village road); every runner and bike map has its own
+	# dressed scene; the firefly village starts at night.
+	var keep_bike := ExtremeMode.get_place("bike")
+	SaveManager.set_setting(ExtremeMode.KEY_PLACE % "bike", "village_road")
+	var moved := ExtremeMode.get_place("bike")
+	ExtremeMode.set_place("bike", keep_bike)
+	_check("saves: the bike's old village road opens the paddy path", moved == "paddy_path", moved)
+	_check("maps: the car keeps its village road", ExtremeMode.RIDE_PLACES["car"].has("village_road") and ExtremeMaps.ride_of("village_road") == "car")
+	var dressed := true
+	var dress_detail := ""
+	for ride: String in ["runner", "bike"]:
+		for id: String in ExtremeMaps.RIDE_MAPS[ride]:
+			if not ExtremeMapDress.handles(ExtremeMaps.scene_of(id)):
+				dressed = false
+				dress_detail += id + " "
+	_check("maps: every runner and bike map dresses its own scene", dressed, dress_detail)
+	_check("themes: the firefly village starts at night, other maps on auto",
+		ExtremeMaps.default_theme("firefly_village") == "night" and ExtremeMaps.default_theme("padma_bridge") == "auto",
+		ExtremeMaps.default_theme("firefly_village"))
+	var kinds_ok := true
+	var kinds_detail := ""
+	for kind: String in ["fair_stall", "fair_bench", "mangrove_log", "tea_hedge", "bamboo_fallen", "pine_log"]:
+		var holder := Node3D.new()
+		ExtremeMapProps.build_into(holder, kind, RandomNumberGenerator.new())
+		if holder.get_child_count() == 0:
+			kinds_ok = false
+			kinds_detail += kind + " "
+		holder.free()
+	_check("blocks: the new block kinds all build", kinds_ok, kinds_detail)
 	var pics_ok := true
 	for ride: String in ExtremeMaps.RIDE_MAPS:
 		for id: String in ExtremeMaps.RIDE_MAPS[ride]:

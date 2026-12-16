@@ -17,10 +17,19 @@ extends RefCounted
 ##   sundarbans_canal  a muddy tidal canal between mangroves
 ##   st_martin         turquoise sea, coral rocks, sand and coconut palms
 ##   sajek             a sea of cloud below, green ridges and peaks around
+##   mela              the village fair: stalls, strings of lights, banners, a nagordola
+##   sundarbans_trail  a mud trail between mangroves and tidal channels, plank walks
+##   madhabkunda       a rocky gorge with tall waterfalls, pools, ferns and spray
+##   firefly           a village at night: ponds, lanterns, bamboo and fireflies
+##   tea_estate        tea bushes in rows up steep slopes, thin shade trees
+##   paddy             flooded green paddy fields, earth bunds, haystacks, palms
+##   bamboo            a dense bamboo forest, fallen poles, ferns and stumps
+##   nilgiri           a hill road above the clouds: a rock wall, pines, a drop
 
 const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
 const VillageScenery = preload("res://scripts/world/village_scenery.gd")
 const PlaceScenery = preload("res://scripts/world/place_scenery.gd")
+const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 
@@ -29,6 +38,8 @@ const MEGA := "res://assets/world/quaternius_nature/"
 const SKY := "res://assets/premium/environment/quaternius_sky/"
 const BRICK := Color(0.74, 0.38, 0.25)
 const BRICK_DARK := Color(0.58, 0.29, 0.2)
+const GORGE := Color(0.25, 0.25, 0.23)
+const MOSS := Color(0.26, 0.44, 0.16)
 
 ## Model key -> [file, {material name: colour}].
 const MODELS := {
@@ -64,8 +75,8 @@ const MODELS := {
 	"stone_f": [KIT + "k_stone_tallF.glb", {"_defaultMat": Color(0.5, 0.56, 0.46)}],
 	"rock_b": [KIT + "k_rock_largeB.glb", {}],
 	"rock_d": [KIT + "k_rock_largeD.glb", {}],
-	"bamboo": [KIT + "k_crops_bambooStageB.glb", {}],
-	"bamboo_young": [KIT + "k_crops_bambooStageA.glb", {}],
+	"bamboo": [KIT + "k_crops_bambooStageB.glb", {"grass": Color(0.24, 0.38, 0.12)}],
+	"bamboo_young": [KIT + "k_crops_bambooStageA.glb", {"grass": Color(0.34, 0.48, 0.16)}],
 	"coral_big": [KIT + "pk_formationLarge_rock.glb", {}],
 	"coral": [KIT + "pk_formation_rock.glb", {}],
 	"dinghy": [KIT + "pk_boat_small.glb", {}],
@@ -81,6 +92,58 @@ const MODELS := {
 	"cloud_3": [SKY + "cloud_3.glb", {}],
 	"cloud_5": [SKY + "cloud_5.glb", {}],
 	"cloud_8": [SKY + "cloud_8.glb", {}],
+	# Phase 2 (runner and bike maps)
+	"stall_red": [KIT + "ft_stallRed.glb", {}],
+	"stall_green": [KIT + "ft_stallGreen.glb", {}],
+	"stall_bench": [KIT + "ft_stallBench.glb", {}],
+	"stool": [KIT + "ft_stallStool.glb", {}],
+	"banner_red": [KIT + "ft_bannerRed.glb", {}],
+	"banner_green": [KIT + "ft_bannerGreen.glb", {}],
+	"string_lights": [KIT + "hp_lightsMulti.glb", {}],
+	"lamp_post_old": [KIT + "hp_lightpost.glb", {}],
+	"hedge_tea": [KIT + "ft_hedge.glb", {"foliage": Color(0.16, 0.38, 0.12), "stone": Color(0.4, 0.29, 0.19)}],
+	"falls": [KIT + "k_cliff_waterfall_stone.glb", {"stone": GORGE}],
+	"falls_top": [KIT + "k_cliff_waterfallTop_stone.glb", {"stone": GORGE, "grass": MOSS}],
+	"gorge": [KIT + "k_cliff_stone.glb", {"stone": GORGE}],
+	"gorge_top": [KIT + "k_cliff_top_stone.glb", {"stone": GORGE, "grass": MOSS}],
+	"gorge_block": [KIT + "k_cliff_block_stone.glb", {"stone": Color(0.28, 0.28, 0.25), "grass": MOSS}],
+	"gorge_half": [KIT + "k_cliff_half_stone.glb", {"stone": Color(0.21, 0.21, 0.19), "grass": MOSS}],
+	"cliff_top": [KIT + "k_cliff_top_rock.glb", {}],
+	"bridge_wood": [KIT + "k_bridge_wood.glb", {}],
+	"pine_tall_a": [KIT + "k_tree_pineTallA_detailed.glb", {}],
+	"pine_tall_b": [KIT + "k_tree_pineTallB_detailed.glb", {}],
+	"pine_round": [KIT + "k_tree_pineRoundC.glb", {}],
+	"pine_default": [KIT + "k_tree_pineDefaultA.glb", {}],
+	"pine_small": [KIT + "k_tree_pineSmallA.glb", {}],
+	"tree_tall": [KIT + "k_tree_tall.glb", {}],
+	"tree_thin": [KIT + "k_tree_thin.glb", {}],
+	"stump": [KIT + "k_stump_round.glb", {}],
+	"stump_old": [KIT + "k_stump_old.glb", {}],
+	"mushroom_red": [KIT + "k_mushroom_redGroup.glb", {}],
+	"mushroom_tan": [KIT + "k_mushroom_tanGroup.glb", {}],
+	"lily_large": [KIT + "k_lily_large.glb", {}],
+	"lily_small": [KIT + "k_lily_small.glb", {}],
+	"log": [KIT + "k_log.glb", {}],
+	"log_big": [KIT + "k_log_large.glb", {}],
+	"paddy": [KIT + "k_crops_wheatStageA.glb", {"grass": Color(0.36, 0.66, 0.16)}],
+	"paddy_ripe": [KIT + "k_crops_wheatStageB.glb", {"woodInner": Color(0.86, 0.72, 0.3)}],
+	"grass_large": [KIT + "k_grass_large.glb", {}],
+	"leafs": [KIT + "k_crops_leafsStageB.glb", {}],
+	"rock_tall": [KIT + "k_rock_tallA.glb", {}],
+	"rock_a": [KIT + "k_rock_largeA.glb", {}],
+	"mega_pine_2": [MEGA + "trees/Pine_2.gltf", {}],
+	"mega_pine_4": [MEGA + "trees/Pine_4.gltf", {}],
+	"tree_common_3": [MEGA + "trees/CommonTree_3.gltf", {}],
+	"tree_common_5": [MEGA + "trees/CommonTree_5.gltf", {}],
+	"rock_mega_3": [MEGA + "rocks/Rock_Medium_3.gltf", {}],
+}
+## Parts that give off light (string lights, lanterns, lamp glass): model
+## key -> {material name: glow colour}. They glow at every time of day and
+## carry a night scene (the fair, the firefly village) without real lights.
+const GLOW := {
+	"string_lights": {"lightGreen": Color(1.0, 0.86, 0.35), "lightRed": Color(1.0, 0.36, 0.3)},
+	"lantern": {"_defaultMat": Color(1.0, 0.72, 0.32)},
+	"lamp_post_old": {"_defaultMat": Color(1.0, 0.8, 0.45)},
 }
 ## Kenney kits ship very pale material colours (they look washed out and
 ## blue-white under our sun), so their materials are repainted by name.
@@ -103,10 +166,21 @@ const KENNEY_PALETTE := {
 	"red": Color(0.78, 0.2, 0.17),
 	"roof": Color(0.42, 0.25, 0.2),
 	"pylon": Color(0.86, 0.7, 0.2),
+	"foliage": Color(0.22, 0.46, 0.16),
+	"roofRed": Color(0.74, 0.16, 0.14),
+	"roofRedLight": Color(0.86, 0.24, 0.18),
+	"roofLight": Color(0.16, 0.56, 0.36),
+	"leafsDark": Color(0.14, 0.34, 0.16),
+	"woodBarkDark": Color(0.36, 0.24, 0.17),
+	"colorRed": Color(0.82, 0.18, 0.16),
+	"colorTan": Color(0.86, 0.62, 0.38),
+	"dirtDark": Color(0.4, 0.29, 0.2),
+	"trainGrey": Color(0.22, 0.22, 0.24),
 }
 const CLOUD_KEYS: Array[String] = ["cloud_1", "cloud_3", "cloud_5", "cloud_8"]
 ## Tall things seen from further away.
-const FAR_KEYS: Array[String] = ["tree_common_1", "tree_common_2", "palm_tall", "palm_long", "cliff_rock", "stone_a", "stone_c", "stone_f", "lamp_modern", "lamp_large", "cloud_1", "cloud_3", "cloud_5", "cloud_8", "coral_big"]
+const FAR_KEYS: Array[String] = ["tree_common_1", "tree_common_2", "palm_tall", "palm_long", "cliff_rock", "stone_a", "stone_c", "stone_f", "lamp_modern", "lamp_large", "cloud_1", "cloud_3", "cloud_5", "cloud_8", "coral_big",
+	"falls", "falls_top", "cliff_top", "gorge", "gorge_top", "gorge_block", "pine_tall_a", "pine_tall_b", "pine_round", "mega_pine_2", "mega_pine_4", "tree_tall", "tree_thin", "tree_common_3", "tree_common_5", "string_lights", "lamp_post_old", "banner_red", "banner_green"]
 
 ## Side ground colours (painted ground in NatureFX style) for land maps.
 const GROUND := {
@@ -116,6 +190,14 @@ const GROUND := {
 	"karnaphuli": Color(0.36, 0.5, 0.26),
 	"madhupur": Color(0.33, 0.47, 0.2),
 	"kaptai": Color(0.34, 0.5, 0.22),
+	"mela": Color(0.38, 0.3, 0.19),
+	"sundarbans_trail": Color(0.21, 0.18, 0.12),
+	"madhabkunda": Color(0.27, 0.4, 0.19),
+	"firefly": Color(0.3, 0.45, 0.2),
+	"tea_estate": Color(0.29, 0.47, 0.17),
+	"paddy": Color(0.42, 0.56, 0.22),
+	"bamboo": Color(0.3, 0.42, 0.17),
+	"nilgiri": Color(0.44, 0.43, 0.28),
 }
 ## Water colours [deep, shallow, far].
 const WATER := {
@@ -124,6 +206,10 @@ const WATER := {
 	"kaptai": [Color(0.04, 0.3, 0.42), Color(0.12, 0.5, 0.58), Color(0.3, 0.55, 0.72)],
 	"sundarbans_canal": [Color(0.06, 0.17, 0.13), Color(0.16, 0.28, 0.2), Color(0.3, 0.42, 0.4)],
 	"st_martin": [Color(0.02, 0.38, 0.5), Color(0.1, 0.66, 0.68), Color(0.24, 0.6, 0.8)],
+	"sundarbans_trail": [Color(0.07, 0.09, 0.05), Color(0.2, 0.2, 0.12), Color(0.26, 0.28, 0.2)],
+	"madhabkunda": [Color(0.03, 0.22, 0.26), Color(0.12, 0.42, 0.44), Color(0.3, 0.52, 0.58)],
+	"firefly": [Color(0.03, 0.1, 0.1), Color(0.1, 0.22, 0.2), Color(0.2, 0.3, 0.34)],
+	"paddy": [Color(0.16, 0.26, 0.14), Color(0.32, 0.42, 0.24), Color(0.46, 0.56, 0.5)],
 }
 
 static var _meshes: Dictionary = {}
@@ -161,6 +247,30 @@ static func ground(chunk: Node3D, scene: String, chunk_length: float, path_width
 		"sundarbans_canal", "st_martin":
 			_plane(chunk, -120.0, -half, chunk_length, -0.12, water_material(scene))
 			_plane(chunk, half, 120.0, chunk_length, -0.12, water_material(scene))
+		"sundarbans_trail":
+			# A mud bank by the trail, a tidal channel, then the forest floor.
+			for side in [-1.0, 1.0]:
+				_plane(chunk, side * half, side * (half + 2.6), chunk_length, -0.05, ground_material(scene))
+				_plane(chunk, side * (half + 2.4), side * (half + 12.0), chunk_length, -0.3, water_material(scene))
+				_plane(chunk, side * (half + 11.8), side * 70.0, chunk_length, -0.05, ground_material(scene))
+		"paddy":
+			# An earth bund along the path, then the flooded paddy.
+			for side in [-1.0, 1.0]:
+				_plane(chunk, side * half, side * (half + 1.3), chunk_length, -0.02, ground_material(scene))
+				_plane(chunk, side * (half + 1.2), side * 18.5, chunk_length, -0.14, water_material(scene))
+				_plane(chunk, side * 18.3, side * 70.0, chunk_length, -0.03, ground_material(scene))
+		"tea_estate":
+			# The tea slopes climb away from the road on both sides.
+			for side in [-1.0, 1.0]:
+				_plane(chunk, side * half, side * (half + 1.2), chunk_length, -0.05, ground_material(scene))
+				_slope(chunk, side, half + 1.0, 70.0, TEA_RISE, chunk_length, ground_material(scene))
+		"nilgiri":
+			# A rock wall rises on the left; on the right a narrow verge, then a
+			# long drop to a sea of cloud in the valley.
+			_plane(chunk, -60.0, -half, chunk_length, -0.05, ground_material(scene))
+			_plane(chunk, half, half + 3.4, chunk_length, -0.05, ground_material(scene))
+			_slope(chunk, 1.0, half + 3.2, half + 9.0, -1.6, chunk_length, ground_material(scene))
+			PlaceScenery._add_plane(chunk, "ValleyCloud", half + 8.0, 170.0, chunk_length, -14.0, _cloud_material())
 		_:
 			_plane(chunk, -60.0, -half, chunk_length, -0.05, ground_material(scene))
 			_plane(chunk, half, 60.0, chunk_length, -0.05, ground_material(scene))
@@ -168,6 +278,40 @@ static func ground(chunk: Node3D, scene: String, chunk_length: float, path_width
 
 static func _plane(chunk: Node3D, x_a: float, x_b: float, chunk_length: float, y: float, mat: Material) -> void:
 	PlaceScenery._add_plane(chunk, "MapGround", minf(x_a, x_b), maxf(x_a, x_b), chunk_length, y, mat)
+
+
+## How steeply the tea slopes rise (metres up per metre out).
+const TEA_RISE := 0.24
+
+
+## A sloped strip of ground from x_a to x_b (measured outwards on `side`),
+## rising `rise` metres per metre (negative: falling away).
+static func _slope(chunk: Node3D, side: float, x_a: float, x_b: float, rise: float, chunk_length: float, mat: Material) -> void:
+	var width := x_b - x_a
+	var plane := PlaneMesh.new()
+	var run := width * sqrt(1.0 + rise * rise)
+	plane.size = Vector2(run, chunk_length)
+	plane.subdivide_width = 3
+	plane.subdivide_depth = 6
+	var mi := MeshInstance3D.new()
+	mi.name = "MapSlope"
+	mi.mesh = plane
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mid := (x_a + x_b) * 0.5
+	mi.position = Vector3(side * mid, -0.05 + rise * width * 0.5, -chunk_length * 0.5)
+	mi.rotation.z = atan(rise) * side
+	chunk.add_child(mi)
+
+
+## The height of the tea slope at distance x from the middle of the road.
+static func tea_y(x: float) -> float:
+	return maxf(absf(x) - 5.0, 0.0) * TEA_RISE
+
+
+static func _cloud_material() -> Material:
+	_cloud_sea(null, 0.0)
+	return _mats["cloud_sea"]
 
 
 static func ground_material(scene: String) -> Material:
@@ -208,6 +352,14 @@ static func water_material(scene: String) -> Material:
 		if scene == "st_martin":
 			sm.set_shader_parameter("crest_amount", 0.7)
 			sm.set_shader_parameter("reflect_amount", 0.25)
+		elif ["sundarbans_trail", "paddy", "firefly", "madhabkunda"].has(scene):
+			# Still, muddy or shaded water: little sky in it, no white caps.
+			sm.set_shader_parameter("crest_amount", 0.0)
+			sm.set_shader_parameter("reflect_amount", 0.08)
+			# Dull, not glassy: a mirror-like gloss turns it sky blue.
+			sm.set_shader_parameter("gloss_roughness", 0.5)
+			sm.set_shader_parameter("gloss_specular", 0.2)
+			sm.set_shader_parameter("sparkle", 0.0)
 		mat = sm
 	else:
 		var plain := StandardMaterial3D.new()
@@ -247,7 +399,8 @@ static func _cloud_sea(chunk: Node3D, chunk_length: float) -> void:
 		mat.uv1_world_triplanar = true
 		mat.uv1_scale = Vector3(0.025, 0.025, 0.025)
 		_mats["cloud_sea"] = mat
-	PlaceScenery._add_plane(chunk, "CloudSea", -140.0, 140.0, chunk_length, -4.0, mat)
+	if chunk != null:
+		PlaceScenery._add_plane(chunk, "CloudSea", -140.0, 140.0, chunk_length, -4.0, mat)
 
 
 # =============================================================================
@@ -286,6 +439,22 @@ static func dress(chunk: Node3D, scene: String, chunk_length: float) -> void:
 			_st_martin(plan, village, rng, L, idx, rich)
 		"sajek":
 			_sajek(plan, village, rng, L, idx, rich)
+		"mela":
+			_mela(plan, village, rng, L, idx, rich)
+		"sundarbans_trail":
+			_trail(plan, village, rng, L, idx, rich)
+		"madhabkunda":
+			_madhabkunda(plan, village, rng, L, idx, rich)
+		"firefly":
+			_firefly(plan, village, rng, L, idx, rich)
+		"tea_estate":
+			_tea_estate(plan, village, rng, L, idx, rich)
+		"paddy":
+			_paddy(plan, village, rng, L, idx, rich)
+		"bamboo":
+			_bamboo(plan, village, rng, L, idx, rich)
+		"nilgiri":
+			_nilgiri(plan, village, rng, L, idx, rich)
 	_build(root, plan, level)
 	if not (village["items"] as Dictionary).is_empty():
 		var profile: Dictionary = VillageScenery.PROFILES.get(level, VillageScenery.PROFILES["medium"])
@@ -505,6 +674,292 @@ static func _sajek(plan: Dictionary, village: Dictionary, rng: RandomNumberGener
 			_put(plan, ["stone_a", "stone_c", "stone_f"][rng.randi() % 3], Vector3(side * rng.randf_range(34.0, 64.0), -8.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(14.0, 22.0))
 
 
+# --- Village fair (mela) -------------------------------------------------------
+
+static func _mela(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	var root := _current_root
+	for side: float in [-1.0, 1.0]:
+		var face := PI * 0.5 * -side
+		# A row of stalls facing the path, red, green and plain in turn.
+		var z := -rng.randf_range(0.5, 2.0)
+		var n := 0
+		while z > -L + 1.0:
+			var key: String = ["stall_red", "stall_green"][posmod(idx + n + (1 if side > 0 else 0), 2)]
+			_put(plan, key, Vector3(side * 7.6, 0.0, z - 1.6), face, 2.6)
+			if rng.randf() < 0.4:
+				_put(plan, "stool", Vector3(side * 5.6, 0.0, z - rng.randf_range(0.6, 2.6)), rng.randf() * TAU, 0.42)
+			z -= rng.randf_range(4.2, 5.0)
+			n += 1
+		# A string of lights along the stall fronts, held up by lamp posts.
+		var lz := -0.3
+		while lz > -L:
+			_put(plan, "string_lights", Vector3(side * 5.25, 3.05, lz - 0.95), PI * 0.5, 0.6)
+			lz -= 1.9
+		_put(plan, "lamp_post_old", Vector3(side * 5.1, 0.0, -1.0), 0.0, 3.4)
+		_put(plan, "lamp_post_old", Vector3(side * 5.1, 0.0, -L * 0.5 - 1.0), 0.0, 3.4)
+		_put(plan, "lantern", Vector3(side * 4.75, 0.0, -L * 0.25), 0.0, 1.7)
+		_put(plan, "lantern", Vector3(side * 4.75, 0.0, -L * 0.75), 0.0, 1.7)
+		# Banners and paper flags behind, then the village: tin houses and trees.
+		_put(plan, ["banner_red", "banner_green"][posmod(idx + (1 if side > 0 else 0), 2)], Vector3(side * 9.4, 0.0, _z(rng, L)), face, 3.6)
+		_v(village, "flags", Vector3(side * 10.6, 0.0, -rng.randf_range(2.0, 6.0)), 0.0, 1.0)
+		if rng.randf() < float(0.45 * rich + 0.1):
+			_v(village, "balloons", Vector3(side * rng.randf_range(4.9, 5.3), 0.0, _z(rng, L)), rng.randf() * TAU, 1.0)
+		if posmod(idx + (0 if side < 0 else 2), 4) == 1:
+			_v(village, "house_tin", Vector3(side * rng.randf_range(15.0, 19.0), 0.0, -L * 0.5), PI * 0.5 * -side, 1.0)
+		for i in 2:
+			_put(plan, "tree_common_%d" % [1, 2, 3][rng.randi() % 3], Vector3(side * rng.randf_range(20.0, 34.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(6.0, 9.0))
+		if rng.randf() < 0.5:
+			_v(village, "taal", Vector3(side * rng.randf_range(16.0, 30.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.9, 1.2))
+	# Strings of lights across the path, high over the riders, on tall posts.
+	if posmod(idx, 2) == 0:
+		var cz := -L * 0.5
+		for side: float in [-1.0, 1.0]:
+			_put(plan, "lamp_post_old", Vector3(side * 4.7, 0.0, cz), 0.0, 5.6)
+		for i in 5:
+			_put(plan, "string_lights", Vector3(-3.8 + float(i) * 1.9, 5.3, cz), 0.0, 0.6)
+	# The nagordola, every few chunks on one side or the other.
+	if posmod(idx, 4) == 2:
+		var wside := 1.0 if posmod(idx / 4, 2) == 0 else -1.0
+		var wx := wside * 21.0
+		_v(village, "wheel_stand", Vector3(wx, 0.0, -L * 0.5), PI * 0.5, 1.0)
+		PlaceScenery._add_wheel(root, Vector3(wx, PlaceMeshes.WHEEL_HUB_Y, -L * 0.5), true, 160.0)
+
+
+# --- Sundarbans trail ------------------------------------------------------------
+
+static func _trail(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		# Breathing roots in the mud by the trail, a plank walk now and then.
+		for i in int(7 * rich) + 2:
+			_v(village, "roots", Vector3(side * rng.randf_range(4.5, 6.4), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.7, 1.1))
+		if posmod(idx + (0 if side < 0 else 2), 3) == 0:
+			var pz := -rng.randf_range(2.0, L - 6.0)
+			for k in 3:
+				_put(plan, "bridge_wood", Vector3(side * (7.4 + float(k) * 1.95), -0.32, pz), PI * 0.5, 0.78)
+		# Mangroves across the channel, golpata at the water's edge.
+		_v(village, "bank_mud", Vector3(side * 16.6, -0.05, -L * 0.25), 0.0 if side < 0 else PI, 1.0)
+		_v(village, "bank_mud", Vector3(side * 16.6, -0.05, -L * 0.75), 0.0 if side < 0 else PI, 1.0)
+		for i in int(5 * rich) + 2:
+			var kind: String = ["sundari", "keora", "garan", "sundari"][rng.randi() % 4]
+			_v(village, kind, Vector3(side * rng.randf_range(16.5, 28.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(1.0, 1.4))
+		for i in 2:
+			_v(village, "golpata", Vector3(side * rng.randf_range(6.4, 7.0), -0.1, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.6, 0.85))
+		for i in 2:
+			_put(plan, "tree_common_%d" % [1, 2][rng.randi() % 2], Vector3(side * rng.randf_range(28.0, 40.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(6.5, 9.0))
+		if rng.randf() < 0.4:
+			_put(plan, ["log", "stump_old"][rng.randi() % 2], Vector3(side * rng.randf_range(4.8, 6.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.5, 0.8))
+		if rng.randf() < 0.35:
+			_put(plan, ["mushroom_tan", "mushroom_red"][rng.randi() % 2], Vector3(side * rng.randf_range(4.6, 5.8), 0.0, _z(rng, L)), rng.randf() * TAU, 0.35)
+		for i in int(3 * rich):
+			_put(plan, "fern", Vector3(side * rng.randf_range(4.6, 6.6), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.6, 0.9))
+	if posmod(idx, 7) == 3:
+		_v(village, "crocodile", Vector3((1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(9.0, 12.0), -0.25, _z(rng, L)), rng.randf() * TAU, 1.0)
+	if rng.randf() < 0.25:
+		_v(village, "boat", Vector3((1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(9.0, 13.0), -0.32, _z(rng, L)), rng.randf_range(-0.3, 0.3), 1.0)
+
+
+# --- Madhabkunda waterfall ---------------------------------------------------------
+
+## The gorge walls: stone wall pieces `tiers` high with mossy tops, broken
+## up by blocks and tall stones at the foot; a waterfall where falls_at is.
+static func _gorge_wall(plan: Dictionary, rng: RandomNumberGenerator, L: float, side: float, x: float, size: float, tiers: int, falls_at: float) -> void:
+	var yaw := PI * 0.5 * side
+	var z := 0.0
+	while z > -L - size * 0.5:
+		var here := z - size * 0.5
+		var is_falls := falls_at <= 0.0 and absf(here - falls_at) < size * 1.4
+		var wx := x + (0.0 if is_falls else rng.randf_range(-0.6, 0.9))
+		var high := tiers if is_falls else tiers - (1 if rng.randf() < 0.3 else 0)
+		for t in high:
+			var key := "gorge"
+			if is_falls:
+				key = "falls_top" if t == high - 1 else "falls"
+			elif t == high - 1:
+				key = "gorge_top"
+			_put(plan, key, Vector3(side * wx, float(t) * size - 0.3, here), yaw, size)
+		if not is_falls:
+			if rng.randf() < 0.55:
+				_put(plan, ["gorge_block", "gorge_half"][rng.randi() % 2], Vector3(side * (wx - rng.randf_range(1.2, 2.4)), -0.2, here + rng.randf_range(-1.5, 1.5)), yaw + PI * float(rng.randi() % 2) * 0.5, rng.randf_range(2.0, 3.4))
+			if rng.randf() < 0.45:
+				_put(plan, ["rock_tall", "rock_mega_3", "rock_tall"][rng.randi() % 3], Vector3(side * (wx - rng.randf_range(1.0, 2.0)), -0.2, here + rng.randf_range(-2.0, 2.0)), rng.randf() * TAU, rng.randf_range(2.0, 4.0))
+		z -= size
+	# Trees along the top of the wall and hanging green on its face.
+	for i in 3:
+		_put(plan, ["tree_common_1", "tree_common_3", "tree_tall"][rng.randi() % 3], Vector3(side * (x + rng.randf_range(2.0, 9.0)), float(tiers) * size - 0.6, _z(rng, L)), rng.randf() * TAU, rng.randf_range(6.0, 8.5))
+	for i in 3:
+		_put(plan, ["fern", "bush_common"][rng.randi() % 2], Vector3(side * (x - 0.5), rng.randf_range(2.0, float(tiers) * size - 2.0), _z(rng, L)), rng.randf() * TAU, rng.randf_range(1.0, 1.6))
+
+
+static func _madhabkunda(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	var root := _current_root
+	for side: float in [-1.0, 1.0]:
+		# Every few chunks the gorge opens to a tall waterfall and its pool.
+		var has_falls := posmod(idx + (0 if side < 0 else 2), 3) == 0
+		var falls_z := -L * 0.5 if has_falls else 1.0
+		var wall_x := 14.0 if has_falls else rng.randf_range(11.5, 13.0)
+		_gorge_wall(plan, rng, L, side, wall_x, 5.0, 3, falls_z)
+		if has_falls:
+			PlaceScenery._add_plane(root, "FallsPool", minf(side * 6.4, side * 14.5), maxf(side * 6.4, side * 14.5), L, -0.18, water_material("madhabkunda"))
+			# Spray where the water lands, rocks round the pool.
+			for i in 4:
+				_put(plan, CLOUD_KEYS[rng.randi() % 4], Vector3(side * rng.randf_range(12.0, 14.5), rng.randf_range(0.0, 1.2), falls_z + rng.randf_range(-4.0, 4.0)), rng.randf() * TAU, rng.randf_range(1.4, 2.4))
+			for i in 5:
+				_put(plan, ["rock_b", "rock_d", "rock_mega_1", "rock_mega_3"][rng.randi() % 4], Vector3(side * rng.randf_range(6.6, 14.0), -0.25, falls_z + rng.randf_range(-8.0, 8.0)), rng.randf() * TAU, rng.randf_range(0.8, 1.8))
+		else:
+			# The forest floor between the path and the wall.
+			for i in int(6 * rich) + 2:
+				_put(plan, ["fern", "bush_common", "grass_tall", "fern"][rng.randi() % 4], Vector3(side * rng.randf_range(4.6, 10.5), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.6, 1.1))
+			for i in 2:
+				_put(plan, ["tree_common_3", "tree_common_5", "tree_tall"][rng.randi() % 3], Vector3(side * rng.randf_range(7.0, 10.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(5.5, 8.0))
+			if rng.randf() < 0.6:
+				_put(plan, ["rock_a", "rock_tall", "rock_mega_2"][rng.randi() % 3], Vector3(side * rng.randf_range(5.2, 9.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.9, 1.8))
+		if rng.randf() < 0.3:
+			_put(plan, "log", Vector3(side * rng.randf_range(4.8, 6.0), 0.0, _z(rng, L)), rng.randf() * TAU, 0.6)
+		if rng.randf() < 0.3:
+			_put(plan, "mushroom_tan", Vector3(side * rng.randf_range(4.7, 6.0), 0.0, _z(rng, L)), rng.randf() * TAU, 0.35)
+
+
+# --- Firefly village -------------------------------------------------------------
+
+static func _firefly(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	var root := _current_root
+	for side: float in [-1.0, 1.0]:
+		# Lantern posts along the path (a lantern hung on a fence post).
+		if posmod(idx + (0 if side < 0 else 1), 2) == 0:
+			var lz := _z(rng, L)
+			_put(plan, "fence", Vector3(side * 4.9, 0.0, lz), PI * 0.5, 0.9)
+			_put(plan, "lantern", Vector3(side * 4.75, 0.0, lz - 0.8), 0.0, 1.6)
+		# A pond with lily pads and shapla, or a homestead, in turn.
+		if posmod(idx + (1 if side > 0 else 0), 3) == 0:
+			var px := side * rng.randf_range(9.0, 11.0)
+			PlaceScenery._add_plane(root, "Pond", minf(px - side * 3.4, px + side * 7.0), maxf(px - side * 3.4, px + side * 7.0), L, -0.12, water_material("firefly"))
+			for i in int(6 * rich) + 2:
+				_put(plan, ["lily_large", "lily_small", "lily_small"][rng.randi() % 3], Vector3(px + side * rng.randf_range(-2.8, 6.0), -0.1, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.3, 0.55))
+			for i in 2:
+				_v(village, "shapla", Vector3(px + side * rng.randf_range(-2.0, 5.0), -0.1, _z(rng, L)), rng.randf() * TAU, 1.0)
+			for i in 3:
+				_v(village, "reeds", Vector3(px - side * rng.randf_range(2.6, 3.4), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.8, 1.1))
+		else:
+			_v(village, "house_tin", Vector3(side * rng.randf_range(12.0, 15.0), 0.0, -L * 0.5), PI * 0.5 * -side, 1.0)
+			_put(plan, "lantern", Vector3(side * rng.randf_range(9.0, 10.0), 0.0, -L * 0.5 + rng.randf_range(-3.0, 3.0)), 0.0, 1.6)
+			_v(village, "haystack", Vector3(side * rng.randf_range(8.0, 10.0), 0.0, _z(rng, L)), rng.randf() * TAU, 1.0)
+		_v(village, "bamboo", Vector3(side * rng.randf_range(18.0, 26.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.9, 1.2))
+		_v(village, "banana", Vector3(side * rng.randf_range(16.0, 22.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.9, 1.1))
+		if rng.randf() < 0.5:
+			_v(village, "taal", Vector3(side * rng.randf_range(20.0, 32.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.9, 1.2))
+		for i in 2:
+			_put(plan, "tree_common_%d" % [1, 2, 3][rng.randi() % 3], Vector3(side * rng.randf_range(26.0, 40.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(6.5, 9.0))
+		for i in int(4 * rich):
+			_put(plan, ["grass_tall", "bush_common"][rng.randi() % 2], Vector3(side * rng.randf_range(4.7, 7.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.5, 0.8))
+	fireflies(root, rng, L, int(60 * rich) + 12, Vector2(4.4, 16.0))
+
+
+# --- Tea estate (Sreemangal) -------------------------------------------------------
+
+static func _tea_estate(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		# Rows of tea bushes up the slope, cut flat on top, with paths between.
+		var rows := 9 if rich > 0.6 else 6
+		for r in rows:
+			var x := 6.6 + float(r) * 1.85
+			var y := tea_y(x) - 0.1
+			var z := -rng.randf_range(0.0, 1.2)
+			while z > -L:
+				_put(plan, "hedge_tea", Vector3(side * x, y, z - 2.0), 0.0, 1.0)
+				z -= 4.0
+		# Thin shade trees standing among the rows.
+		for i in 4:
+			var tx := rng.randf_range(7.0, 6.6 + float(rows) * 1.85)
+			_put(plan, ["tree_thin", "tree_tall", "tree_thin"][rng.randi() % 3], Vector3(side * tx, tea_y(tx) - 0.1, _z(rng, L)), rng.randf() * TAU, rng.randf_range(7.0, 10.0))
+		# Tea hills further off and a stall by the road now and then.
+		if posmod(idx + (0 if side < 0 else 2), 3) == 0:
+			_v(village, "tea_hill", Vector3(side * rng.randf_range(54.0, 70.0), tea_y(54.0) - 3.0, -L * 0.5), rng.randf() * TAU, rng.randf_range(1.0, 1.3))
+		if posmod(idx + (0 if side < 0 else 3), 7) == 0:
+			_v(village, "tea_stall", Vector3(side * 6.0, 0.0, -L * 0.5), PI * 0.5 * -side, 1.0)
+		for i in int(3 * rich):
+			_put(plan, "grass_tall", Vector3(side * rng.randf_range(4.6, 5.6), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.5, 0.8))
+
+
+# --- Paddy field path ----------------------------------------------------------
+
+static func _paddy(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		# Young paddy standing in the water in neat lines (ripe patches now and then).
+		var ripe := posmod(idx + (0 if side < 0 else 3), 5) == 0
+		var step := 1.3 if rich > 0.6 else 1.7
+		var x := 5.9
+		while x < 17.0:
+			var z := -rng.randf_range(0.1, 0.6)
+			while z > -L:
+				_put(plan, "paddy_ripe" if ripe else "paddy", Vector3(side * (x + rng.randf_range(-0.1, 0.1)), -0.14, z), rng.randf() * TAU, rng.randf_range(0.55, 0.7))
+				z -= step
+			x += step
+		# Grass on the bund, a fence or a haystack beside the path.
+		for i in int(4 * rich) + 1:
+			_put(plan, "grass_large", Vector3(side * rng.randf_range(4.4, 5.2), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.3, 0.45))
+		if rng.randf() < 0.45:
+			_v(village, "haystack", Vector3(side * rng.randf_range(19.0, 26.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.9, 1.2))
+		if rng.randf() < 0.6:
+			_v(village, "taal", Vector3(side * rng.randf_range(18.0, 34.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.9, 1.25))
+		if posmod(idx + (0 if side < 0 else 2), 5) == 1:
+			_v(village, "house_tin", Vector3(side * rng.randf_range(28.0, 34.0), 0.0, -L * 0.5), PI * 0.5 * -side, 1.0)
+			_v(village, "banana", Vector3(side * rng.randf_range(24.0, 27.0), 0.0, -L * 0.5 + 4.0), rng.randf() * TAU, 1.0)
+		for i in 2:
+			_put(plan, "tree_common_%d" % [1, 2][rng.randi() % 2], Vector3(side * rng.randf_range(36.0, 50.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(6.5, 9.0))
+		if rng.randf() < 0.25:
+			_v(village, "egret", Vector3(side * rng.randf_range(7.0, 14.0), -0.1, _z(rng, L)), rng.randf() * TAU, 1.0)
+
+
+# --- Bamboo forest ----------------------------------------------------------------
+
+static func _bamboo(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		# Clumps of tall bamboo close to the trail, growing denser further in.
+		var clumps := int(9 * rich) + 4
+		for c in clumps:
+			var cx := side * (4.9 + pow(rng.randf(), 1.4) * 20.0)
+			var cz := _z(rng, L)
+			for k in rng.randi_range(4, 7):
+				var key := "bamboo" if rng.randf() < 0.75 else "bamboo_young"
+				_put_lean(plan, key, Vector3(cx + rng.randf_range(-0.8, 0.8), 0.0, cz + rng.randf_range(-0.8, 0.8)), rng.randf() * TAU, rng.randf_range(5.5, 8.5), rng.randf_range(0.0, 0.16), 0.42)
+		# Ferns and leaf litter on the ground, a stump, an old log.
+		for i in int(6 * rich) + 2:
+			_put(plan, ["fern", "leafs", "fern", "grass_tall"][rng.randi() % 4], Vector3(side * rng.randf_range(4.6, 12.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.5, 0.9))
+		if rng.randf() < 0.4:
+			_put(plan, ["stump", "stump_old"][rng.randi() % 2], Vector3(side * rng.randf_range(4.8, 8.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.4, 0.7))
+		if rng.randf() < 0.3:
+			_put(plan, "log", Vector3(side * rng.randf_range(5.0, 9.0), 0.0, _z(rng, L)), rng.randf() * TAU, 0.6)
+		if rng.randf() < 0.3:
+			_put(plan, "mushroom_red", Vector3(side * rng.randf_range(4.7, 7.0), 0.0, _z(rng, L)), rng.randf() * TAU, 0.3)
+		# Taller trees behind the bamboo.
+		for i in 2:
+			_put(plan, ["tree_common_3", "tree_common_5"][rng.randi() % 2], Vector3(side * rng.randf_range(24.0, 36.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(7.0, 10.0))
+
+
+# --- Nilgiri offroad ----------------------------------------------------------------
+
+static func _nilgiri(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	# Left: the hill rises as a rock wall with pines on its shelves.
+	_gorge_wall(plan, rng, L, -1.0, 8.2, 4.6, 2, 1.0)
+	for i in 4:
+		var px := -rng.randf_range(10.0, 26.0)
+		_put(plan, ["pine_tall_a", "pine_tall_b", "mega_pine_2", "mega_pine_4", "pine_round"][rng.randi() % 5], Vector3(px, 9.0 + rng.randf_range(-0.5, 2.0), _z(rng, L)), rng.randf() * TAU, rng.randf_range(7.0, 11.0))
+	for i in int(4 * rich) + 1:
+		_put(plan, ["rock_a", "rock_mega_1", "grass_tall"][rng.randi() % 3], Vector3(-rng.randf_range(4.6, 6.4), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.5, 1.2))
+	# Right: a narrow verge with a few pines at the edge of the drop.
+	for i in 2:
+		_put(plan, ["pine_small", "pine_default", "mega_pine_4"][rng.randi() % 3], Vector3(rng.randf_range(5.6, 7.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(3.5, 6.0))
+	if rng.randf() < 0.5:
+		_put(plan, "fence", Vector3(4.9, 0.0, _z(rng, L)), PI * 0.5, 0.9)
+	# The valley: puffs of cloud below, blue ranges far away.
+	for i in int(3 * rich) + 2:
+		_put(plan, CLOUD_KEYS[rng.randi() % 4], Vector3(rng.randf_range(16.0, 80.0), rng.randf_range(-13.0, -8.0), _z(rng, L)), rng.randf() * TAU, rng.randf_range(2.5, 5.0))
+	if posmod(idx, 2) == 0:
+		_v(village, "blue_hill", Vector3(rng.randf_range(70.0, 90.0), -16.0, -L * 0.5), PI, rng.randf_range(1.6, 2.1))
+	if posmod(idx, 3) == 1:
+		_v(village, "tea_hill", Vector3(rng.randf_range(40.0, 55.0), -16.0, -L * 0.5), rng.randf() * TAU, rng.randf_range(1.0, 1.4))
+
+
 # =============================================================================
 # Batching
 # =============================================================================
@@ -521,6 +976,15 @@ static func _put(plan: Dictionary, key: String, pos: Vector3, yaw: float, height
 	if not plan.has(key):
 		plan[key] = []
 	(plan[key] as Array).append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * height), pos))
+
+
+## The same, leaning `tilt` radians away from upright (bamboo, reeds).
+## `slim` narrows it (1.0 keeps the model's own proportions).
+static func _put_lean(plan: Dictionary, key: String, pos: Vector3, yaw: float, height: float, tilt: float, slim: float = 1.0) -> void:
+	if not plan.has(key):
+		plan[key] = []
+	var basis := Basis(Vector3.UP, yaw) * Basis(Vector3(1.0, 0.0, 0.0), tilt) * Basis.from_scale(Vector3(slim, 1.0, slim) * height)
+	(plan[key] as Array).append(Transform3D(basis, pos))
 
 
 static func _build(root: Node3D, plan: Dictionary, level: String) -> void:
@@ -561,13 +1025,13 @@ static func mesh_for(key: String) -> ArrayMesh:
 			if str(spec[0]).begins_with(KIT):
 				recolor = KENNEY_PALETTE.duplicate()
 			recolor.merge(spec[1], true)
-			mesh = _merge(node, recolor)
+			mesh = _merge(node, recolor, GLOW.get(key, {}))
 			node.free()
 	_meshes[key] = mesh
 	return mesh
 
 
-static func _merge(node: Node, recolor: Dictionary) -> ArrayMesh:
+static func _merge(node: Node, recolor: Dictionary, glow: Dictionary = {}) -> ArrayMesh:
 	var parts: Array = []
 	_collect(node, Transform3D.IDENTITY, parts)
 	if parts.is_empty():
@@ -597,7 +1061,7 @@ static func _merge(node: Node, recolor: Dictionary) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	for mkey: Variant in order:
 		var st: SurfaceTool = by_mat[mkey]
-		st.set_material(_matte(mkey as Material if mkey is Material else null, recolor))
+		st.set_material(_matte(mkey as Material if mkey is Material else null, recolor, glow))
 		st.commit(out)
 	return out
 
@@ -612,13 +1076,25 @@ static func _collect(node: Node, xform: Transform3D, parts: Array) -> void:
 		_collect(child, here, parts)
 
 
-static func _matte(src: Material, recolor: Dictionary) -> Material:
+static func _matte(src: Material, recolor: Dictionary, glow: Dictionary = {}) -> Material:
 	if src == null:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.8, 0.8, 0.8)
 		return m
 	if not (src is StandardMaterial3D):
 		return src
+	# Kenney's waterfall water: falling white streaks.
+	if src.resource_name == "water":
+		return falls_material()
+	if glow.has(src.resource_name):
+		var lit := StandardMaterial3D.new()
+		var c: Color = glow[src.resource_name]
+		lit.albedo_color = c
+		lit.emission_enabled = true
+		lit.emission = c
+		lit.emission_energy_multiplier = 2.2
+		lit.roughness = 0.6
+		return lit
 	var mat := (src as StandardMaterial3D).duplicate() as StandardMaterial3D
 	if mat.metallic > 0.5:
 		mat.metallic = 0.0
@@ -626,3 +1102,104 @@ static func _matte(src: Material, recolor: Dictionary) -> Material:
 	if recolor.has(src.resource_name):
 		mat.albedo_color = recolor[src.resource_name]
 	return mat
+
+
+
+# =============================================================================
+# Moving water and fireflies (shaders: no extra models)
+# =============================================================================
+
+const FALLS_SHADER := """
+shader_type spatial;
+render_mode cull_disabled;
+varying vec3 v_world;
+float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+void vertex() {
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float across = (v_world.x + v_world.z) * 2.6;
+	float col = floor(across);
+	float speed = 0.9 + h1(col) * 0.6;
+	float s = fract(v_world.y * 0.22 + TIME * speed + h1(col + 7.0));
+	float streak = smoothstep(0.0, 0.3, s) * smoothstep(1.0, 0.55, s);
+	float edge = abs(fract(across) - 0.5) * 2.0;
+	vec3 deep = vec3(0.36, 0.62, 0.72);
+	vec3 white = vec3(0.92, 0.97, 1.0);
+	vec3 c = mix(deep, white, clamp(streak * (1.0 - edge * 0.5) + 0.25 * h1(col + 3.0), 0.0, 1.0));
+	ALBEDO = c;
+	ROUGHNESS = 0.2;
+	SPECULAR = 0.6;
+	EMISSION = c * 0.12;
+}
+"""
+
+## Falling water for the Kenney waterfall pieces.
+static func falls_material() -> Material:
+	if not _mats.has("falls"):
+		var sh := Shader.new()
+		sh.code = FALLS_SHADER
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
+		_mats["falls"] = sm
+	return _mats["falls"]
+
+
+const FIREFLY_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec4 glow : source_color = vec4(0.78, 1.0, 0.38, 1.0);
+uniform float size = 0.3;
+varying float v_on;
+void vertex() {
+	float id = float(INSTANCE_ID) + INSTANCE_CUSTOM.x * 97.0;
+	float t = TIME * (0.35 + fract(id * 0.37) * 0.35) + id * 1.7;
+	vec3 drift = vec3(sin(t) * 0.7, sin(t * 1.3 + id) * 0.4, cos(t * 0.8) * 0.7);
+	// Face the camera: the quad's corners laid out along the view's axes.
+	vec3 world_corner = (INV_VIEW_MATRIX[0].xyz * VERTEX.x + INV_VIEW_MATRIX[1].xyz * VERTEX.y) * size;
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(world_corner, 0.0)).xyz + drift;
+	v_on = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(TIME * (1.4 + fract(id * 0.61)) + id * 3.1), 3.0);
+}
+void fragment() {
+	float d = length(UV - vec2(0.5)) * 2.0;
+	float a = clamp(1.0 - d, 0.0, 1.0);
+	a = a * a;
+	ALBEDO = glow.rgb * a * v_on * 2.2;
+	ALPHA = a * v_on;
+}
+"""
+
+static var _firefly_mesh: QuadMesh
+
+
+## A cloud of fireflies over a chunk: tiny glowing dots that drift and blink.
+static func fireflies(root: Node3D, rng: RandomNumberGenerator, L: float, count: int, x_range: Vector2) -> void:
+	if count <= 0:
+		return
+	if _firefly_mesh == null:
+		_firefly_mesh = QuadMesh.new()
+		_firefly_mesh.size = Vector2(1.0, 1.0)
+		var sh := Shader.new()
+		sh.code = FIREFLY_SHADER
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
+		_firefly_mesh.material = sm
+		_mats["firefly"] = sm
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = _firefly_mesh
+	mm.instance_count = count
+	for i in count:
+		var side := -1.0 if rng.randf() < 0.5 else 1.0
+		var pos := Vector3(side * rng.randf_range(x_range.x, x_range.y), rng.randf_range(0.5, 3.2), -rng.randf_range(0.0, L))
+		mm.set_instance_transform(i, Transform3D(Basis(), pos))
+		mm.set_instance_custom_data(i, Color(rng.randf(), 0.0, 0.0, 0.0))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Fireflies"
+	mmi.multimesh = mm
+	mmi.material_override = _mats["firefly"]
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = 70.0
+	mmi.custom_aabb = AABB(Vector3(-40.0, -2.0, -L - 4.0), Vector3(80.0, 10.0, L + 8.0))
+	root.add_child(mmi)
