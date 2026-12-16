@@ -15,6 +15,8 @@ extends Node3D
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const WeatherChoice = preload("res://scripts/settings/weather_choice.gd")
 const Chime = preload("res://scripts/world/chime.gd")
+const RoadFX = preload("res://scripts/world/road_fx.gd")
+const NatureFX = preload("res://scripts/world/nature_fx.gd")
 
 var _weather: String = ""
 var _rain: CPUParticles3D
@@ -53,6 +55,13 @@ func _on_game_over() -> void:
 		tween.tween_property(_sound, "volume_db", -40.0, 1.2)
 
 
+func _exit_tree() -> void:
+	# The road materials are shared with the menus: leave them dry.
+	RoadFX.set_wet(0.0)
+	NatureFX.set_wet(0.0)
+	RoadFX.set_lamp(0.0, 0.0)
+
+
 func get_weather() -> String:
 	return _weather
 
@@ -60,8 +69,12 @@ func get_weather() -> String:
 func _apply(weather: String) -> void:
 	if weather == _weather and _rain != null:
 		return
+	var first := _weather.is_empty()
 	_weather = weather
 	_clear()
+	if first:
+		# A run that starts in the rain starts on a wet road.
+		wetness = _wet_target() * 0.85
 	var env_fx := get_tree().get_first_node_in_group("environment_effects")
 	match weather:
 		WeatherChoice.RAIN:
@@ -89,7 +102,43 @@ func _clear() -> void:
 	_sound = null
 
 
+## How wet the ground is now: rises while it rains, dries slowly after.
+var wetness: float = 0.0
+var _wet_sent: float = -1.0
+var _tint_timer: float = 0.0
+
+
+func _wet_target() -> float:
+	if _weather == WeatherChoice.STORM:
+		return 1.0
+	if _weather == WeatherChoice.RAIN:
+		return 0.8
+	return 0.0
+
+
+## The sky near the horizon (the fog colour): what a wet road mirrors.
+func _sky_tint() -> Color:
+	var env_fx := get_tree().get_first_node_in_group("environment_effects")
+	var env: Variant = env_fx.get("_environment") if env_fx else null
+	if env is Environment and (env as Environment).fog_enabled:
+		return (env as Environment).fog_light_color
+	return Color(0.6, 0.66, 0.75)
+
+
+func _update_wetness(delta: float) -> void:
+	var target := _wet_target()
+	var rate := 0.12 if target > wetness else 0.05
+	wetness = move_toward(wetness, target, rate * delta)
+	_tint_timer -= delta
+	if absf(wetness - _wet_sent) > 0.004 or (wetness == target and _wet_sent != target) or (wetness > 0.0 and _tint_timer <= 0.0):
+		_tint_timer = 0.5
+		_wet_sent = wetness
+		RoadFX.set_wet(wetness, _sky_tint())
+		NatureFX.set_wet(wetness)
+
+
 func _process(delta: float) -> void:
+	_update_wetness(delta)
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 	if _player != null:

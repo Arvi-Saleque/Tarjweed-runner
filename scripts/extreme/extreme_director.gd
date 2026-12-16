@@ -20,6 +20,7 @@ signal event_banner(title: String, line: String, color: Color, warning: bool)
 const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
 const ExtremeSpawner = preload("res://scripts/extreme/extreme_spawner.gd")
 const WeatherScript = preload("res://scripts/world/weather.gd")
+const RideLightsScript = preload("res://scripts/vfx/ride_lights.gd")
 const Chime = preload("res://scripts/world/chime.gd")
 const ExtremeEvents = preload("res://scripts/extreme/extreme_events.gd")
 const ExtremeTrack = preload("res://scripts/extreme/extreme_track.gd")
@@ -85,6 +86,7 @@ var _perfect_until: float = -1.0
 var _perfect_broken: bool = false
 var _bend: Node
 var _headlight: SpotLight3D
+var _ride_lights: Node3D
 var top_speed_seen: float = 0.0
 var _nitro_fx: Node3D
 var _nitro_sparks: CPUParticles3D
@@ -479,8 +481,40 @@ func _apply_speed_scale() -> void:
 		_audio.call("set_slowmo", powers["slowmo"] > 0.0)
 
 
-## Nitro: two glowing streaks behind the ride and a spray of sparks that
-## fly back past the camera while nitro lasts.
+## Nitro: two flickering exhaust flames behind the ride (blue-white at the
+## nozzle, orange, then gone), a warm glow on the road and orange sparks
+## that fly back past the camera while nitro lasts. Additive and soft, so
+## it never washes out to white.
+const NITRO_FLAME_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform float strength = 1.0;
+varying float along;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+void vertex() {
+	along = UV.y;
+}
+void fragment() {
+	// along: 0 at the nozzle .. 1 at the tip.
+	float n = noise(vec2(UV.x * 6.0, UV.y * 5.0 - TIME * 14.0));
+	float body = pow(1.0 - along, 1.3) * smoothstep(0.0, 0.05, along);
+	body *= 0.55 + n * 0.75;
+	float face = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.2);
+	vec3 core = vec3(0.35, 0.62, 1.0);
+	vec3 hot = vec3(1.0, 0.50, 0.10);
+	vec3 tip = vec3(0.90, 0.16, 0.03);
+	vec3 col = mix(core, hot, smoothstep(0.06, 0.26, along));
+	col = mix(col, tip, smoothstep(0.45, 0.95, along));
+	ALBEDO = col * 1.25;
+	ALPHA = clamp(body * mix(0.35, 1.0, face) * strength, 0.0, 1.0) * 0.9;
+}
+"""
+
 func _update_nitro_trail(delta: float) -> void:
 	var on: bool = powers["nitro"] > 0.0
 	if _nitro_fx == null:
@@ -489,44 +523,67 @@ func _update_nitro_trail(delta: float) -> void:
 		_nitro_fx = Node3D.new()
 		_nitro_fx.name = "NitroTrail"
 		_player.add_child(_nitro_fx)
-		var glow := StandardMaterial3D.new()
-		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		glow.albedo_color = Color(1.0, 0.45, 0.1, 0.8)
-		glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var shader := Shader.new()
+		shader.code = NITRO_FLAME_SHADER
+		var flame_mat := ShaderMaterial.new()
+		flame_mat.shader = shader
 		for side in [-1.0, 1.0]:
-			var streak := MeshInstance3D.new()
-			var box := BoxMesh.new()
-			box.size = Vector3(0.16, 0.16, 3.6)
-			box.material = glow
-			streak.mesh = box
-			streak.position = Vector3(side * 0.38, 0.45, 2.3)
-			streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_nitro_fx.add_child(streak)
+			var flame := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.17
+			cone.bottom_radius = 0.03
+			cone.height = 2.0
+			cone.radial_segments = 12
+			cone.rings = 2
+			cone.cap_top = false
+			cone.cap_bottom = false
+			flame.mesh = cone
+			flame.material_override = flame_mat
+			# Wide end at the exhaust, narrow tip pointing back (+z).
+			flame.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+			flame.position = Vector3(side * 0.34, 0.42, 1.35 + cone.height * 0.5)
+			flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_nitro_fx.add_child(flame)
+		# Warm light from the flames on the road behind.
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.5, 0.15)
+		glow.light_energy = 1.6
+		glow.omni_range = 4.0
+		glow.position = Vector3(0.0, 0.5, 2.0)
+		glow.shadow_enabled = false
+		_nitro_fx.add_child(glow)
+		var spark_mat := StandardMaterial3D.new()
+		spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		spark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		spark_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		spark_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		spark_mat.vertex_color_use_as_albedo = true
+		spark_mat.albedo_color = Color(1.0, 0.55, 0.18, 0.9)
 		_nitro_sparks = CPUParticles3D.new()
-		_nitro_sparks.amount = 60
-		_nitro_sparks.lifetime = 0.35
+		_nitro_sparks.amount = 48
+		_nitro_sparks.lifetime = 0.4
 		_nitro_sparks.local_coords = false
-		_nitro_sparks.position = Vector3(0, 0.5, 0.8)
+		_nitro_sparks.position = Vector3(0, 0.42, 1.5)
 		_nitro_sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		_nitro_sparks.emission_box_extents = Vector3(0.45, 0.25, 0.1)
-		_nitro_sparks.direction = Vector3(0, 0.1, 1)
-		_nitro_sparks.spread = 8.0
-		_nitro_sparks.gravity = Vector3.ZERO
-		_nitro_sparks.initial_velocity_min = 22.0
-		_nitro_sparks.initial_velocity_max = 34.0
+		_nitro_sparks.emission_box_extents = Vector3(0.4, 0.12, 0.1)
+		_nitro_sparks.direction = Vector3(0, 0.15, 1)
+		_nitro_sparks.spread = 10.0
+		_nitro_sparks.gravity = Vector3(0, -4.0, 0)
+		_nitro_sparks.initial_velocity_min = 16.0
+		_nitro_sparks.initial_velocity_max = 26.0
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color(1.0, 0.85, 0.45, 1.0))
+		ramp.set_color(1, Color(0.9, 0.25, 0.05, 0.0))
+		_nitro_sparks.color_ramp = ramp
 		var spark := BoxMesh.new()
-		spark.size = Vector3(0.05, 0.05, 0.7)
-		var spark_mat := glow.duplicate() as StandardMaterial3D
-		spark_mat.albedo_color = Color(1.0, 0.8, 0.3, 0.9)
+		spark.size = Vector3(0.035, 0.035, 0.45)
 		spark.material = spark_mat
 		_nitro_sparks.mesh = spark
 		_nitro_fx.add_child(_nitro_sparks)
 	_nitro_fx.visible = on
 	_nitro_sparks.emitting = on
 	if on:
-		var flick := 0.85 + 0.15 * sin(run_time * 40.0)
+		var flick := 0.8 + 0.2 * sin(run_time * 37.0) + 0.08 * sin(run_time * 91.0)
 		_nitro_fx.scale = _nitro_fx.scale.lerp(Vector3(1, 1, flick), clampf(delta * 20.0, 0.0, 1.0))
 
 
@@ -644,7 +701,8 @@ func _update_events() -> void:
 	# of every obstacle, so nothing is ever hidden in the dark.
 	var dark := ExtremeMode.daylight_for_time(t) > 1.35 or _weather_now == "storm" or ExtremeMode.fog_for_time(t) > 0.45
 	HazardScript.glow_on = dark
-	_set_headlight(ExtremeMode.daylight_for_time(t) > 1.2 or _weather_now == "storm")
+	var night_event: bool = _env_fx != null and float(_env_fx.get("extreme_dark")) > 0.15
+	_set_headlight(ExtremeMode.daylight_for_time(t) > 1.2 or _weather_now == "storm" or _weather_now == "rain" or night_event)
 
 
 ## A mistake ends the perfect-run challenge.
@@ -684,11 +742,15 @@ func _set_headlight(on: bool) -> void:
 		_headlight.spot_angle = 24.0
 		_headlight.spot_attenuation = 0.6
 		_headlight.shadow_enabled = false
-		_headlight.position = Vector3(0.0, 1.6, -0.6)
-		_headlight.rotation = Vector3(deg_to_rad(-6.0), 0.0, 0.0)
+		_headlight.position = Vector3(0.0, 1.5, -0.8)
+		_headlight.rotation = Vector3(deg_to_rad(-9.0), 0.0, 0.0)
 		_player.add_child(_headlight)
+		_ride_lights = RideLightsScript.new()
+		_ride_lights.call("setup", _player)
+		_player.add_child(_ride_lights)
 	_headlight.light_energy = move_toward(_headlight.light_energy, 3.2 if on else 0.0, 0.08)
 	_headlight.visible = _headlight.light_energy > 0.01
+	_ride_lights.call("set_amount", _headlight.light_energy / 3.2)
 
 
 # =============================================================================
@@ -712,8 +774,10 @@ func _update_sky(force: bool) -> void:
 		var ev: Dictionary = ExtremeEvents.at(t)
 		if str(ev.get("kind", "")) == "night":
 			night_w = clampf(minf(t - float(ev["start"]), float(ev["end"]) - t) / 3.0, 0.0, 1.0)
-		_env_fx.set("extreme_dark", night_w)
 		var d := ExtremeMode.daylight_for_time(t)
+		# Every night is properly dark (the headlights light the road); the
+		# night event is darker still.
+		_env_fx.set("extreme_dark", maxf(night_w, 0.55 * clampf(d - 1.0, 0.0, 1.0)))
 		if d <= 1.0:
 			_env_fx.call("apply_time_mix", "noon", "evening", d)
 		else:

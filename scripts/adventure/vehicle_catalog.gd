@@ -33,13 +33,15 @@ const STICKER_NAMES := {"none": "কিছু না", "star": "তারা", "
 ## kind: the builder's shape. stars: stars of the letter map needed.
 ## trims: names of the trim choices (wheels for cars and bikes, sail or
 ## canopy patterns for boats). kenney: model file in the Kenney kit.
+## car_kit: the Kenney Car Kit model used in Extreme Adventure (closed
+## cars with the driver inside; the Letters game keeps the open toy cars).
 const VEHICLES := {
 	AdventureMode.CAR: [
-		{"id": "jeep", "name": "জিপ", "kind": "jeep", "stars": 0, "color": 3, "kenney": "suv"},
-		{"id": "mini", "name": "ছোট্ট গাড়ি", "kind": "mini", "stars": 0, "color": 2, "kenney": "speedster"},
+		{"id": "jeep", "name": "জিপ", "kind": "jeep", "stars": 0, "color": 3, "kenney": "suv", "car_kit": "suv"},
+		{"id": "mini", "name": "ছোট্ট গাড়ি", "kind": "mini", "stars": 0, "color": 2, "kenney": "speedster", "car_kit": "hatchback-sports"},
 		{"id": "cng", "name": "সিএনজি", "kind": "cng", "stars": 4, "color": 3, "kenney": ""},
-		{"id": "pickup", "name": "পিকআপ", "kind": "pickup", "stars": 10, "color": 0, "kenney": ""},
-		{"id": "sports", "name": "স্পোর্টস কার", "kind": "sports", "stars": 18, "color": 0, "kenney": "racer"},
+		{"id": "pickup", "name": "পিকআপ", "kind": "pickup", "stars": 10, "color": 0, "kenney": "", "car_kit": "truck"},
+		{"id": "sports", "name": "স্পোর্টস কার", "kind": "sports", "stars": 18, "color": 0, "kenney": "racer", "car_kit": "sedan-sports"},
 	],
 	AdventureMode.BIKE: [
 		{"id": "bicycle", "name": "সাইকেল", "kind": "bicycle", "stars": 0, "color": 1, "kenney": ""},

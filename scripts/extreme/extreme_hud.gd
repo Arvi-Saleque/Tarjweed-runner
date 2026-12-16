@@ -175,9 +175,12 @@ func _build() -> void:
 	_root.add_child(_spare)
 
 	# Event banner: the warning (big, centre) and the running event (a bar).
-	_warn = _label("", 46, COL_TEXT, 10)
-	_warn.position = Vector2(300, 200)
-	_warn.size = Vector2(1000, 120)
+	# Two lines (what comes and what it does) fit in 190..330, above the
+	# feedback words' slot (POPUP_SLOT), so the two never overlap.
+	_warn = _label("", 40, COL_TEXT, 10)
+	_warn.position = Vector2(300, 190)
+	_warn.size = Vector2(1000, 140)
+	_warn.add_theme_constant_override("line_spacing", -8)
 	_warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_warn.modulate.a = 0.0
 	_root.add_child(_warn)
@@ -214,7 +217,7 @@ func _build() -> void:
 
 	# Phase banner (top centre).
 	_phase_banner = _label("", 48, Color("FFE2B8"), 10)
-	_phase_banner.position = Vector2(400, 120)
+	_phase_banner.position = Vector2(400, 112)
 	_phase_banner.size = Vector2(800, 80)
 	_phase_banner.modulate.a = 0.0
 	_root.add_child(_phase_banner)
@@ -335,18 +338,45 @@ func _on_phase(index: int, title: String) -> void:
 	tween.tween_property(_phase_banner, "modulate:a", 0.0, 0.5)
 
 
+## Feedback words ("একচুলের জন্য!", "+১২৫" ...) take turns in one slot
+## under the warning line, so two never sit on top of each other. A short
+## queue keeps the newest few; older ones are dropped when it gets long.
+const POPUP_SLOT := Vector2(450, 372)
+const POPUP_TIME := 0.62
+var _pop_queue: Array = []
+var _pop_busy: bool = false
+
+
 func _on_popup(text: String, color: Color) -> void:
-	var label := _label(_bn_any(text), 40, color, 9)
+	_pop_queue.append([_bn_any(text), color])
+	while _pop_queue.size() > 3:
+		_pop_queue.pop_front()
+	if not _pop_busy:
+		_next_popup()
+
+
+func _next_popup() -> void:
+	if _pop_queue.is_empty():
+		_pop_busy = false
+		return
+	_pop_busy = true
+	var item: Array = _pop_queue.pop_front()
+	# Hurry when more are waiting.
+	var time: float = POPUP_TIME * (0.65 if not _pop_queue.is_empty() else 1.0)
+	var label := _label(str(item[0]), 40, item[1], 9)
 	label.size = Vector2(700, 64)
-	label.position = Vector2(450, 300 + randf_range(-30.0, 30.0))
+	label.position = POPUP_SLOT
 	label.pivot_offset = label.size * 0.5
 	label.scale = Vector2(0.6, 0.6)
 	_pop_layer.add_child(label)
 	var tween := label.create_tween()
-	tween.tween_property(label, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(label, "position:y", label.position.y - 70.0, 0.7)
-	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.7).set_delay(0.25)
+	tween.tween_property(label, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "position:y", POPUP_SLOT.y - 34.0, time)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, time * 0.45).set_delay(time * 0.55)
 	tween.tween_callback(label.queue_free)
+	var next := label.create_tween()
+	next.tween_interval(time * 0.8)
+	next.tween_callback(_next_popup)
 
 
 func _refresh_powers() -> void:

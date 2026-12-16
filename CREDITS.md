@@ -3,6 +3,14 @@
 Every outside file the game uses should be listed here with where it came from
 and its license. Add a line whenever a new asset goes in.
 
+## Added in visual batch 1 (visual/batch1)
+
+| What | Where in the repo | Source | License |
+|---|---|---|---|
+| Extreme cars and traffic: SUV, hatchback, truck, sedan, taxi, van, police, delivery and others (glb and their shared colour map) | `assets/premium/vehicles/cars/kenney_car_kit/` | Kenney, "Car Kit" 3.1 (kenney.nl), taken from the mirror https://github.com/Arslan12216775/kenney_car-kit (the kenney.nl site is blocked from the cloud) | CC0 1.0, see `License.txt` there |
+| Button pieces for the Extreme start screen (grey and yellow rectangles, square, round) | `assets/premium/ui/kenney_ui/` | Kenney, "UI Pack" 2.0 (kenney.nl), uploaded by the owner from the official download | CC0 1.0, see `License.txt` there |
+| Trees CommonTree_1, 3 and 5, Bush_Common_Flowers, Rock_Medium_3 (next to the older Quaternius nature files; the flowers bush uses the leaf texture that folder already has) | `assets/world/quaternius_nature/trees/`, `plants/`, `rocks/` | Quaternius, "Stylized Nature MegaKit" (Standard, free) (quaternius.com), uploaded by the owner from the official download | CC0 1.0, see `assets/world/quaternius_nature/MegaKit_License_Standard.txt` |
+
 ## Added in the premium visuals batch (feat/premium-visuals)
 
 | What | Where in the repo | Source | License |
