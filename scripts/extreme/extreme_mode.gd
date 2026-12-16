@@ -11,8 +11,11 @@ extends RefCounted
 ##
 ## Everything is kept in SaveManager settings under "extreme_*" keys:
 ##   extreme_enabled   bool   a grown-up can hide Extreme (behind the maths gate)
-##   extreme_ride      runner | car | bike | boat
-##   extreme_place_%s  the place of a ride
+##   extreme_ride      runner | car | bike | boat | plane
+##   extreme_place_%s  the map of a ride (ExtremeMaps ids; the old ids kept)
+##   extreme_theme_%s  the theme of a map (ExtremeMaps.THEMES)
+##   extreme_plane     the aircraft (PlaneCatalog), extreme_plane_color
+##   extreme_fps       bool, a frame counter on the HUD (for phone checks)
 ##   extreme_sound     cinematic | nature | rhythm  (music-free by default)
 ##   extreme_shake     0 off, 1 soft, 2 full camera shake
 ##   extreme_flash     bool, lightning flashes on screen
@@ -24,6 +27,7 @@ extends RefCounted
 
 const MODE := "extreme"
 const ExtremeEvents = preload("res://scripts/extreme/extreme_events.gd")
+const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
 
 const KEY_ENABLED := "extreme_enabled"
 const KEY_RIDE := "extreme_ride"
@@ -35,6 +39,7 @@ const KEY_HAPTICS := "extreme_haptics"
 const KEY_VOLUME := "extreme_volume"
 const KEY_RECORDS := "extreme_records"
 const KEY_DIFFICULTY := "extreme_difficulty"
+const KEY_FPS := "extreme_fps"
 
 ## Three levels. Each has its own speed curve per ride, how soon it reaches
 ## its top level, how tight the rows get there, how often power-ups and
@@ -75,6 +80,7 @@ const RIDE_SPEEDS := {
 	"car": {"start": 16.0, "top": [42.0, 48.0, 54.0]},
 	"bike": {"start": 14.0, "top": [34.0, 38.0, 42.0]},
 	"boat": {"start": 12.0, "top": [32.0, 36.0, 40.0]},
+	"plane": {"start": 18.0, "top": [44.0, 50.0, 56.0]},
 }
 ## [unit, game m/s -> shown number]. Car: real km/h. Runner: a sprint
 ## (13 to 40 km/h). Bike: a mountain bike (20 to 59 km/h). Boat: knots.
@@ -83,29 +89,27 @@ const SPEED_UNITS := {
 	"car": ["কিমি/ঘ", 3.6],
 	"bike": ["কিমি/ঘ", 1.4],
 	"boat": ["নট", 1.1],
+	"plane": ["কিমি/ঘ", 4.6],
 }
 
-const RIDES: Array[String] = ["runner", "car", "bike", "boat"]
+const RIDES: Array[String] = ["runner", "car", "bike", "boat", "plane"]
 const RIDE_NAMES := {
 	"runner": "দৌড়",
 	"car": "গাড়ি",
 	"bike": "বাইক",
 	"boat": "নৌকা",
+	"plane": "বিমান",
 }
 const RIDE_LINES := {
 	"runner": "লাফ, স্লাইড, ডানে-বামে",
 	"car": "ট্রাফিক, র‍্যাম্প, নাইট্রো",
 	"bike": "পাহাড়ি পথ, কাদা, সরু সাঁকো",
 	"boat": "স্রোত, ঢেউ, ভাসমান গাছ",
+	"plane": "৩ উচ্চতা, মেঘ, বেলুন, চূড়া",
 }
-## Every Extreme place is a real place in Bangladesh (ScenePlace ids for
-## the runner, AdventureMode place ids for the vehicles).
-const RIDE_PLACES := {
-	"runner": ["village", "sundarbans"],
-	"car": ["marine_drive", "village_road"],
-	"bike": ["tea_garden", "village_road"],
-	"boat": ["haor", "guava_canal"],
-}
+## Every Extreme map is a real place in Bangladesh: ExtremeMaps keeps them
+## all (the old ids are the same, so saved choices still work).
+const RIDE_PLACES := ExtremeMaps.RIDE_MAPS
 const RUNNER_PLACE_NAMES := {
 	"village": "গ্রামের মেঠোপথ",
 	"sundarbans": "সুন্দরবনের পথ",
@@ -307,6 +311,14 @@ static func set_volume(value: float) -> void:
 	SaveManager.set_setting(KEY_VOLUME, clampf(value, 0.0, 1.0))
 
 
+static func get_fps() -> bool:
+	return bool(SaveManager.get_setting(KEY_FPS, false))
+
+
+static func set_fps(on: bool) -> void:
+	SaveManager.set_setting(KEY_FPS, on)
+
+
 # =============================================================================
 # Difficulty curve
 # =============================================================================
@@ -408,6 +420,8 @@ static func ride_name(ride: String) -> String:
 
 
 static func place_name(ride: String, place: String) -> String:
+	if ExtremeMaps.exists(place) and not ExtremeMaps.info(place).has("old"):
+		return ExtremeMaps.name_of(place, true)
 	if ride == "runner":
 		return str(RUNNER_PLACE_NAMES.get(place, ""))
 	var adventure: GDScript = load("res://scripts/adventure/adventure_mode.gd")
@@ -435,6 +449,9 @@ static func weather_for_time(run_t: float) -> String:
 	if not forced.is_empty():
 		return forced
 	var t := curve_t(run_t)
+	var themed := ExtremeMaps.theme_weather(ExtremeMaps.current_theme(), t)
+	if not themed.is_empty():
+		return themed
 	if t < 62.0:
 		return "sun"
 	if t < 92.0:
@@ -454,6 +471,9 @@ static func fog_for_time(run_t: float) -> float:
 	if ExtremeEvents.is_active(run_t, "night"):
 		return 0.0
 	var t := curve_t(run_t)
+	var themed := ExtremeMaps.theme_fog(ExtremeMaps.current_theme(), t)
+	if themed >= 0.0:
+		return themed
 	if t < 115.0:
 		return 0.0
 	if t < 150.0:
@@ -481,6 +501,9 @@ static func daylight_for_time(run_t: float) -> float:
 
 static func _daylight_base(run_t: float) -> float:
 	var t := curve_t(run_t)
+	var themed := ExtremeMaps.theme_daylight(ExtremeMaps.current_theme(), t)
+	if themed > -5.0:
+		return themed
 	if t < 35.0:
 		return 0.0
 	if t < 55.0:

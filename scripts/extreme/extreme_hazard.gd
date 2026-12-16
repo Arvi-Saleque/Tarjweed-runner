@@ -22,6 +22,8 @@ extends Node3D
 
 signal resolved(hazard: Node3D, outcome: String)
 
+const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
+
 ## Night, storm and thick fog: a glowing danger line in front of every
 ## obstacle (set by the director).
 static var glow_on: bool = false
@@ -41,6 +43,9 @@ var move_from_x: float = 0.0
 var x_target: float = 0.0
 var move_start_z: float = -70.0
 var move_end_z: float = -24.0
+## The plane: the heights (0 low, 1 middle, 2 high) this covers; empty =
+## every height (a ground thing on the other rides).
+var alts: Array[int] = []
 ## Bend rows carry the direction (-1 left, 1 right) for the camera lean.
 var bend: int = 0
 ## A falling rock: its look starts this high and drops into place while
@@ -137,10 +142,10 @@ func _add_glow() -> void:
 	_glow.mesh = box
 	_glow.material_override = _glow_mat
 	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_glow.position = Vector3(0.0, 0.06, half_depth + 0.25)
+	_glow.position = Vector3(0.0, 0.06 if alts.is_empty() else -1.0, half_depth + 0.25)
 	_glow.visible = false
 	add_child(_glow)
-	if kind == "block" or kind == "low":
+	if (kind == "block" or kind == "low") and alts.is_empty():
 		# And a light bar on top, seen from far away.
 		var top := MeshInstance3D.new()
 		var bar := BoxMesh.new()
@@ -151,3 +156,13 @@ func _add_glow() -> void:
 		top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_glow.add_child(top)
 		top.position -= _glow.position
+
+
+## The plane: is a plane at height y inside this (any of its heights)?
+func covers_y(y: float, margin: float = 0.0) -> bool:
+	if alts.is_empty():
+		return true
+	for a in alts:
+		if absf(y - ExtremeMaps.PLANE_ALTS[a]) < 1.05 + margin:
+			return true
+	return false

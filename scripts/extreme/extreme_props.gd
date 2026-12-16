@@ -13,6 +13,7 @@ extends RefCounted
 
 const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
 const VehicleBuilder = preload("res://scripts/adventure/vehicle_builder.gd")
+const ExtremeMapProps = preload("res://scripts/extreme/extreme_map_props.gd")
 
 static var _materials: Dictionary = {}
 static var _meshes: Dictionary = {}
@@ -104,7 +105,9 @@ static func build(kind: String, ride: String, rng: RandomNumberGenerator) -> Nod
 		"bridge_deck":
 			_bridge_deck(root)
 		_:
-			_part(root, _box(Vector3(1.5, 1.2, 1.0)), _mat("default", Color("A04030")), Vector3(0, 0.6, 0))
+			# The Phase 2 maps' own obstacles and the plane's (CC0 models).
+			if not ExtremeMapProps.build_into(root, kind, rng):
+				_part(root, _box(Vector3(1.5, 1.2, 1.0)), _mat("default", Color("A04030")), Vector3(0, 0.6, 0))
 	return root
 
 

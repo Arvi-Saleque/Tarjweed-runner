@@ -35,6 +35,7 @@ const COMBO_WINDOW := 4.0
 const NEAR_MISS_POINTS := 50
 const CLEAN_POINTS := 30
 const RAMP_POINTS := 40
+const RING_POINTS := 30
 const SMASH_POINTS := 60
 const PICKUP_POINTS := 100
 const COIN_POINTS := 10
@@ -221,6 +222,7 @@ func _check_hazards() -> void:
 	var lane_x: float = GameManager.LANE_POSITIONS[int(_player.get("current_lane"))]
 	var speed: float = maxf(GameManager.current_speed, 1.0)
 	var invincible: bool = bool(_player.get("_is_invincible"))
+	var plane: bool = ExtremeMode.current_ride() == "plane"
 	for node in get_tree().get_nodes_in_group("extreme_hazards"):
 		var h := node as Node3D
 		if h == null or bool(h.get("done")):
@@ -231,7 +233,7 @@ func _check_hazards() -> void:
 			continue
 		var kind: String = str(h.get("kind"))
 		# Was the player lined up with it in the last moments (near miss)?
-		if z > -speed * 0.7 and h.call("covers_x", lane_x, 0.2):
+		if z > -speed * 0.7 and h.call("covers_x", lane_x, 0.2) and (not plane or h.call("covers_y", py, 0.6)):
 			h.set("threatened", true)
 		if z - half_depth > 0.6:
 			_passed(h, kind, px)
@@ -244,7 +246,18 @@ func _check_hazards() -> void:
 			margin_x = -0.2
 		if not h.call("covers_x", px, margin_x):
 			continue
+		# The plane: only what is at its height (balloons, cloud walls, peaks).
+		if plane and not h.call("covers_y", py, 0.0 if kind != "pickup" and kind != "ring" else 0.25):
+			continue
 		match kind:
+			"ring":
+				h.set("done", true)
+				GameManager.current_speed += 3.0
+				if _speed_lines:
+					_speed_lines.call("burst", 1.0)
+				_combo_up()
+				_award(RING_POINTS, "রিং! +%d", Color("FFC93D"))
+				_haptic(40)
 			"pickup":
 				h.set("done", true)
 				_activate(str(h.get("pickup_kind")))
@@ -778,7 +791,10 @@ func _update_sky(force: bool) -> void:
 		# Every night is properly dark (the headlights light the road); the
 		# night event is darker still.
 		_env_fx.set("extreme_dark", maxf(night_w, 0.55 * clampf(d - 1.0, 0.0, 1.0)))
-		if d <= 1.0:
+		if d < 0.0:
+			# A morning map theme: soft dawn light easing to noon.
+			_env_fx.call("apply_time_mix", "morning", "noon", clampf(d + 1.0, 0.0, 1.0))
+		elif d <= 1.0:
 			_env_fx.call("apply_time_mix", "noon", "evening", d)
 		else:
 			_env_fx.call("apply_time_mix", "evening", "night", d - 1.0)

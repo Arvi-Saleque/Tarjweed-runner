@@ -1,0 +1,254 @@
+extends Node3D
+## PlaneRig - Extreme mode's aircraft (Quaternius Airplanes, CC0), flown in
+## place of the hero: it banks into a lane change, pitches up or down into a
+## height change, spins its propeller, shakes in turbulence and leaves white
+## wing-tip trails. Lives under the player's PlayerModel; the player
+## controller moves it between the three lanes and the three heights.
+##
+## The garage keeps the chosen aircraft and paint (save keys below). The
+## models come white, so every surface is painted here by its material name.
+
+const PLANE_DIR := "res://assets/premium/vehicles/planes/quaternius_airplanes/"
+const KEY_PLANE := "extreme_plane"
+const KEY_PAINT := "extreme_plane_color"
+
+## yaw: turns the model's nose to -Z (forward). span: wingspan in metres.
+## roles: material name -> paint role (body, accent, glass, prop).
+const PLANES := {
+	"small": {
+		"name": "ছোট প্রপেলার", "file": "small_plane.glb", "yaw": PI, "span": 2.9,
+		"line": "হালকা, চটপটে, প্রপেলার ঘোরে",
+		"roles": {"Body": "body", "Bottom": "accent", "Windows": "glass", "Material.004": "prop"},
+		"prop_node": "Cube_001",
+	},
+	"private": {
+		"name": "জেট বিমান", "file": "private_plane.glb", "yaw": 0.0, "span": 3.0,
+		"line": "দ্রুত ছোট জেট, মসৃণ টার্ন",
+		"roles": {"Body": "body", "Windows": "glass", "Material.013": "accent"},
+		"prop_node": "",
+	},
+	"commercial": {
+		"name": "বড় যাত্রীবাহী", "file": "commercial_airplane.glb", "yaw": -PI * 0.5, "span": 3.2,
+		"line": "বড় ডানা, চার ইঞ্জিনের গর্জন",
+		"roles": {"Material.010": "body", "Material.011": "glass", "Material.013": "accent", "Material.026": "accent"},
+		"prop_node": "",
+	},
+}
+const PLANE_ORDER: Array[String] = ["small", "private", "commercial"]
+
+const PAINTS := {
+	"sky": {"name": "আকাশি", "body": Color("F4F6FA"), "accent": Color("2F7BE0")},
+	"sunset": {"name": "সূর্যাস্ত", "body": Color("FF8A3D"), "accent": Color("FFE3B0")},
+	"forest": {"name": "বনসবুজ", "body": Color("2E9E5B"), "accent": Color("F5C842")},
+	"night": {"name": "রাতের নীল", "body": Color("1F2E5C"), "accent": Color("F0B93A")},
+	"rose": {"name": "গোলাপি", "body": Color("F06C9B"), "accent": Color("FFFFFF")},
+}
+const PAINT_ORDER: Array[String] = ["sky", "sunset", "forest", "night", "rose"]
+
+var plane_id: String = "small"
+var paint_id: String = "sky"
+var model: Node3D
+var preview_speed: float = 2.5
+var _player: Node3D
+var _hero: Node3D
+var _prop: Node3D
+var _time: float = 0.0
+var _trails: Array[CPUParticles3D] = []
+var _shake: float = 0.0
+var _crashed: bool = false
+
+
+static func get_plane() -> String:
+	var id := str(SaveManager.get_setting(KEY_PLANE, "small"))
+	return id if PLANES.has(id) else "small"
+
+
+static func set_plane(id: String) -> void:
+	if PLANES.has(id):
+		SaveManager.set_setting(KEY_PLANE, id)
+
+
+static func get_paint() -> String:
+	var id := str(SaveManager.get_setting(KEY_PAINT, "sky"))
+	return id if PAINTS.has(id) else "sky"
+
+
+static func set_paint(id: String) -> void:
+	if PAINTS.has(id):
+		SaveManager.set_setting(KEY_PAINT, id)
+
+
+## A painted model of the aircraft, nose to -Z, centred, wingspan `span`.
+static func build_model(id: String, paint: String) -> Node3D:
+	var info: Dictionary = PLANES.get(id, PLANES["small"])
+	var root := Node3D.new()
+	root.name = "Plane_%s" % id
+	var ps := load(PLANE_DIR + str(info["file"])) as PackedScene
+	if ps == null:
+		return root
+	var inst := ps.instantiate() as Node3D
+	var yaw := Node3D.new()
+	yaw.name = "Yaw"
+	yaw.rotation.y = float(info["yaw"])
+	yaw.add_child(inst)
+	root.add_child(yaw)
+	# Fit the wingspan and centre the body on the origin.
+	var bb := _aabb(inst, Transform3D(yaw.basis, Vector3.ZERO) * inst.transform)
+	var span: float = maxf(bb.size.x, 0.01)
+	var s: float = float(info["span"]) / span
+	yaw.scale = Vector3.ONE * s
+	var c := bb.get_center() * s
+	yaw.position = -c
+	root.set_meta("half_height", bb.size.y * s * 0.5)
+	_paint(inst, info["roles"], PAINTS.get(paint, PAINTS["sky"]))
+	return root
+
+
+static func _aabb(node: Node, xform: Transform3D) -> AABB:
+	var out := AABB()
+	var first := true
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh:
+		out = xform * (node as MeshInstance3D).mesh.get_aabb()
+		first = false
+	for child in node.get_children():
+		if child is Node3D:
+			var b := _aabb(child, xform * (child as Node3D).transform)
+			if b.size != Vector3.ZERO:
+				out = b if first else out.merge(b)
+				first = false
+	return out
+
+
+static func _paint(node: Node, roles: Dictionary, paint: Dictionary) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i)
+			var role := str(roles.get(src.resource_name if src else "", "body"))
+			var mat := StandardMaterial3D.new()
+			match role:
+				"glass":
+					mat.albedo_color = Color("1B2B3F")
+					mat.metallic = 0.4
+					mat.roughness = 0.15
+				"prop":
+					mat.albedo_color = Color(0.2, 0.2, 0.22, 0.55)
+					mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					mat.roughness = 0.6
+				"accent":
+					mat.albedo_color = paint["accent"]
+					mat.roughness = 0.45
+					mat.metallic = 0.15
+				_:
+					mat.albedo_color = paint["body"]
+					mat.roughness = 0.35
+					mat.metallic = 0.2
+			mi.set_surface_override_material(i, mat)
+	for child in node.get_children():
+		_paint(child, roles, paint)
+
+
+## In a run: the garage's aircraft under the player's model, the hero hidden.
+func setup(player: Node3D, player_model: Node3D, id: String = "", paint: String = "") -> void:
+	name = "PlaneRig"
+	_player = player
+	plane_id = id if PLANES.has(id) else get_plane()
+	paint_id = paint if PAINTS.has(paint) else get_paint()
+	model = build_model(plane_id, paint_id)
+	add_child(model)
+	var prop_name := str(PLANES[plane_id]["prop_node"])
+	if not prop_name.is_empty():
+		_prop = model.find_child(prop_name, true, false) as Node3D
+	if player_model:
+		for child in player_model.get_children():
+			if child is Node3D:
+				(child as Node3D).visible = false
+		player_model.add_child(self)
+	if _player:
+		var shadow := _player.get_node_or_null("RunnerShadow") as Node3D
+		if shadow:
+			shadow.visible = false
+	_build_trails()
+
+
+func _build_trails() -> void:
+	var half := float(PLANES[plane_id]["span"]) * 0.48
+	for side in [-1.0, 1.0]:
+		var p := CPUParticles3D.new()
+		p.name = "Trail"
+		p.amount = 18
+		p.lifetime = 0.45
+		p.local_coords = false
+		p.direction = Vector3(0, 0, 1)
+		p.spread = 2.0
+		p.initial_velocity_min = 2.0
+		p.initial_velocity_max = 3.0
+		p.gravity = Vector3.ZERO
+		p.scale_amount_min = 0.5
+		p.scale_amount_max = 0.8
+		var mesh := QuadMesh.new()
+		mesh.size = Vector2(0.09, 0.09)
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.albedo_color = Color(1, 1, 1, 0.55)
+		mat.vertex_color_use_as_albedo = true
+		mesh.material = mat
+		p.mesh = mesh
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 0.8))
+		g.set_color(1, Color(1, 1, 1, 0.0))
+		p.color_ramp = g
+		p.position = Vector3(side * half, 0.0, 0.25)
+		model.add_child(p)
+		_trails.append(p)
+
+
+## A bump of turbulence (the storm event, a near miss): the plane shakes.
+func shake(amount: float = 1.0) -> void:
+	_shake = maxf(_shake, amount)
+
+
+## The crash: a spin and a dive out of the sky.
+func crash() -> void:
+	_crashed = true
+	for t in _trails:
+		t.emitting = false
+	var tween := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(model, "rotation:z", model.rotation.z + TAU * 1.5, 0.9)
+	tween.parallel().tween_property(model, "rotation:x", -0.9, 0.9)
+	tween.parallel().tween_property(model, "position:y", -6.0, 0.9)
+
+
+func _process(delta: float) -> void:
+	if model == null:
+		return
+	_time += delta
+	if _crashed:
+		return
+	var playing := GameManager.is_playing()
+	var speed: float = GameManager.current_speed if playing else preview_speed
+	if _prop:
+		_prop.rotation.z += delta * (30.0 + speed * 1.2)
+	var lane_diff := 0.0
+	var alt_diff := 0.0
+	if _player and "target_x" in _player:
+		lane_diff = float(_player.get("target_x")) - _player.position.x
+	if _player and _player.has_method("plane_target_y"):
+		alt_diff = float(_player.call("plane_target_y")) - _player.position.y
+	var storm := 0.0
+	if playing and ListenManager.run_weather == "rain":
+		storm = 0.35
+	_shake = maxf(0.0, _shake - delta * 1.6)
+	var wob: float = storm + _shake
+	var k := 1.0 - exp(-9.0 * delta)
+	var roll := clampf(-lane_diff * 0.42, -0.7, 0.7) + sin(_time * 1.7) * 0.03 + sin(_time * 23.0) * 0.05 * wob
+	var pitch := clampf(alt_diff * 0.22, -0.4, 0.4) + sin(_time * 1.3) * 0.015 + sin(_time * 19.0 + 1.0) * 0.04 * wob
+	var yaw := clampf(-lane_diff * 0.12, -0.25, 0.25)
+	model.rotation.z = lerpf(model.rotation.z, roll, k)
+	model.rotation.x = lerpf(model.rotation.x, pitch, k)
+	model.rotation.y = lerpf(model.rotation.y, yaw, k)
+	model.position.y = sin(_time * 2.1) * 0.06 + sin(_time * 29.0) * 0.05 * wob
+	for t in _trails:
+		t.emitting = playing and speed > 8.0

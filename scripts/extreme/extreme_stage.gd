@@ -16,6 +16,7 @@ const RideLightsScript = preload("res://scripts/vfx/ride_lights.gd")
 const ThemeRegistry = preload("res://scripts/theme/theme_registry.gd")
 const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const PlaneRig = preload("res://scripts/extreme/plane_rig.gd")
 
 ## Sky, light and rain for each level: sky top, horizon, ground, sun colour,
 ## sun energy, ambient energy, rain (0..1), lightning, wet road.
@@ -49,6 +50,9 @@ var _has_lamps: bool = true
 ## The road and its kerbs (hidden for the boat, which floats on _water).
 var _road_parts: Array[Node3D] = []
 var _water: MeshInstance3D
+## The parked aircraft, so its propeller can turn slowly.
+var _plane_model: Node3D
+var _plane_prop: Node3D
 
 
 func _ready() -> void:
@@ -83,6 +87,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_place_camera()
+	if is_instance_valid(_plane_model) and _plane_prop:
+		_plane_prop.rotation.z += delta * 9.0
 	_lights.call("set_amount", float(_mood.get("lamps", 1.0)) if _has_lamps else 0.0)
 	if bool(_mood.get("lightning", false)):
 		_next_flash -= delta
@@ -101,10 +107,11 @@ func _place_camera() -> void:
 	_camera.look_at(CAM_AT, Vector3.UP)
 
 
-## The ride to show: a launcher ride id (runner, car, bike, boat).
+## The ride to show: a launcher ride id (runner, car, bike, boat, plane).
 func show_ride(ride: String) -> void:
 	for child in _ride_root.get_children():
 		child.queue_free()
+	_plane_model = null
 	var model: Node3D = null
 	# A runner has no lamps: only the road light shines.
 	_has_lamps = ride != "runner" and ride != "boat"
@@ -114,6 +121,15 @@ func show_ride(ride: String) -> void:
 		_water.visible = ride == "boat"
 	if ride == "runner":
 		model = _hero()
+		_lights.set("vehicle_node", null)
+	elif ride == "plane":
+		# The chosen aircraft, parked on the wet road like on a runway.
+		model = PlaneRig.build_model(PlaneRig.get_plane(), PlaneRig.get_paint())
+		model.rotation.y = PI * 0.06
+		_plane_model = model
+		var prop_name := str(PlaneRig.PLANES.get(PlaneRig.get_plane(), {}).get("prop_node", ""))
+		_plane_prop = model.find_child(prop_name, true, false) as Node3D if not prop_name.is_empty() else null
+		_has_lamps = false
 		_lights.set("vehicle_node", null)
 	else:
 		var mode := ride
@@ -134,7 +150,9 @@ func show_ride(ride: String) -> void:
 	if model == null:
 		return
 	_ride_root.add_child(model)
-	if ride != "runner":
+	if ride == "plane":
+		model.position.y = float(model.get_meta("half_height", 0.6)) + 0.02
+	elif ride != "runner":
 		_lights.set("vehicle_node", model)
 	_verge.set_shader_parameter("wet", float(_mood.get("wet", 0.0)))
 

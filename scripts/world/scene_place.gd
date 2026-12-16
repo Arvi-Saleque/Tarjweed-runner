@@ -135,4 +135,6 @@ static func is_dark() -> bool:
 
 ## The boat places: the path itself is water.
 static func is_water_place() -> bool:
-	return WATER_PLACES.has(current_place())
+	var place: String = current_place()
+	# Extreme's own water maps (Sundarbans canal, St Martin) float too.
+	return WATER_PLACES.has(place) or AdventureMode.ExtremeMaps.is_water_scene(place)

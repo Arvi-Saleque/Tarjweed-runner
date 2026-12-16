@@ -1,0 +1,270 @@
+extends RefCounted
+## ExtremeMaps - every Extreme Adventure map in one place (Extreme only: the
+## letters game never reads this file), and the theme engine that sets the
+## time of day and the weather a run starts in.
+##
+## A map is a real Bangladeshi place for one ride. Each map has:
+##   ride      runner, car, bike, boat or plane
+##   scene     the ScenePlace the world is built from (old maps keep the
+##             letters game's places; new maps have their own ids, which
+##             only Extreme ever builds)
+##   name      the full name (shown on the map card and the start sign)
+##   short     a short name (chips, records)
+##   line      one line under the name on the map card
+##   track     how the road runs here: set pieces (tunnel / bridge weights),
+##             how often they come, how long they are, how high the hills
+##             and how sharp the turns
+##   blocks    the obstacles that belong here (ExtremeSpawner picks from
+##             them, so every map has its own obstacles, not a recolour)
+##   accent    the map card colour
+##
+## The ids of the maps that came before (village, sundarbans, marine_drive,
+## village_road, tea_garden, guava_canal, haor) are kept as they were, so a
+## saved choice and saved records still point to the same map.
+
+const RIDES: Array[String] = ["runner", "car", "bike", "boat", "plane"]
+
+## The plane flies at one of three heights (low, middle, high): the world y
+## of each. The lowest is well above the cloud sea, the highest still under
+## the camera's view of the next rows.
+const PLANE_ALTS: Array[float] = [1.5, 3.9, 6.3]
+
+const MAPS := {
+	# --- Runner ---------------------------------------------------------------
+	"village": {"ride": "runner", "scene": "village", "name": "গ্রামের পথ", "short": "গ্রামের পথ",
+		"line": "ধানক্ষেত, পুকুর আর বাঁশঝাড়", "accent": Color("6FB04A"), "old": true},
+	"sundarbans": {"ride": "runner", "scene": "sundarbans", "name": "সুন্দরবন", "short": "সুন্দরবন",
+		"line": "ম্যানগ্রোভ বন আর খাল", "accent": Color("2F8A5B"), "old": true},
+	"mustard": {"ride": "runner", "scene": "mustard", "name": "সরিষার রাজ্য", "short": "সরিষার রাজ্য",
+		"line": "হলুদ সরিষাক্ষেত, খড়ের গাদা আর কাঠের গাড়ি", "accent": Color("F2C230"),
+		"track": {"piece_chance": 0.25, "pieces": {"bridge": 1.0}, "hill": 0.6, "turn": 1.1},
+		"blocks": ["haystack", "log_stack", "wood_cart", "rock", "fence"]},
+	"mahasthangarh": {"ride": "runner", "scene": "mahasthangarh", "name": "মহাস্থানগড় অভিযান", "short": "মহাস্থানগড়",
+		"line": "হাজার বছরের পুরোনো ইটের দুর্গের ধ্বংসাবশেষ", "accent": Color("C46A3A"),
+		"track": {"piece_chance": 0.45, "pieces": {"tunnel": 1.0}, "piece_len": Vector2(60.0, 110.0), "hill": 1.3, "turn": 0.95},
+		"blocks": ["brick_wall", "brick_pile", "fallen_pillar", "boulder", "ruin_block"]},
+	# --- Car ------------------------------------------------------------------
+	"marine_drive": {"ride": "car", "scene": "beach", "name": "কক্সবাজারের মেরিন ড্রাইভ", "short": "মেরিন ড্রাইভ",
+		"line": "এক পাশে সাগর, অন্য পাশে পাহাড়", "accent": Color("2E9BD6"), "old": true},
+	"village_road": {"ride": "car", "scene": "village", "name": "গ্রামের মেঠোপথ", "short": "গ্রামের পথ",
+		"line": "গ্রামের সরু রাস্তা, রিকশা আর ভ্যান", "accent": Color("8BAA3C"), "old": true},
+	"padma_bridge": {"ride": "car", "scene": "padma", "name": "পদ্মা সেতু", "short": "পদ্মা সেতু",
+		"line": "নদীর ওপর লম্বা সেতু, বাতাস আর ট্রাক", "accent": Color("3D7BD9"), "paved": true,
+		"track": {"piece_chance": 1.0, "pieces": {"bridge": 1.0}, "piece_len": Vector2(380.0, 620.0), "hill": 0.15, "turn": 1.6},
+		"blocks": ["truck", "traffic", "barrier_wall", "cones", "truck"]},
+	"karnaphuli_tunnel": {"ride": "car", "scene": "karnaphuli", "name": "কর্ণফুলী টানেল", "short": "কর্ণফুলী টানেল",
+		"line": "নদীর নিচে লম্বা টানেল, বন্দরের ক্রেন", "accent": Color("E08A2E"), "paved": true,
+		"track": {"piece_chance": 1.0, "pieces": {"tunnel": 1.0}, "piece_len": Vector2(320.0, 520.0), "hill": 0.5, "turn": 1.3},
+		"blocks": ["truck", "traffic", "barrier_wall", "cones", "traffic"]},
+	# --- Bike -----------------------------------------------------------------
+	"tea_garden": {"ride": "bike", "scene": "tea", "name": "সিলেটের চা বাগান", "short": "চা বাগান",
+		"line": "সবুজ টিলা আর চা গাছের সারি", "accent": Color("4FA34B"), "old": true},
+	"madhupur": {"ride": "bike", "scene": "madhupur", "name": "মধুপুরের আনারস বাগান", "short": "আনারস বাগান",
+		"line": "শাল বন আর আনারসের সারি", "accent": Color("D9A23A"),
+		"track": {"piece_chance": 0.2, "pieces": {"bridge": 1.0}, "hill": 0.9, "turn": 1.0},
+		"blocks": ["pineapple_pile", "big_log", "rock", "wood_cart", "log_stack"]},
+	"kaptai": {"ride": "bike", "scene": "kaptai", "name": "কাপ্তাই লেকের পাহাড়ি পথ", "short": "কাপ্তাই লেক",
+		"line": "এক পাশে নীল লেক, অন্য পাশে খাড়া পাহাড়", "accent": Color("2BB0B8"),
+		"track": {"piece_chance": 0.4, "pieces": {"bridge": 0.6, "tunnel": 0.4}, "hill": 1.8, "turn": 0.8},
+		"blocks": ["hill_rock", "rock", "bamboo_clump", "landslide", "traffic"]},
+	# --- Boat -----------------------------------------------------------------
+	"guava_canal": {"ride": "boat", "scene": "guava", "name": "বরিশালের পেয়ারা বাগান", "short": "পেয়ারা বাগান",
+		"line": "সরু খাল, দুপাশে পেয়ারা বাগান", "accent": Color("7CB342"), "old": true},
+	"haor": {"ride": "boat", "scene": "haor", "name": "সুনামগঞ্জের টাঙ্গুয়ার হাওর", "short": "টাঙ্গুয়ার হাওর",
+		"line": "বিশাল পানি, হিজল গাছ আর নীল পাহাড়", "accent": Color("3E8FC2"), "old": true},
+	"sundarbans_canal": {"ride": "boat", "scene": "sundarbans_canal", "name": "সুন্দরবনের খাল", "short": "সুন্দরবনের খাল",
+		"line": "ম্যানগ্রোভের শ্বাসমূল, ঘোলা জোয়ারের পানি", "accent": Color("3C7A4E"), "water": true,
+		"track": {"piece_chance": 0.15, "pieces": {"bridge": 1.0}, "hill": 0.0, "turn": 0.85},
+		"blocks": ["float_tree", "float_log", "float_tree", "boat", "water_rock"]},
+	"st_martin": {"ride": "boat", "scene": "st_martin", "name": "সেন্ট মার্টিন", "short": "সেন্ট মার্টিন",
+		"line": "নীল সাগর, প্রবাল পাথর আর নারকেল গাছ", "accent": Color("1FC3D6"), "water": true,
+		"track": {"piece_chance": 0.0, "pieces": {}, "hill": 0.0, "turn": 1.3},
+		"blocks": ["coral_rock", "dinghy", "boat", "coral_rock", "water_rock"]},
+	# --- Plane ----------------------------------------------------------------
+	"sajek_sky": {"ride": "plane", "scene": "sajek", "name": "সাজেকের আকাশ", "short": "সাজেকের আকাশ",
+		"line": "মেঘের ওপর দিয়ে পাহাড়ের চূড়া পেরিয়ে", "accent": Color("7FB8FF"), "sky": true,
+		"track": {"piece_chance": 0.0, "pieces": {}, "hill": 1.2, "turn": 1.2},
+		"blocks": ["balloon", "cloud_wall", "peak", "kite"]},
+}
+
+## The maps of each ride, in the order the map cards show them (the old
+## maps first, so a returning player finds their map where it was).
+const RIDE_MAPS := {
+	"runner": ["village", "sundarbans", "mustard", "mahasthangarh"],
+	"car": ["marine_drive", "village_road", "padma_bridge", "karnaphuli_tunnel"],
+	"bike": ["tea_garden", "village_road", "madhupur", "kaptai"],
+	"boat": ["haor", "guava_canal", "sundarbans_canal", "st_martin"],
+	"plane": ["sajek_sky"],
+}
+
+## The new ScenePlace ids (only Extreme builds these places).
+const NEW_SCENES: Array[String] = ["mustard", "mahasthangarh", "padma", "karnaphuli", "madhupur", "kaptai", "sundarbans_canal", "st_martin", "sajek"]
+const WATER_SCENES: Array[String] = ["sundarbans_canal", "st_martin"]
+
+# =============================================================================
+# Themes
+# =============================================================================
+
+## auto: the sky changes on its own over the run (noon, sunset, rain, storm,
+## fog, night), as before. The other themes set how the run starts and what
+## the weather turns into as it gets harder.
+const THEMES: Array[String] = ["auto", "morning", "golden", "night", "rain", "fog"]
+const THEME_NAMES := {
+	"auto": "দিন থেকে রাত", "morning": "সকাল", "golden": "সোনালি বিকেল",
+	"night": "রাত", "rain": "বৃষ্টি", "fog": "কুয়াশা",
+}
+const THEME_COLORS := {
+	"auto": Color("FF8A3D"), "morning": Color("FFD27A"), "golden": Color("FFB03A"),
+	"night": Color("6E7BFF"), "rain": Color("5FA8E8"), "fog": Color("B9C3CC"),
+}
+const KEY_THEME := "extreme_theme_%s"
+
+## A test can pin a map for one run without saving it.
+static var override_map: String = ""
+
+
+static func info(map_id: String) -> Dictionary:
+	return MAPS.get(map_id, {})
+
+
+static func exists(map_id: String) -> bool:
+	return MAPS.has(map_id)
+
+
+static func maps_for(ride: String) -> Array:
+	return RIDE_MAPS.get(ride, [])
+
+
+static func ride_of(map_id: String) -> String:
+	return str(info(map_id).get("ride", ""))
+
+
+static func scene_of(map_id: String) -> String:
+	return str(info(map_id).get("scene", ""))
+
+
+static func name_of(map_id: String, short: bool = false) -> String:
+	return str(info(map_id).get("short" if short else "name", ""))
+
+
+static func is_new_scene(scene: String) -> bool:
+	return NEW_SCENES.has(scene)
+
+
+static func is_water_scene(scene: String) -> bool:
+	return WATER_SCENES.has(scene)
+
+
+## The map an Extreme run plays now (the chosen ride's chosen map).
+static func current() -> String:
+	if exists(override_map):
+		return override_map
+	var em: GDScript = load("res://scripts/extreme/extreme_mode.gd")
+	return str(em.call("get_place", str(em.call("current_ride"))))
+
+
+static func current_info() -> Dictionary:
+	return info(current())
+
+
+## Track rules of a map: {piece_chance, pieces {kind: weight}, piece_len,
+## hill (scale of the hill heights), turn (scale of the turn radius)}.
+static func track_rules(map_id: String) -> Dictionary:
+	var rules: Dictionary = {"piece_chance": 0.55, "pieces": {}, "piece_len": Vector2(90.0, 160.0), "hill": 1.0, "turn": 1.0}
+	var own: Dictionary = info(map_id).get("track", {})
+	rules.merge(own, true)
+	return rules
+
+
+static func blocks(map_id: String) -> Array:
+	return info(map_id).get("blocks", [])
+
+
+static func get_theme(map_id: String) -> String:
+	var theme := str(SaveManager.get_setting(KEY_THEME % map_id, "auto"))
+	return theme if THEMES.has(theme) else "auto"
+
+
+static func set_theme(map_id: String, theme: String) -> void:
+	if THEMES.has(theme) and exists(map_id):
+		SaveManager.set_setting(KEY_THEME % map_id, theme)
+
+
+## A test can pin a theme for one run.
+static var override_theme: String = ""
+
+
+static func current_theme() -> String:
+	if THEMES.has(override_theme):
+		return override_theme
+	return get_theme(current())
+
+
+# =============================================================================
+# Theme engine: curve time ct -> weather, fog, daylight
+# =============================================================================
+# daylight: -1 morning, 0 noon, 1 sunset (golden), 2 night.
+# Every theme still gets harder to see as the run goes on (that is part of
+# the difficulty), but each in its own way: a morning turns into a shower,
+# a golden afternoon into a storm at dusk, a night into a stormy night, rain
+# into a storm, fog into thick fog with rain.
+
+static func theme_weather(theme: String, ct: float) -> String:
+	match theme:
+		"morning":
+			if ct < 110.0:
+				return "sun"
+			return "rain" if fmod(ct - 110.0, 90.0) < 45.0 else "sun"
+		"golden":
+			if ct < 95.0:
+				return "sun"
+			if ct < 150.0:
+				return "rain"
+			return "storm" if fmod(ct - 150.0, 70.0) < 40.0 else "rain"
+		"night":
+			if ct < 90.0:
+				return "sun"
+			return "storm" if fmod(ct - 90.0, 80.0) < 45.0 else "rain"
+		"rain":
+			if ct < 80.0:
+				return "rain"
+			return "storm" if fmod(ct - 80.0, 70.0) < 40.0 else "rain"
+		"fog":
+			if ct < 100.0:
+				return "sun"
+			return "rain" if fmod(ct - 100.0, 70.0) < 40.0 else "sun"
+	return ""
+
+
+static func theme_fog(theme: String, ct: float) -> float:
+	match theme:
+		"morning":
+			# A thin morning mist that lifts, then comes back with the shower.
+			if ct < 30.0:
+				return 0.35 * (1.0 - ct / 30.0)
+			return 0.0 if ct < 110.0 else 0.3
+		"golden":
+			return 0.0 if ct < 150.0 else 0.4
+		"night":
+			return 0.0 if ct < 120.0 else 0.35
+		"rain":
+			return clampf((ct - 40.0) / 40.0, 0.0, 1.0) * 0.5
+		"fog":
+			return clampf(0.55 + ct / 200.0, 0.0, 1.0)
+	return -1.0
+
+
+static func theme_daylight(theme: String, ct: float) -> float:
+	match theme:
+		"morning":
+			# Morning light warms into noon over the first two minutes.
+			return lerpf(-1.0, -0.2, clampf(ct / 120.0, 0.0, 1.0))
+		"golden":
+			return lerpf(0.75, 1.15, clampf(ct / 180.0, 0.0, 1.0))
+		"night":
+			return 2.0
+		"rain":
+			return lerpf(0.3, 1.2, clampf(ct / 200.0, 0.0, 1.0))
+		"fog":
+			return lerpf(-0.6, 0.4, clampf(ct / 160.0, 0.0, 1.0))
+	return -9.0

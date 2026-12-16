@@ -3,6 +3,15 @@
 Every outside file the game uses should be listed here with where it came from
 and its license. Add a line whenever a new asset goes in.
 
+## Added in Adventure Phase 2, Extreme maps and plane (adventure/phase2)
+
+| What | Where in the repo | Source | License |
+|---|---|---|---|
+| Map pieces: flowers, bush, palm, fence, logs, bamboo, cliffs, tall stones and rocks (Nature Kit); cart, brick walls, arch, pillar, stairs, stall, lantern, rocks (Fantasy Town Kit); light posts, rails, barrier, overhead lights (Racing Kit); pineapple (Food Kit); palm, coral rock formations, small boat (Pirate Kit) | `assets/premium/environment/kenney_maps/` (file name prefixes `k_`, `ft_`, `rk_`, `fk_`, `pk_`) | Kenney (kenney.nl), taken from the mirror https://github.com/ETdoFresh/kenney.nl (the kenney.nl site is blocked from the cloud) | CC0 1.0, see `KENNEY_LICENSE.txt` there |
+| Aircraft: small propeller plane, private jet, commercial airliner | `assets/premium/vehicles/planes/quaternius_airplanes/` | Quaternius, "Airplane pack" (Jan 2017), converted to glb, taken from the mirror https://github.com/beep2bleep/FreeAssetsByKenneyNLandQuaternius | CC0 1.0, see `QUATERNIUS_LICENSE.txt` there |
+| Clouds and hot-air balloon for the Sajek sky map | `assets/premium/environment/quaternius_sky/` | Quaternius, "Cloud Pack" (Jun 2016), converted to glb, same mirror | CC0 1.0, see `QUATERNIUS_LICENSE.txt` there |
+| Map card pictures | `assets/premium/ui/extreme_maps/` | Screenshots of the game itself (`tests/extreme_shots.gd`, `EXTREME_SHOTS=maps`) | Made for this game |
+
 ## Added in visual batch 1 (visual/batch1)
 
 | What | Where in the repo | Source | License |

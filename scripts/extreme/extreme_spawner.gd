@@ -30,6 +30,7 @@ const HazardScript = preload("res://scripts/extreme/extreme_hazard.gd")
 const CoinScript = preload("res://scripts/collectibles/coin.gd")
 const ExtremeEvents = preload("res://scripts/extreme/extreme_events.gd")
 const ExtremeTrack = preload("res://scripts/extreme/extreme_track.gd")
+const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
 
 const LANE_X: Array[float] = [-2.0, 0.0, 2.0]
 const FIRST_ROW_DISTANCE := 72.0
@@ -63,6 +64,9 @@ static var keep_rows: int = 400
 ## The run's seed (shared with the events and the track layout).
 static var run_seed: int = 0
 static var _pickups_since_shield: int = 0
+## The plane: the cells (height * 3 + lane) it could be in after the last
+## row (it starts in the middle of the middle height).
+static var _free_cells: Array[int] = [4]
 
 
 static func reset(seed_value: int = -1) -> void:
@@ -71,6 +75,7 @@ static func reset(seed_value: int = -1) -> void:
 	_last_row_time = ExtremeMode.time_offset
 	_min_next_gap = 0.0
 	_passable = [0, 1, 2]
+	_free_cells = [4]
 	_next_rest_time = ExtremeMode.time_offset + 16.0
 	_bend_rows = []
 	_pickup_cycle = []
@@ -116,7 +121,10 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float, generator: Node3
 		if _next_z > chunk_start:
 			# Planned before this chunk existed (should not happen): skip on.
 			_next_z = chunk_start - 0.5
-		_plan_row(chunk, chunk_start, ride, generator)
+		if ride == "plane":
+			_plan_plane_row(chunk, chunk_start, generator)
+		else:
+			_plan_row(chunk, chunk_start, ride, generator)
 
 
 # =============================================================================
@@ -505,11 +513,22 @@ const BLOCK_DEPTH := {
 	"rock": 0.65, "boulder": 0.75, "barrier": 0.3, "cones": 0.55, "traffic": 2.0, "truck": 3.0,
 	"rickshaw": 1.2, "cart": 1.9, "boat": 2.0, "float_log": 0.45, "float_tree": 0.9,
 	"water_rock": 0.75, "wave": 0.6, "bank": 3.5, "bamboo_wall": 0.4,
+	"haystack": 0.9, "log_stack": 0.65, "wood_cart": 1.4, "fence": 0.25,
+	"brick_wall": 0.4, "brick_pile": 0.5, "fallen_pillar": 0.45, "ruin_block": 0.45,
+	"barrier_wall": 0.35, "pineapple_pile": 0.6, "big_log": 0.45, "hill_rock": 0.75,
+	"bamboo_clump": 0.4, "landslide": 0.9, "coral_rock": 0.7, "dinghy": 1.8,
+	"balloon": 1.0, "cloud_wall": 0.9, "cloud_tower": 0.8, "peak_low": 0.95, "peak_mid": 0.95,
+	"kite": 0.4,
 }
 
 
 static func _block_kind(ride: String, phase: int) -> String:
 	var pool: Array[String] = []
+	# A Phase 2 map has its own obstacles (ExtremeMaps); the older maps keep
+	# the ride's pool below.
+	var own: Array = ExtremeMaps.blocks(ExtremeMaps.current())
+	if not own.is_empty() and ride != "plane":
+		return str(own[_rng.randi() % own.size()])
 	match ride:
 		"runner":
 			pool = ["rock", "rock", "boulder", "cart"]
@@ -809,3 +828,239 @@ static func _coin(chunk: Node3D, pos: Vector3, generator: Node3D) -> void:
 	if generator and generator.has_method("get_coin_scene"):
 		model_scene = generator.get_coin_scene("gold")
 	coin.call("setup", model_scene, "gold")
+
+
+# =============================================================================
+# The plane: three lanes at three heights (nine cells)
+# =============================================================================
+
+## A cell is alt * 3 + lane. Moving one lane or one height is one step.
+static func _cell_dist(a: int, b: int) -> int:
+	return absi(a % 3 - b % 3) + absi(a / 3 - b / 3)
+
+
+static func _plane_reach(from: Array[int], dt: float) -> Array[int]:
+	var steps := 0
+	if dt >= 1.55:
+		steps = 4
+	elif dt >= 1.2:
+		steps = 3
+	elif dt >= 0.85:
+		steps = 2
+	elif dt >= 0.5:
+		steps = 1
+	var out: Array[int] = []
+	for c in 9:
+		for f in from:
+			if _cell_dist(c, f) <= steps:
+				out.append(c)
+				break
+	if out.is_empty():
+		out = from.duplicate()
+	return out
+
+
+static func _sky(chunk: Node3D, local_z: float, lane_list: Array, alt_list: Array, prop_kind: String, x: float, y: float, kind: String = "block") -> Node3D:
+	var h := _hazard(chunk, local_z, x, kind, prop_kind, "plane")
+	h.position.y = y
+	h.set("half_depth", float(BLOCK_DEPTH.get(prop_kind, 0.6)))
+	var ls: Array[int] = []
+	ls.assign(lane_list)
+	var al: Array[int] = []
+	al.assign(alt_list)
+	h.set("lanes", ls)
+	h.set("alts", al)
+	h.set("half_width", 0.8 if ls.size() == 1 else 3.2)
+	return h
+
+
+static func _sky_block(chunk: Node3D, local_z: float, cell: int, prop_kind: String) -> void:
+	var lane := cell % 3
+	var alt := cell / 3
+	_sky(chunk, local_z, [lane], [alt], prop_kind, LANE_X[lane], ExtremeMaps.PLANE_ALTS[alt])
+
+
+static func _sky_coins(chunk: Node3D, row_local_z: float, cell: int, generator: Node3D, count: int) -> void:
+	if _rng.randf() > 0.7:
+		return
+	var y: float = ExtremeMaps.PLANE_ALTS[cell / 3] - 0.2
+	for i in count:
+		_coin(chunk, Vector3(LANE_X[cell % 3], y, row_local_z + 5.0 + float(i) * 3.2), generator)
+
+
+static func _pick_plane_type(event: String, phase: int) -> String:
+	var options := {
+		"scatter": 4.0,
+		"cloud_wall": [0.6, 1.4, 1.8, 2.0, 2.2][phase],
+		"peaks": [1.2, 1.4, 1.4, 1.4, 1.4][phase],
+		"tower": [0.0, 0.6, 1.2, 1.6, 1.8][phase] + _pressure * 1.2,
+		"ring": [1.6, 1.2, 1.0, 0.9, 0.8][phase],
+		"kites": [0.4, 0.6, 0.8, 0.8, 0.8][phase],
+	}
+	options["tower"] = float(options["tower"]) + float(ExtremeMode.rules()["combo"]) * 1.0
+	match event:
+		"turbulence":
+			options["cloud_wall"] = float(options["cloud_wall"]) + 3.0
+			options["tower"] = float(options["tower"]) + 2.0
+		"kites":
+			options["kites"] = float(options["kites"]) + 4.0
+			options["peaks"] = float(options["peaks"]) + 2.0
+	var total := 0.0
+	for key: String in options:
+		total += float(options[key])
+	var roll := _rng.randf() * total
+	for key: String in options:
+		roll -= float(options[key])
+		if roll <= 0.0:
+			return key
+	return "scatter"
+
+
+static func _plan_plane_row(chunk: Node3D, chunk_start: float, generator: Node3D) -> void:
+	var row_z: float = _next_z
+	var t: float = ExtremeMode.time_after_distance(ExtremeMode.time_offset, -row_z)
+	var speed: float = ExtremeMode.speed_for_time(t)
+	var phase: int = ExtremeMode.phase_for_time(t)
+	var dt: float = t - _last_row_time
+	var reach: Array[int] = _plane_reach(_free_cells, dt)
+	var local_z: float = row_z - chunk_start
+	_pressure = ExtremeMode.pressure_for_time(t)
+	var event: String = ExtremeEvents.kind_at(t)
+	var row := {"z": row_z, "t": t, "phase": phase, "type": "", "event": event, "piece": "", "action": false}
+	var gap_s: float = _gap_for(phase, t)
+	var blocked: Array[int] = []
+	var safe: int = reach[_rng.randi() % reach.size()]
+	var alts := ExtremeMaps.PLANE_ALTS
+
+	if t >= _next_rest_time:
+		var kind := _next_pickup("plane")
+		var h := Node3D.new()
+		h.set_script(HazardScript)
+		h.name = "Extreme_pickup_%s" % kind
+		h.set("kind", "pickup")
+		h.set("pickup_kind", kind)
+		h.set("half_depth", 0.8)
+		h.set("half_width", 0.9)
+		h.set("lanes", [safe % 3] as Array[int])
+		h.set("alts", [safe / 3] as Array[int])
+		h.position = Vector3(LANE_X[safe % 3], alts[safe / 3] - 1.15, local_z)
+		h.add_child(ExtremeProps.pickup(kind))
+		chunk.add_child(h)
+		_sky_coins(chunk, local_z + speed * 0.6, safe, generator, 4)
+		row["type"] = "rest"
+		gap_s = maxf(gap_s, 1.8)
+		var rest: Vector2 = ExtremeMode.rules()["rest"]
+		_next_rest_time = t + _rng.randf_range(rest.x, rest.y)
+	else:
+		var type := _pick_plane_type(event, phase)
+		row["type"] = type
+		match type:
+			"scatter":
+				# Balloons over the cells, more of them the longer you fly.
+				var count: int = clampi(3 + phase + int(_pressure * 2.0) + _rng.randi() % 2, 3, 7)
+				var cells: Array[int] = []
+				for c in 9:
+					if c != safe:
+						cells.append(c)
+				_shuffle(cells)
+				for i in count:
+					blocked.append(cells[i])
+					_sky_block(chunk, local_z, cells[i], "kite" if (cells[i] / 3 == 2 and _rng.randf() < 0.3) else "balloon")
+				_sky_coins(chunk, local_z, safe, generator, 4)
+			"cloud_wall":
+				# A cloud bank over one whole height: climb or dive past it.
+				var lvl: int = _rng.randi() % 3
+				if lvl == safe / 3:
+					lvl = (lvl + 1 + _rng.randi() % 2) % 3
+				_sky(chunk, local_z, [0, 1, 2], [lvl], "cloud_wall", 0.0, alts[lvl])
+				for lane in 3:
+					blocked.append(lvl * 3 + lane)
+				# And a balloon or two on the other heights.
+				var extra: int = 1 if phase < 2 else 2
+				for i in extra:
+					var c: int = _rng.randi() % 9
+					if c != safe and not blocked.has(c):
+						blocked.append(c)
+						_sky_block(chunk, local_z, c, "balloon")
+				_sky_coins(chunk, local_z, safe, generator, 3)
+			"peaks":
+				# Rock peaks out of the cloud sea: stay above them.
+				for lane in 3:
+					var top: int = 1 if _rng.randf() < 0.45 + _pressure * 0.3 else 0
+					if lane == safe % 3:
+						top = mini(top, safe / 3 - 1)
+					if top < 0:
+						continue
+					var al: Array = [0] if top == 0 else [0, 1]
+					_sky(chunk, local_z, [lane], al, "peak_low" if top == 0 else "peak_mid", LANE_X[lane], 0.0)
+					for a in al:
+						blocked.append(int(a) * 3 + lane)
+				_sky_coins(chunk, local_z, safe, generator, 3)
+			"tower":
+				# Storm cloud columns over every height of a lane.
+				var lanes_hit: Array[int] = []
+				for lane in 3:
+					if lane != safe % 3:
+						lanes_hit.append(lane)
+				if _rng.randf() > 0.4 + _pressure * 0.4:
+					lanes_hit = [lanes_hit[_rng.randi() % 2]]
+				for lane in lanes_hit:
+					_sky(chunk, local_z, [lane], [0, 1, 2], "cloud_tower", LANE_X[lane], 0.0)
+					for a in 3:
+						blocked.append(a * 3 + lane)
+				_sky_coins(chunk, local_z, safe, generator, 3)
+			"ring":
+				# A turbo ring in the free cell, balloons around it.
+				var ring := _sky(chunk, local_z, [safe % 3], [safe / 3], "ring", LANE_X[safe % 3], alts[safe / 3] - 1.15, "ring")
+				ring.set("half_width", 0.85)
+				var count: int = clampi(2 + phase, 2, 5)
+				var cells: Array[int] = []
+				for c in 9:
+					if c != safe:
+						cells.append(c)
+				_shuffle(cells)
+				for i in count:
+					blocked.append(cells[i])
+					_sky_block(chunk, local_z, cells[i], "balloon")
+			"kites":
+				# Kites at the top, peaks below: the middle is the way.
+				for lane in 3:
+					var c: int = 6 + lane
+					if c != safe and _rng.randf() < 0.85:
+						blocked.append(c)
+						_sky_block(chunk, local_z, c, "kite")
+					if safe / 3 > 0 or lane != safe % 3:
+						if _rng.randf() < 0.6:
+							_sky(chunk, local_z, [lane], [0], "peak_low", LANE_X[lane], 0.0)
+							blocked.append(lane)
+				_sky_coins(chunk, local_z, safe, generator, 3)
+
+	var free: Array[int] = []
+	for c in reach:
+		if not blocked.has(c):
+			free.append(c)
+	if free.is_empty():
+		free = [safe]
+	_free_cells = free
+	row["safe"] = safe
+	row["blocked"] = blocked
+	row["free"] = free
+	row["reach"] = reach
+	row["passable"] = free
+	row["dt"] = dt
+	planned.append(row)
+	if planned.size() > keep_rows:
+		planned.pop_front()
+	rows_planned += 1
+	if log_rows:
+		print("PLANE ROW t=%.1f type=%s safe=%d free=%s dt=%.2f" % [t, row["type"], safe, str(free), dt])
+	_last_row_time = t
+	_next_z = row_z - gap_s * ExtremeMode.speed_for_time(t + gap_s * 0.5)
+
+
+static func _shuffle(arr: Array[int]) -> void:
+	for i in range(arr.size() - 1, 0, -1):
+		var j := _rng.randi() % (i + 1)
+		var tmp: int = arr[i]
+		arr[i] = arr[j]
+		arr[j] = tmp

@@ -28,7 +28,11 @@ func _move_to_root() -> void:
 	root.add_child(stand_in)
 	get_tree().current_scene = stand_in
 	_out = OS.get_environment("EXTREME_OUT")
-	if OS.get_environment("EXTREME_VIDEO") == "1":
+	if OS.get_environment("EXTREME_VIDEO") == "phase2":
+		_phase2_video.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "phase2":
+		_phase2_shots.call_deferred()
+	elif OS.get_environment("EXTREME_VIDEO") == "1":
 		_video.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "rides":
 		_rides.call_deferred()
@@ -44,6 +48,8 @@ func _move_to_root() -> void:
 		_look.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "popups":
 		_popups.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "maps":
+		_maps.call_deferred()
 	else:
 		_pictures.call_deferred()
 
@@ -114,6 +120,9 @@ func _autopilot(seconds: float, step_time: float = 0.0) -> void:
 			ExtremeMode.time_offset += step_time * dt
 		var player := get_tree().get_first_node_in_group("player")
 		if player == null or not GameManager.is_playing():
+			continue
+		if player.get("plane_rig") != null:
+			_fly(player)
 			continue
 		var lane: int = int(player.get("current_lane"))
 		var blocked := [false, false, false]
@@ -482,4 +491,177 @@ func _popups() -> void:
 	await _autopilot(0.3)
 	await _shot("31_popups_queue")
 	GameManager.go_to_menu()
+	get_tree().quit(0)
+
+
+## The plane's autopilot: the nearest free cell (lane and height) ahead.
+func _fly(player: Node) -> void:
+	var lane: int = int(player.get("current_lane"))
+	var alt: int = int(player.get("alt_level"))
+	var blocked: Array[bool] = []
+	blocked.resize(9)
+	var ring := -1
+	for h in get_tree().get_nodes_in_group("extreme_hazards"):
+		var n := h as Node3D
+		if bool(n.get("done")):
+			continue
+		var z := n.global_position.z
+		if z > 1.5 or z < -GameManager.current_speed * 0.75:
+			continue
+		var kind := str(n.get("kind"))
+		for c in 9:
+			var on_x: bool = n.call("covers_x", GameManager.LANE_POSITIONS[c % 3], 0.3)
+			var al: Array = n.get("alts")
+			var on_y: bool = al.is_empty() or al.has(c / 3)
+			if on_x and on_y:
+				if kind == "ring" or kind == "pickup":
+					ring = c
+				else:
+					blocked[c] = true
+	var here := alt * 3 + lane
+	var best := here
+	if ring >= 0 and not blocked[ring]:
+		best = ring
+	elif blocked[here]:
+		var best_d := 99
+		for c in 9:
+			if blocked[c]:
+				continue
+			var d: int = absi(c % 3 - lane) + absi(c / 3 - alt)
+			if d < best_d:
+				best_d = d
+				best = c
+	if best % 3 != lane:
+		player.call("_switch_lane", signi(best % 3 - lane))
+	elif best / 3 != alt:
+		player.call("plane_climb", signi(best / 3 - alt))
+
+
+## Every new map (EXTREME_SHOTS=maps; EXTREME_MAPS_ONLY=a,b to pick).
+func _maps() -> void:
+	_settings()
+	await _frames(5)
+	var only := OS.get_environment("EXTREME_MAPS_ONLY")
+	var list := [
+		["runner", "mustard", 6.0, "40_runner_mustard"],
+		["runner", "mahasthangarh", 6.0, "41_runner_mahasthangarh"],
+		["car", "padma_bridge", 6.0, "42_car_padma_bridge"],
+		["car", "karnaphuli_tunnel", 6.0, "43_car_karnaphuli"],
+		["bike", "madhupur", 6.0, "44_bike_madhupur"],
+		["bike", "kaptai", 6.0, "45_bike_kaptai"],
+		["boat", "sundarbans_canal", 6.0, "46_boat_sundarbans_canal"],
+		["boat", "st_martin", 6.0, "47_boat_st_martin"],
+		["plane", "sajek_sky", 6.0, "48_plane_sajek"],
+	]
+	# The old maps too, for the map card pictures.
+	if OS.get_environment("EXTREME_MAPS_ALL") == "1":
+		list.append_array([
+			["runner", "village", 6.0, "30_runner_village"],
+			["runner", "sundarbans", 6.0, "31_runner_sundarbans"],
+			["car", "marine_drive", 6.0, "32_car_marine_drive"],
+			["car", "village_road", 6.0, "33_car_village_road"],
+			["bike", "tea_garden", 6.0, "34_bike_tea_garden"],
+			["boat", "haor", 6.0, "35_boat_haor"],
+			["boat", "guava_canal", 6.0, "36_boat_guava_canal"],
+		])
+	var wait := float(OS.get_environment("EXTREME_MAP_WAIT")) if OS.get_environment("EXTREME_MAP_WAIT") != "" else 7.0
+	for entry: Array in list:
+		if not only.is_empty() and not only.contains(str(entry[1])):
+			continue
+		ExtremeMode.set_ride(str(entry[0]))
+		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
+		ExtremeMode.time_offset = float(entry[2])
+		await _start_run()
+		await _autopilot(wait)
+		await _shot(str(entry[3]))
+		ExtremeMode.time_offset = 0.0
+		GameManager.go_to_menu()
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.5)
+	ExtremeMode.set_ride("car")
+	get_tree().quit(0)
+
+
+## Phase 2 start screen (EXTREME_SHOTS=phase2): map cards for each ride,
+## the plane with its garage, the theme chips and the FPS setting.
+func _phase2_shots() -> void:
+	_settings()
+	await _frames(5)
+	var home := _home()
+	await _seconds(1.0)
+	ExtremeMode.set_difficulty("extreme")
+	home.call("_open_extreme")
+	await _seconds(2.0)
+	var launch: Node = home.get_node("ExtremeLaunch")
+	for entry: Array in [["runner", "mustard"], ["car", "padma_bridge"], ["bike", "kaptai"], ["boat", "st_martin"], ["plane", "sajek_sky"]]:
+		launch.call("_pick_ride", str(entry[0]))
+		launch.call("_pick_place", str(entry[1]))
+		await _seconds(1.6)
+		await _shot("50_launch_%s" % entry[0])
+	launch.call("_open_garage")
+	for entry: Array in [["small", "sky"], ["private", "sunset"], ["commercial", "forest"]]:
+		launch.call("_pick_plane", str(entry[0]))
+		launch.call("_pick_paint", str(entry[1]))
+		await _seconds(1.4)
+		await _shot("51_garage_%s" % entry[0])
+	launch.call("_pick_plane", "small")
+	launch.call("_pick_paint", "sky")
+	launch.call("_close_garage")
+	launch.call("_open_settings")
+	await _seconds(0.6)
+	await _shot("52_settings_fps")
+	get_tree().quit(0)
+
+
+## Phase 2 video (EXTREME_VIDEO=phase2, with --write-movie): the start
+## screen with the plane and its garage, a plane run over Sajek, then a few
+## seconds of each new map.
+func _phase2_video() -> void:
+	_settings()
+	var festival: GDScript = load("res://scripts/family/festival.gd")
+	festival.mark_story_seen(festival.get_today())
+	await _frames(3)
+	var home := _home()
+	await _seconds(1.5)
+	home.call("_open_extreme")
+	await _seconds(2.0)
+	var launch: Node = home.get_node_or_null("ExtremeLaunch")
+	if launch:
+		for entry: Array in [["runner", "mahasthangarh"], ["car", "padma_bridge"], ["boat", "st_martin"], ["plane", "sajek_sky"]]:
+			launch.call("_pick_ride", str(entry[0]))
+			launch.call("_pick_place", str(entry[1]))
+			await _seconds(1.6)
+		launch.call("_open_garage")
+		for id: String in ["private", "commercial", "small"]:
+			launch.call("_pick_plane", id)
+			await _seconds(1.2)
+		launch.call("_close_garage")
+		await _seconds(0.6)
+	home.queue_free()
+	ExtremeMode.set_ride("plane")
+	ExtremeMode.set_place("plane", "sajek_sky")
+	ExtremeMode.time_offset = 0.0
+	var director: Node = await _start_run()
+	await _autopilot(9.0, 0.0)
+	await _autopilot(9.0, 6.0)
+	if director:
+		director.set("god_mode", false)
+		var powers: Dictionary = director.get("powers")
+		for key: String in powers:
+			powers[key] = 0.0
+		GameManager.trigger_game_over()
+	await _seconds(2.5)
+	GameManager.go_to_menu()
+	for entry: Array in [["runner", "mustard"], ["runner", "mahasthangarh"], ["car", "padma_bridge"], ["car", "karnaphuli_tunnel"],
+			["bike", "madhupur"], ["bike", "kaptai"], ["boat", "sundarbans_canal"], ["boat", "st_martin"]]:
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.3)
+		ExtremeMode.set_ride(str(entry[0]))
+		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
+		ExtremeMode.time_offset = 6.0
+		await _start_run()
+		await _autopilot(4.5)
+		GameManager.go_to_menu()
+	ExtremeMode.time_offset = 0.0
+	ExtremeMode.set_ride("car")
 	get_tree().quit(0)
