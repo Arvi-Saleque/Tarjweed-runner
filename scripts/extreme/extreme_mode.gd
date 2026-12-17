@@ -260,6 +260,8 @@ static func get_place(ride: String = "") -> String:
 	if places.is_empty():
 		return ""
 	var place := str(SaveManager.get_setting(KEY_PLACE % ride, places[0]))
+	# A map a later phase replaced opens the map that took its place.
+	place = str((ExtremeMaps.RENAMED.get(ride, {}) as Dictionary).get(place, place))
 	return place if places.has(place) else str(places[0])
 
 

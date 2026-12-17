@@ -364,8 +364,11 @@ func _refresh() -> void:
 		child.queue_free()
 	var places: Array = ExtremeMode.RIDE_PLACES.get(ride, [])
 	var chosen := ExtremeMode.get_place(ride)
+	# Up to four maps: two big cards a row; five or six: three smaller ones.
+	var small := places.size() > 4
+	_place_box.columns = 3 if small else 2
 	for place in places:
-		_place_box.add_child(_map_card(str(place), str(place) == chosen))
+		_place_box.add_child(_map_card(str(place), str(place) == chosen, small))
 	var theme := ExtremeMaps.get_theme(chosen)
 	for chip: Button in _theme_box.get_children():
 		var key := str(chip.get_meta("theme", ""))
@@ -427,14 +430,15 @@ func _pick_place(place: String) -> void:
 
 
 ## One map card: its picture, its name, a gold edge when chosen.
-func _map_card(map_id: String, on: bool) -> Button:
-	var card := _kenney_button("", 18, Vector2.ZERO, Vector2(170, 160))
-	card.custom_minimum_size = Vector2(170, 160)
+func _map_card(map_id: String, on: bool, small: bool = false) -> Button:
+	var card_size := Vector2(110, 158) if small else Vector2(170, 160)
+	var card := _kenney_button("", 18, Vector2.ZERO, card_size)
+	card.custom_minimum_size = card_size
 	var accent: Color = ExtremeMaps.info(map_id).get("accent", TINT_CHOSEN)
 	KenneySkin.skin_button(card, "grey_rect_flat", accent.darkened(0.1) if on else TINT_CARD)
 	var pic := TextureRect.new()
-	pic.position = Vector2(7, 7)
-	pic.size = Vector2(156, 88)
+	pic.position = Vector2(6, 6)
+	pic.size = Vector2(card_size.x - 12, 76 if small else 88)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -442,9 +446,9 @@ func _map_card(map_id: String, on: bool) -> Button:
 	if ResourceLoader.exists(path):
 		pic.texture = load(path)
 	card.add_child(pic)
-	var name_label := _label(("✓ " if on else "") + ExtremeMaps.name_of(map_id, true), 18, COL_TEXT, 4)
-	name_label.position = Vector2(4, 98)
-	name_label.size = Vector2(162, 58)
+	var name_label := _label(("✓ " if on else "") + ExtremeMaps.name_of(map_id, true), 16 if small else 18, COL_TEXT, 4)
+	name_label.position = Vector2(3, 84 if small else 98)
+	name_label.size = Vector2(card_size.x - 6, 72 if small else 58)
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_label.add_theme_constant_override("line_spacing", -6)
 	card.add_child(name_label)

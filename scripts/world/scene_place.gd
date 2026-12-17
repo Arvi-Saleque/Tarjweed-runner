@@ -96,7 +96,10 @@ static func current_place() -> String:
 		var extreme_place: String = AdventureMode.scene_place()
 		if not extreme_place.is_empty():
 			return extreme_place
-		return AdventureMode.ExtremeMode.get_place("runner")
+		# The runner's map id; Phase 2 maps build their own Extreme place.
+		var runner_map: String = AdventureMode.ExtremeMode.get_place("runner")
+		var runner_scene: String = AdventureMode.ExtremeMaps.scene_of(runner_map)
+		return runner_scene if not runner_scene.is_empty() else runner_map
 	if not GameManager.is_listen_mode():
 		return PLACE_CLASSIC
 	# A car, bike or boat run goes to the place of that vehicle.

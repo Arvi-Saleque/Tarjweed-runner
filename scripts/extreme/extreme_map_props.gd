@@ -32,6 +32,7 @@ const KINDS: Array[String] = [
 	"brick_wall", "brick_pile", "fallen_pillar", "ruin_block",
 	"barrier_wall", "pineapple_pile", "big_log", "hill_rock", "bamboo_clump", "landslide",
 	"coral_rock", "dinghy",
+	"fair_stall", "fair_bench", "mangrove_log", "tea_hedge", "bamboo_fallen", "pine_log",
 	"balloon", "cloud_wall", "cloud_tower", "peak_low", "peak_mid", "kite", "ring",
 ]
 
@@ -113,6 +114,46 @@ static func build_into(root: Node3D, kind: String, rng: RandomNumberGenerator) -
 			var boat := model(KIT + "pk_boat_small.glb", Vector3(0.0, 0.0, 3.6))
 			boat.rotation.y = rng.randf_range(-0.15, 0.15)
 			root.add_child(boat)
+		"fair_stall":
+			# A fair stall pushed out into the lane, its counter to the rider.
+			var stall_file: String = ["ft_stallRed.glb", "ft_stallGreen.glb", "ft_stall.glb"][rng.randi() % 3]
+			var stall := model(KIT + stall_file, Vector3(1.85, 0.0, 0.0))
+			stall.rotation.y = PI
+			root.add_child(stall)
+		"fair_bench":
+			# A stall bench with stools stacked on it.
+			root.add_child(model(KIT + "ft_stallBench.glb", Vector3(1.85, 0.95, 1.0)))
+			for i in 2:
+				var stool := model(KIT + "ft_stallStool.glb", Vector3(0.0, 0.5, 0.0))
+				stool.position = Vector3(-0.45 + float(i) * 0.9, 0.95, 0.0)
+				stool.rotation.y = rng.randf() * TAU
+				root.add_child(stool)
+		"mangrove_log":
+			# A dark, muddy fallen trunk with its old stump beside it.
+			root.add_child(model(KIT + "k_log_large.glb", Vector3(1.85, 0.0, 0.0), Color(0.62, 0.55, 0.48)))
+			var stump := model(KIT + "k_stump_old.glb", Vector3(0.0, 0.9, 0.0), Color(0.6, 0.52, 0.45))
+			stump.position = Vector3(0.7 * (1.0 if rng.randf() < 0.5 else -1.0), 0.0, 0.45)
+			root.add_child(stump)
+		"tea_hedge":
+			# A row of tea bushes cut square, right across the lane.
+			var hedge := model(KIT + "ft_hedge.glb", Vector3(1.85, 1.15, 0.9))
+			# Dark tea leaves over an earth bank (the kit's hedge sits in pale stone).
+			_repaint(hedge, {"foliage": Color(0.16, 0.38, 0.12), "stone": Color(0.4, 0.29, 0.19)})
+			root.add_child(hedge)
+		"bamboo_fallen":
+			# Bamboo poles fallen across the lane, piled up.
+			for i in 4:
+				var pole := model(KIT + "k_crops_bambooStageB.glb", Vector3(0.0, 2.3, 0.0))
+				var lie := Node3D.new()
+				lie.rotation = Vector3(0.0, rng.randf_range(-0.12, 0.12), PI * 0.5)
+				lie.position = Vector3(1.1, 0.22 + float(i % 2) * 0.32 + float(i / 2) * 0.28, rng.randf_range(-0.3, 0.3))
+				lie.add_child(pole)
+				root.add_child(lie)
+		"pine_log":
+			root.add_child(model(KIT + "k_log_large.glb", Vector3(1.85, 0.0, 0.0), Color(0.78, 0.68, 0.6)))
+			var top := model(KIT + "k_tree_pineSmallA.glb", Vector3(0.0, 1.1, 0.0))
+			top.position = Vector3(-0.6, 0.0, -0.3)
+			root.add_child(top)
 		"balloon":
 			root.add_child(balloon(rng.randi()))
 		"cloud_wall":
@@ -201,6 +242,25 @@ static func _merged_aabb(node: Node, xform: Transform3D) -> AABB:
 		else:
 			out = out.merge(sub)
 	return out
+
+
+## Sets the colour of the surfaces whose material has one of the given names.
+static func _repaint(node: Node, colors: Dictionary) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i)
+			var mname := src.resource_name if src != null else ""
+			if colors.has(mname):
+				var key := "repaint|%s|%s" % [mname, (colors[mname] as Color).to_html()]
+				if not _materials.has(key):
+					var mat := StandardMaterial3D.new()
+					mat.albedo_color = colors[mname]
+					mat.roughness = 0.9
+					_materials[key] = mat
+				mi.set_surface_override_material(i, _materials[key])
+	for child in node.get_children():
+		_repaint(child, colors)
 
 
 static func _tint(node: Node, path: String, tint: Color) -> void:
