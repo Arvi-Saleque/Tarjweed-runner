@@ -521,6 +521,8 @@ const BLOCK_DEPTH := {
 	"kite": 0.4,
 	"fair_stall": 0.55, "fair_bench": 0.3, "mangrove_log": 0.5, "tea_hedge": 0.45,
 	"bamboo_fallen": 0.4, "pine_log": 0.45,
+	"bus": 2.2, "palm_fallen": 0.45, "guava_boat": 1.6, "houseboat": 1.6, "stone_pile": 0.75,
+	"stone_boat": 1.6, "lantern_boat": 1.6,
 }
 
 

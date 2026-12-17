@@ -24,6 +24,10 @@ extends RefCounted
 ## runner's village (now the village fair) and Sundarbans and the bike's
 ## tea garden as Extreme-only places of their own, and the bike's village
 ## road became the paddy field path (RENAMED keeps a saved choice).
+## Phase 3 added four car maps (Bandarban, Dhaka, the Sajek road, Kuakata)
+## and three boat maps (Kaptai lake, Jaflong, the firefly river), and
+## rebuilt the boat's guava canal as Extreme's own floating guava market
+## (same id, so a saved choice still opens it).
 
 const RIDES: Array[String] = ["runner", "car", "bike", "boat", "plane"]
 
@@ -71,6 +75,22 @@ const MAPS := {
 		"line": "নদীর নিচে লম্বা টানেল, বন্দরের ক্রেন", "accent": Color("E08A2E"), "paved": true,
 		"track": {"piece_chance": 1.0, "pieces": {"tunnel": 1.0}, "piece_len": Vector2(320.0, 520.0), "hill": 0.5, "turn": 1.3},
 		"blocks": ["truck", "traffic", "barrier_wall", "cones", "traffic"]},
+	"bandarban": {"ride": "car", "scene": "bandarban", "name": "বান্দরবানের পাহাড়ি পথ", "short": "বান্দরবান",
+		"line": "উঁচু-নিচু আঁকাবাঁকা পথ, নিচে সাঙ্গু নদী", "accent": Color("3E9E5A"), "paved": true,
+		"track": {"piece_chance": 0.3, "pieces": {"bridge": 0.6, "tunnel": 0.4}, "piece_len": Vector2(70.0, 130.0), "hill": 2.2, "turn": 0.7},
+		"blocks": ["landslide", "hill_rock", "truck", "boulder", "bamboo_clump"]},
+	"dhaka_city": {"ride": "car", "scene": "dhaka", "name": "ঢাকার রাজপথ", "short": "ঢাকা শহর",
+		"line": "দালানের সারি, ফ্লাইওভার, বাস আর রিকশা", "accent": Color("E5533D"), "paved": true,
+		"track": {"piece_chance": 0.45, "pieces": {"bridge": 0.5, "tunnel": 0.5}, "piece_len": Vector2(110.0, 200.0), "hill": 0.3, "turn": 1.4},
+		"blocks": ["bus", "rickshaw", "traffic", "cones", "barrier_wall", "bus"]},
+	"sajek_road": {"ride": "car", "scene": "sajek_road", "name": "সাজেকের মেঘের পথ", "short": "সাজেক রোড",
+		"line": "পাহাড়ের চূড়ায় পথ, দুপাশে মেঘের সাগর", "accent": Color("8FB8E8"), "paved": true,
+		"track": {"piece_chance": 0.2, "pieces": {"bridge": 1.0}, "piece_len": Vector2(60.0, 110.0), "hill": 2.0, "turn": 0.75},
+		"blocks": ["landslide", "pine_log", "traffic", "cones", "boulder"]},
+	"kuakata": {"ride": "car", "scene": "kuakata", "name": "কুয়াকাটার সৈকত পথ", "short": "কুয়াকাটা",
+		"line": "সাগরপাড়ের সোজা পথ, ঝাউবন আর সূর্যাস্ত", "accent": Color("F29B38"), "paved": true, "theme": "golden",
+		"track": {"piece_chance": 0.1, "pieces": {"bridge": 1.0}, "hill": 0.1, "turn": 1.5},
+		"blocks": ["traffic", "palm_fallen", "rickshaw", "barrier_wall", "traffic"]},
 	# --- Bike -----------------------------------------------------------------
 	"tea_garden": {"ride": "bike", "scene": "tea_estate", "name": "শ্রীমঙ্গলের চা বাগান", "short": "চা বাগান",
 		"line": "ঢালু টিলায় চা গাছের সারি আর ছায়াগাছ", "accent": Color("4FA34B"),
@@ -97,8 +117,10 @@ const MAPS := {
 		"track": {"piece_chance": 0.4, "pieces": {"bridge": 0.6, "tunnel": 0.4}, "hill": 1.8, "turn": 0.8},
 		"blocks": ["hill_rock", "rock", "bamboo_clump", "landslide", "traffic"]},
 	# --- Boat -----------------------------------------------------------------
-	"guava_canal": {"ride": "boat", "scene": "guava", "name": "বরিশালের পেয়ারা বাগান", "short": "পেয়ারা বাগান",
-		"line": "সরু খাল, দুপাশে পেয়ারা বাগান", "accent": Color("7CB342"), "old": true},
+	"guava_canal": {"ride": "boat", "scene": "guava_market", "name": "পেয়ারার ভাসমান বাজার", "short": "ভাসমান বাজার",
+		"line": "খালে পেয়ারা বোঝাই নৌকা, ঘাট আর বাগান", "accent": Color("7CB342"), "water": true,
+		"track": {"piece_chance": 0.35, "pieces": {"bridge": 1.0}, "piece_len": Vector2(40.0, 80.0), "hill": 0.0, "turn": 0.8},
+		"blocks": ["guava_boat", "dinghy", "float_log", "guava_boat", "boat"]},
 	"haor": {"ride": "boat", "scene": "haor", "name": "সুনামগঞ্জের টাঙ্গুয়ার হাওর", "short": "টাঙ্গুয়ার হাওর",
 		"line": "বিশাল পানি, হিজল গাছ আর নীল পাহাড়", "accent": Color("3E8FC2"), "old": true},
 	"sundarbans_canal": {"ride": "boat", "scene": "sundarbans_canal", "name": "সুন্দরবনের খাল", "short": "সুন্দরবনের খাল",
@@ -109,6 +131,18 @@ const MAPS := {
 		"line": "নীল সাগর, প্রবাল পাথর আর নারকেল গাছ", "accent": Color("1FC3D6"), "water": true,
 		"track": {"piece_chance": 0.0, "pieces": {}, "hill": 0.0, "turn": 1.3},
 		"blocks": ["coral_rock", "dinghy", "boat", "coral_rock", "water_rock"]},
+	"kaptai_lake": {"ride": "boat", "scene": "kaptai_lake", "name": "কাপ্তাই লেক", "short": "কাপ্তাই লেক",
+		"line": "নীল লেক, সবুজ দ্বীপ, হাউসবোট আর ঝুলন্ত সেতু", "accent": Color("2BB0B8"), "water": true,
+		"track": {"piece_chance": 0.35, "pieces": {"bridge": 1.0}, "piece_len": Vector2(70.0, 110.0), "hill": 0.0, "turn": 1.2},
+		"blocks": ["water_rock", "houseboat", "float_tree", "float_log", "dinghy"]},
+	"jaflong": {"ride": "boat", "scene": "jaflong", "name": "জাফলংয়ের স্বচ্ছ নদী", "short": "জাফলং",
+		"line": "স্বচ্ছ সবুজ পানি, পাথরের চর আর দূরের পাহাড়", "accent": Color("37C2A4"), "water": true,
+		"track": {"piece_chance": 0.3, "pieces": {"bridge": 1.0}, "piece_len": Vector2(70.0, 100.0), "hill": 0.0, "turn": 1.0},
+		"blocks": ["stone_pile", "stone_boat", "water_rock", "stone_pile", "dinghy"]},
+	"firefly_river": {"ride": "boat", "scene": "firefly_river", "name": "জোনাকির নদী", "short": "জোনাকির নদী",
+		"line": "রাতের নদী, লণ্ঠনের নৌকা আর জোনাকি", "accent": Color("C6E04A"), "water": true, "theme": "night",
+		"track": {"piece_chance": 0.35, "pieces": {"bridge": 1.0}, "piece_len": Vector2(70.0, 110.0), "hill": 0.0, "turn": 1.0},
+		"blocks": ["float_log", "lantern_boat", "float_tree", "lantern_boat", "water_rock"]},
 	# --- Plane ----------------------------------------------------------------
 	"sajek_sky": {"ride": "plane", "scene": "sajek", "name": "সাজেকের আকাশ", "short": "সাজেকের আকাশ",
 		"line": "মেঘের ওপর দিয়ে পাহাড়ের চূড়া পেরিয়ে", "accent": Color("7FB8FF"), "sky": true,
@@ -120,20 +154,21 @@ const MAPS := {
 ## maps first, so a returning player finds their map where it was).
 const RIDE_MAPS := {
 	"runner": ["village", "sundarbans", "mustard", "mahasthangarh", "madhabkunda", "firefly_village"],
-	"car": ["marine_drive", "village_road", "padma_bridge", "karnaphuli_tunnel"],
+	"car": ["marine_drive", "village_road", "padma_bridge", "karnaphuli_tunnel", "bandarban", "dhaka_city", "sajek_road", "kuakata"],
 	"bike": ["tea_garden", "paddy_path", "madhupur", "kaptai", "bamboo_forest", "nilgiri"],
-	"boat": ["haor", "guava_canal", "sundarbans_canal", "st_martin"],
+	"boat": ["haor", "guava_canal", "sundarbans_canal", "st_martin", "kaptai_lake", "jaflong", "firefly_river"],
 	"plane": ["sajek_sky"],
 }
 
 ## The new ScenePlace ids (only Extreme builds these places).
 const NEW_SCENES: Array[String] = ["mustard", "mahasthangarh", "padma", "karnaphuli", "madhupur", "kaptai", "sundarbans_canal", "st_martin", "sajek",
-	"mela", "sundarbans_trail", "madhabkunda", "firefly", "tea_estate", "paddy", "bamboo", "nilgiri"]
+	"mela", "sundarbans_trail", "madhabkunda", "firefly", "tea_estate", "paddy", "bamboo", "nilgiri",
+	"bandarban", "dhaka", "sajek_road", "kuakata", "guava_market", "kaptai_lake", "jaflong", "firefly_river"]
 
 ## Saved map ids that a later phase replaced, per ride (old -> new), so a
 ## saved choice still opens the map that took its place.
 const RENAMED := {"bike": {"village_road": "paddy_path"}}
-const WATER_SCENES: Array[String] = ["sundarbans_canal", "st_martin"]
+const WATER_SCENES: Array[String] = ["sundarbans_canal", "st_martin", "guava_market", "kaptai_lake", "jaflong", "firefly_river"]
 
 # =============================================================================
 # Themes

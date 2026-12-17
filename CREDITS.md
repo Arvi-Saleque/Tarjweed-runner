@@ -3,6 +3,19 @@
 Every outside file the game uses should be listed here with where it came from
 and its license. Add a line whenever a new asset goes in.
 
+## Added in Extreme Phase 3, car and boat maps (adventure/phase3)
+
+| What | Where in the repo | Source | License |
+|---|---|---|---|
+| City buildings for the Dhaka map: flats, shop, brick and tall blocks (`qb_*`, the flats and shop with their own textures) | `assets/premium/environment/kenney_maps/` | Quaternius, "Buildings pack" (Aug 2017) and "Buildings Pack" (Jan 2019), converted to glb, taken from the mirror https://github.com/beep2bleep/FreeAssetsByKenneyNLandQuaternius | CC0 1.0, see `assets/premium/vehicles/planes/quaternius_airplanes/QUATERNIUS_LICENSE.txt` |
+| City bus (`qp_bus`) | same folder | Quaternius, "Public Transport Pack" (Feb 2017), same mirror | CC0 1.0 |
+| Street lights and traffic light (`qs_*`) | same folder | Quaternius, "Modular Street Pack" (Mar 2018), same mirror | CC0 1.0 |
+| Row boat and sail boat (`qsh_*`) | same folder | Quaternius, "Ship pack" (Feb 2018), same mirror | CC0 1.0 |
+| City buildings (`ck_building_*`) | same folder | Kenney, "Car Kit" 3.1, City models (kenney.nl), taken from the mirror https://github.com/Arslan12216775/kenney_car-kit | CC0 1.0 |
+| Houseboats, row boat, barge (`wc_*`) | same folder | Kenney, "Watercraft Kit" (kenney.nl), taken from the mirror https://github.com/ETdoFresh/kenney.nl | CC0 1.0 |
+| Apple (re-coloured as guava), banana, coconut, barrel (`fk_*`) | same folder | Kenney, "Food Kit" 1.2 (kenney.nl), same mirror | CC0 1.0 |
+| Map card pictures for the 8 new maps | `assets/premium/ui/extreme_maps/` | Screenshots of the game itself (`tests/extreme_shots.gd`, `EXTREME_SHOTS=maps`) | Made for this game |
+
 ## Added in Adventure Phase 2, Extreme maps and plane (adventure/phase2)
 
 | What | Where in the repo | Source | License |

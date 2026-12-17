@@ -1,7 +1,8 @@
 extends RefCounted
 ## ExtremeMapProps - the obstacles and the roadside pieces of the Phase 2
 ## Extreme maps, built from CC0 models (Kenney Nature, Fantasy Town, Racing,
-## Food and Pirate kits; Quaternius airplanes, air balloon and clouds), and
+## Food, Pirate and Watercraft kits; Quaternius airplanes, air balloon,
+## clouds and the city bus), and
 ## the plane's obstacles in the sky: hot-air balloons, cloud walls, rock
 ## peaks rising out of the cloud sea, kites and the turbo rings.
 ##
@@ -15,6 +16,12 @@ const ExtremeMapDress = preload("res://scripts/extreme/extreme_map_dress.gd")
 
 const KIT := "res://assets/premium/environment/kenney_maps/"
 const SKY := "res://assets/premium/environment/quaternius_sky/"
+## Quaternius Nature MegaKit river stones (grey, textured).
+const MEGA_ROCKS: Array[String] = [
+	"res://assets/world/quaternius_nature/rocks/Rock_Medium_1.gltf",
+	"res://assets/world/quaternius_nature/rocks/Rock_Medium_2.gltf",
+	"res://assets/world/quaternius_nature/rocks/Rock_Medium_3.gltf",
+]
 const BRICK := Color(0.93, 0.52, 0.36)
 const BALLOON_COLORS: Array = [
 	[Color("E8413C"), Color("FFD23F")], [Color("2E86DE"), Color("FFFFFF")],
@@ -34,6 +41,12 @@ const KINDS: Array[String] = [
 	"coral_rock", "dinghy",
 	"fair_stall", "fair_bench", "mangrove_log", "tea_hedge", "bamboo_fallen", "pine_log",
 	"balloon", "cloud_wall", "cloud_tower", "peak_low", "peak_mid", "kite", "ring",
+	"bus", "palm_fallen", "guava_boat", "houseboat", "stone_pile", "stone_boat", "lantern_boat",
+]
+## Dhaka's buses: [roof and upper side, lower side].
+const BUS_COLORS: Array = [
+	[Color("C8312A"), Color("8E1E1A")], [Color("2E8B57"), Color("1F5E3B")], [Color("2F6DB5"), Color("1E4A7E")],
+	[Color("E0A526"), Color("A87612")], [Color("E8E4D8"), Color("B03A2E")],
 ]
 
 static var _aabbs: Dictionary = {}
@@ -44,6 +57,10 @@ static var _balloon_shader: Shader
 
 static func has(kind: String) -> bool:
 	return KINDS.has(kind)
+
+
+## How far a boat obstacle sits down in the water (the water is at -0.12).
+const FLOAT_Y := -0.16
 
 
 ## Builds `kind` into root (origin: the middle of the lane on the ground,
@@ -96,18 +113,24 @@ static func build_into(root: Node3D, kind: String, rng: RandomNumberGenerator) -
 		"big_log":
 			root.add_child(model(KIT + "k_log_large.glb", Vector3(1.85, 0.0, 0.0)))
 		"hill_rock":
-			var rocks := ["k_rock_largeB.glb", "k_rock_largeD.glb", "k_rock_largeF.glb"]
-			root.add_child(model(KIT + str(rocks[rng.randi() % rocks.size()]), Vector3(1.8, 1.7, 1.5)))
+			var hill := model(MEGA_ROCKS[rng.randi() % MEGA_ROCKS.size()], Vector3(1.8, 1.7, 1.5))
+			hill.rotation.y = rng.randf() * TAU
+			root.add_child(hill)
 		"bamboo_clump":
 			for i in 3:
 				var b := model(KIT + "k_crops_bambooStageB.glb", Vector3(0.0, rng.randf_range(2.2, 2.8), 0.0))
 				b.position = Vector3(float(i - 1) * 0.55, 0.0, rng.randf_range(-0.25, 0.25))
 				root.add_child(b)
 		"landslide":
-			root.add_child(model(KIT + "k_cliff_block_rock.glb", Vector3(1.9, 1.5, 1.6)))
-			var small := model(KIT + "k_rock_largeD.glb", Vector3(0.7, 0.55, 0.6))
-			small.position = Vector3(0.55, 0.0, 0.9)
-			root.add_child(small)
+			# A heap of fallen hill rock (Quaternius rocks, not a flat block).
+			var big_rock := model(MEGA_ROCKS[rng.randi() % MEGA_ROCKS.size()], Vector3(1.9, 1.5, 1.6))
+			big_rock.rotation.y = rng.randf() * TAU
+			root.add_child(big_rock)
+			for i in 3:
+				var small := model(MEGA_ROCKS[rng.randi() % MEGA_ROCKS.size()], Vector3(0.0, rng.randf_range(0.35, 0.55), 0.0))
+				small.position = Vector3(rng.randf_range(-0.8, 0.8), 0.0, 0.7 + rng.randf() * 0.3)
+				small.rotation.y = rng.randf() * TAU
+				root.add_child(small)
 		"coral_rock":
 			root.add_child(model(KIT + "pk_formation_rock.glb", Vector3(1.7, 1.5, 1.4), Color(0.98, 0.82, 0.78)))
 		"dinghy":
@@ -168,6 +191,83 @@ static func build_into(root: Node3D, kind: String, rng: RandomNumberGenerator) -
 			_kite(root, rng)
 		"ring":
 			_ring(root)
+		"bus":
+			# A Dhaka city bus in the lane, its back to the rider.
+			var colors: Array = BUS_COLORS[rng.randi() % BUS_COLORS.size()]
+			var bus := model(KIT + "qp_bus.glb", Vector3(0.0, 0.0, 1.8))
+			_repaint(bus, {"Top": colors[0], "Bottom": colors[1], "Material": Color(0.18, 0.18, 0.2)})
+			bus.rotation.y = PI * 0.5
+			root.add_child(bus)
+			var tail := _mat("bus_tail", Color("FF3B2F"), 2.4)
+			for side in [-1.0, 1.0]:
+				var lamp := MeshInstance3D.new()
+				var box := BoxMesh.new()
+				box.size = Vector3(0.22, 0.14, 0.04)
+				lamp.mesh = box
+				lamp.material_override = tail
+				lamp.position = Vector3(0.7 * side, 0.55, 2.16)
+				root.add_child(lamp)
+		"palm_fallen":
+			# A palm blown down across the lane by the sea wind.
+			var palm := model(KIT + "pk_palm_detailed_long.glb", Vector3(0.0, 2.6, 0.0))
+			var lie := Node3D.new()
+			lie.rotation = Vector3(0.0, rng.randf_range(-0.15, 0.15), -PI * 0.5)
+			lie.position = Vector3(-1.0, 0.32, 0.0)
+			lie.add_child(palm)
+			root.add_child(lie)
+		"guava_boat":
+			# A country boat loaded high with green guavas.
+			var boat := model(KIT + "wc_rowboat.glb", Vector3(1.6, 0.0, 0.0))
+			_repaint(boat, {"Wood": [Color(0.46, 0.3, 0.18), Color(0.2, 0.42, 0.62)][rng.randi() % 2]})
+			boat.position.y = FLOAT_Y
+			root.add_child(boat)
+			for i in 14:
+				var g := model(KIT + "fk_apple.glb", Vector3(0.0, 0.3, 0.0))
+				_repaint(g, {"red": Color(0.52, 0.74, 0.22), "green": Color(0.3, 0.5, 0.18), "brown": Color(0.36, 0.26, 0.16)})
+				g.position = Vector3(rng.randf_range(-0.45, 0.45), 0.3 + float(i / 7) * 0.22 + rng.randf() * 0.08, rng.randf_range(-1.0, 1.0))
+				root.add_child(g)
+		"houseboat":
+			# A Kaptai houseboat drifting across the lane.
+			var house := model(KIT + ["wc_houseboat.glb", "wc_houseboat_red.glb"][rng.randi() % 2], Vector3(1.85, 0.0, 0.0))
+			_repaint(house, {"Green_metal": [Color(0.22, 0.5, 0.38), Color(0.7, 0.2, 0.16)][rng.randi() % 2], "Wood": Color(0.6, 0.42, 0.26)})
+			house.position.y = FLOAT_Y
+			root.add_child(house)
+		"stone_pile":
+			# Stones heaped up in the river (Jaflong's stone collectors pile them).
+			for i in 5:
+				var big := i == 0
+				var r := model(MEGA_ROCKS[rng.randi() % MEGA_ROCKS.size()], Vector3(1.6, 1.2, 1.3) if big else Vector3(0.0, rng.randf_range(0.45, 0.7), 0.0))
+				if not big:
+					r.position = Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(0.0, 0.5), rng.randf_range(-0.6, 0.6))
+				r.rotation.y = rng.randf() * TAU
+				root.add_child(r)
+		"stone_boat":
+			# A long boat sitting low, full of river stones.
+			var sboat := model(KIT + "wc_rowboat.glb", Vector3(1.6, 0.0, 0.0))
+			_repaint(sboat, {"Wood": Color(0.36, 0.26, 0.18)})
+			sboat.position.y = FLOAT_Y - 0.08
+			root.add_child(sboat)
+			for i in 6:
+				var st := model(MEGA_ROCKS[rng.randi() % MEGA_ROCKS.size()], Vector3(0.0, rng.randf_range(0.28, 0.42), 0.0))
+				st.position = Vector3(rng.randf_range(-0.35, 0.35), 0.28 + rng.randf() * 0.1, -1.0 + float(i) * 0.4)
+				st.rotation.y = rng.randf() * TAU
+				root.add_child(st)
+		"lantern_boat":
+			# A boat with a lit lantern on its bow, crossing the river at night.
+			var lboat := model(KIT + "wc_rowboat.glb", Vector3(1.6, 0.0, 0.0))
+			_repaint(lboat, {"Wood": Color(0.34, 0.24, 0.16)})
+			lboat.position.y = FLOAT_Y
+			root.add_child(lboat)
+			var lantern := model(KIT + "ft_lantern.glb", Vector3(0.0, 0.75, 0.0))
+			_override_all(lantern, _mat("lantern_glow", Color(1.0, 0.74, 0.34), 2.6))
+			lantern.position = Vector3(0.0, 0.3, 0.95)
+			root.add_child(lantern)
+			var glow := OmniLight3D.new()
+			glow.light_color = Color(1.0, 0.72, 0.36)
+			glow.light_energy = 1.2
+			glow.omni_range = 4.0
+			glow.position = Vector3(0.0, 1.0, 0.95)
+			root.add_child(glow)
 		_:
 			return false
 	return true

@@ -28,7 +28,11 @@ func _move_to_root() -> void:
 	root.add_child(stand_in)
 	get_tree().current_scene = stand_in
 	_out = OS.get_environment("EXTREME_OUT")
-	if OS.get_environment("EXTREME_VIDEO") == "phase2b":
+	if OS.get_environment("EXTREME_VIDEO") == "phase3":
+		_phase3_video.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "phase3":
+		_phase3_shots.call_deferred()
+	elif OS.get_environment("EXTREME_VIDEO") == "phase2b":
 		_phase2b_video.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "phase2b":
 		_phase2b_shots.call_deferred()
@@ -565,6 +569,15 @@ func _maps() -> void:
 		["bike", "paddy_path", 6.0, "65_bike_paddy"],
 		["bike", "bamboo_forest", 6.0, "66_bike_bamboo"],
 		["bike", "nilgiri", 6.0, "67_bike_nilgiri"],
+		# Phase 3: the new car and boat maps.
+		["car", "bandarban", 6.0, "80_car_bandarban"],
+		["car", "dhaka_city", 6.0, "81_car_dhaka"],
+		["car", "sajek_road", 6.0, "82_car_sajek_road"],
+		["car", "kuakata", 6.0, "83_car_kuakata"],
+		["boat", "guava_canal", 6.0, "84_boat_guava_market"],
+		["boat", "kaptai_lake", 6.0, "85_boat_kaptai_lake"],
+		["boat", "jaflong", 6.0, "86_boat_jaflong"],
+		["boat", "firefly_river", 6.0, "87_boat_firefly_river"],
 	]
 	# The old maps too, for the map card pictures.
 	if OS.get_environment("EXTREME_MAPS_ALL") == "1":
@@ -572,7 +585,6 @@ func _maps() -> void:
 			["car", "marine_drive", 6.0, "32_car_marine_drive"],
 			["car", "village_road", 6.0, "33_car_village_road"],
 			["boat", "haor", 6.0, "35_boat_haor"],
-			["boat", "guava_canal", 6.0, "36_boat_guava_canal"],
 		])
 	var wait := float(OS.get_environment("EXTREME_MAP_WAIT")) if OS.get_environment("EXTREME_MAP_WAIT") != "" else 7.0
 	for entry: Array in list:
@@ -723,6 +735,58 @@ func _phase2_video() -> void:
 		ExtremeMode.time_offset = 6.0
 		await _start_run()
 		await _autopilot(4.5)
+		GameManager.go_to_menu()
+	ExtremeMode.time_offset = 0.0
+	ExtremeMode.set_ride("car")
+	get_tree().quit(0)
+
+
+## Phase 3 start screen (EXTREME_SHOTS=phase3): the car's eight and the
+## boat's seven map cards.
+func _phase3_shots() -> void:
+	_settings()
+	await _frames(5)
+	var home := _home()
+	await _seconds(1.0)
+	ExtremeMode.set_difficulty("extreme")
+	home.call("_open_extreme")
+	await _seconds(2.0)
+	var launch: Node = home.get_node("ExtremeLaunch")
+	for entry: Array in [["car", "dhaka_city"], ["boat", "guava_canal"]]:
+		launch.call("_pick_ride", str(entry[0]))
+		launch.call("_pick_place", str(entry[1]))
+		await _seconds(1.6)
+		await _shot("90_launch_%s" % entry[0])
+	get_tree().quit(0)
+
+
+## Phase 3 video (EXTREME_VIDEO=phase3, with --write-movie): the car's and
+## the boat's map cards, then a few seconds of each new map.
+func _phase3_video() -> void:
+	_settings()
+	var festival: GDScript = load("res://scripts/family/festival.gd")
+	festival.mark_story_seen(festival.get_today())
+	await _frames(3)
+	var home := _home()
+	await _seconds(1.5)
+	home.call("_open_extreme")
+	await _seconds(2.0)
+	var launch: Node = home.get_node_or_null("ExtremeLaunch")
+	if launch:
+		for entry: Array in [["car", "bandarban"], ["car", "dhaka_city"], ["boat", "kaptai_lake"], ["boat", "firefly_river"]]:
+			launch.call("_pick_ride", str(entry[0]))
+			launch.call("_pick_place", str(entry[1]))
+			await _seconds(1.4)
+	home.queue_free()
+	for entry: Array in [["car", "bandarban"], ["car", "dhaka_city"], ["car", "sajek_road"], ["car", "kuakata"],
+			["boat", "guava_canal"], ["boat", "kaptai_lake"], ["boat", "jaflong"], ["boat", "firefly_river"]]:
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.3)
+		ExtremeMode.set_ride(str(entry[0]))
+		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
+		ExtremeMode.time_offset = 6.0
+		await _start_run()
+		await _autopilot(5.0)
 		GameManager.go_to_menu()
 	ExtremeMode.time_offset = 0.0
 	ExtremeMode.set_ride("car")

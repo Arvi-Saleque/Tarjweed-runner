@@ -163,11 +163,19 @@ func _check_rules() -> void:
 	_check("units: boat shows knots", str(shown["boat"][1]) == "নট" and int(shown["boat"][0]) <= 50, str(shown["boat"]))
 
 	# Weather and sky (no events planned).
+	# Checked on a map with no fixed theme (Kuakata keeps its golden evening
+	# and the firefly river its night, whatever map is saved).
 	ExtremeMode.configure("car", "extreme")
 	ExtremeEvents.reset(1, "car", Vector2(9999.0, 9999.0), 99999.0)
+	var keep_weather_map := ExtremeMaps.override_map
+	var keep_weather_theme := ExtremeMaps.override_theme
+	ExtremeMaps.override_map = "marine_drive"
+	ExtremeMaps.override_theme = ExtremeMaps.default_theme("marine_drive")
 	var kc := ExtremeMode.curve_t(1.0)
 	_check("weather: sun, then rain, then storm", ExtremeMode.weather_for_time(20.0 / kc) == "sun"
 		and ExtremeMode.weather_for_time(70.0 / kc) == "rain" and ExtremeMode.weather_for_time(100.0 / kc) == "storm")
+	ExtremeMaps.override_map = keep_weather_map
+	ExtremeMaps.override_theme = keep_weather_theme
 	var smooth := true
 	for i in 3000:
 		var t := float(i) * 0.1
@@ -219,7 +227,9 @@ func _check_rules() -> void:
 			for p: Vector2 in ExtremeTrack.bend_samples(s):
 				if not (is_finite(p.x) and is_finite(p.y)):
 					finite = false
-		var r_min: float = (ExtremeTrack.TURN_RADIUS[diff] as Vector2).x
+		# A winding hill road (Bandarban, Sajek) tightens the level's turns.
+		var turn_scale := float(ExtremeMaps.track_rules(ExtremeMaps.current()).get("turn", 1.0))
+		var r_min: float = (ExtremeTrack.TURN_RADIUS[diff] as Vector2).x * turn_scale
 		_check("track %s: real turns in 6 km, none tighter than %d m" % [diff, int(r_min)], turns >= 8 and max_k <= 1.0 / r_min + 0.0001 and finite,
 			"%d turns, tightest %.0f m" % [turns, 1.0 / maxf(max_k, 0.00001)])
 	# A map with both kinds of set piece (Madhabkunda) gets both; the maps
@@ -334,8 +344,8 @@ func _check_maps() -> void:
 		for id: String in ExtremeMaps.RIDE_MAPS[ride]:
 			if not ExtremeMaps.exists(id) or ExtremeMaps.name_of(id) == "":
 				ok_new = false
-	_check("maps: 6 runner and 6 bike maps, 4 car, 4 boat, Sajek for the plane", int(counts["runner"]) == 6 and int(counts["car"]) == 4
-		and int(counts["bike"]) == 6 and int(counts["boat"]) == 4 and int(counts["plane"]) == 1 and ok_new, str(counts))
+	_check("maps: 6 runner and 6 bike maps, 8 car, 7 boat, Sajek for the plane", int(counts["runner"]) == 6 and int(counts["car"]) == 8
+		and int(counts["bike"]) == 6 and int(counts["boat"]) == 7 and int(counts["plane"]) == 1 and ok_new, str(counts))
 	# Phase 2b: the bike's old village road is now the paddy path (the car
 	# keeps its own village road); every runner and bike map has its own
 	# dressed scene; the firefly village starts at night.
@@ -347,18 +357,33 @@ func _check_maps() -> void:
 	_check("maps: the car keeps its village road", ExtremeMode.RIDE_PLACES["car"].has("village_road") and ExtremeMaps.ride_of("village_road") == "car")
 	var dressed := true
 	var dress_detail := ""
-	for ride: String in ["runner", "bike"]:
+	for ride: String in ["runner", "bike", "car", "boat"]:
 		for id: String in ExtremeMaps.RIDE_MAPS[ride]:
+			if ExtremeMaps.info(id).has("old"):
+				continue
 			if not ExtremeMapDress.handles(ExtremeMaps.scene_of(id)):
 				dressed = false
 				dress_detail += id + " "
-	_check("maps: every runner and bike map dresses its own scene", dressed, dress_detail)
+	_check("maps: every new map (runner, bike, car, boat) dresses its own scene", dressed, dress_detail)
+	# Phase 3: the boat's guava canal is now Extreme's own floating market;
+	# every new boat map is water, every new car map a paved road.
+	var water_ok := ExtremeMaps.scene_of("guava_canal") == "guava_market"
+	for id: String in ["guava_canal", "kaptai_lake", "jaflong", "firefly_river", "sundarbans_canal", "st_martin"]:
+		if not ExtremeMaps.is_water_scene(ExtremeMaps.scene_of(id)):
+			water_ok = false
+	for id: String in ["bandarban", "dhaka_city", "sajek_road", "kuakata"]:
+		if not bool(ExtremeMaps.info(id).get("paved", false)):
+			water_ok = false
+	_check("maps: new boat maps are water, new car maps paved, guava canal is the floating market", water_ok)
+	_check("themes: the firefly river starts at night, Kuakata at golden hour",
+		ExtremeMaps.default_theme("firefly_river") == "night" and ExtremeMaps.default_theme("kuakata") == "golden")
 	_check("themes: the firefly village starts at night, other maps on auto",
 		ExtremeMaps.default_theme("firefly_village") == "night" and ExtremeMaps.default_theme("padma_bridge") == "auto",
 		ExtremeMaps.default_theme("firefly_village"))
 	var kinds_ok := true
 	var kinds_detail := ""
-	for kind: String in ["fair_stall", "fair_bench", "mangrove_log", "tea_hedge", "bamboo_fallen", "pine_log"]:
+	for kind: String in ["fair_stall", "fair_bench", "mangrove_log", "tea_hedge", "bamboo_fallen", "pine_log",
+			"bus", "palm_fallen", "guava_boat", "houseboat", "stone_pile", "stone_boat", "lantern_boat"]:
 		var holder := Node3D.new()
 		ExtremeMapProps.build_into(holder, kind, RandomNumberGenerator.new())
 		if holder.get_child_count() == 0:
@@ -693,7 +718,13 @@ func _check_fairness(ride: String, seeds: int, seconds: float) -> void:
 		"runner": ["rush", "rockfall", "flood"], "boat": ["rapids", "giant_wave", "pillars"],
 	}
 	if seconds >= 200.0:  # events come every 20-50 s, so only a long run sees them all
+		# Bridge pillars only come on a map whose track has bridges (St Martin
+		# has open sea and no bridges at all).
+		var rules := ExtremeMaps.track_rules(ExtremeMaps.current())
+		var bridges := float(rules["piece_chance"]) > 0.0 and (rules["pieces"] as Dictionary).has("bridge")
 		for k: String in events_by_ride.get(ride, []):
+			if k == "pillars" and not bridges:
+				continue
 			want.append(k)
 	var missing: Array[String] = []
 	for k in want:
@@ -863,6 +894,10 @@ func _drive(track: Array, ride: String, seconds: float) -> Dictionary:
 
 func _check_live_run(ride: String) -> void:
 	print("--- live %s run ---" % ride)
+	# The plain day-to-night sky, whatever theme the saved map has (Kuakata
+	# keeps a golden evening, so its storm comes later than 90 s).
+	var keep_theme := ExtremeMaps.override_theme
+	ExtremeMaps.override_theme = "auto"
 	var stars_before: Array = []
 	for i in ListenManager.get_stage_count():
 		stars_before.append(ListenManager.get_stage_stars(i + 1))
@@ -1027,6 +1062,7 @@ func _check_live_run(ride: String) -> void:
 	_check("live: no end screen left over after restart", over2 == null or not over2.visible)
 	GameManager.go_to_menu()
 	_check("live: menu hands back to the letters game", not GameManager.is_extreme_mode())
+	ExtremeMaps.override_theme = keep_theme
 
 
 ## Plays one long run in god mode at 4x speed and watches the node count
