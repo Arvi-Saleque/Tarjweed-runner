@@ -519,6 +519,8 @@ const BLOCK_DEPTH := {
 	"bamboo_clump": 0.4, "landslide": 0.9, "coral_rock": 0.7, "dinghy": 1.8,
 	"balloon": 1.0, "cloud_wall": 0.9, "cloud_tower": 0.8, "peak_low": 0.95, "peak_mid": 0.95,
 	"kite": 0.4,
+	"fair_stall": 0.55, "fair_bench": 0.3, "mangrove_log": 0.5, "tea_hedge": 0.45,
+	"bamboo_fallen": 0.4, "pine_log": 0.45,
 }
 
 

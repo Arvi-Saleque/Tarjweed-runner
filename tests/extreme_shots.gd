@@ -28,7 +28,11 @@ func _move_to_root() -> void:
 	root.add_child(stand_in)
 	get_tree().current_scene = stand_in
 	_out = OS.get_environment("EXTREME_OUT")
-	if OS.get_environment("EXTREME_VIDEO") == "phase2":
+	if OS.get_environment("EXTREME_VIDEO") == "phase2b":
+		_phase2b_video.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "phase2b":
+		_phase2b_shots.call_deferred()
+	elif OS.get_environment("EXTREME_VIDEO") == "phase2":
 		_phase2_video.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "phase2":
 		_phase2_shots.call_deferred()
@@ -552,21 +556,27 @@ func _maps() -> void:
 		["boat", "sundarbans_canal", 6.0, "46_boat_sundarbans_canal"],
 		["boat", "st_martin", 6.0, "47_boat_st_martin"],
 		["plane", "sajek_sky", 6.0, "48_plane_sajek"],
+		# Phase 2b: the rest of the runner and bike maps.
+		["runner", "village", 6.0, "60_runner_mela"],
+		["runner", "sundarbans", 6.0, "61_runner_sundarbans"],
+		["runner", "madhabkunda", 6.0, "62_runner_madhabkunda"],
+		["runner", "firefly_village", 6.0, "63_runner_firefly"],
+		["bike", "tea_garden", 6.0, "64_bike_tea_garden"],
+		["bike", "paddy_path", 6.0, "65_bike_paddy"],
+		["bike", "bamboo_forest", 6.0, "66_bike_bamboo"],
+		["bike", "nilgiri", 6.0, "67_bike_nilgiri"],
 	]
 	# The old maps too, for the map card pictures.
 	if OS.get_environment("EXTREME_MAPS_ALL") == "1":
 		list.append_array([
-			["runner", "village", 6.0, "30_runner_village"],
-			["runner", "sundarbans", 6.0, "31_runner_sundarbans"],
 			["car", "marine_drive", 6.0, "32_car_marine_drive"],
 			["car", "village_road", 6.0, "33_car_village_road"],
-			["bike", "tea_garden", 6.0, "34_bike_tea_garden"],
 			["boat", "haor", 6.0, "35_boat_haor"],
 			["boat", "guava_canal", 6.0, "36_boat_guava_canal"],
 		])
 	var wait := float(OS.get_environment("EXTREME_MAP_WAIT")) if OS.get_environment("EXTREME_MAP_WAIT") != "" else 7.0
 	for entry: Array in list:
-		if not only.is_empty() and not only.contains(str(entry[1])):
+		if not only.is_empty() and not only.split(",").has(str(entry[1])):
 			continue
 		ExtremeMode.set_ride(str(entry[0]))
 		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
@@ -610,6 +620,58 @@ func _phase2_shots() -> void:
 	launch.call("_open_settings")
 	await _seconds(0.6)
 	await _shot("52_settings_fps")
+	get_tree().quit(0)
+
+
+## Phase 2b start screen (EXTREME_SHOTS=phase2b): the runner's and the
+## bike's six map cards each.
+func _phase2b_shots() -> void:
+	_settings()
+	await _frames(5)
+	var home := _home()
+	await _seconds(1.0)
+	ExtremeMode.set_difficulty("extreme")
+	home.call("_open_extreme")
+	await _seconds(2.0)
+	var launch: Node = home.get_node("ExtremeLaunch")
+	for entry: Array in [["runner", "madhabkunda"], ["bike", "nilgiri"]]:
+		launch.call("_pick_ride", str(entry[0]))
+		launch.call("_pick_place", str(entry[1]))
+		await _seconds(1.6)
+		await _shot("70_launch_%s" % entry[0])
+	get_tree().quit(0)
+
+
+## Phase 2b video (EXTREME_VIDEO=phase2b, with --write-movie): the runner's
+## and the bike's map cards, then a few seconds of each new map.
+func _phase2b_video() -> void:
+	_settings()
+	var festival: GDScript = load("res://scripts/family/festival.gd")
+	festival.mark_story_seen(festival.get_today())
+	await _frames(3)
+	var home := _home()
+	await _seconds(1.5)
+	home.call("_open_extreme")
+	await _seconds(2.0)
+	var launch: Node = home.get_node_or_null("ExtremeLaunch")
+	if launch:
+		for entry: Array in [["runner", "village"], ["runner", "firefly_village"], ["bike", "paddy_path"], ["bike", "nilgiri"]]:
+			launch.call("_pick_ride", str(entry[0]))
+			launch.call("_pick_place", str(entry[1]))
+			await _seconds(1.4)
+	home.queue_free()
+	for entry: Array in [["runner", "village"], ["runner", "sundarbans"], ["runner", "madhabkunda"], ["runner", "firefly_village"],
+			["bike", "tea_garden"], ["bike", "paddy_path"], ["bike", "bamboo_forest"], ["bike", "nilgiri"]]:
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.3)
+		ExtremeMode.set_ride(str(entry[0]))
+		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
+		ExtremeMode.time_offset = 6.0
+		await _start_run()
+		await _autopilot(5.0)
+		GameManager.go_to_menu()
+	ExtremeMode.time_offset = 0.0
+	ExtremeMode.set_ride("car")
 	get_tree().quit(0)
 
 
