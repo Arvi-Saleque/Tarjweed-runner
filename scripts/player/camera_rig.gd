@@ -54,6 +54,8 @@ var extreme_roll: float = 0.0
 var _roll: float = 0.0
 ## Extreme: where the road goes ahead (sideways, up), to look into turns.
 var extreme_look: Vector2 = Vector2.ZERO
+## How much of the player's height the view follows (the plane: most of it).
+var look_follow: float = 0.5
 var _look: Vector2 = Vector2.ZERO
 
 
@@ -63,6 +65,10 @@ func _ready() -> void:
 	if AdventureMode.is_vehicle():
 		offset = AdventureMode.camera_offset()
 		look_ahead = AdventureMode.camera_look()
+	if AdventureMode.is_plane():
+		jump_follow = 0.85
+		look_follow = 0.85
+		lane_follow = 0.62
 	_player = get_parent() as CharacterBody3D
 	_camera = $Camera3D as Camera3D
 
@@ -158,7 +164,7 @@ func _update_shake(delta: float) -> void:
 func _apply_camera_transform(delta: float) -> void:
 	# Look ahead along the path; only half of a jump tips the view up.
 	var player_pos: Vector3 = _player.global_position
-	var look_target: Vector3 = Vector3(player_pos.x * 0.8, player_pos.y * 0.5, player_pos.z) + look_ahead
+	var look_target: Vector3 = Vector3(player_pos.x * 0.8, player_pos.y * look_follow, player_pos.z) + look_ahead
 	_look = _look.lerp(extreme_look, _ease(2.0, delta))
 	look_target += Vector3(_look.x, _look.y, 0.0)
 

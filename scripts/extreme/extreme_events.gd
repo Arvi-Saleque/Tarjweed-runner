@@ -11,7 +11,7 @@ extends RefCounted
 
 const KINDS := {
 	"storm": {"name": "হঠাৎ ঝড়!", "line": "বাধাগুলো জ্বলজ্বলে, চোখ খোলা রাখো", "time": Vector2(16.0, 22.0),
-		"color": Color("8FB8FF"), "rides": ["runner", "car", "bike", "boat"]},
+		"color": Color("8FB8FF"), "rides": ["runner", "car", "bike", "boat", "plane"]},
 	"rush": {"name": "ট্রাফিক রাশ!", "line": "পরপর গাড়ি আসছে", "time": Vector2(12.0, 16.0),
 		"color": Color("FF7A2E"), "rides": ["runner", "car", "bike", "boat"]},
 	"rockfall": {"name": "পাথর পড়ছে!", "line": "লাল দাগ দেখলেই লেন বদলাও", "time": Vector2(12.0, 16.0),
@@ -22,17 +22,21 @@ const KINDS := {
 		"color": Color("3DE0D0"), "rides": ["boat"]},
 	"giant_wave": {"name": "বিশাল ঢেউ!", "line": "ঢেউয়ের ফাঁক খোঁজো", "time": Vector2(10.0, 14.0),
 		"color": Color("2E9BFF"), "rides": ["boat"]},
+	"turbulence": {"name": "ঝড়ো বাতাস!", "line": "বিমান কাঁপছে, মেঘের দেয়াল আসছে", "time": Vector2(12.0, 16.0),
+		"color": Color("9FD3FF"), "rides": ["plane"]},
+	"kites": {"name": "ঘুড়ির মেলা!", "line": "ওপরে ঘুড়ি, নিচে চূড়া", "time": Vector2(12.0, 16.0),
+		"color": Color("FF8FC8"), "rides": ["plane"]},
 	"night": {"name": "রাতের লড়াই!", "line": "হেডলাইটের আলোয় চলো", "time": Vector2(20.0, 26.0),
-		"color": Color("A58BFF"), "rides": ["runner", "car", "bike", "boat"]},
+		"color": Color("A58BFF"), "rides": ["runner", "car", "bike", "boat", "plane"]},
 	"golden": {"name": "সোনালি রাশ!", "line": "কয়েন তিন গুণ", "time": Vector2(9.0, 11.0),
-		"color": Color("FFD54A"), "rides": ["runner", "car", "bike", "boat"]},
+		"color": Color("FFD54A"), "rides": ["runner", "car", "bike", "boat", "plane"]},
 	"perfect": {"name": "নিখুঁত দৌড়!", "line": "২৫ সেকেন্ড কোনো ভুল নয় = বড় বোনাস", "time": Vector2(25.0, 25.0),
-		"color": Color("7CFF8A"), "rides": ["runner", "car", "bike", "boat"]},
+		"color": Color("7CFF8A"), "rides": ["runner", "car", "bike", "boat", "plane"]},
 }
 ## How often each kind is picked (per ride, where it may come).
 const WEIGHTS := {
 	"storm": 1.0, "rush": 1.3, "rockfall": 1.2, "flood": 1.0, "rapids": 1.3,
-	"giant_wave": 1.3, "night": 0.8, "golden": 0.9, "perfect": 0.9,
+	"giant_wave": 1.3, "turbulence": 1.3, "kites": 1.2, "night": 0.8, "golden": 0.9, "perfect": 0.9,
 }
 ## Seconds of warning before an event starts (the banner shows then, and the
 ## planner already lays the event's rows from its start).
@@ -117,6 +121,8 @@ static func weather_override(t: float) -> String:
 		"flood":
 			return "rain"
 		"rapids":
+			return "rain"
+		"turbulence":
 			return "rain"
 	return ""
 

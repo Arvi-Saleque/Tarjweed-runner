@@ -22,9 +22,13 @@ const ModeIconScript = preload("res://scripts/ui/mode_icon.gd")
 const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 const ExtremeStageScript = preload("res://scripts/extreme/extreme_stage.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
+const PlaneRig = preload("res://scripts/extreme/plane_rig.gd")
+## Real pictures of each map, taken in the game (tests/extreme_shots.gd).
+const MAP_PICS := "res://assets/premium/ui/extreme_maps/%s.jpg"
 
 ## Rides that are ready to play. The others show "শীঘ্রই" for now.
-const READY_RIDES: Array[String] = ["runner", "car", "bike", "boat"]
+const READY_RIDES: Array[String] = ["runner", "car", "bike", "boat", "plane"]
 const GAME_SCENE := "res://scenes/game.tscn"
 const COL_EMBER := Color("FF7A1A")
 const COL_TEXT := Color("FFF3E6")
@@ -39,7 +43,13 @@ const SHAKE_NAMES: Array[String] = ["বন্ধ", "হালকা", "পু�
 var _root: Control
 var _stage: Node3D
 var _ride_cards: Dictionary = {}
-var _place_box: VBoxContainer
+var _place_box: GridContainer
+var _theme_box: GridContainer
+var _garage_button: Button
+var _garage_layer: Control
+var _plane_buttons: Dictionary = {}
+var _paint_buttons: Dictionary = {}
+var _fps_button: Button
 var _records_title: Label
 var _records: Label
 var _settings_layer: Control
@@ -165,24 +175,24 @@ func _build() -> void:
 	_root.add_child(close)
 
 	# Rides, a tall column on the left.
-	var y := 156.0
+	var y := 150.0
 	for ride in ExtremeMode.RIDES:
 		var ready := READY_RIDES.has(ride)
-		var card := _kenney_button("", 20, Vector2(36, y), Vector2(344, 140))
+		var card := _kenney_button("", 20, Vector2(36, y), Vector2(344, 116))
 		var icon := Control.new()
 		icon.set_script(ModeIconScript)
 		icon.set("kind", ride)
-		icon.position = Vector2(14, 14)
-		icon.size = Vector2(118, 100)
+		icon.position = Vector2(12, 12)
+		icon.size = Vector2(110, 92)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(icon)
-		var name_label := _left(_label(ExtremeMode.ride_name(ride), 36, COL_TEXT))
-		name_label.position = Vector2(140, 6)
-		name_label.size = Vector2(190, 50)
+		var name_label := _left(_label(ExtremeMode.ride_name(ride), 34, COL_TEXT))
+		name_label.position = Vector2(132, 2)
+		name_label.size = Vector2(200, 48)
 		card.add_child(name_label)
-		var line := _left(_label(str(ExtremeMode.RIDE_LINES.get(ride, "")) if ready else "শীঘ্রই আসছে", 18, COL_DIM, 4))
-		line.position = Vector2(140, 54)
-		line.size = Vector2(194, 70)
+		var line := _left(_label(str(ExtremeMode.RIDE_LINES.get(ride, "")) if ready else "শীঘ্রই আসছে", 17, COL_DIM, 4))
+		line.position = Vector2(132, 48)
+		line.size = Vector2(204, 62)
 		line.add_theme_constant_override("line_spacing", -6)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -193,35 +203,59 @@ func _build() -> void:
 			card.pressed.connect(_pick_ride.bind(ride))
 		_root.add_child(card)
 		_ride_cards[ride] = card
-		y += 154.0
+		y += 128.0
 
-	# Place and records, on the right.
+	# Map cards (a real picture of each map), the time of day, then the
+	# records, down the right side.
 	var place_title := _left(_label("কোথায়?", 28, COL_GOLD))
-	place_title.position = Vector2(1214, 152)
+	place_title.position = Vector2(1214, 144)
 	place_title.size = Vector2(340, 44)
 	_root.add_child(place_title)
-	_place_box = VBoxContainer.new()
-	_place_box.position = Vector2(1210, 200)
-	_place_box.size = Vector2(350, 172)
-	_place_box.add_theme_constant_override("separation", 12)
+	_place_box = GridContainer.new()
+	_place_box.columns = 2
+	_place_box.position = Vector2(1210, 190)
+	_place_box.add_theme_constant_override("h_separation", 10)
+	_place_box.add_theme_constant_override("v_separation", 10)
 	_root.add_child(_place_box)
+	var theme_title := _left(_label("সময় ও আবহাওয়া", 24, COL_GOLD, 4))
+	theme_title.position = Vector2(1214, 522)
+	theme_title.size = Vector2(340, 38)
+	_root.add_child(theme_title)
+	_theme_box = GridContainer.new()
+	_theme_box.columns = 2
+	_theme_box.position = Vector2(1210, 560)
+	_theme_box.add_theme_constant_override("h_separation", 10)
+	_theme_box.add_theme_constant_override("v_separation", 6)
+	_root.add_child(_theme_box)
+	for theme: String in ExtremeMaps.THEMES:
+		var chip := _kenney_button(str(ExtremeMaps.THEME_NAMES[theme]), 20, Vector2.ZERO, Vector2(170, 44))
+		chip.custom_minimum_size = Vector2(170, 44)
+		chip.set_meta("theme", theme)
+		chip.pressed.connect(_pick_theme.bind(theme))
+		_theme_box.add_child(chip)
 	var rec_panel := Panel.new()
-	rec_panel.position = Vector2(1210, 392)
-	rec_panel.size = Vector2(350, 262)
+	rec_panel.position = Vector2(1210, 714)
+	rec_panel.size = Vector2(350, 136)
 	rec_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rec_panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(0.06, 0.05, 0.07, 0.72), COL_GOLD, 2, 22))
 	_root.add_child(rec_panel)
-	_records_title = _left(_label("", 25, COL_GOLD, 4))
-	_records_title.position = Vector2(1232, 402)
-	_records_title.size = Vector2(316, 40)
+	_records_title = _left(_label("", 22, COL_GOLD, 4))
+	_records_title.position = Vector2(1230, 720)
+	_records_title.size = Vector2(320, 36)
 	_root.add_child(_records_title)
-	_records = _left(_label("", 23, COL_TEXT, 4))
-	_records.position = Vector2(1232, 446)
-	_records.size = Vector2(316, 196)
+	_records = _left(_label("", 20, COL_TEXT, 4))
+	_records.position = Vector2(1230, 756)
+	_records.size = Vector2(320, 90)
 	_records.add_theme_constant_override("line_spacing", -4)
 	_records.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_records.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_root.add_child(_records)
+
+	# The aircraft garage, for the plane only.
+	_garage_button = _kenney_button("বিমান গ্যারেজ", 26, Vector2(640, 150), Vector2(320, 76))
+	KenneySkin.skin_button(_garage_button, "grey_rect_flat", Color(0.24, 0.48, 0.85))
+	_garage_button.pressed.connect(_open_garage)
+	_root.add_child(_garage_button)
 
 	# Level: three tiles above START, bottom centre.
 	var dx := 412.0
@@ -251,6 +285,7 @@ func _build() -> void:
 	KidUI.breathe(start, 0.025, 1.6)
 
 	_build_settings()
+	_build_garage()
 
 
 ## Sound and effects, in a small window behind the gear.
@@ -267,39 +302,42 @@ func _build_settings() -> void:
 			_close_settings())
 	_settings_layer.add_child(dim)
 	var panel := Panel.new()
-	panel.position = Vector2(440, 170)
-	panel.size = Vector2(720, 540)
+	panel.position = Vector2(440, 130)
+	panel.size = Vector2(720, 660)
 	panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(0.1, 0.08, 0.11, 0.96), COL_EMBER, 3, 28))
 	_settings_layer.add_child(panel)
 	var title := _label("শব্দ ও এফেক্ট", 36, COL_TEXT)
-	title.position = Vector2(440, 186)
+	title.position = Vector2(440, 146)
 	title.size = Vector2(720, 56)
 	_settings_layer.add_child(title)
-	_sound_button = _kenney_button("", 26, Vector2(480, 256), Vector2(640, 84))
+	_sound_button = _kenney_button("", 26, Vector2(480, 216), Vector2(640, 84))
 	_sound_button.pressed.connect(_cycle_sound)
 	_settings_layer.add_child(_sound_button)
-	_shake_button = _kenney_button("", 23, Vector2(480, 354), Vector2(312, 84))
+	_shake_button = _kenney_button("", 23, Vector2(480, 314), Vector2(312, 84))
 	_shake_button.pressed.connect(_cycle_shake)
 	_settings_layer.add_child(_shake_button)
-	_flash_button = _kenney_button("", 23, Vector2(808, 354), Vector2(312, 84))
+	_flash_button = _kenney_button("", 23, Vector2(808, 314), Vector2(312, 84))
 	_flash_button.pressed.connect(_toggle_flash)
 	_settings_layer.add_child(_flash_button)
-	_haptic_button = _kenney_button("", 23, Vector2(480, 452), Vector2(312, 84))
+	_haptic_button = _kenney_button("", 23, Vector2(480, 412), Vector2(312, 84))
 	_haptic_button.pressed.connect(_toggle_haptics)
 	_settings_layer.add_child(_haptic_button)
-	var minus := _kenney_button("−", 34, Vector2(808, 452), Vector2(84, 84))
+	var minus := _kenney_button("−", 34, Vector2(808, 412), Vector2(84, 84))
 	KenneySkin.skin_button(minus, "grey_square_flat", TINT_CARD)
 	minus.pressed.connect(_change_volume.bind(-0.1))
 	_settings_layer.add_child(minus)
 	_volume_label = _label("", 23, COL_TEXT, 4)
-	_volume_label.position = Vector2(892, 452)
+	_volume_label.position = Vector2(892, 412)
 	_volume_label.size = Vector2(144, 76)
 	_settings_layer.add_child(_volume_label)
-	var plus := _kenney_button("+", 34, Vector2(1036, 452), Vector2(84, 84))
+	var plus := _kenney_button("+", 34, Vector2(1036, 412), Vector2(84, 84))
 	KenneySkin.skin_button(plus, "grey_square_flat", TINT_CARD)
 	plus.pressed.connect(_change_volume.bind(0.1))
 	_settings_layer.add_child(plus)
-	var done := _kenney_button("ঠিক আছে", 30, Vector2(640, 586), Vector2(320, 96))
+	_fps_button = _kenney_button("", 23, Vector2(480, 510), Vector2(640, 84))
+	_fps_button.pressed.connect(_toggle_fps)
+	_settings_layer.add_child(_fps_button)
+	var done := _kenney_button("ঠিক আছে", 30, Vector2(640, 668), Vector2(320, 96))
 	KenneySkin.skin_button(done, "grey_rect_flat", TINT_CHOSEN)
 	done.pressed.connect(_close_settings)
 	_settings_layer.add_child(done)
@@ -327,12 +365,13 @@ func _refresh() -> void:
 	var places: Array = ExtremeMode.RIDE_PLACES.get(ride, [])
 	var chosen := ExtremeMode.get_place(ride)
 	for place in places:
-		var on: bool = str(place) == chosen
-		var chip := _kenney_button(("✓  " if on else "") + ExtremeMode.place_name(ride, str(place)), 24, Vector2.ZERO, Vector2(350, 80))
-		chip.custom_minimum_size = Vector2(350, 80)
-		KenneySkin.skin_button(chip, "grey_rect_flat", TINT_CHOSEN if on else TINT_CARD)
-		chip.pressed.connect(_pick_place.bind(str(place)))
-		_place_box.add_child(chip)
+		_place_box.add_child(_map_card(str(place), str(place) == chosen))
+	var theme := ExtremeMaps.get_theme(chosen)
+	for chip: Button in _theme_box.get_children():
+		var key := str(chip.get_meta("theme", ""))
+		var col: Color = ExtremeMaps.THEME_COLORS.get(key, TINT_CHOSEN)
+		KenneySkin.skin_button(chip, "grey_rect_flat", col.darkened(0.15) if key == theme else TINT_CARD)
+	_garage_button.visible = ride == "plane"
 	var diff := ExtremeMode.get_difficulty()
 	for key: String in _diff_buttons:
 		var button: Button = _diff_buttons[key]
@@ -344,7 +383,7 @@ func _refresh() -> void:
 	if int(rec.get("runs", 0)) == 0:
 		_records.text = "এই লেভেলে এখনো খেলা হয়নি।\nপ্রথম রানেই রেকর্ড!"
 	else:
-		_records.text = "স্কোর  %s\nদূরত্ব  %s মি\nটিকে থাকা  %s\nমোট রান  %s" % [
+		_records.text = "স্কোর %s  ·  %s মি\nটিকে থাকা %s  ·  রান %s" % [
 			KidUI.bn(int(rec.get("score", 0))), KidUI.bn(int(rec.get("distance", 0))),
 			_bn_any(ExtremeMode.format_time(float(rec.get("time", 0.0)))), KidUI.bn(int(rec.get("runs", 0))),
 		]
@@ -352,6 +391,8 @@ func _refresh() -> void:
 	_shake_button.text = "ক্যামেরা কাঁপা: %s" % SHAKE_NAMES[clampi(ExtremeMode.get_shake(), 0, 2)]
 	_flash_button.text = "বিদ্যুৎ চমক: %s" % ("চালু" if ExtremeMode.get_flash() else "বন্ধ")
 	_haptic_button.text = "ভাইব্রেশন: %s" % ("চালু" if ExtremeMode.get_haptics() else "বন্ধ")
+	_fps_button.text = "FPS দেখাও: %s" % ("চালু" if ExtremeMode.get_fps() else "বন্ধ")
+	_refresh_garage()
 	_volume_label.text = "আওয়াজ\n%s%%" % KidUI.bn(int(round(ExtremeMode.get_volume() * 100.0)))
 	if _stage:
 		if ride != _shown_ride:
@@ -382,6 +423,150 @@ func _pick_difficulty(diff: String) -> void:
 func _pick_place(place: String) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	ExtremeMode.set_place(ExtremeMode.get_ride(), place)
+	_refresh()
+
+
+## One map card: its picture, its name, a gold edge when chosen.
+func _map_card(map_id: String, on: bool) -> Button:
+	var card := _kenney_button("", 18, Vector2.ZERO, Vector2(170, 160))
+	card.custom_minimum_size = Vector2(170, 160)
+	var accent: Color = ExtremeMaps.info(map_id).get("accent", TINT_CHOSEN)
+	KenneySkin.skin_button(card, "grey_rect_flat", accent.darkened(0.1) if on else TINT_CARD)
+	var pic := TextureRect.new()
+	pic.position = Vector2(7, 7)
+	pic.size = Vector2(156, 88)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var path := MAP_PICS % map_id
+	if ResourceLoader.exists(path):
+		pic.texture = load(path)
+	card.add_child(pic)
+	var name_label := _label(("✓ " if on else "") + ExtremeMaps.name_of(map_id, true), 18, COL_TEXT, 4)
+	name_label.position = Vector2(4, 98)
+	name_label.size = Vector2(162, 58)
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.add_theme_constant_override("line_spacing", -6)
+	card.add_child(name_label)
+	card.pressed.connect(_pick_place.bind(map_id))
+	return card
+
+
+func _pick_theme(theme: String) -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	ExtremeMaps.set_theme(ExtremeMode.get_place(ExtremeMode.get_ride()), theme)
+	_refresh()
+
+
+func _toggle_fps() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_switch)
+	ExtremeMode.set_fps(not ExtremeMode.get_fps())
+	_refresh()
+
+
+## The aircraft garage: three aircraft and five paints, in a low panel so
+## the chosen aircraft stays in view on the stage above it.
+func _build_garage() -> void:
+	_garage_layer = Control.new()
+	_garage_layer.size = KidUI.BASE_SIZE
+	_garage_layer.visible = false
+	_root.add_child(_garage_layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.25)
+	dim.size = KidUI.BASE_SIZE
+	dim.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed:
+			_close_garage())
+	_garage_layer.add_child(dim)
+	var panel := Panel.new()
+	panel.position = Vector2(250, 470)
+	panel.size = Vector2(1100, 410)
+	panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(0.08, 0.1, 0.16, 0.95), Color(0.36, 0.6, 1.0), 3, 28))
+	_garage_layer.add_child(panel)
+	var title := _label("বিমান গ্যারেজ", 34, COL_TEXT)
+	title.position = Vector2(250, 480)
+	title.size = Vector2(1100, 50)
+	_garage_layer.add_child(title)
+	var x := 290.0
+	for id: String in PlaneRig.PLANE_ORDER:
+		var info: Dictionary = PlaneRig.PLANES[id]
+		var button := _kenney_button("", 20, Vector2(x, 540), Vector2(330, 110))
+		var name_l := _label(str(info["name"]), 28, COL_TEXT)
+		name_l.position = Vector2(0, 6)
+		name_l.size = Vector2(330, 44)
+		button.add_child(name_l)
+		var line_l := _label(str(info["line"]), 17, COL_DIM, 4)
+		line_l.position = Vector2(10, 52)
+		line_l.size = Vector2(310, 50)
+		line_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.add_child(line_l)
+		button.pressed.connect(_pick_plane.bind(id))
+		_garage_layer.add_child(button)
+		_plane_buttons[id] = button
+		x += 345.0
+	var px := 330.0
+	for id: String in PlaneRig.PAINT_ORDER:
+		var paint: Dictionary = PlaneRig.PAINTS[id]
+		var button := _kenney_button("", 18, Vector2(px, 668), Vector2(170, 84))
+		var swatch := ColorRect.new()
+		swatch.color = paint["body"]
+		swatch.position = Vector2(12, 14)
+		swatch.size = Vector2(40, 40)
+		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(swatch)
+		var stripe := ColorRect.new()
+		stripe.color = paint["accent"]
+		stripe.position = Vector2(12, 54)
+		stripe.size = Vector2(40, 12)
+		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(stripe)
+		var name_l := _left(_label(str(paint["name"]), 19, COL_TEXT, 4))
+		name_l.position = Vector2(60, 0)
+		name_l.size = Vector2(108, 84)
+		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		button.add_child(name_l)
+		button.pressed.connect(_pick_paint.bind(id))
+		_garage_layer.add_child(button)
+		_paint_buttons[id] = button
+		px += 190.0
+	var done := _kenney_button("ঠিক আছে", 28, Vector2(640, 776), Vector2(320, 88))
+	KenneySkin.skin_button(done, "grey_rect_flat", TINT_CHOSEN)
+	done.pressed.connect(_close_garage)
+	_garage_layer.add_child(done)
+
+
+func _refresh_garage() -> void:
+	var plane := PlaneRig.get_plane()
+	var paint := PlaneRig.get_paint()
+	for id: String in _plane_buttons:
+		KenneySkin.skin_button(_plane_buttons[id], "grey_rect_flat", Color(0.24, 0.48, 0.85) if id == plane else TINT_CARD)
+	for id: String in _paint_buttons:
+		KenneySkin.skin_button(_paint_buttons[id], "grey_rect_flat", Color(0.24, 0.48, 0.85) if id == paint else TINT_CARD)
+
+
+func _open_garage() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	_garage_layer.visible = true
+
+
+func _close_garage() -> void:
+	if _garage_layer.visible:
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+	_garage_layer.visible = false
+
+
+func _pick_plane(id: String) -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	PlaneRig.set_plane(id)
+	_shown_ride = ""
+	_refresh()
+
+
+func _pick_paint(id: String) -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	PlaneRig.set_paint(id)
+	_shown_ride = ""
 	_refresh()
 
 
@@ -438,5 +623,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if _settings_layer.visible:
 			_close_settings()
+		elif _garage_layer.visible:
+			_close_garage()
 		else:
 			_close()

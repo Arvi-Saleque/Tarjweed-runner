@@ -13,6 +13,10 @@ const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const VehicleRigScript = preload("res://scripts/adventure/vehicle_rig.gd")
 const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
+const PlaneRigScript = preload("res://scripts/extreme/plane_rig.gd")
+const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
+## The plane climbs or dives between its three heights this fast (m/s).
+const PLANE_CLIMB_SPEED: float = 15.0
 
 # --- Signals ---
 signal hit_obstacle
@@ -136,6 +140,9 @@ var _land_impact_timer: float = 0.0
 var _runner_shadow: MeshInstance3D = null
 ## Adventure modes: the car, bike or boat the hero rides (VehicleRig).
 var vehicle_rig: Node3D = null
+## Extreme's plane (PlaneRig) and the height it flies at (0 low, 1, 2 high).
+var plane_rig: Node3D = null
+var alt_level: int = 1
 var _runner_shadow_material: StandardMaterial3D = null
 var _movement_dust: CPUParticles3D = null
 var _cyber_trail: CPUParticles3D = null
@@ -173,7 +180,12 @@ func _ready() -> void:
 	# Create visible player mesh if PlayerModel is empty
 	_ensure_player_visible()
 	_setup_runner_fx()
-	if AdventureMode.is_vehicle():
+	if AdventureMode.is_plane():
+		plane_rig = PlaneRigScript.new()
+		plane_rig.call("setup", self, player_model)
+		position.y = ExtremeMaps.PLANE_ALTS[alt_level]
+		is_grounded = false
+	elif AdventureMode.is_vehicle():
 		vehicle_rig = VehicleRigScript.new()
 		vehicle_rig.call("setup", self, player_model)
 		landed.connect(func() -> void: vehicle_rig.call("on_landed"))
@@ -192,6 +204,10 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if not GameManager.is_playing():
+		return
+
+	if plane_rig != null:
+		_plane_physics(delta)
 		return
 
 	if _settle_time > 0.0:
@@ -429,8 +445,35 @@ func listen_jump() -> void:
 
 # --- Extreme Adventure ---
 
+## The plane: steer between lanes and heights; no gravity, no ground.
+func _plane_physics(delta: float) -> void:
+	_handle_input()
+	_update_lane_position(delta)
+	_update_invincibility(delta)
+	position.y = move_toward(position.y, plane_target_y(), PLANE_CLIMB_SPEED * delta)
+	position.z = 0.0
+	velocity = Vector3.ZERO
+
+
+func plane_target_y() -> float:
+	return ExtremeMaps.PLANE_ALTS[alt_level]
+
+
+## The plane: one height up (+1) or down (-1).
+func plane_climb(dir: int) -> void:
+	var next: int = clampi(alt_level + dir, 0, ExtremeMaps.PLANE_ALTS.size() - 1)
+	if next == alt_level:
+		return
+	alt_level = next
+	AudioManager.play_sfx(AudioManager.sfx_jump, 0.05)
+	if ExtremeMode.get_haptics():
+		Input.vibrate_handheld(10)
+
+
 func _extreme_can(ability: String) -> bool:
 	var ride: String = AdventureMode.get_mode()
+	if ride == "plane":
+		return true
 	if ability == "jump":
 		return ride == "runner" or ride == "bike"
 	return ride == "runner"
@@ -439,6 +482,9 @@ func _extreme_can(ability: String) -> bool:
 ## Extreme: a jump from the key, a swipe up or the HUD (runner, bike).
 func extreme_jump() -> void:
 	if current_state == PlayerState.DEAD or not GameManager.is_playing() or not _extreme_can("jump"):
+		return
+	if plane_rig != null:
+		plane_climb(1)
 		return
 	if is_grounded or not coyote_timer.is_stopped():
 		_jump()
@@ -452,6 +498,9 @@ func extreme_jump() -> void:
 ## Extreme: a slide (runner only); in the air it slams down first.
 func extreme_slide() -> void:
 	if current_state == PlayerState.DEAD or not GameManager.is_playing() or not _extreme_can("slide"):
+		return
+	if plane_rig != null:
+		plane_climb(-1)
 		return
 	if is_grounded or current_state == PlayerState.JUMPING:
 		_start_slide()
@@ -484,6 +533,11 @@ func extreme_crash(hit_node: Node3D = null) -> void:
 		return
 	hit_obstacle.emit()
 	AudioManager.play_impact()
+	if plane_rig != null:
+		current_state = PlayerState.DEAD
+		footstep_timer.stop()
+		plane_rig.call("crash")
+		return
 	_die(hit_node)
 
 
@@ -991,6 +1045,10 @@ func _die(hit_node: Node = null) -> void:
 
 func _on_game_over() -> void:
 	if current_state != PlayerState.DEAD:
+		if plane_rig != null:
+			current_state = PlayerState.DEAD
+			plane_rig.call("crash")
+			return
 		_die()
 
 

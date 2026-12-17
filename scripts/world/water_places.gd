@@ -36,6 +36,9 @@ const WATER_COLOR_HAOR: Color = Color(0.20, 0.44, 0.50)
 
 ## The water the boat's lanes float on (also used beside them).
 static func water_material(place: String) -> Material:
+	# Extreme's own water maps (Sundarbans canal, St Martin) have their own water.
+	if place == "sundarbans_canal" or place == "st_martin":
+		return (load("res://scripts/extreme/extreme_map_dress.gd") as GDScript).call("water_material", place)
 	var kind: String = "canal" if place == "guava" else "haor"
 	var material: Material = NatureFX.get_water_material(kind)
 	if material == null:

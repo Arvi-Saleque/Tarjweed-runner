@@ -44,6 +44,11 @@ static var _ride: String = "car"
 static var enabled: bool = true
 ## Where the first turn starts (the pictures move it closer).
 static var first_turn: float = FIRST_TURN
+## The map's own track rules (ExtremeMaps.track_rules): how often a set
+## piece comes, which kinds, how long, how high the hills, how tight the turns.
+static var _rules: Dictionary = {}
+
+const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
 
 
 static func reset(seed_value: int, ride: String, diff: String) -> void:
@@ -52,6 +57,11 @@ static func reset(seed_value: int, ride: String, diff: String) -> void:
 	pieces.clear()
 	_ride = ride
 	_diff = diff
+	_rules = ExtremeMaps.track_rules(ExtremeMaps.current())
+	if ride == "plane":
+		# The sky has no tunnels or bridges, and the plane holds its height.
+		_rules["piece_chance"] = 0.0
+		_rules["hill"] = 0.0
 	if seed_value >= 0:
 		_rng.seed = seed_value * 104729 + 3
 	else:
@@ -75,22 +85,32 @@ static func _extend(to_s: float) -> void:
 		var dir := -1 if _rng.randf() < 0.5 else 1
 		if dir == last_dir and _rng.randf() < 0.6:
 			dir = -dir
-		var r := _rng.randf_range(radius.x, radius.y)
+		var r := _rng.randf_range(radius.x, radius.y) * float(_rules.get("turn", 1.0))
 		var length := _rng.randf_range(90.0, 200.0)
 		turns.append({"kind": "turn", "start": s, "end": s + length, "k": float(dir) / r})
 		s += length
 		last_dir = dir
 		if _rng.randf() < (0.25 if _diff == "hard" else 0.45):
-			var r2 := _rng.randf_range(radius.x, radius.y)
+			var r2 := _rng.randf_range(radius.x, radius.y) * float(_rules.get("turn", 1.0))
 			var l2 := _rng.randf_range(80.0, 160.0)
 			turns.append({"kind": "turn", "start": s, "end": s + l2, "k": float(-dir) / r2})
 			s += l2
 			last_dir = -dir
 		# Then a straight, where a tunnel or a bridge can stand.
 		var straight_len := _rng.randf_range(straight.x, straight.y)
-		if straight_len > 120.0 and _rng.randf() < 0.55:
+		var plen_range: Vector2 = _rules.get("piece_len", Vector2(90.0, 160.0))
+		var chance: float = float(_rules.get("piece_chance", 0.55))
+		var want_len := -1.0
+		if chance >= 1.0 and s > first_turn + 1.0:
+			want_len = _rng.randf_range(plen_range.x, plen_range.y)
+			# A map built round its set piece (the Padma Bridge, the
+			# Karnaphuli Tunnel): the straight is made long enough for it.
+			straight_len = maxf(straight_len, want_len + 60.0)
+		if straight_len > 120.0 and _rng.randf() < chance:
 			var kind := _piece_kind()
-			var plen := minf(straight_len - 40.0, _rng.randf_range(90.0, 160.0))
+			if want_len < 0.0:
+				want_len = _rng.randf_range(plen_range.x, plen_range.y)
+			var plen := minf(straight_len - 40.0, want_len)
 			if plen >= 70.0:
 				var pstart := s + 20.0
 				pieces.append({"kind": kind, "start": pstart, "end": pstart + plen})
@@ -101,7 +121,7 @@ static func _extend(to_s: float) -> void:
 		h = maxf(h, float(hills.back()["end"]) + 60.0)
 	while h < to_s + 1500.0:
 		var hl := _rng.randf_range(HILL_LENGTH.x, HILL_LENGTH.y)
-		var height := _rng.randf_range(HILL_HEIGHT.x, HILL_HEIGHT.y)
+		var height := _rng.randf_range(HILL_HEIGHT.x, HILL_HEIGHT.y) * float(_rules.get("hill", 1.0))
 		if _rng.randf() < 0.4:
 			height = -height * 0.7
 		if not _overlaps_piece(h, h + hl):
@@ -111,6 +131,17 @@ static func _extend(to_s: float) -> void:
 
 
 static func _piece_kind() -> String:
+	var own: Dictionary = _rules.get("pieces", {})
+	if not own.is_empty():
+		var total := 0.0
+		for k in own:
+			total += float(own[k])
+		var pick := _rng.randf() * total
+		for k in own:
+			pick -= float(own[k])
+			if pick <= 0.0:
+				return str(k)
+		return str(own.keys()[0])
 	match _ride:
 		"boat":
 			return "bridge"   # the boat passes under an old bridge

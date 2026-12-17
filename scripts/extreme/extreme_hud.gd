@@ -72,6 +72,9 @@ var _warn: Label
 var _shown_score: float = 0.0
 var _target_score: int = 0
 var _top_display: float = 200.0
+## Frames per second, top right, when the gear settings turn it on.
+var _fps: Label
+var _fps_time: float = 0.0
 
 
 func _ready() -> void:
@@ -217,6 +220,13 @@ func _build() -> void:
 			GameManager.pause_game())
 	_root.add_child(pause)
 
+	_fps = _label("", 20, Color("B9F5C4"), 4)
+	_fps.position = Vector2(1440, 120)
+	_fps.size = Vector2(140, 30)
+	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_fps.visible = ExtremeMode.get_fps()
+	_root.add_child(_fps)
+
 	# Phase banner (top centre).
 	_phase_banner = _label("", 48, Color("FFE2B8"), 10)
 	_phase_banner.position = Vector2(400, 112)
@@ -271,10 +281,17 @@ func _hint_text() -> String:
 			return "← → লেন  ·  ↑ লাফ  ·  সাঁকো ধরে চলো"
 		"boat":
 			return "← → নৌকা ঘোরাও  ·  স্রোত ধরো"
+		"plane":
+			return "← → লেন  ·  ↑ ওপরে  ·  ↓ নিচে  ·  রিং ধরো"
 	return "← → লেন  ·  ↑ লাফ  ·  ↓ স্লাইড"
 
 
 func _process(delta: float) -> void:
+	if _fps.visible:
+		_fps_time -= delta
+		if _fps_time <= 0.0:
+			_fps_time = 0.5
+			_fps.text = "FPS %d" % int(Engine.get_frames_per_second())
 	if not GameManager.is_playing():
 		return
 	# Each ride shows its own speed: a runner's or a cyclist's real km/h, a

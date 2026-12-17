@@ -32,6 +32,8 @@ func _draw() -> void:
 			_bike(o, s)
 		"boat":
 			_boat(o, s)
+		"plane":
+			_plane(o, s)
 		"garage":
 			_garage(o, s)
 
@@ -130,6 +132,35 @@ func _boat(o: Vector2, s: float) -> void:
 		var x := 0.02 + i * 0.08
 		wave.append(_p(o, s, x, 0.84 + (0.03 if i % 2 == 0 else -0.01)))
 	draw_polyline(wave, WATER, s * 0.05, true)
+
+
+func _plane(o: Vector2, s: float) -> void:
+	var body := tint if tint != Color.WHITE else Color("3D7BD9")
+	var wing := body.darkened(0.25)
+	# Cloud below.
+	for c: Vector3 in [Vector3(0.22, 0.80, 0.10), Vector3(0.34, 0.76, 0.13), Vector3(0.48, 0.80, 0.10)]:
+		draw_circle(_p(o, s, c.x, c.y), s * c.z, Color(1, 1, 1, 0.85))
+	# Back wing, body, tail, front wing.
+	draw_colored_polygon(PackedVector2Array([
+		_p(o, s, 0.50, 0.44), _p(o, s, 0.64, 0.44), _p(o, s, 0.42, 0.20), _p(o, s, 0.36, 0.20)]), wing)
+	var shape := PackedVector2Array([
+		_p(o, s, 0.10, 0.50), _p(o, s, 0.20, 0.42), _p(o, s, 0.80, 0.42),
+		_p(o, s, 0.92, 0.48), _p(o, s, 0.86, 0.56), _p(o, s, 0.20, 0.56),
+	])
+	draw_colored_polygon(shape, body)
+	draw_colored_polygon(PackedVector2Array([
+		_p(o, s, 0.12, 0.48), _p(o, s, 0.08, 0.26), _p(o, s, 0.16, 0.26), _p(o, s, 0.26, 0.44)]), wing)
+	draw_colored_polygon(PackedVector2Array([
+		_p(o, s, 0.46, 0.52), _p(o, s, 0.62, 0.52), _p(o, s, 0.40, 0.80), _p(o, s, 0.33, 0.80)]), body.lightened(0.12))
+	# Windows and nose.
+	for i in 5:
+		draw_circle(_p(o, s, 0.34 + i * 0.08, 0.47), s * 0.018, Color("BFE3F5"))
+	draw_colored_polygon(PackedVector2Array([
+		_p(o, s, 0.80, 0.43), _p(o, s, 0.88, 0.47), _p(o, s, 0.80, 0.49)]), Color("1B2B3F"))
+	# Speed lines.
+	for i in 2:
+		var y := 0.62 + i * 0.07
+		draw_line(_p(o, s, 0.62, y), _p(o, s, 0.82, y), Color(1, 1, 1, 0.75), s * 0.022, true)
 
 
 func _garage(o: Vector2, s: float) -> void:

@@ -31,6 +31,9 @@ const ExtremeSpawner = preload("res://scripts/extreme/extreme_spawner.gd")
 const ExtremeAudio = preload("res://scripts/extreme/extreme_audio.gd")
 const ExtremeEvents = preload("res://scripts/extreme/extreme_events.gd")
 const ExtremeTrack = preload("res://scripts/extreme/extreme_track.gd")
+const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
+const PlaneRig = preload("res://scripts/extreme/plane_rig.gd")
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
 const LANES: Array[float] = [-2.0, 0.0, 2.0]
 const JUMP_FORCE := 12.2
@@ -85,6 +88,9 @@ func _run() -> void:
 		diffs.append(d)
 	var keep_diff := ExtremeMode.get_difficulty()
 	_check_rules()
+	_check_maps()
+	if OS.get_environment("EXTREME_PLANE") != "0":
+		_check_plane_rows(seeds, seconds)
 	for ride in rides:
 		for diff in diffs:
 			ExtremeMode.set_difficulty(diff)
@@ -99,6 +105,9 @@ func _run() -> void:
 	var long_s := float(OS.get_environment("EXTREME_LONG")) if not OS.get_environment("EXTREME_LONG").is_empty() else 0.0
 	if long_s > 0.0:
 		await _check_long_run(rides[0], long_s)
+		ExtremeMode.set_difficulty(keep_diff)
+	if OS.get_environment("EXTREME_LIVE") != "0" and OS.get_environment("EXTREME_PLANE") != "0":
+		await _check_live_plane()
 		ExtremeMode.set_difficulty(keep_diff)
 	print("extreme_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
@@ -211,6 +220,11 @@ func _check_rules() -> void:
 		var r_min: float = (ExtremeTrack.TURN_RADIUS[diff] as Vector2).x
 		_check("track %s: real turns in 6 km, none tighter than %d m" % [diff, int(r_min)], turns >= 8 and max_k <= 1.0 / r_min + 0.0001 and finite,
 			"%d turns, tightest %.0f m" % [turns, 1.0 / maxf(max_k, 0.00001)])
+	# The old runner map (the village) keeps the old mix of set pieces; the
+	# new maps built round one (the Padma Bridge, the Karnaphuli Tunnel)
+	# always get theirs.
+	var keep_override := ExtremeMaps.override_map
+	ExtremeMaps.override_map = "village"
 	ExtremeTrack.reset(42, "runner", "extreme")
 	var piece_kinds := {}
 	for i in 1000:
@@ -218,6 +232,26 @@ func _check_rules() -> void:
 		if not piece.is_empty():
 			piece_kinds[str(piece["kind"])] = true
 	_check("track: bridges and tunnels come up", piece_kinds.has("bridge") and piece_kinds.has("tunnel"), str(piece_kinds.keys()))
+	for pair: Array in [["padma_bridge", "bridge"], ["karnaphuli_tunnel", "tunnel"]]:
+		ExtremeMaps.override_map = str(pair[0])
+		ExtremeTrack.reset(42, "car", "extreme")
+		var count := 0
+		var other := 0
+		var last := ""
+		for i in 600:
+			var piece := ExtremeTrack.piece_at(float(i) * 10.0)
+			if piece.is_empty():
+				last = ""
+				continue
+			var id := "%s@%d" % [piece["kind"], int(piece["start"])]
+			if id != last:
+				if str(piece["kind"]) == str(pair[1]):
+					count += 1
+				else:
+					other += 1
+			last = id
+		_check("track: %s gets its %s again and again" % [pair[0], pair[1]], count >= 3 and other == 0, "%d %s, %d other" % [count, pair[1], other])
+	ExtremeMaps.override_map = keep_override
 	_check("track: calm straight start", absf(ExtremeTrack.curvature(50.0)) < 0.00001)
 
 	_check("sound: limiter ceiling below 0 dB", ExtremeAudio.CEILING_DB < 0.0)
@@ -267,6 +301,8 @@ class Haz:
 	var start_z: float
 	var end_z: float
 	var done: bool = false
+	var lanes: Array = []
+	var alts: Array = []
 
 	func x_at(rel_z: float) -> float:
 		if not moving:
@@ -274,6 +310,223 @@ class Haz:
 		var t := clampf(inverse_lerp(start_z, end_z, rel_z), 0.0, 1.0)
 		t = t * t * (3.0 - 2.0 * t)
 		return lerpf(from_x, to_x, t)
+
+
+# =============================================================================
+# Phase 2: maps, themes, saves, plane rows
+# =============================================================================
+
+func _check_maps() -> void:
+	var old_ids := {"runner": ["village", "sundarbans"], "car": ["marine_drive", "village_road"],
+		"bike": ["tea_garden", "village_road"], "boat": ["haor", "guava_canal"]}
+	var ok_old := true
+	for ride: String in old_ids:
+		for id: String in old_ids[ride]:
+			if not ExtremeMode.RIDE_PLACES[ride].has(id) or ExtremeMaps.ride_of(id) == "":
+				ok_old = false
+	_check("maps: every old map id is still there", ok_old)
+	var counts := {}
+	var ok_new := true
+	for ride: String in ExtremeMaps.RIDE_MAPS:
+		counts[ride] = (ExtremeMaps.RIDE_MAPS[ride] as Array).size()
+		for id: String in ExtremeMaps.RIDE_MAPS[ride]:
+			if not ExtremeMaps.exists(id) or ExtremeMaps.name_of(id) == "":
+				ok_new = false
+	_check("maps: 2 new maps per ride, plus Sajek for the plane", int(counts["runner"]) == 4 and int(counts["car"]) == 4
+		and int(counts["bike"]) == 4 and int(counts["boat"]) == 4 and int(counts["plane"]) == 1 and ok_new, str(counts))
+	var pics_ok := true
+	for ride: String in ExtremeMaps.RIDE_MAPS:
+		for id: String in ExtremeMaps.RIDE_MAPS[ride]:
+			if not ResourceLoader.exists("res://assets/premium/ui/extreme_maps/%s.jpg" % id):
+				pics_ok = false
+	_check("maps: every map card has its picture", pics_ok)
+	# Saves: a chosen map comes back; a broken saved id falls back safely;
+	# an old saved place still works.
+	var keep_runner := ExtremeMode.get_place("runner")
+	ExtremeMode.set_place("runner", "mahasthangarh")
+	var back := ExtremeMode.get_place("runner")
+	SaveManager.set_setting(ExtremeMode.KEY_PLACE % "runner", "no_such_map")
+	var fallback := ExtremeMode.get_place("runner")
+	ExtremeMode.set_place("runner", "village")
+	var old_back := ExtremeMode.get_place("runner")
+	ExtremeMode.set_place("runner", keep_runner)
+	_check("saves: a chosen map is kept", back == "mahasthangarh", back)
+	_check("saves: an unknown saved map falls back to a real one", ExtremeMode.RIDE_PLACES["runner"].has(fallback), fallback)
+	_check("saves: an old saved map still works", old_back == "village", old_back)
+	# Themes: kept per map, and each one's weather and light make sense.
+	var keep_theme := ExtremeMaps.get_theme("padma_bridge")
+	ExtremeMaps.set_theme("padma_bridge", "night")
+	ExtremeMaps.set_theme("kaptai", "fog")
+	_check("themes: kept per map", ExtremeMaps.get_theme("padma_bridge") == "night" and ExtremeMaps.get_theme("kaptai") == "fog")
+	ExtremeMaps.set_theme("padma_bridge", "no_such_theme")
+	_check("themes: an unknown theme is refused", ExtremeMaps.get_theme("padma_bridge") == "night")
+	ExtremeMaps.set_theme("padma_bridge", keep_theme)
+	ExtremeMaps.set_theme("kaptai", "auto")
+	var weathers := ["sun", "rain", "storm", "fog"]
+	var ok_weather := true
+	var detail := ""
+	for theme: String in ExtremeMaps.THEMES:
+		if theme == "auto":
+			continue   # "auto" keeps the ride's own weather plan
+		for ct: float in [0.0, 60.0, 180.0, 400.0]:
+			var w := ExtremeMaps.theme_weather(theme, ct)
+			if not weathers.has(w):
+				ok_weather = false
+				detail += "%s@%d=%s " % [theme, int(ct), w]
+	_check("themes: every theme gives a real weather all run", ok_weather, detail)
+	_check("themes: rain starts wet, morning starts dry, night starts dark",
+		ExtremeMaps.theme_weather("rain", 0.0) == "rain" and ExtremeMaps.theme_weather("morning", 0.0) == "sun"
+		and ExtremeMaps.theme_daylight("night", 0.0) >= 1.5,
+		"%s %s %.1f" % [ExtremeMaps.theme_weather("rain", 0.0), ExtremeMaps.theme_weather("morning", 0.0), ExtremeMaps.theme_daylight("night", 0.0)])
+	var smooth := true
+	for theme: String in ExtremeMaps.THEMES:
+		var last := ExtremeMaps.theme_daylight(theme, 0.0)
+		var ct := 0.5
+		while ct < 400.0:
+			var d := ExtremeMaps.theme_daylight(theme, ct)
+			if absf(d - last) > 0.08:
+				smooth = false
+			last = d
+			ct += 0.5
+	_check("themes: light changes smoothly", smooth)
+	# The plane's garage.
+	var keep_plane := PlaneRig.get_plane()
+	var keep_paint := PlaneRig.get_paint()
+	PlaneRig.set_plane("commercial")
+	PlaneRig.set_paint("forest")
+	PlaneRig.set_plane("no_such_plane")
+	_check("garage: aircraft and paint are kept, bad ids refused", PlaneRig.get_plane() == "commercial" and PlaneRig.get_paint() == "forest")
+	var models_ok := true
+	for id: String in PlaneRig.PLANE_ORDER:
+		var m := PlaneRig.build_model(id, "sky")
+		if m.get_child_count() == 0:
+			models_ok = false
+		m.free()
+	_check("garage: all three aircraft load", models_ok)
+	PlaneRig.set_plane(keep_plane)
+	PlaneRig.set_paint(keep_paint)
+	# Learning is not touched by any of this.
+	_check("learning: the plane is Extreme only", not AdventureMode.is_plane())
+	_check("learning: the new maps are Extreme only", not GameManager.is_extreme_mode())
+
+
+## Builds plane runs and walks them cell by cell (3 lanes x 3 heights): from
+## where the plane can be, which cells it can reach by the next row (with the
+## time between rows), and which of those no hazard covers. That set must
+## never be empty.
+func _check_plane_rows(seeds: int, seconds: float) -> void:
+	print("--- plane rows ---")
+	var dead := 0
+	var rows := 0
+	var types := {}
+	var first_fail := ""
+	var keep_diff := ExtremeMode.get_difficulty()
+	for diff: String in ["hard", "extreme", "nightmare"]:
+		ExtremeMode.set_difficulty(diff)
+		for seed_value in seeds:
+			var metres := 0.0
+			var tt := 0.0
+			while tt < seconds:
+				metres += ExtremeMode.speed_for_time(tt) * 0.5
+				tt += 0.5
+			var hazards := _build_track("plane", 9100 + seed_value, metres)
+			var by_z := {}
+			for h: Haz in hazards:
+				if h.kind == "pickup" or h.kind == "ring":
+					continue
+				var key := snappedf(h.track_z, 0.01)
+				if not by_z.has(key):
+					by_z[key] = []
+				for lane in h.lanes:
+					for a in (h.alts if not h.alts.is_empty() else [0, 1, 2]):
+						(by_z[key] as Array).append(int(a) * 3 + int(lane))
+			var can: Array[int] = [4]
+			var last_t := 0.0
+			for row: Dictionary in ExtremeSpawner.planned:
+				rows += 1
+				types[str(row.get("type", ""))] = true
+				var key := snappedf(float(row["z"]), 0.01)
+				var blocked: Array = by_z.get(key, [])
+				var dt := float(row["t"]) - last_t
+				last_t = float(row["t"])
+				var steps := 0 if dt < 0.5 else 1 + int(dt >= 0.85) + int(dt >= 1.2) + int(dt >= 1.55)
+				var next: Array[int] = []
+				for c in 9:
+					if blocked.has(c):
+						continue
+					for f in can:
+						if absf(c % 3 - f % 3) + absf(c / 3 - f / 3) <= steps:
+							next.append(c)
+							break
+				if next.is_empty():
+					dead += 1
+					if first_fail.is_empty():
+						first_fail = "%s seed %d t %.1f type %s blocked %s from %s dt %.2f" % [diff, seed_value, float(row["t"]), str(row.get("type", "")), str(blocked), str(can), dt]
+					next = [int(row["safe"])]
+				can = next
+	ExtremeMode.set_difficulty(keep_diff)
+	_check("plane: every row has a free cell the plane can reach (%d rows, 3 levels)" % rows, dead == 0 and rows > 100, first_fail)
+	var want := ["scatter", "cloud_wall", "peaks", "tower", "ring", "kites"]
+	var missing := []
+	for k in want:
+		if not types.has(k):
+			missing.append(k)
+	_check("plane: all six row kinds come up", missing.is_empty(), "missing %s" % str(missing))
+
+
+## A real plane run: it flies, climbs and dives by key, and a hazard at its
+## own height crashes it while one at another height does not.
+func _check_live_plane() -> void:
+	print("--- live plane run ---")
+	ExtremeMode.set_ride("plane")
+	ExtremeMode.set_difficulty("extreme")
+	ExtremeMode.time_offset = 0.0
+	GameManager.current_mode = ExtremeMode.MODE
+	GameManager.current_visual_theme = "nature"
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
+	for i in 40:
+		await _seconds(0.1)
+		if GameManager.is_playing() and i > 10:
+			break
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var director := get_tree().get_first_node_in_group("extreme_director")
+	_check("plane live: run starts with the aircraft", GameManager.is_playing() and player != null and player.get("plane_rig") != null)
+	_check("plane live: starts at the middle height", absf(player.global_position.y - ExtremeMaps.PLANE_ALTS[1]) < 0.3, "%.2f" % player.global_position.y)
+	_clear_path()
+	player.call("extreme_jump")
+	await _seconds(0.4)
+	var high := player.global_position.y
+	player.call("extreme_slide")
+	player.call("extreme_slide")
+	await _seconds(0.5)
+	var low := player.global_position.y
+	_check("plane live: up and down keys change height quickly", absf(high - ExtremeMaps.PLANE_ALTS[2]) < 0.3 and absf(low - ExtremeMaps.PLANE_ALTS[0]) < 0.3,
+		"high %.2f low %.2f" % [high, low])
+	# A block on the top height in the plane's lane: it flies under it.
+	_clear_path()
+	var above := _fake_block(player)
+	above.set("alts", [2] as Array[int])
+	await _seconds(0.6)
+	_check("plane live: a hazard at another height is passed", GameManager.is_playing(), str(director.get("crash_reason")))
+	if is_instance_valid(above):
+		above.set("done", true)
+		above.queue_free()
+	# Now one at its own height (the fake blocks stand still right at the plane).
+	_clear_path()
+	var hit := _fake_block(player)
+	hit.set("alts", [0] as Array[int])
+	var t := 0.0
+	while GameManager.is_playing() and t < 1.5:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_check("plane live: a hazard at its own height crashes it", not GameManager.is_playing(),
+		"y %.2f alt %s grace %.2f powers %s done %s z %.1f" % [player.global_position.y, str(player.get("alt_level")),
+		float(director.get("_grace")), str(director.get("powers")), str(hit.get("done")) if is_instance_valid(hit) else "freed",
+		hit.global_position.z if is_instance_valid(hit) else 0.0])
+	await _seconds(1.0)
+	GameManager.go_to_menu()
+	ExtremeMode.set_ride("car")
+	_check("plane live: menu hands back to the letters game", not GameManager.is_extreme_mode() and not AdventureMode.is_plane())
 
 
 func _build_track(ride: String, seed_value: int, metres: float) -> Array:
@@ -306,6 +559,8 @@ func _build_track(ride: String, seed_value: int, metres: float) -> Array:
 			h.to_x = float(child.get("x_target"))
 			h.start_z = float(child.get("move_start_z"))
 			h.end_z = float(child.get("move_end_z"))
+			h.lanes = (child.get("lanes") as Array).duplicate()
+			h.alts = (child.get("alts") as Array).duplicate()
 			list.append(h)
 		z -= 20.0
 	holder.free()
