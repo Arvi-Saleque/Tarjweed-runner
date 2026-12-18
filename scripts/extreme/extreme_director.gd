@@ -234,7 +234,11 @@ func _check_hazards() -> void:
 	var plane: bool = ExtremeMode.current_ride() == "plane"
 	for node in get_tree().get_nodes_in_group("extreme_hazards"):
 		var h := node as Node3D
-		if h == null or bool(h.get("done")):
+		if h == null:
+			continue
+		if bool(h.get("done")):
+			if plane:
+				_shrink_passed(h)
 			continue
 		var z: float = h.global_position.z
 		var half_depth: float = float(h.get("half_depth"))
@@ -299,6 +303,26 @@ func _check_hazards() -> void:
 				_hit(h, invincible)
 		if _over:
 			return
+
+
+## The plane: an obstacle it has passed would sweep past the camera, which
+## sits behind and above it, and fill a third of the screen for a moment
+## (a white cloud tower or a ship's sails in the next lane). Once it is
+## behind the plane it can't be hit any more, so it shrinks away over the
+## next few metres and is hidden before it reaches the camera.
+func _shrink_passed(h: Node3D) -> void:
+	if h.has_meta("knocked") or not h.visible:
+		return
+	var past: float = h.global_position.z - float(h.get("half_depth")) - 0.6
+	if past <= 0.0:
+		return
+	if not h.has_meta("full_scale"):
+		h.set_meta("full_scale", h.scale)
+	var s := clampf(1.0 - past / 2.5, 0.0, 1.0)
+	if s <= 0.02:
+		h.hide()
+	else:
+		h.scale = (h.get_meta("full_scale") as Vector3) * s
 
 
 func _passed(h: Node3D, kind: String, px: float) -> void:
@@ -403,6 +427,7 @@ func _slow(prop_kind: String) -> void:
 
 
 func _knock_away(h: Node3D) -> void:
+	h.set_meta("knocked", true)
 	var tween := h.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var side := 1.0 if h.global_position.x >= _player.position.x else -1.0
 	tween.tween_property(h, "position", h.position + Vector3(side * 5.0, 2.5, -2.0), 0.45)

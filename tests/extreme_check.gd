@@ -609,6 +609,27 @@ func _check_live_plane() -> void:
 	if is_instance_valid(above):
 		above.set("done", true)
 		above.queue_free()
+	# Obstacles it has flown past are gone before they reach the camera
+	# (5.5 m behind), so a cloud tower or a ship's sails in the next lane
+	# never fills the side of the screen.
+	director.set("god_mode", true)
+	var nearest := -100.0
+	var seen := 0
+	var t0 := 0.0
+	while t0 < 3.0 and GameManager.is_playing():
+		await get_tree().process_frame
+		t0 += get_process_delta_time()
+		for n in get_tree().get_nodes_in_group("extreme_hazards"):
+			var hz := n as Node3D
+			if hz == null or hz.has_meta("knocked") or not hz.is_visible_in_tree():
+				continue
+			var back: float = hz.global_position.z - float(hz.get("half_depth"))
+			if back > 0.0:
+				seen += 1
+			nearest = maxf(nearest, back)
+	director.set("god_mode", false)
+	_check("plane live: obstacles it has passed are gone before the camera", seen > 0 and nearest < 4.0,
+		"nearest back edge z %.1f, %d looks behind the plane" % [nearest, seen])
 	# Now one at its own height (the fake blocks stand still right at the plane).
 	_clear_path()
 	var hit := _fake_block(player)
