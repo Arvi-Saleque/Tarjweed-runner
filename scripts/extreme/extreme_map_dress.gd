@@ -25,6 +25,14 @@ extends RefCounted
 ##   paddy             flooded green paddy fields, earth bunds, haystacks, palms
 ##   bamboo            a dense bamboo forest, fallen poles, ferns and stumps
 ##   nilgiri           a hill road above the clouds: a rock wall, pines, a drop
+##   bandarban         a hill road: a green slope up, a drop to the Sangu river
+##   dhaka             city blocks, shops, street lights and traffic lights
+##   sajek_road        a ridge road over a sea of cloud, pines, bright cottages
+##   kuakata           a beach road: the sea, sand, jhau trees and palms
+##   guava_market      a canal market: guava boats, jetties, stalls and orchards
+##   kaptai_lake       a wide blue lake, green islands, rock hills, houseboats
+##   jaflong           clear green water over stones, stony banks, far hills
+##   firefly_river     a river at night: lantern boats, bamboo, fireflies
 
 const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
 const VillageScenery = preload("res://scripts/world/village_scenery.gd")
@@ -136,6 +144,37 @@ const MODELS := {
 	"tree_common_3": [MEGA + "trees/CommonTree_3.gltf", {}],
 	"tree_common_5": [MEGA + "trees/CommonTree_5.gltf", {}],
 	"rock_mega_3": [MEGA + "rocks/Rock_Medium_3.gltf", {}],
+	# Phase 3 (car and boat maps): Quaternius buildings, bus, street lights
+	# and boats; Kenney Car Kit houses, Watercraft and Food kits.
+	"flat_a": [KIT + "qb_flat.glb", {}],
+	"flat_b": [KIT + "qb_flat2.glb", {}],
+	"shop": [KIT + "qb_shop.glb", {}],
+	"block_cream": [KIT + "qb_brick.glb", {"Beige": Color(0.86, 0.78, 0.6), "LightBlue": Color(0.6, 0.74, 0.8)}],
+	"block_pink": [KIT + "qb_brick.glb", {"Beige": Color(0.86, 0.6, 0.58), "LightBlue": Color(0.82, 0.82, 0.76)}],
+	"block_blue": [KIT + "qb_brick.glb", {"Beige": Color(0.56, 0.68, 0.78), "LightBlue": Color(0.9, 0.88, 0.8)}],
+	"tower_brick": [KIT + "qb_tall.glb", {}],
+	"tower_grey": [KIT + "qb_tall.glb", {"BrickRed": Color(0.7, 0.7, 0.66)}],
+	"bus_parked": [KIT + "qp_bus.glb", {"Top": Color(0.78, 0.16, 0.14), "Bottom": Color(0.62, 0.12, 0.1)}],
+	"street_light": [KIT + "qs_light_double.glb", {"Green.002": Color(0.3, 0.32, 0.34)}],
+	"street_light_one": [KIT + "qs_light_single.glb", {"Green.002": Color(0.3, 0.32, 0.34)}],
+	"traffic_light": [KIT + "qs_traffic_light.glb", {}],
+	"cottage_a": [KIT + "ck_building_a.glb", {}],
+	"cottage_c": [KIT + "ck_building_c.glb", {}],
+	"cottage_e": [KIT + "ck_building_e.glb", {}],
+	"cottage_n": [KIT + "ck_building_n.glb", {}],
+	"cottage_o": [KIT + "ck_building_o.glb", {}],
+	"cottage_r": [KIT + "ck_building_r.glb", {}],
+	"cottage_t": [KIT + "ck_building_t.glb", {}],
+	"houseboat": [KIT + "wc_houseboat.glb", {"Green_metal": Color(0.22, 0.5, 0.38), "Wood": Color(0.6, 0.42, 0.26), "Cloth": Color(0.92, 0.88, 0.76)}],
+	"houseboat_red": [KIT + "wc_houseboat_red.glb", {"Green_metal": Color(0.7, 0.2, 0.16), "Wood": Color(0.6, 0.42, 0.26), "Cloth": Color(0.95, 0.84, 0.5)}],
+	"rowboat": [KIT + "wc_rowboat.glb", {"Wood": Color(0.46, 0.3, 0.18)}],
+	"rowboat_blue": [KIT + "wc_rowboat.glb", {"Wood": Color(0.2, 0.42, 0.62)}],
+	"sailboat": [KIT + "qsh_sailboat.glb", {"Sail": Color(0.9, 0.82, 0.62)}],
+	"barge": [KIT + "wc_barge.glb", {}],
+	"guava": [KIT + "fk_apple.glb", {"red": Color(0.5, 0.72, 0.22), "green": Color(0.3, 0.5, 0.18), "brown": Color(0.36, 0.26, 0.16)}],
+	"banana_bunch": [KIT + "fk_banana.glb", {}],
+	"coconut_nut": [KIT + "fk_coconut.glb", {"_defaultMat": Color(0.34, 0.26, 0.16)}],
+	"barrel": [KIT + "fk_barrel.glb", {}],
 }
 ## Parts that give off light (string lights, lanterns, lamp glass): model
 ## key -> {material name: glow colour}. They glow at every time of day and
@@ -144,6 +183,10 @@ const GLOW := {
 	"string_lights": {"lightGreen": Color(1.0, 0.86, 0.35), "lightRed": Color(1.0, 0.36, 0.3)},
 	"lantern": {"_defaultMat": Color(1.0, 0.72, 0.32)},
 	"lamp_post_old": {"_defaultMat": Color(1.0, 0.8, 0.45)},
+	"street_light": {"Light.002": Color(1.0, 0.86, 0.55)},
+	"street_light_one": {"Light.002": Color(1.0, 0.86, 0.55)},
+	"traffic_light": {"Red.003": Color(1.0, 0.3, 0.24), "Green.004": Color(0.4, 1.0, 0.4)},
+	"bus_parked": {"Lights": Color(1.0, 0.95, 0.6)},
 }
 ## Kenney kits ship very pale material colours (they look washed out and
 ## blue-white under our sun), so their materials are repainted by name.
@@ -180,7 +223,9 @@ const KENNEY_PALETTE := {
 const CLOUD_KEYS: Array[String] = ["cloud_1", "cloud_3", "cloud_5", "cloud_8"]
 ## Tall things seen from further away.
 const FAR_KEYS: Array[String] = ["tree_common_1", "tree_common_2", "palm_tall", "palm_long", "cliff_rock", "stone_a", "stone_c", "stone_f", "lamp_modern", "lamp_large", "cloud_1", "cloud_3", "cloud_5", "cloud_8", "coral_big",
-	"falls", "falls_top", "cliff_top", "gorge", "gorge_top", "gorge_block", "pine_tall_a", "pine_tall_b", "pine_round", "mega_pine_2", "mega_pine_4", "tree_tall", "tree_thin", "tree_common_3", "tree_common_5", "string_lights", "lamp_post_old", "banner_red", "banner_green"]
+	"falls", "falls_top", "cliff_top", "gorge", "gorge_top", "gorge_block", "pine_tall_a", "pine_tall_b", "pine_round", "mega_pine_2", "mega_pine_4", "tree_tall", "tree_thin", "tree_common_3", "tree_common_5", "string_lights", "lamp_post_old", "banner_red", "banner_green",
+	"flat_a", "flat_b", "block_cream", "block_pink", "block_blue", "tower_brick", "tower_grey", "street_light", "street_light_one", "houseboat", "houseboat_red", "barge", "sailboat",
+	"cottage_a", "cottage_c", "cottage_e", "cottage_n", "cottage_o", "cottage_r", "cottage_t"]
 
 ## Side ground colours (painted ground in NatureFX style) for land maps.
 const GROUND := {
@@ -198,6 +243,14 @@ const GROUND := {
 	"paddy": Color(0.42, 0.56, 0.22),
 	"bamboo": Color(0.3, 0.42, 0.17),
 	"nilgiri": Color(0.44, 0.43, 0.28),
+	"bandarban": Color(0.27, 0.45, 0.18),
+	"dhaka": Color(0.5, 0.5, 0.48),
+	"sajek_road": Color(0.32, 0.5, 0.21),
+	"kuakata": Color(0.38, 0.52, 0.22),
+	"guava_market": Color(0.3, 0.44, 0.17),
+	"kaptai_lake": Color(0.29, 0.48, 0.19),
+	"jaflong": Color(0.58, 0.55, 0.48),
+	"firefly_river": Color(0.25, 0.4, 0.17),
 }
 ## Water colours [deep, shallow, far].
 const WATER := {
@@ -210,6 +263,12 @@ const WATER := {
 	"madhabkunda": [Color(0.03, 0.22, 0.26), Color(0.12, 0.42, 0.44), Color(0.3, 0.52, 0.58)],
 	"firefly": [Color(0.03, 0.1, 0.1), Color(0.1, 0.22, 0.2), Color(0.2, 0.3, 0.34)],
 	"paddy": [Color(0.16, 0.26, 0.14), Color(0.32, 0.42, 0.24), Color(0.46, 0.56, 0.5)],
+	"bandarban": [Color(0.08, 0.22, 0.2), Color(0.22, 0.38, 0.32), Color(0.4, 0.52, 0.56)],
+	"kuakata": [Color(0.04, 0.27, 0.36), Color(0.18, 0.47, 0.5), Color(0.38, 0.52, 0.62)],
+	"guava_market": [Color(0.07, 0.19, 0.12), Color(0.2, 0.33, 0.19), Color(0.34, 0.46, 0.4)],
+	"kaptai_lake": [Color(0.02, 0.2, 0.36), Color(0.08, 0.38, 0.5), Color(0.28, 0.5, 0.66)],
+	"jaflong": [Color(0.02, 0.26, 0.24), Color(0.1, 0.48, 0.4), Color(0.28, 0.52, 0.54)],
+	"firefly_river": [Color(0.02, 0.08, 0.09), Color(0.08, 0.18, 0.17), Color(0.18, 0.26, 0.3)],
 }
 
 static var _meshes: Dictionary = {}
@@ -271,6 +330,46 @@ static func ground(chunk: Node3D, scene: String, chunk_length: float, path_width
 			_plane(chunk, half, half + 3.4, chunk_length, -0.05, ground_material(scene))
 			_slope(chunk, 1.0, half + 3.2, half + 9.0, -1.6, chunk_length, ground_material(scene))
 			PlaceScenery._add_plane(chunk, "ValleyCloud", half + 8.0, 170.0, chunk_length, -14.0, _cloud_material())
+		"bandarban":
+			# A green hill climbs on the left; on the right a short verge, then
+			# a long drop to the Sangu river far below.
+			_slope(chunk, -1.0, half + 0.8, 46.0, 0.42, chunk_length, ground_material(scene))
+			_plane(chunk, half, half + 2.6, chunk_length, -0.05, ground_material(scene))
+			_slope(chunk, 1.0, half + 2.4, half + 16.0, -0.62, chunk_length, ground_material(scene))
+			_plane(chunk, half + 14.0, 160.0, chunk_length, BANDARBAN_RIVER_Y, water_material(scene))
+		"dhaka":
+			# Concrete pavements on both sides, over the kerb's grass verge.
+			for side in [-1.0, 1.0]:
+				_plane(chunk, side * (half + 0.25), side * 70.0, chunk_length, 0.03, concrete())
+		"sajek_road":
+			# The road runs along the top of a ridge: a narrow verge, then the
+			# hillside falls away to a sea of cloud on both sides.
+			for side in [-1.0, 1.0]:
+				_plane(chunk, side * half, side * (half + 2.8), chunk_length, 0.02, ground_material(scene))
+				_slope(chunk, side, half + 2.6, half + 15.0, -0.7, chunk_length, ground_material(scene))
+				PlaceScenery._add_plane(chunk, "ValleyCloud", minf(side * (half + 12.0), side * 170.0), maxf(side * (half + 12.0), side * 170.0), chunk_length, -10.0, _cloud_material())
+		"kuakata":
+			# Jhau forest and fields on the left, the beach and the sea on the right.
+			_plane(chunk, -60.0, -half, chunk_length, -0.05, ground_material(scene))
+			_plane(chunk, half, half + 18.0, chunk_length, 0.01, _sand())
+			_plane(chunk, half + 17.0, 160.0, chunk_length, -0.25, water_material(scene))
+		"guava_market":
+			# The canal is a little wider than the lanes, then low orchard banks.
+			for side in [-1.0, 1.0]:
+				_plane(chunk, side * half, side * (half + CANAL_EXTRA), chunk_length, -0.12, water_material(scene))
+				_plane(chunk, side * (half + CANAL_EXTRA - 0.2), side * 70.0, chunk_length, 0.12, ground_material(scene))
+		"kaptai_lake":
+			_plane(chunk, -140.0, -half, chunk_length, -0.12, water_material(scene))
+			_plane(chunk, half, 140.0, chunk_length, -0.12, water_material(scene))
+		"jaflong":
+			# Clear water a little way out, then wide stony banks.
+			for side in [-1.0, 1.0]:
+				_plane(chunk, side * half, side * (half + 9.0), chunk_length, -0.12, water_material(scene))
+				_plane(chunk, side * (half + 8.8), side * 80.0, chunk_length, -0.02, ground_material(scene))
+		"firefly_river":
+			for side in [-1.0, 1.0]:
+				_plane(chunk, side * half, side * (half + 7.0), chunk_length, -0.12, water_material(scene))
+				_plane(chunk, side * (half + 6.8), side * 70.0, chunk_length, 0.08, ground_material(scene))
 		_:
 			_plane(chunk, -60.0, -half, chunk_length, -0.05, ground_material(scene))
 			_plane(chunk, half, 60.0, chunk_length, -0.05, ground_material(scene))
@@ -282,6 +381,38 @@ static func _plane(chunk: Node3D, x_a: float, x_b: float, chunk_length: float, y
 
 ## How steeply the tea slopes rise (metres up per metre out).
 const TEA_RISE := 0.24
+## Bandarban: how far below the road the river runs.
+const BANDARBAN_RIVER_Y := -8.6
+## The guava market's open water beside the lanes.
+const CANAL_EXTRA := 4.6
+
+
+## Dhaka's pavements: pale concrete slabs (a small seamless noise texture
+## laid on in world space, so the chunks join without a seam).
+static func concrete() -> Material:
+	if _mats.has("concrete"):
+		return _mats["concrete"]
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.62, 0.61, 0.58)
+	mat.roughness = 0.95
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+	noise.frequency = 0.08
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.78, 0.78, 0.76))
+	ramp.set_color(1, Color(1.0, 1.0, 0.98))
+	var tex := NoiseTexture2D.new()
+	tex.width = 128
+	tex.height = 128
+	tex.seamless = true
+	tex.noise = noise
+	tex.color_ramp = ramp
+	mat.albedo_texture = tex
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.uv1_scale = Vector3(0.12, 0.12, 0.12)
+	_mats["concrete"] = mat
+	return mat
 
 
 ## A sloped strip of ground from x_a to x_b (measured outwards on `side`),
@@ -352,7 +483,12 @@ static func water_material(scene: String) -> Material:
 		if scene == "st_martin":
 			sm.set_shader_parameter("crest_amount", 0.7)
 			sm.set_shader_parameter("reflect_amount", 0.25)
-		elif ["sundarbans_trail", "paddy", "firefly", "madhabkunda"].has(scene):
+		elif scene == "jaflong" or scene == "kaptai_lake":
+			# Clear or calm water: little foam, less sky in it, so its own
+			# green or blue shows.
+			sm.set_shader_parameter("crest_amount", 0.15)
+			sm.set_shader_parameter("reflect_amount", 0.1)
+		elif ["sundarbans_trail", "paddy", "firefly", "madhabkunda", "guava_market", "firefly_river"].has(scene):
 			# Still, muddy or shaded water: little sky in it, no white caps.
 			sm.set_shader_parameter("crest_amount", 0.0)
 			sm.set_shader_parameter("reflect_amount", 0.08)
@@ -455,6 +591,22 @@ static func dress(chunk: Node3D, scene: String, chunk_length: float) -> void:
 			_bamboo(plan, village, rng, L, idx, rich)
 		"nilgiri":
 			_nilgiri(plan, village, rng, L, idx, rich)
+		"bandarban":
+			_bandarban(plan, village, rng, L, idx, rich)
+		"dhaka":
+			_dhaka(plan, village, rng, L, idx, rich)
+		"sajek_road":
+			_sajek_road(plan, village, rng, L, idx, rich)
+		"kuakata":
+			_kuakata(plan, village, rng, L, idx, rich)
+		"guava_market":
+			_guava_market(plan, village, rng, L, idx, rich)
+		"kaptai_lake":
+			_kaptai_lake(plan, village, rng, L, idx, rich)
+		"jaflong":
+			_jaflong(plan, village, rng, L, idx, rich)
+		"firefly_river":
+			_firefly_river(plan, village, rng, L, idx, rich)
 	_build(root, plan, level)
 	if not (village["items"] as Dictionary).is_empty():
 		var profile: Dictionary = VillageScenery.PROFILES.get(level, VillageScenery.PROFILES["medium"])
@@ -958,6 +1110,308 @@ static func _nilgiri(plan: Dictionary, village: Dictionary, rng: RandomNumberGen
 		_v(village, "blue_hill", Vector3(rng.randf_range(70.0, 90.0), -16.0, -L * 0.5), PI, rng.randf_range(1.6, 2.1))
 	if posmod(idx, 3) == 1:
 		_v(village, "tea_hill", Vector3(rng.randf_range(40.0, 55.0), -16.0, -L * 0.5), rng.randf() * TAU, rng.randf_range(1.0, 1.4))
+
+
+# =============================================================================
+# Phase 3: car maps
+# =============================================================================
+
+# --- Bandarban hill road ------------------------------------------------------
+
+## Height of Bandarban's hill on the left at distance x from the road's middle.
+static func bandarban_hill_y(x: float) -> float:
+	return maxf(absf(x) - 4.8, 0.0) * 0.42
+
+
+static func _bandarban(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	# Left: a rock cut by the road, then the green hill with forest and bamboo.
+	var z := -rng.randf_range(0.0, 2.0)
+	while z > -L:
+		var key: String = ["gorge_block", "rock_mega_1", "gorge_half", "rock_mega_2", "rock_mega_3"][rng.randi() % 5]
+		var x := -rng.randf_range(5.8, 6.8)
+		_put(plan, key, Vector3(x, bandarban_hill_y(x) - 0.5, z), rng.randf() * TAU, rng.randf_range(1.4, 2.6))
+		z -= rng.randf_range(3.5, 5.5)
+	for i in int(5 * rich) + 2:
+		var tx := -rng.randf_range(8.0, 34.0)
+		_put(plan, ["tree_common_1", "tree_common_2", "tree_common_3", "tree_tall"][rng.randi() % 4], Vector3(tx, bandarban_hill_y(tx) - 0.2, _z(rng, L)), rng.randf() * TAU, rng.randf_range(6.0, 9.5))
+	for i in 2:
+		var bx := -rng.randf_range(7.0, 16.0)
+		_v(village, "bamboo", Vector3(bx, bandarban_hill_y(bx), _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.9, 1.2))
+	for i in int(5 * rich):
+		var gx := -rng.randf_range(4.6, 9.0)
+		_put(plan, ["fern", "bush_common", "grass_tall"][rng.randi() % 3], Vector3(gx, bandarban_hill_y(gx), _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.6, 1.1))
+	# A banana grove or a hill hut (a tin house) on the slope now and then.
+	if posmod(idx, 5) == 2:
+		_v(village, "house_tin", Vector3(-15.0, bandarban_hill_y(15.0) - 0.3, -L * 0.5), PI * 0.5, 1.0)
+		_v(village, "banana", Vector3(-11.5, bandarban_hill_y(11.5), -L * 0.5 + 3.0), rng.randf() * TAU, 1.0)
+	# Right: a guard rail at the edge of the drop, small trees on the verge.
+	_put(plan, "rail_double", Vector3(5.6, 0.0, -L * 0.25), PI * 0.5, 0.9)
+	_put(plan, "rail_double", Vector3(5.6, 0.0, -L * 0.75), PI * 0.5, 0.9)
+	if rng.randf() < 0.5:
+		_put(plan, ["tree_thin", "pine_small", "bush_large"][rng.randi() % 3], Vector3(rng.randf_range(6.0, 6.6), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(2.5, 4.5))
+	# Down in the valley: the river with a country boat, hills beyond it.
+	if rng.randf() < 0.3:
+		_v(village, "boat", Vector3(rng.randf_range(24.0, 50.0), BANDARBAN_RIVER_Y + 0.1, _z(rng, L)), rng.randf() * TAU, 1.3)
+	if posmod(idx, 2) == 0:
+		_v(village, "tea_hill", Vector3(rng.randf_range(60.0, 80.0), BANDARBAN_RIVER_Y - 1.0, -L * 0.5), rng.randf() * TAU, rng.randf_range(1.3, 1.8))
+	if posmod(idx, 3) == 1:
+		_v(village, "blue_hill", Vector3(rng.randf_range(95.0, 120.0), BANDARBAN_RIVER_Y - 4.0, -L * 0.5), PI, rng.randf_range(1.8, 2.3))
+	if rng.randf() < 0.35:
+		_put(plan, CLOUD_KEYS[rng.randi() % 4], Vector3(rng.randf_range(20.0, 70.0), rng.randf_range(-4.0, -1.0), _z(rng, L)), rng.randf() * TAU, rng.randf_range(2.0, 4.0))
+
+
+# --- Dhaka city -------------------------------------------------------------------
+
+const DHAKA_BLOCKS: Array[String] = ["flat_a", "flat_b", "block_cream", "block_pink", "block_blue", "tower_brick", "tower_grey", "flat_a"]
+
+
+static func _dhaka(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		var face := PI * 0.5 * -side
+		# One unbroken row of buildings along the pavement: flats, painted
+		# blocks, brick towers, with a low shop between them now and then.
+		var z := -rng.randf_range(0.0, 1.5)
+		while z > -L:
+			if rng.randf() < 0.22:
+				var shop_h := 3.4
+				_put(plan, "shop", Vector3(side * 10.2, 0.03, z - 2.9), face, shop_h)
+				z -= 6.4
+				continue
+			var key: String = DHAKA_BLOCKS[rng.randi() % DHAKA_BLOCKS.size()]
+			var h := rng.randf_range(12.0, 20.0)
+			if key.begins_with("tower"):
+				h = rng.randf_range(20.0, 30.0)
+			var size := _model_size(key)
+			var wide := size.x / maxf(size.y, 0.01) * h
+			var deep := size.z / maxf(size.y, 0.01) * h
+			_put(plan, key, Vector3(side * (8.2 + deep * 0.5), 0.03, z - wide * 0.5), face, h)
+			z -= wide + rng.randf_range(0.2, 1.2)
+		# Street lights across from each other, trees in pavement beds.
+		_put(plan, "street_light", Vector3(side * 4.75, 0.03, -L * 0.5), PI * 0.5, 7.0)
+		if rng.randf() < 0.45:
+			_put(plan, ["tree_thin", "tree_common_5"][rng.randi() % 2], Vector3(side * rng.randf_range(6.2, 7.0), 0.03, _z(rng, L)), rng.randf() * TAU, rng.randf_range(4.5, 6.5))
+		if posmod(idx + (0 if side < 0 else 2), 6) == 0:
+			_put(plan, "bus_parked", Vector3(side * 5.6, 0.03, -L * 0.3), PI * 0.5, 2.9)
+		if rng.randf() < 0.3:
+			_put(plan, "barrel", Vector3(side * rng.randf_range(5.4, 7.2), 0.03, _z(rng, L)), rng.randf() * TAU, 0.9)
+	# Traffic lights at the crossings, a gantry of lights over the road.
+	if posmod(idx, 4) == 1:
+		_put(plan, "traffic_light", Vector3(4.6, 0.03, -L * 0.6), -PI * 0.5, 5.0)
+		_put(plan, "traffic_light", Vector3(-4.6, 0.03, -L * 0.6), PI * 0.5, 5.0)
+	if posmod(idx, 5) == 3:
+		_put(plan, "overhead", Vector3(0.0, 0.0, -L * 0.2), 0.0, 6.4)
+
+
+## The size of a model key's mesh (1 m tall, so x and z are its proportions).
+static func _model_size(key: String) -> Vector3:
+	var mesh := mesh_for(key)
+	if mesh == null:
+		return Vector3.ONE
+	return mesh.get_aabb().size
+
+
+# --- Sajek road -----------------------------------------------------------------
+
+const COTTAGES: Array[String] = ["cottage_a", "cottage_c", "cottage_e", "cottage_n", "cottage_o", "cottage_r", "cottage_t"]
+
+
+## Height of the Sajek ridge's falling side at x (the road's top is y = 0).
+static func ridge_y(x: float) -> float:
+	return -maxf(absf(x) - 6.6, 0.0) * 0.7
+
+
+static func _sajek_road(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		# Bright wooden cottages and resorts along the ridge, now and then.
+		if posmod(idx + (0 if side < 0 else 2), 3) == 0:
+			var cz := -L * rng.randf_range(0.3, 0.7)
+			_put(plan, COTTAGES[rng.randi() % COTTAGES.size()], Vector3(side * 8.6, ridge_y(8.6) + 0.6, cz), PI * 0.5 * -side + rng.randf_range(-0.15, 0.15), rng.randf_range(4.2, 5.4))
+			_put(plan, "fence", Vector3(side * 5.0, 0.02, cz + 2.0), PI * 0.5, 0.9)
+		# Pines on the verge and down the slope.
+		for i in int(3 * rich) + 1:
+			var px := side * rng.randf_range(6.0, 13.0)
+			_put(plan, ["pine_tall_a", "pine_tall_b", "pine_round", "mega_pine_2", "pine_default"][rng.randi() % 5], Vector3(px, ridge_y(px) - 0.1, _z(rng, L)), rng.randf() * TAU, rng.randf_range(4.0, 8.0))
+		for i in int(4 * rich):
+			_put(plan, ["grass_tall", "bush_flowers", "fern"][rng.randi() % 3], Vector3(side * rng.randf_range(4.5, 6.2), 0.02, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.5, 0.9))
+		# Puffs of cloud lying in the valleys, green ridges rising out of them.
+		for i in int(2 * rich) + 1:
+			_put(plan, CLOUD_KEYS[rng.randi() % 4], Vector3(side * rng.randf_range(16.0, 70.0), rng.randf_range(-9.0, -6.0), _z(rng, L)), rng.randf() * TAU, rng.randf_range(2.5, 5.0))
+		if posmod(idx + (1 if side < 0 else 0), 3) == 0:
+			_v(village, "tea_hill", Vector3(side * rng.randf_range(48.0, 64.0), -12.0, -L * 0.5), rng.randf() * TAU, rng.randf_range(1.1, 1.5))
+		if posmod(idx + (0 if side < 0 else 2), 4) == 0:
+			_v(village, "blue_hill", Vector3(side * rng.randf_range(80.0, 100.0), -14.0, -L * 0.5), 0.0 if side < 0 else PI, rng.randf_range(1.8, 2.2))
+
+
+# --- Kuakata beach road -------------------------------------------------------------
+
+static func _kuakata(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	# Left: the jhau (casuarina) forest, palms and a village house now and then.
+	for i in int(4 * rich) + 2:
+		_put(plan, ["pine_tall_a", "pine_tall_b", "mega_pine_4"][rng.randi() % 3], Vector3(-rng.randf_range(7.0, 22.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(7.0, 11.0))
+	if rng.randf() < 0.6:
+		_put(plan, ["palm_tall", "palm_long"][rng.randi() % 2], Vector3(-rng.randf_range(5.6, 7.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(5.0, 7.5))
+	if posmod(idx, 4) == 2:
+		_v(village, "house_tin", Vector3(-rng.randf_range(24.0, 28.0), 0.0, -L * 0.5), PI * 0.5, 1.0)
+		_v(village, "coconut", Vector3(-rng.randf_range(18.0, 22.0), 0.0, -L * 0.5 + 4.0), rng.randf() * TAU, 1.0)
+	for i in int(4 * rich):
+		_put(plan, ["grass_tall", "bush_common"][rng.randi() % 2], Vector3(-rng.randf_range(4.6, 6.5), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.5, 0.8))
+	# Right: the beach. Palms leaning over the sand, fishing boats pulled up,
+	# and fishing boats out at sea.
+	if rng.randf() < 0.55:
+		_put_lean(plan, ["palm_tall", "palm_long"][rng.randi() % 2], Vector3(rng.randf_range(6.0, 9.0), 0.0, _z(rng, L)), rng.randf_range(-0.6, 0.6) + PI * 0.5, rng.randf_range(5.0, 7.0), rng.randf_range(0.1, 0.25))
+	if posmod(idx, 3) == 0:
+		var bz := _z(rng, L)
+		_put(plan, ["rowboat", "rowboat_blue"][rng.randi() % 2], Vector3(rng.randf_range(11.0, 16.0), 0.01, bz), rng.randf_range(-0.4, 0.4) + PI * 0.5, 0.75)
+		_put(plan, "barrel", Vector3(rng.randf_range(10.0, 12.0), 0.01, bz + 2.5), rng.randf() * TAU, 0.8)
+	if rng.randf() < 0.3:
+		_v(village, "sea_boat", Vector3(rng.randf_range(30.0, 80.0), -0.3, _z(rng, L)), rng.randf() * TAU, rng.randf_range(1.2, 1.6))
+	if rng.randf() < 0.3:
+		_put(plan, "coconut_nut", Vector3(rng.randf_range(6.0, 12.0), 0.01, _z(rng, L)), rng.randf() * TAU, 0.3)
+	_put(plan, "lamp_modern", Vector3(-5.0, 0.0, -L * 0.5), PI * 0.5, 4.4)
+
+
+# =============================================================================
+# Phase 3: boat maps
+# =============================================================================
+
+# --- Floating guava market (Barishal) ---------------------------------------------
+
+static func _guava_tree(plan: Dictionary, rng: RandomNumberGenerator, pos: Vector3) -> void:
+	var h := rng.randf_range(3.6, 5.0)
+	_put(plan, ["tree_common_3", "tree_common_5", "tree_common_1"][rng.randi() % 3], pos, rng.randf() * TAU, h)
+	# Green guavas hanging in the lower leaves.
+	for i in 4:
+		var a := rng.randf() * TAU
+		_put(plan, "guava", pos + Vector3(cos(a) * h * 0.26, h * rng.randf_range(0.42, 0.62), sin(a) * h * 0.26), rng.randf() * TAU, 0.22)
+
+
+static func _guava_boat(plan: Dictionary, rng: RandomNumberGenerator, pos: Vector3, yaw: float) -> void:
+	_put(plan, ["rowboat", "rowboat", "rowboat_blue"][rng.randi() % 3], pos, yaw, 0.7)
+	# A heap of guavas in the boat.
+	for i in 9:
+		var off := Vector3(rng.randf_range(-0.45, 0.45), 0.42 + rng.randf() * 0.18, rng.randf_range(-1.1, 1.1)).rotated(Vector3.UP, yaw)
+		_put(plan, "guava", pos + off, rng.randf() * TAU, 0.26)
+
+
+static func _guava_market(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	var bank := 4.0 + CANAL_EXTRA
+	for side: float in [-1.0, 1.0]:
+		var face := PI * 0.5 * -side
+		# Guava boats tied up along the bank, loaded high, some out on the water.
+		for i in int(2 * rich) + 1:
+			_guava_boat(plan, rng, Vector3(side * rng.randf_range(bank - 1.6, bank - 1.0), -0.14, _z(rng, L)), rng.randf_range(-0.2, 0.2))
+		# Jetties (wooden ghats) and stalls on the bank, in turn.
+		if posmod(idx + (0 if side < 0 else 1), 2) == 0:
+			var jz := _z(rng, L)
+			_put(plan, "bridge_wood", Vector3(side * (bank - 0.2), 0.0, jz), PI * 0.5, 0.9)
+			_put(plan, ["stall", "stall_green", "stall_red"][rng.randi() % 3], Vector3(side * (bank + 3.2), 0.12, jz), face, 2.6)
+			for i in 3:
+				_put(plan, "guava", Vector3(side * (bank + rng.randf_range(1.6, 2.4)), 0.12, jz + rng.randf_range(-1.0, 1.0)), rng.randf() * TAU, 0.24)
+			_put(plan, "barrel", Vector3(side * (bank + 1.6), 0.12, jz - 2.0), rng.randf() * TAU, 0.8)
+		# The orchards: rows of guava trees on the raised beds behind.
+		var rows := 3 if rich > 0.6 else 2
+		for r in rows:
+			var gz := -rng.randf_range(1.0, 4.0)
+			while gz > -L:
+				_guava_tree(plan, rng, Vector3(side * (bank + 6.0 + float(r) * 5.0 + rng.randf_range(-0.6, 0.6)), 0.12, gz))
+				gz -= rng.randf_range(5.0, 7.0)
+		for i in int(4 * rich):
+			_put(plan, ["grass_tall", "bush_common", "fern"][rng.randi() % 3], Vector3(side * rng.randf_range(bank, bank + 3.0), 0.12, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.5, 0.9))
+		if rng.randf() < 0.5:
+			_v(village, "banana", Vector3(side * rng.randf_range(bank + 20.0, bank + 26.0), 0.12, _z(rng, L)), rng.randf() * TAU, 1.0)
+		if posmod(idx + (0 if side < 0 else 3), 6) == 0:
+			_v(village, "house_tin", Vector3(side * (bank + 24.0), 0.12, -L * 0.5), face, 1.0)
+
+
+# --- Kaptai lake ------------------------------------------------------------------
+
+static func _kaptai_lake(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		# Little green islands, some close, with rock and trees on them.
+		if posmod(idx + (0 if side < 0 else 2), 4) == 0:
+			var ix := side * rng.randf_range(16.0, 26.0)
+			var iz := -L * 0.5
+			_v(village, "tea_hill", Vector3(ix, -1.8, iz), rng.randf() * TAU, rng.randf_range(0.45, 0.7))
+			_put(plan, ["stone_a", "stone_c", "cliff_rock"][rng.randi() % 3], Vector3(ix - side * 3.0, -0.6, iz + rng.randf_range(-3.0, 3.0)), rng.randf() * TAU, rng.randf_range(3.0, 5.0))
+			for i in 3:
+				_put(plan, ["tree_common_1", "tree_common_2", "tree_tall"][rng.randi() % 3], Vector3(ix + rng.randf_range(-4.0, 4.0), rng.randf_range(0.6, 1.6), iz + rng.randf_range(-4.0, 4.0)), rng.randf() * TAU, rng.randf_range(4.5, 7.0))
+		# Rock hills standing out of the water further off.
+		if rng.randf() < 0.3:
+			_put(plan, ["stone_a", "stone_c", "stone_f"][rng.randi() % 3], Vector3(side * rng.randf_range(32.0, 60.0), -1.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(8.0, 16.0))
+		# Houseboats and small boats on the lake.
+		if rng.randf() < 0.28:
+			_put(plan, ["houseboat", "houseboat_red"][rng.randi() % 2], Vector3(side * rng.randf_range(10.0, 30.0), -0.25, _z(rng, L)), rng.randf_range(-0.4, 0.4), 2.6)
+		if rng.randf() < 0.25:
+			_put(plan, ["rowboat", "rowboat_blue"][rng.randi() % 2], Vector3(side * rng.randf_range(7.0, 18.0), -0.18, _z(rng, L)), rng.randf() * TAU, 0.7)
+		if posmod(idx + (1 if side < 0 else 0), 3) == 0:
+			_v(village, "tea_hill", Vector3(side * rng.randf_range(60.0, 80.0), -2.0, -L * 0.5), rng.randf() * TAU, rng.randf_range(1.2, 1.6))
+		if posmod(idx + (0 if side < 0 else 2), 4) == 1:
+			_v(village, "blue_hill", Vector3(side * rng.randf_range(95.0, 120.0), -3.0, -L * 0.5), 0.0 if side < 0 else PI, rng.randf_range(1.8, 2.3))
+		for i in int(2 * rich):
+			_put(plan, ["lily_large", "lily_small"][rng.randi() % 2], Vector3(side * rng.randf_range(5.0, 9.0), -0.1, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.3, 0.5))
+
+
+# --- Jaflong ----------------------------------------------------------------------
+
+const JAFLONG_STONES: Array[String] = ["rock_mega_1", "rock_mega_2", "rock_mega_3", "rock_mega_1", "rock_b", "rock_mega_2"]
+
+
+static func _jaflong(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		# Round stones on the river bed showing through the clear water.
+		for i in int(4 * rich) + 2:
+			_put(plan, JAFLONG_STONES[rng.randi() % JAFLONG_STONES.size()], Vector3(side * rng.randf_range(5.0, 12.0), -0.38, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.3, 0.7))
+		# The stony bank: stones everywhere, heaps of collected stone, a stone boat.
+		for i in int(8 * rich) + 3:
+			_put(plan, JAFLONG_STONES[rng.randi() % JAFLONG_STONES.size()], Vector3(side * rng.randf_range(12.8, 30.0), -0.05, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.25, 0.8))
+		if posmod(idx + (0 if side < 0 else 2), 3) == 0:
+			var hz := _z(rng, L)
+			for i in 5:
+				_put(plan, JAFLONG_STONES[rng.randi() % 3], Vector3(side * rng.randf_range(15.0, 17.0), 0.0, hz + rng.randf_range(-1.2, 1.2)), rng.randf() * TAU, rng.randf_range(0.5, 1.0))
+			_put(plan, "rowboat", Vector3(side * 12.0, -0.16, hz + 3.0), rng.randf_range(-0.3, 0.3), 0.7)
+		if rng.randf() < 0.35:
+			_put(plan, ["tree_common_1", "tree_common_2"][rng.randi() % 2], Vector3(side * rng.randf_range(26.0, 40.0), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(6.0, 8.5))
+		# The green hills of the border rise steeply far away (no buildings).
+		if posmod(idx + (0 if side < 0 else 1), 2) == 0:
+			_v(village, "tea_hill", Vector3(side * rng.randf_range(50.0, 66.0), -2.0, -L * 0.5), rng.randf() * TAU, rng.randf_range(1.4, 1.9))
+		if posmod(idx + (1 if side < 0 else 0), 3) == 0:
+			_v(village, "blue_hill", Vector3(side * rng.randf_range(80.0, 105.0), -4.0, -L * 0.5), 0.0 if side < 0 else PI, rng.randf_range(2.0, 2.6))
+		if rng.randf() < 0.3:
+			_put(plan, CLOUD_KEYS[rng.randi() % 4], Vector3(side * rng.randf_range(50.0, 90.0), rng.randf_range(10.0, 16.0), _z(rng, L)), rng.randf() * TAU, rng.randf_range(4.0, 7.0))
+
+
+# --- Firefly river ------------------------------------------------------------------
+
+static func _firefly_river(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	var root := _current_root
+	for side: float in [-1.0, 1.0]:
+		var bank := 11.0
+		# Boats tied at the bank with a lantern on board.
+		if posmod(idx + (0 if side < 0 else 1), 2) == 0:
+			var bz := _z(rng, L)
+			_put(plan, "rowboat", Vector3(side * (bank - 1.6), -0.16, bz), rng.randf_range(-0.25, 0.25), 0.7)
+			_put(plan, "lantern", Vector3(side * (bank - 1.6), 0.25, bz - 0.8), 0.0, 0.8)
+		# Lanterns on posts along the bank, reeds at the water's edge.
+		if rng.randf() < 0.6:
+			var lz := _z(rng, L)
+			_put(plan, "fence", Vector3(side * (bank + 0.3), 0.08, lz), PI * 0.5, 0.9)
+			_put(plan, "lantern", Vector3(side * (bank + 0.2), 0.08, lz - 0.8), 0.0, 1.5)
+		for i in int(3 * rich) + 1:
+			_v(village, "reeds", Vector3(side * rng.randf_range(bank - 0.6, bank + 0.6), 0.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.8, 1.1))
+		for i in int(2 * rich):
+			_put(plan, ["lily_large", "lily_small"][rng.randi() % 2], Vector3(side * rng.randf_range(5.0, 9.5), -0.1, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.3, 0.5))
+		# The village: bamboo clumps, banana trees, a tin house with a lit lantern.
+		_v(village, "bamboo", Vector3(side * rng.randf_range(bank + 3.0, bank + 9.0), 0.08, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.9, 1.2))
+		_v(village, "banana", Vector3(side * rng.randf_range(bank + 2.0, bank + 7.0), 0.08, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.9, 1.1))
+		if posmod(idx + (0 if side < 0 else 2), 4) == 0:
+			_v(village, "house_tin", Vector3(side * (bank + 10.0), 0.08, -L * 0.5), PI * 0.5 * -side, 1.0)
+			_put(plan, "lantern", Vector3(side * (bank + 6.5), 0.08, -L * 0.5 + 2.0), 0.0, 1.5)
+		if rng.randf() < 0.5:
+			_v(village, "taal", Vector3(side * rng.randf_range(bank + 12.0, bank + 24.0), 0.08, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.9, 1.2))
+		for i in 2:
+			_put(plan, "tree_common_%d" % [1, 2, 3][rng.randi() % 3], Vector3(side * rng.randf_range(bank + 16.0, bank + 30.0), 0.08, _z(rng, L)), rng.randf() * TAU, rng.randf_range(6.5, 9.0))
+	# Fireflies over the water and the banks.
+	fireflies(root, rng, L, int(50 * rich) + 12, Vector2(4.4, 18.0))
 
 
 # =============================================================================
