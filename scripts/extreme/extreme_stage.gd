@@ -10,13 +10,12 @@ extends Node3D
 
 const RoadFX = preload("res://scripts/world/road_fx.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
-const VehicleBuilder = preload("res://scripts/adventure/vehicle_builder.gd")
-const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
 const RideLightsScript = preload("res://scripts/vfx/ride_lights.gd")
 const ThemeRegistry = preload("res://scripts/theme/theme_registry.gd")
 const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const PlaneRig = preload("res://scripts/extreme/plane_rig.gd")
+const ExtremeGarage = preload("res://scripts/extreme/extreme_garage.gd")
 
 ## Sky, light and rain for each level: sky top, horizon, ground, sun colour,
 ## sun energy, ambient energy, rain (0..1), lightning, wet road.
@@ -132,21 +131,12 @@ func show_ride(ride: String) -> void:
 		_has_lamps = false
 		_lights.set("vehicle_node", null)
 	else:
-		var mode := ride
-		var id := VehicleCatalog.get_selected(mode)
-		var info := VehicleCatalog.get_info(mode, id).duplicate()
-		info.merge(VehicleCatalog.get_look(mode, id), true)
-		info["mode"] = mode
-		# The Extreme look (Car Kit cars) even though the run hasn't begun.
-		info["premium"] = true
-		model = VehicleBuilder.build(info)
-		if model != null and bool(model.get_meta("closed", false)) == false and mode != "boat":
-			var hero := _hero()
-			if hero != null:
-				# Riders sit on bikes; the bike's own seat says where.
-				var seat: Vector3 = model.get_meta("seat", Vector3(0, 0.8, 0))
-				hero.position = seat - Vector3(0, 0.85, 0)
-				model.add_child(hero)
+		# The ride chosen in Extreme's garage (nobody riding on it).
+		model = ExtremeGarage.build(ExtremeGarage.current(ride))
+		if ride == "boat":
+			# Garage boats are true size (about 3 m); lift the waterline onto the road.
+			model.scale = Vector3.ONE * 0.95
+			model.position.y = 0.09
 	if model == null:
 		return
 	_ride_root.add_child(model)

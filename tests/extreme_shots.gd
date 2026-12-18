@@ -13,6 +13,7 @@ extends Node
 const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
 const ExtremeMapsScript = preload("res://scripts/extreme/extreme_maps.gd")
 const PlaneRig = preload("res://scripts/extreme/plane_rig.gd")
+const ExtremeGarageScript = preload("res://scripts/extreme/extreme_garage.gd")
 
 var _out: String = ""
 
@@ -30,7 +31,11 @@ func _move_to_root() -> void:
 	root.add_child(stand_in)
 	get_tree().current_scene = stand_in
 	_out = OS.get_environment("EXTREME_OUT")
-	if OS.get_environment("EXTREME_VIDEO") == "phase4":
+	if OS.get_environment("EXTREME_SHOTS") == "phase5":
+		_phase5_shots.call_deferred()
+	elif OS.get_environment("EXTREME_VIDEO") == "phase5":
+		_phase5_video.call_deferred()
+	elif OS.get_environment("EXTREME_VIDEO") == "phase4":
 		_phase4_video.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "phase4":
 		_phase4_shots.call_deferred()
@@ -636,12 +641,12 @@ func _phase2_shots() -> void:
 		await _shot("50_launch_%s" % entry[0])
 	launch.call("_open_garage")
 	for entry: Array in [["small", "sky"], ["private", "sunset"], ["commercial", "forest"]]:
-		launch.call("_pick_plane", str(entry[0]))
-		launch.call("_pick_paint", str(entry[1]))
+		launch.call("_pick_garage_ride", str(entry[0]))
+		launch.call("_pick_garage_paint", str(entry[1]))
 		await _seconds(1.4)
 		await _shot("51_garage_%s" % entry[0])
-	launch.call("_pick_plane", "small")
-	launch.call("_pick_paint", "sky")
+	launch.call("_pick_garage_ride", "small")
+	launch.call("_pick_garage_paint", "sky")
 	launch.call("_close_garage")
 	launch.call("_open_settings")
 	await _seconds(0.6)
@@ -721,7 +726,7 @@ func _phase2_video() -> void:
 			await _seconds(1.6)
 		launch.call("_open_garage")
 		for id: String in ["private", "commercial", "small"]:
-			launch.call("_pick_plane", id)
+			launch.call("_pick_garage_ride", id)
 			await _seconds(1.2)
 		launch.call("_close_garage")
 		await _seconds(0.6)
@@ -828,12 +833,12 @@ func _phase4_shots() -> void:
 	launch.call("_pick_theme", ExtremeMapsScript.default_theme("dhaka_night_sky"))
 	launch.call("_open_garage")
 	for entry: Array in [["seaplane", "sky"], ["biplane", "sunset"], ["stunt", "forest"]]:
-		launch.call("_pick_plane", str(entry[0]))
-		launch.call("_pick_paint", str(entry[1]))
+		launch.call("_pick_garage_ride", str(entry[0]))
+		launch.call("_pick_garage_paint", str(entry[1]))
 		await _seconds(1.4)
 		await _shot("112_garage_%s" % entry[0])
-	launch.call("_pick_plane", "small")
-	launch.call("_pick_paint", "sky")
+	launch.call("_pick_garage_ride", "small")
+	launch.call("_pick_garage_paint", "sky")
 	launch.call("_close_garage")
 	get_tree().quit(0)
 
@@ -892,9 +897,9 @@ func _phase4_video() -> void:
 			await _seconds(1.2)
 		launch.call("_open_garage")
 		for id: String in ["seaplane", "biplane", "stunt"]:
-			launch.call("_pick_plane", id)
+			launch.call("_pick_garage_ride", id)
 			await _seconds(1.2)
-		launch.call("_pick_plane", "small")
+		launch.call("_pick_garage_ride", "small")
 		launch.call("_close_garage")
 		await _seconds(0.6)
 	home.queue_free()
@@ -914,6 +919,103 @@ func _phase4_video() -> void:
 		GameManager.go_to_menu()
 	ExtremeMapsScript.override_theme = ""
 	PlaneRig.set_plane("small")
+	ExtremeMode.time_offset = 0.0
+	ExtremeMode.set_ride("car")
+	get_tree().quit(0)
+
+
+## Phase 5 (EXTREME_SHOTS=phase5): the car, bike and boat garages on the
+## start screen, then a run on each chosen ride (nobody riding on it).
+func _phase5_shots() -> void:
+	_settings()
+	var festival: GDScript = load("res://scripts/family/festival.gd")
+	festival.mark_story_seen(festival.get_today())
+	await _frames(5)
+	var home := _home()
+	await _seconds(1.0)
+	ExtremeMode.set_difficulty("extreme")
+	home.call("_open_extreme")
+	await _seconds(2.0)
+	var launch: Node = home.get_node("ExtremeLaunch")
+	var picks := [
+		["car", "padma_bridge", [["race", "own"], ["suv", "blue"], ["pickup", "yellow"]]],
+		["bike", "tea_garden", [["motorbike", "own"], ["motorbike", "red"]]],
+		["boat", "kaptai_lake", [["speedboat", "own"], ["tug", "own"], ["launch", "own"], ["twin", "black"]]],
+	]
+	for entry: Array in picks:
+		launch.call("_pick_ride", str(entry[0]))
+		launch.call("_pick_place", str(entry[1]))
+		await _seconds(1.2)
+		await _shot("120_launch_%s" % entry[0])
+		launch.call("_open_garage")
+		for pick: Array in entry[2]:
+			launch.call("_pick_garage_ride", str(pick[0]))
+			launch.call("_pick_garage_paint", str(pick[1]))
+			await _seconds(1.2)
+			await _shot("121_garage_%s_%s_%s" % [entry[0], pick[0], pick[1]])
+		launch.call("_close_garage")
+	home.queue_free()
+	var runs := [["car", "dhaka_city", "race", "red", "122_run_car"], ["bike", "tea_garden", "motorbike", "own", "123_run_bike"],
+			["boat", "st_martin", "speedboat", "own", "124_run_boat_speed"], ["boat", "kaptai_lake", "launch", "own", "125_run_boat_launch"],
+			["runner", "mustard", "", "", "126_run_runner"]]
+	for entry: Array in runs:
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.3)
+		if str(entry[0]) != "runner":
+			ExtremeGarageScript.select(str(entry[0]), str(entry[2]))
+			ExtremeGarageScript.set_paint(str(entry[0]), str(entry[3]))
+		ExtremeMode.set_ride(str(entry[0]))
+		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
+		ExtremeMode.time_offset = 6.0
+		await _start_run()
+		await _autopilot(5.0)
+		await _shot(str(entry[4]))
+		GameManager.go_to_menu()
+	ExtremeMode.time_offset = 0.0
+	ExtremeMode.set_ride("car")
+	get_tree().quit(0)
+
+
+## Phase 5 video (EXTREME_VIDEO=phase5): garages, then short runs on each
+## ride, to hear the new sounds.
+func _phase5_video() -> void:
+	_settings()
+	var festival: GDScript = load("res://scripts/family/festival.gd")
+	festival.mark_story_seen(festival.get_today())
+	await _frames(3)
+	var home := _home()
+	await _seconds(1.5)
+	home.call("_open_extreme")
+	await _seconds(1.5)
+	var launch: Node = home.get_node_or_null("ExtremeLaunch")
+	if launch:
+		for entry: Array in [["car", ["race", "sports", "suv"]], ["bike", ["motorbike"]], ["boat", ["speedboat", "tug", "launch"]]]:
+			launch.call("_pick_ride", str(entry[0]))
+			await _seconds(0.8)
+			launch.call("_open_garage")
+			for id: String in entry[1]:
+				launch.call("_pick_garage_ride", id)
+				await _seconds(1.0)
+			launch.call("_close_garage")
+	home.queue_free()
+	# ride, map, garage pick, theme, seconds, curve time to start at (85 s
+	# into the rain theme is a storm).
+	var runs := [["car", "dhaka_city", "sports", "", 8.0, 6.0], ["bike", "tea_garden", "motorbike", "", 7.0, 6.0],
+			["boat", "st_martin", "speedboat", "", 8.0, 6.0], ["boat", "haor", "tug", "rain", 8.0, 85.0],
+			["plane", "bay_sky", "", "", 7.0, 6.0], ["runner", "firefly_village", "", "", 7.0, 6.0]]
+	for entry: Array in runs:
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.3)
+		if not str(entry[2]).is_empty():
+			ExtremeGarageScript.select(str(entry[0]), str(entry[2]))
+		ExtremeMapsScript.override_theme = str(entry[3])
+		ExtremeMode.set_ride(str(entry[0]))
+		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
+		ExtremeMode.time_offset = float(entry[5])
+		await _start_run()
+		await _autopilot(float(entry[4]))
+		GameManager.go_to_menu()
+	ExtremeMapsScript.override_theme = ""
 	ExtremeMode.time_offset = 0.0
 	ExtremeMode.set_ride("car")
 	get_tree().quit(0)

@@ -497,6 +497,84 @@ func _check_maps() -> void:
 	_check("garage: the stunt plane is marked for its roll and smoke", bool(PlaneRig.PLANES["stunt"].get("stunt", false)))
 	PlaneRig.set_plane(keep_plane)
 	PlaneRig.set_paint(keep_paint)
+
+	# The car, bike and boat garage (Extreme's own, before a run).
+	var GarageScript: GDScript = load("res://scripts/extreme/extreme_garage.gd")
+	var built_ok := true
+	var closed_ok := true
+	var built_names: Array[String] = []
+	for ride: String in ["car", "bike", "boat"]:
+		if not bool(GarageScript.call("has_garage", ride)):
+			built_ok = false
+		for entry: Dictionary in GarageScript.call("get_rides", ride):
+			var id := str(entry["id"])
+			for paint: String in GarageScript.PAINT_ORDER:
+				var info: Dictionary = entry.duplicate()
+				info.merge({"mode": ride, "paint": paint, "extreme_garage": true}, true)
+				var m: Node3D = GarageScript.call("build", info)
+				if m == null:
+					built_ok = false
+					built_names.append("%s/%s/%s" % [ride, id, paint])
+					continue
+				if not bool(m.get_meta("closed", false)):
+					closed_ok = false
+				m.free()
+	_check("garage: every car, bike and boat builds in every paint", built_ok, str(built_names))
+	_check("garage: nobody rides on a vehicle (only the runner is a person)", closed_ok)
+	_check("garage: six cars, a bike, six boats", (GarageScript.call("get_rides", "car") as Array).size() == 6
+		and (GarageScript.call("get_rides", "bike") as Array).size() == 1
+		and (GarageScript.call("get_rides", "boat") as Array).size() == 6)
+	_check("garage: the runner has no garage", not bool(GarageScript.call("has_garage", "runner")))
+	var keep_boat: String = GarageScript.call("get_selected", "boat")
+	var keep_boat_paint: String = GarageScript.call("get_paint", "boat")
+	GarageScript.call("select", "boat", "tug")
+	GarageScript.call("set_paint", "boat", "black")
+	GarageScript.call("select", "boat", "no_such_boat")
+	GarageScript.call("set_paint", "boat", "no_such_paint")
+	var cur: Dictionary = GarageScript.call("current", "boat")
+	_check("garage: the chosen boat and paint are kept, bad ids refused", str(cur.get("id", "")) == "tug"
+		and str(cur.get("paint", "")) == "black", str(cur))
+	GarageScript.call("select", "boat", keep_boat)
+	GarageScript.call("set_paint", "boat", keep_boat_paint)
+	var launch_ok := true
+	for ride: String in ["car", "bike", "boat", "plane"]:
+		var LaunchScript: GDScript = load("res://scripts/extreme/extreme_launch.gd")
+		if (LaunchScript.call("garage_rides", ride) as Array).is_empty() or (LaunchScript.call("garage_paints", ride) as Array).size() < 3:
+			launch_ok = false
+	_check("garage: the launcher offers a garage for car, bike, boat and plane", launch_ok)
+
+	# Sound: each ride and each kind of place sounds different.
+	var ride_streams := {}
+	for ride: String in ExtremeMaps.RIDES:
+		ride_streams[ride] = ExtremeAudio.layer_stream("ride", ride)
+	_check("sound: every ride has its own sound", ride_streams["car"] != ride_streams["bike"]
+		and ride_streams["plane"] != ride_streams["runner"] and ride_streams["bike"] != ride_streams["runner"]
+		and ride_streams["plane"] != ride_streams["car"] and not ride_streams.values().has(null))
+	_check("sound: car, bike and runner use the recorded files", ride_streams["car"] is AudioStreamOggVorbis
+		and ride_streams["bike"] is AudioStreamOggVorbis and ride_streams["runner"] is AudioStreamOggVorbis)
+	_check("sound: boat has water on the hull, others don't", ExtremeAudio.layers_for("boat", "haor", "nature").has("hull")
+		and not ExtremeAudio.layers_for("car", "dhaka_city", "nature").has("hull"))
+	_check("sound: the sea coast has waves", ExtremeAudio.layers_for("car", "marine_drive", "nature").has("surf")
+		and ExtremeAudio.layers_for("boat", "st_martin", "nature").has("surf"))
+	_check("sound: rivers and lakes have flowing water", ExtremeAudio.layers_for("boat", "kaptai_lake", "nature").has("water")
+		and ExtremeAudio.layers_for("car", "padma_bridge", "nature").has("water"))
+	_check("sound: the city has traffic, not birds", ExtremeAudio.layers_for("car", "dhaka_city", "nature").has("city")
+		and not ExtremeAudio.layers_for("car", "dhaka_city", "nature").has("birds"))
+	_check("sound: land has birds by day and frogs at night", ExtremeAudio.layers_for("bike", "tea_garden", "nature").has("birds")
+		and ExtremeAudio.layers_for("runner", "firefly_village", "nature").has("night"))
+	_check("sound: the plane hears the wind, and the sea below the Bay", not ExtremeAudio.layers_for("plane", "storm_sky", "nature").has("birds")
+		and ExtremeAudio.layers_for("plane", "bay_sky", "nature").has("surf"))
+	_check("sound: every map has rain for the weather", ExtremeAudio.layers_for("plane", "sajek_sky", "nature").has("rain")
+		and ExtremeAudio.layer_stream("rain", "car") is AudioStreamOggVorbis)
+	var places_ok := true
+	for map_id: String in ExtremeMaps.MAPS:
+		var place := ExtremeAudio.place_of(map_id)
+		if ExtremeMaps.ride_of(map_id) == "plane" and place != "sky":
+			places_ok = false
+		for key: String in ExtremeAudio.layers_for(ExtremeMaps.ride_of(map_id), map_id, "cinematic"):
+			if ExtremeAudio.layer_stream(key, ExtremeMaps.ride_of(map_id)) == null:
+				places_ok = false
+	_check("sound: every map's layers load", places_ok)
 	# Learning is not touched by any of this.
 	_check("learning: the plane is Extreme only", not AdventureMode.is_plane())
 	_check("learning: the new maps are Extreme only", not GameManager.is_extreme_mode())
@@ -609,6 +687,27 @@ func _check_live_plane() -> void:
 	if is_instance_valid(above):
 		above.set("done", true)
 		above.queue_free()
+	# Obstacles it has flown past are gone before they reach the camera
+	# (5.5 m behind), so a cloud tower or a ship's sails in the next lane
+	# never fills the side of the screen.
+	director.set("god_mode", true)
+	var nearest := -100.0
+	var seen := 0
+	var t0 := 0.0
+	while t0 < 3.0 and GameManager.is_playing():
+		await get_tree().process_frame
+		t0 += get_process_delta_time()
+		for n in get_tree().get_nodes_in_group("extreme_hazards"):
+			var hz := n as Node3D
+			if hz == null or hz.has_meta("knocked") or not hz.is_visible_in_tree():
+				continue
+			var back: float = hz.global_position.z - float(hz.get("half_depth"))
+			if back > 0.0:
+				seen += 1
+			nearest = maxf(nearest, back)
+	director.set("god_mode", false)
+	_check("plane live: obstacles it has passed are gone before the camera", seen > 0 and nearest < 4.0,
+		"nearest back edge z %.1f, %d looks behind the plane" % [nearest, seen])
 	# Now one at its own height (the fake blocks stand still right at the plane).
 	_clear_path()
 	var hit := _fake_block(player)
@@ -960,6 +1059,10 @@ func _check_live_run(ride: String) -> void:
 		and get_tree().get_first_node_in_group("extreme_audio") != null)
 	_check("live: the letters HUD and normal end screen are gone", scene.get_node_or_null("HUD") == null and scene.get_node_or_null("GameOver") == null)
 	_check("live: %s ride is built" % ride, ride == "runner" or player.get("vehicle_rig") != null)
+	if ride != "runner":
+		var rig: Node = player.get("vehicle_rig")
+		var hero: Node3D = rig.get("_hero") if rig else null
+		_check("live: nobody is seen riding the %s" % ride, hero == null or not hero.is_visible_in_tree())
 	_check("live: no letter gates or quiz rows", get_tree().get_nodes_in_group("listen_gate_rows").is_empty()
 		and get_tree().get_nodes_in_group("quiz_obstacles").is_empty())
 	_check("live: only one life", GameManager.current_lives == 1)

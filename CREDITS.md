@@ -3,6 +3,17 @@
 Every outside file the game uses should be listed here with where it came from
 and its license. Add a line whenever a new asset goes in.
 
+## Added in Extreme Phase 4b, garage, no riders and sound (adventure/phase4)
+
+| What | Where in the repo | Source | License |
+|---|---|---|---|
+| Boats for the Extreme boat garage: speedboat, race boat, twin-engine boat, cabin cruiser, tugboat, river launch | `assets/premium/vehicles/boats/kenney_watercraft/` | Kenney, "Watercraft Kit" (kenney.nl), taken from the mirror https://github.com/ETdoFresh/kenney.nl | CC0 1.0, see `License.txt` there |
+| Motorbike for the Extreme bike garage (and its colour map) | `assets/premium/vehicles/bikes/kenney_racing/` | Kenney, "Starter Kit Racing" (kenney.nl), from https://github.com/KenneyNL/Starter-Kit-Racing | Models CC0 1.0 (the kit's code is MIT and is not used), see `License.txt` there |
+| Car engine and motorbike engine loops (`car_engine.ogg`, `bike_engine.ogg`) | `assets/Audio/extreme/` | Kenney, "Starter Kit Racing", same repository, levelled and re-encoded | CC0 1.0 |
+| Boat water and river water loops (`water_hull.ogg`, `water_river.ogg`), rain (`rain.ogg`), city traffic (`city_traffic.ogg`), near thunder (`thunder_near.ogg`) | `assets/Audio/extreme/` | lavender.pet CC0 sound collection ("40 CC0 water splash slime sfx" and "100 CC0 SFX #2"), taken from https://github.com/Robj1925/free-sfx-library, levelled and re-encoded | CC0 1.0 |
+| Far thunder (`thunder_far.ogg`) and the runner's gravel footsteps (`run_steps.ogg`, four steps joined into one loop) | `assets/Audio/extreme/` | PlinkFX sounds by Maximilian Feix, same library | CC0 1.0 |
+| Propeller, sea waves, car and CNG horns, rickshaw bell, ship's horn | made in code in `scripts/extreme/extreme_audio.gd` | this game | the game's own |
+
 ## Added in Extreme Phase 4, plane maps, aircraft and themes (adventure/phase4)
 
 | What | Where in the repo | Source | License |

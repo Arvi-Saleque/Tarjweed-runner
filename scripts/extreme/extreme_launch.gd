@@ -24,6 +24,7 @@ const ExtremeStageScript = preload("res://scripts/extreme/extreme_stage.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
 const PlaneRig = preload("res://scripts/extreme/plane_rig.gd")
+const ExtremeGarage = preload("res://scripts/extreme/extreme_garage.gd")
 ## Real pictures of each map, taken in the game (tests/extreme_shots.gd).
 const MAP_PICS := "res://assets/premium/ui/extreme_maps/%s.jpg"
 
@@ -49,6 +50,9 @@ var _garage_button: Button
 var _garage_layer: Control
 var _plane_buttons: Dictionary = {}
 var _paint_buttons: Dictionary = {}
+var _garage_title: Label
+var _garage_box: Control
+var _garage_ride: String = ""
 var _fps_button: Button
 var _records_title: Label
 var _records: Label
@@ -273,8 +277,8 @@ func _build() -> void:
 	_records.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_root.add_child(_records)
 
-	# The aircraft garage, for the plane only.
-	_garage_button = _kenney_button("বিমান গ্যারেজ", 26, Vector2(640, 150), Vector2(320, 76))
+	# The garage of the chosen ride (not for the runner).
+	_garage_button = _kenney_button("গ্যারেজ", 26, Vector2(640, 150), Vector2(320, 76))
 	KenneySkin.skin_button(_garage_button, "grey_rect_flat", Color(0.24, 0.48, 0.85))
 	_garage_button.pressed.connect(_open_garage)
 	_root.add_child(_garage_button)
@@ -400,7 +404,8 @@ func _refresh() -> void:
 		var key := str(chip.get_meta("theme", ""))
 		var col: Color = ExtremeMaps.THEME_COLORS.get(key, TINT_CHOSEN)
 		_skin_chip(chip, col.darkened(0.15) if key == theme else TINT_CARD, key == theme)
-	_garage_button.visible = ride == "plane"
+	_garage_button.visible = ride != "runner"
+	_garage_button.text = garage_name(ride)
 	var diff := ExtremeMode.get_difficulty()
 	for key: String in _diff_buttons:
 		var button: Button = _diff_buttons[key]
@@ -496,8 +501,9 @@ func _toggle_fps() -> void:
 	_refresh()
 
 
-## The aircraft garage: six aircraft and five paints, in a low panel so
-## the chosen aircraft stays in view on the stage above it.
+## The garage of the chosen ride (car, bike, boat or plane): up to six
+## rides and five paints, in a panel on the left so the ride stays in view
+## on the stage while picking. Every Extreme ride is open from the start.
 func _build_garage() -> void:
 	_garage_layer = Control.new()
 	_garage_layer.size = KidUI.BASE_SIZE
@@ -510,40 +516,96 @@ func _build_garage() -> void:
 		if event is InputEventMouseButton and event.pressed:
 			_close_garage())
 	_garage_layer.add_child(dim)
-	# On the left, over the ride list, so the chosen aircraft stays in view
-	# in the middle of the screen while picking.
 	var panel := Panel.new()
 	panel.position = Vector2(20, 118)
 	panel.size = Vector2(660, 632)
 	panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(0.08, 0.1, 0.16, 0.95), Color(0.36, 0.6, 1.0), 3, 28))
 	_garage_layer.add_child(panel)
-	var title := _label("বিমান গ্যারেজ", 32, COL_TEXT)
-	title.position = Vector2(20, 126)
-	title.size = Vector2(660, 48)
-	_garage_layer.add_child(title)
-	# Six aircraft in three rows of two.
+	_garage_title = _label("", 32, COL_TEXT)
+	_garage_title.position = Vector2(20, 126)
+	_garage_title.size = Vector2(660, 48)
+	_garage_layer.add_child(_garage_title)
+	_garage_box = Control.new()
+	_garage_box.size = KidUI.BASE_SIZE
+	_garage_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_garage_layer.add_child(_garage_box)
+	var done := _kenney_button("ঠিক আছে", 28, Vector2(190, 630), Vector2(320, 84))
+	KenneySkin.skin_button(done, "grey_rect_flat", TINT_CHOSEN)
+	done.pressed.connect(_close_garage)
+	_garage_layer.add_child(done)
+
+
+## The rides and paints of one ride's garage: [{id, name, line}], [{id, name, body, accent}].
+static func garage_rides(ride: String) -> Array:
+	var out: Array = []
+	if ride == "plane":
+		for id: String in PlaneRig.PLANE_ORDER:
+			var info: Dictionary = PlaneRig.PLANES[id]
+			out.append({"id": id, "name": info["name"], "line": info["line"]})
+	else:
+		for info: Dictionary in ExtremeGarage.get_rides(ride):
+			out.append({"id": info["id"], "name": info["name"], "line": info["line"]})
+	return out
+
+
+static func garage_paints(ride: String) -> Array:
+	var out: Array = []
+	if ride == "plane":
+		for id: String in PlaneRig.PAINT_ORDER:
+			var paint: Dictionary = PlaneRig.PAINTS[id]
+			out.append({"id": id, "name": paint["name"], "body": paint["body"], "accent": paint["accent"]})
+	else:
+		for id: String in ExtremeGarage.PAINT_ORDER:
+			var paint: Dictionary = ExtremeGarage.PAINTS[id]
+			out.append({"id": id, "name": paint["name"], "body": paint["color"], "accent": paint["accent"]})
+	return out
+
+
+static func garage_name(ride: String) -> String:
+	return str({"car": "গাড়ি গ্যারেজ", "bike": "বাইক গ্যারেজ", "boat": "নৌকা গ্যারেজ", "plane": "বিমান গ্যারেজ"}.get(ride, "গ্যারেজ"))
+
+
+## Fills the garage panel for a ride.
+func _fill_garage(ride: String) -> void:
+	_garage_ride = ride
+	for child in _garage_box.get_children():
+		child.queue_free()
+	_plane_buttons.clear()
+	_paint_buttons.clear()
+	_garage_title.text = garage_name(ride)
+	var rides := garage_rides(ride)
 	var i := 0
-	for id: String in PlaneRig.PLANE_ORDER:
-		var info: Dictionary = PlaneRig.PLANES[id]
+	for info: Dictionary in rides:
+		# One ride gets the whole row; more: two a row, three rows.
+		var wide := rides.size() == 1
 		var bx := 42.0 + float(i % 2) * 312.0
 		var by := 182.0 + float(i / 2) * 98.0
-		var button := _kenney_button("", 20, Vector2(bx, by), Vector2(304, 88))
+		var bw := 616.0 if wide else 304.0
+		var button := _kenney_button("", 20, Vector2(bx, by), Vector2(bw, 88))
 		var name_l := _label(str(info["name"]), 25, COL_TEXT)
 		name_l.position = Vector2(0, 4)
-		name_l.size = Vector2(304, 38)
+		name_l.size = Vector2(bw, 38)
 		button.add_child(name_l)
 		var line_l := _label(str(info["line"]), 16, COL_DIM, 4)
 		line_l.position = Vector2(10, 42)
-		line_l.size = Vector2(284, 40)
+		line_l.size = Vector2(bw - 20, 40)
 		line_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.add_child(line_l)
-		button.pressed.connect(_pick_plane.bind(id))
-		_garage_layer.add_child(button)
-		_plane_buttons[id] = button
+		button.pressed.connect(_pick_garage_ride.bind(str(info["id"])))
+		_garage_box.add_child(button)
+		_plane_buttons[str(info["id"])] = button
 		i += 1
+	if rides.size() == 1:
+		var note := _label("এই বাহনের একটাই মডেল, নিচে পাঁচটা রং থেকে বেছে নাও।", 18, COL_DIM, 4)
+		note.position = Vector2(42, 282)
+		note.size = Vector2(616, 40)
+		_garage_box.add_child(note)
+	var paint_title := _left(_label("রং", 22, COL_GOLD, 4))
+	paint_title.position = Vector2(44, 456)
+	paint_title.size = Vector2(300, 32)
+	_garage_box.add_child(paint_title)
 	var px := 38.0
-	for id: String in PlaneRig.PAINT_ORDER:
-		var paint: Dictionary = PlaneRig.PAINTS[id]
+	for paint: Dictionary in garage_paints(ride):
 		var button := _kenney_button("", 18, Vector2(px, 492), Vector2(120, 84))
 		var swatch := ColorRect.new()
 		swatch.color = paint["body"]
@@ -563,28 +625,31 @@ func _build_garage() -> void:
 		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		button.add_child(name_l)
-		button.pressed.connect(_pick_paint.bind(id))
-		_garage_layer.add_child(button)
-		_paint_buttons[id] = button
+		button.pressed.connect(_pick_garage_paint.bind(str(paint["id"])))
+		_garage_box.add_child(button)
+		_paint_buttons[str(paint["id"])] = button
 		px += 126.0
-	var done := _kenney_button("ঠিক আছে", 28, Vector2(190, 630), Vector2(320, 84))
-	KenneySkin.skin_button(done, "grey_rect_flat", TINT_CHOSEN)
-	done.pressed.connect(_close_garage)
-	_garage_layer.add_child(done)
 
 
 func _refresh_garage() -> void:
-	var plane := PlaneRig.get_plane()
-	var paint := PlaneRig.get_paint()
+	var ride := ExtremeMode.get_ride()
+	if ride == "runner":
+		return
+	if _garage_ride != ride:
+		_fill_garage(ride)
+	var chosen := PlaneRig.get_plane() if ride == "plane" else ExtremeGarage.get_selected(ride)
+	var paint := PlaneRig.get_paint() if ride == "plane" else ExtremeGarage.get_paint(ride)
 	for id: String in _plane_buttons:
-		KenneySkin.skin_button(_plane_buttons[id], "grey_rect_flat", Color(0.24, 0.48, 0.85) if id == plane else TINT_CARD)
+		KenneySkin.skin_button(_plane_buttons[id], "grey_rect_flat", Color(0.24, 0.48, 0.85) if id == chosen else TINT_CARD)
 	for id: String in _paint_buttons:
 		KenneySkin.skin_button(_paint_buttons[id], "grey_rect_flat", Color(0.24, 0.48, 0.85) if id == paint else TINT_CARD)
 
 
 func _open_garage() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_open)
+	_fill_garage(ExtremeMode.get_ride())
 	_garage_layer.visible = true
+	_refresh_garage()
 
 
 func _close_garage() -> void:
@@ -593,16 +658,22 @@ func _close_garage() -> void:
 	_garage_layer.visible = false
 
 
-func _pick_plane(id: String) -> void:
+func _pick_garage_ride(id: String) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
-	PlaneRig.set_plane(id)
+	if _garage_ride == "plane":
+		PlaneRig.set_plane(id)
+	else:
+		ExtremeGarage.select(_garage_ride, id)
 	_shown_ride = ""
 	_refresh()
 
 
-func _pick_paint(id: String) -> void:
+func _pick_garage_paint(id: String) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
-	PlaneRig.set_paint(id)
+	if _garage_ride == "plane":
+		PlaneRig.set_paint(id)
+	else:
+		ExtremeGarage.set_paint(_garage_ride, id)
 	_shown_ride = ""
 	_refresh()
 
