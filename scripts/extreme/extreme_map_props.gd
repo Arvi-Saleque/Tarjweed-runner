@@ -16,6 +16,12 @@ const ExtremeMapDress = preload("res://scripts/extreme/extreme_map_dress.gd")
 
 const KIT := "res://assets/premium/environment/kenney_maps/"
 const SKY := "res://assets/premium/environment/quaternius_sky/"
+## Phase 4's sky maps: Quaternius seagull, eagle, tall ship, cruise ship.
+const SKY_MAPS := "res://assets/premium/environment/sky_maps/"
+## The water (or street) under the Phase 4 sky maps: what stands up to
+## block a height rises from here.
+const SKY_WATER_Y := ExtremeMaps.SKY_WATER_Y
+const SKY_STREET_Y := ExtremeMaps.SKY_STREET_Y
 ## Quaternius Nature MegaKit river stones (grey, textured).
 const MEGA_ROCKS: Array[String] = [
 	"res://assets/world/quaternius_nature/rocks/Rock_Medium_1.gltf",
@@ -41,7 +47,11 @@ const KINDS: Array[String] = [
 	"coral_rock", "dinghy",
 	"fair_stall", "fair_bench", "mangrove_log", "tea_hedge", "bamboo_fallen", "pine_log",
 	"balloon", "cloud_wall", "cloud_tower", "peak_low", "peak_mid", "kite", "ring",
+	"storm_peak_low", "storm_peak_mid",
 	"bus", "palm_fallen", "guava_boat", "houseboat", "stone_pile", "stone_boat", "lantern_boat",
+	"gull_flock", "eagle", "storm_puff", "storm_wall", "mist_wall", "sail_low", "sail_mid",
+	"ship_low", "ship_mid", "mangrove_low", "mangrove_mid", "roof_low", "roof_mid", "tower_block",
+	"sky_lantern",
 ]
 ## Dhaka's buses: [roof and upper side, lower side].
 const BUS_COLORS: Array = [
@@ -187,6 +197,10 @@ static func build_into(root: Node3D, kind: String, rng: RandomNumberGenerator) -
 			_peak(root, ExtremeMaps.PLANE_ALTS[0] + 0.9, rng)
 		"peak_mid":
 			_peak(root, ExtremeMaps.PLANE_ALTS[1] + 0.9, rng)
+		"storm_peak_low":
+			_peak(root, ExtremeMaps.PLANE_ALTS[0] + 0.9, rng, STORM_ROCK)
+		"storm_peak_mid":
+			_peak(root, ExtremeMaps.PLANE_ALTS[1] + 0.9, rng, STORM_ROCK)
 		"kite":
 			_kite(root, rng)
 		"ring":
@@ -268,6 +282,41 @@ static func build_into(root: Node3D, kind: String, rng: RandomNumberGenerator) -
 			glow.omni_range = 4.0
 			glow.position = Vector3(0.0, 1.0, 0.95)
 			root.add_child(glow)
+		# --- Phase 4 sky maps (the plane) ---
+		"gull_flock":
+			_gulls(root, rng)
+		"eagle":
+			var eagle := model(SKY_MAPS + "eagle.glb", Vector3(2.4, 0.0, 0.0))
+			eagle.position.y = -0.3
+			eagle.rotation = Vector3(rng.randf_range(-0.1, 0.1), rng.randf_range(-0.25, 0.25), rng.randf_range(-0.25, 0.25))
+			root.add_child(eagle)
+		"storm_puff":
+			_storm_puff(root, rng)
+		"storm_wall":
+			_cloud_wall(root, rng, _mat("storm_cloud", Color(0.36, 0.38, 0.46), 0.05), _mat("storm_core", Color(0.28, 0.3, 0.38)))
+			_storm_glow(root, Vector3(rng.randf_range(-1.5, 1.5), 0.0, 0.0))
+		"mist_wall":
+			_cloud_wall(root, rng, _mat("mist_cloud", Color(0.78, 0.84, 0.78), 0.12), _mat("mist_core", Color(0.66, 0.74, 0.68), 0.08))
+		"sail_low":
+			_rise(root, _sailboat(rng, 0), SKY_WATER_Y)
+		"sail_mid":
+			_rise(root, _sailboat(rng, 1), SKY_WATER_Y)
+		"ship_low":
+			_rise(root, _ship(rng, 0), SKY_WATER_Y)
+		"ship_mid":
+			_rise(root, _ship(rng, 1), SKY_WATER_Y)
+		"mangrove_low":
+			_mangrove(root, rng, ExtremeMaps.PLANE_ALTS[0] + 0.9)
+		"mangrove_mid":
+			_mangrove(root, rng, ExtremeMaps.PLANE_ALTS[1] + 0.9)
+		"roof_low":
+			_night_tower(root, rng, ExtremeMaps.PLANE_ALTS[0] + 0.9)
+		"roof_mid":
+			_night_tower(root, rng, ExtremeMaps.PLANE_ALTS[1] + 0.9)
+		"tower_block":
+			_night_tower(root, rng, ExtremeMaps.PLANE_ALTS[2] + 1.2)
+		"sky_lantern":
+			_sky_lanterns(root, rng)
 		_:
 			return false
 	return true
@@ -467,9 +516,11 @@ static func cloud(index: int, fit: Vector3) -> Node3D:
 
 
 ## A wall of cloud over one whole height (all three lanes).
-static func _cloud_wall(root: Node3D, rng: RandomNumberGenerator) -> void:
+static func _cloud_wall(root: Node3D, rng: RandomNumberGenerator, puff: Material = null, core_mat: Material = null) -> void:
 	for i in 3:
 		var c := cloud(rng.randi(), Vector3(2.9, 2.2, 2.0))
+		if puff != null:
+			_override_all(c, puff)
 		c.position = Vector3(float(i - 1) * 2.05, -1.1, rng.randf_range(-0.3, 0.3))
 		c.rotation.y = rng.randf_range(-0.3, 0.3)
 		root.add_child(c)
@@ -478,7 +529,7 @@ static func _cloud_wall(root: Node3D, rng: RandomNumberGenerator) -> void:
 	var box := BoxMesh.new()
 	box.size = Vector3(6.2, 1.5, 1.2)
 	core.mesh = box
-	core.material_override = _mat("cloud_core", Color(0.82, 0.85, 0.9), 0.15)
+	core.material_override = core_mat if core_mat != null else _mat("cloud_core", Color(0.82, 0.85, 0.9), 0.15)
 	root.add_child(core)
 
 
@@ -504,12 +555,18 @@ static func _cloud_tower(root: Node3D, rng: RandomNumberGenerator) -> void:
 
 
 ## A rock peak rising out of the cloud sea far below, its top at top_y.
-static func _peak(root: Node3D, top_y: float, rng: RandomNumberGenerator) -> void:
+## Wet dark slate, for the storm's peaks (bare, no bush on top).
+const STORM_ROCK := Color(0.15, 0.16, 0.19)
+
+
+static func _peak(root: Node3D, top_y: float, rng: RandomNumberGenerator, tint: Color = Color(0.44, 0.54, 0.38)) -> void:
 	var names := ["k_stone_tallA.glb", "k_stone_tallC.glb", "k_stone_tallF.glb"]
 	var depth := 22.0
-	var rock := model(KIT + str(names[rng.randi() % names.size()]), Vector3(2.1, top_y + depth, 2.0), Color(0.44, 0.54, 0.38))
+	var rock := model(KIT + str(names[rng.randi() % names.size()]), Vector3(2.1, top_y + depth, 2.0), tint)
 	rock.position.y = -depth
 	root.add_child(rock)
+	if tint == STORM_ROCK:
+		return
 	# A little green on top (Sajek's hills are wooded to the top).
 	var bush := model(KIT + "k_plant_bushLarge.glb", Vector3(1.3, 0.0, 0.0))
 	bush.position.y = top_y - 0.35
@@ -587,3 +644,183 @@ static func _ring(root: Node3D) -> void:
 	light.light_energy = 1.0
 	light.omni_range = 3.5
 	root.add_child(light)
+
+
+# =============================================================================
+# The Phase 4 sky maps (the plane)
+# =============================================================================
+
+## Stands a look on the water or the street below (y = base, from the
+## plane's ground): the look is built standing on its own y = 0.
+static func _rise(root: Node3D, look: Node3D, base: float) -> void:
+	look.position.y += base
+	root.add_child(look)
+
+
+## A flock of three gulls in the cell, wings spread, heading away.
+static func _gulls(root: Node3D, rng: RandomNumberGenerator) -> void:
+	var spots := [Vector3(-0.45, 0.1, 0.0), Vector3(0.4, 0.35, -0.5), Vector3(0.05, -0.35, 0.45)]
+	for i in 3:
+		var gull := model(SKY_MAPS + "seagull.glb", Vector3(0.95, 0.0, 0.0))
+		var hold := Node3D.new()
+		hold.position = spots[i] + Vector3(rng.randf_range(-0.1, 0.1), rng.randf_range(-0.1, 0.1), 0.0)
+		hold.rotation = Vector3(0.0, rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3))
+		gull.position.y -= 0.15
+		hold.add_child(gull)
+		root.add_child(hold)
+
+
+## A dark storm puff with a faint purple glow inside.
+static func _storm_puff(root: Node3D, rng: RandomNumberGenerator) -> void:
+	var c := cloud(rng.randi(), Vector3(2.1, 1.7, 1.8))
+	_override_all(c, _mat("storm_cloud", Color(0.36, 0.38, 0.46), 0.05))
+	c.position.y = -0.85
+	c.rotation.y = rng.randf() * TAU
+	root.add_child(c)
+	_storm_glow(root, Vector3.ZERO)
+
+
+static func _storm_glow(root: Node3D, at: Vector3) -> void:
+	var core := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.42
+	ball.height = 0.84
+	ball.radial_segments = 12
+	ball.rings = 6
+	core.mesh = ball
+	core.position = at
+	core.material_override = _mat("storm_glow", Color(0.62, 0.5, 1.0, 0.55), 1.8, true)
+	root.add_child(core)
+
+
+## A river sailboat (Padma's pal tola nouka): its tall sail is what blocks
+## the height; size 0 tops out over the lowest height, 1 over the middle.
+static func _sailboat(rng: RandomNumberGenerator, size: int) -> Node3D:
+	var top: float = ExtremeMaps.PLANE_ALTS[size] + 0.9 - SKY_WATER_Y
+	var fit := Vector3(1.6, top, 0.0) if size == 0 else Vector3(1.7, top, 4.6)
+	var boat := model(KIT + "qsh_sailboat.glb", fit)
+	var sails: Array = [Color(0.93, 0.85, 0.64), Color(0.86, 0.32, 0.22), Color(0.95, 0.72, 0.3), Color(0.92, 0.9, 0.84)]
+	_repaint(boat, {"Sail": sails[rng.randi() % sails.size()], "LightWood": Color(0.42, 0.26, 0.15)})
+	boat.rotation.y = rng.randf_range(-0.12, 0.12)
+	return boat
+
+
+## A tall ship in the Bay: its masts and sails block the height.
+static func _ship(rng: RandomNumberGenerator, size: int) -> Node3D:
+	var top: float = ExtremeMaps.PLANE_ALTS[size] + 0.9 - SKY_WATER_Y
+	var fit := Vector3(1.55, top, 0.0) if size == 0 else Vector3(1.6, top, 6.2)
+	var ship := model(SKY_MAPS + "tall_ship.glb", fit)
+	# The hull sits a little in the water.
+	ship.position.y = -top * 0.06
+	ship.rotation.y = rng.randf_range(-0.1, 0.1) + (PI if rng.randf() < 0.5 else 0.0)
+	return ship
+
+
+## A Sundarbans tree standing out of the water up to top_y.
+static func _mangrove(root: Node3D, rng: RandomNumberGenerator, top_y: float) -> void:
+	var names := ["CommonTree_3.gltf", "CommonTree_5.gltf", "CommonTree_1.gltf"]
+	var h := top_y - SKY_WATER_Y
+	var tree := model("res://assets/world/quaternius_nature/trees/" + str(names[rng.randi() % names.size()]), Vector3(1.95, h, 1.95))
+	tree.rotation.y = rng.randf() * TAU
+	tree.position.y = SKY_WATER_Y
+	root.add_child(tree)
+	# Breathing roots round its foot.
+	for i in 3:
+		var stump := model(KIT + "k_stump_old.glb", Vector3(0.0, 0.5, 0.0), Color(0.5, 0.42, 0.34))
+		stump.position = Vector3(rng.randf_range(-0.8, 0.8), SKY_WATER_Y - 0.15, rng.randf_range(-0.8, 0.8))
+		root.add_child(stump)
+
+
+## A Dhaka tower rising out of the night city up to top_y: lit windows and
+## a blinking red light on its roof.
+static func _night_tower(root: Node3D, rng: RandomNumberGenerator, top_y: float) -> void:
+	var h := top_y - SKY_STREET_Y
+	# Towers stacked from the Quaternius town houses (Blender): the one
+	# whose own shape is nearest a 1.85 m wide block of this height.
+	var brick := rng.randf() < 0.55
+	var file: String
+	if brick:
+		file = "tower_brick_8.glb" if h < 10.5 else "tower_brick_13.glb"
+	else:
+		file = "tower_block_14.glb" if h < 13.0 else "tower_block_14.glb"
+	var tower := model(SKY_MAPS + file, Vector3(1.85, h, 2.2))
+	tower.position.y = SKY_STREET_Y
+	var walls: Array = [Color(0.46, 0.4, 0.42), Color(0.52, 0.36, 0.3), Color(0.4, 0.42, 0.48), Color(0.58, 0.5, 0.42)]
+	# Night: the light trims and plaster go dusky too, so only the windows
+	# stand out.
+	if brick:
+		_repaint(tower, {"BrickRed": walls[rng.randi() % walls.size()], "LightGrey": Color(0.3, 0.3, 0.34)})
+	else:
+		_repaint(tower, {"Beige": walls[rng.randi() % walls.size()], "White": Color(0.34, 0.35, 0.4), "LightBlue": Color(0.3, 0.34, 0.42)})
+	_glow_named(tower, "DarkGrey", [Color(1.0, 0.8, 0.45), Color(0.9, 0.94, 1.0), Color(1.0, 0.9, 0.6)][rng.randi() % 3])
+	root.add_child(tower)
+	var blink := MeshInstance3D.new()
+	blink.name = "Blink"
+	var ball := SphereMesh.new()
+	ball.radius = 0.16
+	ball.height = 0.32
+	blink.mesh = ball
+	blink.position = Vector3(0.0, top_y + 0.15, 0.0)
+	blink.material_override = _mat("air_light", Color(1.0, 0.14, 0.1), 4.0, true)
+	root.add_child(blink)
+
+
+## Gives the surfaces with this material name a glow (lit windows).
+static func _glow_named(node: Node, mname: String, color: Color) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i)
+			if src != null and src.resource_name == mname:
+				mi.set_surface_override_material(i, _mat("window_glow_%s" % color.to_html(), color, 1.6))
+	for child in node.get_children():
+		_glow_named(child, mname, color)
+
+
+## Two or three paper sky lanterns (fanush, flown over old Dhaka on
+## Shakrain night) drifting up, lit from the flame inside.
+static func _sky_lanterns(root: Node3D, rng: RandomNumberGenerator) -> void:
+	var count := 2 + rng.randi() % 2
+	for i in count:
+		var lamp := MeshInstance3D.new()
+		var paper := CylinderMesh.new()
+		paper.top_radius = 0.34
+		paper.bottom_radius = 0.26
+		paper.height = 0.78
+		paper.radial_segments = 10
+		paper.rings = 1
+		paper.cap_bottom = false
+		lamp.mesh = paper
+		lamp.material_override = _fanush_material(i)
+		lamp.position = Vector3(rng.randf_range(-0.55, 0.55), rng.randf_range(-0.5, 0.3), rng.randf_range(-0.4, 0.4))
+		lamp.rotation = Vector3(rng.randf_range(-0.12, 0.12), rng.randf() * TAU, rng.randf_range(-0.12, 0.12))
+		root.add_child(lamp)
+
+
+static var _fanush_shader: Shader
+
+
+static func _fanush_material(index: int) -> Material:
+	var key := "fanush_%d" % (index % 3)
+	if _materials.has(key):
+		return _materials[key]
+	if _fanush_shader == null:
+		_fanush_shader = Shader.new()
+		_fanush_shader.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform vec4 paper : source_color = vec4(1.0, 0.6, 0.25, 1.0);
+varying float h;
+void vertex() { h = VERTEX.y; }
+void fragment() {
+	// Brightest low down by the flame, the paper darker towards the top.
+	float t = clamp(h / 0.78 + 0.5, 0.0, 1.0);
+	vec3 c = mix(paper.rgb * 1.9 + vec3(0.25, 0.15, 0.0), paper.rgb * 0.75, t);
+	ALBEDO = c;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = _fanush_shader
+	mat.set_shader_parameter("paper", [Color(1.0, 0.58, 0.22), Color(1.0, 0.42, 0.24), Color(1.0, 0.74, 0.3)][index % 3])
+	_materials[key] = mat
+	return mat

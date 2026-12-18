@@ -33,8 +33,28 @@ const PLANES := {
 		"roles": {"Material.010": "body", "Material.011": "glass", "Material.013": "accent", "Material.026": "accent"},
 		"prop_node": "",
 	},
+	# Phase 4: kitbashed in Blender from the small propeller plane.
+	"seaplane": {
+		"name": "সি-প্লেন", "file": "seaplane.glb", "yaw": PI, "span": 2.9,
+		"line": "পানিতে নামার ভাসা, নদীর ওপর মানায়",
+		"roles": {"Body": "body", "Bottom": "accent", "Windows": "glass", "Material.004": "prop",
+			"Strut": "keep", "Float": "accent", "FloatBottom": "keep"},
+		"prop_node": "Cube_001",
+	},
+	"biplane": {
+		"name": "পুরনো দুই-ডানা", "file": "biplane.glb", "yaw": PI, "span": 2.6,
+		"line": "দুই সারি ডানা, পুরনো দিনের ভিনটেজ",
+		"roles": {"Body": "body", "Bottom": "accent", "Windows": "glass", "Material.004": "prop", "Strut": "keep"},
+		"prop_node": "Cube_001",
+	},
+	"stunt": {
+		"name": "কসরতের বিমান", "file": "stunt.glb", "yaw": PI, "span": 2.5,
+		"line": "লেন বদলালেই ডিগবাজি, পেছনে রঙিন ধোঁয়া",
+		"roles": {"Body": "body", "Bottom": "accent", "Windows": "glass", "Material.004": "prop"},
+		"prop_node": "Cube_001", "stunt": true,
+	},
 }
-const PLANE_ORDER: Array[String] = ["small", "private", "commercial"]
+const PLANE_ORDER: Array[String] = ["small", "private", "commercial", "seaplane", "biplane", "stunt"]
 
 const PAINTS := {
 	"sky": {"name": "আকাশি", "body": Color("F4F6FA"), "accent": Color("2F7BE0")},
@@ -56,6 +76,9 @@ var _time: float = 0.0
 var _trails: Array[CPUParticles3D] = []
 var _shake: float = 0.0
 var _crashed: bool = false
+var _stunt: bool = false
+var _flip: float = 0.0
+var _last_target_x: float = 0.0
 
 
 static func get_plane() -> String:
@@ -135,6 +158,11 @@ static func _paint(node: Node, roles: Dictionary, paint: Dictionary) -> void:
 					mat.albedo_color = Color(0.2, 0.2, 0.22, 0.55)
 					mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 					mat.roughness = 0.6
+				"keep":
+					# Struts and float bottoms keep their own colour.
+					if src is StandardMaterial3D:
+						mat.albedo_color = (src as StandardMaterial3D).albedo_color
+					mat.roughness = 0.6
 				"accent":
 					mat.albedo_color = paint["accent"]
 					mat.roughness = 0.45
@@ -169,6 +197,47 @@ func setup(player: Node3D, player_model: Node3D, id: String = "", paint: String 
 		if shadow:
 			shadow.visible = false
 	_build_trails()
+	_stunt = bool(PLANES[plane_id].get("stunt", false))
+	if _stunt:
+		_build_smoke()
+
+
+## The stunt plane's coloured smoke (its paint's accent colour).
+func _build_smoke() -> void:
+	var p := CPUParticles3D.new()
+	p.name = "Smoke"
+	p.amount = 40
+	p.lifetime = 0.9
+	p.local_coords = false
+	p.direction = Vector3(0, 0, 1)
+	p.spread = 6.0
+	p.initial_velocity_min = 3.0
+	p.initial_velocity_max = 4.5
+	p.gravity = Vector3(0.0, 0.4, 0.0)
+	p.scale_amount_min = 0.8
+	p.scale_amount_max = 1.6
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.12
+	mesh.height = 0.24
+	mesh.radial_segments = 6
+	mesh.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	var col: Color = PAINTS.get(paint_id, PAINTS["sky"])["accent"]
+	if col.get_luminance() > 0.85:
+		col = PAINTS.get(paint_id, PAINTS["sky"])["body"]
+	mat.albedo_color = col
+	mesh.material = mat
+	p.mesh = mesh
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0.75))
+	g.set_color(1, Color(1, 1, 1, 0.0))
+	p.color_ramp = g
+	p.position = Vector3(0.0, -0.05, 0.9)
+	model.add_child(p)
+	_trails.append(p)
 
 
 func _build_trails() -> void:
@@ -246,7 +315,21 @@ func _process(delta: float) -> void:
 	var roll := clampf(-lane_diff * 0.42, -0.7, 0.7) + sin(_time * 1.7) * 0.03 + sin(_time * 23.0) * 0.05 * wob
 	var pitch := clampf(alt_diff * 0.22, -0.4, 0.4) + sin(_time * 1.3) * 0.015 + sin(_time * 19.0 + 1.0) * 0.04 * wob
 	var yaw := clampf(-lane_diff * 0.12, -0.25, 0.25)
-	model.rotation.z = lerpf(model.rotation.z, roll, k)
+	if _stunt and _player and "target_x" in _player:
+		# A full roll each time the lane changes.
+		var tx := float(_player.get("target_x"))
+		if playing and absf(tx - _last_target_x) > 0.5 and _flip <= 0.0:
+			_flip = TAU * signf(_last_target_x - tx)
+		_last_target_x = tx
+	if absf(_flip) > 0.0:
+		var step := signf(_flip) * minf(absf(_flip), delta * 11.0)
+		_flip -= step
+		model.rotation.z += step
+		if absf(_flip) < 0.001:
+			_flip = 0.0
+			model.rotation.z = wrapf(model.rotation.z, -PI, PI)
+	else:
+		model.rotation.z = lerpf(model.rotation.z, roll, k)
 	model.rotation.x = lerpf(model.rotation.x, pitch, k)
 	model.rotation.y = lerpf(model.rotation.y, yaw, k)
 	model.position.y = sin(_time * 2.1) * 0.06 + sin(_time * 29.0) * 0.05 * wob

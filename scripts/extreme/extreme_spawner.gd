@@ -518,7 +518,10 @@ const BLOCK_DEPTH := {
 	"barrier_wall": 0.35, "pineapple_pile": 0.6, "big_log": 0.45, "hill_rock": 0.75,
 	"bamboo_clump": 0.4, "landslide": 0.9, "coral_rock": 0.7, "dinghy": 1.8,
 	"balloon": 1.0, "cloud_wall": 0.9, "cloud_tower": 0.8, "peak_low": 0.95, "peak_mid": 0.95,
-	"kite": 0.4,
+	"kite": 0.4, "gull_flock": 0.5, "eagle": 0.6, "storm_puff": 0.9, "storm_wall": 0.9,
+	"mist_wall": 0.9, "sail_low": 0.8, "sail_mid": 0.8, "ship_low": 1.0, "ship_mid": 1.0,
+	"mangrove_low": 0.95, "mangrove_mid": 0.95, "roof_low": 1.0, "roof_mid": 1.0,
+	"tower_block": 1.0, "sky_lantern": 0.5, "storm_peak_low": 0.95, "storm_peak_mid": 0.95,
 	"fair_stall": 0.55, "fair_bench": 0.3, "mangrove_log": 0.5, "tea_hedge": 0.45,
 	"bamboo_fallen": 0.4, "pine_log": 0.45,
 	"bus": 2.2, "palm_fallen": 0.45, "guava_boat": 1.6, "houseboat": 1.6, "stone_pile": 0.75,
@@ -935,6 +938,13 @@ static func _plan_plane_row(chunk: Node3D, chunk_start: float, generator: Node3D
 	var blocked: Array[int] = []
 	var safe: int = reach[_rng.randi() % reach.size()]
 	var alts := ExtremeMaps.PLANE_ALTS
+	var map_id: String = ExtremeMaps.current()
+	var k_small: String = ExtremeMaps.sky_prop(map_id, "small")
+	var k_top: String = ExtremeMaps.sky_prop(map_id, "top")
+	var k_wall: String = ExtremeMaps.sky_prop(map_id, "wall")
+	var k_low: String = ExtremeMaps.sky_prop(map_id, "low")
+	var k_mid: String = ExtremeMaps.sky_prop(map_id, "mid")
+	var k_tower: String = ExtremeMaps.sky_prop(map_id, "tower")
 
 	if t >= _next_rest_time:
 		var kind := _next_pickup("plane")
@@ -969,14 +979,14 @@ static func _plan_plane_row(chunk: Node3D, chunk_start: float, generator: Node3D
 				_shuffle(cells)
 				for i in count:
 					blocked.append(cells[i])
-					_sky_block(chunk, local_z, cells[i], "kite" if (cells[i] / 3 == 2 and _rng.randf() < 0.3) else "balloon")
+					_sky_block(chunk, local_z, cells[i], k_top if (cells[i] / 3 == 2 and _rng.randf() < 0.3) else k_small)
 				_sky_coins(chunk, local_z, safe, generator, 4)
 			"cloud_wall":
 				# A cloud bank over one whole height: climb or dive past it.
 				var lvl: int = _rng.randi() % 3
 				if lvl == safe / 3:
 					lvl = (lvl + 1 + _rng.randi() % 2) % 3
-				_sky(chunk, local_z, [0, 1, 2], [lvl], "cloud_wall", 0.0, alts[lvl])
+				_sky(chunk, local_z, [0, 1, 2], [lvl], k_wall, 0.0, alts[lvl])
 				for lane in 3:
 					blocked.append(lvl * 3 + lane)
 				# And a balloon or two on the other heights.
@@ -985,7 +995,7 @@ static func _plan_plane_row(chunk: Node3D, chunk_start: float, generator: Node3D
 					var c: int = _rng.randi() % 9
 					if c != safe and not blocked.has(c):
 						blocked.append(c)
-						_sky_block(chunk, local_z, c, "balloon")
+						_sky_block(chunk, local_z, c, k_small)
 				_sky_coins(chunk, local_z, safe, generator, 3)
 			"peaks":
 				# Rock peaks out of the cloud sea: stay above them.
@@ -996,7 +1006,7 @@ static func _plan_plane_row(chunk: Node3D, chunk_start: float, generator: Node3D
 					if top < 0:
 						continue
 					var al: Array = [0] if top == 0 else [0, 1]
-					_sky(chunk, local_z, [lane], al, "peak_low" if top == 0 else "peak_mid", LANE_X[lane], 0.0)
+					_sky(chunk, local_z, [lane], al, k_low if top == 0 else k_mid, LANE_X[lane], 0.0)
 					for a in al:
 						blocked.append(int(a) * 3 + lane)
 				_sky_coins(chunk, local_z, safe, generator, 3)
@@ -1009,7 +1019,7 @@ static func _plan_plane_row(chunk: Node3D, chunk_start: float, generator: Node3D
 				if _rng.randf() > 0.4 + _pressure * 0.4:
 					lanes_hit = [lanes_hit[_rng.randi() % 2]]
 				for lane in lanes_hit:
-					_sky(chunk, local_z, [lane], [0, 1, 2], "cloud_tower", LANE_X[lane], 0.0)
+					_sky(chunk, local_z, [lane], [0, 1, 2], k_tower, LANE_X[lane], 0.0)
 					for a in 3:
 						blocked.append(a * 3 + lane)
 				_sky_coins(chunk, local_z, safe, generator, 3)
@@ -1025,17 +1035,17 @@ static func _plan_plane_row(chunk: Node3D, chunk_start: float, generator: Node3D
 				_shuffle(cells)
 				for i in count:
 					blocked.append(cells[i])
-					_sky_block(chunk, local_z, cells[i], "balloon")
+					_sky_block(chunk, local_z, cells[i], k_small)
 			"kites":
 				# Kites at the top, peaks below: the middle is the way.
 				for lane in 3:
 					var c: int = 6 + lane
 					if c != safe and _rng.randf() < 0.85:
 						blocked.append(c)
-						_sky_block(chunk, local_z, c, "kite")
+						_sky_block(chunk, local_z, c, k_top)
 					if safe / 3 > 0 or lane != safe % 3:
 						if _rng.randf() < 0.6:
-							_sky(chunk, local_z, [lane], [0], "peak_low", LANE_X[lane], 0.0)
+							_sky(chunk, local_z, [lane], [0], k_low, LANE_X[lane], 0.0)
 							blocked.append(lane)
 				_sky_coins(chunk, local_z, safe, generator, 3)
 

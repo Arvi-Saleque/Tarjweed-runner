@@ -3,6 +3,16 @@
 Every outside file the game uses should be listed here with where it came from
 and its license. Add a line whenever a new asset goes in.
 
+## Added in Extreme Phase 4, plane maps, aircraft and themes (adventure/phase4)
+
+| What | Where in the repo | Source | License |
+|---|---|---|---|
+| Seaplane, old two-wing plane and stunt plane (`seaplane`, `biplane`, `stunt`) | `assets/premium/vehicles/planes/quaternius_airplanes/` | Made in Blender for this game from the Quaternius small plane above (floats, second wing, struts and tail added) | CC0 1.0 base, the changes made for this game |
+| Seagull and eagle (`seagull`, `eagle`) | `assets/premium/environment/sky_maps/` | Quaternius, "Holiday pack" (Nov 2016) and "Animal Pack Vol.2" (Jul 2017), converted to glb, taken from the mirror https://github.com/beep2bleep/FreeAssetsByKenneyNLandQuaternius | CC0 1.0, see `QUATERNIUS_LICENSE.txt` there |
+| Tall sailing ship and cruise ship (`tall_ship`, `cruise_ship`) | same folder | Quaternius, "Ship pack" (Feb 2018), same mirror | CC0 1.0 |
+| Night city towers (`tower_brick_*`, `tower_block_*`) | same folder | Made in Blender for this game by stacking floors of the Quaternius town houses (`qb_brick`, `qb_tall`, Phase 3 above) | CC0 1.0 base, the changes made for this game |
+| Map card pictures for the 5 new plane maps | `assets/premium/ui/extreme_maps/` | Screenshots of the game itself (`tests/extreme_shots.gd`, `EXTREME_SHOTS=maps`) | Made for this game |
+
 ## Added in Extreme Phase 3, car and boat maps (adventure/phase3)
 
 | What | Where in the repo | Source | License |

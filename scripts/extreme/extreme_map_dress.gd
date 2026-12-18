@@ -44,6 +44,7 @@ const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const KIT := "res://assets/premium/environment/kenney_maps/"
 const MEGA := "res://assets/world/quaternius_nature/"
 const SKY := "res://assets/premium/environment/quaternius_sky/"
+const SKY_MAPS := "res://assets/premium/environment/sky_maps/"
 const BRICK := Color(0.74, 0.38, 0.25)
 const BRICK_DARK := Color(0.58, 0.29, 0.2)
 const GORGE := Color(0.25, 0.25, 0.23)
@@ -81,6 +82,9 @@ const MODELS := {
 	"stone_a": [KIT + "k_stone_tallA.glb", {"_defaultMat": Color(0.5, 0.56, 0.46)}],
 	"stone_c": [KIT + "k_stone_tallC.glb", {"_defaultMat": Color(0.5, 0.56, 0.46)}],
 	"stone_f": [KIT + "k_stone_tallF.glb", {"_defaultMat": Color(0.5, 0.56, 0.46)}],
+	# The storm's peaks: wet dark slate.
+	"storm_stone_a": [KIT + "k_stone_tallA.glb", {"stone": Color(0.2, 0.21, 0.25)}],
+	"storm_stone_c": [KIT + "k_stone_tallC.glb", {"stone": Color(0.2, 0.21, 0.25)}],
 	"rock_b": [KIT + "k_rock_largeB.glb", {}],
 	"rock_d": [KIT + "k_rock_largeD.glb", {}],
 	"bamboo": [KIT + "k_crops_bambooStageB.glb", {"grass": Color(0.24, 0.38, 0.12)}],
@@ -175,6 +179,21 @@ const MODELS := {
 	"banana_bunch": [KIT + "fk_banana.glb", {}],
 	"coconut_nut": [KIT + "fk_coconut.glb", {"_defaultMat": Color(0.34, 0.26, 0.16)}],
 	"barrel": [KIT + "fk_barrel.glb", {}],
+	# Phase 4 (plane maps): Quaternius ships and birds; towers stacked from
+	# the Quaternius town houses in Blender.
+	"tall_ship": [SKY_MAPS + "tall_ship.glb", {}],
+	"cruise_ship": [SKY_MAPS + "cruise_ship.glb", {}],
+	"seagull": [SKY_MAPS + "seagull.glb", {}],
+	"eagle": [SKY_MAPS + "eagle.glb", {}],
+	"night_brick_8": [SKY_MAPS + "tower_brick_8.glb", {"BrickRed": Color(0.46, 0.34, 0.3), "LightGrey": Color(0.3, 0.3, 0.34)}],
+	"night_brick_13": [SKY_MAPS + "tower_brick_13.glb", {"BrickRed": Color(0.42, 0.42, 0.46), "LightGrey": Color(0.3, 0.3, 0.34)}],
+	"night_block_6": [SKY_MAPS + "tower_block_6.glb", {"Beige": Color(0.5, 0.46, 0.42), "White": Color(0.34, 0.35, 0.4), "LightBlue": Color(0.3, 0.34, 0.42)}],
+	"night_block_14": [SKY_MAPS + "tower_block_14.glb", {"Beige": Color(0.38, 0.42, 0.5), "White": Color(0.34, 0.35, 0.4), "LightBlue": Color(0.3, 0.34, 0.42)}],
+	"night_house": [KIT + "qb_brick.glb", {"LightBlue": Color(0.56, 0.44, 0.38)}],
+	"storm_cloud_1": [SKY + "cloud_1.glb", {"Material.001": Color(0.2, 0.21, 0.28)}],
+	"storm_cloud_3": [SKY + "cloud_3.glb", {"Material.001": Color(0.22, 0.23, 0.3)}],
+	"storm_cloud_5": [SKY + "cloud_5.glb", {"Material.001": Color(0.27, 0.28, 0.35)}],
+	"storm_cloud_8": [SKY + "cloud_8.glb", {"Material.001": Color(0.24, 0.25, 0.32)}],
 }
 ## Parts that give off light (string lights, lanterns, lamp glass): model
 ## key -> {material name: glow colour}. They glow at every time of day and
@@ -187,6 +206,11 @@ const GLOW := {
 	"street_light_one": {"Light.002": Color(1.0, 0.86, 0.55)},
 	"traffic_light": {"Red.003": Color(1.0, 0.3, 0.24), "Green.004": Color(0.4, 1.0, 0.4)},
 	"bus_parked": {"Lights": Color(1.0, 0.95, 0.6)},
+	"night_brick_8": {"DarkGrey": Color(1.0, 0.8, 0.45)},
+	"night_brick_13": {"DarkGrey": Color(0.92, 0.94, 1.0)},
+	"night_block_6": {"DarkGrey": Color(1.0, 0.86, 0.55)},
+	"night_block_14": {"DarkGrey": Color(1.0, 0.8, 0.45)},
+	"night_house": {"DarkGrey": Color(1.0, 0.78, 0.42)},
 }
 ## Kenney kits ship very pale material colours (they look washed out and
 ## blue-white under our sun), so their materials are repainted by name.
@@ -222,10 +246,11 @@ const KENNEY_PALETTE := {
 }
 const CLOUD_KEYS: Array[String] = ["cloud_1", "cloud_3", "cloud_5", "cloud_8"]
 ## Tall things seen from further away.
-const FAR_KEYS: Array[String] = ["tree_common_1", "tree_common_2", "palm_tall", "palm_long", "cliff_rock", "stone_a", "stone_c", "stone_f", "lamp_modern", "lamp_large", "cloud_1", "cloud_3", "cloud_5", "cloud_8", "coral_big",
+const FAR_KEYS: Array[String] = ["tree_common_1", "tree_common_2", "palm_tall", "palm_long", "cliff_rock", "stone_a", "stone_c", "stone_f", "storm_stone_a", "storm_stone_c", "lamp_modern", "lamp_large", "cloud_1", "cloud_3", "cloud_5", "cloud_8", "coral_big",
 	"falls", "falls_top", "cliff_top", "gorge", "gorge_top", "gorge_block", "pine_tall_a", "pine_tall_b", "pine_round", "mega_pine_2", "mega_pine_4", "tree_tall", "tree_thin", "tree_common_3", "tree_common_5", "string_lights", "lamp_post_old", "banner_red", "banner_green",
 	"flat_a", "flat_b", "block_cream", "block_pink", "block_blue", "tower_brick", "tower_grey", "street_light", "street_light_one", "houseboat", "houseboat_red", "barge", "sailboat",
-	"cottage_a", "cottage_c", "cottage_e", "cottage_n", "cottage_o", "cottage_r", "cottage_t"]
+	"cottage_a", "cottage_c", "cottage_e", "cottage_n", "cottage_o", "cottage_r", "cottage_t",
+	"tall_ship", "cruise_ship", "storm_cloud_1", "storm_cloud_3", "storm_cloud_5", "storm_cloud_8", "night_brick_8", "night_brick_13", "night_block_6", "night_block_14"]
 
 ## Side ground colours (painted ground in NatureFX style) for land maps.
 const GROUND := {
@@ -251,6 +276,10 @@ const GROUND := {
 	"kaptai_lake": Color(0.29, 0.48, 0.19),
 	"jaflong": Color(0.58, 0.55, 0.48),
 	"firefly_river": Color(0.25, 0.4, 0.17),
+	"sky_padma": Color(0.36, 0.52, 0.22),
+	"sky_sundarbans": Color(0.17, 0.27, 0.12),
+	"sky_bay": Color(0.34, 0.5, 0.22),
+	"sky_dhaka": Color(0.16, 0.16, 0.18),
 }
 ## Water colours [deep, shallow, far].
 const WATER := {
@@ -269,6 +298,9 @@ const WATER := {
 	"kaptai_lake": [Color(0.02, 0.2, 0.36), Color(0.08, 0.38, 0.5), Color(0.28, 0.5, 0.66)],
 	"jaflong": [Color(0.02, 0.26, 0.24), Color(0.1, 0.48, 0.4), Color(0.28, 0.52, 0.54)],
 	"firefly_river": [Color(0.02, 0.08, 0.09), Color(0.08, 0.18, 0.17), Color(0.18, 0.26, 0.3)],
+	"sky_padma": [Color(0.09, 0.13, 0.09), Color(0.25, 0.25, 0.14), Color(0.28, 0.31, 0.24)],
+	"sky_sundarbans": [Color(0.05, 0.16, 0.13), Color(0.16, 0.28, 0.21), Color(0.3, 0.42, 0.4)],
+	"sky_bay": [Color(0.01, 0.12, 0.26), Color(0.03, 0.26, 0.4), Color(0.22, 0.4, 0.58)],
 }
 
 static var _meshes: Dictionary = {}
@@ -278,6 +310,11 @@ static var _mats: Dictionary = {}
 
 static func handles(scene: String) -> bool:
 	return ExtremeMaps.is_new_scene(scene)
+
+
+## A plane map (no path or ground of its own under the lanes).
+static func is_sky(scene: String) -> bool:
+	return ExtremeMaps.is_sky_scene(scene)
 
 
 # =============================================================================
@@ -290,6 +327,17 @@ static func ground(chunk: Node3D, scene: String, chunk_length: float, path_width
 	match scene:
 		"sajek":
 			_cloud_sea(chunk, chunk_length)
+		"sky_storm":
+			PlaceScenery._add_plane(chunk, "CloudSea", -140.0, 140.0, chunk_length, -4.0, _storm_sea())
+		"sky_padma", "sky_bay":
+			_plane(chunk, -180.0, 180.0, chunk_length, ExtremeMaps.SKY_WATER_Y, water_material(scene))
+		"sky_sundarbans":
+			# A wide river channel under the lanes, the mangrove forest beyond.
+			_plane(chunk, -SUNDARBANS_BANK, SUNDARBANS_BANK, chunk_length, ExtremeMaps.SKY_WATER_Y, water_material(scene))
+			for side in [-1.0, 1.0]:
+				_plane(chunk, side * (SUNDARBANS_BANK - 0.3), side * 160.0, chunk_length, ExtremeMaps.SKY_WATER_Y + 0.25, ground_material(scene))
+		"sky_dhaka":
+			_plane(chunk, -160.0, 160.0, chunk_length, ExtremeMaps.SKY_STREET_Y, _street())
 		"padma":
 			_plane(chunk, -120.0, -half - 3.0, chunk_length, -0.35, water_material(scene))
 			_plane(chunk, half + 3.0, 120.0, chunk_length, -0.35, water_material(scene))
@@ -483,6 +531,19 @@ static func water_material(scene: String) -> Material:
 		if scene == "st_martin":
 			sm.set_shader_parameter("crest_amount", 0.7)
 			sm.set_shader_parameter("reflect_amount", 0.25)
+		elif scene == "sky_padma" or scene == "sky_bay" or scene == "sky_sundarbans":
+			# Seen from the air: less mirror, so the river's own colour shows.
+			sm.set_shader_parameter("crest_amount", 0.45 if scene == "sky_bay" else 0.15)
+			sm.set_shader_parameter("reflect_amount", 0.08)
+			# The muddy river is matt (a glossy one mirrors the white sky);
+			# the open sea keeps a little shine.
+			var river := scene != "sky_bay"
+			sm.set_shader_parameter("gloss_roughness", 0.8 if river else 0.4)
+			sm.set_shader_parameter("gloss_specular", 0.06 if river else 0.25)
+			sm.set_shader_parameter("sparkle", 0.1 if river else 0.25)
+			if river:
+				sm.set_shader_parameter("far_color", cols[2])
+				sm.set_shader_parameter("far_amount", 0.6)
 		elif scene == "jaflong" or scene == "kaptai_lake":
 			# Clear or calm water: little foam, less sky in it, so its own
 			# green or blue shows.
@@ -575,6 +636,16 @@ static func dress(chunk: Node3D, scene: String, chunk_length: float) -> void:
 			_st_martin(plan, village, rng, L, idx, rich)
 		"sajek":
 			_sajek(plan, village, rng, L, idx, rich)
+		"sky_padma":
+			_sky_padma(plan, village, rng, L, idx, rich)
+		"sky_sundarbans":
+			_sky_sundarbans(plan, village, rng, L, idx, rich)
+		"sky_bay":
+			_sky_bay(plan, village, rng, L, idx, rich)
+		"sky_storm":
+			_sky_storm(plan, village, rng, L, idx, rich)
+		"sky_dhaka":
+			_sky_dhaka(plan, village, rng, L, idx, rich)
 		"mela":
 			_mela(plan, village, rng, L, idx, rich)
 		"sundarbans_trail":
@@ -807,6 +878,16 @@ static func _sand() -> Material:
 	return _mats["sand"]
 
 
+## A river char: grey-tan silt (the beach's white sand glares from the air).
+static func _silt() -> Material:
+	if not _mats.has("silt"):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.62, 0.57, 0.44)
+		m.roughness = 1.0
+		_mats["silt"] = m
+	return _mats["silt"]
+
+
 # --- Sajek sky ----------------------------------------------------------------
 
 static func _sajek(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
@@ -824,6 +905,151 @@ static func _sajek(plan: Dictionary, village: Dictionary, rng: RandomNumberGener
 			_v(village, "blue_hill", Vector3(side * rng.randf_range(64.0, 80.0), -12.0, -L * 0.5), 0.0 if side < 0 else PI, rng.randf_range(1.6, 2.1))
 		if rng.randf() < 0.35:
 			_put(plan, ["stone_a", "stone_c", "stone_f"][rng.randi() % 3], Vector3(side * rng.randf_range(34.0, 64.0), -8.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(14.0, 22.0))
+
+
+# --- Phase 4 sky maps ------------------------------------------------------------
+
+const SUNDARBANS_BANK := 9.0
+
+
+static func _storm_sea() -> Material:
+	if not _mats.has("storm_sea"):
+		var mat := (_cloud_material() as StandardMaterial3D).duplicate() as StandardMaterial3D
+		mat.albedo_color = Color(0.2, 0.22, 0.3)
+		_mats["storm_sea"] = mat
+	return _mats["storm_sea"]
+
+
+static func _street() -> Material:
+	if not _mats.has("night_street"):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.13, 0.13, 0.15)
+		m.roughness = 0.7
+		_mats["night_street"] = m
+	return _mats["night_street"]
+
+
+## The Padma and the Meghna from the air: wide water, sand bars with kash,
+## sailboats and barges, green banks with villages far off.
+static func _sky_padma(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	var w := ExtremeMaps.SKY_WATER_Y
+	for side: float in [-1.0, 1.0]:
+		if posmod(idx + (1 if side > 0 else 3), 4) == 0:
+			var cx := side * rng.randf_range(14.0, 40.0)
+			PlaceScenery._add_plane(_root_of(plan), "Char", cx - 9.0, cx + 9.0, L * 0.7, w + 0.06, _silt())
+			for i in int(10 * rich):
+				_v(village, "kash", Vector3(cx + rng.randf_range(-8.0, 8.0), w + 0.06, -L * 0.35 + rng.randf_range(-L * 0.3, L * 0.3)), rng.randf() * TAU, rng.randf_range(0.8, 1.3))
+		if rng.randf() < 0.45:
+			_put(plan, "sailboat", Vector3(side * rng.randf_range(7.0, 40.0), w - 0.1, _z(rng, L)), rng.randf_range(-0.4, 0.4), rng.randf_range(2.6, 4.0))
+		if rng.randf() < 0.2:
+			_put(plan, "barge", Vector3(side * rng.randf_range(12.0, 45.0), w - 0.2, _z(rng, L)), rng.randf_range(-0.2, 0.2), 1.6)
+		if rng.randf() < 0.3:
+			_put(plan, ["rowboat", "rowboat_blue"][rng.randi() % 2], Vector3(side * rng.randf_range(6.0, 25.0), w - 0.05, _z(rng, L)), rng.randf() * TAU, 0.7)
+		# The far green bank with its trees and villages.
+		if posmod(idx + (0 if side < 0 else 2), 3) == 0:
+			var bx := side * rng.randf_range(70.0, 90.0)
+			PlaceScenery._add_plane(_root_of(plan), "Bank", minf(bx, bx + side * 60.0), maxf(bx, bx + side * 60.0), L, w + 0.3, ground_material("sky_padma"))
+			for i in int(5 * rich) + 2:
+				_put(plan, ["tree_common_1", "tree_common_2", "palm_tall"][rng.randi() % 3], Vector3(bx + side * rng.randf_range(1.0, 20.0), w + 0.3, _z(rng, L)), rng.randf() * TAU, rng.randf_range(7.0, 11.0))
+	for i in int(2 * rich) + 1:
+		var x := (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(10.0, 70.0)
+		_put(plan, CLOUD_KEYS[rng.randi() % 4], Vector3(x, rng.randf_range(9.0, 16.0), _z(rng, L)), rng.randf() * TAU, rng.randf_range(2.0, 4.0))
+
+
+## The Sundarbans from just over the trees: a dark river channel under the
+## lanes, the mangrove wall on both banks, mist lying on the water.
+static func _sky_sundarbans(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	var w := ExtremeMaps.SKY_WATER_Y
+	var land := w + 0.25
+	for side: float in [-1.0, 1.0]:
+		for i in int(6 * rich):
+			_v(village, "roots", Vector3(side * rng.randf_range(SUNDARBANS_BANK - 0.5, SUNDARBANS_BANK + 3.0), land, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.8, 1.2))
+		# The forest wall: thick near the bank, tall trees further in.
+		for i in int(8 * rich) + 3:
+			var kind: String = ["sundari", "keora", "garan", "sundari"][rng.randi() % 4]
+			_v(village, kind, Vector3(side * rng.randf_range(SUNDARBANS_BANK + 1.0, 30.0), land, _z(rng, L)), rng.randf() * TAU, rng.randf_range(1.3, 2.0))
+		for i in int(5 * rich) + 2:
+			_put(plan, ["tree_common_3", "tree_common_5", "tree_common_1"][rng.randi() % 3], Vector3(side * rng.randf_range(SUNDARBANS_BANK + 2.0, 60.0), land, _z(rng, L)), rng.randf() * TAU, rng.randf_range(7.0, 12.0))
+		for i in 2:
+			_v(village, "golpata", Vector3(side * rng.randf_range(SUNDARBANS_BANK, SUNDARBANS_BANK + 2.5), land, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.7, 1.0))
+		# Mist lying on the river and in the forest.
+		if rng.randf() < 0.5 * rich + 0.2:
+			_put(plan, CLOUD_KEYS[rng.randi() % 4], Vector3(side * rng.randf_range(4.0, 40.0), w + rng.randf_range(-0.6, 0.6), _z(rng, L)), rng.randf() * TAU, rng.randf_range(1.6, 2.8))
+	for i in int(2 * rich):
+		_put(plan, ["lily_large", "lily_small"][rng.randi() % 2], Vector3(rng.randf_range(-7.0, 7.0), w + 0.02, _z(rng, L)), rng.randf() * TAU, rng.randf_range(0.3, 0.5))
+	if rng.randf() < 0.18:
+		_put(plan, "rowboat", Vector3(rng.randf_range(-7.0, 7.0), w - 0.05, _z(rng, L)), rng.randf_range(-0.3, 0.3), 0.7)
+
+
+## The Bay of Bengal: open sea, a cruise ship and tall ships far out,
+## fishing boats, palm islands now and then, gulls.
+static func _sky_bay(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	var w := ExtremeMaps.SKY_WATER_Y
+	for side: float in [-1.0, 1.0]:
+		if posmod(idx + (0 if side < 0 else 3), 6) == 0:
+			_put(plan, "cruise_ship", Vector3(side * rng.randf_range(30.0, 55.0), w - 0.6, -L * 0.5), rng.randf_range(-0.15, 0.15), rng.randf_range(9.0, 12.0))
+		if rng.randf() < 0.3:
+			_put(plan, "tall_ship", Vector3(side * rng.randf_range(12.0, 50.0), w - 0.3, _z(rng, L)), rng.randf() * TAU, rng.randf_range(4.0, 6.0))
+		if rng.randf() < 0.3:
+			_v(village, "sea_boat", Vector3(side * rng.randf_range(8.0, 40.0), w - 0.1, _z(rng, L)), rng.randf() * TAU, 1.3)
+		# A palm island every few chunks.
+		if posmod(idx + (2 if side < 0 else 0), 5) == 0:
+			var ix := side * rng.randf_range(22.0, 50.0)
+			PlaceScenery._add_plane(_root_of(plan), "Island", ix - 7.0, ix + 7.0, L * 0.45, w + 0.08, _sand())
+			for i in 4:
+				_put(plan, ["palm_tall", "palm_long"][rng.randi() % 2], Vector3(ix + rng.randf_range(-5.0, 5.0), w + 0.08, -L * 0.22 + rng.randf_range(-L * 0.18, L * 0.18)), rng.randf() * TAU, rng.randf_range(5.0, 8.0))
+		if rng.randf() < 0.35:
+			_put(plan, "seagull", Vector3(side * rng.randf_range(5.0, 25.0), rng.randf_range(4.0, 10.0), _z(rng, L)), rng.randf_range(-0.5, 0.5), 0.6)
+	for i in int(2 * rich) + 1:
+		var x := (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(10.0, 80.0)
+		_put(plan, CLOUD_KEYS[rng.randi() % 4], Vector3(x, rng.randf_range(10.0, 18.0), _z(rng, L)), rng.randf() * TAU, rng.randf_range(2.5, 4.5))
+
+
+## The storm sky: a dark sea of cloud with dark puffs and rock peaks.
+static func _sky_storm(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	for i in int(4 * rich) + 2:
+		var x := (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(4.0, 70.0)
+		_put(plan, "storm_" + CLOUD_KEYS[rng.randi() % 4], Vector3(x, rng.randf_range(-5.0, -3.0), _z(rng, L)), rng.randf() * TAU, rng.randf_range(2.0, 4.5))
+	for i in int(2 * rich) + 1:
+		var x := (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(12.0, 70.0)
+		_put(plan, "storm_" + CLOUD_KEYS[rng.randi() % 4], Vector3(x, rng.randf_range(10.0, 18.0), _z(rng, L)), rng.randf() * TAU, rng.randf_range(4.0, 7.0))
+	for side: float in [-1.0, 1.0]:
+		if rng.randf() < 0.35:
+			_put(plan, ["storm_stone_a", "storm_stone_c"][rng.randi() % 2], Vector3(side * rng.randf_range(30.0, 64.0), -8.0, _z(rng, L)), rng.randf() * TAU, rng.randf_range(14.0, 22.0))
+
+
+## Dhaka at night from just over the roofs: a lit avenue under the lanes,
+## low roofs near it, tall towers further out, street lights and buses.
+static func _sky_dhaka(plan: Dictionary, village: Dictionary, rng: RandomNumberGenerator, L: float, idx: int, rich: float) -> void:
+	var g := ExtremeMaps.SKY_STREET_Y
+	for side: float in [-1.0, 1.0]:
+		var face := PI * 0.5 * -side
+		# Low houses along the avenue (their roofs stay under the plane).
+		var z := -rng.randf_range(0.0, 1.5)
+		while z > -L:
+			var key: String = ["night_house", "night_block_6", "night_house"][rng.randi() % 3]
+			var h: float = rng.randf_range(3.6, 4.8) if key == "night_house" else rng.randf_range(4.2, 5.0)
+			var size := _model_size(key)
+			var wide := size.x * h
+			var deep := size.z * h
+			_put(plan, key, Vector3(side * (4.4 + deep * 0.5), g, z - wide * 0.5), face, h)
+			z -= wide + rng.randf_range(0.3, 1.2)
+		# Towers further out, lit window by window.
+		var tz := -rng.randf_range(0.0, 4.0)
+		while tz > -L:
+			var tkey: String = ["night_brick_8", "night_brick_13", "night_block_14", "night_block_6"][rng.randi() % 4]
+			var th: float = rng.randf_range(14.0, 24.0)
+			var tsize := _model_size(tkey)
+			var twide := tsize.x * th
+			_put(plan, tkey, Vector3(side * rng.randf_range(12.0, 22.0), g, tz - twide * 0.5), face + rng.randf_range(-0.2, 0.2), th)
+			tz -= twide + rng.randf_range(2.0, 6.0)
+		if rng.randf() < 0.6:
+			_put(plan, ["night_brick_13", "night_block_14"][rng.randi() % 2], Vector3(side * rng.randf_range(28.0, 60.0), g, _z(rng, L)), face, rng.randf_range(22.0, 34.0))
+		_put(plan, "street_light", Vector3(side * 2.6, g, -L * 0.5), PI * 0.5 * side, 6.0)
+		if posmod(idx + (0 if side < 0 else 1), 3) == 0:
+			_put(plan, "bus_parked", Vector3(side * 1.4, g, -L * rng.randf_range(0.2, 0.8)), 0.0, 2.9)
+	if posmod(idx, 4) == 2:
+		_put(plan, "overhead", Vector3(0.0, g, -L * 0.6), 0.0, 6.4)
 
 
 # --- Village fair (mela) -------------------------------------------------------

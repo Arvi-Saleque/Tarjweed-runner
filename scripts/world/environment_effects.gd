@@ -147,6 +147,135 @@ const TIME_PRESETS: Dictionary = {
 	},
 }
 
+## Extreme's seasonal and festival themes (ExtremeMaps.theme_sky picks
+## them; the letters game never does).
+const THEME_PRESETS: Dictionary = {
+	"spring_day": {
+		# Warm, clear and a little hazy: bright greens, a pink-gold horizon.
+		"sun_from": Vector3(-0.5, 0.62, 0.5),
+		"sky_top": Color(0.26, 0.55, 0.9),
+		"sky_horizon": Color(0.98, 0.84, 0.76),
+		"ground_bottom": Color(0.3, 0.36, 0.22),
+		"sun_color": Color(1.0, 0.9, 0.74),
+		"sun_energy": 1.35,
+		"ambient_color": Color(0.9, 0.84, 0.86),
+		"ambient_energy": 0.86,
+		"fog_color": Color(0.96, 0.86, 0.82),
+		"fog_density_base": 0.003,
+		"fog_density_max": 0.006,
+		"exposure": 0.96,
+		"adjustment_saturation": 1.3,
+		"cloud_tint": Color(1.0, 0.96, 0.95),
+	},
+	"autumn_day": {
+		# Sharat: the clearest, deepest blue of the year and white clouds.
+		"sun_from": Vector3(0.35, 0.8, 0.4),
+		"sky_top": Color(0.1, 0.38, 0.92),
+		"sky_horizon": Color(0.62, 0.82, 1.0),
+		"ground_bottom": Color(0.3, 0.36, 0.24),
+		"sun_color": Color(1.0, 0.98, 0.9),
+		"sun_energy": 1.5,
+		"ambient_color": Color(0.84, 0.9, 1.0),
+		"ambient_energy": 0.86,
+		"fog_color": Color(0.78, 0.88, 1.0),
+		"fog_density_base": 0.0018,
+		"fog_density_max": 0.005,
+		"exposure": 0.98,
+		"adjustment_saturation": 1.24,
+		"cloud_tint": Color(1.05, 1.06, 1.1),
+	},
+	"winter_dawn": {
+		# A pale, cold, foggy winter morning.
+		"sun_from": Vector3(-0.8, 0.3, 0.5),
+		"sky_top": Color(0.56, 0.66, 0.8),
+		"sky_horizon": Color(0.9, 0.9, 0.9),
+		"ground_bottom": Color(0.36, 0.38, 0.36),
+		"sun_color": Color(1.0, 0.9, 0.8),
+		"sun_energy": 0.9,
+		"ambient_color": Color(0.82, 0.86, 0.94),
+		"ambient_energy": 0.95,
+		"fog_color": Color(0.9, 0.91, 0.93),
+		"fog_density_base": 0.006,
+		"fog_density_max": 0.011,
+		"exposure": 0.96,
+		"adjustment_saturation": 0.9,
+		"shadow_opacity": 0.5,
+		"cloud_tint": Color(1.0, 1.0, 1.02),
+	},
+	"winter_day": {
+		"sun_from": Vector3(-0.4, 0.55, 0.6),
+		"sky_top": Color(0.36, 0.56, 0.86),
+		"sky_horizon": Color(0.86, 0.88, 0.9),
+		"ground_bottom": Color(0.34, 0.36, 0.3),
+		"sun_color": Color(1.0, 0.95, 0.86),
+		"sun_energy": 1.2,
+		"ambient_color": Color(0.84, 0.88, 0.96),
+		"ambient_energy": 0.88,
+		"fog_color": Color(0.88, 0.9, 0.93),
+		"fog_density_base": 0.0045,
+		"fog_density_max": 0.009,
+		"exposure": 0.96,
+		"adjustment_saturation": 1.0,
+		"shadow_opacity": 0.65,
+		"cloud_tint": Color(1.0, 1.0, 1.02),
+	},
+	"monsoon_day": {
+		# Borsha: heavy grey-blue cloud, deep greens, soft light.
+		"sun_from": Vector3(0.2, 0.85, 0.4),
+		"sky_top": Color(0.2, 0.25, 0.33),
+		"sky_horizon": Color(0.42, 0.47, 0.52),
+		"ground_bottom": Color(0.22, 0.28, 0.22),
+		"sun_color": Color(0.86, 0.9, 0.96),
+		"sun_energy": 0.6,
+		"ambient_color": Color(0.6, 0.66, 0.74),
+		"ambient_energy": 0.8,
+		"fog_color": Color(0.38, 0.43, 0.48),
+		"fog_density_base": 0.0045,
+		"fog_density_max": 0.009,
+		"exposure": 0.9,
+		"adjustment_saturation": 1.08,
+		"shadow_opacity": 0.45,
+		"cloud_tint": Color(0.55, 0.58, 0.64),
+	},
+	"iftar": {
+		# Just after sunset: a violet-blue sky, an orange glow low in the west.
+		"sun_from": Vector3(0.9, 0.08, 0.42),
+		"sky_top": Color(0.14, 0.16, 0.42),
+		"sky_horizon": Color(0.96, 0.5, 0.34),
+		"ground_bottom": Color(0.14, 0.12, 0.16),
+		"sun_color": Color(1.0, 0.56, 0.4),
+		"sun_energy": 0.8,
+		"ambient_color": Color(0.66, 0.56, 0.74),
+		"ambient_energy": 0.85,
+		"fog_color": Color(0.6, 0.42, 0.52),
+		"fog_density_base": 0.004,
+		"fog_density_max": 0.008,
+		"exposure": 1.06,
+		"adjustment_saturation": 1.2,
+		"cloud_tint": Color(0.86, 0.6, 0.7),
+		"stars": true,
+	},
+	"eid_night": {
+		# A clear festival night: deep blue, a little brighter than a plain
+		# night so the fireworks and the moon read.
+		"sun_from": Vector3(-0.4, 0.6, 0.6),
+		"sky_top": Color(0.04, 0.06, 0.2),
+		"sky_horizon": Color(0.2, 0.2, 0.42),
+		"ground_bottom": Color(0.06, 0.06, 0.1),
+		"sun_color": Color(0.7, 0.76, 1.0),
+		"sun_energy": 0.6,
+		"ambient_color": Color(0.56, 0.58, 0.84),
+		"ambient_energy": 1.0,
+		"fog_color": Color(0.14, 0.15, 0.3),
+		"fog_density_base": 0.004,
+		"fog_density_max": 0.008,
+		"exposure": 1.14,
+		"adjustment_saturation": 1.16,
+		"cloud_tint": Color(0.26, 0.28, 0.46),
+		"stars": true,
+	},
+}
+
 
 func _ready() -> void:
 	add_to_group("environment_effects")
@@ -248,8 +377,8 @@ var _mix_sky: ProceduralSkyMaterial = null
 func apply_time_mix(from_time: String, to_time: String, mix: float) -> void:
 	if _environment == null:
 		return
-	var a: Dictionary = TIME_PRESETS.get(from_time, TIME_PRESETS["noon"])
-	var b: Dictionary = TIME_PRESETS.get(to_time, a)
+	var a: Dictionary = TIME_PRESETS.get(from_time, THEME_PRESETS.get(from_time, TIME_PRESETS["noon"]))
+	var b: Dictionary = TIME_PRESETS.get(to_time, THEME_PRESETS.get(to_time, a))
 	var t := clampf(mix, 0.0, 1.0)
 	if _mix_sky == null:
 		_mix_sky = ProceduralSkyMaterial.new()
@@ -264,7 +393,7 @@ func apply_time_mix(from_time: String, to_time: String, mix: float) -> void:
 	_mix_sky.sky_horizon_color = horizon
 	_mix_sky.ground_bottom_color = (a["ground_bottom"] as Color).lerp(b["ground_bottom"], t)
 	_mix_sky.ground_horizon_color = horizon
-	_mix_sky.sun_angle_max = lerpf(20.0 if from_time != "night" else 6.0, 20.0 if to_time != "night" else 6.0, t)
+	_mix_sky.sun_angle_max = lerpf(6.0 if from_time.ends_with("night") else 20.0, 6.0 if to_time.ends_with("night") else 20.0, t)
 	_environment.ambient_light_color = (a["ambient_color"] as Color).lerp(b["ambient_color"], t)
 	# extreme_dark (Extreme's night event only): a truly dark night.
 	_environment.ambient_light_energy = lerpf(float(a["ambient_energy"]), float(b["ambient_energy"]), t) * (1.0 - 0.8 * extreme_dark)
