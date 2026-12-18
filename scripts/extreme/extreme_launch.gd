@@ -130,6 +130,23 @@ func _left(label: Label) -> Label:
 	return label
 
 
+## A small flat pill for the twelve theme chips (the Kenney panel's
+## corners need a button about 50 px tall, too tall for four rows here).
+func _skin_chip(chip: Button, tint: Color, chosen: bool) -> void:
+	var edge := COL_GOLD if chosen else Color(1.0, 1.0, 1.0, 0.18)
+	var normal := KidUI.make_style(tint, edge, 3 if chosen else 1, 12, 6)
+	normal.content_margin_top = 2
+	normal.content_margin_bottom = 2
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = tint.lightened(0.12)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = tint.darkened(0.15)
+	chip.add_theme_stylebox_override("normal", normal)
+	chip.add_theme_stylebox_override("hover", hover)
+	chip.add_theme_stylebox_override("pressed", pressed)
+	chip.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+
 func _kenney_button(text: String, size: int, at: Vector2, button_size: Vector2) -> Button:
 	var button := Button.new()
 	button.focus_mode = Control.FOCUS_NONE
@@ -221,20 +238,25 @@ func _build() -> void:
 	theme_title.position = Vector2(1214, 522)
 	theme_title.size = Vector2(340, 38)
 	_root.add_child(theme_title)
+	# Twelve themes (time of day, weather, seasons, festivals): three
+	# small chips a row, four rows, above the records.
 	_theme_box = GridContainer.new()
-	_theme_box.columns = 2
+	_theme_box.columns = 3
 	_theme_box.position = Vector2(1210, 560)
-	_theme_box.add_theme_constant_override("h_separation", 10)
-	_theme_box.add_theme_constant_override("v_separation", 6)
+	_theme_box.add_theme_constant_override("h_separation", 6)
+	_theme_box.add_theme_constant_override("v_separation", 5)
 	_root.add_child(_theme_box)
 	for theme: String in ExtremeMaps.THEMES:
-		var chip := _kenney_button(str(ExtremeMaps.THEME_NAMES[theme]), 20, Vector2.ZERO, Vector2(170, 44))
-		chip.custom_minimum_size = Vector2(170, 44)
+		var chip := _kenney_button(str(ExtremeMaps.THEME_SHORT.get(theme, ExtremeMaps.THEME_NAMES[theme])), 17, Vector2.ZERO, Vector2(112, 33))
+		chip.custom_minimum_size = Vector2(112, 33)
+		chip.add_theme_constant_override("outline_size", 4)
+		_skin_chip(chip, TINT_CARD, false)
+		chip.tooltip_text = str(ExtremeMaps.THEME_NAMES[theme])
 		chip.set_meta("theme", theme)
 		chip.pressed.connect(_pick_theme.bind(theme))
 		_theme_box.add_child(chip)
 	var rec_panel := Panel.new()
-	rec_panel.position = Vector2(1210, 714)
+	rec_panel.position = Vector2(1210, 718)
 	rec_panel.size = Vector2(350, 136)
 	rec_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rec_panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(0.06, 0.05, 0.07, 0.72), COL_GOLD, 2, 22))
@@ -377,7 +399,7 @@ func _refresh() -> void:
 	for chip: Button in _theme_box.get_children():
 		var key := str(chip.get_meta("theme", ""))
 		var col: Color = ExtremeMaps.THEME_COLORS.get(key, TINT_CHOSEN)
-		KenneySkin.skin_button(chip, "grey_rect_flat", col.darkened(0.15) if key == theme else TINT_CARD)
+		_skin_chip(chip, col.darkened(0.15) if key == theme else TINT_CARD, key == theme)
 	_garage_button.visible = ride == "plane"
 	var diff := ExtremeMode.get_difficulty()
 	for key: String in _diff_buttons:
@@ -474,7 +496,7 @@ func _toggle_fps() -> void:
 	_refresh()
 
 
-## The aircraft garage: three aircraft and five paints, in a low panel so
+## The aircraft garage: six aircraft and five paints, in a low panel so
 ## the chosen aircraft stays in view on the stage above it.
 func _build_garage() -> void:
 	_garage_layer = Control.new()
@@ -488,59 +510,64 @@ func _build_garage() -> void:
 		if event is InputEventMouseButton and event.pressed:
 			_close_garage())
 	_garage_layer.add_child(dim)
+	# On the left, over the ride list, so the chosen aircraft stays in view
+	# in the middle of the screen while picking.
 	var panel := Panel.new()
-	panel.position = Vector2(250, 470)
-	panel.size = Vector2(1100, 410)
+	panel.position = Vector2(20, 118)
+	panel.size = Vector2(660, 632)
 	panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(0.08, 0.1, 0.16, 0.95), Color(0.36, 0.6, 1.0), 3, 28))
 	_garage_layer.add_child(panel)
-	var title := _label("বিমান গ্যারেজ", 34, COL_TEXT)
-	title.position = Vector2(250, 480)
-	title.size = Vector2(1100, 50)
+	var title := _label("বিমান গ্যারেজ", 32, COL_TEXT)
+	title.position = Vector2(20, 126)
+	title.size = Vector2(660, 48)
 	_garage_layer.add_child(title)
-	var x := 290.0
+	# Six aircraft in three rows of two.
+	var i := 0
 	for id: String in PlaneRig.PLANE_ORDER:
 		var info: Dictionary = PlaneRig.PLANES[id]
-		var button := _kenney_button("", 20, Vector2(x, 540), Vector2(330, 110))
-		var name_l := _label(str(info["name"]), 28, COL_TEXT)
-		name_l.position = Vector2(0, 6)
-		name_l.size = Vector2(330, 44)
+		var bx := 42.0 + float(i % 2) * 312.0
+		var by := 182.0 + float(i / 2) * 98.0
+		var button := _kenney_button("", 20, Vector2(bx, by), Vector2(304, 88))
+		var name_l := _label(str(info["name"]), 25, COL_TEXT)
+		name_l.position = Vector2(0, 4)
+		name_l.size = Vector2(304, 38)
 		button.add_child(name_l)
-		var line_l := _label(str(info["line"]), 17, COL_DIM, 4)
-		line_l.position = Vector2(10, 52)
-		line_l.size = Vector2(310, 50)
+		var line_l := _label(str(info["line"]), 16, COL_DIM, 4)
+		line_l.position = Vector2(10, 42)
+		line_l.size = Vector2(284, 40)
 		line_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.add_child(line_l)
 		button.pressed.connect(_pick_plane.bind(id))
 		_garage_layer.add_child(button)
 		_plane_buttons[id] = button
-		x += 345.0
-	var px := 330.0
+		i += 1
+	var px := 38.0
 	for id: String in PlaneRig.PAINT_ORDER:
 		var paint: Dictionary = PlaneRig.PAINTS[id]
-		var button := _kenney_button("", 18, Vector2(px, 668), Vector2(170, 84))
+		var button := _kenney_button("", 18, Vector2(px, 492), Vector2(120, 84))
 		var swatch := ColorRect.new()
 		swatch.color = paint["body"]
-		swatch.position = Vector2(12, 14)
-		swatch.size = Vector2(40, 40)
+		swatch.position = Vector2(10, 14)
+		swatch.size = Vector2(34, 40)
 		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(swatch)
 		var stripe := ColorRect.new()
 		stripe.color = paint["accent"]
-		stripe.position = Vector2(12, 54)
-		stripe.size = Vector2(40, 12)
+		stripe.position = Vector2(10, 54)
+		stripe.size = Vector2(34, 12)
 		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(stripe)
-		var name_l := _left(_label(str(paint["name"]), 19, COL_TEXT, 4))
-		name_l.position = Vector2(60, 0)
-		name_l.size = Vector2(108, 84)
+		var name_l := _left(_label(str(paint["name"]), 17, COL_TEXT, 4))
+		name_l.position = Vector2(50, 0)
+		name_l.size = Vector2(66, 84)
 		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		button.add_child(name_l)
 		button.pressed.connect(_pick_paint.bind(id))
 		_garage_layer.add_child(button)
 		_paint_buttons[id] = button
-		px += 190.0
-	var done := _kenney_button("ঠিক আছে", 28, Vector2(640, 776), Vector2(320, 88))
+		px += 126.0
+	var done := _kenney_button("ঠিক আছে", 28, Vector2(190, 630), Vector2(320, 84))
 	KenneySkin.skin_button(done, "grey_rect_flat", TINT_CHOSEN)
 	done.pressed.connect(_close_garage)
 	_garage_layer.add_child(done)

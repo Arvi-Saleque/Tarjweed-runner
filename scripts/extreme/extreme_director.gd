@@ -25,6 +25,8 @@ const Chime = preload("res://scripts/world/chime.gd")
 const ExtremeEvents = preload("res://scripts/extreme/extreme_events.gd")
 const ExtremeTrack = preload("res://scripts/extreme/extreme_track.gd")
 const HazardScript = preload("res://scripts/extreme/extreme_hazard.gd")
+const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
+const ThemeFXScript = preload("res://scripts/extreme/extreme_theme_fx.gd")
 
 const POWER_TIME := {"nitro": 4.0, "shield": 15.0, "magnet": 10.0, "slowmo": 5.0}
 const POWER_NAMES := {"nitro": "নাইট্রো", "shield": "ঢাল", "magnet": "চুম্বক", "slowmo": "স্লো মোশন"}
@@ -91,6 +93,7 @@ var _ride_lights: Node3D
 var top_speed_seen: float = 0.0
 var _nitro_fx: Node3D
 var _nitro_sparks: CPUParticles3D
+var _theme_fx: Node3D
 
 
 func _ready() -> void:
@@ -159,6 +162,12 @@ func _on_game_started() -> void:
 	_weather_now = ""
 	_sky_timer = 0.0
 	_update_sky(true)
+	# A season or festival theme's own touches (petals, moon, fireworks).
+	if is_instance_valid(_theme_fx):
+		_theme_fx.queue_free()
+	_theme_fx = Node3D.new()
+	_theme_fx.set_script(ThemeFXScript)
+	get_parent().add_child(_theme_fx)
 
 
 func curve_time() -> float:
@@ -791,7 +800,11 @@ func _update_sky(force: bool) -> void:
 		# Every night is properly dark (the headlights light the road); the
 		# night event is darker still.
 		_env_fx.set("extreme_dark", maxf(night_w, 0.55 * clampf(d - 1.0, 0.0, 1.0)))
-		if d < 0.0:
+		var look: Array = ExtremeMaps.theme_sky(ExtremeMaps.current_theme(), d)
+		if not look.is_empty():
+			# A season or a festival: its own sky (ExtremeMaps.theme_sky).
+			_env_fx.call("apply_time_mix", look[0], look[1], look[2])
+		elif d < 0.0:
 			# A morning map theme: soft dawn light easing to noon.
 			_env_fx.call("apply_time_mix", "morning", "noon", clampf(d + 1.0, 0.0, 1.0))
 		elif d <= 1.0:

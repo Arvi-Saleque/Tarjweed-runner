@@ -344,8 +344,26 @@ func _check_maps() -> void:
 		for id: String in ExtremeMaps.RIDE_MAPS[ride]:
 			if not ExtremeMaps.exists(id) or ExtremeMaps.name_of(id) == "":
 				ok_new = false
-	_check("maps: 6 runner and 6 bike maps, 8 car, 7 boat, Sajek for the plane", int(counts["runner"]) == 6 and int(counts["car"]) == 8
-		and int(counts["bike"]) == 6 and int(counts["boat"]) == 7 and int(counts["plane"]) == 1 and ok_new, str(counts))
+	_check("maps: 6 runner, 6 bike and 6 plane maps, 8 car, 7 boat", int(counts["runner"]) == 6 and int(counts["car"]) == 8
+		and int(counts["bike"]) == 6 and int(counts["boat"]) == 7 and int(counts["plane"]) == 6 and ok_new, str(counts))
+	# Phase 4: every plane map's own obstacles build, and each sky scene
+	# has its ground (water, street or cloud sea).
+	var base_kinds := ["balloon", "kite", "cloud_wall", "peak_low", "peak_mid", "cloud_tower"]
+	var props_ok := true
+	var props_detail := ""
+	var rng := RandomNumberGenerator.new()
+	for id: String in ExtremeMaps.RIDE_MAPS["plane"]:
+		for role: String in ["small", "top", "wall", "low", "mid", "tower"]:
+			var kind := ExtremeMaps.sky_prop(id, role)
+			if base_kinds.has(kind):
+				continue
+			var holder := Node3D.new()
+			rng.seed = 77
+			if not ExtremeMapProps.has(kind) or not ExtremeMapProps.build_into(holder, kind, rng) or holder.get_child_count() == 0:
+				props_ok = false
+				props_detail += "%s/%s=%s " % [id, role, kind]
+			holder.free()
+	_check("plane maps: every map's own obstacles build", props_ok, props_detail)
 	# Phase 2b: the bike's old village road is now the paddy path (the car
 	# keeps its own village road); every runner and bike map has its own
 	# dressed scene; the firefly village starts at night.
@@ -446,6 +464,22 @@ func _check_maps() -> void:
 			last = d
 			ct += 0.5
 	_check("themes: light changes smoothly", smooth)
+	# Phase 4: twelve themes, each with a short chip name and a sky.
+	var names_ok := ExtremeMaps.THEMES.size() == 12
+	for theme: String in ExtremeMaps.THEMES:
+		if not ExtremeMaps.THEME_SHORT.has(theme) or not ExtremeMaps.THEME_NAMES.has(theme) or not ExtremeMaps.THEME_COLORS.has(theme):
+			names_ok = false
+	_check("themes: twelve, each with a name, chip name and colour", names_ok)
+	var season_ok := true
+	for theme: String in ["spring", "autumn", "winter", "monsoon", "ramadan", "eid"]:
+		var sky := ExtremeMaps.theme_sky(theme, 0.0)
+		if sky.size() != 3 or str(sky[0]) == "":
+			season_ok = false
+	_check("themes: each season and festival has its own sky", season_ok)
+	_check("themes: Ramadan and Eid are evening-to-night, winter is foggy",
+		ExtremeMaps.theme_daylight("ramadan", 30.0) >= 1.0 and ExtremeMaps.theme_daylight("eid", 30.0) >= 1.0
+		and ExtremeMaps.theme_fog("winter", 0.0) >= 0.5,
+		"%.1f %.1f %.2f" % [ExtremeMaps.theme_daylight("ramadan", 30.0), ExtremeMaps.theme_daylight("eid", 30.0), ExtremeMaps.theme_fog("winter", 0.0)])
 	# The plane's garage.
 	var keep_plane := PlaneRig.get_plane()
 	var keep_paint := PlaneRig.get_paint()
@@ -459,7 +493,8 @@ func _check_maps() -> void:
 		if m.get_child_count() == 0:
 			models_ok = false
 		m.free()
-	_check("garage: all three aircraft load", models_ok)
+	_check("garage: all six aircraft load", models_ok and PlaneRig.PLANE_ORDER.size() == 6, str(PlaneRig.PLANE_ORDER))
+	_check("garage: the stunt plane is marked for its roll and smoke", bool(PlaneRig.PLANES["stunt"].get("stunt", false)))
 	PlaneRig.set_plane(keep_plane)
 	PlaneRig.set_paint(keep_paint)
 	# Learning is not touched by any of this.
@@ -478,9 +513,14 @@ func _check_plane_rows(seeds: int, seconds: float) -> void:
 	var types := {}
 	var first_fail := ""
 	var keep_diff := ExtremeMode.get_difficulty()
+	var keep_plane_map := ExtremeMode.get_place("plane")
 	for diff: String in ["hard", "extreme", "nightmare"]:
 		ExtremeMode.set_difficulty(diff)
 		for seed_value in seeds:
+			# Each seed flies a different plane map, so every map's own
+			# obstacles are walked too.
+			var plane_maps: Array = ExtremeMaps.RIDE_MAPS["plane"]
+			ExtremeMode.set_place("plane", str(plane_maps[seed_value % plane_maps.size()]))
 			var metres := 0.0
 			var tt := 0.0
 			while tt < seconds:
@@ -522,6 +562,7 @@ func _check_plane_rows(seeds: int, seconds: float) -> void:
 					next = [int(row["safe"])]
 				can = next
 	ExtremeMode.set_difficulty(keep_diff)
+	ExtremeMode.set_place("plane", keep_plane_map)
 	_check("plane: every row has a free cell the plane can reach (%d rows, 3 levels)" % rows, dead == 0 and rows > 100, first_fail)
 	var want := ["scatter", "cloud_wall", "peaks", "tower", "ring", "kites"]
 	var missing := []

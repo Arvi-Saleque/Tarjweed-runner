@@ -28,6 +28,10 @@ extends RefCounted
 ## and three boat maps (Kaptai lake, Jaflong, the firefly river), and
 ## rebuilt the boat's guava canal as Extreme's own floating guava market
 ## (same id, so a saved choice still opens it).
+## Phase 4 added five plane maps (the Padma and Meghna, over the Sundarbans,
+## the Bay of Bengal, the storm sky, Dhaka at night), each with its own sky
+## kit (the obstacles the plane rows use there), and six seasonal and
+## festival themes (spring, autumn, winter, monsoon, Ramadan, Eid).
 
 const RIDES: Array[String] = ["runner", "car", "bike", "boat", "plane"]
 
@@ -148,7 +152,40 @@ const MAPS := {
 		"line": "মেঘের ওপর দিয়ে পাহাড়ের চূড়া পেরিয়ে", "accent": Color("7FB8FF"), "sky": true,
 		"track": {"piece_chance": 0.0, "pieces": {}, "hill": 1.2, "turn": 1.2},
 		"blocks": ["balloon", "cloud_wall", "peak", "kite"]},
+	"padma_sky": {"ride": "plane", "scene": "sky_padma", "name": "পদ্মা-মেঘনার আকাশ", "short": "পদ্মা-মেঘনা",
+		"line": "নদীর ওপর দিয়ে, পালতোলা নৌকা আর চর পেরিয়ে", "accent": Color("4FC3C9"), "sky": true,
+		"track": {"piece_chance": 0.0, "pieces": {}, "hill": 0.5, "turn": 1.5},
+		"sky_kit": {"small": "gull_flock", "top": "kite", "wall": "cloud_wall", "low": "sail_low", "mid": "sail_mid", "tower": "cloud_tower"},
+		"blocks": ["gull_flock", "kite", "sail_low", "cloud_wall"]},
+	"sundarbans_sky": {"ride": "plane", "scene": "sky_sundarbans", "name": "সুন্দরবনের ওপর দিয়ে", "short": "সুন্দরবন",
+		"line": "ম্যানগ্রোভের মাথা ছুঁয়ে, ঈগলের পাশ কাটিয়ে", "accent": Color("4FA36B"), "sky": true,
+		"track": {"piece_chance": 0.0, "pieces": {}, "hill": 0.4, "turn": 1.2},
+		"sky_kit": {"small": "eagle", "top": "eagle", "wall": "mist_wall", "low": "mangrove_low", "mid": "mangrove_mid", "tower": "cloud_tower"},
+		"blocks": ["eagle", "mangrove_low", "mist_wall"]},
+	"bay_sky": {"ride": "plane", "scene": "sky_bay", "name": "বঙ্গোপসাগরের ওপর", "short": "বঙ্গোপসাগর",
+		"line": "নীল সাগর, জাহাজের মাস্তুল আর গাঙচিলের ঝাঁক", "accent": Color("2E9BD6"), "sky": true,
+		"track": {"piece_chance": 0.0, "pieces": {}, "hill": 0.6, "turn": 1.6},
+		"sky_kit": {"small": "gull_flock", "top": "gull_flock", "wall": "cloud_wall", "low": "ship_low", "mid": "ship_mid", "tower": "cloud_tower"},
+		"blocks": ["gull_flock", "ship_low", "cloud_wall"]},
+	"storm_sky": {"ride": "plane", "scene": "sky_storm", "name": "ঝড়ের আকাশ", "short": "ঝড়ের আকাশ",
+		"line": "কালো মেঘ, বিদ্যুৎ আর দমকা হাওয়ার ভেতর দিয়ে", "accent": Color("7A7FC0"), "sky": true, "theme": "monsoon",
+		"track": {"piece_chance": 0.0, "pieces": {}, "hill": 1.4, "turn": 1.0},
+		"sky_kit": {"small": "storm_puff", "top": "storm_puff", "wall": "storm_wall", "low": "storm_peak_low", "mid": "storm_peak_mid", "tower": "cloud_tower"},
+		"blocks": ["storm_puff", "storm_wall", "storm_peak_low"]},
+	"dhaka_night_sky": {"ride": "plane", "scene": "sky_dhaka", "name": "ঢাকার রাতের আকাশ", "short": "ঢাকার রাত",
+		"line": "আলো জ্বলা ছাদের ওপর দিয়ে, ফানুস আর ঘুড়ির ফাঁকে", "accent": Color("FFB547"), "sky": true, "theme": "night",
+		"track": {"piece_chance": 0.0, "pieces": {}, "hill": 0.3, "turn": 1.3},
+		"sky_kit": {"small": "sky_lantern", "top": "kite", "wall": "cloud_wall", "low": "roof_low", "mid": "roof_mid", "tower": "tower_block"},
+		"blocks": ["sky_lantern", "kite", "roof_low", "tower_block"]},
 }
+
+## The plane's obstacles by role, for the maps that don't name their own:
+## small (one cell), top (the top height), wall (a whole height), low and
+## mid (rising from below to the low or the middle height), tower (every
+## height of one lane).
+const SKY_KIT := {"small": "balloon", "top": "kite", "wall": "cloud_wall", "low": "peak_low", "mid": "peak_mid", "tower": "cloud_tower"}
+## The scenes the plane flies over (no road: the ground is far below).
+const SKY_SCENES: Array[String] = ["sajek", "sky_padma", "sky_sundarbans", "sky_bay", "sky_storm", "sky_dhaka"]
 
 ## The maps of each ride, in the order the map cards show them (the old
 ## maps first, so a returning player finds their map where it was).
@@ -157,13 +194,14 @@ const RIDE_MAPS := {
 	"car": ["marine_drive", "village_road", "padma_bridge", "karnaphuli_tunnel", "bandarban", "dhaka_city", "sajek_road", "kuakata"],
 	"bike": ["tea_garden", "paddy_path", "madhupur", "kaptai", "bamboo_forest", "nilgiri"],
 	"boat": ["haor", "guava_canal", "sundarbans_canal", "st_martin", "kaptai_lake", "jaflong", "firefly_river"],
-	"plane": ["sajek_sky"],
+	"plane": ["sajek_sky", "padma_sky", "sundarbans_sky", "bay_sky", "storm_sky", "dhaka_night_sky"],
 }
 
 ## The new ScenePlace ids (only Extreme builds these places).
 const NEW_SCENES: Array[String] = ["mustard", "mahasthangarh", "padma", "karnaphuli", "madhupur", "kaptai", "sundarbans_canal", "st_martin", "sajek",
 	"mela", "sundarbans_trail", "madhabkunda", "firefly", "tea_estate", "paddy", "bamboo", "nilgiri",
-	"bandarban", "dhaka", "sajek_road", "kuakata", "guava_market", "kaptai_lake", "jaflong", "firefly_river"]
+	"bandarban", "dhaka", "sajek_road", "kuakata", "guava_market", "kaptai_lake", "jaflong", "firefly_river",
+	"sky_padma", "sky_sundarbans", "sky_bay", "sky_storm", "sky_dhaka"]
 
 ## Saved map ids that a later phase replaced, per ride (old -> new), so a
 ## saved choice still opens the map that took its place.
@@ -177,14 +215,29 @@ const WATER_SCENES: Array[String] = ["sundarbans_canal", "st_martin", "guava_mar
 ## auto: the sky changes on its own over the run (noon, sunset, rain, storm,
 ## fog, night), as before. The other themes set how the run starts and what
 ## the weather turns into as it gets harder.
-const THEMES: Array[String] = ["auto", "morning", "golden", "night", "rain", "fog"]
+## Phase 4's seasons and festivals: spring (red shimul petals, a
+## kalboishakhi storm late in the run), autumn (a clear blue sky, white kash
+## fluff), winter (a thick morning fog that lifts and comes back), monsoon
+## (rain from the start), Ramadan (iftar dusk into night, a crescent moon,
+## lanterns) and Eid (a clear night, the moon, fireworks).
+const THEMES: Array[String] = ["auto", "morning", "golden", "night", "rain", "fog",
+	"spring", "autumn", "winter", "monsoon", "ramadan", "eid"]
 const THEME_NAMES := {
 	"auto": "দিন থেকে রাত", "morning": "সকাল", "golden": "সোনালি বিকেল",
 	"night": "রাত", "rain": "বৃষ্টি", "fog": "কুয়াশা",
+	"spring": "বসন্ত", "autumn": "শরৎ", "winter": "শীত", "monsoon": "বর্ষা",
+	"ramadan": "রমজান", "eid": "ঈদ",
+}
+## Short names for the small theme chips.
+const THEME_SHORT := {
+	"auto": "দিন-রাত", "morning": "সকাল", "golden": "বিকেল", "night": "রাত", "rain": "বৃষ্টি", "fog": "কুয়াশা",
+	"spring": "বসন্ত", "autumn": "শরৎ", "winter": "শীত", "monsoon": "বর্ষা", "ramadan": "রমজান", "eid": "ঈদ",
 }
 const THEME_COLORS := {
 	"auto": Color("FF8A3D"), "morning": Color("FFD27A"), "golden": Color("FFB03A"),
 	"night": Color("6E7BFF"), "rain": Color("5FA8E8"), "fog": Color("B9C3CC"),
+	"spring": Color("FF6F7D"), "autumn": Color("8FD3FF"), "winter": Color("D4E4F0"),
+	"monsoon": Color("3F86C8"), "ramadan": Color("A08CFF"), "eid": Color("FFD24A"),
 }
 const KEY_THEME := "extreme_theme_%s"
 
@@ -222,6 +275,23 @@ static func is_new_scene(scene: String) -> bool:
 
 static func is_water_scene(scene: String) -> bool:
 	return WATER_SCENES.has(scene)
+
+
+## The water (Padma, Sundarbans, the Bay) and the street (Dhaka) under
+## the Phase 4 sky maps, from the plane's ground (y = 0).
+const SKY_WATER_Y := -1.2
+const SKY_STREET_Y := -7.0
+
+
+static func is_sky_scene(scene: String) -> bool:
+	return SKY_SCENES.has(scene)
+
+
+## The plane obstacle a map uses for a role (small, top, wall, low, mid,
+## tower); the Sajek kit where the map names none.
+static func sky_prop(map_id: String, role: String) -> String:
+	var own: Dictionary = info(map_id).get("sky_kit", {})
+	return str(own.get(role, SKY_KIT.get(role, "balloon")))
 
 
 ## The map an Extreme run plays now (the chosen ride's chosen map).
@@ -309,6 +379,30 @@ static func theme_weather(theme: String, ct: float) -> String:
 			if ct < 100.0:
 				return "sun"
 			return "rain" if fmod(ct - 100.0, 70.0) < 40.0 else "sun"
+		"spring":
+			# A clear spring day, then the kalboishakhi: a sudden storm.
+			if ct < 130.0:
+				return "sun"
+			return "storm" if fmod(ct - 130.0, 80.0) < 45.0 else "rain"
+		"autumn":
+			if ct < 150.0:
+				return "sun"
+			return "rain" if fmod(ct - 150.0, 90.0) < 35.0 else "sun"
+		"winter":
+			# Dry: the fog is winter's danger.
+			return "sun"
+		"monsoon":
+			if ct < 50.0:
+				return "rain"
+			return "storm" if fmod(ct - 50.0, 60.0) < 35.0 else "rain"
+		"ramadan":
+			if ct < 160.0:
+				return "sun"
+			return "rain" if fmod(ct - 160.0, 80.0) < 40.0 else "sun"
+		"eid":
+			if ct < 170.0:
+				return "sun"
+			return "rain" if fmod(ct - 170.0, 90.0) < 35.0 else "sun"
 	return ""
 
 
@@ -327,6 +421,21 @@ static func theme_fog(theme: String, ct: float) -> float:
 			return clampf((ct - 40.0) / 40.0, 0.0, 1.0) * 0.5
 		"fog":
 			return clampf(0.55 + ct / 200.0, 0.0, 1.0)
+		"spring":
+			return 0.0 if ct < 130.0 else 0.25
+		"autumn":
+			return 0.0 if ct < 150.0 else 0.2
+		"winter":
+			# Thick at dawn, lifting by the first minute, thickening again.
+			if ct < 60.0:
+				return lerpf(0.75, 0.3, ct / 60.0)
+			return clampf(0.3 + (ct - 60.0) / 220.0, 0.0, 0.75)
+		"monsoon":
+			return clampf(0.3 + ct / 300.0, 0.0, 0.6)
+		"ramadan":
+			return 0.0 if ct < 160.0 else 0.25
+		"eid":
+			return 0.0 if ct < 170.0 else 0.2
 	return -1.0
 
 
@@ -343,4 +452,37 @@ static func theme_daylight(theme: String, ct: float) -> float:
 			return lerpf(0.3, 1.2, clampf(ct / 200.0, 0.0, 1.0))
 		"fog":
 			return lerpf(-0.6, 0.4, clampf(ct / 160.0, 0.0, 1.0))
+		"spring":
+			return lerpf(-0.3, 0.7, clampf(ct / 200.0, 0.0, 1.0))
+		"autumn":
+			return lerpf(-0.2, 0.6, clampf(ct / 200.0, 0.0, 1.0))
+		"winter":
+			return lerpf(-1.0, -0.3, clampf(ct / 160.0, 0.0, 1.0))
+		"monsoon":
+			return lerpf(0.2, 0.9, clampf(ct / 200.0, 0.0, 1.0))
+		"ramadan":
+			# Iftar: the sun just down, the sky deepening into night.
+			return lerpf(1.0, 2.0, clampf(ct / 100.0, 0.0, 1.0))
+		"eid":
+			return 2.0
 	return -9.0
+
+
+## The sky presets a seasonal or festival theme is drawn with, for daylight
+## d: [from, to, mix] for EnvironmentEffects.apply_time_mix, or [] where the
+## theme uses the plain morning / noon / evening / night presets.
+static func theme_sky(theme: String, d: float) -> Array:
+	match theme:
+		"spring":
+			return ["spring_day", "evening", clampf(d - 0.2, 0.0, 1.0)]
+		"autumn":
+			return ["autumn_day", "evening", clampf(d - 0.3, 0.0, 1.0)]
+		"winter":
+			return ["winter_dawn", "winter_day", clampf(d + 1.0, 0.0, 1.0)]
+		"monsoon":
+			return ["monsoon_day", "evening", clampf(d - 0.4, 0.0, 1.0) * 0.6]
+		"ramadan":
+			return ["iftar", "night", clampf(d - 1.0, 0.0, 1.0)]
+		"eid":
+			return ["eid_night", "eid_night", 1.0]
+	return []

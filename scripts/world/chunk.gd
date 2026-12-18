@@ -38,7 +38,7 @@ func setup(p_index: int, p_length: float, p_width: float, p_safe: bool, generato
 	# Extreme's own maps (padma, sajek...) dress themselves (ExtremeMapDress).
 	var place: String = ScenePlace.current_place()
 	if GameManager.is_extreme_mode() and ExtremeMapDress.handles(place):
-		if place != "sajek":
+		if not ExtremeMapDress.is_sky(place):
 			_create_ground()
 			_create_path_edges()
 		ExtremeMapDress.ground(self, place, chunk_length, path_width)

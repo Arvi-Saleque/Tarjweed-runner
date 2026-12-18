@@ -11,6 +11,8 @@ extends Node
 ##   speeds through the phases (calm noon to storm at night) and ends.
 
 const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
+const ExtremeMapsScript = preload("res://scripts/extreme/extreme_maps.gd")
+const PlaneRig = preload("res://scripts/extreme/plane_rig.gd")
 
 var _out: String = ""
 
@@ -28,7 +30,13 @@ func _move_to_root() -> void:
 	root.add_child(stand_in)
 	get_tree().current_scene = stand_in
 	_out = OS.get_environment("EXTREME_OUT")
-	if OS.get_environment("EXTREME_VIDEO") == "phase3":
+	if OS.get_environment("EXTREME_VIDEO") == "phase4":
+		_phase4_video.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "phase4":
+		_phase4_shots.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "themes":
+		_theme_shots.call_deferred()
+	elif OS.get_environment("EXTREME_VIDEO") == "phase3":
 		_phase3_video.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "phase3":
 		_phase3_shots.call_deferred()
@@ -578,6 +586,12 @@ func _maps() -> void:
 		["boat", "kaptai_lake", 6.0, "85_boat_kaptai_lake"],
 		["boat", "jaflong", 6.0, "86_boat_jaflong"],
 		["boat", "firefly_river", 6.0, "87_boat_firefly_river"],
+		# Phase 4: the new plane maps.
+		["plane", "padma_sky", 6.0, "100_plane_padma"],
+		["plane", "sundarbans_sky", 6.0, "101_plane_sundarbans"],
+		["plane", "bay_sky", 6.0, "102_plane_bay"],
+		["plane", "storm_sky", 6.0, "103_plane_storm"],
+		["plane", "dhaka_night_sky", 6.0, "104_plane_dhaka_night"],
 	]
 	# The old maps too, for the map card pictures.
 	if OS.get_environment("EXTREME_MAPS_ALL") == "1":
@@ -788,6 +802,118 @@ func _phase3_video() -> void:
 		await _start_run()
 		await _autopilot(5.0)
 		GameManager.go_to_menu()
+	ExtremeMode.time_offset = 0.0
+	ExtremeMode.set_ride("car")
+	get_tree().quit(0)
+
+
+## Phase 4 start screen (EXTREME_SHOTS=phase4): the plane's six map cards,
+## the twelve theme chips, and the garage with the three new planes.
+func _phase4_shots() -> void:
+	_settings()
+	await _frames(5)
+	var home := _home()
+	await _seconds(1.0)
+	ExtremeMode.set_difficulty("extreme")
+	home.call("_open_extreme")
+	await _seconds(2.0)
+	var launch: Node = home.get_node("ExtremeLaunch")
+	launch.call("_pick_ride", "plane")
+	launch.call("_pick_place", "dhaka_night_sky")
+	await _seconds(1.6)
+	await _shot("110_launch_plane")
+	launch.call("_pick_theme", "eid")
+	await _seconds(0.6)
+	await _shot("111_launch_theme_eid")
+	launch.call("_pick_theme", ExtremeMapsScript.default_theme("dhaka_night_sky"))
+	launch.call("_open_garage")
+	for entry: Array in [["seaplane", "sky"], ["biplane", "sunset"], ["stunt", "forest"]]:
+		launch.call("_pick_plane", str(entry[0]))
+		launch.call("_pick_paint", str(entry[1]))
+		await _seconds(1.4)
+		await _shot("112_garage_%s" % entry[0])
+	launch.call("_pick_plane", "small")
+	launch.call("_pick_paint", "sky")
+	launch.call("_close_garage")
+	get_tree().quit(0)
+
+
+## The six new themes on one plane map (EXTREME_SHOTS=themes;
+## EXTREME_THEME_MAP picks the map, padma_sky by default).
+func _theme_shots() -> void:
+	_settings()
+	await _frames(5)
+	var map_id := OS.get_environment("EXTREME_THEME_MAP")
+	if map_id.is_empty():
+		map_id = "padma_sky"
+	var plane := OS.get_environment("EXTREME_THEME_PLANE")
+	if not plane.is_empty():
+		PlaneRig.set_plane(plane)
+	var wait := float(OS.get_environment("EXTREME_MAP_WAIT")) if OS.get_environment("EXTREME_MAP_WAIT") != "" else 6.0
+	var themes := OS.get_environment("EXTREME_THEMES")
+	var list: Array = ["spring", "autumn", "winter", "monsoon", "ramadan", "eid"] if themes.is_empty() else Array(themes.split(","))
+	var n := 120
+	for theme: String in list:
+		ExtremeMapsScript.override_theme = theme
+		ExtremeMode.set_ride("plane")
+		ExtremeMode.set_place("plane", map_id)
+		ExtremeMode.time_offset = 6.0
+		await _start_run()
+		await _autopilot(wait)
+		await _shot("%d_theme_%s" % [n, theme])
+		n += 1
+		ExtremeMode.time_offset = 0.0
+		GameManager.go_to_menu()
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.5)
+	ExtremeMapsScript.override_theme = ""
+	PlaneRig.set_plane("small")
+	ExtremeMode.set_ride("car")
+	get_tree().quit(0)
+
+
+## Phase 4 video (EXTREME_VIDEO=phase4, with --write-movie): the plane's
+## map cards, themes and garage, then a few seconds of each new map, the
+## stunt plane's roll and two festival themes.
+func _phase4_video() -> void:
+	_settings()
+	var festival: GDScript = load("res://scripts/family/festival.gd")
+	festival.mark_story_seen(festival.get_today())
+	await _frames(3)
+	var home := _home()
+	await _seconds(1.5)
+	home.call("_open_extreme")
+	await _seconds(2.0)
+	var launch: Node = home.get_node_or_null("ExtremeLaunch")
+	if launch:
+		launch.call("_pick_ride", "plane")
+		for id: String in ["padma_sky", "bay_sky", "dhaka_night_sky"]:
+			launch.call("_pick_place", id)
+			await _seconds(1.2)
+		launch.call("_open_garage")
+		for id: String in ["seaplane", "biplane", "stunt"]:
+			launch.call("_pick_plane", id)
+			await _seconds(1.2)
+		launch.call("_pick_plane", "small")
+		launch.call("_close_garage")
+		await _seconds(0.6)
+	home.queue_free()
+	var runs := [["padma_sky", "", "seaplane"], ["sundarbans_sky", "", "small"], ["bay_sky", "", "biplane"],
+			["storm_sky", "", "stunt"], ["dhaka_night_sky", "", "private"], ["padma_sky", "spring", "small"],
+			["bay_sky", "eid", "stunt"]]
+	for entry: Array in runs:
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.3)
+		ExtremeMapsScript.override_theme = str(entry[1])
+		PlaneRig.set_plane(str(entry[2]))
+		ExtremeMode.set_ride("plane")
+		ExtremeMode.set_place("plane", str(entry[0]))
+		ExtremeMode.time_offset = 6.0
+		await _start_run()
+		await _autopilot(5.0)
+		GameManager.go_to_menu()
+	ExtremeMapsScript.override_theme = ""
+	PlaneRig.set_plane("small")
 	ExtremeMode.time_offset = 0.0
 	ExtremeMode.set_ride("car")
 	get_tree().quit(0)
