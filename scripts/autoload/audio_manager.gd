@@ -811,6 +811,12 @@ func _connect_game_signals() -> void:
 
 func _on_game_started() -> void:
 	_speed_milestone_last = 0
+	if GameManager.is_extreme_mode():
+		# Extreme has its own sound (ExtremeAudio: the ride, the place, the
+		# weather), so the letters game's birds / pond track and wind stay off.
+		_in_gameplay_music = true
+		fade_out_music(0.6)
+		return
 	start_gameplay_music()
 	start_wind_ambient()
 

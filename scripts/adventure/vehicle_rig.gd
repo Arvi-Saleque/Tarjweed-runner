@@ -21,6 +21,7 @@ const VehicleBuilder = preload("res://scripts/adventure/vehicle_builder.gd")
 const SeatedPoseScript = preload("res://scripts/adventure/seated_pose.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
+const ExtremeGarage = preload("res://scripts/extreme/extreme_garage.gd")
 
 const WHEEL_RADIUS: float = 0.34
 const MODE_SCALE: Dictionary = {"car": 1.15, "bike": 1.08, "boat": 1.3}
@@ -54,9 +55,15 @@ var _scroll: float = 0.0
 func setup(player: Node3D, player_model: Node3D, preview_info: Dictionary = {}) -> void:
 	name = "VehicleRig"
 	_player = player
-	info = preview_info if not preview_info.is_empty() else VehicleCatalog.current()
+	info = preview_info
+	if info.is_empty():
+		# Extreme has its own garage (every ride open, nobody riding on it).
+		if GameManager.is_extreme_mode() and ExtremeGarage.has_garage(AdventureMode.get_mode()):
+			info = ExtremeGarage.current(AdventureMode.get_mode())
+		if info.is_empty():
+			info = VehicleCatalog.current()
 	mode = str(info.get("mode", AdventureMode.get_mode()))
-	vehicle = VehicleBuilder.build(info)
+	vehicle = ExtremeGarage.build(info) if bool(info.get("extreme_garage", false)) else VehicleBuilder.build(info)
 	# Kid-sized vehicles look a little bigger next to the (big-headed) hero.
 	vehicle.scale = Vector3.ONE * float(MODE_SCALE.get(mode, 1.0))
 	add_child(vehicle)
@@ -137,12 +144,13 @@ func _build_wake() -> void:
 	if GraphicsSettings.get_level() == "low":
 		return
 	_wake = _foam_particles(36, 1.6, Vector2(0.55, 0.30))
-	_wake.position = Vector3(0, 0.03, 1.5 * float(MODE_SCALE["boat"]))
+	var half: float = float(vehicle.get_meta("boat_length", 3.0)) * 0.5
+	_wake.position = Vector3(0, 0.03, half * float(MODE_SCALE["boat"]))
 	_wake.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	_wake.emission_box_extents = Vector3(0.35, 0.0, 0.1)
 	add_child(_wake)
 	_bow_splash = _foam_particles(14, 0.5, Vector2(0.22, 0.22))
-	_bow_splash.position = Vector3(0, 0.12, -1.35 * float(MODE_SCALE["boat"]))
+	_bow_splash.position = Vector3(0, 0.12, -half * 0.9 * float(MODE_SCALE["boat"]))
 	_bow_splash.spread = 60.0
 	_bow_splash.gravity = Vector3(0, -6.0, 0)
 	add_child(_bow_splash)
