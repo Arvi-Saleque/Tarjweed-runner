@@ -525,6 +525,25 @@ func _check_maps() -> void:
 		and (GarageScript.call("get_rides", "bike") as Array).size() == 1
 		and (GarageScript.call("get_rides", "boat") as Array).size() == 6)
 	_check("garage: the runner has no garage", not bool(GarageScript.call("has_garage", "runner")))
+	# Kenney's pale watercraft colours wash out white in the sun: every boat
+	# surface that the player sees gets a deeper colour.
+	var pale: Array[String] = []
+	for entry: Dictionary in GarageScript.call("get_rides", "boat"):
+		var info: Dictionary = entry.duplicate()
+		info.merge({"mode": "boat", "paint": "own", "extreme_garage": true}, true)
+		var m: Node3D = GarageScript.call("build", info)
+		if m == null:
+			continue
+		for node: Node in m.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			for i in mi.mesh.get_surface_count():
+				var mat: Material = mi.get_active_material(i)
+				if mat is BaseMaterial3D and (mat as BaseMaterial3D).albedo_color.v > 0.7:
+					pale.append("%s/%s" % [str(entry["id"]), mat.resource_name])
+		m.free()
+	_check("garage: no boat surface is pale enough to glare white", pale.is_empty(), str(pale))
 	var keep_boat: String = GarageScript.call("get_selected", "boat")
 	var keep_boat_paint: String = GarageScript.call("get_paint", "boat")
 	GarageScript.call("select", "boat", "tug")

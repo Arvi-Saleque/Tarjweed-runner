@@ -15,7 +15,7 @@ extends RefCounted
 
 const VehicleBuilder = preload("res://scripts/adventure/vehicle_builder.gd")
 
-const DECK := Color(0.58, 0.52, 0.45)
+const DECK := Color(0.32, 0.25, 0.18)
 const KEY_RIDE := "extreme_garage_%s"
 const KEY_PAINT := "extreme_garage_%s_paint"
 
@@ -208,6 +208,10 @@ static func _build_boat(root: Node3D, info: Dictionary, paint_id: String, paint:
 				# The light grey deck glares white in the sun from the chase
 				# camera; a warm teak-grey keeps the boat's shape readable.
 				mi.set_surface_override_material(i, _hull_paint(src, DECK))
+			else:
+				# Kenney's watercraft colours are pale pastels (value ~0.9):
+				# over bright water in the midday sun they read as plain white.
+				mi.set_surface_override_material(i, _boat_tone(src))
 	root.set_meta("seat", Vector3(0, 0.3, 0.2))
 	root.set_meta("kenney", path)
 	root.set_meta("boat_length", box.size.z * s)
@@ -264,9 +268,31 @@ static func _hull_paint(src: Material, color: Color) -> StandardMaterial3D:
 		return _materials[key]
 	var m := (src.duplicate() as StandardMaterial3D) if src is StandardMaterial3D else StandardMaterial3D.new()
 	m.albedo_color = color
-	m.roughness = 0.3
-	m.metallic = 0.1
-	m.rim_enabled = true
-	m.rim = 0.25
+	m.roughness = 0.55
+	m.metallic = 0.0
+	m.rim_enabled = false
+	_materials[key] = m
+	return m
+
+
+## A deeper, richer copy of one of the watercraft kit's pale colours, so the
+## boat keeps its colours in the sun instead of washing out white.
+static func _boat_tone(src: Material) -> Material:
+	if not src is StandardMaterial3D:
+		return src
+	var key := "boat_tone_%s" % src.resource_name
+	if _materials.has(key):
+		return _materials[key]
+	var m := (src as StandardMaterial3D).duplicate() as StandardMaterial3D
+	var c: Color = m.albedo_color
+	if src.resource_name == "Glass":
+		m.albedo_color = Color(0.22, 0.32, 0.4)
+		m.roughness = 0.15
+		m.metallic = 0.2
+	else:
+		var sat := c.s if c.s < 0.08 else minf(1.0, c.s * 1.9 + 0.15)
+		m.albedo_color = Color.from_hsv(c.h, sat, minf(c.v, 0.62) * (0.55 if c.s < 0.08 else 0.9))
+		m.roughness = 0.7
+		m.metallic = 0.0
 	_materials[key] = m
 	return m

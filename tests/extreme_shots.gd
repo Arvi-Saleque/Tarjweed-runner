@@ -937,7 +937,7 @@ func _phase5_shots() -> void:
 	home.call("_open_extreme")
 	await _seconds(2.0)
 	var launch: Node = home.get_node("ExtremeLaunch")
-	var picks := [
+	var picks: Array = [] if OS.get_environment("EXTREME_P5_RUNS_ONLY") == "1" else [
 		["car", "padma_bridge", [["race", "own"], ["suv", "blue"], ["pickup", "yellow"]]],
 		["bike", "tea_garden", [["motorbike", "own"], ["motorbike", "red"]]],
 		["boat", "kaptai_lake", [["speedboat", "own"], ["tug", "own"], ["launch", "own"], ["twin", "black"]]],
