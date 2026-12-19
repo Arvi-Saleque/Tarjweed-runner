@@ -12,6 +12,7 @@ extends CanvasLayer
 ## shows as a badge, and random events get a banner (a warning first, then
 ## a bar that runs down while the event lasts).
 
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
 const Director = preload("res://scripts/extreme/extreme_director.gd")
@@ -75,6 +76,7 @@ var _top_display: float = 200.0
 ## Frames per second, top right, when the gear settings turn it on.
 var _fps: Label
 var _fps_time: float = 0.0
+var _fps_worst: float = 0.0
 
 
 func _ready() -> void:
@@ -221,8 +223,8 @@ func _build() -> void:
 	_root.add_child(pause)
 
 	_fps = _label("", 20, Color("B9F5C4"), 4)
-	_fps.position = Vector2(1440, 120)
-	_fps.size = Vector2(140, 30)
+	_fps.position = Vector2(1180, 120)
+	_fps.size = Vector2(400, 60)
 	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_fps.visible = ExtremeMode.get_fps()
 	_root.add_child(_fps)
@@ -288,10 +290,16 @@ func _hint_text() -> String:
 
 func _process(delta: float) -> void:
 	if _fps.visible:
+		# The phone test's numbers: frames a second, the slowest frame of the
+		# last half second, the draw calls and the graphics level.
+		_fps_worst = maxf(_fps_worst, delta)
 		_fps_time -= delta
 		if _fps_time <= 0.0:
 			_fps_time = 0.5
-			_fps.text = "FPS %d" % int(Engine.get_frames_per_second())
+			var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+			_fps.text = "FPS %d · ধীরতম %.0f ms\n%d draw · %s" % [int(Engine.get_frames_per_second()), _fps_worst * 1000.0,
+				calls, GraphicsSettings.get_display_name(GraphicsSettings.get_level())]
+			_fps_worst = 0.0
 	if not GameManager.is_playing():
 		return
 	# Each ride shows its own speed: a runner's or a cyclist's real km/h, a

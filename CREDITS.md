@@ -101,6 +101,16 @@ flags are drawn in code (`scripts/story/story_art.gd`,
 follows the Bangladesh flag's own proportions (10:6, red disc of radius one
 fifth of the length, set a little toward the pole), so it needs no credit.
 
+## Added in Extreme Phase 5, photographed skies (adventure/phase5)
+
+| What | Where | Source | License |
+|---|---|---|---|
+| Noon sky, 2K and 1K (made smaller from the 4K file already in `assets/Environment/Sky/`) | `assets/premium/sky/hdri/qwantani_noon_puresky_*.exr` | Poly Haven, "Qwantani Noon (Pure Sky)" by Greg Zaal and Jarod Guest, https://polyhaven.com/a/qwantani_noon_puresky | CC0 1.0 |
+
+More Poly Haven "Pure Sky" HDRIs (sunset, dusk, night, overcast) go in the
+same folder with their own download names; `scripts/extreme/extreme_sky.gd`
+lists the names it looks for. Add each one here when it is added.
+
 ## Already in the game before
 
 | What | Where | Source | License |

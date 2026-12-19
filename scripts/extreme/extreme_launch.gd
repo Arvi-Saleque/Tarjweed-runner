@@ -54,6 +54,7 @@ var _garage_title: Label
 var _garage_box: Control
 var _garage_ride: String = ""
 var _fps_button: Button
+var _quality_button: Button
 var _records_title: Label
 var _records: Label
 var _settings_layer: Control
@@ -360,9 +361,14 @@ func _build_settings() -> void:
 	KenneySkin.skin_button(plus, "grey_square_flat", TINT_CARD)
 	plus.pressed.connect(_change_volume.bind(0.1))
 	_settings_layer.add_child(plus)
-	_fps_button = _kenney_button("", 23, Vector2(480, 510), Vector2(640, 84))
+	_fps_button = _kenney_button("", 23, Vector2(480, 510), Vector2(312, 84))
 	_fps_button.pressed.connect(_toggle_fps)
 	_settings_layer.add_child(_fps_button)
+	# The graphics level (the same one as in the main Settings), here too so
+	# the phone test can switch it between runs.
+	_quality_button = _kenney_button("", 23, Vector2(808, 510), Vector2(312, 84))
+	_quality_button.pressed.connect(_cycle_quality)
+	_settings_layer.add_child(_quality_button)
 	var done := _kenney_button("ঠিক আছে", 30, Vector2(640, 668), Vector2(320, 96))
 	KenneySkin.skin_button(done, "grey_rect_flat", TINT_CHOSEN)
 	done.pressed.connect(_close_settings)
@@ -426,6 +432,7 @@ func _refresh() -> void:
 	_flash_button.text = "বিদ্যুৎ চমক: %s" % ("চালু" if ExtremeMode.get_flash() else "বন্ধ")
 	_haptic_button.text = "ভাইব্রেশন: %s" % ("চালু" if ExtremeMode.get_haptics() else "বন্ধ")
 	_fps_button.text = "FPS দেখাও: %s" % ("চালু" if ExtremeMode.get_fps() else "বন্ধ")
+	_quality_button.text = "ছবির মান: %s" % str(QUALITY_NAMES.get(GraphicsSettings.get_level(), ""))
 	_refresh_garage()
 	_volume_label.text = "আওয়াজ\n%s%%" % KidUI.bn(int(round(ExtremeMode.get_volume() * 100.0)))
 	if _stage:
@@ -492,6 +499,17 @@ func _map_card(map_id: String, on: bool, small: bool = false, compact: bool = fa
 func _pick_theme(theme: String) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	ExtremeMaps.set_theme(ExtremeMode.get_place(ExtremeMode.get_ride()), theme)
+	_refresh()
+
+
+const QUALITY_NAMES := {"low": "কম", "medium": "মাঝারি", "high": "বেশি"}
+
+
+func _cycle_quality() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	var level := GraphicsSettings.next_level(GraphicsSettings.get_level())
+	GraphicsSettings.set_level(level)
+	GraphicsSettings.apply_rendering(get_viewport(), level)
 	_refresh()
 
 

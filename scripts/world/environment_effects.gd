@@ -10,6 +10,7 @@ const WildlifeMotionScript = preload("res://scripts/world/wildlife_motion.gd")
 const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const NightLifeScript = preload("res://scripts/world/night_life.gd")
 const DoelCompanionScript = preload("res://scripts/world/doel_companion.gd")
+const ExtremeSkyScript = preload("res://scripts/extreme/extreme_sky.gd")
 
 ## Golden hour (nature theme): the sun comes from the right and a little
 ## behind the runner, about 30 degrees up, so shadows fall long across the
@@ -405,10 +406,16 @@ func apply_time_mix(from_time: String, to_time: String, mix: float) -> void:
 	NatureFX.set_water_sky(horizon.lerp(_mix_sky.sky_top_color, 0.3))
 	var sun_energy: float = lerpf(float(a["sun_energy"]), float(b["sun_energy"]), t) * (1.0 - 0.75 * extreme_dark)
 	var shadow: float = lerpf(float(a.get("shadow_opacity", 1.0)), float(b.get("shadow_opacity", 1.0)), t)
+	var sun_dir: Vector3 = (a["sun_from"] as Vector3).lerp(b["sun_from"], t)
 	if _sun_light:
 		_sun_light.light_color = (a["sun_color"] as Color).lerp(b["sun_color"], t)
-		var sun_from: Vector3 = (a["sun_from"] as Vector3).lerp(b["sun_from"], t)
-		_sun_light.global_transform.basis = Basis.looking_at(-sun_from.normalized(), Vector3.UP)
+		_sun_light.global_transform.basis = Basis.looking_at(-sun_dir.normalized(), Vector3.UP)
+	# A photographed sky (Extreme, when its HDRI files are in the project);
+	# otherwise the procedural one above.
+	var cloudy := maxf(_weather_dim_target, extreme_fog * 0.7)
+	if not ExtremeSkyScript.apply(_environment, from_time, to_time, t, cloudy, extreme_dark, sun_dir):
+		if _environment.sky.sky_material != _mix_sky:
+			_environment.sky.sky_material = _mix_sky
 	if _weather_captured:
 		# The weather layer works from these, so it darkens the right sky.
 		_weather_base_saturation = saturation

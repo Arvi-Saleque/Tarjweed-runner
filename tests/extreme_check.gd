@@ -544,6 +544,47 @@ func _check_maps() -> void:
 					pale.append("%s/%s" % [str(entry["id"]), mat.resource_name])
 		m.free()
 	_check("garage: no boat surface is pale enough to glare white", pale.is_empty(), str(pale))
+
+	# Phase 5: phone speed. Plain-coloured parts of a map model share one
+	# surface (one draw call) instead of one per colour.
+	var DressScript: GDScript = load("res://scripts/extreme/extreme_map_dress.gd")
+	var tower: ArrayMesh = DressScript.call("mesh_for", "night_brick_13")
+	var house: ArrayMesh = DressScript.call("mesh_for", "night_house")
+	_check("phone speed: a night tower is at most two draw calls (was five)", tower != null and tower.get_surface_count() <= 2,
+		str(tower.get_surface_count() if tower != null else -1))
+	_check("phone speed: a night house is at most two draw calls (was seven)", house != null and house.get_surface_count() <= 2,
+		str(house.get_surface_count() if house != null else -1))
+	_check("phone speed: the shared plain material paints with vertex colours",
+		tower != null and tower.surface_get_material(0) is StandardMaterial3D
+		and (tower.surface_get_material(0) as StandardMaterial3D).vertex_color_use_as_albedo)
+	var lit_ok := false
+	if tower != null:
+		for i in tower.get_surface_count():
+			var mat := tower.surface_get_material(i) as StandardMaterial3D
+			if mat != null and mat.emission_enabled:
+				lit_ok = true
+	_check("phone speed: the tower's lit windows still glow", lit_ok)
+
+	# Phase 5: photographed skies (HDRI), Extreme only.
+	var SkyScript: GDScript = load("res://scripts/extreme/extreme_sky.gd")
+	SkyScript.set("level_override", "high")
+	var day_high := str(SkyScript.call("path_for", "day"))
+	SkyScript.set("level_override", "low")
+	var day_low := str(SkyScript.call("path_for", "day"))
+	SkyScript.set("level_override", "")
+	_check("sky: the day sky is in the project", not day_high.is_empty(), day_high)
+	_check("sky: Medium/High use the 2K sky, Low the 1K one", day_high.contains("_2k.") and day_low.contains("_1k."), "%s | %s" % [day_high, day_low])
+	var env := Environment.new()
+	env.sky = Sky.new()
+	var procedural := ProceduralSkyMaterial.new()
+	env.sky.sky_material = procedural
+	var day_ok := bool(SkyScript.call("apply", env, "noon", "evening", 0.0, 0.0, 0.0, Vector3(0.3, 0.8, 0.2)))
+	_check("sky: a noon run gets the photographed sky", day_ok and env.sky.sky_material is ShaderMaterial)
+	for slot: String in ["sunset", "dusk", "night", "overcast"]:
+		if str(SkyScript.call("path_for", slot)).is_empty():
+			env.sky.sky_material = procedural
+			var used := bool(SkyScript.call("apply", env, "evening" if slot != "dusk" else "morning", "night" if slot == "night" else "evening", 1.0 if slot == "night" else 0.0, 0.0, 0.0, Vector3.UP))
+			_check("sky: with no %s file the procedural sky stays" % slot, not used and env.sky.sky_material == procedural)
 	var keep_boat: String = GarageScript.call("get_selected", "boat")
 	var keep_boat_paint: String = GarageScript.call("get_paint", "boat")
 	GarageScript.call("select", "boat", "tug")
