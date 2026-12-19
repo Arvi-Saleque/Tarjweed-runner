@@ -567,9 +567,16 @@ func _check_maps() -> void:
 
 	# Phase 5: photographed skies (HDRI), Extreme only.
 	var SkyScript: GDScript = load("res://scripts/extreme/extreme_sky.gd")
-	var noon_high := str(SkyScript.call("file_for", "qwantani_noon_puresky", "high"))
-	var noon_low := str(SkyScript.call("file_for", "qwantani_noon_puresky", "low"))
-	_check("sky: Medium/High use the 2K file, Low the 1K one", noon_high.contains("_2k.") and noon_low.contains("_1k."), "%s | %s" % [noon_high, noon_low])
+	var noon_pc_high := str(SkyScript.call("file_for", "qwantani_noon_puresky", "high", false))
+	var noon_pc_medium := str(SkyScript.call("file_for", "qwantani_noon_puresky", "medium", false))
+	var noon_pc_low := str(SkyScript.call("file_for", "qwantani_noon_puresky", "low", false))
+	var noon_phone_high := str(SkyScript.call("file_for", "qwantani_noon_puresky", "high", true))
+	_check("sky: a PC on Medium uses 2K, on Low 1K", noon_pc_medium.contains("_2k.") and noon_pc_low.contains("_1k."), "%s | %s" % [noon_pc_medium, noon_pc_low])
+	_check("sky: a PC on High falls back to 2K when there is no 4K file", noon_pc_high.contains("_2k.") or noon_pc_high.contains("_4k."), noon_pc_high)
+	_check("sky: a phone uses 1K even on High", noon_phone_high.contains("_1k."), noon_phone_high)
+	_check("sky: the big local sky folder is git-ignored and left out of phone and web builds",
+		FileAccess.get_file_as_string("res://.gitignore").contains("assets/premium/sky/hdri_local/*")
+		and FileAccess.get_file_as_string("res://export_presets.cfg").count("assets/premium/sky/hdri_local/*") == 2)
 	var missing: Array[String] = []
 	for slot: String in ["day", "sunset", "dusk", "night", "overcast"]:
 		if str(SkyScript.call("path_for", slot)).is_empty():

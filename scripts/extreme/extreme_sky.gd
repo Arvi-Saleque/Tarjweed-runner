@@ -1,11 +1,12 @@
 extends RefCounted
 ## ExtremeSky — real photographed skies (HDRI panoramas) for Extreme runs.
 ##
-## Drop Poly Haven "Pure Sky" HDRIs into assets/premium/sky/hdri/ with their
-## own download names (for example kloofendal_48d_partly_cloudy_puresky_2k.hdr)
-## and Extreme picks them up; with no files the procedural sky stays, so the
-## game never depends on them. Low graphics uses the 1K files, Medium and High
-## the 2K ones (each falls back to the other size when only one is there).
+## Poly Haven "Pure Sky" HDRIs, under their own download names (for example
+## kloofendal_48d_partly_cloudy_puresky_2k.exr). The 1K files ship in
+## assets/premium/sky/hdri/; bigger 2K and 4K ones go in
+## assets/premium/sky/hdri_local/ on a PC (see its README.txt). A PC on High
+## uses 4K, Medium 2K, Low 1K; phones and the browser always 1K. With no
+## files the procedural sky stays, so the game never depends on them.
 ##
 ## The sky shader blends two skies for the time of day (noon to sunset to
 ## night) and a third, overcast one for rain, storm and fog. It only paints
@@ -16,6 +17,9 @@ extends RefCounted
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 
 const DIR := "res://assets/premium/sky/hdri/"
+## Big 2K/4K files the player copies in on a PC. Git ignores this folder (the
+## files are 20-75 MB) and the phone and web exports leave it out.
+const LOCAL_DIR := "res://assets/premium/sky/hdri_local/"
 
 ## The five skies and, for each, the Poly Haven names it accepts (first found
 ## wins).
@@ -100,16 +104,28 @@ static func path_for(slot: String) -> String:
 	return ""
 
 
-## One photo's file for a graphics level: Low takes the 1K file, Medium and
-## High the 2K one, each falling back to the other size.
-static func file_for(base: String, level: String) -> String:
-	var sizes: Array = ["1k", "2k"] if level == "low" else ["2k", "1k"]
+## One photo's file for a graphics level. A PC on High takes 4K, on Medium
+## 2K, on Low 1K; a phone or the browser always takes 1K. Each falls back to
+## the next smaller size, then to a bigger one.
+static func file_for(base: String, level: String, small_device: bool = _small_device()) -> String:
+	var sizes: Array
+	if small_device or level == "low":
+		sizes = ["1k", "2k"]
+	elif level == "medium":
+		sizes = ["2k", "1k"]
+	else:
+		sizes = ["4k", "2k", "1k"]
 	for size: String in sizes:
-		for ext: String in ["hdr", "exr"]:
-			var path := "%s%s_%s.%s" % [DIR, base, size, ext]
-			if ResourceLoader.exists(path):
-				return path
+		for dir: String in [LOCAL_DIR, DIR]:
+			for ext: String in ["exr", "hdr"]:
+				var path := "%s%s_%s.%s" % [dir, base, size, ext]
+				if ResourceLoader.exists(path):
+					return path
 	return ""
+
+
+static func _small_device() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("web")
 
 
 ## The drawing scale for a panorama file.
