@@ -31,7 +31,13 @@ func _move_to_root() -> void:
 	root.add_child(stand_in)
 	get_tree().current_scene = stand_in
 	_out = OS.get_environment("EXTREME_OUT")
-	if OS.get_environment("EXTREME_SHOTS") == "phase5":
+	if OS.get_environment("EXTREME_SHOTS") == "skies":
+		_sky_shots.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "phase6":
+		_phase6_shots.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "perf":
+		_perf_survey.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "phase5":
 		_phase5_shots.call_deferred()
 	elif OS.get_environment("EXTREME_VIDEO") == "phase5":
 		_phase5_video.call_deferred()
@@ -1014,6 +1020,195 @@ func _phase5_video() -> void:
 		ExtremeMode.time_offset = float(entry[5])
 		await _start_run()
 		await _autopilot(float(entry[4]))
+		GameManager.go_to_menu()
+	ExtremeMapsScript.override_theme = ""
+	ExtremeMode.time_offset = 0.0
+	ExtremeMode.set_ride("car")
+	get_tree().quit(0)
+
+
+## Phase 5: how heavy each map is to draw (EXTREME_SHOTS=perf). Prints the
+## draw calls, objects, triangles and lights in view for each map, so the
+## heaviest maps can be made lighter before the phone test. The numbers count
+## work, not speed: the cloud's software renderer says nothing about a phone's
+## frame rate. EXTREME_PERF_LEVEL picks the graphics level (default high).
+func _perf_survey() -> void:
+	_settings()
+	var level := OS.get_environment("EXTREME_PERF_LEVEL")
+	if level.is_empty():
+		level = "high"
+	SaveManager.set_setting("graphics_quality", level)
+	var only := OS.get_environment("EXTREME_PERF_ONLY")
+	# ride, map, theme, curve time.
+	var runs := [["car", "dhaka_city", "night", 6.0], ["plane", "dhaka_night_sky", "", 6.0],
+		["car", "dhaka_city", "", 6.0], ["car", "karnaphuli_tunnel", "", 6.0], ["car", "padma_bridge", "", 6.0],
+		["car", "marine_drive", "", 6.0], ["bike", "tea_garden", "", 6.0], ["boat", "st_martin", "", 6.0],
+		["boat", "haor", "rain", 85.0], ["boat", "sundarbans_canal", "", 6.0], ["boat", "firefly_river", "", 6.0],
+		["runner", "firefly_village", "", 6.0], ["plane", "bay_sky", "", 6.0], ["plane", "storm_sky", "", 6.0]]
+	for entry: Array in runs:
+		if not only.is_empty() and not only.split(",").has(str(entry[1])):
+			continue
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.3)
+		ExtremeMapsScript.override_theme = str(entry[2])
+		ExtremeMode.set_ride(str(entry[0]))
+		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
+		ExtremeMode.time_offset = float(entry[3])
+		await _start_run()
+		await _autopilot(3.0)
+		if not _out.is_empty():
+			await _shot("perf_%s_%s%s" % [level, entry[1], ("_" + str(entry[2])) if not str(entry[2]).is_empty() else ""])
+		var calls := 0.0
+		var objects := 0.0
+		var tris := 0.0
+		var worst_calls := 0
+		var frames := 0
+		var left := 2.0
+		while left > 0.0:
+			await RenderingServer.frame_post_draw
+			left -= get_process_delta_time()
+			var c := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+			calls += c
+			worst_calls = maxi(worst_calls, c)
+			objects += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
+			tris += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+			frames += 1
+		var lights := 0
+		var shadow_lights := 0
+		for node: Node in get_tree().root.find_children("*", "Light3D", true, false):
+			var light := node as Light3D
+			if light.is_visible_in_tree() and light.light_energy > 0.01:
+				lights += 1
+				if light.shadow_enabled:
+					shadow_lights += 1
+		var particles := 0
+		for node: Node in get_tree().root.find_children("*", "GPUParticles3D", true, false):
+			particles += 1 if (node as Node3D).is_visible_in_tree() else 0
+		for node: Node in get_tree().root.find_children("*", "CPUParticles3D", true, false):
+			particles += 1 if (node as Node3D).is_visible_in_tree() else 0
+		var meshes := get_tree().root.find_children("*", "MeshInstance3D", true, false).size()
+		frames = maxi(frames, 1)
+		if OS.get_environment("EXTREME_PERF_TOP") == "1":
+			_print_heavy_meshes()
+		print("PERF %s %s/%s theme=%s calls=%d worst=%d objects=%d tris=%dk lights=%d shadowed=%d particles=%d meshes=%d" % [
+			level, entry[0], entry[1], entry[2], int(calls / frames), worst_calls, int(objects / frames),
+			int(tris / frames / 1000.0), lights, shadow_lights, particles, meshes])
+		GameManager.go_to_menu()
+	ExtremeMapsScript.override_theme = ""
+	ExtremeMode.time_offset = 0.0
+	ExtremeMode.set_ride("car")
+	get_tree().quit(0)
+
+
+## The meshes with the most triangles in the scene, grouped by what they are.
+func _print_heavy_meshes() -> void:
+	var groups := {}
+	var counts := {}
+	for node: Node in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var tris := 0
+		for i in mi.mesh.get_surface_count():
+			var arrays: Array = mi.mesh.surface_get_arrays(i)
+			var idx = arrays[Mesh.ARRAY_INDEX]
+			if idx != null and (idx as PackedInt32Array).size() > 0:
+				tris += (idx as PackedInt32Array).size() / 3
+			else:
+				tris += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+		var key := mi.mesh.resource_path
+		if key.is_empty():
+			var owner_node: Node = mi.owner
+			key = (owner_node.scene_file_path if owner_node != null and not owner_node.scene_file_path.is_empty() else str(mi.name))
+		groups[key] = int(groups.get(key, 0)) + tris
+		counts[key] = int(counts.get(key, 0)) + 1
+	for node: Node in get_tree().root.find_children("*", "MultiMeshInstance3D", true, false):
+		var mmi := node as MultiMeshInstance3D
+		if mmi.multimesh == null or mmi.multimesh.mesh == null or not mmi.is_visible_in_tree():
+			continue
+		var mesh: Mesh = mmi.multimesh.mesh
+		var per := 0
+		for i in mesh.get_surface_count():
+			var arrays: Array = mesh.surface_get_arrays(i)
+			var idx = arrays[Mesh.ARRAY_INDEX]
+			if idx != null and (idx as PackedInt32Array).size() > 0:
+				per += (idx as PackedInt32Array).size() / 3
+			else:
+				per += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+		var n := mmi.multimesh.visible_instance_count if mmi.multimesh.visible_instance_count >= 0 else mmi.multimesh.instance_count
+		var key := "MM %s (%s)" % [mesh.resource_path if not mesh.resource_path.is_empty() else str(mmi.name), str(mmi.get_parent().name)]
+		groups[key] = int(groups.get(key, 0)) + per * n
+		counts[key] = int(counts.get(key, 0)) + n
+	var keys := groups.keys()
+	keys.sort_custom(func(a, b) -> bool: return int(groups[a]) > int(groups[b]))
+	for i in mini(10, keys.size()):
+		print("  HEAVY %dk tris x%d %s" % [int(groups[keys[i]]) / 1000, int(counts[keys[i]]), keys[i]])
+
+
+## Phase 5 (speed) pictures (EXTREME_SHOTS=phase6): the settings with the
+## graphics level, and runs with the speed numbers on.
+func _phase6_shots() -> void:
+	_settings()
+	var festival: GDScript = load("res://scripts/family/festival.gd")
+	festival.mark_story_seen(festival.get_today())
+	ExtremeMode.set_fps(true)
+	SaveManager.set_setting("graphics_quality", "high")
+	await _frames(5)
+	var home := _home()
+	await _seconds(1.0)
+	home.call("_open_extreme")
+	await _seconds(2.0)
+	var launch: Node = home.get_node("ExtremeLaunch")
+	launch.call("_open_settings")
+	await _seconds(0.8)
+	await _shot("130_settings_quality")
+	launch.call("_close_settings")
+	home.queue_free()
+	var runs := [["car", "dhaka_city", "night", "131_run_dhaka_night"], ["plane", "dhaka_night_sky", "", "132_run_dhaka_night_sky"],
+		["car", "marine_drive", "", "133_run_marine_hdri"], ["boat", "st_martin", "", "134_run_st_martin_hdri"],
+		["plane", "sajek_sky", "", "135_run_sajek_hdri"], ["bike", "tea_garden", "", "136_run_tea_hdri"]]
+	for entry: Array in runs:
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.3)
+		ExtremeMapsScript.override_theme = str(entry[2])
+		ExtremeMode.set_ride(str(entry[0]))
+		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
+		ExtremeMode.time_offset = 6.0
+		await _start_run()
+		await _autopilot(4.0)
+		await _shot(str(entry[3]))
+		GameManager.go_to_menu()
+	ExtremeMode.set_fps(false)
+	ExtremeMapsScript.override_theme = ""
+	ExtremeMode.time_offset = 0.0
+	ExtremeMode.set_ride("car")
+	get_tree().quit(0)
+
+
+## The photographed skies at each time of day (EXTREME_SHOTS=skies). With
+## EXTREME_NO_HDRI=1 the same pictures show the old procedural sky.
+func _sky_shots() -> void:
+	_settings()
+	SaveManager.set_setting("graphics_quality", "high")
+	# ride, map, theme, curve time, name.
+	var runs := [["car", "marine_drive", "auto", 6.0, "1_noon"], ["car", "marine_drive", "golden", 6.0, "2_golden"],
+		["car", "marine_drive", "morning", 6.0, "3_dawn"], ["car", "marine_drive", "night", 6.0, "4_night"],
+		["car", "marine_drive", "rain", 85.0, "5_storm"], ["plane", "sajek_sky", "auto", 6.0, "6_plane_noon"],
+		["plane", "sajek_sky", "golden", 6.0, "7_plane_golden"], ["plane", "bay_sky", "night", 6.0, "8_plane_night"],
+		["boat", "st_martin", "golden", 6.0, "9_boat_golden"], ["bike", "tea_garden", "fog", 6.0, "10_bike_fog"]]
+	var only := OS.get_environment("EXTREME_SKY_ONLY")
+	for entry: Array in runs:
+		if not only.is_empty() and not only.split(",").has(str(entry[4])):
+			continue
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.3)
+		ExtremeMapsScript.override_theme = str(entry[2])
+		ExtremeMode.set_ride(str(entry[0]))
+		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
+		ExtremeMode.time_offset = float(entry[3])
+		await _start_run()
+		await _autopilot(4.0)
+		await _shot("sky_%s" % entry[4])
 		GameManager.go_to_menu()
 	ExtremeMapsScript.override_theme = ""
 	ExtremeMode.time_offset = 0.0

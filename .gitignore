@@ -86,3 +86,7 @@ fonts/Baloo_Da_2/*
 art_source/*
 !art_source/README.txt
 !art_source/.gdignore
+
+# Big 2K/4K sky files copied in on a PC (Extreme skies); only the README is kept
+assets/premium/sky/hdri_local/*
+!assets/premium/sky/hdri_local/README.txt

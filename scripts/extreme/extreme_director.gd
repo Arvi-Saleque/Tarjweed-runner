@@ -17,6 +17,7 @@ signal run_finished(result: Dictionary)
 ## A random event is coming (warning) or has started.
 signal event_banner(title: String, line: String, color: Color, warning: bool)
 
+const ExtremeSkyScript = preload("res://scripts/extreme/extreme_sky.gd")
 const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
 const ExtremeSpawner = preload("res://scripts/extreme/extreme_spawner.gd")
 const WeatherScript = preload("res://scripts/world/weather.gd")
@@ -161,6 +162,7 @@ func _on_game_started() -> void:
 	_over = false
 	_weather_now = ""
 	_sky_timer = 0.0
+	ExtremeSkyScript.warm()
 	_update_sky(true)
 	# A season or festival theme's own touches (petals, moon, fireworks).
 	if is_instance_valid(_theme_fx):

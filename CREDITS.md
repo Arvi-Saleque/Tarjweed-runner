@@ -101,6 +101,21 @@ flags are drawn in code (`scripts/story/story_art.gd`,
 follows the Bangladesh flag's own proportions (10:6, red disc of radius one
 fifth of the length, set a little toward the pole), so it needs no credit.
 
+## Added in Extreme Phase 5, photographed skies (adventure/phase5)
+
+| What | Where | Source | License |
+|---|---|---|---|
+| Noon sky, 2K and 1K (made smaller from the 4K file already in `assets/Environment/Sky/`) | `assets/premium/sky/hdri/qwantani_noon_puresky_*.exr` | Poly Haven, "Qwantani Noon (Pure Sky)" by Greg Zaal and Jarod Guest, https://polyhaven.com/a/qwantani_noon_puresky | CC0 1.0 |
+
+| Partly cloudy day sky, 1K (saved again as half-float EXR) | `assets/premium/sky/hdri/kloofendal_48d_partly_cloudy_puresky_1k.exr` | Poly Haven, "Kloofendal 48d Partly Cloudy (Pure Sky)", https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 1.0 |
+| Sunset sky, 1K | `assets/premium/sky/hdri/qwantani_sunset_puresky_1k.exr` | Poly Haven, "Qwantani Sunset (Pure Sky)", https://polyhaven.com/a/qwantani_sunset_puresky | CC0 1.0 |
+| Dusk / dawn sky, 1K | `assets/premium/sky/hdri/qwantani_dusk_1_puresky_1k.exr` | Poly Haven, "Qwantani Dusk 1 (Pure Sky)", https://polyhaven.com/a/qwantani_dusk_1_puresky | CC0 1.0 |
+| Night sky, 1K | `assets/premium/sky/hdri/qwantani_night_puresky_1k.exr` | Poly Haven, "Qwantani Night (Pure Sky)", https://polyhaven.com/a/qwantani_night_puresky | CC0 1.0 |
+| Overcast sky, 1K | `assets/premium/sky/hdri/kloofendal_overcast_puresky_1k.exr` | Poly Haven, "Kloofendal Overcast (Pure Sky)", https://polyhaven.com/a/kloofendal_overcast_puresky | CC0 1.0 |
+
+2K versions of these go in the same folder with their own download names
+(`*_2k.hdr` or `*_2k.exr`); Medium and High graphics then use them.
+
 ## Already in the game before
 
 | What | Where | Source | License |

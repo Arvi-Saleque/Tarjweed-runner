@@ -1027,7 +1027,9 @@ static func _sky_dhaka(plan: Dictionary, village: Dictionary, rng: RandomNumberG
 		# Low houses along the avenue (their roofs stay under the plane).
 		var z := -rng.randf_range(0.0, 1.5)
 		while z > -L:
-			var key: String = ["night_house", "night_block_6", "night_house"][rng.randi() % 3]
+			# Mostly the light house model (5k triangles); the windowed block
+			# (14k) only now and then, so the street stays light for phones.
+			var key: String = "night_block_6" if rng.randf() < 0.12 else "night_house"
 			var h: float = rng.randf_range(3.6, 4.8) if key == "night_house" else rng.randf_range(4.2, 5.0)
 			var size := _model_size(key)
 			var wide := size.x * h
@@ -1037,14 +1039,16 @@ static func _sky_dhaka(plan: Dictionary, village: Dictionary, rng: RandomNumberG
 		# Towers further out, lit window by window.
 		var tz := -rng.randf_range(0.0, 4.0)
 		while tz > -L:
-			var tkey: String = ["night_brick_8", "night_brick_13", "night_block_14", "night_block_6"][rng.randi() % 4]
+			# The two finest towers (28k triangles each) are the rarer ones.
+			var tkey: String = ["night_brick_8", "night_block_6", "night_brick_8", "night_block_6", "night_brick_13", "night_block_14"][rng.randi() % 6]
 			var th: float = rng.randf_range(14.0, 24.0)
 			var tsize := _model_size(tkey)
 			var twide := tsize.x * th
 			_put(plan, tkey, Vector3(side * rng.randf_range(12.0, 22.0), g, tz - twide * 0.5), face + rng.randf_range(-0.2, 0.2), th)
-			tz -= twide + rng.randf_range(2.0, 6.0)
-		if rng.randf() < 0.6:
-			_put(plan, ["night_brick_13", "night_block_14"][rng.randi() % 2], Vector3(side * rng.randf_range(28.0, 60.0), g, _z(rng, L)), face, rng.randf_range(22.0, 34.0))
+			# Lower graphics levels leave wider gaps between the towers.
+			tz -= twide + rng.randf_range(2.0, 6.0) + (1.0 - rich) * twide * 2.0
+		if rng.randf() < 0.6 * rich:
+			_put(plan, ["night_brick_8", "night_block_6"][rng.randi() % 2], Vector3(side * rng.randf_range(28.0, 60.0), g, _z(rng, L)), face, rng.randf_range(22.0, 34.0))
 		_put(plan, "street_light", Vector3(side * 2.6, g, -L * 0.5), PI * 0.5 * side, 6.0)
 		if posmod(idx + (0 if side < 0 else 1), 3) == 0:
 			_put(plan, "bus_parked", Vector3(side * 1.4, g, -L * rng.randf_range(0.2, 0.8)), 0.0, 2.9)
@@ -1724,26 +1728,98 @@ static func _merge(node: Node, recolor: Dictionary, glow: Dictionary = {}) -> Ar
 		first = false
 	var s := 1.0 / maxf(bb.size.y, 0.001)
 	var fix := Transform3D(Basis().scaled(Vector3.ONE * s), Vector3(-(bb.position.x + bb.size.x * 0.5) * s, -bb.position.y * s, -(bb.position.z + bb.size.z * 0.5) * s))
-	# One surface per material.
+	# Plain coloured parts (no texture, no glow, not see-through) go into ONE
+	# surface with the colour in the vertices: on a phone every surface is a
+	# draw call, and a tower with seven colours was seven calls per chunk.
+	# Textured, glowing and see-through parts keep a surface of their own.
+	var flat := SurfaceTool.new()
+	flat.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var flat_used := false
 	var by_mat: Dictionary = {}
 	var order: Array = []
 	for p: Array in parts:
 		var m: Mesh = p[0]
+		var xf: Transform3D = fix * (p[1] as Transform3D)
 		for i in m.get_surface_count():
 			var src: Material = m.surface_get_material(i)
+			if _is_flat(src, glow):
+				_append_flat(flat, m, i, xf, _flat_color(src, recolor))
+				flat_used = true
+				continue
 			var mkey: Variant = src if src != null else "none"
 			if not by_mat.has(mkey):
 				var st := SurfaceTool.new()
 				st.begin(Mesh.PRIMITIVE_TRIANGLES)
 				by_mat[mkey] = st
 				order.append(mkey)
-			(by_mat[mkey] as SurfaceTool).append_from(m, i, fix * (p[1] as Transform3D))
+			(by_mat[mkey] as SurfaceTool).append_from(m, i, xf)
 	var out := ArrayMesh.new()
+	if flat_used:
+		flat.index()
+		flat.set_material(flat_material())
+		flat.commit(out)
 	for mkey: Variant in order:
 		var st: SurfaceTool = by_mat[mkey]
 		st.set_material(_matte(mkey as Material if mkey is Material else null, recolor, glow))
 		st.commit(out)
 	return out
+
+
+## A plain colour: no texture, no glow, not see-through, not the waterfall.
+static func _is_flat(src: Material, glow: Dictionary) -> bool:
+	if not src is StandardMaterial3D:
+		return false
+	var m := src as StandardMaterial3D
+	if glow.has(m.resource_name) or m.resource_name == "water":
+		return false
+	if m.albedo_texture != null or m.emission_enabled or m.vertex_color_use_as_albedo:
+		return false
+	if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.albedo_color.a < 0.99:
+		return false
+	return true
+
+
+static func _flat_color(src: Material, recolor: Dictionary) -> Color:
+	var c: Color = (src as StandardMaterial3D).albedo_color
+	if recolor.has(src.resource_name):
+		c = recolor[src.resource_name]
+	c.a = 1.0
+	return c
+
+
+## Copies one surface into the shared plain-colour surface, painting every
+## vertex `color`.
+static func _append_flat(st: SurfaceTool, m: Mesh, surface: int, xf: Transform3D, color: Color) -> void:
+	var arrays: Array = m.surface_get_arrays(surface)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
+	var has_normals: bool = normals != null and (normals as PackedVector3Array).size() == verts.size()
+	var nbasis := xf.basis.inverse().transposed()
+	var index: Variant = arrays[Mesh.ARRAY_INDEX]
+	var order: PackedInt32Array
+	if index != null and (index as PackedInt32Array).size() > 0:
+		order = index
+	else:
+		order = PackedInt32Array(range(verts.size()))
+	for v in order:
+		st.set_color(color)
+		if has_normals:
+			st.set_normal((nbasis * (normals as PackedVector3Array)[v]).normalized())
+		st.add_vertex(xf * verts[v])
+
+
+## The one material every plain-coloured map model shares.
+static func flat_material() -> StandardMaterial3D:
+	if _mats.has("__flat"):
+		return _mats["__flat"]
+	var m := StandardMaterial3D.new()
+	m.resource_name = "MapFlat"
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = false
+	m.roughness = 0.85
+	m.metallic = 0.0
+	_mats["__flat"] = m
+	return m
 
 
 static func _collect(node: Node, xform: Transform3D, parts: Array) -> void:
