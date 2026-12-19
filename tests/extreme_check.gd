@@ -567,13 +567,14 @@ func _check_maps() -> void:
 
 	# Phase 5: photographed skies (HDRI), Extreme only.
 	var SkyScript: GDScript = load("res://scripts/extreme/extreme_sky.gd")
-	SkyScript.set("level_override", "high")
-	var day_high := str(SkyScript.call("path_for", "day"))
-	SkyScript.set("level_override", "low")
-	var day_low := str(SkyScript.call("path_for", "day"))
-	SkyScript.set("level_override", "")
-	_check("sky: the day sky is in the project", not day_high.is_empty(), day_high)
-	_check("sky: Medium/High use the 2K sky, Low the 1K one", day_high.contains("_2k.") and day_low.contains("_1k."), "%s | %s" % [day_high, day_low])
+	var noon_high := str(SkyScript.call("file_for", "qwantani_noon_puresky", "high"))
+	var noon_low := str(SkyScript.call("file_for", "qwantani_noon_puresky", "low"))
+	_check("sky: Medium/High use the 2K file, Low the 1K one", noon_high.contains("_2k.") and noon_low.contains("_1k."), "%s | %s" % [noon_high, noon_low])
+	var missing: Array[String] = []
+	for slot: String in ["day", "sunset", "dusk", "night", "overcast"]:
+		if str(SkyScript.call("path_for", slot)).is_empty():
+			missing.append(slot)
+	_check("sky: all five skies (day, sunset, dusk, night, overcast) are in the project", missing.is_empty(), str(missing))
 	var env := Environment.new()
 	env.sky = Sky.new()
 	var procedural := ProceduralSkyMaterial.new()

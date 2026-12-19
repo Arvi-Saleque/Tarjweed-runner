@@ -31,7 +31,9 @@ func _move_to_root() -> void:
 	root.add_child(stand_in)
 	get_tree().current_scene = stand_in
 	_out = OS.get_environment("EXTREME_OUT")
-	if OS.get_environment("EXTREME_SHOTS") == "phase6":
+	if OS.get_environment("EXTREME_SHOTS") == "skies":
+		_sky_shots.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "phase6":
 		_phase6_shots.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "perf":
 		_perf_survey.call_deferred()
@@ -1177,6 +1179,37 @@ func _phase6_shots() -> void:
 		await _shot(str(entry[3]))
 		GameManager.go_to_menu()
 	ExtremeMode.set_fps(false)
+	ExtremeMapsScript.override_theme = ""
+	ExtremeMode.time_offset = 0.0
+	ExtremeMode.set_ride("car")
+	get_tree().quit(0)
+
+
+## The photographed skies at each time of day (EXTREME_SHOTS=skies). With
+## EXTREME_NO_HDRI=1 the same pictures show the old procedural sky.
+func _sky_shots() -> void:
+	_settings()
+	SaveManager.set_setting("graphics_quality", "high")
+	# ride, map, theme, curve time, name.
+	var runs := [["car", "marine_drive", "auto", 6.0, "1_noon"], ["car", "marine_drive", "golden", 6.0, "2_golden"],
+		["car", "marine_drive", "morning", 6.0, "3_dawn"], ["car", "marine_drive", "night", 6.0, "4_night"],
+		["car", "marine_drive", "rain", 85.0, "5_storm"], ["plane", "sajek_sky", "auto", 6.0, "6_plane_noon"],
+		["plane", "sajek_sky", "golden", 6.0, "7_plane_golden"], ["plane", "bay_sky", "night", 6.0, "8_plane_night"],
+		["boat", "st_martin", "golden", 6.0, "9_boat_golden"], ["bike", "tea_garden", "fog", 6.0, "10_bike_fog"]]
+	var only := OS.get_environment("EXTREME_SKY_ONLY")
+	for entry: Array in runs:
+		if not only.is_empty() and not only.split(",").has(str(entry[4])):
+			continue
+		get_tree().change_scene_to_file("res://tests/extreme_blank.tscn")
+		await _seconds(0.3)
+		ExtremeMapsScript.override_theme = str(entry[2])
+		ExtremeMode.set_ride(str(entry[0]))
+		ExtremeMode.set_place(str(entry[0]), str(entry[1]))
+		ExtremeMode.time_offset = float(entry[3])
+		await _start_run()
+		await _autopilot(4.0)
+		await _shot("sky_%s" % entry[4])
+		GameManager.go_to_menu()
 	ExtremeMapsScript.override_theme = ""
 	ExtremeMode.time_offset = 0.0
 	ExtremeMode.set_ride("car")

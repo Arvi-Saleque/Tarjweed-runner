@@ -18,13 +18,27 @@ const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const DIR := "res://assets/premium/sky/hdri/"
 
 ## The five skies and, for each, the Poly Haven names it accepts (first found
-## wins) and how bright it is drawn (night skies are photographed very dark).
+## wins).
 const SLOTS := {
-	"day": {"names": ["kloofendal_48d_partly_cloudy_puresky", "qwantani_noon_puresky"], "energy": 1.15},
-	"sunset": {"names": ["qwantani_sunset_puresky"], "energy": 1.0},
-	"dusk": {"names": ["qwantani_dusk_1_puresky"], "energy": 1.2},
-	"night": {"names": ["qwantani_night_puresky"], "energy": 2.5},
-	"overcast": {"names": ["kloofendal_overcast_puresky"], "energy": 1.0},
+	"day": {"names": ["kloofendal_48d_partly_cloudy_puresky", "qwantani_noon_puresky"]},
+	"sunset": {"names": ["qwantani_sunset_puresky"]},
+	"dusk": {"names": ["qwantani_dusk_1_puresky"]},
+	"night": {"names": ["qwantani_night_puresky"]},
+	"overcast": {"names": ["kloofendal_overcast_puresky"]},
+}
+
+## How bright each photo is drawn. Poly Haven evens out the exposure of
+## every photo (its night sky is as bright as its noon one), so each gets
+## its own scale: picked from the upper half's average brightness so the day
+## reads about 0.55, sunset 0.45, dusk 0.4, overcast 0.5 and night 0.06,
+## then checked against screenshots.
+const ENERGY := {
+	"kloofendal_48d_partly_cloudy_puresky": 1.15,
+	"qwantani_noon_puresky": 1.15,
+	"qwantani_sunset_puresky": 0.53,
+	"qwantani_dusk_1_puresky": 0.36,
+	"qwantani_night_puresky": 0.12,
+	"kloofendal_overcast_puresky": 0.41,
 }
 
 ## EnvironmentEffects' time presets → the sky that suits each.
@@ -71,23 +85,42 @@ static var _material: ShaderMaterial
 static var _cloudy: float = 0.0
 ## Tests can set this to pretend a graphics level.
 static var level_override: String = ""
+## Tests (before/after pictures): true keeps the procedural sky.
+static var disabled: bool = OS.get_environment("EXTREME_NO_HDRI") == "1"
 
 
 ## The panorama file for a slot at the current graphics level, or "".
 static func path_for(slot: String) -> String:
 	var spec: Dictionary = SLOTS.get(slot, {})
 	var level := level_override if not level_override.is_empty() else GraphicsSettings.get_level()
-	var sizes: Array = ["1k", "2k"] if level == "low" else ["2k", "1k"]
 	for base: String in spec.get("names", []):
-		for size: String in sizes:
-			for ext: String in ["hdr", "exr"]:
-				var path := "%s%s_%s.%s" % [DIR, base, size, ext]
-				if ResourceLoader.exists(path):
-					return path
+		var path := file_for(base, level)
+		if not path.is_empty():
+			return path
 	return ""
 
 
-## True when every slot this run can need has a file.
+## One photo's file for a graphics level: Low takes the 1K file, Medium and
+## High the 2K one, each falling back to the other size.
+static func file_for(base: String, level: String) -> String:
+	var sizes: Array = ["1k", "2k"] if level == "low" else ["2k", "1k"]
+	for size: String in sizes:
+		for ext: String in ["hdr", "exr"]:
+			var path := "%s%s_%s.%s" % [DIR, base, size, ext]
+			if ResourceLoader.exists(path):
+				return path
+	return ""
+
+
+## The drawing scale for a panorama file.
+static func energy_of(path: String) -> float:
+	for base: String in ENERGY:
+		if path.get_file().begins_with(base):
+			return float(ENERGY[base])
+	return 1.0
+
+
+## True when the slot has a file.
 static func has_slot(slot: String) -> bool:
 	return not path_for(slot).is_empty()
 
@@ -152,7 +185,7 @@ static func _yaw_for(path: String, tex: Texture2D, sun_from: Vector3) -> float:
 ## changes nothing) when the files are missing, so the caller keeps its
 ## procedural sky.
 static func apply(env: Environment, from_time: String, to_time: String, mix: float, weather: float, dark: float, sun_from: Vector3) -> bool:
-	if env == null or env.sky == null:
+	if env == null or env.sky == null or disabled:
 		return false
 	var slot_a: String = PRESET_SLOT.get(from_time, "day")
 	var slot_b: String = PRESET_SLOT.get(to_time, slot_a)
@@ -182,9 +215,9 @@ static func apply(env: Environment, from_time: String, to_time: String, mix: flo
 	_material.set_shader_parameter("sky_o", tex_o if tex_o != null else tex_a)
 	_material.set_shader_parameter("blend", clampf(mix, 0.0, 1.0) if path_a != path_b else 0.0)
 	_material.set_shader_parameter("cloudy", _cloudy)
-	_material.set_shader_parameter("energy_a", float(SLOTS[slot_a]["energy"]))
-	_material.set_shader_parameter("energy_b", float(SLOTS[slot_b]["energy"]))
-	_material.set_shader_parameter("energy_o", float(SLOTS["overcast"]["energy"]))
+	_material.set_shader_parameter("energy_a", energy_of(path_a))
+	_material.set_shader_parameter("energy_b", energy_of(path_b))
+	_material.set_shader_parameter("energy_o", energy_of(path_o))
 	_material.set_shader_parameter("yaw_a", _yaw_for(path_a, tex_a, sun_from))
 	_material.set_shader_parameter("yaw_b", _yaw_for(path_b, tex_b, sun_from))
 	if tex_o != null:
