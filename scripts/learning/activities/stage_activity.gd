@@ -9,15 +9,20 @@ extends "res://scripts/learning/activities/tap_activity.gd"
 
 const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
+const GestureLayerScript = preload("res://scripts/learning/activities/gesture_layer.gd")
 const BUBBLE_COLORS: Array[Color] = [Color("F28C28"), Color("E85A71"), Color("3BA7D8"), Color("F2C94C"),
 	Color("8DC63F"), Color("B07CD8"), Color("2EC4B6"), Color("FF7F50")]
 
 var stage: Control
+## The hands-on part of each activity (drag, rub, trace, steer): see
+## GestureLayer. It sits above the bubbles while a task runs.
+var gesture: Control
 var _things: Array[Node3D] = []
 var _bubble_offset: Array[Vector3] = []
 var _bubble_colors: Array[Color] = []
 var _bubble_free: Array[bool] = []      # true: the bubble no longer follows (flying away)
 var _fx: Array = []                     # [node, age, life, kind]
+var _held: Dictionary = {}               # bubble index -> true while it glides home
 
 
 ## For subclasses ------------------------------------------------------------
@@ -59,6 +64,47 @@ func _build_scene() -> void:
 	_setup_stage()
 	# The 2D layer above the 3D (light glows, hud).
 	super._build_scene()
+	_add_gesture_layer()
+
+
+func _add_gesture_layer() -> void:
+	gesture = GestureLayerScript.new()
+	gesture.size = BASE_SIZE
+	gesture.name = "Gesture"
+	_root.add_child(gesture)
+	gesture.slip.connect(func(kind: String) -> void: note_slip(kind))
+
+
+## A 3D point on the board (1600x900 space).
+func screen_at(world_pos: Vector3) -> Vector2:
+	return stage.call("project", world_pos)
+
+
+## A square of `size` px round a 3D point, for drop targets.
+func rect_at(world_pos: Vector3, size: float = 180.0) -> Rect2:
+	var c := screen_at(world_pos)
+	return Rect2(c - Vector2(size, size) * 0.5, Vector2(size, size))
+
+
+## The bubbles' current rects (choices for an aim task).
+func bubble_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for i in _items.size():
+		var item := _items[i]
+		var usable := is_instance_valid(item) and item.visible and item.modulate.a > 0.5 and not (i < _bubble_free.size() and _bubble_free[i])
+		out.append(Rect2(item.position, item.size) if usable else Rect2(-9999, -9999, 1, 1))
+	return out
+
+
+## For tests and the youngest setting: a hands-on step is waiting.
+func task_pending() -> bool:
+	return gesture != null and bool(gesture.get("active")) and str(gesture.get("kind")) in ["drag", "rub", "trace"]
+
+
+## Finishes the waiting hands-on step the way its tap alternative does.
+func task_tap() -> void:
+	if gesture:
+		gesture.call("tap_finish")
 
 
 func _start_round(question: Dictionary) -> void:
@@ -102,7 +148,7 @@ func _follow_things() -> void:
 	var spots: Array[Vector2] = []
 	var moving: Array[bool] = []
 	for i in _items.size():
-		var follow := i < _bubble_free.size() and not _bubble_free[i] and is_instance_valid(_items[i])
+		var follow := i < _bubble_free.size() and not _bubble_free[i] and is_instance_valid(_items[i]) and i != _dragging and not _held.has(i)
 		moving.append(follow)
 		spots.append(_bubble_screen_pos(i) if follow else (_items[i].position if is_instance_valid(_items[i]) else Vector2.ZERO))
 	var min_gap := _item_size().x * 1.12
@@ -149,6 +195,15 @@ static func draw_bubble(ci: CanvasItem, c: Vector2, r: float, rim: Color, t: flo
 			ci.draw_circle(c + Vector2(cos(a), sin(a)) * rr * (1.1 + 0.4 * open), rr * 0.07 * (1.0 - open * 0.5), Color(1, 0.92, 0.45, 1.0 - open * 0.6))
 
 
+## A dragged bubble's thing follows it (drag-to-place activities).
+func follow_bubble(index: int, height: float = 0.0, lift_px: float = 90.0) -> void:
+	if index < 0 or index >= _things.size() or _things[index] == null or not is_instance_valid(_things[index]):
+		return
+	var center := _items[index].position + _items[index].size * 0.5 + Vector2(0, lift_px)
+	var p: Vector3 = stage.call("ground_point", center, height)
+	_things[index].position = _things[index].position.lerp(p, 0.5)
+
+
 func _clear_things() -> void:
 	for thing in _things:
 		if thing != null and is_instance_valid(thing):
@@ -157,6 +212,7 @@ func _clear_things() -> void:
 	_bubble_offset.clear()
 	_bubble_colors.clear()
 	_bubble_free.clear()
+	_held.clear()
 
 
 ## The bubble of `index` stops following and floats/pops away.
@@ -256,5 +312,7 @@ func _tick_fx(delta: float) -> void:
 
 
 func _restart() -> void:
+	if gesture:
+		gesture.call("stop")
 	_clear_things()
 	super._restart()

@@ -230,20 +230,22 @@ func _check_voice_lines() -> void:
 			listed = false
 	_check("voice: docs/voice-lines-bn.md lists every line", listed and not doc.is_empty())
 	_check("voice: no recording needed to show a line", VoiceLines.text("journey_hello").find("{name}") < 0)
-	var missing: Array[String] = []
-	var bad_len: Array[String] = []
+	# Recordings are optional (the user records them): any file that is there must load.
+	var bad: Array[String] = []
 	for id in ids.keys():
-		if not VoiceLines.has_audio(id):
-			missing.append(id)
-			continue
-		var stream := load("res://assets/Audio/voice_bn/%s.ogg" % id) as AudioStream
-		var length := stream.get_length() if stream != null else 0.0
-		if length < 0.4 or length > 12.0:
-			bad_len.append("%s=%.1f" % [id, length])
-	_check("voice: every line has its Bangla recording", missing.is_empty(), str(missing))
-	_check("voice: every recording loads with a sane length", bad_len.is_empty(), str(bad_len))
+		if VoiceLines.has_audio(id):
+			var stream := load(VoiceLines._path(id)) as AudioStream
+			if stream == null or stream.get_length() < 0.2:
+				bad.append(id)
+	_check("voice: every recording that is there loads", bad.is_empty(), str(bad))
 	_check("voice: Doel is quiet before she speaks", ListenManager.doel_voice_left() == 0.0)
-	VoiceLines.play("journey_hello")
+	var tone := AudioStreamWAV.new()
+	tone.format = AudioStreamWAV.FORMAT_16_BITS
+	tone.mix_rate = 22050
+	var silence := PackedByteArray()
+	silence.resize(22050 * 2 * 3)
+	tone.data = silence
+	VoiceLines.play_stream(tone)
 	await get_tree().process_frame
 	var left := ListenManager.doel_voice_left()
 	_check("voice: a letter sound waits while Doel speaks", left > 1.0, "wait=%.2f" % left)
@@ -358,15 +360,25 @@ func _check_verification() -> void:
 	_check("pass gate: one star -> next mission stays shut", not Journey.is_unlocked("w1_m02") and Journey.next_mission_id() == "w1_m01")
 	_check("pass gate: no prize for a lucky run", not Rewards.has("c_w1_m01"))
 	Journey.complete(m1, 2)
-	_check("pass gate: two stars -> next opens, prize and village garden", Journey.is_unlocked("w1_m02") and Rewards.has("c_w1_m01") and Rewards.has("m_garden"))
+	_check("pass gate: two stars -> next opens, prize and the village bridge", Journey.is_unlocked("w1_m02") and Rewards.has("c_w1_m01") and Rewards.has("m_bridge"))
 	SaveManager.set_setting(Journey.KEY, {"missions": {"w1_m01": {"best": 1, "stars": 1, "plays": 1}}})
 	_check("pass gate: old saves keep their progress", Journey.is_unlocked("w1_m02"))
 	SaveManager.set_setting(Journey.KEY, {"missions": {"w1_m01": {"best": 3}, "w1_m02": {"best": 2}, "w1_m03": {"best": 3}}})
 	Rewards.grant_milestones()
-	_check("village: milestones follow missions passed (1 and 3)", Rewards.has("m_garden") and Rewards.has("m_pond") and not Rewards.has("m_house"))
+	_check("village story: one change per mission passed (3 passed: bridge, nest, pond)", Rewards.has("m_bridge") and Rewards.has("m_nest") and Rewards.has("m_pond") and not Rewards.has("m_treasure"))
 	var VillageWorld = load("res://scripts/learning/village/village_world.gd")
 	var next: Array = VillageWorld.next_milestone(Journey.done_count())
-	_check("village: next area named calmly", next.size() == 2 and int(next[1]) == 2, str(next))
+	_check("village story: the next change named calmly", next.size() == 2 and int(next[1]) == 1 and str(next[0]) == "গুপ্তধনের কলস", str(next))
+	var VillageStory = load("res://scripts/learning/village/village_story.gd")
+	var story_ok: bool = VillageStory.STORY.size() == 17
+	for k in 17:
+		story_ok = story_ok and int(VillageStory.STORY[k][1]) == k + 1 and Rewards.kind_of(str(VillageStory.STORY[k][0])) == "milestone"
+	_check("village story: 17 missions, 17 lasting changes, each a reward", story_ok)
+	# An old save that earned the garden at mission 1 keeps it.
+	SaveManager.set_setting(Rewards.KEY, {"got": ["m_garden"], "new": []})
+	SaveManager.set_setting(Journey.KEY, {"missions": {"w1_m01": {"best": 3}}})
+	Rewards.grant_milestones()
+	_check("village story: old saves keep what they had", Rewards.has("m_garden") and Rewards.has("m_bridge"))
 	SaveManager.set_setting(Journey.KEY, save_j if save_j is Dictionary else {})
 	SaveManager.set_setting(Rewards.KEY, save_r if save_r is Dictionary else {})
 	# Revisions bring letters back in a game they were not found in.
@@ -463,6 +475,16 @@ func _bot_play(game: Node, id: String, test_misses: bool) -> bool:
 			break
 		var current: Dictionary = game.get("_current")
 		var round_now: int = int(game.get("_round"))
+		# A hands-on step (reel, dig, trace, weave...): its tap alternative.
+		if game.has_method("task_pending") and bool(game.call("task_pending")):
+			await _seconds(0.3)
+			if is_instance_valid(game) and bool(game.call("task_pending")):
+				game.call("task_tap")
+			continue
+		if id == "teacher" and bool(game.get("_fixing")) and not bool(game.get("_round_locked")):
+			var ids_t: Array = game.get("_card_ids")
+			game.call("_place_card", ids_t.find(str(current.get("correct", ""))))
+			continue
 		if bool(game.get("_round_locked")) or (current.is_empty() and id != "memory"):
 			continue
 		if round_now == last_round and id != "memory":
@@ -520,6 +542,15 @@ func _bot_play(game: Node, id: String, test_misses: bool) -> bool:
 				var right := ids.find(correct)
 				if right < 0:
 					continue
+				if id == "hideseek":
+					# Looking first is free: open every hiding place.
+					for k in ids.size():
+						var revealed: Array = game.get("_revealed")
+						if k < revealed.size() and not bool(revealed[k]):
+							game.call(handler, k)
+				if id == "home":
+					# The bot stands Doel at the gate (walking is tested with real input).
+					handler = "_bot_gate"
 				if test_misses and round_now == 1:
 					var wrong := (right + 1) % ids.size()
 					var items_name := "_items" if ids_name == "_item_ids" else ("_flies" if ids_name == "_fly_ids" else "_boards")

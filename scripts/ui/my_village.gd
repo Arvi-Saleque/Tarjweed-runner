@@ -52,6 +52,7 @@ class VillageView extends Control:
 	signal changed
 	signal tapped_letter(letter_id: String)
 	signal tapped_empty
+	signal tapped_area(id: String)
 
 	var pieces: Array = []      # [[id, x, y], ...]
 	var selected_id: String = ""
@@ -148,6 +149,12 @@ class VillageView extends Control:
 		_drag_index = -1
 		var ground_at: Vector3 = stage.call("ground_point", pos)
 		if selected_id.is_empty():
+			# Something the child earned (bridge, train, ducks...) does its thing.
+			var area := str(world.call("hit_area", pos))
+			if not area.is_empty():
+				world.call("poke", area)
+				tapped_area.emit(area)
+				return
 			world.call("walk_hero_to", ground_at)
 			tapped_empty.emit()
 			return
@@ -257,7 +264,7 @@ func _build() -> void:
 	back.pressed.connect(_close)
 	_root.add_child(back)
 
-	_count = KidUI.make_label("", 22, KidUI.COL_SOFT)
+	_count = KidUI.make_label("", 26, KidUI.COL_SOFT)
 	_count.position = Vector2(60, 38)
 	_count.size = Vector2(360, 50)
 	_root.add_child(_count)
@@ -270,11 +277,12 @@ func _build() -> void:
 	_view.changed.connect(_on_view_changed)
 	_view.tapped_letter.connect(_on_letter_tapped)
 	_view.tapped_empty.connect(_on_empty_tapped)
+	_view.tapped_area.connect(_on_area_tapped)
 	_root.add_child(_view)
 	_build_time_chips()
 	_build_milestone_strip()
 
-	_hint = KidUI.make_label("", 22, KidUI.COL_DARK_GREEN)
+	_hint = KidUI.make_label("", 26, KidUI.COL_DARK_GREEN)
 	_hint.position = Vector2(60, 668)
 	_hint.size = Vector2(1480, 36)
 	_root.add_child(_hint)
@@ -323,10 +331,10 @@ func _build_milestone_strip() -> void:
 	var Journey = load("res://scripts/learning/journey.gd")
 	var next: Array = VillageWorld.next_milestone(int(Journey.done_count()))
 	var text := "পুরো গ্রাম সেজে উঠেছে!" if next.is_empty() else "আরও %s টা মিশন শেষে গ্রামে আসবে: %s" % [KidUI.bn(int(next[1])), str(next[0])]
-	var label := KidUI.make_label(text, 20, KidUI.COL_DARK_GREEN)
+	var label := KidUI.make_label(text, 24, KidUI.COL_DARK_GREEN)
 	label.name = "NextMilestone"
-	label.position = Vector2(1000, 44)
-	label.size = Vector2(470, 40)
+	label.position = Vector2(900, 40)
+	label.size = Vector2(570, 44)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_root.add_child(label)
 
@@ -385,18 +393,18 @@ func _make_tile(id: String) -> Button:
 
 	var art := TileArt.new()
 	art.id = id
-	art.position = Vector2(10, 4)
-	art.size = Vector2(130, 96)
+	art.position = Vector2(15, 4)
+	art.size = Vector2(120, 88)
 	if not open:
 		art.modulate = Color(0.45, 0.45, 0.42, 0.55)
 	tile.add_child(art)
 
 	var caption := VillagePieces.get_name_bn(id) if open else VillagePieces.get_lock_text(id)
-	var label := KidUI.make_label(caption, 17 if open else 18, KidUI.COL_DARK_GREEN if open else KidUI.COL_SOFT)
+	var label := KidUI.make_label(caption, 22 if open else 19, KidUI.COL_DARK_GREEN if open else KidUI.COL_SOFT)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.clip_text = true
-	label.position = Vector2(4, 98)
-	label.size = Vector2(142, 40)
+	label.position = Vector2(2, 92)
+	label.size = Vector2(146, 48)
 	tile.add_child(label)
 	return tile
 
@@ -434,6 +442,12 @@ func _on_letter_tapped(letter_id: String) -> void:
 	ListenManager.play_letter_sound(letter_id)
 	var letter: Dictionary = ListenManager.get_letter(letter_id)
 	_set_hint("%s: %s" % [str(letter.get("bangla", "")), VillagePieces.get_name_bn(VillagePieces.LETTER_PREFIX + letter_id)])
+
+
+func _on_area_tapped(id: String) -> void:
+	var step: Array = load("res://scripts/learning/village/village_story.gd").entry(id)
+	if not step.is_empty():
+		_set_hint("%s: %s" % [str(step[2]), str(step[3])])
 
 
 func _on_empty_tapped() -> void:

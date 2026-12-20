@@ -52,7 +52,7 @@ func _build_scene() -> void:
 			if not keep.has(id):
 				keep.append(id)
 	_pool = keep
-	_add_stage(func(stage: Control) -> void: StagePresets.build(stage, "yard"))
+	_add_stage(func(stage: Control) -> void: StagePresets.build(stage, "maktab"))
 	drag_target = SLATE
 	super._build_scene()
 
@@ -178,3 +178,10 @@ func _on_right(index: int) -> void:
 func _restart() -> void:
 	_built = 0
 	super._restart()
+
+
+## Doel's bubble keeps off the slate too, so the letter stays in view.
+func _avoid_rects() -> Array[Rect2]:
+	var out := super._avoid_rects()
+	out.append(SLATE)
+	return out

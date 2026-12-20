@@ -2,10 +2,13 @@ extends "res://scripts/learning/activities/stage_activity.gd"
 ## মাছ ধরা (fishing) - a village pond in 3D: lily pads and shapla, trees on
 ## the bank, the child's hero in a little boat with a rod. Fish swim slow
 ## loops at the surface, each with a letter bubble floating above it (the
-## letter is never painted on the fish). A letter plays; tapping the right
-## bubble casts the line, the fish leaps out with a splash and lands in the
-## basket. A wrong fish only flicks its tail, splashes and dives a little;
-## nothing is lost and the fish never swim away (no hurry).
+## letter is never painted on the fish). A letter plays; the child pulls the
+## red-and-white float from the rod and lets it go over the right fish (the
+## cast), or just taps that fish's bubble. The hooked fish jumps out on the
+## line; the child carries it over to the basket (drag, or tap the basket).
+## A wrong fish only flicks its tail, splashes and dives a little; a cast
+## that lands on empty water is a hand slip, not a mistake: the line simply
+## comes back. Nothing is lost and the fish never swim away (no hurry).
 
 const FISH_MODELS: Array[String] = [
 	"res://assets/Kit/fish/fish1.glb",
@@ -25,6 +28,8 @@ var _line_target: Vector3 = Vector3.ZERO
 var _line_amount: float = 0.0
 var _basket_fish: Array[Node3D] = []
 var _boat: Node3D
+var _hooked: Node3D
+var _hook_rest: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -143,13 +148,48 @@ func _bubble_lift(_index: int) -> Vector3:
 
 func _start_round(question: Dictionary) -> void:
 	_swim.clear()
+	_hooked = null
 	super._start_round(question)
+	_arm_cast.call_deferred()
+
+
+## The cast: pull the float from the rod and let it go over a fish.
+func _arm_cast() -> void:
+	if _round_locked or not is_inside_tree() or gesture == null:
+		return
+	gesture.call("start_aim", _float_screen, bubble_rects, _on_cast_release, _on_cast_move, "bobber")
+
+
+func _float_screen() -> Vector2:
+	if _rod_tip == null or not is_instance_valid(_rod_tip) or not _rod_tip.is_inside_tree():
+		return Vector2(330, 560)
+	return screen_at(_rod_tip.global_position + Vector3(0.25, -1.2, -0.4))
+
+
+func _on_cast_move(pos: Vector2) -> void:
+	_line_target = stage.call("ground_point", pos, 0.06)
+	_line_amount = 1.0
+
+
+func _on_cast_release(index: int) -> void:
+	if index < 0:
+		# Empty water: a plop, the line comes back, try again.
+		splash(_line_target, 0.6)
+		get_tree().create_timer(0.6).timeout.connect(_arm_cast)
+		return
+	_line_target = _things[index].global_position + Vector3(0, 0.2, 0) if index < _things.size() and is_instance_valid(_things[index]) else _line_target
+	_line_amount = 1.0
+	_on_item_pressed(index)
 
 
 func _process(delta: float) -> void:
 	_swim_fish(delta)
 	super._process(delta)
-	_line_amount = move_toward(_line_amount, 0.0, delta * 0.6)
+	if _hooked and is_instance_valid(_hooked):
+		_line_target = _hooked.global_position + Vector3(0, 0.25, 0)
+		_line_amount = 1.0
+	elif not (gesture and bool(gesture.get("_holding"))):
+		_line_amount = move_toward(_line_amount, 0.0, delta * 0.6)
 	_draw_line()
 
 
@@ -198,13 +238,41 @@ func _on_right(index: int) -> void:
 	bubble.tween_property(item, "position:y", item.position.y - 90.0, 0.35).set_ease(Tween.EASE_OUT)
 	bubble.tween_property(_arts[index], "open", 1.0, 0.25)
 	bubble.parallel().tween_property(item, "modulate:a", 0.0, 0.3)
-	# The fish leaps out in an arc into the basket.
+	# Hooked: the fish jumps out and hangs on the line, wriggling.
+	_hooked = fish
+	_hook_rest = fish.position + Vector3(0, 1.5, 0.6)
+	splash(fish.position, 1.2)
+	var jump := create_tween()
+	jump.tween_property(fish, "position", _hook_rest, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	jump.parallel().tween_property(fish, "rotation:x", -1.2, 0.35)
+	jump.tween_callback(_arm_reel.bind(fish))
+
+
+## Carry the fish on the line over to the basket (or tap the basket).
+func _arm_reel(fish: Node3D) -> void:
+	if not is_instance_valid(fish):
+		return
+	gesture.call("start_drag", func() -> Vector2: return screen_at(fish.global_position),
+		rect_at(BASKET_AT + Vector3(0, 0.4, 0), 200.0), _reeled.bind(fish), _carry.bind(fish), "dot", Color(1, 1, 1, 0.0))
+
+
+func _carry(pos: Vector2, fish: Node3D) -> void:
+	if not is_instance_valid(fish):
+		return
+	var p: Vector3 = stage.call("ground_point", pos, 1.0)
+	fish.position = fish.position.lerp(p, 0.6)
+	fish.rotation.z = 0.25 * sin(_clock * 18.0)
+
+
+func _reeled(fish: Node3D) -> void:
+	if not is_instance_valid(fish):
+		_round_done()
+		return
 	var start := fish.position
 	var leap := create_tween()
-	leap.tween_interval(0.3)
-	leap.tween_callback(splash.bind(start, 1.2))
-	leap.tween_method(_leap_step.bind(fish, start), 0.0, 1.0, 0.85)
+	leap.tween_method(_leap_step.bind(fish, start), 0.0, 1.0, 0.45)
 	leap.tween_callback(_land_in_basket.bind(fish))
+	leap.tween_callback(func() -> void: _hooked = null)
 	leap.tween_interval(0.6)
 	leap.tween_callback(_round_done)
 
@@ -214,7 +282,7 @@ func _leap_step(f: float, fish: Node3D, start: Vector3) -> void:
 		return
 	var to := BASKET_AT + Vector3(0, 0.1, 0)
 	var p := start.lerp(to, f)
-	p.y += sin(f * PI) * 3.2
+	p.y += sin(f * PI) * (3.2 if start.y < 0.5 else 1.0)
 	fish.position = p
 	fish.rotation.x = -PI * 2.0 * f
 	fish.rotation.y = atan2(to.x - start.x, to.z - start.z)
@@ -241,6 +309,8 @@ func _on_wrong(index: int) -> void:
 	if index < _swim.size():
 		_swim[index]["dip"] = 0.35
 		splash(_things[index].position, 0.8)
+	# The fish shakes the hook off; cast again when ready.
+	get_tree().create_timer(0.8).timeout.connect(_arm_cast)
 
 
 func _restart() -> void:

@@ -31,13 +31,23 @@ const DEFS := {
 	"bird_house": ["village", "পাখির বাসা", "তৃতীয় রিভিশন শেষে", ""],
 	"firefly_jar": ["village", "জোনাকির বয়াম", "চতুর্থ রিভিশন শেষে", ""],
 	# The village grows with learning (VillageWorld shows these areas).
-	"m_garden": ["milestone", "গ্রামে ফুলের বাগান", "প্রথম মিশন শেষে", "flower_garden"],
-	"m_pond": ["milestone", "পুকুরে হাঁস", "৩টা মিশন শেষে", "duck"],
-	"m_house": ["milestone", "গ্রামে নতুন বাড়ি", "৫টা মিশন শেষে", "village_house"],
+	"m_bridge": ["milestone", "বাঁশের সাঁকো", "প্রথম মিশন শেষে", "bamboo_bridge"],
+	"m_nest": ["milestone", "দোয়েলের বাসা", "২টা মিশন শেষে", "bird_house"],
+	"m_pond": ["milestone", "পুকুরে মাছ আর হাঁস", "৩টা মিশন শেষে", "duck"],
+	"m_treasure": ["milestone", "গুপ্তধনের কলস", "৪টা মিশন শেষে", "pot"],
+	"m_house": ["milestone", "নিজের ছোট বাড়ি", "৫টা মিশন শেষে", "village_house"],
+	"m_shop": ["milestone", "গ্রামের দোকান", "৬টা মিশন শেষে", "hut"],
+	"m_ghat": ["milestone", "নদীর ঘাট", "৭টা মিশন শেষে", "boat"],
 	"m_orchard": ["milestone", "ফলের বাগান", "৮টা মিশন শেষে", "mango_tree"],
-	"m_ghat": ["milestone", "নৌকার ঘাট", "১০টা মিশন শেষে", "boat"],
-	"m_playground": ["milestone", "খেলার মাঠ", "১৩টা মিশন শেষে", "swing"],
-	"m_festival": ["milestone", "গ্রামের উৎসব", "১৭টা মিশন শেষে", "nagordola"],
+	"m_station": ["milestone", "গ্রামের রেলস্টেশন", "৯টা মিশন শেষে", "story_train"],
+	"m_playground": ["milestone", "খেলার মাঠ", "১০টা মিশন শেষে", "swing"],
+	"m_repair": ["milestone", "ঝড়ের পর মেরামত", "১১টা মিশন শেষে", "fence"],
+	"m_lamps": ["milestone", "আলোকিত পথ", "১২টা মিশন শেষে", "lantern_post"],
+	"m_island": ["milestone", "ছোট্ট দ্বীপ", "১৩টা মিশন শেষে", "palm_tree"],
+	"m_garden": ["milestone", "ফুলের বাগান", "১৪টা মিশন শেষে", "flower_garden"],
+	"m_fair": ["milestone", "মেলার প্রস্তুতি", "১৫টা মিশন শেষে", "bunting"],
+	"m_lights": ["milestone", "রঙিন আলো", "১৬টা মিশন শেষে", "firefly_jar"],
+	"m_festival": ["milestone", "হরফের রাজ্যে মহাউৎসব", "১৭টা মিশন শেষে", "nagordola"],
 	"gold_paint": ["cosmetic", "সোনালি রং", "একটা এলাকার সব হরফ ভালো করে চিনলে", ""],
 	"c_w1_m01": ["collect", "সাঁকোর বাঁশ", "", "stick"],
 	"c_w1_m02": ["collect", "হাটের চিঠি", "", "letter"],
@@ -60,8 +70,10 @@ const DEFS := {
 const CHAPTER_REWARDS := {1: "jackfruit_tree", 2: "lotus_pond", 3: "swing", 4: "palm_tree"}
 const REVISION_REWARDS: Array[String] = ["bunting", "lantern_post", "bird_house", "firefly_jar"]
 const STAR_PREFIX := "star_"
-## Missions done -> the village area that opens.
-const MILESTONES := {1: "m_garden", 3: "m_pond", 5: "m_house", 8: "m_orchard", 10: "m_ghat", 13: "m_playground", 17: "m_festival"}
+## Missions done -> the village area that opens (the 17-step village story,
+## see VillageStory). Areas a save already has are never taken away.
+const VillageStory = preload("res://scripts/learning/village/village_story.gd")
+static var MILESTONES: Dictionary = VillageStory.milestones()
 
 
 static func _data() -> Dictionary:

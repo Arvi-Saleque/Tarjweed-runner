@@ -34,6 +34,7 @@ const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const CollectibleArt = preload("res://scripts/learning/collectible_art.gd")
 const ActivityArt = preload("res://scripts/learning/activities/activity_art.gd")
 const LearningCheckScript = preload("res://scripts/learning/activities/learning_check.gd")
+const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 
 const ACTIVITIES := {
 	"firefly": "res://scripts/ui/mini_games/firefly_catch.gd",
@@ -323,6 +324,13 @@ func _show_intro() -> void:
 		holder.add_child(KidUI.make_label(str(ListenManager.get_letter(letter_id).get("bangla", "")), 30 if is_new else 22, KidUI.COL_INK))
 		tiles.append(button)
 	box.add_child(KidUI.make_label("হরফটা ছুঁয়ে দাও, আবার শুনবে", 24, KidUI.COL_SOFT))
+	# The village story: what this mission will build at home.
+	if not bool(mission.get("revision", false)) and not Journey.is_passed(id):
+		var step := VillageStory.step_for(int(Journey.done_count()) + 1)
+		if not step.is_empty():
+			var story := KidUI.make_label("গ্রামের গল্প: এবার তৈরি হবে %s" % str(step[2]), 28, KidUI.COL_FUN)
+			story.name = "StoryGoal"
+			box.add_child(story)
 	var go := KidUI.make_glossy_button("▶ চলো খেলি", 40, Vector2(340, 100), KidUI.COL_BUTTON)
 	go.name = "Go"
 	go.position = Vector2(630, 720)
@@ -623,6 +631,14 @@ func _show_celebrate() -> void:
 			tile.add_child(art)
 			tile.add_child(KidUI.make_label(Rewards.name_of(reward), 22, KidUI.COL_INK))
 			rewards_row.add_child(tile)
+		for reward in _new_rewards:
+			var step := VillageStory.entry(reward)
+			if not step.is_empty():
+				var line := KidUI.make_label("গ্রামে: %s" % str(step[3]), 26, KidUI.COL_DARK_GREEN)
+				line.name = "StoryLine"
+				line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				line.custom_minimum_size = Vector2(900, 0)
+				box.add_child(line)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 24)

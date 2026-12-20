@@ -32,8 +32,9 @@ var _frame: Control
 ## The whole letter drawn centred by its ink; a piece shows part of it.
 class GlyphDraw extends Control:
 	var text: String = ""
+	var font_size: int = FONT_SIZE
 	func _draw() -> void:
-		ActivityArt.glyph_centered(self, text, size * 0.5, FONT_SIZE, Color("1E5128"))
+		ActivityArt.glyph_centered(self, text, size * 0.5, font_size, Color("1E5128"))
 
 
 class FrameArt extends Control:
@@ -66,7 +67,7 @@ func _build_scene() -> void:
 	var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
 	stage.size = BASE_SIZE
 	_root.add_child(stage)
-	StagePresets.build(stage, "yard")
+	StagePresets.build(stage, "maktab")
 	var table := Panel.new()
 	var wood := StyleBoxFlat.new()
 	wood.bg_color = Color("B98451")
@@ -95,6 +96,17 @@ func _half_size() -> Vector2:
 
 func _half_offset(half: int) -> Vector2:
 	return Vector2(GLYPH_BOX.x * 0.5 * float(half), 0) if _wide else Vector2(0, GLYPH_BOX.y * 0.5 * float(half))
+
+
+## The biggest font size at which the letter's ink stays well inside the
+## card (wide letters like س ش ص are drawn a little smaller).
+func _fit_size(letter_id: String) -> int:
+	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
+	var ink := ActivityArt.glyph_ink(letter_text(letter_id), font, FONT_SIZE)
+	if ink.size.x <= 0.0 or ink.size.y <= 0.0:
+		return FONT_SIZE
+	var fit := minf((GLYPH_BOX.x - 70.0) / ink.size.x, (GLYPH_BOX.y - 70.0) / ink.size.y)
+	return int(float(FONT_SIZE) * minf(1.0, fit))
 
 
 ## A piece: a clipped window onto the letter, one half.
@@ -127,6 +139,7 @@ func _make_piece(letter_id: String, half: int) -> Button:
 	piece.add_child(clip)
 	var glyph := GlyphDraw.new()
 	glyph.text = letter_text(letter_id)
+	glyph.font_size = _fit_size(letter_id)
 	glyph.size = GLYPH_BOX
 	glyph.position = -_half_offset(half)
 	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE

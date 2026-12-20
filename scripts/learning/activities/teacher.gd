@@ -2,10 +2,12 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ## আজ তুমি শিক্ষক (today you are the teacher) - Doel is the pupil today. A
 ## letter plays; Doel holds up a card, sometimes the right letter and
 ## sometimes a look-alike. The child is the teacher: "ঠিক" (right) or
-## "ভুল" (not right). When Doel was wrong, Doel then shows the right card,
-## so the child sees it. Judging is a yes/no, so a lucky guess is half the
-## time right: these answers count as practice only, never as proof that a
-## letter is known (Mastery SKILL_PRACTICE).
+## "ভুল" (not right). When Doel was wrong and the child caught it, the child
+## shows Doel the fix: three letter cards come up and the child puts the
+## right one on Doel's slate (drag it there, or tap it). A wrong card only
+## slides back. The class is a bright little maktab. Judging is a yes/no, so
+## a lucky guess is half the time right: these answers count as practice
+## only, never as proof that a letter is known (Mastery SKILL_PRACTICE).
 
 const StoryArt = preload("res://scripts/story/story_art.gd")
 const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
@@ -15,6 +17,14 @@ var _board: Board
 var _yes: Button
 var _no: Button
 var _reveal: float = 0.0
+var _cards: Array[Button] = []
+var _card_ids: Array[String] = []
+var _fixing: bool = false
+var _drag_card: int = -1
+var _drag_from: Vector2 = Vector2.ZERO
+var _drag_grab: Vector2 = Vector2.ZERO
+var _drag_moved: bool = false
+const SLATE := Rect2(740, 230, 300, 300)
 
 
 class Board extends Control:
@@ -41,17 +51,17 @@ func _build_scene() -> void:
 	var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
 	stage.size = BASE_SIZE
 	_root.add_child(stage)
-	StagePresets.build(stage, "yard")
+	StagePresets.build(stage, "maktab")
 	_board = Board.new()
 	_board.game = self
 	_board.size = BASE_SIZE
 	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_board)
 	_yes = _judge_button("ঠিক ✓", Color("2D7A3D"))
-	_yes.position = Vector2(420, 700)
+	_yes.position = Vector2(560, 690)
 	_yes.pressed.connect(_judge.bind(true))
 	_no = _judge_button("ভুল ✗", Color("C2553A"))
-	_no.position = Vector2(900, 700)
+	_no.position = Vector2(900, 690)
 	_no.pressed.connect(_judge.bind(false))
 
 
@@ -70,6 +80,10 @@ func _judge_button(text: String, color: Color) -> Button:
 func _start_round(question: Dictionary) -> void:
 	var correct := str(question.get("correct", ""))
 	_reveal = 0.0
+	_clear_cards()
+	_fixing = false
+	_yes.visible = true
+	_no.visible = true
 	if randf() < 0.5:
 		_shown_id = correct
 	else:
@@ -84,8 +98,8 @@ func _draw_board(ci: Control, t: float) -> void:
 		return
 	var c := Vector2(800, 420)
 	# Doel, big, holding up the card.
-	StoryArt.doel(ci, c + Vector2(-230, 60), 1.6, "happy", t)
-	var card := Rect2(c + Vector2(-60, -190), Vector2(300, 300))
+	StoryArt.doel(ci, c + Vector2(-230, 60), 1.6, "cheer" if _round_locked else ("think" if _fixing else "happy"), t)
+	var card := SLATE
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color("FFFDF3")
 	box.border_color = Color("9B7445")
@@ -98,15 +112,144 @@ func _draw_board(ci: Control, t: float) -> void:
 	if _reveal > 0.0:
 		shown = letter_text(str(_current.get("correct", "")))
 	StoryArt.letter_glyph(ci, shown, card.get_center(), 190.0, Color("1E5128"))
-	StoryArt.draw_text(ci, "দোয়েল কি ঠিক কার্ড দেখাল?", Vector2(560, 160), 34.0, Color("1E5128"))
+	var pill := StyleBoxFlat.new()
+	pill.bg_color = Color(1, 0.98, 0.9, 0.95)
+	pill.border_color = Color("9B7445")
+	pill.set_border_width_all(3)
+	pill.set_corner_radius_all(26)
+	ci.draw_style_box(pill, Rect2(480, 118, 640, 64))
+	StoryArt.draw_text(ci, "এবার ঠিক কার্ডটা দোয়েলের বোর্ডে দাও" if _fixing else "দোয়েল কি ঠিক কার্ড দেখাল?", Vector2(520, 164), 34.0, Color("1E5128"))
+	if _fixing:
+		ci.draw_arc(card.get_center(), 175.0 + 6.0 * sin(t * 4.0), 0.0, TAU, 40, Color(1, 0.9, 0.4, 0.8), 6.0)
 
 
-func _choice_control(_letter_id: String) -> Control:
+func _choice_control(letter_id: String) -> Control:
+	if _fixing:
+		var index := _card_ids.find(letter_id)
+		return _cards[index] if index >= 0 else null
 	return _yes if _shown_id == str(_current.get("correct", "")) else _no
 
 
+func _avoid_controls() -> Array[Control]:
+	var out: Array[Control] = [_yes, _no]
+	for card in _cards:
+		out.append(card)
+	return out
+
+
+## The child shows the fix: three cards, one goes on Doel's slate.
+func _start_fix() -> void:
+	_fixing = true
+	_round_misses = 0
+	_yes.visible = false
+	_no.visible = false
+	var correct := str(_current.get("correct", ""))
+	var ids: Array[String] = [correct, _shown_id]
+	for id in _pool:
+		if ids.size() >= 3:
+			break
+		if not ids.has(id):
+			ids.append(id)
+	ids.shuffle()
+	for i in ids.size():
+		var card := make_button("", 10, Vector2(170, 170))
+		card.size = Vector2(170, 170)
+		card.position = Vector2(470 + 230 * i, 640)
+		var tint: Color = [Color("FFE9B8"), Color("D7F0FF"), Color("E3F7D2")][i % 3]
+		for state in ["normal", "hover", "pressed"]:
+			card.add_theme_stylebox_override(state, make_style(tint, Color("9B7445"), 5, 26))
+		var label := make_arabic_label(letter_text(ids[i]), 96, COL_DARK_GREEN)
+		label.size = card.size
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(label)
+		card.pressed.connect(_on_card_pressed.bind(i))
+		card.gui_input.connect(_on_card_gui.bind(i))
+		_root.add_child(card)
+		_cards.append(card)
+		_card_ids.append(ids[i])
+		card.scale = Vector2(0.5, 0.5)
+		card.pivot_offset = card.size * 0.5
+		create_tween().tween_property(card, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _on_card_gui(event: InputEvent, index: int) -> void:
+	if not _fixing or _round_locked:
+		return
+	var card := _cards[index]
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var button := event as InputEventMouseButton
+		if button.pressed:
+			_drag_card = index
+			_drag_from = card.position
+			_drag_grab = _to_board(button.global_position) - card.position
+			_drag_moved = false
+		elif _drag_card == index:
+			_drag_card = -1
+			if _drag_moved:
+				card.z_index = 0
+				if SLATE.grow(80.0).has_point(card.position + card.size * 0.5):
+					_place_card(index)
+				else:
+					note_slip("drag")
+					create_tween().tween_property(card, "position", _drag_from, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	elif event is InputEventMouseMotion and _drag_card == index:
+		var p := _to_board((event as InputEventMouseMotion).global_position) - _drag_grab
+		if not _drag_moved and p.distance_to(_drag_from) > 14.0:
+			_drag_moved = true
+			card.z_index = 10
+		if _drag_moved:
+			card.position = p
+
+
+func _on_card_pressed(index: int) -> void:
+	if _drag_moved:
+		_drag_moved = false
+		return
+	_place_card(index)
+
+
+func _place_card(index: int) -> void:
+	if not _fixing or _round_locked:
+		return
+	var correct := str(_current.get("correct", ""))
+	var picked := _card_ids[index]
+	var card := _cards[index]
+	Mastery.record(correct, Mastery.SKILL_PRACTICE, picked == correct, _round_hinted, picked, false, "teacher")
+	if picked == correct:
+		_round_locked = true
+		_doel.call("set_mood", "cheer", 1.4)
+		_doel.call("say", "teacher_right", "", 1.6)
+		AudioManager.play_coin_sound()
+		var tween := create_tween()
+		tween.tween_property(card, "position", SLATE.get_center() - card.size * 0.5, 0.25).set_trans(Tween.TRANS_SINE)
+		tween.tween_property(card, "modulate:a", 0.0, 0.2)
+		tween.tween_property(self, "_reveal", 1.0, 0.2)
+		tween.tween_callback(ListenManager.play_letter_sound.bind(correct))
+		tween.tween_interval(1.3)
+		tween.tween_callback(_round_done)
+	else:
+		_round_misses += 1
+		_doel.call("set_mood", "think", 1.4)
+		var back := create_tween()
+		back.tween_property(card, "rotation", 0.1, 0.08)
+		back.tween_property(card, "rotation", -0.1, 0.12)
+		back.tween_property(card, "rotation", 0.0, 0.08)
+		back.tween_property(card, "position", Vector2(470 + 230 * index, 640), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		get_tree().create_timer(0.7).timeout.connect(_say_current)
+		if _round_misses >= 2 and not _round_hinted:
+			_give_hint()
+
+
+func _clear_cards() -> void:
+	for card in _cards:
+		if is_instance_valid(card):
+			card.queue_free()
+	_cards.clear()
+	_card_ids.clear()
+
+
 func _judge(says_right: bool) -> void:
-	if _round_locked or _current.is_empty():
+	if _round_locked or _fixing or _current.is_empty():
 		return
 	var correct := str(_current.get("correct", ""))
 	var doel_was_right := _shown_id == correct
@@ -116,17 +259,19 @@ func _judge(says_right: bool) -> void:
 	if child_right:
 		if not _round_missed:
 			_count(correct, true)
-		_round_locked = true
 		AudioManager.play_coin_sound()
-		_doel.call("say", "teacher_right" if doel_was_right else "teacher_fix", "", 1.8)
-		var tween := create_tween()
+		_doel.call("set_mood", "cheer", 1.2)
+		if doel_was_right:
+			_doel.call("say", "teacher_right", "", 1.8)
 		if not doel_was_right:
-			tween.tween_property(self, "_reveal", 1.0, 0.3)
-			tween.tween_callback(ListenManager.play_letter_sound.bind(correct))
-			tween.tween_interval(1.4)
+			# Caught Doel's mistake: now show the fix.
+			_doel.call("say", "teacher_fix", "", 1.8)
+			_start_fix()
 		else:
+			_round_locked = true
+			var tween := create_tween()
 			tween.tween_interval(1.0)
-		tween.tween_callback(_round_done)
+			tween.tween_callback(_round_done)
 	else:
 		if not _round_missed:
 			_round_missed = true

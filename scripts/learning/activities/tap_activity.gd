@@ -52,6 +52,8 @@ var _drag_index: int = -1
 var _drag_from: Vector2 = Vector2.ZERO
 var _drag_grab: Vector2 = Vector2.ZERO
 var _drag_moved: bool = false
+## While a thing is dragged (StageActivity: its bubble stops following).
+var _dragging: int = -1
 var _skip_press: int = -1
 var _stage_bg: Control
 
@@ -192,6 +194,7 @@ func _on_item_gui(event: InputEvent, index: int) -> void:
 			_drag_moved = false
 		elif _drag_index == index:
 			_drag_index = -1
+			_dragging = -1
 			if _drag_moved:
 				_skip_press = index
 				_drop(index)
@@ -200,6 +203,7 @@ func _on_item_gui(event: InputEvent, index: int) -> void:
 		var p := _to_root(motion.global_position) - _drag_grab
 		if not _drag_moved and p.distance_to(_drag_from) > 14.0:
 			_drag_moved = true
+			_dragging = index
 			item.z_index = 10
 			create_tween().tween_property(item, "scale", Vector2(1.08, 1.08), 0.1)
 		if _drag_moved:
@@ -220,6 +224,13 @@ func _drop(index: int) -> void:
 		tween.tween_callback(_dropped_on_target.bind(index))
 	else:
 		tween.parallel().tween_property(item, "position", _drag_from, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		note_slip("drag")
+		_drag_returned(index)
+
+
+## A dragged thing went back home (a slip, or a wrong pick).
+func _drag_returned(_index: int) -> void:
+	pass
 
 
 func _dropped_on_target(index: int) -> void:
@@ -230,6 +241,14 @@ func _dropped_on_target(index: int) -> void:
 	else:
 		_on_wrong(index)
 		create_tween().tween_property(_items[index], "position", _drag_from, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.25)
+		_drag_returned(index)
+
+
+func _avoid_controls() -> Array[Control]:
+	var out: Array[Control] = []
+	for item in _items:
+		out.append(item)
+	return out
 
 
 func _choice_control(letter_id: String) -> Control:

@@ -1,21 +1,29 @@
 extends "res://scripts/learning/activities/stage_activity.gd"
-## গুপ্তধন খোঁজা (treasure hunt) - a tea-garden hill at golden hour, in 3D.
-## An old treasure map hangs at the top: a dotted path with one X for each
-## clue. Each clue is a sound (Doel reads the map: "শোনো, গুপ্তধন কোথায়?").
-## Wooden chests wait among the tea bushes, each with a letter bubble. The
-## right chest's lid swings open, light pours out and a gem flies to the
-## map, where the next X lights up. A wrong chest only rattles and stays
-## shut (nothing is lost); the clue plays again.
+## গুপ্তধন খোঁজা (treasure hunt) - a mysterious hill cave lit by lanterns
+## and glowing crystals. An old treasure map hangs at the top: a dotted path
+## with one X for each clue. Each clue is a sound. Soft sand mounds wait on
+## the cave floor, each with a letter on a little stake.
+##   1. Explore: carry the lantern to the mound you think the clue means
+##      (or just tap its letter). A wrong mound only shows a few pebbles
+##      and a sleepy bat flutters off; nothing is lost.
+##   2. Dig: rub the sand away (or tap it a few times); the chest rises.
+##   3. Unlock: bring the key to the chest (or tap the chest). The lid
+##      swings open, light pours out and a gem flies to the map.
+## Letting the lantern or the key go in the wrong place is only a hand slip.
 
+const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
 const MapArt = preload("res://scripts/learning/activities/activity_art.gd")
 const GEM_COLORS: Array[Color] = [Color("E2373E"), Color("2F8FD9"), Color("3FB36B"), Color("F2B233"), Color("A657D0"), Color("FF7F50")]
-const SPOTS_3: Array = [[-4.2, -0.6], [0.2, 0.8], [4.4, -0.4]]
-const SPOTS_4: Array = [[-5.0, -0.2], [-1.7, 1.0], [1.7, -0.8], [5.0, 0.6]]
-const SPOTS_5: Array = [[-5.4, 0.2], [-2.8, -1.4], [0.0, 1.0], [2.8, -1.2], [5.4, 0.4]]
+const SPOTS_3: Array = [[-4.4, 0.2], [0.0, 1.6], [4.4, 0.0]]
+const SPOTS_4: Array = [[-5.2, 0.4], [-1.8, 1.8], [1.8, 0.0], [5.2, 1.4]]
+const SPOTS_5: Array = [[-5.6, 0.8], [-2.9, -0.6], [0.0, 1.8], [2.9, -0.4], [5.6, 1.0]]
+const HERO_HOME := Vector3(0.0, 0.0, 4.4)
 
 var _found: Array[Color] = []
 var _map: MapPanel
 var _beams: Array[MeshInstance3D] = []
+var _hero: Node3D
+var _lantern_light: OmniLight3D
 
 
 class MapPanel extends Control:
@@ -38,42 +46,13 @@ func _ready() -> void:
 
 
 func _setup_stage() -> void:
-	stage.call("look", Vector3(0.0, 6.0, 11.0), Vector3(0.0, 0.8, -1.0), 44.0)
-	stage.call("set_mood", "morning")
-	stage.call("add_ground", Color("6DAA45"))
-	# Tea terraces and hills behind, shade trees, a stone path.
-	for k in 3:
-		stage.call("add_place", "tea_terrace_a" if k % 2 == 0 else "tea_terrace_b", Vector3(-30.0 + 22.0 * float(k), 0, -16.0), 1.0, PI * 0.5)
-	stage.call("add_place", "tea_hill", Vector3(-14.0, 0, -36.0), 1.0)
-	stage.call("add_place", "tea_hill", Vector3(12.0, 0, -38.0), 1.0, 1.2)
-	for p: Array in [[-10.0, -4.0], [9.5, -4.5], [-2.0, -11.0], [5.0, -12.0]]:
-		stage.call("add_place", "shade_tree", Vector3(float(p[0]), 0, float(p[1])), 1.0, float(p[0]))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	# Rows of tea bushes in the near field (gaps where the chests stand).
-	for row in 4:
-		for k in 16:
-			var x := -14.0 + 1.9 * float(k) + 0.9 * float(row % 2)
-			var z := -3.4 + 1.6 * float(row)
-			var near_spot := false
-			for spot: Array in SPOTS_5 + SPOTS_4 + SPOTS_3:
-				if Vector2(x, z).distance_to(Vector2(float(spot[0]), float(spot[1]))) < 1.3:
-					near_spot = true
-			if near_spot:
-				continue
-			stage.call("add_bush", Vector3(x, 0, z), rng.randf_range(0.9, 1.2), Color("2F7D3B").lightened(0.06 * float(row)))
-	var path := MeshInstance3D.new()
-	var strip := PlaneMesh.new()
-	strip.size = Vector2(1.4, 14.0)
-	path.mesh = strip
-	path.position = Vector3(-0.9, 0.01, 2.0)
-	path.rotation.y = 0.12
-	path.material_override = stage.call("plain", Color("C9A272"))
-	stage.world.add_child(path)
-	for k in 18:
-		stage.call("add_kit", ["kit_flower_yellow", "kit_flower_red", "kit_grass", "kit_flower_purple"][k % 4],
-			Vector3(rng.randf_range(-12.0, 12.0), 0, rng.randf_range(3.0, 6.5)), rng.randf_range(0.35, 0.6), rng.randf() * TAU)
-	stage.call("add_clouds", 3, 10.0, -35.0)
+	StagePresets.build(stage, "cave")
+	_hero = stage.call("add_hero", HERO_HOME, PI, ["Idle"] as Array[String], 1.0)
+	_lantern_light = OmniLight3D.new()
+	_lantern_light.light_color = Color("FFC46B")
+	_lantern_light.light_energy = 0.0
+	_lantern_light.omni_range = 4.0
+	stage.world.add_child(_lantern_light)
 
 
 func _build_scene() -> void:
@@ -94,22 +73,42 @@ func _spot(index: int, count: int) -> Vector2:
 
 func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	var spot := _spot(index, count)
+	var root := Node3D.new()
+	root.position = Vector3(spot.x, 0, spot.y)
+	stage.world.add_child(root)
+	# A soft sand mound with a little wooden stake.
+	var mound := MeshInstance3D.new()
+	var dome := SphereMesh.new()
+	dome.radius = 1.0
+	dome.height = 0.9
+	dome.is_hemisphere = true
+	mound.mesh = dome
+	mound.scale = Vector3(1.2, 0.55, 1.0)
+	mound.material_override = stage.call("plain", Color("C9A272"))
+	mound.name = "Mound"
+	root.add_child(mound)
+	var stake := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.1, 1.0, 0.1)
+	stake.mesh = box
+	stake.position = Vector3(0.75, 0.5, 0.2)
+	stake.material_override = stage.call("plain", Color("6E4A2A"))
+	root.add_child(stake)
+	# The chest waits under the sand.
 	var chest := Props3D.make_chest()
-	chest.position = Vector3(spot.x, 0, spot.y)
-	chest.rotation.y = randf_range(-0.25, 0.25)
-	stage.world.add_child(chest)
+	chest.name = "Chest"
+	chest.position = Vector3(0, -1.3, 0)
+	chest.scale = Vector3.ONE * 1.1
 	for node: Node in chest.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).material_override = Stage3DScript.KitMeshes.plain_material()
-	# A bush on each side, so the chest peeks out of the tea.
-	for side: float in [-1.0, 1.0]:
-		stage.call("add_bush", Vector3(side * 0.95, 0, -0.25), 0.8, Color("2F7D3B"), chest)
-	chest.scale = Vector3.ONE * 0.01
-	create_tween().tween_property(chest, "scale", Vector3.ONE * 1.25, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.08 * float(index))
-	return chest
+	root.add_child(chest)
+	root.scale = Vector3.ONE * 0.01
+	create_tween().tween_property(root, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.08 * float(index))
+	return root
 
 
 func _bubble_lift(_index: int) -> Vector3:
-	return Vector3(0, 2.0, 0)
+	return Vector3(0.75, 1.7, 0.2)
 
 
 func _start_round(question: Dictionary) -> void:
@@ -118,21 +117,110 @@ func _start_round(question: Dictionary) -> void:
 			beam.queue_free()
 	_beams.clear()
 	super._start_round(question)
+	if _hero:
+		_hero.position = HERO_HOME
+		_hero.rotation.y = PI
+		stage.call("play_anim", _hero, ["Idle"] as Array[String])
+	_arm_lantern.call_deferred()
+
+
+## Step 1: carry the lantern to a mound (or tap its letter).
+func _arm_lantern() -> void:
+	if _round_locked or not is_inside_tree():
+		return
+	_lantern_light.light_energy = 0.0
+	gesture.call("start_aim", func() -> Vector2: return screen_at(_hero.position + Vector3(0.5, 1.6, 0.3)),
+		bubble_rects, _on_lantern, _move_lantern, "dot", Color("FFC46B"))
+
+
+func _move_lantern(pos: Vector2) -> void:
+	_lantern_light.position = stage.call("ground_point", pos, 1.2)
+	_lantern_light.light_energy = 2.4
+
+
+func _on_lantern(index: int) -> void:
+	if index < 0:
+		_lantern_light.light_energy = 0.0
+		get_tree().create_timer(0.4).timeout.connect(_arm_lantern)
+		return
+	_lantern_light.position = _things[index].position + Vector3(0, 1.4, 0.8)
+	_lantern_light.light_energy = 2.4
+	_on_item_pressed(index)
 
 
 func _on_right(index: int) -> void:
-	var chest := _things[index]
-	var color: Color = GEM_COLORS[(_round + index) % GEM_COLORS.size()]
-	var lid := chest.get_node_or_null("Lid") as Node3D
+	var spot := _things[index]
 	_release_bubble(index, _items[index].position + Vector2(0, -60), 0.35)
+	# The hero walks over with the spade.
+	var stand := spot.position + Vector3(1.3, 0, 0.6)
+	stage.call("play_anim", _hero, ["Run", "Walk"] as Array[String])
+	_hero.rotation.y = atan2(stand.x - _hero.position.x, stand.z - _hero.position.z)
+	var walk := create_tween()
+	walk.tween_property(_hero, "position", stand, 0.7).set_trans(Tween.TRANS_SINE)
+	walk.tween_callback(func() -> void:
+		stage.call("play_anim", _hero, ["Idle"] as Array[String])
+		_hero.rotation.y = atan2(spot.position.x - stand.x, spot.position.z - stand.z))
+	walk.tween_callback(_arm_dig.bind(spot))
+
+
+## Step 2: rub the sand away (or tap it) until the chest comes up.
+func _arm_dig(spot: Node3D) -> void:
+	var area := rect_at(spot.position + Vector3(0, 0.3, 0), 230.0)
+	gesture.call("start_rub", area, _dug.bind(spot), _digging.bind(spot), 800.0)
+
+
+func _digging(f: float, spot: Node3D) -> void:
+	if not is_instance_valid(spot):
+		return
+	var mound := spot.get_node_or_null("Mound") as Node3D
+	var chest := spot.get_node_or_null("Chest") as Node3D
+	if mound:
+		mound.scale = Vector3(1.2, 0.55 * (1.0 - f) + 0.05, 1.0)
+	if chest:
+		chest.position.y = lerpf(-1.3, 0.0, f)
+	if randf() < 0.5:
+		sparkle(spot.position + Vector3(randf_range(-0.6, 0.6), 0.3, 0.6), Color("B08A5A"), 3)
+
+
+func _dug(spot: Node3D) -> void:
+	AudioManager.play_coin_sound()
+	var chest := spot.get_node_or_null("Chest") as Node3D
+	if chest:
+		create_tween().tween_property(chest, "position:y", 0.0, 0.2)
+	_arm_key.bind(spot).call_deferred()
+
+
+## Step 3: bring the key to the chest (or tap the chest).
+func _arm_key(spot: Node3D) -> void:
+	var chest := spot.get_node_or_null("Chest") as Node3D
+	gesture.call("start_drag", screen_at(_hero.position + Vector3(-0.8, 1.2, 0.4)), rect_at(spot.position + Vector3(0, 0.6, 0), 210.0),
+		_unlock.bind(chest), Callable(), "key", Color("F2C94C"))
+
+
+func _unlock(chest: Node3D) -> void:
+	var color: Color = GEM_COLORS[(_round + _found.size()) % GEM_COLORS.size()]
+	var lid := chest.get_node_or_null("Lid") as Node3D if chest else null
 	var tween := create_tween()
 	if lid:
 		tween.tween_property(lid, "rotation:x", -1.95, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(_open_light.bind(chest, color))
 	tween.tween_interval(1.0)
 	tween.tween_callback(_fly_gem.bind(chest, color))
-	tween.tween_interval(0.9)
+	tween.tween_interval(0.7)
 	tween.tween_callback(_round_done)
+
+
+func _on_wrong(index: int) -> void:
+	super._on_wrong(index)
+	# Only pebbles here, and a sleepy bat flutters off.
+	var spot := _things[index]
+	sparkle(spot.position + Vector3(0, 0.5, 0.4), Color("8C7B6A"), 6)
+	var bat := stage.call("add_mesh", Props3D.doel(), spot.position + Vector3(0, 0.6, 0), 1.2, 0.0) as Node3D
+	bat.material_override = stage.call("plain", Color("3A2F3F"))
+	var fly := create_tween()
+	fly.tween_property(bat, "position", spot.position + Vector3(2.0, 5.0, -3.0), 1.0).set_trans(Tween.TRANS_SINE)
+	fly.tween_callback(bat.queue_free)
+	get_tree().create_timer(0.8).timeout.connect(_arm_lantern)
 
 
 func _open_light(chest: Node3D, color: Color) -> void:
@@ -151,17 +239,17 @@ func _open_light(chest: Node3D, color: Color) -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	beam.material_override = material
-	beam.position = chest.position + Vector3(0, 0.75 + 1.3 * chest.scale.y, 0)
+	beam.position = chest.global_position + Vector3(0, 0.75 + 1.3 * chest.scale.y, 0)
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.world.add_child(beam)
 	_beams.append(beam)
-	sparkle(chest.position + Vector3(0, 1.0, 0), Color("FFD54A"), 16)
+	sparkle(chest.global_position + Vector3(0, 1.0, 0), Color("FFD54A"), 16)
 	var gem := MeshInstance3D.new()
 	var prism := PrismMesh.new()
 	prism.size = Vector3(0.5, 0.6, 0.5)
 	gem.mesh = prism
 	gem.material_override = stage.call("plain", color, 0.8)
-	gem.position = chest.position + Vector3(0, 1.0, 0)
+	gem.position = chest.global_position + Vector3(0, 1.0, 0)
 	gem.name = "Gem"
 	stage.world.add_child(gem)
 	chest.set_meta("gem", gem)

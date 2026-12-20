@@ -72,6 +72,9 @@ var _recent: Array[String] = []
 var _results: Dictionary = {}   # letter id -> {"right", "wrong"}
 var _round: int = 0
 var _mistakes: int = 0
+## Hand slips (a drag let go in the wrong place): counted apart, never as a
+## learning mistake and never in the stars.
+var _slips: int = 0
 var _round_missed: bool = false
 var _round_locked: bool = false
 var _current: Dictionary = {}   # {"correct": id, "choices": [ids]}
@@ -100,6 +103,7 @@ func _ready() -> void:
 	_doel.set_script(DoelHelperScript)
 	_root.add_child(_doel)
 	_doel.connect("help_requested", _give_hint)
+	_doel.set("avoid_source", _avoid_rects)
 	if not intro_line.is_empty():
 		_doel.call("say", intro_line)
 	_layout()
@@ -158,6 +162,7 @@ func _answer(letter_id: String) -> bool:
 		Mastery.record(correct_id, skill if not _round_missed else Mastery.SKILL_PRACTICE, true, _round_hinted, "", not _round_missed, activity_id, quick)
 		_round_locked = true
 		_doel.call("hide_help")
+		_doel.call("set_mood", "cheer", 1.2)
 		if _round_missed or randf() < 0.35:
 			_doel.call("say", VoiceLinesScript.pick_right(), "", 1.6)
 		AudioManager.play_coin_sound()
@@ -168,12 +173,41 @@ func _answer(letter_id: String) -> bool:
 			_mistakes += 1
 			_count(correct_id, false)
 		_round_misses += 1
+		_doel.call("set_mood", "think", 1.4)
 		# Slow down: a short pause, then the right sound again.
 		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.8)
 		get_tree().create_timer(0.7).timeout.connect(_say_again_after_miss.bind(_round))
 		if _round_misses >= 2 and not assessment and not _round_hinted:
 			_give_hint()
 	return is_right
+
+
+## A hand slip: the thing glides back and the child simply tries again. It
+## is not a wrong answer (no letter is recorded, no "try again" line).
+func note_slip(_kind: String = "") -> void:
+	_slips += 1
+	_round_started = _clock
+	if _doel:
+		_doel.call("set_mood", "think", 0.8)
+
+
+## Rects Doel's speech bubble should keep clear of (the things to tap).
+func _avoid_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for control in _avoid_controls():
+		if control != null and is_instance_valid(control) and control.visible:
+			var gr := control.get_global_rect()
+			var a := _to_board(gr.position)
+			out.append(Rect2(a, _to_board(gr.end) - a))
+	return out
+
+
+func _avoid_controls() -> Array[Control]:
+	return []
+
+
+func _to_board(global_pos: Vector2) -> Vector2:
+	return _root.get_global_transform().affine_inverse() * global_pos
 
 
 func _say_again_after_miss(round_at_miss: int) -> void:
@@ -195,8 +229,10 @@ func _give_hint() -> void:
 		_hints_total += 1
 	var target := _choice_control(str(_current.get("correct", "")))
 	if target != null and is_instance_valid(target):
-		var center := target.get_global_rect().get_center()
-		var local := _root.get_global_transform().affine_inverse() * center
+		# Point at the top edge, so Doel perches above the answer, not on it.
+		var rect := target.get_global_rect()
+		var top := Vector2(rect.get_center().x, rect.position.y + 24.0)
+		var local := _root.get_global_transform().affine_inverse() * top
 		_doel.call("point_at", local)
 	else:
 		_doel.call("say", "intro_tap_letter")
@@ -309,7 +345,7 @@ func _finish() -> void:
 		stars = 2
 	if mission_mode:
 		SaveManager.save_now()
-		finished.emit({"stars": stars, "mistakes": _mistakes, "hints": _hints_total, "rounds": _round})
+		finished.emit({"stars": stars, "mistakes": _mistakes, "hints": _hints_total, "rounds": _round, "slips": _slips})
 		queue_free()
 		return
 	_show_end_panel(stars)
@@ -413,6 +449,7 @@ func _show_end_panel(stars: int) -> void:
 
 func _restart() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
+	_slips = 0
 	if _end_panel:
 		_end_panel.queue_free()
 		_end_panel = null

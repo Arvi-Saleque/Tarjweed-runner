@@ -125,6 +125,8 @@ static func draw_piece(ci: CanvasItem, id: String, base: Vector2, s: float, t: f
 		_letter_board(ci, letter_id_of(id), base, s, t)
 		return
 	match id:
+		"story_train":
+			_story_train(ci, base, s)
 		"hut":
 			_hut(ci, base, s)
 		"pot":
@@ -409,3 +411,16 @@ static func _learning_piece(ci: CanvasItem, id: String, base: Vector2, s: float,
 			for k in 5:
 				var p := Vector2(sin(t * 1.3 + k * 1.7) * 14.0, -20.0 - 9.0 * float(k) + cos(t + k) * 4.0)
 				ci.draw_circle(base + p * s, 4.0 * s, Color(1, 0.95, 0.4, 0.6 + 0.4 * sin(t * 4.0 + k)))
+
+
+## A little toy train (the village station's picture on cards).
+static func _story_train(ci: CanvasItem, base: Vector2, s: float) -> void:
+	var colors := [Color("2E7D4F"), Color("E2373E"), Color("2F8FD9")]
+	for k in 3:
+		var x := base.x + (-70.0 + 50.0 * float(k)) * s
+		var h := (46.0 if k == 0 else 36.0) * s
+		ci.draw_rect(Rect2(Vector2(x - 22.0 * s, base.y - 14.0 * s - h), Vector2(44.0 * s, h)), colors[k])
+		ci.draw_circle(Vector2(x - 12.0 * s, base.y - 10.0 * s), 9.0 * s, Color("333333"))
+		ci.draw_circle(Vector2(x + 12.0 * s, base.y - 10.0 * s), 9.0 * s, Color("333333"))
+	ci.draw_rect(Rect2(Vector2(base.x - 82.0 * s, base.y - 76.0 * s), Vector2(12.0 * s, 18.0 * s)), Color("333333"))
+	ci.draw_circle(Vector2(base.x - 76.0 * s, base.y - 88.0 * s), 9.0 * s, Color(1, 1, 1, 0.8))

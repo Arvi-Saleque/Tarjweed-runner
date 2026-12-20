@@ -1,10 +1,14 @@
 extends Node
 ## VillageWorld - the living 3D village of "আমার গ্রাম" (inside a Stage3D).
 ##
-## Fixed scenery (sky, fields, far trees, the pond) plus the village's
-## growth areas, which open with learning milestones (Rewards "m_*": a
-## flower garden after the first mission, ducks on the pond after three,
-## a new house, an orchard, a boat ghat, a playground and the festival).
+## Fixed scenery (sky, fields, far trees, the pond, the canal) plus the
+## village story (VillageStory): each of the 17 missions passed changes the
+## village for good: the bamboo bridge over the canal (villagers cross it),
+## Doel's nest, fish and ducks, the treasure pot, the child's own house, the
+## shop, the ghat, the orchard, the little railway, the playground, the
+## repairs after the storm, lamps on the lane, the island, the flower
+## garden, the fair stalls, coloured lights and the great festival. A tap
+## on any of them makes it do something (poke).
 ## The child's own pieces (scripts/story/village_pieces.gd) stand on the
 ## ground as 3D models and can be moved. Life: trees sway, ducks swim, hens
 ## peck, doels fly and perch, the child's hero strolls, clouds drift; the
@@ -17,6 +21,9 @@ const VM = preload("res://scripts/world/village_meshes.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const VillagePieces = preload("res://scripts/story/village_pieces.gd")
 const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
+const VillageStory = preload("res://scripts/learning/village/village_story.gd")
+const CANAL_X := -7.2
+const RAIL_Z := 5.6
 
 ## The 2D save space of my_village (x 0..1480, y 232..548) <-> the ground.
 const SAVE_W := 1480.0
@@ -28,16 +35,8 @@ const Z_NEAR := 4.5
 const POND_CENTER := Vector3(-7.2, 0.02, 1.6)
 const POND_SIZE := Vector2(6.4, 3.6)
 
-## Milestones: [reward id, missions done, Bangla name, the 2D piece its card shows].
-const MILESTONES: Array = [
-	["m_garden", 1, "ফুলের বাগান", "flower_garden"],
-	["m_pond", 3, "পুকুরে হাঁস", "duck"],
-	["m_house", 5, "নতুন বাড়ি", "village_house"],
-	["m_orchard", 8, "ফলের বাগান", "mango_tree"],
-	["m_ghat", 10, "নৌকার ঘাট", "boat"],
-	["m_playground", 13, "খেলার মাঠ", "swing"],
-	["m_festival", 17, "গ্রামের উৎসব", "nagordola"],
-]
+## The village story's steps (see VillageStory).
+const MILESTONES: Array = VillageStory.STORY
 ## How tall each piece is (for taps), in metres.
 const HEIGHTS := {"hut": 2.6, "mango_tree": 4.5, "banana": 3.0, "coconut": 5.5, "palm_tree": 6.0, "jackfruit_tree": 4.5,
 	"village_house": 3.0, "nagordola": 4.0, "swing": 2.4, "cow": 1.4, "boat": 1.0, "haystack": 2.2, "tubewell": 1.6,
@@ -60,6 +59,22 @@ var _rain: CPUParticles3D
 var _butterflies: Array = []
 var t: float = 0.0
 var time_of_day: String = "day"
+## Story areas the child can tap: [reward id, node, anchor, radius px].
+var _areas: Array = []
+var _crossers: Array = []     # [node, phase, speed] walking the lane over the bridge
+var _chicks: Array[Node3D] = []
+var _train: Node3D
+var _train_x: float = -9.0
+var _train_dir: float = 1.0
+var _train_boost: float = 0.0
+var _lamp_lights: Array[OmniLight3D] = []
+var _fx: Array = []           # [node, age, life, velocity]
+var _wheel: Node3D
+var _wheel_boost: float = 0.0
+var _swing_boost: float = 0.0
+var _boat: Node3D
+var _island_palm: Node3D
+var _night_glow: OmniLight3D
 
 
 func setup(target_stage: Control) -> void:
@@ -70,6 +85,14 @@ func setup(target_stage: Control) -> void:
 	pieces_root.name = "Pieces"
 	stage.world.add_child(pieces_root)
 	_build_milestones()
+	# A warm glow over the middle of the village in the evening and at night.
+	_night_glow = OmniLight3D.new()
+	_night_glow.position = Vector3(1.0, 5.0, -1.0)
+	_night_glow.light_color = Color("FFB870")
+	_night_glow.light_energy = 1.6
+	_night_glow.omni_range = 18.0
+	_night_glow.visible = false
+	stage.world.add_child(_night_glow)
 	_build_birds()
 	_build_rain()
 	set_time(clock_time())
@@ -165,6 +188,8 @@ func _build_land() -> void:
 	for k in 6:
 		var stone := stage.call("add_kit", "kit_rock_flat", Vector3(-3.5 + 1.1 * float(k), 0.0, 4.8 + 0.25 * sin(float(k) * 1.7)), 0.5, float(k)) as MeshInstance3D
 		stone.material_override = stage.call("plain", Color("B8B2A6"))
+	# The canal behind the lane (the bamboo bridge goes over it).
+	stage.call("add_water", Vector3(CANAL_X, 0.02, -10.6), Vector2(1.5, 7.6), false, Color("2A7FA3"), Color("6CBFD0"))
 	# The pond (always there) with a muddy bank.
 	stage.call("add_water", POND_CENTER, POND_SIZE)
 	for k in 5:
@@ -179,14 +204,36 @@ func _build_land() -> void:
 			_clouds.append(cloud)
 
 
+func _area(id: String, node: Node3D, anchor: Vector3, radius: float = 90.0) -> void:
+	_areas.append([id, node, anchor, radius])
+
+
 func _build_milestones() -> void:
-	if Rewards.has("m_garden"):
-		for k in 22:
-			var p := Vector3(-2.0 + 0.55 * float(k % 8), 0, -5.6 + 0.5 * float(k / 8))
-			stage.call("add_kit", ["kit_flower_red", "kit_flower_yellow", "kit_flower_purple", "kit_flower_a"][k % 4], p, 0.75, float(k))
-		for k in 3:
-			_butterflies.append([_make_butterfly([Color("F2B233"), Color("E85A71"), Color("8E5BB5")][k]), Vector3(0.0, 0.9, -4.8), float(k) * 2.1])
-	if Rewards.has("m_pond"):
+	var has := func(id: String) -> bool: return Rewards.has(id)
+	# 1. The bamboo bridge over the canal (broken until the first mission).
+	var bridge := _mesh_node(_bridge_mesh())
+	bridge.position = Vector3(CANAL_X, 0.0, -7.6)
+	stage.world.add_child(bridge)
+	if has.call("m_bridge"):
+		_area("m_bridge", bridge, bridge.position + Vector3(0, 0.6, 0), 110.0)
+		var walker := stage.call("add_hero", Vector3(-11.0, 0, -7.6), PI * 0.5, ["Walk", "Run"] as Array[String], 0.8) as Node3D
+		_crossers.append([walker, 0.0, 0.22])
+		var hen := stage.call("add_mesh", Props3D.hen(), Vector3(-3.0, 0, -7.4), 1.4) as Node3D
+		_crossers.append([hen, 2.4, 0.16])
+	else:
+		bridge.scale = Vector3(0.35, 0.6, 1.0)
+		bridge.position.x = CANAL_X - 1.2
+	# 2. Doel's nest in the mango tree behind the lane.
+	if has.call("m_nest"):
+		var tree := stage.call("add_village", "mango", Vector3(-3.6, 0, -9.8), 0.75, 0.3) as Node3D
+		var nest_at := Vector3(-2.9, 2.6, -9.2)
+		stage.call("add_mesh", Props3D.nest(6), nest_at, 1.0)
+		for k in 2:
+			var chick := stage.call("add_mesh", Props3D.doel(), nest_at + Vector3(-0.15 + 0.3 * float(k), 0.2, 0.1), 1.1, 0.4) as Node3D
+			_chicks.append(chick)
+		_area("m_nest", tree, nest_at, 100.0)
+	# 3. Fish and ducks in the pond.
+	if has.call("m_pond"):
 		for k in 3:
 			var duck := stage.call("add_mesh", Props3D.duck(), POND_CENTER, 1.6) as Node3D
 			_ducks.append([duck, POND_CENTER, Vector2(POND_SIZE.x * 0.28, POND_SIZE.y * 0.25), 0.35 + 0.08 * float(k), TAU * float(k) / 3.0])
@@ -195,21 +242,72 @@ func _build_milestones() -> void:
 			stage.call("add_kit", "kit_lily_small", POND_CENTER + Vector3(cos(a) * 2.2, 0.03, sin(a) * 1.1), 1.0)
 			if k % 2 == 0:
 				stage.call("add_kit", "kit_shapla", POND_CENTER + Vector3(cos(a) * 2.2, 0.05, sin(a) * 1.1), 0.25)
-	if Rewards.has("m_house"):
-		stage.call("add_village", "house_tin", Vector3(8.5, 0, -5.4), 1.0, -0.3)
+		_area("m_pond", null, POND_CENTER + Vector3(0.8, 0.2, 0.2), 150.0)
+	# 4. The treasure pot found on the mission.
+	if has.call("m_treasure"):
+		var pot := _mesh_node(_pot_mesh())
+		pot.position = Vector3(5.4, 0, -6.0)
+		pot.scale = Vector3.ONE * 1.3
+		stage.world.add_child(pot)
+		for k in 6:
+			var coin := MeshInstance3D.new()
+			var disc := CylinderMesh.new()
+			disc.top_radius = 0.12
+			disc.bottom_radius = 0.12
+			disc.height = 0.04
+			disc.radial_segments = 10
+			coin.mesh = disc
+			coin.position = Vector3(-0.2 + 0.08 * float(k), 1.0 + 0.04 * float(k % 3), -0.1 + 0.05 * float(k % 2))
+			coin.rotation.x = 0.4 * float(k % 3)
+			coin.material_override = stage.call("plain", Color("F2C94C"), 0.8)
+			pot.add_child(coin)
+		_area("m_treasure", pot, pot.position + Vector3(0, 0.6, 0))
+	# 5. The child's own little house.
+	if has.call("m_house"):
+		var house := stage.call("add_village", "house_tin", Vector3(8.5, 0, -5.4), 1.0, -0.3) as Node3D
 		_glow_window(Vector3(8.5, 1.3, -4.0))
-	if Rewards.has("m_orchard"):
+		_area("m_house", house, Vector3(8.5, 1.4, -5.0), 120.0)
+	# 6. The village shop on the lane.
+	if has.call("m_shop"):
+		var stall := stage.call("add_place", "stall_b", Vector3(2.4, 0, -9.4), 0.5, 0.0) as Node3D
+		var keeper := stage.call("add_mesh", Props3D.hen(), Vector3(2.4, 0, -8.5), 1.6, 0.0) as Node3D
+		_area("m_shop", keeper, Vector3(2.4, 1.0, -9.0), 110.0)
+		if stall:
+			stall.set_meta("keeper", keeper)
+	# 7. The ghat and the boat.
+	if has.call("m_ghat"):
+		stage.call("add_place", "ghat_steps", POND_CENTER + Vector3(0.6, 0, -POND_SIZE.y * 0.5 - 0.3), 0.35, PI * 0.5)
+		_boat = stage.call("add_village", "boat", POND_CENTER + Vector3(1.4, 0, 0.6), 0.6, 0.2) as Node3D
+		stage.call("bob", _boat, 0.04, 1.3)
+		_area("m_ghat", _boat, _boat.position + Vector3(0, 0.4, 0), 90.0)
+	# 8. The orchard.
+	if has.call("m_orchard"):
 		for k in 4:
 			var tree_pos := Vector3(10.6 + 2.2 * float(k % 2), 0, -5.2 + 2.0 * float(k / 2))
 			stage.call("add_village", "mango" if k % 2 == 0 else "jackfruit", tree_pos, 0.55, float(k))
 			for f in 4:
 				var a := TAU * float(f) / 4.0
 				stage.call("add_mesh", Props3D.fruit("mango" if k % 2 == 0 else "jackfruit"), tree_pos + Vector3(cos(a) * 0.7, 1.6 + 0.25 * float(f % 2), sin(a) * 0.7), 1.2)
-	if Rewards.has("m_ghat"):
-		stage.call("add_place", "ghat_steps", POND_CENTER + Vector3(0.6, 0, -POND_SIZE.y * 0.5 - 0.3), 0.35, PI * 0.5)
-		var boat := stage.call("add_village", "boat", POND_CENTER + Vector3(1.4, 0, 0.6), 0.6, 0.2) as Node3D
-		stage.call("bob", boat, 0.04, 1.3)
-	if Rewards.has("m_playground"):
+		_area("m_orchard", null, Vector3(11.7, 1.6, -4.2), 140.0)
+	# 9. The little railway along the front and its train.
+	if has.call("m_station"):
+		for z: float in [-0.25, 0.25]:
+			var rail := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			box.size = Vector3(26, 0.05, 0.06)
+			rail.mesh = box
+			rail.position = Vector3(0, 0.04, RAIL_Z + z)
+			rail.material_override = stage.call("plain", Color("6E6E78"))
+			stage.world.add_child(rail)
+		_train = Node3D.new()
+		stage.world.add_child(_train)
+		stage.call("add_mesh", Props3D.train_engine(Color("2E7D4F")), Vector3.ZERO, 0.45, 0.0, _train)
+		stage.call("add_mesh", Props3D.train_car(Color("E2373E")), Vector3(-0.75, 0, 0), 0.45, 0.0, _train)
+		stage.call("add_mesh", Props3D.train_car(Color("2F8FD9")), Vector3(-1.4, 0, 0), 0.45, 0.0, _train)
+		stage.call("add_village", "house_tin", Vector3(11.2, 0, 4.4), 0.4, -0.2)
+		_area("m_station", _train, Vector3.ZERO, 110.0)
+	# 10. The playground.
+	if has.call("m_playground"):
 		var swing := _make_swing()
 		swing.position = Vector3(-2.6, 0, 3.6)
 		var slide := _mesh_node(_slide_mesh())
@@ -217,25 +315,219 @@ func _build_milestones() -> void:
 		slide.rotation.y = -0.4
 		stage.world.add_child(slide)
 		stage.world.add_child(swing)
-	if Rewards.has("m_festival"):
+		_area("m_playground", swing, Vector3(-1.8, 1.2, 3.7), 120.0)
+	# 11. After the storm: new fences and a mended shed.
+	if has.call("m_repair"):
+		for k in 4:
+			var fence := _mesh_node(_fence_mesh())
+			fence.position = Vector3(4.6 + 2.4 * float(k), 0, -6.7)
+			stage.world.add_child(fence)
+		var shed := stage.call("add_village", "house_tin", Vector3(-11.4, 0, -4.4), 0.55, 0.5) as Node3D
+		var ladder := _mesh_node(_post_mesh())
+		ladder.position = Vector3(-10.6, 0, -3.6)
+		ladder.rotation.z = 0.35
+		stage.world.add_child(ladder)
+		_area("m_repair", shed, Vector3(-11.2, 1.0, -4.2), 110.0)
+	# 12. Lamps along the lane (they light up in the evening and at night).
+	if has.call("m_lamps"):
+		for x: float in [-11.0, -4.2, 1.6, 7.4]:
+			var post := _mesh_node(_post_mesh())
+			post.position = Vector3(x, 0, -6.95)
+			post.scale = Vector3.ONE * 1.3
+			stage.world.add_child(post)
+			var bulb := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.16
+			sphere.height = 0.32
+			bulb.mesh = sphere
+			bulb.position = Vector3(x, 2.4, -6.95)
+			bulb.material_override = stage.call("plain", Color("FFE3A0"), 0.4)
+			stage.world.add_child(bulb)
+			_glows.append(bulb)
+			var light := OmniLight3D.new()
+			light.position = bulb.position
+			light.light_color = Color("FFC873")
+			light.light_energy = 0.0
+			light.omni_range = 5.0
+			stage.world.add_child(light)
+			_lamp_lights.append(light)
+		_area("m_lamps", null, Vector3(1.6, 2.2, -6.95), 90.0)
+	# 13. The little island in the pond.
+	if has.call("m_island"):
+		var island := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.7
+		cyl.bottom_radius = 0.85
+		cyl.height = 0.3
+		cyl.radial_segments = 14
+		island.mesh = cyl
+		island.position = POND_CENTER + Vector3(-2.1, 0.08, -0.2)
+		island.material_override = stage.call("plain", Color("6DAA45"))
+		stage.world.add_child(island)
+		_island_palm = stage.call("add_kit", "kit_palm_short", island.position + Vector3(0, 0.15, 0), 0.5) as Node3D
+		_area("m_island", island, island.position + Vector3(0, 0.6, 0), 80.0)
+	# 14. The flower garden with butterflies.
+	if has.call("m_garden"):
+		for k in 22:
+			var p := Vector3(-2.0 + 0.55 * float(k % 8), 0, -5.6 + 0.5 * float(k / 8))
+			stage.call("add_kit", ["kit_flower_red", "kit_flower_yellow", "kit_flower_purple", "kit_flower_a"][k % 4], p, 0.75, float(k))
+		for k in 3:
+			_butterflies.append([_make_butterfly([Color("F2B233"), Color("E85A71"), Color("8E5BB5")][k]), Vector3(0.0, 0.9, -4.8), float(k) * 2.1])
+		_area("m_garden", null, Vector3(0.0, 0.5, -5.1), 120.0)
+	# 15. The fair is coming: stalls and flags.
+	if has.call("m_fair"):
+		stage.call("add_place", "stall", Vector3(8.4, 0, -9.6), 0.5, 0.0)
+		stage.call("add_place", "stall_c", Vector3(11.4, 0, -9.4), 0.5, 0.0)
+		for k in 3:
+			stage.call("add_place", "flags", Vector3(7.0 + 2.6 * float(k), 0, -8.4), 0.6)
+		_area("m_fair", null, Vector3(9.9, 1.2, -9.2), 130.0)
+	# 16. Coloured lights over the lane.
+	if has.call("m_lights"):
+		var colors := [Color("FF5C5C"), Color("FFD54A"), Color("5CC8FF"), Color("8DE07A"), Color("E07AE0")]
+		for k in 24:
+			var bulb := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.09
+			sphere.height = 0.18
+			sphere.radial_segments = 6
+			sphere.rings = 3
+			bulb.mesh = sphere
+			var x := -11.0 + 0.95 * float(k)
+			bulb.position = Vector3(x, 2.5 - 0.35 * sin(fmod(x + 11.0, 5.6) / 5.6 * PI), -7.0)
+			bulb.material_override = stage.call("plain", colors[k % colors.size()], 0.4)
+			stage.world.add_child(bulb)
+			_glows.append(bulb)
+		_area("m_lights", null, Vector3(-2.0, 2.3, -7.0), 110.0)
+	# 17. The great festival of the letters' kingdom.
+	if has.call("m_festival"):
 		for k in 6:
 			stage.call("add_place", "flags", Vector3(-9.0 + 3.6 * float(k), 0, -6.4), 0.8)
 		var wheel_s := 0.32
 		stage.call("add_place", "wheel_stand", Vector3(-12.5, 0, -4.5), wheel_s, 0.5)
-		var wheel := stage.call("add_place", "wheel", Vector3(-12.5, PlaceMeshes.WHEEL_HUB_Y * wheel_s, -4.5), wheel_s, 0.5) as Node3D
-		if wheel:
-			stage.call("spin", wheel, Vector3(0, 0, 1), 0.4)
+		_wheel = stage.call("add_place", "wheel", Vector3(-12.5, PlaceMeshes.WHEEL_HUB_Y * wheel_s, -4.5), wheel_s, 0.5) as Node3D
 		for k in 4:
 			var lantern := stage.call("add_place", "lantern", Vector3(-6.0 + 4.0 * float(k), 0, -6.0), 0.8) as MeshInstance3D
 			if lantern:
 				_glows.append(lantern)
+		_area("m_festival", _wheel, Vector3(-12.5, 2.0, -4.5), 120.0)
+
+
+## Which story area is under a point of the board ("" for none).
+func hit_area(screen: Vector2) -> String:
+	var best := ""
+	var best_d := INF
+	for entry: Array in _areas:
+		var anchor: Vector3 = entry[2]
+		if entry[0] == "m_station" and _train:
+			anchor = _train.position + Vector3(-0.6, 0.4, 0)
+		var d: float = (stage.call("project", anchor) as Vector2).distance_to(screen)
+		if d < float(entry[3]) and d < best_d:
+			best_d = d
+			best = str(entry[0])
+	return best
+
+
+## Something the child earned does its thing when tapped.
+func poke(id: String) -> void:
+	match id:
+		"m_bridge":
+			for c: Array in _crossers:
+				c[2] = float(c[2]) * 2.0
+			_burst(Vector3(CANAL_X, 1.0, -7.6), Color("FFE27A"))
+		"m_nest":
+			for chick in _chicks:
+				var hop := create_tween()
+				hop.tween_property(chick, "position:y", chick.position.y + 0.35, 0.12)
+				hop.tween_property(chick, "position:y", chick.position.y, 0.18).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			_burst(Vector3(-2.9, 3.0, -9.2), Color("FFFFFF"))
+		"m_pond":
+			_fish_jump()
+		"m_treasure":
+			_burst(Vector3(5.4, 1.4, -6.0), Color("F2C94C"), 16)
+		"m_house":
+			for glow in _glows:
+				if is_instance_valid(glow) and glow.has_meta("window"):
+					glow.visible = true
+					glow.material_override = stage.call("plain", Color("FFD27A"), 2.5)
+			_burst(Vector3(8.5, 3.2, -5.4), Color("DDDDDD"), 8)
+		"m_shop":
+			_burst(Vector3(2.4, 1.6, -8.6), Color("FF7F50"), 10)
+		"m_ghat":
+			if _boat:
+				var row := create_tween()
+				row.tween_property(_boat, "position:x", _boat.position.x - 2.0, 1.2).set_trans(Tween.TRANS_SINE)
+				row.tween_property(_boat, "position:x", _boat.position.x, 1.2).set_trans(Tween.TRANS_SINE)
+		"m_orchard":
+			var mango := stage.call("add_mesh", Props3D.fruit("mango"), Vector3(10.6, 2.0, -4.4), 1.4) as Node3D
+			var fall := create_tween()
+			fall.tween_property(mango, "position:y", 0.12, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			fall.tween_interval(2.0)
+			fall.tween_callback(mango.queue_free)
+		"m_station":
+			_train_boost = 3.0
+			_burst(_train.position + Vector3(0.3, 1.0, 0), Color("FFFFFF"), 8)
+		"m_playground":
+			_swing_boost = 3.0
+		"m_repair":
+			_burst(Vector3(-10.8, 1.8, -4.0), Color("FFD54A"), 8)
+		"m_lamps":
+			for bulb in _glows:
+				if is_instance_valid(bulb) and not bulb.has_meta("window"):
+					bulb.material_override = stage.call("plain", (bulb.material_override as StandardMaterial3D).albedo_color, 3.0)
+		"m_island":
+			if _island_palm:
+				var sway := create_tween()
+				sway.tween_property(_island_palm, "rotation:z", 0.25, 0.3)
+				sway.tween_property(_island_palm, "rotation:z", -0.2, 0.4)
+				sway.tween_property(_island_palm, "rotation:z", 0.0, 0.3)
+			_burst(POND_CENTER + Vector3(-2.1, 1.0, -0.2), Color("7FE0FF"), 8)
+		"m_garden":
+			_burst(Vector3(0.0, 1.0, -5.1), Color("E85A71"), 14)
+		"m_fair":
+			_burst(Vector3(9.9, 2.0, -9.0), Color("5CC8FF"), 14)
+		"m_lights":
+			_burst(Vector3(-2.0, 2.6, -7.0), Color("FFD54A"), 14)
+		"m_festival":
+			_wheel_boost = 3.0
+			_burst(Vector3(-12.5, 3.0, -4.5), Color("FF5C5C"), 18)
+
+
+func _fish_jump() -> void:
+	var fish := stage.call("add_model", "res://assets/Kit/fish/fish1.glb", POND_CENTER, 0.8) as Node3D
+	if fish == null:
+		return
+	var start := POND_CENTER + Vector3(randf_range(-1.5, 1.5), 0.0, randf_range(-0.6, 0.6))
+	var jump := create_tween()
+	jump.tween_method(func(f: float) -> void:
+		if is_instance_valid(fish):
+			fish.position = start + Vector3(f * 1.2, sin(f * PI) * 1.4, 0)
+			fish.rotation.z = -PI * f, 0.0, 1.0, 0.8)
+	jump.tween_callback(fish.queue_free)
+	_burst(start, Color(0.8, 0.95, 1.0), 6)
+
+
+## A little burst of bright bits (a tap's answer).
+func _burst(at: Vector3, color: Color, count: int = 10) -> void:
+	for k in count:
+		var bit := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.08, 0.08, 0.08)
+		bit.mesh = box
+		bit.material_override = stage.call("plain", color, 1.4)
+		bit.position = at
+		stage.world.add_child(bit)
+		var a := TAU * float(k) / float(count)
+		_fx.append([bit, 0.0, 0.9, Vector3(cos(a) * 1.6, 2.4 + randf() * 1.2, sin(a) * 1.6)])
 
 
 ## The next village area not opened yet: [name, missions still to go], or [].
 static func next_milestone(done: int) -> Array:
 	for entry: Array in MILESTONES:
-		if not Rewards.has(str(entry[0])):
+		if not Rewards.has(str(entry[0])) and int(entry[1]) > done:
 			return [str(entry[2]), maxi(1, int(entry[1]) - done)]
+	for entry: Array in MILESTONES:
+		if not Rewards.has(str(entry[0])):
+			return [str(entry[2]), 1]
 	return []
 
 
@@ -613,6 +905,15 @@ func set_time(kind: String) -> void:
 	for fly in _fireflies:
 		fly.visible = kind == "night"
 	_rain.emitting = kind == "rain"
+	for light in _lamp_lights:
+		light.light_energy = (2.6 if kind == "night" else 1.4) if dark else 0.0
+	if kind == "night":
+		# A clear moonlit night: dark enough to feel like night, bright
+		# enough for small eyes to see the village.
+		stage.sun.light_energy = 0.45
+		stage.sun.light_color = Color("B8C8FF")
+		stage.env.ambient_light_color = Color(0.34, 0.40, 0.62)
+	_night_glow.visible = dark
 
 
 func _process(delta: float) -> void:
@@ -651,9 +952,11 @@ func _process(delta: float) -> void:
 				node.rotation.z = sin(t * 9.0) * 0.08
 			"cow":
 				node.rotation.y = sin(t * 0.2 + float(w[3])) * 0.4
+	_swing_boost = maxf(0.0, _swing_boost - delta)
 	for seat in _swings:
 		if is_instance_valid(seat):
-			seat.rotation.x = sin(t * 1.6) * 0.45
+			seat.rotation.x = sin(t * 1.6) * (0.45 + 0.35 * minf(1.0, _swing_boost))
+	_tick_story(delta)
 	for entry in _butterflies:
 		var fly_node: Node3D = entry[0]
 		var ph := t * 0.8 + float(entry[2])
@@ -669,6 +972,47 @@ func _process(delta: float) -> void:
 			fly.position = Vector3(sin(t * 0.3 + s) * 9.0 + cos(s * 3.0) * 3.0, 0.6 + 0.5 * sin(t * 0.9 + s * 2.0), -2.0 + cos(t * 0.25 + s) * 4.0)
 			fly.scale = Vector3.ONE * (0.6 + 0.4 * sin(t * 4.0 + s * 5.0))
 	_tick_hero(delta)
+
+
+func _tick_story(delta: float) -> void:
+	# Villagers walk the lane and over the bridge, back and forth.
+	for c: Array in _crossers:
+		var node: Node3D = c[0]
+		if not is_instance_valid(node):
+			continue
+		c[1] = float(c[1]) + delta * float(c[2])
+		c[2] = move_toward(float(c[2]), 0.2, delta * 0.2)
+		var f := 0.5 + 0.5 * sin(float(c[1]))
+		var x := lerpf(-11.0, -3.2, f)
+		var going := cos(float(c[1])) > 0.0
+		var on_bridge := clampf(1.0 - absf(x - CANAL_X) / 1.7, 0.0, 1.0)
+		node.position = Vector3(x, 0.45 * sin(on_bridge * PI * 0.5), -7.6)
+		node.rotation.y = PI * 0.5 if going else -PI * 0.5
+	# The little train runs along the front, back and forth.
+	if _train:
+		_train_boost = maxf(0.0, _train_boost - delta)
+		_train_x += _train_dir * delta * (0.9 + 1.6 * minf(1.0, _train_boost))
+		if _train_x > 9.5 or _train_x < -9.5:
+			_train_dir = -_train_dir
+			_train_x = clampf(_train_x, -9.5, 9.5)
+		_train.position = Vector3(_train_x, 0.06, RAIL_Z)
+		_train.rotation.y = 0.0 if _train_dir > 0.0 else PI
+	if _wheel:
+		_wheel_boost = maxf(0.0, _wheel_boost - delta)
+		_wheel.rotate_object_local(Vector3(0, 0, 1), delta * (0.4 + 1.6 * minf(1.0, _wheel_boost)))
+	for i in range(_fx.size() - 1, -1, -1):
+		var e: Array = _fx[i]
+		var bit: Node3D = e[0]
+		e[1] = float(e[1]) + delta
+		if not is_instance_valid(bit) or float(e[1]) >= float(e[2]):
+			if is_instance_valid(bit):
+				bit.queue_free()
+			_fx.remove_at(i)
+			continue
+		var v: Vector3 = e[3]
+		v.y -= 9.0 * delta
+		e[3] = v
+		bit.position += v * delta
 
 
 ## A doel flies a slow loop over the village, then perches on the back

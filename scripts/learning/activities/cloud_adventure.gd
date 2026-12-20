@@ -1,9 +1,11 @@
 extends "res://scripts/learning/activities/stage_activity.gd"
 ## বিমান দিয়ে মেঘ সরাও (cloud adventure) - the child's little plane flies
-## over the land, but thick clouds hide it. Each cloud has a letter bubble.
-## A letter plays; the plane swoops through the right cloud, which puffs
-## away and shows what was under it (a hill village, a river boat, a palm
-## island, a tea hill...). A wrong cloud only wobbles.
+## over the land, but thick clouds hide everything, the letters too. First
+## the child swipes the clouds away with a finger (or taps them a few
+## times); the letters appear on little signs over what was hidden (a hill
+## village, a river boat, a palm island...). A letter plays; the child taps
+## the right sign and the plane swoops down to it. A wrong sign only
+## wobbles.
 
 const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
 const PlaneRigScript = preload("res://scripts/extreme/plane_rig.gd")
@@ -12,6 +14,7 @@ const SIGHTS: Array[String] = ["house_tin", "boat", "coconut", "mango", "haystac
 var _plane: Node3D
 var _plane_home := Vector3(-7.0, 5.6, 1.0)
 var _shown: int = 0
+var _revealed: bool = false
 
 
 func _ready() -> void:
@@ -58,6 +61,52 @@ func _bubble_lift(_index: int) -> Vector3:
 	return Vector3(0, 0.6, 1.4)
 
 
+func _start_round(question: Dictionary) -> void:
+	_revealed = false
+	super._start_round(question)
+	for item in _items:
+		item.modulate.a = 0.0
+	_arm_clouds.call_deferred()
+
+
+## Swipe the clouds away (or tap them) to see what they hide.
+func _arm_clouds() -> void:
+	if not is_inside_tree() or _things.is_empty():
+		return
+	var area := Rect2()
+	for i in _things.size():
+		var r := rect_at(_things[i].position + Vector3(0, -0.4, 0.6), 230.0)
+		area = r if i == 0 else area.merge(r)
+	gesture.call("start_rub", area, _cleared, _clearing, 1100.0)
+
+
+func _clearing(f: float) -> void:
+	for i in _things.size():
+		var cloud := _things[i].get_node_or_null("Cloud") as Node3D if _things[i] else null
+		if cloud:
+			cloud.scale = Vector3.ONE * 1.9 * maxf(0.05, 1.0 - f)
+			cloud.position.x = 1.6 * f * (1.0 if i % 2 == 0 else -1.0)
+		if i < _items.size():
+			_items[i].modulate.a = clampf((f - 0.5) * 2.0, 0.0, 1.0)
+
+
+func _cleared() -> void:
+	_revealed = true
+	_clearing(1.0)
+	for i in _things.size():
+		var cloud := _things[i].get_node_or_null("Cloud") as Node3D if _things[i] else null
+		if cloud:
+			cloud.visible = false
+	_say_current()
+
+
+func _on_item_pressed(index: int) -> void:
+	if not _revealed:
+		_cleared()
+		gesture.call("stop")
+	super._on_item_pressed(index)
+
+
 func _on_right(index: int) -> void:
 	var root := _things[index]
 	var cloud := root.get_node_or_null("Cloud") as Node3D
@@ -69,9 +118,7 @@ func _on_right(index: int) -> void:
 		tween.tween_property(_plane, "position", target, 0.6).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(func() -> void:
 		if cloud:
-			var puff := create_tween()
-			puff.tween_property(cloud, "scale", Vector3.ONE * 2.0, 0.25)
-			puff.tween_property(cloud, "scale", Vector3.ONE * 0.01, 0.3)
+			cloud.visible = false
 		sparkle(target, Color("FFFFFF"), 14)
 		AudioManager.play_coin_sound()
 		_shown += 1)

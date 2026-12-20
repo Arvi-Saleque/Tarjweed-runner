@@ -1,9 +1,12 @@
 extends "res://scripts/learning/activities/stage_activity.gd"
 ## দোয়েলের বাসা বানাও (build Doel's nest) - under the big mango tree, twigs,
 ## leaves and soft feathers lie on the grass, each with a letter bubble.
-## Doel waits on a branch beside an empty nest. A letter plays; the right
-## bundle flies up into the nest, which grows a little (twigs, then leaves,
-## then a soft lining, at last two blue eggs). A wrong bundle only rustles.
+## Doel waits on a branch beside an empty nest. A letter plays; the child
+## carries the right bundle up to the nest (drag it to the glowing nest, or
+## tap it) and then weaves it in: a few rubs over the nest (or taps). The
+## nest grows a little each time (twigs, then leaves, then a soft lining, at
+## last two blue eggs). A wrong bundle only rustles and drops back; a bundle
+## let go away from the nest falls back too (a hand slip, not a mistake).
 
 const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
 const NEST_AT := Vector3(-0.9, 2.5, 0.2)
@@ -37,11 +40,42 @@ func _setup_stage() -> void:
 	_bird = stage.call("add_mesh", Props3D.doel(), NEST_AT + Vector3(-1.0, 0.1, 0.1), 3.2, 0.3) as Node3D
 
 
+func _start_round(question: Dictionary) -> void:
+	drag_target = rect_at(NEST_AT + Vector3(0, 0.2, 0), 220.0)
+	super._start_round(question)
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _dragging >= 0:
+		var center := _items[_dragging].position + _items[_dragging].size * 0.5 + Vector2(0, 90)
+		var thing := _things[_dragging]
+		if thing and is_instance_valid(thing):
+			var near: Vector3 = stage.call("ground_point", center, 0.0)
+			# Lift with the finger: the higher on screen, the higher in the tree.
+			var lift := clampf((640.0 - center.y) / 300.0, 0.0, 1.0) * 2.4
+			thing.position = thing.position.lerp(Vector3(near.x, lift, clampf(near.z, 0.0, 3.2)), 0.5)
+
+
+func _drag_returned(index: int) -> void:
+	if index < _things.size() and _things[index] and is_instance_valid(_things[index]):
+		var thing := _things[index]
+		create_tween().tween_property(thing, "position", thing.get_meta("home", thing.position), 0.4).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+func _draw_backdrop(ci: Control, t: float) -> void:
+	if _round_locked or _nest == null:
+		return
+	var c := screen_at(NEST_AT + Vector3(0, 0.2, 0))
+	ci.draw_arc(c, 70.0 + 6.0 * sin(t * 4.0), 0.0, TAU, 32, Color(1, 0.95, 0.5, 0.8), 6.0)
+
+
 func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	var x := (float(index) - float(count - 1) * 0.5) * 3.0
 	var root := Node3D.new()
 	root.position = Vector3(x, 0, 2.6 + 0.6 * float(index % 2))
 	root.scale = Vector3.ONE * 1.8
+	root.set_meta("home", root.position)
 	stage.world.add_child(root)
 	match (index + _round) % 3:
 		0:
@@ -75,9 +109,27 @@ func _on_right(index: int) -> void:
 			p.y += sin(f * PI) * 1.5
 			thing.position = p
 			thing.scale = Vector3.ONE * lerpf(1.0, 0.4, f), 0.0, 1.0, 0.8)
-	tween.tween_callback(_add_to_nest.bind(thing))
-	tween.tween_interval(0.8)
-	tween.tween_callback(_round_done)
+	tween.tween_callback(_arm_weave.bind(thing))
+
+
+## Weave it in: rub over the nest (or tap it) a few times.
+func _arm_weave(thing: Node3D) -> void:
+	if is_instance_valid(thing):
+		thing.visible = false
+	gesture.call("start_rub", rect_at(NEST_AT + Vector3(0, 0.2, 0), 240.0), _woven.bind(thing), _weaving, 500.0)
+
+
+func _weaving(f: float) -> void:
+	if _nest:
+		_nest.rotation.y = 0.15 * sin(f * 12.0)
+	if randf() < 0.4:
+		sparkle(NEST_AT + Vector3(randf_range(-0.4, 0.4), 0.3, 0.3), Color("C9A066"), 2)
+
+
+func _woven(thing: Node3D) -> void:
+	_nest.rotation.y = 0.0
+	_add_to_nest(thing)
+	get_tree().create_timer(0.8).timeout.connect(_round_done)
 
 
 func _add_to_nest(thing: Node3D) -> void:

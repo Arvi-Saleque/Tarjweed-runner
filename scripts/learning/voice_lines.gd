@@ -152,6 +152,12 @@ static func play(id: String) -> bool:
 	var stream := load(path) as AudioStream
 	if stream == null:
 		return false
+	play_stream(stream)
+	return true
+
+
+## Plays a stream on Doel's voice player (also used by the tests).
+static func play_stream(stream: AudioStream) -> void:
 	if _player == null or not is_instance_valid(_player):
 		_player = AudioStreamPlayer.new()
 		_player.name = "DoelVoice"
@@ -161,7 +167,6 @@ static func play(id: String) -> bool:
 		(Engine.get_main_loop() as SceneTree).root.add_child(_player)
 	_player.stream = stream
 	_player.play()
-	return true
 
 
 static func stop() -> void:

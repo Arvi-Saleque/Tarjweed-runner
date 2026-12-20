@@ -61,7 +61,7 @@ func _on_exit(button: BaseButton) -> void:
 
 func _scale_to(button: BaseButton, target: Vector2, time: float, trans: int) -> void:
 	button.pivot_offset = button.size * 0.5
-	var old: Variant = button.get_meta("_feel_tween", null)
+	var old: Variant = button.get_meta("_feel_tween") if button.has_meta("_feel_tween") else null
 	if old is Tween and (old as Tween).is_valid():
 		(old as Tween).kill()
 	var tween := button.create_tween()
