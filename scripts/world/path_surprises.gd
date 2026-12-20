@@ -6,6 +6,11 @@ extends Node3D
 ##   kite     - a ঘুড়ি drifts across the sky
 ##   rainbow  - a রংধনু fades in far ahead, then fades out
 ##   cow      - a cow stands by the road and nods
+## In a Learning World mission the path is a little livelier (and gentle):
+##   butterflies - a few butterflies flutter across the path
+##   flowers     - petals float down for a moment
+##   fireflies   - soft lights drift around the path
+## and surprise_started(kind) lets the HUD say "দেখো, রংধনু!".
 ##
 ## A surprise only starts right after a gate row is answered, so it never
 ## comes while a letter is being called; at most one every MIN_GAP seconds,
@@ -17,6 +22,11 @@ const SIDE_X := 5.6
 const START_Z := -42.0
 const END_Z := 14.0
 const KINDS: Array[String] = ["rickshaw", "kite", "cow", "rainbow"]
+const MISSION_KINDS: Array[String] = ["rainbow", "butterflies", "flowers", "kite", "fireflies"]
+const MISSION_GAP_SECONDS := 14.0
+const MISSION_ROWS_BETWEEN := 2
+
+signal surprise_started(kind: String)
 
 var _rows_since: int = 0
 var _last_ms: int = -100000
@@ -43,14 +53,18 @@ func _exit_tree() -> void:
 
 func _on_answer_result(_correct: bool, _chosen_lane: int, _correct_lane: int) -> void:
 	_rows_since += 1
-	if _rows_since < ROWS_BETWEEN or not _active.is_empty():
+	var mission: bool = ListenManager.is_mission_run()
+	if _rows_since < (MISSION_ROWS_BETWEEN if mission else ROWS_BETWEEN) or not _active.is_empty():
 		return
-	if Time.get_ticks_msec() - _last_ms < int(MIN_GAP_SECONDS * 1000.0):
+	if Time.get_ticks_msec() - _last_ms < int((MISSION_GAP_SECONDS if mission else MIN_GAP_SECONDS) * 1000.0):
 		return
 	_rows_since = 0
 	_last_ms = Time.get_ticks_msec()
-	_spawn(KINDS[_next_kind % KINDS.size()])
+	var kinds: Array[String] = MISSION_KINDS if mission else KINDS
+	var kind := kinds[_next_kind % kinds.size()]
+	_spawn(kind)
 	_next_kind += 1
+	surprise_started.emit(kind)
 
 
 func _process(delta: float) -> void:
@@ -84,6 +98,27 @@ func _process(delta: float) -> void:
 				node.position.y = 10.0 + 0.8 * sin(age * 1.3)
 				node.rotation.z = 0.25 * sin(age * 2.1)
 				gone = age > 9.0
+			"butterflies", "fireflies":
+				var flutter: Array = entry.get("bugs", [])
+				for j in flutter.size():
+					var bug := flutter[j] as Node3D
+					var base: Vector3 = bug.get_meta("base")
+					bug.position = base + Vector3(sin(age * 0.9 + j) * 1.6 - float(entry["side"]) * age * 0.9,
+						0.5 * sin(age * 2.3 + j * 1.3), 0.0)
+					if kind_is(entry, "butterflies"):
+						for wing in bug.get_children():
+							(wing as Node3D).rotation.y = (0.9 + 0.6 * sin(age * 14.0 + j)) * signf((wing as Node3D).position.x)
+				node.position.z += speed * delta * 0.85
+				gone = age > 8.0
+			"flowers":
+				for petal in entry.get("bugs", []):
+					var p := petal as Node3D
+					p.position.y -= delta * float(p.get_meta("fall"))
+					p.position.x += sin(age * 2.0 + float(p.get_meta("phase"))) * delta * 0.8
+					p.rotation.z += delta * 2.0
+					if p.position.y < 0.0:
+						p.position.y += 7.0
+				gone = age > 7.0
 			"rainbow":
 				var fade := clampf(minf(age / 1.5, (8.0 - age) / 2.0), 0.0, 1.0)
 				for material in entry.get("materials", []):
@@ -114,6 +149,9 @@ func _spawn(kind: String) -> void:
 		"rainbow":
 			node = _build_rainbow(entry)
 			node.position = Vector3(6.0 * side, -2.0, -110.0)
+		"butterflies", "fireflies", "flowers":
+			node = _build_flock(kind, entry)
+			node.position = Vector3(0.0, 0.0, -18.0 if kind != "flowers" else -9.0)
 	if node == null:
 		return
 	add_child(node)
@@ -222,6 +260,56 @@ func _build_kite() -> Node3D:
 	for i in 4:
 		var bow := _part(_box(Vector3(0.22, 0.12, 0.03)), Color("F2994A"), Vector3(0.05 * float(i % 2), -1.2 - 0.35 * float(i), 0), root)
 		bow.rotation.z = 0.5 * (1.0 if i % 2 == 0 else -1.0)
+	return root
+
+
+static func kind_is(entry: Dictionary, kind: String) -> bool:
+	return str(entry.get("kind", "")) == kind
+
+
+## A small flock: butterflies (two flapping wings), fireflies (soft
+## glowing dots) or flower petals falling around the path.
+func _build_flock(kind: String, entry: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Surprise_%s" % kind
+	var bugs: Array = []
+	var colors := [Color("F28DB2"), Color("FFB347"), Color("9B6BD6"), Color("F2C94C"), Color("7FD1F2")]
+	var count := 7 if kind == "butterflies" else (12 if kind == "fireflies" else 26)
+	for i in count:
+		var bug := Node3D.new()
+		var base := Vector3(randf_range(-4.5, 4.5) + float(entry["side"]) * 2.0, randf_range(1.2, 3.6), randf_range(-6.0, 6.0))
+		match kind:
+			"butterflies":
+				var color: Color = colors[i % colors.size()]
+				for side in [-1.0, 1.0]:
+					var wing := _part(_box(Vector3(0.28, 0.02, 0.22)), color, Vector3(0.15 * side, 0, 0), bug)
+					wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			"fireflies":
+				var dot := MeshInstance3D.new()
+				var sphere := SphereMesh.new()
+				sphere.radius = 0.09
+				sphere.height = 0.18
+				dot.mesh = sphere
+				var glow := StandardMaterial3D.new()
+				glow.albedo_color = Color(1.0, 0.95, 0.45)
+				glow.emission_enabled = true
+				glow.emission = Color(1.0, 0.9, 0.35)
+				glow.emission_energy_multiplier = 2.5
+				glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				dot.material_override = glow
+				dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				bug.add_child(dot)
+			_:
+				base = Vector3(randf_range(-5.0, 5.0), randf_range(1.0, 7.0), randf_range(-4.0, 4.0))
+				var petal := _part(_box(Vector3(0.16, 0.02, 0.1)), colors[i % 3], Vector3.ZERO, bug)
+				petal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				bug.set_meta("fall", randf_range(1.0, 1.8))
+				bug.set_meta("phase", randf() * TAU)
+		bug.position = base
+		bug.set_meta("base", base)
+		root.add_child(bug)
+		bugs.append(bug)
+	entry["bugs"] = bugs
 	return root
 
 

@@ -25,7 +25,8 @@ const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 
 const PERIOD: float = 24.0
-const SPEEDS := {"car": 7.0, "bike": 4.5, "boat": 3.0, "runner": 4.0}
+const SPEEDS := {"car": 7.0, "bike": 4.5, "boat": 3.0, "runner": 4.0, "plane": 6.0}
+const PlaneRigScript = preload("res://scripts/extreme/plane_rig.gd")
 ## Where the camera sits and looks for each mode (the hero stays on the
 ## right of the screen, clear of the big play button).
 const SHOTS := {
@@ -33,6 +34,7 @@ const SHOTS := {
 	"bike": [Vector3(-2.4, 1.9, -7.4), Vector3(1.9, 0.6, 0.3)],
 	"boat": [Vector3(-3.4, 2.6, -10.0), Vector3(2.6, 0.45, 0.6)],
 	"runner": [Vector3(-2.0, 1.7, -6.4), Vector3(1.6, 0.6, 0.3)],
+	"plane": [Vector3(-3.2, 3.2, -8.0), Vector3(1.6, 1.9, 0.3)],
 }
 const COL_GRASS := Color("6DB34A")
 ## Only these kinds cast sun shadows in the picture.
@@ -310,6 +312,13 @@ func _build_actor() -> void:
 	var holder := Node3D.new()
 	holder.name = "PlayerModel"
 	_actor.add_child(holder)
+	if mode == AdventureMode.PLANE:
+		# The little plane over the village lane (the same one as in a run).
+		var plane := PlaneRigScript.build_model(PlaneRigScript.get_plane(), PlaneRigScript.get_paint())
+		if plane:
+			holder.add_child(plane)
+		holder.position.y = 1.9
+		return
 	var hero := _load_hero()
 	if hero:
 		holder.add_child(hero)

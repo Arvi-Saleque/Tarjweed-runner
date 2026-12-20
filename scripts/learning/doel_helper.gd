@@ -1,0 +1,121 @@
+extends Control
+## DoelHelper - the doel on a learning screen: it sits in a corner, says
+## its Bangla line (recording when there is one, else a speech bubble while
+## it bobs), offers help with a little "সাহায্য?" bubble and, when asked or
+## after two misses, flies over to point at the right answer. Pointing is
+## the only hint: the answer itself is never coloured.
+
+signal help_requested
+
+const StoryArt = preload("res://scripts/story/story_art.gd")
+const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
+
+var home: Vector2 = Vector2(110, 800)
+var bird_scale: float = 1.1
+## Where the speech bubble sits from the bird: beside it, low on the
+## screen, so it never covers the things the child taps for long.
+var bubble_offset: Vector2 = Vector2(64, -64)
+var bubble_width: float = 380.0
+var _t: float = 0.0
+var _pos: Vector2
+var _target: Vector2
+var _talk_until: float = 0.0
+var _bubble: PanelContainer
+var _bubble_label: Label
+var _help: Button
+var _pointing: bool = false
+var last_line: String = ""
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	size = KidUI.BASE_SIZE
+	_pos = home
+	_target = home
+	_bubble = PanelContainer.new()
+	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bubble.add_theme_stylebox_override("panel", KidUI.make_style(Color("FFFDF3"), Color("9B7445"), 4, 26, 16))
+	_bubble.visible = false
+	add_child(_bubble)
+	_bubble_label = KidUI.make_label("", 30, KidUI.COL_INK)
+	_bubble_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bubble_label.custom_minimum_size = Vector2(bubble_width, 0)
+	_bubble.add_child(_bubble_label)
+	_help = KidUI.make_button("দেখিয়ে দাও?", 26, Vector2(210, 70), Color("E8892B"))
+	_help.visible = false
+	_help.pressed.connect(func() -> void:
+		_help.visible = false
+		help_requested.emit())
+	add_child(_help)
+
+
+## Says a line: plays its recording, or shows its text in the bubble.
+func say(id: String, letter_id: String = "", seconds: float = 3.4) -> void:
+	last_line = id
+	var text := VoiceLines.text(id, letter_id)
+	if text.is_empty():
+		return
+	VoiceLines.play(id)
+	_bubble_label.text = text
+	_bubble.visible = true
+	_bubble.reset_size()
+	_talk_until = _t + seconds
+	_place_bubble()
+
+
+func offer_help() -> void:
+	say("hint_offer")
+	_help.visible = true
+	_help.position = _pos + Vector2(-20, -200)
+
+
+func hide_help() -> void:
+	_help.visible = false
+
+
+## Flies to `at` (in this control's coordinates) and points there.
+func point_at(at: Vector2) -> void:
+	_help.visible = false
+	_target = at + Vector2(-30, -110)
+	_pointing = true
+	say("hint_point", "", 2.4)
+
+
+func go_home() -> void:
+	_target = home
+	_pointing = false
+
+
+func is_talking() -> bool:
+	return _bubble.visible
+
+
+func _place_bubble() -> void:
+	var bpos := _pos + (bubble_offset if not _pointing else Vector2(70, -190))
+	bpos.x = clampf(bpos.x, 20.0, KidUI.BASE_SIZE.x - _bubble.size.x - 20.0)
+	bpos.y = clampf(bpos.y, 110.0, KidUI.BASE_SIZE.y - _bubble.size.y - 20.0)
+	_bubble.position = bpos
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	_pos = _pos.lerp(_target, minf(1.0, delta * 4.0))
+	if _bubble.visible:
+		_place_bubble()
+		if _t > _talk_until:
+			_bubble.visible = false
+			if _pointing and _t > _talk_until + 0.6:
+				go_home()
+	if _help.visible:
+		_help.position = _pos + Vector2(-20, -200)
+	queue_redraw()
+
+
+func _draw() -> void:
+	var bob := sin(_t * (7.0 if _bubble.visible else 2.4)) * (8.0 if _bubble.visible else 4.0)
+	StoryArt.doel(self, _pos + Vector2(0, bob), bird_scale, "happy", _t)
+	if _pointing:
+		# A little arrow under the bird, pointing down at the answer.
+		var tip := _pos + Vector2(30, 80)
+		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-18, -26), tip + Vector2(18, -26)]), Color("E3A41E"))

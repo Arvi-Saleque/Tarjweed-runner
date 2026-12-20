@@ -20,6 +20,7 @@ const ParentReportScript = preload("res://scripts/ui/parent_report.gd")
 const FamilyCornerScript = preload("res://scripts/ui/family_corner.gd")
 const PlayTime = preload("res://scripts/story/play_time.gd")
 const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
+const LearningSettingsScript = preload("res://scripts/learning/learning_settings.gd")
 const TILE := Vector2(320, 200)
 const DIFFICULTY_NOTES := {
 	"easy": "সহজ: ধীরে দৌড়, পথে কোনো বাধা নেই",
@@ -105,6 +106,7 @@ func _build() -> void:
 	var tiles: Array = [
 		["settings", "শব্দ আর ছবি", _open_settings],
 		["report", "শেখার হিসাব", _open_report],
+		["story", "শেখার ধরন (বয়স)", _open_learning_settings],
 		["family", "পরিবারের সাথে", _open_family],
 		["clock", "", _cycle_time],
 		["unlock", "", _toggle_all_stages],
@@ -181,6 +183,14 @@ func _open_report() -> void:
 	report.set_script(ParentReportScript)
 	report.set("skip_gate", true)
 	add_child(report)
+
+
+## Learning help (age, Arabic level), apart from the ride's speed above.
+func _open_learning_settings() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	var screen := Control.new()
+	screen.set_script(LearningSettingsScript)
+	add_child(screen)
 
 
 func _open_family() -> void:

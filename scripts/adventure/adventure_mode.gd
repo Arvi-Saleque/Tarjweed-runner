@@ -3,7 +3,10 @@ extends RefCounted
 ##   দৌড়  (runner)  the hero runs, as before; the stage picks the place;
 ##   গাড়ি  (car)     a small open car on a real Bangladeshi road;
 ##   বাইক  (bike)    a bicycle, scooter or rickshaw on a hill road;
-##   নৌকা  (boat)    a boat on a canal or a haor.
+##   নৌকা  (boat)    a boat on a canal or a haor;
+##   বিমান (plane)   a small plane flying low over the stage's place
+##                   (Learning: one height, no climbing; Extreme keeps its
+##                   own three heights and maps).
 ##
 ## Only how the child moves and what is around them changes. The letters,
 ## the voice, the stars, the stage map and the saved progress are the same
@@ -29,13 +32,15 @@ const RUNNER := "runner"
 const CAR := "car"
 const BIKE := "bike"
 const BOAT := "boat"
-const MODES: Array[String] = [RUNNER, CAR, BIKE, BOAT]
+const PLANE := "plane"
+const MODES: Array[String] = [RUNNER, CAR, BIKE, BOAT, PLANE]
 
 const MODE_NAMES := {
 	RUNNER: "দৌড়",
 	CAR: "গাড়ি",
 	BIKE: "বাইক",
 	BOAT: "নৌকা",
+	PLANE: "বিমান",
 }
 ## One short line under each mode tile.
 const MODE_LINES := {
@@ -43,12 +48,14 @@ const MODE_LINES := {
 	CAR: "গাড়ি চালিয়ে সাগরপাড়ে",
 	BIKE: "সাইকেলে চা বাগানে",
 	BOAT: "নৌকায় খালে আর হাওরে",
+	PLANE: "ছোট বিমানে গ্রামের আকাশে",
 }
 const MODE_COLORS := {
 	RUNNER: Color("4C9A3F"),
 	CAR: Color("D2553A"),
 	BIKE: Color("D98E1F"),
 	BOAT: Color("2E86AB"),
+	PLANE: Color("7E57C2"),
 }
 
 ## Places for the vehicle modes: id -> scene place (ScenePlace), sign,
@@ -115,7 +122,11 @@ static func is_boat() -> bool:
 ## The jump button and hops over bumps: the runner, the car and the bike
 ## hop; a boat steers around things and has a paddle push instead.
 static func can_jump() -> bool:
-	return get_mode() != BOAT or not GameManager.is_adventure_world()
+	if not GameManager.is_adventure_world():
+		return true
+	if get_mode() == PLANE and not GameManager.is_extreme_mode():
+		return false   # Learning's plane keeps one height (no climbing)
+	return get_mode() != BOAT
 
 
 static func get_mode_name(mode: String = "") -> String:

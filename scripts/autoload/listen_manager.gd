@@ -34,6 +34,8 @@ signal firefly_caught(kind: String)   # a firefly / butterfly on the path was ca
 const PlayDifficultyScript = preload("res://scripts/settings/play_difficulty.gd")
 const WeatherChoiceScript = preload("res://scripts/settings/weather_choice.gd")
 const FamilyPlayScript = preload("res://scripts/family/family_play.gd")
+const MasteryScript = preload("res://scripts/learning/mastery.gd")
+const AgePresetScript = preload("res://scripts/learning/age_preset.gd")
 const AUDIO_DIR := "res://assets/Audio/letters/"
 const AUDIO_EXTENSIONS: Array[String] = ["ogg", "wav", "mp3"]
 const OLD_PROGRESS_KEY := "listen_stage_progress"   # single 5-level stage (before stages)
@@ -248,6 +250,13 @@ const SOUND_ALIKE_GROUPS: Array = [
 ]
 
 var _letter_by_id: Dictionary = {}
+
+## A Learning World mission's run (scripts/learning/mission_screen.gd):
+## {"focus": [ids], "earlier": [ids], "config": {level config}, "kind": ...}.
+## While it is set, the run plays these letters and saves nothing to the
+## stage map; its result goes to mission_result. Empty for every other run.
+var mission_run: Dictionary = {}
+var mission_result: Dictionary = {}
 var _audio_cache: Dictionary = {}   # id -> AudioStream or null
 
 var _active: bool = false
@@ -353,6 +362,11 @@ func get_stage_letters(stage: int) -> Array[Dictionary]:
 
 
 func get_level_config_for(stage: int, level: int) -> Dictionary:
+	if not mission_run.is_empty():
+		var config: Dictionary = STAGE_LEVELS[1].duplicate()
+		config.merge(mission_run.get("config", {}), true)
+		config["name"] = str(mission_run.get("title", config.get("name", "")))
+		return config
 	var info: Dictionary = get_stage_info(stage)
 	var table: Array[Dictionary] = STAGE_LEVELS
 	if bool(info.get("review", false)):
@@ -360,6 +374,10 @@ func get_level_config_for(stage: int, level: int) -> Dictionary:
 	elif bool(info.get("forms", false)):
 		table = FORMS_LEVELS
 	return table[clampi(level, 1, LEVEL_COUNT) - 1]
+
+
+func is_mission_run() -> bool:
+	return not mission_run.is_empty()
 
 
 ## True for the letter-forms stage (start, middle and end shapes).
@@ -468,6 +486,8 @@ func get_level_speed() -> float:
 	var base: float = float(get_level_config(GameManager.current_listen_level).get("speed", 9.0))
 	var bonus: float = PlayDifficultyScript.speed_bonus()
 	var speed := clampf(base + bonus, SPEED_MIN, SPEED_MAX + bonus)
+	# The child's age (Learning setting) eases the letter calls a little.
+	speed *= AgePresetScript.run_speed_factor()
 	if _tutorial:
 		speed *= TUTORIAL_SPEED_FACTOR
 	return speed * WeatherChoiceScript.speed_factor(run_weather)
@@ -827,7 +847,7 @@ func _process(_delta: float) -> void:
 		# moves just a little late still gets it right.
 		var late_by: float = (row_z - RESOLVE_Z) / speed
 		if _get_player_lane() == int(_current_row.get_meta("listen_question", {}).get("correct_lane", 1)) \
-				or late_by >= LATE_GRACE_SECONDS:
+				or late_by >= maxf(LATE_GRACE_SECONDS, AgePresetScript.lane_grace()):
 			_resolve_current_row()
 
 
@@ -887,6 +907,12 @@ func _resolve_current_row() -> void:
 		row.call("show_result", correct_lane, chosen_lane)
 
 	_count_letter_result(correct_id, is_correct)
+	if record_letter_stats:
+		var chosen_id := ""
+		var row_letters: Array = question.get("letters", [])
+		if chosen_lane >= 0 and chosen_lane < row_letters.size():
+			chosen_id = str((row_letters[chosen_lane] as Dictionary).get("id", ""))
+		MasteryScript.record(correct_id, MasteryScript.SKILL_AUDIO, is_correct, false, chosen_id)
 	if is_correct:
 		_correct_count += 1
 		_streak += 1
@@ -929,7 +955,12 @@ func _complete_level_after_delay() -> void:
 		stars = 1
 	elif _mistakes > 1:
 		stars = 2
-	_save_level_result(_stage, _level, stars)
+	if mission_run.is_empty():
+		_save_level_result(_stage, _level, stars)
+	else:
+		mission_result = {"stars": stars, "mistakes": _mistakes, "correct": _correct_count,
+			"results": _letter_results.duplicate(true)}
+		record_letter_results(_letter_results)
 	SaveManager.add_coins(GameManager.coins)
 	SaveManager.save_now()
 	GameManager.finish_listen_level()
@@ -973,6 +1004,16 @@ func _build_pool(stage: int, level: int) -> void:
 				if not _focus.has(id_text):
 					_focus.append(id_text)
 		_pool.append_array(_focus)
+		return
+	if not mission_run.is_empty():
+		for letter_id in mission_run.get("focus", []):
+			if not _focus.has(str(letter_id)):
+				_focus.append(str(letter_id))
+		for letter_id in mission_run.get("earlier", []):
+			if not _focus.has(str(letter_id)) and not _earlier.has(str(letter_id)):
+				_earlier.append(str(letter_id))
+		_pool.append_array(_focus)
+		_pool.append_array(_earlier)
 		return
 	var stage_letters: Array = get_stage_info(_stage).get("letters", [])
 	var count: int = clampi(int(config.get("letter_count", stage_letters.size())), 1, stage_letters.size())

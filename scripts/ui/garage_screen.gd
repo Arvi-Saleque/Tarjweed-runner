@@ -264,7 +264,7 @@ func _rebuild_rows() -> void:
 		_rows.add_child(dot)
 		if int(look["color_index"]) == i:
 			_ring(dot)
-		_dim_if(dot, unlocked)
+		_dim_if(dot, unlocked and VehicleCatalog.is_color_open(i))
 	y += 132.0
 
 	# Trim: wheels or sail.

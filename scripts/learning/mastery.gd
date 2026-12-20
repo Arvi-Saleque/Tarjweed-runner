@@ -1,0 +1,346 @@
+extends RefCounted
+## Mastery - what the child knows of each letter, kept on the phone with
+## simple rules (no internet, no account).
+##
+## For every letter it keeps:
+##   ar / aw  heard-and-found right / wrong (the letter's sound -> its shape)
+##   vr / vw  seen-and-matched right / wrong (shape -> the same shape)
+##   pr       practice moves that count lightly (memory cards, tracing)
+##   h        how often Doel had to help (a hint)
+##   conf     which letter it was mixed up with, and how often
+##   recent   the last 10 first tries without a hint (1 right, 0 wrong)
+##   box      the revision box 0..5; box n comes back after BOX_DAYS[n] days
+##   due      the day it should come back (day number, see today())
+##   last     the day it was last played
+##
+## Revision follows the plan "same day, 1, 3, 7, 14 days": a first try
+## right without a hint on or after its day moves the letter one box up; a
+## miss puts it back in box 0 (again today). A hinted answer never moves it
+## up. Nothing is ever taken away from the child: this is only for choosing
+## what comes next and for the grown-ups' page.
+##
+## Saved in the setting "learning_mastery". Old saves are kept: the first
+## time it runs, it starts from the letter counts the game already has
+## (ListenManager letter stats), and never changes those.
+
+const KEY := "learning_mastery"
+const SKILL_AUDIO := "audio"
+const SKILL_VISUAL := "visual"
+const SKILL_PRACTICE := "practice"
+const BOX_DAYS: Array[int] = [0, 1, 3, 7, 14, 30]
+const RECENT_KEEP: int = 10
+
+const STATE_NEW := "new"
+const STATE_LEARNING := "learning"
+const STATE_WEAK := "weak"
+const STATE_GOOD := "good"
+const STATE_MASTERED := "mastered"
+const STATE_NAMES := {
+	STATE_NEW: "নতুন", STATE_LEARNING: "শিখছে", STATE_WEAK: "আরও অনুশীলন",
+	STATE_GOOD: "ভালো পারে", STATE_MASTERED: "পাকা",
+}
+
+## Tests move the calendar with this (days added to today).
+static var day_offset: int = 0
+## Tests can keep the save untouched by giving their own dictionary.
+static var _cache: Dictionary = {}
+static var _loaded: bool = false
+
+
+static func today() -> int:
+	var d := Time.get_date_dict_from_system()
+	# Days since 1970 for the local date (the child's own calendar).
+	var unix := Time.get_unix_time_from_datetime_dict({"year": d["year"], "month": d["month"], "day": d["day"],
+		"hour": 12, "minute": 0, "second": 0})
+	return int(floor(unix / 86400.0)) + day_offset
+
+
+static func _data() -> Dictionary:
+	if not _loaded:
+		_loaded = true
+		var saved: Variant = SaveManager.get_setting(KEY, {})
+		_cache = (saved as Dictionary).duplicate(true) if saved is Dictionary else {}
+		if not _cache.has("letters"):
+			_seed(_cache)
+	return _cache
+
+
+## Forget the cached copy (after a test or a save reset).
+static func reload() -> void:
+	_loaded = false
+	_cache = {}
+
+
+static func _save() -> void:
+	SaveManager.set_setting(KEY, _cache.duplicate(true))
+
+
+## First run: start from the counts the game already saved.
+static func _seed(data: Dictionary) -> void:
+	var letters := {}
+	var stats: Dictionary = ListenManager.get_letter_stats()
+	var day := today()
+	for letter_id in stats.keys():
+		var entry: Variant = stats[letter_id]
+		if not (entry is Dictionary):
+			continue
+		var right := int((entry as Dictionary).get("right", 0))
+		var wrong := int((entry as Dictionary).get("wrong", 0))
+		if right + wrong <= 0:
+			continue
+		var rec := _blank()
+		rec["ar"] = right
+		rec["aw"] = wrong
+		var ratio := float(right) / float(right + wrong)
+		rec["box"] = 1 if ratio >= 0.75 and right >= 3 else 0
+		rec["due"] = day
+		rec["last"] = day
+		var recent: Array = []
+		for i in mini(6, right + wrong):
+			recent.append(1 if float(i) / 6.0 < ratio else 0)
+		rec["recent"] = recent
+		letters[str(letter_id)] = rec
+	data["letters"] = letters
+	data["seeded_from_stats"] = not letters.is_empty()
+	data["version"] = 1
+
+
+static func _blank() -> Dictionary:
+	return {"ar": 0, "aw": 0, "vr": 0, "vw": 0, "pr": 0, "h": 0, "conf": {}, "recent": [],
+		"box": 0, "due": today(), "last": -1, "first": today()}
+
+
+static func get_record(letter_id: String) -> Dictionary:
+	var letters: Dictionary = _data().get("letters", {})
+	var rec: Variant = letters.get(letter_id, {})
+	return (rec as Dictionary) if rec is Dictionary else {}
+
+
+static func all_records() -> Dictionary:
+	return _data().get("letters", {})
+
+
+## The child answered a question about `letter_id`.
+##   skill    audio (heard it, found it) / visual (saw it, matched it) / practice
+##   correct  the first try was right
+##   hinted   Doel showed the way before the answer
+##   chosen   the letter the child picked instead (for mix-ups)
+##   first_try  only first tries count for revision; retries only teach
+static func record(letter_id: String, skill: String, correct: bool, hinted: bool = false,
+		chosen: String = "", first_try: bool = true) -> void:
+	if letter_id.is_empty() or ListenManager.get_letter(letter_id).is_empty():
+		return
+	var data := _data()
+	var letters: Dictionary = data.get("letters", {})
+	var rec: Dictionary = (letters.get(letter_id, {}) as Dictionary).duplicate(true) if letters.get(letter_id, {}) is Dictionary else {}
+	if rec.is_empty():
+		rec = _blank()
+	var day := today()
+	rec["last"] = day
+	if hinted:
+		rec["h"] = int(rec.get("h", 0)) + 1
+	match skill:
+		SKILL_PRACTICE:
+			rec["pr"] = int(rec.get("pr", 0)) + 1
+		SKILL_VISUAL:
+			rec["vr" if correct else "vw"] = int(rec.get("vr" if correct else "vw", 0)) + 1
+		_:
+			rec["ar" if correct else "aw"] = int(rec.get("ar" if correct else "aw", 0)) + 1
+	if not correct and not chosen.is_empty() and chosen != letter_id and not ListenManager.get_letter(chosen).is_empty():
+		var conf: Dictionary = rec.get("conf", {}) if rec.get("conf", {}) is Dictionary else {}
+		conf[chosen] = int(conf.get(chosen, 0)) + 1
+		rec["conf"] = conf
+	if first_try and skill != SKILL_PRACTICE:
+		if not hinted:
+			var recent: Array = rec.get("recent", []) if rec.get("recent", []) is Array else []
+			recent.append(1 if correct else 0)
+			while recent.size() > RECENT_KEEP:
+				recent.pop_front()
+			rec["recent"] = recent
+		_move_box(rec, correct, hinted, day)
+	letters[letter_id] = rec
+	data["letters"] = letters
+	_save()
+
+
+static func _move_box(rec: Dictionary, correct: bool, hinted: bool, day: int) -> void:
+	var box := int(rec.get("box", 0))
+	if not correct:
+		rec["box"] = 0
+		rec["due"] = day
+		return
+	if hinted:
+		return
+	# Only a right answer on (or after) its day counts as a revision; box 0
+	# may go to box 1 the same day (the "same day" review).
+	if day >= int(rec.get("due", day)) or box == 0:
+		box = mini(box + 1, BOX_DAYS.size() - 1)
+		rec["box"] = box
+		rec["due"] = day + BOX_DAYS[box]
+
+
+static func _accuracy(rec: Dictionary) -> float:
+	var recent: Array = rec.get("recent", []) if rec.get("recent", []) is Array else []
+	if recent.is_empty():
+		return 0.0
+	var right := 0
+	for v in recent:
+		right += int(v)
+	return float(right) / float(recent.size())
+
+
+static func attempts(letter_id: String) -> int:
+	var rec := get_record(letter_id)
+	return int(rec.get("ar", 0)) + int(rec.get("aw", 0)) + int(rec.get("vr", 0)) + int(rec.get("vw", 0))
+
+
+## 0..100: how well the child knows the letter (recent first tries,
+## revision box, a little less when Doel had to help often).
+static func score(letter_id: String) -> int:
+	var rec := get_record(letter_id)
+	if rec.is_empty() or (rec.get("recent", []) as Array).is_empty():
+		return 0
+	var acc := _accuracy(rec)
+	var box := float(int(rec.get("box", 0))) / float(BOX_DAYS.size() - 1)
+	var tries := maxi(1, attempts(letter_id))
+	var hint_ratio := clampf(float(int(rec.get("h", 0))) / float(tries), 0.0, 1.0)
+	var value := acc * 0.6 + box * 0.4 - hint_ratio * 0.15
+	var depth := clampf(float((rec.get("recent", []) as Array).size()) / 5.0, 0.4, 1.0)
+	return clampi(int(round(value * depth * 100.0)), 0, 100)
+
+
+static func state(letter_id: String) -> String:
+	var rec := get_record(letter_id)
+	var recent: Array = rec.get("recent", []) if rec.get("recent", []) is Array else []
+	if rec.is_empty() or recent.is_empty():
+		return STATE_NEW
+	var acc := _accuracy(rec)
+	var box := int(rec.get("box", 0))
+	if box >= 4 and acc >= 0.85 and recent.size() >= 5:
+		return STATE_MASTERED
+	if recent.size() >= 3 and acc < 0.6:
+		return STATE_WEAK
+	if box >= 2 and acc >= 0.7:
+		return STATE_GOOD
+	return STATE_LEARNING
+
+
+static func state_name(letter_id: String) -> String:
+	return str(STATE_NAMES.get(state(letter_id), ""))
+
+
+## Letters whose revision day has come (played before), most urgent first.
+static func due_letters(day: int = -999999) -> Array[String]:
+	if day == -999999:
+		day = today()
+	var rows: Array = []
+	var letters := all_records()
+	for letter_id in letters.keys():
+		var rec: Dictionary = letters[letter_id]
+		if (rec.get("recent", []) as Array).is_empty():
+			continue
+		if int(rec.get("due", day)) <= day:
+			rows.append([int(rec.get("due", day)), score(str(letter_id)), str(letter_id)])
+	rows.sort_custom(func(a: Array, b: Array) -> bool:
+		return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	var out: Array[String] = []
+	for row in rows:
+		out.append(str(row[2]))
+	return out
+
+
+## The `count` letters that need help most (tried at least twice).
+static func weak_letters(count: int = 5) -> Array[String]:
+	var rows: Array = []
+	var letters := all_records()
+	for letter_id in letters.keys():
+		var rec: Dictionary = letters[letter_id]
+		if (rec.get("recent", []) as Array).size() < 2:
+			continue
+		var s := score(str(letter_id))
+		if s < 70 or state(str(letter_id)) == STATE_WEAK:
+			rows.append([s, str(letter_id)])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var out: Array[String] = []
+	for row in rows:
+		if out.size() >= count:
+			break
+		out.append(str(row[1]))
+	return out
+
+
+## The letter most often picked in place of `letter_id` ("" when none).
+static func top_confusion(letter_id: String) -> String:
+	var conf: Variant = get_record(letter_id).get("conf", {})
+	if not (conf is Dictionary):
+		return ""
+	var best := ""
+	var best_n := 0
+	for other in (conf as Dictionary).keys():
+		if int(conf[other]) > best_n:
+			best_n = int(conf[other])
+			best = str(other)
+	return best
+
+
+## Look-alike or sound-alike partners worth putting next to `letter_id`:
+## the child's own mix-ups first, then the game's look-alike groups.
+static func confusable(letter_id: String, pool: Array[String] = []) -> Array[String]:
+	var out: Array[String] = []
+	var conf: Variant = get_record(letter_id).get("conf", {})
+	if conf is Dictionary:
+		var keys: Array = (conf as Dictionary).keys()
+		keys.sort_custom(func(a, b) -> bool: return int(conf[a]) > int(conf[b]))
+		for other in keys:
+			if pool.is_empty() or pool.has(str(other)):
+				out.append(str(other))
+	for groups in [ListenManager.LOOK_ALIKE_GROUPS, ListenManager.SOUND_ALIKE_GROUPS]:
+		for group in groups:
+			if letter_id in group:
+				for other in group:
+					var id := str(other)
+					if id != letter_id and not out.has(id) and (pool.is_empty() or pool.has(id)):
+						out.append(id)
+	return out
+
+
+## Weighted pick of a letter from `pool`: due and weak letters come up
+## more, the last ones played are skipped.
+static func pick(pool: Array[String], recent: Array[String] = []) -> String:
+	if pool.is_empty():
+		return ""
+	var due := due_letters()
+	var bag: Array[String] = []
+	for id in pool:
+		if recent.has(id) and pool.size() > recent.size():
+			continue
+		bag.append(id)
+		var st := state(id)
+		if due.has(id):
+			bag.append(id)
+		if st == STATE_WEAK or st == STATE_NEW:
+			bag.append(id)
+			bag.append(id)
+		elif st == STATE_LEARNING:
+			bag.append(id)
+	if bag.is_empty():
+		bag = pool.duplicate()
+	return bag[randi() % bag.size()]
+
+
+## Average score of a set of letters (the World card, the parent page).
+static func average(ids: Array[String]) -> int:
+	if ids.is_empty():
+		return 0
+	var total := 0
+	for id in ids:
+		total += score(id)
+	return int(round(float(total) / float(ids.size())))
+
+
+static func count_in_state(wanted: String) -> int:
+	var n := 0
+	for letter: Dictionary in ListenManager.get_all_letters():
+		if state(str(letter["id"])) == wanted:
+			n += 1
+	return n

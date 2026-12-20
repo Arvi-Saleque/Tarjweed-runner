@@ -12,6 +12,7 @@ extends Node3D
 
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const Chime = preload("res://scripts/world/chime.gd")
+const AdventureModeScript = preload("res://scripts/adventure/adventure_mode.gd")
 
 const FIREFLY := "firefly"
 const GOLDEN := "golden"
@@ -64,6 +65,8 @@ static func is_magnet_on() -> bool:
 func _ready() -> void:
 	_phase = randf() * TAU
 	_base_y = 2.45 if high else 1.15
+	if AdventureModeScript.is_plane() and not GameManager.is_extreme_mode():
+		_base_y = 1.75   # the Learning plane flies at 1.5 m
 	position.y = _base_y
 	if swarm:
 		add_to_group("firefly_swarm")

@@ -1,0 +1,181 @@
+extends RefCounted
+## Journey - the child's way through the Worlds: which missions are done
+## (with their stars), which one is next, when a revision mission is due,
+## and the rewards a finished mission opens.
+##
+## Saved in the setting "learning_journey":
+##   {"missions": {id: {"stars", "best", "plays", "day"}}, "revisions": n}
+## Older saves are untouched: the letter stages (ListenManager) and their
+## stars stay as they were; mission stars are kept here and added to the
+## garage's star count.
+
+const Curriculum = preload("res://scripts/learning/curriculum.gd")
+const Mastery = preload("res://scripts/learning/mastery.gd")
+const Rewards = preload("res://scripts/learning/rewards.gd")
+
+const KEY := "learning_journey"
+const REVISION_MIN_LETTERS: int = 3
+
+
+static func _data() -> Dictionary:
+	var saved: Variant = SaveManager.get_setting(KEY, {})
+	var data: Dictionary = (saved as Dictionary).duplicate(true) if saved is Dictionary else {}
+	if not (data.get("missions", null) is Dictionary):
+		data["missions"] = {}
+	return data
+
+
+static func _save(data: Dictionary) -> void:
+	SaveManager.set_setting(KEY, data)
+
+
+static func is_done(id: String) -> bool:
+	return (_data()["missions"] as Dictionary).has(id)
+
+
+static func stars(id: String) -> int:
+	var entry: Variant = (_data()["missions"] as Dictionary).get(id, {})
+	return int((entry as Dictionary).get("best", 0)) if entry is Dictionary else 0
+
+
+static func total_stars() -> int:
+	var total := 0
+	for entry in (_data()["missions"] as Dictionary).values():
+		if entry is Dictionary:
+			total += int((entry as Dictionary).get("best", 0))
+	return total
+
+
+static func done_count() -> int:
+	return (_data()["missions"] as Dictionary).size()
+
+
+## A mission opens when the one before it is done (the grown-ups' "open
+## everything" switch opens all of them too).
+static func is_unlocked(id: String) -> bool:
+	var index := Curriculum.mission_index(id)
+	if index <= 0:
+		return index == 0
+	if ListenManager.is_all_unlocked():
+		return true
+	return is_done(str(Curriculum.MISSIONS[index - 1]["id"]))
+
+
+## The first mission not done yet ("" when the World is finished).
+static func next_mission_id() -> String:
+	for entry in Curriculum.MISSIONS:
+		if not is_done(str(entry["id"])):
+			return str(entry["id"])
+	return ""
+
+
+static func world_done() -> bool:
+	return next_mission_id().is_empty()
+
+
+## A revision mission is offered when at least three letters the child has
+## played are due (same day, 1, 3, 7, 14 days) and one mission is done.
+static func revision_due() -> bool:
+	return done_count() >= 1 and Mastery.due_letters().size() >= REVISION_MIN_LETTERS
+
+
+static func revision_count() -> int:
+	return int(_data().get("revisions", 0))
+
+
+## A mission built from due and weak letters (at most 5).
+static func build_revision() -> Dictionary:
+	var entry: Dictionary = Curriculum.REVISION_TEMPLATE.duplicate(true)
+	var letters: Array[String] = []
+	for id in Mastery.due_letters():
+		if letters.size() >= 4:
+			break
+		letters.append(id)
+	for id in Mastery.weak_letters(3):
+		if letters.size() >= 5:
+			break
+		if not letters.has(id):
+			letters.append(id)
+	if letters.size() < 3:
+		var met := Curriculum.letters_met_through(maxi(0, done_count() - 1))
+		met.shuffle()
+		for id in met:
+			if letters.size() >= 3:
+				break
+			if not letters.has(id):
+				letters.append(id)
+	entry["review"] = letters
+	return entry
+
+
+## What Doel suggests on the map: a revision when it is due, else the next
+## mission.
+static func recommended() -> Dictionary:
+	if revision_due():
+		return build_revision()
+	var id := next_mission_id()
+	return Curriculum.mission(id) if not id.is_empty() else build_revision()
+
+
+## The child finished a mission. Saves its stars and returns the rewards
+## that are new: [ids].
+static func complete(entry: Dictionary, result_stars: int, weak_before: Array[String] = []) -> Array[String]:
+	var data := _data()
+	var missions: Dictionary = data["missions"]
+	var id := str(entry.get("id", ""))
+	var new_rewards: Array[String] = []
+	if bool(entry.get("revision", false)):
+		var n := int(data.get("revisions", 0))
+		data["revisions"] = n + 1
+		_save(data)
+		if n < Rewards.REVISION_REWARDS.size() and Rewards.grant(Rewards.REVISION_REWARDS[n]):
+			new_rewards.append(Rewards.REVISION_REWARDS[n])
+	else:
+		var old: Dictionary = missions.get(id, {}) if missions.get(id, {}) is Dictionary else {}
+		missions[id] = {
+			"best": maxi(int(old.get("best", 0)), result_stars), "stars": result_stars,
+			"plays": int(old.get("plays", 0)) + 1, "day": Mastery.today(),
+		}
+		data["missions"] = missions
+		_save(data)
+		for reward in _mission_rewards(entry):
+			if Rewards.grant(reward):
+				new_rewards.append(reward)
+	# A letter that was weak before and is good now earns its golden star.
+	for letter_id in weak_before:
+		var st := Mastery.state(letter_id)
+		if st == Mastery.STATE_GOOD or st == Mastery.STATE_MASTERED:
+			if Rewards.grant(Rewards.STAR_PREFIX + letter_id):
+				new_rewards.append(Rewards.STAR_PREFIX + letter_id)
+	# Every letter of a chapter known well: the golden paint.
+	if not Rewards.has("gold_paint"):
+		for chapter in [1, 2, 3, 4]:
+			var info := Curriculum.chapter(chapter)
+			var good := true
+			for letter_id in ListenManager.get_stage_info(int(info["stage"])).get("letters", []):
+				var st := Mastery.state(str(letter_id))
+				if st != Mastery.STATE_GOOD and st != Mastery.STATE_MASTERED:
+					good = false
+					break
+			if good and Rewards.grant("gold_paint"):
+				new_rewards.append("gold_paint")
+				break
+	SaveManager.save_now()
+	return new_rewards
+
+
+static func _mission_rewards(entry: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var id := str(entry.get("id", ""))
+	if Curriculum.mission_index(id) == 0:
+		out.append("flower_garden")
+	if Rewards.DEFS.has("c_" + id):
+		out.append("c_" + id)
+	if bool(entry.get("chapter_end", false)):
+		var chapter := int(entry.get("chapter", 0))
+		if Rewards.CHAPTER_REWARDS.has(chapter):
+			out.append(str(Rewards.CHAPTER_REWARDS[chapter]))
+	if bool(entry.get("world_end", false)):
+		out.append("bamboo_bridge")
+		out.append("village_house")
+	return out

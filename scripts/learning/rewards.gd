@@ -1,0 +1,150 @@
+extends RefCounted
+## Rewards - what learning opens: village pieces for "আমার গ্রাম",
+## collectibles for "আমার সংগ্রহ" and a garage paint.
+##
+##   first mission done        -> ফুলের বাগান (village)
+##   every mission done        -> that mission's collectible
+##   a chapter's festival done -> a tree or decoration (village)
+##   the whole World done      -> বাঁশের সাঁকো and টিনের ঘর (village)
+##   a revision mission done   -> a decoration (village, one by one)
+##   a weak letter now good    -> that letter's golden star (collection)
+##   a chapter's letters known -> সোনালি রং for the car, bike and boat
+##
+## Rewards are only ever added, never taken away (a missed day takes
+## nothing). Saved in the setting "learning_rewards": {"got": [ids],
+## "new": [ids not seen yet]}.
+
+const KEY := "learning_rewards"
+
+## id -> [kind, Bangla name, why (shown on a locked piece), look]
+const DEFS := {
+	"flower_garden": ["village", "ফুলের বাগান", "প্রথম মিশন শেষে", ""],
+	"jackfruit_tree": ["village", "কাঁঠাল গাছ", "ধানক্ষেতের উৎসব শেষে", ""],
+	"lotus_pond": ["village", "শাপলা পুকুর", "ঘাটের উৎসব শেষে", ""],
+	"swing": ["village", "দোলনা", "চা বাগানের উৎসব শেষে", ""],
+	"palm_tree": ["village", "তালগাছ", "সুন্দরবনের উৎসব শেষে", ""],
+	"bamboo_bridge": ["village", "বাঁশের সাঁকো", "পুরো হরফের রাজ্য শেষে", ""],
+	"village_house": ["village", "টিনের ঘর", "পুরো হরফের রাজ্য শেষে", ""],
+	"bunting": ["village", "রঙিন পতাকা", "প্রথম রিভিশন শেষে", ""],
+	"lantern_post": ["village", "হারিকেন খুঁটি", "দ্বিতীয় রিভিশন শেষে", ""],
+	"bird_house": ["village", "পাখির বাসা", "তৃতীয় রিভিশন শেষে", ""],
+	"firefly_jar": ["village", "জোনাকির বয়াম", "চতুর্থ রিভিশন শেষে", ""],
+	"gold_paint": ["cosmetic", "সোনালি রং", "একটা এলাকার সব হরফ ভালো করে চিনলে", ""],
+	"c_w1_m01": ["collect", "সাঁকোর বাঁশ", "", "stick"],
+	"c_w1_m02": ["collect", "হাটের চিঠি", "", "letter"],
+	"c_w1_m03": ["collect", "লাল রত্ন", "", "gem_red"],
+	"c_w1_m04": ["collect", "ধানের শিষ", "", "grain"],
+	"c_w1_m05": ["collect", "ঘাটের টিকিট", "", "ticket"],
+	"c_w1_m06": ["collect", "রুপালি মাছ", "", "fish"],
+	"c_w1_m07": ["collect", "দড়ির গিঁট", "", "rope"],
+	"c_w1_m08": ["collect", "নৌকার পাল", "", "sail"],
+	"c_w1_m09": ["collect", "সবুজ রত্ন", "", "gem_green"],
+	"c_w1_m10": ["collect", "মেঘের পালক", "", "feather"],
+	"c_w1_m11": ["collect", "চায়ের পাতা", "", "leaf"],
+	"c_w1_m12": ["collect", "বাগানের ফুল", "", "flower"],
+	"c_w1_m13": ["collect", "জোনাকির আলো", "", "firefly"],
+	"c_w1_m14": ["collect", "ছোট্ট চারা", "", "sprout"],
+	"c_w1_m15": ["collect", "নদীর ঝিনুক", "", "shell"],
+	"c_w1_m16": ["collect", "বাঘের পায়ের ছাপ", "", "paw"],
+	"c_w1_m17": ["collect", "রাজ্যের মুকুট", "", "crown"],
+}
+const CHAPTER_REWARDS := {1: "jackfruit_tree", 2: "lotus_pond", 3: "swing", 4: "palm_tree"}
+const REVISION_REWARDS: Array[String] = ["bunting", "lantern_post", "bird_house", "firefly_jar"]
+const STAR_PREFIX := "star_"
+
+
+static func _data() -> Dictionary:
+	var saved: Variant = SaveManager.get_setting(KEY, {})
+	var data: Dictionary = (saved as Dictionary).duplicate(true) if saved is Dictionary else {}
+	if not (data.get("got", null) is Array):
+		data["got"] = []
+	if not (data.get("new", null) is Array):
+		data["new"] = []
+	return data
+
+
+static func has(id: String) -> bool:
+	return (_data()["got"] as Array).has(id)
+
+
+static func got() -> Array:
+	return _data()["got"]
+
+
+## Adds a reward once; returns true when it is new.
+static func grant(id: String) -> bool:
+	var data := _data()
+	var list: Array = data["got"]
+	if list.has(id):
+		return false
+	list.append(id)
+	(data["new"] as Array).append(id)
+	SaveManager.set_setting(KEY, data)
+	return true
+
+
+static func is_new(id: String) -> bool:
+	return (_data()["new"] as Array).has(id)
+
+
+static func has_new(kind: String = "") -> bool:
+	for id in _data()["new"]:
+		if kind.is_empty() or kind_of(str(id)) == kind:
+			return true
+	return false
+
+
+static func mark_seen(kind: String = "") -> void:
+	var data := _data()
+	var keep: Array = []
+	for id in data["new"]:
+		if not kind.is_empty() and kind_of(str(id)) != kind:
+			keep.append(id)
+	data["new"] = keep
+	SaveManager.set_setting(KEY, data)
+
+
+static func kind_of(id: String) -> String:
+	if id.begins_with(STAR_PREFIX):
+		return "collect"
+	return str((DEFS.get(id, ["", "", "", ""]) as Array)[0])
+
+
+static func name_of(id: String) -> String:
+	if id.begins_with(STAR_PREFIX):
+		var letter: Dictionary = ListenManager.get_letter(id.substr(STAR_PREFIX.length()))
+		return "%s-এর সোনালি তারা" % str(letter.get("bangla", ""))
+	return str((DEFS.get(id, ["", id, "", ""]) as Array)[1])
+
+
+static func why_of(id: String) -> String:
+	if id.begins_with(STAR_PREFIX):
+		return "দুর্বল হরফ পাকা হলে"
+	return str((DEFS.get(id, ["", "", "", ""]) as Array)[2])
+
+
+static func look_of(id: String) -> String:
+	if id.begins_with(STAR_PREFIX):
+		return "star"
+	return str((DEFS.get(id, ["", "", "", ""]) as Array)[3])
+
+
+## Collection order: every mission item (got or not), then letter stars.
+static func collection_ids() -> Array[String]:
+	var out: Array[String] = []
+	for id in DEFS.keys():
+		if str(id).begins_with("c_"):
+			out.append(str(id))
+	out.sort()
+	for id in got():
+		if str(id).begins_with(STAR_PREFIX):
+			out.append(str(id))
+	return out
+
+
+static func count_got(kind: String) -> int:
+	var n := 0
+	for id in got():
+		if kind_of(str(id)) == kind:
+			n += 1
+	return n

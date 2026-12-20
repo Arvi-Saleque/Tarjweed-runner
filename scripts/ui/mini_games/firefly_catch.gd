@@ -2,7 +2,7 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ## জোনাকি ধরো (catch the firefly) - a night in the Sundarbans. Glowing
 ## fireflies drift over the dark water, each carrying a letter. A letter
 ## plays; the child taps the firefly with that letter and it flies into the
-## jar. After a miss the right firefly glows brighter and waits to be tapped.
+## jar. After a miss the letter is said again; Doel can point the way.
 ## Each firefly is a real little beetle (scripts/ui/bug_art.gd): head and
 ## feelers, flapping see-through wings, and a big glowing tail that holds
 ## the letter. The tap target stays a big 170 px square.
@@ -46,7 +46,8 @@ class FlyArt extends Control:
 
 func _ready() -> void:
 	game_title = "জোনাকি ধরো"
-	rounds_total = 8
+	if not mission_mode:
+		rounds_total = 8
 	super._ready()
 
 
@@ -179,21 +180,18 @@ func _on_fly_pressed(index: int) -> void:
 		_drift_tweens[index].kill()
 		_catch(fly)
 		return
-	# A miss: that firefly dims and wiggles; the right one glows brighter.
+	# A miss: that firefly dims and wiggles; the letter is said again (the
+	# right one is never lit up: Doel points at it when help is asked for).
 	var wiggle := create_tween()
 	wiggle.tween_property(fly, "rotation", 0.18, 0.08)
 	wiggle.tween_property(fly, "rotation", -0.18, 0.12)
 	wiggle.tween_property(fly, "rotation", 0.0, 0.08)
 	fly.modulate = Color(0.6, 0.6, 0.7, 0.7)
-	var right_index: int = _fly_ids.find(str(_current.get("correct", "")))
-	if right_index >= 0:
-		var right_fly: Button = _flies[right_index]
-		var right_art := right_fly.get_child(0)
-		if right_art is FlyArt:
-			(right_art as FlyArt).glow_boost = 0.9
-		var glow := create_tween().set_loops(3)
-		glow.tween_property(right_fly, "scale", Vector2(1.18, 1.18), 0.3)
-		glow.tween_property(right_fly, "scale", Vector2.ONE, 0.3)
+
+
+func _choice_control(letter_id: String) -> Control:
+	var index: int = _fly_ids.find(letter_id)
+	return _flies[index] if index >= 0 and index < _flies.size() else null
 
 
 func _catch(fly: Button) -> void:
