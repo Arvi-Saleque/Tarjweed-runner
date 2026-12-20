@@ -99,6 +99,9 @@ func _run() -> void:
 		_check_mastery()
 		_check_voice_lines()
 		_check_rewards_and_age()
+		_check_verification()
+		await _check_village()
+		_check_parent_summary()
 	if "activities" in parts:
 		await _check_activities()
 	if "missions" in parts:
@@ -298,6 +301,135 @@ func _check_activities() -> void:
 		+ int(Mastery.get_record("10_ra").get("vr", 0)) + int(Mastery.get_record("11_zay").get("vr", 0)) > 0)
 
 
+## Learning proof: alone vs helped, quick taps, two activities and two days
+## for "mastered", the pass gate, village milestones.
+func _check_verification() -> void:
+	var save_m: Variant = SaveManager.get_setting(Mastery.KEY, {})
+	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
+	Mastery.reload()
+	var id := "24_mim"
+	Mastery.record(id, Mastery.SKILL_AUDIO, true, true, "", true, "fishing")
+	Mastery.record(id, Mastery.SKILL_AUDIO, true, false, "", false, "fishing")
+	_check("proof: helped right answers kept apart", Mastery.alone_and_helped(id) == Vector2i(0, 2), str(Mastery.alone_and_helped(id)))
+	Mastery.record(id, Mastery.SKILL_AUDIO, true, false, "", true, "fishing", true)
+	_check("proof: a quick tap earns nothing", Mastery.alone_and_helped(id).x == 0 and int(Mastery.get_record(id).get("quick", 0)) == 1)
+	# Many right answers alone, one game, one day: never "mastered".
+	Mastery.day_offset = 0
+	for k in 12:
+		Mastery.day_offset = [0, 1, 4, 11, 25, 40, 41, 42, 43, 44, 45, 46][k]
+		Mastery.record(id, Mastery.SKILL_AUDIO, true, false, "", true, "fishing")
+	_check("proof: one game only is not mastered", Mastery.state(id) != Mastery.STATE_MASTERED, Mastery.state(id))
+	Mastery.record(id, Mastery.SKILL_AUDIO, true, false, "", true, "treasure")
+	Mastery.day_offset += 1
+	Mastery.record(id, Mastery.SKILL_AUDIO, true, false, "", true, "shop")
+	_check("proof: two games on two days -> mastered", Mastery.state(id) == Mastery.STATE_MASTERED, "%s %s" % [Mastery.state(id), Mastery.evidence(id)])
+	Mastery.day_offset = 0
+	Mastery.set_pron(id, "ok")
+	_check("proof: pronunciation kept apart from recognition", Mastery.pron(id) == "ok" and Mastery.state(id) == Mastery.STATE_MASTERED)
+	SaveManager.set_setting(Mastery.KEY, save_m if save_m is Dictionary else {})
+	Mastery.reload()
+	# Pass gate: one star does not open the next mission or its prize.
+	var save_j: Variant = SaveManager.get_setting(Journey.KEY, {})
+	var save_r: Variant = SaveManager.get_setting(Rewards.KEY, {})
+	SaveManager.set_setting(Journey.KEY, {})
+	SaveManager.set_setting(Rewards.KEY, {})
+	var m1 := Curriculum.mission("w1_m01")
+	Journey.complete(m1, 1)
+	_check("pass gate: one star -> next mission stays shut", not Journey.is_unlocked("w1_m02") and Journey.next_mission_id() == "w1_m01")
+	_check("pass gate: no prize for a lucky run", not Rewards.has("c_w1_m01"))
+	Journey.complete(m1, 2)
+	_check("pass gate: two stars -> next opens, prize and village garden", Journey.is_unlocked("w1_m02") and Rewards.has("c_w1_m01") and Rewards.has("m_garden"))
+	SaveManager.set_setting(Journey.KEY, {"missions": {"w1_m01": {"best": 1, "stars": 1, "plays": 1}}})
+	_check("pass gate: old saves keep their progress", Journey.is_unlocked("w1_m02"))
+	SaveManager.set_setting(Journey.KEY, {"missions": {"w1_m01": {"best": 3}, "w1_m02": {"best": 2}, "w1_m03": {"best": 3}}})
+	Rewards.grant_milestones()
+	_check("village: milestones follow missions passed (1 and 3)", Rewards.has("m_garden") and Rewards.has("m_pond") and not Rewards.has("m_house"))
+	var VillageWorld = load("res://scripts/learning/village/village_world.gd")
+	var next: Array = VillageWorld.next_milestone(Journey.done_count())
+	_check("village: next area named calmly", next.size() == 2 and int(next[1]) == 2, str(next))
+	SaveManager.set_setting(Journey.KEY, save_j if save_j is Dictionary else {})
+	SaveManager.set_setting(Rewards.KEY, save_r if save_r is Dictionary else {})
+	# Revisions bring letters back in a game they were not found in.
+	_check("revision: practice game picked from the revision list", Curriculum.REVISION_ACTIVITIES.has(str(Journey.build_revision().get("practice", ""))))
+	# Every mission uses two different games; no game twice in a row.
+	var ok_variety := true
+	var prev: Array = []
+	for entry: Dictionary in Curriculum.MISSIONS:
+		var pair := [str(entry["practice"]), str(entry.get("special", ""))]
+		if pair[0] == pair[1] or prev.has(pair[0]) or prev.has(pair[1]):
+			ok_variety = false
+		prev = pair
+	_check("missions: varied games, none repeated back to back", ok_variety)
+	var used := {}
+	for entry: Dictionary in Curriculum.MISSIONS:
+		used[str(entry["practice"])] = true
+		used[str(entry.get("special", ""))] = true
+	_check("missions: at least 18 different games across World 1", used.size() >= 18, str(used.size()))
+	# Voice: the TTS input lists every line.
+	var tsv := FileAccess.get_file_as_string("res://docs/voice-lines-bn.tsv")
+	_check("voice: docs/voice-lines-bn.tsv matches the lines", tsv == VoiceLines.as_tsv())
+
+
+## The 3D village: opens, builds every piece, keeps the 2D save space,
+## switches the time of day, moves a piece by drag and saves it.
+func _check_village() -> void:
+	var VillageWorld = load("res://scripts/learning/village/village_world.gd")
+	var p: Vector3 = VillageWorld.to_world(740.0, 400.0)
+	var back: Vector2 = VillageWorld.to_save(p)
+	_check("village: save space round trip", back.distance_to(Vector2(740, 400)) < 1.0, str(back))
+	var save_v: Variant = SaveManager.get_setting("my_village", null)
+	SaveManager.set_setting("my_village", {"pieces": [["hut", 1150.0, 380.0], ["hero", 860.0, 450.0], ["duck", 560.0, 500.0]]})
+	var village := Control.new()
+	village.set_script(load("res://scripts/ui/my_village.gd"))
+	add_child(village)
+	await _seconds(1.2)
+	var view: Node = village.find_child("VillageView", true, false)
+	_check("village: 3D view opens with the saved pieces", view != null and (view.get("pieces") as Array).size() == 3)
+	var world: Node = view.get("world") if view else null
+	var built := 0
+	for id in VillagePieces.PIECES.keys():
+		var node: Node3D = world.call("build_piece", str(id))
+		if node and node.get_child_count() > 0:
+			built += 1
+		node.free()
+	_check("village: every piece has a 3D model", built == VillagePieces.PIECES.size(), "%d/%d" % [built, VillagePieces.PIECES.size()])
+	for kind in ["night", "rain", "morning", "day"]:
+		view.call("set_time", kind)
+	_check("village: time of day and rain switch", str(world.get("time_of_day")) == "day")
+	await shot("village_3d")
+	# Drag the hut a little to the left and drop it.
+	var nodes: Array = view.get("_nodes")
+	var hut: Node3D = nodes[0]
+	var stage: Control = view.get("stage")
+	var foot: Vector2 = stage.call("project", hut.global_position + Vector3(0, 1.0, 0))
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = foot
+	view.call("_gui_input", press)
+	var move := InputEventMouseMotion.new()
+	move.position = foot + Vector2(-160, 0)
+	view.call("_gui_input", move)
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	release.position = move.position
+	view.call("_gui_input", release)
+	await _seconds(0.4)
+	var saved: Variant = SaveManager.get_setting("my_village", {})
+	var moved_x := float(((saved as Dictionary).get("pieces", [[0, 1150.0]]) as Array)[0][1]) if saved is Dictionary else 1150.0
+	_check("village: a dragged piece moves and is saved", moved_x < 1100.0, "x=%.0f" % moved_x)
+	village.queue_free()
+	await _seconds(0.2)
+	SaveManager.set_setting("my_village", save_v)
+
+
+func _check_parent_summary() -> void:
+	var ParentReport = load("res://scripts/ui/parent_report.gd")
+	var lines: Array = ParentReport.summary_lines()
+	_check("parents: simple summary has its lines", lines.size() >= 5 and str(lines[0]).begins_with("২৮টির মধ্যে"), str(lines))
+
+
 ## Plays an activity like a child: (optionally) two misses on the first
 ## round, then the right answers. Returns true when the miss checks held.
 func _bot_play(game: Node, id: String, test_misses: bool) -> bool:
@@ -315,6 +447,10 @@ func _bot_play(game: Node, id: String, test_misses: bool) -> bool:
 			continue
 		if round_now == last_round and id != "memory":
 			continue
+		# Like a child: listen to the sound first (quick taps earn nothing).
+		await _seconds(0.45)
+		if not is_instance_valid(game) or bool(game.get("_round_locked")):
+			continue
 		var correct := str(current.get("correct", ""))
 		match id:
 			"memory":
@@ -323,6 +459,20 @@ func _bot_play(game: Node, id: String, test_misses: bool) -> bool:
 			"trace":
 				game.call("_answer", correct)
 				game.call("_round_done")
+				last_round = round_now
+			"teacher":
+				var doel_right := str(game.get("_shown_id")) == correct
+				if test_misses and round_now == 1:
+					var right_button: Control = game.call("_choice_control", correct)
+					var before := right_button.modulate
+					game.call("_judge", not doel_right)
+					await _seconds(0.7)
+					game.call("_judge", not doel_right)
+					await _seconds(0.9)
+					var doel_t: Node = game.get("_doel")
+					misses_ok = right_button.modulate == before and bool(game.get("_round_hinted")) and doel_t != null and bool(doel_t.get("_pointing"))
+					await shot("hint_teacher")
+				game.call("_judge", doel_right)
 				last_round = round_now
 			"puzzle":
 				var info: Array = game.get("_piece_info")

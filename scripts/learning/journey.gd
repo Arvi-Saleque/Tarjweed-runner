@@ -33,6 +33,22 @@ static func is_done(id: String) -> bool:
 	return (_data()["missions"] as Dictionary).has(id)
 
 
+## Stars a mission needs before the next one opens (the check, alone, at
+## least 60% right first time). Lucky guessing does not move the child on;
+## a low score just brings the same letters back, gently, with no loss.
+const PASS_STARS := 2
+
+
+## Done well enough to go on. Missions saved before this rule (no "v")
+## keep counting as passed, so nobody loses progress.
+static func is_passed(id: String) -> bool:
+	var entry: Variant = (_data()["missions"] as Dictionary).get(id, null)
+	if not (entry is Dictionary):
+		return false
+	var e := entry as Dictionary
+	return int(e.get("v", 1)) < 2 or int(e.get("best", 0)) >= PASS_STARS
+
+
 static func stars(id: String) -> int:
 	var entry: Variant = (_data()["missions"] as Dictionary).get(id, {})
 	return int((entry as Dictionary).get("best", 0)) if entry is Dictionary else 0
@@ -47,7 +63,11 @@ static func total_stars() -> int:
 
 
 static func done_count() -> int:
-	return (_data()["missions"] as Dictionary).size()
+	var n := 0
+	for id in (_data()["missions"] as Dictionary).keys():
+		if is_passed(str(id)):
+			n += 1
+	return n
 
 
 ## A mission opens when the one before it is done (the grown-ups' "open
@@ -56,15 +76,15 @@ static func is_unlocked(id: String) -> bool:
 	var index := Curriculum.mission_index(id)
 	if index <= 0:
 		return index == 0
-	if ListenManager.is_all_unlocked():
+	if ListenManager.is_all_unlocked() or is_done(id):
 		return true
-	return is_done(str(Curriculum.MISSIONS[index - 1]["id"]))
+	return is_passed(str(Curriculum.MISSIONS[index - 1]["id"]))
 
 
-## The first mission not done yet ("" when the World is finished).
+## The first mission not passed yet ("" when the World is finished).
 static func next_mission_id() -> String:
 	for entry in Curriculum.MISSIONS:
-		if not is_done(str(entry["id"])):
+		if not is_passed(str(entry["id"])):
 			return str(entry["id"])
 	return ""
 
@@ -105,6 +125,15 @@ static func build_revision() -> Dictionary:
 			if not letters.has(id):
 				letters.append(id)
 	entry["review"] = letters
+	# Bring the letters back in a game where they were not found before.
+	var seen := {}
+	for id in letters:
+		for act in Mastery.activities_of(id):
+			seen[str(act)] = int(seen.get(str(act), 0)) + 1
+	var options: Array[String] = Curriculum.REVISION_ACTIVITIES.duplicate()
+	options.shuffle()
+	options.sort_custom(func(a: String, b: String) -> bool: return int(seen.get(a, 0)) < int(seen.get(b, 0)))
+	entry["practice"] = options[0]
 	return entry
 
 
@@ -135,12 +164,16 @@ static func complete(entry: Dictionary, result_stars: int, weak_before: Array[St
 		missions[id] = {
 			"best": maxi(int(old.get("best", 0)), result_stars), "stars": result_stars,
 			"plays": int(old.get("plays", 0)) + 1, "day": Mastery.today(),
+			"v": 2 if old.is_empty() else int(old.get("v", 1)),
 		}
 		data["missions"] = missions
 		_save(data)
-		for reward in _mission_rewards(entry):
-			if Rewards.grant(reward):
-				new_rewards.append(reward)
+		# A mission's prizes come when it is passed (not by lucky taps).
+		if is_passed(id):
+			for reward in _mission_rewards(entry):
+				if Rewards.grant(reward):
+					new_rewards.append(reward)
+			new_rewards.append_array(Rewards.grant_milestones())
 	# A letter that was weak before and is good now earns its golden star.
 	for letter_id in weak_before:
 		var st := Mastery.state(letter_id)

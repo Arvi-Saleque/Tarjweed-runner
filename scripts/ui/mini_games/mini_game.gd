@@ -51,6 +51,13 @@ var assessment: bool = false
 var skill: String = "audio"
 ## The opening line Doel says (VoiceLines id), "" for none.
 var intro_line: String = ""
+## Which activity this is (for Mastery's cross-activity recall); the
+## mission screen sets it, else it comes from the script's file name.
+var activity_id: String = ""
+## A first tap sooner than this after the sound starts cannot have been a
+## listened answer: it is a likely guess and earns nothing (no blame).
+const QUICK_TAP := 0.35
+var _sound_at: float = -10.0
 var _doel: Control
 var _round_hinted: bool = false
 var _round_misses: int = 0
@@ -77,6 +84,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_pool = pool_override.duplicate() if not pool_override.is_empty() else ListenManager.get_reached_letter_ids()
+	if activity_id.is_empty():
+		activity_id = str(get_script().resource_path.get_file().get_basename())
 
 	_root = Control.new()
 	_root.size = BASE_SIZE
@@ -142,17 +151,18 @@ func _answer(letter_id: String) -> bool:
 		return false
 	var correct_id: String = str(_current.get("correct", ""))
 	var is_right: bool = letter_id == correct_id
+	var quick: bool = not _round_missed and _clock - _sound_at < QUICK_TAP
 	if is_right:
 		if not _round_missed:
 			_count(correct_id, true)
-		Mastery.record(correct_id, skill if not _round_missed else Mastery.SKILL_PRACTICE, true, _round_hinted, "", not _round_missed)
+		Mastery.record(correct_id, skill if not _round_missed else Mastery.SKILL_PRACTICE, true, _round_hinted, "", not _round_missed, activity_id, quick)
 		_round_locked = true
 		_doel.call("hide_help")
 		if _round_missed or randf() < 0.35:
 			_doel.call("say", VoiceLinesScript.pick_right(), "", 1.6)
 		AudioManager.play_coin_sound()
 	else:
-		Mastery.record(correct_id, skill if not _round_missed else Mastery.SKILL_PRACTICE, false, _round_hinted, letter_id, not _round_missed)
+		Mastery.record(correct_id, skill if not _round_missed else Mastery.SKILL_PRACTICE, false, _round_hinted, letter_id, not _round_missed, activity_id, quick)
 		if not _round_missed:
 			_round_missed = true
 			_mistakes += 1
@@ -238,6 +248,7 @@ func _next_round() -> void:
 
 func _say_current() -> void:
 	var correct_id: String = str(_current.get("correct", ""))
+	_sound_at = _clock
 	var has_audio: bool = ListenManager.play_letter_sound(correct_id)
 	if has_audio and AgePreset.say_twice():
 		get_tree().create_timer(1.7).timeout.connect(_say_twice.bind(correct_id))

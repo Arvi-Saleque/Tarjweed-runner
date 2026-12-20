@@ -9,6 +9,7 @@ extends "res://scripts/learning/activities/tap_activity.gd"
 ## but only the first try counts.
 
 var _kind_now: String = "listen"
+var _tint_seed: int = randi() % 97
 var _right_first: int = 0
 var _target_card: Control
 var _target_label: Label
@@ -100,19 +101,40 @@ func _letter_size() -> int:
 	return 110
 
 
-func _draw_item(ci: Control, _index: int, _letter_id: String, open: float, _t: float) -> void:
+## Card colours change every round, so no colour ever stands for a letter.
+const CARD_TINTS: Array[Color] = [Color("FFFDF3"), Color("FDF2DC"), Color("EEF7E4"), Color("E8F2FB"), Color("FBEAF0"), Color("F3EEFB")]
+
+
+func _draw_item(ci: Control, index: int, _letter_id: String, open: float, _t: float) -> void:
 	var rect := Rect2(Vector2(8, 8), _item_size() - Vector2(16, 16))
-	ci.draw_rect(rect, Color("FFFDF3"))
-	ci.draw_rect(rect, Color("9B7445"), false, 4.0)
+	var card := StyleBoxFlat.new()
+	card.bg_color = CARD_TINTS[(index * 7 + _round * 3 + _tint_seed) % CARD_TINTS.size()]
+	card.border_color = Color("9B7445")
+	card.set_border_width_all(4)
+	card.set_corner_radius_all(22)
+	card.shadow_color = Color(0, 0, 0, 0.18)
+	card.shadow_size = 6
+	card.shadow_offset = Vector2(0, 4)
+	ci.draw_style_box(card, rect)
 	if open > 0.0:
 		ci.draw_rect(rect, Color(1, 0.9, 0.4, 0.3 * open))
 
 
+## A first tap before the sound could finish proves nothing: it is not
+## counted as right, and (at most twice) one more question is added so the
+## child still gets a fair check.
+var _extra: int = 0
+
+
 func _answer(letter_id: String) -> bool:
 	var first := not _round_missed
+	var quick := first and _kind_now == "listen" and _clock - _sound_at < QUICK_TAP
 	var right := super._answer(letter_id)
-	if right and first:
+	if right and first and not quick:
 		_right_first += 1
+	elif right and quick and _extra < 2:
+		_extra += 1
+		rounds_total += 1
 	return right
 
 

@@ -5,7 +5,12 @@ extends "res://scripts/learning/activities/tap_activity.gd"
 ## right dots. The dots fly onto the body and the whole letter appears.
 ## Only letters with a dotted family take part; the cards offer the
 ## family's other dot patterns (and an empty card), so the choice is about
-## the dots and nothing else.
+## the dots and nothing else. The child drags a dot card onto the slate (it
+## snaps in like a magnet), or just taps it. The slate stands on an easel
+## in a 3D village courtyard.
+
+const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
+const SLATE := Rect2(500, 150, 600, 360)
 
 ## letter id -> [body without dots, dot pattern] (see ActivityArt.dot_pattern)
 const SHAPES := {
@@ -47,6 +52,8 @@ func _build_scene() -> void:
 			if not keep.has(id):
 				keep.append(id)
 	_pool = keep
+	_add_stage(func(stage: Control) -> void: StagePresets.build(stage, "yard"))
+	drag_target = SLATE
 	super._build_scene()
 
 
@@ -101,45 +108,66 @@ func _item_positions(count: int) -> Array[Vector2]:
 	var w := _item_size().x
 	var gap := (BASE_SIZE.x - float(count) * w) / float(count + 1)
 	for i in count:
-		out.append(Vector2(gap + (w + gap) * float(i), 610.0))
+		out.append(Vector2(gap + (w + gap) * float(i), 630.0))
 	return out
 
 
 func _draw_backdrop(ci: Control, t: float) -> void:
-	ci.draw_rect(Rect2(Vector2.ZERO, BASE_SIZE), Color("F6E7C1"))
-	# A maktab wall and a wooden slate.
-	ci.draw_rect(Rect2(0, 560, BASE_SIZE.x, 340), Color("C9935A"))
-	StoryArt.maktab(ci, Vector2(190, 560), 0.7, true)
-	var slate := Rect2(500, 140, 600, 380)
-	ci.draw_rect(slate.grow(18), StoryArt.WOOD)
-	ci.draw_rect(slate, Color("2F4A3A"))
+	# A wooden easel with the slate.
+	var slate := SLATE
+	for leg: Array in [[slate.position + Vector2(80, 300), slate.position + Vector2(40, 470)], [slate.end - Vector2(80, 60), slate.end + Vector2(-40, 110)]]:
+		ci.draw_line(leg[0], leg[1], StoryArt.WOOD_DARK, 16.0)
+	ci.draw_rect(Rect2(slate.position + Vector2(-30, slate.size.y + 6), Vector2(slate.size.x + 60, 22)), StoryArt.WOOD_DARK)
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color("2F4A3A")
+	frame.border_color = StoryArt.WOOD
+	frame.set_border_width_all(18)
+	frame.set_corner_radius_all(22)
+	frame.shadow_color = Color(0, 0, 0, 0.25)
+	frame.shadow_size = 12
+	ci.draw_style_box(frame, slate.grow(18))
+	if _drag_index >= 0 and _drag_moved:
+		ci.draw_rect(slate.grow(-6), Color(1, 0.95, 0.6, 0.12 + 0.06 * sin(t * 6.0)))
 	var center := slate.get_center() + Vector2(0, 10)
 	if _solved > 0.5:
 		var full := letter_text(str(_current.get("correct", "")))
-		ci.draw_circle(center, 150.0, Color(1, 0.95, 0.6, 0.18 * _solved))
-		StoryArt.letter_glyph(ci, full, center, 230.0, Color("FFF3C4"))
+		var grow := 1.0 + 0.12 * sin(clampf((_solved - 0.5) * 2.0, 0.0, 1.0) * PI)
+		ci.draw_circle(center, 150.0 * grow, Color(1, 0.95, 0.6, 0.18 * _solved))
+		for k in 10:
+			var a := TAU * float(k) / 10.0 + t
+			ci.draw_circle(center + Vector2(cos(a), sin(a)) * 190.0, 6.0, Color(1, 0.9, 0.4, 0.8))
+		StoryArt.letter_glyph(ci, full, center, 230.0 * grow, Color("FFF3C4"))
 	else:
 		StoryArt.letter_glyph(ci, _slate_text, center, 230.0, Color(1, 1, 1, 0.92))
 		# A soft "?" bubble beside the body (it never shows where the dots go).
 		ci.draw_circle(slate.position + Vector2(540, 60), 34.0, Color(1, 1, 1, 0.16 + 0.06 * sin(t * 3.0)))
 		StoryArt.draw_text(ci, "?", slate.position + Vector2(528, 76), 44.0, Color(1, 1, 1, 0.8))
-	# Letters built so far.
-	StoryArt.draw_text(ci, "বানানো হলো: %s" % KidUI.bn(_built), Vector2(1140, 505), 30.0, StoryArt.WOOD_DARK)
+	# Letters built so far, on a little wooden sign.
+	ci.draw_rect(Rect2(Vector2(1150, 470), Vector2(230, 50)), Color("FFF4D6"))
+	StoryArt.draw_text(ci, "বানানো হলো: %s" % KidUI.bn(_built), Vector2(1166, 506), 28.0, StoryArt.WOOD_DARK)
+	StoryArt.draw_text(ci, "নুকতার কার্ড টেনে স্লেটে আনো, বা ছুঁয়ে দাও", Vector2(560, 880), 26.0, Color(1, 1, 1, 0.95))
 
 
 func _draw_item(ci: Control, _index: int, letter_id: String, open: float, _t: float) -> void:
 	var rect := Rect2(Vector2(10, 10), _item_size() - Vector2(20, 20))
-	ci.draw_rect(rect, Color("FFFDF3"))
-	ci.draw_rect(rect, Color("9B7445"), false, 4.0)
+	var card := StyleBoxFlat.new()
+	card.bg_color = Color("FFFDF3")
+	card.border_color = Color("9B7445")
+	card.set_border_width_all(4)
+	card.set_corner_radius_all(20)
+	card.shadow_color = Color(0, 0, 0, 0.22)
+	card.shadow_size = 8
+	card.shadow_offset = Vector2(0, 5)
+	ci.draw_style_box(card, rect)
 	if open < 0.5:
 		ActivityArt.dot_pattern(ci, rect.get_center() + Vector2(0, 6), 1.3, _pattern_of(letter_id), Color("1E5128"))
 
 
 func _on_right(index: int) -> void:
 	var tween := create_tween()
-	tween.tween_property(_items[index], "position", Vector2(690, 260), 0.45).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_items[index], "position", SLATE.get_center() - _items[index].size * 0.5, 0.3).set_trans(Tween.TRANS_SINE)
 	tween.parallel().tween_property(_items[index], "modulate:a", 0.0, 0.45)
-	tween.tween_property(self, "_solved", 1.0, 0.3)
+	tween.tween_property(self, "_solved", 1.0, 0.6)
 	tween.tween_callback(func() -> void:
 		_built += 1
 		ListenManager.play_letter_sound(str(_current.get("correct", ""))))

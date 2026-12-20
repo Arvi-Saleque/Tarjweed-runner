@@ -3,9 +3,12 @@ extends Control
 ##
 ## An elephant calf (stages 1, 3, 5) or a tiger cub (2, 4, 6) waits on one
 ## bank of a river; the child's hero is on the other. Five letters are said
-## one by one; each right pick lays one bamboo plank. A wrong pick just
-## fades that button and says the letter again: nothing is lost. With five
-## planks the hero walks across and everyone cheers.
+## one by one; each right pick sends one bamboo plank flying from the pile
+## into its place (it lands with a bounce and a puff of dust). A wrong pick
+## only wiggles that button and says the letter again: nothing is lost, and
+## no button is taken away (so the last one is never a free guess). With
+## five planks the hero walks across, and the hero and the calf cross back
+## together while everyone cheers.
 ## Runs while the game is paused (process mode always).
 
 signal finished
@@ -43,6 +46,8 @@ class BridgeCanvas extends Control:
 	var planks: int = 0
 	var drop: float = 0.0          # 0..1 for the newest plank falling in
 	var hero_x: float = 0.86
+	var animal_x: float = 0.14
+	var walking: bool = false
 	var cheer: bool = false
 	var time: float = 0.0
 
@@ -71,23 +76,37 @@ class BridgeCanvas extends Control:
 		for px in [left, right]:
 			draw_line(Vector2(px, deck_y - 50.0 * s), Vector2(px, deck_y + 30.0 * s), Art.WOOD_DARK, 10.0 * s)
 		var plank_w := (right - left) / float(ROUNDS_IN_CANVAS)
+		# The bamboo pile on the hero's bank (it shrinks as planks go in).
+		var pile := Vector2(size.x * 0.80, deck_y + 34.0 * s)
+		for k in maxi(0, ROUNDS_IN_CANVAS - planks):
+			draw_rect(Rect2(pile + Vector2(-40.0 * s, -10.0 * s * float(k)), Vector2(80.0 * s, 9.0 * s)), Color("C9A55C").darkened(0.05 * float(k % 2)))
 		for i in planks:
-			var y_off := 0.0
-			if i == planks - 1:
-				y_off = -120.0 * s * (1.0 - drop)
-			var plank := Rect2(Vector2(left + plank_w * float(i) + 2.0 * s, deck_y - 8.0 * s + y_off), Vector2(plank_w - 4.0 * s, 18.0 * s))
+			var plank_pos := Vector2(left + plank_w * float(i) + 2.0 * s, deck_y - 8.0 * s)
+			if i == planks - 1 and drop < 1.0:
+				# Flies in an arc from the pile and lands.
+				var from := pile + Vector2(-40.0 * s, -10.0 * s * float(ROUNDS_IN_CANVAS - planks))
+				var p := from.lerp(plank_pos, drop)
+				p.y -= sin(drop * PI) * 90.0 * s
+				plank_pos = p
+			var plank := Rect2(plank_pos, Vector2(plank_w - 4.0 * s, 18.0 * s))
 			draw_rect(plank, Color("C9A55C"))
 			draw_rect(plank, Art.WOOD, false, 2.0 * s)
+			if i == planks - 1 and drop > 0.85 and drop < 1.0:
+				for k in 5:
+					var puff := plank.get_center() + Vector2((-2.0 + float(k)) * 16.0 * s, 10.0 * s)
+					draw_circle(puff, (6.0 + 10.0 * (drop - 0.85) * 6.0) * s, Color(0.95, 0.9, 0.8, 0.6))
 		if planks > 0:
 			var rope_end := left + plank_w * float(planks)
 			draw_line(Vector2(left, deck_y - 46.0 * s), Vector2(rope_end, deck_y - 40.0 * s), Art.WOOD_DARK, 3.0 * s)
-		var bob := 4.0 * sin(time * 3.0) * s
+		var bob := (4.0 * sin(time * 3.0) if not walking else 7.0 * absf(sin(time * 9.0))) * s
+		var animal_on_bridge := animal_x > RIVER_FROM - 0.02 and animal_x < RIVER_TO + 0.02
+		var animal_y := (deck_y + 6.0 * s) if animal_on_bridge else size.y * 0.67
 		if animal == "tiger":
-			Art.tiger_cub(self, Vector2(size.x * 0.15, size.y * 0.66 + bob), 0.9 * s, time)
+			Art.tiger_cub(self, Vector2(size.x * animal_x, animal_y - 2.0 * s + bob), 0.9 * s, time)
 		else:
-			Art.elephant(self, Vector2(size.x * 0.14, size.y * 0.68 + bob), 0.85 * s, time)
+			Art.elephant(self, Vector2(size.x * animal_x, animal_y + 2.0 * s + bob), 0.85 * s, time)
 		var on_bridge := hero_x > RIVER_FROM - 0.02 and hero_x < RIVER_TO + 0.02
-		var hero_y := deck_y + 8.0 * s if on_bridge else size.y * 0.70
+		var hero_y := (deck_y + 8.0 * s if on_bridge else size.y * 0.70) - (6.0 * absf(sin(time * 9.0)) * s if walking else 0.0)
 		Art.hero(self, Vector2(size.x * hero_x, hero_y), 0.85 * s, time, cheer)
 		if cheer:
 			Art._confetti(self, r, time)
@@ -248,15 +267,19 @@ func _on_pick(letter_id: String, button: Button) -> void:
 		_say_label.text = HeroProfile.get_praise() + " একটা বাঁশ বসল!"
 		var tween := create_tween()
 		tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		tween.tween_property(_canvas, "drop", 1.0, 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		tween.tween_property(_canvas, "drop", 1.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tween.tween_interval(0.7)
 		tween.tween_callback(func():
 			_round += 1
 			_next_round())
 	else:
 		_add_result(answer, false)
-		button.disabled = true
-		button.modulate.a = 0.35
+		var wiggle := create_tween()
+		wiggle.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		button.pivot_offset = button.size * 0.5
+		wiggle.tween_property(button, "rotation", 0.1, 0.07)
+		wiggle.tween_property(button, "rotation", -0.1, 0.1)
+		wiggle.tween_property(button, "rotation", 0.0, 0.07)
 		_say_label.text = "আবার শোনো..."
 		_say_current.call_deferred()
 
@@ -278,8 +301,13 @@ func _complete() -> void:
 	AudioManager.play_coin_sound()
 	var tween := create_tween()
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_callback(func(): _canvas.set("walking", true))
 	tween.tween_property(_canvas, "hero_x", 0.24, 2.2).set_trans(Tween.TRANS_SINE)
+	# Then the two friends cross back together.
+	tween.tween_property(_canvas, "hero_x", 0.86, 2.4).set_trans(Tween.TRANS_SINE)
+	tween.parallel().tween_property(_canvas, "animal_x", 0.78, 2.6).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(func():
+		_canvas.set("walking", false)
 		_canvas.set("cheer", true)
 		_done_button.visible = true
 		KidUI.pop_in(_done_button))
