@@ -297,8 +297,12 @@ func _process(delta: float) -> void:
 		if _fps_time <= 0.0:
 			_fps_time = 0.5
 			var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-			_fps.text = "FPS %d · ধীরতম %.0f ms\n%d draw · %s" % [int(Engine.get_frames_per_second()), _fps_worst * 1000.0,
-				calls, GraphicsSettings.get_display_name(GraphicsSettings.get_level())]
+			# CPU: the game's own scripts and physics this frame. When it is
+			# small but FPS is low, the graphics chip is what holds it back.
+			var cpu := (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0
+			var res := int(round(get_viewport().scaling_3d_scale * 100.0))
+			_fps.text = "FPS %d · ধীরতম %.0f ms\n%d draw · CPU %.0f ms · %s %d%%" % [int(Engine.get_frames_per_second()), _fps_worst * 1000.0,
+				calls, cpu, GraphicsSettings.get_display_name(GraphicsSettings.get_level()), res]
 			_fps_worst = 0.0
 	if not GameManager.is_playing():
 		return

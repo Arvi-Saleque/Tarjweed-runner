@@ -582,12 +582,47 @@ func _check_maps() -> void:
 		if str(SkyScript.call("path_for", slot)).is_empty():
 			missing.append(slot)
 	_check("sky: all five skies (day, sunset, dusk, night, overcast) are in the project", missing.is_empty(), str(missing))
+	# Plane-storm speed (phones): the 3D picture drops in resolution while a
+	# scene stays under 50 FPS, and comes back once it is smooth again.
+	var AutoScale: GDScript = load("res://scripts/extreme/extreme_auto_scale.gd")
+	var keep_scale := get_viewport().scaling_3d_scale
+	get_viewport().scaling_3d_scale = 0.8
+	var auto: Node = AutoScale.new()
+	auto.set("force", true)
+	add_child(auto)
+	auto.set("fps_override", 36.0)
+	for i in 40:
+		auto.call("_process", 0.5)
+	var lowest: float = auto.call("current_scale")
+	auto.set("fps_override", 60.0)
+	for i in 120:
+		auto.call("_process", 0.5)
+	var restored: float = auto.call("current_scale")
+	_check("phone speed: a slow scene lowers the 3D resolution, never under 60%", absf(lowest - 0.6) < 0.01, str(lowest))
+	_check("phone speed: a smooth scene brings the resolution back to its level's own", absf(restored - 0.8) < 0.01, str(restored))
+	auto.set("fps_override", 54.0)
+	auto.call("_process", 10.0)
+	_check("phone speed: between 50 and 58 FPS the resolution stays put", absf(float(auto.call("current_scale")) - 0.8) < 0.01)
+	remove_child(auto)
+	auto.free()
+	_check("phone speed: leaving the run restores the level's resolution", absf(get_viewport().scaling_3d_scale - 0.8) < 0.01, str(get_viewport().scaling_3d_scale))
+	var pc_auto: Node = AutoScale.new()
+	add_child(pc_auto)
+	_check("phone speed: a PC keeps its full resolution (the auto scale stays off)", not pc_auto.is_processing())
+	remove_child(pc_auto)
+	pc_auto.free()
+	get_viewport().scaling_3d_scale = keep_scale
+
 	var env := Environment.new()
 	env.sky = Sky.new()
 	var procedural := ProceduralSkyMaterial.new()
 	env.sky.sky_material = procedural
 	var day_ok := bool(SkyScript.call("apply", env, "noon", "evening", 0.0, 0.0, 0.0, Vector3(0.3, 0.8, 0.2)))
 	_check("sky: a noon run gets the photographed sky", day_ok and env.sky.sky_material is ShaderMaterial)
+	SkyScript.set("level_override", "low")
+	SkyScript.call("apply", env, "noon", "evening", 0.0, 0.0, 0.0, Vector3(0.3, 0.8, 0.2))
+	_check("sky: Low draws a small sky reflection map", env.sky.radiance_size == Sky.RADIANCE_SIZE_32, str(env.sky.radiance_size))
+	SkyScript.set("level_override", "")
 	for slot: String in ["sunset", "dusk", "night", "overcast"]:
 		if str(SkyScript.call("path_for", slot)).is_empty():
 			env.sky.sky_material = procedural

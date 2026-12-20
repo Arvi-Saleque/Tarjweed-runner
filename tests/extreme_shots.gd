@@ -31,7 +31,9 @@ func _move_to_root() -> void:
 	root.add_child(stand_in)
 	get_tree().current_scene = stand_in
 	_out = OS.get_environment("EXTREME_OUT")
-	if OS.get_environment("EXTREME_SHOTS") == "skies":
+	if OS.get_environment("EXTREME_SHOTS") == "storm_probe":
+		_storm_probe.call_deferred()
+	elif OS.get_environment("EXTREME_SHOTS") == "skies":
 		_sky_shots.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "phase6":
 		_phase6_shots.call_deferred()
@@ -1214,3 +1216,143 @@ func _sky_shots() -> void:
 	ExtremeMode.time_offset = 0.0
 	ExtremeMode.set_ride("car")
 	get_tree().quit(0)
+
+
+## What makes the plane's storm slow to draw (EXTREME_SHOTS=storm_probe):
+## frame time with each kind of thing hidden in turn. On the cloud's software
+## renderer frame time follows the pixels drawn, so it shows overdraw.
+func _storm_probe() -> void:
+	_settings()
+	var level := OS.get_environment("EXTREME_PERF_LEVEL")
+	SaveManager.set_setting("graphics_quality", "low" if level.is_empty() else level)
+	var map := OS.get_environment("EXTREME_PROBE_MAP")
+	if map.is_empty():
+		map = "storm_sky"
+	ExtremeMapsScript.override_theme = OS.get_environment("EXTREME_PROBE_THEME")
+	ExtremeMode.set_ride("plane")
+	ExtremeMode.set_place("plane", map)
+	ExtremeMode.time_offset = 6.0
+	await _start_run()
+	await _autopilot(3.0)
+	if not _out.is_empty():
+		await _shot("probe_%s%s" % [map, OS.get_environment("EXTREME_PROBE_TAG")])
+		var scale_env := OS.get_environment("EXTREME_PROBE_SCALE")
+		if not scale_env.is_empty():
+			get_viewport().scaling_3d_scale = float(scale_env)
+			await _frames(3)
+			await _shot("probe_%s%s_scale%s" % [map, OS.get_environment("EXTREME_PROBE_TAG"), scale_env])
+	var root := get_tree().root
+	# Every visible thing drawn with blending, by name.
+	var seen := {}
+	for node: Node in root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := node as GeometryInstance3D
+		if not gi.is_visible_in_tree():
+			continue
+		var blended := false
+		if gi.material_override is BaseMaterial3D and (gi.material_override as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			blended = true
+		if gi.material_override is ShaderMaterial:
+			blended = true
+		var mesh: Mesh = null
+		if gi is MeshInstance3D:
+			mesh = (gi as MeshInstance3D).mesh
+		elif gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh:
+			mesh = (gi as MultiMeshInstance3D).multimesh.mesh
+		elif gi is CPUParticles3D:
+			mesh = (gi as CPUParticles3D).mesh
+		if mesh:
+			for i in mesh.get_surface_count():
+				var m := mesh.surface_get_material(i)
+				if m is BaseMaterial3D and (m as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+					blended = true
+				if m is ShaderMaterial:
+					blended = true
+		if gi is MeshInstance3D:
+			for i in (gi as MeshInstance3D).get_surface_override_material_count():
+				var om := (gi as MeshInstance3D).get_surface_override_material(i)
+				if om is BaseMaterial3D and (om as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+					blended = true
+		var key := "%s %s (%s)%s" % [gi.get_class(), str(gi.name).rstrip("0123456789@"), str(gi.get_parent().name).rstrip("0123456789@"), " BLEND" if blended else ""]
+		seen[key] = int(seen.get(key, 0)) + 1
+	var keys := seen.keys()
+	keys.sort()
+	for k in keys:
+		if str(k).ends_with("BLEND") or str(k).begins_with("CPUParticles") or str(k).begins_with("GPUParticles"):
+			print("  DRAWN x%d %s" % [seen[k], k])
+	print("PROBE live (running) %.1f ms" % await _frame_ms())
+	var cpu := 0.0
+	var phys := 0.0
+	var worst := 0.0
+	for i in 60:
+		await get_tree().process_frame
+		var p := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		cpu += p
+		phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		worst = maxf(worst, p)
+	print("PROBE cpu process %.2f ms (worst %.2f) physics %.2f ms objects=%d nodes=%d" % [cpu / 60.0, worst, phys / 60.0,
+		Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+	# Freeze the run (drawing goes on) so nothing is freed while we measure.
+	get_tree().paused = true
+	print("PROBE base %.1f ms" % await _frame_ms())
+	var env: Environment = get_viewport().world_3d.environment if get_viewport().world_3d.environment else null
+	if env == null:
+		var we := get_tree().get_first_node_in_group("world_environment")
+		if we == null:
+			for n in root.find_children("*", "WorldEnvironment", true, false):
+				we = n
+		if we:
+			env = (we as WorldEnvironment).environment
+	var groups := {
+		"particles": func(n: Node) -> bool: return n is CPUParticles3D or n is GPUParticles3D,
+		"map_dress": func(n: Node) -> bool: return n is GeometryInstance3D and str(n.get_parent().name).begins_with("MapDress"),
+		"sky_clouds": func(n: Node) -> bool: return n is GeometryInstance3D and (str(n.name).contains("Cloud") or str(n.get_parent().name).contains("Cloud")),
+		"cloud_sea": func(n: Node) -> bool: return str(n.name).begins_with("CloudSea"),
+		"hazards": func(n: Node) -> bool: return n is GeometryInstance3D and n.get_parent() != null and str(n.get_parent().get_parent().name if n.get_parent().get_parent() else "").contains("Obstacle"),
+	}
+	for gname: String in groups:
+		var hidden: Array = []
+		for n: Node in root.find_children("*", "Node3D", true, false):
+			if is_instance_valid(n) and (groups[gname] as Callable).call(n) and (n as Node3D).visible:
+				(n as Node3D).visible = false
+				hidden.append(n)
+		print("PROBE without %s (%d hidden) %.1f ms" % [gname, hidden.size(), await _frame_ms()])
+		for n: Node3D in hidden:
+			if is_instance_valid(n):
+				n.visible = true
+	if env:
+		var fog := env.fog_enabled
+		env.fog_enabled = false
+		print("PROBE without fog %.1f ms" % await _frame_ms())
+		env.fog_enabled = fog
+		var vf := env.volumetric_fog_enabled
+		print("  env: fog=%s volumetric=%s glow=%s ssao=%s tonemap=%d bg=%d" % [fog, vf, env.glow_enabled, env.ssao_enabled, env.tonemap_mode, env.background_mode])
+		var glow := env.glow_enabled
+		env.glow_enabled = false
+		print("PROBE without glow %.1f ms" % await _frame_ms())
+		env.glow_enabled = glow
+	var blend_hidden: Array = []
+	for n: Node in root.find_children("*", "GeometryInstance3D", true, false):
+		if str(n.name).begins_with("Map_storm_cloud") or str(n.get_parent().name).begins_with("Prop_storm_puff"):
+			(n as Node3D).visible = false
+			blend_hidden.append(n)
+	print("PROBE without storm clouds+puffs (%d) %.1f ms" % [blend_hidden.size(), await _frame_ms()])
+	for n: Node3D in blend_hidden:
+		n.visible = true
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		print("  camera far=%.0f fov=%.0f" % [cam.far, cam.fov])
+	get_tree().paused = false
+	GameManager.go_to_menu()
+	ExtremeMapsScript.override_theme = ""
+	get_tree().quit(0)
+
+
+func _frame_ms() -> float:
+	for i in 5:
+		await RenderingServer.frame_post_draw
+	var start := Time.get_ticks_usec()
+	var frames := 0
+	while frames < 20:
+		await RenderingServer.frame_post_draw
+		frames += 1
+	return float(Time.get_ticks_usec() - start) / 1000.0 / frames

@@ -144,6 +144,10 @@ func _process(delta: float) -> void:
 	if _player != null:
 		# Follow the runner across the lanes (gently, so the rain doesn't jump).
 		global_position.x = lerpf(global_position.x, _player.global_position.x, clampf(delta * 3.0, 0.0, 1.0))
+		if extreme_driven:
+			# Extreme's plane flies high: the rain starts over the plane, not
+			# over the ground far below it.
+			global_position.y = lerpf(global_position.y, maxf(_player.global_position.y, 0.0), clampf(delta * 3.0, 0.0, 1.0))
 	if _weather != WeatherChoice.STORM or not GameManager.is_playing() or extreme_driven:
 		return
 	_flash_timer -= delta

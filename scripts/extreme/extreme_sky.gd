@@ -72,12 +72,18 @@ uniform float brightness = 1.0;
 void sky() {
 	// SKY_COORDS: the panorama's own coordinates for this view direction.
 	vec2 uv = SKY_COORDS;
-	vec3 col = textureLod(sky_a, vec2(uv.x + yaw_a, uv.y), 0.0).rgb * energy_a;
-	if (blend > 0.001) {
-		col = mix(col, textureLod(sky_b, vec2(uv.x + yaw_b, uv.y), 0.0).rgb * energy_b, blend);
-	}
-	if (cloudy > 0.001) {
-		col = mix(col, textureLod(sky_o, vec2(uv.x + yaw_o, uv.y), 0.0).rgb * energy_o, cloudy);
+	vec3 col;
+	if (cloudy > 0.995) {
+		// A full storm: only the overcast photo is seen (one texture read).
+		col = textureLod(sky_o, vec2(uv.x + yaw_o, uv.y), 0.0).rgb * energy_o;
+	} else {
+		col = textureLod(sky_a, vec2(uv.x + yaw_a, uv.y), 0.0).rgb * energy_a;
+		if (blend > 0.001) {
+			col = mix(col, textureLod(sky_b, vec2(uv.x + yaw_b, uv.y), 0.0).rgb * energy_b, blend);
+		}
+		if (cloudy > 0.001) {
+			col = mix(col, textureLod(sky_o, vec2(uv.x + yaw_o, uv.y), 0.0).rgb * energy_o, cloudy);
+		}
 	}
 	COLOR = col * brightness;
 }
@@ -87,6 +93,7 @@ static var _textures: Dictionary = {}   # path -> Texture2D
 static var _yaws: Dictionary = {}       # path -> float (turns, 0..1)
 static var _material: ShaderMaterial
 static var _cloudy: float = 0.0
+static var _sent: Dictionary = {}
 ## Tests can set this to pretend a graphics level.
 static var level_override: String = ""
 ## Tests (before/after pictures): true keeps the procedural sky.
@@ -221,27 +228,50 @@ static func apply(env: Environment, from_time: String, to_time: String, mix: flo
 	var path_o := path_for("overcast")
 	var tex_o: Texture2D = _texture(path_o) if not path_o.is_empty() else null
 	if _material == null:
+		_sent.clear()
 		var shader := Shader.new()
 		shader.code = SHADER
 		_material = ShaderMaterial.new()
 		_material.shader = shader
 	_cloudy = move_toward(_cloudy, clampf(weather, 0.0, 1.0) if tex_o != null else 0.0, 0.02)
-	_material.set_shader_parameter("sky_a", tex_a)
-	_material.set_shader_parameter("sky_b", tex_b)
-	_material.set_shader_parameter("sky_o", tex_o if tex_o != null else tex_a)
-	_material.set_shader_parameter("blend", clampf(mix, 0.0, 1.0) if path_a != path_b else 0.0)
-	_material.set_shader_parameter("cloudy", _cloudy)
-	_material.set_shader_parameter("energy_a", energy_of(path_a))
-	_material.set_shader_parameter("energy_b", energy_of(path_b))
-	_material.set_shader_parameter("energy_o", energy_of(path_o))
-	_material.set_shader_parameter("yaw_a", _yaw_for(path_a, tex_a, sun_from))
-	_material.set_shader_parameter("yaw_b", _yaw_for(path_b, tex_b, sun_from))
+	_param("sky_a", tex_a)
+	_param("sky_b", tex_b)
+	_param("sky_o", tex_o if tex_o != null else tex_a)
+	_param("blend", clampf(mix, 0.0, 1.0) if path_a != path_b else 0.0)
+	_param("cloudy", _cloudy)
+	_param("energy_a", energy_of(path_a))
+	_param("energy_b", energy_of(path_b))
+	_param("energy_o", energy_of(path_o))
+	_param("yaw_a", _yaw_for(path_a, tex_a, sun_from))
+	_param("yaw_b", _yaw_for(path_b, tex_b, sun_from))
 	if tex_o != null:
-		_material.set_shader_parameter("yaw_o", _yaw_for(path_o, tex_o, sun_from))
-	_material.set_shader_parameter("brightness", 1.0 - 0.6 * clampf(dark, 0.0, 1.0))
+		_param("yaw_o", _yaw_for(path_o, tex_o, sun_from))
+	_param("brightness", 1.0 - 0.6 * clampf(dark, 0.0, 1.0))
+	# The sky's reflection map is drawn again every time the sky changes; on
+	# phones and Low a small one is plenty (the world takes its ambient light
+	# from a colour, not from the sky).
+	var small := _small_device() or (level_override if not level_override.is_empty() else GraphicsSettings.get_level()) == "low"
+	var radiance := Sky.RADIANCE_SIZE_32 if small else Sky.RADIANCE_SIZE_128
+	if env.sky.radiance_size != radiance:
+		env.sky.radiance_size = radiance
 	if env.sky.sky_material != _material:
 		env.sky.sky_material = _material
 	return true
+
+
+## Sets a sky shader value only when it really changed (by more than a
+## step too small to see): every change makes Godot draw the sky's
+## reflection map again, and this runs every frame.
+static func _param(param: String, value: Variant) -> void:
+	if _sent.has(param):
+		var old: Variant = _sent[param]
+		if value is float and old is float:
+			if absf(float(value) - float(old)) < 0.004:
+				return
+		elif value == old:
+			return
+	_sent[param] = value
+	_material.set_shader_parameter(param, value)
 
 
 ## Back to the procedural sky (a theme without files, or tests).
