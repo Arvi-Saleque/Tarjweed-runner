@@ -18,6 +18,7 @@ signal run_finished(result: Dictionary)
 signal event_banner(title: String, line: String, color: Color, warning: bool)
 
 const ExtremeSkyScript = preload("res://scripts/extreme/extreme_sky.gd")
+const AutoScaleScript = preload("res://scripts/extreme/extreme_auto_scale.gd")
 const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
 const ExtremeSpawner = preload("res://scripts/extreme/extreme_spawner.gd")
 const WeatherScript = preload("res://scripts/world/weather.gd")
@@ -114,6 +115,11 @@ func _ready() -> void:
 	_weather.set("extreme_driven", true)
 	get_parent().add_child.call_deferred(_weather)
 	ListenManager.run_weather = "sun"
+	# Phones: a lower 3D resolution while a heavy scene drops under 50 FPS.
+	var auto_scale := Node.new()
+	auto_scale.set_script(AutoScaleScript)
+	auto_scale.add_to_group("extreme_auto_scale")
+	add_child(auto_scale)
 
 
 func _exit_tree() -> void:
