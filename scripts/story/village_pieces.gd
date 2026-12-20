@@ -11,6 +11,7 @@ extends RefCounted
 
 const StoryArt = preload("res://scripts/story/story_art.gd")
 const LetterPictures = preload("res://scripts/story/letter_pictures.gd")
+const Rewards = preload("res://scripts/learning/rewards.gd")
 
 const LETTER_PREFIX := "letter:"
 
@@ -33,10 +34,24 @@ const PIECES: Dictionary = {
 	"tiger_cub": ["বাঘের ছানা", 4, 140.0, 90.0],
 	"nagordola": ["নাগরদোলা", 5, 150.0, 190.0],
 	"coconut": ["নারকেল গাছ", 6, 130.0, 210.0],
+	# Opened by learning (scripts/learning/rewards.gd): stage -1.
+	"flower_garden": ["ফুলের বাগান", -1, 190.0, 90.0],
+	"jackfruit_tree": ["কাঁঠাল গাছ", -1, 160.0, 200.0],
+	"lotus_pond": ["শাপলা পুকুর", -1, 210.0, 80.0],
+	"swing": ["দোলনা", -1, 140.0, 170.0],
+	"palm_tree": ["তালগাছ", -1, 130.0, 230.0],
+	"bamboo_bridge": ["বাঁশের সাঁকো", -1, 230.0, 110.0],
+	"village_house": ["টিনের ঘর", -1, 200.0, 170.0],
+	"bunting": ["রঙিন পতাকা", -1, 190.0, 120.0],
+	"lantern_post": ["হারিকেন খুঁটি", -1, 60.0, 150.0],
+	"bird_house": ["পাখির বাসা", -1, 80.0, 160.0],
+	"firefly_jar": ["জোনাকির বয়াম", -1, 60.0, 80.0],
 }
 const ORDER: Array[String] = [
 	"hut", "mango_tree", "pot", "duck", "hen", "haystack", "banana", "flower_bush",
 	"tubewell", "fence", "hero", "cow", "boat", "tea_bush", "tiger_cub", "nagordola", "coconut",
+	"flower_garden", "jackfruit_tree", "lotus_pond", "swing", "palm_tree", "bunting",
+	"lantern_post", "bird_house", "firefly_jar", "bamboo_bridge", "village_house",
 ]
 
 
@@ -54,6 +69,8 @@ static func is_open(id: String) -> bool:
 	if not PIECES.has(id):
 		return false
 	var stage := int(PIECES[id][1])
+	if stage < 0:
+		return Rewards.has(id)
 	return stage <= 0 or ListenManager.is_stage_complete(stage)
 
 
@@ -67,6 +84,8 @@ static func get_name_bn(id: String) -> String:
 static func get_lock_text(id: String) -> String:
 	if not PIECES.has(id):
 		return ""
+	if int(PIECES[id][1]) < 0:
+		return Rewards.why_of(id)
 	var digits := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 	var stage := clampi(int(PIECES[id][1]), 0, 9)
 	return "স্টেজ %s শেষে" % digits[stage]
@@ -84,8 +103,16 @@ static func get_size(id: String) -> Vector2:
 ## pictures the child has opened, in alphabet order.
 static func get_palette() -> Array[String]:
 	var out: Array[String] = []
+	# Pieces opened by learning come first, newest first, so a new reward
+	# is right there when the child comes to place it.
+	var got: Array = Rewards.got()
+	for i in range(got.size() - 1, -1, -1):
+		var id := str(got[i])
+		if PIECES.has(id) and not out.has(id):
+			out.append(id)
 	for id in ORDER:
-		out.append(id)
+		if not out.has(id):
+			out.append(id)
 	for entry: Dictionary in ListenManager.get_all_letters():
 		var letter_id := str(entry.get("id", ""))
 		if LetterPictures.is_unlocked(letter_id):
@@ -147,6 +174,9 @@ static func draw_piece(ci: CanvasItem, id: String, base: Vector2, s: float, t: f
 			_nagordola(ci, base, s, t)
 		"coconut":
 			_coconut(ci, base, s, t)
+		"flower_garden", "jackfruit_tree", "lotus_pond", "swing", "palm_tree", "bamboo_bridge", \
+				"village_house", "bunting", "lantern_post", "bird_house", "firefly_jar":
+			_learning_piece(ci, id, base, s, t)
 		_:
 			ci.draw_circle(base + Vector2(0, -30) * s, 30.0 * s, Color("D9B47A"))
 
@@ -278,3 +308,104 @@ static func _letter_board(ci: CanvasItem, letter_id: String, base: Vector2, s: f
 	var rect := Rect2(base + Vector2(-50, -146) * s, Vector2(100, 100) * s)
 	ci.draw_rect(rect.grow(6.0 * s), Color("8A5A35"))
 	LetterPictures.draw_picture(ci, letter_id, rect, true, t)
+
+
+# =============================================================================
+# Pieces opened by learning
+# =============================================================================
+
+static func _learning_piece(ci: CanvasItem, id: String, base: Vector2, s: float, t: float) -> void:
+	match id:
+		"flower_garden":
+			StoryArt.ellipse(ci, base + Vector2(0, -20) * s, 92.0 * s, 26.0 * s, Color("7A5A35"))
+			var colors := [Color("F28DB2"), Color("FFB347"), Color("E2373E"), Color("FFFFFF"), Color("B07CD8")]
+			for k in 11:
+				var x := -78.0 + 15.6 * float(k)
+				var y := -30.0 - 10.0 * float(k % 3)
+				ci.draw_line(base + Vector2(x, -12) * s, base + Vector2(x, y) * s, Color("4E9A3A"), 3.0 * s)
+				ci.draw_circle(base + Vector2(x, y + sin(t * 2.0 + k) * 1.5) * s, 8.0 * s, colors[k % colors.size()])
+			for k in 8:
+				var x2 := -90.0 + 25.7 * float(k)
+				ci.draw_line(base + Vector2(x2, -2) * s, base + Vector2(x2, -26) * s, Color("C9A867"), 4.0 * s)
+		"jackfruit_tree":
+			StoryArt.tree(ci, base, s * 0.95, 0.0, StoryArt.LEAF_DARK)
+			for k in 3:
+				StoryArt.ellipse(ci, base + Vector2(-16 + 16 * k, -70 - 8 * (k % 2)) * s, 10.0 * s, 16.0 * s, Color("A8B83A"))
+		"lotus_pond":
+			StoryArt.ellipse(ci, base + Vector2(0, -26) * s, 100.0 * s, 30.0 * s, StoryArt.WATER)
+			StoryArt.ellipse(ci, base + Vector2(0, -28) * s, 86.0 * s, 22.0 * s, StoryArt.WATER_LIGHT)
+			for p in [Vector2(-50, -30), Vector2(10, -22), Vector2(52, -34)]:
+				StoryArt.ellipse(ci, base + p * s, 22.0 * s, 8.0 * s, Color("4E9A3A"))
+			for p in [Vector2(-40, -42), Vector2(46, -46)]:
+				for k in 5:
+					var a := -PI * 0.5 + (-0.9 + 0.45 * float(k))
+					ci.draw_line(base + p * s, base + (p + Vector2(cos(a), sin(a)) * 16.0) * s, Color("F07BA8"), 6.0 * s)
+		"swing":
+			ci.draw_line(base + Vector2(-60, 0) * s, base + Vector2(-50, -160) * s, StoryArt.WOOD, 8.0 * s)
+			ci.draw_line(base + Vector2(60, 0) * s, base + Vector2(50, -160) * s, StoryArt.WOOD, 8.0 * s)
+			ci.draw_line(base + Vector2(-60, -160) * s, base + Vector2(60, -160) * s, StoryArt.WOOD_DARK, 9.0 * s)
+			var sw := sin(t * 1.6) * 14.0
+			ci.draw_line(base + Vector2(-24, -158) * s, base + Vector2(-24 + sw, -46) * s, Color("C9A867"), 3.0 * s)
+			ci.draw_line(base + Vector2(24, -158) * s, base + Vector2(24 + sw, -46) * s, Color("C9A867"), 3.0 * s)
+			ci.draw_rect(Rect2(base + Vector2(-32 + sw, -48) * s, Vector2(64, 10) * s), Color("D98E1F"))
+		"palm_tree":
+			ci.draw_line(base, base + Vector2(6, -190) * s, Color("8A6A45"), 14.0 * s)
+			for k in 9:
+				var a := TAU * float(k) / 9.0
+				var tip := base + Vector2(6, -196) * s + Vector2(cos(a) * 46.0, sin(a) * 30.0) * s
+				ci.draw_line(base + Vector2(6, -196) * s, tip, Color("3E8E41"), 10.0 * s)
+			ci.draw_circle(base + Vector2(6, -196) * s, 16.0 * s, Color("2E6B30"))
+		"bamboo_bridge":
+			StoryArt.ellipse(ci, base + Vector2(0, -12) * s, 112.0 * s, 16.0 * s, StoryArt.WATER)
+			var pts := PackedVector2Array()
+			for i in 13:
+				var f := float(i) / 12.0
+				pts.append(base + Vector2(-110 + 220 * f, -14 - sin(f * PI) * 56.0) * s)
+			ci.draw_polyline(pts, Color("C9A867"), 10.0 * s)
+			for i in [2, 5, 7, 10]:
+				ci.draw_line(pts[i], pts[i] + Vector2(0, 30) * s, Color("A9834C"), 5.0 * s)
+			var rail := PackedVector2Array()
+			for p in pts:
+				rail.append(p + Vector2(0, -26) * s)
+			ci.draw_polyline(rail, Color("B88A35"), 4.0 * s)
+		"village_house":
+			ci.draw_rect(Rect2(base + Vector2(-80, -96) * s, Vector2(160, 96) * s), Color("E9C89A"))
+			ci.draw_colored_polygon(PackedVector2Array([
+				base + Vector2(-100, -92) * s, base + Vector2(100, -92) * s, base + Vector2(70, -160) * s, base + Vector2(-70, -160) * s,
+			]), Color("9AA3AE"))
+			for k in 8:
+				var x := -90.0 + 25.7 * float(k)
+				ci.draw_line(base + Vector2(x, -94) * s, base + Vector2(x * 0.72, -158) * s, Color("7E8893"), 2.0 * s)
+			ci.draw_rect(Rect2(base + Vector2(-20, -64) * s, Vector2(40, 64) * s), Color("2E86AB"))
+			ci.draw_rect(Rect2(base + Vector2(34, -70) * s, Vector2(32, 28) * s), Color("9ED8F5"))
+			ci.draw_rect(Rect2(base + Vector2(-66, -70) * s, Vector2(32, 28) * s), Color("9ED8F5"))
+		"bunting":
+			ci.draw_line(base + Vector2(-90, 0) * s, base + Vector2(-90, -120) * s, StoryArt.WOOD, 6.0 * s)
+			ci.draw_line(base + Vector2(90, 0) * s, base + Vector2(90, -120) * s, StoryArt.WOOD, 6.0 * s)
+			var colors := [Color("E2373E"), Color("F2B233"), Color("3FB36B"), Color("2F8FD9"), Color("B07CD8")]
+			for k in 9:
+				var x := -80.0 + 20.0 * float(k)
+				var y := -116.0 + 18.0 * sin(PI * float(k) / 8.0)
+				ci.draw_colored_polygon(PackedVector2Array([
+					base + Vector2(x - 8, y) * s, base + Vector2(x + 8, y) * s, base + Vector2(x, y + 20 + sin(t * 3.0 + k) * 2.0) * s,
+				]), colors[k % colors.size()])
+		"lantern_post":
+			ci.draw_line(base, base + Vector2(0, -130) * s, StoryArt.WOOD_DARK, 7.0 * s)
+			ci.draw_line(base + Vector2(0, -126) * s, base + Vector2(26, -126) * s, StoryArt.WOOD_DARK, 5.0 * s)
+			var glow := 0.75 + 0.25 * sin(t * 3.0)
+			ci.draw_circle(base + Vector2(26, -96) * s, 26.0 * s, Color(1, 0.85, 0.4, 0.3 * glow))
+			StoryArt.lantern(ci, base + Vector2(26, -124) * s, s * 0.8, Color("E8892B"), t)
+		"bird_house":
+			ci.draw_line(base, base + Vector2(0, -110) * s, StoryArt.WOOD, 7.0 * s)
+			ci.draw_rect(Rect2(base + Vector2(-30, -150) * s, Vector2(60, 46) * s), Color("C9935A"))
+			ci.draw_colored_polygon(PackedVector2Array([
+				base + Vector2(-38, -148) * s, base + Vector2(38, -148) * s, base + Vector2(0, -176) * s,
+			]), StoryArt.ROOF)
+			ci.draw_circle(base + Vector2(0, -128) * s, 9.0 * s, Color("3A2412"))
+			StoryArt.doel(ci, base + Vector2(30, -188) * s, s * 0.32, "happy", t)
+		"firefly_jar":
+			StoryArt.ellipse(ci, base + Vector2(0, -34) * s, 26.0 * s, 34.0 * s, Color(0.75, 0.9, 1.0, 0.45))
+			ci.draw_rect(Rect2(base + Vector2(-16, -74) * s, Vector2(32, 10) * s), Color("8A5A35"))
+			for k in 5:
+				var p := Vector2(sin(t * 1.3 + k * 1.7) * 14.0, -20.0 - 9.0 * float(k) + cos(t + k) * 4.0)
+				ci.draw_circle(base + p * s, 4.0 * s, Color(1, 0.95, 0.4, 0.6 + 0.4 * sin(t * 4.0 + k)))

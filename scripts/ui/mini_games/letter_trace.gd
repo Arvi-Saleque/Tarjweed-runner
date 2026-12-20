@@ -39,7 +39,9 @@ var _round_token: int = 0
 
 func _ready() -> void:
 	game_title = "আঙুলে আঁকো"
-	rounds_total = 5
+	if not mission_mode:
+		rounds_total = 5
+	skill = Mastery.SKILL_PRACTICE
 	super._ready()
 
 

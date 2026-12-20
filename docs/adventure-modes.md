@@ -15,6 +15,10 @@
 `scripts/adventure/adventure_mode.gd` এর `PLACES` আর `MODE_PLACES`, তারপর
 `scripts/world/water_places.gd` (জল) বা `place_scenery.gd` (রাস্তা)।
 
+## বিমান (Learning World, ২০২৬-১২)
+
+শেখার অংশেও এখন পঞ্চম রাইড "বিমান": ছোট বিমান মঞ্চের জায়গার ওপর দিয়ে ১.৫ মিটার উঁচুতে ওড়ে। একটাই উচ্চতা, ওপরে-নিচে যাওয়া নেই, পথে বাধা নেই; জোনাকি বিমানের উচ্চতায় ভাসে। Extreme-এর তিন উচ্চতা আর ম্যাপ আগের মতোই আলাদা। বিস্তারিত: `docs/learning-world.md`.
+
 ## কোড কোথায়
 
 - `scripts/adventure/adventure_mode.gd`: কোন মোড, কোন জায়গা, ক্যামেরা, লাফ দেওয়া যাবে কিনা (`can_jump`)। সেভ key `adventure_mode`।

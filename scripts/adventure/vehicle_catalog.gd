@@ -13,6 +13,8 @@ extends RefCounted
 ## here is used instead (see docs/adventure-modes.md for the exact files).
 
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
+const JourneyScript = preload("res://scripts/learning/journey.gd")
+const RewardsScript = preload("res://scripts/learning/rewards.gd")
 
 const SAVE_KEY := "garage_%s"
 
@@ -23,8 +25,10 @@ const COLORS: Array[Color] = [
 	Color("4C9A3F"),  # green
 	Color("8E5BB5"),  # purple
 	Color("F2F0E6"),  # white
+	Color("E3A41E"),  # gold: opened by learning (Rewards "gold_paint")
 ]
-const COLOR_NAMES: Array[String] = ["লাল", "নীল", "হলুদ", "সবুজ", "বেগুনি", "সাদা"]
+const COLOR_NAMES: Array[String] = ["লাল", "নীল", "হলুদ", "সবুজ", "বেগুনি", "সাদা", "সোনালি"]
+const GOLD_INDEX: int = 6
 
 ## Stickers painted on the side (or the sail).
 const STICKERS: Array[String] = ["none", "star", "moon", "flower", "alif"]
@@ -80,12 +84,17 @@ static func get_info(mode: String, id: String) -> Dictionary:
 	return all[0] if not all.is_empty() else {}
 
 
-## Stars of the letter map, earned only by learning.
+## Stars earned only by learning: the letter map's and the missions'.
 static func total_stars() -> int:
 	var total := 0
 	for i in ListenManager.get_stage_count():
 		total += ListenManager.get_stage_stars(i + 1)
-	return total
+	return total + JourneyScript.total_stars()
+
+
+## The golden paint opens when a whole area's letters are known well.
+static func is_color_open(index: int) -> bool:
+	return index != GOLD_INDEX or RewardsScript.has("gold_paint")
 
 
 static func is_unlocked(mode: String, id: String) -> bool:

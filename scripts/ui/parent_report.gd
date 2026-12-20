@@ -31,6 +31,9 @@ const PlayTime = preload("res://scripts/story/play_time.gd")
 const Festival = preload("res://scripts/family/festival.gd")
 const Certificates = preload("res://scripts/family/certificates.gd")
 const HomeHunt = preload("res://scripts/family/home_hunt.gd")
+const Mastery = preload("res://scripts/learning/mastery.gd")
+const Journey = preload("res://scripts/learning/journey.gd")
+const Curriculum = preload("res://scripts/learning/curriculum.gd")
 
 ## Opened from the grown-ups' corner, which already asked its question.
 var skip_gate: bool = false
@@ -150,6 +153,12 @@ func _build_report() -> void:
 		festival_button.text = "উৎসব: %s" % Festival.get_override_label(Festival.cycle_override()))
 	_root.add_child(festival_button)
 
+	var detail_button := _make_button("প্রতিটা হরফের হিসাব", 22, Vector2(300, 60))
+	detail_button.name = "MasteryButton"
+	detail_button.position = Vector2(390, 40)
+	detail_button.pressed.connect(_open_mastery)
+	_root.add_child(detail_button)
+
 	var stats: Dictionary = ListenManager.get_letter_stats()
 	var letters: Array[Dictionary] = ListenManager.get_all_letters()
 	var learned: int = 0
@@ -248,10 +257,85 @@ func _build_report() -> void:
 		name_label.size = Vector2(cell.x - 8, 28)
 		tile.add_child(name_label)
 
-	var tip := _make_bangla_label("লাল অক্ষরগুলো শিশুর সাথে মুখে মুখে বলুন, আর স্টেজ ম্যাপ থেকে সেই স্টেজ আবার খেলুন।", 22, COL_TEXT_SOFT)
+	var tip := _make_bangla_label("লাল অক্ষরগুলো শিশুর সাথে মুখে মুখে বলুন। হরফের রাজ্যে মিশন %s / %s · আজ রিভিশনের হরফ %s টা" % [
+		_bn(Journey.done_count()), _bn(Curriculum.MISSIONS.size()), _bn(Mastery.due_letters().size())], 22, COL_TEXT_SOFT)
 	tip.position = Vector2(110, 818)
 	tip.size = Vector2(1380, 40)
 	_root.add_child(tip)
+
+
+## Every letter in detail (from the Learning World's records): how well it
+## is known, heard and seen right / wrong, how often Doel helped, the
+## letter it is mixed up with most, and when it comes back for revision.
+func _open_mastery() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	var layer := Control.new()
+	layer.name = "MasteryPage"
+	layer.size = BASE_SIZE
+	_root.add_child(layer)
+	var panel := Panel.new()
+	panel.size = Vector2(1500, 852)
+	panel.position = Vector2(50, 24)
+	panel.add_theme_stylebox_override("panel", _make_style(COL_CREAM, COL_PANEL_LINE, 6, 34))
+	layer.add_child(panel)
+	var title := _make_bangla_label("প্রতিটা হরফের হিসাব", 36, COL_DARK_GREEN)
+	title.position = Vector2(100, 40)
+	title.size = Vector2(700, 50)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	layer.add_child(title)
+	var back := KidUI.make_close_button(64.0)
+	back.position = Vector2(1456, 36)
+	back.pressed.connect(layer.queue_free)
+	layer.add_child(back)
+	var head := ["হরফ", "অবস্থা", "দক্ষতা", "শুনে ঠিক/ভুল", "দেখে ঠিক/ভুল", "ইশারা", "গুলিয়ে ফেলে", "আবার আসবে"]
+	var widths := [60, 112, 72, 110, 110, 54, 82, 100]
+	var today := Mastery.today()
+	for half in 2:
+		var x0 := 84.0 + 722.0 * float(half)
+		var x := x0
+		for c in head.size():
+			var h := _make_bangla_label(str(head[c]), 15, COL_TEXT_SOFT)
+			h.position = Vector2(x, 100)
+			h.size = Vector2(float(widths[c]), 30)
+			layer.add_child(h)
+			x += float(widths[c])
+		for r in 14:
+			var index := half * 14 + r
+			var entry: Dictionary = ListenManager.get_all_letters()[index]
+			var id := str(entry["id"])
+			var rec := Mastery.get_record(id)
+			var due_text := "—"
+			if not rec.is_empty() and not (rec.get("recent", []) as Array).is_empty():
+				var days := int(rec.get("due", today)) - today
+				due_text = "আজ" if days <= 0 else "%s দিন পর" % _bn(days)
+			var mix := Mastery.top_confusion(id)
+			var cells := [
+				str(entry["letter"]), Mastery.state_name(id), "%s%%" % _bn(Mastery.score(id)),
+				"%s / %s" % [_bn(int(rec.get("ar", 0))), _bn(int(rec.get("aw", 0)))],
+				"%s / %s" % [_bn(int(rec.get("vr", 0))), _bn(int(rec.get("vw", 0)))],
+				_bn(int(rec.get("h", 0))),
+				str(ListenManager.get_letter(mix).get("letter", "—")) if not mix.is_empty() else "—",
+				due_text,
+			]
+			x = x0
+			var y := 134.0 + 50.0 * float(r)
+			if r % 2 == 0:
+				var stripe := ColorRect.new()
+				stripe.color = Color(0.6, 0.5, 0.3, 0.08)
+				stripe.position = Vector2(x0 - 6, y)
+				stripe.size = Vector2(706, 48)
+				stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				layer.add_child(stripe)
+			for c in cells.size():
+				var label: Label = _make_arabic_label(str(cells[c]), 34) if c == 0 or c == 6 and str(cells[c]) != "—" else _make_bangla_label(str(cells[c]), 19, COL_DARK_GREEN)
+				label.position = Vector2(x, y)
+				label.size = Vector2(float(widths[c]), 46)
+				layer.add_child(label)
+				x += float(widths[c])
+	var note := _make_bangla_label("দক্ষতা: শেষ ১০টা প্রথম চেষ্টা (ইশারা ছাড়া) আর রিভিশনের ধাপ থেকে। ভুল হলে হরফ আবার আজই আসে, ঠিক হলে ১, ৩, ৭, ১৪ দিন পর।", 19, COL_TEXT_SOFT)
+	note.position = Vector2(90, 838)
+	note.size = Vector2(1420, 30)
+	layer.add_child(note)
 
 
 func _add_letter_row(heading: String, items: Array, color: Color, empty_text: String, at: Vector2) -> void:

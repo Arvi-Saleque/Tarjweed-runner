@@ -4,8 +4,8 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ## letter on a little round card. A letter plays; the child taps the
 ## butterfly with that letter and it flies down to sit on a flower. The
 ## butterflies keep moving (slowly at first, a little faster later), which
-## makes it a bit of a chase. After a miss the right butterfly stops still
-## and grows for a moment so it is easy to catch.
+## makes it a bit of a chase. After a miss the letter is said again; when
+## Doel points at the right butterfly, it stops still so it is easy to catch.
 
 const BugArt = preload("res://scripts/ui/bug_art.gd")
 const COL_SKY := Color("9ED8F5")
@@ -48,7 +48,8 @@ class WingArt extends Control:
 
 func _ready() -> void:
 	game_title = "প্রজাপতি ধরো"
-	rounds_total = 8
+	if not mission_mode:
+		rounds_total = 8
 	super._ready()
 
 
@@ -204,16 +205,18 @@ func _on_fly_pressed(index: int) -> void:
 			_stop(other)
 		_land(fly)
 		return
-	# A miss: that one flutters off a little; the right one stops and grows.
+	# A miss: that one flutters off a little; the letter is said again.
 	var shy := create_tween()
 	shy.tween_property(fly, "modulate:a", 0.55, 0.2)
-	var right_index: int = _fly_ids.find(str(_current.get("correct", "")))
-	if right_index >= 0:
-		var right_fly: Button = _flies[right_index]
-		_stop(right_fly)
-		var grow := create_tween().set_loops(3)
-		grow.tween_property(right_fly, "scale", Vector2(1.2, 1.2), 0.3)
-		grow.tween_property(right_fly, "scale", Vector2.ONE, 0.3)
+
+
+func _choice_control(letter_id: String) -> Control:
+	var index: int = _fly_ids.find(letter_id)
+	if index < 0 or index >= _flies.size():
+		return null
+	# A flying butterfly stops so the bird can point at it.
+	_stop(_flies[index])
+	return _flies[index]
 
 
 ## The right butterfly flies down and sits on the next flower.

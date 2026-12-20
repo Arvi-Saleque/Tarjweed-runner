@@ -29,6 +29,7 @@ const PINK := Color("D9577A")
 const INK := Color("1E5128")
 const BugArt = preload("res://scripts/ui/bug_art.gd")
 const StoryArt = preload("res://scripts/story/story_art.gd")
+const ActivityArtScript = preload("res://scripts/learning/activities/activity_art.gd")
 
 
 func _ready() -> void:
@@ -110,6 +111,16 @@ func _draw() -> void:
 			_map_scroll(c, r)
 		"flame":
 			_flame(c, r)
+		"treasure":
+			ActivityArtScript.chest(self, _p(c, r, 0, 0.55), r / 125.0, 0.0, 0.0, Color("E2373E"))
+		"world":
+			# A rolled-up storybook world: green hills, a path and a flag.
+			draw_circle(_p(c, r, 0, 0.35), r * 0.62, GRASS)
+			draw_circle(_p(c, r, -0.35, 0.45), r * 0.4, GRASS_DARK)
+			draw_line(_p(c, r, -0.5, 0.65), _p(c, r, 0.3, 0.05), MUD, r * 0.12)
+			draw_line(_p(c, r, 0.3, 0.05), _p(c, r, 0.3, -0.6), WOOD, r * 0.07)
+			_poly(c, r, [Vector2(0.3, -0.6), Vector2(0.75, -0.45), Vector2(0.3, -0.3)], Color("E2373E"))
+			StoryArt.letter_glyph(self, "ب", _p(c, r, -0.25, -0.2), r * 0.7, INK)
 	if locked and draw_badge:
 		draw_circle(c, r - 3.0, Color(0.55, 0.55, 0.5, 0.55))
 

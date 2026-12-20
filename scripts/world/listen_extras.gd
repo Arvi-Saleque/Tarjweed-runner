@@ -88,7 +88,7 @@ static func _plan_gap(gate_z: float, gap: float, index: int, weather: String) ->
 				"z": gate_z - gap * 0.22 - TRAIL_STEP * 5.5, "swarm": true})
 		return items
 
-	var has_bump: bool = index >= 1 and randf() < PlayDifficulty.bump_chance()
+	var has_bump: bool = index >= 1 and randf() < PlayDifficulty.bump_chance() and not AdventureMode.is_plane()
 	var bump_after: float = clampf(gap * BUMP_AFTER_GATE, BUMP_MIN_AFTER, BUMP_MAX_AFTER)
 
 	# A short trail of fireflies (or butterflies) in one lane; after the bump

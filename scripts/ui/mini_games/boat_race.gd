@@ -3,7 +3,7 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ## letter plays and a few ghats (river steps) show letter signboards. The
 ## child taps the ghat with that letter; the boat rows there and moves one
 ## step along the race track to the finish flag. A wrong ghat: the boat
-## bumps back gently and the right signboard glows. No timer.
+## bumps back gently and the letter is said again. No timer.
 
 const COL_SKY := Color("BFE6F2")
 const COL_FIELD := Color("8CC152")
@@ -27,7 +27,8 @@ var _waves: Array[ColorRect] = []
 
 func _ready() -> void:
 	game_title = "নৌকা বাইচ"
-	rounds_total = 8
+	if not mission_mode:
+		rounds_total = 8
 	super._ready()
 
 
@@ -206,18 +207,17 @@ func _on_board_pressed(index: int) -> void:
 		tween.tween_interval(0.6)
 		tween.tween_callback(_round_done)
 		return
-	# Wrong ghat: the boat sets off, bumps back, and the right board glows.
+	# Wrong ghat: the boat sets off and bumps back; the letter is said again.
 	board.modulate = Color(0.75, 0.75, 0.75, 0.85)
 	var halfway := BOAT_HOME - BOAT_SIZE * 0.5 + (target - (BOAT_HOME - BOAT_SIZE * 0.5)) * 0.4
 	var bump := create_tween()
 	bump.tween_property(_boat, "position", halfway, 0.35).set_trans(Tween.TRANS_SINE)
 	bump.tween_property(_boat, "position", BOAT_HOME - BOAT_SIZE * 0.5, 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	var right_index: int = _board_ids.find(str(_current.get("correct", "")))
-	if right_index >= 0:
-		var right_board: Button = _boards[right_index]
-		var glow := create_tween().set_loops(3)
-		glow.tween_property(right_board, "scale", Vector2(1.14, 1.14), 0.3)
-		glow.tween_property(right_board, "scale", Vector2.ONE, 0.3)
+
+
+func _choice_control(letter_id: String) -> Control:
+	var index: int = _board_ids.find(letter_id)
+	return _boards[index] if index >= 0 and index < _boards.size() else null
 
 
 func _advance_track() -> void:

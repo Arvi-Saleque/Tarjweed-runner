@@ -33,6 +33,11 @@ const StorySceneScript = preload("res://scripts/ui/story_scene.gd")
 const BridgeFinaleScript = preload("res://scripts/ui/bridge_finale.gd")
 const GoodbyeCardScript = preload("res://scripts/ui/goodbye_card.gd")
 const PathSurprisesScript = preload("res://scripts/world/path_surprises.gd")
+const MissionTrackerScript = preload("res://scripts/learning/mission_tracker.gd")
+const MissionSessionScript = preload("res://scripts/learning/mission_session.gd")
+const VoiceLinesScript = preload("res://scripts/learning/voice_lines.gd")
+const SURPRISE_LINES := {"rainbow": "surprise_rainbow", "butterflies": "surprise_butterflies",
+	"flowers": "surprise_flowers", "fireflies": "surprise_fireflies", "kite": "surprise_kites"}
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const StoryData = preload("res://scripts/story/story_data.gd")
 const PlayTime = preload("res://scripts/story/play_time.gd")
@@ -192,6 +197,8 @@ func _add_path_surprises() -> void:
 	surprises.name = "PathSurprises"
 	surprises.set_script(PathSurprisesScript)
 	world.add_child(surprises)
+	if ListenManager.is_mission_run():
+		surprises.connect("surprise_started", _on_surprise)
 	var weather := Node3D.new()
 	weather.name = "Weather"
 	weather.set_script(WeatherScript)
@@ -210,6 +217,12 @@ func _add_path_surprises() -> void:
 func _on_game_started() -> void:
 	_update_jar(false)
 	_tell_weather_soon()
+	# A Learning World mission: its own introduction came before the run,
+	# so no stage story or level card here; the mission's goal shows top right.
+	if ListenManager.is_mission_run():
+		_add_mission_tracker()
+		_on_intro_finished()
+		return
 	var stage: int = GameManager.current_listen_stage
 	var level: int = GameManager.current_listen_level
 	# A stage's story opens before its first level, once.
@@ -632,6 +645,9 @@ func _on_level_completed(level: int, stars: int, is_stage_complete: bool) -> voi
 	_set_cards_visible(false, true)
 	if _magic:
 		_magic.call("stop")
+	if ListenManager.is_mission_run():
+		_show_mission_run_end(stars)
+		return
 	var stage: int = GameManager.current_listen_stage
 	var after := _after_level_extras.bind(level, stars, is_stage_complete)
 	if is_stage_complete:
@@ -926,6 +942,97 @@ func _show_banner(text: String, color: Color, tries: int = 0) -> void:
 	_banner_tween.tween_property(_banner, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_banner_tween.tween_interval(1.6)
 	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.4)
+
+
+# =============================================================================
+# Learning World mission run
+# =============================================================================
+
+func _add_mission_tracker() -> void:
+	if has_node("MissionTracker"):
+		return
+	var tracker := Control.new()
+	tracker.name = "MissionTracker"
+	tracker.set_script(MissionTrackerScript)
+	tracker.set("kind", str(ListenManager.mission_run.get("kind", "bridge")))
+	tracker.set("target", ListenManager.get_correct_needed())
+	add_child(tracker)
+	# Pinned to the top right corner, under the score.
+	tracker.anchor_left = 1.0
+	tracker.anchor_right = 1.0
+	tracker.offset_left = -350.0
+	tracker.offset_right = -20.0
+	tracker.offset_top = 92.0
+	tracker.offset_bottom = 242.0
+
+
+func _on_surprise(kind: String) -> void:
+	var line := str(SURPRISE_LINES.get(kind, ""))
+	if line.is_empty():
+		return
+	_show_banner(VoiceLinesScript.text(line), Color("FFF3C4"))
+	VoiceLinesScript.play(line)
+
+
+## The mission's run is done: a short happy card, then back to the mission.
+func _show_mission_run_end(stars: int) -> void:
+	var panel := PanelContainer.new()
+	panel.name = "MissionRunEnd"
+	panel.add_theme_stylebox_override("panel", _make_style(Color(1.0, 0.98, 0.91, 0.97), Color("2D7A3D"), 8, 40))
+	panel.custom_minimum_size = Vector2(620, 380)
+	add_child(panel)
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -310.0
+	panel.offset_right = 310.0
+	panel.offset_top = -190.0
+	panel.offset_bottom = 190.0
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 18)
+	panel.add_child(box)
+	var kind := str(ListenManager.mission_run.get("kind", "bridge"))
+	var done_text := {"bridge": "সাঁকো তৈরি!", "delivery": "সব পৌঁছে গেছে!", "treasure": "গুপ্তধন পেয়েছ!",
+		"fireflies": "পথ আলো হলো!", "plane": "দারুণ উড়াল!", "festival": "উৎসব জমে গেছে!"}
+	box.add_child(_make_bangla_label(str(done_text.get(kind, "দারুণ!")), 56, KidUI.COL_DARK_GREEN))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	box.add_child(row)
+	for i in 3:
+		row.add_child(KidUI.make_star(70, i < stars))
+	var go := _make_panel_button("▶ চলো এগোই", _back_to_mission)
+	go.name = "MissionContinue"
+	box.add_child(go)
+	KidUI.pop_in(panel)
+
+
+func _back_to_mission() -> void:
+	ListenManager.stop_jingle()
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	if PlayTime.is_time_up():
+		# Today's play time is over: the doel's calm goodbye; the mission
+		# waits on the map for next time.
+		MissionSessionScript.auto_open = false
+		var card := Control.new()
+		card.set_script(GoodbyeCardScript)
+		card.connect("closed", func(more_time: bool):
+			MissionSessionScript.auto_open = more_time
+			if more_time:
+				_go_mission_home()
+			else:
+				_go_to_menu_for_today())
+		add_child(card)
+		return
+	_go_mission_home()
+
+
+func _go_mission_home() -> void:
+	GameManager.open_stage_map_on_menu = false
+	GameManager.go_to_menu()
+	SceneManager.change_scene("res://scenes/main_menu.tscn")
 
 
 # =============================================================================

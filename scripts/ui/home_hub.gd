@@ -43,6 +43,14 @@ const ModeIconScript = preload("res://scripts/ui/mode_icon.gd")
 const GarageScreenScript = preload("res://scripts/ui/garage_screen.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
+const JourneyMapScript = preload("res://scripts/learning/journey_map.gd")
+const MissionScreenScript = preload("res://scripts/learning/mission_screen.gd")
+const CollectionScreenScript = preload("res://scripts/learning/collection_screen.gd")
+const MyVillageScript = preload("res://scripts/ui/my_village.gd")
+const Journey = preload("res://scripts/learning/journey.gd")
+const Curriculum = preload("res://scripts/learning/curriculum.gd")
+const MissionSession = preload("res://scripts/learning/mission_session.gd")
+const Rewards = preload("res://scripts/learning/rewards.gd")
 
 const PLAY_SIZE := 300.0
 const PLAY_CENTER := Vector2(800, 448)
@@ -91,9 +99,16 @@ func _ready() -> void:
 	_refresh()
 	if not HeroProfile.is_created():
 		_open_hero_creator.call_deferred()
+	elif MissionSession.awaiting_run:
+		# Back from a mission's run: the mission goes on where it was (or,
+		# after the play-time goodbye, waits on the map for next time).
+		if MissionSession.auto_open:
+			_resume_mission.call_deferred()
+		else:
+			MissionSession.clear()
 	elif GameManager.open_stage_map_on_menu:
 		# Back from a level: show where the child is on the map.
-		_open_map.call_deferred(false)
+		_open_stage_map.call_deferred(false)
 	elif GameManager.open_extreme_on_menu:
 		# Back from an Extreme run ("অন্য রাইড"): its start screen again.
 		GameManager.open_extreme_on_menu = false
@@ -388,9 +403,7 @@ func _refresh() -> void:
 		_build_extreme()
 	elif extreme_button != null:
 		extreme_button.visible = ExtremeMode.is_enabled()
-	var total_stars := 0
-	for i in ListenManager.get_stage_count():
-		total_stars += ListenManager.get_stage_stars(i + 1)
+	var total_stars := VehicleCatalog.total_stars()
 
 	# Hero.
 	var hero_name := HeroProfile.get_hero_name()
@@ -414,7 +427,13 @@ func _refresh() -> void:
 	if FamilyPlay.is_together():
 		_play_sub.text = "%s · লেভেল %s · %s" % [place, KidUI.bn(_next_level), FamilyPlay.get_mode_label()]
 	else:
-		_play_sub.text = "%s · লেভেল %s" % [place, KidUI.bn(_next_level)]
+		# The next mission of the Learning World (or Doel's revision).
+		var next: Dictionary = Journey.recommended()
+		var index := Curriculum.mission_index(str(next.get("id", "")))
+		if index >= 0:
+			_play_sub.text = "মিশন %s · %s" % [KidUI.bn(index + 1), str(next.get("title", ""))]
+		else:
+			_play_sub.text = str(next.get("title", ""))
 	for key: String in _mode_chips:
 		var chip := _mode_chips[key] as Control
 		var chosen := key == mode
@@ -459,16 +478,91 @@ func _show_toast(text: String) -> void:
 # Input
 # =============================================================================
 
+## The big ▶: the next Learning World mission (or Doel's revision when old
+## letters are due). Playing together (পরিবার) keeps the stage levels.
 func _on_play_pressed() -> void:
-	if not ListenManager.is_level_unlocked(_next_stage, _next_level):
+	if FamilyPlay.is_together():
+		if not ListenManager.is_level_unlocked(_next_stage, _next_level):
+			return
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		start_requested.emit(_next_stage, _next_level)
 		return
 	AudioManager.play_ui_sound(AudioManager.ui_click)
-	start_requested.emit(_next_stage, _next_level)
+	_open_mission(Journey.recommended())
 
 
-## "পথ": the storybook map of the six places. With `with_sound` false it
-## opens quietly (coming back from a level).
+## "পথ": the map of the Learning World (হরফের রাজ্য).
 func _open_map(with_sound: bool = true) -> void:
+	if has_node("JourneyMap"):
+		return
+	if with_sound:
+		AudioManager.play_ui_sound(AudioManager.ui_open)
+	var map := Control.new()
+	map.name = "JourneyMap"
+	map.set_script(JourneyMapScript)
+	map.connect("closed", _refresh)
+	map.connect("mission_requested", _open_mission)
+	map.connect("stage_map_requested", _open_stage_map.bind(true))
+	map.connect("village_requested", _open_village)
+	map.connect("collection_requested", _open_collection)
+	add_child(map)
+
+
+## A mission of the Learning World, on top of everything.
+func _open_mission(entry: Dictionary) -> Control:
+	var old := get_node_or_null("Mission")
+	if old:
+		old.free()
+	var screen := Control.new()
+	screen.name = "Mission"
+	screen.set_script(MissionScreenScript)
+	screen.set("mission", entry)
+	screen.connect("closed", _on_mission_closed)
+	screen.connect("run_requested", func(stage: int, level: int) -> void: start_requested.emit(stage, level))
+	screen.connect("village_requested", func() -> void:
+		screen.queue_free()
+		_on_mission_closed()
+		_open_village())
+	screen.connect("next_requested", func() -> void:
+		screen.queue_free()
+		_open_mission.call_deferred(Journey.recommended()))
+	add_child(screen)
+	return screen
+
+
+func _resume_mission() -> void:
+	var screen := _open_mission(MissionSession.active)
+	screen.call("on_run_returned")
+
+
+func _on_mission_closed() -> void:
+	var map := get_node_or_null("JourneyMap")
+	if map:
+		map.queue_free()
+		_open_map.call_deferred(false)
+	_refresh()
+
+
+func _open_village() -> void:
+	var village := Control.new()
+	village.name = "MyVillage"
+	village.set_script(MyVillageScript)
+	village.connect("closed", _refresh)
+	add_child(village)
+	Rewards.mark_seen("village")
+
+
+func _open_collection() -> void:
+	var screen := Control.new()
+	screen.name = "Collection"
+	screen.set_script(CollectionScreenScript)
+	screen.connect("closed", _refresh)
+	add_child(screen)
+
+
+## "দৌড়ের মাঠ": the storybook map of the six stage places. With
+## `with_sound` false it opens quietly (coming back from a level).
+func _open_stage_map(with_sound: bool = true) -> void:
 	if has_node("WorldMap"):
 		return
 	if with_sound:
@@ -522,7 +616,9 @@ func _pick_mode(mode: String) -> void:
 	AdventureMode.set_mode(mode)
 	_diorama.call("show_mode", mode)
 	_refresh()
-	if mode != AdventureMode.RUNNER:
+	if mode == AdventureMode.PLANE:
+		_show_toast("ছোট বিমানে গ্রামের আকাশে উড়ি!")
+	elif mode != AdventureMode.RUNNER:
 		_show_toast("%s · %s" % [AdventureMode.get_mode_name(mode), AdventureMode.get_place_name(AdventureMode.get_place(mode))])
 	else:
 		_show_toast("দৌড়ে চলো অক্ষরের গ্রামে!")
@@ -536,7 +632,7 @@ func _open_garage() -> void:
 	garage.name = "Garage"
 	garage.set_script(GarageScreenScript)
 	var mode := AdventureMode.get_mode()
-	garage.set("start_mode", mode if mode != AdventureMode.RUNNER else AdventureMode.CAR)
+	garage.set("start_mode", mode if mode != AdventureMode.RUNNER and mode != AdventureMode.PLANE else AdventureMode.CAR)
 	garage.connect("closed", _refresh)
 	garage.connect("closed", func() -> void: _diorama.call("rebuild", AdventureMode.get_mode()))
 	garage.connect("play_requested", _on_play_pressed)

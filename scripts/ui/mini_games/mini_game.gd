@@ -3,16 +3,30 @@ extends Control
 ## নৌকা বাইচ and আঙুলে আঁকো.
 ##
 ## A game is a few short rounds. Each round a letter's sound plays and the
-## child finds it. A miss is never punished: the letter plays again and the
-## right answer glows. Letters come from the stages the child has reached,
-## the ones missed most come up more. At the end the right/wrong counts are
-## added to the saved letter stats (letter garden, grown-ups' report).
+## child finds it. A miss is never punished and the right answer is never
+## coloured in: the letter plays again and the child tries again. After two
+## misses (or a long quiet spell) Doel offers help and, when asked, flies
+## over to point at it; that round then counts as helped. Nothing is timed.
+## Letters come from the stages the child has reached (or the mission's own
+## letters); due and weak letters come up more (Mastery). At the end the
+## right/wrong counts go to the saved letter stats (letter garden,
+## grown-ups' report) and every first try to the per-letter mastery.
 ##
-## Subclasses override _build_scene() and _start_round(question), and call
+## Subclasses override _build_scene() and _start_round(question), call
 ## _answer(letter_id) when the child picks and _round_done() when its
-## animation has finished.
+## animation has finished, and may override _choice_control(letter_id) so
+## Doel can point at an answer.
+##
+## In a mission (mission_mode) the game takes its letters from pool_override
+## and, instead of its own end card, emits finished(result) and closes.
 
 signal closed
+signal finished(result: Dictionary)
+
+const Mastery = preload("res://scripts/learning/mastery.gd")
+const AgePreset = preload("res://scripts/learning/age_preset.gd")
+const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
+const VoiceLinesScript = preload("res://scripts/learning/voice_lines.gd")
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const BASE_SIZE := Vector2(1600.0, 900.0)
@@ -28,6 +42,22 @@ const LOOK_ALIKE_CHANCE: float = 0.5
 
 var game_title: String = ""
 var rounds_total: int = 8
+## Mission use: the letters to play (empty = the stages reached).
+var pool_override: Array[String] = []
+var mission_mode: bool = false
+## A learning check: no help from Doel, nothing changes after a miss.
+var assessment: bool = false
+## Which skill a right answer shows (Mastery.SKILL_*).
+var skill: String = "audio"
+## The opening line Doel says (VoiceLines id), "" for none.
+var intro_line: String = ""
+var _doel: Control
+var _round_hinted: bool = false
+var _round_misses: int = 0
+var _round_started: float = 0.0
+var _help_offered: bool = false
+var _hints_total: int = 0
+var _clock: float = 0.0
 
 var _root: Control
 var _pool: Array[String] = []
@@ -46,7 +76,7 @@ var _end_panel: Control
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_pool = ListenManager.get_reached_letter_ids()
+	_pool = pool_override.duplicate() if not pool_override.is_empty() else ListenManager.get_reached_letter_ids()
 
 	_root = Control.new()
 	_root.size = BASE_SIZE
@@ -56,6 +86,13 @@ func _ready() -> void:
 
 	_build_scene()
 	_build_header()
+	_doel = Control.new()
+	_doel.name = "DoelHelper"
+	_doel.set_script(DoelHelperScript)
+	_root.add_child(_doel)
+	_doel.connect("help_requested", _give_hint)
+	if not intro_line.is_empty():
+		_doel.call("say", intro_line)
 	_layout()
 	resized.connect(_layout)
 	_next_round.call_deferred()
@@ -84,9 +121,18 @@ func _start_round(_question: Dictionary) -> void:
 	pass
 
 
-## How many answers a round offers.
+## How many answers a round offers (age setting; one more later on for
+## the middle age).
 func _choice_count() -> int:
-	return 3 if _round <= 3 else 4
+	var count: int = AgePreset.choices()
+	if count == 3 and _round > 3:
+		count = 4
+	return clampi(count, 2, maxi(2, _pool.size()))
+
+
+## The control showing `letter_id` this round, for Doel to point at.
+func _choice_control(_letter_id: String) -> Control:
+	return null
 
 
 ## The child picked a letter. Returns true when it is the right one. A miss
@@ -99,15 +145,61 @@ func _answer(letter_id: String) -> bool:
 	if is_right:
 		if not _round_missed:
 			_count(correct_id, true)
+		Mastery.record(correct_id, skill if not _round_missed else Mastery.SKILL_PRACTICE, true, _round_hinted, "", not _round_missed)
 		_round_locked = true
+		_doel.call("hide_help")
+		if _round_missed or randf() < 0.35:
+			_doel.call("say", VoiceLinesScript.pick_right(), "", 1.6)
 		AudioManager.play_coin_sound()
 	else:
+		Mastery.record(correct_id, skill if not _round_missed else Mastery.SKILL_PRACTICE, false, _round_hinted, letter_id, not _round_missed)
 		if not _round_missed:
 			_round_missed = true
 			_mistakes += 1
 			_count(correct_id, false)
-		_say_current()
+		_round_misses += 1
+		# Slow down: a short pause, then the right sound again.
+		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.8)
+		get_tree().create_timer(0.7).timeout.connect(_say_again_after_miss.bind(_round))
+		if _round_misses >= 2 and not assessment and not _round_hinted:
+			_give_hint()
 	return is_right
+
+
+func _say_again_after_miss(round_at_miss: int) -> void:
+	if is_inside_tree() and not _round_locked and _round == round_at_miss:
+		_say_current()
+
+
+func _say_twice(correct_id: String) -> void:
+	if is_inside_tree() and str(_current.get("correct", "")) == correct_id and not _round_locked:
+		ListenManager.play_letter_sound(correct_id)
+
+
+## Doel points at the right answer (asked for, or after two misses).
+func _give_hint() -> void:
+	if assessment or _round_locked or _current.is_empty():
+		return
+	if not _round_hinted:
+		_round_hinted = true
+		_hints_total += 1
+	var target := _choice_control(str(_current.get("correct", "")))
+	if target != null and is_instance_valid(target):
+		var center := target.get_global_rect().get_center()
+		var local := _root.get_global_transform().affine_inverse() * center
+		_doel.call("point_at", local)
+	else:
+		_doel.call("say", "intro_tap_letter")
+	_say_current()
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if assessment or _round_locked or _help_offered or _current.is_empty() or _end_panel != null:
+		return
+	if _clock - _round_started > AgePreset.hint_seconds():
+		_help_offered = true
+		_doel.call("offer_help")
 
 
 ## The round's animation is over: next round, or the end card.
@@ -128,15 +220,27 @@ func _next_round() -> void:
 	_round += 1
 	_round_missed = false
 	_round_locked = false
+	_round_hinted = false
+	_round_misses = 0
+	_help_offered = false
+	_round_started = _clock
+	if _doel:
+		_doel.call("go_home")
+		_doel.call("hide_help")
 	_progress_label.text = "%s / %s" % [_bn(_round), _bn(rounds_total)]
 	_current = _make_question(_choice_count())
 	_start_round(_current)
+	# Doel stays on top of the round's things (so it can point at them).
+	if _doel:
+		_root.move_child(_doel, _root.get_child_count() - 1)
 	_say_current()
 
 
 func _say_current() -> void:
 	var correct_id: String = str(_current.get("correct", ""))
 	var has_audio: bool = ListenManager.play_letter_sound(correct_id)
+	if has_audio and AgePreset.say_twice():
+		get_tree().create_timer(1.7).timeout.connect(_say_twice.bind(correct_id))
 	# No recording: show the letter's Bangla name instead.
 	_name_hint.text = "" if has_audio else str(ListenManager.get_letter(correct_id).get("bangla", ""))
 	_name_hint.visible = not has_audio
@@ -166,21 +270,9 @@ func _make_question(count: int) -> Dictionary:
 	return {"correct": correct_id, "choices": choices}
 
 
-## Letters missed before come up three times as often; the last two are skipped.
+## Due, weak and new letters come up more (Mastery); the last two are skipped.
 func _pick_correct() -> String:
-	var stats: Dictionary = ListenManager.get_letter_stats()
-	var weighted: Array[String] = []
-	for letter_id in _pool:
-		if _recent.has(letter_id):
-			continue
-		weighted.append(letter_id)
-		var entry: Variant = stats.get(letter_id, {})
-		if entry is Dictionary and int((entry as Dictionary).get("wrong", 0)) * 3 > int((entry as Dictionary).get("right", 0)):
-			weighted.append(letter_id)
-			weighted.append(letter_id)
-	if weighted.is_empty():
-		weighted = _pool.duplicate()
-	var picked: String = weighted[randi() % weighted.size()]
+	var picked: String = Mastery.pick(_pool, _recent)
 	_recent.append(picked)
 	while _recent.size() > mini(2, _pool.size() - 1):
 		_recent.pop_front()
@@ -202,6 +294,11 @@ func _finish() -> void:
 		stars = 1
 	elif _mistakes > 0:
 		stars = 2
+	if mission_mode:
+		SaveManager.save_now()
+		finished.emit({"stars": stars, "mistakes": _mistakes, "hints": _hints_total, "rounds": _round})
+		queue_free()
+		return
 	_show_end_panel(stars)
 
 
@@ -311,6 +408,7 @@ func _restart() -> void:
 
 func _close() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
+	VoiceLinesScript.stop()
 	# Counts from an unfinished game still help the garden and the report.
 	ListenManager.record_letter_results(_results)
 	_results = {}
