@@ -1,4 +1,14 @@
-# দোয়েলের বাংলা কণ্ঠ বানানো (নিজের PC-তে)
+# দোয়েলের বাংলা কণ্ঠ
+
+**এখন গেমে যা আছে:** ১২৪টা লাইনই `assets/Audio/voice_bn/`-এ বসানো, বিনা key-তে, খোলা লাইসেন্সের
+বাংলা মেয়ে কণ্ঠ দিয়ে বানানো (Coqui `bn/custom/vits-female`, Apache 2.0)। উৎস আর সতর্কতা:
+`assets/Audio/voice_bn/VOICE_LICENSE.md`। আবার বানাতে: `tools/generate_voice_open.py`।
+দোয়েল কথা বলার সময় হরফের শব্দ অপেক্ষা করে, শেষ হলে বাজে, তাই দুটো একসাথে শোনা যায় না।
+
+নিচের ধাপগুলো ঐচ্ছিক: আরও প্রাণবন্ত কণ্ঠ চাইলে Gemini বা Cartesia দিয়ে একই নামের ফাইল বানিয়ে
+পুরনোগুলোর জায়গায় বসানো যায়। নিজের গলায় রেকর্ড করলেও একই নামে রাখলেই হবে।
+
+## Gemini বা Cartesia দিয়ে (নিজের PC-তে, ঐচ্ছিক)
 
 দোয়েলের ১২৪টা বাংলা লাইন (`docs/voice-lines-bn.tsv`) text-to-speech দিয়ে বানানো যায়।
 স্ক্রিপ্ট: `tools/generate_voice_lines.ps1`। ফাইলগুলো যায় `assets/Audio/voice_bn/<id>.wav`-এ, গেম নিজেই বাজায়।
@@ -35,7 +45,7 @@ $env:CARTESIA_API_KEY = Read-Host 'Paste the key'
 নমুনা থাকে `voice_samples\` ফোল্ডারে (git আর Godot দুটোই এড়িয়ে যায়)। পছন্দ হলে সব লাইন:
 
 ```powershell
-.\tools\generate_voice_lines.ps1 -Provider gemini -Voice Leda
+.\tools\generate_voice_lines.ps1 -Provider gemini -Voice Leda -Force
 ```
 
-তারপর Godot একবার খুললে নতুন শব্দগুলো import হবে। কোনো লাইন আবার বানাতে: `-Only celebrate,journey_hello -Force`।
+`-Force` দিলে নতুন ফাইল আগের খোলা-কণ্ঠের ফাইলের জায়গা নেয়। তারপর Godot একবার খুললে নতুন শব্দগুলো import হবে। কোনো লাইন আবার বানাতে: `-Only celebrate,journey_hello -Force`।

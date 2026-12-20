@@ -97,7 +97,7 @@ func _run() -> void:
 	if "unit" in parts:
 		_check_curriculum()
 		_check_mastery()
-		_check_voice_lines()
+		await _check_voice_lines()
 		_check_rewards_and_age()
 		_check_verification()
 		await _check_village()
@@ -230,6 +230,26 @@ func _check_voice_lines() -> void:
 			listed = false
 	_check("voice: docs/voice-lines-bn.md lists every line", listed and not doc.is_empty())
 	_check("voice: no recording needed to show a line", VoiceLines.text("journey_hello").find("{name}") < 0)
+	var missing: Array[String] = []
+	var bad_len: Array[String] = []
+	for id in ids.keys():
+		if not VoiceLines.has_audio(id):
+			missing.append(id)
+			continue
+		var stream := load("res://assets/Audio/voice_bn/%s.ogg" % id) as AudioStream
+		var length := stream.get_length() if stream != null else 0.0
+		if length < 0.4 or length > 12.0:
+			bad_len.append("%s=%.1f" % [id, length])
+	_check("voice: every line has its Bangla recording", missing.is_empty(), str(missing))
+	_check("voice: every recording loads with a sane length", bad_len.is_empty(), str(bad_len))
+	_check("voice: Doel is quiet before she speaks", ListenManager.doel_voice_left() == 0.0)
+	VoiceLines.play("journey_hello")
+	await get_tree().process_frame
+	var left := ListenManager.doel_voice_left()
+	_check("voice: a letter sound waits while Doel speaks", left > 1.0, "wait=%.2f" % left)
+	VoiceLines.stop()
+	await get_tree().process_frame
+	_check("voice: the letter plays at once when Doel stops", ListenManager.doel_voice_left() == 0.0)
 
 
 func _check_rewards_and_age() -> void:

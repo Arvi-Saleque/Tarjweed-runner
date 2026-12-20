@@ -185,6 +185,8 @@ foreach ($row in $rows) {
     try {
         $bytes = if ($Provider -eq "cartesia") { Cartesia-Speak $key $Voice $row.Text } else { Gemini-Speak $key $Voice $row.Text }
         [System.IO.File]::WriteAllBytes($file, $bytes)
+        # The game plays .ogg before .wav, so the new file replaces the old voice.
+        if (-not $Sample) { $others | ForEach-Object { Remove-Item -Force $_; Remove-Item -Force ($_ + ".import") -ErrorAction SilentlyContinue } }
         $made++
         Write-Host ("ok   {0}" -f $row.Id)
         Start-Sleep -Milliseconds 400

@@ -248,10 +248,12 @@ func _next_round() -> void:
 
 func _say_current() -> void:
 	var correct_id: String = str(_current.get("correct", ""))
-	_sound_at = _clock
+	# The letter waits for Doel's spoken line; taps before it sounds are not counted.
+	var wait: float = ListenManager.doel_voice_left()
+	_sound_at = _clock + wait
 	var has_audio: bool = ListenManager.play_letter_sound(correct_id)
 	if has_audio and AgePreset.say_twice():
-		get_tree().create_timer(1.7).timeout.connect(_say_twice.bind(correct_id))
+		get_tree().create_timer(1.7 + wait).timeout.connect(_say_twice.bind(correct_id))
 	# No recording: show the letter's Bangla name instead.
 	_name_hint.text = "" if has_audio else str(ListenManager.get_letter(correct_id).get("bangla", ""))
 	_name_hint.visible = not has_audio
@@ -342,7 +344,9 @@ func _build_header() -> void:
 
 	var again := make_button("আবার শোনো", 26, Vector2(220, 64))
 	again.position = Vector2(36, 28)
-	again.pressed.connect(_say_current)
+	again.pressed.connect(func() -> void:
+		VoiceLinesScript.stop()
+		_say_current())
 	_root.add_child(again)
 
 	_name_hint = make_bangla_label("", 40, COL_DARK_GREEN)
