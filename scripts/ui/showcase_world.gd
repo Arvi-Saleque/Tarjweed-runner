@@ -26,7 +26,7 @@ const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 
 const PERIOD: float = 24.0
 const SPEEDS := {"car": 7.0, "bike": 4.5, "boat": 3.0, "runner": 4.0, "plane": 6.0}
-const PlaneRigScript = preload("res://scripts/extreme/plane_rig.gd")
+const PlaneRigScript = preload("res://scripts/adventure/plane_rig.gd")
 ## Where the camera sits and looks for each mode (the hero stays on the
 ## right of the screen, clear of the big play button).
 const SHOTS := {

@@ -8,7 +8,7 @@ extends "res://scripts/learning/activities/stage_activity.gd"
 ## wobbles.
 
 const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
-const PlaneRigScript = preload("res://scripts/extreme/plane_rig.gd")
+const PlaneRigScript = preload("res://scripts/adventure/plane_rig.gd")
 const SIGHTS: Array[String] = ["house_tin", "boat", "coconut", "mango", "haystack", "krishnachura", "house_mud"]
 
 var _plane: Node3D

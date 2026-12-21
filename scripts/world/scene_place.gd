@@ -91,15 +91,6 @@ static func time_for_stage(stage: int) -> String:
 static func current_place() -> String:
 	if not GameManager.is_nature_theme():
 		return ""
-	if GameManager.is_extreme_mode():
-		# Extreme: the vehicle's place, or the runner's own Extreme path.
-		var extreme_place: String = AdventureMode.scene_place()
-		if not extreme_place.is_empty():
-			return extreme_place
-		# The runner's map id; Phase 2 maps build their own Extreme place.
-		var runner_map: String = AdventureMode.ExtremeMode.get_place("runner")
-		var runner_scene: String = AdventureMode.ExtremeMaps.scene_of(runner_map)
-		return runner_scene if not runner_scene.is_empty() else runner_map
 	if not GameManager.is_listen_mode():
 		return PLACE_CLASSIC
 	# A car, bike or boat run goes to the place of that vehicle.
@@ -113,10 +104,6 @@ static func current_place() -> String:
 
 
 static func current_time() -> String:
-	# Extreme starts at noon; its director then moves the sky on through
-	# sunset, rain, storm, fog and night.
-	if GameManager.is_nature_theme() and GameManager.is_extreme_mode():
-		return TIME_NOON
 	if not GameManager.is_nature_theme() or not GameManager.is_listen_mode():
 		return TIME_AFTERNOON
 	var adventure_time: String = AdventureMode.scene_time()
@@ -139,5 +126,4 @@ static func is_dark() -> bool:
 ## The boat places: the path itself is water.
 static func is_water_place() -> bool:
 	var place: String = current_place()
-	# Extreme's own water maps (Sundarbans canal, St Martin) float too.
-	return WATER_PLACES.has(place) or AdventureMode.ExtremeMaps.is_water_scene(place)
+	return WATER_PLACES.has(place)

@@ -1,8 +1,12 @@
 # Tajweed Runner: notes for Claude Code
 
 Godot 4.6.3 game: a 3D runner for 5-7 year olds learning Arabic letters
-(Learning Adventure) plus a separate Extreme Adventure Mode for teens and
-adults. Owner talks in Bangla (English tech words are fine).
+and reading (Learning Adventure, child mode only), following the Noorani
+Qaida book. Owner talks in Bangla (English tech words are fine).
+
+Extreme Adventure (teens/adults) is a separate game now: it lives on the git
+branch `extreme/full-game` and is not part of this game. Keep it out of
+`main`. Target: smooth on low-end Android phones, AAB under 200 MB.
 
 ## Current phase: visual overhaul (feature freeze)
 
@@ -24,5 +28,5 @@ adults. Owner talks in Bangla (English tech words are fine).
 - Keep collision sizes and lane width (2 m) when swapping a model.
 - Before a PR run: `tests/script_check.tscn` (headless),
   `tests/adventure_check.tscn`, `tests/game_feel_check.tscn`,
-  `tests/extreme_check.tscn`.
+  `tests/learning_world_check.tscn`, `tests/qaida_check.tscn`.
 - Do not change `project.godot` unless the change is needed and explained.

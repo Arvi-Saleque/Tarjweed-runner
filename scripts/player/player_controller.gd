@@ -12,9 +12,7 @@ const DustVFXScript = preload("res://scripts/vfx/dust_vfx.gd")
 const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const VehicleRigScript = preload("res://scripts/adventure/vehicle_rig.gd")
-const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
-const PlaneRigScript = preload("res://scripts/extreme/plane_rig.gd")
-const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
+const PlaneRigScript = preload("res://scripts/adventure/plane_rig.gd")
 ## The plane climbs or dives between its three heights this fast (m/s).
 const PLANE_CLIMB_SPEED: float = 15.0
 
@@ -140,7 +138,7 @@ var _land_impact_timer: float = 0.0
 var _runner_shadow: MeshInstance3D = null
 ## Adventure modes: the car, bike or boat the hero rides (VehicleRig).
 var vehicle_rig: Node3D = null
-## Extreme's plane (PlaneRig) and the height it flies at (0 low, 1, 2 high).
+## The plane (PlaneRig) and the height it flies at (it keeps the middle one).
 var plane_rig: Node3D = null
 var alt_level: int = 1
 var _runner_shadow_material: StandardMaterial3D = null
@@ -183,7 +181,7 @@ func _ready() -> void:
 	if AdventureMode.is_plane():
 		plane_rig = PlaneRigScript.new()
 		plane_rig.call("setup", self, player_model)
-		position.y = ExtremeMaps.PLANE_ALTS[alt_level]
+		position.y = PlaneRigScript.PLANE_ALTS[alt_level]
 		is_grounded = false
 	elif AdventureMode.is_vehicle():
 		vehicle_rig = VehicleRigScript.new()
@@ -321,11 +319,6 @@ func _process_swipe(end_pos: Vector2) -> void:
 		if _listen_jump_allowed():
 			if delta_v.y < 0:
 				listen_jump()
-		elif GameManager.is_extreme_mode():
-			if delta_v.y < 0:
-				extreme_jump()
-			else:
-				extreme_slide()
 		elif GameManager.is_normal_mode():
 			if delta_v.y < 0:
 				# Swipe up — jump (blocked near river)
@@ -358,13 +351,6 @@ func _handle_input() -> void:
 	if _listen_jump_allowed():
 		if Input.is_action_just_pressed("jump"):
 			listen_jump()
-
-	# Extreme: jump / slide where the ride can (runner both, bike a hop).
-	if GameManager.is_extreme_mode():
-		if Input.is_action_just_pressed("jump"):
-			extreme_jump()
-		if Input.is_action_just_pressed("slide"):
-			extreme_slide()
 
 	# In Quiz/Pronunciation mode, spacebar jump is disabled — use quiz_jump() from manager
 	if GameManager.is_normal_mode():
@@ -443,7 +429,7 @@ func listen_jump() -> void:
 		_buffer_timer = INPUT_BUFFER_TIME
 
 
-# --- Extreme Adventure ---
+# --- The plane ---
 
 ## The plane: steer between lanes and heights; no gravity, no ground.
 func _plane_physics(delta: float) -> void:
@@ -456,108 +442,11 @@ func _plane_physics(delta: float) -> void:
 
 
 func plane_target_y() -> float:
-	return ExtremeMaps.PLANE_ALTS[alt_level]
-
-
-## The plane: one height up (+1) or down (-1).
-func plane_climb(dir: int) -> void:
-	var next: int = clampi(alt_level + dir, 0, ExtremeMaps.PLANE_ALTS.size() - 1)
-	if next == alt_level:
-		return
-	alt_level = next
-	AudioManager.play_sfx(AudioManager.sfx_jump, 0.05)
-	if ExtremeMode.get_haptics():
-		Input.vibrate_handheld(10)
-
-
-func _extreme_can(ability: String) -> bool:
-	var ride: String = AdventureMode.get_mode()
-	if ride == "plane":
-		return true
-	if ability == "jump":
-		return ride == "runner" or ride == "bike"
-	return ride == "runner"
-
-
-## Extreme: a jump from the key, a swipe up or the HUD (runner, bike).
-func extreme_jump() -> void:
-	if current_state == PlayerState.DEAD or not GameManager.is_playing() or not _extreme_can("jump"):
-		return
-	if plane_rig != null:
-		plane_climb(1)
-		return
-	if is_grounded or not coyote_timer.is_stopped():
-		_jump()
-		if ExtremeMode.get_haptics():
-			Input.vibrate_handheld(12)
-	else:
-		_input_buffer_jump = true
-		_buffer_timer = INPUT_BUFFER_TIME
-
-
-## Extreme: a slide (runner only); in the air it slams down first.
-func extreme_slide() -> void:
-	if current_state == PlayerState.DEAD or not GameManager.is_playing() or not _extreme_can("slide"):
-		return
-	if plane_rig != null:
-		plane_climb(-1)
-		return
-	if is_grounded or current_state == PlayerState.JUMPING:
-		_start_slide()
-	else:
-		_input_buffer_slide = true
-		_buffer_timer = INPUT_BUFFER_TIME
+	return PlaneRigScript.PLANE_ALTS[alt_level]
 
 
 func is_sliding() -> bool:
 	return current_state == PlayerState.SLIDING
-
-
-## Extreme: a ramp throws the ride into the air.
-func extreme_launch(force: float) -> void:
-	if current_state == PlayerState.DEAD:
-		return
-	if current_state == PlayerState.SLIDING:
-		_end_slide()
-	current_state = PlayerState.JUMPING
-	vertical_velocity = force
-	is_grounded = false
-	_settle_time = 0.0
-	coyote_timer.stop()
-	AudioManager.play_sfx(AudioManager.sfx_jump, 0.05)
-
-
-## Extreme: a crash ends the run.
-func extreme_crash(hit_node: Node3D = null) -> void:
-	if current_state == PlayerState.DEAD:
-		return
-	hit_obstacle.emit()
-	AudioManager.play_impact()
-	if plane_rig != null:
-		current_state = PlayerState.DEAD
-		footstep_timer.stop()
-		plane_rig.call("crash")
-		return
-	_die(hit_node)
-
-
-## Extreme: dropped into a gap (or the water): down and out of sight.
-func extreme_fall() -> void:
-	if current_state == PlayerState.DEAD:
-		return
-	hit_obstacle.emit()
-	current_state = PlayerState.DEAD
-	vertical_velocity = 0.0
-	footstep_timer.stop()
-	coyote_timer.stop()
-	var tween := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_property(self, "position:y", -4.5, 0.55)
-
-
-## Extreme: the Shield took the hit: a wobble and a moment to get clear.
-func extreme_shield_hit(hit_node: Node3D = null) -> void:
-	soft_bump(hit_node)
-	_invincible_timer = 1.0
 
 
 ## Letters mode: a soft bump (hay, a puddle, a fallen branch). The runner

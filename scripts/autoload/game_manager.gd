@@ -5,7 +5,6 @@ extends Node
 const ControlsManager = preload("res://scripts/input/controls_manager.gd")
 const MenuFlowCatalog = preload("res://scripts/ui/menu_flow_catalog.gd")
 const GameFeatures = preload("res://scripts/game_features.gd")
-const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
 
 # --- Signals ---
 signal game_started
@@ -99,10 +98,6 @@ var current_listen_stage: int = 1   # 1..5 on the letters stage map
 var current_listen_level: int = 1   # 1..5 inside that stage
 ## Set before going back to the main menu to open the stage map right away.
 var open_stage_map_on_menu: bool = false
-## Set when an Extreme run goes back to the menu: the Extreme screen opens again.
-var open_extreme_on_menu: bool = false
-## Extreme: Nitro (above 1) or Slow Motion (below 1) scale the run's speed.
-var extreme_speed_scale: float = 1.0
 var current_visual_theme: String = "nature"
 var current_player_variant: String = "nature_default"
 var current_player_name: String = MenuFlowCatalog.DEFAULT_PLAYER_NAME
@@ -169,15 +164,6 @@ func _process(delta: float) -> void:
 			# a slow-down from a bump eases back at the normal, gentle rate.
 			var ease_rate: float = LISTEN_SPEED_EASE * (2.2 if current_speed > effective_base_speed else 1.0)
 			current_speed = move_toward(current_speed, effective_base_speed, ease_rate * delta)
-			speed_changed.emit(current_speed)
-	# Extreme: the speed follows the run's own curve (normal for 30 s, then
-	# faster in steps up to the extreme top speed), times Nitro / Slow Motion.
-	elif is_extreme_mode():
-		var goal: float = ExtremeMode.speed_for_time(play_time + ExtremeMode.time_offset) * extreme_speed_scale
-		var rate: float = 14.0 if goal > current_speed else 9.0
-		var new_extreme: float = move_toward(current_speed, goal, rate * delta)
-		if not is_equal_approx(new_extreme, current_speed):
-			current_speed = new_extreme
 			speed_changed.emit(current_speed)
 	# Pronunciation mode keeps a constant speed for stable timing.
 	elif is_pronunciation_mode():
@@ -251,13 +237,6 @@ func trigger_game_over() -> void:
 	if current_state != GameState.PLAYING:
 		return
 	current_state = GameState.GAME_OVER
-
-	# Extreme keeps its own records (ExtremeDirector saves them); it never
-	# touches the letters game's high score, coins or leaderboard.
-	if is_extreme_mode():
-		previous_high_score = 0
-		game_over_triggered.emit()
-		return
 
 	# Save high score
 	previous_high_score = SaveManager.get_high_score()
@@ -337,10 +316,6 @@ func get_max_lives() -> int:
 func go_to_menu() -> void:
 	current_state = GameState.MENU
 	get_tree().paused = false
-	extreme_speed_scale = 1.0
-	# The menu belongs to the letters game: an Extreme run hands it back.
-	if is_extreme_mode():
-		current_mode = GameFeatures.default_mode()
 
 
 func get_speed_ratio() -> float:
@@ -351,8 +326,6 @@ func get_speed_ratio() -> float:
 
 
 func get_difficulty_profile() -> Dictionary:
-	if is_extreme_mode():
-		return DIFFICULTY_PROFILES["hard"] as Dictionary
 	# Quiz and listen modes run at Easy speed/obstacle profile.
 	if is_quiz_mode() or is_listen_mode():
 		return DIFFICULTY_PROFILES["easy"] as Dictionary
@@ -360,15 +333,11 @@ func get_difficulty_profile() -> Dictionary:
 
 
 func get_effective_max_speed() -> float:
-	if is_extreme_mode():
-		return ExtremeMode.top_speed()
 	var profile: Dictionary = get_difficulty_profile()
 	return MAX_SPEED * float(profile.get("max_speed_scale", 1.0))
 
 
 func get_effective_base_speed() -> float:
-	if is_extreme_mode():
-		return ExtremeMode.start_speed()
 	if is_pronunciation_mode():
 		return PRONUNCIATION_SPEED
 	if is_listen_mode():
@@ -412,15 +381,10 @@ func is_listen_mode() -> bool:
 	return current_mode == "listen"
 
 
-## Extreme Adventure: the endless survival run (no letters, no lessons).
-func is_extreme_mode() -> bool:
-	return current_mode == ExtremeMode.MODE
-
-
 ## The Bangladeshi places, the vehicles and the weather of the adventure
-## world: the letters game and Extreme both run in it.
+## world the letters game runs in.
 func is_adventure_world() -> bool:
-	return is_listen_mode() or is_extreme_mode()
+	return is_listen_mode()
 
 
 ## Modes with the learning HUD (no speed bar, coin + stats panels).
@@ -442,9 +406,7 @@ func _reset_run() -> void:
 	score = 0
 	score_bonus = 0
 	coins = 0
-	# Extreme: one hit ends the run (a Shield takes one hit instead).
-	current_lives = 1 if is_extreme_mode() else MAX_LIVES
-	extreme_speed_scale = 1.0
+	current_lives = MAX_LIVES
 	distance = 0.0
 	current_speed = get_effective_base_speed()
 	difficulty_multiplier = float(profile.get("difficulty_min", 1.0))
