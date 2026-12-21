@@ -13,6 +13,9 @@ const CARD_SIZE := Vector2(170, 210)
 class CardArt extends Control:
 	var letter: String = ""
 	var is_sound: bool = false
+	## হরফের পরিবার: the "sound" card shows the plain letter (it still plays
+	## its name), its partner one of the letter's shapes.
+	var plain_card: bool = false
 	var face: float = 0.0     # 0 back, 1 front
 	var matched: bool = false
 	var t: float = 0.0
@@ -44,7 +47,10 @@ class CardArt extends Control:
 					draw_circle(size * 0.5 + Vector2(cos(a), sin(a)) * (60.0 + 70.0 * f), 7.0 * (1.0 - f), Color(1, 0.85, 0.3, 1.0 - f))
 			if w > size.x * 0.6:
 				var c := rect.get_center()
-				if is_sound:
+				if is_sound and plain_card:
+					StoryArt.letter_glyph(self, letter, c + Vector2(0, -6), 110.0, Color("2E86AB"))
+					draw_arc(rect.position + Vector2(rect.size.x - 30, 30), 12.0, -0.8, 0.8, 8, Color("2E86AB", 0.8), 4.0)
+				elif is_sound:
 					# A speaker with sound waves.
 					draw_rect(Rect2(c + Vector2(-34, -16), Vector2(22, 32)), Color("2E86AB"))
 					draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -16), c + Vector2(14, -36), c + Vector2(14, 36), c + Vector2(-12, 16)]), Color("2E86AB"))
@@ -75,9 +81,20 @@ var _busy: bool = false
 var _pairs_left: int = 0
 var _mismatches: int = 0
 var _last_sound: String = ""
+## হরফের পরিবার (World 2): match each plain letter with one of its shapes.
+var family: bool = false
 
 
 func _ready() -> void:
+	family = activity_id == "family"
+	if family:
+		if game_title.is_empty():
+			game_title = "হরফের পরিবার"
+		var shapes: Array[String] = []
+		for id in pool_override:
+			var base := ListenManager.base_id(id)
+			shapes.append(id if id.contains("@") else ListenManager.form_item(base, "initial" if ListenManager.is_connector(base) else "final"))
+		pool_override = shapes
 	if game_title.is_empty():
 		game_title = "জোড়া মেলাও"
 	skill = Mastery.SKILL_PRACTICE
@@ -132,16 +149,19 @@ func _deal() -> void:
 	pairs = maxi(2, pairs)
 	rounds_total = pairs
 	var picked: Array[String] = []
-	while picked.size() < pairs and picked.size() < _pool.size():
+	var guard := 0
+	while picked.size() < pairs and picked.size() < _pool.size() and guard < 60:
+		guard += 1
 		var id := Mastery.pick(_pool, picked)
-		if not picked.has(id):
+		if not picked.has(id) and not _same_letter(id, picked):
 			picked.append(id)
 		else:
 			for other in _pool:
-				if not picked.has(other):
+				if not picked.has(other) and not _same_letter(other, picked):
 					picked.append(other)
 					break
 	_pairs_left = picked.size()
+	rounds_total = _pairs_left
 	var deck: Array = []
 	for id in picked:
 		deck.append([id, true])
@@ -165,6 +185,9 @@ func _deal() -> void:
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		art.letter = letter_text(str(deck[i][0]))
 		art.is_sound = bool(deck[i][1])
+		if family and art.is_sound:
+			art.plain_card = true
+			art.letter = letter_text(ListenManager.base_id(str(deck[i][0])))
 		card.add_child(art)
 		card.pressed.connect(_on_card.bind(i))
 		_root.add_child(card)
@@ -173,6 +196,15 @@ func _deal() -> void:
 		_card_ids.append(str(deck[i][0]))
 		_arts.append(art)
 	_progress_label.text = "%s / %s" % [_bn(0), _bn(rounds_total)]
+
+
+## Two shapes of one letter never share a board (their plain cards would
+## look the same).
+func _same_letter(id: String, picked: Array[String]) -> bool:
+	for other in picked:
+		if ListenManager.base_id(other) == ListenManager.base_id(id):
+			return true
+	return false
 
 
 ## A card turns over: it lifts a little, turns (the art squeezes through

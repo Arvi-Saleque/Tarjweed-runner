@@ -87,6 +87,23 @@ func point_at(at: Vector2) -> void:
 	say("hint_point", "", 2.4)
 
 
+## Small screens: Doel's words and the help button grow (see MiniGame).
+func set_text_boost(boost: float) -> void:
+	_bubble_label.add_theme_font_size_override("font_size", int(30.0 * boost))
+	_bubble_label.custom_minimum_size = Vector2(bubble_width * minf(boost, 1.25), 0)
+	_help.add_theme_font_size_override("font_size", int(26.0 * boost))
+	_help.custom_minimum_size = Vector2(210, 70) * minf(boost, 1.25)
+
+
+## Moves Doel's resting place (a game where Doel is part of the scene,
+## like the teacher's pupil, so only one Doel is on screen).
+func set_home(at: Vector2, scale: float = 1.1) -> void:
+	home = at
+	_pos = at
+	_target = at
+	bird_scale = scale
+
+
 func go_home() -> void:
 	_target = home
 	_pointing = false
@@ -106,6 +123,10 @@ func _place_bubble() -> void:
 	spots.append(_pos + Vector2(70, -size.y - 40.0))
 	spots.append(_pos + Vector2(-size.x - 60.0, -size.y * 0.5))
 	spots.append(Vector2(KidUI.BASE_SIZE.x * 0.5 - size.x * 0.5, 118.0))
+	# Pointing at something high up: under the bird, or low on the screen.
+	spots.append(_pos + Vector2(-size.x * 0.5, 120.0))
+	spots.append(Vector2(KidUI.BASE_SIZE.x * 0.5 - size.x * 0.5, KidUI.BASE_SIZE.y - size.y - 30.0))
+	spots.append(Vector2(230.0, KidUI.BASE_SIZE.y - size.y - 30.0))
 	var avoid: Array[Rect2] = []
 	if avoid_source.is_valid():
 		avoid.assign(avoid_source.call())

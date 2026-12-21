@@ -149,9 +149,10 @@ func _check_curriculum() -> void:
 	_check("curriculum: World 1 open (28 verified recordings)", Curriculum.is_world_open("letters"))
 	var closed := true
 	for world in Curriculum.WORLDS:
-		if str(world["id"]) != "letters" and Curriculum.is_world_open(str(world["id"])):
+		if not (str(world["id"]) in ["letters", "joined"]) and Curriculum.is_world_open(str(world["id"])):
 			closed = false
-	_check("curriculum: Worlds 2-9 stay shut (unverified, no recordings)", closed)
+	_check("curriculum: Worlds 3-9 stay shut (unverified, no recordings)", closed)
+	_check("curriculum: World 2 (letter shapes) is open", Curriculum.is_world_open("joined"))
 	var harakat := Curriculum.world_items("harakat")
 	_check("curriculum: harakat plan has 84 items, all unverified", harakat.size() == 84 and not bool(harakat[0]["verified"]), "n=%d" % harakat.size())
 	for t in ["joined", "tanween", "madd", "leen", "sukoon", "shaddah"]:
@@ -285,6 +286,7 @@ func _check_activities() -> void:
 		game.set("pool_override", pool)
 		game.set("mission_mode", true)
 		game.set("rounds_total", 3)
+		game.set("activity_id", id)
 		var result: Array = []
 		game.connect("finished", func(r: Dictionary) -> void: result.append(r))
 		add_child(game)
@@ -296,7 +298,7 @@ func _check_activities() -> void:
 			await _seconds(0.2)
 			waited += 0.2
 		_check("activity %s: plays to the end in mission mode" % id, not result.is_empty(), str(result))
-		if id != "memory" and id != "trace":
+		if id != "memory" and id != "trace" and id != "family":
 			_check("activity %s: a miss never lights up the answer; 2 misses -> Doel points" % id, misses_checked)
 		if is_instance_valid(game):
 			game.queue_free()
@@ -481,13 +483,13 @@ func _bot_play(game: Node, id: String, test_misses: bool) -> bool:
 			if is_instance_valid(game) and bool(game.call("task_pending")):
 				game.call("task_tap")
 			continue
-		if id == "teacher" and bool(game.get("_fixing")) and not bool(game.get("_round_locked")):
+		if id in ["teacher", "wrongjoin"] and bool(game.get("_fixing")) and not bool(game.get("_round_locked")):
 			var ids_t: Array = game.get("_card_ids")
 			game.call("_place_card", ids_t.find(str(current.get("correct", ""))))
 			continue
-		if bool(game.get("_round_locked")) or (current.is_empty() and id != "memory"):
+		if bool(game.get("_round_locked")) or (current.is_empty() and not (id in ["memory", "family"])):
 			continue
-		if round_now == last_round and id != "memory":
+		if round_now == last_round and not (id in ["memory", "family"]):
 			continue
 		# Like a child: listen to the sound first (quick taps earn nothing).
 		await _seconds(0.45)
@@ -495,14 +497,14 @@ func _bot_play(game: Node, id: String, test_misses: bool) -> bool:
 			continue
 		var correct := str(current.get("correct", ""))
 		match id:
-			"memory":
+			"memory", "family":
 				await _bot_memory(game)
 				return true
 			"trace":
 				game.call("_answer", correct)
 				game.call("_round_done")
 				last_round = round_now
-			"teacher":
+			"teacher", "wrongjoin":
 				var doel_right := str(game.get("_shown_id")) == correct
 				if test_misses and round_now == 1:
 					var right_button: Control = game.call("_choice_control", correct)
@@ -617,7 +619,11 @@ func _press(node: Node, name: String) -> bool:
 
 
 func _play_mission(ride: String) -> void:
+	# "car@w2_m01": a chosen mission in that ride (World 2 missions too).
 	var id := str(RIDE_MISSIONS.get(ride, "w1_m01"))
+	if ride.contains("@"):
+		id = ride.get_slice("@", 1)
+		ride = ride.get_slice("@", 0)
 	var entry := Curriculum.mission(id)
 	var tag := "mission %s/%s" % [ride, id]
 	print("--- %s ---" % tag)
@@ -632,7 +638,8 @@ func _play_mission(ride: String) -> void:
 	var screen: Node = hub.call("_open_mission", entry)
 	await _seconds(1.2)
 	await shot("%s_intro" % ride)
-	_check("%s: intro shows the new letters" % tag, screen.find_child("Letter_%s" % str((entry["new"] as Array)[0]), true, false) != null)
+	var first_new: String = str((entry["new"] as Array)[0]) if not (entry["new"] as Array).is_empty() else str(Curriculum.mission_letters(entry)[0])
+	_check("%s: intro shows the new letters" % tag, screen.find_child("Letter_%s" % first_new.replace("@", "_"), true, false) != null)
 	_press(screen, "Go")
 	await _seconds(0.8)
 	_check("%s: practice card" % tag, MissionSession.step == "practice")

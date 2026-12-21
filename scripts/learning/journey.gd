@@ -62,41 +62,67 @@ static func total_stars() -> int:
 	return total
 
 
-static func done_count() -> int:
+## Missions passed: in one World ("letters", "joined") or, with "", in all.
+static func done_count(world: String = "") -> int:
 	var n := 0
 	for id in (_data()["missions"] as Dictionary).keys():
-		if is_passed(str(id)):
+		if not is_passed(str(id)):
+			continue
+		if world.is_empty() or _world_of_id(str(id)) == world:
 			n += 1
 	return n
+
+
+static func _world_of_id(id: String) -> String:
+	return "joined" if id.begins_with("w2_") else "letters"
+
+
+## World 2 opens when World 1 is finished (or the grown-ups open all).
+static func world_unlocked(world: String) -> bool:
+	if world != Curriculum.WORLD_JOINED:
+		return true
+	return ListenManager.is_all_unlocked() or world_done(Curriculum.WORLD_LETTERS)
+
+
+## The World the child is in now: World 2 once World 1 is done.
+static func current_world() -> String:
+	if world_done(Curriculum.WORLD_LETTERS) and Curriculum.is_world_open(Curriculum.WORLD_JOINED):
+		return Curriculum.WORLD_JOINED
+	return Curriculum.WORLD_LETTERS
 
 
 ## A mission opens when the one before it is done (the grown-ups' "open
 ## everything" switch opens all of them too).
 static func is_unlocked(id: String) -> bool:
 	var index := Curriculum.mission_index(id)
-	if index <= 0:
-		return index == 0
+	var world := _world_of_id(id)
+	if index < 0:
+		return false
+	if not world_unlocked(world):
+		return false
+	if index == 0:
+		return true
 	if ListenManager.is_all_unlocked() or is_done(id):
 		return true
-	return is_passed(str(Curriculum.MISSIONS[index - 1]["id"]))
+	return is_passed(str(Curriculum.missions_of(world)[index - 1]["id"]))
 
 
 ## The first mission not passed yet ("" when the World is finished).
-static func next_mission_id() -> String:
-	for entry in Curriculum.MISSIONS:
+static func next_mission_id(world: String = "letters") -> String:
+	for entry in Curriculum.missions_of(world):
 		if not is_passed(str(entry["id"])):
 			return str(entry["id"])
 	return ""
 
 
-static func world_done() -> bool:
-	return next_mission_id().is_empty()
+static func world_done(world: String = "letters") -> bool:
+	return next_mission_id(world).is_empty()
 
 
 ## A revision mission is offered when at least three letters the child has
 ## played are due (same day, 1, 3, 7, 14 days) and one mission is done.
-static func revision_due() -> bool:
-	return done_count() >= 1 and Mastery.due_letters().size() >= REVISION_MIN_LETTERS
+static func revision_due(world: String = "letters") -> bool:
+	return done_count(world) >= 1 and Mastery.due_letters(-999999, world).size() >= REVISION_MIN_LETTERS
 
 
 static func revision_count() -> int:
@@ -104,20 +130,21 @@ static func revision_count() -> int:
 
 
 ## A mission built from due and weak letters (at most 5).
-static func build_revision() -> Dictionary:
-	var entry: Dictionary = Curriculum.REVISION_TEMPLATE.duplicate(true)
+static func build_revision(world: String = "letters") -> Dictionary:
+	var joined := world == Curriculum.WORLD_JOINED
+	var entry: Dictionary = (Curriculum.W2_REVISION_TEMPLATE if joined else Curriculum.REVISION_TEMPLATE).duplicate(true)
 	var letters: Array[String] = []
-	for id in Mastery.due_letters():
+	for id in Mastery.due_letters(-999999, world):
 		if letters.size() >= 4:
 			break
 		letters.append(id)
-	for id in Mastery.weak_letters(3):
+	for id in Mastery.weak_letters(3, world):
 		if letters.size() >= 5:
 			break
 		if not letters.has(id):
 			letters.append(id)
 	if letters.size() < 3:
-		var met := Curriculum.letters_met_through(maxi(0, done_count() - 1))
+		var met := Curriculum.letters_met_through(maxi(0, done_count(world) - 1), world)
 		met.shuffle()
 		for id in met:
 			if letters.size() >= 3:
@@ -130,7 +157,7 @@ static func build_revision() -> Dictionary:
 	for id in letters:
 		for act in Mastery.activities_of(id):
 			seen[str(act)] = int(seen.get(str(act), 0)) + 1
-	var options: Array[String] = Curriculum.REVISION_ACTIVITIES.duplicate()
+	var options: Array[String] = (Curriculum.W2_REVISION_ACTIVITIES if joined else Curriculum.REVISION_ACTIVITIES).duplicate()
 	options.shuffle()
 	options.sort_custom(func(a: String, b: String) -> bool: return int(seen.get(a, 0)) < int(seen.get(b, 0)))
 	entry["practice"] = options[0]
@@ -139,11 +166,13 @@ static func build_revision() -> Dictionary:
 
 ## What Doel suggests on the map: a revision when it is due, else the next
 ## mission.
-static func recommended() -> Dictionary:
-	if revision_due():
-		return build_revision()
-	var id := next_mission_id()
-	return Curriculum.mission(id) if not id.is_empty() else build_revision()
+static func recommended(world: String = "") -> Dictionary:
+	if world.is_empty():
+		world = current_world()
+	if revision_due(world):
+		return build_revision(world)
+	var id := next_mission_id(world)
+	return Curriculum.mission(id) if not id.is_empty() else build_revision(world)
 
 
 ## The child finished a mission. Saves its stars and returns the rewards
@@ -200,7 +229,7 @@ static func complete(entry: Dictionary, result_stars: int, weak_before: Array[St
 static func _mission_rewards(entry: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	var id := str(entry.get("id", ""))
-	if Curriculum.mission_index(id) == 0:
+	if Curriculum.mission_index(id) == 0 and Curriculum.world_of(entry) == Curriculum.WORLD_LETTERS:
 		out.append("flower_garden")
 	if Rewards.DEFS.has("c_" + id):
 		out.append("c_" + id)
@@ -208,7 +237,7 @@ static func _mission_rewards(entry: Dictionary) -> Array[String]:
 		var chapter := int(entry.get("chapter", 0))
 		if Rewards.CHAPTER_REWARDS.has(chapter):
 			out.append(str(Rewards.CHAPTER_REWARDS[chapter]))
-	if bool(entry.get("world_end", false)):
+	if bool(entry.get("world_end", false)) and Curriculum.world_of(entry) == Curriculum.WORLD_LETTERS:
 		out.append("bamboo_bridge")
 		out.append("village_house")
 	return out

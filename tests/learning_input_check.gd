@@ -126,8 +126,13 @@ func _open(id: String, size: Vector2i, rounds: int = 2) -> Node:
 	game.set("activity_id", id)
 	_result = {}
 	game.connect("finished", func(r: Dictionary) -> void: _result = r)
+	# How long the game takes to build and draw its first frame (the
+	# real wait a child sees between steps; the test's own gaps are not).
+	var t0 := Time.get_ticks_usec()
 	_vp.add_child(game)
 	_game = game
+	await RenderingServer.frame_post_draw
+	print("LOAD %s %dx%d %.0f ms" % [id, size.x, size.y, float(Time.get_ticks_usec() - t0) / 1000.0])
 	await _seconds(0.8)
 	return game
 
@@ -494,3 +499,40 @@ func _layout_check(id: String, size: Vector2i) -> void:
 		if is_instance_valid(control) and control.visible and control.modulate.a >= 0.5 and br.intersects(control.get_global_rect().grow(-6.0)):
 			covered.append(str(control.name))
 	_check("%s: Doel's speech bubble covers no answer" % tag, covered.is_empty(), str(covered))
+	# Nor the letter on a board or slate the game keeps clear.
+	var root: Control = _game.get("_root")
+	var xf := root.get_global_transform()
+	var hidden_glyph := false
+	for r: Rect2 in _game.call("_avoid_rects"):
+		var g := Rect2(xf * r.position, xf.basis_xform(r.size))
+		if br.intersects(g.grow(-6.0)):
+			hidden_glyph = true
+	_check("%s: Doel's speech bubble covers no board or slate" % tag, not hidden_glyph)
+	# The answers do not sit on top of each other.
+	var crowded: Array[String] = []
+	var shown: Array[Control] = []
+	for control in controls:
+		if is_instance_valid(control) and control.visible and control.modulate.a >= 0.5:
+			shown.append(control)
+	for i in shown.size():
+		for j in range(i + 1, shown.size()):
+			var a := shown[i].get_global_rect()
+			var b := shown[j].get_global_rect()
+			var cut := a.intersection(b).get_area()
+			if cut > 0.08 * minf(a.get_area(), b.get_area()):
+				crowded.append("%s/%s" % [shown[i].name, shown[j].name])
+	_check("%s: answers do not overlap each other" % tag, crowded.is_empty(), str(crowded))
+	# A hint: Doel flies over to point; her bubble still covers no answer
+	# and no letter on the board.
+	_game.call("_give_hint")
+	await _seconds(1.2)
+	if bubble.visible:
+		br = bubble.get_global_rect()
+		var under: Array[String] = []
+		for control in shown:
+			if br.intersects(control.get_global_rect().grow(-6.0)):
+				under.append(str(control.name))
+		for r: Rect2 in _game.call("_avoid_rects"):
+			if br.intersects(Rect2(xf * r.position, xf.basis_xform(r.size)).grow(-6.0)):
+				under.append("board")
+		_check("%s: the hint bubble covers no answer or letter" % tag, under.is_empty(), str(under))

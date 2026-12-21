@@ -79,6 +79,10 @@ var _round_missed: bool = false
 var _round_locked: bool = false
 var _current: Dictionary = {}   # {"correct": id, "choices": [ids]}
 var _progress_label: Label
+var _again: Button
+## Text grows on small screens (a 960x540 phone shows the board at 0.6x,
+## so a 26 px label would read as 16 px): 1.0 on big screens, up to 1.35.
+var text_boost: float = 1.0
 var _name_hint: Label
 var _end_panel: Control
 
@@ -118,6 +122,21 @@ func _layout() -> void:
 	var scale_value := minf(viewport_size.x / BASE_SIZE.x, viewport_size.y / BASE_SIZE.y)
 	_root.scale = Vector2(scale_value, scale_value)
 	_root.position = (viewport_size - BASE_SIZE * scale_value) * 0.5
+	var boost := clampf(0.8 / maxf(scale_value, 0.01), 1.0, 1.35)
+	if absf(boost - text_boost) > 0.01:
+		text_boost = boost
+		_apply_text_boost()
+
+
+## Small screens: the header, Doel's words and help grow a little.
+func _apply_text_boost() -> void:
+	if _again:
+		_again.add_theme_font_size_override("font_size", int(26.0 * text_boost))
+		_again.custom_minimum_size = Vector2(220, 64) * minf(text_boost, 1.2)
+	if _progress_label:
+		_progress_label.add_theme_font_size_override("font_size", int(30.0 * text_boost))
+	if _doel:
+		_doel.call("set_text_boost", text_boost)
 
 
 # =============================================================================
@@ -300,11 +319,9 @@ func _make_question(count: int) -> Dictionary:
 	var choices: Array[String] = [correct_id]
 	if randf() < LOOK_ALIKE_CHANCE:
 		var twins: Array[String] = []
-		for group in ListenManager.LOOK_ALIKE_GROUPS:
-			if correct_id in group:
-				for other in group:
-					if _pool.has(str(other)) and str(other) != correct_id:
-						twins.append(str(other))
+		for other in Mastery.confusable(correct_id, _pool):
+			if _fits_choice(other, choices):
+				twins.append(other)
 		twins.shuffle()
 		if not twins.is_empty():
 			choices.append(twins[0])
@@ -313,10 +330,26 @@ func _make_question(count: int) -> Dictionary:
 	for candidate in others:
 		if choices.size() >= count:
 			break
-		if not choices.has(candidate):
+		if _fits_choice(candidate, choices):
 			choices.append(candidate)
 	choices.shuffle()
 	return {"correct": correct_id, "choices": choices}
+
+
+## May `candidate` join this round's answers? Never twice, never the same
+## look, and when the child picks by the sound (the letter's name), never
+## two shapes of one letter (بـ and ـب both sound "ba": both would be right).
+func _fits_choice(candidate: String, choices: Array[String], by_sound: bool = true) -> bool:
+	if candidate.is_empty() or choices.has(candidate):
+		return false
+	var text := letter_text(candidate)
+	var base := ListenManager.base_id(candidate)
+	for other in choices:
+		if letter_text(other) == text:
+			return false
+		if by_sound and ListenManager.base_id(other) == base:
+			return false
+	return true
 
 
 ## Due, weak and new letters come up more (Mastery); the last two are skipped.
@@ -379,6 +412,7 @@ func _build_header() -> void:
 	progress_panel.add_child(_progress_label)
 
 	var again := make_button("আবার শোনো", 26, Vector2(220, 64))
+	_again = again
 	again.position = Vector2(36, 28)
 	again.pressed.connect(func() -> void:
 		VoiceLinesScript.stop()
@@ -487,9 +521,23 @@ func make_arabic_label(text: String, size: int, color: Color = COL_DARK_GREEN) -
 	label.text_direction = Control.TEXT_DIRECTION_RTL
 	if UITheme.font_arabic:
 		label.add_theme_font_override("font", UITheme.font_arabic)
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_size_override("font_size", fit_arabic_size(text, size))
 	label.add_theme_color_override("font_color", color)
 	return label
+
+
+## A joined shape (بـ ـبـ) is wider than a lone letter: it is drawn a
+## little smaller, the same in both directions, so it stays inside its
+## bubble or card and is never squeezed.
+static func fit_arabic_size(text: String, size: int, max_width_ratio: float = 1.25) -> int:
+	if text.length() <= 1 or text.contains(" "):
+		return size
+	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var room := float(size) * max_width_ratio
+	if width <= room or width <= 0.0:
+		return size
+	return int(maxf(float(size) * 0.45, float(size) * room / width))
 
 
 func make_bangla_label(text: String, size: int, color: Color) -> Label:

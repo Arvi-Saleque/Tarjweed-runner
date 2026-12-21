@@ -520,11 +520,95 @@ func get_correct_count() -> int:
 
 
 func get_letter(letter_id: String) -> Dictionary:
+	if letter_id.contains(ITEM_SEP):
+		return _form_item(letter_id)
 	return _letter_by_id.get(letter_id, {})
 
 
 func has_letter_audio(letter_id: String) -> bool:
-	return _get_letter_stream(letter_id) != null
+	return _get_letter_stream(base_id(letter_id)) != null
+
+
+# =============================================================================
+# World 2 items: a letter in one of its shapes ("02_ba@initial")
+# =============================================================================
+# A form item is shown in that shape (the font shapes it from the letter and
+# kashidas, nothing is drawn by hand) and sounds like the letter itself:
+# its name is the approved letter recording, nothing new is pronounced.
+
+const ITEM_SEP := "@"
+const ZWNJ := "\u200C"
+var _form_cache: Dictionary = {}
+
+
+## The letter id of an item ("02_ba@final" -> "02_ba"); a letter id as is.
+func base_id(item_id: String) -> String:
+	var at := item_id.find(ITEM_SEP)
+	return item_id if at < 0 else item_id.substr(0, at)
+
+
+## The shape of an item ("isolated" for a plain letter).
+func form_of(item_id: String) -> String:
+	var at := item_id.find(ITEM_SEP)
+	return FORM_ISOLATED if at < 0 else item_id.substr(at + 1)
+
+
+func form_item(letter_id: String, form: String) -> String:
+	return letter_id if form == FORM_ISOLATED else "%s%s%s" % [letter_id, ITEM_SEP, form]
+
+
+## True when the letter joins the letter after it (all but ا د ذ ر ز و).
+func is_connector(letter_id: String) -> bool:
+	return not NON_CONNECTORS.has(base_id(letter_id))
+
+
+## The shapes a letter really has: a non-joining letter has no separate
+## start or middle shape (they look like the plain letter or its end).
+func real_forms(letter_id: String) -> Array[String]:
+	if is_connector(letter_id):
+		return [FORM_INITIAL, FORM_MEDIAL, FORM_FINAL]
+	return [FORM_FINAL]
+
+
+## Letters written together, as one joined group (logical order = reading
+## order, right to left on screen). The font joins what may join; after
+## ا د ذ ر ز و the next letter starts again on its own.
+func joined_text(letter_ids: Array) -> String:
+	var out := ""
+	for id in letter_ids:
+		out += str(get_letter(base_id(str(id))).get("letter", ""))
+	return out
+
+
+## Which shape each letter takes inside a joined group.
+func forms_in_word(letter_ids: Array) -> Array[String]:
+	var out: Array[String] = []
+	for i in letter_ids.size():
+		var joins_before := i > 0 and is_connector(str(letter_ids[i - 1]))
+		var joins_after := i < letter_ids.size() - 1 and is_connector(str(letter_ids[i]))
+		if joins_before and joins_after:
+			out.append(FORM_MEDIAL)
+		elif joins_before:
+			out.append(FORM_FINAL)
+		elif joins_after:
+			out.append(FORM_INITIAL)
+		else:
+			out.append(FORM_ISOLATED)
+	return out
+
+
+func _form_item(item_id: String) -> Dictionary:
+	if _form_cache.has(item_id):
+		return _form_cache[item_id]
+	var base := base_id(item_id)
+	var form := form_of(item_id)
+	if not _letter_by_id.has(base) or not real_forms(base).has(form):
+		return {}
+	var entry := get_letter_in_form(base, form)
+	entry["id"] = item_id
+	entry["base"] = base
+	_form_cache[item_id] = entry
+	return entry
 
 
 func get_missing_audio_ids() -> Array[String]:
@@ -651,6 +735,7 @@ func get_reached_letter_ids() -> Array[String]:
 
 ## Plays one letter's sound; returns false when the file is missing.
 func play_letter_sound(letter_id: String) -> bool:
+	letter_id = base_id(letter_id)
 	if not has_letter_audio(letter_id):
 		return false
 	# Doel finishes her spoken line first, so the two voices never overlap.
@@ -1190,6 +1275,7 @@ func _question_correct_entry(question: Dictionary) -> Dictionary:
 # =============================================================================
 
 func _get_letter_stream(letter_id: String) -> AudioStream:
+	letter_id = base_id(letter_id)
 	if letter_id.is_empty():
 		return null
 	if _audio_cache.has(letter_id):

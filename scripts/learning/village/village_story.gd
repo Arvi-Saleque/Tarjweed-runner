@@ -31,24 +31,37 @@ const STORY: Array = [
 ]
 
 
+## World 2 (হরফের বন্ধুত্ব) goes on with the same village: letters that
+## hold hands, so things in the village get joined up too. The steps count
+## World 2 missions passed.
+const STORY2: Array = [
+	["m2_boats", 2, "জোড়া নৌকা", "দুটো নৌকা দড়িতে হাত ধরেছে, একসাথে খালে ভাসে", "boat"],
+	["m2_kites", 4, "সুতোয় বাঁধা ঘুড়ি", "মাঠের ওপর একই সুতোয় বাঁধা ঘুড়ির সারি উড়ছে", "bunting"],
+	["m2_maktab", 6, "গ্রামের মক্তব", "গ্রামে ছোট্ট মক্তব হলো, বোর্ডে জোড়া হরফ লেখা", "village_house"],
+	["m2_lanterns", 9, "আলোর মালা", "ঘর থেকে দোকান পর্যন্ত আলোর মালা ঝুলছে", "lantern_post"],
+	["m2_boatrace", 12, "নৌকাবাইচ", "খালে নৌকাবাইচ শুরু হলো, মাঝিরা একসাথে বৈঠা টানে", "boat"],
+	["m2_gate", 15, "বন্ধুত্বের তোরণ", "গ্রামের পথে বন্ধুত্বের তোরণ, তাতে জোড়া হরফের সারি", "nagordola"],
+]
+
+
 static func entry(id: String) -> Array:
-	for e: Array in STORY:
+	for e: Array in STORY + STORY2:
 		if str(e[0]) == id:
 			return e
 	return []
 
 
 ## The story step a number of passed missions opens ([] for none).
-static func step_for(done: int) -> Array:
-	for e: Array in STORY:
+static func step_for(done: int, world: String = "letters") -> Array:
+	for e: Array in (STORY2 if world == "joined" else STORY):
 		if int(e[1]) == done:
 			return e
 	return []
 
 
 ## Missions passed -> reward id (for Rewards).
-static func milestones() -> Dictionary:
+static func milestones(world: String = "letters") -> Dictionary:
 	var out := {}
-	for e: Array in STORY:
+	for e: Array in (STORY2 if world == "joined" else STORY):
 		out[int(e[1])] = str(e[0])
 	return out

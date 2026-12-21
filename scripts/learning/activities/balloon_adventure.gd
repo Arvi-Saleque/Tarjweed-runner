@@ -11,8 +11,8 @@ const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
 const COLORS: Array[Color] = [Color("E2373E"), Color("2F8FD9"), Color("3FB36B"), Color("F2B233"), Color("A657D0"), Color("FF7F50"), Color("2EC4B6")]
 const SHIP_X := -6.0
 const LETTER_X := 3.8
-const TOP_Y := 5.4
-const LOW_Y := 1.8
+const TOP_Y := 5.6
+const LOW_Y := 1.0
 
 var _ship: Node3D
 var _tied: Array[Node3D] = []
@@ -47,7 +47,7 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	var palette := COLORS.duplicate()
 	palette.shuffle()
 	var balloon := stage.call("add_mesh", Props3D.balloon(palette[index % palette.size()]),
-		Vector3(LETTER_X + 1.2 * float(index % 2), _lane_y(index, count), -1.0), 1.5) as Node3D
+		Vector3(LETTER_X + 1.6 * float(index % 2), _lane_y(index, count), -1.0), 1.5) as Node3D
 	stage.call("bob", balloon, 0.12, 1.1 + 0.2 * float(index), float(index))
 	return balloon
 
@@ -67,6 +67,11 @@ func _arm_steer() -> void:
 		return
 	var top := screen_at(Vector3(SHIP_X, TOP_Y, -1.0)).y
 	var low := screen_at(Vector3(SHIP_X, LOW_Y, -1.0)).y
+	# The balloon can reach the height of every letter on screen.
+	for r in bubble_rects():
+		if r.position.x > -1000.0:
+			top = minf(top, r.get_center().y)
+			low = maxf(low, r.get_center().y)
 	gesture.call("start_steer", func() -> Vector2: return screen_at(_ship.position + Vector3(0, 0.4, 0)),
 		Vector2(0, 1), top, low, _let_go, _steer_to, "balloon", _tap_letter)
 

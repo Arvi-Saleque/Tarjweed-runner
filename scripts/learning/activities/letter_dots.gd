@@ -144,8 +144,8 @@ func _draw_backdrop(ci: Control, t: float) -> void:
 		StoryArt.draw_text(ci, "?", slate.position + Vector2(528, 76), 44.0, Color(1, 1, 1, 0.8))
 	# Letters built so far, on a little wooden sign.
 	ci.draw_rect(Rect2(Vector2(1150, 470), Vector2(230, 50)), Color("FFF4D6"))
-	StoryArt.draw_text(ci, "বানানো হলো: %s" % KidUI.bn(_built), Vector2(1166, 506), 28.0, StoryArt.WOOD_DARK)
-	StoryArt.draw_text(ci, "নুকতার কার্ড টেনে স্লেটে আনো, বা ছুঁয়ে দাও", Vector2(560, 880), 26.0, Color(1, 1, 1, 0.95))
+	StoryArt.draw_text(ci, "বানানো হলো: %s" % KidUI.bn(_built), Vector2(1166, 506), 28.0 * text_boost, StoryArt.WOOD_DARK)
+	StoryArt.draw_text(ci, "নুকতার কার্ড টেনে স্লেটে আনো, বা ছুঁয়ে দাও", Vector2(800 - 270 * text_boost, 880), 26.0 * text_boost, Color(1, 1, 1, 0.95))
 
 
 func _draw_item(ci: Control, _index: int, letter_id: String, open: float, _t: float) -> void:

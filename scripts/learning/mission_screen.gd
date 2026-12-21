@@ -57,6 +57,16 @@ const ACTIVITIES := {
 	"shop": "res://scripts/learning/activities/little_shop.gd",
 	"home": "res://scripts/learning/activities/guide_doel_home.gd",
 	"teacher": "res://scripts/learning/activities/teacher.gd",
+	# World 2 (হরফের বন্ধুত্ব): one workshop with six hands-on games, and
+	# the memory and teacher games in their joined-letters versions.
+	"join": "res://scripts/learning/activities/join_world.gd",
+	"morph": "res://scripts/learning/activities/join_world.gd",
+	"jtrain": "res://scripts/learning/activities/join_world.gd",
+	"missing": "res://scripts/learning/activities/join_world.gd",
+	"separate": "res://scripts/learning/activities/join_world.gd",
+	"bridge": "res://scripts/learning/activities/join_world.gd",
+	"family": "res://scripts/learning/activities/memory_match.gd",
+	"wrongjoin": "res://scripts/learning/activities/teacher.gd",
 }
 const ACTIVITY_ICONS := {
 	"firefly": "firefly", "boat_race": "boat_race", "butterfly": "butterfly", "trace": "trace",
@@ -64,6 +74,8 @@ const ACTIVITY_ICONS := {
 	"fishing": "ghat", "treasure": "treasure", "nest": "nest", "train": "village", "fruit": "flower",
 	"balloon": "butterfly", "rainbow": "fair", "hideseek": "village", "cloud": "beach", "shop": "fair",
 	"home": "home", "teacher": "certificate",
+	"join": "story", "morph": "trace", "jtrain": "village", "missing": "treasure", "separate": "ghat",
+	"bridge": "village", "family": "album", "wrongjoin": "certificate",
 }
 const STEP_NAMES := {"intro": "পরিচয়", "practice": "খেলা", "run": "অভিযান", "special": "চ্যালেঞ্জ",
 	"check": "নিজে নিজে", "celebrate": "উৎসব"}
@@ -167,7 +179,7 @@ func _ready() -> void:
 	if mission.is_empty():
 		mission = MissionSession.active
 	if MissionSession.active.get("id", "") != mission.get("id", "") or not MissionSession.is_active():
-		MissionSession.start(mission, Mastery.weak_letters(10))
+		MissionSession.start(mission, Mastery.weak_letters(10, Curriculum.world_of(mission)))
 	_steps = ["intro", "practice", "run"]
 	if not str(mission.get("special", "")).is_empty():
 		_steps.append("special")
@@ -296,6 +308,10 @@ func _show_intro() -> void:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 14)
 	panel.add_child(box)
+	var joined := Curriculum.world_of(mission) == Curriculum.WORLD_JOINED
+	if joined:
+		_show_forms_intro(box, shown, is_new)
+		return
 	box.add_child(KidUI.make_label("নতুন বন্ধু হরফ" if is_new else "আগের বন্ধুরা", 38, KidUI.COL_DARK_GREEN))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -326,7 +342,8 @@ func _show_intro() -> void:
 	box.add_child(KidUI.make_label("হরফটা ছুঁয়ে দাও, আবার শুনবে", 24, KidUI.COL_SOFT))
 	# The village story: what this mission will build at home.
 	if not bool(mission.get("revision", false)) and not Journey.is_passed(id):
-		var step := VillageStory.step_for(int(Journey.done_count()) + 1)
+		var world := Curriculum.world_of(mission)
+		var step := VillageStory.step_for(int(Journey.done_count(world)) + 1, world)
 		if not step.is_empty():
 			var story := KidUI.make_label("গ্রামের গল্প: এবার তৈরি হবে %s" % str(step[2]), 28, KidUI.COL_FUN)
 			story.name = "StoryGoal"
@@ -344,6 +361,109 @@ func _show_intro() -> void:
 			get_tree().create_timer(delay + 3.2 * float(i)).timeout.connect(_auto_present.bind(shown[i], weakref(tiles[i])))
 
 
+## World 2: each new shape grows out of its plain letter (the plain letter
+## slides over and turns into its start, middle or end shape), with a
+## little bar that shows where in a word it sits. Tap to see it again.
+func _show_forms_intro(box: VBoxContainer, shown: Array[String], is_new: bool) -> void:
+	_doel.call("say", "intro_forms" if is_new else "intro_review", "", 4.0)
+	box.add_child(KidUI.make_label("নতুন রূপ" if is_new else "আগের রূপগুলো", 38, KidUI.COL_DARK_GREEN))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14 if is_new else 8)
+	box.add_child(row)
+	var count := mini(shown.size(), 8 if is_new else 9)
+	var tile_w := clampf(860.0 / float(maxi(1, count)) - 14.0, 92.0, 210.0)
+	var tiles: Array[Control] = []
+	for i in count:
+		var item_id := shown[i]
+		var morph := MorphTile.new()
+		morph.item_id = item_id
+		morph.custom_minimum_size = Vector2(tile_w, tile_w * 1.25)
+		morph.name = "Letter_%s" % item_id.replace("@", "_")
+		morph.delay = 0.6 + 0.5 * float(i)
+		morph.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+				morph.call("replay")
+				_present_letter(item_id, morph))
+		row.add_child(morph)
+		tiles.append(morph)
+	box.add_child(KidUI.make_label("রূপটা ছুঁয়ে দাও, আবার দেখবে আর শুনবে", 24, KidUI.COL_SOFT))
+	if not bool(mission.get("revision", false)) and not Journey.is_passed(str(mission.get("id", ""))):
+		var step := VillageStory.step_for(int(Journey.done_count(Curriculum.WORLD_JOINED)) + 1, Curriculum.WORLD_JOINED)
+		if not step.is_empty():
+			var story := KidUI.make_label("গ্রামের গল্প: এবার তৈরি হবে %s" % str(step[2]), 28, KidUI.COL_FUN)
+			story.name = "StoryGoal"
+			box.add_child(story)
+	var go := KidUI.make_glossy_button("▶ চলো খেলি", 40, Vector2(340, 100), KidUI.COL_BUTTON)
+	go.name = "Go"
+	go.position = Vector2(630, 720)
+	go.pressed.connect(_next_step)
+	_content.add_child(go)
+	KidUI.breathe(go, 0.04, 1.8)
+	if is_new:
+		var delay := 4.8 if not AgePreset.short_intro() else 2.0
+		for i in tiles.size():
+			get_tree().create_timer(delay + 3.2 * float(i)).timeout.connect(_auto_present.bind(shown[i], weakref(tiles[i])))
+
+
+## A plain letter turning into one of its shapes, and where it sits.
+class MorphTile extends Control:
+	const KidUIRef = preload("res://scripts/ui/kid_ui.gd")
+	var item_id: String = ""
+	var delay: float = 0.6
+	var t: float = 0.0
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+	func replay() -> void:
+		t = 0.0
+		delay = 0.2
+	func _process(d: float) -> void:
+		t += d
+		queue_redraw()
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color("FFFDF4")
+		box.border_color = KidUIRef.COL_PANEL_LINE
+		box.set_border_width_all(4)
+		box.border_width_bottom = 8
+		box.set_corner_radius_all(int(size.x * 0.18))
+		draw_style_box(box, r)
+		var entry: Dictionary = ListenManager.get_letter(item_id)
+		var plain := str(ListenManager.get_letter(ListenManager.base_id(item_id)).get("letter", ""))
+		var shaped := str(entry.get("letter", plain))
+		var f := clampf((t - delay) / 0.9, 0.0, 1.0)
+		f = f * f * (3.0 - 2.0 * f)
+		var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
+		var c := Vector2(size.x * 0.5, size.y * 0.42)
+		var big := size.x * 0.52
+		# The plain letter fades and shrinks away while the shape grows in.
+		if f < 1.0:
+			_glyph(font, plain, c, big, Color(0.12, 0.32, 0.16, 1.0 - f))
+		if f > 0.0:
+			_glyph(font, shaped, c, big, Color(0.12, 0.32, 0.16, f))
+		# Where it sits: a word bar read right to left, its place lit.
+		var form := ListenManager.form_of(item_id)
+		var slot := {"initial": 0, "medial": 1, "final": 2}.get(form, -1) as int
+		var bar_y := size.y * 0.80
+		for k in 3:
+			var x := size.x * (0.78 - 0.28 * float(k))
+			var lit := k == slot and f > 0.5
+			draw_rect(Rect2(x - size.x * 0.11, bar_y, size.x * 0.22, 10), Color("E3A41E") if lit else Color(0.6, 0.55, 0.45, 0.45))
+		var label := "%s · %s" % [str(entry.get("bangla", "")), str(entry.get("form_bn", ""))]
+		var bn: Font = UITheme.font_bangla if UITheme.font_bangla else ThemeDB.fallback_font
+		var fs := int(clampf(size.x * 0.13, 16.0, 26.0))
+		var w := bn.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(bn, Vector2((size.x - w) * 0.5, size.y - 12.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, KidUIRef.COL_INK)
+	func _glyph(font: Font, text: String, c: Vector2, s: float, color: Color) -> void:
+		var fs := int(s)
+		var ts := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		if ts.x > size.x * 0.84:
+			fs = int(float(fs) * size.x * 0.84 / ts.x)
+			ts = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		draw_string(font, c + Vector2(-ts.x * 0.5, font.get_ascent(fs) - ts.y * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
+
+
 func _auto_present(letter_id: String, tile_ref: WeakRef) -> void:
 	var tile := tile_ref.get_ref() as Control
 	if tile and tile.is_inside_tree() and MissionSession.step == "intro" and _activity == null:
@@ -351,13 +471,14 @@ func _auto_present(letter_id: String, tile_ref: WeakRef) -> void:
 
 
 func _present_letter(letter_id: String, tile: Control) -> void:
-	_doel.call("say", "letter_%s" % letter_id, "", 2.4)
+	var form := ListenManager.form_of(letter_id)
+	_doel.call("say", "letter_%s" % ListenManager.base_id(letter_id) if form == "isolated" else "form_%s" % form, "", 2.4)
 	var pulse := create_tween()
 	pulse.tween_property(tile, "scale", Vector2(1.12, 1.12), 0.18)
 	pulse.tween_property(tile, "scale", Vector2.ONE, 0.25)
 	# The Arabic sound comes after Doel's Bangla line (or at once, when the
 	# line has no recording yet and only shows as text).
-	var wait := 1.2 if VoiceLines.has_audio("letter_%s" % letter_id) else 0.25
+	var wait := 1.2 if VoiceLines.has_audio("letter_%s" % ListenManager.base_id(letter_id)) else 0.25
 	get_tree().create_timer(wait).timeout.connect(_play_letter_later.bind(letter_id))
 
 

@@ -25,8 +25,14 @@ const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 
 const BOARD_RECT := Rect2(40, 50, 1520, 820)
 const NODE_SIZE := 104.0
-const CHAPTER_ICONS := {1: "village", 2: "ghat", 3: "tea", 4: "forest", 5: "fair"}
-const CHAPTER_COLORS := {1: Color("6FB24A"), 2: Color("3E8ED0"), 3: Color("2E9C6A"), 4: Color("3F6B34"), 5: Color("D9577A")}
+const CHAPTER_ICONS := {1: "village", 2: "ghat", 3: "tea", 4: "forest", 5: "fair",
+	6: "village", 7: "ghat", 8: "tea", 9: "ghat", 10: "forest", 11: "fair"}
+const CHAPTER_COLORS := {1: Color("6FB24A"), 2: Color("3E8ED0"), 3: Color("2E9C6A"), 4: Color("3F6B34"), 5: Color("D9577A"),
+	6: Color("2E86AB"), 7: Color("3C6FC0"), 8: Color("2E9C9C"), 9: Color("3E8ED0"), 10: Color("3F6B34"), 11: Color("D9577A")}
+
+## The World shown: "letters" (হরফের রাজ্য) or "joined" (হরফের বন্ধুত্ব).
+## Empty: the World the child is in now.
+var world_id: String = ""
 
 var _root: Control
 var _nodes: Dictionary = {}   # mission id -> Button
@@ -48,6 +54,8 @@ static func node_points() -> Array[Vector2]:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if world_id.is_empty():
+		world_id = Journey.current_world()
 	_root = KidUI.make_screen(self, Color(0.04, 0.10, 0.05, 0.5))
 	resized.connect(func() -> void: KidUI.fit_root(self, _root))
 	_build()
@@ -65,7 +73,7 @@ func _build() -> void:
 	page.set("clip", BOARD_RECT.grow(-28))
 	_root.add_child(page)
 
-	var ribbon := KidUI.make_ribbon("হরফের রাজ্য", 560, KidUI.COL_RIBBON, 44)
+	var ribbon := KidUI.make_ribbon(str(Curriculum.world(world_id).get("name", "হরফের রাজ্য")), 560, KidUI.COL_RIBBON, 44)
 	ribbon.position = Vector2(520, 6)
 	_root.add_child(ribbon)
 	var close := KidUI.make_close_button(80.0)
@@ -86,10 +94,12 @@ func _build() -> void:
 	_doel.set("bubble_width", 560.0)
 	_root.add_child(_doel)
 	var line := "journey_hello"
-	if Journey.revision_due():
+	if Journey.revision_due(world_id):
 		line = "journey_revision"
-	elif Journey.done_count() > 0:
+	elif Journey.done_count(world_id) > 0:
 		line = "journey_next"
+	elif world_id == Curriculum.WORLD_JOINED:
+		line = "w2_hello"
 	_doel.call("say", line, "", 4.0)
 
 
@@ -108,14 +118,18 @@ func _build_worlds() -> void:
 		label.position = Vector2(0, 2)
 		label.size = Vector2(118, 40)
 		badge.add_child(label)
+		var reachable := open and Journey.world_unlocked(str(world["id"]))
 		var world_name := KidUI.make_label(str(world["name"]) if open else "শীঘ্রই", 15, Color.WHITE)
 		world_name.position = Vector2(0, 40)
 		world_name.size = Vector2(118, 28)
 		badge.add_child(world_name)
-		if not open:
+		badge.name = "World_%s" % str(world["id"])
+		if not reachable:
 			badge.modulate = Color(1, 1, 1, 0.75)
 			badge.pressed.connect(_wiggle.bind(badge))
 		else:
+			badge.pressed.connect(_show_world.bind(str(world["id"])))
+		if reachable and str(world["id"]) == world_id:
 			var ring := Panel.new()
 			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ring.position = Vector2(-6, -6)
@@ -130,10 +144,11 @@ func _build_worlds() -> void:
 
 func _build_path() -> void:
 	var points := node_points()
-	var next_id := Journey.next_mission_id()
+	var next_id := Journey.next_mission_id(world_id)
 	var chapter_seen := {}
-	for i in Curriculum.MISSIONS.size():
-		var entry: Dictionary = Curriculum.MISSIONS[i]
+	var missions := Curriculum.missions_of(world_id)
+	for i in missions.size():
+		var entry: Dictionary = missions[i]
 		var id := str(entry["id"])
 		var chapter := int(entry["chapter"])
 		var color: Color = CHAPTER_COLORS.get(chapter, KidUI.COL_BUTTON)
@@ -210,10 +225,10 @@ func _build_suggestion() -> void:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
-	var entry := Journey.recommended()
+	var entry := Journey.recommended(world_id)
 	var revision := bool(entry.get("revision", false))
-	if Journey.world_done() and not revision:
-		box.add_child(KidUI.make_label("পুরো রাজ্য জয়!", 30, KidUI.COL_DARK_GREEN))
+	if Journey.world_done(world_id) and not revision:
+		box.add_child(KidUI.make_label("সব বন্ধুত্ব জয়!" if world_id == Curriculum.WORLD_JOINED else "পুরো রাজ্য জয়!", 30, KidUI.COL_DARK_GREEN))
 	box.add_child(KidUI.make_label("দোয়েলের রিভিশন" if revision else "পরের অভিযান", 26, KidUI.COL_SOFT))
 	var title := KidUI.make_label(str(entry.get("title", "")), 30, KidUI.COL_DARK_GREEN)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -272,6 +287,18 @@ func _on_bottom(id: String) -> void:
 func _open_mission(entry: Dictionary) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	mission_requested.emit(entry)
+
+
+## Shows another World's map (a World the child has reached).
+func _show_world(id: String) -> void:
+	if id == world_id:
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	world_id = id
+	_nodes.clear()
+	for child in _root.get_children():
+		child.queue_free()
+	_build()
 
 
 func _wiggle(node: Control) -> void:

@@ -13,6 +13,7 @@ extends RefCounted
 ##   valley   a green hill valley after rain, a river in the middle
 ##   maktab   a bright little maktab classroom (mats, low desks, a board)
 ##   fair     a colourful village fair (mela) with stalls and a wheel
+##   riverbank  two green banks over a slow canal, a bamboo plank bridge
 
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
 
@@ -43,6 +44,8 @@ static func build(stage: Control, kind: String) -> void:
 			_maktab(stage)
 		"fair":
 			_fair(stage)
+		"riverbank":
+			_riverbank(stage)
 		_:
 			_yard(stage)
 
@@ -379,3 +382,24 @@ static func _fair(stage: Control) -> void:
 		stage.call("add_place", "balloons", Vector3(-9.0 + 7.0 * float(k), 0, -4.0), 0.8)
 	_backdrop_trees(stage, -18.0)
 	stage.call("add_clouds", 4, 12.0, -32.0)
+
+
+static func _riverbank(stage: Control) -> void:
+	stage.call("look", Vector3(0.0, 5.2, 13.0), Vector3(0.0, 1.4, -3.0), 46.0)
+	stage.call("set_mood", "day")
+	stage.call("add_ground", Color("7FBF56"))
+	# A slow canal across the middle, two banks, a bamboo plank bridge.
+	stage.call("add_water", Vector3(0, 0.03, -2.2), Vector2(70.0, 5.0), false, Color("3C8FC2"), Color("7FC9DD"))
+	for k in 9:
+		_box(stage, Vector3(0.24, 0.16, 5.6), Vector3(-1.2 + 0.3 * float(k), 0.32, -2.2), Color("C9A26A").darkened(0.06 * float(k % 3)))
+	for x: float in [-1.45, 1.45]:
+		for z: float in [-4.6, 0.2]:
+			_box(stage, Vector3(0.14, 1.4, 0.14), Vector3(x, 0.5, z), Color("8B6A3E"))
+		_box(stage, Vector3(0.08, 0.08, 5.2), Vector3(x, 1.1, -2.2), Color("A47C48"))
+	stage.call("add_village", "house_mud", Vector3(-9.0, 0, -9.5), 0.9, 0.4)
+	stage.call("add_village", "house_tin", Vector3(8.5, 0, -9.0), 0.8, -0.3)
+	stage.call("add_village", "banana", Vector3(-12.0, 0, -6.0), 0.9)
+	stage.call("add_village", "mango", Vector3(12.0, 0, -6.5), 0.9)
+	_backdrop_trees(stage, -16.0)
+	_scatter(stage, 21, 30, Rect2(-14, 1.5, 28, 6), ["kit_grass", "kit_flower_yellow", "kit_grass", "kit_flower_purple"])
+	stage.call("add_clouds", 4, 12.0, -30.0)

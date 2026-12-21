@@ -25,6 +25,13 @@ var _drag_from: Vector2 = Vector2.ZERO
 var _drag_grab: Vector2 = Vector2.ZERO
 var _drag_moved: bool = false
 const SLATE := Rect2(740, 230, 300, 300)
+## দোয়েলের ভুল ধরো (World 2): Doel writes two letters together, sometimes
+## right, sometimes wrong: letters that should hold hands written apart, or
+## a joining stroke after ا د ذ ر ز و (which never join the next letter).
+## Both are real letters and real Unicode joining controls (ZWNJ, kashida),
+## so nothing is drawn by hand.
+var joined_mode: bool = false
+var _texts: Dictionary = {}   # card id -> the group as Doel wrote it
 
 
 class Board extends Control:
@@ -39,12 +46,26 @@ class Board extends Control:
 
 
 func _ready() -> void:
+	joined_mode = activity_id == "wrongjoin"
+	if joined_mode:
+		if game_title.is_empty():
+			game_title = "দোয়েলের ভুল ধরো"
+		var shapes: Array[String] = []
+		for id in pool_override:
+			var base := ListenManager.base_id(id)
+			if ListenManager.is_connector(base):
+				shapes.append(id if id.contains("@") else ListenManager.form_item(base, "initial"))
+		if shapes.is_empty():
+			shapes.assign(["02_ba@initial", "24_mim@initial", "23_lam@initial"])
+		pool_override = shapes
 	if game_title.is_empty():
 		game_title = "আজ তুমি শিক্ষক"
 	if not mission_mode:
 		rounds_total = 6
 	skill = Mastery.SKILL_PRACTICE
 	super._ready()
+	# One Doel only: the helper is the pupil holding up the card.
+	_doel.call("set_home", Vector2(570, 480), 1.6)
 
 
 func _build_scene() -> void:
@@ -84,6 +105,9 @@ func _start_round(question: Dictionary) -> void:
 	_fixing = false
 	_yes.visible = true
 	_no.visible = true
+	if joined_mode:
+		_make_joined_round(correct)
+		return
 	if randf() < 0.5:
 		_shown_id = correct
 	else:
@@ -93,12 +117,46 @@ func _start_round(question: Dictionary) -> void:
 		_shown_id = str(others[randi() % others.size()]) if not others.is_empty() else correct
 
 
+## The group Doel writes this round (the answer letter joins its partner).
+func _make_joined_round(correct: String) -> void:
+	_texts.clear()
+	var base := ListenManager.base_id(correct)
+	var partner := "03_ta" if base != "03_ta" else "02_ba"
+	for id in _pool:
+		var b := ListenManager.base_id(id)
+		if b != base and randf() < 0.6:
+			partner = b
+			break
+	var loner := ""
+	if randf() < 0.4:
+		var loners: Array[String] = ListenManager.NON_CONNECTORS.duplicate()
+		loner = loners[randi() % loners.size()]
+	var right_text := ListenManager.joined_text([base, partner])
+	var apart := str(ListenManager.get_letter(base).get("letter", "")) + ListenManager.ZWNJ + str(ListenManager.get_letter(partner).get("letter", ""))
+	_texts[correct] = right_text
+	_texts["wrong:apart"] = apart
+	if not loner.is_empty():
+		# With a letter that never joins: written right it stands alone;
+		# Doel's wrong one pulls a joining stroke out of it.
+		var loner_glyph := str(ListenManager.get_letter(loner).get("letter", ""))
+		_texts[correct] = loner_glyph + right_text
+		_texts["wrong:apart"] = loner_glyph + apart
+		_texts["wrong:loner"] = loner_glyph + ListenManager.TATWEEL + right_text
+	if randf() < 0.5:
+		_shown_id = correct
+	else:
+		_shown_id = "wrong:loner" if _texts.has("wrong:loner") and randf() < 0.6 else "wrong:apart"
+
+
+func letter_text(letter_id: String) -> String:
+	if _texts.has(letter_id):
+		return str(_texts[letter_id])
+	return super.letter_text(letter_id)
+
+
 func _draw_board(ci: Control, t: float) -> void:
 	if _current.is_empty():
 		return
-	var c := Vector2(800, 420)
-	# Doel, big, holding up the card.
-	StoryArt.doel(ci, c + Vector2(-230, 60), 1.6, "cheer" if _round_locked else ("think" if _fixing else "happy"), t)
 	var card := SLATE
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color("FFFDF3")
@@ -111,14 +169,17 @@ func _draw_board(ci: Control, t: float) -> void:
 	var shown := letter_text(_shown_id)
 	if _reveal > 0.0:
 		shown = letter_text(str(_current.get("correct", "")))
-	StoryArt.letter_glyph(ci, shown, card.get_center(), 190.0, Color("1E5128"))
+	StoryArt.letter_glyph(ci, shown, card.get_center(), 190.0 if not joined_mode else 150.0, Color("1E5128"))
 	var pill := StyleBoxFlat.new()
 	pill.bg_color = Color(1, 0.98, 0.9, 0.95)
 	pill.border_color = Color("9B7445")
 	pill.set_border_width_all(3)
 	pill.set_corner_radius_all(26)
 	ci.draw_style_box(pill, Rect2(480, 118, 640, 64))
-	StoryArt.draw_text(ci, "এবার ঠিক কার্ডটা দোয়েলের বোর্ডে দাও" if _fixing else "দোয়েল কি ঠিক কার্ড দেখাল?", Vector2(520, 164), 34.0, Color("1E5128"))
+	var ask := "দোয়েল কি ঠিক কার্ড দেখাল?"
+	if joined_mode:
+		ask = "দোয়েল কি ঠিক করে জুড়েছে?"
+	StoryArt.draw_text(ci, "এবার ঠিক কার্ডটা দোয়েলের বোর্ডে দাও" if _fixing else ask, Vector2(520, 164), 34.0, Color("1E5128"))
 	if _fixing:
 		ci.draw_arc(card.get_center(), 175.0 + 6.0 * sin(t * 4.0), 0.0, TAU, 40, Color(1, 0.9, 0.4, 0.8), 6.0)
 
@@ -128,6 +189,14 @@ func _choice_control(letter_id: String) -> Control:
 		var index := _card_ids.find(letter_id)
 		return _cards[index] if index >= 0 else null
 	return _yes if _shown_id == str(_current.get("correct", "")) else _no
+
+
+## Doel's bubble keeps off the slate, so the letter is never covered.
+func _avoid_rects() -> Array[Rect2]:
+	var out := super._avoid_rects()
+	out.append(SLATE)
+	out.append(Rect2(480, 118, 640, 64))
+	return out
 
 
 func _avoid_controls() -> Array[Control]:
@@ -145,8 +214,12 @@ func _start_fix() -> void:
 	_no.visible = false
 	var correct := str(_current.get("correct", ""))
 	var ids: Array[String] = [correct, _shown_id]
+	if joined_mode:
+		for id in _texts.keys():
+			if ids.size() < 3 and not ids.has(str(id)):
+				ids.append(str(id))
 	for id in _pool:
-		if ids.size() >= 3:
+		if ids.size() >= 3 or joined_mode:
 			break
 		if not ids.has(id):
 			ids.append(id)

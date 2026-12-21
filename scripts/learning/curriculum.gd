@@ -38,8 +38,8 @@ const SHADDAH := "\u0651"
 const WORLDS: Array[Dictionary] = [
 	{"id": "letters", "num": 1, "name": "হরফের রাজ্য", "topic": "২৮টি আরবি হরফ চেনা",
 		"type": "letter", "status": STATUS_PLAYABLE, "color": Color("4C9A3F")},
-	{"id": "joined", "num": 2, "name": "জোড়া হরফের নদী", "topic": "শব্দের শুরু, মাঝ ও শেষের রূপ",
-		"type": "joined", "status": STATUS_PLANNED, "color": Color("2E86AB")},
+	{"id": "joined", "num": 2, "name": "হরফের বন্ধুত্ব", "topic": "হরফ জোড়া: শুরু, মাঝ ও শেষের রূপ",
+		"type": "joined", "status": STATUS_PLAYABLE, "color": Color("2E86AB")},
 	{"id": "harakat", "num": 3, "name": "হরকতের বাগান", "topic": "যবর, যের, পেশ",
 		"type": "harakat", "status": STATUS_PLANNED, "color": Color("D98E1F")},
 	{"id": "tanween", "num": 4, "name": "তানভীনের পাহাড়", "topic": "দুই যবর, দুই যের, দুই পেশ",
@@ -137,6 +137,117 @@ const REVISION_TEMPLATE := {
 	"check": 5, "scene": "field", "revision": true,
 }
 
+# =============================================================================
+# World 2: হরফের বন্ধুত্ব (letters joined: start, middle and end shapes)
+# =============================================================================
+# Items are a letter in one shape: "02_ba@initial" (ListenManager form
+# items). The shapes come from the font's standard Arabic joining (Unicode
+# letters plus kashida), never drawn by hand; a letter's sound is its own
+# approved recording. ا د ذ ر ز و never join the next letter, so they only
+# have an end shape. No harakat and no word reading here: that is later.
+# Missions go start shapes -> end shapes -> middle shapes -> the other
+# letters' shapes -> one final check with no help.
+
+const WORLD_JOINED := "joined"
+const W2_CHAPTERS: Array[Dictionary] = [
+	{"num": 6, "name": "শুরুর রূপ", "stage": 1, "scene": "field"},
+	{"num": 7, "name": "শেষের রূপ", "stage": 2, "scene": "river"},
+	{"num": 8, "name": "মাঝের রূপ", "stage": 3, "scene": "tea"},
+	{"num": 9, "name": "ঘাটের হরফ", "stage": 2, "scene": "river"},
+	{"num": 10, "name": "পাহাড় আর বন", "stage": 4, "scene": "forest"},
+	{"num": 11, "name": "বন্ধুত্বের মেলা", "stage": 5, "scene": "fair"},
+]
+
+const W2_MISSIONS: Array[Dictionary] = [
+	# --- 6. শুরুর রূপ: ب ت ن م ل at the start of a joined group ---
+	{"id": "w2_m01", "world": "joined", "chapter": 6, "title": "দুই বন্ধুর দেখা", "kind": "bridge",
+		"new": ["02_ba@initial", "03_ta@initial", "25_nun@initial"], "review": [],
+		"practice": "join", "special": "morph", "ride": "runner", "check": 4, "scene": "field"},
+	{"id": "w2_m02", "world": "joined", "chapter": 6, "title": "কে হাত ধরে না?", "kind": "delivery",
+		"new": ["24_mim@initial", "23_lam@initial"], "review": ["02_ba@initial", "03_ta@initial"],
+		"practice": "bridge", "special": "fishing", "ride": "bike", "check": 5, "scene": "market"},
+	{"id": "w2_m03", "world": "joined", "chapter": 6, "title": "শুরুর রূপের উৎসব", "kind": "festival",
+		"new": [], "review": ["02_ba@initial", "03_ta@initial", "25_nun@initial", "24_mim@initial", "23_lam@initial"],
+		"practice": "family", "special": "jtrain", "ride": "car", "check": 6, "scene": "fair", "chapter_end": true},
+	# --- 7. শেষের রূপ ---
+	{"id": "w2_m04", "world": "joined", "chapter": 7, "title": "নৌকার শেষ মাথা", "kind": "delivery",
+		"new": ["02_ba@final", "03_ta@final", "25_nun@final"], "review": ["02_ba@initial", "25_nun@initial"],
+		"practice": "morph", "special": "join", "ride": "boat", "check": 5, "scene": "river"},
+	{"id": "w2_m05", "world": "joined", "chapter": 7, "title": "যারা একা একা থাকে", "kind": "treasure",
+		"new": ["24_mim@final", "23_lam@final", "01_alif@final", "10_ra@final"], "review": ["02_ba@final", "03_ta@final"],
+		"practice": "bridge", "special": "treasure", "ride": "car", "check": 5, "scene": "river"},
+	{"id": "w2_m06", "world": "joined", "chapter": 7, "title": "শেষের রূপের উৎসব", "kind": "festival",
+		"new": [], "review": ["02_ba@final", "03_ta@final", "25_nun@final", "24_mim@final", "23_lam@final", "01_alif@final", "10_ra@final"],
+		"practice": "separate", "special": "family", "ride": "boat", "check": 6, "scene": "fair", "chapter_end": true},
+	# --- 8. মাঝের রূপ ---
+	{"id": "w2_m07", "world": "joined", "chapter": 8, "title": "মাঝখানের বন্ধু", "kind": "bridge",
+		"new": ["02_ba@medial", "03_ta@medial", "25_nun@medial"], "review": ["02_ba@initial", "03_ta@final"],
+		"practice": "morph", "special": "missing", "ride": "bike", "check": 5, "scene": "tea"},
+	{"id": "w2_m08", "world": "joined", "chapter": 8, "title": "লম্বা হরফের ট্রেন", "kind": "plane",
+		"new": ["24_mim@medial", "23_lam@medial"], "review": ["02_ba@medial", "25_nun@medial", "03_ta@final"],
+		"practice": "jtrain", "special": "separate", "ride": "plane", "check": 5, "scene": "hills"},
+	{"id": "w2_m09", "world": "joined", "chapter": 8, "title": "মাঝের রূপের উৎসব", "kind": "festival",
+		"new": [], "review": ["02_ba@medial", "03_ta@medial", "25_nun@medial", "24_mim@medial", "23_lam@medial", "24_mim@initial", "23_lam@final"],
+		"practice": "wrongjoin", "special": "missing", "ride": "runner", "check": 6, "scene": "fair", "chapter_end": true},
+	# --- 9. ঘাটের হরফ: س د ف ك و ي ج ---
+	{"id": "w2_m10", "world": "joined", "chapter": 9, "title": "ঘাটে নৌকা জোড়া", "kind": "delivery",
+		"new": ["12_sin@initial", "12_sin@medial", "12_sin@final", "20_fa@initial", "20_fa@final", "08_dal@final"],
+		"review": ["02_ba@medial", "24_mim@final"],
+		"practice": "join", "special": "balloon", "ride": "boat", "check": 6, "scene": "river"},
+	{"id": "w2_m11", "world": "joined", "chapter": 9, "title": "জেলের জাল", "kind": "treasure",
+		"new": ["22_kaf@initial", "22_kaf@final", "28_ya@initial", "28_ya@final", "05_jim@initial", "05_jim@medial", "26_waw@final"],
+		"review": ["12_sin@final", "20_fa@initial"],
+		"practice": "separate", "special": "bridge", "ride": "boat", "check": 6, "scene": "river"},
+	{"id": "w2_m12", "world": "joined", "chapter": 9, "title": "ঘাটের উৎসব", "kind": "festival",
+		"new": [], "review": ["12_sin@initial", "20_fa@final", "22_kaf@initial", "28_ya@final", "05_jim@initial", "08_dal@final", "26_waw@final"],
+		"practice": "family", "special": "wrongjoin", "ride": "car", "check": 7, "scene": "fair", "chapter_end": true},
+	# --- 10. পাহাড় আর বন: the other letters ---
+	{"id": "w2_m13", "world": "joined", "chapter": 10, "title": "চা বাগানের জোড়া হরফ", "kind": "plane",
+		"new": ["04_tha@initial", "07_kha@initial", "13_shin@medial", "19_ghain@initial", "21_qaf@final", "09_dhal@final", "11_zay@final"],
+		"review": ["03_ta@initial", "05_jim@medial"],
+		"practice": "missing", "special": "jtrain", "ride": "plane", "check": 6, "scene": "tea"},
+	{"id": "w2_m14", "world": "joined", "chapter": 10, "title": "সুন্দরবনের জোড়া হরফ", "kind": "fireflies",
+		"new": ["27_ha@initial", "06_hha@initial", "14_sad@medial", "15_dad@final", "16_taa@initial", "17_zaa@medial", "18_ain@initial", "18_ain@final"],
+		"review": ["07_kha@initial", "19_ghain@initial"],
+		"practice": "morph", "special": "separate", "ride": "boat", "check": 6, "scene": "forest"},
+	# --- 11. বন্ধুত্বের মেলা: everything, then the check alone ---
+	{"id": "w2_m15", "world": "joined", "chapter": 11, "title": "হরফের বন্ধুত্বের মহামেলা", "kind": "festival",
+		"new": [], "review": ["*"],
+		"practice": "jtrain", "special": "missing", "ride": "car", "check": 12, "scene": "fair",
+		"chapter_end": true, "world_end": true},
+]
+
+const W2_REVISION_TEMPLATE := {
+	"id": "revision_w2", "world": "joined", "chapter": 0, "title": "দোয়েলের রূপের রিভিশন", "kind": "fireflies",
+	"new": [], "review": [], "practice": "morph", "special": "", "ride": "",
+	"check": 5, "scene": "river", "revision": true,
+}
+## World 2 activities a revision can use.
+const W2_REVISION_ACTIVITIES: Array[String] = ["morph", "join", "missing", "separate", "jtrain", "fishing", "balloon", "treasure"]
+
+
+static func world_of(entry: Dictionary) -> String:
+	return str(entry.get("world", WORLD_LETTERS))
+
+
+## A World's missions in order.
+static func missions_of(world_id: String) -> Array[Dictionary]:
+	return W2_MISSIONS if world_id == WORLD_JOINED else MISSIONS
+
+
+static func chapters_of(world_id: String) -> Array[Dictionary]:
+	return W2_CHAPTERS if world_id == WORLD_JOINED else CHAPTERS
+
+
+## Every World 2 item (a letter in each shape it really has).
+static func joined_items() -> Array[String]:
+	var out: Array[String] = []
+	for letter: Dictionary in ListenManager.get_all_letters():
+		for form in ListenManager.real_forms(str(letter["id"])):
+			out.append(ListenManager.form_item(str(letter["id"]), form))
+	return out
+
+
 ## Activity ids -> Bangla names (mission cards, parent report).
 const ACTIVITY_NAMES := {
 	"firefly": "জোনাকি ধরো", "boat_race": "নৌকা বাইচ", "butterfly": "প্রজাপতি ধরো",
@@ -146,6 +257,8 @@ const ACTIVITY_NAMES := {
 	"fruit": "ফলের বাগান", "balloon": "বেলুনের অভিযান", "rainbow": "রংধনু তৈরি",
 	"hideseek": "লুকোচুরি", "cloud": "মেঘ সরাও", "shop": "ছোট্ট দোকান",
 	"home": "দোয়েলের বাড়ি", "teacher": "আজ তুমি শিক্ষক",
+	"join": "হরফের বন্ধুত্ব", "morph": "রূপ বদল", "jtrain": "জোড়া হরফের ট্রেন", "missing": "হারানো হরফ",
+	"separate": "বিচ্ছিন্ন করো", "bridge": "সঠিক সেতু", "family": "হরফের পরিবার", "wrongjoin": "দোয়েলের ভুল ধরো",
 }
 ## Activities a revision can use (a letter comes back in a game where it
 ## was not found before: recall across activities).
@@ -165,21 +278,24 @@ static func world(id: String) -> Dictionary:
 
 
 static func mission(id: String) -> Dictionary:
-	for entry in MISSIONS:
-		if str(entry["id"]) == id:
-			return entry
+	for list in [MISSIONS, W2_MISSIONS]:
+		for entry: Dictionary in list:
+			if str(entry["id"]) == id:
+				return entry
 	return {}
 
 
+## The mission's place within its own World (0-based), -1 when unknown.
 static func mission_index(id: String) -> int:
-	for i in MISSIONS.size():
-		if str(MISSIONS[i]["id"]) == id:
-			return i
+	for list in [MISSIONS, W2_MISSIONS]:
+		for i in (list as Array).size():
+			if str(list[i]["id"]) == id:
+				return i
 	return -1
 
 
 static func chapter(num: int) -> Dictionary:
-	for entry in CHAPTERS:
+	for entry in CHAPTERS + W2_CHAPTERS:
 		if int(entry["num"]) == num:
 			return entry
 	return {}
@@ -187,7 +303,7 @@ static func chapter(num: int) -> Dictionary:
 
 static func missions_of_chapter(num: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for entry in MISSIONS:
+	for entry in MISSIONS + W2_MISSIONS:
 		if int(entry["chapter"]) == num:
 			out.append(entry)
 	return out
@@ -201,19 +317,27 @@ static func mission_letters(entry: Dictionary) -> Array[String]:
 			out.append(str(id))
 	for id in entry.get("review", []):
 		if str(id) == "*":
-			for letter: Dictionary in ListenManager.get_all_letters():
-				if not out.has(str(letter["id"])):
-					out.append(str(letter["id"]))
+			if world_of(entry) == WORLD_JOINED:
+				# The whole World: every shape taught in its missions.
+				for m in W2_MISSIONS:
+					for item in m.get("new", []):
+						if not out.has(str(item)):
+							out.append(str(item))
+			else:
+				for letter: Dictionary in ListenManager.get_all_letters():
+					if not out.has(str(letter["id"])):
+						out.append(str(letter["id"]))
 		elif not out.has(str(id)):
 			out.append(str(id))
 	return out
 
 
-## Letters the child has met by the end of a mission (for choices and pools).
-static func letters_met_through(index: int) -> Array[String]:
+## Letters (or shapes) the child has met by the end of a mission.
+static func letters_met_through(index: int, world_id: String = WORLD_LETTERS) -> Array[String]:
+	var list := missions_of(world_id)
 	var out: Array[String] = []
-	for i in range(0, mini(index + 1, MISSIONS.size())):
-		for id in mission_letters(MISSIONS[i]):
+	for i in range(0, mini(index + 1, list.size())):
+		for id in mission_letters(list[i]):
 			if not out.has(id):
 				out.append(id)
 	return out
@@ -253,11 +377,15 @@ static func world_items(id: String) -> Array[Dictionary]:
 		"leen":
 			for letter in letters:
 				out.append(_planned(id, "%s_leen_ya" % letter["id"], str(letter["letter"]) + HARAKAT["fatha"] + "\u064A" + SUKOON))
-		"joined":
-			for letter in letters:
-				var letter_id := str(letter["id"])
-				for form in ["initial", "medial", "final"]:
-					out.append(_planned(id, "%s_%s" % [letter_id, form], str(ListenManager.get_letter_in_form(letter_id, form).get("letter", ""))))
+		WORLD_JOINED:
+			# Shapes from the standard Unicode joining of the 28 letters (the
+			# font shapes them), each sounding as its own approved letter
+			# recording: nothing here is new teaching content to verify.
+			for item_id in joined_items():
+				var base := ListenManager.base_id(item_id)
+				out.append({"id": item_id, "type": "joined", "text": str(ListenManager.get_letter(item_id).get("letter", "")),
+					"audio": "res://assets/Audio/letters/%s" % base, "verified": true,
+					"has_audio": ListenManager.has_letter_audio(base)})
 		"reading":
 			pass   # words come from the teacher's own list later
 	return out

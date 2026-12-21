@@ -313,12 +313,14 @@ static func state_name(letter_id: String) -> String:
 
 
 ## Letters whose revision day has come (played before), most urgent first.
-static func due_letters(day: int = -999999) -> Array[String]:
+static func due_letters(day: int = -999999, world: String = "letters") -> Array[String]:
 	if day == -999999:
 		day = today()
 	var rows: Array = []
 	var letters := all_records()
 	for letter_id in letters.keys():
+		if world != "*" and world_of(str(letter_id)) != world:
+			continue
 		var rec: Dictionary = letters[letter_id]
 		if (rec.get("recent", []) as Array).is_empty():
 			continue
@@ -333,10 +335,12 @@ static func due_letters(day: int = -999999) -> Array[String]:
 
 
 ## The `count` letters that need help most (tried at least twice).
-static func weak_letters(count: int = 5) -> Array[String]:
+static func weak_letters(count: int = 5, world: String = "letters") -> Array[String]:
 	var rows: Array = []
 	var letters := all_records()
 	for letter_id in letters.keys():
+		if world != "*" and world_of(str(letter_id)) != world:
+			continue
 		var rec: Dictionary = letters[letter_id]
 		if (rec.get("recent", []) as Array).size() < 2:
 			continue
@@ -369,6 +373,8 @@ static func top_confusion(letter_id: String) -> String:
 ## Look-alike or sound-alike partners worth putting next to `letter_id`:
 ## the child's own mix-ups first, then the game's look-alike groups.
 static func confusable(letter_id: String, pool: Array[String] = []) -> Array[String]:
+	if letter_id.contains("@"):
+		return _confusable_form(letter_id, pool)
 	var out: Array[String] = []
 	var conf: Variant = get_record(letter_id).get("conf", {})
 	if conf is Dictionary:
@@ -387,12 +393,41 @@ static func confusable(letter_id: String, pool: Array[String] = []) -> Array[Str
 	return out
 
 
+## A shape's partners: the same shape of look-alike letters (بـ تـ نـ),
+## then the letter's own other shapes (بـ ـبـ ـب), the child's mix-ups first.
+static func _confusable_form(item_id: String, pool: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	var conf: Variant = get_record(item_id).get("conf", {})
+	if conf is Dictionary:
+		for other in (conf as Dictionary).keys():
+			if pool.is_empty() or pool.has(str(other)):
+				out.append(str(other))
+	var base := ListenManager.base_id(item_id)
+	var form := ListenManager.form_of(item_id)
+	for group in ListenManager.LOOK_ALIKE_GROUPS:
+		if base in group:
+			for other in group:
+				var id := ListenManager.form_item(str(other), form)
+				if str(other) != base and not out.has(id) and not ListenManager.get_letter(id).is_empty() and (pool.is_empty() or pool.has(id)):
+					out.append(id)
+	for other_form in ListenManager.real_forms(base):
+		var id := ListenManager.form_item(base, other_form)
+		if id != item_id and not out.has(id) and (pool.is_empty() or pool.has(id)):
+			out.append(id)
+	return out
+
+
+## World of an id: "joined" for a World 2 shape, else "letters".
+static func world_of(id: String) -> String:
+	return "joined" if id.contains("@") else "letters"
+
+
 ## Weighted pick of a letter from `pool`: due and weak letters come up
 ## more, the last ones played are skipped.
 static func pick(pool: Array[String], recent: Array[String] = []) -> String:
 	if pool.is_empty():
 		return ""
-	var due := due_letters()
+	var due := due_letters(-999999, "*")
 	var bag: Array[String] = []
 	for id in pool:
 		if recent.has(id) and pool.size() > recent.size():

@@ -59,7 +59,14 @@ static func make_arabic_label(text: String, size: int, color: Color) -> Label:
 	label.text_direction = Control.TEXT_DIRECTION_RTL
 	if UITheme.font_arabic:
 		label.add_theme_font_override("font", UITheme.font_arabic)
-	label.add_theme_font_size_override("font_size", size)
+	# A joined shape is wider than a lone letter: drawn smaller, never squeezed.
+	var fit := size
+	if text.length() > 1 and not text.contains(" "):
+		var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
+		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		if width > float(size) * 1.25:
+			fit = int(maxf(float(size) * 0.45, float(size) * 1.25 * float(size) / width))
+	label.add_theme_font_size_override("font_size", fit)
 	label.add_theme_color_override("font_color", color)
 	return label
 

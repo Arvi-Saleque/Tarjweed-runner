@@ -66,6 +66,28 @@ const DEFS := {
 	"c_w1_m15": ["collect", "নদীর ঝিনুক", "", "shell"],
 	"c_w1_m16": ["collect", "বাঘের পায়ের ছাপ", "", "paw"],
 	"c_w1_m17": ["collect", "রাজ্যের মুকুট", "", "crown"],
+	# World 2: হরফের বন্ধুত্ব
+	"m2_boats": ["milestone", "জোড়া নৌকা", "বন্ধুত্বের ২টা মিশন শেষে", "boat"],
+	"m2_kites": ["milestone", "সুতোয় বাঁধা ঘুড়ি", "বন্ধুত্বের ৪টা মিশন শেষে", "bunting"],
+	"m2_maktab": ["milestone", "গ্রামের মক্তব", "বন্ধুত্বের ৬টা মিশন শেষে", "village_house"],
+	"m2_lanterns": ["milestone", "আলোর মালা", "বন্ধুত্বের ৯টা মিশন শেষে", "lantern_post"],
+	"m2_boatrace": ["milestone", "নৌকাবাইচ", "বন্ধুত্বের ১২টা মিশন শেষে", "boat"],
+	"m2_gate": ["milestone", "বন্ধুত্বের তোরণ", "বন্ধুত্বের ১৫টা মিশন শেষে", "nagordola"],
+	"c_w2_m01": ["collect", "বন্ধুত্বের সুতো", "", "rope"],
+	"c_w2_m02": ["collect", "নীল রত্ন", "", "gem_green"],
+	"c_w2_m03": ["collect", "শুরুর তারা", "", "star"],
+	"c_w2_m04": ["collect", "নৌকার বৈঠা", "", "stick"],
+	"c_w2_m05": ["collect", "একলা ঝিনুক", "", "shell"],
+	"c_w2_m06": ["collect", "শেষের ফুল", "", "flower"],
+	"c_w2_m07": ["collect", "মাঝের পালক", "", "feather"],
+	"c_w2_m08": ["collect", "ট্রেনের টিকিট", "", "ticket"],
+	"c_w2_m09": ["collect", "মাঝের লাল রত্ন", "", "gem_red"],
+	"c_w2_m10": ["collect", "ঘাটের পাল", "", "sail"],
+	"c_w2_m11": ["collect", "জেলের মাছ", "", "fish"],
+	"c_w2_m12": ["collect", "ঘাটের চিঠি", "", "letter"],
+	"c_w2_m13": ["collect", "পাহাড়ের পাতা", "", "leaf"],
+	"c_w2_m14": ["collect", "বনের জোনাকি", "", "firefly"],
+	"c_w2_m15": ["collect", "বন্ধুত্বের মুকুট", "", "crown"],
 }
 const CHAPTER_REWARDS := {1: "jackfruit_tree", 2: "lotus_pond", 3: "swing", 4: "palm_tree"}
 const REVISION_REWARDS: Array[String] = ["bunting", "lantern_post", "bird_house", "firefly_jar"]
@@ -74,6 +96,7 @@ const STAR_PREFIX := "star_"
 ## see VillageStory). Areas a save already has are never taken away.
 const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 static var MILESTONES: Dictionary = VillageStory.milestones()
+static var MILESTONES_W2: Dictionary = VillageStory.milestones("joined")
 
 
 static func _data() -> Dictionary:
@@ -109,11 +132,16 @@ static func grant(id: String) -> bool:
 ## Opens every village area the missions done so far have earned (also for
 ## saves from before the areas existed). Returns the new ones.
 static func grant_milestones() -> Array[String]:
-	var done := int(load("res://scripts/learning/journey.gd").done_count())
+	var journey: Script = load("res://scripts/learning/journey.gd")
 	var out: Array[String] = []
+	var done := int(journey.call("done_count", "letters"))
 	for need in MILESTONES.keys():
 		if done >= int(need) and grant(str(MILESTONES[need])):
 			out.append(str(MILESTONES[need]))
+	var done2 := int(journey.call("done_count", "joined"))
+	for need in MILESTONES_W2.keys():
+		if done2 >= int(need) and grant(str(MILESTONES_W2[need])):
+			out.append(str(MILESTONES_W2[need]))
 	return out
 
 
