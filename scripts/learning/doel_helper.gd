@@ -71,9 +71,11 @@ func say(id: String, letter_id: String = "", seconds: float = 3.4) -> void:
 
 
 func offer_help() -> void:
+	if _pointing:
+		go_home()  # offer help from Doel's own corner, never over an answer
 	say("hint_offer")
 	_help.visible = true
-	_help.position = _pos + Vector2(-20, -200)
+	_help.position = _target + Vector2(-20, -200)
 
 
 func hide_help() -> void:
@@ -178,7 +180,7 @@ func _process(delta: float) -> void:
 			if _pointing and _t > _talk_until + 0.6:
 				go_home()
 	if _help.visible:
-		_help.position = _pos + Vector2(-20, -200)
+		_help.position = _target + Vector2(-20, -200)
 	queue_redraw()
 
 
