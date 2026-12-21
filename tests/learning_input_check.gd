@@ -536,3 +536,17 @@ func _layout_check(id: String, size: Vector2i) -> void:
 			if br.intersects(Rect2(xf * r.position, xf.basis_xform(r.size)).grow(-6.0)):
 				under.append("board")
 		_check("%s: the hint bubble covers no answer or letter" % tag, under.is_empty(), str(under))
+	_check_perch(tag, _game)
+
+
+## Doel's body, perched to point, sits on no board, slate or answer.
+func _check_perch(tag: String, game: Node) -> void:
+	var doel: Node = game.get("_doel")
+	if doel == null or not bool(doel.get("_pointing")):
+		return
+	var body: Rect2 = game.call("bird_rect", doel.get("_target"))
+	var under: Array[String] = []
+	for r: Rect2 in game.call("_avoid_rects"):
+		if body.intersects(r.grow(-6.0)):
+			under.append(str(r))
+	_check("%s: Doel perches off the board" % tag, under.is_empty(), str(under))

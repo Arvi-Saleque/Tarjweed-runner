@@ -211,6 +211,37 @@ func note_slip(_kind: String = "") -> void:
 
 
 ## Rects Doel's speech bubble should keep clear of (the things to tap).
+## Where Doel sits to point at an answer (global rect): above it, unless
+## that would cover the board or the Arabic, then beside or below it.
+func hint_perch(global_rect: Rect2) -> Vector2:
+	var a := _to_board(global_rect.position)
+	var r := Rect2(a, _to_board(global_rect.end) - a)
+	var c := r.get_center()
+	var spots: Array[Vector2] = [
+		Vector2(c.x - 30.0, r.position.y - 86.0),
+		Vector2(r.position.x - 80.0, c.y - 20.0),
+		Vector2(r.end.x + 80.0, c.y - 20.0),
+		Vector2(c.x - 30.0, r.end.y + 70.0),
+	]
+	var avoid := _avoid_rects()
+	for spot in spots:
+		if bird_rect(spot).intersects(r):
+			continue
+		var clear := true
+		for zone in avoid:
+			if zone.intersects(bird_rect(spot)):
+				clear = false
+				break
+		if clear and Rect2(Vector2.ZERO, KidUI.BASE_SIZE).encloses(bird_rect(spot)):
+			return spot
+	return spots[0]
+
+
+## The space Doel's body takes when it sits at `spot` (board coordinates).
+static func bird_rect(spot: Vector2) -> Rect2:
+	return Rect2(spot - Vector2(70, 55), Vector2(140, 105))
+
+
 func _avoid_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for control in _avoid_controls():
@@ -248,11 +279,8 @@ func _give_hint() -> void:
 		_hints_total += 1
 	var target := _choice_control(str(_current.get("correct", "")))
 	if target != null and is_instance_valid(target):
-		# Point at the top edge, so Doel perches above the answer, not on it.
 		var rect := target.get_global_rect()
-		var top := Vector2(rect.get_center().x, rect.position.y + 24.0)
-		var local := _root.get_global_transform().affine_inverse() * top
-		_doel.call("point_at", local)
+		_doel.call("perch_at", hint_perch(rect), _to_board(rect.get_center()))
 	else:
 		_doel.call("say", "intro_tap_letter")
 	_say_current()

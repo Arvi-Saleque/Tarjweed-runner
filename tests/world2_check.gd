@@ -338,6 +338,14 @@ func _play_game(id: String) -> void:
 			game.call("_on_item_pressed", wrong)
 			await _seconds(0.8)
 			_check("%s: two misses bring Doel's hint" % id, bool(game.get("_round_hinted")))
+			var doel: Node = game.get("_doel")
+			if doel != null and bool(doel.get("_pointing")):
+				var body: Rect2 = game.call("bird_rect", doel.get("_target"))
+				var under: Array[String] = []
+				for r: Rect2 in game.call("_avoid_rects"):
+					if body.intersects(r.grow(-6.0)):
+						under.append(str(r))
+				_check("%s: Doel perches off the board" % id, under.is_empty(), str(under))
 			await shot("%s_hint" % id)
 		await _seconds(0.45)
 		if is_instance_valid(game) and not bool(game.get("_round_locked")):

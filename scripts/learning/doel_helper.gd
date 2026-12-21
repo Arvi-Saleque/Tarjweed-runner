@@ -19,6 +19,7 @@ var bubble_offset: Vector2 = Vector2(64, -64)
 var bubble_width: float = 380.0
 var _t: float = 0.0
 var _pos: Vector2
+var _aim := Vector2.INF  # what Doel points at while pointing (INF: straight down)
 var _target: Vector2
 var _talk_until: float = 0.0
 var _bubble: PanelContainer
@@ -81,8 +82,14 @@ func hide_help() -> void:
 
 ## Flies to `at` (in this control's coordinates) and points there.
 func point_at(at: Vector2) -> void:
+	perch_at(at + Vector2(-30, -110))
+
+
+## Flies to `spot` (where the bird itself sits) and points from there.
+func perch_at(spot: Vector2, aim: Vector2 = Vector2.INF) -> void:
 	_help.visible = false
-	_target = at + Vector2(-30, -110)
+	_target = spot
+	_aim = aim
 	_pointing = true
 	say("hint_point", "", 2.4)
 
@@ -107,6 +114,7 @@ func set_home(at: Vector2, scale: float = 1.1) -> void:
 func go_home() -> void:
 	_target = home
 	_pointing = false
+	_aim = Vector2.INF
 
 
 func is_talking() -> bool:
@@ -130,6 +138,11 @@ func _place_bubble() -> void:
 	var avoid: Array[Rect2] = []
 	if avoid_source.is_valid():
 		avoid.assign(avoid_source.call())
+	if _pointing:
+		# Doel's words never sit on the bird itself or on what it points at.
+		avoid.append(Rect2(_target - Vector2(70, 55), Vector2(140, 105)))
+		if _aim != Vector2.INF:
+			avoid.append(Rect2(_aim - Vector2(70, 70), Vector2(140, 140)))
 	var best := Vector2.ZERO
 	var best_overlap := INF
 	for spot in spots:
@@ -177,5 +190,10 @@ func _draw() -> void:
 	StoryArt.doel(self, _pos + Vector2(0, bob), bird_scale, face, _t)
 	if _pointing:
 		# A little arrow under the bird, pointing down at the answer.
+		var dir := Vector2.DOWN
 		var tip := _pos + Vector2(30, 80)
-		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-18, -26), tip + Vector2(18, -26)]), Color("E3A41E"))
+		if _aim != Vector2.INF and _aim.distance_to(_pos) > 40.0:
+			dir = (_aim - _pos).normalized()
+			tip = _pos + dir * minf(100.0, _aim.distance_to(_pos) - 30.0)
+		var side := dir.orthogonal() * 18.0
+		draw_colored_polygon(PackedVector2Array([tip, tip - dir * 26.0 + side, tip - dir * 26.0 - side]), Color("E3A41E"))
