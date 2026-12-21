@@ -1089,7 +1089,7 @@ func _resolve_current_row() -> void:
 			if _tutorial_right >= TUTORIAL_RIGHT_NEEDED:
 				_tutorial = false
 				SaveManager.set_setting(TUTORIAL_KEY, true)
-		GameManager.apply_quiz_answer_coin_delta(true)
+		GameManager.reward_right_answer()
 		AudioManager.play_coin_sound()
 	else:
 		_mistakes += 1

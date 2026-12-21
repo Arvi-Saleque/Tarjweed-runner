@@ -23,7 +23,6 @@ const GOLDEN_GROUND_BOTTOM: Color = Color(0.30, 0.32, 0.22)
 ## ships a light procedural sky tuned to the same colours; on High the panorama
 ## is swapped back in where it exists. The Android export leaves it out, so
 ## phones always use the procedural sky.
-const HDR_SKY_PANORAMA_PATH: String = "res://assets/Environment/Sky/qwantani_noon_puresky_4k.exr"
 
 var _environment: Environment
 var _sun_light: DirectionalLight3D
@@ -394,27 +393,11 @@ func _restore_original_sky() -> void:
 
 
 func _apply_sky_quality() -> void:
-	## High uses the original HDR panorama where it was exported (desktop);
-	## otherwise the procedural sky from game.tscn stays.
-	if _environment.sky == null:
+	## The procedural sky from game.tscn (light on phones). The old 4K
+	## photographed sky was dropped from the children's game.
+	if _environment.sky == null or _procedural_sky_material == null:
 		return
-	var want_hdr: bool = bool(_graphics.get("hdr_sky", false)) and not OS.has_feature("mobile")
-	var has_hdr: bool = _environment.sky.sky_material is PanoramaSkyMaterial
-	if want_hdr == has_hdr:
-		return
-	if not want_hdr:
-		if _procedural_sky_material:
-			_environment.sky.sky_material = _procedural_sky_material
-		return
-	if not ResourceLoader.exists(HDR_SKY_PANORAMA_PATH):
-		return
-	var panorama := load(HDR_SKY_PANORAMA_PATH) as Texture2D
-	if panorama == null:
-		return
-	_procedural_sky_material = _environment.sky.sky_material
-	var sky_material := PanoramaSkyMaterial.new()
-	sky_material.panorama = panorama
-	_environment.sky.sky_material = sky_material
+	_environment.sky.sky_material = _procedural_sky_material
 
 
 func _create_theme_lights() -> void:

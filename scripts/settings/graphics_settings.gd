@@ -18,19 +18,20 @@ const SETTING_KEY: String = "graphics_quality"
 const LEVELS: Array[String] = ["low", "medium", "high"]
 
 const GIB: float = 1024.0 * 1024.0 * 1024.0
-const LOW_RAM_LIMIT_GIB: float = 3.0     # below this: Low (2-3 GB phones)
-const MEDIUM_RAM_LIMIT_GIB: float = 5.0  # below this: Medium (4-5 GB phones)
+const LOW_RAM_LIMIT_GIB: float = 4.0     # below this: Low (2-3 GB phones)
+## Phones never start on High (a child's phone is often an old one); a
+## grown-up can still pick High in Settings.
 
 ## shadow_distance 0 means "use the theme's own distance".
 const PROFILES: Dictionary = {
 	"low": {
 		"shadow_atlas_size": 1024,
 		"soft_shadows": false,
-		"shadow_distance": 50.0,
+		"shadow_distance": 35.0,
 		"glow": false,
-		"view_distance": 80.0,
-		"initial_chunks": 6,
-		"render_scale": 0.8,
+		"view_distance": 70.0,
+		"initial_chunks": 5,
+		"render_scale": 0.75,
 		"detail_maps": false,
 		"hdr_sky": false,
 		# Nature look (NatureFX, WildlifeMotion).
@@ -125,9 +126,7 @@ static func detect_default_level() -> String:
 	var gib: float = physical / GIB
 	if gib < LOW_RAM_LIMIT_GIB:
 		return "low"
-	if gib < MEDIUM_RAM_LIMIT_GIB:
-		return "medium"
-	return "high"
+	return "medium"
 
 
 ## Applies the parts that can change at once: shadow atlas, soft shadows and
