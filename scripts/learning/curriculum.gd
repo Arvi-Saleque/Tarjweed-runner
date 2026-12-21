@@ -1,8 +1,8 @@
 extends RefCounted
 ## Curriculum - the whole Noorani Qaida journey as data: one World per lesson
 ## of the family's Qaida book (17, see QaidaBook), each with its missions.
-## Worlds 1-4 are built: the 28 letters, joined letters, the muqatta'at, and
-## যবর/যের/পেশ.
+## Worlds 1-7 are built: the 28 letters, joined letters, the muqatta'at,
+## যবর/যের/পেশ, tanween, the first words, and the standing marks.
 ##
 ## Only a World whose every item is marked verified AND has its recording
 ## in the game opens for children (is_world_open). Worlds 2-9 are laid out
@@ -40,7 +40,7 @@ const SHADDAH := "\u0651"
 const WORLD_MUQ := "muqattaat"
 const WORLD_HARAKAT := "harakat"
 ## One World per lesson of the family's Noorani Qaida (QaidaBook.LESSONS),
-## in the book's order. 1-4 are built; 5-17 are laid out for later.
+## in the book's order. 1-7 are built; 8-17 are laid out for later.
 const WORLDS: Array[Dictionary] = [
 	{"id": "letters", "num": 1, "name": "হরফের রাজ্য", "topic": "২৮টি আরবি হরফ চেনা",
 		"type": "letter", "status": STATUS_PLAYABLE, "color": Color("4C9A3F")},
@@ -51,11 +51,11 @@ const WORLDS: Array[Dictionary] = [
 	{"id": "harakat", "num": 4, "name": "হরকতের জাদু", "topic": "যবর, যের, পেশ",
 		"type": "harakat", "status": STATUS_PLAYABLE, "color": Color("D98E1F")},
 	{"id": "tanween", "num": 5, "name": "তানবীনের পাহাড়", "topic": "দুই যবর, দুই যের, দুই পেশ",
-		"type": "tanween", "status": STATUS_PLANNED, "color": Color("8E5BB5")},
+		"type": "tanween", "status": STATUS_PLAYABLE, "color": Color("8E5BB5")},
 	{"id": "mashq_harakat", "num": 6, "name": "শব্দের মাঠ", "topic": "হারাকাত আর তানবীনের শব্দ",
-		"type": "reading", "status": STATUS_PLANNED, "color": Color("3E7CB1")},
+		"type": "reading", "status": STATUS_PLAYABLE, "color": Color("3E7CB1")},
 	{"id": "khari", "num": 7, "name": "খাড়া হরকতের মিনার", "topic": "খাড়া যবর, খাড়া যের, উল্টা পেশ",
-		"type": "madd", "status": STATUS_PLANNED, "color": Color("C9772B")},
+		"type": "madd", "status": STATUS_PLAYABLE, "color": Color("C9772B")},
 	{"id": "madd_leen", "num": 8, "name": "মাদ্দের লম্বা নদী", "topic": "মাদ্দ আর লীন",
 		"type": "madd", "status": STATUS_PLANNED, "color": Color("2F8F83")},
 	{"id": "mashq_madd", "num": 9, "name": "টেনে পড়ার মেলা", "topic": "খাড়া হরকত, মাদ্দ, লীনের শব্দ",
@@ -369,6 +369,232 @@ const W4_MISSIONS: Array[Dictionary] = [
 		"practice": "selfread", "special": "compare", "ride": "car", "check": 12, "scene": "fair", "chapter_end": true, "world_end": true},
 ]
 
+# =============================================================================
+# World 5: তানবীনের পাহাড় (Qaida lesson 5, pages 8-9: দুই যবর, দুই যের, দুই পেশ)
+# =============================================================================
+# Items "02_ba^fathatan" (QaidaBook), in lesson 5's own letter order (the
+# reverse of lesson 4's). Each needs its own teacher recording; the book's
+# ghunnah is the teacher's to give, the game teaches no rule of its own.
+# Two zabars on four groups of seven letters, then two zers, then two
+# peshes; then "যবর না দুই যবর?" (the lesson 4 sound next to its tanween);
+# then mixed games and reading alone.
+
+const WORLD_TANWEEN := "tanween"
+const W5_CHAPTERS: Array[Dictionary] = [
+	{"num": 20, "name": "দুই যবর", "stage": 1, "scene": "field"},
+	{"num": 21, "name": "দুই যের", "stage": 2, "scene": "river"},
+	{"num": 22, "name": "দুই পেশ", "stage": 3, "scene": "hills"},
+	{"num": 23, "name": "যবর না দুই যবর?", "stage": 4, "scene": "forest"},
+	{"num": 24, "name": "তানবীনের মেলা", "stage": 5, "scene": "fair"},
+]
+
+const W5_MISSIONS: Array[Dictionary] = [
+	# --- 20. দুই যবর ---
+	{"id": "w5_m01", "world": "tanween", "chapter": 20, "title": "দুই যবরের প্রথম ঢেউ", "kind": "bridge",
+		"new": ["24_mim^fathatan", "02_ba^fathatan", "26_waw^fathatan", "20_fa^fathatan", "04_tha^fathatan", "09_dhal^fathatan", "17_zaa^fathatan"], "review": [],
+		"practice": "factory", "special": "fishing", "ride": "runner", "check": 5, "scene": "field"},
+	{"id": "w5_m02", "world": "tanween", "chapter": 20, "title": "দুই যবরের হাট", "kind": "delivery",
+		"new": ["11_zay^fathatan", "12_sin^fathatan", "14_sad^fathatan", "03_ta^fathatan", "08_dal^fathatan", "16_taa^fathatan", "10_ra^fathatan"], "review": ["24_mim^fathatan", "02_ba^fathatan"],
+		"practice": "path", "special": "pair", "ride": "car", "check": 5, "scene": "market"},
+	{"id": "w5_m03", "world": "tanween", "chapter": 20, "title": "দুই যবরের বাগান", "kind": "treasure",
+		"new": ["25_nun^fathatan", "23_lam^fathatan", "15_dad^fathatan", "28_ya^fathatan", "13_shin^fathatan", "05_jim^fathatan", "22_kaf^fathatan"], "review": ["11_zay^fathatan", "12_sin^fathatan"],
+		"practice": "balloon", "special": "missingh", "ride": "bike", "check": 5, "scene": "tea"},
+	{"id": "w5_m04", "world": "tanween", "chapter": 20, "title": "দুই যবরের উৎসব", "kind": "festival",
+		"new": ["21_qaf^fathatan", "07_kha^fathatan", "19_ghain^fathatan", "06_hha^fathatan", "18_ain^fathatan", "27_ha^fathatan", "01_alif^fathatan"], "review": ["25_nun^fathatan", "23_lam^fathatan"],
+		"practice": "treasure", "special": "wrongmark", "ride": "boat", "check": 6, "scene": "fair", "chapter_end": true},
+	# --- 21. দুই যের ---
+	{"id": "w5_m05", "world": "tanween", "chapter": 21, "title": "দুই যেরের ঝরনা", "kind": "bridge",
+		"new": ["24_mim^kasratan", "02_ba^kasratan", "26_waw^kasratan", "20_fa^kasratan", "04_tha^kasratan", "09_dhal^kasratan", "17_zaa^kasratan"], "review": ["24_mim^fathatan", "02_ba^fathatan", "26_waw^fathatan"],
+		"practice": "factory", "special": "compare", "ride": "boat", "check": 5, "scene": "river"},
+	{"id": "w5_m06", "world": "tanween", "chapter": 21, "title": "দুই যেরের নৌকা", "kind": "delivery",
+		"new": ["11_zay^kasratan", "12_sin^kasratan", "14_sad^kasratan", "03_ta^kasratan", "08_dal^kasratan", "16_taa^kasratan", "10_ra^kasratan"], "review": ["11_zay^fathatan", "12_sin^fathatan", "14_sad^fathatan", "24_mim^kasratan", "02_ba^kasratan"],
+		"practice": "compare", "special": "path", "ride": "car", "check": 5, "scene": "river"},
+	{"id": "w5_m07", "world": "tanween", "chapter": 21, "title": "দুই যেরের পাহাড়", "kind": "treasure",
+		"new": ["25_nun^kasratan", "23_lam^kasratan", "15_dad^kasratan", "28_ya^kasratan", "13_shin^kasratan", "05_jim^kasratan", "22_kaf^kasratan"], "review": ["25_nun^fathatan", "23_lam^fathatan", "15_dad^fathatan", "11_zay^kasratan", "12_sin^kasratan"],
+		"practice": "road", "special": "missingh", "ride": "bike", "check": 5, "scene": "hills"},
+	{"id": "w5_m08", "world": "tanween", "chapter": 21, "title": "দুই যেরের উৎসব", "kind": "festival",
+		"new": ["21_qaf^kasratan", "07_kha^kasratan", "19_ghain^kasratan", "06_hha^kasratan", "18_ain^kasratan", "27_ha^kasratan", "01_alif^kasratan"], "review": ["21_qaf^fathatan", "07_kha^fathatan", "19_ghain^fathatan", "25_nun^kasratan", "23_lam^kasratan"],
+		"practice": "wrongmark", "special": "factory", "ride": "plane", "check": 6, "scene": "fair", "chapter_end": true},
+	# --- 22. দুই পেশ ---
+	{"id": "w5_m09", "world": "tanween", "chapter": 22, "title": "মাথায় দুই পেশ", "kind": "bridge",
+		"new": ["24_mim^dammatan", "02_ba^dammatan", "26_waw^dammatan", "20_fa^dammatan", "04_tha^dammatan", "09_dhal^dammatan", "17_zaa^dammatan"], "review": ["24_mim^kasratan", "02_ba^kasratan", "26_waw^kasratan"],
+		"practice": "factory", "special": "compare", "ride": "runner", "check": 5, "scene": "hills"},
+	{"id": "w5_m10", "world": "tanween", "chapter": 22, "title": "দুই পেশের আকাশ", "kind": "delivery",
+		"new": ["11_zay^dammatan", "12_sin^dammatan", "14_sad^dammatan", "03_ta^dammatan", "08_dal^dammatan", "16_taa^dammatan", "10_ra^dammatan"], "review": ["11_zay^kasratan", "12_sin^kasratan", "14_sad^kasratan", "24_mim^dammatan", "02_ba^dammatan"],
+		"practice": "compare", "special": "road", "ride": "plane", "check": 5, "scene": "hills"},
+	{"id": "w5_m11", "world": "tanween", "chapter": 22, "title": "দুই পেশের বন", "kind": "treasure",
+		"new": ["25_nun^dammatan", "23_lam^dammatan", "15_dad^dammatan", "28_ya^dammatan", "13_shin^dammatan", "05_jim^dammatan", "22_kaf^dammatan"], "review": ["25_nun^kasratan", "23_lam^kasratan", "15_dad^kasratan", "11_zay^dammatan", "12_sin^dammatan"],
+		"practice": "missingh", "special": "balloon", "ride": "boat", "check": 5, "scene": "forest"},
+	{"id": "w5_m12", "world": "tanween", "chapter": 22, "title": "দুই পেশের উৎসব", "kind": "festival",
+		"new": ["21_qaf^dammatan", "07_kha^dammatan", "19_ghain^dammatan", "06_hha^dammatan", "18_ain^dammatan", "27_ha^dammatan", "01_alif^dammatan"], "review": ["21_qaf^kasratan", "07_kha^kasratan", "19_ghain^kasratan", "25_nun^dammatan", "23_lam^dammatan"],
+		"practice": "wrongmark", "special": "compare", "ride": "car", "check": 6, "scene": "fair", "chapter_end": true},
+	# --- 23. যবর না দুই যবর? ---
+	{"id": "w5_m13", "world": "tanween", "chapter": 23, "title": "যবর না দুই যবর?", "kind": "bridge",
+		"new": [], "review": ["24_mim^fatha", "24_mim^fathatan", "02_ba^fatha", "02_ba^fathatan", "26_waw^fatha", "26_waw^fathatan", "20_fa^fatha", "20_fa^fathatan", "04_tha^fatha", "04_tha^fathatan", "09_dhal^fatha", "09_dhal^fathatan", "17_zaa^fatha", "17_zaa^fathatan", "11_zay^fatha", "11_zay^fathatan", "12_sin^fatha", "12_sin^fathatan", "14_sad^fatha", "14_sad^fathatan", "03_ta^fatha", "03_ta^fathatan", "08_dal^fatha", "08_dal^fathatan", "16_taa^fatha", "16_taa^fathatan", "10_ra^fatha", "10_ra^fathatan"],
+		"practice": "pair", "special": "compare", "ride": "runner", "check": 6, "scene": "forest"},
+	{"id": "w5_m14", "world": "tanween", "chapter": 23, "title": "যের না দুই যের, পেশ না দুই পেশ?", "kind": "delivery",
+		"new": [], "review": ["25_nun^kasra", "25_nun^kasratan", "23_lam^kasra", "23_lam^kasratan", "15_dad^kasra", "15_dad^kasratan", "28_ya^kasra", "28_ya^kasratan", "13_shin^kasra", "13_shin^kasratan", "05_jim^kasra", "05_jim^kasratan", "22_kaf^kasra", "22_kaf^kasratan", "21_qaf^damma", "21_qaf^dammatan", "07_kha^damma", "07_kha^dammatan", "19_ghain^damma", "19_ghain^dammatan", "06_hha^damma", "06_hha^dammatan", "18_ain^damma", "18_ain^dammatan", "27_ha^damma", "27_ha^dammatan", "01_alif^damma", "01_alif^dammatan"],
+		"practice": "pair", "special": "road", "ride": "boat", "check": 6, "scene": "river", "chapter_end": true},
+	# --- 24. তানবীনের মেলা ---
+	{"id": "w5_m15", "world": "tanween", "chapter": 24, "title": "তানবীনের মিশ্র অভিযান", "kind": "plane",
+		"new": [], "review": ["*"],
+		"practice": "road", "special": "balloon", "ride": "plane", "check": 8, "scene": "hills"},
+	{"id": "w5_m16", "world": "tanween", "chapter": 24, "title": "নিজে পড়ার তানবীন-মেলা", "kind": "festival",
+		"new": [], "review": ["*"],
+		"practice": "selfread", "special": "compare", "ride": "car", "check": 12, "scene": "fair", "chapter_end": true, "world_end": true},
+]
+
+# =============================================================================
+# World 6: শব্দের মাঠ (Qaida lesson 6, pages 10-11: words with harakat and
+# tanween)
+# =============================================================================
+# Items "wd_01".."wd_54" (QaidaBook.WORDS), one printed row (five words) a
+# mission. The book asks the child to spell each word (হিজ্জে) and read it:
+# the spelling games build a word from its marked letters (lessons 4-5),
+# the listening games find the whole word, and "নিজে পড়ো" reads it alone.
+# Each word needs the teacher's recording of the whole word.
+
+const WORLD_WORDS := "mashq_harakat"
+const W6_CHAPTERS: Array[Dictionary] = [
+	{"num": 25, "name": "শব্দের প্রথম মাঠ", "stage": 1, "scene": "field"},
+	{"num": 26, "name": "শব্দের নদী", "stage": 2, "scene": "river"},
+	{"num": 27, "name": "শব্দের মেলা", "stage": 5, "scene": "fair"},
+]
+
+const W6_MISSIONS: Array[Dictionary] = [
+	# --- 25. শব্দের প্রথম মাঠ ---
+	{"id": "w6_m01", "world": "mashq_harakat", "chapter": 25, "title": "শব্দের প্রথম সারি", "kind": "treasure",
+		"new": ["wd_01", "wd_02", "wd_03", "wd_04", "wd_05"], "review": [],
+		"practice": "mqtrain", "special": "door", "ride": "runner", "check": 4, "scene": "field"},
+	{"id": "w6_m02", "world": "mashq_harakat", "chapter": 25, "title": "হিজ্জে করে পড়ি", "kind": "delivery",
+		"new": ["wd_06", "wd_07", "wd_08", "wd_09", "wd_10"], "review": ["wd_01", "wd_02"],
+		"practice": "path", "special": "mqtrain", "ride": "car", "check": 4, "scene": "market"},
+	{"id": "w6_m03", "world": "mashq_harakat", "chapter": 25, "title": "বানানের তারা", "kind": "fireflies",
+		"new": ["wd_11", "wd_12", "wd_13", "wd_14", "wd_15"], "review": ["wd_06", "wd_07"],
+		"practice": "stars", "special": "road", "ride": "bike", "check": 4, "scene": "tea"},
+	{"id": "w6_m04", "world": "mashq_harakat", "chapter": 25, "title": "শব্দ ভেঙে দেখি", "kind": "festival",
+		"new": ["wd_16", "wd_17", "wd_18", "wd_19", "wd_20"], "review": ["wd_11", "wd_12"],
+		"practice": "mqseparate", "special": "door", "ride": "boat", "check": 5, "scene": "fair", "chapter_end": true},
+	# --- 26. শব্দের নদী ---
+	{"id": "w6_m05", "world": "mashq_harakat", "chapter": 26, "title": "নদীর ঘাটের শব্দ", "kind": "bridge",
+		"new": ["wd_21", "wd_22", "wd_23", "wd_24", "wd_25"], "review": ["wd_16", "wd_17"],
+		"practice": "mqtrain", "special": "path", "ride": "boat", "check": 4, "scene": "river"},
+	{"id": "w6_m06", "world": "mashq_harakat", "chapter": 26, "title": "আইনের শব্দ", "kind": "treasure",
+		"new": ["wd_26", "wd_27", "wd_28", "wd_29", "wd_30"], "review": ["wd_21", "wd_22"],
+		"practice": "door", "special": "stars", "ride": "car", "check": 4, "scene": "river"},
+	{"id": "w6_m07", "world": "mashq_harakat", "chapter": 26, "title": "শব্দের রাস্তা", "kind": "delivery",
+		"new": ["wd_31", "wd_32", "wd_33", "wd_34", "wd_35"], "review": ["wd_26", "wd_27"],
+		"practice": "road", "special": "mqtrain", "ride": "bike", "check": 4, "scene": "hills"},
+	{"id": "w6_m08", "world": "mashq_harakat", "chapter": 26, "title": "কাফের শব্দ", "kind": "festival",
+		"new": ["wd_36", "wd_37", "wd_38", "wd_39", "wd_40"], "review": ["wd_31", "wd_32"],
+		"practice": "stars", "special": "selfread", "ride": "plane", "check": 5, "scene": "fair", "chapter_end": true},
+	# --- 27. শব্দের মেলা ---
+	{"id": "w6_m09", "world": "mashq_harakat", "chapter": 27, "title": "পাহাড়ের শব্দ", "kind": "bridge",
+		"new": ["wd_41", "wd_42", "wd_43", "wd_44", "wd_45"], "review": ["wd_36", "wd_37"],
+		"practice": "mqtrain", "special": "door", "ride": "runner", "check": 4, "scene": "hills"},
+	{"id": "w6_m10", "world": "mashq_harakat", "chapter": 27, "title": "শেষ দুই সারির শব্দ", "kind": "treasure",
+		"new": ["wd_46", "wd_47", "wd_48", "wd_49", "wd_50", "wd_51", "wd_52", "wd_53", "wd_54"], "review": ["wd_41", "wd_42"],
+		"practice": "path", "special": "mqseparate", "ride": "car", "check": 5, "scene": "forest"},
+	{"id": "w6_m11", "world": "mashq_harakat", "chapter": 27, "title": "শব্দের মিশ্র অভিযান", "kind": "plane",
+		"new": [], "review": ["*"],
+		"practice": "road", "special": "balloon", "ride": "plane", "check": 8, "scene": "hills"},
+	{"id": "w6_m12", "world": "mashq_harakat", "chapter": 27, "title": "নিজে পড়ার শব্দ-মেলা", "kind": "festival",
+		"new": [], "review": ["*"],
+		"practice": "selfread", "special": "door", "ride": "car", "check": 12, "scene": "fair", "chapter_end": true, "world_end": true},
+]
+
+# =============================================================================
+# World 7: খাড়া হরকতের মিনার (Qaida lesson 7, pages 11-12: খাড়া যবর,
+# খাড়া যের, উল্টা পেশ)
+# =============================================================================
+# Items "02_ba^khari_fatha" (QaidaBook), in lesson 7's letter order. The
+# book: drawn out one alif long, and told apart from lesson 4's marks: the
+# chapter "ছোট না টেনে?" puts the two side by side, as the book asks.
+
+const WORLD_KHARI := "khari"
+const W7_CHAPTERS: Array[Dictionary] = [
+	{"num": 28, "name": "খাড়া যবর", "stage": 1, "scene": "field"},
+	{"num": 29, "name": "খাড়া যের", "stage": 2, "scene": "river"},
+	{"num": 30, "name": "উল্টা পেশ", "stage": 3, "scene": "hills"},
+	{"num": 31, "name": "ছোট না টেনে?", "stage": 4, "scene": "forest"},
+	{"num": 32, "name": "মিনারের মেলা", "stage": 5, "scene": "fair"},
+]
+
+const W7_MISSIONS: Array[Dictionary] = [
+	# --- 28. খাড়া যবর ---
+	{"id": "w7_m01", "world": "khari", "chapter": 28, "title": "দাঁড়ানো যবর", "kind": "bridge",
+		"new": ["02_ba^khari_fatha", "28_ya^khari_fatha", "10_ra^khari_fatha", "24_mim^khari_fatha", "23_lam^khari_fatha", "26_waw^khari_fatha", "25_nun^khari_fatha"], "review": [],
+		"practice": "factory", "special": "fishing", "ride": "runner", "check": 5, "scene": "field"},
+	{"id": "w7_m02", "world": "khari", "chapter": 28, "title": "খাড়া যবরের হাট", "kind": "delivery",
+		"new": ["27_ha^khari_fatha", "18_ain^khari_fatha", "19_ghain^khari_fatha", "06_hha^khari_fatha", "07_kha^khari_fatha", "03_ta^khari_fatha", "04_tha^khari_fatha"], "review": ["02_ba^khari_fatha", "28_ya^khari_fatha"],
+		"practice": "path", "special": "pair", "ride": "car", "check": 5, "scene": "market"},
+	{"id": "w7_m03", "world": "khari", "chapter": 28, "title": "খাড়া যবরের বাগান", "kind": "treasure",
+		"new": ["05_jim^khari_fatha", "08_dal^khari_fatha", "09_dhal^khari_fatha", "11_zay^khari_fatha", "12_sin^khari_fatha", "13_shin^khari_fatha", "14_sad^khari_fatha"], "review": ["27_ha^khari_fatha", "18_ain^khari_fatha"],
+		"practice": "balloon", "special": "missingh", "ride": "bike", "check": 5, "scene": "tea"},
+	{"id": "w7_m04", "world": "khari", "chapter": 28, "title": "খাড়া যবরের উৎসব", "kind": "festival",
+		"new": ["15_dad^khari_fatha", "16_taa^khari_fatha", "17_zaa^khari_fatha", "20_fa^khari_fatha", "21_qaf^khari_fatha", "22_kaf^khari_fatha", "01_alif^khari_fatha"], "review": ["05_jim^khari_fatha", "08_dal^khari_fatha"],
+		"practice": "treasure", "special": "wrongmark", "ride": "boat", "check": 6, "scene": "fair", "chapter_end": true},
+	# --- 29. খাড়া যের ---
+	{"id": "w7_m05", "world": "khari", "chapter": 29, "title": "নিচে দাঁড়ানো যের", "kind": "bridge",
+		"new": ["02_ba^khari_kasra", "28_ya^khari_kasra", "10_ra^khari_kasra", "24_mim^khari_kasra", "23_lam^khari_kasra", "26_waw^khari_kasra", "25_nun^khari_kasra"], "review": ["02_ba^khari_fatha", "28_ya^khari_fatha", "10_ra^khari_fatha"],
+		"practice": "factory", "special": "compare", "ride": "boat", "check": 5, "scene": "river"},
+	{"id": "w7_m06", "world": "khari", "chapter": 29, "title": "খাড়া যেরের ঝরনা", "kind": "delivery",
+		"new": ["27_ha^khari_kasra", "18_ain^khari_kasra", "19_ghain^khari_kasra", "06_hha^khari_kasra", "07_kha^khari_kasra", "03_ta^khari_kasra", "04_tha^khari_kasra"], "review": ["27_ha^khari_fatha", "18_ain^khari_fatha", "19_ghain^khari_fatha", "02_ba^khari_kasra", "28_ya^khari_kasra"],
+		"practice": "compare", "special": "path", "ride": "car", "check": 5, "scene": "river"},
+	{"id": "w7_m07", "world": "khari", "chapter": 29, "title": "খাড়া যেরের নৌকা", "kind": "treasure",
+		"new": ["05_jim^khari_kasra", "08_dal^khari_kasra", "09_dhal^khari_kasra", "11_zay^khari_kasra", "12_sin^khari_kasra", "13_shin^khari_kasra", "14_sad^khari_kasra"], "review": ["05_jim^khari_fatha", "08_dal^khari_fatha", "09_dhal^khari_fatha", "27_ha^khari_kasra", "18_ain^khari_kasra"],
+		"practice": "road", "special": "missingh", "ride": "bike", "check": 5, "scene": "hills"},
+	{"id": "w7_m08", "world": "khari", "chapter": 29, "title": "খাড়া যেরের উৎসব", "kind": "festival",
+		"new": ["15_dad^khari_kasra", "16_taa^khari_kasra", "17_zaa^khari_kasra", "20_fa^khari_kasra", "21_qaf^khari_kasra", "22_kaf^khari_kasra", "01_alif^khari_kasra"], "review": ["15_dad^khari_fatha", "16_taa^khari_fatha", "17_zaa^khari_fatha", "05_jim^khari_kasra", "08_dal^khari_kasra"],
+		"practice": "wrongmark", "special": "factory", "ride": "plane", "check": 6, "scene": "fair", "chapter_end": true},
+	# --- 30. উল্টা পেশ ---
+	{"id": "w7_m09", "world": "khari", "chapter": 30, "title": "মাথায় উল্টা পেশ", "kind": "bridge",
+		"new": ["02_ba^ulta_pesh", "28_ya^ulta_pesh", "10_ra^ulta_pesh", "24_mim^ulta_pesh", "23_lam^ulta_pesh", "26_waw^ulta_pesh", "25_nun^ulta_pesh"], "review": ["02_ba^khari_kasra", "28_ya^khari_kasra", "10_ra^khari_kasra"],
+		"practice": "factory", "special": "compare", "ride": "runner", "check": 5, "scene": "hills"},
+	{"id": "w7_m10", "world": "khari", "chapter": 30, "title": "উল্টা পেশের পাহাড়", "kind": "delivery",
+		"new": ["27_ha^ulta_pesh", "18_ain^ulta_pesh", "19_ghain^ulta_pesh", "06_hha^ulta_pesh", "07_kha^ulta_pesh", "03_ta^ulta_pesh", "04_tha^ulta_pesh"], "review": ["27_ha^khari_kasra", "18_ain^khari_kasra", "19_ghain^khari_kasra", "02_ba^ulta_pesh", "28_ya^ulta_pesh"],
+		"practice": "compare", "special": "road", "ride": "plane", "check": 5, "scene": "hills"},
+	{"id": "w7_m11", "world": "khari", "chapter": 30, "title": "উল্টা পেশের আকাশ", "kind": "treasure",
+		"new": ["05_jim^ulta_pesh", "08_dal^ulta_pesh", "09_dhal^ulta_pesh", "11_zay^ulta_pesh", "12_sin^ulta_pesh", "13_shin^ulta_pesh", "14_sad^ulta_pesh"], "review": ["05_jim^khari_kasra", "08_dal^khari_kasra", "09_dhal^khari_kasra", "27_ha^ulta_pesh", "18_ain^ulta_pesh"],
+		"practice": "missingh", "special": "balloon", "ride": "boat", "check": 5, "scene": "forest"},
+	{"id": "w7_m12", "world": "khari", "chapter": 30, "title": "উল্টা পেশের উৎসব", "kind": "festival",
+		"new": ["15_dad^ulta_pesh", "16_taa^ulta_pesh", "17_zaa^ulta_pesh", "20_fa^ulta_pesh", "21_qaf^ulta_pesh", "22_kaf^ulta_pesh", "01_alif^ulta_pesh"], "review": ["15_dad^khari_kasra", "16_taa^khari_kasra", "17_zaa^khari_kasra", "05_jim^ulta_pesh", "08_dal^ulta_pesh"],
+		"practice": "wrongmark", "special": "compare", "ride": "car", "check": 6, "scene": "fair", "chapter_end": true},
+	# --- 31. ছোট না টেনে? ---
+	{"id": "w7_m13", "world": "khari", "chapter": 31, "title": "যবর না খাড়া যবর?", "kind": "bridge",
+		"new": [], "review": ["02_ba^fatha", "02_ba^khari_fatha", "28_ya^fatha", "28_ya^khari_fatha", "10_ra^fatha", "10_ra^khari_fatha", "24_mim^fatha", "24_mim^khari_fatha", "23_lam^fatha", "23_lam^khari_fatha", "26_waw^fatha", "26_waw^khari_fatha", "25_nun^fatha", "25_nun^khari_fatha", "27_ha^fatha", "27_ha^khari_fatha", "18_ain^fatha", "18_ain^khari_fatha", "19_ghain^fatha", "19_ghain^khari_fatha", "06_hha^fatha", "06_hha^khari_fatha", "07_kha^fatha", "07_kha^khari_fatha", "03_ta^fatha", "03_ta^khari_fatha", "04_tha^fatha", "04_tha^khari_fatha"],
+		"practice": "pair", "special": "compare", "ride": "runner", "check": 6, "scene": "forest"},
+	{"id": "w7_m14", "world": "khari", "chapter": 31, "title": "যের না খাড়া যের, পেশ না উল্টা পেশ?", "kind": "delivery",
+		"new": [], "review": ["05_jim^kasra", "05_jim^khari_kasra", "08_dal^kasra", "08_dal^khari_kasra", "09_dhal^kasra", "09_dhal^khari_kasra", "11_zay^kasra", "11_zay^khari_kasra", "12_sin^kasra", "12_sin^khari_kasra", "13_shin^kasra", "13_shin^khari_kasra", "14_sad^kasra", "14_sad^khari_kasra", "15_dad^damma", "15_dad^ulta_pesh", "16_taa^damma", "16_taa^ulta_pesh", "17_zaa^damma", "17_zaa^ulta_pesh", "20_fa^damma", "20_fa^ulta_pesh", "21_qaf^damma", "21_qaf^ulta_pesh", "22_kaf^damma", "22_kaf^ulta_pesh", "01_alif^damma", "01_alif^ulta_pesh"],
+		"practice": "pair", "special": "road", "ride": "boat", "check": 6, "scene": "river", "chapter_end": true},
+	# --- 32. মিনারের মেলা ---
+	{"id": "w7_m15", "world": "khari", "chapter": 32, "title": "খাড়া হরকতের মিশ্র অভিযান", "kind": "plane",
+		"new": [], "review": ["*"],
+		"practice": "road", "special": "balloon", "ride": "plane", "check": 8, "scene": "hills"},
+	{"id": "w7_m16", "world": "khari", "chapter": 32, "title": "নিজে পড়ার মিনার-মেলা", "kind": "festival",
+		"new": [], "review": ["*"],
+		"practice": "selfread", "special": "compare", "ride": "car", "check": 12, "scene": "fair", "chapter_end": true, "world_end": true},
+]
+
+const W5_REVISION_TEMPLATE := {
+	"id": "revision_w5", "world": "tanween", "chapter": 0, "title": "দোয়েলের তানবীন-রিভিশন", "kind": "fireflies",
+	"new": [], "review": [], "practice": "compare", "special": "", "ride": "",
+	"check": 5, "scene": "hills", "revision": true,
+}
+const W5_REVISION_ACTIVITIES: Array[String] = ["compare", "pair", "factory", "road", "missingh", "fishing", "balloon", "treasure"]
+const W6_REVISION_TEMPLATE := {
+	"id": "revision_w6", "world": "mashq_harakat", "chapter": 0, "title": "দোয়েলের শব্দ-রিভিশন", "kind": "fireflies",
+	"new": [], "review": [], "practice": "door", "special": "", "ride": "",
+	"check": 4, "scene": "field", "revision": true,
+}
+const W6_REVISION_ACTIVITIES: Array[String] = ["door", "path", "road", "mqtrain", "stars", "fishing", "balloon"]
+const W7_REVISION_TEMPLATE := {
+	"id": "revision_w7", "world": "khari", "chapter": 0, "title": "দোয়েলের মিনার-রিভিশন", "kind": "fireflies",
+	"new": [], "review": [], "practice": "compare", "special": "", "ride": "",
+	"check": 5, "scene": "forest", "revision": true,
+}
+const W7_REVISION_ACTIVITIES: Array[String] = ["compare", "pair", "factory", "road", "missingh", "fishing", "balloon", "treasure"]
+
 const W3_REVISION_TEMPLATE := {
 	"id": "revision_w3", "world": "muqattaat", "chapter": 0, "title": "দোয়েলের রহস্য-রিভিশন", "kind": "fireflies",
 	"new": [], "review": [], "practice": "door", "special": "", "ride": "",
@@ -404,6 +630,12 @@ static func missions_of(world_id: String) -> Array[Dictionary]:
 			return W3_MISSIONS
 		WORLD_HARAKAT:
 			return W4_MISSIONS
+		WORLD_TANWEEN:
+			return W5_MISSIONS
+		WORLD_WORDS:
+			return W6_MISSIONS
+		WORLD_KHARI:
+			return W7_MISSIONS
 	return MISSIONS
 
 
@@ -415,11 +647,22 @@ static func chapters_of(world_id: String) -> Array[Dictionary]:
 			return W3_CHAPTERS
 		WORLD_HARAKAT:
 			return W4_CHAPTERS
+		WORLD_TANWEEN:
+			return W5_CHAPTERS
+		WORLD_WORDS:
+			return W6_CHAPTERS
+		WORLD_KHARI:
+			return W7_CHAPTERS
 	return CHAPTERS
 
 
 ## The Worlds that have missions, in order.
-const MISSION_WORLDS: Array[String] = ["letters", "joined", "muqattaat", "harakat"]
+const MISSION_WORLDS: Array[String] = ["letters", "joined", "muqattaat", "harakat", "tanween", "mashq_harakat", "khari"]
+
+
+## Every World's missions, World 1 first.
+static func all_mission_lists() -> Array:
+	return [MISSIONS, W2_MISSIONS, W3_MISSIONS, W4_MISSIONS, W5_MISSIONS, W6_MISSIONS, W7_MISSIONS]
 
 
 static func revision_template(world_id: String) -> Dictionary:
@@ -430,6 +673,12 @@ static func revision_template(world_id: String) -> Dictionary:
 			return W3_REVISION_TEMPLATE
 		WORLD_HARAKAT:
 			return W4_REVISION_TEMPLATE
+		WORLD_TANWEEN:
+			return W5_REVISION_TEMPLATE
+		WORLD_WORDS:
+			return W6_REVISION_TEMPLATE
+		WORLD_KHARI:
+			return W7_REVISION_TEMPLATE
 	return REVISION_TEMPLATE
 
 
@@ -441,6 +690,12 @@ static func revision_activities(world_id: String) -> Array[String]:
 			return W3_REVISION_ACTIVITIES
 		WORLD_HARAKAT:
 			return W4_REVISION_ACTIVITIES
+		WORLD_TANWEEN:
+			return W5_REVISION_ACTIVITIES
+		WORLD_WORDS:
+			return W6_REVISION_ACTIVITIES
+		WORLD_KHARI:
+			return W7_REVISION_ACTIVITIES
 	return REVISION_ACTIVITIES
 
 
@@ -452,6 +707,12 @@ static func world_of_id(id: String) -> String:
 		return WORLD_MUQ
 	if id.begins_with("w4_") or id == "revision_w4":
 		return WORLD_HARAKAT
+	if id.begins_with("w5_") or id == "revision_w5":
+		return WORLD_TANWEEN
+	if id.begins_with("w6_") or id == "revision_w6":
+		return WORLD_WORDS
+	if id.begins_with("w7_") or id == "revision_w7":
+		return WORLD_KHARI
 	return WORLD_LETTERS
 
 
@@ -493,6 +754,7 @@ const ACTIVITY_NAMES := {
 	"door": "রহস্যের দরজা", "stars": "আকাশের তারা", "mqtrain": "হরফের ট্রেন", "path": "আলোর পথ",
 	"mqseparate": "হরফ আলাদা করো", "factory": "হরকতের কারখানা", "compare": "একই হরফ, তিন ধ্বনি",
 	"road": "ধ্বনির রাস্তা", "missingh": "হারানো হরকত", "wrongmark": "দোয়েলের ভুল হরকত", "selfread": "নিজে পড়ো",
+	"pair": "দুই ধ্বনির তফাত",
 }
 ## Activities a revision can use (a letter comes back in a game where it
 ## was not found before: recall across activities).
@@ -512,7 +774,7 @@ static func world(id: String) -> Dictionary:
 
 
 static func mission(id: String) -> Dictionary:
-	for list in [MISSIONS, W2_MISSIONS, W3_MISSIONS, W4_MISSIONS]:
+	for list: Array in all_mission_lists():
 		for entry: Dictionary in list:
 			if str(entry["id"]) == id:
 				return entry
@@ -521,15 +783,15 @@ static func mission(id: String) -> Dictionary:
 
 ## The mission's place within its own World (0-based), -1 when unknown.
 static func mission_index(id: String) -> int:
-	for list in [MISSIONS, W2_MISSIONS, W3_MISSIONS, W4_MISSIONS]:
-		for i in (list as Array).size():
+	for list: Array in all_mission_lists():
+		for i in list.size():
 			if str(list[i]["id"]) == id:
 				return i
 	return -1
 
 
 static func chapter(num: int) -> Dictionary:
-	for entry in CHAPTERS + W2_CHAPTERS + W3_CHAPTERS + W4_CHAPTERS:
+	for entry in CHAPTERS + W2_CHAPTERS + W3_CHAPTERS + W4_CHAPTERS + W5_CHAPTERS + W6_CHAPTERS + W7_CHAPTERS:
 		if int(entry["num"]) == num:
 			return entry
 	return {}
@@ -537,9 +799,10 @@ static func chapter(num: int) -> Dictionary:
 
 static func missions_of_chapter(num: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for entry in MISSIONS + W2_MISSIONS + W3_MISSIONS + W4_MISSIONS:
-		if int(entry["chapter"]) == num:
-			out.append(entry)
+	for list: Array in all_mission_lists():
+		for entry: Dictionary in list:
+			if int(entry["chapter"]) == num:
+				out.append(entry)
 	return out
 
 
@@ -607,6 +870,15 @@ static func world_items(id: String) -> Array[Dictionary]:
 				out.append(_qaida_item(id, str(entry["id"])))
 		WORLD_HARAKAT:
 			for item_id in QaidaBook.harakat_items():
+				out.append(_qaida_item(id, item_id))
+		WORLD_TANWEEN:
+			for item_id in QaidaBook.tanween_items():
+				out.append(_qaida_item(id, item_id))
+		WORLD_WORDS:
+			for item_id in QaidaBook.word_items():
+				out.append(_qaida_item(id, item_id))
+		WORLD_KHARI:
+			for item_id in QaidaBook.khari_items():
 				out.append(_qaida_item(id, item_id))
 		WORLD_JOINED:
 			# Shapes from the standard Unicode joining of the 28 letters (the

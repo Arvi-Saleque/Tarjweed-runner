@@ -63,7 +63,7 @@ static func set_setting(name: String, value: Variant) -> void:
 
 ## A lesson can be read: built, and either signed off or a preview.
 static func lesson_status(num: int) -> String:
-	if num > 4:
+	if num > 7:
 		return "soon"
 	if num <= 2:
 		return "open"
@@ -166,8 +166,10 @@ func _build_tools() -> void:
 	_verify_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_root.add_child(_verify_label)
 	_banner = KidUI.make_label("", 22, KidUI.COL_DARK_GREEN)
-	_banner.position = PAGE.position + Vector2(640, 18)
-	_banner.size = Vector2(570, 70)
+	# Right of the tools (they end near x 760), so a long lesson name wraps
+	# instead of running under the teacher's button.
+	_banner.position = PAGE.position + Vector2(740, 12)
+	_banner.size = Vector2(470, 84)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_root.add_child(_banner)
@@ -205,7 +207,10 @@ func _show_lesson(num: int) -> void:
 	_stop()
 	lesson = num
 	var info := QaidaBook.lesson(num)
-	_banner.text = "সবক %s: %s · বইয়ের পাতা %s" % [KidUI.bn(num), str(info.get("book", "")), str(info.get("pages", ""))]
+	var pages := str(info.get("pages", ""))
+	for d in 10:
+		pages = pages.replace(str(d), KidUI.bn(d))
+	_banner.text = "সবক %s: %s · পাতা %s" % [KidUI.bn(num), str(info.get("book", "")), pages]
 	if lesson_status(num) == "preview":
 		_banner.text += "\nপ্রিভিউ: রেকর্ডিং শিক্ষকের যাচাইয়ের অপেক্ষায়"
 	var verified: Dictionary = setting("verified", {}) as Dictionary if setting("verified", {}) is Dictionary else {}
@@ -226,6 +231,15 @@ func _show_lesson(num: int) -> void:
 	_row_sounds.clear()
 	var font_size := FONT_SIZES[clampi(int(setting("font", 2)), 0, FONT_SIZES.size() - 1)]
 	var colour := bool(setting("colour", true))
+	var note := str(QaidaBook.BOOK_NOTES.get(num, ""))
+	if not note.is_empty():
+		# The book's own instruction for the teacher, above the rows.
+		var note_label := KidUI.make_label("বইয়ের নির্দেশ: " + note, 20, Color("6B4E2E"))
+		note_label.name = "BookNote"
+		note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		note_label.custom_minimum_size = Vector2(_scroll.size.x - 40.0, 0)
+		_rows_box.add_child(note_label)
 	var rows := QaidaBook.rows_of(num)
 	var k := 0
 	for r in rows.size():
@@ -297,7 +311,8 @@ func _make_cell(text: String, font_size: int, color: Color, ready: bool) -> Butt
 ## What a cell plays, in order: letter ids (their recordings) or items and
 ## book signs (teacher recordings).
 func _sounds_of(cell: Dictionary) -> Array:
-	if cell.has("item"):
+	# A lesson 7 cell carries three marks: its three recordings, in order.
+	if cell.has("item") and (cell.get("sounds", []) as Array).size() <= 1:
 		return [str(cell["item"])]
 	return (cell.get("sounds", []) as Array).duplicate()
 
@@ -398,8 +413,10 @@ func _remember(row: int) -> void:
 
 
 func _scroll_to_row(row: int) -> void:
-	if _rows_box and row < _rows_box.get_child_count() and _scroll:
-		_scroll.scroll_vertical = int((_rows_box.get_child(row) as Control).position.y)
+	# The first row: the page's top, with the book's note above the rows.
+	var target := _rows_box.get_node_or_null("Row_%d" % row) as Control if _rows_box and row > 0 else null
+	if _scroll:
+		_scroll.scroll_vertical = int(target.position.y) if target else 0
 
 
 func _font_step(step: int) -> void:

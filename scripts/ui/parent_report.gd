@@ -264,7 +264,8 @@ func _build_report() -> void:
 	if Journey.done_count("joined") > 0:
 		# Every World the child has started: missions passed, items due today.
 		var parts: Array[String] = []
-		var short := {"letters": "হরফ", "joined": "রূপ", "muqattaat": "রহস্য", "harakat": "হরকত"}
+		var short := {"letters": "হরফ", "joined": "রূপ", "muqattaat": "রহস্য", "harakat": "হরকত",
+			"tanween": "তানবীন", "mashq_harakat": "শব্দ", "khari": "খাড়া হরকত"}
 		var due_parts: Array[String] = []
 		for w in Curriculum.MISSION_WORLDS:
 			if w != "letters" and Journey.done_count(w) == 0 and not Journey.world_unlocked(w):

@@ -59,6 +59,28 @@ const STORY4: Array = [
 ]
 
 
+## World 5 (তানবীনের পাহাড়): things in pairs, like two zabars.
+const STORY5: Array = [
+	["m5_flags", 4, "জোড়া পতাকা", "পাহাড়ের পথে খুঁটিতে খুঁটিতে জোড়া পতাকা উড়ছে", "bunting"],
+	["m5_drums", 8, "জোড়া ঢোল", "মেলার মাঠে পাশাপাশি দুইটা ঢোল, একসাথে বাজে", "pot"],
+	["m5_hill", 16, "তানবীনের পাহাড়", "গ্রামের পাশে ছোট্ট সবুজ পাহাড়, চূড়ায় জোড়া বাতি", "lantern_post"],
+]
+
+## World 6 (শব্দের মাঠ): words in the village.
+const STORY6: Array = [
+	["m6_sign", 3, "শব্দের ফলক", "পথের ধারে কাঠের ফলকে একটা আরবি শব্দ লেখা", "fence"],
+	["m6_stall", 6, "বইয়ের দোকান", "গ্রামে ছোট্ট বইয়ের দোকান, তাকে রঙিন বই সাজানো", "hut"],
+	["m6_field", 12, "শব্দের মাঠ", "মাঠে খড়ের গাদা, তার ওপর শব্দের পতাকা", "bunting"],
+]
+
+## World 7 (খাড়া হরকতের মিনার): tall, standing, long things.
+const STORY7: Array = [
+	["m7_poles", 4, "খাড়া বাঁশ", "পুকুরপাড়ে তিনটা লম্বা বাঁশ সোজা দাঁড়িয়ে", "fence"],
+	["m7_kite", 8, "লম্বা সুতোর ঘুড়ি", "অনেক লম্বা সুতোয় একটা ঘুড়ি আকাশের অনেক উঁচুতে", "bunting"],
+	["m7_minaret", 16, "মিনার", "গ্রামে উঁচু মিনার হলো, রাতে চূড়ায় আলো জ্বলে", "lantern_post"],
+]
+
+
 static func story_of(world: String) -> Array:
 	match world:
 		"joined":
@@ -67,11 +89,17 @@ static func story_of(world: String) -> Array:
 			return STORY3
 		"harakat":
 			return STORY4
+		"tanween":
+			return STORY5
+		"mashq_harakat":
+			return STORY6
+		"khari":
+			return STORY7
 	return STORY
 
 
 static func entry(id: String) -> Array:
-	for e: Array in STORY + STORY2 + STORY3 + STORY4:
+	for e: Array in STORY + STORY2 + STORY3 + STORY4 + STORY5 + STORY6 + STORY7:
 		if str(e[0]) == id:
 			return e
 	return []

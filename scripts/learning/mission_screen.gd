@@ -79,6 +79,7 @@ const ACTIVITIES := {
 	"road": "res://scripts/learning/activities/qaida_world.gd",
 	"missingh": "res://scripts/learning/activities/qaida_world.gd",
 	"selfread": "res://scripts/learning/activities/qaida_world.gd",
+	"pair": "res://scripts/learning/activities/qaida_world.gd",
 	"wrongmark": "res://scripts/learning/activities/teacher.gd",
 }
 const ACTIVITY_ICONS := {
@@ -91,7 +92,7 @@ const ACTIVITY_ICONS := {
 	"bridge": "village", "family": "album", "wrongjoin": "certificate",
 	"door": "home", "path": "firefly", "stars": "fair", "mqtrain": "village", "mqseparate": "ghat",
 	"factory": "trace", "compare": "story", "road": "village", "missingh": "treasure",
-	"wrongmark": "certificate", "selfread": "story",
+	"wrongmark": "certificate", "selfread": "story", "pair": "fair",
 }
 const STEP_NAMES := {"intro": "পরিচয়", "practice": "খেলা", "run": "অভিযান", "special": "চ্যালেঞ্জ",
 	"check": "নিজে নিজে", "celebrate": "উৎসব"}
@@ -328,7 +329,9 @@ func _show_intro() -> void:
 	if joined:
 		_show_forms_intro(box, shown, is_new)
 		return
-	var heads := {"muqattaat": ["নতুন রহস্যের হরফ", "আগের রহস্য"], "harakat": ["নতুন হরকত", "আগের হরকত"]}
+	var heads := {"muqattaat": ["নতুন রহস্যের হরফ", "আগের রহস্য"], "harakat": ["নতুন হরকত", "আগের হরকত"],
+		"tanween": ["নতুন তানবীন", "আগের তানবীন"], "mashq_harakat": ["নতুন শব্দ", "আগের শব্দ"],
+		"khari": ["নতুন খাড়া হরকত", "আগের হরকত"]}
 	var head: Array = heads.get(Curriculum.world_of(mission), ["নতুন বন্ধু হরফ", "আগের বন্ধুরা"])
 	box.add_child(KidUI.make_label(str(head[0]) if is_new else str(head[1]), 38, KidUI.COL_DARK_GREEN))
 	var row := HBoxContainer.new()
@@ -377,7 +380,8 @@ func _show_intro() -> void:
 		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		holder.add_child(name_label)
 		tiles.append(button)
-	box.add_child(KidUI.make_label("হরফটা ছুঁয়ে দাও, আবার শুনবে", 24, KidUI.COL_SOFT))
+	var words := Curriculum.world_of(mission) == Curriculum.WORLD_WORDS
+	box.add_child(KidUI.make_label("শব্দটা ছুঁয়ে দাও, আবার শুনবে" if words else "হরফটা ছুঁয়ে দাও, আবার শুনবে", 24, KidUI.COL_SOFT))
 	# The village story: what this mission will build at home.
 	if not bool(mission.get("revision", false)) and not Journey.is_passed(id):
 		var world := Curriculum.world_of(mission)
@@ -519,6 +523,8 @@ func _present_letter(letter_id: String, tile: Control) -> void:
 			_doel.call("say", "mark_%s" % ListenManager.mark_of(letter_id), "", 2.4)
 		"muqattaat":
 			_doel.call("say", "intro_mq_tap", "", 2.4)
+		"word":
+			_doel.call("say", "intro_word_tap", "", 2.4)
 		_:
 			_doel.call("say", "letter_%s" % ListenManager.base_id(letter_id) if form == "isolated" else "form_%s" % form, "", 2.4)
 	var pulse := create_tween()
@@ -543,7 +549,7 @@ func _show_activity_card(step: String) -> void:
 	var activity := str(mission.get(step, "firefly"))
 	_doel.call("say", "practice_start" if step == "practice" else "special_start")
 	var card := _make_step_card(str(ACTIVITY_ICONS.get(activity, "firefly")),
-		str(Curriculum.ACTIVITY_NAMES.get(activity, "")), VoiceLines.text("act_%s" % activity))
+		str(Curriculum.ACTIVITY_NAMES.get(activity, "")), VoiceLines.text(_act_line(activity)))
 	var go := card.find_child("Go", true, false) as Button
 	go.pressed.connect(_launch_activity.bind(step, activity))
 
@@ -577,6 +583,13 @@ func _make_step_card(icon_kind: String, title: String, line: String) -> Control:
 	return panel
 
 
+## Doel's line for a game: a World may have its own (World 6 spells words
+## where World 3 joined letters).
+func _act_line(activity: String) -> String:
+	var own := "act_%s_%s" % [activity, Curriculum.world_of(mission)]
+	return own if not VoiceLines.text(own).is_empty() else "act_%s" % activity
+
+
 func _mission_letters() -> Array[String]:
 	return Curriculum.mission_letters(mission)
 
@@ -589,7 +602,7 @@ func _launch_activity(step: String, activity: String) -> void:
 	game.set("pool_override", _mission_letters())
 	game.set("mission_mode", true)
 	game.set("rounds_total", AgePreset.rounds())
-	game.set("intro_line", "act_%s" % activity)
+	game.set("intro_line", _act_line(activity))
 	game.set("activity_id", activity)
 	game.set("word_bank", Curriculum.mission_words(mission))
 	game.connect("finished", func(result: Dictionary) -> void:

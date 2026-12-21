@@ -123,6 +123,60 @@ const DEFS := {
 	"c_w4_m16": ["collect", "দোয়েলের চিঠি", "", "letter"],
 	"c_w4_m17": ["collect", "অভিযানের পাল", "", "sail"],
 	"c_w4_m18": ["collect", "হরকতের মুকুট", "", "crown"],
+	# Worlds 5-7: তানবীনের পাহাড়, শব্দের মাঠ, খাড়া হরকতের মিনার
+	"m5_flags": ["milestone", "জোড়া পতাকা", "তানবীনের ৪টা মিশন শেষে", "bunting"],
+	"m5_drums": ["milestone", "জোড়া ঢোল", "তানবীনের ৮টা মিশন শেষে", "pot"],
+	"m5_hill": ["milestone", "তানবীনের পাহাড়", "তানবীনের ১৬টা মিশন শেষে", "lantern_post"],
+	"m6_sign": ["milestone", "শব্দের ফলক", "শব্দের ৩টা মিশন শেষে", "fence"],
+	"m6_stall": ["milestone", "বইয়ের দোকান", "শব্দের ৬টা মিশন শেষে", "hut"],
+	"m6_field": ["milestone", "শব্দের মাঠ", "শব্দের ১২টা মিশন শেষে", "bunting"],
+	"m7_poles": ["milestone", "খাড়া বাঁশ", "খাড়া হরকতের ৪টা মিশন শেষে", "fence"],
+	"m7_kite": ["milestone", "লম্বা সুতোর ঘুড়ি", "খাড়া হরকতের ৮টা মিশন শেষে", "bunting"],
+	"m7_minaret": ["milestone", "মিনার", "খাড়া হরকতের ১৬টা মিশন শেষে", "lantern_post"],
+	"c_w5_m01": ["collect", "দুই যবরের পাপড়ি", "", "flower"],
+	"c_w5_m02": ["collect", "দুই যবরের ঝিনুক", "", "shell"],
+	"c_w5_m03": ["collect", "দুই যবরের পাতা", "", "leaf"],
+	"c_w5_m04": ["collect", "দুই যবরের তারা", "", "star"],
+	"c_w5_m05": ["collect", "দুই যেরের ফোঁটা", "", "gem_green"],
+	"c_w5_m06": ["collect", "দুই যেরের পালক", "", "feather"],
+	"c_w5_m07": ["collect", "দুই যেরের বৈঠা", "", "stick"],
+	"c_w5_m08": ["collect", "দুই যেরের ফুল", "", "flower"],
+	"c_w5_m09": ["collect", "দুই পেশের মেঘ", "", "feather"],
+	"c_w5_m10": ["collect", "দুই পেশের পাতা", "", "leaf"],
+	"c_w5_m11": ["collect", "দুই পেশের রত্ন", "", "gem_red"],
+	"c_w5_m12": ["collect", "দুই পেশের তারা", "", "star"],
+	"c_w5_m13": ["collect", "জোড়া সুরের ঝিনুক", "", "shell"],
+	"c_w5_m14": ["collect", "তফাতের মাছ", "", "fish"],
+	"c_w5_m15": ["collect", "তানবীনের পাল", "", "sail"],
+	"c_w5_m16": ["collect", "তানবীনের মুকুট", "", "crown"],
+	"c_w6_m01": ["collect", "প্রথম শব্দের পাতা", "", "leaf"],
+	"c_w6_m02": ["collect", "হিজ্জের চিঠি", "", "letter"],
+	"c_w6_m03": ["collect", "শব্দের তারা", "", "star"],
+	"c_w6_m04": ["collect", "ভাঙা শব্দের রত্ন", "", "gem_red"],
+	"c_w6_m05": ["collect", "ঘাটের শব্দ-টিকিট", "", "ticket"],
+	"c_w6_m06": ["collect", "আইনের পালক", "", "feather"],
+	"c_w6_m07": ["collect", "রাস্তার টিকিট", "", "ticket"],
+	"c_w6_m08": ["collect", "কাফের ঝিনুক", "", "shell"],
+	"c_w6_m09": ["collect", "পাহাড়ের চারা", "", "sprout"],
+	"c_w6_m10": ["collect", "শেষ সারির ফুল", "", "flower"],
+	"c_w6_m11": ["collect", "শব্দের পাল", "", "sail"],
+	"c_w6_m12": ["collect", "শব্দের মুকুট", "", "crown"],
+	"c_w7_m01": ["collect", "খাড়া যবরের বাঁশ", "", "stick"],
+	"c_w7_m02": ["collect", "খাড়া যবরের ঝিনুক", "", "shell"],
+	"c_w7_m03": ["collect", "খাড়া যবরের পাতা", "", "leaf"],
+	"c_w7_m04": ["collect", "খাড়া যবরের তারা", "", "star"],
+	"c_w7_m05": ["collect", "খাড়া যেরের ফোঁটা", "", "gem_green"],
+	"c_w7_m06": ["collect", "খাড়া যেরের পালক", "", "feather"],
+	"c_w7_m07": ["collect", "খাড়া যেরের বৈঠা", "", "stick"],
+	"c_w7_m08": ["collect", "খাড়া যেরের ফুল", "", "flower"],
+	"c_w7_m09": ["collect", "উল্টা পেশের মেঘ", "", "feather"],
+	"c_w7_m10": ["collect", "উল্টা পেশের পাতা", "", "leaf"],
+	"c_w7_m11": ["collect", "উল্টা পেশের রত্ন", "", "gem_red"],
+	"c_w7_m12": ["collect", "উল্টা পেশের তারা", "", "star"],
+	"c_w7_m13": ["collect", "লম্বা সুরের ঝিনুক", "", "shell"],
+	"c_w7_m14": ["collect", "টানা সুরের মাছ", "", "fish"],
+	"c_w7_m15": ["collect", "মিনারের পাল", "", "sail"],
+	"c_w7_m16": ["collect", "মিনারের মুকুট", "", "crown"],
 }
 const CHAPTER_REWARDS := {1: "jackfruit_tree", 2: "lotus_pond", 3: "swing", 4: "palm_tree"}
 const REVISION_REWARDS: Array[String] = ["bunting", "lantern_post", "bird_house", "firefly_jar"]
@@ -134,6 +188,9 @@ static var MILESTONES: Dictionary = VillageStory.milestones()
 static var MILESTONES_W2: Dictionary = VillageStory.milestones("joined")
 static var MILESTONES_W3: Dictionary = VillageStory.milestones("muqattaat")
 static var MILESTONES_W4: Dictionary = VillageStory.milestones("harakat")
+static var MILESTONES_W5: Dictionary = VillageStory.milestones("tanween")
+static var MILESTONES_W6: Dictionary = VillageStory.milestones("mashq_harakat")
+static var MILESTONES_W7: Dictionary = VillageStory.milestones("khari")
 
 
 static func _data() -> Dictionary:
@@ -175,7 +232,8 @@ static func grant_milestones() -> Array[String]:
 	for need in MILESTONES.keys():
 		if done >= int(need) and grant(str(MILESTONES[need])):
 			out.append(str(MILESTONES[need]))
-	for pair in [["joined", MILESTONES_W2], ["muqattaat", MILESTONES_W3], ["harakat", MILESTONES_W4]]:
+	for pair in [["joined", MILESTONES_W2], ["muqattaat", MILESTONES_W3], ["harakat", MILESTONES_W4],
+			["tanween", MILESTONES_W5], ["mashq_harakat", MILESTONES_W6], ["khari", MILESTONES_W7]]:
 		var done_w := int(journey.call("done_count", str(pair[0])))
 		var table: Dictionary = pair[1]
 		for need in table.keys():

@@ -523,7 +523,7 @@ func get_correct_count() -> int:
 func get_letter(letter_id: String) -> Dictionary:
 	if letter_id.contains(ITEM_SEP):
 		return _form_item(letter_id)
-	if letter_id.contains(MARK_SEP) or letter_id.begins_with("mq_"):
+	if letter_id.contains(MARK_SEP) or letter_id.begins_with("mq_") or letter_id.begins_with("wd_"):
 		return _qaida_item(letter_id)
 	return _letter_by_id.get(letter_id, {})
 
@@ -533,10 +533,11 @@ func has_letter_audio(letter_id: String) -> bool:
 
 
 # =============================================================================
-# Worlds 3-4 items (Noorani Qaida lessons 3-4, see QaidaBook)
+# Worlds 3-7 items (Noorani Qaida lessons 3-7, see QaidaBook)
 # =============================================================================
 # "mq_05" is one of the 14 muqatta'at openings; "02_ba^fatha" is a letter
-# with a mark. Their sound is never a letter recording: each needs its own
+# with a mark (also a tanween "^fathatan" or a standing mark
+# "^khari_fatha"); "wd_07" is one of lesson 6's words. Their sound is never a letter recording: each needs its own
 # teacher recording (QaidaBook.audio_key), heard for children only once
 # signed off; debug builds may preview an unsigned recording.
 
@@ -557,13 +558,25 @@ func _qaida_item(item_id: String) -> Dictionary:
 			names.append(str(_letter_by_id.get(str(id), {}).get("bangla", "")))
 		entry = {"id": item_id, "letter": str(mq["text"]), "bangla": " ".join(names),
 			"letters": (mq["letters"] as Array).duplicate(), "kind": "muqattaat"}
+	elif item_id.begins_with("wd_"):
+		var w := QaidaBookScript.word(item_id)
+		if w.is_empty():
+			return {}
+		# "letters": the marked letters the word is spelled with ([] when it
+		# can only be read whole); "bangla": the spelling (হিজ্জে).
+		entry = {"id": item_id, "letter": str(w["text"]), "bangla": QaidaBookScript.hijje_bn(str(w["text"])),
+			"letters": QaidaBookScript.syllables_of(str(w["text"])), "kind": "word"}
 	else:
 		var base := base_id(item_id)
 		var mark := mark_of(item_id)
 		if not _letter_by_id.has(base) or not QaidaBookScript.MARKS.has(mark):
 			return {}
+		# Lesson 5 prints its hamza (ء) where lesson 4 had alif.
+		var name := str(_letter_by_id[base]["bangla"])
+		if base == "01_alif" and mark in QaidaBookScript.TANWEEN_ORDER:
+			name = "হামযা"
 		entry = {"id": item_id, "letter": QaidaBookScript.harakat_text(base, mark),
-			"bangla": "%s %s" % [_letter_by_id[base]["bangla"], QaidaBookScript.MARK_NAMES_BN[mark]],
+			"bangla": "%s %s" % [name, QaidaBookScript.MARK_NAMES_BN[mark]],
 			"base": base, "mark": mark, "kind": "harakat"}
 	_qaida_cache[item_id] = entry
 	return entry
@@ -581,8 +594,10 @@ func sound_id(item_id: String) -> String:
 	return base_id(item_id) if item_id.contains(ITEM_SEP) else item_id
 
 
-## "letter", "form", "harakat" or "muqattaat".
+## "letter", "form", "harakat" (any mark), "muqattaat" or "word".
 func item_kind(item_id: String) -> String:
+	if item_id.begins_with("wd_"):
+		return "word"
 	if item_id.contains(ITEM_SEP):
 		return "form"
 	if item_id.contains(MARK_SEP):
