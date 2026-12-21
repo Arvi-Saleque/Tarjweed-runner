@@ -16,18 +16,32 @@ class CardArt extends Control:
 	var face: float = 0.0     # 0 back, 1 front
 	var matched: bool = false
 	var t: float = 0.0
+	var sparkle_t: float = 9.0
 
 	func _process(delta: float) -> void:
 		t += delta
+		sparkle_t += delta
 		queue_redraw()
 
 	func _draw() -> void:
 		var showing_front := face >= 0.5
 		var w := size.x * absf(face * 2.0 - 1.0)
 		var rect := Rect2(Vector2((size.x - w) * 0.5, 0), Vector2(w, size.y))
+		var box := StyleBoxFlat.new()
+		box.set_corner_radius_all(18)
+		box.shadow_color = Color(0, 0, 0, 0.22)
+		box.shadow_size = 6
+		box.shadow_offset = Vector2(0, 4)
 		if showing_front:
-			draw_rect(rect, Color("FFFDF3"))
-			draw_rect(rect, Color("E3A41E") if matched else Color("9B7445"), false, 6.0 if matched else 4.0)
+			box.bg_color = Color("FFFDF3")
+			box.border_color = Color("E3A41E") if matched else Color("9B7445")
+			box.set_border_width_all(6 if matched else 4)
+			draw_style_box(box, rect)
+			if matched and sparkle_t < 1.2:
+				var f := sparkle_t / 1.2
+				for k in 10:
+					var a := TAU * float(k) / 10.0
+					draw_circle(size * 0.5 + Vector2(cos(a), sin(a)) * (60.0 + 70.0 * f), 7.0 * (1.0 - f), Color(1, 0.85, 0.3, 1.0 - f))
 			if w > size.x * 0.6:
 				var c := rect.get_center()
 				if is_sound:
@@ -39,8 +53,16 @@ class CardArt extends Control:
 				else:
 					StoryArt.letter_glyph(self, letter, c + Vector2(0, -6), 110.0, Color("1E5128"))
 		else:
-			draw_rect(rect, Color("3F7FA8"))
-			draw_rect(rect.grow(-10), Color("5B9BC4"), false, 4.0)
+			box.bg_color = Color("3F7FA8")
+			box.border_color = Color("2C5F82")
+			box.set_border_width_all(4)
+			draw_style_box(box, rect)
+			# A little alpona flower pattern on the back.
+			if w > size.x * 0.3:
+				var cc := rect.get_center()
+				for k in 8:
+					var a := TAU * float(k) / 8.0
+					draw_circle(cc + Vector2(cos(a), sin(a)) * 46.0 * (w / size.x), 9.0 * (w / size.x), Color(1, 1, 1, 0.25))
 			if w > size.x * 0.5:
 				StoryArt.doel(self, rect.get_center(), 0.55, "happy", t)
 
@@ -63,13 +85,20 @@ func _ready() -> void:
 
 
 func _build_scene() -> void:
-	var back := ColorRect.new()
-	back.color = Color("E8F3D8")
-	back.size = BASE_SIZE
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(back)
-	var mat := ColorRect.new()
-	mat.color = Color("C9935A")
+	# The cards lie on a woven mat (shital pati) in a 3D courtyard.
+	var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
+	stage.size = BASE_SIZE
+	_root.add_child(stage)
+	load("res://scripts/learning/stage/stage_presets.gd").build(stage, "yard")
+	var mat := Panel.new()
+	var weave := StyleBoxFlat.new()
+	weave.bg_color = Color("D9AE6E")
+	weave.border_color = Color("A8323A")
+	weave.set_border_width_all(10)
+	weave.set_corner_radius_all(30)
+	weave.shadow_color = Color(0, 0, 0, 0.25)
+	weave.shadow_size = 16
+	mat.add_theme_stylebox_override("panel", weave)
 	mat.position = Vector2(140, 170)
 	mat.size = Vector2(1320, 690)
 	mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -146,8 +175,28 @@ func _deal() -> void:
 	_progress_label.text = "%s / %s" % [_bn(0), _bn(rounds_total)]
 
 
+## A card turns over: it lifts a little, turns (the art squeezes through
+## its edge) and settles back down.
 func _flip(index: int, to_front: bool) -> void:
-	create_tween().tween_property(_arts[index], "face", 1.0 if to_front else 0.0, 0.25)
+	var card := _cards[index]
+	card.pivot_offset = CARD_SIZE * 0.5
+	var tween := create_tween()
+	tween.tween_property(card, "scale", Vector2(1.08, 1.08), 0.08)
+	tween.parallel().tween_property(card, "position:y", card.position.y - 10.0, 0.08)
+	tween.tween_property(_arts[index], "face", 1.0 if to_front else 0.0, 0.26).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(card, "scale", Vector2.ONE, 0.1)
+	tween.parallel().tween_property(card, "position:y", card.position.y, 0.1)
+
+
+## A found pair hops together and gets a ring of sparkles.
+func _celebrate_pair(a: int, b: int) -> void:
+	for i in [a, b]:
+		var card := _cards[i]
+		var hop := create_tween()
+		hop.tween_interval(0.3)
+		hop.tween_property(card, "position:y", card.position.y - 34.0, 0.16).set_ease(Tween.EASE_OUT)
+		hop.tween_property(card, "position:y", card.position.y, 0.22).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		_arts[i].sparkle_t = 0.0
 
 
 func _on_card(index: int) -> void:
@@ -172,6 +221,7 @@ func _on_card(index: int) -> void:
 	if same:
 		_arts[a].matched = true
 		_arts[b].matched = true
+		_celebrate_pair(a, b)
 		_pairs_left -= 1
 		_count(_card_ids[a], true)
 		Mastery.record(_card_ids[a], Mastery.SKILL_PRACTICE, true, _round_hinted)

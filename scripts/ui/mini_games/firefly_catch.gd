@@ -24,6 +24,11 @@ var _fly_ids: Array[String] = []
 var _drift_tweens: Array[Tween] = []
 var _jar_fill: ColorRect
 var _jar_count: int = 0
+var _jar: JarArt
+var _ambient: Control
+## Each firefly wanders on its own: home, a few slow sine "breezes" and
+## a gentle push away from the others, so none ever hides another.
+var _wander: Array[Dictionary] = []
 
 
 ## One drawn firefly (sits behind the letter inside its button).
@@ -52,75 +57,72 @@ func _ready() -> void:
 
 
 func _build_scene() -> void:
-	var sky := ColorRect.new()
-	sky.size = BASE_SIZE
-	sky.color = COL_NIGHT_TOP
-	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(sky)
-	var low := ColorRect.new()
-	low.position = Vector2(0, 520)
-	low.size = Vector2(BASE_SIZE.x, 380)
-	low.color = COL_NIGHT_LOW
-	low.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(low)
-
-	# Stars that twinkle.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for i in 40:
-		var star := ColorRect.new()
-		var s: float = rng.randf_range(2.0, 5.0)
-		star.size = Vector2(s, s)
-		star.position = Vector2(rng.randf_range(0, BASE_SIZE.x), rng.randf_range(110, 480))
-		star.color = Color(1, 1, 1, rng.randf_range(0.4, 0.9))
-		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_root.add_child(star)
-		var twinkle := create_tween().set_loops()
-		twinkle.tween_property(star, "modulate:a", 0.3, rng.randf_range(0.8, 1.8))
-		twinkle.tween_property(star, "modulate:a", 1.0, rng.randf_range(0.8, 1.8))
-
-	# Mangrove silhouettes along the water.
-	for i in 9:
-		var trunk := ColorRect.new()
-		var x: float = 40.0 + 190.0 * float(i) + rng.randf_range(-30, 30)
-		var h: float = rng.randf_range(150, 260)
-		trunk.position = Vector2(x, 640 - h)
-		trunk.size = Vector2(16, h)
-		trunk.color = Color("0B1712")
-		trunk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_root.add_child(trunk)
-		var crown := Panel.new()
-		var w: float = rng.randf_range(130, 190)
-		crown.position = Vector2(x + 8 - w * 0.5, 640 - h - w * 0.45)
-		crown.size = Vector2(w, w * 0.6)
-		crown.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		crown.add_theme_stylebox_override("panel", make_style(Color("10251A"), Color(0, 0, 0, 0), 0, int(w * 0.3)))
-		_root.add_child(crown)
-
-	# The jar at the bottom: fills a little with every firefly caught.
-	var jar := Panel.new()
-	jar.position = JAR_CENTER - Vector2(90, 80)
-	jar.size = Vector2(180, 150)
-	jar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	jar.add_theme_stylebox_override("panel", make_style(Color(0.8, 0.95, 1.0, 0.18), Color(0.85, 0.95, 1.0, 0.8), 4, 40))
-	_root.add_child(jar)
+	# A summer night in 3D: the moon, stars, a hut with a lit window, a pond.
+	var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
+	stage.size = BASE_SIZE
+	_root.add_child(stage)
+	load("res://scripts/learning/stage/stage_presets.gd").build(stage, "night")
+	# Far fireflies that only drift (not for catching).
+	_ambient = AmbientFlies.new()
+	_ambient.size = BASE_SIZE
+	_ambient.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_ambient)
+	# The glass jar: glows brighter with every firefly caught.
+	_jar = JarArt.new()
+	_jar.position = JAR_CENTER - Vector2(110, 110)
+	_jar.size = Vector2(220, 200)
+	_jar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_jar)
 	_jar_fill = ColorRect.new()
-	_jar_fill.color = Color(1.0, 0.93, 0.4, 0.55)
-	_jar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_jar_fill.position = Vector2(12, 138)
-	_jar_fill.size = Vector2(156, 0)
-	jar.add_child(_jar_fill)
-	var lid := Panel.new()
-	lid.position = JAR_CENTER - Vector2(70, 100)
-	lid.size = Vector2(140, 26)
-	lid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lid.add_theme_stylebox_override("panel", make_style(Color("8A5A35"), Color("5A3A20"), 2, 10))
-	_root.add_child(lid)
+	_jar_fill.visible = false
+	_jar.add_child(_jar_fill)
 
 	var tip := make_bangla_label("শোনো, তারপর সেই অক্ষরের জোনাকি ধরো", 28, Color("F6E7C8"))
 	tip.position = Vector2(300, 120)
 	tip.size = Vector2(1000, 50)
 	_root.add_child(tip)
+
+
+class AmbientFlies extends Control:
+	var t: float = 0.0
+	func _process(d: float) -> void:
+		t += d
+		queue_redraw()
+	func _draw() -> void:
+		for k in 22:
+			var s := float(k) * 1.618
+			var p := Vector2(fposmod(130.0 * s + sin(t * 0.3 + s) * 120.0, size.x), 260.0 + fposmod(57.0 * s, 380.0) + sin(t * 0.7 + s * 2.0) * 30.0)
+			var a := 0.35 + 0.35 * sin(t * 2.2 + s * 3.0)
+			draw_circle(p, 10.0, Color(1.0, 0.95, 0.45, a * 0.25))
+			draw_circle(p, 3.0, Color(1.0, 0.98, 0.7, a))
+
+
+class JarArt extends Control:
+	var count: int = 0
+	var total: int = 8
+	var t: float = 0.0
+	func _process(d: float) -> void:
+		t += d
+		queue_redraw()
+	func _draw() -> void:
+		var c := Vector2(size.x * 0.5, size.y * 0.58)
+		var fill := clampf(float(count) / float(maxi(1, total)), 0.0, 1.0)
+		if count > 0:
+			for k in 3:
+				draw_circle(c, 70.0 + 40.0 * fill + 18.0 * float(k), Color(1.0, 0.92, 0.4, (0.10 + 0.12 * fill) / float(k + 1)))
+		var glass := StyleBoxFlat.new()
+		glass.bg_color = Color(0.8, 0.95, 1.0, 0.16 + 0.12 * fill)
+		glass.border_color = Color(0.85, 0.95, 1.0, 0.85)
+		glass.set_border_width_all(4)
+		glass.set_corner_radius_all(46)
+		draw_style_box(glass, Rect2(Vector2(30, 40), Vector2(size.x - 60, size.y - 46)))
+		draw_rect(Rect2(Vector2(50, 18), Vector2(size.x - 100, 26)), Color("8A5A35"))
+		for k in count:
+			var s := float(k) * 2.3
+			var p := c + Vector2(sin(t * 1.3 + s) * 48.0, cos(t * 1.1 + s * 1.7) * 38.0)
+			draw_circle(p, 9.0, Color(1.0, 0.95, 0.45, 0.35))
+			draw_circle(p, 4.0, Color(1.0, 1.0, 0.75, 0.95))
+		draw_line(Vector2(46, 60), Vector2(46, size.y - 30), Color(1, 1, 1, 0.45), 4.0)
 
 
 func _start_round(question: Dictionary) -> void:
@@ -154,12 +156,8 @@ func _start_round(question: Dictionary) -> void:
 
 		var appear := create_tween()
 		appear.tween_property(fly, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		# Slow drift around its home spot.
-		var drift := create_tween().set_loops()
-		for k in 3:
-			var offset := Vector2(randf_range(-70, 70), randf_range(-45, 45))
-			drift.tween_property(fly, "position", home - FLY_SIZE * 0.5 + offset, randf_range(1.4, 2.2)).set_trans(Tween.TRANS_SINE)
-		_drift_tweens.append(drift)
+		_wander.append({"home": home, "f": Vector3(randf_range(0.35, 0.6), randf_range(0.5, 0.8), randf_range(0.2, 0.35)),
+			"p": Vector3(randf() * TAU, randf() * TAU, randf() * TAU), "free": true, "pos": home})
 
 
 func _fly_label(text: String) -> Label:
@@ -177,7 +175,7 @@ func _on_fly_pressed(index: int) -> void:
 	var fly: Button = _flies[index]
 	var right: bool = _answer(_fly_ids[index])
 	if right:
-		_drift_tweens[index].kill()
+		_wander[index]["free"] = false
 		_catch(fly)
 		return
 	# A miss: that firefly dims and wiggles; the letter is said again (the
@@ -187,6 +185,30 @@ func _on_fly_pressed(index: int) -> void:
 	wiggle.tween_property(fly, "rotation", -0.18, 0.12)
 	wiggle.tween_property(fly, "rotation", 0.0, 0.08)
 	fly.modulate = Color(0.6, 0.6, 0.7, 0.7)
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	var spots: Array[Vector2] = []
+	for i in _flies.size():
+		var w: Dictionary = _wander[i]
+		var f: Vector3 = w["f"]
+		var ph: Vector3 = w["p"]
+		var home: Vector2 = w["home"]
+		spots.append(home + Vector2(sin(_clock * f.x + ph.x) * 80.0 + sin(_clock * f.z + ph.z) * 40.0,
+			cos(_clock * f.y + ph.y) * 45.0 + sin(_clock * f.z * 1.7) * 20.0))
+	for _pass in 3:
+		for a in spots.size():
+			for b in range(a + 1, spots.size()):
+				var d := spots[b] - spots[a]
+				if d.length() < 190.0:
+					var push := (d.normalized() if d.length() > 0.1 else Vector2.RIGHT) * (190.0 - d.length()) * 0.5
+					spots[a] -= push
+					spots[b] += push
+	for i in _flies.size():
+		if bool(_wander[i]["free"]) and is_instance_valid(_flies[i]):
+			var target := spots[i] - FLY_SIZE * 0.5
+			_flies[i].position = _flies[i].position.lerp(target, clampf(delta * 3.0, 0.0, 1.0))
 
 
 func _choice_control(letter_id: String) -> Control:
@@ -199,6 +221,7 @@ func _catch(fly: Button) -> void:
 		if other != fly:
 			var fade := create_tween()
 			fade.tween_property(other, "modulate:a", 0.0, 0.3)
+	_jar.pivot_offset = _jar.size * 0.5
 	var target := JAR_CENTER - FLY_SIZE * 0.5 + Vector2(0, -10)
 	var tween := create_tween()
 	tween.tween_property(fly, "scale", Vector2(1.25, 1.25), 0.15)
@@ -211,6 +234,11 @@ func _catch(fly: Button) -> void:
 
 func _fill_jar() -> void:
 	_jar_count += 1
+	_jar.count = _jar_count
+	_jar.total = rounds_total
+	var pop := create_tween()
+	pop.tween_property(_jar, "scale", Vector2(1.08, 1.08), 0.12)
+	pop.tween_property(_jar, "scale", Vector2.ONE, 0.18)
 	var height: float = clampf(126.0 * float(_jar_count) / float(rounds_total), 0.0, 126.0)
 	var tween := create_tween()
 	tween.tween_property(_jar_fill, "size:y", height, 0.3)
@@ -227,10 +255,12 @@ func _clear_flies() -> void:
 			fly.queue_free()
 	_flies.clear()
 	_fly_ids.clear()
+	_wander.clear()
 
 
 func _restart() -> void:
 	_jar_count = 0
+	_jar.count = 0
 	_jar_fill.size.y = 0.0
 	_jar_fill.position.y = 138.0
 	super._restart()

@@ -1,10 +1,13 @@
 extends Control
-## MyVillage - "আমার গ্রাম", a toy box village opened from the stage map.
+## MyVillage - "আমার গ্রাম", a living 3D toy village (VillageWorld).
 ##
-## A field under the sky with a pond. Under it, a row of things to put in the
-## village (scripts/story/village_pieces.gd): tap one, then tap the field to
-## put it there. Drag a thing to move it; drag it into the basket to take it
-## away. Tapping a letter picture says its letter. No winning, no losing,
+## A village with a pond, fields and trees that grows with learning (new
+## areas at 1/3/5/8/10/13/17 missions). Under it, a row of things to put in
+## the village (scripts/story/village_pieces.gd): tap one, then tap the
+## ground to put it there. Drag a thing to move it; drag it into the basket
+## to take it away. Tapping a letter's board says its letter; tapping the
+## empty ground sends the child's hero walking there. Chips switch the time
+## of day (it starts at the clock's time) and rain. No winning, no losing,
 ## no timer. Kept in the setting "my_village": {"pieces": [[id, x, y], ...]}.
 
 signal closed
@@ -33,64 +36,80 @@ var _selected: String = ""
 
 
 class VillageView extends Control:
+	## The village in 3D (VillageWorld in a Stage3D). Same contract as the old
+	## 2D view: pieces = [[id, x, y], ...] in the saved 2D space; tap a
+	## piece to hear it (letters) or see it wiggle, drag it to move it, drag
+	## it into the basket to take it away, tap the ground to place the
+	## selected thing (or, with nothing selected, to send the hero walking).
+	const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
+	const VillageWorldScript = preload("res://scripts/learning/village/village_world.gd")
 	const Pieces = preload("res://scripts/story/village_pieces.gd")
-	const Art = preload("res://scripts/story/story_art.gd")
-	const GROUND_TOP := 232.0
-	const GROUND_BOTTOM := 548.0
 	const BIN_RECT := Rect2(1340, 150, 120, 96)
 	const TAP_DISTANCE := 14.0
+	const GROUND_TOP := 232.0
+	const GROUND_BOTTOM := 548.0
 
 	signal changed
 	signal tapped_letter(letter_id: String)
 	signal tapped_empty
+	signal tapped_area(id: String)
 
 	var pieces: Array = []      # [[id, x, y], ...]
 	var selected_id: String = ""
 	var max_pieces: int = 40
-	var t: float = 0.0
+	var stage: Control
+	var world: Node
+	var _nodes: Array[Node3D] = []
 	var _drag_index: int = -1
-	var _drag_offset := Vector2.ZERO
+	var _drag_offset := Vector3.ZERO
 	var _press_pos := Vector2.ZERO
 	var _moved: bool = false
 	var _over_bin: bool = false
-	var _wiggle_index: int = -1
-	var _wiggle_t: float = -10.0
-	var _pop_index: int = -1
-	var _pop_t: float = -10.0
+	var t: float = 0.0
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
+		stage = Stage3DScript.new()
+		stage.size = size
+		stage.position = Vector2.ZERO
+		add_child(stage)
+		world = Node.new()
+		world.set_script(VillageWorldScript)
+		stage.add_child(world)
+		world.call("setup", stage)
+		resized.connect(func() -> void: stage.size = size)
+
+	func set_pieces(list: Array) -> void:
+		pieces = list
+		world.call("clear_pieces")
+		_nodes.clear()
+		for item in pieces:
+			_nodes.append(world.call("add_piece", str(item[0]), float(item[1]), float(item[2])))
 
 	func _process(delta: float) -> void:
 		t += delta
 		queue_redraw()
 
-	static func scale_at(y: float) -> float:
-		return lerpf(0.55, 1.0, clampf((y - GROUND_TOP) / (GROUND_BOTTOM - GROUND_TOP), 0.0, 1.0))
-
 	func _piece_rect(index: int) -> Rect2:
-		var item: Array = pieces[index]
-		var base := Vector2(float(item[1]), float(item[2]))
-		var s := scale_at(base.y)
-		var piece_size := Pieces.get_size(str(item[0])) * s
-		return Rect2(base - Vector2(piece_size.x * 0.5, piece_size.y), piece_size)
-
-	## Indices from back (far, small y) to front.
-	func _draw_order() -> Array:
-		var order: Array = range(pieces.size())
-		order.sort_custom(func(a, b) -> bool:
-			return float(pieces[a][2]) < float(pieces[b][2]))
-		return order
+		var node := _nodes[index]
+		if not is_instance_valid(node):
+			return Rect2()
+		var id := str(pieces[index][0])
+		var h: float = world.call("piece_height", id)
+		var foot: Vector2 = stage.call("project", node.global_position)
+		var head: Vector2 = stage.call("project", node.global_position + Vector3(0, h, 0))
+		var tall := maxf(40.0, foot.y - head.y)
+		var wide := clampf(tall * 0.8, 56.0, 220.0)
+		return Rect2(Vector2(foot.x - wide * 0.5, head.y), Vector2(wide, tall + 12.0))
 
 	func _hit(pos: Vector2) -> int:
-		var order := _draw_order()
-		for i in range(order.size() - 1, -1, -1):
-			if _piece_rect(int(order[i])).grow(6.0).has_point(pos):
-				return int(order[i])
+		# Nearest (front) first: larger z is nearer the camera.
+		var order: Array = range(pieces.size())
+		order.sort_custom(func(a, b) -> bool: return float(pieces[a][2]) > float(pieces[b][2]))
+		for i in order:
+			if _piece_rect(int(i)).grow(8.0).has_point(pos):
+				return int(i)
 		return -1
-
-	func _clamp_base(pos: Vector2) -> Vector2:
-		return Vector2(clampf(pos.x, 50.0, size.x - 50.0), clampf(pos.y, GROUND_TOP + 6.0, GROUND_BOTTOM))
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
@@ -105,11 +124,14 @@ class VillageView extends Control:
 			if motion.position.distance_to(_press_pos) > TAP_DISTANCE:
 				_moved = true
 			if _moved:
-				var base := motion.position + _drag_offset
-				base.x = clampf(base.x, 30.0, size.x - 30.0)
-				base.y = clampf(base.y, 80.0, GROUND_BOTTOM)
-				pieces[_drag_index][1] = base.x
-				pieces[_drag_index][2] = base.y
+				var ground: Vector3 = stage.call("ground_point", motion.position)
+				var p: Vector3 = world.call("clamp_ground", ground + _drag_offset)
+				var node := _nodes[_drag_index]
+				node.position = p + Vector3(0, 0.35, 0)
+				node.set_meta("dragging", true)
+				var saved: Vector2 = world.call("to_save", p)
+				pieces[_drag_index][1] = saved.x
+				pieces[_drag_index][2] = saved.y
 				_over_bin = BIN_RECT.grow(20.0).has_point(motion.position)
 			accept_event()
 
@@ -120,19 +142,28 @@ class VillageView extends Control:
 		var index := _hit(pos)
 		if index >= 0:
 			_drag_index = index
-			_drag_offset = Vector2(float(pieces[index][1]), float(pieces[index][2])) - pos
+			var ground: Vector3 = stage.call("ground_point", pos)
+			_drag_offset = _nodes[index].position - ground
+			_drag_offset.y = 0.0
 			return
 		_drag_index = -1
+		var ground_at: Vector3 = stage.call("ground_point", pos)
 		if selected_id.is_empty():
+			# Something the child earned (bridge, train, ducks...) does its thing.
+			var area := str(world.call("hit_area", pos))
+			if not area.is_empty():
+				world.call("poke", area)
+				tapped_area.emit(area)
+				return
+			world.call("walk_hero_to", ground_at)
 			tapped_empty.emit()
 			return
-		if pos.y < GROUND_TOP - 30.0 or pieces.size() >= max_pieces:
+		if pieces.size() >= max_pieces:
 			tapped_empty.emit()
 			return
-		var base := _clamp_base(pos)
-		pieces.append([selected_id, base.x, base.y])
-		_pop_index = pieces.size() - 1
-		_pop_t = t
+		var saved: Vector2 = world.call("to_save", world.call("clamp_ground", ground_at))
+		pieces.append([selected_id, saved.x, saved.y])
+		_nodes.append(world.call("add_piece", selected_id, saved.x, saved.y, true))
 		AudioManager.play_ui_sound(AudioManager.ui_click)
 		changed.emit()
 
@@ -141,47 +172,36 @@ class VillageView extends Control:
 			return
 		var index := _drag_index
 		_drag_index = -1
+		var node := _nodes[index]
+		if node.has_meta("dragging"):
+			node.remove_meta("dragging")
 		if not _moved:
-			_wiggle_index = index
-			_wiggle_t = t
+			var wiggle := create_tween()
+			wiggle.tween_property(node, "rotation:z", 0.12, 0.08)
+			wiggle.tween_property(node, "rotation:z", -0.12, 0.12)
+			wiggle.tween_property(node, "rotation:z", 0.0, 0.08)
 			var id := str(pieces[index][0])
 			if Pieces.is_letter(id):
 				tapped_letter.emit(Pieces.letter_id_of(id))
 			return
 		if _over_bin:
+			node.queue_free()
+			_nodes.remove_at(index)
 			pieces.remove_at(index)
 			_over_bin = false
-			_wiggle_index = -1
-			_pop_index = -1
 			AudioManager.play_ui_sound(AudioManager.ui_click)
 		else:
-			var base := _clamp_base(Vector2(float(pieces[index][1]), float(pieces[index][2])))
-			pieces[index][1] = base.x
-			pieces[index][2] = base.y
+			node.position.y = 0.0
+			var land := create_tween()
+			land.tween_property(node, "scale", node.scale * Vector3(1.1, 0.9, 1.1), 0.08)
+			land.tween_property(node, "scale", node.scale, 0.12)
 		changed.emit()
 
+	func set_time(kind: String) -> void:
+		world.call("set_time", kind)
+
 	func _draw() -> void:
-		# Sky, sun, clouds, far trees, field, pond, paddy.
-		draw_rect(Rect2(0, 0, size.x, GROUND_TOP), Color("BFE6F5"))
-		draw_rect(Rect2(0, GROUND_TOP * 0.55, size.x, GROUND_TOP * 0.45), Color("DFF3F8"))
-		Art.sun(self, Vector2(1180, 70), 36.0)
-		Art.cloud(self, Vector2(fposmod(220.0 + t * 8.0, size.x + 200.0) - 100.0, 70), 0.8)
-		Art.cloud(self, Vector2(fposmod(900.0 + t * 5.0, size.x + 200.0) - 100.0, 110), 0.6)
-		for k in 16:
-			var x := 40.0 + 96.0 * float(k)
-			draw_circle(Vector2(x, GROUND_TOP - 12.0), 36.0 + 8.0 * float(k % 3), Color("8DBF6A").darkened(0.06 * float(k % 2)))
-		draw_rect(Rect2(0, GROUND_TOP - 4.0, size.x, size.y - GROUND_TOP + 4.0), Color("8CC85E"))
-		draw_rect(Rect2(0, GROUND_TOP - 4.0, size.x, 26.0), Color("A6D477"))
-		Art.ellipse(self, Vector2(230, 470), 170.0, 52.0, Color("6FB3DC"), 28)
-		Art.ellipse(self, Vector2(230, 466), 150.0, 40.0, Color("8CCBEF"), 28)
-		for k in 3:
-			var wave_x := 150.0 + 60.0 * float(k) + 8.0 * sin(t + float(k))
-			draw_arc(Vector2(wave_x, 466), 12.0, PI + 0.4, TAU - 0.4, 6, Color(1, 1, 1, 0.6), 2.0)
-		for k in 9:
-			var px := 760.0 + 70.0 * float(k)
-			draw_line(Vector2(px, GROUND_TOP + 44.0), Vector2(px - 5.0, GROUND_TOP + 26.0), Color("5E9F3E"), 2.0)
-			draw_line(Vector2(px, GROUND_TOP + 44.0), Vector2(px + 5.0, GROUND_TOP + 24.0), Color("5E9F3E"), 2.0)
-		# The basket for taking things away.
+		# The basket for taking things away (2D, over the 3D).
 		var bin := BIN_RECT.grow(10.0) if _over_bin else BIN_RECT
 		draw_colored_polygon(PackedVector2Array([
 			bin.position + Vector2(0, 18), bin.position + Vector2(bin.size.x, 18),
@@ -191,23 +211,9 @@ class VillageView extends Control:
 			var y := bin.position.y + 30.0 + 16.0 * float(k)
 			draw_line(Vector2(bin.position.x + 6.0, y), Vector2(bin.end.x - 6.0, y), Color("8A5E36"), 3.0)
 		draw_arc(bin.position + Vector2(bin.size.x * 0.5, 18), bin.size.x * 0.42, PI, TAU, 14, Color("8A5E36"), 5.0)
-		# Pieces, far ones first.
-		for raw_index in _draw_order():
-			var index := int(raw_index)
-			var item: Array = pieces[index]
-			var base := Vector2(float(item[1]), float(item[2]))
-			var s := scale_at(base.y)
-			if index == _pop_index:
-				var f := clampf((t - _pop_t) / 0.3, 0.0, 1.0)
-				s *= lerpf(0.5, 1.0, f) + sin(f * PI) * 0.15
-			if index == _wiggle_index and t - _wiggle_t < 0.6:
-				base.x += sin((t - _wiggle_t) * 40.0) * 6.0 * (1.0 - (t - _wiggle_t) / 0.6)
-			if index == _drag_index and _moved:
-				Art.ellipse(self, Vector2(base.x, minf(base.y, GROUND_BOTTOM)) + Vector2(0, 4), 40.0 * s, 10.0 * s, Color(0, 0, 0, 0.18))
-				base.y -= 10.0
-			else:
-				Art.ellipse(self, base + Vector2(0, 2), 36.0 * s, 8.0 * s, Color(0, 0, 0, 0.12))
-			Pieces.draw_piece(self, str(item[0]), base, s, t + float(index))
+		if _drag_index >= 0 and _moved:
+			var r := _piece_rect(_drag_index)
+			draw_arc(Vector2(r.get_center().x, r.end.y - 8.0), r.size.x * 0.45, 0, TAU, 24, Color(1, 1, 1, 0.7), 3.0)
 
 
 ## One palette tile's picture.
@@ -233,7 +239,7 @@ func _ready() -> void:
 	_root = KidUI.make_screen(self, Color(0.06, 0.12, 0.05, 0.75))
 	_palette = VillagePieces.get_palette()
 	_build()
-	_view.pieces = _load_pieces()
+	_view.set_pieces(_load_pieces())
 	_view.max_pieces = MAX_PIECES
 	_show_page()
 	_update_count()
@@ -258,7 +264,7 @@ func _build() -> void:
 	back.pressed.connect(_close)
 	_root.add_child(back)
 
-	_count = KidUI.make_label("", 22, KidUI.COL_SOFT)
+	_count = KidUI.make_label("", 26, KidUI.COL_SOFT)
 	_count.position = Vector2(60, 38)
 	_count.size = Vector2(360, 50)
 	_root.add_child(_count)
@@ -267,12 +273,16 @@ func _build() -> void:
 	_view.position = VIEW_POS
 	_view.size = VIEW_SIZE
 	_view.clip_contents = true
+	_view.name = "VillageView"
 	_view.changed.connect(_on_view_changed)
 	_view.tapped_letter.connect(_on_letter_tapped)
 	_view.tapped_empty.connect(_on_empty_tapped)
+	_view.tapped_area.connect(_on_area_tapped)
 	_root.add_child(_view)
+	_build_time_chips()
+	_build_milestone_strip()
 
-	_hint = KidUI.make_label("", 22, KidUI.COL_DARK_GREEN)
+	_hint = KidUI.make_label("", 26, KidUI.COL_DARK_GREEN)
 	_hint.position = Vector2(60, 668)
 	_hint.size = Vector2(1480, 36)
 	_root.add_child(_hint)
@@ -292,11 +302,47 @@ func _build() -> void:
 	_tiles_row.size = Vector2(1312, 140)
 	_tiles_row.add_theme_constant_override("separation", 16)
 	_root.add_child(_tiles_row)
-	_set_hint("নিচ থেকে একটা জিনিস বেছে নাও, তারপর মাঠে ছুঁয়ে বসাও")
+	_set_hint("নিচ থেকে একটা জিনিস বেছে নাও, তারপর মাঠে ছুঁয়ে বসাও। খালি মাঠে ছুঁলে তুমি সেখানে হেঁটে যাবে")
+
+
+## Morning / day / evening / night / rain: the village starts at the
+## clock's time; these chips let the child change it.
+func _build_time_chips() -> void:
+	var row := HBoxContainer.new()
+	row.name = "TimeChips"
+	row.position = VIEW_POS + Vector2(20, 14)
+	row.add_theme_constant_override("separation", 8)
+	_root.add_child(row)
+	for entry: Array in [["morning", "ভোর"], ["day", "দিন"], ["evening", "বিকেল"], ["night", "রাত"], ["rain", "বৃষ্টি"]]:
+		var chip := KidUI.make_button(str(entry[1]), 22, Vector2(92, 54))
+		chip.name = "Time_" + str(entry[0])
+		chip.pressed.connect(_set_time.bind(str(entry[0])))
+		row.add_child(chip)
+
+
+func _set_time(kind: String) -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	_view.set_time(kind)
+
+
+## One calm line about what the village gets next (no timers, no streaks).
+func _build_milestone_strip() -> void:
+	var VillageWorld = load("res://scripts/learning/village/village_world.gd")
+	var Journey = load("res://scripts/learning/journey.gd")
+	var next: Array = VillageWorld.next_milestone(int(Journey.done_count()))
+	var text := "পুরো গ্রাম সেজে উঠেছে!" if next.is_empty() else "আরও %s টা মিশন শেষে গ্রামে আসবে: %s" % [KidUI.bn(int(next[1])), str(next[0])]
+	var label := KidUI.make_label(text, 24, KidUI.COL_DARK_GREEN)
+	label.name = "NextMilestone"
+	label.position = Vector2(900, 40)
+	label.size = Vector2(570, 44)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_root.add_child(label)
 
 
 func _load_pieces() -> Array:
 	var raw = SaveManager.get_setting(KEY, null)
+	var Rewards = load("res://scripts/learning/rewards.gd")
+	Rewards.call("grant_milestones")
 	if raw == null:
 		# First visit: a hut, a mango tree and the child's own hero.
 		return [["mango_tree", 980.0, 330.0], ["hut", 1150.0, 380.0], ["hero", 860.0, 450.0]]
@@ -347,18 +393,18 @@ func _make_tile(id: String) -> Button:
 
 	var art := TileArt.new()
 	art.id = id
-	art.position = Vector2(10, 4)
-	art.size = Vector2(130, 96)
+	art.position = Vector2(15, 4)
+	art.size = Vector2(120, 88)
 	if not open:
 		art.modulate = Color(0.45, 0.45, 0.42, 0.55)
 	tile.add_child(art)
 
 	var caption := VillagePieces.get_name_bn(id) if open else VillagePieces.get_lock_text(id)
-	var label := KidUI.make_label(caption, 17 if open else 18, KidUI.COL_DARK_GREEN if open else KidUI.COL_SOFT)
+	var label := KidUI.make_label(caption, 22 if open else 19, KidUI.COL_DARK_GREEN if open else KidUI.COL_SOFT)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.clip_text = true
-	label.position = Vector2(4, 98)
-	label.size = Vector2(142, 40)
+	label.position = Vector2(2, 92)
+	label.size = Vector2(146, 48)
 	tile.add_child(label)
 	return tile
 
@@ -398,11 +444,17 @@ func _on_letter_tapped(letter_id: String) -> void:
 	_set_hint("%s: %s" % [str(letter.get("bangla", "")), VillagePieces.get_name_bn(VillagePieces.LETTER_PREFIX + letter_id)])
 
 
+func _on_area_tapped(id: String) -> void:
+	var step: Array = load("res://scripts/learning/village/village_story.gd").entry(id)
+	if not step.is_empty():
+		_set_hint("%s: %s" % [str(step[2]), str(step[3])])
+
+
 func _on_empty_tapped() -> void:
 	if _view.pieces.size() >= MAX_PIECES:
 		_set_hint("গ্রাম ভরে গেছে! কিছু জিনিস টেনে ঝুড়িতে ফেললে আবার বসানো যাবে")
 	elif _selected.is_empty():
-		_set_hint("আগে নিচ থেকে একটা জিনিস বেছে নাও")
+		_set_hint("তুমি সেখানে হেঁটে যাচ্ছ! কিছু বসাতে চাইলে নিচ থেকে একটা জিনিস বেছে নাও")
 
 
 func _update_count() -> void:

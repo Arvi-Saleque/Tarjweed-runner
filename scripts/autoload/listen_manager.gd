@@ -653,8 +653,22 @@ func get_reached_letter_ids() -> Array[String]:
 func play_letter_sound(letter_id: String) -> bool:
 	if not has_letter_audio(letter_id):
 		return false
-	_play_letter(letter_id)
+	# Doel finishes her spoken line first, so the two voices never overlap.
+	var wait := doel_voice_left()
+	if wait > 0.0:
+		get_tree().create_timer(wait).timeout.connect(_play_letter.bind(letter_id))
+	else:
+		_play_letter(letter_id)
 	return true
+
+
+## Seconds until Doel's spoken line ends (plus a short gap), 0 when she is quiet.
+func doel_voice_left() -> float:
+	var voice := get_tree().root.get_node_or_null("DoelVoice") as AudioStreamPlayer
+	if voice == null or not voice.playing or voice.stream == null:
+		return 0.0
+	var left := voice.stream.get_length() - voice.get_playback_position()
+	return clampf(left, 0.0, 6.0) + 0.2 if left > 0.05 else 0.0
 
 
 # =============================================================================
@@ -912,7 +926,7 @@ func _resolve_current_row() -> void:
 		var row_letters: Array = question.get("letters", [])
 		if chosen_lane >= 0 and chosen_lane < row_letters.size():
 			chosen_id = str((row_letters[chosen_lane] as Dictionary).get("id", ""))
-		MasteryScript.record(correct_id, MasteryScript.SKILL_AUDIO, is_correct, false, chosen_id)
+		MasteryScript.record(correct_id, MasteryScript.SKILL_AUDIO, is_correct, false, chosen_id, true, "run")
 	if is_correct:
 		_correct_count += 1
 		_streak += 1

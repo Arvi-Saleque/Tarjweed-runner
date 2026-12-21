@@ -4,7 +4,16 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ## with a piece of another letter. The child taps a piece: a piece of the
 ## heard letter flies into its place; another letter's piece wiggles and
 ## goes back. With both pieces in, the whole letter shines and is said
-## again. Tapping is enough (no exact dragging), and nothing is timed.
+## again. A piece can be dragged into the frame (it snaps in like a magnet
+## near its place) or simply tapped; nothing is timed. The frame stands on a
+## table in a 3D village courtyard.
+
+const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
+const MAGNET := 160.0
+var _drag: int = -1
+var _drag_grab: Vector2 = Vector2.ZERO
+var _drag_moved: bool = false
+var _skip: int = -1
 
 const StoryArt = preload("res://scripts/story/story_art.gd")
 const ActivityArt = preload("res://scripts/learning/activities/activity_art.gd")
@@ -23,8 +32,9 @@ var _frame: Control
 ## The whole letter drawn centred by its ink; a piece shows part of it.
 class GlyphDraw extends Control:
 	var text: String = ""
+	var font_size: int = FONT_SIZE
 	func _draw() -> void:
-		ActivityArt.glyph_centered(self, text, size * 0.5, FONT_SIZE, Color("1E5128"))
+		ActivityArt.glyph_centered(self, text, size * 0.5, font_size, Color("1E5128"))
 
 
 class FrameArt extends Control:
@@ -54,21 +64,28 @@ func _ready() -> void:
 
 
 func _build_scene() -> void:
-	var back := ColorRect.new()
-	back.color = Color("F3E6C8")
-	back.size = BASE_SIZE
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(back)
-	var table := ColorRect.new()
-	table.color = Color("B98451")
-	table.position = Vector2(0, 560)
-	table.size = Vector2(BASE_SIZE.x, 340)
+	var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
+	stage.size = BASE_SIZE
+	_root.add_child(stage)
+	StagePresets.build(stage, "maktab")
+	var table := Panel.new()
+	var wood := StyleBoxFlat.new()
+	wood.bg_color = Color("B98451")
+	wood.border_color = Color("8A5E36")
+	wood.set_border_width_all(6)
+	wood.set_corner_radius_all(26)
+	wood.shadow_color = Color(0, 0, 0, 0.25)
+	wood.shadow_size = 14
+	table.add_theme_stylebox_override("panel", wood)
+	table.position = Vector2(60, 540)
+	table.size = Vector2(BASE_SIZE.x - 120, 330)
 	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(table)
 	_frame = FrameArt.new()
 	_frame.set("game", self)
 	_frame.position = FRAME_POS
 	_frame.size = GLYPH_BOX
+	_frame.pivot_offset = GLYPH_BOX * 0.5
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_frame)
 
@@ -81,6 +98,17 @@ func _half_offset(half: int) -> Vector2:
 	return Vector2(GLYPH_BOX.x * 0.5 * float(half), 0) if _wide else Vector2(0, GLYPH_BOX.y * 0.5 * float(half))
 
 
+## The biggest font size at which the letter's ink stays well inside the
+## card (wide letters like س ش ص are drawn a little smaller).
+func _fit_size(letter_id: String) -> int:
+	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
+	var ink := ActivityArt.glyph_ink(letter_text(letter_id), font, FONT_SIZE)
+	if ink.size.x <= 0.0 or ink.size.y <= 0.0:
+		return FONT_SIZE
+	var fit := minf((GLYPH_BOX.x - 70.0) / ink.size.x, (GLYPH_BOX.y - 70.0) / ink.size.y)
+	return int(float(FONT_SIZE) * minf(1.0, fit))
+
+
 ## A piece: a clipped window onto the letter, one half.
 func _make_piece(letter_id: String, half: int) -> Button:
 	var piece := Button.new()
@@ -91,8 +119,16 @@ func _make_piece(letter_id: String, half: int) -> Button:
 	var half_size := _half_size()
 	piece.size = half_size
 	piece.pivot_offset = half_size * 0.5
-	var card := ColorRect.new()
-	card.color = Color(1, 0.99, 0.94, 0.95)
+	var card := Panel.new()
+	var face := StyleBoxFlat.new()
+	face.bg_color = Color(1, 0.99, 0.94, 0.97)
+	face.border_color = Color("C9A867")
+	face.set_border_width_all(3)
+	face.set_corner_radius_all(14)
+	face.shadow_color = Color(0, 0, 0, 0.2)
+	face.shadow_size = 6
+	face.shadow_offset = Vector2(0, 4)
+	card.add_theme_stylebox_override("panel", face)
 	card.size = half_size
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	piece.add_child(card)
@@ -103,6 +139,7 @@ func _make_piece(letter_id: String, half: int) -> Button:
 	piece.add_child(clip)
 	var glyph := GlyphDraw.new()
 	glyph.text = letter_text(letter_id)
+	glyph.font_size = _fit_size(letter_id)
 	glyph.size = GLYPH_BOX
 	glyph.position = -_half_offset(half)
 	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -145,12 +182,51 @@ func _start_round(question: Dictionary) -> void:
 		var piece := _make_piece(str(entries[i][0]), int(entries[i][1]))
 		piece.position = Vector2(gap + (piece_w + gap) * float(i), (560.0 if _wide else 640.0) + 20.0 * float(i % 2))
 		piece.rotation = randf_range(-0.12, 0.12)
-		piece.pressed.connect(_on_piece.bind(i))
+		piece.pressed.connect(_on_piece_pressed.bind(i))
+		piece.gui_input.connect(_on_piece_gui.bind(i))
 		_root.add_child(piece)
 		_root.move_child(piece, _frame.get_index() + 1)
 		_pieces.append(piece)
 		_piece_info.append({"letter": str(entries[i][0]), "half": int(entries[i][1]), "placed": false,
 			"home": piece.position})
+
+
+func _on_piece_pressed(index: int) -> void:
+	if _skip == index:
+		_skip = -1
+		return
+	_on_piece(index)
+
+
+func _on_piece_gui(event: InputEvent, index: int) -> void:
+	if _round_locked or index >= _pieces.size() or bool(_piece_info[index]["placed"]):
+		return
+	var piece := _pieces[index]
+	var to_root := _root.get_global_transform().affine_inverse()
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var button := event as InputEventMouseButton
+		if button.pressed:
+			_drag = index
+			_drag_grab = to_root * button.global_position - piece.position
+			_drag_moved = false
+		elif _drag == index:
+			_drag = -1
+			if _drag_moved:
+				_skip = index
+				piece.z_index = 0
+				var slot := FRAME_POS + _half_offset(int(_piece_info[index]["half"]))
+				if (piece.position + piece.size * 0.5).distance_to(slot + piece.size * 0.5) < MAGNET or Rect2(FRAME_POS, GLYPH_BOX).grow(40).has_point(piece.position + piece.size * 0.5):
+					_on_piece(index)
+				else:
+					create_tween().tween_property(piece, "position", _piece_info[index]["home"], 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	elif event is InputEventMouseMotion and _drag == index:
+		var p := to_root * (event as InputEventMouseMotion).global_position - _drag_grab
+		if not _drag_moved and p.distance_to(piece.position) > 14.0:
+			_drag_moved = true
+			piece.z_index = 10
+		if _drag_moved:
+			piece.position = p
+			piece.rotation = 0.0
 
 
 func _on_piece(index: int) -> void:
@@ -179,6 +255,8 @@ func _on_piece(index: int) -> void:
 		var done := create_tween()
 		done.tween_interval(0.45)
 		done.tween_property(self, "_frame_glow", 1.0, 0.3)
+		done.tween_property(_frame, "scale", Vector2(1.08, 1.08), 0.15)
+		done.tween_property(_frame, "scale", Vector2.ONE, 0.2)
 		done.tween_callback(func() -> void: ListenManager.play_letter_sound(correct_id))
 		done.tween_interval(1.3)
 		done.tween_callback(_round_done)

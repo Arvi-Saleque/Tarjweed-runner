@@ -26,6 +26,11 @@ var _bubble_label: Label
 var _help: Button
 var _pointing: bool = false
 var last_line: String = ""
+## Rects (board space) the speech bubble keeps clear of: set by the game.
+var avoid_source: Callable
+## Doel's face: "happy", "cheer" (a right answer: a hop) or "think" (a miss).
+var mood: String = "happy"
+var _mood_until: float = 0.0
 
 
 func _ready() -> void:
@@ -92,10 +97,41 @@ func is_talking() -> bool:
 
 
 func _place_bubble() -> void:
-	var bpos := _pos + (bubble_offset if not _pointing else Vector2(70, -190))
-	bpos.x = clampf(bpos.x, 20.0, KidUI.BASE_SIZE.x - _bubble.size.x - 20.0)
-	bpos.y = clampf(bpos.y, 110.0, KidUI.BASE_SIZE.y - _bubble.size.y - 20.0)
-	_bubble.position = bpos
+	var size := _bubble.size
+	var spots: Array[Vector2] = []
+	if _pointing:
+		spots.append(_pos + Vector2(70, -190))
+	spots.append(_pos + bubble_offset)
+	spots.append(_pos + Vector2(-size.x * 0.5, -size.y - 90.0))
+	spots.append(_pos + Vector2(70, -size.y - 40.0))
+	spots.append(_pos + Vector2(-size.x - 60.0, -size.y * 0.5))
+	spots.append(Vector2(KidUI.BASE_SIZE.x * 0.5 - size.x * 0.5, 118.0))
+	var avoid: Array[Rect2] = []
+	if avoid_source.is_valid():
+		avoid.assign(avoid_source.call())
+	var best := Vector2.ZERO
+	var best_overlap := INF
+	for spot in spots:
+		var p := spot
+		p.x = clampf(p.x, 20.0, KidUI.BASE_SIZE.x - size.x - 20.0)
+		p.y = clampf(p.y, 110.0, KidUI.BASE_SIZE.y - size.y - 20.0)
+		var r := Rect2(p, size)
+		var overlap := 0.0
+		for a in avoid:
+			var cut := r.intersection(a.grow(10.0))
+			overlap += cut.get_area()
+		if overlap < best_overlap - 1.0:
+			best_overlap = overlap
+			best = p
+		if overlap <= 0.0:
+			break
+	_bubble.position = best
+
+
+## Doel's face for a while: "cheer" after a right answer, "think" after a miss.
+func set_mood(kind: String, seconds: float = 1.2) -> void:
+	mood = kind
+	_mood_until = _t + seconds
 
 
 func _process(delta: float) -> void:
@@ -114,7 +150,10 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var bob := sin(_t * (7.0 if _bubble.visible else 2.4)) * (8.0 if _bubble.visible else 4.0)
-	StoryArt.doel(self, _pos + Vector2(0, bob), bird_scale, "happy", _t)
+	var face := mood if _t < _mood_until else "happy"
+	if face == "cheer":
+		bob -= absf(sin(_t * 9.0)) * 22.0
+	StoryArt.doel(self, _pos + Vector2(0, bob), bird_scale, face, _t)
 	if _pointing:
 		# A little arrow under the bird, pointing down at the answer.
 		var tip := _pos + Vector2(30, 80)

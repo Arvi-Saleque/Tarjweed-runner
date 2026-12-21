@@ -126,8 +126,15 @@ static func all_records() -> Dictionary:
 ##   hinted   Doel showed the way before the answer
 ##   chosen   the letter the child picked instead (for mix-ups)
 ##   first_try  only first tries count for revision; retries only teach
+## One answer. Besides the old counters it keeps, apart:
+##   ic / ac   right answers given alone (first try, no help) / with help
+##   acts      the activities where the letter was found alone (recall
+##             across different games, not one game's pattern)
+##   days      the days it was found alone (delayed recall, not one sitting)
+##   quick     taps before the sound could even finish (likely guesses:
+##             they count for nothing either way)
 static func record(letter_id: String, skill: String, correct: bool, hinted: bool = false,
-		chosen: String = "", first_try: bool = true) -> void:
+		chosen: String = "", first_try: bool = true, activity: String = "", quick: bool = false) -> void:
 	if letter_id.is_empty() or ListenManager.get_letter(letter_id).is_empty():
 		return
 	var data := _data()
@@ -137,8 +144,32 @@ static func record(letter_id: String, skill: String, correct: bool, hinted: bool
 		rec = _blank()
 	var day := today()
 	rec["last"] = day
+	if quick and first_try and skill != SKILL_PRACTICE:
+		# Tapped before the letter was even heard: no credit, no blame.
+		rec["quick"] = int(rec.get("quick", 0)) + 1
+		letters[letter_id] = rec
+		data["letters"] = letters
+		_save()
+		return
 	if hinted:
 		rec["h"] = int(rec.get("h", 0)) + 1
+	if correct:
+		var alone := first_try and not hinted and skill != SKILL_PRACTICE
+		if alone:
+			rec["ic"] = int(rec.get("ic", 0)) + 1
+			var acts: Array = rec.get("acts", []) if rec.get("acts", []) is Array else []
+			var act := activity if not activity.is_empty() else skill
+			if not acts.has(act):
+				acts.append(act)
+			rec["acts"] = acts
+			var days: Array = rec.get("days", []) if rec.get("days", []) is Array else []
+			if not days.has(day):
+				days.append(day)
+			while days.size() > 8:
+				days.pop_front()
+			rec["days"] = days
+		else:
+			rec["ac"] = int(rec.get("ac", 0)) + 1
 	match skill:
 		SKILL_PRACTICE:
 			rec["pr"] = int(rec.get("pr", 0)) + 1
@@ -209,6 +240,9 @@ static func score(letter_id: String) -> int:
 	return clampi(int(round(value * depth * 100.0)), 0, 100)
 
 
+## Good or mastered needs proof, not luck: right answers found alone in at
+## least two different activities, and (for mastered) on two different
+## days, besides the recent accuracy and the revision box.
 static func state(letter_id: String) -> String:
 	var rec := get_record(letter_id)
 	var recent: Array = rec.get("recent", []) if rec.get("recent", []) is Array else []
@@ -216,13 +250,62 @@ static func state(letter_id: String) -> String:
 		return STATE_NEW
 	var acc := _accuracy(rec)
 	var box := int(rec.get("box", 0))
-	if box >= 4 and acc >= 0.85 and recent.size() >= 5:
+	var acts := (rec.get("acts", []) as Array).size() if rec.get("acts", []) is Array else 0
+	var days := (rec.get("days", []) as Array).size() if rec.get("days", []) is Array else 0
+	if box >= 4 and acc >= 0.85 and recent.size() >= 5 and acts >= 2 and days >= 2:
 		return STATE_MASTERED
 	if recent.size() >= 3 and acc < 0.6:
 		return STATE_WEAK
-	if box >= 2 and acc >= 0.7:
+	if box >= 2 and acc >= 0.7 and (acts >= 2 or int(rec.get("ic", 0)) == 0 and recent.size() >= 5):
 		return STATE_GOOD
 	return STATE_LEARNING
+
+
+## Pronunciation is checked by a grown-up (or teacher) by ear and kept apart
+## from recognition: "" not checked yet, "ok" says it well, "practice"
+## needs practice.
+const PRON_NAMES := {"": "যাচাই বাকি", "ok": "শুদ্ধ বলে", "practice": "উচ্চারণ অনুশীলন"}
+
+
+static func pron(letter_id: String) -> String:
+	return str(get_record(letter_id).get("pron", ""))
+
+
+static func set_pron(letter_id: String, value: String) -> void:
+	if ListenManager.get_letter(letter_id).is_empty():
+		return
+	var data := _data()
+	var letters: Dictionary = data.get("letters", {})
+	var rec: Dictionary = (letters.get(letter_id, {}) as Dictionary).duplicate(true) if letters.get(letter_id, {}) is Dictionary else _blank()
+	if rec.is_empty():
+		rec = _blank()
+	rec["pron"] = value
+	rec["pron_day"] = today()
+	letters[letter_id] = rec
+	data["letters"] = letters
+	_save()
+
+
+## Right answers given alone vs with help, for the grown-ups' page.
+static func alone_and_helped(letter_id: String) -> Vector2i:
+	var rec := get_record(letter_id)
+	return Vector2i(int(rec.get("ic", 0)), int(rec.get("ac", 0)))
+
+
+## In how many different activities / on how many days found alone.
+static func evidence(letter_id: String) -> Vector2i:
+	var rec := get_record(letter_id)
+	var acts := (rec.get("acts", []) as Array).size() if rec.get("acts", []) is Array else 0
+	var days := (rec.get("days", []) as Array).size() if rec.get("days", []) is Array else 0
+	return Vector2i(acts, days)
+
+
+## The activity where the letter was found alone most recently is avoided
+## by a revision: it brings the letter back in another game (recall across
+## activities). Returns the acts list.
+static func activities_of(letter_id: String) -> Array:
+	var rec := get_record(letter_id)
+	return (rec.get("acts", []) as Array).duplicate() if rec.get("acts", []) is Array else []
 
 
 static func state_name(letter_id: String) -> String:

@@ -34,6 +34,7 @@ const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const CollectibleArt = preload("res://scripts/learning/collectible_art.gd")
 const ActivityArt = preload("res://scripts/learning/activities/activity_art.gd")
 const LearningCheckScript = preload("res://scripts/learning/activities/learning_check.gd")
+const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 
 const ACTIVITIES := {
 	"firefly": "res://scripts/ui/mini_games/firefly_catch.gd",
@@ -46,11 +47,23 @@ const ACTIVITIES := {
 	"puzzle": "res://scripts/learning/activities/letter_puzzle.gd",
 	"fishing": "res://scripts/learning/activities/fishing.gd",
 	"treasure": "res://scripts/learning/activities/treasure_hunt.gd",
+	"nest": "res://scripts/learning/activities/doel_nest.gd",
+	"train": "res://scripts/learning/activities/alphabet_train.gd",
+	"fruit": "res://scripts/learning/activities/fruit_garden.gd",
+	"balloon": "res://scripts/learning/activities/balloon_adventure.gd",
+	"rainbow": "res://scripts/learning/activities/build_rainbow.gd",
+	"hideseek": "res://scripts/learning/activities/hide_seek.gd",
+	"cloud": "res://scripts/learning/activities/cloud_adventure.gd",
+	"shop": "res://scripts/learning/activities/little_shop.gd",
+	"home": "res://scripts/learning/activities/guide_doel_home.gd",
+	"teacher": "res://scripts/learning/activities/teacher.gd",
 }
 const ACTIVITY_ICONS := {
 	"firefly": "firefly", "boat_race": "boat_race", "butterfly": "butterfly", "trace": "trace",
 	"dots": "trace", "detective": "story", "memory": "album", "puzzle": "certificate",
-	"fishing": "ghat", "treasure": "treasure",
+	"fishing": "ghat", "treasure": "treasure", "nest": "nest", "train": "village", "fruit": "flower",
+	"balloon": "butterfly", "rainbow": "fair", "hideseek": "village", "cloud": "beach", "shop": "fair",
+	"home": "home", "teacher": "certificate",
 }
 const STEP_NAMES := {"intro": "পরিচয়", "practice": "খেলা", "run": "অভিযান", "special": "চ্যালেঞ্জ",
 	"check": "নিজে নিজে", "celebrate": "উৎসব"}
@@ -137,6 +150,8 @@ class PieceArt extends Control:
 		var c := size * 0.5
 		if Rewards.kind_of(reward) == "village":
 			VillagePieces.draw_piece(self, reward, Vector2(c.x, size.y - 12), 0.85, t)
+		elif Rewards.kind_of(reward) == "milestone":
+			VillagePieces.draw_piece(self, Rewards.look_of(reward), Vector2(c.x, size.y - 12), 0.75, t)
 		elif reward == "gold_paint":
 			draw_circle(c, size.x * 0.32, Color("E3A41E"))
 			draw_circle(c + Vector2(-10, -10), size.x * 0.1, Color(1, 1, 1, 0.6))
@@ -309,6 +324,13 @@ func _show_intro() -> void:
 		holder.add_child(KidUI.make_label(str(ListenManager.get_letter(letter_id).get("bangla", "")), 30 if is_new else 22, KidUI.COL_INK))
 		tiles.append(button)
 	box.add_child(KidUI.make_label("হরফটা ছুঁয়ে দাও, আবার শুনবে", 24, KidUI.COL_SOFT))
+	# The village story: what this mission will build at home.
+	if not bool(mission.get("revision", false)) and not Journey.is_passed(id):
+		var step := VillageStory.step_for(int(Journey.done_count()) + 1)
+		if not step.is_empty():
+			var story := KidUI.make_label("গ্রামের গল্প: এবার তৈরি হবে %s" % str(step[2]), 28, KidUI.COL_FUN)
+			story.name = "StoryGoal"
+			box.add_child(story)
 	var go := KidUI.make_glossy_button("▶ চলো খেলি", 40, Vector2(340, 100), KidUI.COL_BUTTON)
 	go.name = "Go"
 	go.position = Vector2(630, 720)
@@ -399,6 +421,7 @@ func _launch_activity(step: String, activity: String) -> void:
 	game.set("mission_mode", true)
 	game.set("rounds_total", AgePreset.rounds())
 	game.set("intro_line", "act_%s" % activity)
+	game.set("activity_id", activity)
 	game.connect("finished", func(result: Dictionary) -> void:
 		MissionSession.results[step] = result
 		_activity = null
@@ -574,7 +597,8 @@ func _show_celebrate() -> void:
 	_doel.set("home", Vector2(1490, 815))
 	_doel.set("bubble_offset", Vector2(-470, -64))
 	_doel.call("go_home")
-	_doel.call("say", "revision_done" if revision else "%s_done" % id, "", 5.0)
+	var passed := revision or Journey.is_passed(id)
+	_doel.call("say", ("revision_done" if revision else "%s_done" % id) if passed else "practice_again", "", 5.0)
 	KidUI.add_confetti(_content, 120)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(1, 0.98, 0.91, 0.96), KidUI.COL_GOLD, 7, 44, 22))
@@ -607,13 +631,21 @@ func _show_celebrate() -> void:
 			tile.add_child(art)
 			tile.add_child(KidUI.make_label(Rewards.name_of(reward), 22, KidUI.COL_INK))
 			rewards_row.add_child(tile)
+		for reward in _new_rewards:
+			var step := VillageStory.entry(reward)
+			if not step.is_empty():
+				var line := KidUI.make_label("গ্রামে: %s" % str(step[3]), 26, KidUI.COL_DARK_GREEN)
+				line.name = "StoryLine"
+				line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				line.custom_minimum_size = Vector2(900, 0)
+				box.add_child(line)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 24)
 	box.add_child(buttons)
 	var has_village := false
 	for reward in _new_rewards:
-		if Rewards.kind_of(reward) == "village":
+		if Rewards.kind_of(reward) in ["village", "milestone"]:
 			has_village = true
 	if has_village:
 		var village := KidUI.make_glossy_button("আমার গ্রামে দেখি", 30, Vector2(300, 90), KidUI.COL_FUN)
@@ -622,7 +654,9 @@ func _show_celebrate() -> void:
 			_finish_session()
 			village_requested.emit())
 		buttons.add_child(village)
-	var next := KidUI.make_glossy_button("▶ পরের অভিযান", 34, Vector2(330, 96), KidUI.COL_BUTTON)
+	# Not passed yet: the same letters again (Journey recommends this
+	# mission again), never a step back.
+	var next := KidUI.make_glossy_button("▶ পরের অভিযান" if passed else "↻ আবার খেলি", 34, Vector2(330, 96), KidUI.COL_BUTTON)
 	next.name = "Next"
 	next.pressed.connect(func() -> void:
 		_finish_session()

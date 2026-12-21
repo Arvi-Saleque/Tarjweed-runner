@@ -158,6 +158,8 @@ func _build_report() -> void:
 	detail_button.position = Vector2(390, 40)
 	detail_button.pressed.connect(_open_mastery)
 	_root.add_child(detail_button)
+	# The simple summary opens first: what to do today, in a few lines.
+	_open_summary.call_deferred()
 
 	var stats: Dictionary = ListenManager.get_letter_stats()
 	var letters: Array[Dictionary] = ListenManager.get_all_letters()
@@ -260,8 +262,177 @@ func _build_report() -> void:
 	var tip := _make_bangla_label("লাল অক্ষরগুলো শিশুর সাথে মুখে মুখে বলুন। হরফের রাজ্যে মিশন %s / %s · আজ রিভিশনের হরফ %s টা" % [
 		_bn(Journey.done_count()), _bn(Curriculum.MISSIONS.size()), _bn(Mastery.due_letters().size())], 22, COL_TEXT_SOFT)
 	tip.position = Vector2(110, 818)
-	tip.size = Vector2(1380, 40)
+	tip.size = Vector2(1120, 40)
 	_root.add_child(tip)
+	var summary_button := _make_button("সহজ সারাংশ", 22, Vector2(230, 52))
+	summary_button.name = "SummaryButton"
+	summary_button.position = Vector2(1250, 808)
+	summary_button.pressed.connect(func() -> void:
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		_open_summary())
+	_root.add_child(summary_button)
+
+
+## The simple summary (opens first): how many letters are known well, which
+## need practice, the pair the child mixes up most, right answers alone vs
+## with help, one suggested activity for today, and the pronunciation check
+## (a grown-up plays a letter, the child says it, the grown-up marks it).
+func _open_summary() -> void:
+	var layer := Control.new()
+	layer.name = "SummaryPage"
+	layer.size = BASE_SIZE
+	_root.add_child(layer)
+	var panel := Panel.new()
+	panel.size = Vector2(1500, 852)
+	panel.position = Vector2(50, 24)
+	panel.add_theme_stylebox_override("panel", _make_style(COL_CREAM, COL_PANEL_LINE, 6, 34))
+	layer.add_child(panel)
+	var title := _make_bangla_label("আজকের সহজ সারাংশ", 38, COL_DARK_GREEN)
+	title.position = Vector2(100, 40)
+	title.size = Vector2(700, 56)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	layer.add_child(title)
+	var more := _make_button("পুরো হিসাব দেখুন", 22, Vector2(260, 60))
+	more.name = "FullReport"
+	more.position = Vector2(1170, 40)
+	more.pressed.connect(func() -> void:
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		layer.queue_free())
+	layer.add_child(more)
+	var y := 120.0
+	for line in summary_lines():
+		var row := _make_bangla_label("•  " + str(line), 27, COL_DARK_GREEN)
+		row.position = Vector2(110, y)
+		row.size = Vector2(1360, 46)
+		row.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		layer.add_child(row)
+		y += 54.0
+	_build_pron_check(layer, y + 16.0)
+
+
+## The summary as plain lines (also read by the tests).
+static func summary_lines() -> Array[String]:
+	var good := 0
+	var weak: Array[String] = []
+	var helped := Vector2i.ZERO
+	var best_pair := ["", "", 0]
+	var pron_todo := 0
+	for entry: Dictionary in ListenManager.get_all_letters():
+		var id := str(entry["id"])
+		var st := Mastery.state(id)
+		if st == Mastery.STATE_GOOD or st == Mastery.STATE_MASTERED:
+			good += 1
+		elif st == Mastery.STATE_WEAK:
+			weak.append(id)
+		helped += Mastery.alone_and_helped(id)
+		var conf: Variant = Mastery.get_record(id).get("conf", {})
+		if conf is Dictionary:
+			for other in (conf as Dictionary).keys():
+				if int(conf[other]) > int(best_pair[2]):
+					best_pair = [id, str(other), int(conf[other])]
+		if Mastery.pron(id).is_empty() and Mastery.attempts(id) > 0:
+			pron_todo += 1
+	var out: Array[String] = []
+	out.append("২৮টির মধ্যে %sটি হরফ ভালোভাবে চেনে।" % _bn_static(good))
+	if weak.is_empty():
+		out.append("এখন কোনো হরফে বাড়তি অনুশীলন লাগছে না।")
+	else:
+		out.append("%sটি হরফে আরও অনুশীলন দরকার: %s" % [_bn_static(weak.size()), ", ".join(weak.slice(0, 6).map(func(i: String) -> String: return str(ListenManager.get_letter(i).get("bangla", ""))))])
+	if int(best_pair[2]) >= 2:
+		out.append("%s আর %s মাঝেমধ্যে গুলিয়ে ফেলছে।" % [str(ListenManager.get_letter(str(best_pair[0])).get("bangla", "")), str(ListenManager.get_letter(str(best_pair[1])).get("bangla", ""))])
+	out.append("নিজে নিজে ঠিক: %s বার, দোয়েলের সাহায্যে ঠিক: %s বার।" % [_bn_static(helped.x), _bn_static(helped.y)])
+	out.append("আজকের প্রস্তাবিত অনুশীলন: %s" % suggested_activity(weak, str(best_pair[0]), str(best_pair[1])))
+	out.append("উচ্চারণের যাচাই বাকি: %sটি হরফ (নিচে দেখুন)।" % _bn_static(pron_todo) if pron_todo > 0 else "উচ্চারণ যাচাই: যে হরফগুলো খেলেছে সবগুলো দেখা হয়েছে।")
+	return out
+
+
+## One activity for today: the dot game when the mix-up is between dot
+## sisters (ب ت ث...), else a game the weak letters were not found in yet.
+static func suggested_activity(weak: Array[String], a: String, b: String) -> String:
+	var dots = load("res://scripts/learning/activities/letter_dots.gd")
+	if not a.is_empty() and dots.SHAPES.has(a) and dots.SHAPES.has(b) and str(dots.SHAPES[a][0]) == str(dots.SHAPES[b][0]):
+		return str(Curriculum.ACTIVITY_NAMES["dots"])
+	if weak.is_empty():
+		var next := Journey.next_mission_id()
+		return "পরের মিশন: %s" % str(Curriculum.mission(next).get("title", "")) if not next.is_empty() else "পছন্দের যেকোনো খেলা"
+	var used := {}
+	for id in weak:
+		for act in Mastery.activities_of(id):
+			used[str(act)] = true
+	for act in Curriculum.REVISION_ACTIVITIES:
+		if not used.has(act):
+			return str(Curriculum.ACTIVITY_NAMES.get(act, act))
+	return str(Curriculum.ACTIVITY_NAMES["detective"])
+
+
+static func _bn_static(value: int) -> String:
+	var digits := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
+	var out := ""
+	for ch in str(value):
+		out += digits[int(ch)] if ch >= "0" and ch <= "9" else ch
+	return out
+
+
+## Pronunciation check: tiles for the letters the child has played. A grown-
+## up taps ▶ to hear the letter, the child says it, and the grown-up taps the
+## tile to mark it (যাচাই বাকি -> শুদ্ধ বলে -> উচ্চারণ অনুশীলন).
+func _build_pron_check(layer: Control, top: float) -> void:
+	var head := _make_bangla_label("উচ্চারণ যাচাই (শিশু নিজে বলবে, আপনি কানে শুনে চিহ্ন দিন)", 24, COL_TEXT_SOFT)
+	head.position = Vector2(110, top)
+	head.size = Vector2(1360, 40)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	layer.add_child(head)
+	var played: Array[String] = []
+	for entry: Dictionary in ListenManager.get_all_letters():
+		if Mastery.attempts(str(entry["id"])) > 0:
+			played.append(str(entry["id"]))
+	if played.is_empty():
+		var none := _make_bangla_label("আগে কয়েকটা মিশন খেললে এখানে হরফগুলো আসবে।", 22, COL_TEXT_SOFT)
+		none.position = Vector2(110, top + 50)
+		none.size = Vector2(1360, 40)
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		layer.add_child(none)
+		return
+	var cell := Vector2(132, 140)
+	for i in mini(played.size(), 20):
+		var id := played[i]
+		var tile := Button.new()
+		tile.name = "Pron_" + id
+		tile.position = Vector2(110 + (i % 10) * (cell.x + 6), top + 48 + (i / 10) * (cell.y + 8))
+		tile.size = cell
+		tile.focus_mode = Control.FOCUS_NONE
+		_style_pron_tile(tile, id)
+		tile.pressed.connect(func() -> void:
+			AudioManager.play_ui_sound(AudioManager.ui_click)
+			var order := ["", "ok", "practice"]
+			Mastery.set_pron(id, str(order[(order.find(Mastery.pron(id)) + 1) % order.size()]))
+			_style_pron_tile(tile, id))
+		layer.add_child(tile)
+		var glyph := _make_arabic_label(str(ListenManager.get_letter(id).get("letter", "")), 46)
+		glyph.position = Vector2(6, 4)
+		glyph.size = Vector2(76, 70)
+		glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(glyph)
+		var play := _make_button("▶", 18, Vector2(44, 44))
+		play.position = Vector2(cell.x - 52, 8)
+		play.pressed.connect(func() -> void: ListenManager.play_letter_sound(id))
+		tile.add_child(play)
+
+
+func _style_pron_tile(tile: Button, id: String) -> void:
+	var state := Mastery.pron(id)
+	var color := COL_NONE if state.is_empty() else (COL_GOOD if state == "ok" else COL_WEAK)
+	for st in ["normal", "hover", "pressed"]:
+		tile.add_theme_stylebox_override(st, _make_style(Color(color, 0.18), color, 3, 16))
+	var status := tile.get_node_or_null("Status") as Label
+	if status == null:
+		status = _make_bangla_label("", 18, COL_DARK_GREEN)
+		status.name = "Status"
+		status.position = Vector2(0, tile.size.y - 50)
+		status.size = Vector2(tile.size.x, 44)
+		status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(status)
+	status.text = str(Mastery.PRON_NAMES.get(state, ""))
 
 
 ## Every letter in detail (from the Learning World's records): how well it
@@ -287,7 +458,7 @@ func _open_mastery() -> void:
 	back.position = Vector2(1456, 36)
 	back.pressed.connect(layer.queue_free)
 	layer.add_child(back)
-	var head := ["হরফ", "অবস্থা", "দক্ষতা", "শুনে ঠিক/ভুল", "দেখে ঠিক/ভুল", "ইশারা", "গুলিয়ে ফেলে", "আবার আসবে"]
+	var head := ["হরফ", "অবস্থা", "দক্ষতা", "ঠিক/ভুল", "নিজে/সাহায্যে", "উচ্চারণ", "গুলিয়ে ফেলে", "আবার আসবে"]
 	var widths := [60, 112, 72, 110, 110, 54, 82, 100]
 	var today := Mastery.today()
 	for half in 2:
@@ -311,9 +482,9 @@ func _open_mastery() -> void:
 			var mix := Mastery.top_confusion(id)
 			var cells := [
 				str(entry["letter"]), Mastery.state_name(id), "%s%%" % _bn(Mastery.score(id)),
-				"%s / %s" % [_bn(int(rec.get("ar", 0))), _bn(int(rec.get("aw", 0)))],
-				"%s / %s" % [_bn(int(rec.get("vr", 0))), _bn(int(rec.get("vw", 0)))],
-				_bn(int(rec.get("h", 0))),
+				"%s / %s" % [_bn(int(rec.get("ar", 0)) + int(rec.get("vr", 0))), _bn(int(rec.get("aw", 0)) + int(rec.get("vw", 0)))],
+				"%s / %s" % [_bn(Mastery.alone_and_helped(id).x), _bn(Mastery.alone_and_helped(id).y)],
+				str(Mastery.PRON_NAMES.get(Mastery.pron(id), "")),
 				str(ListenManager.get_letter(mix).get("letter", "—")) if not mix.is_empty() else "—",
 				due_text,
 			]
@@ -332,7 +503,7 @@ func _open_mastery() -> void:
 				label.size = Vector2(float(widths[c]), 46)
 				layer.add_child(label)
 				x += float(widths[c])
-	var note := _make_bangla_label("দক্ষতা: শেষ ১০টা প্রথম চেষ্টা (ইশারা ছাড়া) আর রিভিশনের ধাপ থেকে। ভুল হলে হরফ আবার আজই আসে, ঠিক হলে ১, ৩, ৭, ১৪ দিন পর।", 19, COL_TEXT_SOFT)
+	var note := _make_bangla_label("দক্ষতা: শেষ ১০টা প্রথম চেষ্টা (দোয়েলের ইশারা ছাড়া)। \"পাকা\" হতে দুটো আলাদা খেলায় আর দুটো আলাদা দিনে নিজে নিজে ঠিক হতে হয়। উচ্চারণ বড়রা কানে শুনে ঠিক করেন।", 18, COL_TEXT_SOFT)
 	note.position = Vector2(90, 838)
 	note.size = Vector2(1420, 30)
 	layer.add_child(note)

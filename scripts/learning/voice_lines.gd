@@ -4,8 +4,10 @@ extends RefCounted
 ## Every line has an id and its Bangla text. When the recording
 ## res://assets/Audio/voice_bn/<id>.ogg (or .wav / .mp3) is in the game, it
 ## plays; until then the text shows in Doel's speech bubble and Doel bobs
-## (the UI asks has_audio()). No line is ever made by a computer voice.
-## Arabic sounds never come from here: they stay the 28 letter recordings.
+## (the UI asks has_audio()). The recordings can be a person's voice or made
+## on the owner's own PC with tools/generate_voice_lines.ps1 (Cartesia or
+## Gemini text-to-speech, Bangla only). Arabic sounds never come from here:
+## they stay the 28 approved letter recordings.
 ## "{name}" becomes the child's hero name (or "বন্ধু"), "{letter}" the
 ## letter's Bangla name when a line is about one letter.
 ## docs/voice-lines-bn.md lists every line for recording (tests check it).
@@ -58,6 +60,21 @@ const COMMON: Array = [
 	["act_puzzle", "টুকরোগুলো জুড়ে হরফটা বানাও।", "অক্ষর জোড়া শুরু"],
 	["act_fishing", "যে হরফটা শুনবে, সেই মাছটা ধরো।", "মাছ ধরা শুরু"],
 	["act_treasure", "যে হরফটা শুনবে, সেই বাক্সে গুপ্তধন আছে।", "গুপ্তধন খোঁজা শুরু"],
+	["act_nest", "চলো দোয়েলের বাসা বানাই! যে হরফটা শুনবে, সেই খড়কুটো বাসায় নাও।", "দোয়েলের বাসা শুরু"],
+	["act_train", "অক্ষরের ট্রেন ছাড়বে! শুনে ঠিক বগিটা ট্রেনে জুড়ে দাও।", "অক্ষরের ট্রেন শুরু"],
+	["act_fruit", "গাছে পাকা ফল! যে হরফটা শুনবে, সেই ফলটা পাড়ো।", "ফলের বাগান শুরু"],
+	["act_balloon", "বেলুনে চড়ে আকাশে যাই! শুনে ঠিক বেলুনটা ধরো।", "বেলুনের অভিযান শুরু"],
+	["act_rainbow", "বৃষ্টি থেমেছে। চলো রংধনু বানাই! শুনে ঠিক মেঘটা ছোঁও।", "রংধনু তৈরি শুরু"],
+	["act_hideseek", "বন্ধুরা লুকিয়ে আছে! যে হরফটা শুনবে, সেখানে খুঁজে দেখো।", "লুকোচুরি শুরু"],
+	["act_cloud", "মেঘের নিচে কী লুকানো? শুনে ঠিক মেঘটা বিমান দিয়ে সরাও।", "মেঘ সরাও শুরু"],
+	["act_shop", "দোকান খুলেছে! ক্রেতা যে হরফটা চাইবে, সেই কার্ডটা দাও।", "ছোট্ট দোকান শুরু"],
+	["act_home", "দোয়েল বাড়ি যাবে। শুনে ঠিক পথটা দেখিয়ে দাও।", "দোয়েলের বাড়ি শুরু"],
+	["act_teacher", "আজ তুমি শিক্ষক! দোয়েল কার্ড দেখাবে, ঠিক না ভুল বলো।", "আজ তুমি শিক্ষক শুরু"],
+	["teacher_right", "ঠিক ধরেছ, শিক্ষক!", "শিক্ষক খেলায় ঠিক বিচারে"],
+	["teacher_fix", "ঠিক ধরেছ! এই দেখো ঠিক কার্ডটা।", "দোয়েল ভুল দেখালে, বাচ্চা ধরলে"],
+	["teacher_try", "আরেকবার শোনো, তারপর কার্ডটা দেখো।", "শিক্ষক খেলায় ভুল বিচারে"],
+	["practice_again", "দারুণ চেষ্টা! চলো এই হরফগুলো আরেকবার খেলি, তুমি পারবে।", "যাচাই কম হলে উৎসবের পাতায়"],
+	["village_new_area", "তোমার গ্রামে নতুন জায়গা এসেছে! চলো দেখি।", "গ্রামের নতুন জায়গা খুললে"],
 	["run_bridge", "প্রতিটা ঠিক হরফে সাঁকোয় একটা বাঁশ বসবে।", "সাঁকো মিশনের রান"],
 	["run_delivery", "প্রতিটা ঠিক হরফে একটা পার্সেল পৌঁছাবে।", "পৌঁছে দেওয়ার রান"],
 	["run_treasure", "প্রতিটা ঠিক হরফে একটা রত্ন পাবে।", "গুপ্তধনের রান"],
@@ -135,6 +152,12 @@ static func play(id: String) -> bool:
 	var stream := load(path) as AudioStream
 	if stream == null:
 		return false
+	play_stream(stream)
+	return true
+
+
+## Plays a stream on Doel's voice player (also used by the tests).
+static func play_stream(stream: AudioStream) -> void:
 	if _player == null or not is_instance_valid(_player):
 		_player = AudioStreamPlayer.new()
 		_player.name = "DoelVoice"
@@ -144,7 +167,6 @@ static func play(id: String) -> bool:
 		(Engine.get_main_loop() as SceneTree).root.add_child(_player)
 	_player.stream = stream
 	_player.play()
-	return true
 
 
 static func stop() -> void:
@@ -161,6 +183,24 @@ static func pick_try_again() -> String:
 
 
 ## The recording list as Markdown (docs/voice-lines-bn.md).
+## The text a voice should speak for a line: {name} -> "বন্ধু", {letter}
+## -> "এই হরফটা" (one file serves every child and every letter).
+static func spoken_text(id: String) -> String:
+	for row in all_lines():
+		if str(row[0]) == id:
+			return str(row[1]).replace("{name}", "বন্ধু").replace("{letter}", "এই হরফটা")
+	return ""
+
+
+## id<TAB>spoken text, one line each: the input of
+## tools/generate_voice_lines.ps1 (docs/voice-lines-bn.tsv).
+static func as_tsv() -> String:
+	var lines: PackedStringArray = []
+	for row in all_lines():
+		lines.append("%s\t%s" % [row[0], spoken_text(str(row[0]))])
+	return "\n".join(lines) + "\n"
+
+
 static func as_markdown() -> String:
 	var lines: PackedStringArray = []
 	lines.append("# দোয়েলের বাংলা কথা: রেকর্ডিংয়ের তালিকা")
@@ -169,6 +209,7 @@ static func as_markdown() -> String:
 	lines.append("ফাইলগুলো রাখুন `assets/Audio/voice_bn/` ফোল্ডারে (ogg, wav বা mp3)। ফাইল থাকলে গেম নিজেই বাজাবে, না থাকলে লেখাটা দোয়েলের বাবলে দেখাবে।")
 	lines.append("`{name}` লেখা লাইনে নামের জায়গায় \"বন্ধু\" বলে রেকর্ড করুন (সব বাচ্চার জন্য এক ফাইল)। `{letter}` লেখা লাইনে \"এই হরফটা\" বলুন।")
 	lines.append("আরবি উচ্চারণ এখানে নেই: হরফের ২৮টা আরবি উচ্চারণ আলাদা (assets/Audio/letters)।")
+	lines.append("নিজের PC-তে Cartesia বা Gemini দিয়ে বানাতে: `tools/generate_voice_lines.ps1` (ধাপগুলো docs/voice-generation.md-এ)। সেটা `docs/voice-lines-bn.tsv` পড়ে।")
 	lines.append("")
 	lines.append("| # | id | বাংলা লেখা | কখন বাজে |")
 	lines.append("|---|---|---|---|")

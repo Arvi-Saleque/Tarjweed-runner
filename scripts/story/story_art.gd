@@ -404,6 +404,8 @@ static func doel(ci: CanvasItem, center: Vector2, s: float, mood: String = "happ
 	var wing_up := 0.0
 	if mood == "happy":
 		wing_up = 6.0 * sin(t * 6.0)
+	elif mood == "cheer":
+		wing_up = 2.0 + 8.0 * absf(sin(t * 14.0))
 	var wing := PackedVector2Array([
 		center + Vector2(-20, -10 - wing_up) * s, center + Vector2(18, -14 - wing_up) * s,
 		center + Vector2(6, 0) * s, center + Vector2(-26, 2) * s,
@@ -430,6 +432,13 @@ static func doel(ci: CanvasItem, center: Vector2, s: float, mood: String = "happ
 		"scared":
 			ci.draw_circle(eye, 6.0 * s, DOEL_WHITE)
 			ci.draw_circle(eye, 3.0 * s, DOEL_BLACK)
+		"cheer":
+			ci.draw_arc(eye + Vector2(0, 2) * s, 5.5 * s, PI + 0.3, TAU - 0.3, 8, DOEL_WHITE, 3.0 * s)
+			ci.draw_circle(head + Vector2(-4, 8) * s, 4.0 * s, Color(1, 0.55, 0.6, 0.8))
+		"think":
+			ci.draw_circle(eye, 5.5 * s, DOEL_WHITE)
+			ci.draw_circle(eye + Vector2(1.5, -2) * s, 2.6 * s, DOEL_BLACK)
+			draw_text(ci, "?", head + Vector2(-6, -36) * s + Vector2(0, 3.0 * sin(t * 3.0)) * s, 34.0 * s, Color("F2C94C"))
 		"sad_soft":
 			ci.draw_circle(eye, 4.5 * s, DOEL_WHITE)
 			ci.draw_circle(eye + Vector2(0, 1) * s, 2.2 * s, DOEL_BLACK)
