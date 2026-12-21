@@ -31,24 +31,63 @@ const STORY: Array = [
 ]
 
 
+## World 2 (হরফের বন্ধুত্ব) goes on with the same village: letters that
+## hold hands, so things in the village get joined up too. The steps count
+## World 2 missions passed.
+const STORY2: Array = [
+	["m2_boats", 2, "জোড়া নৌকা", "দুটো নৌকা দড়িতে হাত ধরেছে, একসাথে খালে ভাসে", "boat"],
+	["m2_kites", 4, "সুতোয় বাঁধা ঘুড়ি", "মাঠের ওপর একই সুতোয় বাঁধা ঘুড়ির সারি উড়ছে", "bunting"],
+	["m2_maktab", 6, "গ্রামের মক্তব", "গ্রামে ছোট্ট মক্তব হলো, বোর্ডে জোড়া হরফ লেখা", "village_house"],
+	["m2_lanterns", 9, "আলোর মালা", "ঘর থেকে দোকান পর্যন্ত আলোর মালা ঝুলছে", "lantern_post"],
+	["m2_boatrace", 12, "নৌকাবাইচ", "খালে নৌকাবাইচ শুরু হলো, মাঝিরা একসাথে বৈঠা টানে", "boat"],
+	["m2_gate", 17, "বন্ধুত্বের তোরণ", "গ্রামের পথে বন্ধুত্বের তোরণ, তাতে জোড়া হরফের সারি", "nagordola"],
+]
+
+## World 3 (হরফের রহস্য): the village at night, lights and a secret door.
+const STORY3: Array = [
+	["m3_stars", 2, "তারার মালা", "গ্রামের আকাশে তারার মালা ঝুলল, তারাগুলো একে অন্যকে ছুঁয়ে আছে", "firefly_jar"],
+	["m3_door", 4, "রহস্যের দরজা", "বাগানের কোণে রঙিন রহস্যের দরজা খুলে গেল", "village_house"],
+	["m3_tower", 8, "আলোর মিনার", "পুকুরপাড়ে আলোর মিনার জ্বলে, রাতেও পথ দেখায়", "lantern_post"],
+]
+
+## World 4 (হরকতের জাদু): things in threes, like যবর, যের, পেশ.
+const STORY4: Array = [
+	["m4_flowers", 4, "যবরের ফুলবাগান", "গ্রামে নতুন ফুলবাগান, ফুলগুলো যবরের মতো মাথা তুলে আছে", "flower_garden"],
+	["m4_swings", 8, "তিন দোলনা", "খেলার মাঠে পাশাপাশি তিনটা দোলনা", "swing"],
+	["m4_bells", 12, "তিন ঘণ্টা", "গাছে তিনটা ঘণ্টা ঝুলছে, প্রত্যেকটার আলাদা সুর", "bunting"],
+	["m4_school", 18, "গ্রামের পাঠশালা", "গ্রামে পাঠশালা হলো, বোর্ডে হরকতসহ হরফ লেখা", "village_house"],
+]
+
+
+static func story_of(world: String) -> Array:
+	match world:
+		"joined":
+			return STORY2
+		"muqattaat":
+			return STORY3
+		"harakat":
+			return STORY4
+	return STORY
+
+
 static func entry(id: String) -> Array:
-	for e: Array in STORY:
+	for e: Array in STORY + STORY2 + STORY3 + STORY4:
 		if str(e[0]) == id:
 			return e
 	return []
 
 
 ## The story step a number of passed missions opens ([] for none).
-static func step_for(done: int) -> Array:
-	for e: Array in STORY:
+static func step_for(done: int, world: String = "letters") -> Array:
+	for e: Array in story_of(world):
 		if int(e[1]) == done:
 			return e
 	return []
 
 
 ## Missions passed -> reward id (for Rewards).
-static func milestones() -> Dictionary:
+static func milestones(world: String = "letters") -> Dictionary:
 	var out := {}
-	for e: Array in STORY:
+	for e: Array in story_of(world):
 		out[int(e[1])] = str(e[0])
 	return out

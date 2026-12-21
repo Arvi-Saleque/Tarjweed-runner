@@ -19,6 +19,7 @@ var bubble_offset: Vector2 = Vector2(64, -64)
 var bubble_width: float = 380.0
 var _t: float = 0.0
 var _pos: Vector2
+var _aim := Vector2.INF  # what Doel points at while pointing (INF: straight down)
 var _target: Vector2
 var _talk_until: float = 0.0
 var _bubble: PanelContainer
@@ -70,9 +71,11 @@ func say(id: String, letter_id: String = "", seconds: float = 3.4) -> void:
 
 
 func offer_help() -> void:
+	if _pointing:
+		go_home()  # offer help from Doel's own corner, never over an answer
 	say("hint_offer")
 	_help.visible = true
-	_help.position = _pos + Vector2(-20, -200)
+	_help.position = _target + Vector2(-20, -200)
 
 
 func hide_help() -> void:
@@ -81,15 +84,39 @@ func hide_help() -> void:
 
 ## Flies to `at` (in this control's coordinates) and points there.
 func point_at(at: Vector2) -> void:
+	perch_at(at + Vector2(-30, -110))
+
+
+## Flies to `spot` (where the bird itself sits) and points from there.
+func perch_at(spot: Vector2, aim: Vector2 = Vector2.INF) -> void:
 	_help.visible = false
-	_target = at + Vector2(-30, -110)
+	_target = spot
+	_aim = aim
 	_pointing = true
 	say("hint_point", "", 2.4)
+
+
+## Small screens: Doel's words and the help button grow (see MiniGame).
+func set_text_boost(boost: float) -> void:
+	_bubble_label.add_theme_font_size_override("font_size", int(30.0 * boost))
+	_bubble_label.custom_minimum_size = Vector2(bubble_width * minf(boost, 1.25), 0)
+	_help.add_theme_font_size_override("font_size", int(26.0 * boost))
+	_help.custom_minimum_size = Vector2(210, 70) * minf(boost, 1.25)
+
+
+## Moves Doel's resting place (a game where Doel is part of the scene,
+## like the teacher's pupil, so only one Doel is on screen).
+func set_home(at: Vector2, scale: float = 1.1) -> void:
+	home = at
+	_pos = at
+	_target = at
+	bird_scale = scale
 
 
 func go_home() -> void:
 	_target = home
 	_pointing = false
+	_aim = Vector2.INF
 
 
 func is_talking() -> bool:
@@ -106,9 +133,18 @@ func _place_bubble() -> void:
 	spots.append(_pos + Vector2(70, -size.y - 40.0))
 	spots.append(_pos + Vector2(-size.x - 60.0, -size.y * 0.5))
 	spots.append(Vector2(KidUI.BASE_SIZE.x * 0.5 - size.x * 0.5, 118.0))
+	# Pointing at something high up: under the bird, or low on the screen.
+	spots.append(_pos + Vector2(-size.x * 0.5, 120.0))
+	spots.append(Vector2(KidUI.BASE_SIZE.x * 0.5 - size.x * 0.5, KidUI.BASE_SIZE.y - size.y - 30.0))
+	spots.append(Vector2(230.0, KidUI.BASE_SIZE.y - size.y - 30.0))
 	var avoid: Array[Rect2] = []
 	if avoid_source.is_valid():
 		avoid.assign(avoid_source.call())
+	if _pointing:
+		# Doel's words never sit on the bird itself or on what it points at.
+		avoid.append(Rect2(_target - Vector2(70, 55), Vector2(140, 105)))
+		if _aim != Vector2.INF:
+			avoid.append(Rect2(_aim - Vector2(70, 70), Vector2(140, 140)))
 	var best := Vector2.ZERO
 	var best_overlap := INF
 	for spot in spots:
@@ -144,7 +180,7 @@ func _process(delta: float) -> void:
 			if _pointing and _t > _talk_until + 0.6:
 				go_home()
 	if _help.visible:
-		_help.position = _pos + Vector2(-20, -200)
+		_help.position = _target + Vector2(-20, -200)
 	queue_redraw()
 
 
@@ -156,5 +192,10 @@ func _draw() -> void:
 	StoryArt.doel(self, _pos + Vector2(0, bob), bird_scale, face, _t)
 	if _pointing:
 		# A little arrow under the bird, pointing down at the answer.
+		var dir := Vector2.DOWN
 		var tip := _pos + Vector2(30, 80)
-		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-18, -26), tip + Vector2(18, -26)]), Color("E3A41E"))
+		if _aim != Vector2.INF and _aim.distance_to(_pos) > 40.0:
+			dir = (_aim - _pos).normalized()
+			tip = _pos + dir * minf(100.0, _aim.distance_to(_pos) - 30.0)
+		var side := dir.orthogonal() * 18.0
+		draw_colored_polygon(PackedVector2Array([tip, tip - dir * 26.0 + side, tip - dir * 26.0 - side]), Color("E3A41E"))

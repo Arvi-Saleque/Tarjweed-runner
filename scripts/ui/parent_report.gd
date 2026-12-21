@@ -259,8 +259,20 @@ func _build_report() -> void:
 		name_label.size = Vector2(cell.x - 8, 28)
 		tile.add_child(name_label)
 
-	var tip := _make_bangla_label("লাল অক্ষরগুলো শিশুর সাথে মুখে মুখে বলুন। হরফের রাজ্যে মিশন %s / %s · আজ রিভিশনের হরফ %s টা" % [
-		_bn(Journey.done_count()), _bn(Curriculum.MISSIONS.size()), _bn(Mastery.due_letters().size())], 22, COL_TEXT_SOFT)
+	var tip_text := "লাল অক্ষরগুলো শিশুর সাথে মুখে মুখে বলুন। হরফের রাজ্যে মিশন %s / %s · আজ রিভিশনের হরফ %s টা" % [
+		_bn(Journey.done_count("letters")), _bn(Curriculum.MISSIONS.size()), _bn(Mastery.due_letters().size())]
+	if Journey.done_count("joined") > 0:
+		# Every World the child has started: missions passed, items due today.
+		var parts: Array[String] = []
+		var short := {"letters": "হরফ", "joined": "রূপ", "muqattaat": "রহস্য", "harakat": "হরকত"}
+		var due_parts: Array[String] = []
+		for w in Curriculum.MISSION_WORLDS:
+			if w != "letters" and Journey.done_count(w) == 0 and not Journey.world_unlocked(w):
+				continue
+			parts.append("%s %s / %s" % [str(Curriculum.world(w).get("name", "")), _bn(Journey.done_count(w)), _bn(Curriculum.missions_of(w).size())])
+			due_parts.append("%s %s" % [str(short[w]), _bn(Mastery.due_letters(-999999, w).size())])
+		tip_text = "%s · রিভিশন: %s" % [" · ".join(parts), ", ".join(due_parts)]
+	var tip := _make_bangla_label(tip_text, 22, COL_TEXT_SOFT)
 	tip.position = Vector2(110, 818)
 	tip.size = Vector2(1120, 40)
 	_root.add_child(tip)
@@ -353,7 +365,7 @@ static func suggested_activity(weak: Array[String], a: String, b: String) -> Str
 	if not a.is_empty() and dots.SHAPES.has(a) and dots.SHAPES.has(b) and str(dots.SHAPES[a][0]) == str(dots.SHAPES[b][0]):
 		return str(Curriculum.ACTIVITY_NAMES["dots"])
 	if weak.is_empty():
-		var next := Journey.next_mission_id()
+		var next := Journey.next_mission_id(Journey.current_world())
 		return "পরের মিশন: %s" % str(Curriculum.mission(next).get("title", "")) if not next.is_empty() else "পছন্দের যেকোনো খেলা"
 	var used := {}
 	for id in weak:

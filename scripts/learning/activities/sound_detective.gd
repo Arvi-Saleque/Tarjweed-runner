@@ -93,14 +93,14 @@ func _make_question(count: int) -> Dictionary:
 	for other in Mastery.confusable(correct_id, _pool):
 		if choices.size() >= count:
 			break
-		if not choices.has(other):
+		if _fits_choice(other, choices):
 			choices.append(other)
 	var others: Array[String] = _pool.duplicate()
 	others.shuffle()
 	for other in others:
 		if choices.size() >= count:
 			break
-		if not choices.has(other):
+		if _fits_choice(other, choices):
 			choices.append(other)
 	choices.shuffle()
 	return {"correct": correct_id, "choices": choices}

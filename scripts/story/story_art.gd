@@ -714,6 +714,10 @@ static func letter_glyph(ci: CanvasItem, text: String, center: Vector2, size: fl
 	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
 	var font_size := int(maxf(8.0, size))
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+	# Joined shapes are wider: drawn smaller (never squeezed) to fit.
+	if text.length() > 1 and text_size.x > size * 1.35:
+		font_size = int(maxf(8.0, float(font_size) * size * 1.35 / text_size.x))
+		text_size = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	if with_halo:
 		ci.draw_circle(center, size * 0.75, Color(1, 1, 0.9, 0.75))
 	var pos := center + Vector2(-text_size.x * 0.5, font.get_ascent(font_size) - text_size.y * 0.5)

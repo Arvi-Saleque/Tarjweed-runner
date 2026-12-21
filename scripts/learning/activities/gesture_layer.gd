@@ -496,6 +496,9 @@ static func draw_icon(ci: CanvasItem, icon: String, c: Vector2, s: float, color:
 		"balloon":
 			ci.draw_circle(c, 36.0 * s, Color(1, 1, 1, 0.25 + 0.15 * sin(t * 4.0)))
 			ci.draw_arc(c, 40.0 * s, 0.0, TAU, 30, Color(1, 1, 1, 0.9), 4.0 * s)
+		"grab":
+			# A soft ring over the thing the finger moves (a letter).
+			ci.draw_arc(c, (62.0 + 4.0 * sin(t * 4.0)) * s, 0.0, TAU, 36, Color(1, 0.85, 0.3, 0.9), 5.0 * s)
 		"paw":
 			ci.draw_circle(c, 30.0 * s, Color(1, 1, 1, 0.35))
 			ci.draw_arc(c, 34.0 * s, 0.0, TAU, 30, Color(1, 1, 1, 0.9), 4.0 * s)

@@ -51,17 +51,18 @@ func _make_question(count: int) -> Dictionary:
 	var correct_id := _pick_correct()
 	var choices: Array[String] = [correct_id]
 	var alike := Mastery.confusable(correct_id)
+	var by_sound := _kind_now == "listen"
 	for other in alike:
 		if choices.size() >= count:
 			break
-		if not choices.has(other) and (_kind_now == "look" or _pool.has(other)):
+		if _fits_choice(other, choices, by_sound) and (_kind_now == "look" or _pool.has(other)):
 			choices.append(other)
 	var others: Array[String] = _pool.duplicate()
 	others.shuffle()
 	for other in others:
 		if choices.size() >= count:
 			break
-		if not choices.has(other):
+		if _fits_choice(other, choices, by_sound):
 			choices.append(other)
 	choices.shuffle()
 	return {"correct": correct_id, "choices": choices}
@@ -72,9 +73,11 @@ func _start_round(question: Dictionary) -> void:
 	if _kind_now == "look":
 		_target_card.visible = true
 		_target_label.text = letter_text(str(question.get("correct", "")))
+		_target_label.add_theme_font_size_override("font_size", fit_arabic_size(_target_label.text, 150))
 	else:
 		_target_card.visible = true
 		_target_label.text = "?"
+		_target_label.add_theme_font_size_override("font_size", 150)
 
 
 func _say_current() -> void:

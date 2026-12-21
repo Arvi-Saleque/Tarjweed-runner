@@ -37,6 +37,25 @@ class GlyphDraw extends Control:
 		ActivityArt.glyph_centered(self, text, size * 0.5, font_size, Color("1E5128"))
 
 
+## The zigzag cut on one side of a piece.
+class CutEdge extends Control:
+	var side: int = 0   # 0 left, 1 top, 2 right, 3 bottom: the side that was cut
+	func _draw() -> void:
+		var pts := PackedVector2Array()
+		var teeth := 9
+		var along_x := side == 1 or side == 3
+		var length := size.x if along_x else size.y
+		for i in teeth * 2 + 1:
+			var f := float(i) / float(teeth * 2) * length
+			var d := 7.0 if i % 2 == 1 else 0.0
+			match side:
+				0: pts.append(Vector2(d, f))
+				1: pts.append(Vector2(f, d))
+				2: pts.append(Vector2(size.x - d, f))
+				_: pts.append(Vector2(f, size.y - d))
+		draw_polyline(pts, Color("C9A867"), 3.0, true)
+
+
 class FrameArt extends Control:
 	var game: Object
 	func _process(_d: float) -> void:
@@ -132,18 +151,28 @@ func _make_piece(letter_id: String, half: int) -> Button:
 	card.size = half_size
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	piece.add_child(card)
+	# The ink is clipped a little inside the card's border, so no stroke
+	# ever runs over the card's edge.
+	var inset := 7.0
 	var clip := Control.new()
 	clip.clip_contents = true
-	clip.size = half_size
+	clip.position = Vector2(inset, inset)
+	clip.size = half_size - Vector2(inset, inset) * 2.0
 	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	piece.add_child(clip)
 	var glyph := GlyphDraw.new()
 	glyph.text = letter_text(letter_id)
 	glyph.font_size = _fit_size(letter_id)
 	glyph.size = GLYPH_BOX
-	glyph.position = -_half_offset(half)
+	glyph.position = -_half_offset(half) - Vector2(inset, inset)
 	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.add_child(glyph)
+	# A torn edge on the cut side shows it is half of a letter.
+	var edge := CutEdge.new()
+	edge.size = half_size
+	edge.side = (2 if half == 0 else 0) if _wide else (3 if half == 0 else 1)
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	piece.add_child(edge)
 	return piece
 
 

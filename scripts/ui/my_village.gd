@@ -329,7 +329,8 @@ func _set_time(kind: String) -> void:
 func _build_milestone_strip() -> void:
 	var VillageWorld = load("res://scripts/learning/village/village_world.gd")
 	var Journey = load("res://scripts/learning/journey.gd")
-	var next: Array = VillageWorld.next_milestone(int(Journey.done_count()))
+	var world: String = str(Journey.current_world())
+	var next: Array = VillageWorld.next_milestone(int(Journey.done_count(world)), world)
 	var text := "পুরো গ্রাম সেজে উঠেছে!" if next.is_empty() else "আরও %s টা মিশন শেষে গ্রামে আসবে: %s" % [KidUI.bn(int(next[1])), str(next[0])]
 	var label := KidUI.make_label(text, 24, KidUI.COL_DARK_GREEN)
 	label.name = "NextMilestone"

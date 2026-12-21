@@ -1,0 +1,471 @@
+extends "res://scripts/learning/activities/join_world.gd"
+## Worlds 3 and 4 workshop: the Noorani Qaida's lesson 3 (হুরূফে মুকাত্তাআত)
+## and lesson 4 (যবর, যের, পেশ) as hands-on games, built on the World 2
+## workshop (its sign board, drops and 3D places). activity_id picks:
+##
+## World 3 (items "mq_05", see QaidaBook.MUQATTAAT)
+##   door        রহস্যের দরজা     hear an opening, open the door that has it
+##   path        আলোর পথ         hear it, step on the stone that lights it
+##   stars       আকাশের তারা      join the opening's letters, star by star, in
+##                               reading order (right to left)
+##   mqtrain     হরফের ট্রেন      the same as carriages on a train
+##   mqseparate  হরফ আলাদা করো    rub the opening apart, find the letter heard
+## World 4 (items "02_ba^fatha")
+##   factory     হরকতের কারখানা   hear it, drag the right mark onto the letter
+##   compare     একই হরফ, তিন ধ্বনি one letter, its marks side by side: which one?
+##   road        ধ্বনির রাস্তা     hear it, drive to the lane that shows it
+##   missingh    হারানো হরকত      a row like the book's with one mark missing
+##   selfread    নিজে পড়ো         no help, no choices: read it yourself first,
+##                               then touch it to hear it
+##
+## The letters inside an opening are the 28 letters with their approved
+## recordings. An opening or a marked letter plays only its own teacher
+## recording (never made up from letter names); until those are signed off
+## these Worlds are development previews (see QaidaBook).
+
+const QaidaBook = preload("res://scripts/learning/qaida_book.gd")
+const Q_PRESETS := {"door": "cave", "path": "night", "stars": "night", "mqtrain": "station",
+	"mqseparate": "valley", "factory": "market", "compare": "yard", "road": "lane",
+	"missingh": "orchard", "selfread": "maktab"}
+const LETTER_MODES: Array[String] = ["stars", "mqtrain", "mqseparate"]
+
+## stars / mqtrain / mqseparate: the opening of this round and its letters.
+var _mq: String = ""
+var _mq_letters: Array[String] = []
+var _mq_done: int = 0
+var _opened: float = 0.0       # door / path / road / factory: the answer's moment
+var _lane: int = -1            # road: the lane driven to
+
+
+func _presets() -> Dictionary:
+	return Q_PRESETS
+
+
+func _skill_for_mode() -> String:
+	if mode == "selfread":
+		return Mastery.SKILL_PRACTICE
+	if mode in ["stars", "mqtrain"]:
+		return Mastery.SKILL_VISUAL
+	return Mastery.SKILL_AUDIO
+
+
+func _prepare_pool() -> void:
+	pass   # the mission's own items, as they are
+
+
+func _ready() -> void:
+	super._ready()
+	# Without a recording yet (development preview) the item's Bangla name
+	# shows instead: under the board, never over the Arabic.
+	_name_hint.position = Vector2(600, 404)
+	if mode == "door":
+		# The doors stand right under the board: the name goes on the
+		# board's empty left side instead.
+		_name_hint.position = Vector2(290, 230)
+
+
+# =============================================================================
+# Questions
+# =============================================================================
+
+func _make_question(count: int) -> Dictionary:
+	_phase = "pick"
+	_opened = 0.0
+	_joined = 0.0
+	_filled = 0.0
+	_lane = -1
+	match mode:
+		"stars", "mqtrain":
+			return _q_sequence(count)
+		"mqseparate":
+			return _q_mq_separate()
+		"factory":
+			return _q_factory()
+		"compare":
+			return _q_siblings(3)
+		"missingh":
+			return _q_missing_mark(count)
+		"selfread":
+			var item := _pick_correct()
+			return {"correct": item, "choices": [item]}
+	return _q_listen(count)
+
+
+## door / path / road: hear one, pick it among its look- and sound-alikes.
+func _q_listen(count: int) -> Dictionary:
+	var correct_id := _pick_correct()
+	var choices: Array[String] = [correct_id]
+	for other in Mastery.confusable(correct_id, _pool):
+		if choices.size() >= mini(count, 3):
+			break
+		if _fits_choice(other, choices):
+			choices.append(other)
+	var rest := _pool.duplicate()
+	rest.shuffle()
+	for other in rest:
+		if choices.size() >= mini(count, 3):
+			break
+		if _fits_choice(other, choices):
+			choices.append(other)
+	choices.shuffle()
+	return {"correct": correct_id, "choices": choices}
+
+
+## The letter's marks the child has met (at least two: else the same mark
+## on look-alike letters fills in).
+func _q_siblings(want: int) -> Dictionary:
+	var correct_id := _pick_correct()
+	var base := ListenManager.base_id(correct_id)
+	var choices: Array[String] = [correct_id]
+	for mark in QaidaBook.MARK_ORDER:
+		var id := QaidaBook.harakat_id(base, mark)
+		if choices.size() < want and _pool.has(id) and _fits_choice(id, choices):
+			choices.append(id)
+	if choices.size() < 2:
+		for other in Mastery.confusable(correct_id) + _pool:
+			if choices.size() >= want:
+				break
+			if _fits_choice(other, choices) and not ListenManager.get_letter(other).is_empty():
+				choices.append(other)
+	choices.shuffle()
+	return {"correct": correct_id, "choices": choices}
+
+
+## factory: the marks the child has met for this letter, as marks alone.
+func _q_factory() -> Dictionary:
+	var correct_id := _pick_correct()
+	var base := ListenManager.base_id(correct_id)
+	var choices: Array[String] = [correct_id]
+	for mark in QaidaBook.MARK_ORDER:
+		var id := QaidaBook.harakat_id(base, mark)
+		if id != correct_id and _pool.has(id):
+			choices.append(id)
+	choices.shuffle()
+	_word = [base]
+	return {"correct": correct_id, "choices": choices}
+
+
+## missingh: a row of three marked letters, one mark missing.
+func _q_missing_mark(count: int) -> Dictionary:
+	var q := _q_siblings(mini(count, 3))
+	var correct_id := str(q["correct"])
+	var row: Array[String] = []
+	for id in _pool:
+		if row.size() >= 2:
+			break
+		if ListenManager.base_id(id) != ListenManager.base_id(correct_id):
+			row.append(id)
+	row.insert(1 if row.size() >= 1 else 0, correct_id)
+	_word = row
+	_spot = row.find(correct_id)
+	return q
+
+
+## stars / mqtrain: one letter of the opening per round, in reading order.
+func _q_sequence(count: int) -> Dictionary:
+	if _mq.is_empty() or _mq_done >= _mq_letters.size():
+		_new_opening()
+	var correct_id := _mq_letters[_mq_done]
+	var choices: Array[String] = [correct_id]
+	for i in range(_mq_done + 1, _mq_letters.size()):
+		if choices.size() < mini(count, 3) and _fits_choice(_mq_letters[i], choices):
+			choices.append(_mq_letters[i])
+	for other in Mastery.confusable(correct_id):
+		if choices.size() >= mini(count, 3):
+			break
+		if _fits_choice(other, choices):
+			choices.append(other)
+	choices.shuffle()
+	return {"correct": correct_id, "choices": choices}
+
+
+func _new_opening() -> void:
+	var options: Array[String] = []
+	for id in _pool:
+		if id.begins_with("mq_") and (ListenManager.get_letter(id).get("letters", []) as Array).size() >= 2:
+			options.append(id)
+	if options.is_empty():
+		options = ["mq_01", "mq_06"]
+	_mq = options[randi() % options.size()]
+	_mq_letters.assign(ListenManager.get_letter(_mq).get("letters", []))
+	_mq_done = 0
+
+
+## mqseparate: the opening comes apart into its letters; find the one heard.
+func _q_mq_separate() -> Dictionary:
+	_new_opening()
+	var unique: Array[String] = []
+	for id in _mq_letters:
+		if not unique.has(id):
+			unique.append(id)
+	var correct_id := unique[randi() % unique.size()]
+	var choices: Array[String] = unique.slice(0, 4)
+	if not choices.has(correct_id):
+		choices[0] = correct_id
+	choices.shuffle()
+	_phase = "act"
+	return {"correct": correct_id, "choices": choices}
+
+
+## A bubble's face: the factory shows the marks alone (on a short stroke).
+func letter_text(letter_id: String) -> String:
+	if mode == "factory" and letter_id.contains("^"):
+		return ListenManager.TATWEEL + str(QaidaBook.MARKS.get(ListenManager.mark_of(letter_id), ""))
+	return str(ListenManager.get_letter(letter_id).get("letter", ""))
+
+
+# =============================================================================
+# Rounds
+# =============================================================================
+
+func _start_round(question: Dictionary) -> void:
+	super._start_round(question)
+	if mode == "mqseparate" and _phase == "act":
+		_show_answers(false)
+		_arm_mq_separate.call_deferred()
+
+
+func _arm_mq_separate() -> void:
+	if _round_locked or not is_inside_tree():
+		return
+	_joined = 1.0
+	gesture.call("start_rub", BOARD.grow(-40), _on_separated, func(f: float) -> void: _joined = 1.0 - 0.6 * f, 700.0)
+
+
+func _drop_rect() -> Rect2:
+	match mode:
+		"factory":
+			return Rect2(_word_center() - Vector2(130, 130), Vector2(260, 260))
+		"missingh":
+			return _cell_rect(_spot).grow(10.0)
+		"stars", "mqtrain":
+			return Rect2(BOARD.position + Vector2(40, 40), BOARD.size - Vector2(80, 80))
+	return Rect2()
+
+
+func _say_current() -> void:
+	if mode == "selfread":
+		# Read it first, alone: the sound comes only when touched.
+		_name_hint.visible = false
+		_sound_at = _clock
+		_doel.call("say", "selfread_first", "", 3.0)
+		return
+	if mode in ["stars", "mqtrain"]:
+		# The goal is on the board; the letter to find next is said by name.
+		super._say_current()
+		return
+	super._say_current()
+
+
+func _on_right(index: int) -> void:
+	_release_bubble(index, _items[index].position + Vector2(0, -40), 0.4)
+	var tween := create_tween()
+	match mode:
+		"stars", "mqtrain":
+			_mq_done += 1
+			tween.tween_interval(0.4)
+		"selfread":
+			ListenManager.play_letter_sound(str(_current.get("correct", "")))
+			tween.tween_property(self, "_opened", 1.0, 0.5)
+			tween.tween_interval(1.4)
+		"road":
+			_lane = index
+			tween.tween_property(self, "_opened", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
+		_:
+			tween.tween_property(self, "_opened", 1.0, 0.7).set_trans(Tween.TRANS_SINE)
+			tween.tween_callback(func() -> void:
+				if mode in ["factory", "missingh"]:
+					ListenManager.play_letter_sound(str(_current.get("correct", ""))))
+	sparkle(Vector3(0, 2.2, 1.0))
+	tween.tween_interval(0.9)
+	tween.tween_callback(_round_done)
+
+
+func _on_wrong(index: int) -> void:
+	if mode == "selfread":
+		return
+	super._on_wrong(index)
+
+
+# =============================================================================
+# 3D things under the bubbles
+# =============================================================================
+
+func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
+	var span := 3.4 if count <= 3 else 4.4
+	var x := lerpf(-span, span, float(index) / float(maxi(1, count - 1))) if count > 1 else 0.0
+	var thing: Node3D
+	match mode:
+		"door":
+			thing = stage.call("add_mesh", Props3D.door_frame(Color("8A6BB8")), Vector3(x, 0.0, 1.2), 0.9) as Node3D
+		"path", "road", "stars":
+			thing = stage.call("add_mesh", Props3D.puff(Color("FFE08A") if mode != "road" else Color("9AA4AE")), Vector3(x, 0.0, 2.4), 0.9) as Node3D
+		"mqtrain":
+			thing = stage.call("add_mesh", Props3D.train_car(BUBBLE_COLORS[index % BUBBLE_COLORS.size()]), Vector3(x * 0.8 - 1.0, 0.0, 2.6), 1.0, PI * 0.5) as Node3D
+		"mqseparate":
+			thing = stage.call("add_mesh", Props3D.board(), Vector3(x, 0.1, 1.4), 1.0) as Node3D
+		"selfread":
+			thing = stage.call("add_mesh", Props3D.board(), Vector3(0, 0.1, 1.4), 1.0) as Node3D
+		_:
+			thing = stage.call("add_mesh", Props3D.basket(), Vector3(x, 0.0, 1.4), 1.3) as Node3D
+	if thing:
+		stage.call("bob", thing, 0.05, 1.2 + 0.2 * float(index), float(index))
+	return thing
+
+
+# =============================================================================
+# The sign board
+# =============================================================================
+
+func _cell_rect(i: int) -> Rect2:
+	var w := 200.0
+	var n := maxi(1, _word.size())
+	var right := BOARD.get_center().x + w * float(n) * 0.5
+	return Rect2(Vector2(right - w * float(i + 1) + 10.0, BOARD.position.y + 40.0), Vector2(w - 20.0, 190.0))
+
+
+func _draw_backdrop(ci: Control, t: float) -> void:
+	if _current.is_empty():
+		return
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(1, 0.99, 0.93, 0.95) if mode not in ["path", "stars"] else Color(0.11, 0.13, 0.27, 0.92)
+	box.border_color = Color("9B7445")
+	box.set_border_width_all(6)
+	box.set_corner_radius_all(30)
+	box.shadow_color = Color(0, 0, 0, 0.22)
+	box.shadow_size = 10
+	ci.draw_style_box(box, BOARD)
+	var c := _word_center()
+	var correct := str(_current.get("correct", ""))
+	match mode:
+		"door", "path", "road":
+			_draw_listen(ci, t, correct)
+		"stars":
+			_draw_stars(ci, t)
+		"mqtrain":
+			_draw_mq_train(ci, t)
+		"mqseparate":
+			_draw_mq_separate(ci)
+		"factory":
+			var base := ListenManager.base_id(correct)
+			var plain := str(ListenManager.get_letter(base).get("letter", ""))
+			if _opened >= 1.0:
+				_text(ci, letter_text_full(correct), c, 170, INK)
+			else:
+				_text(ci, plain, c, 170, INK)
+				# The letter waits for its mark: drop it on the glowing letter.
+				_dash_rect(ci, Rect2(c - Vector2(120, 120), Vector2(240, 240)), Color(0.9, 0.62, 0.15, 0.5 + 0.35 * sin(t * 4.0)))
+		"compare":
+			var base := ListenManager.base_id(correct)
+			_text(ci, str(ListenManager.get_letter(base).get("letter", "")), c + Vector2(0, -10), 150, Color(INK, 0.35 + 0.65 * _opened))
+			if _opened >= 1.0:
+				_text(ci, letter_text_full(correct), c, 170, INK)
+		"missingh":
+			for i in _word.size():
+				var r := _cell_rect(i)
+				var cell := StyleBoxFlat.new()
+				cell.bg_color = Color(1, 1, 1, 0.9)
+				cell.border_color = Color("C9B28A")
+				cell.set_border_width_all(3)
+				cell.set_corner_radius_all(14)
+				ci.draw_style_box(cell, r)
+				if i == _spot and _opened < 1.0:
+					var base := ListenManager.base_id(_word[i])
+					_text(ci, str(ListenManager.get_letter(base).get("letter", "")), r.get_center(), 110, INK, r.size.x)
+					_dash_rect(ci, r.grow(-8.0), Color(0.9, 0.62, 0.15, 0.5 + 0.35 * sin(t * 4.0)))
+				else:
+					_text(ci, letter_text_full(_word[i]), r.get_center(), 110, INK, r.size.x)
+		"selfread":
+			_text(ci, letter_text_full(correct), c, 190, INK, BOARD.size.x - 80.0)
+	if mode not in ["path", "stars"]:
+		var y := BOARD.end.y - 26.0
+		var x0 := BOARD.end.x - 60.0
+		ci.draw_line(Vector2(x0, y), Vector2(x0 - 90.0, y), Color(0.6, 0.45, 0.25, 0.8), 5.0)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x0 - 104.0, y), Vector2(x0 - 86.0, y - 10.0), Vector2(x0 - 86.0, y + 10.0)]), Color(0.6, 0.45, 0.25, 0.8))
+
+
+func letter_text_full(item_id: String) -> String:
+	return str(ListenManager.get_letter(item_id).get("letter", ""))
+
+
+## door / path / road: the answer shows on the board once it is found.
+func _draw_listen(ci: Control, t: float, correct: String) -> void:
+	var c := _word_center()
+	match mode:
+		"door":
+			# A closed door with a keyhole; it swings open on the right answer.
+			var door := Rect2(c - Vector2(110, 115), Vector2(220, 230))
+			ci.draw_rect(door, Color("6A4C9C"))
+			ci.draw_rect(Rect2(door.position, Vector2(door.size.x * (1.0 - _opened), door.size.y)), Color("8A6BB8"))
+			ci.draw_circle(c + Vector2(60 - 140 * _opened, 0), 12.0, Color("E3B23C"))
+			if _opened > 0.0:
+				_text(ci, letter_text_full(correct), c, 110, Color(INK, _opened), 420.0)
+		"path":
+			for k in 5:
+				var p := Vector2(BOARD.position.x + 120.0 + 170.0 * float(k), BOARD.end.y - 70.0 - 20.0 * sin(float(k)))
+				ci.draw_circle(p, 34.0, Color(1, 0.9, 0.5, 0.25 + 0.6 * _opened * float(k <= int(_opened * 5.0))))
+			if _opened > 0.0:
+				_text(ci, letter_text_full(correct), c + Vector2(0, -30), 110, Color("FFE27A", _opened), 520.0)
+			else:
+				for k in 9:
+					ci.draw_circle(Vector2(BOARD.position.x + 80.0 + 100.0 * float(k), BOARD.position.y + 40.0 + 30.0 * fmod(float(k) * 1.7, 2.0)), 3.0 + sin(t * 3.0 + k), Color(1, 1, 0.8, 0.7))
+		"road":
+			for k in 3:
+				var y := BOARD.position.y + 60.0 + 70.0 * float(k)
+				ci.draw_line(Vector2(BOARD.position.x + 40.0, y + 35.0), Vector2(BOARD.end.x - 40.0, y + 35.0), Color(0.6, 0.6, 0.6, 0.5), 3.0)
+			var car_x := lerpf(BOARD.end.x - 120.0, BOARD.position.x + 120.0, _opened)
+			var car_y := BOARD.position.y + 80.0 + 70.0 * float(maxi(0, _lane) if _lane >= 0 else 1)
+			ci.draw_rect(Rect2(Vector2(car_x - 50.0, car_y - 22.0), Vector2(100, 44)), Color("D9483B"))
+			ci.draw_circle(Vector2(car_x - 28.0, car_y + 24.0), 12.0, Color("333333"))
+			ci.draw_circle(Vector2(car_x + 28.0, car_y + 24.0), 12.0, Color("333333"))
+			if _opened >= 1.0:
+				_text(ci, letter_text_full(correct), c, 120, INK)
+
+
+## stars: the opening above, its letters as stars joined right to left.
+func _draw_stars(ci: Control, t: float) -> void:
+	var goal := letter_text_full(_mq)
+	_text(ci, goal, Vector2(BOARD.get_center().x, BOARD.position.y + 60.0), 70, Color("FFE27A"), 600.0)
+	var n := _mq_letters.size()
+	var pts: Array[Vector2] = []
+	for i in n:
+		var x := BOARD.end.x - 110.0 - (BOARD.size.x - 220.0) * float(i) / float(maxi(1, n - 1)) if n > 1 else BOARD.get_center().x
+		pts.append(Vector2(x, BOARD.position.y + 170.0 + 26.0 * sin(float(i) * 1.7)))
+	for i in range(1, mini(_mq_done, n)):
+		ci.draw_line(pts[i - 1], pts[i], Color(1, 0.95, 0.6, 0.9), 4.0)
+	for i in n:
+		var lit := i < _mq_done
+		var r := 30.0 + (4.0 * sin(t * 5.0) if i == _mq_done else 0.0)
+		ci.draw_circle(pts[i], r, Color("FFD54A") if lit else Color(1, 1, 1, 0.18))
+		if lit:
+			_text(ci, str(ListenManager.get_letter(_mq_letters[i]).get("letter", "")), pts[i], 44, Color("1A1A40"), 56.0)
+
+
+func _draw_mq_train(ci: Control, _t: float) -> void:
+	_text(ci, letter_text_full(_mq), Vector2(BOARD.position.x + 160.0, BOARD.position.y + 70.0), 64, Color(INK, 0.85), 260.0)
+	var x := BOARD.end.x - 75.0
+	ci.draw_rect(Rect2(Vector2(x - 40.0, BOARD.position.y + 150.0), Vector2(90, 70)), Color("C2553A"))
+	for i in _mq_done:
+		var cx := BOARD.end.x - 200.0 - 130.0 * float(i)
+		var car := Rect2(Vector2(cx - 56.0, BOARD.position.y + 160.0), Vector2(112, 58))
+		ci.draw_rect(car, BUBBLE_COLORS[i % BUBBLE_COLORS.size()])
+		_text(ci, str(ListenManager.get_letter(_mq_letters[i]).get("letter", "")), Vector2(cx, BOARD.position.y + 112.0), 80, INK, 120.0)
+
+
+func _draw_mq_separate(ci: Control) -> void:
+	var c := _word_center()
+	if _joined >= 0.99:
+		_text(ci, letter_text_full(_mq), c, 140, INK, BOARD.size.x - 80.0)
+		return
+	var n := _mq_letters.size()
+	var step := minf(110.0 + (1.0 - _joined) * 120.0, (BOARD.size.x - 200.0) / float(maxi(1, n - 1)))
+	for i in n:
+		var x := c.x + (float(n - 1) * 0.5 - float(i)) * step
+		_text(ci, str(ListenManager.get_letter(_mq_letters[i]).get("letter", "")), Vector2(x, c.y), 110, INK, 140.0)
+
+
+func _restart() -> void:
+	_mq = ""
+	_mq_letters.clear()
+	_mq_done = 0
+	super._restart()
