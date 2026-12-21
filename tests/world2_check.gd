@@ -9,7 +9,7 @@ extends Node
 ##               letters; ا د ذ ر ز و have no start/middle shape and the
 ##               letter after them starts again; ZWNJ keeps letters apart;
 ##               no missing glyph anywhere.
-##   curriculum  15 missions, every item a real shape, all 28 letters, only
+##   curriculum  17 missions, every item a real shape, all 28 letters, only
 ##               end shapes for the six non-joining letters, every activity
 ##               known, the final check is the World's last mission.
 ##   journey     World 2 opens after World 1; its missions, revision, village
@@ -169,14 +169,14 @@ func _check_rendering() -> void:
 
 func _check_curriculum() -> void:
 	var missions := Curriculum.W2_MISSIONS
-	_check("curriculum: World 2 has 15 missions", missions.size() == 15)
+	_check("curriculum: World 2 has 17 missions (15 + lam-alif and the book's words)", missions.size() == 17)
 	_check("curriculum: World 2 is open for children", Curriculum.is_world_open("joined"))
 	var bad: Array[String] = []
 	var letters := {}
 	var activities_ok := true
 	for m in missions:
 		for id in m.get("new", []) + m.get("review", []):
-			if str(id) == "*":
+			if str(id) == "*" or str(id) == "book":   # "book": the book's own joined words
 				continue
 			if ListenManager.get_letter(str(id)).is_empty() or not str(id).contains("@"):
 				bad.append(str(id))
@@ -188,12 +188,12 @@ func _check_curriculum() -> void:
 	_check("curriculum: every World 2 item is a real shape", bad.is_empty(), str(bad))
 	_check("curriculum: all 28 letters appear in World 2", letters.size() == 28, "letters=%d" % letters.size())
 	_check("curriculum: every mission's games exist", activities_ok)
-	_check("curriculum: the last mission is the World's final check", bool(missions[14].get("world_end", false)) and int(missions[14].get("check", 0)) >= 10)
+	_check("curriculum: the last mission is the World's final check", bool(missions[-1].get("world_end", false)) and int(missions[-1].get("check", 0)) >= 10)
 	var taught := {}
 	for m in missions:
 		for id in m.get("new", []):
 			taught[str(id)] = true
-	_check("curriculum: the final check covers every taught shape", Curriculum.mission_letters(missions[14]).size() == taught.size() and taught.size() >= 40, "items=%d taught=%d" % [Curriculum.mission_letters(missions[14]).size(), taught.size()])
+	_check("curriculum: the final check covers every taught shape", Curriculum.mission_letters(missions[-1]).size() == taught.size() and taught.size() >= 40, "items=%d taught=%d" % [Curriculum.mission_letters(missions[-1]).size(), taught.size()])
 	_check("curriculum: World 2 items = every real shape (72)", Curriculum.joined_items().size() == 72, "n=%d" % Curriculum.joined_items().size())
 	var w1: bool = Curriculum.MISSIONS.size() == 17 and Curriculum.mission("w1_m01").get("world", "letters") == "letters"
 	_check("curriculum: World 1 untouched (17 missions)", w1)
@@ -257,9 +257,17 @@ const POOLS := {
 }
 
 
+func _games() -> Array:
+	return GAMES
+
+
+func _pool_for(id: String) -> Array:
+	return POOLS.get(id, POOLS["default"])
+
+
 func _check_activities() -> void:
 	var only := OS.get_environment("W2_ONLY")
-	for id in GAMES:
+	for id in _games():
 		if not only.is_empty() and not (id in only.split(",")):
 			continue
 		await _play_game(id)
@@ -272,7 +280,7 @@ func _play_game(id: String) -> void:
 	var game := Control.new()
 	game.set_script(load(str(MissionScreen.ACTIVITIES[id])))
 	var pool: Array[String] = []
-	pool.assign(POOLS.get(id, POOLS["default"]))
+	pool.assign(_pool_for(id))
 	game.set("pool_override", pool)
 	game.set("mission_mode", true)
 	game.set("rounds_total", 3)
@@ -305,7 +313,7 @@ func _play_game(id: String) -> void:
 		if current.is_empty() or bool(game.get("_round_locked")):
 			continue
 		var correct := str(current.get("correct", ""))
-		if id == "wrongjoin":
+		if id == "wrongjoin" or id == "wrongmark":
 			if bool(game.get("_fixing")):
 				var ids_t: Array = game.get("_card_ids")
 				game.call("_place_card", ids_t.find(correct))
@@ -328,7 +336,7 @@ func _play_game(id: String) -> void:
 		if right < 0:
 			bad_texts.append("%s: no right answer" % id)
 			break
-		if not tested_miss:
+		if not tested_miss and ids.size() >= 2:
 			tested_miss = true
 			await _seconds(0.5)
 			await shot("%s_choose" % id)

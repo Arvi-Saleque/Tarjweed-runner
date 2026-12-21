@@ -72,7 +72,14 @@ const DEFS := {
 	"m2_maktab": ["milestone", "গ্রামের মক্তব", "বন্ধুত্বের ৬টা মিশন শেষে", "village_house"],
 	"m2_lanterns": ["milestone", "আলোর মালা", "বন্ধুত্বের ৯টা মিশন শেষে", "lantern_post"],
 	"m2_boatrace": ["milestone", "নৌকাবাইচ", "বন্ধুত্বের ১২টা মিশন শেষে", "boat"],
-	"m2_gate": ["milestone", "বন্ধুত্বের তোরণ", "বন্ধুত্বের ১৫টা মিশন শেষে", "nagordola"],
+	"m2_gate": ["milestone", "বন্ধুত্বের তোরণ", "বন্ধুত্বের ১৭টা মিশন শেষে", "nagordola"],
+	"m3_stars": ["milestone", "তারার মালা", "রহস্যের ২টা মিশন শেষে", "firefly_jar"],
+	"m3_door": ["milestone", "রহস্যের দরজা", "রহস্যের ৪টা মিশন শেষে", "village_house"],
+	"m3_tower": ["milestone", "আলোর মিনার", "রহস্যের ৮টা মিশন শেষে", "lantern_post"],
+	"m4_flowers": ["milestone", "যবরের ফুলবাগান", "হরকতের ৪টা মিশন শেষে", "flower_garden"],
+	"m4_swings": ["milestone", "তিন দোলনা", "হরকতের ৮টা মিশন শেষে", "swing"],
+	"m4_bells": ["milestone", "তিন ঘণ্টা", "হরকতের ১২টা মিশন শেষে", "bunting"],
+	"m4_school": ["milestone", "গ্রামের পাঠশালা", "হরকতের ১৮টা মিশন শেষে", "village_house"],
 	"c_w2_m01": ["collect", "বন্ধুত্বের সুতো", "", "rope"],
 	"c_w2_m02": ["collect", "নীল রত্ন", "", "gem_green"],
 	"c_w2_m03": ["collect", "শুরুর তারা", "", "star"],
@@ -88,6 +95,34 @@ const DEFS := {
 	"c_w2_m13": ["collect", "পাহাড়ের পাতা", "", "leaf"],
 	"c_w2_m14": ["collect", "বনের জোনাকি", "", "firefly"],
 	"c_w2_m15": ["collect", "বন্ধুত্বের মুকুট", "", "crown"],
+	"c_w2_m16": ["collect", "লাম-আলিফের ফিতে", "", "rope"],
+	"c_w2_m17": ["collect", "বইয়ের পাতা", "", "letter"],
+	"c_w3_m01": ["collect", "রহস্যের চাবি", "", "ticket"],
+	"c_w3_m02": ["collect", "রাতের জোনাকি", "", "firefly"],
+	"c_w3_m03": ["collect", "জোড়া তারা", "", "star"],
+	"c_w3_m04": ["collect", "তিন তারার ট্রেন", "", "ticket"],
+	"c_w3_m05": ["collect", "আকাশের পালক", "", "feather"],
+	"c_w3_m06": ["collect", "সাজানো রত্ন", "", "gem_red"],
+	"c_w3_m07": ["collect", "আলোর পাতা", "", "leaf"],
+	"c_w3_m08": ["collect", "রহস্যের মুকুট", "", "crown"],
+	"c_w4_m01": ["collect", "যবরের পাপড়ি", "", "flower"],
+	"c_w4_m02": ["collect", "যবরের ঝিনুক", "", "shell"],
+	"c_w4_m03": ["collect", "যবরের পাতা", "", "leaf"],
+	"c_w4_m04": ["collect", "যবরের তারা", "", "star"],
+	"c_w4_m05": ["collect", "যেরের ফোঁটা", "", "gem_green"],
+	"c_w4_m06": ["collect", "যেরের পালক", "", "feather"],
+	"c_w4_m07": ["collect", "যেরের বৈঠা", "", "stick"],
+	"c_w4_m08": ["collect", "যেরের ফুল", "", "flower"],
+	"c_w4_m09": ["collect", "পেশের মেঘ", "", "feather"],
+	"c_w4_m10": ["collect", "পেশের পাহাড়ি পাতা", "", "leaf"],
+	"c_w4_m11": ["collect", "পেশের আকাশ-রত্ন", "", "gem_red"],
+	"c_w4_m12": ["collect", "পেশের তারা", "", "star"],
+	"c_w4_m13": ["collect", "তিন সুরের ঝিনুক", "", "shell"],
+	"c_w4_m14": ["collect", "তিন ধ্বনির মাছ", "", "fish"],
+	"c_w4_m15": ["collect", "কারখানার চাকা", "", "ticket"],
+	"c_w4_m16": ["collect", "দোয়েলের চিঠি", "", "letter"],
+	"c_w4_m17": ["collect", "অভিযানের পাল", "", "sail"],
+	"c_w4_m18": ["collect", "হরকতের মুকুট", "", "crown"],
 }
 const CHAPTER_REWARDS := {1: "jackfruit_tree", 2: "lotus_pond", 3: "swing", 4: "palm_tree"}
 const REVISION_REWARDS: Array[String] = ["bunting", "lantern_post", "bird_house", "firefly_jar"]
@@ -97,6 +132,8 @@ const STAR_PREFIX := "star_"
 const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 static var MILESTONES: Dictionary = VillageStory.milestones()
 static var MILESTONES_W2: Dictionary = VillageStory.milestones("joined")
+static var MILESTONES_W3: Dictionary = VillageStory.milestones("muqattaat")
+static var MILESTONES_W4: Dictionary = VillageStory.milestones("harakat")
 
 
 static func _data() -> Dictionary:
@@ -138,10 +175,12 @@ static func grant_milestones() -> Array[String]:
 	for need in MILESTONES.keys():
 		if done >= int(need) and grant(str(MILESTONES[need])):
 			out.append(str(MILESTONES[need]))
-	var done2 := int(journey.call("done_count", "joined"))
-	for need in MILESTONES_W2.keys():
-		if done2 >= int(need) and grant(str(MILESTONES_W2[need])):
-			out.append(str(MILESTONES_W2[need]))
+	for pair in [["joined", MILESTONES_W2], ["muqattaat", MILESTONES_W3], ["harakat", MILESTONES_W4]]:
+		var done_w := int(journey.call("done_count", str(pair[0])))
+		var table: Dictionary = pair[1]
+		for need in table.keys():
+			if done_w >= int(need) and grant(str(table[need])):
+				out.append(str(table[need]))
 	return out
 
 

@@ -262,10 +262,16 @@ func _build_report() -> void:
 	var tip_text := "লাল অক্ষরগুলো শিশুর সাথে মুখে মুখে বলুন। হরফের রাজ্যে মিশন %s / %s · আজ রিভিশনের হরফ %s টা" % [
 		_bn(Journey.done_count("letters")), _bn(Curriculum.MISSIONS.size()), _bn(Mastery.due_letters().size())]
 	if Journey.done_count("joined") > 0:
-		tip_text = "হরফের রাজ্য %s / %s · হরফের বন্ধুত্ব %s / %s · রিভিশন: হরফ %s, রূপ %s" % [
-			_bn(Journey.done_count("letters")), _bn(Curriculum.MISSIONS.size()),
-			_bn(Journey.done_count("joined")), _bn(Curriculum.W2_MISSIONS.size()),
-			_bn(Mastery.due_letters().size()), _bn(Mastery.due_letters(-999999, "joined").size())]
+		# Every World the child has started: missions passed, items due today.
+		var parts: Array[String] = []
+		var short := {"letters": "হরফ", "joined": "রূপ", "muqattaat": "রহস্য", "harakat": "হরকত"}
+		var due_parts: Array[String] = []
+		for w in Curriculum.MISSION_WORLDS:
+			if w != "letters" and Journey.done_count(w) == 0 and not Journey.world_unlocked(w):
+				continue
+			parts.append("%s %s / %s" % [str(Curriculum.world(w).get("name", "")), _bn(Journey.done_count(w)), _bn(Curriculum.missions_of(w).size())])
+			due_parts.append("%s %s" % [str(short[w]), _bn(Mastery.due_letters(-999999, w).size())])
+		tip_text = "%s · রিভিশন: %s" % [" · ".join(parts), ", ".join(due_parts)]
 	var tip := _make_bangla_label(tip_text, 22, COL_TEXT_SOFT)
 	tip.position = Vector2(110, 818)
 	tip.size = Vector2(1120, 40)

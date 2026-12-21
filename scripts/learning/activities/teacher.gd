@@ -59,13 +59,15 @@ func _ready() -> void:
 			shapes.assign(["02_ba@initial", "24_mim@initial", "23_lam@initial"])
 		pool_override = shapes
 	if game_title.is_empty():
-		game_title = "আজ তুমি শিক্ষক"
+		game_title = "দোয়েলের ভুল হরকত" if activity_id == "wrongmark" else "আজ তুমি শিক্ষক"
 	if not mission_mode:
 		rounds_total = 6
 	skill = Mastery.SKILL_PRACTICE
 	super._ready()
 	# One Doel only: the helper is the pupil holding up the card.
 	_doel.call("set_home", Vector2(570, 480), 1.6)
+	# A name shown in place of a missing recording sits under the slate.
+	_name_hint.position = Vector2(600, 560)
 
 
 func _build_scene() -> void:
@@ -179,6 +181,8 @@ func _draw_board(ci: Control, t: float) -> void:
 	var ask := "দোয়েল কি ঠিক কার্ড দেখাল?"
 	if joined_mode:
 		ask = "দোয়েল কি ঠিক করে জুড়েছে?"
+	elif activity_id == "wrongmark":
+		ask = "দোয়েল কি ঠিক হরকত দেখাল?"
 	StoryArt.draw_text(ci, "এবার ঠিক কার্ডটা দোয়েলের বোর্ডে দাও" if _fixing else ask, Vector2(520, 164), 34.0, Color("1E5128"))
 	if _fixing:
 		ci.draw_arc(card.get_center(), 175.0 + 6.0 * sin(t * 4.0), 0.0, TAU, 40, Color(1, 0.9, 0.4, 0.8), 6.0)

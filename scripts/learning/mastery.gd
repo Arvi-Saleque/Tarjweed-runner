@@ -375,6 +375,8 @@ static func top_confusion(letter_id: String) -> String:
 static func confusable(letter_id: String, pool: Array[String] = []) -> Array[String]:
 	if letter_id.contains("@"):
 		return _confusable_form(letter_id, pool)
+	if letter_id.contains("^") or letter_id.begins_with("mq_"):
+		return _confusable_qaida(letter_id, pool)
 	var out: Array[String] = []
 	var conf: Variant = get_record(letter_id).get("conf", {})
 	if conf is Dictionary:
@@ -417,9 +419,51 @@ static func _confusable_form(item_id: String, pool: Array[String]) -> Array[Stri
 	return out
 
 
-## World of an id: "joined" for a World 2 shape, else "letters".
+## A marked letter's partners: the same letter with the other marks (the
+## sound to tell apart), then look-alike letters with the same mark. A
+## muqatta'at's partners: openings that share its letters.
+static func _confusable_qaida(item_id: String, pool: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	var conf: Variant = get_record(item_id).get("conf", {})
+	if conf is Dictionary:
+		for other in (conf as Dictionary).keys():
+			if pool.is_empty() or pool.has(str(other)):
+				out.append(str(other))
+	var candidates: Array[String] = []
+	if item_id.contains("^"):
+		var base := ListenManager.base_id(item_id)
+		var mark := ListenManager.mark_of(item_id)
+		for m in ["fatha", "kasra", "damma"]:
+			candidates.append("%s^%s" % [base, m])
+		for groups in [ListenManager.LOOK_ALIKE_GROUPS, ListenManager.SOUND_ALIKE_GROUPS]:
+			for group in groups:
+				if base in group:
+					for other in group:
+						candidates.append("%s^%s" % [str(other), mark])
+	else:
+		var mine: Array = ListenManager.get_letter(item_id).get("letters", [])
+		for n in range(1, 15):
+			var other := "mq_%02d" % n
+			for letter_id in ListenManager.get_letter(other).get("letters", []):
+				if letter_id in mine:
+					candidates.append(other)
+					break
+	for id in candidates:
+		if id != item_id and not out.has(id) and (pool.is_empty() or pool.has(id)):
+			out.append(id)
+	return out
+
+
+## World of an id: "joined" for a World 2 shape, "muqattaat" and "harakat"
+## for Worlds 3 and 4, else "letters".
 static func world_of(id: String) -> String:
-	return "joined" if id.contains("@") else "letters"
+	if id.contains("@"):
+		return "joined"
+	if id.contains("^"):
+		return "harakat"
+	if id.begins_with("mq_"):
+		return "muqattaat"
+	return "letters"
 
 
 ## Weighted pick of a letter from `pool`: due and weak letters come up

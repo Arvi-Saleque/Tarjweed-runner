@@ -47,18 +47,52 @@ var _train_done: Array[String] = []   # jtrain: letters hitched so far
 var _bridge_next: String = ""        # bridge: the letter on the far bank
 var _crossed: float = 0.0
 var _wobble: float = 0.0
+## The book's own words to practise with (letter ids, reading order; set by
+## the mission, see Curriculum.mission_words). Empty: groups are made up
+## from the child's letters.
+var word_bank: Array = []
 
 
 func _ready() -> void:
-	mode = activity_id if PRESETS.has(activity_id) else "join"
+	var presets := _presets()
+	mode = activity_id if presets.has(activity_id) else str(presets.keys()[0])
 	if game_title.is_empty():
 		game_title = str(Curriculum.ACTIVITY_NAMES.get(mode, "হরফের বন্ধুত্ব"))
 	if not mission_mode:
 		rounds_total = 6
-	skill = Mastery.SKILL_VISUAL if mode in ["join", "morph", "bridge"] else Mastery.SKILL_AUDIO
+	skill = _skill_for_mode()
+	_prepare_pool()
+	super._ready()
+
+
+## Modes this workshop knows -> their 3D place (StagePresets).
+func _presets() -> Dictionary:
+	return PRESETS
+
+
+func _skill_for_mode() -> String:
+	return Mastery.SKILL_VISUAL if mode in ["join", "morph", "bridge"] else Mastery.SKILL_AUDIO
+
+
+func _prepare_pool() -> void:
 	if _pool_is_letters():
 		_pool_to_shapes()
-	super._ready()
+
+
+## A book word with this letter in it (letters all different), [] if none.
+func _bank_word_with(base: String, min_len: int = 2) -> Array[String]:
+	var options: Array = []
+	for word: Array in word_bank:
+		var unique := {}
+		for id in word:
+			unique[str(id)] = true
+		if word.size() >= min_len and unique.size() == word.size() and word.has(base):
+			options.append(word)
+	if options.is_empty():
+		return []
+	var out: Array[String] = []
+	out.assign(options[randi() % options.size()])
+	return out
 
 
 ## Outside a mission (or with plain letters) play with their start shapes.
@@ -79,7 +113,7 @@ func _pool_to_shapes() -> void:
 
 
 func _setup_stage() -> void:
-	StagePresets.build(stage, str(PRESETS.get(mode, "yard")))
+	StagePresets.build(stage, str(_presets().get(mode, "yard")))
 
 
 # =============================================================================
@@ -109,6 +143,13 @@ func _q_place(count: int) -> Dictionary:
 	var base := ListenManager.base_id(correct_id)
 	var form := ListenManager.form_of(correct_id)
 	_build_word_around(base, form)
+	if mode == "join" and not word_bank.is_empty():
+		# The book's own pair with this letter in the same place, if any.
+		for word: Array in word_bank:
+			if word.size() == 2 and str(word[0 if form == "initial" else 1]) == base and form in ["initial", "final"]:
+				_word.assign(word)
+				_spot = 0 if form == "initial" else 1
+				break
 	var choices: Array[String] = [correct_id]
 	if mode == "missing":
 		# By ear: the same shape of other letters (look-alikes first).
@@ -203,6 +244,10 @@ func _q_train(count: int) -> Dictionary:
 func _new_train_word() -> void:
 	_train_done.clear()
 	var first := ListenManager.base_id(_pick_correct())
+	var from_book := _bank_word_with(first)
+	if not from_book.is_empty():
+		_word = from_book
+		return
 	if not ListenManager.is_connector(first):
 		_word = [_helper([first]), first]
 	else:
@@ -228,8 +273,12 @@ func _q_separate() -> Dictionary:
 	var first := _helper([base])
 	var last := _helper([base, first])
 	_word = [first, base, last]
-	var forms := ListenManager.forms_in_word(_word)
 	_spot = 1
+	var from_book := _bank_word_with(base, 3)
+	if not from_book.is_empty():
+		_word = from_book
+		_spot = _word.find(base)
+	var forms := ListenManager.forms_in_word(_word)
 	var correct_id := ListenManager.form_item(base, forms[_spot])
 	var choices: Array[String] = []
 	for i in _word.size():

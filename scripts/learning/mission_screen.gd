@@ -67,6 +67,19 @@ const ACTIVITIES := {
 	"bridge": "res://scripts/learning/activities/join_world.gd",
 	"family": "res://scripts/learning/activities/memory_match.gd",
 	"wrongjoin": "res://scripts/learning/activities/teacher.gd",
+	# Worlds 3-4 (Qaida lessons 3-4): one workshop, and the teacher game
+	# with marks.
+	"door": "res://scripts/learning/activities/qaida_world.gd",
+	"path": "res://scripts/learning/activities/qaida_world.gd",
+	"stars": "res://scripts/learning/activities/qaida_world.gd",
+	"mqtrain": "res://scripts/learning/activities/qaida_world.gd",
+	"mqseparate": "res://scripts/learning/activities/qaida_world.gd",
+	"factory": "res://scripts/learning/activities/qaida_world.gd",
+	"compare": "res://scripts/learning/activities/qaida_world.gd",
+	"road": "res://scripts/learning/activities/qaida_world.gd",
+	"missingh": "res://scripts/learning/activities/qaida_world.gd",
+	"selfread": "res://scripts/learning/activities/qaida_world.gd",
+	"wrongmark": "res://scripts/learning/activities/teacher.gd",
 }
 const ACTIVITY_ICONS := {
 	"firefly": "firefly", "boat_race": "boat_race", "butterfly": "butterfly", "trace": "trace",
@@ -76,6 +89,9 @@ const ACTIVITY_ICONS := {
 	"home": "home", "teacher": "certificate",
 	"join": "story", "morph": "trace", "jtrain": "village", "missing": "treasure", "separate": "ghat",
 	"bridge": "village", "family": "album", "wrongjoin": "certificate",
+	"door": "home", "path": "firefly", "stars": "fair", "mqtrain": "village", "mqseparate": "ghat",
+	"factory": "trace", "compare": "story", "road": "village", "missingh": "treasure",
+	"wrongmark": "certificate", "selfread": "story",
 }
 const STEP_NAMES := {"intro": "পরিচয়", "practice": "খেলা", "run": "অভিযান", "special": "চ্যালেঞ্জ",
 	"check": "নিজে নিজে", "celebrate": "উৎসব"}
@@ -312,14 +328,24 @@ func _show_intro() -> void:
 	if joined:
 		_show_forms_intro(box, shown, is_new)
 		return
-	box.add_child(KidUI.make_label("নতুন বন্ধু হরফ" if is_new else "আগের বন্ধুরা", 38, KidUI.COL_DARK_GREEN))
+	var heads := {"muqattaat": ["নতুন রহস্যের হরফ", "আগের রহস্য"], "harakat": ["নতুন হরকত", "আগের হরকত"]}
+	var head: Array = heads.get(Curriculum.world_of(mission), ["নতুন বন্ধু হরফ", "আগের বন্ধুরা"])
+	box.add_child(KidUI.make_label(str(head[0]) if is_new else str(head[1]), 38, KidUI.COL_DARK_GREEN))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 22 if is_new else 12)
 	box.add_child(row)
 	var tile_size := Vector2(220, 240) if is_new else Vector2(112, 130)
+	# Many items (World 4 shows 7 new marked letters) share the panel's width.
+	var gap := 22.0 if is_new else 12.0
+	var fit_w := (880.0 - gap * float(maxi(0, shown.size() - 1))) / float(maxi(1, shown.size()))
+	var base_font := 150 if is_new else 76
+	if fit_w < tile_size.x:
+		base_font = int(float(base_font) * fit_w / tile_size.x)
+		tile_size = Vector2(fit_w, minf(tile_size.y, minf(190.0, fit_w * 1.1 + 30.0)))
 	var tiles: Array[Control] = []
 	for letter_id in shown:
+		var glyphs := str(ListenManager.get_letter(letter_id).get("letter", ""))
 		var holder := VBoxContainer.new()
 		holder.alignment = BoxContainer.ALIGNMENT_CENTER
 		holder.add_theme_constant_override("separation", 14)
@@ -331,13 +357,25 @@ func _show_intro() -> void:
 		button.name = "Letter_%s" % letter_id
 		for style_name in ["normal", "hover", "pressed", "focus"]:
 			button.add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
-		var tile := KidUI.make_letter_tile(str(ListenManager.get_letter(letter_id).get("letter", "")), tile_size, 150 if is_new else 76)
+		# A wide opening like كهيعص shrinks itself to fit (make_arabic_label).
+		var font := base_font
+		var face: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
+		var wide := face.get_string_size(glyphs, HORIZONTAL_ALIGNMENT_LEFT, -1, font).x
+		if wide > tile_size.x * 0.82:   # e.g. حم عسق, two words
+			font = int(float(font) * tile_size.x * 0.82 / wide)
+		var tile := KidUI.make_letter_tile(glyphs, tile_size, font)
+		if font != base_font:
+			# Already fitted to the tile: no second shrink.
+			(tile.get_node("Letter") as Label).add_theme_font_size_override("font_size", font)
 		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(tile)
 		button.pivot_offset = tile_size * 0.5
 		button.pressed.connect(_present_letter.bind(letter_id, button))
 		holder.add_child(button)
-		holder.add_child(KidUI.make_label(str(ListenManager.get_letter(letter_id).get("bangla", "")), 30 if is_new else 22, KidUI.COL_INK))
+		var name_label := KidUI.make_label(str(ListenManager.get_letter(letter_id).get("bangla", "")), 30 if is_new and shown.size() <= 3 else 22, KidUI.COL_INK)
+		name_label.custom_minimum_size.x = tile_size.x
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		holder.add_child(name_label)
 		tiles.append(button)
 	box.add_child(KidUI.make_label("হরফটা ছুঁয়ে দাও, আবার শুনবে", 24, KidUI.COL_SOFT))
 	# The village story: what this mission will build at home.
@@ -354,6 +392,10 @@ func _show_intro() -> void:
 	go.pressed.connect(_next_step)
 	_content.add_child(go)
 	KidUI.breathe(go, 0.04, 1.8)
+	# A tall panel (long names on two lines) pushes the button down.
+	panel.resized.connect(func() -> void:
+		if is_instance_valid(go):
+			go.position.y = clampf(panel.position.y + panel.size.y + 14.0, 720.0, 790.0))
 	# New letters introduce themselves one after the other.
 	if is_new:
 		var delay := 4.8 if not AgePreset.short_intro() else 2.0
@@ -472,7 +514,13 @@ func _auto_present(letter_id: String, tile_ref: WeakRef) -> void:
 
 func _present_letter(letter_id: String, tile: Control) -> void:
 	var form := ListenManager.form_of(letter_id)
-	_doel.call("say", "letter_%s" % ListenManager.base_id(letter_id) if form == "isolated" else "form_%s" % form, "", 2.4)
+	match ListenManager.item_kind(letter_id):
+		"harakat":
+			_doel.call("say", "mark_%s" % ListenManager.mark_of(letter_id), "", 2.4)
+		"muqattaat":
+			_doel.call("say", "intro_mq_tap", "", 2.4)
+		_:
+			_doel.call("say", "letter_%s" % ListenManager.base_id(letter_id) if form == "isolated" else "form_%s" % form, "", 2.4)
 	var pulse := create_tween()
 	pulse.tween_property(tile, "scale", Vector2(1.12, 1.12), 0.18)
 	pulse.tween_property(tile, "scale", Vector2.ONE, 0.25)
@@ -543,6 +591,7 @@ func _launch_activity(step: String, activity: String) -> void:
 	game.set("rounds_total", AgePreset.rounds())
 	game.set("intro_line", "act_%s" % activity)
 	game.set("activity_id", activity)
+	game.set("word_bank", Curriculum.mission_words(mission))
 	game.connect("finished", func(result: Dictionary) -> void:
 		MissionSession.results[step] = result
 		_activity = null
@@ -827,3 +876,4 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and _activity == null:
 		get_viewport().set_input_as_handled()
 		_close()
+

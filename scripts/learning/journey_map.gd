@@ -26,9 +26,12 @@ const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const BOARD_RECT := Rect2(40, 50, 1520, 820)
 const NODE_SIZE := 104.0
 const CHAPTER_ICONS := {1: "village", 2: "ghat", 3: "tea", 4: "forest", 5: "fair",
-	6: "village", 7: "ghat", 8: "tea", 9: "ghat", 10: "forest", 11: "fair"}
+	6: "village", 7: "ghat", 8: "tea", 9: "ghat", 10: "forest", 11: "fair", 12: "story",
+	13: "forest", 14: "fair", 15: "village", 16: "ghat", 17: "tea", 18: "forest", 19: "fair"}
 const CHAPTER_COLORS := {1: Color("6FB24A"), 2: Color("3E8ED0"), 3: Color("2E9C6A"), 4: Color("3F6B34"), 5: Color("D9577A"),
-	6: Color("2E86AB"), 7: Color("3C6FC0"), 8: Color("2E9C9C"), 9: Color("3E8ED0"), 10: Color("3F6B34"), 11: Color("D9577A")}
+	6: Color("2E86AB"), 7: Color("3C6FC0"), 8: Color("2E9C9C"), 9: Color("3E8ED0"), 10: Color("3F6B34"), 11: Color("D9577A"),
+	12: Color("8A6BB8"), 13: Color("6A4C9C"), 14: Color("B0569E"), 15: Color("D98E1F"), 16: Color("C9772B"),
+	17: Color("B5651D"), 18: Color("7A9A2E"), 19: Color("D9577A")}
 
 ## The World shown: "letters" (হরফের রাজ্য) or "joined" (হরফের বন্ধুত্ব).
 ## Empty: the World the child is in now.
@@ -40,15 +43,17 @@ var _doel: Control
 var _here: Control
 
 
-static func node_points() -> Array[Vector2]:
+static func node_points(count: int = 17) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var xs := [150.0, 344.0, 538.0, 732.0, 926.0, 1120.0]
 	for i in 6:
 		out.append(Vector2(xs[i], 300.0 + (18.0 if i % 2 else 0.0)))
 	for i in 6:
 		out.append(Vector2(xs[5 - i], 490.0 + (18.0 if i % 2 else 0.0)))
-	for i in 5:
-		out.append(Vector2(xs[i] + 40.0, 680.0 + (18.0 if i % 2 else 0.0)))
+	var last := maxi(5, count - 12)
+	for i in last:
+		var x: float = xs[i] + 40.0 if last <= 5 else lerpf(190.0, 1110.0, float(i) / float(last - 1))
+		out.append(Vector2(x, 680.0 + (18.0 if i % 2 else 0.0)))
 	return out
 
 
@@ -68,7 +73,7 @@ func _build() -> void:
 	_root.add_child(board)
 	var page := Control.new()
 	page.set_script(PageScript)
-	page.set("points", node_points())
+	page.set("points", node_points(Curriculum.missions_of(world_id).size()))
 	page.size = KidUI.BASE_SIZE
 	page.set("clip", BOARD_RECT.grow(-28))
 	_root.add_child(page)
@@ -100,50 +105,58 @@ func _build() -> void:
 		line = "journey_next"
 	elif world_id == Curriculum.WORLD_JOINED:
 		line = "w2_hello"
+	elif world_id == Curriculum.WORLD_MUQ:
+		line = "w3_hello"
+	elif world_id == Curriculum.WORLD_HARAKAT:
+		line = "w4_hello"
 	_doel.call("say", line, "", 4.0)
 
 
-## Nine Worlds along the top: the first is open, the rest wait.
+## The 17 Worlds (one per Qaida lesson) along the top: open ones in their
+## colour; a development preview (debug builds) is marked; the rest wait.
 func _build_worlds() -> void:
-	var x := 110.0
+	var x := 100.0
 	for world in Curriculum.WORLDS:
-		var open := Curriculum.is_world_open(str(world["id"]))
+		var id := str(world["id"])
+		var open := Curriculum.is_world_available(id)
+		var preview := Curriculum.is_world_preview(id)
 		var badge := Button.new()
 		badge.focus_mode = Control.FOCUS_NONE
-		badge.size = Vector2(118, 74)
+		badge.size = Vector2(72, 74)
 		badge.position = Vector2(x, 120)
 		var color: Color = world["color"]
-		KidUI.apply_candy_style(badge, color if open else Color("9A9A8E"), 20)
+		KidUI.apply_candy_style(badge, color if open else Color("9A9A8E"), 18)
 		var label := KidUI.make_label(KidUI.bn(int(world["num"])), 30, Color.WHITE)
 		label.position = Vector2(0, 2)
-		label.size = Vector2(118, 40)
+		label.size = Vector2(72, 44)
 		badge.add_child(label)
-		var reachable := open and Journey.world_unlocked(str(world["id"]))
-		var world_name := KidUI.make_label(str(world["name"]) if open else "শীঘ্রই", 15, Color.WHITE)
-		world_name.position = Vector2(0, 40)
-		world_name.size = Vector2(118, 28)
-		badge.add_child(world_name)
-		badge.name = "World_%s" % str(world["id"])
+		var reachable := open and Journey.world_unlocked(id)
+		var tag := KidUI.make_label("প্রিভিউ" if preview else ("" if open else "শীঘ্রই"), 12, Color.WHITE)
+		tag.position = Vector2(0, 44)
+		tag.size = Vector2(72, 26)
+		badge.add_child(tag)
+		badge.name = "World_%s" % id
+		badge.tooltip_text = str(world["name"])
 		if not reachable:
 			badge.modulate = Color(1, 1, 1, 0.75)
 			badge.pressed.connect(_wiggle.bind(badge))
 		else:
-			badge.pressed.connect(_show_world.bind(str(world["id"])))
-		if reachable and str(world["id"]) == world_id:
+			badge.pressed.connect(_show_world.bind(id))
+		if reachable and id == world_id:
 			var ring := Panel.new()
 			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ring.position = Vector2(-6, -6)
 			ring.size = badge.size + Vector2(12, 12)
-			var style := KidUI.make_style(Color(0, 0, 0, 0), Color("FFD54A"), 6, 24, 0)
+			var style := KidUI.make_style(Color(0, 0, 0, 0), Color("FFD54A"), 6, 22, 0)
 			style.draw_center = false
 			ring.add_theme_stylebox_override("panel", style)
 			badge.add_child(ring)
 		_root.add_child(badge)
-		x += 132.0
+		x += 80.0
 
 
 func _build_path() -> void:
-	var points := node_points()
+	var points := node_points(Curriculum.missions_of(world_id).size())
 	var next_id := Journey.next_mission_id(world_id)
 	var chapter_seen := {}
 	var missions := Curriculum.missions_of(world_id)
@@ -228,7 +241,8 @@ func _build_suggestion() -> void:
 	var entry := Journey.recommended(world_id)
 	var revision := bool(entry.get("revision", false))
 	if Journey.world_done(world_id) and not revision:
-		box.add_child(KidUI.make_label("সব বন্ধুত্ব জয়!" if world_id == Curriculum.WORLD_JOINED else "পুরো রাজ্য জয়!", 30, KidUI.COL_DARK_GREEN))
+		var wins := {"joined": "সব বন্ধুত্ব জয়!", "muqattaat": "সব রহস্য জয়!", "harakat": "সব হরকত জয়!"}
+		box.add_child(KidUI.make_label(str(wins.get(world_id, "পুরো রাজ্য জয়!")), 30, KidUI.COL_DARK_GREEN))
 	box.add_child(KidUI.make_label("দোয়েলের রিভিশন" if revision else "পরের অভিযান", 26, KidUI.COL_SOFT))
 	var title := KidUI.make_label(str(entry.get("title", "")), 30, KidUI.COL_DARK_GREEN)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -257,6 +271,7 @@ func _build_bottom() -> void:
 		["collection", "treasure", "আমার সংগ্রহ", KidUI.COL_FUN],
 		["village", "my_village", "আমার গ্রাম", Color("4C9A3F")],
 		["stages", "map", "দৌড়ের মাঠ", KidUI.COL_WOOD],
+		["qaida", "story", "আমার কায়দা", Color("6A4C9C")],
 	]
 	for i in items.size():
 		var info: Array = items[i]
@@ -282,6 +297,17 @@ func _on_bottom(id: String) -> void:
 			village_requested.emit()
 		"stages":
 			stage_map_requested.emit()
+		"qaida":
+			open_qaida()
+
+
+## আমার কায়দা: the book-style reading page, over the map.
+func open_qaida() -> Control:
+	var screen := Control.new()
+	screen.name = "MyQaida"
+	screen.set_script(load("res://scripts/learning/my_qaida.gd"))
+	add_child(screen)
+	return screen
 
 
 func _open_mission(entry: Dictionary) -> void:

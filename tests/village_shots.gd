@@ -38,7 +38,7 @@ func _open() -> Control:
 func _run() -> void:
 	var saved: Variant = SaveManager.get_setting("my_village", null)
 	SaveManager.set_setting("my_village", {"pieces": [["hut", 1150.0, 380.0], ["hero", 860.0, 450.0], ["letter:02_ba", 760.0, 380.0]]})
-	for entry: Array in VillageStory.STORY + VillageStory.STORY2:
+	for entry: Array in VillageStory.STORY + VillageStory.STORY2 + VillageStory.STORY3 + VillageStory.STORY4:
 		Rewards.grant(entry[0])
 	var village := await _open()
 	var view: Node = village.find_child("VillageView", true, false)
@@ -54,7 +54,7 @@ func _run() -> void:
 	var areas: Array = world.get("_areas")
 	print("VAREAS ", areas.size())
 	for entry: Array in areas:
-		if str(entry[0]) in ["m_pond", "m_bridge", "m2_maktab"]:
+		if str(entry[0]) in ["m_pond", "m_bridge", "m2_maktab", "m3_tower", "m4_school"]:
 			var at: Vector2 = stage.call("project", entry[2])
 			for pressed in [true, false]:
 				var tap := InputEventMouseButton.new()

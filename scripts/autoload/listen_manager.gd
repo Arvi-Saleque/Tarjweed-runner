@@ -36,6 +36,7 @@ const WeatherChoiceScript = preload("res://scripts/settings/weather_choice.gd")
 const FamilyPlayScript = preload("res://scripts/family/family_play.gd")
 const MasteryScript = preload("res://scripts/learning/mastery.gd")
 const AgePresetScript = preload("res://scripts/learning/age_preset.gd")
+const QaidaBookScript = preload("res://scripts/learning/qaida_book.gd")
 const AUDIO_DIR := "res://assets/Audio/letters/"
 const AUDIO_EXTENSIONS: Array[String] = ["ogg", "wav", "mp3"]
 const OLD_PROGRESS_KEY := "listen_stage_progress"   # single 5-level stage (before stages)
@@ -522,11 +523,73 @@ func get_correct_count() -> int:
 func get_letter(letter_id: String) -> Dictionary:
 	if letter_id.contains(ITEM_SEP):
 		return _form_item(letter_id)
+	if letter_id.contains(MARK_SEP) or letter_id.begins_with("mq_"):
+		return _qaida_item(letter_id)
 	return _letter_by_id.get(letter_id, {})
 
 
 func has_letter_audio(letter_id: String) -> bool:
-	return _get_letter_stream(base_id(letter_id)) != null
+	return _get_letter_stream(letter_id) != null
+
+
+# =============================================================================
+# Worlds 3-4 items (Noorani Qaida lessons 3-4, see QaidaBook)
+# =============================================================================
+# "mq_05" is one of the 14 muqatta'at openings; "02_ba^fatha" is a letter
+# with a mark. Their sound is never a letter recording: each needs its own
+# teacher recording (QaidaBook.audio_key), heard for children only once
+# signed off; debug builds may preview an unsigned recording.
+
+const MARK_SEP := "^"
+var _qaida_cache: Dictionary = {}
+
+
+func _qaida_item(item_id: String) -> Dictionary:
+	if _qaida_cache.has(item_id):
+		return _qaida_cache[item_id]
+	var entry := {}
+	if item_id.begins_with("mq_"):
+		var mq := QaidaBookScript.muqattaat(item_id)
+		if mq.is_empty():
+			return {}
+		var names: Array[String] = []
+		for id in mq["letters"]:
+			names.append(str(_letter_by_id.get(str(id), {}).get("bangla", "")))
+		entry = {"id": item_id, "letter": str(mq["text"]), "bangla": " ".join(names),
+			"letters": (mq["letters"] as Array).duplicate(), "kind": "muqattaat"}
+	else:
+		var base := base_id(item_id)
+		var mark := mark_of(item_id)
+		if not _letter_by_id.has(base) or not QaidaBookScript.MARKS.has(mark):
+			return {}
+		entry = {"id": item_id, "letter": QaidaBookScript.harakat_text(base, mark),
+			"bangla": "%s %s" % [_letter_by_id[base]["bangla"], QaidaBookScript.MARK_NAMES_BN[mark]],
+			"base": base, "mark": mark, "kind": "harakat"}
+	_qaida_cache[item_id] = entry
+	return entry
+
+
+## The mark of a harakat item ("fatha"), "" for anything else.
+func mark_of(item_id: String) -> String:
+	var at := item_id.find(MARK_SEP)
+	return "" if at < 0 else item_id.substr(at + 1)
+
+
+## What an item sounds like: two answers may not sound the same. A shape
+## sounds like its letter; a marked letter and a muqatta'at are their own.
+func sound_id(item_id: String) -> String:
+	return base_id(item_id) if item_id.contains(ITEM_SEP) else item_id
+
+
+## "letter", "form", "harakat" or "muqattaat".
+func item_kind(item_id: String) -> String:
+	if item_id.contains(ITEM_SEP):
+		return "form"
+	if item_id.contains(MARK_SEP):
+		return "harakat"
+	if item_id.begins_with("mq_"):
+		return "muqattaat"
+	return "letter"
 
 
 # =============================================================================
@@ -541,9 +604,12 @@ const ZWNJ := "\u200C"
 var _form_cache: Dictionary = {}
 
 
-## The letter id of an item ("02_ba@final" -> "02_ba"); a letter id as is.
+## The letter id of an item ("02_ba@final", "02_ba^fatha" -> "02_ba"); a
+## letter id (or a muqatta'at) as is.
 func base_id(item_id: String) -> String:
 	var at := item_id.find(ITEM_SEP)
+	if at < 0:
+		at = item_id.find(MARK_SEP)
 	return item_id if at < 0 else item_id.substr(0, at)
 
 
@@ -735,7 +801,7 @@ func get_reached_letter_ids() -> Array[String]:
 
 ## Plays one letter's sound; returns false when the file is missing.
 func play_letter_sound(letter_id: String) -> bool:
-	letter_id = base_id(letter_id)
+	letter_id = sound_id(letter_id)
 	if not has_letter_audio(letter_id):
 		return false
 	# Doel finishes her spoken line first, so the two voices never overlap.
@@ -1275,12 +1341,20 @@ func _question_correct_entry(question: Dictionary) -> Dictionary:
 # =============================================================================
 
 func _get_letter_stream(letter_id: String) -> AudioStream:
-	letter_id = base_id(letter_id)
+	letter_id = sound_id(letter_id)
 	if letter_id.is_empty():
 		return null
 	if _audio_cache.has(letter_id):
 		return _audio_cache[letter_id]
 	var stream: AudioStream = null
+	var qaida_key := QaidaBookScript.audio_key(letter_id)
+	if not qaida_key.is_empty():
+		# A teacher recording: for children only once signed off.
+		var path := QaidaBookScript.audio_path(qaida_key)
+		if not path.is_empty() and (QaidaBookScript.is_ready(qaida_key) or QaidaBookScript.preview_enabled()):
+			stream = load(path) as AudioStream
+		_audio_cache[letter_id] = stream
+		return stream
 	for ext in AUDIO_EXTENSIONS:
 		var path := "%s%s.%s" % [AUDIO_DIR, letter_id, ext]
 		if ResourceLoader.exists(path):

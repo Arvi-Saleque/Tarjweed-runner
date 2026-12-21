@@ -120,7 +120,7 @@ func _run() -> void:
 # =============================================================================
 
 func _check_curriculum() -> void:
-	_check("curriculum: 9 worlds", Curriculum.WORLDS.size() == 9)
+	_check("curriculum: 17 worlds, one for each Qaida lesson", Curriculum.WORLDS.size() == 17)
 	_check("curriculum: 17 missions", Curriculum.MISSIONS.size() == 17)
 	var introduced: Array[String] = []
 	var bad: Array[String] = []
@@ -155,8 +155,14 @@ func _check_curriculum() -> void:
 	_check("curriculum: World 2 (letter shapes) is open", Curriculum.is_world_open("joined"))
 	var harakat := Curriculum.world_items("harakat")
 	_check("curriculum: harakat plan has 84 items, all unverified", harakat.size() == 84 and not bool(harakat[0]["verified"]), "n=%d" % harakat.size())
-	for t in ["joined", "tanween", "madd", "leen", "sukoon", "shaddah"]:
-		_check("curriculum: %s items planned" % t, Curriculum.world_items(t).size() >= 28)
+	_check("curriculum: joined items planned", Curriculum.world_items("joined").size() >= 28)
+	# Lessons 5-17 get their items from the book in later batches: until
+	# then they are "soon" and never playable.
+	var later_shut := true
+	for entry in Curriculum.WORLDS.slice(4):
+		if Curriculum.is_world_available(str(entry["id"])):
+			later_shut = false
+	_check("curriculum: lessons 5-17 not playable yet", later_shut)
 	_check("curriculum: all activity scripts exist", _activity_scripts_exist())
 
 
@@ -281,6 +287,9 @@ func _check_activities() -> void:
 	var ms := load("res://scripts/learning/mission_screen.gd")
 	var pool: Array[String] = ["02_ba", "03_ta", "04_tha", "05_jim", "07_kha", "10_ra", "11_zay"]
 	for id in ms.ACTIVITIES.keys():
+		# World 3/4 games need Qaida items: tests/qaida_check.tscn plays them.
+		if str(ms.ACTIVITIES[id]).ends_with("qaida_world.gd") or id == "wrongmark":
+			continue
 		var game := Control.new()
 		game.set_script(load(str(ms.ACTIVITIES[id])))
 		game.set("pool_override", pool)

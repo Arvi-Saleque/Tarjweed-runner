@@ -371,11 +371,11 @@ func _fits_choice(candidate: String, choices: Array[String], by_sound: bool = tr
 	if candidate.is_empty() or choices.has(candidate):
 		return false
 	var text := letter_text(candidate)
-	var base := ListenManager.base_id(candidate)
+	var sound := ListenManager.sound_id(candidate)
 	for other in choices:
 		if letter_text(other) == text:
 			return false
-		if by_sound and ListenManager.base_id(other) == base:
+		if by_sound and ListenManager.sound_id(other) == sound:
 			return false
 	return true
 

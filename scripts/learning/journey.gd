@@ -74,21 +74,30 @@ static func done_count(world: String = "") -> int:
 
 
 static func _world_of_id(id: String) -> String:
-	return "joined" if id.begins_with("w2_") else "letters"
+	return Curriculum.world_of_id(id)
 
 
-## World 2 opens when World 1 is finished (or the grown-ups open all).
+## A World opens when the one before it is finished (or the grown-ups open
+## all) and it is ready: open for children, or a debug-build preview.
 static func world_unlocked(world: String) -> bool:
-	if world != Curriculum.WORLD_JOINED:
+	if world == Curriculum.WORLD_LETTERS:
 		return true
-	return ListenManager.is_all_unlocked() or world_done(Curriculum.WORLD_LETTERS)
+	var index := Curriculum.MISSION_WORLDS.find(world)
+	if index <= 0 or not Curriculum.is_world_available(world):
+		return false
+	return ListenManager.is_all_unlocked() or world_done(Curriculum.MISSION_WORLDS[index - 1])
 
 
-## The World the child is in now: World 2 once World 1 is done.
+## The World the child is in now: the first open one not finished yet.
 static func current_world() -> String:
-	if world_done(Curriculum.WORLD_LETTERS) and Curriculum.is_world_open(Curriculum.WORLD_JOINED):
-		return Curriculum.WORLD_JOINED
-	return Curriculum.WORLD_LETTERS
+	var last := Curriculum.WORLD_LETTERS
+	for world in Curriculum.MISSION_WORLDS:
+		if not world_unlocked(world):
+			break
+		last = world
+		if not world_done(world):
+			return world
+	return last
 
 
 ## A mission opens when the one before it is done (the grown-ups' "open
@@ -131,8 +140,7 @@ static func revision_count() -> int:
 
 ## A mission built from due and weak letters (at most 5).
 static func build_revision(world: String = "letters") -> Dictionary:
-	var joined := world == Curriculum.WORLD_JOINED
-	var entry: Dictionary = (Curriculum.W2_REVISION_TEMPLATE if joined else Curriculum.REVISION_TEMPLATE).duplicate(true)
+	var entry: Dictionary = Curriculum.revision_template(world).duplicate(true)
 	var letters: Array[String] = []
 	for id in Mastery.due_letters(-999999, world):
 		if letters.size() >= 4:
@@ -157,7 +165,7 @@ static func build_revision(world: String = "letters") -> Dictionary:
 	for id in letters:
 		for act in Mastery.activities_of(id):
 			seen[str(act)] = int(seen.get(str(act), 0)) + 1
-	var options: Array[String] = (Curriculum.W2_REVISION_ACTIVITIES if joined else Curriculum.REVISION_ACTIVITIES).duplicate()
+	var options: Array[String] = Curriculum.revision_activities(world).duplicate()
 	options.shuffle()
 	options.sort_custom(func(a: String, b: String) -> bool: return int(seen.get(a, 0)) < int(seen.get(b, 0)))
 	entry["practice"] = options[0]

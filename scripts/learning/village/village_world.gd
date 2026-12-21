@@ -81,6 +81,11 @@ var _kite_boost: float = 0.0
 var _race_boats: Array = []   # [node, phase]
 var _race_boost: float = 0.0
 var _w2_lanterns: Array[MeshInstance3D] = []
+var _w3_stars: Array[MeshInstance3D] = []
+var _w3_door: MeshInstance3D
+var _w3_light: OmniLight3D
+var _w4_swings: Array[Node3D] = []
+var _w4_bells: Array[MeshInstance3D] = []
 var _maktab_board: Label3D
 var _gate_label: Label3D
 var _island_palm: Node3D
@@ -422,6 +427,123 @@ func _build_milestones() -> void:
 		_area("m_festival", _wheel, Vector3(-12.5, 2.0, -4.5), 120.0)
 
 	_build_world2(has)
+	_build_world34(has)
+
+
+## Worlds 3 and 4 (VillageStory.STORY3, STORY4): lights, a secret door, and
+## things in threes. Only shapes and the game's own village models.
+func _build_world34(has: Callable) -> void:
+	if has.call("m3_stars"):
+		for k in 7:
+			var star := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.16
+			sphere.height = 0.32
+			star.mesh = sphere
+			var mat := stage.call("plain", Color("FFE27A")) as StandardMaterial3D
+			mat.emission_enabled = true
+			mat.emission = Color("FFD54A")
+			mat.emission_energy_multiplier = 1.6
+			star.material_override = mat
+			star.position = Vector3(-3.0 + 1.0 * float(k), 4.6 + 0.35 * sin(float(k) * 1.3), -5.0)
+			stage.world.add_child(star)
+			_w3_stars.append(star)
+			if k > 0:
+				var a := _w3_stars[k - 1].position
+				var b := star.position
+				var link := _bar(Vector3(a.distance_to(b), 0.03, 0.03), (a + b) * 0.5, Color("FFF3C4"))
+				link.rotation.z = atan2(b.y - a.y, b.x - a.x)
+				stage.world.add_child(link)
+		_area("m3_stars", null, Vector3(0, 4.6, -5.0), 160.0)
+	if has.call("m3_door"):
+		var at := Vector3(4.6, 0, -4.2)
+		for x: float in [-0.55, 0.55]:
+			stage.world.add_child(_bar(Vector3(0.14, 1.9, 0.14), at + Vector3(x, 0.95, 0), Color("6E4A2A")))
+		stage.world.add_child(_bar(Vector3(1.4, 0.18, 0.16), at + Vector3(0, 1.95, 0), Color("6E4A2A")))
+		_w3_door = _bar(Vector3(0.96, 1.8, 0.06), at + Vector3(0, 0.9, 0), Color("6A4C9C"))
+		stage.world.add_child(_w3_door)
+		_area("m3_door", _w3_door, at + Vector3(0, 1.0, 0), 100.0)
+	if has.call("m3_tower"):
+		var base := POND_CENTER + Vector3(3.2, 0, -2.0)
+		stage.world.add_child(_bar(Vector3(0.5, 3.0, 0.5), base + Vector3(0, 1.5, 0), Color("E8DCC4")))
+		_w3_light = OmniLight3D.new()
+		_w3_light.light_color = Color("FFD27A")
+		_w3_light.omni_range = 6.0
+		_w3_light.light_energy = 1.2
+		_w3_light.position = base + Vector3(0, 3.3, 0)
+		stage.world.add_child(_w3_light)
+		var lamp := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.3
+		sphere.height = 0.6
+		lamp.mesh = sphere
+		var lmat := stage.call("plain", Color("FFE9A8")) as StandardMaterial3D
+		lmat.emission_enabled = true
+		lmat.emission = Color("FFC94A")
+		lmat.emission_energy_multiplier = 2.0
+		lamp.material_override = lmat
+		lamp.position = base + Vector3(0, 3.25, 0)
+		stage.world.add_child(lamp)
+		_area("m3_tower", lamp, lamp.position, 110.0)
+	if has.call("m4_flowers"):
+		var colors := [Color("E2373E"), Color("F2B233"), Color("E86FB0")]
+		for k in 9:
+			var at := Vector3(2.0 + 0.7 * float(k % 3), 0, 5.2 + 0.7 * float(k / 3))
+			stage.world.add_child(_bar(Vector3(0.05, 0.5, 0.05), at + Vector3(0, 0.25, 0), Color("3E8E3A")))
+			var bloom := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.17
+			sphere.height = 0.26
+			bloom.mesh = sphere
+			bloom.material_override = stage.call("plain", colors[k % 3])
+			bloom.position = at + Vector3(0, 0.55, 0)
+			stage.world.add_child(bloom)
+		_area("m4_flowers", null, Vector3(2.7, 0.5, 5.9), 110.0)
+	if has.call("m4_swings"):
+		var colors := [Color("E2373E"), Color("2F8FD9"), Color("3FB36B")]
+		stage.world.add_child(_bar(Vector3(5.0, 0.12, 0.12), Vector3(0.1, 1.9, 7.0), Color("6E4A2A")))
+		for x: float in [-2.4, 2.6]:
+			stage.world.add_child(_bar(Vector3(0.14, 1.9, 0.14), Vector3(x, 0.95, 7.0), Color("6E4A2A")))
+		for k in 3:
+			var swing := Node3D.new()
+			swing.position = Vector3(-1.5 + 1.6 * float(k), 1.85, 7.0)
+			stage.world.add_child(swing)
+			for dx: float in [-0.3, 0.3]:
+				var rope := _bar(Vector3(0.03, 1.3, 0.03), Vector3(dx, -0.65, 0), Color("C9A26A"))
+				swing.add_child(rope)
+			swing.add_child(_bar(Vector3(0.7, 0.07, 0.3), Vector3(0, -1.3, 0), colors[k]))
+			_w4_swings.append(swing)
+		_area("m4_swings", null, Vector3(0.1, 0.8, 7.0), 120.0)
+	if has.call("m4_bells"):
+		var colors := [Color("E2373E"), Color("2F8FD9"), Color("3FB36B")]
+		stage.world.add_child(_bar(Vector3(2.6, 0.12, 0.12), Vector3(8.2, 2.6, -2.4), Color("6E4A2A")))
+		for x: float in [-1.2, 1.2]:
+			stage.world.add_child(_bar(Vector3(0.12, 2.6, 0.12), Vector3(8.2 + x, 1.3, -2.4), Color("6E4A2A")))
+		for k in 3:
+			var bell := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.08
+			cyl.bottom_radius = 0.28
+			cyl.height = 0.4
+			bell.mesh = cyl
+			bell.material_override = stage.call("plain", colors[k])
+			bell.position = Vector3(7.4 + 0.8 * float(k), 2.25, -2.4)
+			stage.world.add_child(bell)
+			_w4_bells.append(bell)
+		_area("m4_bells", null, Vector3(8.2, 2.3, -2.4), 110.0)
+	if has.call("m4_school"):
+		var school := stage.call("add_village", "house_tin", Vector3(13.0, 0, -3.6), 0.55, -0.9) as Node3D
+		stage.world.add_child(_bar(Vector3(1.8, 1.0, 0.08), Vector3(11.0, 1.2, -2.6), Color("2F5A3A")))
+		var board := Label3D.new()
+		if UITheme.font_arabic:
+			board.font = UITheme.font_arabic
+		board.text = "بَ بِ بُ"
+		board.font_size = 150
+		board.pixel_size = 0.005
+		board.outline_size = 0
+		board.position = Vector3(11.0, 1.22, -2.55)
+		stage.world.add_child(board)
+		_area("m4_school", school, Vector3(11.2, 1.3, -2.6), 130.0)
 
 
 ## World 2's village story (VillageStory.STORY2): things that hold hands.
@@ -540,6 +662,35 @@ func hit_area(screen: Vector2) -> String:
 ## Something the child earned does its thing when tapped.
 func poke(id: String) -> void:
 	match id:
+		"m3_stars":
+			for k in _w3_stars.size():
+				var tw := create_tween()
+				tw.tween_interval(0.12 * float(k))
+				tw.tween_property(_w3_stars[k], "scale", Vector3(1.8, 1.8, 1.8), 0.15)
+				tw.tween_property(_w3_stars[k], "scale", Vector3.ONE, 0.3)
+		"m3_door":
+			if _w3_door:
+				var tw := create_tween()
+				tw.tween_property(_w3_door, "rotation:y", -1.2, 0.5).set_trans(Tween.TRANS_SINE)
+				tw.tween_interval(1.0)
+				tw.tween_property(_w3_door, "rotation:y", 0.0, 0.6)
+		"m3_tower":
+			if _w3_light:
+				var tw := create_tween()
+				tw.tween_property(_w3_light, "light_energy", 3.5, 0.3)
+				tw.tween_property(_w3_light, "light_energy", 1.2, 0.8)
+		"m4_swings":
+			for k in _w4_swings.size():
+				var tw := create_tween()
+				tw.tween_property(_w4_swings[k], "rotation:x", 0.25, 0.3 + 0.1 * float(k)).set_trans(Tween.TRANS_SINE)
+				tw.tween_property(_w4_swings[k], "rotation:x", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
+		"m4_bells":
+			for k in _w4_bells.size():
+				var tw := create_tween()
+				tw.tween_interval(0.25 * float(k))
+				tw.tween_property(_w4_bells[k], "rotation:z", 0.4, 0.12)
+				tw.tween_property(_w4_bells[k], "rotation:z", -0.3, 0.16)
+				tw.tween_property(_w4_bells[k], "rotation:z", 0.0, 0.2)
 		"m2_boats":
 			for boat in _tied_boats:
 				var hop := create_tween()
@@ -659,8 +810,8 @@ func _burst(at: Vector3, color: Color, count: int = 10) -> void:
 
 ## The next village area not opened yet: [name, missions still to go], or [].
 static func next_milestone(done: int, world: String = "letters") -> Array:
-	if world == "joined":
-		for entry: Array in VillageStory.STORY2:
+	if world != "letters":
+		for entry: Array in VillageStory.story_of(world):
 			if not Rewards.has(str(entry[0])) and int(entry[1]) > done:
 				return [str(entry[2]), maxi(1, int(entry[1]) - done)]
 		return []
