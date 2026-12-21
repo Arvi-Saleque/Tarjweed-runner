@@ -3,6 +3,8 @@
 Every outside file the game uses should be listed here with where it came from
 and its license. Add a line whenever a new asset goes in.
 
+The Extreme app icon (`assets/premium/ui/app_icon/`) is drawn for this game.
+
 ## Added in Extreme Phase 4b, garage, no riders and sound (adventure/phase4)
 
 | What | Where in the repo | Source | License |
