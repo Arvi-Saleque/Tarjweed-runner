@@ -8,6 +8,8 @@ extends Node3D
 ## The garage keeps the chosen aircraft and paint (save keys below). The
 ## models come white, so every surface is painted here by its material name.
 
+## The plane's three flying heights (the children's plane keeps the middle one).
+const PLANE_ALTS: Array[float] = [1.5, 3.9, 6.3]
 const PLANE_DIR := "res://assets/premium/vehicles/planes/quaternius_airplanes/"
 const KEY_PLANE := "extreme_plane"
 const KEY_PAINT := "extreme_plane_color"

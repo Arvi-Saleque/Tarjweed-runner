@@ -5,8 +5,7 @@ extends RefCounted
 ##   বাইক  (bike)    a bicycle, scooter or rickshaw on a hill road;
 ##   নৌকা  (boat)    a boat on a canal or a haor;
 ##   বিমান (plane)   a small plane flying low over the stage's place
-##                   (Learning: one height, no climbing; Extreme keeps its
-##                   own three heights and maps).
+##                   (one height, no climbing).
 ##
 ## Only how the child moves and what is around them changes. The letters,
 ## the voice, the stars, the stage map and the saved progress are the same
@@ -19,11 +18,6 @@ extends RefCounted
 ##         সুনামগঞ্জের টাঙ্গুয়ার হাওর (wide water, hijol trees, blue hills)
 ##
 ## Saved with SaveManager settings: the mode, and per mode the place.
-## The Extreme Adventure rides in the same vehicles and places but keeps
-## its own choice (ExtremeMode), so it never changes the child's.
-
-const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
-const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
 
 const MODE_KEY := "adventure_mode"
 const PLACE_KEY := "adventure_place_%s"
@@ -80,7 +74,7 @@ const CAMERA := {
 	CAR: {"offset": Vector3(0.0, 3.4, 6.4), "look": Vector3(0.0, 0.9, -6.0)},
 	BIKE: {"offset": Vector3(0.0, 3.1, 5.9), "look": Vector3(0.0, 1.0, -5.5)},
 	BOAT: {"offset": Vector3(0.0, 3.6, 6.8), "look": Vector3(0.0, 0.6, -6.5)},
-	# Extreme only: the plane is chased from behind and a little above.
+	# The plane is chased from behind and a little above.
 	"plane": {"offset": Vector3(0.0, 1.9, 6.2), "look": Vector3(0.0, 0.3, -9.0)},
 }
 
@@ -90,10 +84,8 @@ static var override_place: String = ""
 
 
 static func get_mode() -> String:
-	if MODES.has(override_mode) or (override_mode == "plane" and GameManager.is_extreme_mode()):
+	if MODES.has(override_mode):
 		return override_mode
-	if GameManager.is_extreme_mode():
-		return ExtremeMode.get_ride()
 	var mode := str(SaveManager.get_setting(MODE_KEY, RUNNER))
 	return mode if MODES.has(mode) else RUNNER
 
@@ -104,13 +96,12 @@ static func set_mode(mode: String) -> void:
 	SaveManager.set_setting(MODE_KEY, mode)
 
 
-## True while a letter level (or an Extreme run) is played in a car, on a
-## bike or in a boat.
+## True while a letter level is played in a car, on a bike, in a boat or a plane.
 static func is_vehicle() -> bool:
 	return GameManager.is_adventure_world() and get_mode() != RUNNER
 
 
-## Extreme's plane (flies at three heights, no ground under it).
+## The plane (one height, no ground under it).
 static func is_plane() -> bool:
 	return GameManager.is_adventure_world() and get_mode() == "plane"
 
@@ -124,8 +115,8 @@ static func is_boat() -> bool:
 static func can_jump() -> bool:
 	if not GameManager.is_adventure_world():
 		return true
-	if get_mode() == PLANE and not GameManager.is_extreme_mode():
-		return false   # Learning's plane keeps one height (no climbing)
+	if get_mode() == PLANE:
+		return false   # the plane keeps one height (no climbing)
 	return get_mode() != BOAT
 
 
@@ -143,15 +134,6 @@ static func get_places(mode: String) -> Array:
 static func get_place(mode: String = "") -> String:
 	if mode.is_empty():
 		mode = get_mode()
-	if GameManager.is_extreme_mode():
-		# Extreme has its own maps (ExtremeMaps); the letters game's own
-		# choice below is never read or changed by an Extreme run.
-		var extreme_maps: Array = ExtremeMaps.maps_for(mode)
-		if mode == get_mode() and extreme_maps.has(override_place):
-			return override_place
-		if mode == RUNNER:
-			return ""
-		return ExtremeMode.get_place(mode)
 	var places: Array = get_places(mode)
 	if places.is_empty():
 		return ""
@@ -167,8 +149,6 @@ static func set_place(mode: String, place: String) -> void:
 
 
 static func get_place_name(place: String, short: bool = false) -> String:
-	if not PLACES.has(place) and ExtremeMaps.exists(place):
-		return ExtremeMaps.name_of(place, short)
 	var info: Dictionary = PLACES.get(place, {})
 	return str(info.get("short" if short else "name", ""))
 
@@ -177,8 +157,6 @@ static func get_place_name(place: String, short: bool = false) -> String:
 static func scene_place() -> String:
 	if not is_vehicle():
 		return ""
-	if GameManager.is_extreme_mode():
-		return ExtremeMaps.scene_of(get_place())
 	return str(PLACES.get(get_place(), {}).get("scene", ""))
 
 
@@ -192,8 +170,6 @@ static func scene_time() -> String:
 ## Marine Drive is a paved road with lines; the other places keep their
 ## earth paths.
 static func paved_road() -> bool:
-	if is_vehicle() and GameManager.is_extreme_mode() and bool(ExtremeMaps.info(get_place()).get("paved", false)):
-		return true
 	return is_vehicle() and get_place() == "marine_drive"
 
 

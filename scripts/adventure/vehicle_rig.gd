@@ -21,7 +21,6 @@ const VehicleBuilder = preload("res://scripts/adventure/vehicle_builder.gd")
 const SeatedPoseScript = preload("res://scripts/adventure/seated_pose.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
-const ExtremeGarage = preload("res://scripts/extreme/extreme_garage.gd")
 
 const WHEEL_RADIUS: float = 0.34
 const MODE_SCALE: Dictionary = {"car": 1.15, "bike": 1.08, "boat": 1.3}
@@ -57,13 +56,9 @@ func setup(player: Node3D, player_model: Node3D, preview_info: Dictionary = {}) 
 	_player = player
 	info = preview_info
 	if info.is_empty():
-		# Extreme has its own garage (every ride open, nobody riding on it).
-		if GameManager.is_extreme_mode() and ExtremeGarage.has_garage(AdventureMode.get_mode()):
-			info = ExtremeGarage.current(AdventureMode.get_mode())
-		if info.is_empty():
-			info = VehicleCatalog.current()
+		info = VehicleCatalog.current()
 	mode = str(info.get("mode", AdventureMode.get_mode()))
-	vehicle = ExtremeGarage.build(info) if bool(info.get("extreme_garage", false)) else VehicleBuilder.build(info)
+	vehicle = VehicleBuilder.build(info)
 	# Kid-sized vehicles look a little bigger next to the (big-headed) hero.
 	vehicle.scale = Vector3.ONE * float(MODE_SCALE.get(mode, 1.0))
 	add_child(vehicle)
@@ -95,7 +90,7 @@ func _seat_hero(player_model: Node3D) -> void:
 	if _hero == null:
 		return
 	if bool(vehicle.get_meta("closed", false)):
-		# A closed car (Extreme's Car Kit cars): the driver is inside.
+		# A closed car (Car Kit model): the driver is inside.
 		_hero.visible = false
 		return
 	var seat: Vector3 = vehicle.get_meta("seat", Vector3(0, 0.8, 0)) * vehicle.scale.x

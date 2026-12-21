@@ -19,11 +19,6 @@ var _coin_flash_tween: Tween
 
 
 func _ready() -> void:
-	# Extreme Adventure has its own screen, director, sound and end screen.
-	if GameManager.is_extreme_mode():
-		_build_extreme_stack()
-		queue_free()
-		return
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_skin = UITheme.get_gameplay_skin()
@@ -545,19 +540,3 @@ func _spawn_coin_delta_popup(delta: int) -> void:
 	tween.tween_interval(0.06)
 	tween.tween_property(popup, "modulate:a", 0.0, 0.22)
 	tween.tween_callback(popup.queue_free)
-
-
-func _build_extreme_stack() -> void:
-	var parent := get_parent()
-	var parts := [
-		["ExtremeDirector", "res://scripts/extreme/extreme_director.gd", "Node"],
-		["ExtremeBend", "res://scripts/extreme/extreme_bend.gd", "Node"],
-		["ExtremeAudio", "res://scripts/extreme/extreme_audio.gd", "Node"],
-		["ExtremeHUD", "res://scripts/extreme/extreme_hud.gd", "CanvasLayer"],
-		["ExtremeGameOver", "res://scripts/extreme/extreme_game_over.gd", "CanvasLayer"],
-	]
-	for part: Array in parts:
-		var node: Node = CanvasLayer.new() if str(part[2]) == "CanvasLayer" else Node.new()
-		node.name = str(part[0])
-		node.set_script(load(str(part[1])))
-		parent.add_child.call_deferred(node)

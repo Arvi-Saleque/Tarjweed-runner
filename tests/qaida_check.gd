@@ -235,6 +235,8 @@ func _pass_world(world: String) -> void:
 
 
 func _check_q_journey() -> void:
+	# This is the children's game: Extreme Adventure lives on its own branch.
+	_check("child game: no Extreme scripts", not DirAccess.dir_exists_absolute("res://scripts/extreme"))
 	QaidaBook.force_preview = 1
 	_clean_record()
 	_check("journey: W3 has 8 missions, W4 has 18", Curriculum.missions_of("muqattaat").size() == 8 and Curriculum.missions_of("harakat").size() == 18)

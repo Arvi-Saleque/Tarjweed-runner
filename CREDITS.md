@@ -3,6 +3,10 @@
 Every outside file the game uses should be listed here with where it came from
 and its license. Add a line whenever a new asset goes in.
 
+The "Extreme" sections below describe files of Extreme Adventure, which is now
+a separate game on the git branch `extreme/full-game`; most of those files are
+not in this children's game any more (the plane models are).
+
 ## Added in Extreme Phase 4b, garage, no riders and sound (adventure/phase4)
 
 | What | Where in the repo | Source | License |

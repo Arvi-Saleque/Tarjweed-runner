@@ -13,7 +13,6 @@ signal closed
 signal changed
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
-const ExtremeMode = preload("res://scripts/extreme/extreme_mode.gd")
 const ParentGateScript = preload("res://scripts/ui/parent_gate.gd")
 const SettingsScript = preload("res://scripts/ui/settings.gd")
 const ParentReportScript = preload("res://scripts/ui/parent_report.gd")
@@ -32,7 +31,6 @@ var _root: Control
 var _content: Control
 var _time_tile: Button
 var _unlock_tile: Button
-var _extreme_tile: Button
 var _difficulty_chips: Dictionary = {}
 var _difficulty_note: Label
 
@@ -110,7 +108,6 @@ func _build() -> void:
 		["family", "পরিবারের সাথে", _open_family],
 		["clock", "", _cycle_time],
 		["unlock", "", _toggle_all_stages],
-		["flame", "", _toggle_extreme],
 	]
 	if OS.has_feature("pc") and not OS.has_feature("web"):
 		tiles.append(["exit", "খেলা বন্ধ করো", _quit])
@@ -131,8 +128,6 @@ func _build() -> void:
 			_time_tile = tile
 		elif str(info[0]) == "unlock":
 			_unlock_tile = tile
-		elif str(info[0]) == "flame":
-			_extreme_tile = tile
 
 	var note := KidUI.make_label("খেলার মাঝে থামাও (⏸) চাপলেও শব্দ আর ছবি বদলানো যায়।", 22, Color("CFE3F5"))
 	note.position = Vector2(100, 856)
@@ -164,10 +159,6 @@ func _refresh() -> void:
 	var unlock_icon := _unlock_tile.get_node("Icon") as Control
 	unlock_icon.set("kind", "lock" if all_open else "unlock")
 	unlock_icon.queue_redraw()
-	# Extreme Adventure (for teenagers and grown-ups) can be hidden from home.
-	var extreme_on := ExtremeMode.is_enabled()
-	(_extreme_tile.get_node("Title") as Label).text = "এক্সট্রিম মোড: চালু" if extreme_on else "এক্সট্রিম মোড: বন্ধ"
-	_extreme_tile.modulate = Color.WHITE if extreme_on else Color(1, 1, 1, 0.6)
 
 
 func _open_settings() -> void:
@@ -210,14 +201,6 @@ func _cycle_time() -> void:
 func _toggle_all_stages() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	ListenManager.set_all_unlocked(not ListenManager.is_all_unlocked())
-	_refresh()
-	changed.emit()
-
-
-func _toggle_extreme() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_switch)
-	ExtremeMode.set_enabled(not ExtremeMode.is_enabled())
-	SaveManager.save_now()
 	_refresh()
 	changed.emit()
 

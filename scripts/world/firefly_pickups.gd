@@ -65,7 +65,7 @@ static func is_magnet_on() -> bool:
 func _ready() -> void:
 	_phase = randf() * TAU
 	_base_y = 2.45 if high else 1.15
-	if AdventureModeScript.is_plane() and not GameManager.is_extreme_mode():
+	if AdventureModeScript.is_plane():
 		_base_y = 1.75   # the Learning plane flies at 1.5 m
 	position.y = _base_y
 	if swarm:

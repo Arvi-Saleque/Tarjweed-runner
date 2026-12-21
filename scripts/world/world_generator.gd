@@ -9,9 +9,6 @@ const GiantRockScript = preload("res://scripts/obstacles/giant_rock.gd")
 const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const ShaderWarmupScript = preload("res://scripts/vfx/shader_warmup.gd")
-const ExtremeBend = preload("res://scripts/extreme/extreme_bend.gd")
-const ExtremeSections = preload("res://scripts/extreme/extreme_sections.gd")
-const ExtremeModeScript = preload("res://scripts/extreme/extreme_mode.gd")
 
 const CHUNK_LENGTH: float = 20.0
 const PATH_WIDTH: float = 8.0
@@ -125,11 +122,6 @@ func _spawn_next_chunk(is_safe: bool = false) -> void:
 
 	# Call setup after adding to tree
 	chunk.call("setup", _chunk_index, CHUNK_LENGTH, PATH_WIDTH, is_safe, self)
-	if GameManager.is_extreme_mode():
-		# Extreme: tunnels and bridges where the track has them, then the
-		# whole chunk is drawn bent along the track's turns and hills.
-		ExtremeSections.decorate(chunk, CHUNK_LENGTH, ExtremeModeScript.current_ride())
-		ExtremeBend.convert_tree(chunk)
 
 	_chunks.append(chunk)
 	_next_chunk_z -= CHUNK_LENGTH

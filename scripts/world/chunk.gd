@@ -12,7 +12,6 @@ const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const WaterPlaces = preload("res://scripts/world/water_places.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const RoadFX = preload("res://scripts/world/road_fx.gd")
-const ExtremeMapDress = preload("res://scripts/extreme/extreme_map_dress.gd")
 
 ## Marine Drive's paved road (the car's place).
 const ASPHALT_COLOR: Color = Color(0.30, 0.31, 0.33)
@@ -34,18 +33,6 @@ func setup(p_index: int, p_length: float, p_width: float, p_safe: bool, generato
 	is_safe = p_safe
 	_generator = generator
 	name = "Chunk_%d" % chunk_index
-
-	# Extreme's own maps (padma, sajek...) dress themselves (ExtremeMapDress).
-	var place: String = ScenePlace.current_place()
-	if GameManager.is_extreme_mode() and ExtremeMapDress.handles(place):
-		if not ExtremeMapDress.is_sky(place):
-			_create_ground()
-			_create_path_edges()
-		ExtremeMapDress.ground(self, place, chunk_length, path_width)
-		if not is_safe:
-			_spawn_obstacles()
-		ExtremeMapDress.dress(self, place, chunk_length)
-		return
 
 	_create_ground()
 	_create_side_terrain()
@@ -437,10 +424,6 @@ func _spawn_coins() -> void:
 
 	if GameManager.is_pronunciation_mode():
 		_spawn_pronunciation_ground_coins()
-		return
-
-	# Extreme places its own coins in the free lanes, clear of the hazards.
-	if GameManager.is_extreme_mode():
 		return
 
 	# No coins on chunks with a giant rock

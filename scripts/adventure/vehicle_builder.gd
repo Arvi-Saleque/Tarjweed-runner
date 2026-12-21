@@ -800,9 +800,6 @@ static func _try_car_kit(root: Node3D, info: Dictionary) -> bool:
 		return false
 	var wanted: bool = bool(info.get("premium", false))
 	if not wanted:
-		var gm: Node = Engine.get_main_loop().root.get_node_or_null("GameManager") if Engine.get_main_loop() is SceneTree else null
-		wanted = gm != null and str(gm.get("current_mode")) == "extreme"
-	if not wanted:
 		return false
 	var path := CAR_KIT_DIR + model + ".glb"
 	if not ResourceLoader.exists(path):
