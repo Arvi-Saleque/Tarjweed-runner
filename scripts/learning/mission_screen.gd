@@ -31,6 +31,10 @@ const Rewards = preload("res://scripts/learning/rewards.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
+const Tutorial = preload("res://scripts/learning/tutorial.gd")
+const CoachOverlayScript = preload("res://scripts/ui/coach_overlay.gd")
+const STEP_LINES := {"intro": "tut_step_intro", "practice": "tut_step_practice", "run": "tut_step_run",
+	"special": "tut_step_special", "check": "tut_step_check", "celebrate": "tut_step_celebrate"}
 const CollectibleArt = preload("res://scripts/learning/collectible_art.gd")
 const ActivityArt = preload("res://scripts/learning/activities/activity_art.gd")
 const LearningCheckScript = preload("res://scripts/learning/activities/learning_check.gd")
@@ -348,7 +352,6 @@ func _letters_new() -> Array[String]:
 func _show_intro() -> void:
 	var id := str(mission.get("id", ""))
 	var story_line := "journey_revision" if bool(mission.get("revision", false)) else "%s_intro" % id
-	_doel.call("say", story_line, "", 4.5)
 	var shown := _letters_new()
 	var is_new := not shown.is_empty()
 	if not is_new:
@@ -369,6 +372,7 @@ func _show_intro() -> void:
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_theme_constant_override("separation", 14)
 		panel.add_child(box)
+		_doel.call("say", story_line, "", 4.5)
 		_show_forms_intro(box, shown, is_new)
 		return
 	# Premium intro: the maktab in 3D behind, the new letters as thick
@@ -452,9 +456,40 @@ func _show_intro() -> void:
 	go.position = Vector2(715, 712)
 	go.pressed.connect(_next_step)
 	_content.add_child(go)
-	# New letters introduce themselves one after the other.
-	if is_new:
-		_start_auto_present(shown, tiles)
+	# New letters introduce themselves one after the other (after Doel's
+	# tour of a mission's steps, the very first time).
+	var begin := func() -> void:
+		if not is_inside_tree() or MissionSession.step != "intro":
+			return
+		_doel.call("say", story_line, "", 4.5)
+		if is_new:
+			_start_auto_present(shown, tiles)
+	if Tutorial.due("mission"):
+		_start_mission_tour.call_deferred(tiles, go, begin)
+	else:
+		begin.call()
+
+
+## Doel's first-mission tour: the six steps on the trail at the top, the
+## letter cards and the round ▶ (once; then the letters come in).
+func _start_mission_tour(tiles: Array[Control], go: Control, then: Callable) -> Control:
+	var steps: Array = [{"target": _dots, "line": "tut_mission_steps", "gesture": "look"}]
+	var dots := _dots.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	for i in mini(dots.size(), _steps.size()):
+		var line := str(STEP_LINES.get(_steps[i], ""))
+		if not line.is_empty():
+			steps.append({"target": dots[i], "line": line, "gesture": "look"})
+	if not tiles.is_empty():
+		steps.append({"target": tiles[0], "line": "tut_card_tap"})
+	steps.append({"target": go, "line": "tut_mission_play"})
+	var tour := CoachOverlayScript.new()
+	tour.name = "CoachOverlay"
+	tour.tour_id = "mission"
+	tour.host_doel = _doel
+	tour.steps = steps
+	tour.finished.connect(func(_skipped: bool) -> void: then.call())
+	add_child(tour)
+	return tour
 
 
 ## The maktab classroom in 3D behind the intro (only while it shows).
@@ -730,7 +765,9 @@ func _launch_activity(step: String, activity: String) -> void:
 
 func _show_run_card() -> void:
 	var kind := str(mission.get("kind", "bridge"))
-	_doel.call("say", "run_%s" % kind, "", 4.0)
+	var touring := Tutorial.due("run")
+	if not touring:
+		_doel.call("say", "run_%s" % kind, "", 4.0)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(1, 0.98, 0.91, 0.95), KidUI.COL_PANEL_LINE, 5, 40, 22))
 	panel.position = Vector2(250, 170)
@@ -789,6 +826,18 @@ func _show_run_card() -> void:
 	go.pressed.connect(_launch_run)
 	box.add_child(go)
 	KidUI.breathe(go, 0.04, 1.8)
+	if touring:
+		# The first run: Doel shows how to steer (swipe, or tap a card).
+		var tour := CoachOverlayScript.new()
+		tour.name = "CoachOverlay"
+		tour.tour_id = "run"
+		tour.host_doel = _doel
+		tour.steps = [
+			{"target": panel, "line": "run_%s" % kind, "gesture": "look"},
+			{"picture": "lanes", "line": "tut_run_how", "gesture": "swipe"},
+			{"target": go, "line": "tut_home_go", "go": true, "action": _launch_run},
+		]
+		add_child.call_deferred(tour)
 
 
 ## Sets up the mission's run and asks the home screen to start it.

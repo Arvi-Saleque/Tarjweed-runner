@@ -20,6 +20,7 @@ const FamilyCornerScript = preload("res://scripts/ui/family_corner.gd")
 const PlayTime = preload("res://scripts/story/play_time.gd")
 const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
 const LearningSettingsScript = preload("res://scripts/learning/learning_settings.gd")
+const GameJourneyScript = preload("res://scripts/ui/game_journey_screen.gd")
 const TILE := Vector2(320, 200)
 const DIFFICULTY_NOTES := {
 	"easy": "সহজ: ধীরে দৌড়, পথে কোনো বাধা নেই",
@@ -106,6 +107,7 @@ func _build() -> void:
 		["report", "শেখার হিসাব", _open_report],
 		["story", "শেখার ধরন (বয়স)", _open_learning_settings],
 		["family", "পরিবারের সাথে", _open_family],
+		["world", "গেমের যাত্রা", _open_game_journey],
 		["clock", "", _cycle_time],
 		["unlock", "", _toggle_all_stages],
 	]
@@ -190,6 +192,15 @@ func _open_family() -> void:
 	corner.set_script(FamilyCornerScript)
 	corner.connect("mode_changed", func() -> void: changed.emit())
 	add_child(corner)
+
+
+## "গেমের যাত্রা": the whole game at a glance for a parent.
+func _open_game_journey() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	var screen := Control.new()
+	screen.name = "GameJourney"
+	screen.set_script(GameJourneyScript)
+	add_child(screen)
 
 
 func _cycle_time() -> void:

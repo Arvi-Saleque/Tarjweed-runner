@@ -296,7 +296,7 @@ func _update_tutorial_hint(delta: float, lane: int) -> void:
 		return
 	if _tutorial_arrow == null:
 		_tutorial_arrow = Label.new()
-		_tutorial_arrow.text = "এই পথে\n▼"
+		_tutorial_arrow.text = "▼"
 		_tutorial_arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_tutorial_arrow.add_theme_font_size_override("font_size", 40)
 		_tutorial_arrow.add_theme_color_override("font_color", Color("FFD54A"))
@@ -305,6 +305,12 @@ func _update_tutorial_hint(delta: float, lane: int) -> void:
 		_tutorial_arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_tutorial_arrow.size = Vector2(200, 110)
 		add_child(_tutorial_arrow)
+		# A hand (no words to read) points down at the card to go for.
+		var hand := DownHand.new()
+		hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hand.position = Vector2(100, 40)
+		_tutorial_arrow.add_child(hand)
+		VoiceLinesScript.play("tut_run_hand")
 	var card := _cards[_tutorial_lane]
 	var rect := card.get_global_rect()
 	var base := Vector2(rect.get_center().x - 100.0, rect.position.y - 132.0) - get_global_rect().position
@@ -1375,3 +1381,13 @@ func _bn(value: int) -> String:
 		var idx := "0123456789".find(ch)
 		result += BN_DIGITS[idx] if idx >= 0 else ch
 	return result
+
+
+## The tour's hand, turned to point down (its fingertip at this control's
+## origin).
+class DownHand extends Control:
+	const HandArtRef = preload("res://scripts/ui/hand_art.gd")
+	func _draw() -> void:
+		draw_set_transform(Vector2.ZERO, PI, Vector2.ONE)
+		HandArtRef.draw(self, Vector2.ZERO, 0.62, 1.0, 0.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

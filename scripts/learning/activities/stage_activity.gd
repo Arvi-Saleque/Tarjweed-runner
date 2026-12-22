@@ -75,6 +75,13 @@ func _add_gesture_layer() -> void:
 	gesture.slip.connect(func(kind: String) -> void: note_slip(kind))
 
 
+func _first_time_hand() -> bool:
+	if gesture == null:
+		return false
+	gesture.set("hint_after", 0.6)
+	return true
+
+
 ## A 3D point on the board (1600x900 space).
 func screen_at(world_pos: Vector3) -> Vector2:
 	return stage.call("project", world_pos)
