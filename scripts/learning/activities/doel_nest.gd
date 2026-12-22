@@ -37,7 +37,7 @@ func _setup_stage() -> void:
 	st.generate_normals()
 	stage.call("add_mesh", st.commit(), Vector3.ZERO, 1.0)
 	_nest = stage.call("add_mesh", Props3D.nest(0), NEST_AT, 1.6) as MeshInstance3D
-	_bird = stage.call("add_mesh", Props3D.doel(), NEST_AT + Vector3(-1.0, 0.1, 0.1), 3.2, 0.3) as Node3D
+	_bird = stage.call("add_doel", NEST_AT + Vector3(-1.0, 0.1, 0.1), 3.2, 0.3) as Node3D
 
 
 func _start_round(question: Dictionary) -> void:

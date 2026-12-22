@@ -47,7 +47,12 @@ func _run() -> void:
 	for key in [Journey.KEY, Rewards.KEY, Mastery.KEY]:
 		keep[key] = SaveManager.get_setting(key, {})
 	var HeroProfile: Script = load("res://scripts/story/hero_profile.gd")
-	HeroProfile.call("save_profile", "bd_salwar", 1, "আয়েশা")
+	# PREMIUM_HERO=<outfit>[:colour] shoots another hero (default: the girl).
+	var hero := OS.get_environment("PREMIUM_HERO").split(":")
+	if hero[0].is_empty():
+		HeroProfile.call("save_profile", "bd_salwar", 1, "আয়েশা")
+	else:
+		HeroProfile.call("save_profile", hero[0], int(hero[1]) if hero.size() > 1 else 0, "আরিফ")
 	SaveManager.set_setting(Journey.KEY, {})
 	SaveManager.set_setting(Rewards.KEY, {})
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})

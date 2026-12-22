@@ -7,6 +7,17 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## Added in the P0 character batch (art/p0-characters)
+
+| What | Where in the repo | Source | License |
+|---|---|---|---|
+| Skeleton (65 bones) of the premium boy and girl, and their clips Idle, Walk, Run (jog), Sprint, Jump_Start / Jump / Jump_Idle / Jump_Land, Slide_Loop, Hit_Knockback, Death, PickUp, Digging (kneeling work), Sit / SitDown / StandUp, Driving, Talk, Happy (nod), Swim, Push, Carry, Dance | inside `assets/premium/characters/kid_boy.glb` and `kid_girl.glb` | Quaternius, "Universal Animation Library" and "Universal Animation Library 2", Standard (free) versions, https://quaternius.itch.io/universal-animation-library and https://quaternius.itch.io/universal-animation-library-2. The rig is shrunk to child proportions and the clips are scaled and re-posed for it (`tools/blender/characters/`) | CC0 1.0 (the packs' `License.txt`) |
+| Boy and girl models, faces, clothes and textures; the clips Wave, Clap, Think, Point, Celebrate, Victory, LookAround, Fishing, Cycling, Rowing, Reading | `assets/premium/characters/` | Made in Blender for this game by script (`tools/blender/characters/build_boy.py`, `build_girl.py`) | The game's own |
+| Doel (magpie robin) model, rig, textures and its 14 clips | `assets/premium/characters/doel.glb` | Made in Blender for this game by script (`tools/blender/characters/build_doel.py`) | The game's own |
+| 2D pictures of Doel and the kids for the drawn screens | `assets/premium/characters/sprites/` | Rendered from the models above | The game's own |
+
+Looked at and not used: Quaternius "Universal Base Characters" (CC0; the free version has only adult "superhero" bodies, too far from a 5 to 7 year old), Mixamo (needs an Adobe sign-in and its own license), KayKit characters (adult proportions).
+
 ## Added in Extreme Phase 4b, garage, no riders and sound (adventure/phase4)
 
 | What | Where in the repo | Source | License |

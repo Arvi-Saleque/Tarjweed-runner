@@ -391,9 +391,39 @@ static func boat(ci: CanvasItem, center: Vector2, s: float, with_boatman: bool =
 		ci.draw_line(feet + Vector2(-30, -60) * s, feet + Vector2(40, 30) * s, WOOD_DARK, 4.0 * s)
 
 
+## Pictures of the premium 3D characters, rendered in Blender
+## (tools/blender/characters/build_doel.py). Missing pictures fall back to
+## the drawn art.
+const SPRITE_DIR := "res://assets/premium/characters/sprites/"
+const DOEL_SPRITE_MOODS: Array[String] = ["happy", "cheer", "think", "scared", "sad_soft", "sleep", "yawn", "talk", "point"]
+static var _sprites: Dictionary = {}
+
+
+static func sprite(sprite_name: String) -> Texture2D:
+	if not _sprites.has(sprite_name):
+		var path := SPRITE_DIR + sprite_name + ".png"
+		_sprites[sprite_name] = load(path) if ResourceLoader.exists(path) else null
+	return _sprites[sprite_name]
+
+
 ## Doel (magpie robin): black with a white wing bar and belly, tail up.
-## mood: happy, scared, sad_soft, sleep, yawn.
+## mood: happy, cheer, think, scared, sad_soft, sleep, yawn, talk, point.
 static func doel(ci: CanvasItem, center: Vector2, s: float, mood: String = "happy", t: float = 0.0) -> void:
+	var pic := mood if DOEL_SPRITE_MOODS.has(mood) else "happy"
+	if pic == "cheer" and fmod(t * 7.0, 2.0) < 1.0:
+		pic = "happy"  # flaps: wings up, wings down
+	var tex := sprite("doel_" + pic)
+	if tex != null:
+		var size := Vector2(215.0, 215.0) * s
+		ci.draw_texture_rect(tex, Rect2(center - size * 0.5 + Vector2(0, -8) * s, size), false)
+		var head := center + Vector2(38, -26) * s
+		if mood == "sleep":
+			var bob := 6.0 * sin(t * 1.5)
+			draw_text(ci, "z", head + Vector2(10, -40 + bob) * s, 22.0 * s, Color(1, 1, 1, 0.9))
+			draw_text(ci, "z", head + Vector2(30, -62 + bob) * s, 30.0 * s, Color(1, 1, 1, 0.8))
+		elif mood == "think":
+			draw_text(ci, "?", head + Vector2(-6, -44) * s + Vector2(0, 3.0 * sin(t * 3.0)) * s, 34.0 * s, Color("F2C94C"))
+		return
 	var tail := PackedVector2Array([
 		center + Vector2(-36, -4) * s, center + Vector2(-74, -54) * s,
 		center + Vector2(-60, -62) * s, center + Vector2(-24, -16) * s,
@@ -450,6 +480,35 @@ static func doel(ci: CanvasItem, center: Vector2, s: float, mood: String = "happ
 	ci.draw_line(center + Vector2(10, 28) * s, center + Vector2(8, 42) * s, Color("3A3A3A"), 3.0 * s)
 
 
+## Premium heroes (the 3D kids) as pictures: the whole kid, then the cloth
+## (and the girl's hijab) tinted with the picked colour, as in 3D.
+const HERO_SPRITES := {"bd_panjabi": "kid_boy", "bd_salwar": "kid_girl"}
+const HIJAB_PASTEL := 0.62
+
+
+static func _hero_sprite(ci: CanvasItem, base: Vector2, s: float, t: float, cheer: bool, outfit: String, color: Color) -> bool:
+	if not HERO_SPRITES.has(outfit):
+		return false
+	var key := "%s_%s" % [HERO_SPRITES[outfit], "cheer" if cheer else "idle"]
+	var body := sprite(key + "_base")
+	if body == null:
+		return false
+	# 256 x 320 pictures, 1.25 m tall; the kid (~1.12 m) is as tall as the
+	# drawn hero (~205 px at s = 1). Feet sit 2.4 % above the bottom edge.
+	var h := 229.0 * s
+	var size := Vector2(h * 0.8, h)
+	var bob := 3.0 * sin(t * 4.0) * s
+	var rect := Rect2(base + Vector2(-size.x * 0.5, -size.y * 0.976 + bob), size)
+	ci.draw_texture_rect(body, rect, false)
+	var cloth := sprite(key + "_cloth")
+	if cloth != null:
+		ci.draw_texture_rect(cloth, rect, false, color)
+	var hijab := sprite(key + "_hijab")
+	if hijab != null:
+		ci.draw_texture_rect(hijab, rect, false, color.lerp(Color.WHITE, HIJAB_PASTEL))
+	return true
+
+
 ## The child's own hero, in the outfit and colour picked in the hero maker.
 ## base is where the feet stand. cheer raises both arms.
 static func hero(ci: CanvasItem, base: Vector2, s: float, t: float = 0.0, cheer: bool = false,
@@ -459,6 +518,8 @@ static func hero(ci: CanvasItem, base: Vector2, s: float, t: float = 0.0, cheer:
 		color = HeroProfile.get_main_color()
 	elif color.a <= 0.0:
 		color = PlayerOutfits.get_color(outfit, 0)
+	if _hero_sprite(ci, base, s, t, cheer, outfit, color):
+		return
 	var girl := PlayerOutfits.is_girl_outfit(outfit)
 	var bob := 3.0 * sin(t * 4.0) * s
 	var hip := base + Vector2(0, -70) * s + Vector2(0, bob)

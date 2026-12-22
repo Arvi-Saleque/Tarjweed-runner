@@ -13,7 +13,7 @@ const NATURE_PLAYER_VARIANTS: Dictionary = {
 		"subtitle": "Panjabi, pajama and tupi",
 		"color": Color(0.93, 0.92, 0.84),
 		"icon_text": "PNJ",
-		"base_scene_path": "res://assets/Characters/nature_variants/Kimono_Male.gltf",
+		"base_scene_path": "res://assets/premium/characters/kid_boy.tscn",
 		"preview_image_path": "res://assets/UI/nature/runner_previews/kimono_male.png",
 		"fallback_scene_paths": [
 			"res://assets/Characters/Animations_GLTF/Rig_Medium/Rig_Medium_MovementBasic.glb",
@@ -67,7 +67,7 @@ const NATURE_PLAYER_VARIANTS: Dictionary = {
 		"subtitle": "Salwar-kameez and hijab",
 		"color": Color(0.95, 0.55, 0.70),
 		"icon_text": "SLW",
-		"base_scene_path": "res://assets/Characters/nature_variants/Witch.gltf",
+		"base_scene_path": "res://assets/premium/characters/kid_girl.tscn",
 		"preview_image_path": "res://assets/UI/nature/runner_previews/witch.png",
 		"fallback_scene_paths": [
 			"res://assets/Characters/Animations_GLTF/Rig_Medium/Rig_Medium_MovementBasic.glb",

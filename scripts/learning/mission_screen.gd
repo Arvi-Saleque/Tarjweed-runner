@@ -1079,7 +1079,7 @@ func _open_party(pieces: Array[String]) -> void:
 	var hero := st.call("add_hero", Vector3(-2.2, 0.0, 1.4), 0.35, ["Victory", "Jump"] as Array[String], 1.25) as Node3D
 	if hero:
 		hero.name = "PartyHero"
-	var doel := st.call("add_mesh", Props3D.doel(), Vector3(-4.0, 0.0, 2.6), 2.1, 0.6) as Node3D
+	var doel := st.call("add_doel", Vector3(-4.0, 0.0, 2.6), 2.1, 0.6) as Node3D
 	if doel:
 		doel.name = "PartyDoel"
 		var hop := doel.create_tween().set_loops()

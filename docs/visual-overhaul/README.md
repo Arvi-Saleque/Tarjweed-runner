@@ -11,6 +11,8 @@ Files:
 - `art-direction.md`: Learning vs Extreme look, and the build order.
 - `ui-redesign.md`: home, garage, Extreme launcher.
 - `blender-claude-code-workflow.md`: Blender and local Claude Code steps.
+- `characters/`: the P0 batch (premium boy, girl and Doel): how they are
+  built, animation list, counts, before/after pictures, performance.
 
 ## Technical blockers
 

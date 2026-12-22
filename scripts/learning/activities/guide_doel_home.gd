@@ -54,7 +54,7 @@ func _setup_stage() -> void:
 	stage.call("look", Vector3(0.0, 13.5, 9.6), Vector3(0.0, 0.0, 0.9), 50.0)
 	_maze_root = Node3D.new()
 	stage.world.add_child(_maze_root)
-	_bird = stage.call("add_mesh", Props3D.doel(), _world(_cell), 3.6, PI) as Node3D
+	_bird = stage.call("add_doel", _world(_cell), 3.6, PI) as Node3D
 	_home = Node3D.new()
 	_home.position = Vector3(0, 0, Z0 - CELL * float(ROWS) - 2.6)
 	stage.world.add_child(_home)

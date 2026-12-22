@@ -141,8 +141,7 @@ func _on_right(index: int) -> void:
 func _friend_hops_out(house: Node3D) -> void:
 	if not is_instance_valid(house):
 		return
-	var meshes := [Props3D.duck(), Props3D.hen(), Props3D.doel()]
-	var friend := stage.call("add_mesh", meshes[randi() % meshes.size()], Vector3(0, 0.05, -0.1), 1.6, 0.0, house) as Node3D
+	var friend := stage.call("add_friend", randi() % 3, Vector3(0, 0.05, -0.1), 1.6, 0.0, house) as Node3D
 	var hop := create_tween()
 	hop.tween_property(friend, "position", Vector3(0.1, 0.9, 1.1), 0.25).set_ease(Tween.EASE_OUT)
 	hop.tween_property(friend, "position", Vector3(0.2, 0.0, 1.6), 0.25).set_ease(Tween.EASE_IN)

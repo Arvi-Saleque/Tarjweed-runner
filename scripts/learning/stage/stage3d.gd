@@ -19,6 +19,7 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
+const DOEL_SCENE := "res://assets/premium/characters/doel.tscn"
 
 ## Sky moods: [sky top, horizon, ground, sun colour, sun energy, ambient, fog].
 const MOODS := {
@@ -403,6 +404,27 @@ func add_mesh(mesh: Mesh, pos: Vector3, s: float = 1.0, rot_y: float = 0.0, pare
 	node.material_override = KitMeshes.plain_material()
 	_place(node, pos, s, rot_y, parent)
 	return node
+
+
+## Doel, the premium 3D model (it flaps when it is moved fast). Same size
+## and facing as Props3D.doel() at the same scale.
+func add_doel(pos: Vector3, s: float = 1.0, rot_y: float = 0.0, parent: Node3D = null) -> Node3D:
+	var packed := load(DOEL_SCENE) as PackedScene if ResourceLoader.exists(DOEL_SCENE) else null
+	if packed == null:
+		return add_mesh(Props3D.doel(), pos, s, rot_y, parent)
+	var node := packed.instantiate() as Node3D
+	_place(node, pos, s, rot_y, parent)
+	return node
+
+
+## Duck, hen or doel (kind 0, 1, 2) for the little visitor games.
+func add_friend(kind: int, pos: Vector3, s: float = 1.0, rot_y: float = 0.0, parent: Node3D = null) -> Node3D:
+	match kind % 3:
+		0:
+			return add_mesh(Props3D.duck(), pos, s, rot_y, parent)
+		1:
+			return add_mesh(Props3D.hen(), pos, s, rot_y, parent)
+	return add_doel(pos, s, rot_y, parent)
 
 
 func _place(node: Node3D, pos: Vector3, s: float, rot_y: float, parent: Node3D) -> void:
