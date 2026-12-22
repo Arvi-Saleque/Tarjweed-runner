@@ -1,15 +1,17 @@
 extends "res://scripts/learning/activities/stage_activity.gd"
-## গুপ্তধন খোঁজা (treasure hunt) - a mysterious hill cave lit by lanterns
-## and glowing crystals. An old treasure map hangs at the top: a dotted path
-## with one X for each clue. Each clue is a sound. Soft sand mounds wait on
-## the cave floor, each with a letter on a little stake.
-##   1. Explore: carry the lantern to the mound you think the clue means
-##      (or just tap its letter). A wrong mound only shows a few pebbles
-##      and a sleepy bat flutters off; nothing is lost.
-##   2. Dig: rub the sand away (or tap it a few times); the chest rises.
-##   3. Unlock: bring the key to the chest (or tap the chest). The lid
-##      swings open, light pours out and a gem flies to the map.
-## Letting the lantern or the key go in the wrong place is only a hand slip.
+## গুপ্তধন খোঁজা (treasure hunt) - a sunny village yard (premium
+## prototype): a mud house, a mango tree, a haystack. An old treasure map
+## hangs at the top: a dotted path with one X for each clue. Each clue is a
+## sound. Mounds of fresh soil wait in the yard, each with a letter on a
+## little stake.
+##   1. Choose: carry the spade to the mound you think the clue means (or
+##      just tap its letter). A wrong mound only puffs a little dust and a
+##      sparrow hops off; nothing is lost.
+##   2. Dig: rub the soil away (or tap it a few times). The hero digs, clods
+##      fly, the hole gets deeper and the chest pushes up and wobbles.
+##   3. Unlock: bring the key to the chest (or tap the chest). The key turns
+##      in the lock, the lid bounces open, light pours out and a gem rises.
+## Letting the spade or the key go in the wrong place is only a hand slip.
 
 const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
 const MapArt = preload("res://scripts/learning/activities/activity_art.gd")
@@ -46,12 +48,17 @@ func _ready() -> void:
 
 
 func _setup_stage() -> void:
-	StagePresets.build(stage, "cave")
+	StagePresets.build(stage, "yard")
+	stage.call("look", Vector3(0.0, 7.2, 13.0), Vector3(0.0, 0.6, -1.0), 44.0)
+	stage.call("set_mood", "morning")
 	_hero = stage.call("add_hero", HERO_HOME, PI, ["Idle"] as Array[String], 1.0)
+	# A wheelbarrow-free yard: a fence, a pot and the spade's resting place.
+	for k in 7:
+		stage.call("add_kit", "kit_flower_red" if k % 2 == 0 else "kit_flower_yellow", Vector3(-7.5 + 2.5 * float(k), 0, -5.6), 0.7, float(k))
+	stage.call("add_bush", Vector3(-8.6, 0, 1.5), 1.0, Color("4E9A3A"))
+	stage.call("add_bush", Vector3(8.8, 0, 2.2), 1.1, Color("3E8E41"))
 	_lantern_light = OmniLight3D.new()
-	_lantern_light.light_color = Color("FFC46B")
 	_lantern_light.light_energy = 0.0
-	_lantern_light.omni_range = 4.0
 	stage.world.add_child(_lantern_light)
 
 
@@ -84,9 +91,26 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	dome.is_hemisphere = true
 	mound.mesh = dome
 	mound.scale = Vector3(1.2, 0.55, 1.0)
-	mound.material_override = stage.call("plain", Color("C9A272"))
+	mound.material_override = stage.call("plain", Color("8B5A2B"))
 	mound.name = "Mound"
 	root.add_child(mound)
+	# A darker hole that shows as the soil is dug away, and a few clods.
+	var hole := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 1.0
+	disc.bottom_radius = 1.0
+	disc.height = 0.02
+	disc.radial_segments = 20
+	hole.mesh = disc
+	hole.scale = Vector3(0.1, 1.0, 0.1)
+	hole.position = Vector3(0, 0.02, 0)
+	hole.material_override = stage.call("plain", Color("4A2E16"))
+	hole.name = "Hole"
+	root.add_child(hole)
+	for k in 4:
+		var clod := stage.call("add_kit", "kit_rock_small", Vector3(cos(float(k) * 1.7) * 1.2, 0.0, sin(float(k) * 1.7) * 0.9), 0.35, float(k), root) as MeshInstance3D
+		if clod:
+			clod.material_override = stage.call("plain", Color("7A4A22"))
 	var stake := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(0.1, 1.0, 0.1)
@@ -124,27 +148,33 @@ func _start_round(question: Dictionary) -> void:
 	_arm_lantern.call_deferred()
 
 
-## Step 1: carry the lantern to a mound (or tap its letter).
+## Step 1: carry the spade to a mound (or tap its letter).
 func _arm_lantern() -> void:
 	if _round_locked or not is_inside_tree():
 		return
-	_lantern_light.light_energy = 0.0
 	gesture.call("start_aim", func() -> Vector2: return screen_at(_hero.position + Vector3(0.5, 1.6, 0.3)),
-		bubble_rects, _on_lantern, _move_lantern, "dot", Color("FFC46B"))
+		_mound_goals, _on_lantern, _move_lantern, "spade", Color("C9C9C9"))
 
 
-func _move_lantern(pos: Vector2) -> void:
-	_lantern_light.position = stage.call("ground_point", pos, 1.2)
-	_lantern_light.light_energy = 2.4
+## A mound can be chosen at the soil or at its letter.
+func _mound_goals() -> Array[Rect2]:
+	var bubbles := bubble_rects()
+	var out: Array[Rect2] = []
+	for i in bubbles.size():
+		if i >= _things.size() or not is_instance_valid(_things[i]) or bubbles[i].position.x < -9000.0:
+			out.append(Rect2(-9999, -9999, 1, 1))
+			continue
+		out.append(bubbles[i].merge(rect_at(_things[i].position + Vector3(0, 0.3, 0), 190.0)))
+	return out
+
+
+func _move_lantern(_pos: Vector2) -> void:
+	pass
 
 
 func _on_lantern(index: int) -> void:
 	if index < 0:
-		_lantern_light.light_energy = 0.0
-		get_tree().create_timer(0.4).timeout.connect(_arm_lantern)
 		return
-	_lantern_light.position = _things[index].position + Vector3(0, 1.4, 0.8)
-	_lantern_light.light_energy = 2.4
 	_on_item_pressed(index)
 
 
@@ -167,6 +197,10 @@ func _on_right(index: int) -> void:
 func _arm_dig(spot: Node3D) -> void:
 	var area := rect_at(spot.position + Vector3(0, 0.3, 0), 230.0)
 	gesture.call("start_rub", area, _dug.bind(spot), _digging.bind(spot), 800.0)
+	_dig_last = 0.0
+
+
+var _dig_last: float = 0.0
 
 
 func _digging(f: float, spot: Node3D) -> void:
@@ -174,19 +208,43 @@ func _digging(f: float, spot: Node3D) -> void:
 		return
 	var mound := spot.get_node_or_null("Mound") as Node3D
 	var chest := spot.get_node_or_null("Chest") as Node3D
+	var hole := spot.get_node_or_null("Hole") as Node3D
 	if mound:
-		mound.scale = Vector3(1.2, 0.55 * (1.0 - f) + 0.05, 1.0)
+		mound.scale = Vector3(1.2 + 0.4 * f, 0.55 * (1.0 - f) + 0.05, 1.0 + 0.3 * f)
+	if hole:
+		hole.scale = Vector3(0.1 + 0.9 * f, 1.0, 0.1 + 0.75 * f)
 	if chest:
-		chest.position.y = lerpf(-1.3, 0.0, f)
-	if randf() < 0.5:
-		sparkle(spot.position + Vector3(randf_range(-0.6, 0.6), 0.3, 0.6), Color("B08A5A"), 3)
+		chest.position.y = lerpf(-1.3, -0.15, f)
+		chest.rotation.z = 0.06 * sin(_clock * 18.0) * f
+	# Each bit of digging: the hero swings the spade and clods fly out.
+	if f - _dig_last > 0.08:
+		_dig_last = f
+		if _hero:
+			stage.call("play_anim", _hero, ["PickUp", "Punch"] as Array[String], 1.6)
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		for k in 5:
+			var clod := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			box.size = Vector3(0.16, 0.12, 0.14)
+			clod.mesh = box
+			clod.material_override = stage.call("plain", Color("6E4320") if k % 2 == 0 else Color("8B5A2B"))
+			clod.position = spot.position + Vector3(randf_range(-0.4, 0.4), 0.4, randf_range(0.0, 0.5))
+			stage.world.add_child(clod)
+			clod.set_meta("v", Vector3(randf_range(-2.0, 2.0), 3.0 + randf() * 2.0, randf_range(0.5, 2.0)))
+			_fx.append([clod, 0.0, 0.8, "drop", 1.0])
 
 
 func _dug(spot: Node3D) -> void:
 	AudioManager.play_coin_sound()
+	if _hero:
+		stage.call("play_anim", _hero, ["Idle"] as Array[String])
 	var chest := spot.get_node_or_null("Chest") as Node3D
 	if chest:
-		create_tween().tween_property(chest, "position:y", 0.0, 0.2)
+		var up := create_tween()
+		up.tween_property(chest, "position:y", 0.25, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		up.tween_property(chest, "position:y", 0.0, 0.15)
+		up.parallel().tween_property(chest, "rotation:z", 0.0, 0.15)
+		sparkle(spot.position + Vector3(0, 0.8, 0), Color("FFD54A"), 10)
 	_arm_key.bind(spot).call_deferred()
 
 
@@ -201,8 +259,33 @@ func _unlock(chest: Node3D) -> void:
 	var color: Color = GEM_COLORS[(_round + _found.size()) % GEM_COLORS.size()]
 	var lid := chest.get_node_or_null("Lid") as Node3D if chest else null
 	var tween := create_tween()
+	# The key goes in and turns (click, click), then the lid bounces open.
+	if chest:
+		var key := MeshInstance3D.new()
+		var bar := BoxMesh.new()
+		bar.size = Vector3(0.08, 0.08, 0.5)
+		key.mesh = bar
+		key.material_override = stage.call("plain", Color("F2C94C"), 0.3)
+		key.position = chest.global_position + Vector3(0, 0.5, 0.85)
+		stage.world.add_child(key)
+		var bow := MeshInstance3D.new()
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.07
+		ring.outer_radius = 0.16
+		bow.mesh = ring
+		bow.material_override = key.material_override
+		bow.rotation.x = PI * 0.5
+		bow.position = Vector3(0, 0, 0.3)
+		key.add_child(bow)
+		tween.tween_property(key, "position:z", key.position.z - 0.2, 0.2)
+		tween.tween_property(key, "rotation:z", PI * 0.5, 0.25).set_trans(Tween.TRANS_BACK)
+		tween.tween_callback(func() -> void: AudioManager.play_ui_sound(AudioManager.ui_click))
+		tween.tween_property(chest, "scale", chest.scale * 1.08, 0.08)
+		tween.tween_property(chest, "scale", chest.scale, 0.1)
+		tween.tween_callback(key.queue_free)
 	if lid:
-		tween.tween_property(lid, "rotation:x", -1.95, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.tween_property(lid, "rotation:x", -2.1, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.tween_property(lid, "rotation:x", -1.85, 0.2)
 	tween.tween_callback(_open_light.bind(chest, color))
 	tween.tween_interval(1.0)
 	tween.tween_callback(_fly_gem.bind(chest, color))
@@ -212,15 +295,18 @@ func _unlock(chest: Node3D) -> void:
 
 func _on_wrong(index: int) -> void:
 	super._on_wrong(index)
-	# Only pebbles here, and a sleepy bat flutters off.
+	# Only a puff of dust here, and a sparrow hops off.
 	var spot := _things[index]
-	sparkle(spot.position + Vector3(0, 0.5, 0.4), Color("8C7B6A"), 6)
-	var bat := stage.call("add_mesh", Props3D.doel(), spot.position + Vector3(0, 0.6, 0), 1.2, 0.0) as Node3D
-	bat.material_override = stage.call("plain", Color("3A2F3F"))
+	sparkle(spot.position + Vector3(0, 0.5, 0.4), Color("B79B7A"), 8)
+	var bat := stage.call("add_mesh", Props3D.doel(), spot.position + Vector3(0, 0.6, 0), 1.4, 0.0) as Node3D
+	bat.material_override = stage.call("plain", Color("9A6B3F"))
 	var fly := create_tween()
 	fly.tween_property(bat, "position", spot.position + Vector3(2.0, 5.0, -3.0), 1.0).set_trans(Tween.TRANS_SINE)
 	fly.tween_callback(bat.queue_free)
-	get_tree().create_timer(0.8).timeout.connect(_arm_lantern)
+	get_tree().create_timer(0.8).timeout.connect(func() -> void:
+		var g := gesture
+		if g and not (bool(g.get("active")) and str(g.get("kind")) == "aim"):
+			_arm_lantern())
 
 
 func _open_light(chest: Node3D, color: Color) -> void:

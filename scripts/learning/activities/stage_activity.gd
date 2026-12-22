@@ -303,6 +303,13 @@ func _tick_fx(delta: float) -> void:
 				node.scale = Vector3.ONE * lerpf(0.6, 3.0, f) * float(entry[4])
 				var material := (node as MeshInstance3D).material_override as StandardMaterial3D
 				material.albedo_color.a = 0.8 * (1.0 - f)
+			"puff":
+				var v: Vector3 = node.get_meta("v")
+				node.position += v * delta
+				node.scale = Vector3.ONE * lerpf(0.25, 0.9, f)
+				var pm := (node as MeshInstance3D).material_override as StandardMaterial3D
+				if pm and pm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+					pm.albedo_color.a = 0.7 * (1.0 - f)
 			"drop":
 				var v: Vector3 = node.get_meta("v")
 				v.y -= 9.0 * delta

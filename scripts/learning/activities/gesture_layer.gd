@@ -485,6 +485,12 @@ static func draw_icon(ci: CanvasItem, icon: String, c: Vector2, s: float, color:
 			ci.draw_rect(Rect2(c + Vector2(-4, -6) * s, Vector2(46, 12) * s), color)
 			ci.draw_rect(Rect2(c + Vector2(28, 0) * s, Vector2(8, 16) * s), color)
 			ci.draw_rect(Rect2(c + Vector2(16, 0) * s, Vector2(7, 12) * s), color)
+		"spade":
+			ci.draw_circle(c + Vector2(0, 8) * s, 34.0 * s, Color(0, 0, 0, 0.16))
+			ci.draw_circle(c, 34.0 * s, Color(1, 1, 1, 0.85))
+			ci.draw_line(c + Vector2(-14, -22) * s, c + Vector2(8, 10) * s, Color("8A5E36"), 7.0 * s, true)
+			ci.draw_line(c + Vector2(-20, -26) * s, c + Vector2(-8, -18) * s, Color("6E4A2A"), 9.0 * s, true)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(2, 6) * s, c + Vector2(16, -4) * s, c + Vector2(26, 22) * s, c + Vector2(14, 28) * s]), Color("B8BEC6"))
 		"bag":
 			ci.draw_rect(Rect2(c + Vector2(-34, -24) * s, Vector2(68, 64) * s), Color("C9A066"))
 			ci.draw_rect(Rect2(c + Vector2(-34, -24) * s, Vector2(68, 10) * s), Color("A9844A"))
