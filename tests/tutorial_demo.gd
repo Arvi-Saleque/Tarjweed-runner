@@ -11,6 +11,8 @@ extends "res://tests/premium_demo.gd"
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 const STEP := 3.4
+## With recordings, a step waits for Doel's line to end (plus a moment).
+const AFTER_LINE := 0.9
 
 
 func _run() -> void:
@@ -44,6 +46,10 @@ func _run() -> void:
 	menu.queue_free()
 	VoiceLines.stop()
 	await _seconds(0.4)
+	# TUT_DEMO=short: the home and first-mission tours only.
+	if OS.get_environment("TUT_DEMO") == "short":
+		_finish(keep)
+		return
 	# 2 The first run's card: how to steer.
 	var m := Curriculum.MISSIONS[0]
 	MissionSession.start(m, [])
@@ -96,6 +102,10 @@ func _run() -> void:
 			await _seconds(0.25)
 	await _seconds(1.5)
 	corner.queue_free()
+	_finish(keep)
+
+
+func _finish(keep: Dictionary) -> void:
 	for key in keep.keys():
 		SaveManager.set_setting(str(key), keep[key])
 	Mastery.reload()
@@ -118,6 +128,9 @@ func _play_tour(tour: Node, finish: bool = true) -> void:
 	var steps: Array = tour.get("steps")
 	for i in steps.size():
 		await _seconds(STEP)
+		while VoiceLines.is_playing():
+			await _seconds(0.2)
+		await _seconds(AFTER_LINE)
 		if not is_instance_valid(tour):
 			return
 		if i == steps.size() - 1 and not finish:
