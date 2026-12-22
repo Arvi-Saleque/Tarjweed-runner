@@ -11,6 +11,7 @@ signal closed(more_time: bool)
 const PlayTime = preload("res://scripts/story/play_time.gd")
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 
 var _root: Control
 var _canvas: Control
@@ -32,6 +33,10 @@ func _ready() -> void:
 	_root = KidUI.make_screen(self, Color(0.03, 0.05, 0.10, 0.82))
 	resized.connect(func(): KidUI.fit_root(self, _root))
 	_build()
+	# Doel greets after the screen has opened.
+	get_tree().create_timer(0.4).timeout.connect(func() -> void:
+		if is_inside_tree():
+			VoiceLines.play("goodbye"))
 
 
 func _build() -> void:

@@ -454,9 +454,7 @@ func _show_intro() -> void:
 	_content.add_child(go)
 	# New letters introduce themselves one after the other.
 	if is_new:
-		var delay := 4.8 if not AgePreset.short_intro() else 2.0
-		for i in tiles.size():
-			get_tree().create_timer(delay + 3.2 * float(i)).timeout.connect(_auto_present.bind(shown[i], weakref(tiles[i])))
+		_start_auto_present(shown, tiles)
 
 
 ## The maktab classroom in 3D behind the intro (only while it shows).
@@ -494,7 +492,7 @@ func _close_classroom() -> void:
 ## slides over and turns into its start, middle or end shape), with a
 ## little bar that shows where in a word it sits. Tap to see it again.
 func _show_forms_intro(box: VBoxContainer, shown: Array[String], is_new: bool) -> void:
-	_doel.call("say", "intro_forms" if is_new else "intro_review", "", 4.0)
+	_doel.call("say_next", "intro_forms" if is_new else "intro_review", "", 4.0)
 	box.add_child(KidUI.make_label("নতুন রূপ" if is_new else "আগের রূপগুলো", 38, KidUI.COL_DARK_GREEN))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -530,9 +528,7 @@ func _show_forms_intro(box: VBoxContainer, shown: Array[String], is_new: bool) -
 	_content.add_child(go)
 	KidUI.breathe(go, 0.04, 1.8)
 	if is_new:
-		var delay := 4.8 if not AgePreset.short_intro() else 2.0
-		for i in tiles.size():
-			get_tree().create_timer(delay + 3.2 * float(i)).timeout.connect(_auto_present.bind(shown[i], weakref(tiles[i])))
+		_start_auto_present(shown, tiles)
 
 
 ## A plain letter turning into one of its shapes, and where it sits.
@@ -593,10 +589,35 @@ class MorphTile extends Control:
 		draw_string(font, c + Vector2(-ts.x * 0.5, font.get_ascent(fs) - ts.y * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
 
 
-func _auto_present(letter_id: String, tile_ref: WeakRef) -> void:
-	var tile := tile_ref.get_ref() as Control
-	if tile and tile.is_inside_tree() and MissionSession.step == "intro" and _activity == null:
-		_present_letter(letter_id, tile)
+## New letters introduce themselves one after the other, each after
+## Doel's last line has ended (recorded lines never cut each other off).
+func _start_auto_present(shown: Array[String], tiles: Array[Control]) -> void:
+	var world := Curriculum.world_of(mission)
+	var first_time := not Journey.is_done(str(mission.get("id", "")))
+	if first_time and world == Curriculum.WORLD_MUQ:
+		_doel.call("say_next", "intro_mq", "", 4.0)
+	elif first_time and world == Curriculum.WORLD_LETTERS:
+		_doel.call("say_next", "intro_new_letters", "", 4.0)
+	var refs: Array = []
+	for tile in tiles:
+		refs.append(weakref(tile))
+	var delay := 4.8 if not AgePreset.short_intro() else 2.0
+	get_tree().create_timer(delay).timeout.connect(_auto_present.bind(shown, refs, 0))
+
+
+func _auto_present(shown: Array[String], refs: Array, index: int) -> void:
+	if index >= refs.size() or index >= shown.size() or not is_inside_tree():
+		return
+	if MissionSession.step != "intro" or _activity != null:
+		return
+	# Doel is still speaking (the story line, or the line before): wait.
+	if bool(_doel.call("is_busy")):
+		get_tree().create_timer(0.3).timeout.connect(_auto_present.bind(shown, refs, index))
+		return
+	var tile := (refs[index] as WeakRef).get_ref() as Control
+	if tile and tile.is_inside_tree():
+		_present_letter(shown[index], tile)
+	get_tree().create_timer(3.4).timeout.connect(_auto_present.bind(shown, refs, index + 1))
 
 
 func _present_letter(letter_id: String, tile: Control) -> void:
@@ -868,7 +889,13 @@ func _show_celebrate() -> void:
 	_doel.set("bubble_offset", Vector2(-430, -190))
 	_doel.call("go_home")
 	var passed := revision or Journey.is_passed(id)
-	_doel.call("say", ("revision_done" if revision else "%s_done" % id) if passed else "practice_again", "", 5.0)
+	var done_line := ("revision_done" if revision else "%s_done" % id) if passed else "practice_again"
+	if passed and not revision and MissionSession.results.has("check"):
+		_doel.call("say", "check_done", "", 2.0)
+		_doel.call("say_next", done_line, "", 5.0)
+	else:
+		_doel.call("say", done_line, "", 5.0)
+	_queue_milestone_lines()
 	# The child's village in 3D: the hero cheers, Doel hops, and what this
 	# mission built pops up on its own glowing spot.
 	var pieces: Array[String] = []
@@ -954,7 +981,12 @@ func _show_celebrate() -> void:
 	map.pressed.connect(_close)
 	_content.add_child(map)
 	if not _new_rewards.is_empty():
-		get_tree().create_timer(5.4).timeout.connect(_say_reward_line.bind("reward_village" if has_village else "reward_collection"))
+		var new_area := false
+		for reward in _new_rewards:
+			if Rewards.kind_of(reward) == "milestone":
+				new_area = true
+		var reward_line := "village_new_area" if new_area else ("reward_village" if has_village else "reward_collection")
+		get_tree().create_timer(2.0).timeout.connect(_say_reward_line.bind(reward_line))
 	AudioManager.play_coin_sound()
 
 
@@ -1126,7 +1158,25 @@ class RewardCard extends Control:
 
 func _say_reward_line(line: String) -> void:
 	if is_inside_tree() and MissionSession.step == "celebrate":
-		_doel.call("say", line, "", 3.0)
+		_doel.call("say_next", line, "", 3.0)
+
+
+## After the mission's own line: a weak letter that is strong now, a
+## finished part of the letter kingdom, or the whole kingdom.
+func _queue_milestone_lines() -> void:
+	for reward in _new_rewards:
+		if reward.begins_with(Rewards.STAR_PREFIX):
+			_doel.call("say_next", "weak_improved", reward.substr(Rewards.STAR_PREFIX.length()), 3.0)
+			break
+	if Curriculum.world_of(mission) != Curriculum.WORLD_LETTERS:
+		return
+	if _new_rewards.has("bamboo_bridge"):
+		_doel.call("say_next", "world_done", "", 4.0)
+	elif bool(mission.get("chapter_end", false)):
+		for reward in _new_rewards:
+			if Rewards.CHAPTER_REWARDS.values().has(reward):
+				_doel.call("say_next", "chapter_done", "", 3.5)
+				break
 
 
 func get_new_rewards() -> Array[String]:

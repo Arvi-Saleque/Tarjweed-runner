@@ -216,6 +216,31 @@ func _check_mastery() -> void:
 	Mastery.reload()
 
 
+## Doel's queued line waits for the line she is saying, and an answer's
+## line (say) cuts in at once.
+func _check_doel_queue() -> void:
+	var doel := Control.new()
+	doel.set_script(load("res://scripts/learning/doel_helper.gd"))
+	add_child(doel)
+	await get_tree().process_frame
+	doel.call("say", "journey_next", "", 1.0)
+	doel.call("say_next", "right_2", "", 1.0)
+	await get_tree().create_timer(0.5).timeout
+	_check("voice: a queued line waits for Doel's line", str(doel.get("last_line")) == "journey_next" and bool(doel.call("is_busy")))
+	var waited := 0.0
+	while str(doel.get("last_line")) != "right_2" and waited < 6.0:
+		await get_tree().create_timer(0.1).timeout
+		waited += 0.1
+	_check("voice: the queued line plays after it", str(doel.get("last_line")) == "right_2", "after %.1fs" % waited)
+	doel.call("say_next", "right_3", "", 1.0)
+	doel.call("say", "try_again_1", "", 1.0)
+	await get_tree().create_timer(0.2).timeout
+	_check("voice: an answer's line cuts in and clears the queue", str(doel.get("last_line")) == "try_again_1" and not (doel.get("_queue") as Array).has(["right_3", "", 1.0]))
+	VoiceLines.stop()
+	doel.queue_free()
+	await get_tree().process_frame
+
+
 func _check_voice_lines() -> void:
 	var lines := VoiceLines.all_lines()
 	var ids := {}
@@ -245,6 +270,14 @@ func _check_voice_lines() -> void:
 			if stream == null or stream.get_length() < 0.2:
 				bad.append(id)
 	_check("voice: every recording that is there loads", bad.is_empty(), str(bad))
+	var missing: Array[String] = []
+	for id in ids.keys():
+		if not VoiceLines.has_audio(id):
+			missing.append(id)
+	_check("voice: every line has its recording (%d/%d)" % [ids.size() - missing.size(), ids.size()], missing.is_empty(), str(missing))
+	_check("voice: play() gives the recording's length", VoiceLines.play("right_1") > 0.3)
+	VoiceLines.stop()
+	await _check_doel_queue()
 	_check("voice: Doel is quiet before she speaks", ListenManager.doel_voice_left() == 0.0)
 	var tone := AudioStreamWAV.new()
 	tone.format = AudioStreamWAV.FORMAT_16_BITS

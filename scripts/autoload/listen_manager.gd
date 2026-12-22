@@ -834,7 +834,7 @@ func doel_voice_left() -> float:
 	if voice == null or not voice.playing or voice.stream == null:
 		return 0.0
 	var left := voice.stream.get_length() - voice.get_playback_position()
-	return clampf(left, 0.0, 6.0) + 0.2 if left > 0.05 else 0.0
+	return clampf(left, 0.0, 9.0) + 0.2 if left > 0.05 else 0.0
 
 
 # =============================================================================

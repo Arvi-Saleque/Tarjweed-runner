@@ -20,6 +20,7 @@ const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const QaidaBook = preload("res://scripts/learning/qaida_book.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
 const ParentGateScript = preload("res://scripts/ui/parent_gate.gd")
+const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 
 const KEY := "my_qaida"
 const PAGE := Rect2(40, 110, 1230, 770)
@@ -90,6 +91,10 @@ func _ready() -> void:
 		lesson = 1
 	_build()
 	KidUI.open_screen(self, _root)
+	# Doel greets after the screen has opened.
+	get_tree().create_timer(0.4).timeout.connect(func() -> void:
+		if is_inside_tree():
+			VoiceLines.play("qaida_hello"))
 
 
 func _build() -> void:
@@ -345,6 +350,7 @@ func _play_row(row: int) -> void:
 
 func _play_sequence(cells: Array) -> void:
 	_stop()
+	VoiceLines.stop()
 	_play_id += 1
 	var my_id := _play_id
 	var times := int(setting("repeat", 1))
@@ -377,6 +383,7 @@ func _play_sequence(cells: Array) -> void:
 			await get_tree().create_timer(0.25).timeout
 	if missing:
 		_show_toast("এই ঘরের রেকর্ডিং এখনো আসেনি")
+		VoiceLines.play("qaida_no_audio")
 
 
 func _highlight(button: Button, on: bool) -> void:
@@ -464,6 +471,7 @@ static func mark_verified(num: int, on: bool) -> void:
 
 func _close() -> void:
 	_stop()
+	VoiceLines.stop()
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	closed.emit()
 	KidUI.close_screen(self, queue_free)

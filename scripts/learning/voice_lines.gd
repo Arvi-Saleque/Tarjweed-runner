@@ -291,16 +291,22 @@ static func has_audio(id: String) -> bool:
 	return not _path(id).is_empty()
 
 
-## Plays the line's recording when it exists. Returns true when it played.
-static func play(id: String) -> bool:
+## Plays the line's recording when it exists. Returns its length in
+## seconds (0.0 when there is no recording and only the text shows).
+static func play(id: String) -> float:
 	var path := _path(id)
 	if path.is_empty():
-		return false
+		return 0.0
 	var stream := load(path) as AudioStream
 	if stream == null:
-		return false
+		return 0.0
 	play_stream(stream)
-	return true
+	return maxf(stream.get_length(), 0.1)
+
+
+## True while one of Doel's recorded lines is playing.
+static func is_playing() -> bool:
+	return _player != null and is_instance_valid(_player) and _player.playing
 
 
 ## Plays a stream on Doel's voice player (also used by the tests).
