@@ -20,6 +20,9 @@ const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const QaidaBook = preload("res://scripts/learning/qaida_book.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
 const ParentGateScript = preload("res://scripts/ui/parent_gate.gd")
+const Tutorial = preload("res://scripts/learning/tutorial.gd")
+const CoachOverlayScript = preload("res://scripts/ui/coach_overlay.gd")
+const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 
 const KEY := "my_qaida"
 const PAGE := Rect2(40, 110, 1230, 770)
@@ -90,6 +93,34 @@ func _ready() -> void:
 		lesson = 1
 	_build()
 	KidUI.open_screen(self, _root)
+	# Doel greets after the screen has opened (the first time: a short tour).
+	if Tutorial.due("qaida"):
+		start_tour.call_deferred()
+		return
+	get_tree().create_timer(0.4).timeout.connect(func() -> void:
+		if is_inside_tree():
+			VoiceLines.play("qaida_hello"))
+
+
+## Doel's tour of the book (the first time): the lessons on the right, a
+## letter to touch, and a row's ▶.
+func start_tour() -> Control:
+	var steps: Array = [{"line": "qaida_hello", "gesture": "look"}]
+	var lessons := _root.find_child("Lesson_%d" % lesson, true, false) as Control
+	if lessons:
+		steps.append({"target": lessons.get_parent().get_parent(), "line": "tut_qaida_lessons", "gesture": "look"})
+	if not _cells.is_empty() and not (_cells[0] as Array).is_empty():
+		var row: Array = _cells[0]
+		steps.append({"target": row[row.size() - 1], "line": "tut_qaida_cell"})
+	var speaker := _root.find_child("PlayRow", true, false) as Control
+	if speaker:
+		steps.append({"target": speaker, "line": "tut_qaida_row"})
+	var tour := CoachOverlayScript.new()
+	tour.name = "CoachOverlay"
+	tour.tour_id = "qaida"
+	tour.steps = steps
+	add_child(tour)
+	return tour
 
 
 func _build() -> void:
@@ -345,6 +376,7 @@ func _play_row(row: int) -> void:
 
 func _play_sequence(cells: Array) -> void:
 	_stop()
+	VoiceLines.stop()
 	_play_id += 1
 	var my_id := _play_id
 	var times := int(setting("repeat", 1))
@@ -377,6 +409,7 @@ func _play_sequence(cells: Array) -> void:
 			await get_tree().create_timer(0.25).timeout
 	if missing:
 		_show_toast("এই ঘরের রেকর্ডিং এখনো আসেনি")
+		VoiceLines.play("qaida_no_audio")
 
 
 func _highlight(button: Button, on: bool) -> void:
@@ -464,6 +497,7 @@ static func mark_verified(num: int, on: bool) -> void:
 
 func _close() -> void:
 	_stop()
+	VoiceLines.stop()
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	closed.emit()
 	KidUI.close_screen(self, queue_free)

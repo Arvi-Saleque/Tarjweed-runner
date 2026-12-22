@@ -32,6 +32,8 @@ var avoid_source: Callable
 ## Doel's face: "happy", "cheer" (a right answer: a hop) or "think" (a miss).
 var mood: String = "happy"
 var _mood_until: float = 0.0
+## Lines waiting for Doel's current line to end: [id, letter_id, seconds].
+var _queue: Array = []
 
 
 func _ready() -> void:
@@ -56,17 +58,47 @@ func _ready() -> void:
 	add_child(_help)
 
 
-## Says a line: plays its recording, or shows its text in the bubble.
+## Says a line now: plays its recording, or shows its text in the bubble.
+## It cuts a line that is still playing and drops the lines in the queue
+## (a right/wrong answer must be heard at once).
 func say(id: String, letter_id: String = "", seconds: float = 3.4) -> void:
+	_queue.clear()
+	_say_now(id, letter_id, seconds)
+
+
+## Says a line after Doel's current line (and the lines queued before it)
+## has ended, so recorded lines never cut each other off.
+func say_next(id: String, letter_id: String = "", seconds: float = 3.4) -> void:
+	if VoiceLines.text(id, letter_id).is_empty():
+		return
+	_queue.append([id, letter_id, seconds])
+
+
+## True while one of Doel's recordings plays or lines wait in her queue.
+## Quiet now: no line, nothing waiting (a tour of Doel's takes over).
+func hush() -> void:
+	_queue.clear()
+	_talk_until = 0.0
+	_bubble.visible = false
+	VoiceLines.stop()
+
+
+func is_busy() -> bool:
+	return not _queue.is_empty() or VoiceLines.is_playing()
+
+
+func _say_now(id: String, letter_id: String, seconds: float) -> void:
 	last_line = id
 	var text := VoiceLines.text(id, letter_id)
 	if text.is_empty():
 		return
-	VoiceLines.play(id)
+	var length := VoiceLines.play(id)
 	_bubble_label.text = text
 	_bubble.visible = true
 	_bubble.reset_size()
-	_talk_until = _t + seconds
+	# The bubble stays while the recording plays (it can be longer than
+	# the time the caller asked for).
+	_talk_until = _t + maxf(seconds, length + 0.3)
 	_place_bubble()
 
 
@@ -172,6 +204,9 @@ func set_mood(kind: String, seconds: float = 1.2) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if not _queue.is_empty() and not VoiceLines.is_playing() and (_t > _talk_until - 0.4 or not _bubble.visible):
+		var next: Array = _queue.pop_front()
+		_say_now(str(next[0]), str(next[1]), float(next[2]))
 	_pos = _pos.lerp(_target, minf(1.0, delta * 4.0))
 	if _bubble.visible:
 		_place_bubble()

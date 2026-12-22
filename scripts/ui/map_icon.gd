@@ -103,6 +103,8 @@ func _draw() -> void:
 			_hero(c, r)
 		"play":
 			_play_glyph(c, r)
+		"help":
+			_help_glyph(c, r)
 		"replay":
 			_replay_glyph(c, r)
 		"home":
@@ -580,3 +582,14 @@ func _flame(c: Vector2, r: float) -> void:
 				y *= 1.0 + 0.85 * (1.0 - absf(sin(a)))
 			pts.append(c + Vector2(x, y + 0.22 - (1.0 - k) * 0.18) * r)
 		draw_colored_polygon(pts, layer[0])
+
+
+## Doel's help: a speech bubble with a big question mark.
+func _help_glyph(c: Vector2, r: float) -> void:
+	var b := c + Vector2(0, -r * 0.08)
+	draw_circle(b, r * 0.7, Color.WHITE)
+	draw_colored_polygon(PackedVector2Array([b + Vector2(-r * 0.42, r * 0.42), b + Vector2(-r * 0.62, r * 0.86), b + Vector2(-r * 0.05, r * 0.62)]), Color.WHITE)
+	var font := ThemeDB.fallback_font
+	var fs := int(r * 1.05)
+	var w := font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_string(font, b + Vector2(-w * 0.5, fs * 0.36), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("2E86C1"))

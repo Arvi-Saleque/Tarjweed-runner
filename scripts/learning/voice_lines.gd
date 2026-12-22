@@ -141,6 +141,36 @@ const COMMON: Array = [
 	# My Qaida (আমার কায়দা)
 	["qaida_hello", "আমার কায়দা খুলেছি। কোন সবক পড়বে?", "আমার কায়দা খুললে"],
 	["qaida_no_audio", "এটার রেকর্ডিং এখনো আসেনি।", "রেকর্ডিং না থাকা ঘর ছুঁলে"],
+	# How to play: Doel's tours (tutorial.gd, coach_overlay.gd). Each plays
+	# once; Doel's ? button on the home plays the home tour again.
+	["tut_home_hello", "আমি দোয়েল! চলো, তোমাকে গ্রামটা ঘুরিয়ে দেখাই।", "টিউটোরিয়াল, হোম: শুরু"],
+	["tut_home_play", "এই বড় সবুজ বোতাম চাপলেই আজকের অভিযান শুরু হয়।", "টিউটোরিয়াল, হোম: বড় সবুজ বোতাম"],
+	["tut_home_map", "এই পথ দিয়ে হরফের রাজ্যের মানচিত্রে যাওয়া যায়।", "টিউটোরিয়াল, হোম: পথের ছবি"],
+	["tut_home_qaida", "মক্তবে আছে তোমার কায়দা বই। হরফ ছুঁলেই পড়া শুনবে।", "টিউটোরিয়াল, হোম: মক্তবের ছবি"],
+	["tut_home_field", "মাঠে খেলার কোণা। যখন খুশি খেলতে পারো।", "টিউটোরিয়াল, হোম: মাঠের ছবি"],
+	["tut_home_stars", "অভিযান শেষ করলে এখানে তোমার তারা জমবে।", "টিউটোরিয়াল, হোম: তারার হিসাব"],
+	["tut_home_sound", "এই বোতামে শব্দ চালু বা বন্ধ হয়।", "টিউটোরিয়াল, হোম: শব্দের বোতাম"],
+	["tut_home_help", "কিছু ভুলে গেলে এই বোতামে চাপ দিও, আমি আবার দেখিয়ে দেব।", "টিউটোরিয়াল, হোম: দোয়েলের ? বোতাম"],
+	["tut_home_go", "এবার তুমি সবুজ বোতামটা চাপো!", "টিউটোরিয়াল, হোম: শেষে, শিশু নিজে চাপবে"],
+	["tut_map_hello", "এটা হরফের রাজ্যের মানচিত্র। প্রতিটা গোল ঘর একটা অভিযান।", "টিউটোরিয়াল, মানচিত্র: শুরু"],
+	["tut_map_next", "জ্বলজ্বলে ঘরটা তোমার পরের অভিযান। ওটা ছুঁলেই শুরু।", "টিউটোরিয়াল, মানচিত্র: পরের অভিযান"],
+	["tut_map_play", "এই বোতাম চাপলেও পরের অভিযান শুরু হয়।", "টিউটোরিয়াল, মানচিত্র: সবুজ বোতাম"],
+	["tut_map_close", "লাল বোতাম চাপলে আবার গ্রামে ফিরে যাবে।", "টিউটোরিয়াল, মানচিত্র: বন্ধের বোতাম"],
+	["tut_mission_steps", "প্রতিটা অভিযানে ছয়টা ধাপ। ওপরের গোল ছবিগুলো দেখো।", "টিউটোরিয়াল, প্রথম অভিযান: ধাপের সারি"],
+	["tut_step_intro", "প্রথমে নতুন হরফের সাথে পরিচয়।", "টিউটোরিয়াল, প্রথম অভিযান: ধাপ ১"],
+	["tut_step_practice", "তারপর মজার খেলায় অনুশীলন।", "টিউটোরিয়াল, প্রথম অভিযান: ধাপ ২"],
+	["tut_step_run", "তারপর দৌড়! যে হরফ শুনবে, সেই পথে যাবে।", "টিউটোরিয়াল, প্রথম অভিযান: ধাপ ৩"],
+	["tut_step_special", "তারপর একটা বিশেষ খেলা।", "টিউটোরিয়াল, প্রথম অভিযান: ধাপ ৪"],
+	["tut_step_check", "তারপর নিজে নিজে একটু যাচাই।", "টিউটোরিয়াল, প্রথম অভিযান: ধাপ ৫"],
+	["tut_step_celebrate", "শেষে উৎসব, আর গ্রামের জন্য উপহার!", "টিউটোরিয়াল, প্রথম অভিযান: ধাপ ৬"],
+	["tut_card_tap", "হরফের কার্ড ছুঁলে হরফটা আবার শুনবে।", "টিউটোরিয়াল, প্রথম অভিযান: হরফের কার্ড"],
+	["tut_mission_play", "শোনা হয়ে গেলে সবুজ বোতাম চাপো। খেলা শুরু!", "টিউটোরিয়াল, প্রথম অভিযান: শেষে, শিশু নিজে চাপবে"],
+	["tut_run_how", "দৌড়ের সময় আঙুল ডানে বা বাঁয়ে টানো, বা হরফের কার্ডে চাপ দাও। যে হরফ শুনবে, সেই পথে যাও!", "টিউটোরিয়াল, প্রথম দৌড়ের আগে"],
+	["tut_run_hand", "হাতটা যেদিকে দেখাচ্ছে, সেই পথে যাও!", "টিউটোরিয়াল, প্রথম দৌড়ে হাত দেখালে"],
+	["tut_watch_hand", "হাতটা যেমন দেখাচ্ছে, তুমিও তেমন করো।", "টিউটোরিয়াল, প্রতিটা খেলা প্রথমবার"],
+	["tut_qaida_lessons", "ডান পাশে সবকগুলো আছে। একটা বেছে নাও।", "টিউটোরিয়াল, আমার কায়দা: সবকের তালিকা"],
+	["tut_qaida_cell", "যে ঘর ছোঁবে, সেটা পড়ে শোনাব।", "টিউটোরিয়াল, আমার কায়দা: একটা ঘর"],
+	["tut_qaida_row", "এই বোতাম চাপলে পুরো সারিটা পড়ে শোনাব।", "টিউটোরিয়াল, আমার কায়দা: সারির বোতাম"],
 ]
 
 ## Story lines of each World 1 mission: "<mission id>_intro" and "_done".
@@ -291,16 +321,22 @@ static func has_audio(id: String) -> bool:
 	return not _path(id).is_empty()
 
 
-## Plays the line's recording when it exists. Returns true when it played.
-static func play(id: String) -> bool:
+## Plays the line's recording when it exists. Returns its length in
+## seconds (0.0 when there is no recording and only the text shows).
+static func play(id: String) -> float:
 	var path := _path(id)
 	if path.is_empty():
-		return false
+		return 0.0
 	var stream := load(path) as AudioStream
 	if stream == null:
-		return false
+		return 0.0
 	play_stream(stream)
-	return true
+	return maxf(stream.get_length(), 0.1)
+
+
+## True while one of Doel's recorded lines is playing.
+static func is_playing() -> bool:
+	return _player != null and is_instance_valid(_player) and _player.playing
 
 
 ## Plays a stream on Doel's voice player (also used by the tests).

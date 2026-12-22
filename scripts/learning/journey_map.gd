@@ -21,6 +21,8 @@ const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
+const Tutorial = preload("res://scripts/learning/tutorial.gd")
+const CoachOverlayScript = preload("res://scripts/ui/coach_overlay.gd")
 const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 
 const BOARD_RECT := Rect2(40, 50, 1520, 820)
@@ -41,6 +43,7 @@ var _root: Control
 var _nodes: Dictionary = {}   # mission id -> Button
 var _doel: Control
 var _here: Control
+var _close_button: Control
 
 
 static func node_points(count: int = 17) -> Array[Vector2]:
@@ -65,6 +68,30 @@ func _ready() -> void:
 	resized.connect(func() -> void: KidUI.fit_root(self, _root))
 	_build()
 	KidUI.open_screen(self, _root)
+	if Tutorial.due("map"):
+		start_tour.call_deferred()
+
+
+## Doel's map tour (the first time the map opens): the road of missions,
+## the glowing next one, and the way back home.
+func start_tour() -> Control:
+	if _doel:
+		_doel.call("hush")
+	var next := _nodes.get(Journey.next_mission_id(world_id), null) as Control
+	var steps: Array = [{"line": "tut_map_hello", "gesture": "look"}]
+	if next:
+		steps.append({"target": next, "line": "tut_map_next"})
+	if has_node("PlayNext") or _root.has_node("PlayNext"):
+		steps.append({"target": _root.get_node("PlayNext"), "line": "tut_map_play"})
+	if _close_button:
+		steps.append({"target": _close_button, "line": "tut_map_close"})
+	var tour := CoachOverlayScript.new()
+	tour.name = "CoachOverlay"
+	tour.tour_id = "map"
+	tour.host_doel = _doel
+	tour.steps = steps
+	add_child(tour)
+	return tour
 
 
 func _build() -> void:
@@ -89,6 +116,7 @@ func _build() -> void:
 	close.position = Vector2(1490, 20)
 	close.pressed.connect(_close)
 	_root.add_child(close)
+	_close_button = close
 
 	_build_worlds(_root, 120.0)
 	_build_path()
@@ -440,6 +468,7 @@ func _build_storybook() -> void:
 	close.position = Vector2(1490, 20)
 	close.pressed.connect(_close)
 	_root.add_child(close)
+	_close_button = close
 	# The road's missions.
 	for i in missions.size():
 		var entry: Dictionary = missions[i]

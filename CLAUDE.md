@@ -31,3 +31,5 @@ branch `extreme/full-game` and is not part of this game. Keep it out of
   `tests/learning_world_check.tscn`, `tests/qaida_check.tscn`,
   `tests/qaida567_check.tscn`.
 - Do not change `project.godot` unless the change is needed and explained.
+- Keep `docs/PROGRESS.md` (Bangla, what is done, what is open) up to date in
+  every PR.

@@ -19,11 +19,16 @@ extends Control
 
 signal slip(kind: String)
 
+const HandArt = preload("res://scripts/ui/hand_art.gd")
+
 const MAGNET := 120.0
 const TAP_MOVE := 16.0
 const HINT_AFTER := 3.2
 
 var kind: String = ""
+## Seconds of stillness before the hand shows the move (short the first
+## time a child meets a game; back to normal after the first move).
+var hint_after: float = HINT_AFTER
 var active: bool = false
 var handle_pos: Vector2 = Vector2.ZERO
 var handle_icon: String = "dot"
@@ -383,6 +388,7 @@ func _auto_trace() -> void:
 
 
 func _complete() -> void:
+	hint_after = HINT_AFTER
 	var done := _on_done
 	stop()
 	if done.is_valid():
@@ -402,7 +408,7 @@ func _draw() -> void:
 			_dashed(handle_pos, target.get_center(), Color(1, 1, 1, 0.7))
 			_ring(target.get_center(), maxf(target.size.x, target.size.y) * 0.5 + 10.0 * pulse)
 			draw_icon(self, handle_icon, handle_pos, 1.0, handle_color, _t)
-			if _idle > HINT_AFTER and not _holding:
+			if _idle > hint_after and not _holding:
 				_ghost_hand(handle_pos.lerp(target.get_center(), fmod(_idle * 0.6, 1.0)))
 		"aim":
 			draw_icon(self, handle_icon, handle_pos, 1.0, handle_color, _t)
@@ -411,7 +417,7 @@ func _draw() -> void:
 				var hit := _hit(goals, handle_pos, MAGNET * 0.6)
 				if hit >= 0:
 					_ring(goals[hit].get_center(), goals[hit].size.x * 0.5 + 8.0)
-			elif _idle > HINT_AFTER:
+			elif _idle > hint_after:
 				var goals := _current_targets()
 				if not goals.is_empty():
 					var g := goals[int(_t * 0.4) % goals.size()].get_center()
@@ -421,14 +427,14 @@ func _draw() -> void:
 			var hi := _home - axis * _home.dot(axis) + axis * axis_max
 			_dashed(lo, hi, Color(1, 1, 1, 0.55))
 			draw_icon(self, handle_icon, handle_pos, 1.0, handle_color, _t)
-			if _idle > HINT_AFTER and not _holding:
+			if _idle > hint_after and not _holding:
 				_ghost_hand(handle_pos + axis * 60.0 * sin(_idle * 2.0))
 		"rub":
 			draw_rect(area.grow(6.0), Color(1, 1, 1, 0.12 + 0.1 * pulse), false, 4.0)
 			var bar := Rect2(area.position + Vector2(0, area.size.y + 14.0), Vector2(area.size.x, 14.0))
 			draw_rect(bar, Color(0, 0, 0, 0.25))
 			draw_rect(Rect2(bar.position, Vector2(bar.size.x * progress, bar.size.y)), Color("8DC63F"))
-			if _idle > 1.6:
+			if _idle > minf(1.6, hint_after):
 				_ghost_hand(area.get_center() + Vector2(60.0 * sin(_idle * 6.0), 18.0 * cos(_idle * 3.0)))
 		"trace":
 			if path.size() >= 2:
@@ -442,7 +448,7 @@ func _draw() -> void:
 				draw_circle(head, 24.0 + 6.0 * pulse, Color(1, 1, 1, 0.85))
 				draw_circle(head, 16.0, path_color)
 				draw_circle(path[path.size() - 1], 20.0, Color(1, 0.95, 0.5, 0.6 + 0.3 * pulse))
-				if _idle > 1.6 and not _pressed:
+				if _idle > minf(1.6, hint_after) and not _pressed:
 					var k := int(fmod(_idle * 8.0, float(path.size())))
 					_ghost_hand(path[maxi(upto, k) % path.size()])
 
@@ -461,13 +467,10 @@ func _dashed(a: Vector2, b: Vector2, color: Color) -> void:
 			draw_line(a.lerp(b, float(k) / steps), a.lerp(b, float(k + 1) / steps), color, 6.0)
 
 
-## A see-through hand that shows what to do (after a few quiet seconds).
+## A hand that shows what to do (after a few quiet seconds): the same
+## hand as in Doel's tours, a little see-through.
 func _ghost_hand(at: Vector2) -> void:
-	var c := Color(1, 1, 1, 0.75)
-	draw_circle(at + Vector2(14, 34), 26.0, c)
-	draw_rect(Rect2(at + Vector2(-2, -8), Vector2(18, 46)), c)
-	draw_circle(at + Vector2(7, -8), 9.0, c)
-	draw_circle(at, 12.0, Color(1, 0.85, 0.3, 0.6))
+	HandArt.draw(self, at, 0.72, 0.85, 0.3)
 
 
 ## Small handle pictures drawn in code (no image files).
