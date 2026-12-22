@@ -29,6 +29,7 @@ const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const VoiceLinesScript = preload("res://scripts/learning/voice_lines.gd")
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const SoftUIScript = preload("res://scripts/ui/premium/soft_ui.gd")
 const BASE_SIZE := Vector2(1600.0, 900.0)
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 const COL_DARK_GREEN := Color("1E5128")
@@ -131,8 +132,8 @@ func _layout() -> void:
 ## Small screens: the header, Doel's words and help grow a little.
 func _apply_text_boost() -> void:
 	if _again:
-		_again.add_theme_font_size_override("font_size", int(26.0 * text_boost))
-		_again.custom_minimum_size = Vector2(220, 64) * minf(text_boost, 1.2)
+		_again.set("base_scale", minf(text_boost, 1.2))
+		_again.scale = Vector2.ONE * minf(text_boost, 1.2)
 	if _progress_label:
 		_progress_label.add_theme_font_size_override("font_size", int(30.0 * text_boost))
 	if _doel:
@@ -422,37 +423,75 @@ func _build_header() -> void:
 	back.pressed.connect(_close)
 	_root.add_child(back)
 
+	# The game's name on a small soft pill (Doel says it aloud too).
 	var title_panel := PanelContainer.new()
-	title_panel.position = Vector2(560, 22)
-	title_panel.size = Vector2(480, 76)
 	title_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_panel.add_theme_stylebox_override("panel", make_style(COL_CREAM, COL_PANEL_LINE, 4, 30))
+	var title_style := make_style(Color(1, 1, 1, 0.9), Color(0, 0, 0, 0), 0, 34)
+	title_style.content_margin_left = 34
+	title_style.content_margin_right = 34
+	title_style.content_margin_top = 4
+	title_style.content_margin_bottom = 6
+	title_style.shadow_color = Color(0, 0, 0, 0.14)
+	title_style.shadow_size = 10
+	title_style.shadow_offset = Vector2(0, 4)
+	title_panel.add_theme_stylebox_override("panel", title_style)
 	_root.add_child(title_panel)
-	title_panel.add_child(make_bangla_label(game_title, 38, COL_DARK_GREEN))
+	title_panel.add_child(make_bangla_label(game_title, 34, Color("1E3A2A")))
+	title_panel.position = Vector2(620, 26)
+	var center_title := func() -> void: title_panel.position.x = 800.0 - title_panel.size.x * 0.5
+	title_panel.resized.connect(center_title)
+	center_title.call_deferred()
 
-	var progress_panel := PanelContainer.new()
-	progress_panel.position = Vector2(1080, 30)
-	progress_panel.size = Vector2(130, 60)
-	progress_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	progress_panel.add_theme_stylebox_override("panel", make_style(COL_CREAM, COL_PANEL_LINE, 3, 24))
-	_root.add_child(progress_panel)
+	# Rounds as little dots under the name (filled as they are played).
+	var dots := RoundDots.new()
+	dots.owner_game = self
+	dots.position = Vector2(600, 96)
+	dots.size = Vector2(400, 34)
+	_root.add_child(dots)
 	_progress_label = make_bangla_label("", 30, COL_DARK_GREEN)
-	progress_panel.add_child(_progress_label)
+	_progress_label.visible = false
+	_root.add_child(_progress_label)
 
-	var again := make_button("আবার শোনো", 26, Vector2(220, 64))
+	# Hear it again: a round ear-and-sound button (no words to read).
+	var again: Button = SoftUIScript.OrbButton.new().setup("sound_on", Color("2E86C1"), 108.0)
+	again.name = "Again"
 	_again = again
-	again.position = Vector2(36, 28)
+	again.position = Vector2(30, 20)
 	again.pressed.connect(func() -> void:
 		VoiceLinesScript.stop()
 		_say_current())
 	_root.add_child(again)
 
 	_name_hint = make_bangla_label("", 40, COL_DARK_GREEN)
-	_name_hint.position = Vector2(600, 110)
+	_name_hint.position = Vector2(600, 130)
 	_name_hint.size = Vector2(400, 60)
 	_name_hint.add_theme_stylebox_override("normal", make_style(Color(1, 0.98, 0.9, 0.9), Color(0, 0, 0, 0), 0, 20))
 	_name_hint.visible = false
 	_root.add_child(_name_hint)
+
+
+## The rounds of a game as a row of small round dots.
+class RoundDots extends Control:
+	var owner_game: Object
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(_d: float) -> void:
+		queue_redraw()
+	func _draw() -> void:
+		if owner_game == null:
+			return
+		var total := maxi(1, int(owner_game.get("rounds_total")))
+		var done := clampi(int(owner_game.get("_round")) - 1, 0, total)
+		var gap := minf(34.0, 380.0 / float(total))
+		var x0 := size.x * 0.5 - gap * float(total - 1) * 0.5
+		for i in total:
+			var c := Vector2(x0 + gap * float(i), size.y * 0.5)
+			draw_circle(c + Vector2(0, 2), 10.0, Color(0, 0, 0, 0.15))
+			draw_circle(c, 10.0, Color.WHITE)
+			if i < done:
+				draw_circle(c, 7.0, Color("F2B84B"))
+			elif i == done:
+				draw_circle(c, 7.0, Color("2FA35A"))
 
 
 func _show_end_panel(stars: int) -> void:

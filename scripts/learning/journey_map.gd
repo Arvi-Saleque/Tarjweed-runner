@@ -68,6 +68,10 @@ func _ready() -> void:
 
 
 func _build() -> void:
+	if _storybook():
+		_build_storybook()
+		_add_doel(Vector2(1556, 650), 0.62, Vector2(-600, -40))
+		return
 	var board := KidUI.make_board(BOARD_RECT.size)
 	board.position = BOARD_RECT.position
 	_root.add_child(board)
@@ -86,16 +90,19 @@ func _build() -> void:
 	close.pressed.connect(_close)
 	_root.add_child(close)
 
-	_build_worlds()
+	_build_worlds(_root, 120.0)
 	_build_path()
 	_build_suggestion()
 	_build_bottom()
+	_add_doel(Vector2(1290, 770))
 
+
+func _add_doel(home: Vector2, bird_scale: float = 0.9, bubble_offset: Vector2 = Vector2(-640, -14)) -> void:
 	_doel = Control.new()
 	_doel.set_script(DoelHelperScript)
-	_doel.set("home", Vector2(1290, 770))
-	_doel.set("bird_scale", 0.9)
-	_doel.set("bubble_offset", Vector2(-640, -14))
+	_doel.set("home", home)
+	_doel.set("bird_scale", bird_scale)
+	_doel.set("bubble_offset", bubble_offset)
 	_doel.set("bubble_width", 560.0)
 	_root.add_child(_doel)
 	var line := "journey_hello"
@@ -120,7 +127,7 @@ func _build() -> void:
 
 ## The 17 Worlds (one per Qaida lesson) along the top: open ones in their
 ## colour; a development preview (debug builds) is marked; the rest wait.
-func _build_worlds() -> void:
+func _build_worlds(parent: Control, y: float) -> void:
 	var x := 100.0
 	for world in Curriculum.WORLDS:
 		var id := str(world["id"])
@@ -129,7 +136,7 @@ func _build_worlds() -> void:
 		var badge := Button.new()
 		badge.focus_mode = Control.FOCUS_NONE
 		badge.size = Vector2(72, 74)
-		badge.position = Vector2(x, 120)
+		badge.position = Vector2(x, y)
 		var color: Color = world["color"]
 		KidUI.apply_candy_style(badge, color if open else Color("9A9A8E"), 18)
 		var label := KidUI.make_label(KidUI.bn(int(world["num"])), 30, Color.WHITE)
@@ -157,7 +164,7 @@ func _build_worlds() -> void:
 			style.draw_center = false
 			ring.add_theme_stylebox_override("panel", style)
 			badge.add_child(ring)
-		_root.add_child(badge)
+		parent.add_child(badge)
 		x += 80.0
 
 
@@ -352,3 +359,251 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close()
+
+
+# =============================================================================
+# World 1 as a storybook map (premium prototype)
+# =============================================================================
+
+## Mission points along the road through the five places of World 1.
+const STORY_POINTS: Array[Vector2] = [Vector2(150, 770), Vector2(290, 715), Vector2(430, 772), Vector2(575, 708),
+	Vector2(985, 752), Vector2(1115, 690), Vector2(1240, 748), Vector2(1350, 668), Vector2(1450, 515), Vector2(1300, 448),
+	Vector2(1150, 500), Vector2(1000, 438), Vector2(640, 470), Vector2(490, 410), Vector2(340, 465), Vector2(190, 410), Vector2(310, 245)]
+
+const StorybookLandScript = preload("res://scripts/learning/premium/storybook_land.gd")
+const SoftUI = preload("res://scripts/ui/premium/soft_ui.gd")
+
+var _worlds_box: Control
+
+
+func _storybook() -> bool:
+	return world_id == Curriculum.WORLD_LETTERS and Curriculum.missions_of(world_id).size() == STORY_POINTS.size()
+
+
+func _build_storybook() -> void:
+	var missions := Curriculum.missions_of(world_id)
+	var next_id := Journey.next_mission_id(world_id)
+	var here := 0
+	for i in missions.size():
+		if str(missions[i]["id"]) == next_id:
+			here = i
+		elif Journey.is_done(str(missions[i]["id"])) and next_id.is_empty():
+			here = i
+	# The painted land never changes: it is drawn once into a texture (one
+	# draw call a frame); only its small moving layer stays live.
+	var bake := SubViewport.new()
+	bake.size = Vector2i(KidUI.BASE_SIZE)
+	bake.transparent_bg = false
+	bake.disable_3d = true
+	bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_root.add_child(bake)
+	var land := Control.new()
+	land.set_script(StorybookLandScript)
+	land.size = KidUI.BASE_SIZE
+	land.name = "Land"
+	var road: PackedVector2Array = StorybookLandScript.smooth(STORY_POINTS)
+	land.set("road", road)
+	land.set("reached", float(here) / float(STORY_POINTS.size() - 1))
+	var live := Control.new()
+	live.name = "LandLive"
+	live.size = KidUI.BASE_SIZE
+	live.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	land.set("animated_parent", live)
+	bake.add_child(land)
+	var picture := TextureRect.new()
+	picture.name = "LandPicture"
+	picture.texture = bake.get_texture()
+	picture.size = KidUI.BASE_SIZE
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(picture)
+	_root.add_child(live)
+	# Top: the World's name on a small soft pill, the Worlds button, close.
+	var pill := PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pill_style := KidUI.make_style(Color(1, 1, 1, 0.9), Color("2E8B45"), 4, 34, 10)
+	pill_style.content_margin_left = 34
+	pill_style.content_margin_right = 34
+	pill_style.shadow_color = Color(0, 0, 0, 0.15)
+	pill_style.shadow_size = 8
+	pill_style.shadow_offset = Vector2(0, 4)
+	pill.add_theme_stylebox_override("panel", pill_style)
+	pill.add_child(KidUI.make_label(str(Curriculum.world(world_id).get("name", "হরফের রাজ্য")), 38, Color("1E5128")))
+	pill.position = Vector2(620, 18)
+	_root.add_child(pill)
+	pill.resized.connect(func() -> void: pill.position.x = 800.0 - pill.size.x * 0.5)
+	var worlds_button: Button = SoftUI.OrbButton.new().setup("world", Color("2E86C1"), 96.0)
+	worlds_button.name = "Worlds"
+	worlds_button.position = Vector2(26, 18)
+	worlds_button.pressed.connect(_toggle_worlds)
+	_root.add_child(worlds_button)
+	var close := KidUI.make_close_button(84.0)
+	close.position = Vector2(1490, 20)
+	close.pressed.connect(_close)
+	_root.add_child(close)
+	# The road's missions.
+	for i in missions.size():
+		var entry: Dictionary = missions[i]
+		var id := str(entry["id"])
+		var node := StoryNode.new()
+		node.name = "Mission_%s" % id
+		node.state = "done" if Journey.is_done(id) else ("here" if i == here else ("open" if Journey.is_unlocked(id) else "locked"))
+		node.stars = Journey.stars(id)
+		node.number = i + 1
+		node.chest = bool(entry.get("chapter_end", false))
+		node.color = CHAPTER_COLORS.get(int(entry["chapter"]), KidUI.COL_BUTTON)
+		node.setup(STORY_POINTS[i])
+		if node.state == "locked":
+			node.pressed.connect(_wiggle.bind(node))
+		else:
+			node.pressed.connect(_open_mission.bind(entry))
+		_root.add_child(node)
+		_nodes[id] = node
+		if node.state == "here":
+			_here = Control.new()
+			_here.set_script(MapIconScript)
+			_here.set("kind", "hero")
+			_here.set("draw_badge", false)
+			_here.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_here.size = Vector2(78, 78)
+			_here.position = STORY_POINTS[i] + Vector2(34, -96)
+			_root.add_child(_here)
+			KidUI.bob(_here, 10.0, 1.0)
+	# The next thing to play (a mission or Doel's revision), bottom right.
+	# Doel's revision (when old letters are due) gets its own round ▶ at
+	# the bottom right; otherwise the glowing stop on the road is the one
+	# thing to press.
+	var entry_next := Journey.recommended(world_id)
+	if str(entry_next.get("id", "")) != next_id:
+		var play: Button = SoftUI.PlayOrb.new()
+		play.name = "PlayNext"
+		play.size = Vector2(176, 176)
+		play.position = Vector2(1384, 712)
+		play.set("base_color", Color("2E86C1"))
+		play.pressed.connect(_open_mission.bind(entry_next))
+		_root.add_child(play)
+	# Four small round doors, top right (pictures only).
+	var doors := [["collection", "treasure", KidUI.COL_FUN], ["village", "my_village", Color("4C9A3F")],
+		["stages", "map", KidUI.COL_WOOD], ["qaida", "story", Color("6A4C9C")]]
+	for i in doors.size():
+		var info: Array = doors[i]
+		var orb: Button = SoftUI.OrbButton.new().setup(str(info[1]), info[2], 78.0)
+		orb.name = "Bottom_%s" % info[0]
+		orb.position = Vector2(1048 + 92.0 * float(i), 26)
+		orb.pressed.connect(_on_bottom.bind(str(info[0])))
+		_root.add_child(orb)
+		if info[0] == "collection" and Rewards.has_new("collect"):
+			KidUI.add_new_tag(orb, Vector2(48, -12))
+		if info[0] == "village" and Rewards.has_new("village"):
+			KidUI.add_new_tag(orb, Vector2(48, -12))
+	# The Worlds (hidden until the round button is pressed).
+	_worlds_box = Control.new()
+	_worlds_box.name = "WorldsBox"
+	_worlds_box.visible = false
+	_worlds_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_worlds_box)
+	var shade := Panel.new()
+	shade.position = Vector2(80, 110)
+	shade.size = Vector2(1440, 110)
+	var shade_style := KidUI.make_style(Color(1, 1, 1, 0.94), Color("2E86C1"), 4, 40, 0)
+	shade_style.shadow_color = Color(0, 0, 0, 0.2)
+	shade_style.shadow_size = 12
+	shade.add_theme_stylebox_override("panel", shade_style)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_worlds_box.add_child(shade)
+	_build_worlds(_worlds_box, 128.0)
+
+
+func _toggle_worlds() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	_worlds_box.visible = not _worlds_box.visible
+	if _worlds_box.visible:
+		_worlds_box.modulate.a = 0.0
+		_worlds_box.create_tween().tween_property(_worlds_box, "modulate:a", 1.0, 0.2)
+
+
+## One stop on the storybook road: a gold medal with stars (done), a big
+## green orb that breathes with a ripple (here), a cream stone (open but
+## later), a small grey stone (locked). Chapter ends carry a little chest.
+class StoryNode extends Button:
+	const KidUIRef = preload("res://scripts/ui/kid_ui.gd")
+	const D = preload("res://scripts/ui/premium/soft_draw.gd")
+	var state: String = "locked"
+	var stars: int = 0
+	var number: int = 1
+	var chest: bool = false
+	var color: Color = Color("2FA35A")
+	var t: float = 0.0
+	var press: float = 0.0
+	func setup(at: Vector2) -> void:
+		var d := 132.0 if state == "here" else (96.0 if state != "locked" else 70.0)
+		size = Vector2(d, d)
+		position = at - size * 0.5
+		pivot_offset = size * 0.5
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+		for style_name in ["normal", "hover", "pressed", "focus", "disabled"]:
+			add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
+		button_down.connect(func() -> void: press = 1.0)
+		if chest:
+			var icon := Control.new()
+			icon.set_script(load("res://scripts/ui/map_icon.gd"))
+			icon.set("kind", "treasure")
+			icon.set("draw_badge", false)
+			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			icon.size = Vector2(46, 46)
+			icon.position = Vector2(d - 30, -18)
+			add_child(icon)
+	func _process(delta: float) -> void:
+		t += delta
+		press = move_toward(press, 0.0, delta * 5.0)
+		if state == "here":
+			scale = Vector2.ONE * (1.0 + 0.05 * sin(t * 3.0) - 0.08 * press)
+		else:
+			scale = Vector2.ONE * (1.0 - 0.08 * press)
+		if state == "here" or press > 0.0:
+			queue_redraw()
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := size.x * 0.5
+		D.soft_shadow(self, c + Vector2(0, r * 0.8), r * 0.85, 0.3)
+		var font: Font = UITheme.font_bangla if UITheme.font_bangla else ThemeDB.fallback_font
+		match state:
+			"here":
+				for k in 2:
+					var f := fmod(t * 0.7 + 0.5 * float(k), 1.0)
+					draw_arc(c, r * (0.8 + 0.5 * f), 0.0, TAU, 40, Color(1, 1, 1, 0.7 * (1.0 - f)), 6.0, true)
+				draw_circle(c, r * 0.8, Color("FFC94A"), true, -1.0, true)
+				D.glossy_disc(self, c, r * 0.7, Color("2FA35A"))
+				D.rounded_triangle(self, c + Vector2(r * 0.06, 0), r * 0.62, Color.WHITE)
+			"done":
+				draw_circle(c, r * 0.8, Color.WHITE, true, -1.0, true)
+				D.glossy_disc(self, c, r * 0.7, Color("F2B84B"))
+				_num(font, c, r * 0.62, Color.WHITE, Color("A86A10"))
+				for k in 3:
+					var a := PI * 0.5 + (float(k) - 1.0) * 0.55
+					var p := c + Vector2(cos(a), sin(a)) * r * 0.86
+					_star(p, r * 0.2, k < stars)
+			"open":
+				draw_circle(c, r * 0.72, Color.WHITE, true, -1.0, true)
+				D.glossy_disc(self, c, r * 0.64, color)
+				_num(font, c, r * 0.6, Color.WHITE, color.darkened(0.45))
+			_:
+				draw_circle(c, r * 0.7, Color("E9E2CF"), true, -1.0, true)
+				draw_circle(c + Vector2(0, -r * 0.08), r * 0.6, Color("F7F2E4"), true, -1.0, true)
+				draw_circle(c + Vector2(-r * 0.22, -r * 0.25), r * 0.12, Color(1, 1, 1, 0.8), true, -1.0, true)
+	func _num(font: Font, c: Vector2, s: float, fill: Color, outline: Color) -> void:
+		var text := KidUIRef.bn(number)
+		var fs := int(s)
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var p := c + Vector2(-w * 0.5, fs * 0.36)
+		draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, outline)
+		draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fill)
+	func _star(p: Vector2, r: float, filled: bool) -> void:
+		var pts := PackedVector2Array()
+		for i in 10:
+			var a := -PI * 0.5 + TAU * float(i) / 10.0
+			pts.append(p + Vector2(cos(a), sin(a)) * (r if i % 2 == 0 else r * 0.45))
+		draw_colored_polygon(pts, Color("FFD54A") if filled else Color(1, 1, 1, 0.6))
+		var line := pts.duplicate()
+		line.append(pts[0])
+		draw_polyline(line, Color("B8740F") if filled else Color(0.5, 0.45, 0.35, 0.6), 2.0, true)
