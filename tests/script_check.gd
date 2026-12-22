@@ -58,13 +58,6 @@ func _run() -> void:
 		print("script_check: festival %s -> '%s'" % [item[0], got])
 		if got != str(item[1]):
 			_failed.append("festival date %s gave '%s', expected '%s'" % [item[0], got, item[1]])
-	# Online leaderboard: entries are cleaned to what the Firebase rules accept.
-	var Leaderboard: Script = load("res://scripts/autoload/leaderboard_service.gd")
-	var clean: Dictionary = Leaderboard.call("clean_entry", {"name": "  আয়েশা\n খান এর নামটা অনেক লম্বা  ", "distance": 120, "coins": 4, "mode": "Listen!", "difficulty": "easy", "runner_id": ""})
-	if str(clean.get("name", "")).length() > 16 or str(clean.get("name", "")).contains("\n") or str(clean.get("mode", "")) != "listen" or str(clean.get("runner_id", "")) != "none":
-		_failed.append("leaderboard clean_entry gave %s" % clean)
-	if not (Leaderboard.call("clean_entry", {"name": "x", "distance": 999999}) as Dictionary).is_empty():
-		_failed.append("leaderboard clean_entry kept an impossible distance")
 	Festival.call("give_gift", "eid_gold")
 	Festival.call("give_gift", "eid_emerald")
 	Festival.call("give_gift", "ramadan_lantern")

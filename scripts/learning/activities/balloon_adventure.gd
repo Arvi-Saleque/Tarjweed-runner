@@ -17,6 +17,7 @@ const LOW_Y := 1.0
 var _ship: Node3D
 var _tied: Array[Node3D] = []
 var _flying: bool = false
+var _arm_waits: int = 0
 
 
 func _ready() -> void:
@@ -57,6 +58,7 @@ func _bubble_lift(_index: int) -> Vector3:
 
 
 func _start_round(question: Dictionary) -> void:
+	_arm_waits = 0
 	super._start_round(question)
 	_arm_steer.call_deferred()
 
@@ -65,6 +67,15 @@ func _start_round(question: Dictionary) -> void:
 func _arm_steer() -> void:
 	if _round_locked or _flying or not is_inside_tree():
 		return
+	# The letters fade in first: wait (up to about a second) until every one
+	# is on screen, so the balloon's range reaches the top and bottom letter.
+	if _arm_waits < 8:
+		for r in bubble_rects():
+			if r.position.x < -1000.0:
+				_arm_waits += 1
+				get_tree().create_timer(0.15).timeout.connect(_arm_steer)
+				return
+	_arm_waits = 0
 	var top := screen_at(Vector3(SHIP_X, TOP_Y, -1.0)).y
 	var low := screen_at(Vector3(SHIP_X, LOW_Y, -1.0)).y
 	# The balloon can reach the height of every letter on screen.

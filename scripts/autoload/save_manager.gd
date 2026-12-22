@@ -111,48 +111,6 @@ func unlock_runner(runner_id: String) -> void:
 	_mark_dirty()
 
 
-func get_leaderboard_entries() -> Array[Dictionary]:
-	var stored: Variant = _data.get("leaderboard", [])
-	var entries: Array[Dictionary] = []
-	if stored is Array:
-		for entry in stored:
-			if entry is Dictionary:
-				entries.append((entry as Dictionary).duplicate(true))
-	return entries
-
-
-func get_leaderboard_entries_filtered(mode_filter: String, diff_filter: String) -> Array[Dictionary]:
-	var all := get_leaderboard_entries()
-	if mode_filter.is_empty() and diff_filter.is_empty():
-		return all
-	var out: Array[Dictionary] = []
-	for e in all:
-		var m: String = str(e.get("mode", "normal"))
-		var d: String = str(e.get("difficulty", "medium"))
-		if not mode_filter.is_empty() and m != mode_filter:
-			continue
-		if not diff_filter.is_empty() and d != diff_filter:
-			continue
-		out.append(e)
-	return out
-
-
-func add_leaderboard_entry(entry: Dictionary) -> void:
-	var entries := get_leaderboard_entries()
-	entries.append(entry.duplicate(true))
-	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var distance_a: int = int(a.get("distance", 0))
-		var distance_b: int = int(b.get("distance", 0))
-		if distance_a == distance_b:
-			return int(a.get("coins", 0)) > int(b.get("coins", 0))
-		return distance_a > distance_b
-	)
-	if entries.size() > MenuFlowCatalog.LEADERBOARD_LIMIT:
-		entries.resize(MenuFlowCatalog.LEADERBOARD_LIMIT)
-	_data["leaderboard"] = entries
-	_mark_dirty()
-
-
 # --- Settings ---
 
 func get_setting(key: String, default_value: Variant = null) -> Variant:

@@ -24,16 +24,15 @@ enum GameState { MENU, PLAYING, PAUSED, GAME_OVER }
 # --- Constants ---
 const BASE_SPEED: float = 12.0
 const MAX_SPEED: float = 28.0
-const PRONUNCIATION_SPEED: float = 13.5
 const SPEED_INCREMENT: float = 0.15        # Speed increase per second of play
 const LISTEN_SPEED_EASE: float = 0.6       # m/s per second when the letters game changes speed
 const MAX_LIVES: int = 3
 const LANE_WIDTH: float = 2.0
 const LANE_COUNT: int = 3
 const LANE_POSITIONS: Array[float] = [-2.0, 0.0, 2.0]
-const QUIZ_CORRECT_COIN_REWARD: int = 50
-const QUIZ_WRONG_COIN_PENALTY: int = -20
 
+## Coins for a right letter (the run's coin popup shows it).
+const RIGHT_ANSWER_COINS: int = 50
 const COIN_VALUES: Dictionary = {
 	"gold": 1,
 }
@@ -93,7 +92,6 @@ var current_speed: float = BASE_SPEED
 var difficulty_multiplier: float = 1.0
 var play_time: float = 0.0   # Seconds since game_started
 var current_mode: String = GameFeatures.default_mode()
-var current_quiz_style: String = "math"
 var current_listen_stage: int = 1   # 1..5 on the letters stage map
 var current_listen_level: int = 1   # 1..5 inside that stage
 ## Set before going back to the main menu to open the stage map right away.
@@ -165,11 +163,6 @@ func _process(delta: float) -> void:
 			var ease_rate: float = LISTEN_SPEED_EASE * (2.2 if current_speed > effective_base_speed else 1.0)
 			current_speed = move_toward(current_speed, effective_base_speed, ease_rate * delta)
 			speed_changed.emit(current_speed)
-	# Pronunciation mode keeps a constant speed for stable timing.
-	elif is_pronunciation_mode():
-		if not is_equal_approx(current_speed, effective_base_speed):
-			current_speed = effective_base_speed
-			speed_changed.emit(current_speed)
 	else:
 		var ramp_scale: float = float(profile.get("speed_ramp_scale", 1.0))
 		var new_speed: float = clampf(
@@ -198,21 +191,6 @@ func _process(delta: float) -> void:
 # --- Public API ---
 func start_game() -> void:
 	_reset_run()
-	# Reset quiz/pronunciation mode tracking
-	if has_meta("_quiz_last_obs_z"):
-		remove_meta("_quiz_last_obs_z")
-	if has_meta("_quiz_obstacle_seq"):
-		remove_meta("_quiz_obstacle_seq")
-	if has_meta("_quiz_row_seq_id"):
-		remove_meta("_quiz_row_seq_id")
-	if has_meta("_pronun_last_obs_z"):
-		remove_meta("_pronun_last_obs_z")
-	if has_meta("_pronun_next_global_z"):
-		remove_meta("_pronun_next_global_z")
-	if has_meta("_pronun_next_track_z"):
-		remove_meta("_pronun_next_track_z")
-	if has_meta("_pronun_obstacle_seq"):
-		remove_meta("_pronun_obstacle_seq")
 	if has_meta("_pronun_row_seq_id"):
 		remove_meta("_pronun_row_seq_id")
 	if has_meta("_listen_next_track_z"):
@@ -245,18 +223,6 @@ func trigger_game_over() -> void:
 
 	# Save total coins
 	SaveManager.add_coins(coins)
-	var _entry := {
-		"name": current_player_name if not current_player_name.is_empty() else SaveManager.get_player_name(),
-		"distance": int(distance),
-		"coins": coins,
-		"mode": current_mode,
-		"difficulty": current_difficulty_id,
-		"runner_id": current_player_variant,
-		"timestamp": int(Time.get_unix_time_from_system()),
-	}
-	SaveManager.add_leaderboard_entry(_entry)
-	if GameFeatures.ONLINE_LEADERBOARD:
-		LeaderboardService.submit_entry(_entry)
 
 	game_over_triggered.emit()
 
@@ -292,10 +258,9 @@ func collect_coin(type: String = "gold") -> void:
 	_apply_coin_delta(value, value, false)
 
 
-func apply_quiz_answer_coin_delta(is_correct: bool) -> int:
-	var popup_delta: int = QUIZ_CORRECT_COIN_REWARD if is_correct else QUIZ_WRONG_COIN_PENALTY
-	_apply_coin_delta(popup_delta, popup_delta, true)
-	return popup_delta
+## A right letter: the coin reward, with its popup.
+func reward_right_answer() -> void:
+	_apply_coin_delta(RIGHT_ANSWER_COINS, RIGHT_ANSWER_COINS, true)
 
 
 func consume_life() -> bool:
@@ -326,8 +291,8 @@ func get_speed_ratio() -> float:
 
 
 func get_difficulty_profile() -> Dictionary:
-	# Quiz and listen modes run at Easy speed/obstacle profile.
-	if is_quiz_mode() or is_listen_mode():
+	# The letters game runs at the Easy speed profile.
+	if is_listen_mode():
 		return DIFFICULTY_PROFILES["easy"] as Dictionary
 	return DIFFICULTY_PROFILES.get(current_difficulty_id, DIFFICULTY_PROFILES[MenuFlowCatalog.DEFAULT_DIFFICULTY]) as Dictionary
 
@@ -338,8 +303,6 @@ func get_effective_max_speed() -> float:
 
 
 func get_effective_base_speed() -> float:
-	if is_pronunciation_mode():
-		return PRONUNCIATION_SPEED
 	if is_listen_mode():
 		return ListenManager.get_level_speed()
 	var profile: Dictionary = get_difficulty_profile()
@@ -356,25 +319,8 @@ func get_special_obstacle_spacing_scale() -> float:
 	return float(profile.get("special_spacing_scale", 1.0))
 
 
-func get_quiz_number_scale() -> float:
-	var profile: Dictionary = get_difficulty_profile()
-	return float(profile.get("quiz_number_scale", 1.0))
-
-
 func is_playing() -> bool:
 	return current_state == GameState.PLAYING
-
-
-func is_normal_mode() -> bool:
-	return current_mode == "normal"
-
-
-func is_quiz_mode() -> bool:
-	return current_mode == "quiz"
-
-
-func is_pronunciation_mode() -> bool:
-	return current_mode == "pronunciation"
 
 
 func is_listen_mode() -> bool:
@@ -389,7 +335,7 @@ func is_adventure_world() -> bool:
 
 ## Modes with the learning HUD (no speed bar, coin + stats panels).
 func is_learning_mode() -> bool:
-	return is_quiz_mode() or is_pronunciation_mode() or is_listen_mode()
+	return is_listen_mode()
 
 
 func is_nature_theme() -> bool:

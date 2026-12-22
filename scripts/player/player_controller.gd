@@ -58,7 +58,6 @@ const PLAYER_EXTRA_ANIM_SCENE_PATHS: Array[String] = PlayerRunnerAssets.EXTRA_AN
 const PLAYER_IDLE_ANIM_OPTIONS: Array[String] = PlayerRunnerAssets.IDLE_ANIM_OPTIONS
 const PLAYER_RUN_ANIM_OPTIONS: Array[String] = PlayerRunnerAssets.RUN_ANIM_OPTIONS
 const PLAYER_JUMP_ANIM_OPTIONS: Array[String] = PlayerRunnerAssets.JUMP_ANIM_OPTIONS
-const QUIZ_ACTION_FEEDBACK_DURATION: float = 0.28
 
 # --- State ---
 enum PlayerState { RUNNING, JUMPING, SLIDING, STUMBLE, DEAD }
@@ -90,37 +89,6 @@ var _touch_swipe_consumed: bool = false    # True after a drag-triggered swipe i
 var _last_release_was_tap: bool = false   # the touch that just ended was a short tap
 const TOUCH_HOLD_THRESHOLD: float = PlayerTuning.TOUCH_HOLD_THRESHOLD   # Seconds before touch counts as hold
 
-# --- Giant Rock / Double-Tap Blast ---
-const DOUBLE_TAP_WINDOW: float = PlayerTuning.DOUBLE_TAP_WINDOW   # window for double-tap detection
-const GIANT_ROCK_DETECT_RANGE: float = PlayerTuning.GIANT_ROCK_DETECT_RANGE  # show hint at this distance
-const GIANT_ROCK_BLAST_RANGE: float = PlayerTuning.GIANT_ROCK_BLAST_RANGE   # can blast within this range
-const GIANT_ROCK_IMPACT_Z: float = PlayerTuning.GIANT_ROCK_IMPACT_Z     # force a clean hit before visual clipping
-var _last_space_time: float = -1.0
-var _nearby_giant_rock: Node = null
-
-# --- River / Bridge ---
-const RIVER_DETECT_RANGE: float = PlayerTuning.RIVER_DETECT_RANGE     # Start detecting river at this distance
-const RIVER_BRIDGE_RANGE: float = PlayerTuning.RIVER_BRIDGE_RANGE     # Can build bridge within this range
-const RIVER_NO_JUMP_RANGE: float = PlayerTuning.RIVER_NO_JUMP_RANGE    # No jumping within this range of a river
-const BRIDGE_HOLD_TIME: float = PlayerTuning.BRIDGE_HOLD_TIME        # Seconds of holding spacebar to build
-const NATURE_BRIDGE_HOLD_TIME: float = PlayerTuning.NATURE_BRIDGE_HOLD_TIME
-const BRIDGE_PREVIEW_DEPTH: float = PlayerTuning.BRIDGE_PREVIEW_DEPTH    # Must match the stylized bridge visual depth
-const NATURE_BRIDGE_SCENE_PATH: String = "res://assets/Obstacles/bridges/Nature/Bridge.glb"
-const NATURE_BRIDGE_MODEL_SCALE: Vector3 = Vector3(0.30, 0.058, 0.070)
-const NATURE_BRIDGE_SOURCE_CENTER: Vector3 = Vector3(72.2364, 11.0247, -3.0039)
-const NATURE_BRIDGE_SOURCE_MIN_Y: float = -3.0746
-const NATURE_BRIDGE_MODEL_OFFSET: Vector3 = Vector3(0.0, -0.62, 0.0)
-const NATURE_BRIDGE_ARC_HEIGHT: float = 0.42
-const NATURE_BRIDGE_ARC_FORWARD_SHIFT: float = 0.04
-const NATURE_BRIDGE_ARC_PITCH_DEGREES: float = 8.0
-var _nearby_river: Node = null
-var _space_hold_time: float = 0.0
-var _bridge_built_for_river: Node = null    # Track which river we already built a bridge for
-var _near_river_no_jump: bool = false       # True when within 20m of a river (suppress jump)
-var _bridge_preview_river: Node = null
-var _bridge_preview_node: Node3D = null
-var _bridge_preview_lane: int = -1
-
 # --- Node References ---
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var player_model: Node3D = $PlayerModel
@@ -144,7 +112,6 @@ var alt_level: int = 1
 var _runner_shadow_material: StandardMaterial3D = null
 var _movement_dust: CPUParticles3D = null
 var _cyber_trail: CPUParticles3D = null
-var _quiz_action_feedback_timer: float = 0.0
 ## A happy hop after a right letter (visual only, see celebrate()).
 var _cheer_timer: float = 0.0
 const CHEER_DURATION: float = 0.5
@@ -245,13 +212,6 @@ func _physics_process(delta: float) -> void:
 	# Keep player at Z=0 (world moves, not player)
 	position.z = 0.0
 
-	# Detect nearby giant rocks for hint display
-	_scan_for_giant_rocks()
-
-	# Detect nearby rivers and handle bridge building
-	_scan_for_rivers()
-	_update_bridge_hold(delta)
-	_update_river_support_state()
 	_update_runner_presentation(delta)
 
 
@@ -284,12 +244,6 @@ func _input(event: InputEvent) -> void:
 				elif delta_v.length() >= SWIPE_MIN_DISTANCE:
 					# Swipe gesture finished — process direction
 					_process_swipe(event.position)
-				elif hold_duration < TOUCH_HOLD_THRESHOLD:
-					# Short tap — double-tap blast in normal mode
-					if GameManager.is_normal_mode():
-						var blast_result := _try_giant_rock_blast()
-						if blast_result == 1:
-							pass  # Blast fired via double tap
 				_touch_active = false
 				_touch_hold_building = false
 				_touch_swipe_consumed = false
@@ -315,26 +269,9 @@ func _process_swipe(end_pos: Vector2) -> void:
 		else:
 			_switch_lane(1)
 	else:
-		# Vertical swipe — jump / slide (natural mode only, quiz/pronunciation uses answer buttons)
-		if _listen_jump_allowed():
-			if delta_v.y < 0:
-				listen_jump()
-		elif GameManager.is_normal_mode():
-			if delta_v.y < 0:
-				# Swipe up — jump (blocked near river)
-				if not _near_river_no_jump:
-					if is_grounded or not coyote_timer.is_stopped():
-						_jump()
-					else:
-						_input_buffer_jump = true
-						_buffer_timer = INPUT_BUFFER_TIME
-			else:
-				# Swipe down — slide
-				if is_grounded:
-					_start_slide()
-				else:
-					_input_buffer_slide = true
-					_buffer_timer = INPUT_BUFFER_TIME
+		# Vertical swipe up: a hop over the soft bumps (মাঝারি / কঠিন).
+		if _listen_jump_allowed() and delta_v.y < 0:
+			listen_jump()
 
 
 func _handle_input() -> void:
@@ -352,26 +289,6 @@ func _handle_input() -> void:
 		if Input.is_action_just_pressed("jump"):
 			listen_jump()
 
-	# In Quiz/Pronunciation mode, spacebar jump is disabled — use quiz_jump() from manager
-	if GameManager.is_normal_mode():
-		if Input.is_action_just_pressed("jump"):
-			if _near_river_no_jump:
-				pass  # Jump blocked near river — must hold bridge action to cross
-			elif is_grounded or not coyote_timer.is_stopped():
-				_jump()
-			else:
-				_input_buffer_jump = true
-				_buffer_timer = INPUT_BUFFER_TIME
-
-		if Input.is_action_just_pressed("slide"):
-			if is_grounded:
-				_start_slide()
-			else:
-				_input_buffer_slide = true
-				_buffer_timer = INPUT_BUFFER_TIME
-
-		if Input.is_action_just_pressed("blast"):
-			_try_giant_rock_blast()
 
 
 func _process_input_buffer(delta: float) -> void:
@@ -558,64 +475,6 @@ func _jump() -> void:
 	AudioManager.play_sfx(AudioManager.sfx_jump)
 
 
-## Called by QuizManager when player answers correctly — triggers jump
-func quiz_jump() -> void:
-	if current_state == PlayerState.DEAD or current_state == PlayerState.STUMBLE:
-		return
-	if is_grounded or not coyote_timer.is_stopped():
-		_jump()
-		show_quiz_action_feedback(0)
-
-
-## Called by QuizManager when player answers subtraction correctly — triggers slide
-func quiz_slide() -> void:
-	if current_state == PlayerState.DEAD or current_state == PlayerState.STUMBLE:
-		return
-	_start_slide()
-	show_quiz_action_feedback(1)
-
-
-## Called by QuizManager when player answers multiplication correctly — triggers blast
-func quiz_blast() -> void:
-	if current_state == PlayerState.DEAD or current_state == PlayerState.STUMBLE:
-		return
-	# In quiz mode, find the nearest approaching giant rock with extended range
-	var target_rock: Node = _find_nearest_ahead("giant_rocks", 120.0)
-	quiz_blast_target(target_rock)
-
-
-func quiz_blast_target(target_rock: Node) -> void:
-	if current_state == PlayerState.DEAD or current_state == PlayerState.STUMBLE:
-		return
-	if target_rock and is_instance_valid(target_rock):
-		_fire_blast_projectile(target_rock)
-		show_quiz_action_feedback(2)
-
-
-## Called by QuizManager when player answers division correctly — builds bridge
-func quiz_bridge() -> void:
-	if current_state == PlayerState.DEAD or current_state == PlayerState.STUMBLE:
-		return
-	# In quiz mode, find the nearest approaching river with extended range
-	var target_river: Node = _find_nearest_ahead("river_crossings", 120.0)
-	quiz_bridge_target(target_river)
-
-
-func quiz_bridge_target(target_river: Node) -> void:
-	if current_state == PlayerState.DEAD or current_state == PlayerState.STUMBLE:
-		return
-	if target_river and is_instance_valid(target_river):
-		_build_bridge(target_river)
-		show_quiz_action_feedback(3)
-
-
-func show_quiz_action_feedback(action_type: int) -> void:
-	if current_state == PlayerState.DEAD:
-		return
-	_quiz_action_feedback_timer = QUIZ_ACTION_FEEDBACK_DURATION
-	_spawn_quiz_action_burst(action_type)
-
-
 func _find_nearest_ahead(group_name: String, max_range: float) -> Node:
 	## Find the nearest node in a group that is AHEAD of the player (negative global Z).
 	var nodes := get_tree().get_nodes_in_group(group_name)
@@ -756,8 +615,6 @@ func _update_runner_presentation(delta: float) -> void:
 		_jump_anticipation_timer = maxf(0.0, _jump_anticipation_timer - delta)
 	if _land_impact_timer > 0.0:
 		_land_impact_timer = maxf(0.0, _land_impact_timer - delta)
-	if _quiz_action_feedback_timer > 0.0:
-		_quiz_action_feedback_timer = maxf(0.0, _quiz_action_feedback_timer - delta)
 	if _cheer_timer > 0.0:
 		_cheer_timer = maxf(0.0, _cheer_timer - delta)
 
@@ -779,19 +636,6 @@ func _update_runner_presentation(delta: float) -> void:
 	elif _land_impact_timer > 0.0:
 		target_pitch = deg_to_rad(6.0 * (_land_impact_timer / 0.18))
 
-	if GameManager.is_nature_theme() and current_state == PlayerState.RUNNING:
-		var bridge_normalized_z: float = _get_active_nature_bridge_normalized_z()
-		if bridge_normalized_z > -9.0:
-			var arch_ratio: float = cos(bridge_normalized_z * PI * 0.5)
-			target_visual_pos.y += arch_ratio * NATURE_BRIDGE_ARC_HEIGHT
-			target_visual_pos.z += arch_ratio * NATURE_BRIDGE_ARC_FORWARD_SHIFT
-			target_pitch += deg_to_rad(-bridge_normalized_z * NATURE_BRIDGE_ARC_PITCH_DEGREES)
-
-	if _quiz_action_feedback_timer > 0.0:
-		var feedback_progress: float = 1.0 - (_quiz_action_feedback_timer / QUIZ_ACTION_FEEDBACK_DURATION)
-		var pulse_strength: float = sin(feedback_progress * PI)
-		target_visual_pos.y += 0.05 * pulse_strength
-
 	if _cheer_timer > 0.0 and current_state == PlayerState.RUNNING:
 		var cheer: float = sin((1.0 - _cheer_timer / CHEER_DURATION) * PI)
 		target_visual_pos.y += 0.32 * cheer
@@ -807,10 +651,6 @@ func _update_runner_presentation(delta: float) -> void:
 	elif _land_impact_timer > 0.0:
 		var land_ratio: float = _land_impact_timer / 0.18
 		target_scale = Vector3(1.06 + 0.05 * land_ratio, 0.86 + 0.08 * (1.0 - land_ratio), 1.06 + 0.05 * land_ratio)
-	if _quiz_action_feedback_timer > 0.0:
-		var feedback_progress: float = 1.0 - (_quiz_action_feedback_timer / QUIZ_ACTION_FEEDBACK_DURATION)
-		var pulse_strength: float = sin(feedback_progress * PI)
-		target_scale += Vector3.ONE * (0.14 * pulse_strength)
 	player_model.scale = player_model.scale.lerp(target_scale, delta * 12.0)
 
 	_update_runner_shadow()
@@ -842,15 +682,7 @@ func _handle_collision(node: Node) -> void:
 	if _is_invincible or current_state == PlayerState.DEAD:
 		return
 
-	# River kill zones — skip if bridge was built on this lane
-	if node.is_in_group("river_kill_zones"):
-		if _is_supported_on_river_zone(node):
-			return
-		# No bridge — die
-		_handle_damage_collision(node)
-		return
-
-	if node.is_in_group("obstacles") and not node.is_in_group("river_kill_zones"):
+	if node.is_in_group("obstacles"):
 		_handle_damage_collision(node)
 
 
@@ -921,11 +753,6 @@ func _die(hit_node: Node = null) -> void:
 		side_dir = -1.0
 	var fallen_position := player_model.position + Vector3(0.16 * side_dir, 0.08, 0.18)
 	var fallen_rotation := Vector3(deg_to_rad(6.0), 0.0, deg_to_rad(86.0 * side_dir))
-	if hit_node != null and hit_node.is_in_group("giant_rocks"):
-		# Giant rocks fill the whole front space, so collapse backward onto the road
-		# instead of sideways into the blocker volume.
-		fallen_position = player_model.position + Vector3(0.05 * side_dir, 0.05, 0.52)
-		fallen_rotation = Vector3(deg_to_rad(-10.0), 0.0, deg_to_rad(62.0 * side_dir))
 	var tween: Tween = create_tween()
 	tween.tween_property(player_model, "rotation", fallen_rotation, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(player_model, "position", fallen_position, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -950,768 +777,6 @@ func _on_footstep_timer_timeout() -> void:
 
 
 # --- Giant Rock / Double-Tap Blast ---
-
-func _scan_for_giant_rocks() -> void:
-	## Check for nearby giant rocks and show/hide hint labels.
-	_nearby_giant_rock = null
-	var rocks := get_tree().get_nodes_in_group("giant_rocks")
-	for rock in rocks:
-		# World moves +Z toward player (at Z=0). Rocks ahead have negative global Z.
-		# As they approach, global Z increases toward 0.
-		var rock_z: float = rock.global_position.z
-		if rock_z > 2.0:
-			continue  # Rock already passed behind us
-		var rock_state = rock.get("state")
-		if rock_state != null and rock_state < 1 and rock_z >= GIANT_ROCK_IMPACT_Z:
-			_handle_collision(rock)
-			return
-		var abs_dist: float = absf(rock_z)
-		if abs_dist < GIANT_ROCK_DETECT_RANGE:
-			if rock.has_method("show_hint"):
-				rock.show_hint()
-			if abs_dist < GIANT_ROCK_BLAST_RANGE:
-				_nearby_giant_rock = rock
-		else:
-			if rock.has_method("hide_hint"):
-				rock.hide_hint()
-
-
-func _try_giant_rock_blast() -> int:
-	## Returns: 1 = blast fired, -1 = first tap recorded, 0 = no giant rock nearby
-	if _nearby_giant_rock == null or not is_instance_valid(_nearby_giant_rock):
-		_last_space_time = -1.0
-		return 0
-
-	var rock_state = _nearby_giant_rock.get("state")
-	if rock_state == null or rock_state >= 1:
-		_last_space_time = -1.0
-		return 0
-
-	var now: float = Time.get_ticks_msec() / 1000.0
-	if _last_space_time > 0.0 and (now - _last_space_time) < DOUBLE_TAP_WINDOW:
-		# Double-tap detected — fire blast!
-		_last_space_time = -1.0
-		_fire_blast_projectile(_nearby_giant_rock)
-		return 1
-	else:
-		# First tap — record time (jump still happens)
-		_last_space_time = now
-		return -1
-
-
-func _fire_blast_projectile(target_rock: Node) -> void:
-	if GameManager.is_cyberprank_theme():
-		_fire_cyber_laser(target_rock)
-		return
-
-	## Spawn a glowing energy ball that flies from the player to the rock.
-	var parts: Dictionary = _build_blast_projectile()
-	var projectile: MeshInstance3D = parts["node"]
-	var mat: StandardMaterial3D = parts["material"]
-
-	# Point light for glow. Skipped on phones: a new light mid-run is what
-	# made the double-tap blast stutter there (see graphics_settings.gd).
-	var light: OmniLight3D = null
-	if GraphicsSettings.dynamic_effect_lights_enabled():
-		light = OmniLight3D.new()
-		light.light_color = parts["light_color"]
-		light.light_energy = 3.0 if GameManager.is_nature_theme() else 4.0
-		light.omni_range = 5.0
-		projectile.add_child(light)
-
-	# Start position: in front of player (global space)
-	projectile.position = Vector3(global_position.x, 1.2, global_position.z - 0.5)
-	# Add projectile to the scene root so it's not affected by chunk movement
-	get_tree().current_scene.add_child(projectile)
-
-	# Target: the rock's global position (center mass)
-	var target_pos := Vector3(target_rock.global_position.x, 1.5, target_rock.global_position.z)
-
-	# Animate the projectile flying to the rock
-	var dist: float = projectile.position.distance_to(target_pos)
-	var travel_time: float = clampf(dist / 50.0, 0.1, 0.4)  # Fast projectile
-
-	var tween := get_tree().create_tween()
-	tween.tween_property(projectile, "position", target_pos, travel_time).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_property(projectile, "scale", Vector3(1.3, 1.3, 1.3) if GameManager.is_nature_theme() else Vector3(1.5, 1.5, 1.5), travel_time)
-	if GameManager.is_nature_theme():
-		tween.parallel().tween_property(projectile, "rotation:y", projectile.rotation.y + deg_to_rad(220.0), travel_time)
-	AudioManager.play_blast_fire()
-
-	# On hit: instantly destroy the rock
-	tween.tween_callback(func():
-		# Screen flash
-		if light:
-			light.light_energy = 10.0
-
-		if is_instance_valid(target_rock):
-			if target_rock.has_method("trigger_blast"):
-				target_rock.trigger_blast()
-			AudioManager.play_blast_impact()
-
-		# Fade and remove projectile
-		var fade_tween := get_tree().create_tween()
-		fade_tween.tween_property(projectile, "scale", Vector3(2.2, 2.2, 2.2) if GameManager.is_nature_theme() else Vector3(3.0, 3.0, 3.0), 0.2)
-		fade_tween.parallel().tween_callback(func(): mat.albedo_color.a = 0.0)
-		fade_tween.tween_callback(projectile.queue_free)
-	)
-
-
-## Builds the blast projectile mesh and its materials (no light, no motion).
-## Also used by the shader warm-up while the game scene loads.
-func _build_blast_projectile() -> Dictionary:
-	var projectile := MeshInstance3D.new()
-	var mat := StandardMaterial3D.new()
-	var blast_color := Color(0.84, 0.72, 0.42, 0.92)
-	var emission_color := Color(0.46, 0.82, 0.36)
-	var light_color := Color(0.88, 0.78, 0.42)
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.12
-	capsule.height = 0.66
-	projectile.mesh = capsule
-	projectile.rotation.z = deg_to_rad(90.0)
-	var halo := MeshInstance3D.new()
-	var halo_torus := TorusMesh.new()
-	halo_torus.inner_radius = 0.18
-	halo_torus.outer_radius = 0.28
-	var halo_mat := StandardMaterial3D.new()
-	halo_mat.albedo_color = Color(0.70, 1.0, 0.62, 0.42)
-	halo_mat.emission_enabled = true
-	halo_mat.emission = Color(0.44, 0.92, 0.30)
-	halo_mat.emission_energy_multiplier = 2.6
-	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	halo_torus.material = halo_mat
-	halo.mesh = halo_torus
-	halo.rotation.x = deg_to_rad(90.0)
-	projectile.add_child(halo)
-	mat.albedo_color = blast_color
-	mat.emission_enabled = true
-	mat.emission = emission_color
-	mat.emission_energy_multiplier = 4.0 if GameManager.is_nature_theme() else 5.0
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.18 if GameManager.is_nature_theme() else 0.02
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	capsule.material = mat
-	return {"node": projectile, "material": mat, "light_color": light_color}
-
-
-## Builds the cyber laser beam (no light, no motion). Also used by the warm-up.
-func _build_cyber_laser(beam_length: float) -> Dictionary:
-	var plasma_core := Color(1.0, 0.82, 0.26, 0.98)
-	var plasma_glow := Color(1.0, 0.36, 0.08, 0.44)
-	var core_emission := Color(1.0, 0.42, 0.06, 1.0)
-	var glow_emission := Color(1.0, 0.18, 0.04, 1.0)
-
-	var laser_root := Node3D.new()
-
-	var core_material := StandardMaterial3D.new()
-	core_material.albedo_color = plasma_core
-	core_material.roughness = 0.02
-	core_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	core_material.emission_enabled = true
-	core_material.emission = core_emission
-	core_material.emission_energy_multiplier = 6.0
-	core_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	core_material.no_depth_test = true
-
-	var beam_core := MeshInstance3D.new()
-	var core_box := BoxMesh.new()
-	core_box.size = Vector3(0.10, 0.10, beam_length)
-	core_box.material = core_material
-	beam_core.mesh = core_box
-	beam_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	laser_root.add_child(beam_core)
-
-	var glow_material := StandardMaterial3D.new()
-	glow_material.albedo_color = plasma_glow
-	glow_material.roughness = 0.01
-	glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow_material.emission_enabled = true
-	glow_material.emission = glow_emission
-	glow_material.emission_energy_multiplier = 4.1
-	glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glow_material.no_depth_test = true
-
-	var beam_glow := MeshInstance3D.new()
-	var glow_box := BoxMesh.new()
-	glow_box.size = Vector3(0.26, 0.26, beam_length)
-	glow_box.material = glow_material
-	beam_glow.mesh = glow_box
-	beam_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	laser_root.add_child(beam_glow)
-
-	var muzzle := _create_laser_flash(Color(1.0, 0.86, 0.38, 0.88), Color(1.0, 0.36, 0.08, 1.0), 1.3)
-	muzzle.position = Vector3(0.0, 0.0, beam_length * 0.5)
-	laser_root.add_child(muzzle)
-
-	var impact := _create_laser_flash(Color(1.0, 0.78, 0.28, 0.84), Color(1.0, 0.18, 0.04, 1.0), 1.8)
-	impact.position = Vector3(0.0, 0.0, -beam_length * 0.5)
-	laser_root.add_child(impact)
-
-	return {"node": laser_root, "core_material": core_material, "glow_material": glow_material}
-
-
-## Visuals for the shader warm-up: the blast projectile (or cyber laser) with
-## the same materials a real blast uses, without light or motion.
-func build_blast_warmup_visual() -> Node3D:
-	if GameManager.is_cyberprank_theme():
-		return _build_cyber_laser(1.0)["node"]
-	return _build_blast_projectile()["node"]
-
-
-## The bridge model the player builds over a river, for the shader warm-up.
-func build_bridge_warmup_visual() -> Node3D:
-	var root := Node3D.new()
-	if GameManager.is_cyberprank_theme():
-		_build_hologram_bridge(root)
-	else:
-		_build_nature_bridge_model(root)
-	return root
-
-
-func _fire_cyber_laser(target_rock: Node) -> void:
-	var start_pos := Vector3(global_position.x, 1.24, global_position.z - 0.35)
-	var target_pos := Vector3(target_rock.global_position.x, 1.5, target_rock.global_position.z)
-	var beam_length: float = start_pos.distance_to(target_pos)
-
-	var parts: Dictionary = _build_cyber_laser(beam_length)
-	var laser_root: Node3D = parts["node"]
-	var core_material: StandardMaterial3D = parts["core_material"]
-	var glow_material: StandardMaterial3D = parts["glow_material"]
-	laser_root.position = start_pos.lerp(target_pos, 0.5)
-	get_tree().current_scene.add_child(laser_root)
-	# look_at needs the node in the tree (it was called before add_child and
-	# failed with an error each shot). -Z faces the rock, as before.
-	laser_root.look_at(target_pos, Vector3.UP)
-
-	var light: OmniLight3D = null
-	if GraphicsSettings.dynamic_effect_lights_enabled():
-		light = OmniLight3D.new()
-		light.light_color = Color(1.0, 0.54, 0.16)
-		light.light_energy = 4.4
-		light.omni_range = 7.0
-		laser_root.add_child(light)
-
-	AudioManager.play_blast_fire()
-
-	var fade_tween := get_tree().create_tween()
-	fade_tween.tween_method(func(alpha: float):
-		core_material.albedo_color.a = alpha
-		glow_material.albedo_color.a = alpha * 0.50
-		if light:
-			light.light_energy = 4.4 * alpha
-	, 1.0, 0.0, 0.12)
-	fade_tween.parallel().tween_property(laser_root, "scale", Vector3(1.0, 1.55, 1.0), 0.12)
-	fade_tween.tween_callback(func():
-		if is_instance_valid(target_rock):
-			if target_rock.has_method("trigger_blast"):
-				target_rock.trigger_blast()
-			AudioManager.play_blast_impact()
-		laser_root.queue_free()
-	)
-
-
-func _create_laser_flash(color: Color, emission: Color, scale_value: float) -> MeshInstance3D:
-	var flash := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.34 * scale_value, 0.34 * scale_value)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	material.no_depth_test = true
-	material.emission_enabled = true
-	material.emission = emission
-	material.emission_energy_multiplier = 3.4
-	quad.material = material
-	flash.mesh = quad
-	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return flash
-
-
-# --- River Detection & Bridge Building ---
-
-func _scan_for_rivers() -> void:
-	## Check for nearby rivers and update _nearby_river.
-	_nearby_river = null
-	_near_river_no_jump = false
-	var rivers := get_tree().get_nodes_in_group("river_crossings")
-	for river in rivers:
-		var river_z: float = river.global_position.z
-		if river_z > 2.0:
-			continue  # Already passed
-		var abs_dist: float = absf(river_z)
-		if abs_dist < RIVER_DETECT_RANGE:
-			# Don't target rivers we already built a bridge for on our lane
-			if river == _bridge_built_for_river and river.has_meta("bridge_lane_%d" % current_lane):
-				continue
-			# Within 20m — suppress jumping
-			if abs_dist < RIVER_NO_JUMP_RANGE:
-				_near_river_no_jump = true
-			if abs_dist < RIVER_BRIDGE_RANGE:
-				_nearby_river = river
-
-
-func _update_bridge_hold(delta: float) -> void:
-	## Track bridge-action/touch hold to build bridge over river.
-	var bridge_hold_time: float = NATURE_BRIDGE_HOLD_TIME if not GameManager.is_cyberprank_theme() else BRIDGE_HOLD_TIME
-	if _nearby_river == null or not is_instance_valid(_nearby_river):
-		_space_hold_time = 0.0
-		_touch_hold_building = false
-		_clear_bridge_preview()
-		return
-
-	# Already built bridge for this river on this lane
-	if _nearby_river.has_meta("bridge_lane_%d" % current_lane):
-		_clear_bridge_preview()
-		return
-
-	# Check keyboard hold OR touch hold
-	var is_holding: bool = Input.is_action_pressed("bridge")
-
-	# Touch hold detection: finger is down, hasn't swiped, held long enough
-	if _touch_active and not _touch_hold_building:
-		var touch_dur: float = (Time.get_ticks_msec() / 1000.0) - _touch_start_time
-		if touch_dur >= TOUCH_HOLD_THRESHOLD:
-			_touch_hold_building = true
-	if _touch_hold_building:
-		is_holding = true
-
-	if is_holding:
-		_space_hold_time += delta
-		_update_bridge_preview(_nearby_river, clampf(_space_hold_time / bridge_hold_time, 0.0, 1.0))
-		if _space_hold_time >= bridge_hold_time:
-			_build_bridge(_nearby_river)
-			_space_hold_time = 0.0
-	else:
-		_clear_bridge_preview()
-		_space_hold_time = 0.0
-
-
-func _update_river_support_state() -> void:
-	if current_state == PlayerState.DEAD:
-		return
-	for river_zone in get_tree().get_nodes_in_group("river_kill_zones"):
-		if not is_instance_valid(river_zone):
-			continue
-		if not _is_player_inside_river_zone(river_zone):
-			continue
-		if _is_supported_on_river_zone(river_zone):
-			continue
-		hit_obstacle.emit()
-		AudioManager.play_impact()
-		GameManager.trigger_game_over()
-		_die()
-		return
-
-
-func _build_bridge(river: Node) -> void:
-	# Spawn the stylized full-width bridge for the current river crossing.
-	_build_bridge_stylized_impl(river)
-
-
-func _build_bridge_stylized_impl(river: Node) -> void:
-	_clear_bridge_preview()
-
-	for l in 3:
-		river.set_meta("bridge_lane_%d" % l, true)
-	_bridge_built_for_river = river
-
-	for child in river.get_children():
-		if child.is_in_group("river_kill_zones"):
-			child.remove_from_group("obstacles")
-			child.remove_from_group("river_kill_zones")
-			for sub in child.get_children():
-				if sub is CollisionShape3D:
-					sub.set_deferred("disabled", true)
-
-	var bridge_node := Node3D.new()
-	bridge_node.name = "Bridge_Lane%d" % current_lane
-	bridge_node.position = Vector3(0.0, 0.16, 0.0)
-	_build_stylized_bridge(bridge_node)
-	river.add_child(bridge_node)
-
-	AudioManager.play_bridge_build()
-	if OS.is_debug_build() and not OS.has_feature("mobile"):
-		print("[Bridge] Built on lane %d for river at Z=%.1f" % [current_lane, river.global_position.z])
-
-
-func _update_bridge_preview(river: Node, progress: float) -> void:
-	if _bridge_preview_river != river or _bridge_preview_node == null or not is_instance_valid(_bridge_preview_node):
-		_clear_bridge_preview()
-		_bridge_preview_river = river
-		_bridge_preview_lane = current_lane
-		_bridge_preview_node = Node3D.new()
-		_bridge_preview_node.name = "BridgePreview"
-		_bridge_preview_node.position = Vector3(0.0, 0.16, 0.0)
-		river.add_child(_bridge_preview_node)
-		_build_stylized_bridge(_bridge_preview_node)
-		_apply_bridge_preview_look(_bridge_preview_node)
-
-	if _bridge_preview_node == null:
-		return
-
-	var clamped_progress: float = clampf(progress, 0.0, 1.0)
-	river.set_meta("bridge_preview_lane_%d" % _bridge_preview_lane, clamped_progress)
-	if GameManager.is_nature_theme():
-		var z_scale: float = lerpf(0.22, 1.0, clamped_progress)
-		var center_z: float = lerpf(1.18, 0.0, clamped_progress)
-		var uniform_xy: float = lerpf(0.94, 1.0, clamped_progress)
-		_bridge_preview_node.scale = Vector3(uniform_xy, uniform_xy, z_scale)
-		_bridge_preview_node.position.z = center_z
-		_bridge_preview_node.position.y = 0.16 + sin(Time.get_ticks_msec() / 120.0) * 0.015
-	else:
-		var z_scale: float = lerpf(0.08, 1.0, clamped_progress)
-		var center_z: float = lerpf(1.42, 0.0, clamped_progress)
-		_bridge_preview_node.scale = Vector3(1.0, lerpf(0.82, 1.0, clamped_progress), z_scale)
-		_bridge_preview_node.position.z = center_z
-		_bridge_preview_node.position.y = 0.14 + sin(Time.get_ticks_msec() / 120.0) * 0.02
-
-
-func _clear_bridge_preview() -> void:
-	if _bridge_preview_river and is_instance_valid(_bridge_preview_river):
-		if _bridge_preview_lane >= 0:
-			_bridge_preview_river.remove_meta("bridge_preview_lane_%d" % _bridge_preview_lane)
-	if _bridge_preview_node and is_instance_valid(_bridge_preview_node):
-		_bridge_preview_node.queue_free()
-	_bridge_preview_node = null
-	_bridge_preview_river = null
-	_bridge_preview_lane = -1
-
-
-func _is_supported_on_river_zone(river_zone: Node) -> bool:
-	var lane_idx: int = river_zone.get_meta("lane_index", -1)
-	if lane_idx != current_lane:
-		return false
-	var river_parent: Node = river_zone.get_parent()
-	return river_parent != null and _is_river_lane_supported(river_parent, lane_idx)
-
-
-func _is_river_lane_supported(river: Node, lane_idx: int) -> bool:
-	if river.has_meta("bridge_lane_%d" % lane_idx):
-		return true
-	if river != _bridge_preview_river or lane_idx != _bridge_preview_lane:
-		return false
-	if _bridge_preview_node == null or not is_instance_valid(_bridge_preview_node):
-		return false
-	var preview_local_player: Vector3 = _bridge_preview_node.to_local(global_position)
-	return absf(preview_local_player.z) <= (BRIDGE_PREVIEW_DEPTH * 0.5) + 0.12
-
-
-func _is_player_inside_river_zone(river_zone: Node) -> bool:
-	if river_zone.get_meta("lane_index", -1) != current_lane:
-		return false
-	var collision_shape := river_zone.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if collision_shape == null or not (collision_shape.shape is BoxShape3D):
-		return false
-	var box := collision_shape.shape as BoxShape3D
-	var local_player: Vector3 = river_zone.to_local(global_position)
-	var center: Vector3 = collision_shape.position
-	return (
-		absf(local_player.x - center.x) <= (box.size.x * 0.5) + 0.18 and
-		absf(local_player.z - center.z) <= (box.size.z * 0.5) + 0.12
-	)
-
-
-func _get_active_nature_bridge_normalized_z() -> float:
-	for river_zone in get_tree().get_nodes_in_group("river_kill_zones"):
-		if not is_instance_valid(river_zone):
-			continue
-		if river_zone.get_meta("lane_index", -1) != current_lane:
-			continue
-		if not _is_player_inside_river_zone(river_zone):
-			continue
-		if not _is_supported_on_river_zone(river_zone):
-			continue
-
-		var river := river_zone.get_parent()
-		if river == null:
-			continue
-
-		var reference_node: Node3D = null
-		if river == _bridge_preview_river and _bridge_preview_lane == current_lane and _bridge_preview_node and is_instance_valid(_bridge_preview_node):
-			reference_node = _bridge_preview_node
-		else:
-			reference_node = river.get_node_or_null("Bridge_Lane%d" % current_lane) as Node3D
-		if reference_node == null:
-			continue
-
-		var local_player: Vector3 = reference_node.to_local(global_position)
-		return clampf(local_player.z / (BRIDGE_PREVIEW_DEPTH * 0.5), -1.0, 1.0)
-
-	return -10.0
-
-
-func _apply_bridge_preview_look(node: Node) -> void:
-	if node is MeshInstance3D:
-		var mesh_instance := node as MeshInstance3D
-		if mesh_instance.mesh:
-			for surface_idx in mesh_instance.mesh.get_surface_count():
-				var active_material := mesh_instance.get_active_material(surface_idx)
-				if active_material is StandardMaterial3D:
-					var preview_material: StandardMaterial3D = (active_material as StandardMaterial3D).duplicate()
-					preview_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-					preview_material.albedo_color.a *= 0.52 if GameManager.is_cyberprank_theme() else 0.68
-					if GameManager.is_cyberprank_theme():
-						preview_material.emission_enabled = true
-						preview_material.emission_energy_multiplier *= 1.25
-					mesh_instance.set_surface_override_material(surface_idx, preview_material)
-	for child in node.get_children():
-		_apply_bridge_preview_look(child)
-
-
-func _build_stylized_bridge(parent: Node3D) -> void:
-	if GameManager.is_cyberprank_theme():
-		_build_hologram_bridge(parent)
-		return
-	if _build_nature_bridge_model(parent):
-		return
-
-	var bridge_width: float = GameManager.LANE_WIDTH * GameManager.LANE_COUNT + 1.0
-	var bridge_depth: float = BRIDGE_PREVIEW_DEPTH
-
-	var deck := _create_bridge_box(
-		Vector3(bridge_width, 0.22, bridge_depth),
-		Color(0.79, 0.71, 0.56, 1.0),
-		0.92
-	)
-	parent.add_child(deck)
-
-	var deck_inset := _create_bridge_box(
-		Vector3(bridge_width - 0.7, 0.08, bridge_depth - 0.35),
-		Color(0.87, 0.83, 0.72, 1.0),
-		0.84
-	)
-	deck_inset.position = Vector3(0.0, 0.15, 0.0)
-	parent.add_child(deck_inset)
-
-	var left_rail := _create_bridge_box(
-		Vector3(0.18, 0.52, bridge_depth),
-		Color(0.60, 0.46, 0.31, 1.0),
-		0.95
-	)
-	left_rail.position = Vector3(-(bridge_width * 0.5) + 0.22, 0.36, 0.0)
-	parent.add_child(left_rail)
-
-	var right_rail := _create_bridge_box(
-		Vector3(0.18, 0.52, bridge_depth),
-		Color(0.60, 0.46, 0.31, 1.0),
-		0.95
-	)
-	right_rail.position = Vector3((bridge_width * 0.5) - 0.22, 0.36, 0.0)
-	parent.add_child(right_rail)
-
-	var left_cap := _create_bridge_box(
-		Vector3(0.28, 0.10, bridge_depth),
-		Color(0.49, 0.38, 0.25, 1.0),
-		0.98
-	)
-	left_cap.position = Vector3(-(bridge_width * 0.5) + 0.22, 0.63, 0.0)
-	parent.add_child(left_cap)
-
-	var right_cap := _create_bridge_box(
-		Vector3(0.28, 0.10, bridge_depth),
-		Color(0.49, 0.38, 0.25, 1.0),
-		0.98
-	)
-	right_cap.position = Vector3((bridge_width * 0.5) - 0.22, 0.63, 0.0)
-	parent.add_child(right_cap)
-
-	for z_sign in [-1.0, 1.0]:
-		var threshold := _create_bridge_box(
-			Vector3(bridge_width + 0.25, 0.12, 0.28),
-			Color(0.58, 0.46, 0.32, 1.0),
-			0.97
-		)
-		threshold.position = Vector3(0.0, 0.05, z_sign * ((bridge_depth * 0.5) - 0.18))
-		parent.add_child(threshold)
-
-	for x_sign in [-1.0, 1.0]:
-		for z_offset in [-1.8, -0.6, 0.6, 1.8]:
-			var post := _create_bridge_box(
-				Vector3(0.18, 0.56, 0.18),
-				Color(0.56, 0.43, 0.29, 1.0),
-				0.96
-			)
-			post.position = Vector3(x_sign * ((bridge_width * 0.5) - 0.22), 0.31, z_offset)
-			parent.add_child(post)
-
-	var support_left := _create_bridge_box(
-		Vector3(0.35, 0.24, bridge_depth - 0.45),
-		Color(0.40, 0.31, 0.22, 1.0),
-		0.98
-	)
-	support_left.position = Vector3(-1.45, -0.14, 0.0)
-	parent.add_child(support_left)
-
-	var support_right := _create_bridge_box(
-		Vector3(0.35, 0.24, bridge_depth - 0.45),
-		Color(0.40, 0.31, 0.22, 1.0),
-		0.98
-	)
-	support_right.position = Vector3(1.45, -0.14, 0.0)
-	parent.add_child(support_right)
-
-
-func _build_nature_bridge_model(parent: Node3D) -> bool:
-	if not ResourceLoader.exists(NATURE_BRIDGE_SCENE_PATH):
-		return false
-	var scene := load(NATURE_BRIDGE_SCENE_PATH) as PackedScene
-	if scene == null:
-		return false
-	var bridge_model := scene.instantiate() as Node3D
-	if bridge_model == null:
-		return false
-	var bridge_root := Node3D.new()
-	bridge_root.name = "NatureBridgeModel"
-	bridge_root.scale = NATURE_BRIDGE_MODEL_SCALE
-	bridge_root.position = NATURE_BRIDGE_MODEL_OFFSET
-	parent.add_child(bridge_root)
-	bridge_model.position = Vector3(
-		-NATURE_BRIDGE_SOURCE_CENTER.x,
-		-NATURE_BRIDGE_SOURCE_MIN_Y,
-		-NATURE_BRIDGE_SOURCE_CENTER.z
-	)
-	bridge_root.add_child(bridge_model)
-	return true
-
-
-func _build_hologram_bridge(parent: Node3D) -> void:
-	var bridge_width: float = GameManager.LANE_WIDTH * GameManager.LANE_COUNT + 1.05
-	var bridge_depth: float = BRIDGE_PREVIEW_DEPTH
-
-	var deck := _create_holo_bridge_part(
-		Vector3(bridge_width, 0.18, bridge_depth),
-		Color(0.12, 0.86, 1.0, 0.30),
-		Color(0.14, 0.78, 1.0, 1.0),
-		3.4
-	)
-	parent.add_child(deck)
-
-	var deck_core := _create_holo_bridge_part(
-		Vector3(bridge_width - 0.7, 0.06, bridge_depth - 0.25),
-		Color(0.86, 0.24, 1.0, 0.22),
-		Color(0.86, 0.24, 1.0, 1.0),
-		2.4
-	)
-	deck_core.position = Vector3(0.0, 0.05, 0.0)
-	parent.add_child(deck_core)
-
-	for lane_x in GameManager.LANE_POSITIONS:
-		var guide_line := _create_holo_bridge_part(
-			Vector3(0.10, 0.04, bridge_depth - 0.35),
-			Color(0.10, 0.18, 0.24, 0.35),
-			Color(0.14, 0.92, 1.0, 1.0),
-			2.1
-		)
-		guide_line.position = Vector3(lane_x, 0.11, 0.0)
-		parent.add_child(guide_line)
-
-	for side in [-1.0, 1.0]:
-		var rail := _create_holo_bridge_part(
-			Vector3(0.12, 0.60, bridge_depth),
-			Color(0.10, 0.22, 0.30, 0.82),
-			Color(0.12, 0.90, 1.0, 1.0),
-			2.2
-		)
-		rail.position = Vector3(side * (bridge_width * 0.5 - 0.16), 0.34, 0.0)
-		parent.add_child(rail)
-
-	for z_sign in [-1.0, 1.0]:
-		var gate := _create_holo_bridge_part(
-			Vector3(bridge_width + 0.12, 0.10, 0.16),
-			Color(0.12, 0.24, 0.34, 0.86),
-			Color(0.18, 0.98, 1.0, 1.0),
-			2.6
-		)
-		gate.position = Vector3(0.0, 0.05, z_sign * ((bridge_depth * 0.5) - 0.12))
-		parent.add_child(gate)
-
-	for x_sign in [-1.0, 1.0]:
-		for z_offset in [-1.6, -0.55, 0.55, 1.6]:
-			var post := _create_holo_bridge_part(
-				Vector3(0.14, 0.44, 0.14),
-				Color(0.10, 0.18, 0.24, 0.92),
-				Color(0.82, 0.30, 1.0, 1.0),
-				1.8
-			)
-			post.position = Vector3(x_sign * ((bridge_width * 0.5) - 0.16), 0.23, z_offset)
-			parent.add_child(post)
-
-	for x_sign in [-1.0, 1.0]:
-		for z_sign in [-1.0, 1.0]:
-			parent.add_child(_create_bridge_beacon(
-				Vector3(
-					x_sign * ((bridge_width * 0.5) - 0.20),
-					0.18,
-					z_sign * ((bridge_depth * 0.5) - 0.24)
-				),
-				x_sign < 0.0
-			))
-
-
-func _create_bridge_box(size: Vector3, color: Color, roughness: float) -> MeshInstance3D:
-	var mesh_instance := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = roughness
-	box.material = material
-	mesh_instance.mesh = box
-	return mesh_instance
-
-
-func _create_holo_bridge_part(size: Vector3, color: Color, emission: Color, energy: float) -> MeshInstance3D:
-	var mesh_instance := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.08
-	material.metallic = 0.18
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.emission_enabled = true
-	material.emission = emission
-	material.emission_energy_multiplier = energy
-	box.material = material
-	mesh_instance.mesh = box
-	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mesh_instance
-
-
-func _create_bridge_beacon(pos: Vector3, use_magenta: bool) -> Node3D:
-	var beacon := Node3D.new()
-	beacon.position = pos
-
-	var base := _create_holo_bridge_part(
-		Vector3(0.16, 0.16, 0.16),
-		Color(0.08, 0.14, 0.20, 0.92),
-		Color(0.12, 0.84, 1.0, 1.0),
-		1.8
-	)
-	beacon.add_child(base)
-
-	var pillar := _create_holo_bridge_part(
-		Vector3(0.07, 0.56, 0.07),
-		Color(0.14, 0.20, 0.28, 0.68),
-		Color(0.86, 0.24, 1.0, 1.0) if use_magenta else Color(0.12, 0.94, 1.0, 1.0),
-		2.4
-	)
-	pillar.position.y = 0.30
-	beacon.add_child(pillar)
-
-	var light := OmniLight3D.new()
-	light.light_color = Color(0.86, 0.24, 1.0, 1.0) if use_magenta else Color(0.12, 0.94, 1.0, 1.0)
-	light.light_energy = 1.1
-	light.omni_range = 3.8
-	light.position.y = 0.42
-	beacon.add_child(light)
-
-	return beacon
-
 
 func _ensure_player_visible() -> void:
 	# If PlayerModel already has children (e.g. GLB model dragged in), skip
@@ -1899,43 +964,6 @@ func _spawn_landing_pulse(tint: Color = Color(0, 0, 0, 0)) -> void:
 		material.albedo_color.a = alpha
 	, pulse_alpha, 0.0, 0.26)
 	tween.tween_callback(pulse.queue_free)
-
-
-func _spawn_quiz_action_burst(action_type: int) -> void:
-	var burst := MeshInstance3D.new()
-	var ring := CylinderMesh.new()
-	ring.top_radius = 0.16
-	ring.bottom_radius = 0.20
-	ring.height = 0.022
-	var color := Color("7CCBFF")
-	match action_type:
-		1:
-			color = Color("8BD86B")
-		2:
-			color = Color("FFB36B")
-		3:
-			color = Color("F6D067")
-	var material := StandardMaterial3D.new()
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(color.r, color.g, color.b, 0.52)
-	material.emission_enabled = true
-	material.emission = color
-	material.emission_energy_multiplier = 2.2
-	ring.material = material
-	burst.mesh = ring
-	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	burst.position = Vector3(0.0, -global_position.y + 0.10, 0.04)
-	add_child(burst)
-
-	var tween := create_tween()
-	tween.tween_property(burst, "scale", Vector3(3.6, 1.0, 3.6), 0.24).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tween.parallel().tween_property(burst, "position:y", burst.position.y + 0.08, 0.24)
-	var burst_alpha := material.albedo_color.a
-	tween.parallel().tween_method(func(alpha: float):
-		material.albedo_color.a = alpha
-	, burst_alpha, 0.0, 0.24)
-	tween.tween_callback(burst.queue_free)
 
 
 func _build_runner_visual() -> Node3D:

@@ -188,7 +188,5 @@ func _on_menu_pressed() -> void:
 	_menu_btn.disabled = true
 	_resume_btn.disabled = true
 	_settings_btn.disabled = true
-	if GameManager.is_pronunciation_mode():
-		PronunciationManager.stop_pronunciation_for_menu()
 	GameManager.go_to_menu()
 	SceneManager.change_scene("res://scenes/main_menu.tscn")

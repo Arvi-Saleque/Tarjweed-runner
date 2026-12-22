@@ -5,7 +5,6 @@ extends Node3D
 const RoadFX = preload("res://scripts/world/road_fx.gd")
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const ChunkScript = preload("res://scripts/world/chunk.gd")
-const GiantRockScript = preload("res://scripts/obstacles/giant_rock.gd")
 const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const ShaderWarmupScript = preload("res://scripts/vfx/shader_warmup.gd")
@@ -15,11 +14,9 @@ const PATH_WIDTH: float = 8.0
 const VIEW_DISTANCE: float = 120.0
 const BEHIND_DISTANCE: float = 25.0
 const INITIAL_CHUNKS: int = 8
-# Loaded the first time a river, bridge or giant rock appears; loading them
-# up front avoids a hitch in the middle of a run.
+# Loaded up front so the first water does not hitch in the middle of a run.
 const WARMUP_RESOURCE_PATHS: Array[String] = [
 	"res://assets/Shaders/Water/water_toon_runtime.gdshader",
-	"res://assets/Obstacles/bridges/Nature/Bridge.glb",
 ]
 
 var _chunks: Array = []
@@ -38,9 +35,6 @@ var _warm_resources: Array[Resource] = []
 
 # Preloaded resources (passed to chunk spawners)
 var decoration_scenes: Dictionary = {}
-var obstacle_scenes: Array[PackedScene] = []
-var overhead_obstacle_scenes: Array[PackedScene] = []
-var giant_rock_scenes: Array[PackedScene] = []
 var coin_scenes: Dictionary = {}  # "gold" -> PackedScene, etc.
 var obstacle_material: StandardMaterial3D
 var coin_material: StandardMaterial3D
@@ -63,7 +57,6 @@ func _ready() -> void:
 	_read_graphics_level()
 	_setup_materials()
 	_preload_decorations()
-	_preload_obstacles()
 	_preload_coins()
 	_warm_up_runtime_resources()
 
@@ -109,7 +102,7 @@ func _on_game_over() -> void:
 # --- Chunk Lifecycle ---
 
 func _spawn_initial_chunks() -> void:
-	var safe_chunk_count: int = 1 if GameManager.is_quiz_mode() else 2
+	var safe_chunk_count: int = 2
 	for i in _initial_chunks:
 		_spawn_next_chunk(i < safe_chunk_count)
 
@@ -317,14 +310,7 @@ func _load_scene_array(paths: Array) -> Array[PackedScene]:
 	return result
 
 
-# --- Obstacle & Coin Preloading ---
-
-func _preload_obstacles() -> void:
-	var obstacle_profile: Dictionary = theme_profile.get("obstacles", {})
-	obstacle_scenes = _load_scene_array(obstacle_profile.get("ground", []))
-	overhead_obstacle_scenes = _load_scene_array(obstacle_profile.get("overhead", []))
-	giant_rock_scenes = _load_scene_array(obstacle_profile.get("giant", []))
-
+# --- Coin Preloading ---
 
 func _preload_coins() -> void:
 	coin_scenes.clear()
@@ -343,12 +329,7 @@ func _warm_up_runtime_resources() -> void:
 				_warm_resources.append(res)
 	# Builds the shared coin-burst mesh/material before the first pickup.
 	CoinVFXScript._ensure_shared_resources()
-	if theme_id == "nature":
-		# Builds and caches the giant rock / barricade materials (large textures).
-		GiantRockScript._get_nature_rock_material()
-		GiantRockScript._get_nature_wood_material()
-	GiantRockScript.get_debris_materials()
-	# Draws the blast, coin burst, river, bridge and giant rock once, off
+	# Draws the coin burst and village shaders once, off
 	# screen, while the scene fades in, so their shaders compile before play.
 	var warmup := Node.new()
 	warmup.name = "ShaderWarmup"
@@ -359,21 +340,3 @@ func _warm_up_runtime_resources() -> void:
 
 func get_coin_scene(type: String) -> PackedScene:
 	return coin_scenes.get("gold", null)
-
-
-func get_random_obstacle_scene() -> PackedScene:
-	if obstacle_scenes.is_empty():
-		return null
-	return obstacle_scenes[randi() % obstacle_scenes.size()]
-
-
-func get_random_overhead_scene() -> PackedScene:
-	if overhead_obstacle_scenes.is_empty():
-		return null
-	return overhead_obstacle_scenes[randi() % overhead_obstacle_scenes.size()]
-
-
-func get_random_giant_rock_scene() -> PackedScene:
-	if giant_rock_scenes.is_empty():
-		return null
-	return giant_rock_scenes[randi() % giant_rock_scenes.size()]

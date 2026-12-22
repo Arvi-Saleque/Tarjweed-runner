@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3 uid="uid://game_scene"]
+[gd_scene load_steps=14 format=3 uid="uid://game_scene"]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/world/world_generator.gd" id="2"]
@@ -8,8 +8,6 @@
 [ext_resource type="Script" path="res://scripts/vfx/speed_lines.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/vfx/screen_effects.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/world/environment_effects.gd" id="9"]
-[ext_resource type="Script" path="res://scripts/ui/quiz_hud.gd" id="10"]
-[ext_resource type="Script" path="res://scripts/ui/pronunciation_hud.gd" id="11"]
 [ext_resource type="Script" path="res://scripts/ui/listen_hud.gd" id="12"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
@@ -88,32 +86,6 @@ script = SubResource("GDScript_game_controller")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("3")
-
-[node name="QuizHUD" type="CanvasLayer" parent="."]
-layer = 5
-
-[node name="QuizHUDControl" type="Control" parent="QuizHUD"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("10")
-
-[node name="PronunciationHUD" type="CanvasLayer" parent="."]
-layer = 5
-
-[node name="PronunciationHUDControl" type="Control" parent="PronunciationHUD"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("11")
 
 [node name="ListenHUD" type="CanvasLayer" parent="."]
 layer = 5
