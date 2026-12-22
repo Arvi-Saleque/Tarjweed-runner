@@ -23,6 +23,7 @@ extends RefCounted
 ## time it runs, it starts from the letter counts the game already has
 ## (ListenManager letter stats), and never changes those.
 
+const QaidaBook = preload("res://scripts/learning/qaida_book.gd")
 const KEY := "learning_mastery"
 const SKILL_AUDIO := "audio"
 const SKILL_VISUAL := "visual"
@@ -375,7 +376,7 @@ static func top_confusion(letter_id: String) -> String:
 static func confusable(letter_id: String, pool: Array[String] = []) -> Array[String]:
 	if letter_id.contains("@"):
 		return _confusable_form(letter_id, pool)
-	if letter_id.contains("^") or letter_id.begins_with("mq_"):
+	if letter_id.contains("^") or letter_id.begins_with("mq_") or letter_id.begins_with("wd_"):
 		return _confusable_qaida(letter_id, pool)
 	var out: Array[String] = []
 	var conf: Variant = get_record(letter_id).get("conf", {})
@@ -419,9 +420,11 @@ static func _confusable_form(item_id: String, pool: Array[String]) -> Array[Stri
 	return out
 
 
-## A marked letter's partners: the same letter with the other marks (the
-## sound to tell apart), then look-alike letters with the same mark. A
-## muqatta'at's partners: openings that share its letters.
+## A marked letter's partners: the same letter with the other marks of
+## its kind (the sound to tell apart), its lesson 4 partner (بًا next to بَ,
+## بٰ next to بَ), then look-alike letters with the same mark. A muqatta'at's
+## partners: openings that share its letters. A word's: words that start
+## with the same letter or share most of its letters.
 static func _confusable_qaida(item_id: String, pool: Array[String]) -> Array[String]:
 	var out: Array[String] = []
 	var conf: Variant = get_record(item_id).get("conf", {})
@@ -433,13 +436,34 @@ static func _confusable_qaida(item_id: String, pool: Array[String]) -> Array[Str
 	if item_id.contains("^"):
 		var base := ListenManager.base_id(item_id)
 		var mark := ListenManager.mark_of(item_id)
-		for m in ["fatha", "kasra", "damma"]:
+		for m in QaidaBook.family_of(mark):
 			candidates.append("%s^%s" % [base, m])
+		var partner := QaidaBook.partner_mark(mark)
+		if not partner.is_empty():
+			candidates.append("%s^%s" % [base, partner])
 		for groups in [ListenManager.LOOK_ALIKE_GROUPS, ListenManager.SOUND_ALIKE_GROUPS]:
 			for group in groups:
 				if base in group:
 					for other in group:
 						candidates.append("%s^%s" % [str(other), mark])
+	elif item_id.begins_with("wd_"):
+		var mine := QaidaBook.letters_of(str(ListenManager.get_letter(item_id).get("letter", "")))
+		var scored: Array = []
+		for other in QaidaBook.word_items():
+			if other == item_id:
+				continue
+			var theirs := QaidaBook.letters_of(str(ListenManager.get_letter(other).get("letter", "")))
+			var shared := 0
+			for id in theirs:
+				if id in mine:
+					shared += 1
+			if not theirs.is_empty() and not mine.is_empty() and theirs[0] == mine[0]:
+				shared += 2
+			if shared >= 2:
+				scored.append([shared, other])
+		scored.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) > int(b[0]))
+		for pair: Array in scored:
+			candidates.append(str(pair[1]))
 	else:
 		var mine: Array = ListenManager.get_letter(item_id).get("letters", [])
 		for n in range(1, 15):
@@ -454,12 +478,20 @@ static func _confusable_qaida(item_id: String, pool: Array[String]) -> Array[Str
 	return out
 
 
-## World of an id: "joined" for a World 2 shape, "muqattaat" and "harakat"
-## for Worlds 3 and 4, else "letters".
+## World of an id: "joined" for a World 2 shape, "muqattaat", "harakat",
+## "tanween", "mashq_harakat" (words) and "khari" for Worlds 3-7, else
+## "letters".
 static func world_of(id: String) -> String:
 	if id.contains("@"):
 		return "joined"
+	if id.begins_with("wd_"):
+		return "mashq_harakat"
 	if id.contains("^"):
+		var mark := id.substr(id.find("^") + 1)
+		if mark in QaidaBook.TANWEEN_ORDER:
+			return "tanween"
+		if mark in QaidaBook.KHARI_ORDER:
+			return "khari"
 		return "harakat"
 	if id.begins_with("mq_"):
 		return "muqattaat"

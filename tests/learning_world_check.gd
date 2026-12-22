@@ -156,13 +156,13 @@ func _check_curriculum() -> void:
 	var harakat := Curriculum.world_items("harakat")
 	_check("curriculum: harakat plan has 84 items, all unverified", harakat.size() == 84 and not bool(harakat[0]["verified"]), "n=%d" % harakat.size())
 	_check("curriculum: joined items planned", Curriculum.world_items("joined").size() >= 28)
-	# Lessons 5-17 get their items from the book in later batches: until
+	# Lessons 8-17 get their items from the book in later batches: until
 	# then they are "soon" and never playable.
 	var later_shut := true
-	for entry in Curriculum.WORLDS.slice(4):
+	for entry in Curriculum.WORLDS.slice(7):
 		if Curriculum.is_world_available(str(entry["id"])):
 			later_shut = false
-	_check("curriculum: lessons 5-17 not playable yet", later_shut)
+	_check("curriculum: lessons 8-17 not playable yet", later_shut)
 	_check("curriculum: all activity scripts exist", _activity_scripts_exist())
 
 

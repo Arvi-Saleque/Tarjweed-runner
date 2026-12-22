@@ -109,6 +109,12 @@ func _build() -> void:
 		line = "w3_hello"
 	elif world_id == Curriculum.WORLD_HARAKAT:
 		line = "w4_hello"
+	elif world_id == Curriculum.WORLD_TANWEEN:
+		line = "w5_hello"
+	elif world_id == Curriculum.WORLD_WORDS:
+		line = "w6_hello"
+	elif world_id == Curriculum.WORLD_KHARI:
+		line = "w7_hello"
 	_doel.call("say", line, "", 4.0)
 
 
@@ -241,7 +247,8 @@ func _build_suggestion() -> void:
 	var entry := Journey.recommended(world_id)
 	var revision := bool(entry.get("revision", false))
 	if Journey.world_done(world_id) and not revision:
-		var wins := {"joined": "সব বন্ধুত্ব জয়!", "muqattaat": "সব রহস্য জয়!", "harakat": "সব হরকত জয়!"}
+		var wins := {"joined": "সব বন্ধুত্ব জয়!", "muqattaat": "সব রহস্য জয়!", "harakat": "সব হরকত জয়!",
+			"tanween": "সব তানবীন জয়!", "mashq_harakat": "সব শব্দ জয়!", "khari": "সব খাড়া হরকত জয়!"}
 		box.add_child(KidUI.make_label(str(wins.get(world_id, "পুরো রাজ্য জয়!")), 30, KidUI.COL_DARK_GREEN))
 	box.add_child(KidUI.make_label("দোয়েলের রিভিশন" if revision else "পরের অভিযান", 26, KidUI.COL_SOFT))
 	var title := KidUI.make_label(str(entry.get("title", "")), 30, KidUI.COL_DARK_GREEN)

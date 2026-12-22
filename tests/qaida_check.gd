@@ -137,7 +137,7 @@ func _check_book() -> void:
 	var keys := {}
 	for row in manifest:
 		keys[str(row["key"])] = true
-	_check("book: recording manifest lists each recording once (6 signs + 14 + 84)", manifest.size() == 104 and keys.size() == 104, str(manifest.size()))
+	_check("book: recording manifest lists each recording once (lessons 1-4: 6 signs + 14 + 84; 5-7 in qaida567_check)", manifest.size() >= 104 and keys.size() == manifest.size(), str(manifest.size()))
 	var path := OS.get_environment("QAIDA_MANIFEST")
 	if not path.is_empty():
 		var f := FileAccess.open(path, FileAccess.WRITE)
@@ -214,7 +214,7 @@ func _check_sound() -> void:
 	_check("sound: World 2 stays open in a release build", Curriculum.is_world_available("joined"))
 	QaidaBook.force_preview = 1
 	_check("sound: development preview opens Worlds 3-4 as previews", Curriculum.is_world_preview("muqattaat") and Curriculum.is_world_preview("harakat"))
-	_check("sound: lessons 5-17 are not built yet", MyQaida.lesson_status(5) == "soon" and not Curriculum.is_world_available("tanween"))
+	_check("sound: lessons 8-17 are not built yet", MyQaida.lesson_status(8) == "soon" and not Curriculum.is_world_available("madd_leen"))
 	QaidaBook.force_preview = -1
 
 

@@ -28,5 +28,6 @@ branch `extreme/full-game` and is not part of this game. Keep it out of
 - Keep collision sizes and lane width (2 m) when swapping a model.
 - Before a PR run: `tests/script_check.tscn` (headless),
   `tests/adventure_check.tscn`, `tests/game_feel_check.tscn`,
-  `tests/learning_world_check.tscn`, `tests/qaida_check.tscn`.
+  `tests/learning_world_check.tscn`, `tests/qaida_check.tscn`,
+  `tests/qaida567_check.tscn`.
 - Do not change `project.godot` unless the change is needed and explained.

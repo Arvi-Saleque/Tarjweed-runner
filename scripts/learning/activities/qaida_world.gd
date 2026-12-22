@@ -1,6 +1,7 @@
 extends "res://scripts/learning/activities/join_world.gd"
-## Worlds 3 and 4 workshop: the Noorani Qaida's lesson 3 (হুরূফে মুকাত্তাআত)
-## and lesson 4 (যবর, যের, পেশ) as hands-on games, built on the World 2
+## Worlds 3-7 workshop: the Noorani Qaida's lesson 3 (হুরূফে মুকাত্তাআত),
+## lesson 4 (যবর, যের, পেশ), lesson 5 (তানবীন), lesson 6 (words) and
+## lesson 7 (খাড়া যবর, খাড়া যের, উল্টা পেশ) as hands-on games, built on the World 2
 ## workshop (its sign board, drops and 3D places). activity_id picks:
 ##
 ## World 3 (items "mq_05", see QaidaBook.MUQATTAAT)
@@ -17,6 +18,13 @@ extends "res://scripts/learning/activities/join_world.gd"
 ##   missingh    হারানো হরকত      a row like the book's with one mark missing
 ##   selfread    নিজে পড়ো         no help, no choices: read it yourself first,
 ##                               then touch it to hear it
+## Worlds 5 and 7 (items "02_ba^fathatan", "02_ba^khari_fatha") use the
+## World 4 games with their own three marks, and:
+##   pair        দুই ধ্বনির তফাত   the lesson 4 sound next to its tanween or
+##                               standing partner (بَ / بًا, بَ / بٰ): which?
+## World 6 (items "wd_07", the book's words): door, path, road and selfread
+## with whole words; stars, mqtrain and mqseparate spell a word (হিজ্জে)
+## from its marked letters, right to left.
 ##
 ## The letters inside an opening are the 28 letters with their approved
 ## recordings. An opening or a marked letter plays only its own teacher
@@ -26,7 +34,7 @@ extends "res://scripts/learning/activities/join_world.gd"
 const QaidaBook = preload("res://scripts/learning/qaida_book.gd")
 const Q_PRESETS := {"door": "cave", "path": "night", "stars": "night", "mqtrain": "station",
 	"mqseparate": "valley", "factory": "market", "compare": "yard", "road": "lane",
-	"missingh": "orchard", "selfread": "maktab"}
+	"missingh": "orchard", "selfread": "maktab", "pair": "yard"}
 const LETTER_MODES: Array[String] = ["stars", "mqtrain", "mqseparate"]
 
 ## stars / mqtrain / mqseparate: the opening of this round and its letters.
@@ -83,6 +91,8 @@ func _make_question(count: int) -> Dictionary:
 			return _q_factory()
 		"compare":
 			return _q_siblings(3)
+		"pair":
+			return _q_pair()
 		"missingh":
 			return _q_missing_mark(count)
 		"selfread":
@@ -117,7 +127,7 @@ func _q_siblings(want: int) -> Dictionary:
 	var correct_id := _pick_correct()
 	var base := ListenManager.base_id(correct_id)
 	var choices: Array[String] = [correct_id]
-	for mark in QaidaBook.MARK_ORDER:
+	for mark in QaidaBook.family_of(ListenManager.mark_of(correct_id)):
 		var id := QaidaBook.harakat_id(base, mark)
 		if choices.size() < want and _pool.has(id) and _fits_choice(id, choices):
 			choices.append(id)
@@ -136,12 +146,41 @@ func _q_factory() -> Dictionary:
 	var correct_id := _pick_correct()
 	var base := ListenManager.base_id(correct_id)
 	var choices: Array[String] = [correct_id]
-	for mark in QaidaBook.MARK_ORDER:
+	for mark in QaidaBook.family_of(ListenManager.mark_of(correct_id)):
 		var id := QaidaBook.harakat_id(base, mark)
 		if id != correct_id and _pool.has(id):
 			choices.append(id)
 	choices.shuffle()
 	_word = [base]
+	return {"correct": correct_id, "choices": choices}
+
+
+## pair: one letter, a lesson 4 mark and its tanween or standing partner
+## (بَ and بًا, or بَ and بٰ): the book's own "compare with lesson 4".
+func _q_pair() -> Dictionary:
+	var correct_id := _pick_correct()
+	var base := ListenManager.base_id(correct_id)
+	var mark := ListenManager.mark_of(correct_id)
+	var choices: Array[String] = [correct_id]
+	var partners: Array[String] = []
+	var short := QaidaBook.partner_mark(mark)
+	if not short.is_empty():
+		partners.append(QaidaBook.harakat_id(base, short))
+	else:
+		# A lesson 4 mark: its partner is the long or tanween one the pool has.
+		var at := QaidaBook.MARK_ORDER.find(mark)
+		for family in [QaidaBook.TANWEEN_ORDER, QaidaBook.KHARI_ORDER]:
+			var id := QaidaBook.harakat_id(base, str(family[maxi(0, at)]))
+			if _pool.has(id):
+				partners.append(id)
+		if partners.is_empty():
+			partners.append(QaidaBook.harakat_id(base, QaidaBook.TANWEEN_ORDER[maxi(0, at)]))
+	for id in partners:
+		if _fits_choice(id, choices) and not ListenManager.get_letter(id).is_empty():
+			choices.append(id)
+	if choices.size() < 2:
+		return _q_siblings(2)
+	choices.shuffle()
 	return {"correct": correct_id, "choices": choices}
 
 
@@ -179,13 +218,19 @@ func _q_sequence(count: int) -> Dictionary:
 	return {"correct": correct_id, "choices": choices}
 
 
+## The opening (World 3) or the word (World 6) to build: one that has at
+## least two pieces to put in order.
 func _new_opening() -> void:
 	var options: Array[String] = []
 	for id in _pool:
-		if id.begins_with("mq_") and (ListenManager.get_letter(id).get("letters", []) as Array).size() >= 2:
+		if (id.begins_with("mq_") or id.begins_with("wd_")) and (ListenManager.get_letter(id).get("letters", []) as Array).size() >= 2:
 			options.append(id)
 	if options.is_empty():
-		options = ["mq_01", "mq_06"]
+		for id in QaidaBook.word_items() if _pool.any(func(x: String) -> bool: return x.begins_with("wd_")) else ["mq_01", "mq_06"]:
+			if (ListenManager.get_letter(id).get("letters", []) as Array).size() >= 2:
+				options.append(id)
+				if options.size() >= 3:
+					break
 	_mq = options[randi() % options.size()]
 	_mq_letters.assign(ListenManager.get_letter(_mq).get("letters", []))
 	_mq_done = 0
@@ -355,7 +400,7 @@ func _draw_backdrop(ci: Control, t: float) -> void:
 				_text(ci, plain, c, 170, INK)
 				# The letter waits for its mark: drop it on the glowing letter.
 				_dash_rect(ci, Rect2(c - Vector2(120, 120), Vector2(240, 240)), Color(0.9, 0.62, 0.15, 0.5 + 0.35 * sin(t * 4.0)))
-		"compare":
+		"compare", "pair":
 			var base := ListenManager.base_id(correct)
 			_text(ci, str(ListenManager.get_letter(base).get("letter", "")), c + Vector2(0, -10), 150, Color(INK, 0.35 + 0.65 * _opened))
 			if _opened >= 1.0:
