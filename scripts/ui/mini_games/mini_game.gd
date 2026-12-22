@@ -27,6 +27,7 @@ const Mastery = preload("res://scripts/learning/mastery.gd")
 const AgePreset = preload("res://scripts/learning/age_preset.gd")
 const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const VoiceLinesScript = preload("res://scripts/learning/voice_lines.gd")
+const Tutorial = preload("res://scripts/learning/tutorial.gd")
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const SoftUIScript = preload("res://scripts/ui/premium/soft_ui.gd")
@@ -111,6 +112,11 @@ func _ready() -> void:
 	_doel.set("avoid_source", _avoid_rects)
 	if not intro_line.is_empty():
 		_doel.call("say", intro_line)
+	# The first time a child meets this game: the hand shows the move at once.
+	if Tutorial.due("game_" + activity_id):
+		Tutorial.mark("game_" + activity_id)
+		if _first_time_hand():
+			_doel.call("say_next", "tut_watch_hand", "", 3.0)
 	_layout()
 	resized.connect(_layout)
 	_next_round.call_deferred()
@@ -145,6 +151,11 @@ func _apply_text_boost() -> void:
 # =============================================================================
 
 ## Builds the backdrop and the game's pieces inside _root.
+## A game with a hands-on move shows it at once the first time (true).
+func _first_time_hand() -> bool:
+	return false
+
+
 func _build_scene() -> void:
 	pass
 

@@ -274,7 +274,9 @@ func _check_voice_lines() -> void:
 	for id in ids.keys():
 		if not VoiceLines.has_audio(id):
 			missing.append(id)
-	_check("voice: every line has its recording (%d/%d)" % [ids.size() - missing.size(), ids.size()], missing.is_empty(), str(missing))
+	# Doel's tour lines (tut_*) are new: they show as text until recorded.
+	var not_tour := missing.filter(func(id: String) -> bool: return not id.begins_with("tut_"))
+	_check("voice: every line but the new tour lines has its recording (%d/%d, %d tour lines to record)" % [ids.size() - missing.size(), ids.size(), missing.size() - not_tour.size()], not_tour.is_empty(), str(not_tour))
 	_check("voice: play() gives the recording's length", VoiceLines.play("right_1") > 0.3)
 	VoiceLines.stop()
 	await _check_doel_queue()

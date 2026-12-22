@@ -51,6 +51,8 @@ const Journey = preload("res://scripts/learning/journey.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
+const Tutorial = preload("res://scripts/learning/tutorial.gd")
+const CoachOverlayScript = preload("res://scripts/ui/coach_overlay.gd")
 
 const PLAY_SIZE := 250.0
 const PLAY_CENTER := Vector2(800, 742)
@@ -73,6 +75,8 @@ var _hero_name: Label
 var _hero_stars: Label
 var _hello: Control
 var _sound_button: Button
+var _star_plate: Control
+var _help_button: Button
 var _play: Button
 var _play_letters: Label
 var _bag_tag: Control
@@ -115,8 +119,38 @@ func _ready() -> void:
 	elif GameManager.open_stage_map_on_menu:
 		# Back from a level: show where the child is on the map.
 		_open_stage_map.call_deferred(false)
+	elif Tutorial.due("home") and Journey.done_count() == 0:
+		# A child who has not played yet: Doel shows the village first.
+		start_home_tour.call_deferred()
 	else:
 		_maybe_show_festival_story.call_deferred()
+
+
+# =============================================================================
+# Doel's home tour
+# =============================================================================
+
+## One thing at a time, with a light and a hand; the child ends it with
+## their own tap on Play (which starts the first mission).
+func start_home_tour() -> Control:
+	if has_node("CoachOverlay"):
+		return get_node("CoachOverlay")
+	var tour := CoachOverlayScript.new()
+	tour.name = "CoachOverlay"
+	tour.tour_id = "home"
+	tour.steps = [
+		{"line": "tut_home_hello", "gesture": "look"},
+		{"target": _play, "line": "tut_home_play"},
+		{"target": _badges.get("road"), "line": "tut_home_map"},
+		{"target": _badges.get("maktab"), "line": "tut_home_qaida"},
+		{"target": _badges.get("field"), "line": "tut_home_field"},
+		{"target": _star_plate, "line": "tut_home_stars", "gesture": "look"},
+		{"target": _sound_button, "line": "tut_home_sound"},
+		{"target": _help_button, "line": "tut_home_help"},
+		{"target": _play, "line": "tut_home_go", "go": true, "action": _on_play_pressed},
+	]
+	add_child(tour)
+	return tour
 
 
 # =============================================================================
@@ -170,6 +204,7 @@ func _build_top_bar() -> void:
 	_hero_stars = KidUI.make_label("", 34, Color("B8740F"))
 	box.add_child(_hero_stars)
 	_root.add_child(plate)
+	_star_plate = plate
 	# The hero's name is kept for the grown-ups' screens; hidden here.
 	_hero_name = KidUI.make_label("", 2, KidUI.COL_DARK_GREEN)
 	_hero_name.visible = false
@@ -204,6 +239,15 @@ func _build_top_bar() -> void:
 	_festival_badge.position = Vector2(560, 10)
 	_festival_badge.size = Vector2(480, 80)
 	_root.add_child(_festival_badge)
+
+	# Doel's ?: plays the home tour again ("how do I play?").
+	_help_button = KidUI.make_round_button("help", 92, Color("E8892B"))
+	_help_button.name = "Help"
+	_help_button.position = Vector2(1238, 26)
+	_help_button.pressed.connect(func() -> void:
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		start_home_tour())
+	_root.add_child(_help_button)
 
 	# Sound on/off: one tap, a speaker picture.
 	_sound_button = KidUI.make_round_button("sound_on", 92, Color("5E9CC2"))
@@ -571,7 +615,10 @@ func _open_hero_creator() -> void:
 	creator.set_script(HeroCreatorScript)
 	creator.connect("done", func() -> void:
 		_refresh()
-		_maybe_show_festival_story.call_deferred())
+		if Tutorial.due("home"):
+			start_home_tour.call_deferred()
+		else:
+			_maybe_show_festival_story.call_deferred())
 	add_child(creator)
 
 

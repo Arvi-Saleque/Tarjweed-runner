@@ -75,6 +75,14 @@ func say_next(id: String, letter_id: String = "", seconds: float = 3.4) -> void:
 
 
 ## True while one of Doel's recordings plays or lines wait in her queue.
+## Quiet now: no line, nothing waiting (a tour of Doel's takes over).
+func hush() -> void:
+	_queue.clear()
+	_talk_until = 0.0
+	_bubble.visible = false
+	VoiceLines.stop()
+
+
 func is_busy() -> bool:
 	return not _queue.is_empty() or VoiceLines.is_playing()
 
