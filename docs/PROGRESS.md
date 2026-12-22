@@ -131,23 +131,26 @@ World ৫ তানবীন (১৬ মিশন), World ৬ শব্দ (১�
 
 ## টেস্ট
 
-প্রতিটা PR-এর আগে সব টেস্ট চলে। এই PR-এর ফল:
+প্রতিটা PR-এর আগে সব টেস্ট চলে। এই PR-এর (#59) ফল:
 
 | টেস্ট | ফল |
 |---|---|
 | script_check | ১৮৮টা স্ক্রিপ্ট লোড, ০ ফেল |
-| tutorial_check (নতুন: দোয়েলের ট্যুর আর "গেমের যাত্রা") | ৫৫/০ |
-| learning_world_check unit | ৬৩/০ |
-| learning_input_check | ৩২০/০ |
+| tutorial_check | ৫৫/০ |
+| learning_world_check unit (দোয়েলের ৩৭৯/৩৭৯ রেকর্ডিং সহ) | ৬৩/০ |
+| learning_input_check | ৩১৮/২; ফেল দুটো বেলুন খেলার, আলাদা করে দুবার চালালে ২৫/০ (সময়ের কারণে মাঝে মাঝে হয়) |
 | learning_world_check খেলা | ৫৬/০ |
 | মিশন World ১ | ১০৬/০ |
 | মিশন World ২–৪ (নানা বাহনে) | ১৮৮/০ |
-| মিশন World ৫–৭ (নানা বাহনে) | ১৮৯/০ |
+| মিশন World ৫–৭ (নানা বাহনে, নতুন আরবি শব্দ সহ) | ১৮৯/০ |
 | world2_check | ৭৬/০ |
 | qaida_check | ১১১/০ |
 | qaida567_check | ১৪১/০ |
 | game_feel_check | ১৪/০ |
 | adventure_check | ৭৫/০ |
+
+### আরবি রেকর্ডিং শোনার ভিডিও
+- নতুন ২৪৫টা রেকর্ডিং পরপর বাজে, প্রতিটার সাথে আরবি লেখা, নাম, সবক আর পাতা (৬ মিনিট ৪৪ সেকেন্ড): `/mnt/project-files/tajweed-runner/arabic1/arabic-245-listen.mp4`।
 
 ### টিউটোরিয়ালের ভিডিও আর ছবি
 - `tests/tutorial_demo.gd` থেকে বানানো ভিডিও: `/mnt/project-files/tajweed-runner/tutorial1/tutorial-demo.mp4` (২ মিনিট ৫২ সেকেন্ড)। ছবি `tutorial1/`-এ।

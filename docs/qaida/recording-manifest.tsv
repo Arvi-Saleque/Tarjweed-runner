@@ -1,330 +1,330 @@
 key	arabic	lesson	page	kind	file	status
-l01_hamza	ء	1	2	book sign: হামযা	res://assets/Audio/qaida/l01_hamza.ogg	missing
-l01_ya_barree	ے	1	2	book sign: ইয়া (বইয়ের শেষের রূপ)	res://assets/Audio/qaida/l01_ya_barree.ogg	missing
-l02_ta_marbuta	ة	2	4	book sign: গোল তা	res://assets/Audio/qaida/l02_ta_marbuta.ogg	missing
-l02_hamza_on_alif	أ	2	5	book sign: আলিফের উপর হামযা	res://assets/Audio/qaida/l02_hamza_on_alif.ogg	missing
-l02_hamza_on_waw	ؤ	2	5	book sign: ওয়াওয়ের উপর হামযা	res://assets/Audio/qaida/l02_hamza_on_waw.ogg	missing
-l02_hamza_on_ya	ئ	2	5	book sign: ইয়ার উপর হামযা	res://assets/Audio/qaida/l02_hamza_on_ya.ogg	missing
-l03_mq_01_alm	الٓمّٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_01_alm.ogg	missing
-l03_mq_02_alms	الٓمّٓصٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_02_alms.ogg	missing
-l03_mq_03_alr	الٓرٰ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_03_alr.ogg	missing
-l03_mq_04_almr	الٓمّٓرٰ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_04_almr.ogg	missing
-l03_mq_05_khyas	كٓهٰيٰعٓصٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_05_khyas.ogg	missing
-l03_mq_06_th	طٰهٰ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_06_th.ogg	missing
-l03_mq_07_tsm	طٰسٓمّٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_07_tsm.ogg	missing
-l03_mq_08_ts	طٰسٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_08_ts.ogg	missing
-l03_mq_09_ys	يٰسٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_09_ys.ogg	missing
-l03_mq_10_s	صٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_10_s.ogg	missing
-l03_mq_11_hm	حٰمٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_11_hm.ogg	missing
-l03_mq_12_hm_asq	حٰمٓ عٓسٓقٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_12_hm_asq.ogg	missing
-l03_mq_13_q	قٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_13_q.ogg	missing
-l03_mq_14_n	نٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_14_n.ogg	missing
-l04_01_alif_fatha	اَ	4	6	harakat: যবর	res://assets/Audio/qaida/l04_01_alif_fatha.ogg	missing
-l04_01_alif_kasra	اِ	4	6	harakat: যের	res://assets/Audio/qaida/l04_01_alif_kasra.ogg	missing
-l04_01_alif_damma	اُ	4	6	harakat: পেশ	res://assets/Audio/qaida/l04_01_alif_damma.ogg	missing
-l04_27_ha_fatha	هَ	4	6	harakat: যবর	res://assets/Audio/qaida/l04_27_ha_fatha.ogg	missing
-l04_27_ha_kasra	هِ	4	6	harakat: যের	res://assets/Audio/qaida/l04_27_ha_kasra.ogg	missing
-l04_27_ha_damma	هُ	4	6	harakat: পেশ	res://assets/Audio/qaida/l04_27_ha_damma.ogg	missing
-l04_18_ain_fatha	عَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_18_ain_fatha.ogg	missing
-l04_18_ain_kasra	عِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_18_ain_kasra.ogg	missing
-l04_18_ain_damma	عُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_18_ain_damma.ogg	missing
-l04_06_hha_fatha	حَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_06_hha_fatha.ogg	missing
-l04_06_hha_kasra	حِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_06_hha_kasra.ogg	missing
-l04_06_hha_damma	حُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_06_hha_damma.ogg	missing
-l04_19_ghain_fatha	غَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_19_ghain_fatha.ogg	missing
-l04_19_ghain_kasra	غِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_19_ghain_kasra.ogg	missing
-l04_19_ghain_damma	غُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_19_ghain_damma.ogg	missing
-l04_07_kha_fatha	خَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_07_kha_fatha.ogg	missing
-l04_07_kha_kasra	خِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_07_kha_kasra.ogg	missing
-l04_07_kha_damma	خُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_07_kha_damma.ogg	missing
-l04_21_qaf_fatha	قَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_21_qaf_fatha.ogg	missing
-l04_21_qaf_kasra	قِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_21_qaf_kasra.ogg	missing
-l04_21_qaf_damma	قُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_21_qaf_damma.ogg	missing
-l04_22_kaf_fatha	كَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_22_kaf_fatha.ogg	missing
-l04_22_kaf_kasra	كِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_22_kaf_kasra.ogg	missing
-l04_22_kaf_damma	كُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_22_kaf_damma.ogg	missing
-l04_05_jim_fatha	جَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_05_jim_fatha.ogg	missing
-l04_05_jim_kasra	جِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_05_jim_kasra.ogg	missing
-l04_05_jim_damma	جُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_05_jim_damma.ogg	missing
-l04_13_shin_fatha	شَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_13_shin_fatha.ogg	missing
-l04_13_shin_kasra	شِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_13_shin_kasra.ogg	missing
-l04_13_shin_damma	شُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_13_shin_damma.ogg	missing
-l04_28_ya_fatha	يَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_28_ya_fatha.ogg	missing
-l04_28_ya_kasra	يِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_28_ya_kasra.ogg	missing
-l04_28_ya_damma	يُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_28_ya_damma.ogg	missing
-l04_15_dad_fatha	ضَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_15_dad_fatha.ogg	missing
-l04_15_dad_kasra	ضِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_15_dad_kasra.ogg	missing
-l04_15_dad_damma	ضُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_15_dad_damma.ogg	missing
-l04_23_lam_fatha	لَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_23_lam_fatha.ogg	missing
-l04_23_lam_kasra	لِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_23_lam_kasra.ogg	missing
-l04_23_lam_damma	لُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_23_lam_damma.ogg	missing
-l04_25_nun_fatha	نَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_25_nun_fatha.ogg	missing
-l04_25_nun_kasra	نِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_25_nun_kasra.ogg	missing
-l04_25_nun_damma	نُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_25_nun_damma.ogg	missing
-l04_10_ra_fatha	رَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_10_ra_fatha.ogg	missing
-l04_10_ra_kasra	رِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_10_ra_kasra.ogg	missing
-l04_10_ra_damma	رُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_10_ra_damma.ogg	missing
-l04_16_taa_fatha	طَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_16_taa_fatha.ogg	missing
-l04_16_taa_kasra	طِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_16_taa_kasra.ogg	missing
-l04_16_taa_damma	طُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_16_taa_damma.ogg	missing
-l04_08_dal_fatha	دَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_08_dal_fatha.ogg	missing
-l04_08_dal_kasra	دِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_08_dal_kasra.ogg	missing
-l04_08_dal_damma	دُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_08_dal_damma.ogg	missing
-l04_03_ta_fatha	تَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_03_ta_fatha.ogg	missing
-l04_03_ta_kasra	تِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_03_ta_kasra.ogg	missing
-l04_03_ta_damma	تُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_03_ta_damma.ogg	missing
-l04_14_sad_fatha	صَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_14_sad_fatha.ogg	missing
-l04_14_sad_kasra	صِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_14_sad_kasra.ogg	missing
-l04_14_sad_damma	صُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_14_sad_damma.ogg	missing
-l04_12_sin_fatha	سَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_12_sin_fatha.ogg	missing
-l04_12_sin_kasra	سِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_12_sin_kasra.ogg	missing
-l04_12_sin_damma	سُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_12_sin_damma.ogg	missing
-l04_11_zay_fatha	زَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_11_zay_fatha.ogg	missing
-l04_11_zay_kasra	زِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_11_zay_kasra.ogg	missing
-l04_11_zay_damma	زُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_11_zay_damma.ogg	missing
-l04_17_zaa_fatha	ظَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_17_zaa_fatha.ogg	missing
-l04_17_zaa_kasra	ظِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_17_zaa_kasra.ogg	missing
-l04_17_zaa_damma	ظُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_17_zaa_damma.ogg	missing
-l04_09_dhal_fatha	ذَ	4	8	harakat: যবর	res://assets/Audio/qaida/l04_09_dhal_fatha.ogg	missing
-l04_09_dhal_kasra	ذِ	4	8	harakat: যের	res://assets/Audio/qaida/l04_09_dhal_kasra.ogg	missing
-l04_09_dhal_damma	ذُ	4	8	harakat: পেশ	res://assets/Audio/qaida/l04_09_dhal_damma.ogg	missing
-l04_04_tha_fatha	ثَ	4	8	harakat: যবর	res://assets/Audio/qaida/l04_04_tha_fatha.ogg	missing
-l04_04_tha_kasra	ثِ	4	8	harakat: যের	res://assets/Audio/qaida/l04_04_tha_kasra.ogg	missing
-l04_04_tha_damma	ثُ	4	8	harakat: পেশ	res://assets/Audio/qaida/l04_04_tha_damma.ogg	missing
-l04_20_fa_fatha	فَ	4	8	harakat: যবর	res://assets/Audio/qaida/l04_20_fa_fatha.ogg	missing
-l04_20_fa_kasra	فِ	4	8	harakat: যের	res://assets/Audio/qaida/l04_20_fa_kasra.ogg	missing
-l04_20_fa_damma	فُ	4	8	harakat: পেশ	res://assets/Audio/qaida/l04_20_fa_damma.ogg	missing
-l04_26_waw_fatha	وَ	4	8	harakat: যবর	res://assets/Audio/qaida/l04_26_waw_fatha.ogg	missing
-l04_26_waw_kasra	وِ	4	8	harakat: যের	res://assets/Audio/qaida/l04_26_waw_kasra.ogg	missing
-l04_26_waw_damma	وُ	4	8	harakat: পেশ	res://assets/Audio/qaida/l04_26_waw_damma.ogg	missing
-l04_02_ba_fatha	بَ	4	8	harakat: যবর	res://assets/Audio/qaida/l04_02_ba_fatha.ogg	missing
-l04_02_ba_kasra	بِ	4	8	harakat: যের	res://assets/Audio/qaida/l04_02_ba_kasra.ogg	missing
-l04_02_ba_damma	بُ	4	8	harakat: পেশ	res://assets/Audio/qaida/l04_02_ba_damma.ogg	missing
-l04_24_mim_fatha	مَ	4	8	harakat: যবর	res://assets/Audio/qaida/l04_24_mim_fatha.ogg	missing
-l04_24_mim_kasra	مِ	4	8	harakat: যের	res://assets/Audio/qaida/l04_24_mim_kasra.ogg	missing
-l04_24_mim_damma	مُ	4	8	harakat: পেশ	res://assets/Audio/qaida/l04_24_mim_damma.ogg	missing
-l05_24_mim_fathatan	مًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_24_mim_fathatan.ogg	missing
-l05_24_mim_kasratan	مٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_24_mim_kasratan.ogg	missing
-l05_24_mim_dammatan	مٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_24_mim_dammatan.ogg	missing
-l05_02_ba_fathatan	بًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_02_ba_fathatan.ogg	missing
-l05_02_ba_kasratan	بٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_02_ba_kasratan.ogg	missing
-l05_02_ba_dammatan	بٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_02_ba_dammatan.ogg	missing
-l05_26_waw_fathatan	وًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_26_waw_fathatan.ogg	missing
-l05_26_waw_kasratan	وٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_26_waw_kasratan.ogg	missing
-l05_26_waw_dammatan	وٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_26_waw_dammatan.ogg	missing
-l05_20_fa_fathatan	فًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_20_fa_fathatan.ogg	missing
-l05_20_fa_kasratan	فٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_20_fa_kasratan.ogg	missing
-l05_20_fa_dammatan	فٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_20_fa_dammatan.ogg	missing
-l05_04_tha_fathatan	ثًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_04_tha_fathatan.ogg	missing
-l05_04_tha_kasratan	ثٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_04_tha_kasratan.ogg	missing
-l05_04_tha_dammatan	ثٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_04_tha_dammatan.ogg	missing
-l05_09_dhal_fathatan	ذًى	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_09_dhal_fathatan.ogg	missing
-l05_09_dhal_kasratan	ذٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_09_dhal_kasratan.ogg	missing
-l05_09_dhal_dammatan	ذٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_09_dhal_dammatan.ogg	missing
-l05_17_zaa_fathatan	ظًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_17_zaa_fathatan.ogg	missing
-l05_17_zaa_kasratan	ظٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_17_zaa_kasratan.ogg	missing
-l05_17_zaa_dammatan	ظٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_17_zaa_dammatan.ogg	missing
-l05_11_zay_fathatan	زًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_11_zay_fathatan.ogg	missing
-l05_11_zay_kasratan	زٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_11_zay_kasratan.ogg	missing
-l05_11_zay_dammatan	زٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_11_zay_dammatan.ogg	missing
-l05_12_sin_fathatan	سًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_12_sin_fathatan.ogg	missing
-l05_12_sin_kasratan	سٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_12_sin_kasratan.ogg	missing
-l05_12_sin_dammatan	سٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_12_sin_dammatan.ogg	missing
-l05_14_sad_fathatan	صًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_14_sad_fathatan.ogg	missing
-l05_14_sad_kasratan	صٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_14_sad_kasratan.ogg	missing
-l05_14_sad_dammatan	صٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_14_sad_dammatan.ogg	missing
-l05_03_ta_fathatan	ةً	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_03_ta_fathatan.ogg	missing
-l05_03_ta_kasratan	تٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_03_ta_kasratan.ogg	missing
-l05_03_ta_dammatan	تٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_03_ta_dammatan.ogg	missing
-l05_08_dal_fathatan	دًى	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_08_dal_fathatan.ogg	missing
-l05_08_dal_kasratan	دٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_08_dal_kasratan.ogg	missing
-l05_08_dal_dammatan	دٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_08_dal_dammatan.ogg	missing
-l05_16_taa_fathatan	طًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_16_taa_fathatan.ogg	missing
-l05_16_taa_kasratan	طٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_16_taa_kasratan.ogg	missing
-l05_16_taa_dammatan	طٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_16_taa_dammatan.ogg	missing
-l05_10_ra_fathatan	رًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_10_ra_fathatan.ogg	missing
-l05_10_ra_kasratan	رٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_10_ra_kasratan.ogg	missing
-l05_10_ra_dammatan	رٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_10_ra_dammatan.ogg	missing
-l05_25_nun_fathatan	نًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_25_nun_fathatan.ogg	missing
-l05_25_nun_kasratan	نٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_25_nun_kasratan.ogg	missing
-l05_25_nun_dammatan	نٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_25_nun_dammatan.ogg	missing
-l05_23_lam_fathatan	لًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_23_lam_fathatan.ogg	missing
-l05_23_lam_kasratan	لٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_23_lam_kasratan.ogg	missing
-l05_23_lam_dammatan	لٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_23_lam_dammatan.ogg	missing
-l05_15_dad_fathatan	ضًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_15_dad_fathatan.ogg	missing
-l05_15_dad_kasratan	ضٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_15_dad_kasratan.ogg	missing
-l05_15_dad_dammatan	ضٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_15_dad_dammatan.ogg	missing
-l05_28_ya_fathatan	يًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_28_ya_fathatan.ogg	missing
-l05_28_ya_kasratan	يٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_28_ya_kasratan.ogg	missing
-l05_28_ya_dammatan	يٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_28_ya_dammatan.ogg	missing
-l05_13_shin_fathatan	شًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_13_shin_fathatan.ogg	missing
-l05_13_shin_kasratan	شٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_13_shin_kasratan.ogg	missing
-l05_13_shin_dammatan	شٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_13_shin_dammatan.ogg	missing
-l05_05_jim_fathatan	جًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_05_jim_fathatan.ogg	missing
-l05_05_jim_kasratan	جٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_05_jim_kasratan.ogg	missing
-l05_05_jim_dammatan	جٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_05_jim_dammatan.ogg	missing
-l05_22_kaf_fathatan	كًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_22_kaf_fathatan.ogg	missing
-l05_22_kaf_kasratan	كٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_22_kaf_kasratan.ogg	missing
-l05_22_kaf_dammatan	كٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_22_kaf_dammatan.ogg	missing
-l05_21_qaf_fathatan	قًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_21_qaf_fathatan.ogg	missing
-l05_21_qaf_kasratan	قٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_21_qaf_kasratan.ogg	missing
-l05_21_qaf_dammatan	قٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_21_qaf_dammatan.ogg	missing
-l05_07_kha_fathatan	خًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_07_kha_fathatan.ogg	missing
-l05_07_kha_kasratan	خٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_07_kha_kasratan.ogg	missing
-l05_07_kha_dammatan	خٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_07_kha_dammatan.ogg	missing
-l05_19_ghain_fathatan	غًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_19_ghain_fathatan.ogg	missing
-l05_19_ghain_kasratan	غٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_19_ghain_kasratan.ogg	missing
-l05_19_ghain_dammatan	غٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_19_ghain_dammatan.ogg	missing
-l05_06_hha_fathatan	حًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_06_hha_fathatan.ogg	missing
-l05_06_hha_kasratan	حٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_06_hha_kasratan.ogg	missing
-l05_06_hha_dammatan	حٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_06_hha_dammatan.ogg	missing
-l05_18_ain_fathatan	عًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_18_ain_fathatan.ogg	missing
-l05_18_ain_kasratan	عٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_18_ain_kasratan.ogg	missing
-l05_18_ain_dammatan	عٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_18_ain_dammatan.ogg	missing
-l05_27_ha_fathatan	هًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_27_ha_fathatan.ogg	missing
-l05_27_ha_kasratan	هٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_27_ha_kasratan.ogg	missing
-l05_27_ha_dammatan	هٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_27_ha_dammatan.ogg	missing
-l05_01_alif_fathatan	ءً	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_01_alif_fathatan.ogg	missing
-l05_01_alif_kasratan	ءٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_01_alif_kasratan.ogg	missing
-l05_01_alif_dammatan	ءٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_01_alif_dammatan.ogg	missing
-l06_w01	اَبَدًا	6	10	word, read whole: আলিফ যবর, বা যবর, দাল দুই যবর	res://assets/Audio/qaida/l06_w01.ogg	missing
-l06_w02	اَحَدٌ	6	10	word, read whole: আলিফ যবর, পেট কাটা হা যবর, দাল দুই পেশ	res://assets/Audio/qaida/l06_w02.ogg	missing
-l06_w03	اَخَذَ	6	10	word, read whole: আলিফ যবর, খা যবর, জাল যবর	res://assets/Audio/qaida/l06_w03.ogg	missing
-l06_w04	اَذِنَ	6	10	word, read whole: আলিফ যবর, জাল যের, নুন যবর	res://assets/Audio/qaida/l06_w04.ogg	missing
-l06_w05	اَمَرَ	6	10	word, read whole: আলিফ যবর, মিম যবর, রা যবর	res://assets/Audio/qaida/l06_w05.ogg	missing
-l06_w06	اَنَا	6	10	word, read whole: আলিফ যবর, নুন যবর, আলিফ	res://assets/Audio/qaida/l06_w06.ogg	missing
-l06_w07	بَخِلَ	6	10	word, read whole: বা যবর, খা যের, লাম যবর	res://assets/Audio/qaida/l06_w07.ogg	missing
-l06_w08	بَرَرَةٍ	6	10	word, read whole: বা যবর, রা যবর, রা যবর, গোল তা দুই যের	res://assets/Audio/qaida/l06_w08.ogg	missing
-l06_w09	جَعَلَ	6	10	word, read whole: জিম যবর, আইন যবর, লাম যবর	res://assets/Audio/qaida/l06_w09.ogg	missing
-l06_w10	جَمَعَ	6	10	word, read whole: জিম যবর, মিম যবর, আইন যবর	res://assets/Audio/qaida/l06_w10.ogg	missing
-l06_w11	حَسَدَ	6	10	word, read whole: পেট কাটা হা যবর, সিন যবর, দাল যবর	res://assets/Audio/qaida/l06_w11.ogg	missing
-l06_w12	حَشَرَ	6	10	word, read whole: পেট কাটা হা যবর, শিন যবর, রা যবর	res://assets/Audio/qaida/l06_w12.ogg	missing
-l06_w13	خَشِيَ	6	10	word, read whole: খা যবর, শিন যের, ইয়া যবর	res://assets/Audio/qaida/l06_w13.ogg	missing
-l06_w14	خَلَقَ	6	10	word, read whole: খা যবর, লাম যবর, ক্বাফ যবর	res://assets/Audio/qaida/l06_w14.ogg	missing
-l06_w15	خُلِقَ	6	10	word, read whole: খা পেশ, লাম যের, ক্বাফ যবর	res://assets/Audio/qaida/l06_w15.ogg	missing
-l06_w16	ذَكَرَ	6	10	word, read whole: জাল যবর, কাফ যবর, রা যবর	res://assets/Audio/qaida/l06_w16.ogg	missing
-l06_w17	رَفَعَ	6	10	word, read whole: রা যবর, ফা যবর, আইন যবর	res://assets/Audio/qaida/l06_w17.ogg	missing
-l06_w18	رَقَبَةٍ	6	10	word, read whole: রা যবর, ক্বাফ যবর, বা যবর, গোল তা দুই যের	res://assets/Audio/qaida/l06_w18.ogg	missing
-l06_w19	سُرُرٌ	6	10	word, read whole: সিন পেশ, রা পেশ, রা দুই পেশ	res://assets/Audio/qaida/l06_w19.ogg	missing
-l06_w20	سَفَرَةٍ	6	10	word, read whole: সিন যবর, ফা যবর, রা যবর, গোল তা দুই যের	res://assets/Audio/qaida/l06_w20.ogg	missing
-l06_w21	صُحُفًا	6	10	word, read whole: সোয়াদ পেশ, পেট কাটা হা পেশ, ফা দুই যবর	res://assets/Audio/qaida/l06_w21.ogg	missing
-l06_w22	وَسَطًا	6	10	word, read whole: ওয়াও যবর, সিন যবর, তোয়া দুই যবর	res://assets/Audio/qaida/l06_w22.ogg	missing
-l06_w23	طَبَقٍ	6	10	word, read whole: তোয়া যবর, বা যবর, ক্বাফ দুই যের	res://assets/Audio/qaida/l06_w23.ogg	missing
-l06_w24	طَبَقًا	6	10	word, read whole: তোয়া যবর, বা যবর, ক্বাফ দুই যবর	res://assets/Audio/qaida/l06_w24.ogg	missing
-l06_w25	طُوًى	6	10	word, read whole: তোয়া পেশ, ওয়াও দুই যবর	res://assets/Audio/qaida/l06_w25.ogg	missing
-l06_w26	عَبَسَ	6	10	word, read whole: আইন যবর, বা যবর, সিন যবর	res://assets/Audio/qaida/l06_w26.ogg	missing
-l06_w27	عَدَلَ	6	10	word, read whole: আইন যবর, দাল যবর, লাম যবর	res://assets/Audio/qaida/l06_w27.ogg	missing
-l06_w28	عَلَقٍ	6	10	word, read whole: আইন যবর, লাম যবর, ক্বাফ দুই যের	res://assets/Audio/qaida/l06_w28.ogg	missing
-l06_w29	عَمَدٍ	6	10	word, read whole: আইন যবর, মিম যবর, দাল দুই যের	res://assets/Audio/qaida/l06_w29.ogg	missing
-l06_w30	عِنَبًا	6	10	word, read whole: আইন যের, নুন যবর, বা দুই যবর	res://assets/Audio/qaida/l06_w30.ogg	missing
-l06_w31	غَبَرَةٌ	6	11	word, read whole: গাইন যবর, বা যবর, রা যবর, গোল তা দুই পেশ	res://assets/Audio/qaida/l06_w31.ogg	missing
-l06_w32	فَعَلَ	6	11	word, read whole: ফা যবর, আইন যবর, লাম যবর	res://assets/Audio/qaida/l06_w32.ogg	missing
-l06_w33	قَتَرَةٌ	6	11	word, read whole: ক্বাফ যবর, তা যবর, রা যবর, গোল তা দুই পেশ	res://assets/Audio/qaida/l06_w33.ogg	missing
-l06_w34	قُتِلَ	6	11	word, read whole: ক্বাফ পেশ, তা যের, লাম যবর	res://assets/Audio/qaida/l06_w34.ogg	missing
-l06_w35	قَدَرَ	6	11	word, read whole: ক্বাফ যবর, দাল যবর, রা যবর	res://assets/Audio/qaida/l06_w35.ogg	missing
-l06_w36	قُرِئَ	6	11	word, read whole: ক্বাফ পেশ, রা যের, ইয়ার উপর হামযা যবর	res://assets/Audio/qaida/l06_w36.ogg	missing
-l06_w37	قَسَمٌ	6	11	word, read whole: ক্বাফ যবর, সিন যবর, মিম দুই পেশ	res://assets/Audio/qaida/l06_w37.ogg	missing
-l06_w38	كَبَدٍ	6	11	word, read whole: কাফ যবর, বা যবর, দাল দুই যের	res://assets/Audio/qaida/l06_w38.ogg	missing
-l06_w39	كُتُبٌ	6	11	word, read whole: কাফ পেশ, তা পেশ, বা দুই পেশ	res://assets/Audio/qaida/l06_w39.ogg	missing
-l06_w40	كَسَبَ	6	11	word, read whole: কাফ যবর, সিন যবর, বা যবর	res://assets/Audio/qaida/l06_w40.ogg	missing
-l06_w41	كَفَرَ	6	11	word, read whole: কাফ যবর, ফা যবর, রা যবর	res://assets/Audio/qaida/l06_w41.ogg	missing
-l06_w42	كُفُوًا	6	11	word, read whole: কাফ পেশ, ফা পেশ, ওয়াও দুই যবর	res://assets/Audio/qaida/l06_w42.ogg	missing
-l06_w43	لُبَدًا	6	11	word, read whole: লাম পেশ, বা যবর, দাল দুই যবর	res://assets/Audio/qaida/l06_w43.ogg	missing
-l06_w44	لُمَزَةٍ	6	11	word, read whole: লাম পেশ, মিম যবর, যা যবর, গোল তা দুই যের	res://assets/Audio/qaida/l06_w44.ogg	missing
-l06_w45	لَهَبٍ	6	11	word, read whole: লাম যবর, গোল হা যবর, বা দুই যের	res://assets/Audio/qaida/l06_w45.ogg	missing
-l06_w46	مَسَدٍ	6	11	word, read whole: মিম যবর, সিন যবর, দাল দুই যের	res://assets/Audio/qaida/l06_w46.ogg	missing
-l06_w47	نَخِرَةً	6	11	word, read whole: নুন যবর, খা যের, রা যবর, গোল তা দুই যবর	res://assets/Audio/qaida/l06_w47.ogg	missing
-l06_w48	وَجَدَ	6	11	word, read whole: ওয়াও যবর, জিম যবর, দাল যবর	res://assets/Audio/qaida/l06_w48.ogg	missing
-l06_w49	وَسَقَ	6	11	word, read whole: ওয়াও যবর, সিন যবর, ক্বাফ যবর	res://assets/Audio/qaida/l06_w49.ogg	missing
-l06_w50	وَقَبَ	6	11	word, read whole: ওয়াও যবর, ক্বাফ যবর, বা যবর	res://assets/Audio/qaida/l06_w50.ogg	missing
-l06_w51	وَلَدَ	6	11	word, read whole: ওয়াও যবর, লাম যবর, দাল যবর	res://assets/Audio/qaida/l06_w51.ogg	missing
-l06_w52	وَهَبَ	6	11	word, read whole: ওয়াও যবর, গোল হা যবর, বা যবর	res://assets/Audio/qaida/l06_w52.ogg	missing
-l06_w53	هُمَزَةٍ	6	11	word, read whole: গোল হা পেশ, মিম যবর, যা যবর, গোল তা দুই যের	res://assets/Audio/qaida/l06_w53.ogg	missing
-l06_w54	هُدًى	6	11	word, read whole: গোল হা পেশ, দাল দুই যবর	res://assets/Audio/qaida/l06_w54.ogg	missing
-l07_02_ba_khari_fatha	بٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_02_ba_khari_fatha.ogg	missing
-l07_02_ba_khari_kasra	بٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_02_ba_khari_kasra.ogg	missing
-l07_02_ba_ulta_pesh	بٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_02_ba_ulta_pesh.ogg	missing
-l07_28_ya_khari_fatha	يٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_28_ya_khari_fatha.ogg	missing
-l07_28_ya_khari_kasra	يٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_28_ya_khari_kasra.ogg	missing
-l07_28_ya_ulta_pesh	يٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_28_ya_ulta_pesh.ogg	missing
-l07_10_ra_khari_fatha	رٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_10_ra_khari_fatha.ogg	missing
-l07_10_ra_khari_kasra	رٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_10_ra_khari_kasra.ogg	missing
-l07_10_ra_ulta_pesh	رٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_10_ra_ulta_pesh.ogg	missing
-l07_24_mim_khari_fatha	مٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_24_mim_khari_fatha.ogg	missing
-l07_24_mim_khari_kasra	مٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_24_mim_khari_kasra.ogg	missing
-l07_24_mim_ulta_pesh	مٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_24_mim_ulta_pesh.ogg	missing
-l07_23_lam_khari_fatha	لٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_23_lam_khari_fatha.ogg	missing
-l07_23_lam_khari_kasra	لٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_23_lam_khari_kasra.ogg	missing
-l07_23_lam_ulta_pesh	لٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_23_lam_ulta_pesh.ogg	missing
-l07_26_waw_khari_fatha	وٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_26_waw_khari_fatha.ogg	missing
-l07_26_waw_khari_kasra	وٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_26_waw_khari_kasra.ogg	missing
-l07_26_waw_ulta_pesh	وٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_26_waw_ulta_pesh.ogg	missing
-l07_25_nun_khari_fatha	نٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_25_nun_khari_fatha.ogg	missing
-l07_25_nun_khari_kasra	نٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_25_nun_khari_kasra.ogg	missing
-l07_25_nun_ulta_pesh	نٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_25_nun_ulta_pesh.ogg	missing
-l07_hamza_khari_fatha	ءٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_hamza_khari_fatha.ogg	missing
-l07_hamza_khari_kasra	ءٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_hamza_khari_kasra.ogg	missing
-l07_hamza_ulta_pesh	ءٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_hamza_ulta_pesh.ogg	missing
-l07_27_ha_khari_fatha	هٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_27_ha_khari_fatha.ogg	missing
-l07_27_ha_khari_kasra	هٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_27_ha_khari_kasra.ogg	missing
-l07_27_ha_ulta_pesh	هٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_27_ha_ulta_pesh.ogg	missing
-l07_18_ain_khari_fatha	عٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_18_ain_khari_fatha.ogg	missing
-l07_18_ain_khari_kasra	عٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_18_ain_khari_kasra.ogg	missing
-l07_18_ain_ulta_pesh	عٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_18_ain_ulta_pesh.ogg	missing
-l07_19_ghain_khari_fatha	غٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_19_ghain_khari_fatha.ogg	missing
-l07_19_ghain_khari_kasra	غٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_19_ghain_khari_kasra.ogg	missing
-l07_19_ghain_ulta_pesh	غٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_19_ghain_ulta_pesh.ogg	missing
-l07_06_hha_khari_fatha	حٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_06_hha_khari_fatha.ogg	missing
-l07_06_hha_khari_kasra	حٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_06_hha_khari_kasra.ogg	missing
-l07_06_hha_ulta_pesh	حٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_06_hha_ulta_pesh.ogg	missing
-l07_07_kha_khari_fatha	خٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_07_kha_khari_fatha.ogg	missing
-l07_07_kha_khari_kasra	خٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_07_kha_khari_kasra.ogg	missing
-l07_07_kha_ulta_pesh	خٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_07_kha_ulta_pesh.ogg	missing
-l07_03_ta_khari_fatha	تٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_03_ta_khari_fatha.ogg	missing
-l07_03_ta_khari_kasra	تٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_03_ta_khari_kasra.ogg	missing
-l07_03_ta_ulta_pesh	تٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_03_ta_ulta_pesh.ogg	missing
-l07_04_tha_khari_fatha	ثٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_04_tha_khari_fatha.ogg	missing
-l07_04_tha_khari_kasra	ثٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_04_tha_khari_kasra.ogg	missing
-l07_04_tha_ulta_pesh	ثٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_04_tha_ulta_pesh.ogg	missing
-l07_05_jim_khari_fatha	جٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_05_jim_khari_fatha.ogg	missing
-l07_05_jim_khari_kasra	جٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_05_jim_khari_kasra.ogg	missing
-l07_05_jim_ulta_pesh	جٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_05_jim_ulta_pesh.ogg	missing
-l07_08_dal_khari_fatha	دٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_08_dal_khari_fatha.ogg	missing
-l07_08_dal_khari_kasra	دٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_08_dal_khari_kasra.ogg	missing
-l07_08_dal_ulta_pesh	دٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_08_dal_ulta_pesh.ogg	missing
-l07_09_dhal_khari_fatha	ذٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_09_dhal_khari_fatha.ogg	missing
-l07_09_dhal_khari_kasra	ذٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_09_dhal_khari_kasra.ogg	missing
-l07_09_dhal_ulta_pesh	ذٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_09_dhal_ulta_pesh.ogg	missing
-l07_11_zay_khari_fatha	زٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_11_zay_khari_fatha.ogg	missing
-l07_11_zay_khari_kasra	زٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_11_zay_khari_kasra.ogg	missing
-l07_11_zay_ulta_pesh	زٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_11_zay_ulta_pesh.ogg	missing
-l07_12_sin_khari_fatha	سٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_12_sin_khari_fatha.ogg	missing
-l07_12_sin_khari_kasra	سٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_12_sin_khari_kasra.ogg	missing
-l07_12_sin_ulta_pesh	سٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_12_sin_ulta_pesh.ogg	missing
-l07_13_shin_khari_fatha	شٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_13_shin_khari_fatha.ogg	missing
-l07_13_shin_khari_kasra	شٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_13_shin_khari_kasra.ogg	missing
-l07_13_shin_ulta_pesh	شٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_13_shin_ulta_pesh.ogg	missing
-l07_14_sad_khari_fatha	صٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_14_sad_khari_fatha.ogg	missing
-l07_14_sad_khari_kasra	صٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_14_sad_khari_kasra.ogg	missing
-l07_14_sad_ulta_pesh	صٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_14_sad_ulta_pesh.ogg	missing
-l07_15_dad_khari_fatha	ضٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_15_dad_khari_fatha.ogg	missing
-l07_15_dad_khari_kasra	ضٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_15_dad_khari_kasra.ogg	missing
-l07_15_dad_ulta_pesh	ضٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_15_dad_ulta_pesh.ogg	missing
-l07_16_taa_khari_fatha	طٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_16_taa_khari_fatha.ogg	missing
-l07_16_taa_khari_kasra	طٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_16_taa_khari_kasra.ogg	missing
-l07_16_taa_ulta_pesh	طٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_16_taa_ulta_pesh.ogg	missing
-l07_17_zaa_khari_fatha	ظٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_17_zaa_khari_fatha.ogg	missing
-l07_17_zaa_khari_kasra	ظٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_17_zaa_khari_kasra.ogg	missing
-l07_17_zaa_ulta_pesh	ظٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_17_zaa_ulta_pesh.ogg	missing
-l07_20_fa_khari_fatha	فٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_20_fa_khari_fatha.ogg	missing
-l07_20_fa_khari_kasra	فٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_20_fa_khari_kasra.ogg	missing
-l07_20_fa_ulta_pesh	فٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_20_fa_ulta_pesh.ogg	missing
-l07_21_qaf_khari_fatha	قٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_21_qaf_khari_fatha.ogg	missing
-l07_21_qaf_khari_kasra	قٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_21_qaf_khari_kasra.ogg	missing
-l07_21_qaf_ulta_pesh	قٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_21_qaf_ulta_pesh.ogg	missing
-l07_22_kaf_khari_fatha	كٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_22_kaf_khari_fatha.ogg	missing
-l07_22_kaf_khari_kasra	كٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_22_kaf_khari_kasra.ogg	missing
-l07_22_kaf_ulta_pesh	كٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_22_kaf_ulta_pesh.ogg	missing
-l07_01_alif_khari_fatha	اٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_01_alif_khari_fatha.ogg	missing
-l07_01_alif_khari_kasra	اٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_01_alif_khari_kasra.ogg	missing
-l07_01_alif_ulta_pesh	اٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_01_alif_ulta_pesh.ogg	missing
+l01_hamza	ء	1	2	book sign: হামযা	res://assets/Audio/qaida/l01_hamza.ogg	recorded, waiting for teacher
+l01_ya_barree	ے	1	2	book sign: ইয়া (বইয়ের শেষের রূপ)	res://assets/Audio/qaida/l01_ya_barree.ogg	recorded, waiting for teacher
+l02_ta_marbuta	ة	2	4	book sign: গোল তা	res://assets/Audio/qaida/l02_ta_marbuta.ogg	recorded, waiting for teacher
+l02_hamza_on_alif	أ	2	5	book sign: আলিফের উপর হামযা	res://assets/Audio/qaida/l02_hamza_on_alif.ogg	recorded, waiting for teacher
+l02_hamza_on_waw	ؤ	2	5	book sign: ওয়াওয়ের উপর হামযা	res://assets/Audio/qaida/l02_hamza_on_waw.ogg	recorded, waiting for teacher
+l02_hamza_on_ya	ئ	2	5	book sign: ইয়ার উপর হামযা	res://assets/Audio/qaida/l02_hamza_on_ya.ogg	recorded, waiting for teacher
+l03_mq_01_alm	الٓمّٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_01_alm.ogg	recorded, waiting for teacher
+l03_mq_02_alms	الٓمّٓصٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_02_alms.ogg	recorded, waiting for teacher
+l03_mq_03_alr	الٓرٰ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_03_alr.ogg	recorded, waiting for teacher
+l03_mq_04_almr	الٓمّٓرٰ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_04_almr.ogg	recorded, waiting for teacher
+l03_mq_05_khyas	كٓهٰيٰعٓصٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_05_khyas.ogg	recorded, waiting for teacher
+l03_mq_06_th	طٰهٰ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_06_th.ogg	recorded, waiting for teacher
+l03_mq_07_tsm	طٰسٓمّٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_07_tsm.ogg	recorded, waiting for teacher
+l03_mq_08_ts	طٰسٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_08_ts.ogg	recorded, waiting for teacher
+l03_mq_09_ys	يٰسٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_09_ys.ogg	recorded, waiting for teacher
+l03_mq_10_s	صٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_10_s.ogg	recorded, waiting for teacher
+l03_mq_11_hm	حٰمٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_11_hm.ogg	recorded, waiting for teacher
+l03_mq_12_hm_asq	حٰمٓ عٓسٓقٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_12_hm_asq.ogg	recorded, waiting for teacher
+l03_mq_13_q	قٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_13_q.ogg	recorded, waiting for teacher
+l03_mq_14_n	نٓ	3	6	muqattaat (recited with its madd)	res://assets/Audio/qaida/l03_mq_14_n.ogg	recorded, waiting for teacher
+l04_01_alif_fatha	اَ	4	6	harakat: যবর	res://assets/Audio/qaida/l04_01_alif_fatha.ogg	recorded, waiting for teacher
+l04_01_alif_kasra	اِ	4	6	harakat: যের	res://assets/Audio/qaida/l04_01_alif_kasra.ogg	recorded, waiting for teacher
+l04_01_alif_damma	اُ	4	6	harakat: পেশ	res://assets/Audio/qaida/l04_01_alif_damma.ogg	recorded, waiting for teacher
+l04_27_ha_fatha	هَ	4	6	harakat: যবর	res://assets/Audio/qaida/l04_27_ha_fatha.ogg	recorded, waiting for teacher
+l04_27_ha_kasra	هِ	4	6	harakat: যের	res://assets/Audio/qaida/l04_27_ha_kasra.ogg	recorded, waiting for teacher
+l04_27_ha_damma	هُ	4	6	harakat: পেশ	res://assets/Audio/qaida/l04_27_ha_damma.ogg	recorded, waiting for teacher
+l04_18_ain_fatha	عَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_18_ain_fatha.ogg	recorded, waiting for teacher
+l04_18_ain_kasra	عِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_18_ain_kasra.ogg	recorded, waiting for teacher
+l04_18_ain_damma	عُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_18_ain_damma.ogg	recorded, waiting for teacher
+l04_06_hha_fatha	حَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_06_hha_fatha.ogg	recorded, waiting for teacher
+l04_06_hha_kasra	حِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_06_hha_kasra.ogg	recorded, waiting for teacher
+l04_06_hha_damma	حُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_06_hha_damma.ogg	recorded, waiting for teacher
+l04_19_ghain_fatha	غَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_19_ghain_fatha.ogg	recorded, waiting for teacher
+l04_19_ghain_kasra	غِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_19_ghain_kasra.ogg	recorded, waiting for teacher
+l04_19_ghain_damma	غُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_19_ghain_damma.ogg	recorded, waiting for teacher
+l04_07_kha_fatha	خَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_07_kha_fatha.ogg	recorded, waiting for teacher
+l04_07_kha_kasra	خِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_07_kha_kasra.ogg	recorded, waiting for teacher
+l04_07_kha_damma	خُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_07_kha_damma.ogg	recorded, waiting for teacher
+l04_21_qaf_fatha	قَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_21_qaf_fatha.ogg	recorded, waiting for teacher
+l04_21_qaf_kasra	قِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_21_qaf_kasra.ogg	recorded, waiting for teacher
+l04_21_qaf_damma	قُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_21_qaf_damma.ogg	recorded, waiting for teacher
+l04_22_kaf_fatha	كَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_22_kaf_fatha.ogg	recorded, waiting for teacher
+l04_22_kaf_kasra	كِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_22_kaf_kasra.ogg	recorded, waiting for teacher
+l04_22_kaf_damma	كُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_22_kaf_damma.ogg	recorded, waiting for teacher
+l04_05_jim_fatha	جَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_05_jim_fatha.ogg	recorded, waiting for teacher
+l04_05_jim_kasra	جِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_05_jim_kasra.ogg	recorded, waiting for teacher
+l04_05_jim_damma	جُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_05_jim_damma.ogg	recorded, waiting for teacher
+l04_13_shin_fatha	شَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_13_shin_fatha.ogg	recorded, waiting for teacher
+l04_13_shin_kasra	شِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_13_shin_kasra.ogg	recorded, waiting for teacher
+l04_13_shin_damma	شُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_13_shin_damma.ogg	recorded, waiting for teacher
+l04_28_ya_fatha	يَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_28_ya_fatha.ogg	recorded, waiting for teacher
+l04_28_ya_kasra	يِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_28_ya_kasra.ogg	recorded, waiting for teacher
+l04_28_ya_damma	يُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_28_ya_damma.ogg	recorded, waiting for teacher
+l04_15_dad_fatha	ضَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_15_dad_fatha.ogg	recorded, waiting for teacher
+l04_15_dad_kasra	ضِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_15_dad_kasra.ogg	recorded, waiting for teacher
+l04_15_dad_damma	ضُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_15_dad_damma.ogg	recorded, waiting for teacher
+l04_23_lam_fatha	لَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_23_lam_fatha.ogg	recorded, waiting for teacher
+l04_23_lam_kasra	لِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_23_lam_kasra.ogg	recorded, waiting for teacher
+l04_23_lam_damma	لُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_23_lam_damma.ogg	recorded, waiting for teacher
+l04_25_nun_fatha	نَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_25_nun_fatha.ogg	recorded, waiting for teacher
+l04_25_nun_kasra	نِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_25_nun_kasra.ogg	recorded, waiting for teacher
+l04_25_nun_damma	نُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_25_nun_damma.ogg	recorded, waiting for teacher
+l04_10_ra_fatha	رَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_10_ra_fatha.ogg	recorded, waiting for teacher
+l04_10_ra_kasra	رِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_10_ra_kasra.ogg	recorded, waiting for teacher
+l04_10_ra_damma	رُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_10_ra_damma.ogg	recorded, waiting for teacher
+l04_16_taa_fatha	طَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_16_taa_fatha.ogg	recorded, waiting for teacher
+l04_16_taa_kasra	طِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_16_taa_kasra.ogg	recorded, waiting for teacher
+l04_16_taa_damma	طُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_16_taa_damma.ogg	recorded, waiting for teacher
+l04_08_dal_fatha	دَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_08_dal_fatha.ogg	recorded, waiting for teacher
+l04_08_dal_kasra	دِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_08_dal_kasra.ogg	recorded, waiting for teacher
+l04_08_dal_damma	دُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_08_dal_damma.ogg	recorded, waiting for teacher
+l04_03_ta_fatha	تَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_03_ta_fatha.ogg	recorded, waiting for teacher
+l04_03_ta_kasra	تِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_03_ta_kasra.ogg	recorded, waiting for teacher
+l04_03_ta_damma	تُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_03_ta_damma.ogg	recorded, waiting for teacher
+l04_14_sad_fatha	صَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_14_sad_fatha.ogg	recorded, waiting for teacher
+l04_14_sad_kasra	صِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_14_sad_kasra.ogg	recorded, waiting for teacher
+l04_14_sad_damma	صُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_14_sad_damma.ogg	recorded, waiting for teacher
+l04_12_sin_fatha	سَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_12_sin_fatha.ogg	recorded, waiting for teacher
+l04_12_sin_kasra	سِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_12_sin_kasra.ogg	recorded, waiting for teacher
+l04_12_sin_damma	سُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_12_sin_damma.ogg	recorded, waiting for teacher
+l04_11_zay_fatha	زَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_11_zay_fatha.ogg	recorded, waiting for teacher
+l04_11_zay_kasra	زِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_11_zay_kasra.ogg	recorded, waiting for teacher
+l04_11_zay_damma	زُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_11_zay_damma.ogg	recorded, waiting for teacher
+l04_17_zaa_fatha	ظَ	4	7	harakat: যবর	res://assets/Audio/qaida/l04_17_zaa_fatha.ogg	recorded, waiting for teacher
+l04_17_zaa_kasra	ظِ	4	7	harakat: যের	res://assets/Audio/qaida/l04_17_zaa_kasra.ogg	recorded, waiting for teacher
+l04_17_zaa_damma	ظُ	4	7	harakat: পেশ	res://assets/Audio/qaida/l04_17_zaa_damma.ogg	recorded, waiting for teacher
+l04_09_dhal_fatha	ذَ	4	8	harakat: যবর	res://assets/Audio/qaida/l04_09_dhal_fatha.ogg	recorded, waiting for teacher
+l04_09_dhal_kasra	ذِ	4	8	harakat: যের	res://assets/Audio/qaida/l04_09_dhal_kasra.ogg	recorded, waiting for teacher
+l04_09_dhal_damma	ذُ	4	8	harakat: পেশ	res://assets/Audio/qaida/l04_09_dhal_damma.ogg	recorded, waiting for teacher
+l04_04_tha_fatha	ثَ	4	8	harakat: যবর	res://assets/Audio/qaida/l04_04_tha_fatha.ogg	recorded, waiting for teacher
+l04_04_tha_kasra	ثِ	4	8	harakat: যের	res://assets/Audio/qaida/l04_04_tha_kasra.ogg	recorded, waiting for teacher
+l04_04_tha_damma	ثُ	4	8	harakat: পেশ	res://assets/Audio/qaida/l04_04_tha_damma.ogg	recorded, waiting for teacher
+l04_20_fa_fatha	فَ	4	8	harakat: যবর	res://assets/Audio/qaida/l04_20_fa_fatha.ogg	recorded, waiting for teacher
+l04_20_fa_kasra	فِ	4	8	harakat: যের	res://assets/Audio/qaida/l04_20_fa_kasra.ogg	recorded, waiting for teacher
+l04_20_fa_damma	فُ	4	8	harakat: পেশ	res://assets/Audio/qaida/l04_20_fa_damma.ogg	recorded, waiting for teacher
+l04_26_waw_fatha	وَ	4	8	harakat: যবর	res://assets/Audio/qaida/l04_26_waw_fatha.ogg	recorded, waiting for teacher
+l04_26_waw_kasra	وِ	4	8	harakat: যের	res://assets/Audio/qaida/l04_26_waw_kasra.ogg	recorded, waiting for teacher
+l04_26_waw_damma	وُ	4	8	harakat: পেশ	res://assets/Audio/qaida/l04_26_waw_damma.ogg	recorded, waiting for teacher
+l04_02_ba_fatha	بَ	4	8	harakat: যবর	res://assets/Audio/qaida/l04_02_ba_fatha.ogg	recorded, waiting for teacher
+l04_02_ba_kasra	بِ	4	8	harakat: যের	res://assets/Audio/qaida/l04_02_ba_kasra.ogg	recorded, waiting for teacher
+l04_02_ba_damma	بُ	4	8	harakat: পেশ	res://assets/Audio/qaida/l04_02_ba_damma.ogg	recorded, waiting for teacher
+l04_24_mim_fatha	مَ	4	8	harakat: যবর	res://assets/Audio/qaida/l04_24_mim_fatha.ogg	recorded, waiting for teacher
+l04_24_mim_kasra	مِ	4	8	harakat: যের	res://assets/Audio/qaida/l04_24_mim_kasra.ogg	recorded, waiting for teacher
+l04_24_mim_damma	مُ	4	8	harakat: পেশ	res://assets/Audio/qaida/l04_24_mim_damma.ogg	recorded, waiting for teacher
+l05_24_mim_fathatan	مًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_24_mim_fathatan.ogg	recorded, waiting for teacher
+l05_24_mim_kasratan	مٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_24_mim_kasratan.ogg	recorded, waiting for teacher
+l05_24_mim_dammatan	مٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_24_mim_dammatan.ogg	recorded, waiting for teacher
+l05_02_ba_fathatan	بًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_02_ba_fathatan.ogg	recorded, waiting for teacher
+l05_02_ba_kasratan	بٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_02_ba_kasratan.ogg	recorded, waiting for teacher
+l05_02_ba_dammatan	بٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_02_ba_dammatan.ogg	recorded, waiting for teacher
+l05_26_waw_fathatan	وًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_26_waw_fathatan.ogg	recorded, waiting for teacher
+l05_26_waw_kasratan	وٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_26_waw_kasratan.ogg	recorded, waiting for teacher
+l05_26_waw_dammatan	وٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_26_waw_dammatan.ogg	recorded, waiting for teacher
+l05_20_fa_fathatan	فًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_20_fa_fathatan.ogg	recorded, waiting for teacher
+l05_20_fa_kasratan	فٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_20_fa_kasratan.ogg	recorded, waiting for teacher
+l05_20_fa_dammatan	فٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_20_fa_dammatan.ogg	recorded, waiting for teacher
+l05_04_tha_fathatan	ثًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_04_tha_fathatan.ogg	recorded, waiting for teacher
+l05_04_tha_kasratan	ثٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_04_tha_kasratan.ogg	recorded, waiting for teacher
+l05_04_tha_dammatan	ثٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_04_tha_dammatan.ogg	recorded, waiting for teacher
+l05_09_dhal_fathatan	ذًى	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_09_dhal_fathatan.ogg	recorded, waiting for teacher
+l05_09_dhal_kasratan	ذٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_09_dhal_kasratan.ogg	recorded, waiting for teacher
+l05_09_dhal_dammatan	ذٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_09_dhal_dammatan.ogg	recorded, waiting for teacher
+l05_17_zaa_fathatan	ظًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_17_zaa_fathatan.ogg	recorded, waiting for teacher
+l05_17_zaa_kasratan	ظٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_17_zaa_kasratan.ogg	recorded, waiting for teacher
+l05_17_zaa_dammatan	ظٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_17_zaa_dammatan.ogg	recorded, waiting for teacher
+l05_11_zay_fathatan	زًا	5	8	tanween: দুই যবর	res://assets/Audio/qaida/l05_11_zay_fathatan.ogg	recorded, waiting for teacher
+l05_11_zay_kasratan	زٍ	5	8	tanween: দুই যের	res://assets/Audio/qaida/l05_11_zay_kasratan.ogg	recorded, waiting for teacher
+l05_11_zay_dammatan	زٌ	5	8	tanween: দুই পেশ	res://assets/Audio/qaida/l05_11_zay_dammatan.ogg	recorded, waiting for teacher
+l05_12_sin_fathatan	سًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_12_sin_fathatan.ogg	recorded, waiting for teacher
+l05_12_sin_kasratan	سٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_12_sin_kasratan.ogg	recorded, waiting for teacher
+l05_12_sin_dammatan	سٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_12_sin_dammatan.ogg	recorded, waiting for teacher
+l05_14_sad_fathatan	صًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_14_sad_fathatan.ogg	recorded, waiting for teacher
+l05_14_sad_kasratan	صٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_14_sad_kasratan.ogg	recorded, waiting for teacher
+l05_14_sad_dammatan	صٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_14_sad_dammatan.ogg	recorded, waiting for teacher
+l05_03_ta_fathatan	ةً	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_03_ta_fathatan.ogg	recorded, waiting for teacher
+l05_03_ta_kasratan	تٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_03_ta_kasratan.ogg	recorded, waiting for teacher
+l05_03_ta_dammatan	تٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_03_ta_dammatan.ogg	recorded, waiting for teacher
+l05_08_dal_fathatan	دًى	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_08_dal_fathatan.ogg	recorded, waiting for teacher
+l05_08_dal_kasratan	دٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_08_dal_kasratan.ogg	recorded, waiting for teacher
+l05_08_dal_dammatan	دٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_08_dal_dammatan.ogg	recorded, waiting for teacher
+l05_16_taa_fathatan	طًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_16_taa_fathatan.ogg	recorded, waiting for teacher
+l05_16_taa_kasratan	طٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_16_taa_kasratan.ogg	recorded, waiting for teacher
+l05_16_taa_dammatan	طٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_16_taa_dammatan.ogg	recorded, waiting for teacher
+l05_10_ra_fathatan	رًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_10_ra_fathatan.ogg	recorded, waiting for teacher
+l05_10_ra_kasratan	رٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_10_ra_kasratan.ogg	recorded, waiting for teacher
+l05_10_ra_dammatan	رٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_10_ra_dammatan.ogg	recorded, waiting for teacher
+l05_25_nun_fathatan	نًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_25_nun_fathatan.ogg	recorded, waiting for teacher
+l05_25_nun_kasratan	نٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_25_nun_kasratan.ogg	recorded, waiting for teacher
+l05_25_nun_dammatan	نٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_25_nun_dammatan.ogg	recorded, waiting for teacher
+l05_23_lam_fathatan	لًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_23_lam_fathatan.ogg	recorded, waiting for teacher
+l05_23_lam_kasratan	لٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_23_lam_kasratan.ogg	recorded, waiting for teacher
+l05_23_lam_dammatan	لٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_23_lam_dammatan.ogg	recorded, waiting for teacher
+l05_15_dad_fathatan	ضًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_15_dad_fathatan.ogg	recorded, waiting for teacher
+l05_15_dad_kasratan	ضٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_15_dad_kasratan.ogg	recorded, waiting for teacher
+l05_15_dad_dammatan	ضٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_15_dad_dammatan.ogg	recorded, waiting for teacher
+l05_28_ya_fathatan	يًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_28_ya_fathatan.ogg	recorded, waiting for teacher
+l05_28_ya_kasratan	يٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_28_ya_kasratan.ogg	recorded, waiting for teacher
+l05_28_ya_dammatan	يٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_28_ya_dammatan.ogg	recorded, waiting for teacher
+l05_13_shin_fathatan	شًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_13_shin_fathatan.ogg	recorded, waiting for teacher
+l05_13_shin_kasratan	شٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_13_shin_kasratan.ogg	recorded, waiting for teacher
+l05_13_shin_dammatan	شٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_13_shin_dammatan.ogg	recorded, waiting for teacher
+l05_05_jim_fathatan	جًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_05_jim_fathatan.ogg	recorded, waiting for teacher
+l05_05_jim_kasratan	جٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_05_jim_kasratan.ogg	recorded, waiting for teacher
+l05_05_jim_dammatan	جٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_05_jim_dammatan.ogg	recorded, waiting for teacher
+l05_22_kaf_fathatan	كًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_22_kaf_fathatan.ogg	recorded, waiting for teacher
+l05_22_kaf_kasratan	كٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_22_kaf_kasratan.ogg	recorded, waiting for teacher
+l05_22_kaf_dammatan	كٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_22_kaf_dammatan.ogg	recorded, waiting for teacher
+l05_21_qaf_fathatan	قًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_21_qaf_fathatan.ogg	recorded, waiting for teacher
+l05_21_qaf_kasratan	قٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_21_qaf_kasratan.ogg	recorded, waiting for teacher
+l05_21_qaf_dammatan	قٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_21_qaf_dammatan.ogg	recorded, waiting for teacher
+l05_07_kha_fathatan	خًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_07_kha_fathatan.ogg	recorded, waiting for teacher
+l05_07_kha_kasratan	خٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_07_kha_kasratan.ogg	recorded, waiting for teacher
+l05_07_kha_dammatan	خٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_07_kha_dammatan.ogg	recorded, waiting for teacher
+l05_19_ghain_fathatan	غًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_19_ghain_fathatan.ogg	recorded, waiting for teacher
+l05_19_ghain_kasratan	غٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_19_ghain_kasratan.ogg	recorded, waiting for teacher
+l05_19_ghain_dammatan	غٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_19_ghain_dammatan.ogg	recorded, waiting for teacher
+l05_06_hha_fathatan	حًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_06_hha_fathatan.ogg	recorded, waiting for teacher
+l05_06_hha_kasratan	حٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_06_hha_kasratan.ogg	recorded, waiting for teacher
+l05_06_hha_dammatan	حٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_06_hha_dammatan.ogg	recorded, waiting for teacher
+l05_18_ain_fathatan	عًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_18_ain_fathatan.ogg	recorded, waiting for teacher
+l05_18_ain_kasratan	عٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_18_ain_kasratan.ogg	recorded, waiting for teacher
+l05_18_ain_dammatan	عٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_18_ain_dammatan.ogg	recorded, waiting for teacher
+l05_27_ha_fathatan	هًا	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_27_ha_fathatan.ogg	recorded, waiting for teacher
+l05_27_ha_kasratan	هٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_27_ha_kasratan.ogg	recorded, waiting for teacher
+l05_27_ha_dammatan	هٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_27_ha_dammatan.ogg	recorded, waiting for teacher
+l05_01_alif_fathatan	ءً	5	9	tanween: দুই যবর	res://assets/Audio/qaida/l05_01_alif_fathatan.ogg	recorded, waiting for teacher
+l05_01_alif_kasratan	ءٍ	5	9	tanween: দুই যের	res://assets/Audio/qaida/l05_01_alif_kasratan.ogg	recorded, waiting for teacher
+l05_01_alif_dammatan	ءٌ	5	9	tanween: দুই পেশ	res://assets/Audio/qaida/l05_01_alif_dammatan.ogg	recorded, waiting for teacher
+l06_w01	اَبَدًا	6	10	word, read whole: আলিফ যবর, বা যবর, দাল দুই যবর	res://assets/Audio/qaida/l06_w01.ogg	recorded, waiting for teacher
+l06_w02	اَحَدٌ	6	10	word, read whole: আলিফ যবর, পেট কাটা হা যবর, দাল দুই পেশ	res://assets/Audio/qaida/l06_w02.ogg	recorded, waiting for teacher
+l06_w03	اَخَذَ	6	10	word, read whole: আলিফ যবর, খা যবর, জাল যবর	res://assets/Audio/qaida/l06_w03.ogg	recorded, waiting for teacher
+l06_w04	اَذِنَ	6	10	word, read whole: আলিফ যবর, জাল যের, নুন যবর	res://assets/Audio/qaida/l06_w04.ogg	recorded, waiting for teacher
+l06_w05	اَمَرَ	6	10	word, read whole: আলিফ যবর, মিম যবর, রা যবর	res://assets/Audio/qaida/l06_w05.ogg	recorded, waiting for teacher
+l06_w06	اَنَا	6	10	word, read whole: আলিফ যবর, নুন যবর, আলিফ	res://assets/Audio/qaida/l06_w06.ogg	recorded, waiting for teacher
+l06_w07	بَخِلَ	6	10	word, read whole: বা যবর, খা যের, লাম যবর	res://assets/Audio/qaida/l06_w07.ogg	recorded, waiting for teacher
+l06_w08	بَرَرَةٍ	6	10	word, read whole: বা যবর, রা যবর, রা যবর, গোল তা দুই যের	res://assets/Audio/qaida/l06_w08.ogg	recorded, waiting for teacher
+l06_w09	جَعَلَ	6	10	word, read whole: জিম যবর, আইন যবর, লাম যবর	res://assets/Audio/qaida/l06_w09.ogg	recorded, waiting for teacher
+l06_w10	جَمَعَ	6	10	word, read whole: জিম যবর, মিম যবর, আইন যবর	res://assets/Audio/qaida/l06_w10.ogg	recorded, waiting for teacher
+l06_w11	حَسَدَ	6	10	word, read whole: পেট কাটা হা যবর, সিন যবর, দাল যবর	res://assets/Audio/qaida/l06_w11.ogg	recorded, waiting for teacher
+l06_w12	حَشَرَ	6	10	word, read whole: পেট কাটা হা যবর, শিন যবর, রা যবর	res://assets/Audio/qaida/l06_w12.ogg	recorded, waiting for teacher
+l06_w13	خَشِيَ	6	10	word, read whole: খা যবর, শিন যের, ইয়া যবর	res://assets/Audio/qaida/l06_w13.ogg	recorded, waiting for teacher
+l06_w14	خَلَقَ	6	10	word, read whole: খা যবর, লাম যবর, ক্বাফ যবর	res://assets/Audio/qaida/l06_w14.ogg	recorded, waiting for teacher
+l06_w15	خُلِقَ	6	10	word, read whole: খা পেশ, লাম যের, ক্বাফ যবর	res://assets/Audio/qaida/l06_w15.ogg	recorded, waiting for teacher
+l06_w16	ذَكَرَ	6	10	word, read whole: জাল যবর, কাফ যবর, রা যবর	res://assets/Audio/qaida/l06_w16.ogg	recorded, waiting for teacher
+l06_w17	رَفَعَ	6	10	word, read whole: রা যবর, ফা যবর, আইন যবর	res://assets/Audio/qaida/l06_w17.ogg	recorded, waiting for teacher
+l06_w18	رَقَبَةٍ	6	10	word, read whole: রা যবর, ক্বাফ যবর, বা যবর, গোল তা দুই যের	res://assets/Audio/qaida/l06_w18.ogg	recorded, waiting for teacher
+l06_w19	سُرُرٌ	6	10	word, read whole: সিন পেশ, রা পেশ, রা দুই পেশ	res://assets/Audio/qaida/l06_w19.ogg	recorded, waiting for teacher
+l06_w20	سَفَرَةٍ	6	10	word, read whole: সিন যবর, ফা যবর, রা যবর, গোল তা দুই যের	res://assets/Audio/qaida/l06_w20.ogg	recorded, waiting for teacher
+l06_w21	صُحُفًا	6	10	word, read whole: সোয়াদ পেশ, পেট কাটা হা পেশ, ফা দুই যবর	res://assets/Audio/qaida/l06_w21.ogg	recorded, waiting for teacher
+l06_w22	وَسَطًا	6	10	word, read whole: ওয়াও যবর, সিন যবর, তোয়া দুই যবর	res://assets/Audio/qaida/l06_w22.ogg	recorded, waiting for teacher
+l06_w23	طَبَقٍ	6	10	word, read whole: তোয়া যবর, বা যবর, ক্বাফ দুই যের	res://assets/Audio/qaida/l06_w23.ogg	recorded, waiting for teacher
+l06_w24	طَبَقًا	6	10	word, read whole: তোয়া যবর, বা যবর, ক্বাফ দুই যবর	res://assets/Audio/qaida/l06_w24.ogg	recorded, waiting for teacher
+l06_w25	طُوًى	6	10	word, read whole: তোয়া পেশ, ওয়াও দুই যবর	res://assets/Audio/qaida/l06_w25.ogg	recorded, waiting for teacher
+l06_w26	عَبَسَ	6	10	word, read whole: আইন যবর, বা যবর, সিন যবর	res://assets/Audio/qaida/l06_w26.ogg	recorded, waiting for teacher
+l06_w27	عَدَلَ	6	10	word, read whole: আইন যবর, দাল যবর, লাম যবর	res://assets/Audio/qaida/l06_w27.ogg	recorded, waiting for teacher
+l06_w28	عَلَقٍ	6	10	word, read whole: আইন যবর, লাম যবর, ক্বাফ দুই যের	res://assets/Audio/qaida/l06_w28.ogg	recorded, waiting for teacher
+l06_w29	عَمَدٍ	6	10	word, read whole: আইন যবর, মিম যবর, দাল দুই যের	res://assets/Audio/qaida/l06_w29.ogg	recorded, waiting for teacher
+l06_w30	عِنَبًا	6	10	word, read whole: আইন যের, নুন যবর, বা দুই যবর	res://assets/Audio/qaida/l06_w30.ogg	recorded, waiting for teacher
+l06_w31	غَبَرَةٌ	6	11	word, read whole: গাইন যবর, বা যবর, রা যবর, গোল তা দুই পেশ	res://assets/Audio/qaida/l06_w31.ogg	recorded, waiting for teacher
+l06_w32	فَعَلَ	6	11	word, read whole: ফা যবর, আইন যবর, লাম যবর	res://assets/Audio/qaida/l06_w32.ogg	recorded, waiting for teacher
+l06_w33	قَتَرَةٌ	6	11	word, read whole: ক্বাফ যবর, তা যবর, রা যবর, গোল তা দুই পেশ	res://assets/Audio/qaida/l06_w33.ogg	recorded, waiting for teacher
+l06_w34	قُتِلَ	6	11	word, read whole: ক্বাফ পেশ, তা যের, লাম যবর	res://assets/Audio/qaida/l06_w34.ogg	recorded, waiting for teacher
+l06_w35	قَدَرَ	6	11	word, read whole: ক্বাফ যবর, দাল যবর, রা যবর	res://assets/Audio/qaida/l06_w35.ogg	recorded, waiting for teacher
+l06_w36	قُرِئَ	6	11	word, read whole: ক্বাফ পেশ, রা যের, ইয়ার উপর হামযা যবর	res://assets/Audio/qaida/l06_w36.ogg	recorded, waiting for teacher
+l06_w37	قَسَمٌ	6	11	word, read whole: ক্বাফ যবর, সিন যবর, মিম দুই পেশ	res://assets/Audio/qaida/l06_w37.ogg	recorded, waiting for teacher
+l06_w38	كَبَدٍ	6	11	word, read whole: কাফ যবর, বা যবর, দাল দুই যের	res://assets/Audio/qaida/l06_w38.ogg	recorded, waiting for teacher
+l06_w39	كُتُبٌ	6	11	word, read whole: কাফ পেশ, তা পেশ, বা দুই পেশ	res://assets/Audio/qaida/l06_w39.ogg	recorded, waiting for teacher
+l06_w40	كَسَبَ	6	11	word, read whole: কাফ যবর, সিন যবর, বা যবর	res://assets/Audio/qaida/l06_w40.ogg	recorded, waiting for teacher
+l06_w41	كَفَرَ	6	11	word, read whole: কাফ যবর, ফা যবর, রা যবর	res://assets/Audio/qaida/l06_w41.ogg	recorded, waiting for teacher
+l06_w42	كُفُوًا	6	11	word, read whole: কাফ পেশ, ফা পেশ, ওয়াও দুই যবর	res://assets/Audio/qaida/l06_w42.ogg	recorded, waiting for teacher
+l06_w43	لُبَدًا	6	11	word, read whole: লাম পেশ, বা যবর, দাল দুই যবর	res://assets/Audio/qaida/l06_w43.ogg	recorded, waiting for teacher
+l06_w44	لُمَزَةٍ	6	11	word, read whole: লাম পেশ, মিম যবর, যা যবর, গোল তা দুই যের	res://assets/Audio/qaida/l06_w44.ogg	recorded, waiting for teacher
+l06_w45	لَهَبٍ	6	11	word, read whole: লাম যবর, গোল হা যবর, বা দুই যের	res://assets/Audio/qaida/l06_w45.ogg	recorded, waiting for teacher
+l06_w46	مَسَدٍ	6	11	word, read whole: মিম যবর, সিন যবর, দাল দুই যের	res://assets/Audio/qaida/l06_w46.ogg	recorded, waiting for teacher
+l06_w47	نَخِرَةً	6	11	word, read whole: নুন যবর, খা যের, রা যবর, গোল তা দুই যবর	res://assets/Audio/qaida/l06_w47.ogg	recorded, waiting for teacher
+l06_w48	وَجَدَ	6	11	word, read whole: ওয়াও যবর, জিম যবর, দাল যবর	res://assets/Audio/qaida/l06_w48.ogg	recorded, waiting for teacher
+l06_w49	وَسَقَ	6	11	word, read whole: ওয়াও যবর, সিন যবর, ক্বাফ যবর	res://assets/Audio/qaida/l06_w49.ogg	recorded, waiting for teacher
+l06_w50	وَقَبَ	6	11	word, read whole: ওয়াও যবর, ক্বাফ যবর, বা যবর	res://assets/Audio/qaida/l06_w50.ogg	recorded, waiting for teacher
+l06_w51	وَلَدَ	6	11	word, read whole: ওয়াও যবর, লাম যবর, দাল যবর	res://assets/Audio/qaida/l06_w51.ogg	recorded, waiting for teacher
+l06_w52	وَهَبَ	6	11	word, read whole: ওয়াও যবর, গোল হা যবর, বা যবর	res://assets/Audio/qaida/l06_w52.ogg	recorded, waiting for teacher
+l06_w53	هُمَزَةٍ	6	11	word, read whole: গোল হা পেশ, মিম যবর, যা যবর, গোল তা দুই যের	res://assets/Audio/qaida/l06_w53.ogg	recorded, waiting for teacher
+l06_w54	هُدًى	6	11	word, read whole: গোল হা পেশ, দাল দুই যবর	res://assets/Audio/qaida/l06_w54.ogg	recorded, waiting for teacher
+l07_02_ba_khari_fatha	بٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_02_ba_khari_fatha.ogg	recorded, waiting for teacher
+l07_02_ba_khari_kasra	بٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_02_ba_khari_kasra.ogg	recorded, waiting for teacher
+l07_02_ba_ulta_pesh	بٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_02_ba_ulta_pesh.ogg	recorded, waiting for teacher
+l07_28_ya_khari_fatha	يٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_28_ya_khari_fatha.ogg	recorded, waiting for teacher
+l07_28_ya_khari_kasra	يٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_28_ya_khari_kasra.ogg	recorded, waiting for teacher
+l07_28_ya_ulta_pesh	يٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_28_ya_ulta_pesh.ogg	recorded, waiting for teacher
+l07_10_ra_khari_fatha	رٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_10_ra_khari_fatha.ogg	recorded, waiting for teacher
+l07_10_ra_khari_kasra	رٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_10_ra_khari_kasra.ogg	recorded, waiting for teacher
+l07_10_ra_ulta_pesh	رٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_10_ra_ulta_pesh.ogg	recorded, waiting for teacher
+l07_24_mim_khari_fatha	مٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_24_mim_khari_fatha.ogg	recorded, waiting for teacher
+l07_24_mim_khari_kasra	مٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_24_mim_khari_kasra.ogg	recorded, waiting for teacher
+l07_24_mim_ulta_pesh	مٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_24_mim_ulta_pesh.ogg	recorded, waiting for teacher
+l07_23_lam_khari_fatha	لٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_23_lam_khari_fatha.ogg	recorded, waiting for teacher
+l07_23_lam_khari_kasra	لٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_23_lam_khari_kasra.ogg	recorded, waiting for teacher
+l07_23_lam_ulta_pesh	لٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_23_lam_ulta_pesh.ogg	recorded, waiting for teacher
+l07_26_waw_khari_fatha	وٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_26_waw_khari_fatha.ogg	recorded, waiting for teacher
+l07_26_waw_khari_kasra	وٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_26_waw_khari_kasra.ogg	recorded, waiting for teacher
+l07_26_waw_ulta_pesh	وٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_26_waw_ulta_pesh.ogg	recorded, waiting for teacher
+l07_25_nun_khari_fatha	نٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_25_nun_khari_fatha.ogg	recorded, waiting for teacher
+l07_25_nun_khari_kasra	نٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_25_nun_khari_kasra.ogg	recorded, waiting for teacher
+l07_25_nun_ulta_pesh	نٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_25_nun_ulta_pesh.ogg	recorded, waiting for teacher
+l07_hamza_khari_fatha	ءٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_hamza_khari_fatha.ogg	recorded, waiting for teacher
+l07_hamza_khari_kasra	ءٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_hamza_khari_kasra.ogg	recorded, waiting for teacher
+l07_hamza_ulta_pesh	ءٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_hamza_ulta_pesh.ogg	recorded, waiting for teacher
+l07_27_ha_khari_fatha	هٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_27_ha_khari_fatha.ogg	recorded, waiting for teacher
+l07_27_ha_khari_kasra	هٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_27_ha_khari_kasra.ogg	recorded, waiting for teacher
+l07_27_ha_ulta_pesh	هٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_27_ha_ulta_pesh.ogg	recorded, waiting for teacher
+l07_18_ain_khari_fatha	عٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_18_ain_khari_fatha.ogg	recorded, waiting for teacher
+l07_18_ain_khari_kasra	عٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_18_ain_khari_kasra.ogg	recorded, waiting for teacher
+l07_18_ain_ulta_pesh	عٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_18_ain_ulta_pesh.ogg	recorded, waiting for teacher
+l07_19_ghain_khari_fatha	غٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_19_ghain_khari_fatha.ogg	recorded, waiting for teacher
+l07_19_ghain_khari_kasra	غٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_19_ghain_khari_kasra.ogg	recorded, waiting for teacher
+l07_19_ghain_ulta_pesh	غٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_19_ghain_ulta_pesh.ogg	recorded, waiting for teacher
+l07_06_hha_khari_fatha	حٰ	7	11	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_06_hha_khari_fatha.ogg	recorded, waiting for teacher
+l07_06_hha_khari_kasra	حٖ	7	11	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_06_hha_khari_kasra.ogg	recorded, waiting for teacher
+l07_06_hha_ulta_pesh	حٗ	7	11	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_06_hha_ulta_pesh.ogg	recorded, waiting for teacher
+l07_07_kha_khari_fatha	خٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_07_kha_khari_fatha.ogg	recorded, waiting for teacher
+l07_07_kha_khari_kasra	خٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_07_kha_khari_kasra.ogg	recorded, waiting for teacher
+l07_07_kha_ulta_pesh	خٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_07_kha_ulta_pesh.ogg	recorded, waiting for teacher
+l07_03_ta_khari_fatha	تٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_03_ta_khari_fatha.ogg	recorded, waiting for teacher
+l07_03_ta_khari_kasra	تٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_03_ta_khari_kasra.ogg	recorded, waiting for teacher
+l07_03_ta_ulta_pesh	تٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_03_ta_ulta_pesh.ogg	recorded, waiting for teacher
+l07_04_tha_khari_fatha	ثٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_04_tha_khari_fatha.ogg	recorded, waiting for teacher
+l07_04_tha_khari_kasra	ثٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_04_tha_khari_kasra.ogg	recorded, waiting for teacher
+l07_04_tha_ulta_pesh	ثٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_04_tha_ulta_pesh.ogg	recorded, waiting for teacher
+l07_05_jim_khari_fatha	جٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_05_jim_khari_fatha.ogg	recorded, waiting for teacher
+l07_05_jim_khari_kasra	جٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_05_jim_khari_kasra.ogg	recorded, waiting for teacher
+l07_05_jim_ulta_pesh	جٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_05_jim_ulta_pesh.ogg	recorded, waiting for teacher
+l07_08_dal_khari_fatha	دٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_08_dal_khari_fatha.ogg	recorded, waiting for teacher
+l07_08_dal_khari_kasra	دٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_08_dal_khari_kasra.ogg	recorded, waiting for teacher
+l07_08_dal_ulta_pesh	دٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_08_dal_ulta_pesh.ogg	recorded, waiting for teacher
+l07_09_dhal_khari_fatha	ذٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_09_dhal_khari_fatha.ogg	recorded, waiting for teacher
+l07_09_dhal_khari_kasra	ذٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_09_dhal_khari_kasra.ogg	recorded, waiting for teacher
+l07_09_dhal_ulta_pesh	ذٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_09_dhal_ulta_pesh.ogg	recorded, waiting for teacher
+l07_11_zay_khari_fatha	زٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_11_zay_khari_fatha.ogg	recorded, waiting for teacher
+l07_11_zay_khari_kasra	زٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_11_zay_khari_kasra.ogg	recorded, waiting for teacher
+l07_11_zay_ulta_pesh	زٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_11_zay_ulta_pesh.ogg	recorded, waiting for teacher
+l07_12_sin_khari_fatha	سٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_12_sin_khari_fatha.ogg	recorded, waiting for teacher
+l07_12_sin_khari_kasra	سٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_12_sin_khari_kasra.ogg	recorded, waiting for teacher
+l07_12_sin_ulta_pesh	سٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_12_sin_ulta_pesh.ogg	recorded, waiting for teacher
+l07_13_shin_khari_fatha	شٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_13_shin_khari_fatha.ogg	recorded, waiting for teacher
+l07_13_shin_khari_kasra	شٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_13_shin_khari_kasra.ogg	recorded, waiting for teacher
+l07_13_shin_ulta_pesh	شٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_13_shin_ulta_pesh.ogg	recorded, waiting for teacher
+l07_14_sad_khari_fatha	صٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_14_sad_khari_fatha.ogg	recorded, waiting for teacher
+l07_14_sad_khari_kasra	صٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_14_sad_khari_kasra.ogg	recorded, waiting for teacher
+l07_14_sad_ulta_pesh	صٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_14_sad_ulta_pesh.ogg	recorded, waiting for teacher
+l07_15_dad_khari_fatha	ضٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_15_dad_khari_fatha.ogg	recorded, waiting for teacher
+l07_15_dad_khari_kasra	ضٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_15_dad_khari_kasra.ogg	recorded, waiting for teacher
+l07_15_dad_ulta_pesh	ضٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_15_dad_ulta_pesh.ogg	recorded, waiting for teacher
+l07_16_taa_khari_fatha	طٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_16_taa_khari_fatha.ogg	recorded, waiting for teacher
+l07_16_taa_khari_kasra	طٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_16_taa_khari_kasra.ogg	recorded, waiting for teacher
+l07_16_taa_ulta_pesh	طٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_16_taa_ulta_pesh.ogg	recorded, waiting for teacher
+l07_17_zaa_khari_fatha	ظٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_17_zaa_khari_fatha.ogg	recorded, waiting for teacher
+l07_17_zaa_khari_kasra	ظٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_17_zaa_khari_kasra.ogg	recorded, waiting for teacher
+l07_17_zaa_ulta_pesh	ظٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_17_zaa_ulta_pesh.ogg	recorded, waiting for teacher
+l07_20_fa_khari_fatha	فٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_20_fa_khari_fatha.ogg	recorded, waiting for teacher
+l07_20_fa_khari_kasra	فٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_20_fa_khari_kasra.ogg	recorded, waiting for teacher
+l07_20_fa_ulta_pesh	فٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_20_fa_ulta_pesh.ogg	recorded, waiting for teacher
+l07_21_qaf_khari_fatha	قٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_21_qaf_khari_fatha.ogg	recorded, waiting for teacher
+l07_21_qaf_khari_kasra	قٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_21_qaf_khari_kasra.ogg	recorded, waiting for teacher
+l07_21_qaf_ulta_pesh	قٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_21_qaf_ulta_pesh.ogg	recorded, waiting for teacher
+l07_22_kaf_khari_fatha	كٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_22_kaf_khari_fatha.ogg	recorded, waiting for teacher
+l07_22_kaf_khari_kasra	كٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_22_kaf_khari_kasra.ogg	recorded, waiting for teacher
+l07_22_kaf_ulta_pesh	كٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_22_kaf_ulta_pesh.ogg	recorded, waiting for teacher
+l07_01_alif_khari_fatha	اٰ	7	12	standing mark, one alif long: খাড়া যবর	res://assets/Audio/qaida/l07_01_alif_khari_fatha.ogg	recorded, waiting for teacher
+l07_01_alif_khari_kasra	اٖ	7	12	standing mark, one alif long: খাড়া যের	res://assets/Audio/qaida/l07_01_alif_khari_kasra.ogg	recorded, waiting for teacher
+l07_01_alif_ulta_pesh	اٗ	7	12	standing mark, one alif long: উল্টা পেশ	res://assets/Audio/qaida/l07_01_alif_ulta_pesh.ogg	recorded, waiting for teacher
