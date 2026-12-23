@@ -45,7 +45,6 @@ const MaktabStage = preload("res://scripts/learning/stage/maktab_stage.gd")
 const SoftUI = preload("res://scripts/ui/premium/soft_ui.gd")
 const LetterCardScript = preload("res://scripts/learning/premium/letter_card.gd")
 const VillageWorldScript = preload("res://scripts/learning/village/village_world.gd")
-const Props3D = preload("res://scripts/learning/stage/props3d.gd")
 
 const ACTIVITIES := {
 	"firefly": "res://scripts/ui/mini_games/firefly_catch.gd",

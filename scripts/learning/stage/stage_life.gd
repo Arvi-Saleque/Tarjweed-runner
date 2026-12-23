@@ -1,9 +1,9 @@
 extends RefCounted
-## StageLife - who is at work behind the little learning games (StagePresets):
-## passengers at the station, keepers in the market (the class in the maktab: see
-## MaktabStage, the people at the pond: PondStage), a family at the fair. All in the background or at the edges,
-## busy with small quiet things, never between the child and an answer; nobody
-## walks through the middle of the picture. Low has about half of them.
+## StageLife - who is at work in the shared places of the learning games (PresetStage);
+## the maktab, the pond, the halt, the garden and the fair have their people in their
+## own scripts. All in the background or at the edges, busy with small quiet things,
+## never between the child and an answer; nobody walks through the middle of the
+## picture. Low has about half of them.
 
 const Animals = preload("res://scripts/world/animals.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
@@ -35,35 +35,10 @@ const FOLK := {
 		["goat", Vector3(-12.0, 0, -7.6), "roam", {"round": 0.9, "hungry": 0.9}, true],
 		["kid", Vector3(-10.8, 0, -7.0), "roam", {"round": 0.8, "clips": ["jump", "eat"]}, false],
 	],
-	"station": [
-		["station_master", Vector3(5.2, 0.45, -1.7), "stay", {"face": -20, "clips": ["look", "idle", "signal"]}, true],
-		["visitor_man", Vector3(-1.6, 0.45, -1.9), "stay", {"face": 40, "clips": ["look", "idle", "talk"]}, true],
-		["visitor_woman", Vector3(-0.5, 0.45, -2.0), "stay", {"face": -40, "clips": ["talk", "look", "idle"]}, false],
-		["visitor_child", Vector3(-1.0, 0.45, -1.6), "stay", {"face": 5, "clips": ["wave", "look", "idle", "look"]}, true],
-		["mother", Vector3(-4.7, 0.45, -1.9), "stay", {"face": 10, "clips": ["idle", "look"]}, false],
-		["elder", Vector3(1.6, 0.45, -2.0), "stay", {"face": 0, "clips": ["sit", "sit_talk", "sit"]}, true],
-		["tea_seller", Vector3(3.2, 0.45, -1.8), "stay", {"face": -70, "clips": ["pour", "talk", "look"]}, false],
-	],
-	"market": [
-		["shopkeeper", Vector3(-7.7, 0, -7.0), "stay", {"face": -10, "clips": ["give", "talk", "look"]}, true],
-		["fruit_seller", Vector3(1.4, 0, -7.0), "stay", {"face": 0, "clips": ["talk", "give", "look"]}, true],
-		["tea_seller", Vector3(6.4, 0, -9.0), "stay", {"face": -10, "clips": ["pour", "pour", "look"]}, false],
-		["mother", Vector3(-9.6, 0, -6.4), "stay", {"face": 160, "clips": ["look", "talk"]}, false],
-		["visitor_man", Vector3(10.6, 0, -6.3), "stay", {"face": 150, "clips": ["look", "talk", "idle"]}, true],
-		["visitor_child", Vector3(11.4, 0, -6.2), "stay", {"face": 120, "clips": ["look", "wave"]}, false],
-	],
 	"valley": [
 		["farmer", Vector3(-7.6, 0, -6.4), "stay", {"face": 40, "clips": ["harvest", "harvest", "look"]}, true],
 		["cow", Vector3(10.6, 0, -9.4), "roam", {"round": 0.7, "hungry": 0.9, "clips": ["look"], "face": -60}, true],
 		["egret", Vector3(-3.2, 0, -11.0), "perch", {"size": 1.3, "spots": [Vector3(-3.2, 0, -11.0), Vector3(3.6, 0, -14.0), Vector3(3.3, 0, -8.6)], "rest": [10.0, 20.0], "glides": 0.6, "beat": 0.6, "pace": 2.8, "clips": ["idle", "eat"]}, false],
-	],
-	"fair": [
-		["shopkeeper", Vector3(-10.9, 0, -8.0), "stay", {"face": 5, "clips": ["give", "talk", "salam", "look"]}, true],
-		["fruit_seller", Vector3(5.0, 0, -8.0), "stay", {"face": -5, "clips": ["talk", "give", "look"]}, true],
-		["mother", Vector3(-5.2, 0, -7.6), "stay", {"face": 150, "clips": ["look", "talk"]}, false],
-		["visitor_child", Vector3(-6.0, 0, -7.4), "stay", {"face": 20, "clips": ["wave", "look", "wave"]}, true],
-		["visitor_man", Vector3(12.8, 0, -7.2), "route", {"path": [Vector3(13.4, 0, -7.0), Vector3(-13.4, 0, -7.0)], "walk": "hand", "pause": [10.0, 16.0], "tempo": 0.86}, false],
-		["student_girl", Vector3(12.8, 0, -7.6), "route", {"path": [Vector3(13.4, 0, -7.62), Vector3(-13.4, 0, -7.62)], "walk": "hand", "pause": [10.0, 16.0], "tempo": 1.44}, false],
 	],
 	"riverbank": [
 		["mother", Vector3(-7.0, 0, -6.4), "stay", {"face": 30, "clips": ["fold", "look", "talk"]}, true],
@@ -71,40 +46,6 @@ const FOLK := {
 		["egret", Vector3(-5.6, 0, -5.0), "perch", {"size": 1.3, "spots": [Vector3(-5.6, 0, -5.0), Vector3(6.4, 0, -5.2), Vector3(11.0, 0, 0.9)], "rest": [9.0, 18.0], "glides": 0.6, "beat": 0.6, "pace": 2.8, "clips": ["idle", "eat"]}, true],
 	],
 }
-
-
-## Somebody of a stage does something now (the station master signals the train).
-static func act(stage: Control, kind: String, clip: String) -> void:
-	var life: Node3D = stage.world.get_node_or_null("Life")
-	if life == null:
-		return
-	for one: Dictionary in life.get("list"):
-		if one["kind"] == kind:
-			life.call("play", one, clip)
-			one["wait"] = life.call("clip_length", one)
-
-
-## Fills a stage. The Animals node stands in its world as "Life" (null for a place without any).
-static func build(stage: Control, kind: String) -> Node3D:
-	if not FOLK.has(kind) and kind != "sky":
-		return null
-	var life := Animals.new()
-	life.name = "Life"
-	stage.world.add_child(life)
-	var low: bool = GraphicsSettings.get_level() == "low"
-	for entry: Array in FOLK.get(kind, []):
-		if low and not entry[4]:
-			continue
-		add(life, entry)
-	match kind:
-		"riverbank":
-			ducks(life, Vector3(-8.0, 0.03, -2.2), 3.4, 0.9, 1 if low else 3)
-		"valley":
-			ducks(life, Vector3(0.0, 0.03, -7.0), 1.2, 2.0, 1 if low else 2)
-		"sky":
-			flock(life, Vector3(0.0, 12.5, -34.0), 4 if low else 7)
-	life.ready_up()
-	return life
 
 
 static func add(life: Node3D, entry: Array) -> Dictionary:

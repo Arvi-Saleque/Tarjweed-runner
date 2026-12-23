@@ -19,7 +19,6 @@ const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
-const Props3D = preload("res://scripts/learning/stage/props3d.gd")
 const Critter = preload("res://scripts/world/critter.gd")
 const StaticBatch = preload("res://scripts/world/static_batch.gd")
 const DOEL_SCENE := "res://assets/premium/characters/doel.tscn"
@@ -419,12 +418,9 @@ func add_mesh(mesh: Mesh, pos: Vector3, s: float = 1.0, rot_y: float = 0.0, pare
 	return node
 
 
-## Doel, the premium 3D model (it flaps when it is moved fast). Same size
-## and facing as Props3D.doel() at the same scale.
+## Doel, the premium 3D model (it flaps when it is moved fast). She looks along +X.
 func add_doel(pos: Vector3, s: float = 1.0, rot_y: float = 0.0, parent: Node3D = null) -> Node3D:
-	var packed := load(DOEL_SCENE) as PackedScene if ResourceLoader.exists(DOEL_SCENE) else null
-	if packed == null:
-		return add_mesh(Props3D.doel(), pos, s, rot_y, parent)
+	var packed := load(DOEL_SCENE) as PackedScene
 	var node := packed.instantiate() as Node3D
 	_place(node, pos, s, rot_y, parent)
 	add_blob_shadow(node, 0.085 * s)

@@ -122,6 +122,9 @@ func _setup_stage() -> void:
 func _dress() -> void:
 	if place == null:
 		return   # the maktab has the hero already
+	# The sign is there from the start: the camera only drifts in a little behind it.
+	var view: Array = place.get("view")
+	place.set("view_in", [(view[0] as Vector3) + Vector3(-0.9, -0.5, -1.2), (view[1] as Vector3) + Vector3(-0.6, 0.0, -0.5), view[2]])
 	add_watcher((stage.call("ground_point", Vector2(1420, 760)) as Vector3), 1.2, -0.45)
 	if mode in ["jtrain", "mqtrain"]:
 		place.call("part", "engine", place.call("plain"), Vector3(5.6, 0.22, 0.0), place, "res://assets/premium/train/")
@@ -707,9 +710,9 @@ func _draw_bridge(ci: Control, t: float) -> void:
 	var next_glyph := str(ListenManager.get_letter(_bridge_next).get("letter", ""))
 	var bank := Vector2(BOARD.position.x + 190.0, _word_center().y)
 	var plank_y := _word_center().y + 50.0 + 8.0 * sin(t * 30.0) * _wobble
-	draw_sprite(ci, "Bridge", Vector2(BOARD.position.x + 470.0, plank_y + 52.0), 360.0)
+	draw_sprite(ci, "Bridge", Vector2(BOARD.position.x + 540.0, plank_y + 52.0), 300.0)
 	if _crossed >= 1.0:
-		_text(ci, ListenManager.joined_text(_word), bank + Vector2(60, 0), 130, INK, 380.0)
+		_text(ci, ListenManager.joined_text(_word), bank + Vector2(10, 0), 130, INK, 290.0)
 	else:
 		_text(ci, next_glyph, bank, 130, INK)
 		_text(ci, "?", Vector2(BOARD.end.x - 190.0, bank.y), 90, Color(0.6, 0.45, 0.25, 0.7))

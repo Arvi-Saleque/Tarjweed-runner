@@ -22,6 +22,7 @@ extends Node
 ## size with no shadows on Low.
 
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
+const PlaceStage = preload("res://scripts/learning/activities/place_stage.gd")
 const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const Animals = preload("res://scripts/world/animals.gd")
 const HOME_MAP := preload("res://assets/premium/nature/T_HomeMap.png")
@@ -153,7 +154,7 @@ func _build_far() -> void:
 		line.rotation.y = 0.0
 		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for k in 4:
-		var puff := stage.call("add_mesh", Props3D.puff(Color(1, 1, 1)), Vector3(8.5, 3.0, -27.3), 0.4, 0.0) as MeshInstance3D
+		var puff := stage.call("add_mesh", PlaceStage.model("soft_cloud", "res://assets/premium/games/"), Vector3(8.5, 3.0, -27.3), 0.4, 0.0) as MeshInstance3D
 		puff.material_override = stage.call("plain", Color(1, 1, 1, 0.55))
 		puff.set_meta("k", k)
 		_smoke.append(puff)
@@ -175,16 +176,16 @@ func _build_left_bank() -> void:
 	_put("house_tin_d_low", Vector3(-19.5, 0, -4.0), 1.0, 0.9)
 	_put("well", Vector3(-12.6, 0, -4.6), 0.75, 0.5)
 	# The board by the steps: the first letters of the Qaida.
-	var board := stage.call("add_mesh", Props3D.board(), Vector3(-10.7, 0, 0.9), 1.15, 0.5) as Node3D
+	var board := _put("letter_board", Vector3(-10.7, 0, 0.9), 0.95, 0.5) as Node3D
 	var label := Label3D.new()
 	label.text = "ا ب ت"
 	if UITheme.font_arabic:
 		label.font = UITheme.font_arabic
-	label.font_size = 96
+	label.font_size = 112
 	label.pixel_size = 0.004
 	label.modulate = Color("1E3A2A")
 	label.outline_size = 0
-	label.position = Vector3(0, 1.07, 0.07)
+	label.position = Vector3(0, 1.11, 0.075)
 	board.add_child(label)
 	_put("dock", Vector3(-6.3, 0.0, 3.2), 0.8, 0.95)
 
@@ -442,7 +443,7 @@ func _process(delta: float) -> void:
 		var k := int(puff.get_meta("k"))
 		var f := fmod(t * 0.18 + float(k) * 0.25, 1.0)
 		puff.position = Vector3(8.5 + f * 1.4, 3.4 + f * 3.4, -27.3)
-		puff.scale = Vector3.ONE * (0.3 + f * 0.9)
+		puff.scale = Vector3.ONE * (0.16 + f * 0.48)
 		(puff.material_override as StandardMaterial3D).albedo_color.a = 0.5 * (1.0 - f)
 	if _ball and _ball_v.length() > 0.01:
 		_ball.position += _ball_v * delta
