@@ -110,6 +110,8 @@ func _hip_height() -> float:
 		return FALLBACK_HIP_HEIGHT
 	var idx := skeleton.find_bone("Hips")
 	if idx < 0:
+		idx = skeleton.find_bone("pelvis")  # the premium kids' rig
+	if idx < 0:
 		return FALLBACK_HIP_HEIGHT
 	var hips_local: Vector3 = skeleton.get_bone_global_rest(idx).origin
 	# From the skeleton up to the hero's root, with the hero's own scale.

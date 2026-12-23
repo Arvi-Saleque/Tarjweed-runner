@@ -1,7 +1,129 @@
-# P0 characters: boy, girl, Doel
+# Premium characters: six outfits and Doel
 
-Branch `art/p0-characters`. These are the first premium models: the
-environment follows their style later.
+P0 (PR #60) made the boy, the girl and Doel. P0.5 (`art/p0.5-characters`)
+finished them: all six outfits, one shared clip library, a lighter model for
+the "low" graphics level, the clips switched on in the game, and a source
+backup. The P0 notes further down are kept as history.
+
+## P0.5 at a glance
+
+| Outfit (game id) | Clothes | Tinted with the picked colour | Triangles: detailed / low |
+|---|---|---|---|
+| Panjabi (`bd_panjabi`) | tupi, embroidered panjabi, pajama, sandals | panjabi | 7,720 / 4,198 |
+| Lungi (`bd_lungi`) | fotua with short sleeves, check lungi, red gamchha, sandals | fotua | 7,536 / 4,196 |
+| School (`bd_school`) | white shirt, tie, trousers, belt, socks, black shoes | trousers and tie | 7,516 / 4,196 |
+| Salwar-kameez (`bd_salwar`) | hijab with drape and lace, kameez, salwar, shoes | kameez; hijab as a pastel | 7,252 / 4,195 |
+| Frock (`bd_frock`) | frock with puff sleeves over white sleeves, leggings, orna, two plaits with ribbons | frock and ribbons; orna as a pastel | 7,800 / 4,196 |
+| School girl (`bd_school_girl`) | white hijab, tunic, white belt, salwar, black shoes | tunic | 6,964 / 4,197 |
+| Doel | | | 2,620 / 1,300 |
+
+- Every outfit has the same head, face, hands, body and rig: changing the
+  outfit keeps the child. Saved outfit ids and colour indexes are unchanged.
+- Files: `assets/premium/characters/kid_<outfit>.tscn` (what the game
+  loads), `models/kid_<outfit>.gltf` and `kid_<outfit>_low.gltf`,
+  `models/textures/` (shared: `T_Kid_Body` for every outfit, two cloth
+  textures, the hijab texture, one trim atlas per outfit), `kid_anims.glb`
+  (the 35 clips, shared by every outfit), `doel.glb` and `doel_low.glb`.
+- `kid_character.gd` adds the model when the scene is instantiated: the
+  low model on the "low" graphics level (2 GB phones), otherwise the
+  detailed one; then the shared clips. Only the outfit in use is loaded.
+- Fixes: lower legs inside the trousers (no hole at the ankle when a hem
+  lifts), fingers held together and a little curled, white cloth painted
+  below pure white (no glare), smaller knee lifts in Run and Sprint and
+  fuller skirts (the knee stays inside), shoe colours kept inside their
+  texture, the trim textures really exported (P0 shipped the boy's trim for
+  the girl too).
+
+### Clips switched on in the game
+
+| Where | What the hero or Doel does now |
+|---|---|
+| Home | waves on arrival; turns to Doel while Doel's voice plays; Doel's beak moves while it speaks |
+| Letter intro (maktab) | the hero reads a book |
+| Fishing | fishing pose in the boat, cheers on a catch, back to fishing |
+| Treasure hunt | kneels and digs once per dig (no restarts), claps when the pot comes up |
+| A wrong answer in fishing / treasure | the hero thinks for a moment |
+| Mission complete | cheers, then claps; the 3D Doel does a wing celebration; the corner Doel hides so only one Doel is on screen |
+| Car, jeep, CNG-style rides | `RideDrive` (seated, hands on the wheel; the hips go on the seat) |
+| Bicycle | `Cycling` (seated, pedalling) |
+| Boat (dingi) | `Rowing` (seated, pulling the oars) |
+| Plane | the hero is hidden in the plane, as before |
+| Doel (3D) | flies when moved, lands with wings out, tilts its head now and then while resting |
+| Doel (2D corner) | its beak moves while the voice plays |
+
+Not switched on (no place for them yet without new gameplay): Point,
+LookAround, Push, Carry, Dance, Swim, Sit/SitDown/StandUp, Sprint, Doel's
+Takeoff, Hover, Surprise and Sleep.
+
+### Pictures and videos
+
+- `p05_six_outfits.jpg`: all six outfits side by side (colour 1 each).
+- `p05_outfits_in_game.jpg`: lungi at home, school boy and frock at the
+  party (one Doel on screen), frock fishing, school girl reading in the
+  maktab, lungi at the treasure hunt.
+- `p05_rides_seated.jpg`: seated in the jeep, the dingi, on the bicycle and
+  in the car (hands on the wheel).
+- `p05_lod_detailed_vs_low.jpg`: detailed and low models side by side.
+- `p05_portraits.jpg`: the 2D portraits of the new outfits.
+- Videos (owner's PC, not in git): `art_source/characters/work/video/p05_animations.mp4`
+  (every clip on all six outfits, then Doel) and `p05_gameplay_lungi.mp4`
+  (the premium tour with the lungi outfit, with the game's audio).
+
+### Source backup
+
+`art_source/backups/characters_p0.5_2026-12-23.zip` (273 MB): the nine
+.blend files, the textures, the scripts, the two UAL packs (CC0), credits,
+docs, rebuild steps and SHA-256 sums. art_source is outside git and Godot
+does not import it, so none of it goes into the Android game. Keep a copy
+off this PC (Drive or a USB stick).
+
+### P0.5 performance (desktop only, measured)
+
+`tests/premium_shots.tscn` on the owner's PC (RTX 3060 Ti, Compatibility
+renderer, 1600x900, **vsync off** with `PREMIUM_NOVSYNC=1`, frame time =
+average of 60 frames). "Before" is `main` after PR #60 (P0), run from a
+separate git worktree; "after" is this branch. Same hero and colour.
+**No Android phone was measured.** Run to run, frame time moves by about
+±0.3 ms on this PC, so smaller differences mean nothing.
+
+Graphics level **low** (what 2-3 GB phones get), triangles drawn per frame:
+
+| Screen | Girl before → after | Boy before → after |
+|---|---|---|
+| Home | 96,437 → 92,284 | 95,665 → 92,287 |
+| Letter intro | 20,666 → 17,833 | 21,138 → 17,840 |
+| Fishing | 28,633 → 27,232 | 28,561 → 27,983 |
+| Treasure | 40,867 → 38,034 | 41,269 → 37,973 |
+| Mission complete | 37,936 → 33,781 | 38,408 → 33,788 |
+
+On "low" the lighter models cut 1,400 to 4,600 triangles per screen (up to
+11 % of the frame). Draw calls (96 to 373), texture memory (26 to 42 MB) and
+static memory (87 to 105 MB) did not change, and frame time stayed within
+the noise (0.98 to 2.92 ms before, 0.99 to 2.92 ms after).
+
+Graphics level **medium**: the detailed models are a little richer than
+P0 (about +900 triangles on a screen with the hero, e.g. home 154,433 →
+155,329); draw calls, texture memory and frame time unchanged within noise.
+
+What the numbers say: the characters are not the expensive part. A frame
+on "medium" draws 200 to 500 draw calls and 20,000 to 157,000 triangles,
+and the hero is 4 to 8 % of the triangles and 4 or 5 draw calls. The
+village, trees and props (P1 and P7) are where phone time will be won.
+
+Export size (Android data pack, `--export-pack "Android"`): the character
+files are 6.1 MB in this branch against 3.9 MB in P0 (+2.2 MB for six
+outfits with two levels of detail, the shared clips, sprites and textures).
+Warning found while measuring: this PC has 430 MB of 4K sky pictures in
+`assets/premium/sky/hdri_local/` (ignored by git, used by no script). Since
+`export_presets.cfg` stopped excluding that folder (commit c8ee4f5), an AAB
+built on this PC packs them (the pack was 734 MB with them, 60 MB without).
+
+
+---
+
+# P0 notes (PR #60)
+
+Branch `art/p0-characters`. These were the first premium models.
 
 | | Boy (`kid_boy`) | Girl (`kid_girl`) | Doel (`doel`) |
 |---|---|---|---|

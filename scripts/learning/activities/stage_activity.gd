@@ -235,6 +235,10 @@ func _release_bubble(index: int, to: Vector2, time: float = 0.5) -> Tween:
 
 func _on_wrong(index: int) -> void:
 	super._on_wrong(index)
+	# the child's hero (fishing, treasure) stops to think for a moment
+	var hero: Variant = get("_hero")
+	if hero is Node3D and is_instance_valid(hero):
+		stage.call("act", hero, "Think", 1.6)
 	var thing := _things[index] if index < _things.size() else null
 	if thing and is_instance_valid(thing):
 		var base_rot := thing.rotation.z

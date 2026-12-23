@@ -537,6 +537,15 @@ func _bot_play(game: Node, id: String, test_misses: bool) -> bool:
 			continue
 		# Like a child: listen to the sound first (quick taps earn nothing).
 		await _seconds(0.45)
+		if id == "check":
+			# The letter waits for Doel's line (a random praise line can be
+			# 3 s long); the check counts taps before it sounds as misses.
+			var waited := 0.0
+			while ListenManager.doel_voice_left() > 0.0 and waited < 6.0:
+				await _seconds(0.1)
+				waited += 0.1
+			if waited > 0.0:
+				await _seconds(0.5)
 		if not is_instance_valid(game) or bool(game.get("_round_locked")):
 			continue
 		var correct := str(current.get("correct", ""))

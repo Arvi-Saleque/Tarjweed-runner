@@ -19,6 +19,9 @@ extends Node
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
 const VM = preload("res://scripts/world/village_meshes.gd")
 const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
+const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
+## Which way the hero faces on the road (and turns back to after Doel spoke).
+const HERO_YAW := 0.25
 
 ## Where the tappable places stand (their picture floats above).
 const ANCHORS := {
@@ -410,7 +413,8 @@ func _build_gate() -> void:
 
 ## The hero on the road, Doel, butterflies.
 func _build_life() -> void:
-	hero = stage.call("add_hero", HERO_AT, 0.25, ["Idle"] as Array[String], 1.25) as Node3D
+	hero = stage.call("add_hero", HERO_AT, HERO_YAW, ["Wave", "Idle"] as Array[String], 1.25) as Node3D
+	_hero_busy = 2.6  # waves hello, then the idle
 	doel = stage.call("add_doel", DOEL_SPOTS[2], 3.0, 0.0) as Node3D
 	_doel_from = DOEL_SPOTS[2]
 	_doel_to = DOEL_SPOTS[2]
@@ -457,6 +461,7 @@ func _process(delta: float) -> void:
 	_tick_butterflies()
 	_tick_ripples(delta)
 	_tick_doel(delta)
+	_tick_listening(delta)
 	for cloud in _clouds:
 		if is_instance_valid(cloud):
 			cloud.position.x += float(cloud.get_meta("speed", 0.4)) * delta
@@ -481,6 +486,20 @@ func _process(delta: float) -> void:
 		_hero_busy -= delta
 		if _hero_busy <= 0.0 and hero:
 			stage.call("play_anim", hero, ["Idle"] as Array[String])
+
+
+## While Doel speaks, its beak moves and the hero turns to look at it.
+func _tick_listening(delta: float) -> void:
+	var talking := VoiceLines.is_playing()
+	if doel and doel.has_method("set_talking"):
+		doel.call("set_talking", talking and _doel_f >= 1.0)
+	if hero == null or not is_instance_valid(hero):
+		return
+	var want := HERO_YAW
+	if talking and doel and _hero_busy <= 0.0:
+		var to := doel.global_position - hero.global_position
+		want = atan2(to.x, to.z)  # the model faces +Z
+	hero.rotation.y = lerp_angle(hero.rotation.y, want, 1.0 - exp(-4.0 * delta))
 
 
 func _tick_ducks(delta: float) -> void:

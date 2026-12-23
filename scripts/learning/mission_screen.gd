@@ -508,9 +508,12 @@ func _open_classroom() -> void:
 		var wall := _classroom.call("plain", pair[0]) as StandardMaterial3D
 		if wall:
 			wall.albedo_color = pair[1]
-	var hero := _classroom.call("add_hero", Vector3(7.4, 0.0, -1.2), -0.5, ["Idle"] as Array[String], 1.3) as Node3D
+	# the hero reads a book in the maktab (premium kids; others idle)
+	var hero := _classroom.call("add_hero", Vector3(7.4, 0.0, -1.2), -0.5, ["Reading", "Idle"] as Array[String], 1.3) as Node3D
 	if hero:
 		hero.set_meta("home", true)
+	if _doel:
+		_doel.set("show_bird", true)
 	if _scene_back:
 		_scene_back.visible = false
 
@@ -1040,6 +1043,13 @@ func _show_celebrate() -> void:
 
 
 ## The little village party behind the celebration (only while it shows).
+## The party hero claps once (a method, not a lambda: the connection goes
+## away by itself if the screen closes first).
+func _party_clap(hero) -> void:
+	if is_instance_valid(hero):
+		Stage3DScript.act(hero, "Clap", 2.2)
+
+
 func _open_party(pieces: Array[String]) -> void:
 	_close_classroom()
 	_classroom = Stage3DScript.new()
@@ -1079,9 +1089,13 @@ func _open_party(pieces: Array[String]) -> void:
 	var hero := st.call("add_hero", Vector3(-2.2, 0.0, 1.4), 0.35, ["Victory", "Jump"] as Array[String], 1.25) as Node3D
 	if hero:
 		hero.name = "PartyHero"
+		# cheers, then claps (premium kids), then cheers again
+		get_tree().create_timer(2.6).timeout.connect(_party_clap.bind(hero))
 	var doel := st.call("add_doel", Vector3(-4.0, 0.0, 2.6), 2.1, 0.6) as Node3D
 	if doel:
 		doel.name = "PartyDoel"
+		Stage3DScript.play_anim(doel, ["WingCelebrate"] as Array[String])
+		_doel.set("show_bird", false)  # one Doel on screen: the one at the party
 		var hop := doel.create_tween().set_loops()
 		hop.tween_property(doel, "position:y", 0.55, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		hop.tween_property(doel, "position:y", 0.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)

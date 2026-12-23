@@ -21,6 +21,8 @@ const SPOTS_4: Array = [[-5.2, 0.4], [-1.8, 1.8], [1.8, 0.0], [5.2, 1.4]]
 const SPOTS_5: Array = [[-5.6, 0.8], [-2.9, -0.6], [0.0, 1.8], [2.9, -0.4], [5.6, 1.0]]
 const HERO_HOME := Vector3(0.0, 0.0, 4.4)
 
+## The premium kid is kneeling in its digging clip (started once per dig).
+var _dig_pose: bool = false
 var _found: Array[Color] = []
 var _map: MapPanel
 var _beams: Array[MeshInstance3D] = []
@@ -141,6 +143,7 @@ func _start_round(question: Dictionary) -> void:
 			beam.queue_free()
 	_beams.clear()
 	super._start_round(question)
+	_dig_pose = false
 	if _hero:
 		_hero.position = HERO_HOME
 		_hero.rotation.y = PI
@@ -219,8 +222,11 @@ func _digging(f: float, spot: Node3D) -> void:
 	# Each bit of digging: the hero swings the spade and clods fly out.
 	if f - _dig_last > 0.08:
 		_dig_last = f
-		if _hero:
-			stage.call("play_anim", _hero, ["PickUp", "Punch"] as Array[String], 1.6)
+		if _hero and not _dig_pose:
+			# premium kids kneel and dig once (a long clip); older models swing again each bit
+			_dig_pose = bool(stage.call("play_anim", _hero, ["Digging"] as Array[String]))
+			if not _dig_pose:
+				stage.call("play_anim", _hero, ["PickUp", "Punch"] as Array[String], 1.6)
 		AudioManager.play_ui_sound(AudioManager.ui_click)
 		for k in 5:
 			var clod := MeshInstance3D.new()
@@ -236,8 +242,10 @@ func _digging(f: float, spot: Node3D) -> void:
 
 func _dug(spot: Node3D) -> void:
 	AudioManager.play_coin_sound()
+	_dig_pose = false
 	if _hero:
 		stage.call("play_anim", _hero, ["Idle"] as Array[String])
+		stage.call("act", _hero, "Clap", 1.6)  # found it!
 	var chest := spot.get_node_or_null("Chest") as Node3D
 	if chest:
 		var up := create_tween()

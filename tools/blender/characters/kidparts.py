@@ -332,9 +332,14 @@ def hands(arm, skin_mat):
             sq = lambda t: 1.0 / (abs(math.cos(t)) ** 3 + abs(math.sin(t)) ** 3) ** (1 / 3)
             rings.append(K.ring(c, v(0, 1, 0), v(0, 0, 1), ry, rz, 12, sq))
         K.loft(p, rings, SKIN_BODY, cap_start=True, cap_end=True)
+        mid_y = K.joint(arm, "middle_01_" + side).y
         for f, ch in fingers.items():
             a = K.joint(arm, ch[0])
             b = K.joint(arm, ch[-1], tail=True)
+            if f != "thumb":
+                # fingers held close together: a soft, rounded child's hand
+                a = Vector((a.x, mid_y + (a.y - mid_y) * 0.62, a.z))
+                b = Vector((b.x, mid_y + (b.y - mid_y) * 0.55, b.z))
             if f == "thumb":
                 r0, r1 = 0.0118, 0.0100
             elif f == "pinky":
@@ -343,6 +348,19 @@ def hands(arm, skin_mat):
                 r0, r1 = 0.0105, 0.0094
             K.loft(p, K.capsule_rings(a - (b - a).normalized() * 0.004, b, r0, r1, n=6, rings=3), SKIN_BODY,
                    cap_start=True, cap_end=True)
+        out.append(p)
+    return out
+
+
+def shins(arm, skin_mat):
+    """Lower legs inside the trousers, so no hole shows when a hem lifts."""
+    out = []
+    for side in ("l", "r"):
+        p = K.Part("Shin_" + side, skin_mat, K.chain_weights(arm, ["calf_" + side, "foot_" + side], 0.03))
+        a = K.joint(arm, "calf_" + side)
+        b = K.joint(arm, "foot_" + side)
+        K.loft(p, K.capsule_rings(a, b + Vector((0, 0, -0.012)), 0.030, 0.026, n=8, rings=3), SKIN_BODY,
+               cap_start=True, cap_end=True)
         out.append(p)
     return out
 

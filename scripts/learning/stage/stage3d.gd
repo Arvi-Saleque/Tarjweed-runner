@@ -452,6 +452,13 @@ func add_hero(pos: Vector3, rot_y: float = 0.0, anims: Array[String] = ["Idle"],
 	return hero
 
 
+## A short gesture on a premium kid (Wave, Clap, Think...), then back to
+## what it was doing. Older models keep their clip.
+static func act(node: Node, clip: String, seconds: float, back: String = "") -> void:
+	if node != null and is_instance_valid(node) and node.has_method("act"):
+		node.call("act", clip, seconds, back)
+
+
 static func play_anim(node: Node, names: Array[String], speed: float = 1.0) -> bool:
 	if node == null:
 		return false

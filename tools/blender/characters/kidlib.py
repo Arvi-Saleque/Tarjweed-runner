@@ -736,3 +736,65 @@ def restore_scene(saved_tints=(), face=None):
         g.hide_render = False
     if sc.camera:
         sc.camera.data.type = "PERSP"
+
+
+# ------------------------------------------------- P0.5: models, LOD, anims
+
+def export_model(path, arm, objs, tex_dir="textures"):
+    """A model without clips (the clips live in one shared library), as
+    .gltf + .bin with its textures in a shared folder, so outfits that use
+    the same texture (the body atlas) share one file in the game."""
+    set_action(arm, None)
+    bpy.context.scene.frame_set(0)
+    for o in bpy.context.scene.objects:
+        o.select_set(o == arm or o in objs)
+    bpy.context.view_layer.objects.active = arm
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    bpy.ops.export_scene.gltf(
+        filepath=path, export_format="GLTF_SEPARATE", export_texture_dir=tex_dir,
+        use_selection=True, export_animations=False,
+        export_skins=True, export_morph=True, export_morph_normal=False,
+        export_image_format="AUTO", export_texcoords=True, export_normals=True,
+        export_apply=False, export_yup=True, export_def_bones=False,
+        export_rest_position_armature=True,
+    )
+    return path
+
+
+def export_anim_library(path, arm, actions):
+    """The rig and its clips only. A one-triangle mesh skinned to the pelvis
+    makes Godot build a Skeleton3D, so the track paths match the models."""
+    me = bpy.data.meshes.new("AnimAnchor")
+    p = joint(arm, "pelvis")
+    me.from_pydata([tuple(p), tuple(p + Vector((0.001, 0, 0))), tuple(p + Vector((0, 0, 0.001)))], [], [(0, 1, 2)])
+    ob = bpy.data.objects.new("AnimAnchor", me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.vertex_groups.new(name="pelvis").add([0, 1, 2], 1.0, "REPLACE")
+    ob.modifiers.new("Armature", "ARMATURE").object = arm
+    ob.parent = arm
+    out = export_glb(path, arm, [ob], actions)
+    bpy.data.objects.remove(ob, do_unlink=True)
+    return out
+
+
+def make_lod(objs, ratio, keep=()):
+    """Lower-detail copies of the meshes (Decimate, collapse). The face (with
+    its shape keys) is copied as it is. Returns the new objects."""
+    out = []
+    for o in objs:
+        c = o.copy()
+        c.data = o.data.copy()
+        c.name = o.name + "_LOD1"
+        bpy.context.scene.collection.objects.link(c)
+        if o.name not in keep and not c.data.shape_keys:
+            mod = c.modifiers.new("Decimate", "DECIMATE")
+            mod.decimate_type = "COLLAPSE"
+            mod.ratio = ratio
+            mod.use_collapse_triangulate = False
+            bpy.context.view_layer.objects.active = c
+            # the decimate must run before the armature modifier
+            while c.modifiers[0].name != "Decimate":
+                bpy.ops.object.modifier_move_up(modifier="Decimate")
+            bpy.ops.object.modifier_apply(modifier="Decimate")
+        out.append(c)
+    return out

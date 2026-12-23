@@ -114,6 +114,42 @@ def scale_locations(action, s):
             fc.update()
 
 
+def soften(action, bones, k):
+    """Moves these bones only k of the way from rest to their keyed pose
+    (smaller knee lifts in the run, so a knee stays inside a long dress)."""
+    rest = Quaternion()
+    for bone in bones:
+        curves = [fc for fc in fcurves(action) if bone_of(fc) == bone and fc.data_path.endswith("rotation_quaternion")]
+        if len(curves) != 4:
+            continue
+        curves.sort(key=lambda c: c.array_index)
+        frames = sorted({round(kp.co.x, 3) for c in curves for kp in c.keyframe_points})
+        vals = {f: Quaternion([c.evaluate(f) for c in curves]) for f in frames}
+        for c in curves:
+            c.keyframe_points.clear()
+        for f in frames:
+            q = rest.slerp(vals[f], k)
+            for i, c in enumerate(curves):
+                c.keyframe_points.insert(f, q[i], options={"FAST"})
+        for c in curves:
+            c.update()
+
+
+LEGS = ("thigh_l", "thigh_r", "calf_l", "calf_r")
+
+
+def zero_location(action, bone="pelvis"):
+    """Takes the up/down move out of a clip's bone (a riding clip: the vehicle
+    puts the hips on the seat itself)."""
+    for fc in fcurves(action):
+        if bone_of(fc) == bone and fc.data_path.endswith(".location"):
+            for k in fc.keyframe_points:
+                k.co.y = 0.0
+                k.handle_left.y = 0.0
+                k.handle_right.y = 0.0
+            fc.update()
+
+
 def take_ual(arm, ual_actions, loc_scale=0.5, clips=UAL_CLIPS):
     """Copies the wanted UAL clips under the game names, scaled to the
     child and with the arms spread. Returns {game_name: action}."""
@@ -130,6 +166,15 @@ def take_ual(arm, ual_actions, loc_scale=0.5, clips=UAL_CLIPS):
         spread_arms(arm, b)
         add_finger_rest(arm, b)
         out[game] = b
+    for name in ("Run", "Sprint"):
+        if name in out:
+            soften(out[name], LEGS, 0.72)
+    if "Driving" in out:
+        ride = out["Driving"].copy()
+        ride.name = "RideDrive"
+        ride.use_fake_user = True
+        zero_location(ride)
+        out["RideDrive"] = ride
     return out
 
 
@@ -223,7 +268,7 @@ def hand_pose(side_curl=30.0, index_curl=None):
     return p
 
 
-RELAXED = hand_pose(28)
+RELAXED = hand_pose(40)
 FIST = hand_pose(80)
 ARMS_DOWN = {"upperarm_l": (0, 72, -6), "lowerarm_l": (0, 0, -16), "hand_l": (0, 6, 0)}
 

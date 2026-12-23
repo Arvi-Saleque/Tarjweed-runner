@@ -13,6 +13,9 @@ const KidUI = preload("res://scripts/ui/kid_ui.gd")
 
 var home: Vector2 = Vector2(110, 800)
 var bird_scale: float = 1.1
+## False while the 3D Doel is in the scene (only one Doel on screen); the
+## speech bubble still shows.
+var show_bird: bool = true
 ## Where the speech bubble sits from the bird: beside it, low on the
 ## screen, so it never covers the things the child taps for long.
 var bubble_offset: Vector2 = Vector2(64, -64)
@@ -224,8 +227,10 @@ func _draw() -> void:
 	var face := mood if _t < _mood_until else "happy"
 	if face == "cheer":
 		bob -= absf(sin(_t * 9.0)) * 22.0
-	elif face == "happy" and _bubble.visible and fmod(_t, 0.26) < 0.13:
-		face = "talk"  # the beak moves while Doel speaks
+	elif face == "happy" and VoiceLines.is_playing() and fmod(_t, 0.26) < 0.13:
+		face = "talk"  # the beak moves while Doel's voice plays
+	if not show_bird:
+		return
 	StoryArt.doel(self, _pos + Vector2(0, bob), bird_scale, face, _t)
 	if _pointing:
 		# A little arrow under the bird, pointing down at the answer.

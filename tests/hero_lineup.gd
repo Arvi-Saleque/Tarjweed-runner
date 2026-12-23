@@ -27,6 +27,9 @@ func _ready() -> void:
 		add_child(model)
 		model.position.x = x
 		PlayerOutfits.apply(model, outfit, 0)
+		for found in model.find_children("*", "AnimationPlayer", true, false):
+			if (found as AnimationPlayer).has_animation("Idle"):
+				(found as AnimationPlayer).play("Idle")
 		x += 2.2
 	var cam := Camera3D.new()
 	cam.fov = 30

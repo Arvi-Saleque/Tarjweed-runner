@@ -13,7 +13,7 @@ const NATURE_PLAYER_VARIANTS: Dictionary = {
 		"subtitle": "Panjabi, pajama and tupi",
 		"color": Color(0.93, 0.92, 0.84),
 		"icon_text": "PNJ",
-		"base_scene_path": "res://assets/premium/characters/kid_boy.tscn",
+		"base_scene_path": "res://assets/premium/characters/kid_panjabi.tscn",
 		"preview_image_path": "res://assets/UI/nature/runner_previews/kimono_male.png",
 		"fallback_scene_paths": [
 			"res://assets/Characters/Animations_GLTF/Rig_Medium/Rig_Medium_MovementBasic.glb",
@@ -31,7 +31,7 @@ const NATURE_PLAYER_VARIANTS: Dictionary = {
 		"subtitle": "Check lungi and fotua",
 		"color": Color(0.20, 0.34, 0.62),
 		"icon_text": "LNG",
-		"base_scene_path": "res://assets/Characters/nature_variants/Kimono_Male.gltf",
+		"base_scene_path": "res://assets/premium/characters/kid_lungi.tscn",
 		"preview_image_path": "res://assets/UI/nature/runner_previews/kimono_male.png",
 		"fallback_scene_paths": [
 			"res://assets/Characters/Animations_GLTF/Rig_Medium/Rig_Medium_MovementBasic.glb",
@@ -49,7 +49,7 @@ const NATURE_PLAYER_VARIANTS: Dictionary = {
 		"subtitle": "School shirt, pants and tie",
 		"color": Color(0.16, 0.22, 0.42),
 		"icon_text": "SCH",
-		"base_scene_path": "res://assets/Characters/nature_variants/Cowboy_Male.gltf",
+		"base_scene_path": "res://assets/premium/characters/kid_school.tscn",
 		"preview_image_path": "res://assets/UI/nature/runner_previews/cowboy_male.png",
 		"fallback_scene_paths": [
 			"res://assets/Characters/Animations_GLTF/Rig_Medium/Rig_Medium_MovementBasic.glb",
@@ -67,7 +67,7 @@ const NATURE_PLAYER_VARIANTS: Dictionary = {
 		"subtitle": "Salwar-kameez and hijab",
 		"color": Color(0.95, 0.55, 0.70),
 		"icon_text": "SLW",
-		"base_scene_path": "res://assets/premium/characters/kid_girl.tscn",
+		"base_scene_path": "res://assets/premium/characters/kid_salwar.tscn",
 		"preview_image_path": "res://assets/UI/nature/runner_previews/witch.png",
 		"fallback_scene_paths": [
 			"res://assets/Characters/Animations_GLTF/Rig_Medium/Rig_Medium_MovementBasic.glb",
@@ -85,7 +85,7 @@ const NATURE_PLAYER_VARIANTS: Dictionary = {
 		"subtitle": "Frock, leggings and orna",
 		"color": Color(0.88, 0.22, 0.22),
 		"icon_text": "FRK",
-		"base_scene_path": "res://assets/Characters/nature_variants/Witch.gltf",
+		"base_scene_path": "res://assets/premium/characters/kid_frock.tscn",
 		"preview_image_path": "res://assets/UI/nature/runner_previews/witch.png",
 		"fallback_scene_paths": [
 			"res://assets/Characters/Animations_GLTF/Rig_Medium/Rig_Medium_MovementBasic.glb",
@@ -103,7 +103,7 @@ const NATURE_PLAYER_VARIANTS: Dictionary = {
 		"subtitle": "School tunic and hijab",
 		"color": Color(0.55, 0.75, 0.95),
 		"icon_text": "SCG",
-		"base_scene_path": "res://assets/Characters/nature_variants/Witch.gltf",
+		"base_scene_path": "res://assets/premium/characters/kid_school_girl.tscn",
 		"preview_image_path": "res://assets/UI/nature/runner_previews/witch.png",
 		"fallback_scene_paths": [
 			"res://assets/Characters/Animations_GLTF/Rig_Medium/Rig_Medium_MovementBasic.glb",
