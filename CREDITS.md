@@ -7,6 +7,33 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## Added in the P1-D animals batch (art/p1d-living-world)
+
+CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/) asks for the maker's
+name, the source and a note that the work was changed. These models were
+changed: re-shaped, recoloured, eyes and wings added, rigged and animated. The
+names also stand inside the app (Settings, ছবি).
+
+| Model | Maker | Source | License | Used in `assets/premium/animals/` for |
+|---|---|---|---|---|
+| "Duck" | Poly by Google | https://poly.pizza/m/6HpauUCfIAb | CC-BY 3.0 | duck |
+| "Duckling" | Poly by Google | https://poly.pizza/m/cGH2xtNdS4i | CC-BY 3.0 | duckling |
+| "Hen" | Poly by Google | https://poly.pizza/m/8Unya0rw9tR | CC-BY 3.0 | hen |
+| "Rooster" | Poly by Google | https://poly.pizza/m/6NTegstc5Jy | CC-BY 3.0 | rooster |
+| "Baby chick" | Poly by Google | https://poly.pizza/m/fozJTmMX5yv | CC-BY 3.0 | chick |
+| "Goat" | Poly by Google | https://poly.pizza/m/d7dImmjtF8E | CC-BY 3.0 | goat, kid |
+| "Cat" | Poly by Google | https://poly.pizza/m/6dM1J6f6pm9 | CC-BY 3.0 | cat |
+| "Great egret" | Poly by Google | https://poly.pizza/m/4GacWAa1lit | CC-BY 3.0 | egret |
+| "Sparrow" | Poly by Google | https://poly.pizza/m/eVTHotZ9Bc_ | CC-BY 3.0 | sparrow |
+| "Seagull" | Poly by Google | https://poly.pizza/m/0WRzrtCIIRp | CC-BY 3.0 | seagull |
+| "Flying gull" | Poly by Google | https://poly.pizza/m/eMNhHDZakYp | CC-BY 3.0 | the opening wings of duck, hen, rooster, egret, sparrow and seagull |
+| "Mule Deer" | Poly by Google | https://poly.pizza/m/a4srWJqGtdR | CC-BY 3.0 | deer |
+| "Squirrel monkey" | Poly by Google | https://poly.pizza/m/8J_6QDW6au1 | CC-BY 3.0 | monkey |
+| "Crab" | Poly by Google | https://poly.pizza/m/2DgM36qZW2u | CC-BY 3.0 | crab |
+| "Butterfly" | Poly by Google | https://poly.pizza/m/814CINpG3H1 | CC-BY 3.0 | butterfly |
+| "Fish" | Poly by Google | https://poly.pizza/m/aEyLrUMMoUK | CC-BY 3.0 | fish |
+| "Cow" | Quaternius | https://poly.pizza/m/26zM1outCr | CC0 1.0 | cow, calf (with its own skeleton and clips) |
+
 ## Added in the P1-C nature batch (art/p1c-nature)
 
 | What | Where in the repo | Source | License |
