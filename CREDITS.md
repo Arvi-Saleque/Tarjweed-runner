@@ -13,7 +13,7 @@ not in this children's game any more (the plane models are).
 |---|---|---|---|
 | Leaves, fern, flowers, bark and rock pictures inside the plant texture; the three rock shapes | `assets/premium/nature/T_Nature.png`, `rock_*.glb` | Quaternius, "Stylized Nature MegaKit" (Standard, free), https://quaternius.itch.io/stylized-nature-megakit . Cut out, recoloured and laid together again (`tools/blender/nature/paint.py`); rocks made lighter | CC0 1.0 (the pack's `License_Standard.txt`) |
 | Trodden earth in the ground texture (green channel) | `assets/premium/nature/T_Ground.png` | ambientCG, "Ground054" https://ambientcg.com/a/Ground054 and "Ground103" https://ambientcg.com/a/Ground103 | CC0 1.0 |
-| Mango, jackfruit, krishnachura, coconut, palmyra, banana, bamboo, bushes, taro, reeds, kash, shapla, rice, grass and flower models; fronds, banana leaf, rice, clouds and the map of Home | `assets/premium/nature/` | Made in Blender and Python for this game by script (`tools/blender/nature/`) | The game's own |
+| All plant models (village trees, tea terraces, guava, hijol, sundari, keora, golpata, casuarina, screw pine, reeds, rice ...), hills, clouds, fronds, and the map of Home; the crescent fishing boat and the beach parasol (`assets/premium/village/`) | `assets/premium/nature/` | Made in Blender and Python for this game by script (`tools/blender/nature/`, `tools/blender/village/`) | The game's own |
 
 ## Added in the P1-B village batch (art/p1b-village)
 
