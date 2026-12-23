@@ -29,6 +29,8 @@ const MODELS: Array[String] = [
 	"pinwheel_pot", "pinwheel", "nouka", "cave_hill", "rocks_a", "rocks_b", "well", "track", "bunting",
 	"rehal_stand", "bookcase", "fishing_macha", "lift_net", "fish_trap", "fish_basket", "perch_post", "ruin_gate", "ruin_wall", "ruin_pillar", "boardwalk",
 	"lantern_post", "clay_pots", "dig_mound", "dig_hole", "dig_flag",
+	"car_coach_red", "car_coach_blue", "car_summer", "car_mango", "car_flowers", "car_pots", "track_switch", "signal_post", "signal_arm",
+	"points_post", "points_handle", "station_clock", "luggage", "water_tower",
 ]
 ## Houses that take turns, so a village does not repeat one house.
 const VARIANTS := {

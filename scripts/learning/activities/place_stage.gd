@@ -123,6 +123,14 @@ func add_folk(folk: Array) -> void:
 			StageLife.add(life, one)
 
 
+## Somebody of the place does something now (the station master signals the train).
+func act(kind: String, clip: String) -> void:
+	for one: Dictionary in life.get("list"):
+		if one["kind"] == kind:
+			life.call("play", one, clip)
+			one["wait"] = life.call("clip_length", one)
+
+
 ## What stands still, from a PLACES table: [set, model, x, z, size, turn, shadow].
 func add_places(places: Array) -> void:
 	for one: Array in places:

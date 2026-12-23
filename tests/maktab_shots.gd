@@ -20,7 +20,7 @@ const MARKED: Array[String] = ["02_ba^fatha", "02_ba^kasra", "02_ba^damma", "03_
 ## screen -> mission (an intro) or pool (a game)
 const SCREENS := {"intro": 0, "intro_many": 3, "intro_joined": "w2_m01", "intro_marks": "w4_m01",
 	"dots": LETTERS, "puzzle": LETTERS, "teacher": LETTERS, "wrongjoin": LETTERS, "wrongmark": MARKED, "selfread": MARKED,
-	"fishing": LETTERS, "treasure": LETTERS, "fishing_joined": ["02_ba@initial", "24_mim@initial", "23_lam@initial", "03_ta@initial"]}
+	"fishing": LETTERS, "treasure": LETTERS, "train": LETTERS, "fishing_joined": ["02_ba@initial", "24_mim@initial", "23_lam@initial", "03_ta@initial"]}
 
 
 func _arg(name: String, fallback: String) -> String:
@@ -52,7 +52,8 @@ func _run() -> void:
 		await get_tree().create_timer(float(_arg("SHOT_WAIT", "5"))).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s_%s_%s.png" % [dir, _arg("SHOT_TAG", "now"), name + _arg("SHOT_CLOSE", ""), _arg("SHOT_LEVEL", "medium")])
-		page.queue_free()
+		if is_instance_valid(page):   # a finished game has gone by itself
+			page.queue_free()
 		MissionSession.clear()
 		await get_tree().process_frame
 	print("maktab_shots: done")
