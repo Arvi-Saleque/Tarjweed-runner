@@ -19,6 +19,7 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
+const StaticBatch = preload("res://scripts/world/static_batch.gd")
 const DOEL_SCENE := "res://assets/premium/characters/doel.tscn"
 
 ## Sky moods: [sky top, horizon, ground, sun colour, sun energy, ambient, fog].
@@ -41,6 +42,8 @@ var _sky_material: ProceduralSkyMaterial
 var _plain_cache: Dictionary = {}
 var _spinners: Array = []   # [node, axis, speed]
 var _bobbers: Array = []    # [node, base_y, amp, speed, phase]
+var _still: Array = []      # nodes to join on the next frame (see join_still)
+var _still_owner: Object
 
 ## Cheap shaders made for these small stages, so phones (Low graphics) get
 ## swaying trees and moving water too: one tree sways with a sine on its
@@ -141,6 +144,8 @@ func _init() -> void:
 
 func _process(delta: float) -> void:
 	t += delta
+	if not _still.is_empty():
+		_join_now()
 	for i in range(_spinners.size() - 1, -1, -1):
 		var entry: Array = _spinners[i]
 		if not is_instance_valid(entry[0]):
@@ -153,6 +158,31 @@ func _process(delta: float) -> void:
 			_bobbers.remove_at(i)
 			continue
 		(entry[0] as Node3D).position.y = float(entry[1]) + sin(t * float(entry[3]) + float(entry[4])) * float(entry[2])
+
+
+## Everything standing in the world now never moves again, except what
+## `owner` keeps in its variables: on the next frame it is joined into a few
+## meshes (see StaticBatch). Colours may still be changed until then.
+func join_still(owner: Object = null) -> void:
+	_still.append_array(world.get_children())
+	_still_owner = owner
+
+
+func _join_now() -> void:
+	var keep: Array = StaticBatch.held_by(_still_owner) if is_instance_valid(_still_owner) else []
+	for entry: Array in _spinners + _bobbers:
+		keep.append(entry[0])
+	StaticBatch.bake(world, _still, keep)
+	_still.clear()
+
+
+## Stops drawing the 3D: the last picture stays on screen, for nothing (a
+## page lies over this stage).
+func freeze(on: bool) -> void:
+	if on == (viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED):
+		return
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if on else SubViewport.UPDATE_WHEN_VISIBLE
+	process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 
 
 ## Puts the camera at `from` looking at `at`.
@@ -225,6 +255,9 @@ func _build_sky_and_light() -> void:
 	sun.shadow_enabled = GraphicsSettings.get_level() != "low"
 	sun.shadow_blur = 1.6
 	sun.directional_shadow_max_distance = 40.0
+	# One shadow picture, not four: the camera stands still over a small
+	# place, so near and far need the same sharpness.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	world.add_child(sun)
 	set_mood("day")
 
@@ -316,6 +349,7 @@ func plain(color: Color, emission: float = 0.0) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.roughness = 0.9
 	material.metallic_specular = 0.15
+	material.set_meta("stage_plain", true)
 	if color.a < 1.0:
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if emission > 0.0:

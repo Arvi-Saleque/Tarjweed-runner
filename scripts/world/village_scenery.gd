@@ -41,6 +41,7 @@ const WaterMeshes = preload("res://scripts/world/water_meshes.gd")
 const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
 const BenchmarkScenery = preload("res://scripts/world/benchmark_scenery.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
+const DecorationSpawnerScript = preload("res://scripts/world/decoration_spawner.gd")
 
 const RIVER_META: String = "village_river_zs"
 const RIVER_DEPTH: float = 4.0            # same as ObstacleSpawner.RIVER_DEPTH
@@ -287,13 +288,14 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 	if chunk_index == 2 and (PlaceScenery.SIGN_TEXTS.has(place) or AdventureMode.sign_text() != ""):
 		PlaceScenery.add_sign(root, place, float(profile["range"]))
 
-	_build_instances(root, plan, chunk_length, profile)
+	_build_instances(root, plan, profile)
 	for boat_info: Array in plan["boats"]:
 		_add_boat(root, boat_info[0], float(boat_info[1]), profile)
 	for animal: Array in plan["animals"]:
 		if bool(profile["cow"]):
 			_spawn_animal(root, String(animal[0]), float(animal[1]), animal[2], float(animal[3]), profile)
 	_clear_decorations(chunk, plan["clear"])
+	DecorationSpawnerScript.hand_over(chunk)
 
 
 # =============================================================================
@@ -526,9 +528,10 @@ static func _rect_around(pos: Vector3, half: float) -> Rect2:
 # BUILDING
 # =============================================================================
 
-## One MultiMesh per prop kind for the whole chunk: one draw call each.
-static func _build_instances(root: Node3D, plan: Dictionary, chunk_length: float, profile: Dictionary) -> void:
-	var center := Vector3(0.0, 0.0, -chunk_length * 0.5)
+## Hands every prop to the run's WorldBatch: one draw call per kind.
+static func _build_instances(root: Node3D, plan: Dictionary, profile: Dictionary) -> void:
+	var chunk := root.get_parent() as Node3D
+	var batch: Node3D = (chunk.get("_generator") as Node3D).get("batch")
 	var shadows: bool = bool(profile["shadows"]) and not OS.has_feature("mobile")
 	var view_range: float = float(profile["range"])
 	var items: Dictionary = plan["items"]
@@ -546,37 +549,19 @@ static func _build_instances(root: Node3D, plan: Dictionary, chunk_length: float
 		if mesh == null:
 			continue
 
-		var multimesh := MultiMesh.new()
-		multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		multimesh.use_colors = true
-		multimesh.mesh = mesh
-		multimesh.instance_count = entries.size()
-		for i in entries.size():
-			var entry: Array = entries[i]
-			var xform: Transform3D = entry[0]
-			xform.origin -= center
-			multimesh.set_instance_transform(i, xform)
-			multimesh.set_instance_color(i, entry[1])
-
-		var instance := MultiMeshInstance3D.new()
-		instance.name = "Village_%s" % kind
-		instance.multimesh = multimesh
-		instance.position = center
+		var places: Array = []
+		var colors: Array = []
+		for entry: Array in entries:
+			places.append(entry[0])
+			colors.append(entry[1])
 		# Medium/High: wind and the hand-painted finish (NatureFX).
 		# Bulbs and lanterns keep their own glowing material.
 		var fx_material: Material = null if PlaceMeshes.GLOW_KINDS.has(String(kind)) else NatureFX.get_prop_material(String(kind))
-		if fx_material != null:
-			instance.material_override = fx_material
-		if shadows and not NO_SHADOW_KINDS.has(String(kind)) and not PlaceMeshes.NO_SHADOW_KINDS.has(String(kind)) and not WaterMeshes.NO_SHADOW_KINDS.has(String(kind)) and not KitMeshes.NO_SHADOW_KINDS.has(String(kind)):
-			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		else:
-			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var cast: bool = shadows and not NO_SHADOW_KINDS.has(String(kind)) and not PlaceMeshes.NO_SHADOW_KINDS.has(String(kind)) and not WaterMeshes.NO_SHADOW_KINDS.has(String(kind)) and not KitMeshes.NO_SHADOW_KINDS.has(String(kind))
 		var kind_range: float = view_range
 		if TREE_KINDS.has(String(kind)) or PlaceMeshes.FAR_KINDS.has(String(kind)) or WaterMeshes.FAR_KINDS.has(String(kind)) or KitMeshes.FAR_KINDS.has(String(kind)):
 			kind_range = float(profile.get("tree_range", view_range))
-		if kind_range > 0.0:
-			instance.visibility_range_end = kind_range
-		root.add_child(instance)
+		batch.call("add", chunk, mesh, fx_material, cast, places, colors, kind_range)
 
 
 ## Removes the grass, rocks and trees that the decoration pass put inside the

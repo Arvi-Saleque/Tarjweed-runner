@@ -4,6 +4,7 @@ extends RefCounted
 ## and low-distraction silhouettes in the far background.
 
 const CyberAmbientMotionScript = preload("res://scripts/world/cyber_ambient_motion.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 
 const NEAR_MIN_PER_SIDE: int = 8
@@ -320,7 +321,7 @@ static func _spawn_near_band(container: Node3D, chunk_length: float, path_width:
 		if scene == null:
 			continue
 
-		var instance: Node3D = scene.instantiate()
+		var instance := _placeholder(scene, category)
 		var x: float = side * randf_range(maxf(path_width * 0.5 + PATH_EDGE_BUFFER, NEAR_X_MIN), NEAR_X_MAX)
 		var z: float = randf_range(0.0, -chunk_length)
 		instance.position = Vector3(x, 0.0, z)
@@ -353,7 +354,7 @@ static func _spawn_embankment_band(container: Node3D, chunk_length: float, path_
 		if scene == null:
 			continue
 
-		var instance: Node3D = scene.instantiate()
+		var instance := _placeholder(scene, category)
 		instance.position = Vector3(side * randf_range(x_min, x_max), 0.0, randf_range(0.0, -chunk_length))
 		instance.rotation.y = randf_range(0.0, TAU)
 		var scale_range: Vector2 = _get_near_scale(generator, category)
@@ -374,7 +375,7 @@ static func _spawn_mid_band(container: Node3D, chunk_length: float, generator: N
 		if scene == null:
 			continue
 
-		var instance: Node3D = scene.instantiate()
+		var instance := _placeholder(scene, category)
 		var x_min: float = MID_X_MIN
 		var x_max: float = MID_X_MAX
 		if behind_paddy:
@@ -409,7 +410,7 @@ static func _spawn_far_band(container: Node3D, chunk_length: float, generator: N
 		if scene == null:
 			continue
 
-		var instance: Node3D = scene.instantiate()
+		var instance := _placeholder(scene, category)
 		instance.position = Vector3(
 			side * randf_range(FAR_X_MIN, FAR_X_MAX),
 			0.0,
@@ -429,6 +430,38 @@ static func _spawn_far_band(container: Node3D, chunk_length: float, generator: N
 
 		_disable_shadows_recursive(instance)
 		container.add_child(instance)
+
+
+## A bare node with the place of a plant or stone; hand_over() turns the
+## ones that are still there into copies in the run's WorldBatch.
+static func _placeholder(scene: PackedScene, category: String) -> Node3D:
+	var node := Node3D.new()
+	node.set_meta("scene", scene)
+	node.set_meta("category", category)
+	return node
+
+
+## Called when the village has taken its own spots (VillageScenery).
+static func hand_over(chunk: Node3D) -> void:
+	var container := chunk.get_node_or_null("Decorations")
+	var generator := chunk.get("_generator") as Node3D
+	if container == null or generator == null:
+		return
+	var level := GraphicsSettings.get_level()
+	var by_scene := {}
+	for child in container.get_children():
+		if not child.has_meta("scene"):
+			return   # another theme: real models
+		var category := str(child.get_meta("category"))
+		# Shadows: tufts and flowers only on High, bushes from Medium up.
+		var cast := level == "high" or (level == "medium" and category == "bushes")
+		var key := [child.get_meta("scene"), cast]
+		if not by_scene.has(key):
+			by_scene[key] = []
+		by_scene[key].append((child as Node3D).transform)
+	for key: Array in by_scene:
+		(generator.get("batch") as Node3D).call("add_scene", chunk, key[0], key[1], by_scene[key])
+	container.free()
 
 
 static func _pick_scene(generator: Node3D, category: String) -> PackedScene:

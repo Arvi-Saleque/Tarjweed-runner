@@ -119,6 +119,7 @@ func setup(target_stage: Control) -> void:
 	_build_birds()
 	_build_rain()
 	set_time(clock_time())
+	stage.call("join_still", self)
 
 
 # =============================================================================
@@ -227,8 +228,9 @@ func _build_land() -> void:
 			_clouds.append(cloud)
 
 
-func _area(id: String, node: Node3D, anchor: Vector3, radius: float = 90.0) -> void:
-	_areas.append([id, node, anchor, radius])
+func _area(id: String, _node: Node3D, anchor: Vector3, radius: float = 90.0) -> void:
+	# (The node itself is not kept: still things are joined into one mesh.)
+	_areas.append([id, null, anchor, radius])
 
 
 func _build_milestones() -> void:

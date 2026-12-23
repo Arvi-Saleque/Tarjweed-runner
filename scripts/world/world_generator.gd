@@ -7,6 +7,7 @@ const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const ChunkScript = preload("res://scripts/world/chunk.gd")
 const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const WorldBatchScript = preload("res://scripts/world/world_batch.gd")
 const ShaderWarmupScript = preload("res://scripts/vfx/shader_warmup.gd")
 
 const CHUNK_LENGTH: float = 20.0
@@ -22,6 +23,8 @@ const WARMUP_RESOURCE_PATHS: Array[String] = [
 var _chunks: Array = []
 var _next_chunk_z: float = 0.0
 var _chunk_container: Node3D
+## One draw call for all the copies of a thing along the road.
+var batch: Node3D
 var _is_generating: bool = false
 var _chunk_index: int = 0
 var theme_id: String = "nature"
@@ -51,6 +54,9 @@ func _ready() -> void:
 	_chunk_container = Node3D.new()
 	_chunk_container.name = "ChunkContainer"
 	add_child(_chunk_container)
+	batch = WorldBatchScript.new()
+	batch.name = "WorldBatch"
+	_chunk_container.add_child(batch)
 
 	theme_id = GameManager.current_visual_theme
 	theme_profile = ThemeRegistryScript.get_profile(theme_id)
@@ -130,6 +136,7 @@ func _cleanup_behind_chunks() -> void:
 
 	for chunk in to_remove:
 		_chunks.erase(chunk)
+		batch.call("remove_chunk", chunk)
 		chunk.queue_free()
 
 
@@ -150,6 +157,7 @@ func _clear_all_chunks() -> void:
 		if is_instance_valid(chunk):
 			chunk.queue_free()
 	_chunks.clear()
+	batch.call("clear")
 	_chunk_container.position = Vector3.ZERO
 	_next_chunk_z = 0.0
 
