@@ -46,12 +46,16 @@ const POND_SIZE := Vector2(3.0, 2.8)
 const DUCK_WAY := [Vector2(-5.0, 7.5), Vector2(-4.2, 6.7), Vector2(-3.4, 5.8), Vector2(-2.7, 5.0), Vector2(-2.1, 4.2), Vector2(-2.1, 3.4), Vector2(-2.9, 3.9), Vector2(-3.6, 4.7), Vector2(-4.3, 5.5), Vector2(-4.9, 6.3), Vector2(-5.3, 7.0)]
 ## Animals are drawn larger than life, like the child.
 const ANIMAL_SCALE := 1.45
+const PEOPLE_SCALE := 1.2
+## From the cave over the bamboo bridge to the maktab's door.
+const SCHOOL_WAY: Array[Vector3] = [Vector3(0.9, 1.30, -11.4), Vector3(0.1, 0.95, -10.45), Vector3(-0.35, 0.38, -10.0), Vector3(-1.15, 0.80, -9.4), Vector3(-1.95, 1.06, -8.8), Vector3(-2.75, 1.13, -8.2),
+	Vector3(-3.55, 1.06, -7.6), Vector3(-4.35, 0.80, -7.0), Vector3(-5.15, 0.28, -6.4), Vector3(-5.45, 0.0, -5.6), Vector3(-5.2, 0.0, -3.2), Vector3(-6.0, 0.0, -0.4), Vector3(-6.85, 0.0, 0.05), Vector3(-7.25, 0.55, -0.85), Vector3(-7.9, 0.6, -2.3)]
 ## Doel on its rock looks at the child on the screen, half toward the hero.
 const DOEL_YAW := -1.05
 const HERO_AT := Vector3(3.6, 0.0, 5.4)
 const HERO_SCALE := 1.7
 ## The rice (home_plan.py PADDY): x, z, 0 green, 1 golden, 2 young.
-const PADDY := [[12.4, 0.2, 1], [15.2, -0.1, 0], [12.7, 2.5, 2], [15.5, 2.2, 1], [10.4, 5.1, 0], [13.2, 4.8, 1], [16.0, 4.5, 0]]
+const PADDY := [[12.4, 0.2, 1], [15.2, -0.1, 0], [9.5, 3.0, 1], [12.7, 2.5, 2], [15.5, 2.2, 1], [10.4, 5.1, 0], [13.2, 4.8, 1], [16.0, 4.5, 0]]
 const WHEEL_AT := Vector3(13.4, 0.0, -9.6)
 const WHEEL_SCALE := 0.62
 
@@ -318,7 +322,7 @@ const TAKEN := [
 	[-10.0, 11.5, 4.2], [-7.4, 8.2, 3.6], [-5.0, 5.4, 3.3], [-2.6, 2.6, 3.0], [-0.8, 0.0, 2.9], [0.9, -2.6, 2.9], [1.9, -5.1, 2.9], [2.9, -7.6, 3.0], [-0.9, -5.7, 2.5], [-2.7, -8.2, 2.5],
 	[7.5, 11.0, 1.3], [6.8, 8.6, 1.3], [6.4, 6.2, 1.3], [7.0, 3.6, 1.3], [7.1, 1.0, 1.3], [7.2, -1.8, 1.4],
 	[-8.6, 3.2, 1.0], [-7.2, 1.0, 1.0], [-5.7, -1.4, 1.0], [-5.0, -4.2, 1.0], [-8.2, -3.0, 3.6],
-	[10.2, -6.3, 5.4], [6.6, -6.0, 2.2], [14.0, -6.3, 3.0], [13.0, 0.2, 2.0], [15.6, 0.0, 2.0], [13.0, 2.6, 2.0], [15.8, 2.4, 2.0], [10.8, 5.2, 1.9], [13.4, 4.9, 2.0], [16.2, 4.6, 2.0],
+	[10.2, -6.3, 5.4], [6.6, -6.0, 2.2], [14.0, -6.3, 3.0], [9.7, 3.0, 1.7], [13.0, 0.2, 2.0], [15.6, 0.0, 2.0], [13.0, 2.6, 2.0], [15.8, 2.4, 2.0], [10.8, 5.2, 1.9], [13.4, 4.9, 2.0], [16.2, 4.6, 2.0],
 	[3.6, 5.4, 0.9], [2.0, 6.3, 0.9],
 ]
 
@@ -354,25 +358,40 @@ func _build_animals() -> void:
 	# The goat and her kid on the grass, the cow and her calf on the meadow by the rice.
 	animals.add("goat", Vector3(-7.7, 0.0, 1.7), "roam", {"size": k, "round": 0.45, "hungry": 0.85, "yaw": 1.2})
 	animals.add("kid", Vector3(-8.5, 0.0, 2.9), "roam", {"size": k, "round": 0.5, "clips": ["jump", "jump", "eat"], "yaw": 2.0})
-	animals.add("cow", Vector3(9.0, 0.0, 0.5), "roam", {"size": k * 0.82, "round": 0.6, "hungry": 0.8, "clips": ["look"], "yaw": -1.0})
-	animals.add("calf", Vector3(8.3, 0.0, 2.2), "roam", {"size": k * 0.85, "round": 0.4, "clips": ["look"], "yaw": -0.5})
+	animals.add("cow", Vector3(9.3, 0.0, 0.0), "roam", {"size": k * 0.82, "round": 0.55, "hungry": 0.8, "clips": ["look"], "yaw": -1.0})
+	animals.add("calf", Vector3(8.0, 0.0, 0.6), "roam", {"size": k * 0.85, "round": 0.35, "clips": ["look"], "yaw": -0.5})
 	animals.add("cat", Vector3(-5.9, 0.36, 4.3), "stay", {"size": k, "clips": ["sit", "sit", "sit", "stretch"], "first": "sit", "yaw": 0.9})
 	# Egrets by the water and in the rice; sparrows on the fence, the ground and the roofs.
 	var egret_spots := [Vector3(3.7, -0.12, -2.3), Vector3(9.9, 0.05, 2.9), Vector3(-2.0, -0.1, -2.4), Vector3(12.6, 0.05, 0.4), Vector3(2.3, 0.0, 2.7)]
 	for i in 1 if low else 2:
 		animals.add("egret", egret_spots[i], "perch", {"size": k * 0.95, "spots": egret_spots, "rest": [9.0, 18.0], "glides": 0.7, "beat": 0.55, "pace": 2.6, "clips": ["idle", "idle", "eat"], "left": 6.0 + 7.0 * float(i)})
 	var sparrow_spots := [Vector3(7.9, 0.95, -2.6), Vector3(9.2, 0.98, -2.65), Vector3(4.9, 0.0, 6.9), Vector3(5.4, 0.0, 7.5), Vector3(-10.7, 1.75, 0.9), Vector3(5.4, 0.0, 3.6), Vector3(12.5, 0.98, -3.2), Vector3(-4.3, 0.0, 0.4)]
-	for i in 2 if low else 4:
+	for i in 2 if low else 3:
 		animals.add("sparrow", sparrow_spots[i], "perch", {"size": k * 0.85, "spots": sparrow_spots, "rest": [5.0, 12.0], "beat": 1.7, "pace": 4.2, "left": 3.0 + 2.3 * float(i), "clips": ["idle", "eat"]})
 	# Butterflies land on the flowers, a fish leaps in the river.
 	var colors := [Color("FF9A1F"), Color("F2609A"), Color("4FB6F2"), Color("FFE03A"), Color("B768D6")]
-	for i in 3 if low else 5:
+	for i in 3 if low else 4:
 		animals.add("butterfly", _flowers[i * 3 % _flowers.size()], "flit", {"size": 1.1, "flowers": _flowers, "tint": colors[i]})
 	_fish = animals.add("fish", Vector3(1.0, WATER_Y, -1.6), "leap", {"size": 1.25, "high": 1.15, "every": [6.0, 13.0], "wait": 3.0, "splash": _ring.bind(0.9),
 		"spots": [[Vector3(0.7, WATER_Y, -1.2), Vector3(2.1, WATER_Y, -3.2)], [Vector3(2.6, WATER_Y, -4.2), Vector3(1.4, WATER_Y, -2.6)], [Vector3(-7.6, WATER_Y, 6.9), Vector3(-6.4, WATER_Y, 5.6)]]})
+	_build_people(low)
 	animals.ready_up()
 	_wakes = NatureMeshes.ripples(_swimmers.size() + 2)
 	stage.world.add_child(_wakes)
+
+
+## A few people at their work, each in a place of their own. Low has one pupil instead of two.
+func _build_people(low: bool) -> void:
+	var k := PEOPLE_SCALE
+	animals.add("boatman", Vector3.ZERO, "ride", {"size": k, "on": _sail, "at": Vector3(-1.75, 0.16, 0.0), "face": -42.0, "clips": ["row"], "first": "row"})
+	animals.add("farmer", Vector3(8.55, 0.0, 2.75), "stay", {"size": k, "yaw": 0.1, "clips": ["harvest", "harvest", "harvest", "idle", "look"], "first": "harvest"})
+	animals.add("shopkeeper", Vector3(8.15, 0.0, -4.5), "stay", {"size": k, "far": true, "yaw": 0.15, "clips": ["give", "talk", "look", "salam", "give"], "first": "give"})
+	animals.add("student_girl", SCHOOL_WAY[0], "route", {"size": k, "far": true, "path": SCHOOL_WAY, "walk": "walk_book", "lag": 1.0, "tempo": 1.0})
+	if not low:
+		var beside: Array[Vector3] = []
+		for p in SCHOOL_WAY:
+			beside.append(p + Vector3(0.10, 0.0, 0.16))
+		animals.add("student_boy", SCHOOL_WAY[0], "route", {"size": k, "far": true, "path": beside, "walk": "walk_book", "lag": 2.6, "tempo": 1.0})
 
 
 ## The hero on the near bank, Doel.

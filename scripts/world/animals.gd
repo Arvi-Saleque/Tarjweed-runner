@@ -9,6 +9,10 @@ extends Node3D
 ## only decides who does what: it writes one place and two picture rows per
 ## animal. It stops with the stage it stands in (hidden or paused).
 ##
+## The people of the village (tools/blender/people) live here too: the same
+## shader, one picture of bones for all grown-ups and one for all children, one
+## picture of cloth and skin for everybody.
+##
 ## add() makes an animal and gives back its Dictionary; "do" says how it lives:
 ##   roam   walks about in a round of its own: stands, looks, eats, walks on
 ##   follow keeps behind another animal (ducklings, chicks, a calf)
@@ -17,12 +21,20 @@ extends Node3D
 ##   flit   a butterfly between flowers
 ##   leap   a fish that jumps out of the water now and then
 ##   stay   stands where it is and goes through its "clips"
+##   route  walks a line of points, waits out of sight, and comes again
+##   ride   stays on something that moves (a boat), going through its "clips"
+## "far": true for somebody at a distance: the light model, thought about on every second frame.
 
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const DIR := "res://assets/premium/animals/"
 const KINDS: Array[String] = ["duck", "duckling", "hen", "rooster", "chick", "cow", "calf", "goat", "kid", "cat",
 	"egret", "sparrow", "seagull", "deer", "monkey", "butterfly", "fish", "crab"]
+const PEOPLE_DIR := "res://assets/premium/people/"
+## Everybody in the village -> how tall (1 = the model's own size), and the skeleton.
+const PEOPLE := {"farmer": 1.0, "boatman": 1.02, "fisherman": 1.0, "imam": 1.03, "mother": 0.95, "shopkeeper": 0.98, "tea_seller": 0.99, "tea_worker": 0.94,
+	"fruit_seller": 0.99, "elder": 0.96, "station_master": 1.03, "visitor_man": 1.01, "visitor_woman": 0.95, "student_boy": 1.0, "student_girl": 0.98, "visitor_child": 0.88}
+const CHILDREN: Array[String] = ["student_boy", "student_girl", "visitor_child"]
 ## How wide each one's soft shadow is (Low, metres); the others leave none.
 const SHADOW := {"duckling": 0.24, "hen": 0.40, "rooster": 0.46, "chick": 0.22, "cow": 1.9, "calf": 1.0, "goat": 0.85, "kid": 0.45,
 	"cat": 0.50, "egret": 0.42, "sparrow": 0.24, "seagull": 0.50, "deer": 1.0, "monkey": 0.6, "crab": 0.5}
@@ -66,6 +78,7 @@ void fragment() {
 """
 
 static var _models: Dictionary = {}
+static var _looks: Dictionary = {}
 static var _shader: Shader
 
 var list: Array[Dictionary] = []
@@ -77,52 +90,68 @@ var t: float = 0.0
 var _pace: float = 0.030 if GraphicsSettings.get_level() == "low" else 0.0
 var _owed: float = 0.0
 var _turn: int = 0
+var _odd: bool = false
 
 
-## Mesh, material and clips of a kind, loaded once.
-static func model(kind: String) -> Dictionary:
-	var low: bool = GraphicsSettings.get_level() == "low"
+## Mesh, material and clips of a kind, loaded once. far: the light model on every level.
+static func model(kind: String, far: bool = false) -> Dictionary:
+	var low: bool = far or GraphicsSettings.get_level() == "low"
 	var key := kind + ("_low" if low else "")
 	if _models.has(key):
 		return _models[key]
-	var root := (load(DIR + key + ".glb") as PackedScene).instantiate()
+	var person := PEOPLE.has(kind)
+	var root := (load((PEOPLE_DIR if person else DIR) + key + ".glb") as PackedScene).instantiate()
 	var mesh := (root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh as ArrayMesh
 	root.free()
+	var look := _look(kind if not person else ("rig_child" if CHILDREN.has(kind) else "rig_grown"), person)
+	mesh.surface_set_material(0, look["material"])
+	_models[key] = {"mesh": mesh, "clips": look["clips"]}
+	return _models[key]
+
+
+## The material and the clips that go with a picture of bones.
+static func _look(bones: String, person: bool) -> Dictionary:
+	if _looks.has(bones):
+		return _looks[bones]
+	var dir := PEOPLE_DIR if person else DIR
+	var paint := dir + ("T_People.png" if person else "T_%s.png" % bones)
+	var picture := load(dir + bones + ".res") as Image
+	var material := ShaderMaterial.new()
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = SHADER
-	var picture := load(DIR + kind + ".res") as Image
-	var material := ShaderMaterial.new()
 	material.shader = _shader
 	material.set_shader_parameter("bones", ImageTexture.create_from_image(picture))
-	if ResourceLoader.exists(DIR + "T_%s.png" % kind):
-		material.set_shader_parameter("paint", load(DIR + "T_%s.png" % kind))
-	mesh.surface_set_material(0, material)
-	_models[key] = {"mesh": mesh, "clips": picture.get_meta("clips")}
-	return _models[key]
+	if ResourceLoader.exists(paint):
+		material.set_shader_parameter("paint", load(paint))
+	_looks[bones] = {"material": material, "clips": picture.get_meta("clips")}
+	return _looks[bones]
 
 
 ## Puts an animal in the world. more: whatever its way of life needs (see below).
 func add(kind: String, at: Vector3, life: String, more: Dictionary = {}) -> Dictionary:
 	var one := {"kind": kind, "pos": at, "home": at, "yaw": _rng.randf() * TAU, "size": 1.0, "do": life, "clip": "", "time": 0.0,
-		"from": -1, "melt": 1.0, "tempo": _rng.randf_range(0.88, 1.10), "near": float(SHADOW.get(kind, 0.0)) * 0.42, "wait": _rng.randf_range(0.5, 4.0), "going": false, "pitch": 0.0, "roll": 0.0, "speed": 1.0, "index": 0}
+		"from": -1, "melt": 1.0, "tempo": _rng.randf_range(0.88, 1.10), "near": float(SHADOW.get(kind, 0.62 if PEOPLE.has(kind) else 0.0)) * 0.42, "wait": _rng.randf_range(0.5, 4.0), "going": false, "pitch": 0.0, "roll": 0.0, "speed": 1.0, "index": 0}
 	one.merge(more, true)
+	one["size"] = float(one["size"]) * float(PEOPLE.get(kind, 1.0))
 	one["near"] = float(one["near"]) * float(one["size"])
-	one["all"] = model(kind)["clips"]
+	var far: bool = one.get("far", false)
+	one["all"] = model(kind, far)["clips"]
 	one["live"] = Callable(self, "_" + life)
-	if not _herds.has(kind):
+	var herd := kind + ("_far" if far else "")
+	if not _herds.has(herd):
 		var node := MultiMeshInstance3D.new()
 		node.name = kind.capitalize()
 		node.multimesh = MultiMesh.new()
 		node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		node.multimesh.use_custom_data = true
 		node.multimesh.use_colors = true
-		node.multimesh.mesh = model(kind)["mesh"]
+		node.multimesh.mesh = model(kind, far)["mesh"]
 		node.custom_aabb = AABB(Vector3(-60, -5, -80), Vector3(120, 40, 120))
 		node.set_meta("moves", true)
 		add_child(node)
-		_herds[kind] = {"node": node, "all": []}
-	_herds[kind]["all"].append(one)
+		_herds[herd] = {"node": node, "all": []}
+	_herds[herd]["all"].append(one)
 	list.append(one)
 	# Nobody moves in step with anybody else.
 	play(one, str(one.get("first", _rest_clip(one))))
@@ -194,8 +223,13 @@ func _process(delta: float) -> void:
 
 func _step(delta: float) -> void:
 	t += delta
+	_odd = not _odd
 	for one in list:
-		(one["live"] as Callable).call(one, delta)
+		if one.has("far"):
+			if _odd:
+				(one["live"] as Callable).call(one, delta * 2.0)
+		else:
+			(one["live"] as Callable).call(one, delta)
 	_make_room(delta)
 	# One write per kind: 12 numbers of place, 4 of tint, 4 for the picture rows.
 	for herd: Dictionary in _herds.values():
@@ -246,7 +280,7 @@ func _step(delta: float) -> void:
 	if _blobs:
 		for i in list.size():
 			var one: Dictionary = list[i]
-			var wide := 0.0 if one["going"] and one["do"] == "perch" or one.get("wet", false) else float(SHADOW.get(one["kind"], 0.0)) * float(one["size"])
+			var wide := 0.0 if one["going"] and one["do"] == "perch" or one.get("wet", false) or one["do"] in ["swim", "leap", "flit", "ride"] else float(SHADOW.get(one["kind"], 0.62)) * float(one["size"])
 			_blobs.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(maxf(wide, 0.001), 1.0, maxf(wide, 0.001) * 1.2)).rotated(Vector3.UP, one["yaw"]), (one["pos"] as Vector3) + Vector3(0, 0.02, 0)))
 
 
@@ -286,6 +320,45 @@ func _stay(one: Dictionary, delta: float) -> void:
 	one["wait"] = clip_length(one) * float(_rng.randi_range(1, 2))
 
 
+## path: points to walk along (their heights count). walk: the clip. pause: [shortest, longest] seconds out of
+## sight before it starts again. lag: seconds it sets out after the others.
+func _route(one: Dictionary, delta: float) -> void:
+	var path: Array = one["path"]
+	if not one["going"]:
+		one["left"] = float(one.get("left", one.get("lag", 0.0))) - delta
+		one["pos"] = (path[0] as Vector3) + Vector3(0, -50, 0)
+		if float(one["left"]) <= 0.0:
+			one["going"] = true
+			one["index"] = 1
+			one["pos"] = path[0]
+			_turn_to(one, path[1], 1.0, 100.0)
+			one["clip"] = ""
+			play(one, str(one.get("walk", "walk")))
+		return
+	var to: Vector3 = path[one["index"]]
+	var pos: Vector3 = one["pos"]
+	var way := to - pos
+	var step := float(one["all"][one["clip"]][2]) * float(one["size"]) * float(one["tempo"]) * delta
+	_turn_to(one, to, delta, 3.5)
+	if way.length() <= step + 0.02:
+		one["index"] = int(one["index"]) + 1
+		if int(one["index"]) >= path.size():
+			one["going"] = false
+			var pause: Array = one.get("pause", [8.0, 16.0])
+			one["left"] = _rng.randf_range(pause[0], pause[1])
+		return
+	one["pos"] = pos + way.normalized() * step
+
+
+## on: the node it stands on. at: where on it. face: which way (degrees round, seen from the node).
+func _ride(one: Dictionary, delta: float) -> void:
+	var on: Node3D = one["on"]
+	var where := on.global_transform if on.is_inside_tree() else on.transform
+	one["pos"] = global_transform.affine_inverse() * (where * (one["at"] as Vector3)) if is_inside_tree() else where * (one["at"] as Vector3)
+	one["yaw"] = on.rotation.y + deg_to_rad(float(one.get("face", 0.0)))
+	_stay(one, delta)
+
+
 ## round: how far from home it goes. spots: where it may stand (else anywhere in the round).
 func _roam(one: Dictionary, delta: float) -> void:
 	if one["going"]:
@@ -323,7 +396,7 @@ func _roam(one: Dictionary, delta: float) -> void:
 ## Two that stand near each other turn, look at each other for a while, and go on.
 func _greet(one: Dictionary) -> bool:
 	for other in list:
-		if other != one and other["do"] in ["roam", "stay"] and not other["going"] and (other["pos"] as Vector3).distance_to(one["pos"]) < 4.0:
+		if other != one and other["do"] in ["roam", "stay"] and PEOPLE.has(other["kind"]) == PEOPLE.has(one["kind"]) and not other["going"] and (other["pos"] as Vector3).distance_to(one["pos"]) < 4.0:
 			for pair: Array in [[one, other], [other, one]]:
 				if pair[0]["do"] == "roam":
 					pair[0]["friend"] = pair[1]
@@ -346,7 +419,7 @@ func _make_room(delta: float) -> void:
 		return
 	_turn = (_turn + 1) % list.size()
 	var one := list[_turn]
-	if float(one["near"]) <= 0.0 or one["do"] == "stay" or one.get("wet", false) or (one["do"] == "perch" and one["going"]):
+	if float(one["near"]) <= 0.0 or one["do"] in ["stay", "route", "ride"] or one.get("wet", false) or (one["do"] == "perch" and one["going"]):
 		return
 	var pos: Vector3 = one["pos"]
 	for other in list:

@@ -7,6 +7,26 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## Added in the P1-D people batch (art/p1d2-people)
+
+The villagers (`assets/premium/people/`) are made with this project's own P0.5
+character kit on the skeleton and clips of Quaternius' Universal Animation
+Library 1 and 2 (CC0 1.0, https://quaternius.com). What they hold was downloaded
+and changed (size, colours, fewer triangles). CC BY 3.0:
+https://creativecommons.org/licenses/by/3.0/
+
+| Model | Maker | Source | License | Held by |
+|---|---|---|---|---|
+| "Kettle" | Isa Lousberg | https://poly.pizza/m/vhYEWaQZvT | CC0 1.0 | tea seller |
+| "Sickle" | Pichuliru | https://poly.pizza/m/tQOrJKM3pz | CC0 1.0 | farmer |
+| "Open Book" | Quaternius | https://poly.pizza/m/FsCIGEfTEs | CC0 1.0 | imam |
+| "Book" | Quaternius | https://poly.pizza/m/LC0w7VI75u | CC0 1.0 | pupils |
+| "Raft Paddle" | Quaternius | https://poly.pizza/m/XLwljDJQZ7 | CC0 1.0 | boatman's oar |
+| "Cup Tea" | Kenney | https://poly.pizza/m/M2sVC8jbmi | CC0 1.0 | tea seller |
+| "Flag" | Quaternius | https://poly.pizza/m/FuOkF3WBrx | CC0 1.0 | station master |
+| "Basket" | Poly by Google | https://poly.pizza/m/a0umk-CRRwo | CC-BY 3.0 | tea worker, fruit seller |
+| "Walking stick" | Poly by Google | https://poly.pizza/m/91iXx7Bqnrq | CC-BY 3.0 | elder |
+
 ## Added in the P1-D animals batch (art/p1d-living-world)
 
 CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/) asks for the maker's

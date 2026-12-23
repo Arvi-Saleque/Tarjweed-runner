@@ -8,7 +8,7 @@ import bpy
 import numpy as np
 from mathutils import Vector as V, Matrix as M
 import rig as K, species
-from rig import Piece, Rig, turn, sin, keys, smooth, TAU
+from rig import Piece, Rig, turn, sin, keys, smooth, thin, build_mesh, posed, paint_mat, picture as sheet, TAU
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")); SRC = os.path.join(ROOT, "art_source", "animals", "downloads", "poly_pizza"); WORK = os.path.join(ROOT, "art_source", "animals", "work"); OUT = os.path.join(ROOT, "assets", "premium", "animals")
 FPS = 15; C = M(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1))); Ci = C.inverted()
@@ -153,29 +153,6 @@ HOOF = {"cow": "FF.L", "calf": "FF.L"}
 
 # -- out --------------------------------------------------------------------
 
-def thin(p, w, flag, share):
-    """The Low model: fewer triangles, the weights and paint of the nearest old corner."""
-    me = bpy.data.meshes.new('t'); me.from_pydata(p.v, [], p.f); o = bpy.data.objects.new('t', me); bpy.context.scene.collection.objects.link(o); a = me.color_attributes.new('c', 'FLOAT_COLOR', 'CORNER'); u = me.uv_layers.new(name='u')
-    for i, (c, q, g) in enumerate(zip(p.col, p.uv, flag)):
-        for j in range(3): a.data[i * 3 + j].color = (*c[j], g[j]); u.data[i * 3 + j].uv = q[j]
-    m = o.modifiers.new('d', 'DECIMATE'); m.ratio = share; e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); q = Piece(); q.v = [tuple(v.co) for v in e.vertices]; nw = K.spread(p.v, w, q.v); ca, ua = e.color_attributes['c'].data, e.uv_layers['u'].data; fl = []
-    for l in e.loop_triangles: q.f.append(tuple(l.vertices)); q.col.append([tuple(ca[i].color[:3]) for i in l.loops]); q.uv.append([tuple(ua[i].uv) for i in l.loops]); fl.append([round(ca[i].color[3]) for i in l.loops])
-    bpy.data.objects.remove(o); return q, nw, fl
-
-
-def build_mesh(name, p, w, flag, size):
-    me = bpy.data.meshes.new(name); me.from_pydata([tuple(c * size for c in v) for v in p.v], [], p.f); me.validate(); c = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); u = me.uv_layers.new(name='UVMap'); b = me.uv_layers.new(name='Bones')
-    if len(me.polygons) != len(p.f): print("  note:", name, len(p.f) - len(me.polygons), "double faces")
-    look = {tuple(sorted(f)): i for i, f in enumerate(p.f)}
-    for q in me.polygons:
-        i = look[tuple(sorted(q.vertices))]
-        for l in q.loop_indices: v = me.loops[l].vertex_index; j = p.f[i].index(v); c.data[l].color = (*[min(1.0, x) for x in p.col[i][j]], flag[i][j]); u.data[l].uv = p.uv[i][j]; b.data[l].uv = (w[v][0] + 64 * w[v][1], 1 - w[v][2])
-    me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(62)); me.color_attributes.active_color = c; o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); return o
-
-
-def posed(p, w, g, names): return [tuple(((g[names[a]] @ V(v)) * k + (g[names[b]] @ V(v)) * (1 - k))) for v, (a, b, k) in zip(p.v, w)]
-
-
 def make(name, low):
     top = int({"cow": 1500, "calf": 1300, "duckling": 440, "chick": 440, "sparrow": 700, "butterfly": 260, "fish": 480, "crab": 1300, "monkey": 1050, "cat": 950, "goat": 1100, "kid": 1000}.get(name, 850) * (.45 if low else 1))
     if name in SPECIAL: size, f = SPECIAL[name]; p, w, fl, pic, R, clips = f(low); s = dict(size=size, short=.84 if name == "calf" else None)
@@ -223,26 +200,7 @@ def blend(name):
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, name + ".blend"), compress=True); print("BLEND", name, len(bpy.data.actions), "actions")
 
 
-def paint_mat(pic):
-    m = bpy.data.materials.new('p'); m.use_nodes = True; t = m.node_tree; b = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'); b.inputs['Roughness'].default_value = .9; a = t.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Col'; g = t.nodes.new('ShaderNodeGamma'); g.inputs[1].default_value = 2.2; t.links.new(a.outputs[0], g.inputs[0]); out = g.outputs[0]
-    if pic: i = t.nodes.new('ShaderNodeTexImage'); i.image = pic; u = t.nodes.new('ShaderNodeUVMap'); u.uv_map = 'UVMap'; t.links.new(u.outputs[0], i.inputs[0]); x = t.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; q = t.nodes.new('ShaderNodeMath'); q.operation = 'SUBTRACT'; q.inputs[0].default_value = 1; t.links.new(a.outputs[1], q.inputs[1]); t.links.new(q.outputs[0], x.inputs[0]); t.links.new(out, x.inputs[6]); t.links.new(i.outputs[0], x.inputs[7]); out = x.outputs[2]
-    t.links.new(out, b.inputs['Base Color']); return m
-
-
-def picture(path, cells, cols, view=.12):
-    """cells: [(label, name, clip, frame 0..1, yaw)]"""
-    sc = bpy.context.scene; done = {}; rows = (len(cells) + cols - 1) // cols
-    for i, (label, name, clip, f, yaw) in enumerate(cells):
-        if name not in done: done[name] = make(name, "low" in args)
-        p, w, fl, pic, R, clips, s = done[name]; n, fn = clips[clip]; g = fn(int(f * n) / n); q = Piece(); q.v = posed(p, w, g, R.names); q.f, q.col, q.uv = p.f, p.col, p.uv; o = build_mesh(label, q, w, fl, 1)
-        if len(o.data.materials) == 0: o.data.materials.append(done.setdefault(name + "*", paint_mat(pic)))
-        o.rotation_euler = (0, 0, math.radians(yaw)); wide = any(c in clip for c in ("fly", "glide", "flap")); k = (.80 if wide else 1.0) * (1.55 if name in ("butterfly", "crab") else 1); o.scale = (k,) * 3; o.location = (i % cols * 1.75, 0, -(i // cols) * 1.35 + (.25 if name in ("butterfly", "fish") else 0))
-        t = bpy.data.objects.new('t', bpy.data.curves.new('t', 'FONT')); t.data.body = label; t.data.size = .10; t.location = (i % cols * 1.75 - .8, -.7, -(i // cols) * 1.35 - .10); t.rotation_euler = (math.pi / 2, 0, 0); tm = bpy.data.materials.get('ink') or bpy.data.materials.new('ink'); tm.use_nodes = True; tm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.05, .09, .06, 1); t.data.materials.append(tm); sc.collection.objects.link(t)
-    wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (.66, .80, .84, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .85; l = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); l.data.energy = 3; l.data.color = (1, .95, .86); l.rotation_euler = (.75, .1, -.7); sc.collection.objects.link(l)
-    W, H = cols * 1.75, rows * 1.35 + .1; c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.type = 'ORTHO'; c.data.ortho_scale = max(W, H); c.data.clip_end = 200; c.location = ((cols - 1) * .875, -40, 1.12 - H / 2 + 40 * math.tan(view)); c.rotation_euler = (math.pi / 2 - view, 0, 0); sc.render.resolution_x = 1900; sc.render.resolution_y = int(1900 * H / W); sc.view_settings.view_transform = 'Standard'; sc.render.filepath = path; bpy.ops.render.render(write_still=True)
-
-
-args = sys.argv[sys.argv.index("--") + 1:]; bpy.ops.wm.read_factory_settings(use_empty=True); A = species.ALL(); names = [a for a in args if a in A or a in SPECIAL] or list(A) + list(SPECIAL)
+args = sys.argv[sys.argv.index("--") + 1:]; bpy.ops.wm.read_factory_settings(use_empty=True); A = species.ALL(); picture = lambda path, cells, cols, view=.12: sheet(path, cells, cols, view, lambda n: make(n, "low" in args)); names = [a for a in args if a in A or a in SPECIAL] or list(A) + list(SPECIAL)
 if "export" in args:
     for n in names: export(n, False); export(n, True)
 if "blend" in args:

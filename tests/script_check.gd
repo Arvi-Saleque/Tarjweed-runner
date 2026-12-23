@@ -266,6 +266,16 @@ func _check_animals() -> void:
 		var arrays := (model["mesh"] as ArrayMesh).surface_get_arrays(0)
 		if low == null or (model["clips"] as Dictionary).is_empty() or arrays[Mesh.ARRAY_TEX_UV2] == null or (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 > 2000:
 			_failed.append("animal " + kind)
+	for kind: String in Animals.get("PEOPLE"):
+		var light: ArrayMesh = Animals.call("model", kind, true)["mesh"]
+		var model: Dictionary = Animals.call("model", kind)
+		if (model["clips"] as Dictionary).size() < 10 or light.get_faces().size() / 3 > 2400 or (model["mesh"] as ArrayMesh).get_faces().size() / 3 > 5200:
+			_failed.append("person " + kind)
+	var boat := Node3D.new()
+	add_child(boat)
+	herd.call("add", "boatman", Vector3.ZERO, "ride", {"on": boat, "at": Vector3(1, 0, 0), "clips": ["row"]})
+	herd.call("add", "student_girl", way[0], "route", {"path": way, "walk": "walk_book", "pause": [1.0, 2.0], "far": true})
+	herd.call("add", "farmer", way[3], "stay", {"clips": ["harvest", "idle"]})
 	var duck: Dictionary = herd.call("add", "duck", way[0], "swim", {"path": way})
 	herd.call("add", "duckling", way[1], "follow", {"who": duck, "gap": 0.8, "wet": true, "first": "swim", "leads": true})
 	var hen: Dictionary = herd.call("add", "hen", Vector3.ZERO, "roam", {"round": 1.5, "clips": ["flap"]})
@@ -278,6 +288,8 @@ func _check_animals() -> void:
 	for i in 1200:
 		herd.call("_step", 0.1)
 		for one: Dictionary in herd.get("list"):
+			if one["do"] == "route" and not one["going"]:
+				continue   # out of sight between two walks
 			var clip: Array = Animals.call("model", one["kind"])["clips"][one["clip"]]
 			var row: int = herd.call("_row", one)
 			var pos: Vector3 = one["pos"]
@@ -286,7 +298,8 @@ func _check_animals() -> void:
 				herd.queue_free()
 				return
 	herd.queue_free()
-	print("script_check: %d animals checked" % (Animals.get("KINDS") as Array).size())
+	boat.queue_free()
+	print("script_check: %d animals and %d people checked" % [(Animals.get("KINDS") as Array).size(), (Animals.get("PEOPLE") as Dictionary).size()])
 
 
 ## Every village model is there, light enough, and ready to be joined with the
