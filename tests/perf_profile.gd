@@ -19,7 +19,7 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
-const SCENES: Array[String] = ["home", "map", "my_village", "lesson", "teacher", "dots", "fishing", "treasure", "train", "run", "bike", "car", "boat", "plane", "ghat", "sundarbans", "fair", "guava",
+const SCENES: Array[String] = ["home", "map", "my_village", "lesson", "teacher", "dots", "fishing", "treasure", "train", "balloon", "shop", "run", "bike", "car", "boat", "plane", "ghat", "sundarbans", "fair", "guava",
 	"home_map", "home_mission", "home_fishing"]
 ## ride -> [mode, place]
 const RIDES := {"run": ["runner", ""], "bike": ["bike", "tea_garden"], "car": ["car", "marine_drive"], "boat": ["boat", "haor"], "plane": ["plane", ""],

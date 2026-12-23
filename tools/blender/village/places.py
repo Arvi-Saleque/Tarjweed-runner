@@ -223,3 +223,128 @@ def luggage():
 def water_tower():
     """The engine's water tank on a brick foot, 3.6 m."""
     m = Model("water_tower"); m.lathe((0, 0, 0), [(.86, 0), (.80, .16), (.72, .30), (.70, 1.9), (.80, 2.02)], 14, "brick", BRICK, u_rep=2); m.lathe((0, 0, 2.02), [(1.02, 0), (1.02, .08), (1.0, .08), (1.0, 1.02), (1.05, 1.02), (1.05, 1.10)], 16, "tin", [IRON, IRON, (.55, .70, .74), IRON, IRON], u_rep=3); m.lathe((0, 0, 3.12), [(1.12, 0), (.1, .42), (0, .46)], 16, "tin", TIN_RED, u_rep=3); m.pole((.7, -.5, 1.9), (1.0, -1.3, 1.75), .06, strip="white", tint=IRON, n=7); m.pole((1.0, -1.3, 1.78), (1.0, -1.3, 1.2), .07, strip="plaster", tint=(.45, .34, .26), n=7); return m
+
+
+# =============================================================================
+# The fair: hot-air balloon, merry-go-round with painted wooden horses, the child's own toy shop
+# =============================================================================
+from buildings import awning
+from props import BU as _BU
+ALL += ["hot_balloon", "balloon_basket", "merry_top", "merry_base", "shop_frame", "shop_counter", "jute_bag", "card_stand", "toy_rack", "balloon_bunch", "gift_boxes"]
+GAY = [(.93, .28, .24), (.99, .78, .22), (.18, .56, .84), (.98, .95, .88), (.30, .68, .40), (.96, .50, .24), (.62, .40, .78), (.96, .48, .62)]
+P3 = lambda t, r, z: Vector((math.sin(t) * r, -math.cos(t) * r, z))
+
+
+def hot_balloon():
+    """A big cloth balloon with a painted band; 0 = the middle, 1.25 m round; ropes go down to the basket (-1.95)."""
+    m = Model("hot_balloon"); n = 16; prof = [(.20, -1.30), (.42, -1.18), (.86, -.78), (1.16, -.28), (1.25, .16), (1.14, .62), (.82, .98), (.40, 1.19), (0, 1.26)]
+    for i in range(n):
+        t0, t1 = 6.2832 * i / n, 6.2832 * (i + 1) / n; c = GAY[[0, 3, 1, 3][i % 4]]
+        for k, ((r0, z0), (r1, z1)) in enumerate(zip(prof, prof[1:])):
+            q = [P3(t0, r0, z0), P3(t1, r0, z0), P3(t1, r1, z1), P3(t0, r1, z1)]; q = q[:3] if r1 == 0 else q; m.face(q, [(0, 0), (.1, 0), (.1, .4), (0, .4)][:len(q)], "white", GAY[2] if k in (0, 7) else c, True)
+    for i in range(n): t0, t1 = 6.2832 * i / n, 6.2832 * (i + 1) / n; m.face([P3(t0, 1.262, .02), P3(t1, 1.262, .02), P3(t1, 1.255, .32), P3(t0, 1.255, .32)], [(i * .044, 0), (i * .044 + .044, 0), (i * .044 + .044, 1), (i * .044, 1)], "border", (1, .95, .80), True); m.face([P3(t0, .20, -1.30), P3(t1, .20, -1.30), P3(t1, .30, -1.48), P3(t0, .30, -1.48)][::-1], [(0, 0), (.1, 0), (.1, .4), (0, .4)], "white", GAY[1], True)
+    for i in range(8): t = 6.2832 * (i + .5) / 8; m.pole(P3(t, 1.0, -.62), P3(t, .47, -1.98), .013, strip="white", tint=(.55, .38, .24), n=4)
+    return m
+
+
+def balloon_basket():
+    """The wicker basket, open at the top; 0 = its floor, .62 high."""
+    m = Model("balloon_basket"); m.lathe((0, 0, 0), [(0, 0), (.42, 0), (.47, .08), (.50, .56), (.54, .62), (.49, .64), (.44, .56), (.40, .06), (0, .05)], 14, "thatch", [(.80, .56, .32), (.84, .60, .34), (.92, .70, .42), (.62, .36, .20), (.72, .44, .24), (.62, .46, .30), (.56, .40, .26), (.5, .36, .24)], u_rep=2.5)
+    m.lathe((0, 0, .28), [(.492, 0), (.498, .14)], 14, "border", (1, .92, .74), u_rep=.6)
+    for i in range(4): t = 6.2832 * (i + .5) / 4; b = P3(t, .56, .20); m.lathe((b.x, b.y, b.z), [(0, -.16), (.09, -.10), (.10, .04), (.04, .12), (0, .13)], 7, "plaster", (.88, .68, .42))
+    return m
+
+
+def horse(m, x, y, z, t, body, mane):
+    """A flat wooden toy horse, painted on both sides."""
+    o = [(-.30, 0), (-.24, 0), (-.20, .20), (.10, .20), (.14, 0), (.20, 0), (.22, .26), (.24, .40), (.36, .42), (.40, .50), (.30, .62), (.22, .66), (.20, .72), (.15, .64), (.06, .46), (-.24, .46), (-.32, .40), (-.38, .20), (-.33, .22), (-.29, .32)]
+    m.push((x, y, z), t)
+    for s in (-1, 1):
+        q = o if s < 0 else [(-a, b) for a, b in o][::-1]; m.panel((0, s * .045, 0), (-s, 0, 0), (0, 0, 1), q if s < 0 else o, [], "white", body) if False else m.panel((0, s * .045, 0), (1, 0, 0) if s < 0 else (-1, 0, 0), (0, 0, 1), o if s < 0 else [(-a, b) for a, b in o][::-1], [], "white", body)
+        m.box((-.04, s * .055, .40), (.22, .02, .17), "border", (1, .94, .80), u_m=um("border", .17)); m.box((.18, s * .052, .56), (.06, .015, .20), "white", mane, 0, 0, tilt=(0, .3)); m.box((.29, s * .052, .545), (.03, .012, .03), "white", (.12, .10, .12))
+    for a, b in zip(o, o[1:] + o[:1]): m.face([(a[0], -.045, a[1]), (a[0], .045, a[1]), (b[0], .045, b[1]), (b[0], -.045, b[1])], [(0, 0), (1, 0), (1, 1), (0, 1)], "white", mul(body, .8))
+    m.pop()
+
+
+def merry_top():
+    """What turns of the merry-go-round: roof, middle post, six wooden horses. 2.3 m round."""
+    m = Model("merry_top"); n = 12; R = 2.3
+    for i in range(n):
+        t0, t1 = 6.2832 * i / n, 6.2832 * (i + 1) / n; c = GAY[0] if i % 2 else GAY[3]; m.face([P3(t0, R, 2.55), P3(t1, R, 2.55), P3(t0, .05, 3.45)], [(0, 0), (.2, 0), (.1, 1)], "white", c, True); m.face([P3(t1, R, 2.55), P3(t0, R, 2.55), P3(t0, .05, 3.40)], [(0, 0), (.2, 0), (.1, 1)], "white", mul(c, .72))
+        a, b = P3(t0, R, 2.55), P3(t1, R, 2.55); d = Vector((0, 0, 1)); q = [a, a - d * .22, a.lerp(b, .5) - d * .36, b - d * .22, b]; m.face(q, [(0, .5)] * 5, "white", GAY[1] if i % 2 else GAY[2]); m.face(q[::-1], [(0, .5)] * 5, "white", mul(GAY[1] if i % 2 else GAY[2], .7))
+    m.lathe((0, 0, .25), [(.30, 0), (.30, .5), (.20, .62), (.20, 2.0), (.32, 2.2), (.32, 2.5)], 10, "white", [GAY[1], GAY[2], GAY[0], GAY[2], GAY[1]]); m.lathe((0, 0, 3.40), [(.10, 0), (.16, .12), (0, .32)], 8, "white", BRASS); m.lathe((0, 0, .22), [(2.1, 0), (2.1, .06), (0, .07)], 16, "wood", (.90, .62, .38))
+    for i in range(6): t = 6.2832 * i / 6; p = P3(t, 1.55, 0); z = .72 + .22 * (i % 2); m.pole((p.x, p.y, .28), (p.x, p.y, 2.62), .028, strip="white", tint=BRASS, n=6); horse(m, p.x, p.y, z, t, GAY[[3, 5, 7, 2, 1, 4][i]], GAY[[0, 3, 6, 1, 0, 3][i]])
+    return m
+
+
+def merry_base(): m = Model("merry_base"); m.lathe((0, 0, 0), [(2.35, 0), (2.35, .20), (0, .21)], 16, "white", [GAY[2], (.86, .70, .48)]); m.lathe((0, 0, .03), [(2.36, 0), (2.36, .14)], 16, "border", (1, .92, .78), u_rep=2.8); return m
+
+
+def shop_frame():
+    """The child's stall: four bamboo posts, a striped awning, a board wall with three shelves of country toys. 8.4 m wide, open to the front (-y)."""
+    m = Model("shop_frame"); W, D, H = 4.2, 1.7, 3.35
+    for x in (-W, 0, W): bam(m, (x, D, 0), (x, D, H), .085); [tie(m, (x, D, z), .11) for z in (1.0, 2.6)]
+    for x in (-W, W): bam(m, (x, -.55, 0), (x, -.55, H - .1), .085); bam(m, (x, D, H - .15), (x, -.75, H - .30), .06)
+    bam(m, (-W - .2, D, H - .05), (W + .2, D, H - .05), .07); bam(m, (-W - .2, -.55, H - .20), (W + .2, -.55, H - .20), .07)
+    m.panel((-W, D - .06, .1), (1, 0, 0), (0, 0, 1), [(0, 0), (W * 2, 0), (W * 2, 2.9), (0, 2.9)], [], "wood", (.62, .78, .74), 3.0, .8)
+    n = 14; a = -W - .35; w = (W * 2 + .7) / n
+    for i in range(n):
+        c = GAY[0] if i % 2 else GAY[3]; x0, x1 = a + w * i, a + w * (i + 1); q = [(x0, -1.05, H - .42), (x1, -1.05, H - .42), (x1, D + .25, H + .42), (x0, D + .25, H + .42)]; m.face(q, [(0, 0), (.1, 0), (.1, 1), (0, 1)], "plaster", c); m.face([(p[0], p[1], p[2] - .03) for p in q][::-1], [(0, 0), (.1, 0), (.1, 1), (0, 1)], "plaster", mul(c, .72)); d = GAY[1] if i % 2 else GAY[2]
+        k = [(x0, -1.05, H - .42), (x0, -1.06, H - .62), ((x0 + x1) / 2, -1.06, H - .76), (x1, -1.06, H - .62), (x1, -1.05, H - .42)]; m.face(k, [(0, .5)] * 5, "white", d); m.face(k[::-1], [(0, .5)] * 5, "white", mul(d, .7))
+    rd = random.Random(8)
+    for r, z in enumerate((.95, 1.62, 2.28)):
+        m.box((0, D - .28, z), (W * 2 - .2, .42, .06), "wood", WOOD, .01, u_m=2.4)
+        for i in range(12):
+            x = -W + .45 + (W * 2 - .9) * i / 11; k = (i * 5 + r * 3) % 6; c, e = GAY[(i * 3 + r) % 8], GAY[(i * 5 + r * 2 + 1) % 8]; y = D - .30
+            if k == 0: m.lathe((x, y, z + .03), [(.10, 0), (.16, .03), (.16, .26), (.10, .29), (0, .29)], 10, "white", [c, e, c, (.98, .92, .80)])                       # drum
+            elif k == 1: m.lathe((x, y, z + .03), [(.12, 0), (.15, .12), (.07, .24), (.10, .32), (.09, .42), (0, .47)], 9, "white", [c, c, e, (.72, .48, .34), (.20, .14, .12)])   # doll
+            elif k == 2: horse(m, x, y, z + .03, 0, c, e) if r != 1 else m.lathe((x, y, z + .03), [(.05, 0), (.15, .12), (.05, .28), (.03, .34)], 9, "white", [c, e, c])                                                                                   # wooden horse / top
+            elif k == 3: m.pole((x, y, z + .03), (x, y, z + .28), .012, strip="bamboo", tint=BAMBOO, n=4); [m.face([(x, y - .02, z + .34), (x + math.cos(t) * .17, y - .03, z + .34 + math.sin(t) * .17), (x + math.cos(t + .8) * .13, y + .01, z + .34 + math.sin(t + .8) * .13)], [(0, .5)] * 3, "white", GAY[int(t * 3) % 8]) for t in (0, 1.257, 2.513, 3.77, 5.027)]   # pinwheel
+            elif k == 4: ball(m, x, y, z + .18, .15, c, 9)
+            else: m.box((x, y, z + .15), (.30, .24, .24), "white", c, .015); m.box((x, y, z + .15), (.05, .25, .25), "white", e); m.box((x, y, z + .28), (.31, .05, .02), "white", e)      # wrapped box
+    for x in (-3.3, 3.3): lamp(m, x, -.55, H - .24, 1.7)
+    return m
+
+
+def shop_counter():
+    """Seven and a half metres of painted counter, .98 high, its cloth hanging to the front."""
+    m = Model("shop_counter"); L = 7.6; m.box((0, 0, .46), (L, 1.05, .90), "wood", (.20, .52, .56), .01, u_m=2.4, skip="bottom"); m.box((0, 0, .95), (L + .3, 1.35, .09), "wood", WOOD, .02, u_m=2.4); m.box((0, -.535, .30), (L - .2, .015, .30), "border", (1, .93, .78), u_m=um("border", .30))
+    n = 16; w = (L + .1) / n
+    for i in range(n): x0 = -(L + .1) / 2 + w * i; c = GAY[3] if i % 2 else GAY[5]; k = [(x0, -.69, .99), (x0, -.69, .74), (x0 + w / 2, -.69, .62), (x0 + w, -.69, .74), (x0 + w, -.69, .99)]; m.face(k, [(0, .5)] * 5, "white", c); m.face([(x0, .1, 1.0), (x0, -.69, .998), (x0 + w, -.69, .998), (x0 + w, .1, 1.0)], [(0, .5)] * 4, "white", c)
+    return m
+
+
+def jute_bag():
+    """A gift bag of jute with a painted band and two handles, .8 m high, open."""
+    m = Model("jute_bag"); c = (.90, .72, .44); q = [(-.42, -.26), (.42, -.26), (.42, .26), (-.42, .26)]; up = [(x * 1.10, y * 1.15) for x, y in q]
+    for i in range(4): a, b, d, e = q[i], q[(i + 1) % 4], up[(i + 1) % 4], up[i]; f = [(*a, 0), (*b, 0), (*d, .72), (*e, .72)]; m.face(f, [(0, 0), (.4, 0), (.4, .8), (0, .8)], "thatch", c); m.face(f[::-1], [(0, 0), (.4, 0), (.4, .8), (0, .8)], "thatch", mul(c, .5)); k = lambda p, r, z: (p[0] + (r[0] - p[0]) * z / .72, p[1] + (r[1] - p[1]) * z / .72, z); n = Vector((b[1] - a[1], a[0] - b[0], 0)).normalized() * .012; m.face([Vector(k(a, e, .22)) + n, Vector(k(b, d, .22)) + n, Vector(k(b, d, .50)) + n, Vector(k(a, e, .50)) + n], [(0, 0), (.84 / um("border", .28), 0), (.84 / um("border", .28), 1), (0, 1)], "border", (1, .93, .80))
+    m.face([(*p, .02) for p in q], [(0, 0), (1, 0), (1, 1), (0, 1)], "thatch", mul(c, .45))
+    for y in (-.29, .29): P = [(-.18, y, .66), (-.16, y, .92), (0, y, 1.0), (.16, y, .92), (.18, y, .66)]; [m.pole(a, b, .025, strip="white", tint=GAY[0], n=5, caps=False) for a, b in zip(P, P[1:])]
+    return m
+
+
+def card_stand():
+    """A little easel with a card; the letter floats over it."""
+    m = Model("card_stand"); m.box((0, 0, .03), (.62, .40, .06), "wood", WOOD_D, .015); m.box((0, .02, .34), (.60, .045, .56), "wood", WOOD, .02, 0, tilt=(-.12, 0)); m.box((0, -.012, .34), (.50, .03, .46), "white", (1, .97, .88), .01, 0, tilt=(-.12, 0)); [m.lathe((x, -.03, .60), [(0, 0), (.035, .02), (0, .05)], 6, "white", BRASS) for x in (-.24, .24)]; return m
+
+
+def toy_rack():
+    """A bamboo rack with pinwheels, kites and paper birds, 2.2 m wide."""
+    m = Model("toy_rack"); [bam(m, (x, 0, 0), (x, 0, 2.3), .05) for x in (-1.1, 1.1)]; [bam(m, (-1.2, 0, z), (1.2, 0, z), .035) for z in (.9, 1.6, 2.25)]
+    for i, x in enumerate((-.8, -.27, .27, .8)): c, e = GAY[(i * 2) % 8], GAY[(i * 3 + 1) % 8]; z = 1.92; k = [(x, -.06, z - .30), (x + .24, -.06, z), (x, -.06, z + .28), (x - .24, -.06, z)]; [m.face(f, [(0, .5)] * 3, "white", t) for f, t in (((k[0], k[1], k[2]), c), ((k[0], k[2], k[3]), e), ((k[2], k[1], k[0]), mul(c, .7)), ((k[3], k[2], k[0]), mul(e, .7)))]
+    for i, x in enumerate((-.85, -.42, 0, .42, .85)):
+        z = 1.25 - .35 * (i % 2); [m.face([(x, -.08, z), (x + math.cos(t) * .20, -.09, z + math.sin(t) * .20), (x + math.cos(t + .8) * .15, -.04, z + math.sin(t + .8) * .15)], [(0, .5)] * 3, "white", GAY[(int(t * 3) + i) % 8]) for t in (0, 1.257, 2.513, 3.77, 5.027)]; m.lathe((x, -.09, z - .02), [(0, 0), (.03, .02), (0, .04)], 6, "white", BRASS); m.pole((x, -.05, z), (x, -.05, z - .45), .012, strip="bamboo", tint=BAMBOO, n=4)
+    return m
+
+
+def balloon_bunch():
+    """A balloon seller's bunch on a stick, 2.9 m."""
+    m = Model("balloon_bunch"); m.lathe((0, 0, 0), [(.22, 0), (.26, .20), (.24, .22), (0, .20)], 9, "thatch", (.92, .70, .42)); bam(m, (0, 0, .1), (0, 0, 1.6), .03)
+    for i in range(9): t = i * 2.4; r = .16 + .30 * ((i * 4) % 9) / 9; c = GAY[(i * 3) % 8]; p = Vector((math.cos(t) * r * 1.5, math.sin(t) * r * 1.2, 2.15 + .13 * (i % 5))); m.lathe((p.x, p.y, p.z), [(0, -.02), (.05, .02), (.19, .20), (.21, .32), (.14, .44), (0, .50)], 9, "white", [mul(c, .8), c, c, mix(c, (1, 1, 1), .15), mix(c, (1, 1, 1), .3)]); m.pole((0, 0, 1.58), (p.x, p.y, p.z), .007, strip="white", tint=(.9, .88, .82), n=3)
+    return m
+
+
+def gift_boxes():
+    m = Model("gift_boxes")
+    for x, y, z, s, a, c, e in ((-.3, 0, 0, .62, .2, 2, 3), (.38, .05, 0, .50, -.3, 5, 1), (-.22, .02, .56, .40, .5, 7, 3)): m.push((x, y, z), a, s); m.box((0, 0, .45), (1, 1, .9), "white", GAY[c], .02); m.box((0, 0, .45), (.16, 1.02, .92), "white", GAY[e]); m.box((0, 0, .45), (1.02, .16, .92), "white", GAY[e]); [m.lathe((s2 * .16, 0, .90), [(0, 0), (.14, .06), (.10, .18), (0, .20)], 7, "white", GAY[e]) for s2 in (-1, 1)]; m.pop()
+    return m

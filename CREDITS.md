@@ -7,6 +7,11 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## Added in the P2-B.5 fair batch (art/p2b5-fair)
+
+No outside files. Hot-air balloon, basket, letter balloons, merry-go-round, toy stall, counter, jute bag, card
+stands, toy rack and presents are our own (`tools/blender/village/places.py`, `tools/blender/fair/things.py`).
+
 ## Added in the P2-B.4 train batch (art/p2b4-train)
 
 The steam engine, its wheels and the carriages' wheels (`assets/premium/train/`) are built in Blender from this

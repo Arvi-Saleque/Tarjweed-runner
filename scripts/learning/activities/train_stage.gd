@@ -93,13 +93,13 @@ func _fill() -> void:
 	morning("day")
 	add_land(DIR + "T_Land.png")
 	for k in 31:
-		_put("track", Vector3(-30.0 + 2.0 * float(k), 0, 0))
+		put("track", Vector3(-30.0 + 2.0 * float(k), 0, 0))
 	for k in 10:
-		_put("track", Vector3(-4.5 + 2.0 * float(k), 0, 4.2))
-	_put("track_switch", Vector3(-9.0, 0, 0))
+		put("track", Vector3(-4.5 + 2.0 * float(k), 0, 4.2))
+	put("track_switch", Vector3(-9.0, 0, 0))
 	add_places(PLACES)
 	for one: Array in ON_TOP:
-		_put(one[0], Vector3(one[1], one[2], one[3]), one[4], one[5])
+		put(one[0], Vector3(one[1], one[2], one[3]), one[4], one[5])
 	for k in (28 if _low else 60):   # rice, row by row
 		var p := Vector3(6.6 + 1.5 * float(k % 10) + 0.3 * float(k / 10 % 2), 0.0, -9.6 - 1.05 * float(k / 10))
 		if absf(p.x - 10.6) + absf(p.z + 10.6) > 2.0:
@@ -108,19 +108,13 @@ func _fill() -> void:
 	stage.call("_add_woods")
 	stage.call("add_clouds", 4, 13.0, -48.0)
 	stage.call("join_still")
-	_arm = _put("signal_arm", Vector3(8.6, 2.75, -1.86), 1.05, 0.0, self)
-	handle = _put("points_handle", Vector3(-4.9, 0.30, 2.1), 1.0, 0.0, self)
+	_arm = put("signal_arm", Vector3(8.6, 2.75, -1.86), 1.05, 0.0, self)
+	handle = put("points_handle", Vector3(-4.9, 0.30, 2.1), 1.0, 0.0, self)
 	handle.rotation.z = 0.5
 	add_folk(FOLK)
 	life.call("add", "butterfly", Vector3(-7.4, 1.0, 5.8), "flit", {"size": 0.95, "tint": Color("FFD25A"), "flowers": [Vector3(-7.6, 0.9, 6.0), Vector3(7.4, 0.9, 6.2), Vector3(-7.0, 1.1, -4.2)]})
 	life.call("ready_up")
 	add_effects()
-
-
-func _put(kind: String, at: Vector3, size: float = 1.0, turn: float = 0.0, parent: Node3D = null) -> Node3D:
-	var node := stage.call("add_village", kind, at, size, turn, parent) as MeshInstance3D
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return node
 
 
 ## The signal's arm: up lets the train go.
