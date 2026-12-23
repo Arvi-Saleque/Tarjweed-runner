@@ -634,7 +634,7 @@ func _check_cover() -> void:
 	_check("cover: the map comes back after the mission", map.visible and not buttons.visible)
 	map.queue_free()
 	await _seconds(0.3)
-	_check("cover: the home comes back after the map", drawing.call())
+	_check("cover: the home comes back after the map", drawing.call() and view.size.x > 200, str(view.size))
 	home.queue_free()
 	await _seconds(0.2)
 

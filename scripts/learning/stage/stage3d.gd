@@ -185,6 +185,17 @@ func freeze(on: bool) -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 
 
+## Hidden for a while: also gives back the memory of its pictures (tens of
+## megabytes on a phone). Shown again, it draws a fresh one.
+func put_away(on: bool) -> void:
+	if on != stretch:
+		return
+	visible = not on
+	stretch = not on
+	if on:
+		viewport.size = Vector2i(2, 2)
+
+
 ## Puts the camera at `from` looking at `at`.
 func look(from: Vector3, at: Vector3, fov: float = 40.0) -> void:
 	camera.position = from

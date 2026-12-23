@@ -114,7 +114,7 @@ func _update_cover() -> void:
 		all = all or PAGES_OVER_ALL.has(str(page.name))
 		buttons = buttons or PAGES_OVER_BUTTONS.has(str(page.name))
 	_root.visible = not buttons
-	_stage.visible = not all
+	_stage.call("put_away", all)
 	_stage.call("freeze", any)
 	_village.process_mode = Node.PROCESS_MODE_DISABLED if any else Node.PROCESS_MODE_INHERIT
 	var map := get_node_or_null("JourneyMap") as Control
