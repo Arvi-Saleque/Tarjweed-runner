@@ -20,7 +20,7 @@ const VillageMeshes = preload("res://scripts/world/village_meshes.gd")
 const UiThemeAssets = preload("res://scripts/ui/ui_theme_assets.gd")
 const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 ## Wet tidal mud (NatureMeshes.LANDS order).
-const MUD_LOOK := [Color(0.24, 0.20, 0.15), Color(0.46, 0.38, 0.28), Color(0.36, 0.38, 0.22), Color(0.24, 0.20, 0.15), Color(0.46, 0.38, 0.28), 0.9]
+const MUD_LOOK := [Color(0.13, 0.17, 0.14), Color(0.25, 0.30, 0.23), Color(0.22, 0.38, 0.15), Color(0.13, 0.17, 0.14), Color(0.25, 0.30, 0.23), 0.9]
 
 const MUD_X_MIN: float = 4.15
 const MUD_X_MAX: float = 44.0

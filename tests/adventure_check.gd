@@ -17,7 +17,7 @@ const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
 const ScenePlace = preload("res://scripts/world/scene_place.gd")
 
-const DEFAULT_MODES := "car:marine_drive,bike:tea_garden,boat:guava_canal,boat:haor,runner:"
+const DEFAULT_MODES := "car:marine_drive,bike:tea_garden,boat:guava_canal,boat:haor,runner:,plane:"
 
 var _passed: int = 0
 var _failed: int = 0
@@ -27,6 +27,15 @@ var _questions: Array = []
 var _bumped: int = 0
 var _ducked_seen: bool = false
 var _speeds: Dictionary = {}
+## The letters must stay readable: points on the child's ride, and the worst
+## share of a card they hid while the row was still to be read.
+const READ_FROM := -35.0
+const READ_TO := -5.0
+const HIDDEN_LIMIT := 0.10
+var _ride_points: Array = []
+var _hidden: float = 0.0
+var _hidden_at: String = ""
+var _looks: int = 0
 
 
 func _ready() -> void:
@@ -66,6 +75,65 @@ func _physics_seconds(t: float) -> void:
 func _process(_delta: float) -> void:
 	if AudioManager.is_voice_ducked():
 		_ducked_seen = true
+	if not _ride_points.is_empty() and Engine.get_process_frames() % 3 == 0:
+		_watch_letters()
+
+
+## Points spread evenly over the ride's (or the runner's) meshes.
+func _collect_ride_points() -> void:
+	_ride_points.clear()
+	_hidden = 0.0
+	_hidden_at = ""
+	_looks = 0
+	for node in _player.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree() or mesh.get_aabb().size.y < 0.05:
+			continue
+		var faces := mesh.mesh.get_faces()
+		var points := PackedVector3Array()
+		for i in range(0, faces.size() - 2, 3):
+			var a := mesh.to_global(faces[i])
+			var area := (mesh.to_global(faces[i + 1]) - a).cross(mesh.to_global(faces[i + 2]) - a).length()
+			for n in ceili(area * 60.0):
+				var u := randf()
+				var v := randf() * (1.0 - u)
+				points.append(faces[i] + (faces[i + 1] - faces[i]) * u + (faces[i + 2] - faces[i]) * v)
+		_ride_points.append([mesh, points])
+
+
+## Every card in reading distance: how many of its 8 x 6 squares lie behind
+## the ride, seen from the game's camera?
+func _watch_letters() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or not is_instance_valid(_player) or not _player.is_inside_tree():
+		return
+	var seen := PackedVector2Array()
+	for row in get_tree().get_nodes_in_group("listen_gate_rows"):
+		var z: float = (row as Node3D).global_position.z
+		if z < READ_FROM or z > READ_TO:
+			continue
+		if seen.is_empty():
+			for part: Array in _ride_points:
+				if not is_instance_valid(part[0]):
+					return
+				var at: Transform3D = (part[0] as MeshInstance3D).global_transform
+				for point: Vector3 in part[1]:
+					seen.append(camera.unproject_position(at * point))
+		_looks += 1
+		for card: Node3D in row.get("_cards"):
+			if card == null:
+				continue
+			var a := camera.unproject_position(card.to_global(Vector3(-0.87, 0.67, 0.05)))
+			var b := camera.unproject_position(card.to_global(Vector3(0.87, -0.67, 0.05)))
+			var cells := {}
+			for p in seen:
+				var at := (p - a) / (b - a)
+				if at.x >= 0.0 and at.x < 1.0 and at.y >= 0.0 and at.y < 1.0:
+					cells[Vector2i(int(at.x * 8.0), int(at.y * 6.0))] = true
+			var share := cells.size() / 48.0
+			if share > _hidden:
+				_hidden = share
+				_hidden_at = "card x=%.0f at %.0f m, ride x=%.1f" % [card.global_position.x, -z, _player.global_position.x]
 
 
 func _run() -> void:
@@ -157,13 +225,15 @@ func _play_mode(mode: String, place: String) -> void:
 	_check("%s: run starts" % tag, _player != null and GameManager.is_playing())
 	if _player == null:
 		return
-	var rig: Variant = _player.get("vehicle_rig")
+	var rig: Variant = _player.get("plane_rig" if mode == AdventureMode.PLANE else "vehicle_rig")
 	if mode == AdventureMode.RUNNER:
 		_check("%s: no vehicle" % tag, rig == null)
 	else:
-		_check("%s: vehicle built" % tag, rig != null and (rig as Node).get("vehicle") != null)
+		_check("%s: vehicle built" % tag, rig != null and (rig as Node).get("model" if mode == AdventureMode.PLANE else "vehicle") != null)
+	if not place.is_empty():
 		var want := str(AdventureMode.PLACES[place]["scene"])
 		_check("%s: place is %s" % [tag, want], ScenePlace.current_place() == want, "got %s" % ScenePlace.current_place())
+	_collect_ride_points()
 	var sign_ok := mode == AdventureMode.RUNNER or AdventureMode.sign_text() == AdventureMode.get_place_name(place)
 	_check("%s: place sign" % tag, sign_ok)
 
@@ -198,7 +268,9 @@ func _play_mode(mode: String, place: String) -> void:
 			top = maxf(top, _player.global_position.y)
 		if top > 0.5 or mode == AdventureMode.BOAT:
 			break
-	if mode == AdventureMode.BOAT:
+	if mode == AdventureMode.PLANE:
+		_check("%s: keeps its height" % tag, top > 3.5 and top < 4.3, "top=%.2f" % top)
+	elif mode == AdventureMode.BOAT:
 		_check("%s: no jump on water" % tag, top < 0.35, "top=%.2f" % top)
 		(rig as Node).call("paddle_boost")
 		_check("%s: paddle push keeps speed fair" % tag, GameManager.is_playing())
@@ -208,12 +280,13 @@ func _play_mode(mode: String, place: String) -> void:
 
 	# Something on the path: a gentle slow-down, the run goes on.
 	_speeds[tag] = GameManager.current_speed
-	var kind := PathBumpScript.LOG if mode == AdventureMode.BOAT else "hay"
-	var before: float = GameManager.current_speed
-	await _roll_bump(kind)
-	_check("%s: %s is felt" % [tag, kind], _bumped >= 1, "bumped=%d" % _bumped)
-	_check("%s: %s is gentle" % [tag, kind], GameManager.is_playing() and GameManager.current_speed >= before - 1.9,
-		"speed %.1f -> %.1f" % [before, GameManager.current_speed])
+	if mode != AdventureMode.PLANE:   # nothing lies on the plane's way
+		var kind := PathBumpScript.LOG if mode == AdventureMode.BOAT else "hay"
+		var before: float = GameManager.current_speed
+		await _roll_bump(kind)
+		_check("%s: %s is felt" % [tag, kind], _bumped >= 1, "bumped=%d" % _bumped)
+		_check("%s: %s is gentle" % [tag, kind], GameManager.is_playing() and GameManager.current_speed >= before - 1.9,
+			"speed %.1f -> %.1f" % [before, GameManager.current_speed])
 	await _seconds(1.0)
 
 	# Floating letter cards: two right answers, then one wrong one.
@@ -252,6 +325,9 @@ func _play_mode(mode: String, place: String) -> void:
 		_check("%s: right letters count" % tag, bool(got[0][0]) and bool(got[1][0]), str(got))
 		_check("%s: wrong letter is soft" % tag, not bool(got[2][0]) and GameManager.is_playing(), str(got))
 	_check("%s: voice lowers the background" % tag, _ducked_seen)
+	_check("%s: the ride never hides a letter" % tag, _looks > 30 and _hidden <= HIDDEN_LIMIT,
+		"at most %d%% of a card (%s), %d looks" % [roundi(_hidden * 100.0), _hidden_at, _looks])
+	_ride_points.clear()
 
 	ListenManager.answer_result.disconnect(_on_result)
 	ListenManager.question_changed.disconnect(_on_question)

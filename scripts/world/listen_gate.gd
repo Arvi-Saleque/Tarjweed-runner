@@ -20,6 +20,9 @@ const LETTER_PIXEL_SIZE: float = 0.0040
 const LETTER_OUTLINE_SIZE: int = 18
 ## Vehicles are taller than the runner: their cards float a little higher.
 const VEHICLE_LIFT: float = 0.25
+## The plane flies at 3.9 m right behind the camera's line to the cards: its
+## cards hang above it, so it passes under the letters and hides none.
+const PLANE_LIFT: float = 2.5
 ## Metres past the child after which the row shrinks away.
 const PASS_FADE_Z: float = 2.2
 const CARD_RADIUS: float = 0.22
@@ -110,7 +113,7 @@ static func _create_row(chunk: Node3D, local_z: float) -> void:
 
 func setup(question: Dictionary) -> void:
 	if AdventureMode.is_vehicle():
-		_board_y = BOARD_CENTER_Y + VEHICLE_LIFT
+		_board_y = BOARD_CENTER_Y + (PLANE_LIFT if AdventureMode.is_plane() else VEHICLE_LIFT)
 	_time = randf() * 10.0
 	var letters: Array = question.get("letters", [])
 	for lane in GameManager.LANE_COUNT:

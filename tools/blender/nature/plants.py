@@ -299,9 +299,14 @@ def _terrace(name, low, seed):
     """Ten steps of tea rising from the road (PlaceMeshes TERRACE_*): 2.3 m deep, 0.5 m high, 10 m long."""
     p = Plant(name, low); rd = random.Random(seed)
     for i in range(10):
-        x0, z = i * 2.3, i * .5; near = i < 4
-        if i: p.face([(x0, 0, z - .5), (x0, 10, z - .5), (x0, 10, z), (x0, 0, z)][::-1], [(0, 0), (1, 0), (1, .4), (0, .4)], "bark", [mul(SOIL, 1.35)] * 2 + [mul(SOIL, 1.0)] * 2, 0, V((-1, 0, .6)))
-        p.face([(x0, 0, z), (x0 + 2.3, 0, z), (x0 + 2.3, 10, z), (x0, 10, z)], [(0, 0), (.3, 0), (.3, 1), (0, 1)], "core", [(.62, .56, .36), (.44, .42, .26), (.44, .42, .26), (.62, .56, .36)], 0, UP); _hedge(p, x0 + 1.08, 0, 10, z, 1.62, .86, seed * 31 + i, 5 if near and not low else 3, (2 if not low else 1) if near else 0)
+        x0, z = i * 2.3, i * .5; near = i < 4; segs = (6 if near else 4) if not low else 4
+        for k in range(segs):
+            ya, yb = 10 * k / segs, 10 * (k + 1) / segs; va, vb = k / segs, (k + 1) / segs
+            if i: p.face([(x0, ya, z - .5), (x0, yb, z - .5), (x0, yb, z), (x0, ya, z)][::-1], [(va, 0), (vb, 0), (vb, .4), (va, .4)], "bark", [mul(SOIL, 1.35)] * 2 + [mul(SOIL, 1.0)] * 2, 0, V((-1, 0, .6)))
+            p.face([(x0, ya, z), (x0 + 2.3, ya, z), (x0 + 2.3, yb, z), (x0, yb, z)], [(0, va), (.3, va), (.3, vb), (0, vb)], "core", [(.62, .56, .36), (.44, .42, .26), (.44, .42, .26), (.62, .56, .36)], 0, UP)
+        _hedge(p, x0 + 1.08, 0, 10, z, 1.62, .86, seed * 31 + i, segs, (2 if not low else 1) if near else 0)
+    # The rows follow the hill: they swing in and out, the same at both ends so any two pieces join.
+    for v in p.v: t = 6.2832 * v.y / 10; f = min(1, max(0, v.x) / 3.5); v.x += f * (.85 * math.sin(t) + (.6 * (1 - math.cos(t)) if seed == 8 else 0))
     return p
 
 

@@ -154,6 +154,22 @@ differences than that mean nothing here.
 alpha, which costs a phone's graphics chip more than a PC's, so 30 FPS on a 2
 to 3 GB phone is a target, not a result.
 
+## After the review: letters first
+
+The airplane hid up to 92 % of the middle letter card. Its cards now hang at
+5.25 m, above the plane, so it flies under them. `tests/adventure_check` looks
+at every card from 35 m to 5 m, three times a second or more, and counts how
+much of it lies behind the ride: **0 %** for the runner, bicycle, car, boat and
+all six airplanes. The check fails above 10 %.
+
+![Letters on the five rides](letters_five_rides.jpg)
+
+Also from the review: tea rows swing with the hill, the Sundarbans have more
+golpata and breathing roots on wet, greener mud, and the hijol trees of the
+haor stand in groves of old and young ones with open water between.
+
+![Tea and mangrove, before and after](tea_and_mangrove.jpg)
+
 ## Sources and licenses
 
 | Used | Author | Source | License | In |

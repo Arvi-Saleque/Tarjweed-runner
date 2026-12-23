@@ -121,10 +121,14 @@ static func plan_haor(plan: Dictionary, root: Node3D, chunk_index: int, chunk_le
 	for side: float in [-1.0, 1.0]:
 		PlaceScenery._add_plane(root, "HaorFar", side * HAOR_FAR_X, side * 260.0, chunk_length, -0.02, water)
 
-		# Hijol trees standing in the water, in loose lines.
-		for i in randi_range(3, 6 if rich else 3):
-			var x: float = randf_range(7.5, 36.0)
-			PlaceScenery._try_add(plan, "hijol", Vector3(side * x, 0.0, PlaceScenery._z(chunk_length)), randf() * TAU, randf_range(0.8, 1.25), 3.0)
+		# Hijol trees stand in the water in groves of old and young ones, with
+		# open water between the groves.
+		var grove := Vector2(randf_range(9.0, 30.0), PlaceScenery._z(chunk_length))
+		var open_water: bool = posmod(chunk_index * 5 + int(side), 7) < 2
+		for i in 1 if open_water else randi_range(3, 6 if rich else 3):
+			var spot := grove + Vector2.from_angle(randf() * TAU) * (randf_range(0.0, 7.5) if i > 0 else 0.0)
+			spot.x = clampf(spot.x, 7.5, 36.0)
+			PlaceScenery._try_add(plan, "hijol", Vector3(side * spot.x, 0.0, clampf(spot.y, -chunk_length + 0.5, -0.5)), randf() * TAU, randf_range(0.95, 1.3) if i % 3 == 0 else randf_range(0.55, 0.9), 2.2)
 		for i in randi_range(1, 3):
 			PlaceScenery._try_add(plan, "reeds", Vector3(side * randf_range(5.0, 16.0), 0.0, PlaceScenery._z(chunk_length)), randf() * TAU, randf_range(0.8, 1.2), 1.0)
 		for i in randi_range(2, 4 if rich else 2):
