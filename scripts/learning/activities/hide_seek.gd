@@ -96,8 +96,7 @@ func _peek(index: int) -> void:
 		shake.tween_property(spot, "rotation:z", 0.08, 0.06)
 		shake.tween_property(spot, "rotation:z", -0.08, 0.06)
 	shake.tween_property(spot, "rotation:z", 0.0, 0.05)
-	var meshes := [Props3D.duck(), Props3D.hen(), Props3D.doel()]
-	var friend := stage.call("add_mesh", meshes[(index + _round) % meshes.size()], Vector3(0.7, 0.1, 0.6), 1.6, 0.4, spot) as Node3D
+	var friend := stage.call("add_friend", index + _round, Vector3(0.7, 0.1, 0.6), 1.6, 0.4, spot) as Node3D
 	_friends[index] = friend
 	create_tween().tween_property(friend, "position:y", 0.6, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var label := _items[index].get_node_or_null("Letter") as Control

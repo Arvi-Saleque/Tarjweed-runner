@@ -252,7 +252,7 @@ func _build_milestones() -> void:
 		var nest_at := Vector3(-2.9, 2.6, -9.2)
 		stage.call("add_mesh", Props3D.nest(6), nest_at, 1.0)
 		for k in 2:
-			var chick := stage.call("add_mesh", Props3D.doel(), nest_at + Vector3(-0.15 + 0.3 * float(k), 0.2, 0.1), 1.1, 0.4) as Node3D
+			var chick := stage.call("add_doel", nest_at + Vector3(-0.15 + 0.3 * float(k), 0.2, 0.1), 1.1, 0.4) as Node3D
 			_chicks.append(chick)
 		_area("m_nest", tree, nest_at, 100.0)
 	# 3. Fish and ducks in the pond.
@@ -1126,7 +1126,7 @@ func build_piece(id: String) -> Node3D:
 			box.material_override = stage.call("plain", Color("C2553A"))
 			box.position = Vector3(0, 2.0, 0)
 			root.add_child(box)
-			stage.call("add_mesh", Props3D.doel(), Vector3(0.05, 2.22, 0.1), 1.2, 0.4, root)
+			stage.call("add_doel", Vector3(0.05, 2.22, 0.1), 1.2, 0.4, root)
 		"bunting":
 			stage.call("add_place", "flags", Vector3.ZERO, 0.6, 0.0, root)
 		"bamboo_bridge":
@@ -1353,7 +1353,7 @@ static func _cub_mesh() -> ArrayMesh:
 
 func _build_birds() -> void:
 	for k in 3:
-		var bird := stage.call("add_mesh", Props3D.doel(), Vector3(0, 6, -6), 2.2) as Node3D
+		var bird := stage.call("add_doel", Vector3(0, 6, -6), 2.2) as Node3D
 		_birds.append([bird, float(k) * 2.4, Vector3(-3.0 + 6.0 * float(k), 0, -9.0), "fly", 0.0])
 
 
@@ -1554,7 +1554,7 @@ func _tick_bird(entry: Array, delta: float) -> void:
 		var ph := t * 0.25 + float(entry[1])
 		bird.position = Vector3(sin(ph) * 11.0, 5.5 + sin(ph * 2.0) * 0.8, -3.0 + cos(ph) * 5.0)
 		bird.rotation.y = atan2(cos(ph) * 11.0, -sin(ph) * 5.0) - PI * 0.5
-		bird.scale = Vector3(2.2, 2.2 + sin(t * 14.0) * 0.4, 2.2)
+		bird.scale = Vector3.ONE * 2.2  # the model flaps its own wings
 		if float(entry[4]) > 14.0 + float(entry[1]) * 2.0:
 			entry[3] = "land"
 			entry[4] = 0.0

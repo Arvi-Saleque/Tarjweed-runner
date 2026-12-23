@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/kid_character.gd" id="1_kid"]
+[ext_resource type="PackedScene" path="res://assets/premium/characters/kid_girl.glb" id="2_glb"]
+
+[node name="KidGirl" type="Node3D"]
+script = ExtResource("1_kid")
+
+[node name="Model" parent="." instance=ExtResource("2_glb")]
+transform = Transform3D(3.0, 0, 0, 0, 3.0, 0, 0, 0, 3.0, 0, 0, 0)

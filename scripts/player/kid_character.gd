@@ -1,0 +1,178 @@
+extends Node3D
+## KidCharacter - root of a premium character model (assets/premium/characters):
+## the boy, the girl and Doel.
+##
+## The model is a GLB child (scaled to the old runner models' size, so
+## visual_scale in ThemeRegistry stays the same). This script only dresses
+## and animates the face; gameplay picks the clips by name as before.
+##   - set_cloth_color(): PlayerOutfits tints the "Clothes" material (and the
+##     girl's "Hijab" material with a pastel of the same colour).
+##   - The eyes blink now and then.
+##   - Each clip shows a face that suits it (FACE_FOR_ANIM).
+##   - Looping clips are set to loop (the .import files are not in git).
+
+const LOOPING: Array[String] = [
+	"Idle", "Walk", "Run", "Sprint", "Jump_Idle", "Slide_Loop", "Sit", "Driving",
+	"Talk", "Swim", "Push", "Carry", "Dance", "Wave", "Clap", "Think",
+	"LookAround", "Fishing", "Cycling", "Rowing", "Reading", "Celebrate", "Victory",
+	"Digging",
+	# Doel
+	"Fly", "Hover", "HeadTilt", "HappyJump", "WingCelebrate", "Sleep",
+]
+
+## Clip -> face. Faces are blend shapes on the Face mesh (Blink, Happy, Wide,
+## Talk, Smile, Oh, BrowUp, BrowSad, BrowThink), weights 0..1.
+const FACES: Dictionary = {
+	"calm": {},
+	"smile": {"Smile": 0.55, "BrowUp": 0.25},
+	"happy": {"Happy": 1.0, "Smile": 1.0, "BrowUp": 0.5},
+	"think": {"BrowThink": 1.0, "Oh": 0.25},
+	"surprised": {"Wide": 1.0, "Oh": 1.0, "BrowUp": 1.0},
+	"ouch": {"Happy": 0.0, "Blink": 0.8, "BrowSad": 1.0, "Oh": 0.6},
+	"talk": {"Talk": 0.6, "BrowUp": 0.3},
+	"focus": {"BrowThink": 0.5},
+	"sleep": {"Blink": 1.0},
+	"sad": {"Sad": 1.0, "BrowSad": 1.0},
+}
+const FACE_FOR_ANIM: Dictionary = {
+	"Victory": "happy", "Celebrate": "happy", "Happy": "happy", "Dance": "happy",
+	"Clap": "happy", "Wave": "smile", "Jump": "smile", "Jump_Start": "smile",
+	"Jump_Idle": "smile", "Run": "smile", "Sprint": "smile", "Think": "think",
+	"Hit_Knockback": "ouch", "Death": "ouch", "Talk": "talk", "Reading": "focus",
+	"Fishing": "focus", "Digging": "focus", "PickUp": "focus", "Point": "smile",
+	"LookAround": "smile",
+	"HappyJump": "happy", "WingCelebrate": "happy", "Surprise": "surprised",
+	"Sleep": "sleep",
+}
+
+## How much white goes into the hijab colour (girl).
+const HIJAB_PASTEL := 0.62
+
+@export var blink_every: Vector2 = Vector2(2.2, 4.8)
+## Clip to play at start, for a model that nothing else animates.
+@export var autoplay: String = ""
+## Doel: plays "Fly" while the node moves fast and autoplay when it rests
+## (the scenes move the bird themselves).
+@export var auto_fly: bool = false
+
+var _player: AnimationPlayer = null
+var _face: MeshInstance3D = null
+var _shape_idx: Dictionary = {}
+var _target: Dictionary = {}
+var _blink_wait: float = 2.0
+var _blink_t: float = -1.0
+var _forced_face: String = ""
+var _last_pos: Vector3 = Vector3.INF
+var _speed: float = 0.0
+
+
+func _ready() -> void:
+	for found in find_children("*", "AnimationPlayer", true, false):
+		_player = found as AnimationPlayer
+		break
+	for found in find_children("*", "MeshInstance3D", true, false):
+		var mi := found as MeshInstance3D
+		if mi.mesh != null and mi.mesh.get_blend_shape_count() > 0:
+			_face = mi
+			for i in mi.mesh.get_blend_shape_count():
+				_shape_idx[str(mi.mesh.get_blend_shape_name(i))] = i
+			break
+	if _player != null:
+		for anim_name in LOOPING:
+			if _player.has_animation(anim_name):
+				_player.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+		_player.current_animation_changed.connect(_on_animation_changed)
+		if autoplay != "" and _player.has_animation(autoplay):
+			_player.play(autoplay)
+	_blink_wait = randf_range(blink_every.x, blink_every.y)
+
+
+## Tints the cloth (the picked outfit colour). Each kid gets its own copy of
+## the material so two kids on screen can wear different colours.
+func set_cloth_color(color: Color) -> void:
+	for found in find_children("*", "MeshInstance3D", true, false):
+		var mi := found as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.mesh.surface_get_material(s)
+			if mat == null:
+				continue
+			var tint: Color
+			if mat.resource_name.begins_with("Clothes"):
+				tint = color
+			elif mat.resource_name.begins_with("Hijab"):
+				tint = color.lerp(Color.WHITE, HIJAB_PASTEL)  # a soft pastel of the dress colour
+			else:
+				continue
+			var own := mi.get_surface_override_material(s) as StandardMaterial3D
+			if own == null:
+				own = (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+				mi.set_surface_override_material(s, own)
+			own.albedo_color = tint
+
+
+## Shows a face for a while ("" = back to the clip's own face).
+func set_face(face: String) -> void:
+	_forced_face = face
+	_apply_face(face if face != "" else _face_for(_current_anim()))
+
+
+func _current_anim() -> String:
+	return str(_player.current_animation) if _player != null else ""
+
+
+func _face_for(anim_name: String) -> String:
+	return str(FACE_FOR_ANIM.get(anim_name, "calm"))
+
+
+func _on_animation_changed(anim_name: String) -> void:
+	if _forced_face == "":
+		_apply_face(_face_for(anim_name))
+
+
+func _apply_face(face: String) -> void:
+	_target = (FACES.get(face, {}) as Dictionary).duplicate()
+
+
+func _process(delta: float) -> void:
+	if auto_fly:
+		_auto_fly(delta)
+	if _face == null:
+		return
+	# blink: close and open in ~0.16 s
+	_blink_wait -= delta
+	if _blink_wait <= 0.0 and _blink_t < 0.0:
+		_blink_t = 0.0
+		_blink_wait = randf_range(blink_every.x, blink_every.y)
+	var blink := 0.0
+	if _blink_t >= 0.0:
+		_blink_t += delta
+		blink = clampf(1.0 - absf(_blink_t - 0.08) / 0.08, 0.0, 1.0)
+		if _blink_t > 0.16:
+			_blink_t = -1.0
+	for shape_name in _shape_idx.keys():
+		var idx: int = _shape_idx[shape_name]
+		var want: float = float(_target.get(shape_name, 0.0))
+		if shape_name == "Blink":
+			want = maxf(want, blink * (1.0 - float(_target.get("Happy", 0.0))))
+			_face.set_blend_shape_value(idx, want)
+			continue
+		var now := _face.get_blend_shape_value(idx)
+		_face.set_blend_shape_value(idx, lerpf(now, want, clampf(delta * 12.0, 0.0, 1.0)))
+
+
+func _auto_fly(delta: float) -> void:
+	if _player == null or delta <= 0.0:
+		return
+	var p := global_position
+	if _last_pos != Vector3.INF:
+		var scale_now := maxf(0.01, global_transform.basis.get_scale().x)
+		_speed = lerpf(_speed, p.distance_to(_last_pos) / delta / scale_now, clampf(delta * 8.0, 0.0, 1.0))
+	_last_pos = p
+	var now := _current_anim()
+	if now != "" and now != "Fly" and now != autoplay:
+		return  # another clip was asked for: leave it
+	var want := "Fly" if _speed > 1.2 else autoplay
+	if want != "" and want != now and _player.has_animation(want):
+		_player.play(want, 0.2)

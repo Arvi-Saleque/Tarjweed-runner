@@ -411,7 +411,7 @@ func _build_gate() -> void:
 ## The hero on the road, Doel, butterflies.
 func _build_life() -> void:
 	hero = stage.call("add_hero", HERO_AT, 0.25, ["Idle"] as Array[String], 1.25) as Node3D
-	doel = stage.call("add_mesh", Props3D.doel(), DOEL_SPOTS[2], 3.0, 0.0) as Node3D
+	doel = stage.call("add_doel", DOEL_SPOTS[2], 3.0, 0.0) as Node3D
 	_doel_from = DOEL_SPOTS[2]
 	_doel_to = DOEL_SPOTS[2]
 	_doel_spot = 2

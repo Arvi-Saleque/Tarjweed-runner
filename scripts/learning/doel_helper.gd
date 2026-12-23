@@ -224,6 +224,8 @@ func _draw() -> void:
 	var face := mood if _t < _mood_until else "happy"
 	if face == "cheer":
 		bob -= absf(sin(_t * 9.0)) * 22.0
+	elif face == "happy" and _bubble.visible and fmod(_t, 0.26) < 0.13:
+		face = "talk"  # the beak moves while Doel speaks
 	StoryArt.doel(self, _pos + Vector2(0, bob), bird_scale, face, _t)
 	if _pointing:
 		# A little arrow under the bird, pointing down at the answer.

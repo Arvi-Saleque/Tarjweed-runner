@@ -95,8 +95,7 @@ func _start_round(question: Dictionary) -> void:
 func _new_customer() -> void:
 	if _customer and is_instance_valid(_customer):
 		_customer.queue_free()
-	var meshes := [Props3D.duck(), Props3D.hen(), Props3D.doel()]
-	_customer = stage.call("add_mesh", meshes[_round % meshes.size()], CUSTOMER_AT + Vector3(6.0, 0, 0), 2.6, -PI * 0.5) as Node3D
+	_customer = stage.call("add_friend", _round, CUSTOMER_AT + Vector3(6.0, 0, 0), 2.6, -PI * 0.5) as Node3D
 	create_tween().tween_property(_customer, "position", CUSTOMER_AT, 0.6).set_trans(Tween.TRANS_SINE)
 
 

@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/kid_character.gd" id="1_kid"]
+[ext_resource type="PackedScene" path="res://assets/premium/characters/doel.glb" id="2_glb"]
+
+[node name="Doel" type="Node3D"]
+script = ExtResource("1_kid")
+autoplay = "Idle"
+auto_fly = true
+
+[node name="Model" parent="." instance=ExtResource("2_glb")]
+rotation = Vector3(0, 1.5708, 0)
+scale = Vector3(1.26, 1.26, 1.26)

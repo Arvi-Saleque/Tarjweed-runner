@@ -368,6 +368,11 @@ static func apply(visual_root: Node, outfit_id: String, color_index: int = -1) -
 	if color_index < 0:
 		color_index = get_saved_color_index(outfit_id)
 	var main := get_color(outfit_id, color_index)
+	# Premium kid models (scripts/player/kid_character.gd) wear their own
+	# clothes; only the cloth colour changes.
+	if visual_root.has_method("set_cloth_color"):
+		visual_root.call("set_cloth_color", main)
+		return
 	var palette := {
 		"main": main,
 		"main_dark": main.darkened(0.18),
