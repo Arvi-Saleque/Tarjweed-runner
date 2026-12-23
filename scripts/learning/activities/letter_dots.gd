@@ -145,6 +145,10 @@ func _draw_backdrop(ci: Control, t: float) -> void:
 	# Letters built so far, on a little wooden sign.
 	ci.draw_rect(Rect2(Vector2(1150, 470), Vector2(230, 50)), Color("FFF4D6"))
 	StoryArt.draw_text(ci, "বানানো হলো: %s" % KidUI.bn(_built), Vector2(1166, 506), 28.0 * text_boost, StoryArt.WOOD_DARK)
+	var hint := StyleBoxFlat.new()   # the carpet below is lively: the words stand on a plain band
+	hint.bg_color = Color("173F35", 0.86)
+	hint.set_corner_radius_all(20)
+	ci.draw_style_box(hint, Rect2(800 - 290 * text_boost, 880 - 32 * text_boost, 580 * text_boost, 46 * text_boost))
 	StoryArt.draw_text(ci, "নুকতার কার্ড টেনে স্লেটে আনো, বা ছুঁয়ে দাও", Vector2(800 - 270 * text_boost, 880), 26.0 * text_boost, Color(1, 1, 1, 0.95))
 
 

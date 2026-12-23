@@ -19,7 +19,7 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
-const SCENES: Array[String] = ["home", "map", "my_village", "fishing", "treasure", "train", "run", "bike", "car", "boat", "plane", "ghat", "sundarbans", "fair", "guava",
+const SCENES: Array[String] = ["home", "map", "my_village", "lesson", "teacher", "dots", "fishing", "treasure", "train", "run", "bike", "car", "boat", "plane", "ghat", "sundarbans", "fair", "guava",
 	"home_map", "home_mission", "home_fishing"]
 ## ride -> [mode, place]
 const RIDES := {"run": ["runner", ""], "bike": ["bike", "tea_garden"], "car": ["car", "marine_drive"], "boat": ["boat", "haor"], "plane": ["plane", ""],
@@ -114,8 +114,14 @@ func _screen(name: String) -> void:
 	var node := Control.new()
 	var paths := {"home": "res://scripts/ui/main_menu_screen.gd", "map": "res://scripts/learning/journey_map.gd", "my_village": "res://scripts/ui/my_village.gd"}
 	var t0 := Time.get_ticks_usec()
+	if name == "lesson":   # the start of the first mission, in the maktab
+		paths["lesson"] = "res://scripts/learning/mission_screen.gd"
+		MissionSession.clear()
+		MissionSession.start(Curriculum.MISSIONS[0], [])
 	node.set_script(load(paths[name] if paths.has(name) else str(MissionScreen.ACTIVITIES[name])))
-	if name == "map":
+	if name == "lesson":
+		node.set("mission", Curriculum.MISSIONS[0])
+	elif name == "map":
 		node.set("world_id", "letters")
 	elif not paths.has(name):
 		var pool: Array[String] = ["01_alif", "02_ba", "24_mim", "23_lam", "03_ta"]
@@ -131,6 +137,7 @@ func _screen(name: String) -> void:
 				found.call("set_time", "day")
 	await _measure(name, load_ms, longest)
 	node.queue_free()
+	MissionSession.clear()
 	await _frames(5)
 
 

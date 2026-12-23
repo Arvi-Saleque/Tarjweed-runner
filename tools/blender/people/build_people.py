@@ -8,7 +8,7 @@ import bpy
 import numpy as np
 from mathutils import Vector as V, Matrix as M
 import rig as R, kidlib as K, kidparts as P, kidanim as A, build_boy as B, build_girl as G, outfits as O
-import moves, wear
+import maktab_moves, moves, wear
 from rig import Piece, smooth, ball
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..")); SRC = os.path.join(ROOT, "art_source", "people", "downloads", "poly_pizza"); WORK = os.path.join(ROOT, "art_source", "people", "work"); OUT = os.path.join(ROOT, "assets", "premium", "people"); SHEET = os.path.join(OUT, "T_People.png")
@@ -62,19 +62,24 @@ class Tailor:
         return r, sorted(out.items(), key=lambda x: -x[1])
 
 
-def sew(parts, tailor):
+def sew(parts, tailor, sitting=None):
     """Two pieces: what may lose triangles, and the face, which may not. Shares, flags go with them."""
-    out = []
+    out = []; robe = next((p for p in parts if p.name in ("Panjabi", "Dress")), None) if sitting else None
+    if sitting:   # the ring at the waist, and the hem
+        parts = [p for p in parts if not p.name.startswith(maktab_moves.LEGS)]; hem = min(a.z for a in robe.verts); z = min((a.z for a in robe.verts), key=lambda z: abs(z - maktab_moves.WAIST)); ring = [tailor.fit(a, robe.vweights[i] if robe.vweights else robe.weights(a))[0] for i, a in enumerate(robe.verts) if abs(a.z - z) < .004]; waist = (max(abs(q.x) for q in ring), max(abs(q.y) for q in ring), sum(q.z for q in ring) / len(ring))
     for p in parts:
         region, tint = p.material; x, y, w, h = wear.SHEET[region]; q = Piece(); ws = []; face = p.name == "Face"; bone = {}
         if face:   # 64 squares an eye (and two lashes), then brows, then the mouth
             n = len(p.faces); lash = 2 if n > 160 else 0; e = 2 * (64 + lash)
             for i, f in enumerate(p.faces): [bone.__setitem__(a, "eyes" if i < e else "Head" if i < e + 12 else "mouth") for a in f]
         for i, a in enumerate(p.verts):
-            r, s = tailor.fit(a, p.vweights[i] if p.vweights else p.weights(a)); q.v.append(tuple(r)); s = s[:2]
+            r, s = tailor.fit(a, p.vweights[i] if p.vweights else p.weights(a))
+            if sitting and p.name in ("Panjabi", "Dress", "HemBand") and a.z < maktab_moves.WAIST: r = maktab_moves.lap(sitting, r, a.z, hem, waist); s = [("pelvis", 1)]
+            q.v.append(tuple(r)); s = s[:2]
             if face: s = [(bone[i], 1)]
             ws.append((IDX[s[0][0]], IDX[s[-1][0]], s[0][1] / sum(k for _, k in s)))
         for i, (f, uv) in enumerate(zip(p.faces, p.uvs)):
+            if p.name == "Hood" and min(p.verts[a].z for a in f) > 1.10: uv = [(.5, .5)] * len(uv)   # the crown: plain cloth, not the edge of its picture
             t = tint; uv = [(x + u * w, y + v * h) for u, v in uv]
             if face and e <= i < e + 12 and getattr(p, "brow", None): t = p.brow; uv = [(.55, .35)] * len(uv)
             for k in range(1, len(f) - 1): q.f.append((f[0], f[k], f[k + 1])); q.uv.append([uv[0], uv[k], uv[k + 1]]); q.col.append([t] * 3)
@@ -177,7 +182,7 @@ def clips_of(grown):
 
 
 def make(who, low=False):
-    d = wear.PEOPLE[who]; grown = d["face"] != "child"; small = STATE[False].arm; parts, head = wear.person(who, small); t = Tailor(small, STATE[True].arm if grown else None, d.get("girth")); for_ = sew(parts, t); [setattr(b, "rotation_quaternion", (1, 0, 0, 0)) for b in small.pose.bones]
+    d = wear.PEOPLE[who]; grown = d["face"] != "child"; small = STATE[False].arm; parts, head = wear.person(who, small); t = Tailor(small, STATE[True].arm if grown else None, d.get("girth")); for_ = sew(parts, t, STATE[grown] if d.get("sits") else None); [setattr(b, "rotation_quaternion", (1, 0, 0, 0)) for b in small.pose.bones]
     p, w, fl = Piece(), [], []
     for face in (False, True):
         q, ws = Piece(), []
@@ -223,3 +228,4 @@ for a in args:
     if a.startswith("sheet="): R.picture(a[6:], [(n, n, clip.get(n, "idle"), 0, 25) for n in names], min(8, len(names)), .06, mk, (.95, 1.95), 1)
     if a.startswith("turn="): R.picture(a[5:], [(f"{n} {y}", n, clip.get(n, "idle"), 0, y) for n in names for y in (0, 45, 90, 180)], 8, .06, mk, (.95, 1.95), 1)
     if a.startswith("moves="): f, _, cl = a[6:].rpartition(":"); R.picture(f, [(f"{c} {t}", n, c, t, 35) for n in names for c in cl.split(",") for t in (0, .2, .4, .6, .8)], 10, .06, mk, (1.25, 2.1), 1)
+    if a.startswith("close="): f, _, cl = a[6:].rpartition(":"); R.picture(f, [(f"{c} {t} {y}", n, c, t, y) for n in names for c in cl.split(",") for t, y in ((0, 0), (.25, 40), (.5, 90), (.7, 180))], 4, .06, mk, (1.2, 1.35) if "maktab_imam" in names else (.85, .95), 1)

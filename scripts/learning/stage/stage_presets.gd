@@ -11,13 +11,14 @@ extends RefCounted
 ##   maze     a hedge garden seen from above (Doel's way home)
 ##   cave     a mysterious hill cave with lanterns and glowing crystals
 ##   valley   a green hill valley after rain, a river in the middle
-##   maktab   a bright little maktab classroom (mats, low desks, a board)
+##   maktab   the sunlit village maktab (see MaktabStage)
 ##   fair     a colourful village fair (mela) with stalls and a wheel
 ##   riverbank  two green banks over a slow canal, a bamboo plank bridge
 
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
 const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const StageLife = preload("res://scripts/learning/stage/stage_life.gd")
+const MaktabStage = preload("res://scripts/learning/stage/maktab_stage.gd")
 
 
 static func build(stage: Control, kind: String) -> void:
@@ -43,7 +44,7 @@ static func build(stage: Control, kind: String) -> void:
 		"valley":
 			_valley(stage)
 		"maktab":
-			_maktab(stage)
+			MaktabStage.build(stage)
 		"fair":
 			_fair(stage)
 		"riverbank":
@@ -298,33 +299,6 @@ static func _valley(stage: Control) -> void:
 	stage.call("add_village", "house_tin", Vector3(-8.0, 0, -9.0), 0.7, 0.4)
 	stage.call("add_village", "haystack", Vector3(8.5, 0, -8.0), 0.8)
 	_scatter(stage, 14, 34, Rect2(-14, 2, 28, 6), ["kit_grass", "kit_flower_yellow", "kit_flower_purple", "kit_grass", "kit_flower_red"])
-
-
-static func _maktab(stage: Control) -> void:
-	stage.call("look", Vector3(0.0, 4.6, 9.0), Vector3(0.0, 2.2, -3.0), 50.0)
-	stage.call("set_mood", "morning")
-	# Floor, walls with windows, a green board, mats and low desks (rehal).
-	_box(stage, Vector3(24, 0.2, 16), Vector3(0, -0.1, -1.0), Color("C9A574"))
-	_box(stage, Vector3(24, 9, 0.4), Vector3(0, 4.5, -7.0), Color("F4E6C8"))
-	_box(stage, Vector3(0.4, 9, 16), Vector3(-10.5, 4.5, -1.0), Color("EAD7B0"))
-	_box(stage, Vector3(0.4, 9, 16), Vector3(10.5, 4.5, -1.0), Color("EAD7B0"))
-	_box(stage, Vector3(24, 0.5, 0.5), Vector3(0, 0.25, -6.75), Color("8A5E36"))
-	for x: float in [-7.0, 7.0]:
-		_box(stage, Vector3(3.0, 3.0, 0.1), Vector3(x, 4.6, -6.75), Color("BFE6FF"), 0.6)
-		_box(stage, Vector3(3.3, 0.2, 0.2), Vector3(x, 3.0, -6.7), Color("8A5E36"))
-		_box(stage, Vector3(0.16, 3.0, 0.16), Vector3(x, 4.6, -6.68), Color("8A5E36"))
-	_box(stage, Vector3(7.0, 3.4, 0.15), Vector3(0, 4.6, -6.7), Color("2F5D46"))
-	_box(stage, Vector3(7.4, 0.25, 0.3), Vector3(0, 2.8, -6.6), Color("8A5E36"))
-	var colors := [Color("2F8FD9"), Color("E2373E"), Color("3FB36B")]
-	for k in 6:
-		var x := -7.5 + 3.0 * float(k)
-		_box(stage, Vector3(2.4, 0.04, 1.6), Vector3(x, 0.03, 1.8 + 1.0 * float(k % 2)), colors[k % 3])
-		stage.call("add_village", "rehal_stand", Vector3(x, 0.05, 1.6 + 1.0 * float(k % 2)), 1.6)
-	# Bookcase and a water pot, sunlight from the windows.
-	stage.call("add_village", "bookcase", Vector3(-8.6, 0, -6.3), 1.5)
-	stage.call("add_mesh", Props3D.jar(), Vector3(8.6, 0, -5.0), 1.4)
-	_lamp(stage, Vector3(-7.0, 5.0, -4.0), Color("FFF1D0"), 1.6, 12.0)
-	_lamp(stage, Vector3(7.0, 5.0, -4.0), Color("FFF1D0"), 1.6, 12.0)
 
 
 static func _fair(stage: Control) -> void:

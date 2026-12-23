@@ -1,7 +1,7 @@
 extends RefCounted
 ## StageLife - who is at work behind the little learning games (StagePresets):
-## the teacher and his pupils in the maktab, passengers at the station, keepers
-## in the market, a family at the fair. All in the background or at the edges,
+## passengers at the station, keepers in the market (the class in the maktab: see
+## MaktabStage), a family at the fair. All in the background or at the edges,
 ## busy with small quiet things, never between the child and an answer; nobody
 ## walks through the middle of the picture. Low has about half of them.
 
@@ -64,13 +64,6 @@ const FOLK := {
 		["farmer", Vector3(-7.6, 0, -6.4), "stay", {"face": 40, "clips": ["harvest", "harvest", "look"]}, true],
 		["cow", Vector3(10.6, 0, -9.4), "roam", {"round": 0.7, "hungry": 0.9, "clips": ["look"], "face": -60}, true],
 		["egret", Vector3(-3.2, 0, -11.0), "perch", {"size": 1.3, "spots": [Vector3(-3.2, 0, -11.0), Vector3(3.6, 0, -14.0), Vector3(3.3, 0, -8.6)], "rest": [10.0, 20.0], "glides": 0.6, "beat": 0.6, "pace": 2.8, "clips": ["idle", "eat"]}, false],
-	],
-	"maktab": [
-		["imam", Vector3(6.1, 0, -5.2), "stay", {"size": 1.45, "face": -25, "clips": ["teach", "teach", "talk", "idle"]}, true],
-		["student_girl", Vector3(8.8, 0, -3.0), "stay", {"size": 1.45, "face": -110, "clips": ["read", "read", "sit"]}, true],
-		["student_boy", Vector3(-8.3, 0, -2.6), "stay", {"size": 1.45, "face": 70, "clips": ["read", "read", "sit", "sit_talk"]}, true],
-		["student_girl", Vector3(-6.9, 0, -1.2), "stay", {"size": 1.45, "face": 100, "clips": ["read", "sit", "read"]}, false],
-		["student_boy", Vector3(-9.8, 0, 2.0), "route", {"size": 1.45, "path": [Vector3(-9.8, 0, 3.0), Vector3(-9.6, 0, -3.8), Vector3(-6.2, 0, -5.4)], "walk": "walk_book", "back": "salam", "pause": [10.0, 18.0], "lag": 0.5}, false],
 	],
 	"fair": [
 		["shopkeeper", Vector3(-10.9, 0, -8.0), "stay", {"face": 5, "clips": ["give", "talk", "salam", "look"]}, true],
