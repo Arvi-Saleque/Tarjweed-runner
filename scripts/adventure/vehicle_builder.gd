@@ -19,6 +19,7 @@ extends RefCounted
 ## If a Kenney model is in assets/Vehicles/ (CC0 Car Kit or Watercraft
 ## Kit), its body is used instead and only the wheels are animated.
 
+const VehicleModel = preload("res://scripts/adventure/vehicle_model.gd")
 const KENNEY_CAR_DIR := "res://assets/Vehicles/kenney_car_kit/"
 const KENNEY_BOAT_DIR := "res://assets/Vehicles/kenney_watercraft_kit/"
 const KIT_CAR_DIR := "res://assets/Kit/vehicles/"
@@ -61,6 +62,12 @@ static func build(info: Dictionary) -> Node3D:
 	var color: Color = info.get("color", Color("D94B3D"))
 	var trim := int(info.get("trim", 0))
 	var sticker := str(info.get("sticker", "none"))
+	if VehicleModel.has(kind):
+		VehicleModel.build(root, kind, color)
+		for wheel: Node3D in root.get_meta("wheels"):
+			_hub_trim(wheel, float(root.get_meta("wheel_radius")), kind == "bicycle", trim, color)
+		_sticker(root, sticker, root.get_meta("sticker_at"), color, {"jeep": 0.55, "dingi": 0.42, "bicycle": 0.4}.get(kind, 1.0), kind == "dingi")
+		return root
 	if _try_car_kit(root, info):
 		return root
 	if _try_kenney(root, info):
@@ -654,7 +661,7 @@ static func _wheel(radius: float, width: float, trim: int, color: Color, spokes:
 	for s in [-1.0, 1.0]:
 		match trim:
 			1:
-				var star := _part(wheel, _star_mesh(radius * 0.42, radius * 0.18, 0.03), _paint(color), Vector3(s * face_x, 0, 0), Vector3(0, PI * 0.5, 0))
+				var star := _part(wheel, _star_mesh(radius * 0.42, radius * 0.18, 0.03), _paint(color), Vector3(s * face_x, 0, 0))
 				star.name = "Trim"
 			2:
 				for i in 6:
@@ -668,6 +675,23 @@ static func _wheel(radius: float, width: float, trim: int, color: Color, spokes:
 					var a := TAU * float(i) / 5.0
 					_part(wheel, _sphere(radius * 0.05), _mat("dark", DARK), Vector3(s * face_x, sin(a) * radius * 0.36, cos(a) * radius * 0.36))
 	return wheel
+
+
+## The garage's wheels on a premium model: a star or a flower over the hub.
+static func _hub_trim(wheel: Node3D, radius: float, thin: bool, trim: int, color: Color) -> void:
+	if trim <= 0:
+		return
+	var r := radius * (0.34 if thin else 0.52)
+	var face_x := 0.052 if thin else 0.135
+	for s: float in [-1.0, 1.0]:
+		if trim == 1:
+			_part(wheel, _star_mesh(r, r * 0.45, 0.02), _mat("hub_yellow", Color("F2B632")), Vector3(s * face_x, 0, 0))
+			_part(wheel, _sphere(r * 0.24), _paint(color), Vector3(s * (face_x + 0.008), 0, 0))
+			continue
+		for i in 6:
+			var a := TAU * float(i) / 6.0
+			_part(wheel, _sphere(r * 0.34), _paint(color.lightened(0.25)), Vector3(s * face_x, sin(a) * r * 0.62, cos(a) * r * 0.62)).scale.x = 0.35
+		_part(wheel, _sphere(r * 0.32), _mat("hub_yellow", Color("F2B632")), Vector3(s * face_x, 0, 0)).scale.x = 0.5
 
 
 static func _fenders(root: Node3D, x: float, zs: Array, radius: float, color: Color) -> void:
@@ -783,7 +807,8 @@ static func _sticker(root: Node3D, sticker: String, at: Vector3, body: Color, sc
 			_:
 				mesh = _flower_mesh(0.15 * scale, 0.012)
 		var part := _part(root, mesh, _mat("ink_%s" % ink.to_html(), ink, 0.6), pos + Vector3(0.008 * s, 0, 0))
-		part.rotation.y = yaw
+		# (These flat shapes look along X already; the letter does not.)
+		part.rotation.y = 0.0 if s > 0 else PI
 		if boat:
 			part.rotation.z = 0.0
 

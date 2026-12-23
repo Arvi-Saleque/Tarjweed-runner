@@ -4,6 +4,7 @@ extends Node
 ##   FILM=village|ghat|tea|sundarbans|fair|beach|guava|haor|car|plane
 ##   FILM=my_village (the whole story done) or a learning game (fishing, train, teacher, ...)
 ##   FILM_LEVEL=low|medium|high  FILM_SECONDS=12
+##   FILM_ORBIT=1  goes slowly round the rider, close by
 ##   FILM_SIDE=<x>  looks at that side of the road from its middle, close by
 
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
@@ -13,6 +14,7 @@ const STAGES := {"village": 1, "ghat": 2, "tea": 3, "sundarbans": 4, "fair": 5, 
 const RIDES := {"guava": ["boat", "guava_canal"], "haor": ["boat", "haor"], "car": ["car", "marine_drive"], "plane": ["plane", ""], "bike": ["bike", "tea_garden"]}
 
 var _eye: Camera3D
+var _turn: float = 0.0
 
 
 func _arg(name: String, fallback: String) -> String:
@@ -60,7 +62,7 @@ func _start() -> void:
 				if is_instance_valid(found):
 					found.queue_free()
 		get_tree().paused = false
-	if not _arg("FILM_SIDE", "").is_empty():
+	if not (_arg("FILM_SIDE", "") + _arg("FILM_ORBIT", "")).is_empty():
 		_eye = Camera3D.new()
 		_eye.fov = 60.0
 		get_tree().current_scene.add_child(_eye)
@@ -72,7 +74,11 @@ func _start() -> void:
 
 func _open_page(film: String) -> void:
 	var page := Control.new()
-	if film == "my_village":
+	if film.begins_with("garage"):
+		# garage_car, garage_bike, garage_boat
+		page.set_script(load("res://scripts/ui/garage_screen.gd"))
+		page.set("start_mode", film.get_slice("_", 1))
+	elif film == "my_village":
 		var story: Script = load("res://scripts/learning/village/village_story.gd")
 		for part: String in ["STORY", "STORY2"]:
 			for entry: Array in story.get_script_constant_map()[part]:
@@ -99,7 +105,15 @@ func _process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
 		return
-	if _eye:
+	if _eye and not _arg("FILM_ORBIT", "").is_empty():
+		_turn += _delta
+		var a := 0.5 + _turn * 0.55
+		var at: Vector3 = player.global_position + Vector3(0.0, 0.85, 0.0)
+		_eye.current = true
+		_eye.fov = 45.0
+		_eye.global_position = at + Vector3(sin(a) * 4.2, 1.0 + 0.4 * sin(_turn * 0.4), cos(a) * 4.2)
+		_eye.look_at(at)
+	elif _eye:
 		var side := float(_arg("FILM_SIDE", "1"))
 		_eye.current = true
 		_eye.global_position = Vector3(-signf(side) * 1.0, 2.6, 0.0)

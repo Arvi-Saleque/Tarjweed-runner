@@ -8,9 +8,15 @@ extends Node3D
 ## The garage keeps the chosen aircraft and paint (save keys below). The
 ## models come white, so every surface is painted here by its material name.
 
+const VehicleModel = preload("res://scripts/adventure/vehicle_model.gd")
+const VehicleRig = preload("res://scripts/adventure/vehicle_rig.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 ## The plane's three flying heights (the children's plane keeps the middle one).
 const PLANE_ALTS: Array[float] = [1.5, 3.9, 6.3]
 const PLANE_DIR := "res://assets/premium/vehicles/planes/quaternius_airplanes/"
+## A plane with the child's head above it flies this much lower, so the head
+## never comes before a letter card (tests/adventure_check measures it).
+const SEATED_LOWER := 0.36
 const KEY_PLANE := "extreme_plane"
 const KEY_PAINT := "extreme_plane_color"
 
@@ -70,6 +76,10 @@ const PAINT_ORDER: Array[String] = ["sky", "sunset", "forest", "night", "rose"]
 var plane_id: String = "small"
 var paint_id: String = "sky"
 var model: Node3D
+## The plane when the child sits in it (as in VehicleRig, for the riding clip).
+var vehicle: Node3D
+var _seated: Transform3D
+var _hold: SkeletonModifier3D
 var preview_speed: float = 2.5
 var _player: Node3D
 var _hero: Node3D
@@ -108,6 +118,11 @@ static func build_model(id: String, paint: String) -> Node3D:
 	var info: Dictionary = PLANES.get(id, PLANES["small"])
 	var root := Node3D.new()
 	root.name = "Plane_%s" % id
+	if VehicleModel.has(id):
+		var look: Dictionary = PAINTS.get(paint, PAINTS["sky"])
+		VehicleModel.build(root, id, look["body"], look["accent"])
+		root.set_meta("half_height", 0.55)
+		return root
 	var ps := load(PLANE_DIR + str(info["file"])) as PackedScene
 	if ps == null:
 		return root
@@ -189,19 +204,86 @@ func setup(player: Node3D, player_model: Node3D, id: String = "", paint: String 
 	var prop_name := str(PLANES[plane_id]["prop_node"])
 	if not prop_name.is_empty():
 		_prop = model.find_child(prop_name, true, false) as Node3D
+	if model.has_meta("prop"):
+		_prop = model.get_meta("prop")
 	if player_model:
+		_hero = player_model.get_node_or_null("VisualRig") as Node3D if model.has_meta("fit") else null
 		for child in player_model.get_children():
-			if child is Node3D:
+			if child is Node3D and child != _hero:
 				(child as Node3D).visible = false
 		player_model.add_child(self)
+		if _hero:
+			_seat_hero()
 	if _player:
 		var shadow := _player.get_node_or_null("RunnerShadow") as Node3D
 		if shadow:
 			shadow.visible = false
 	_build_trails()
+	if model.has_meta("pipes") and GraphicsSettings.get_level() != "low":
+		_build_puffs()
 	_stunt = bool(PLANES[plane_id].get("stunt", false))
 	if _stunt:
 		_build_smoke()
+
+
+## An open cockpit: the child flies the plane, hands on the wheel. What the
+## animation and the seat need is the same as in a car (VehicleRig).
+func _seat_hero() -> void:
+	vehicle = model
+	var skeleton := VehicleRig._find_skeleton(_hero)
+	if skeleton == null:
+		return
+	var hip := skeleton.find_bone("pelvis")
+	if hip < 0:
+		_hero.visible = false   # an older hero cannot sit
+		return
+	var inner := skeleton.transform
+	var up := skeleton.get_parent()
+	while up != _hero and up is Node3D:
+		inner = (up as Node3D).transform * inner
+		up = up.get_parent()
+	var at := _hero.transform.basis * (inner * skeleton.get_bone_global_rest(hip).origin)
+	_hero.position = (model.get_meta("seat") as Vector3) - Vector3(0.0, at.y, 0.0)
+	_seated = _hero.transform
+	_hold = VehicleRig.hold_on(skeleton, model)
+	# Everything stays inside the cockpit.
+	_hold.set("elbow", Vector3(0.1, -1.0, -0.5))
+	_hold.set("knees", -0.25)
+
+
+## Little white puffs from the exhaust pipes.
+func _build_puffs() -> void:
+	for at: Vector3 in model.get_meta("pipes"):
+		var p := CPUParticles3D.new()
+		p.amount = 7
+		p.lifetime = 0.7
+		p.local_coords = false
+		p.position = at
+		p.direction = Vector3(0, 0, 1)
+		p.spread = 8.0
+		p.gravity = Vector3(0, 0.6, 0)
+		p.initial_velocity_min = 2.0
+		p.initial_velocity_max = 3.0
+		p.scale_amount_min = 0.6
+		p.scale_amount_max = 1.1
+		var ball := SphereMesh.new()
+		ball.radius = 0.055
+		ball.height = 0.11
+		ball.radial_segments = 6
+		ball.rings = 3
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		ball.material = mat
+		p.mesh = ball
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 0.55))
+		g.set_color(1, Color(1, 1, 1, 0.0))
+		p.color_ramp = g
+		model.add_child(p)
+		_trails.append(p)
 
 
 ## The stunt plane's coloured smoke (its paint's accent colour).
@@ -258,13 +340,23 @@ func _build_trails() -> void:
 		p.scale_amount_min = 0.5
 		p.scale_amount_max = 0.8
 		var mesh := QuadMesh.new()
-		mesh.size = Vector2(0.09, 0.09)
+		mesh.size = Vector2(0.14, 0.14)
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		mat.albedo_color = Color(1, 1, 1, 0.55)
 		mat.vertex_color_use_as_albedo = true
+		var round := GradientTexture2D.new()   # soft puffs, not squares
+		round.gradient = Gradient.new()
+		round.gradient.set_color(0, Color(1, 1, 1, 1))
+		round.gradient.set_color(1, Color(1, 1, 1, 0))
+		round.fill = GradientTexture2D.FILL_RADIAL
+		round.fill_from = Vector2(0.5, 0.5)
+		round.fill_to = Vector2(1.0, 0.5)
+		round.width = 32
+		round.height = 32
+		mat.albedo_texture = round
 		mesh.material = mat
 		p.mesh = mesh
 		var g := Gradient.new()
@@ -297,6 +389,8 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	if _crashed:
+		if _hold:
+			_hero.transform = model.transform * _seated
 		return
 	var playing := GameManager.is_playing()
 	var speed: float = GameManager.current_speed if playing else preview_speed
@@ -334,6 +428,10 @@ func _process(delta: float) -> void:
 		model.rotation.z = lerpf(model.rotation.z, roll, k)
 	model.rotation.x = lerpf(model.rotation.x, pitch, k)
 	model.rotation.y = lerpf(model.rotation.y, yaw, k)
-	model.position.y = sin(_time * 2.1) * 0.06 + sin(_time * 29.0) * 0.05 * wob
+	model.position.y = sin(_time * 2.1) * 0.06 + sin(_time * 29.0) * 0.05 * wob - (SEATED_LOWER if _hold else 0.0)
+	if _hold:
+		_hero.transform = model.transform * _seated
+		_hold.set("lean", 0.05)
+		_hold.set("sway", clampf(lane_diff * 0.12, -0.2, 0.2))
 	for t in _trails:
 		t.emitting = playing and speed > 8.0
