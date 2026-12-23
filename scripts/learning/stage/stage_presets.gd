@@ -85,6 +85,7 @@ static func _yard(stage: Control) -> void:
 	stage.call("add_village", "mango", Vector3(10.5, 0, -8.0), 1.0)
 	stage.call("add_village", "haystack", Vector3(-13.0, 0, -3.0), 1.0)
 	stage.call("add_village", "banana", Vector3(13.5, 0, -1.5), 0.9)
+	stage.call("add_village", "seesaw", Vector3(6.0, 0, -6.5), 1.0, 0.3)
 	_backdrop_trees(stage, -18.0)
 	for k in 6:
 		stage.call("add_bush", Vector3(-12.0 + 4.8 * float(k), 0, -11.5), 1.1)
@@ -197,6 +198,8 @@ static func _market(stage: Control) -> void:
 	stage.call("add_ground", Color("C9A974"))
 	for k in 3:
 		stage.call("add_place", ["stall", "stall_b", "stall_c"][k], Vector3(-9.0 + 9.0 * float(k), 0, -8.0), 0.8, 0.0)
+	stage.call("add_village", "shop_grocery", Vector3(-4.5, 0, -11.0), 1.0, 0.1)
+	stage.call("add_village", "shop_tea", Vector3(4.5, 0, -11.0), 1.0, -0.1)
 	for k in 5:
 		stage.call("add_place", "flags", Vector3(-10.0 + 5.0 * float(k), 0, -5.5), 0.7)
 	_backdrop_trees(stage, -15.0)
@@ -305,6 +308,7 @@ static func _valley(stage: Control) -> void:
 		var side := -1.0 if k % 2 == 0 else 1.0
 		stage.call("add_kit", ["kit_round_tree_a", "kit_tree_b", "kit_palm_tall", "kit_tree_small"][k % 4],
 			Vector3(side * (5.0 + 1.2 * float(k % 3)), 0, -6.0 - 3.0 * float(k / 2)), 1.0, float(k))
+	stage.call("add_village", "bridge_wood", Vector3(0, 0.1, -10.0), 1.35)
 	stage.call("add_village", "house_tin", Vector3(-8.0, 0, -9.0), 0.7, 0.4)
 	stage.call("add_village", "haystack", Vector3(8.5, 0, -8.0), 0.8)
 	_scatter(stage, 14, 34, Rect2(-14, 2, 28, 6), ["kit_grass", "kit_flower_yellow", "kit_flower_purple", "kit_grass", "kit_flower_red"])

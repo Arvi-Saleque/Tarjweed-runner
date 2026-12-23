@@ -300,7 +300,7 @@ func _build_milestones() -> void:
 		_area("m_house", house, Vector3(8.5, 1.4, -5.0), 120.0)
 	# 6. The village shop on the lane.
 	if has.call("m_shop"):
-		var stall := stage.call("add_place", "stall_b", Vector3(2.4, 0, -9.4), 0.5, 0.0) as Node3D
+		var stall := stage.call("add_village", "shop_grocery", Vector3(2.4, 0, -10.2), 0.6, 0.0) as Node3D
 		var keeper := stage.call("add_mesh", Props3D.hen(), Vector3(2.4, 0, -8.5), 1.6, 0.0) as Node3D
 		_area("m_shop", keeper, Vector3(2.4, 1.0, -9.0), 110.0)
 		if stall:

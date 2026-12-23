@@ -20,7 +20,6 @@ const KINDS := {
 	"ghat_steps": "ghat", "jetty": "jetty", "tea_stall": "shop_tea", "sail_boat": "sail_boat",
 	"stall": "stall", "stall_b": "stall_b", "stall_c": "stall_c", "flags": "bunting",
 	"wheel_stand": "ferris_stand", "wheel": "ferris_wheel", "sanko": "sanko", "market_boat": "market_boat",
-	"hut": "shop_grocery",
 }
 const MODELS: Array[String] = [
 	"mosque", "maktab", "minaret", "station", "house_tin_a", "house_tin_b", "house_tin_c", "house_tin_d",
