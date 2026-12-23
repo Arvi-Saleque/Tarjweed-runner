@@ -5,6 +5,7 @@ extends RefCounted
 
 const CyberAmbientMotionScript = preload("res://scripts/world/cyber_ambient_motion.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 
 const NEAR_MIN_PER_SIDE: int = 8
@@ -460,7 +461,15 @@ static func hand_over(chunk: Node3D) -> void:
 			by_scene[key] = []
 		by_scene[key].append((child as Node3D).transform)
 	for key: Array in by_scene:
-		(generator.get("batch") as Node3D).call("add_scene", chunk, key[0], key[1], by_scene[key])
+		# Grass and flowers a little bigger than life, so they read at a run;
+		# every tuft its own shade.
+		var model := (key[0] as PackedScene).resource_path.get_file().get_basename()
+		var size := 0.6 if model.begins_with("rock") else (1.7 if model.begins_with("grass") or model.begins_with("flower") else 1.0)
+		var colors: Array = []
+		for place: Transform3D in by_scene[key]:
+			var shade := 0.84 + 0.16 * fposmod(place.origin.x * 7.3 + place.origin.z * 3.1, 1.0)
+			colors.append(Color(shade, shade, shade * 0.96))
+		(generator.get("batch") as Node3D).call("add", chunk, NatureMeshes.scaled(model, size), null, key[1], by_scene[key], colors)
 	container.free()
 
 

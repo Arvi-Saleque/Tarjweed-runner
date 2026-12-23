@@ -5,6 +5,7 @@ extends Node3D
 ## few drifting sparkles. The vehicle sits on `turntable`, which GarageScreen
 ## turns (by itself, or by the child's finger).
 
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 
@@ -288,11 +289,9 @@ func _radial() -> GradientTexture2D:
 ## Grass for cars and bikes, haor water for the boat.
 func paint_stand(boat: bool) -> void:
 	if boat:
-		var water: Material = NatureFX.get_water_material("haor")
-		if water != null:
-			stand.material_override = water
-			return
+		stand.material_override = NatureMeshes.make_water("haor")
+		return
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("2F8FB3") if boat else Color("4E9A3A")
+	material.albedo_color = Color("4E9A3A")
 	material.roughness = 0.75
 	stand.material_override = material

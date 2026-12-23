@@ -12,6 +12,7 @@ extends Node3D
 ## so they cost the same on any track length. Low graphics: fewer drops, no
 ## splashes or leaves.
 
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const WeatherChoice = preload("res://scripts/settings/weather_choice.gd")
 const Chime = preload("res://scripts/world/chime.gd")
@@ -58,7 +59,7 @@ func _on_game_over() -> void:
 func _exit_tree() -> void:
 	# The road materials are shared with the menus: leave them dry.
 	RoadFX.set_wet(0.0)
-	NatureFX.set_wet(0.0)
+	NatureMeshes.set_wet(0.0)
 	RoadFX.set_lamp(0.0, 0.0)
 
 
@@ -134,7 +135,7 @@ func _update_wetness(delta: float) -> void:
 		_tint_timer = 0.5
 		_wet_sent = wetness
 		RoadFX.set_wet(wetness, _sky_tint())
-		NatureFX.set_wet(wetness)
+		NatureMeshes.set_wet(wetness)
 
 
 func _process(delta: float) -> void:

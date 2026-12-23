@@ -30,17 +30,11 @@ const GUAVA_BED_XS: Array[float] = [9.0, 13.0, 17.0, 21.0]
 const GUAVA_DITCH_XS: Array[float] = [11.0, 15.0, 19.0]
 const HAOR_FAR_X: float = 44.0
 const HAOR_HILL_X: float = 120.0
-const WATER_COLOR_CANAL: Color = Color(0.26, 0.42, 0.34)
-const WATER_COLOR_HAOR: Color = Color(0.20, 0.44, 0.50)
 
 
 ## The water the boat's lanes float on (also used beside them).
 static func water_material(place: String) -> Material:
-	var kind: String = "canal" if place == "guava" else "haor"
-	var material: Material = NatureFX.get_water_material(kind)
-	if material == null:
-		material = PlaceScenery._plain_material("water_%s" % kind, WATER_COLOR_CANAL if kind == "canal" else WATER_COLOR_HAOR, 0.25)
-	return material
+	return NatureFX.get_water_material("canal" if place == "guava" else "haor")
 
 
 ## Plans a guava-canal chunk. gate_zs: where the letter cards stand, so a
@@ -127,10 +121,14 @@ static func plan_haor(plan: Dictionary, root: Node3D, chunk_index: int, chunk_le
 	for side: float in [-1.0, 1.0]:
 		PlaceScenery._add_plane(root, "HaorFar", side * HAOR_FAR_X, side * 260.0, chunk_length, -0.02, water)
 
-		# Hijol trees standing in the water, in loose lines.
-		for i in randi_range(3, 6 if rich else 3):
-			var x: float = randf_range(7.5, 36.0)
-			PlaceScenery._try_add(plan, "hijol", Vector3(side * x, 0.0, PlaceScenery._z(chunk_length)), randf() * TAU, randf_range(0.8, 1.25), 3.0)
+		# Hijol trees stand in the water in groves of old and young ones, with
+		# open water between the groves.
+		var grove := Vector2(randf_range(9.0, 30.0), PlaceScenery._z(chunk_length))
+		var open_water: bool = posmod(chunk_index * 5 + int(side), 7) < 2
+		for i in 1 if open_water else randi_range(3, 6 if rich else 3):
+			var spot := grove + Vector2.from_angle(randf() * TAU) * (randf_range(0.0, 7.5) if i > 0 else 0.0)
+			spot.x = clampf(spot.x, 7.5, 36.0)
+			PlaceScenery._try_add(plan, "hijol", Vector3(side * spot.x, 0.0, clampf(spot.y, -chunk_length + 0.5, -0.5)), randf() * TAU, randf_range(0.95, 1.3) if i % 3 == 0 else randf_range(0.55, 0.9), 2.2)
 		for i in randi_range(1, 3):
 			PlaceScenery._try_add(plan, "reeds", Vector3(side * randf_range(5.0, 16.0), 0.0, PlaceScenery._z(chunk_length)), randf() * TAU, randf_range(0.8, 1.2), 1.0)
 		for i in randi_range(2, 4 if rich else 2):

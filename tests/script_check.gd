@@ -259,15 +259,19 @@ func _check_village_models() -> void:
 	var kinds: Array = (Premium.get("KINDS") as Dictionary).keys() + (Premium.get("MODELS") as Array)
 	for list: Array in (Premium.get("VARIANTS") as Dictionary).values():
 		kinds.append_array(list)
-	for kind: String in kinds:
-		var mesh := Premium.call("get_mesh", kind) as ArrayMesh
+	var Nature: Script = load("res://scripts/world/nature_meshes.gd")
+	var village := kinds.size()
+	kinds.append_array(Nature.get("KINDS"))
+	for i in kinds.size():
+		var kind: String = kinds[i]
+		var mesh := (Premium if i < village else Nature).call("get_mesh", kind) as ArrayMesh
 		var ok := mesh != null and mesh.get_surface_count() == 1
 		if ok:
 			var arrays := mesh.surface_get_arrays(0)
 			ok = arrays[Mesh.ARRAY_TEX_UV] != null and arrays[Mesh.ARRAY_COLOR] != null and (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 <= 10000
 		if not ok:
-			_failed.append("village model " + kind)
-	print("script_check: %d village models checked" % kinds.size())
+			_failed.append("model " + kind)
+	print("script_check: %d village and nature models checked" % kinds.size())
 
 
 func _show(path: String, values: Dictionary, frames: int) -> void:

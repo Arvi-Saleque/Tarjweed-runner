@@ -5,6 +5,7 @@ extends Node3D
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const SkyCloudsScript = preload("res://scripts/world/sky_clouds.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
 const WildlifeMotionScript = preload("res://scripts/world/wildlife_motion.gd")
 const ScenePlace = preload("res://scripts/world/scene_place.gd")
@@ -64,9 +65,9 @@ static var _time_skies: Dictionary = {}
 ## Time of day for Letters runs (ScenePlace): each stage has its own light.
 ## "afternoon" is the golden hour above and needs no preset. Values replace
 ## the theme's atmosphere; sky colours build a sky of their own.
-## Play-tests found the levels a little too bright (white sand, water and
-## sky glare on a phone): every look is drawn about 7% darker.
-const EXPOSURE_SCALE: float = 0.93
+## Clear light, not glare: colours stay in the plants and the ground, and the
+## white letter cards stand out against them.
+const EXPOSURE_SCALE: float = 0.90
 
 const TIME_PRESETS: Dictionary = {
 	"morning": {
@@ -74,54 +75,74 @@ const TIME_PRESETS: Dictionary = {
 		# blue sky, a warm low sun, soft blue-tinted shadows and only a thin
 		# morning haze far away, so the village reads crisp and bright.
 		"sun_from": Vector3(-0.72, 0.52, 0.46),
-		"sky_top": Color(0.24, 0.53, 0.93),
-		"sky_horizon": Color(0.90, 0.87, 0.80),
+		"sky_top": Color(0.16, 0.46, 0.88),
+		"sky_horizon": Color(0.74, 0.88, 0.96),
 		"ground_bottom": Color(0.30, 0.34, 0.24),
-		"sun_color": Color(1.0, 0.91, 0.76),
-		"sun_energy": 1.26,
+		"sun_color": Color(1.0, 0.94, 0.84),
+		"sun_energy": 1.02,
 		"ambient_color": Color(0.74, 0.82, 1.0),
-		"ambient_energy": 0.84,
+		"ambient_energy": 0.60,
 		"ambient_from_color": true,
-		"fog_color": Color(0.88, 0.91, 0.94),
+		"fog_color": Color(0.78, 0.88, 0.95),
 		"fog_density_base": 0.0026,
 		"fog_density_max": 0.0055,
-		"exposure": 0.88,
-		"adjustment_saturation": 1.26,
-		"adjustment_contrast": 1.12,
-		"shadow_opacity": 0.78,
+		"exposure": 0.90,
+		"adjustment_saturation": 1.08,
+		"adjustment_contrast": 1.05,
+		"shadow_opacity": 0.72,
 		"cloud_tint": Color(1.0, 1.0, 1.0),
 	},
 	"noon": {
 		"sun_from": Vector3(0.30, 0.90, 0.30),
-		"sky_top": Color(0.20, 0.47, 0.88),
-		"sky_horizon": Color(0.72, 0.86, 0.97),
+		"sky_top": Color(0.12, 0.42, 0.86),
+		"sky_horizon": Color(0.68, 0.86, 0.97),
 		"ground_bottom": Color(0.30, 0.34, 0.24),
 		"sun_color": Color(1.0, 0.98, 0.92),
-		"sun_energy": 1.45,
-		"ambient_color": Color(0.88, 0.90, 0.95),
-		"ambient_energy": 0.85,
-		"fog_color": Color(0.80, 0.88, 0.96),
+		"sun_energy": 0.98,
+		"ambient_color": Color(0.88, 0.88, 0.84),
+		"ambient_energy": 0.50,
+		"ambient_from_color": true,
+		"fog_color": Color(0.74, 0.87, 0.96),
 		"fog_density_base": 0.0028,
 		"fog_density_max": 0.006,
-		"exposure": 0.98,
-		"adjustment_saturation": 1.16,
+		"exposure": 0.92,
+		"adjustment_saturation": 1.08,
 		"cloud_tint": Color(1.0, 1.05, 1.08),
+	},
+	"afternoon": {
+		"sun_from": Vector3(0.74, 0.60, 0.33),
+		"sky_top": Color(0.18, 0.47, 0.86),
+		"sky_horizon": Color(0.90, 0.90, 0.86),
+		"ground_bottom": Color(0.30, 0.34, 0.24),
+		"sun_color": Color(1.0, 0.91, 0.76),
+		"sun_energy": 1.08,
+		"ambient_color": Color(0.80, 0.84, 0.94),
+		"ambient_energy": 0.60,
+		"ambient_from_color": true,
+		"fog_color": Color(0.86, 0.89, 0.90),
+		"fog_density_base": 0.0026,
+		"fog_density_max": 0.0055,
+		"exposure": 0.92,
+		"adjustment_saturation": 1.08,
+		"adjustment_contrast": 1.05,
+		"shadow_opacity": 0.75,
+		"cloud_tint": Color(1.0, 0.98, 0.94),
 	},
 	"evening": {
 		"sun_from": Vector3(0.88, 0.17, 0.44),
 		"sky_top": Color(0.20, 0.24, 0.50),
 		"sky_horizon": Color(0.98, 0.56, 0.38),
 		"ground_bottom": Color(0.20, 0.18, 0.18),
-		"sun_color": Color(1.0, 0.60, 0.38),
-		"sun_energy": 1.15,
-		"ambient_color": Color(0.78, 0.66, 0.70),
-		"ambient_energy": 0.80,
+		"sun_color": Color(1.0, 0.70, 0.48),
+		"sun_energy": 1.02,
+		"ambient_color": Color(0.70, 0.68, 0.76),
+		"ambient_energy": 0.72,
 		"ambient_from_color": true,
 		"fog_color": Color(0.88, 0.58, 0.48),
 		"fog_density_base": 0.0045,
 		"fog_density_max": 0.008,
 		"exposure": 1.04,
-		"adjustment_saturation": 1.22,
+		"adjustment_saturation": 1.04,
 		"cloud_tint": Color(1.0, 0.70, 0.64),
 		"fireflies": true,
 	},
@@ -144,6 +165,23 @@ const TIME_PRESETS: Dictionary = {
 		"fireflies": true,
 		"stars": true,
 	},
+}
+
+## What the air is like in each place, by day (over the time of day above).
+const PLACE_AIR: Dictionary = {
+	# Sylhet: soft light and green morning mist between the hills.
+	"tea": {"sky_top": Color(0.26, 0.52, 0.80), "sky_horizon": Color(0.82, 0.92, 0.88), "fog_color": Color(0.80, 0.91, 0.86),
+		"fog_density_base": 0.0058, "fog_density_max": 0.0080, "sun_energy": 0.94, "ambient_color": Color(0.78, 0.90, 0.84)},
+	# Cox's Bazar: a hard blue sky over the sea.
+	"beach": {"sky_top": Color(0.07, 0.40, 0.86), "sky_horizon": Color(0.70, 0.90, 0.98), "fog_color": Color(0.76, 0.91, 0.98),
+		"fog_density_base": 0.0016, "fog_density_max": 0.0034, "sun_energy": 0.98, "exposure": 0.86},
+	# Barishal: humid green shade.
+	"guava": {"sky_top": Color(0.22, 0.52, 0.82), "sky_horizon": Color(0.80, 0.92, 0.88), "fog_color": Color(0.76, 0.90, 0.82),
+		"fog_density_base": 0.0040, "sun_energy": 0.96},
+	# Tanguar Haor: a huge pale sky and its mirror.
+	"haor": {"sky_top": Color(0.24, 0.54, 0.88), "sky_horizon": Color(0.92, 0.92, 0.90), "fog_color": Color(0.84, 0.91, 0.95),
+		"fog_density_base": 0.0022, "fog_density_max": 0.0040, "ambient_color": Color(0.82, 0.88, 0.96)},
+	"sundarbans": {"fog_color": Color(0.70, 0.78, 0.62), "fog_density_base": 0.0060, "sky_horizon": Color(0.86, 0.86, 0.66)},
 }
 
 
@@ -318,11 +356,11 @@ func _apply_time_of_day() -> void:
 		return
 	var preset: Dictionary = get_time_preset()
 	if preset.is_empty():
-		NatureFX.set_water_sky(NatureFX.DEFAULT_WATER_SKY)
+		NatureMeshes.set_sky(GOLDEN_SKY_HORIZON.lerp(GOLDEN_SKY_TOP, 0.35))
 		return
 	var horizon: Color = preset["sky_horizon"]
-	NatureFX.set_water_sky(horizon.lerp(preset["sky_top"], 0.3))
-	_environment.sky = _get_time_sky(ScenePlace.current_time(), preset)
+	NatureMeshes.set_sky(horizon.lerp(preset["sky_top"], 0.42))
+	_environment.sky = _get_time_sky(ScenePlace.current_time() + ScenePlace.current_place(), preset)
 	if bool(preset.get("ambient_from_color", false)):
 		_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_environment.ambient_light_color = preset["ambient_color"]
@@ -344,7 +382,11 @@ func _apply_time_of_day() -> void:
 
 ## The preset for this run, or {} for the golden afternoon.
 static func get_time_preset() -> Dictionary:
-	return TIME_PRESETS.get(ScenePlace.current_time(), {})
+	var time: String = ScenePlace.current_time()
+	var preset: Dictionary = TIME_PRESETS.get(time, {})
+	if preset.is_empty() or time == "night" or time == "evening":
+		return preset
+	return preset.merged(PLACE_AIR.get(ScenePlace.current_place(), {}), true)
 
 
 static func _get_time_sky(time: String, preset: Dictionary) -> Sky:
@@ -355,10 +397,12 @@ static func _get_time_sky(time: String, preset: Dictionary) -> Sky:
 	material.sky_horizon_color = preset["sky_horizon"]
 	material.sky_curve = 0.13
 	material.ground_bottom_color = preset["ground_bottom"]
-	material.ground_horizon_color = preset["sky_horizon"]
+	# Below the sky line: far land in the haze (or far water), never a grey gap.
+	var far: Color = {"beach": Color(0.46, 0.72, 0.82), "haor": Color(0.60, 0.76, 0.84)}.get(ScenePlace.current_place(), Color(0.50, 0.70, 0.44))
+	material.ground_horizon_color = (preset["fog_color"] as Color).lerp(far * (preset["sky_horizon"] as Color), 0.55)
 	material.ground_curve = 0.05
-	material.sun_angle_max = 20.0 if time != "night" else 6.0
-	material.sun_curve = 0.12 if time != "night" else 0.4
+	material.sun_angle_max = 20.0 if not time.begins_with("night") else 6.0
+	material.sun_curve = 0.12 if not time.begins_with("night") else 0.4
 	var sky := Sky.new()
 	sky.sky_material = material
 	_time_skies[time] = sky
@@ -443,6 +487,7 @@ func _create_theme_clouds() -> void:
 	var clouds: Node3D = SkyCloudsScript.new()
 	clouds.name = "SkyClouds"
 	clouds.set("tint", preset.get("cloud_tint", Color.WHITE))
+	clouds.set("place", ScenePlace.current_place())
 	add_child(clouds)
 	# Evening and night: fireflies, and stars at night.
 	if bool(preset.get("fireflies", false)) or bool(preset.get("stars", false)):

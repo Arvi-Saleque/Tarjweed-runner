@@ -1,6 +1,6 @@
 extends Node
 ## HomeVillage - the living village behind the home screen. One calm 3D
-## picture in the warm light before sunset: a river winds round a green
+## picture on a clear morning: a river winds round a green
 ## island with a cave; the maktab stands on the left bank, the mosque behind
 ## it, the fair and the playground on the right, paddy and far huts beyond.
 ## Small things always move: ducks, ripples, a red sail, butterflies, the
@@ -13,15 +13,18 @@ extends Node
 ##   road    -> the adventure map (the cave on the island)
 ## plus little surprises: a duck quacks and dives, Doel hops, the hero jumps.
 ##
-## The land and the river's surface are models (tools/blender/village/land.py
-## holds the plan: move a building here and its soft shadow there). Cheap on
-## purpose (2 GB phones): everything still is joined into a few meshes, grass
-## and flowers are MultiMeshes, no lights but the sun, and Stage3D already
-## draws at half size with no shadows on Low.
+## The land and the river's surface are models, painted by a map of the whole
+## place (T_HomeMap). tools/blender/nature/home_plan.py holds the plan: move a
+## building or a tree here and its soft shadow there. Cheap on purpose (2 GB
+## phones): everything still is joined into a few meshes, grass and flowers
+## are MultiMeshes, no lights but the sun, and Stage3D already draws at half
+## size with no shadows on Low.
 
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
-const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
-const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
+const HOME_MAP := preload("res://assets/premium/nature/T_HomeMap.png")
+## What the map covers: west edge, north edge, side (home_plan.py BOX).
+const HOME_BOX := Vector3(-23.0, -29.0, 46.0)
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
@@ -38,8 +41,12 @@ const WATER_Y := -0.26
 ## The ducks' bend of the river.
 const POND := Vector3(-4.3, WATER_Y, 5.3)
 const POND_SIZE := Vector2(3.0, 2.8)
-const HERO_AT := Vector3(3.5, 0.0, 6.4)
+## Doel on its rock looks at the child on the screen, half toward the hero.
+const DOEL_YAW := -1.05
+const HERO_AT := Vector3(3.6, 0.0, 5.4)
 const HERO_SCALE := 1.7
+## The rice (home_plan.py PADDY): x, z, 0 green, 1 golden, 2 young.
+const PADDY := [[9.6, 0.5, 0], [12.4, 0.2, 1], [15.2, -0.1, 0], [9.9, 2.8, 1], [12.7, 2.5, 2], [15.5, 2.2, 1], [10.4, 5.1, 0], [13.2, 4.8, 1], [16.0, 4.5, 0]]
 const WHEEL_AT := Vector3(13.4, 0.0, -9.6)
 const WHEEL_SCALE := 0.62
 
@@ -55,7 +62,7 @@ var _ripple_wait: float = 0.6
 var _doel_from: Vector3
 var _doel_to: Vector3
 var _doel_f: float = 1.0
-var _doel_rest: float = 2.0
+var _doel_rest: float = 9.0
 var _doel_spot: int = 0
 var _hero_busy: float = 0.0
 var _swing: Node3D
@@ -64,23 +71,23 @@ var _ball_v: Vector3 = Vector3.ZERO
 var _sail: Node3D
 var _smoke: Array[MeshInstance3D] = []
 var _tops: Array[Node3D] = []   # pinwheels
+var _nouka: Node3D
+var _wakes: MultiMeshInstance3D   # rings and wakes: 3 ducks, 2 boats
 const DOEL_SPOTS: Array[Vector3] = [
 	Vector3(-3.6, 1.42, -5.9),    # the bridge's post
 	Vector3(-6.7, 1.45, -0.55),   # by the maktab's steps
-	Vector3(1.75, 0.0, 6.7),      # near the hero
+	Vector3(2.0, 0.56, 6.3),      # the rock near the hero
 	Vector3(9.2, 4.75, -8.3),     # the tent's top
 ]
 
 
 func setup(target: Control) -> void:
 	stage = target
-	stage.call("look", Vector3(0.0, 7.4, 15.4), Vector3(0.2, 0.2, -4.4), 42.0)
-	stage.call("set_mood", "golden")
-	# Low sun from the left, over the child's shoulder: long soft shadows.
-	stage.sun.rotation_degrees = Vector3(-34.0, -48.0, 0.0)
+	stage.call("look", Vector3(0.0, 5.7, 16.0), Vector3(0.15, 0.75, -4.0), 40.0)
+	stage.call("set_mood", "clear")
+	# Morning sun from the left, over the child's shoulder.
+	stage.sun.rotation_degrees = Vector3(-44.0, -42.0, 0.0)
 	stage.sun.directional_shadow_max_distance = 46.0
-	if GraphicsSettings.get_level() == "low":
-		stage.env.ambient_light_energy = 0.8  # no glow there to lift the shade
 	_build_land()
 	_build_far()
 	_build_left_bank()
@@ -102,35 +109,51 @@ func _put(kind: String, pos: Vector3, s: float = 1.0, yaw: float = 0.0, parent: 
 	return stage.call("add_village", kind, pos, s, yaw, parent) as MeshInstance3D
 
 
-## Banks, island, paths, paddy and hills are one model, the water another.
+func _plant(kind: String, pos: Vector3, s: float = 1.0) -> MeshInstance3D:
+	return stage.call("add_nature", kind, pos, s, pos.x * 1.7 + pos.z) as MeshInstance3D
+
+
+## Banks, island and hills are one model, painted by the map; the water another.
 func _build_land() -> void:
-	var land := _put("home_land", Vector3.ZERO)
-	land.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	stage.call("add_river", PremiumMeshes.get_mesh("home_water"))
+	for part: Array in [["home_land", NatureMeshes.ground_material(HOME_MAP, HOME_BOX)],
+			["home_water", NatureMeshes.water_material(HOME_MAP, HOME_BOX, stage.env.fog_light_color)]]:
+		var node := MeshInstance3D.new()
+		node.mesh = NatureMeshes.get_mesh(part[0])
+		node.material_override = part[1]
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stage.world.add_child(node)
 
 
-## The far bank: huts, trees, smoke from a kitchen, clouds.
+## The far bank: huts, trees, two rows of woods in the haze, clouds.
 func _build_far() -> void:
 	_put("mosque_low", Vector3(-8.6, 0, -27.4), 1.25, 0.3)
 	_put("house_mud_b_low", Vector3(8.5, 0, -27.0), 1.0, -0.3)
 	_put("house_tin_a_low", Vector3(17.5, 0, -30.5), 1.0, -0.45)
 	_put("haystack", Vector3(-15.4, 0, -26.8), 0.9)
 	_put("haystack", Vector3(12.8, 0, -28.4), 0.8)
-	for entry in [["coconut", -15.0, -29.0], ["taal", 4.6, -29.0], ["kit_round_tree_a", -2.6, -29.5], ["kit_round_tree_b", 13.5, -33.0],
-			["krishnachura", 22.5, -31.0], ["bamboo", -20.0, -29.0], ["coconut", 6.0, -31.0], ["coconut", 25.5, -33.0],
-			["kit_round_tree_a", -25.0, -34.0], ["kit_palm_tall", -11.0, -33.0], ["mango", 29.0, -34.0], ["kit_round_tree_b", -31.0, -36.0]]:
-		_add_tree(str(entry[0]), Vector3(float(entry[1]), 0, float(entry[2])), 1.15)
+	for entry in [["coconut", -15.6, -29.6], ["taal", 4.4, -29.0], ["mango", -2.4, -30.0], ["tree_round", 13.5, -33.0],
+			["krishnachura", 22.5, -31.0], ["bamboo", -20.0, -29.0], ["coconut_b", 6.0, -31.0], ["coconut", 25.5, -33.0],
+			["tree_round", -25.0, -34.0], ["coconut", -12.2, -33.0], ["mango", 29.0, -34.0], ["tree_tall", -31.0, -36.0], ["tree_tall", 1.6, -35.0]]:
+		_plant(str(entry[0]), Vector3(float(entry[1]), 0, float(entry[2])), 1.15)
+	for k in 14:
+		var far := k % 2
+		var line := _plant("treeline", Vector3(-52.0 + 8.0 * float(k), 0.6 + 1.6 * float(far), -42.0 - 9.0 * float(far)), 1.25 + 0.2 * float(far))
+		line.rotation.y = 0.0
+		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for k in 4:
 		var puff := stage.call("add_mesh", Props3D.puff(Color(1, 1, 1)), Vector3(8.5, 3.0, -27.3), 0.4, 0.0) as MeshInstance3D
 		puff.material_override = stage.call("plain", Color(1, 1, 1, 0.55))
 		puff.set_meta("k", k)
 		_smoke.append(puff)
-	for k in 5:
-		var cloud := stage.call("add_kit", ["kit_cloud_a", "kit_cloud_b", "kit_cloud_c", "kit_cloud_d"][k % 4],
-			Vector3(-34.0 + 17.0 * float(k), 13.0 + 2.5 * float(k % 2), -56.0 - 5.0 * float(k % 3)), 2.8) as Node3D
-		if cloud:
-			cloud.set_meta("speed", 0.35 + 0.15 * float(k % 3))
-			_clouds.append(cloud)
+	for k in 6:
+		var cloud := MeshInstance3D.new()
+		cloud.mesh = NatureMeshes.cloud_mesh(k)
+		cloud.position = Vector3(-46.0 + 18.0 * float(k), 9.0 + 4.0 * float(k % 3), -70.0 - 2.0 * float(k))
+		cloud.scale = Vector3(3.2, 3.2, 1.0) * (0.8 + 0.25 * float((k * 2) % 3))
+		cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cloud.set_meta("speed", 0.35 + 0.15 * float(k % 3))
+		stage.world.add_child(cloud)
+		_clouds.append(cloud)
 
 
 ## The maktab with its veranda, two homes behind it, the dock.
@@ -159,7 +182,9 @@ func _build_island() -> void:
 	_put("bridge_bamboo", Vector3(-2.75, 0.05, -8.2), 1.0, 0.64)
 	_put("cave_hill", Vector3(0.4, 1.2, -17.4), 1.0)
 	for spot in [[-2.2, 0.5, -12.4, 1.1], [3.0, 0.5, -11.6, 1.0], [-3.4, 0.6, -15.0, 1.3], [4.2, 0.6, -14.6, 1.2], [1.9, 0.1, -7.6, 1.0]]:
-		_put("rocks_a" if float(spot[3]) > 1.05 else "rocks_b", Vector3(float(spot[0]), float(spot[1]), float(spot[2])), float(spot[3]), float(spot[0]) * 2.0)
+		_plant(["rock_a", "rock_b", "rock_c"][int(float(spot[3]) * 10.0) % 3], Vector3(float(spot[0]), float(spot[1]), float(spot[2])), float(spot[3]))
+	for spot in [["fern", -1.5, 1.35, -13.6, 0.8], ["bush_pink", 2.6, 1.25, -12.4, 0.8], ["bush", -1.9, 1.3, -15.6, 1.0], ["taro", 1.4, 0.5, -9.0, 0.9], ["bush", 3.2, 1.3, -15.6, 0.9], ["fern", -0.9, 0.9, -11.2, 0.7]]:
+		_plant(str(spot[0]), Vector3(float(spot[1]), float(spot[2]), float(spot[3])), float(spot[4]))
 
 
 ## The fair on its sandy yard: wheel, striped tent, stalls, pinwheels.
@@ -201,72 +226,80 @@ func _build_playground() -> void:
 func _build_river() -> void:
 	_sail = _put("sail_boat", Vector3(-0.9, WATER_Y + 0.12, 0.6), 0.62, 0.75)
 	stage.call("bob", _sail, 0.04, 1.2)
-	var nouka := _put("boat", Vector3(4.5, WATER_Y + 0.14, -10.2), 0.5, 2.1)
-	stage.call("bob", nouka, 0.03, 1.4, 1.0)
-	for i in 6:
-		var a := TAU * float(i) / 6.0 + 0.3
-		var p := Vector3(-8.6 + cos(a) * 1.5, WATER_Y + 0.02, 9.0 + sin(a) * 1.0)
-		stage.call("add_kit", "kit_lily_large" if i % 2 == 0 else "kit_lily_small", p, 0.9, float(i))
-		if i % 2 == 0:
-			stage.call("add_kit", "kit_shapla", p + Vector3(0.2, 0.03, 0.1), 0.3)
+	_nouka = _put("boat", Vector3(4.5, WATER_Y + 0.14, -10.2), 0.5, 2.1)
+	stage.call("bob", _nouka, 0.03, 1.4, 1.0)
+	_plant("lily", Vector3(-8.4, WATER_Y + 0.02, 9.6), 1.5)
+	_plant("lily", Vector3(-6.6, WATER_Y + 0.02, 8.6), 1.1)
+	_plant("lily", Vector3(2.9, WATER_Y + 0.02, -4.4), 1.0)
 	for k in 3:
 		var duck := stage.call("add_mesh", Props3D.duck(), POND, 1.4) as Node3D
 		_ducks.append([duck, TAU * float(k) / 3.0, 0.32 + 0.06 * float(k), 0.55 + 0.12 * float(k), 0.0])
-	for spot in [[-2.0, 6.0, 0.9], [-2.6, 9.2, 1.3], [0.4, 3.4, 0.9], [-9.9, 5.0, 1.0], [-11.6, 6.6, 1.3], [3.4, -1.6, 1.0], [4.6, -5.4, 0.9], [-1.9, -2.6, 0.9], [-4.2, -0.2, 0.8], [7.4, -11.6, 1.2]]:
-		_put("rocks_a" if float(spot[2]) > 1.0 else "rocks_b", Vector3(float(spot[0]), -0.1, float(spot[1])), float(spot[2]), float(spot[0]) * 1.9)
+	_wakes = NatureMeshes.ripples(5)
+	stage.world.add_child(_wakes)
+	for spot in [[-2.6, 9.2, 1.3], [-2.0, 6.0, 0.9], [0.4, 3.4, 0.9], [-9.9, 5.0, 1.0], [-11.6, 6.6, 1.3], [3.4, -1.6, 1.0], [4.6, -5.4, 0.9], [-1.9, -2.6, 0.9], [-4.2, -0.2, 0.8], [7.4, -11.6, 1.2]]:
+		_plant(["rock_a", "rock_b", "rock_c"][absi(int(float(spot[0]) * 10.0)) % 3], Vector3(float(spot[0]), -0.1, float(spot[1])), float(spot[2]))
+	# Doel's rock, beside the child.
+	_plant("rock_b", Vector3(2.0, 0.0, 6.3), 0.85)
+	# Reeds, wild taro, ferns and kash along the water.
+	for spot in [["taro", -9.4, 6.9, 1.0], ["fern", -1.3, 6.6, 1.0], ["reed", -10.6, 4.4, 1.0], ["reed", -9.2, 3.9, 0.85], ["taro", -8.6, 4.6, 1.0], ["reed", 1.6, 3.0, 0.9], ["taro", 1.0, 3.9, 1.1], ["taro", 4.4, -2.2, 0.9], ["fern", 3.6, -0.7, 0.9],
+			["reed", 5.7, -7.6, 0.9], ["taro", -2.7, -1.6, 0.9], ["fern", -3.5, -0.6, 0.8], ["reed", -2.3, -3.2, 0.8], ["kash", -6.4, -9.8, 0.9], ["kash", 8.2, -12.6, 1.0], ["reed", -1.6, 8.4, 1.0], ["fern", -0.6, 7.7, 0.9], ["reed", -8.6, -12.0, 0.9]]:
+		_plant(str(spot[0]), Vector3(float(spot[1]), 0.0, float(spot[2])), float(spot[3]))
 
 
-## Trees round the edges, framing the picture (they sway in the wind).
+## Trees and bushes round the edges, framing the picture; the rice.
 func _build_trees() -> void:
-	var trees := [["banana", -4.6, -5.2, 0.9], ["mango", -13.6, 0.4, 1.05], ["krishnachura", -17.0, -8.0, 0.95],
-		["coconut", -18.0, -12.0, 1.1], ["kit_palm_bend", -14.5, -17.5, 1.0], ["bamboo", -19.6, -9.0, 1.0],
-		["banana", 13.4, 8.2, 0.95], ["kit_round_tree_a", 17.6, -12.6, 1.2], ["jackfruit", 21.0, -9.0, 1.0],
-		["coconut", 11.6, -14.6, 0.9], ["kit_palm_short", 3.3, -13.0, 0.7], ["kit_palm_bend", 4.6, -19.2, 0.9],
-		["banana", -2.9, -17.4, 0.85], ["kit_round_tree_b", 20.5, -3.0, 1.1], ["kit_tree_small", -15.8, -5.0, 1.1]]
-	for entry in trees:
-		_add_tree(str(entry[0]), Vector3(float(entry[1]), 0, float(entry[2])), float(entry[3]))
-	for p: Vector3 in [Vector3(-11.6, 0, 2.8), Vector3(5.6, 0, 8.9), Vector3(-5.2, 0, -7.9), Vector3(5.2, 0, -10.4), Vector3(-10.8, 0, -5.6), Vector3(16.0, 0, -11.0), Vector3(-1.2, 0, 8.0)]:
-		stage.call("add_bush", p, 0.9 + 0.2 * float(int(p.x) % 2), Color("4E9A3A"))
-
-
-func _add_tree(kind: String, pos: Vector3, s: float) -> void:
-	if kind.begins_with("kit_"):
-		stage.call("add_kit", kind, pos, s, pos.x * 1.7)
-	else:
-		_put(kind, pos, s, pos.x * 1.7)
+	for entry in [["banana", -4.7, -5.0, 0.8], ["mango", -14.2, 0.8, 1.05], ["krishnachura", -11.8, -7.6, 0.95],
+			["coconut", -18.0, -12.0, 1.1], ["bamboo", -18.6, -8.0, 1.0], ["banana", 11.2, 9.0, 0.95], ["jackfruit", 17.6, -12.6, 1.1],
+			["mango", 21.0, -7.6, 1.05], ["coconut", 11.8, -14.6, 0.9], ["coconut_b", 3.6, -13.2, 0.75], ["banana", -2.9, -16.6, 0.7],
+			["jackfruit", 19.5, 1.5, 1.1], ["tree_round", -16.8, -3.0, 1.0], ["coconut_b", -14.5, -17.5, 1.0], ["taal", 15.4, -15.6, 1.0]]:
+		_plant(str(entry[0]), Vector3(float(entry[1]), 0, float(entry[2])), float(entry[3]))
+	for entry in [["bush_hibiscus", -11.4, 2.9, 1.2], ["bush_pink", -5.0, -7.7, 0.9], ["bush", 7.6, -13.4, 1.1], ["bush_pink", -10.6, -5.2, 1.0], ["bush", 16.0, -11.0, 1.2],
+			["bush_hibiscus", 5.9, 9.6, 1.0], ["bush", 7.4, -9.9, 1.0], ["bush_pink", 7.9, 7.6, 0.8], ["bush_pink", -4.6, 1.2, 0.8], ["bush_hibiscus", 4.9, 0.9, 0.9], ["fern", 9.0, 8.4, 1.1], ["bush", -13.2, -2.0, 1.1]]:
+		_plant(str(entry[0]), Vector3(float(entry[1]), 0, float(entry[2])), float(entry[3]))
+	for field: Array in PADDY:
+		var rice := _plant("rice_b" if int(field[2]) == 1 else "rice_a", Vector3(float(field[0]), 0.0, float(field[1])))
+		rice.rotation.y = 0.0
+		rice.scale = Vector3(1.0, 0.45 if int(field[2]) == 2 else 0.95, 1.0)
 
 
 ## Grass tufts and flowers all over, one MultiMesh each.
 func _build_meadow() -> void:
-	_scatter("kit_grass", 130, Rect2(-15, -9, 32, 22), 0.45, 0.8, 5)
-	var flowers := ["kit_flower_red", "kit_flower_yellow", "kit_flower_purple"]
+	var low: bool = GraphicsSettings.get_level() == "low"
+	_scatter("grass_a", 170 if low else 420, Rect2(-15, -9, 33, 22), 0.75, 1.25, 5)
+	_scatter("grass_b", 60 if low else 150, Rect2(-14, -8, 30, 20), 0.7, 1.1, 6)
+	var flowers := ["flower_red", "flower_yellow", "flower_purple", "flower_pink"]
 	for i in flowers.size():
-		_scatter(str(flowers[i]), 18, Rect2(-13, -5, 26, 15), 0.5, 0.75, 40 + i)
+		_scatter(str(flowers[i]), 14 if low else 24, Rect2(-13, -5, 27, 15), 0.8, 1.15, 40 + i)
 
 
 func _scatter(kind: String, count: int, area: Rect2, s_min: float, s_max: float, seed_value: int) -> void:
-	if not KitMeshes.has_kind(kind):
-		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = KitMeshes.get_mesh(kind)
+	mm.use_colors = true
+	mm.mesh = NatureMeshes.get_mesh(kind)
 	var spots: Array[Transform3D] = []
+	var family := Vector3.ZERO
 	for k in count * 3:
 		if spots.size() >= count:
 			break
-		var p := Vector3(rng.randf_range(area.position.x, area.end.x), 0, rng.randf_range(area.position.y, area.end.y))
+		# In little families of five, as grass grows.
+		if k % 5 == 0:
+			family = Vector3(rng.randf_range(area.position.x, area.end.x), 0, rng.randf_range(area.position.y, area.end.y))
+		var p := family + Vector3(rng.randf_range(-0.7, 0.7), 0, rng.randf_range(-0.6, 0.6))
 		if _is_taken(p):
 			continue
-		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(s_min, s_max))
+		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, rng.randf_range(0.70, 1.45), 1.0) * rng.randf_range(s_min, s_max))
 		spots.append(Transform3D(basis, p))
 	mm.instance_count = spots.size()
 	for i in spots.size():
 		mm.set_instance_transform(i, spots[i])
+		# From cool green to sun-dried, family by family.
+		var dry := 0.5 + 0.5 * sin(spots[i].origin.x * 0.55 + 1.3 * sin(spots[i].origin.z * 0.4))
+		mm.set_instance_color(i, Color(0.80, 0.90, 0.72).lerp(Color(1.0, 0.98, 0.80), dry) if kind.begins_with("grass") else Color.WHITE)
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
-	node.material_override = stage.call("prop_material", kind)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.world.add_child(node)
 
@@ -277,7 +310,8 @@ const TAKEN := [
 	[-10.0, 11.5, 4.2], [-7.4, 8.2, 3.6], [-5.0, 5.4, 3.3], [-2.6, 2.6, 3.0], [-0.8, 0.0, 2.9], [0.9, -2.6, 2.9], [1.9, -5.1, 2.9], [2.9, -7.6, 3.0], [-0.9, -5.7, 2.5], [-2.7, -8.2, 2.5],
 	[7.5, 11.0, 1.3], [6.8, 8.6, 1.3], [6.4, 6.2, 1.3], [7.0, 3.6, 1.3], [7.1, 1.0, 1.3], [7.2, -1.8, 1.4],
 	[-8.6, 3.2, 1.0], [-7.2, 1.0, 1.0], [-5.7, -1.4, 1.0], [-5.0, -4.2, 1.0], [-8.2, -3.0, 3.6],
-	[10.2, -6.3, 5.4], [6.6, -6.0, 2.2], [14.0, -6.3, 3.0], [10.4, 0.4, 2.6], [10.4, 3.0, 2.8], [11.2, 5.6, 3.0], [14.0, 0.4, 3.0], [14.0, 3.4, 3.2], [14.4, 5.6, 2.8], [17.0, 3.0, 3.6],
+	[10.2, -6.3, 5.4], [6.6, -6.0, 2.2], [14.0, -6.3, 3.0], [10.4, 0.6, 1.9], [13.0, 0.2, 2.0], [15.6, 0.0, 2.0], [10.4, 3.0, 1.9], [13.0, 2.6, 2.0], [15.8, 2.4, 2.0], [10.8, 5.2, 1.9], [13.4, 4.9, 2.0], [16.2, 4.6, 2.0],
+	[3.6, 5.4, 0.9], [2.0, 6.3, 0.9],
 ]
 
 
@@ -292,7 +326,7 @@ func _is_taken(p: Vector3) -> bool:
 func _build_life() -> void:
 	hero = stage.call("add_hero", HERO_AT, HERO_YAW, ["Wave", "Idle"] as Array[String], HERO_SCALE) as Node3D
 	_hero_busy = 2.6  # waves hello, then the idle
-	doel = stage.call("add_doel", DOEL_SPOTS[2], 3.6, 0.0) as Node3D
+	doel = stage.call("add_doel", DOEL_SPOTS[2], 3.15, DOEL_YAW) as Node3D
 	_doel_from = DOEL_SPOTS[2]
 	_doel_to = DOEL_SPOTS[2]
 	_doel_spot = 2
@@ -342,8 +376,8 @@ func _process(delta: float) -> void:
 	for cloud in _clouds:
 		if is_instance_valid(cloud):
 			cloud.position.x += float(cloud.get_meta("speed", 0.4)) * delta
-			if cloud.position.x > 48.0:
-				cloud.position.x = -48.0
+			if cloud.position.x > 60.0:
+				cloud.position.x = -60.0
 	if _swing:
 		_swing.rotation.x = 0.28 * sin(t * 1.6)
 	if _sail:
@@ -351,6 +385,14 @@ func _process(delta: float) -> void:
 		var f := 0.5 - 0.5 * cos(t * 0.09)
 		_sail.position.x = lerpf(-1.7, 1.0, f)
 		_sail.position.z = lerpf(1.5, -2.6, f)
+		_sail.rotation.y = 0.99 + PI * (1.0 - smoothstep(-0.22, 0.22, sin(t * 0.09)))
+	if _wakes:
+		for k in 5:
+			var maker: Node3D = _ducks[k][0] if k < 3 else ([_sail, _nouka] as Array)[k - 3]
+			var size := 1.5 if k < 3 else (5.2 if k == 3 else 3.0)
+			var at := Transform3D(Basis(Vector3.UP, maker.rotation.y).scaled(Vector3(size, 1.0, size)), Vector3(maker.position.x, WATER_Y + 0.012 + 0.001 * float(k), maker.position.z))
+			_wakes.multimesh.set_instance_transform(k, at)
+			_wakes.multimesh.set_instance_custom_data(k, Color(0.37 * float(k), 1.0 if k == 3 else 0.0, 0, 0))
 	for puff in _smoke:
 		var k := int(puff.get_meta("k"))
 		var f := fmod(t * 0.18 + float(k) * 0.25, 1.0)
@@ -450,6 +492,7 @@ func _ring(at: Vector3, s: float) -> void:
 func _tick_doel(delta: float) -> void:
 	if doel == null:
 		return
+	doel.set_meta("in_air", _doel_f < 1.0)
 	if _doel_f < 1.0:
 		_doel_f = minf(1.0, _doel_f + delta / 1.6)
 		var f := _doel_f * _doel_f * (3.0 - 2.0 * _doel_f)
@@ -462,10 +505,13 @@ func _tick_doel(delta: float) -> void:
 	doel.rotation.z = 0.0
 	# Little head-bobs and tail flicks while resting.
 	doel.position.y = _doel_to.y + 0.03 * maxf(0.0, sin(t * 5.0))
-	doel.rotation.y += 0.0 if fmod(t, 3.0) > 0.2 else 0.04
+	if _doel_spot == 2:
+		doel.rotation.y = lerp_angle(doel.rotation.y, DOEL_YAW + 0.18 * sin(t * 0.7), 1.0 - exp(-5.0 * delta))
+	elif fmod(t, 3.0) <= 0.2:
+		doel.rotation.y += 0.04
 	_doel_rest -= delta
 	if _doel_rest <= 0.0:
-		fly_doel((_doel_spot + 1 + randi() % (DOEL_SPOTS.size() - 1)) % DOEL_SPOTS.size())
+		fly_doel(2 if _doel_spot != 2 else [0, 1, 3][randi() % 3])
 
 
 func fly_doel(spot: int) -> void:
@@ -473,7 +519,8 @@ func fly_doel(spot: int) -> void:
 	_doel_from = doel.position
 	_doel_to = DOEL_SPOTS[spot]
 	_doel_f = 0.0
-	_doel_rest = randf_range(4.0, 7.0)
+	# Longest beside the child, where it is easy to see.
+	_doel_rest = randf_range(9.0, 14.0) if spot == 2 else randf_range(3.5, 5.5)
 
 
 # =============================================================================

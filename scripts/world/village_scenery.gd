@@ -32,6 +32,7 @@ const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const VillageMeshes = preload("res://scripts/world/village_meshes.gd")
 const SundarbansScript = preload("res://scripts/world/sundarbans.gd")
 const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
 const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const PlaceScenery = preload("res://scripts/world/place_scenery.gd")
@@ -52,7 +53,6 @@ const BANK_COLOR: Color = Color(0.30, 0.25, 0.17)
 const PLAIN_WATER_COLOR: Color = Color(0.30, 0.50, 0.46)
 const RIVER_BED_COLOR: Color = Color(0.04, 0.12, 0.11)
 
-const POND_WATER_COLOR: Color = Color(0.20, 0.38, 0.33)
 const POND_WATER_Y: float = 0.035
 const TREE_LINE_X_MAX: float = 33.0
 
@@ -175,8 +175,6 @@ const PROFILES: Dictionary = {
 }
 
 static var _plain_water_material: StandardMaterial3D = null
-static var _pond_water_material: StandardMaterial3D = null
-static var _pond_water_mesh: ArrayMesh = null
 static var _river_bed_material: StandardMaterial3D = null
 static var _bank_material: StandardMaterial3D = null
 static var _plane_meshes: Dictionary = {}
@@ -259,7 +257,7 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 		PlaceScenery.plan_beach(plan, root, chunk_index, chunk_length, level)
 		if AdventureMode.paved_road() and posmod(chunk_index, 2) == 0:
 			# Marine Drive: green hills rise behind the road on the land side.
-			PlaceScenery._add(plan, "tea_hill", Vector3(-PlaceScenery.SEA_SIDE * randf_range(40.0, 48.0), -1.5, -chunk_length * 0.5), randf() * TAU, randf_range(0.9, 1.2))
+			PlaceScenery._add(plan, "forest_hill", Vector3(-PlaceScenery.SEA_SIDE * randf_range(40.0, 48.0), -1.5, -chunk_length * 0.5), randf() * TAU, randf_range(0.9, 1.2))
 		if AdventureMode.paved_road():
 			BenchmarkScenery.plan_marine_drive(plan, chunk_index, chunk_length, level)
 	elif place == ScenePlace.PLACE_FAIR:
@@ -289,6 +287,7 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 	if chunk_index == 2 and (PlaceScenery.SIGN_TEXTS.has(place) or AdventureMode.sign_text() != ""):
 		PlaceScenery.add_sign(root, place, float(profile["range"]))
 
+	_plan_verge(plan, "sundarbans" if SundarbansZone.is_zone(chunk_index) else place, chunk, chunk_index, chunk_length, level)
 	_build_instances(root, plan, profile)
 	for boat_info: Array in plan["boats"]:
 		_add_boat(root, boat_info[0], float(boat_info[1]), profile)
@@ -421,6 +420,11 @@ static func _plan_pond(plan: Dictionary, root: Node3D, side: float, cx: float, c
 	var yaw: float = 0.0 if side > 0.0 else PI
 	_add(plan, "pond", center, yaw, 1.0, randf_range(0.94, 1.0))
 	_add_pond_water(root, center)
+	# The brick ghat on the road's side, reeds and wild taro round the shore.
+	_add(plan, "ghat_steps", center + Vector3(-side * 3.9, -0.22, 0.3), side * PI * 0.5, 0.5, 1.0)
+	for i in 5:
+		var at: float = 0.9 + 1.02 * float(i) + (0.0 if side > 0.0 else PI)
+		_add(plan, "reeds" if i % 2 == 0 else "taro", center + Vector3(sin(at) * 3.7, 0.0, cos(at) * 4.7), at * 3.0, 0.8 + 0.1 * float(i % 3), 1.0)
 
 	var rx: float = VillageMeshes.POND_RX
 	var rz: float = VillageMeshes.POND_RZ
@@ -438,6 +442,61 @@ static func _plan_pond(plan: Dictionary, root: Node3D, side: float, cx: float, c
 
 	plan["clear"].append(_rect(side * (cx - rx - 2.2), side * (cx + rx + 1.6), cz - rz - 1.5, cz + rz + 1.5))
 	plan["occupied"].append(_rect(side * (cx - rx - 2.2), side * (cx + rx + 1.6), cz - rz - 1.5, cz + rz + 1.5))
+
+
+## What grows and stands along the road in each place: [kind, nearest x,
+## farthest x, how often, size]. Never on the road itself, and low, so the
+## letters ahead stay free. Tufts by the paddy keep to the strip before it.
+const VERGES: Dictionary = {
+	"village": [["kit_grass", 4.4, 5.2, 9, 1.0], ["kit_flower_yellow", 4.4, 5.2, 3, 1.0], ["kit_flower_pink", 4.5, 5.2, 2, 1.0]],
+	"ghat": [["kit_grass", 4.4, 8.2, 9, 1.1], ["kash", 6.6, 9.0, 3, 0.8], ["kit_flower_purple", 4.5, 7.0, 3, 1.0], ["taro", 7.6, 9.2, 2, 1.0]],
+	"tea": [["kit_grass", 4.3, 5.0, 6, 0.8], ["fern", 4.4, 5.0, 5, 0.7]],
+	"beach": [["pandan", 9.0, 18.0, 3, 1.3], ["shells", 4.8, 12.0, 3, 1.0]],
+	"sundarbans": [["fern", 4.6, 7.4, 7, 1.0], ["kit_grass", 4.4, 6.6, 8, 1.0], ["roots", 5.6, 9.8, 3, 0.9], ["golpata", 8.2, 10.2, 2, 0.85], ["reeds", 9.6, 10.6, 3, 0.8], ["garan", 7.6, 9.6, 1, 0.9]],
+	"fair": [["kit_grass", 4.4, 13.0, 9, 1.0], ["kit_flower_red", 4.5, 6.0, 3, 1.0], ["kit_flower_yellow", 4.5, 12.0, 4, 1.0], ["kit_bush_a", 11.0, 14.0, 2, 0.9]],
+	"guava": [["taro", 6.7, 7.5, 5, 1.0], ["fern", 6.8, 7.6, 3, 0.9], ["reeds", 6.3, 6.9, 3, 0.7]],
+}
+
+
+## Its own dice (the chunk's number), so everything else stays where it was.
+static func _plan_verge(plan: Dictionary, place: String, chunk: Node3D, chunk_index: int, chunk_length: float, level: String) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7919 * (chunk_index + 3)
+	if place == ScenePlace.PLACE_CLASSIC:
+		place = ScenePlace.PLACE_VILLAGE
+	var amount: float = 0.6 if level == "low" else (1.0 if level == "medium" else 1.6)
+	var paved: bool = AdventureMode.paved_road()
+	for side: float in [-1.0, 1.0]:
+		if place == ScenePlace.PLACE_BEACH and side == PlaceScenery.SEA_SIDE and paved:
+			continue
+		var wide: bool = place == ScenePlace.PLACE_VILLAGE and not PaddyFieldScript.has_field_for(chunk, side)
+		for entry: Array in VERGES.get(place, []):
+			for i in maxi(1, roundi(float(entry[3]) * amount)):
+				var x: float = rng.randf_range(entry[1], float(entry[2]) + (5.0 if wide else 0.0))
+				if paved:
+					x += 6.0   # beyond the kerb and its flower bed
+				var shade: float = rng.randf_range(0.84, 1.0)
+				_add(plan, entry[0], Vector3(side * x, 0.0, -rng.randf() * chunk_length), rng.randf() * TAU, float(entry[4]) * rng.randf_range(0.75, 1.25), shade)
+	match place:
+		ScenePlace.PLACE_FAIR:
+			# Bamboo rails between the stalls, and a big tent now and then.
+			for side: float in [-1.0, 1.0]:
+				for z: float in [-0.5, -1.0]:
+					_add(plan, "fence", Vector3(side * 6.9, 0.0, z * chunk_length + 0.1), PI * 0.5, 1.0, 1.0)
+			if posmod(chunk_index, 3) == 1:
+				var side: float = 1.0 if posmod(chunk_index, 6) == 1 else -1.0
+				_add(plan, "fair_tent", Vector3(side * 15.5, 0.0, -chunk_length * 0.5), -side * PI * 0.5, 1.35, 1.0)
+		ScenePlace.PLACE_GUAVA:
+			# The floating market: a few boats of fruit lie side by side.
+			if posmod(chunk_index, 4) == 2:
+				var side: float = 1.0 if posmod(chunk_index, 8) == 2 else -1.0
+				for i in 3:
+					_add(plan, "market_boat", Vector3(side * (4.75 + 0.55 * float(i % 2)), -0.05, -3.0 - 5.6 * float(i)), rng.randf_range(-0.12, 0.12), rng.randf_range(0.88, 1.0), 1.0)
+			for side: float in [-1.0, 1.0]:
+				_add(plan, "hyacinth", Vector3(side * rng.randf_range(5.3, 6.0), 0.0, -rng.randf() * chunk_length), rng.randf() * TAU, 0.9, 1.0)
+		ScenePlace.PLACE_BEACH:
+			if posmod(chunk_index, 2) == 1 and paved:
+				_add(plan, "forest_hill", Vector3(-PlaceScenery.SEA_SIDE * 46.0, -1.0, -chunk_length * 0.5), rng.randf() * TAU, rng.randf_range(0.9, 1.15), 1.0)
 
 
 ## Sometimes a flame-red krishnachura stands between x_min and x_max.
@@ -723,44 +782,11 @@ static func _get_bank_mesh(length: float) -> BoxMesh:
 	return box
 
 
-## Still pond water: a flat oval just inside the pond bank, one shared mesh.
+## The water of a pond, with a ragged shore (all ponds in one draw).
 static func _add_pond_water(root: Node3D, center: Vector3) -> void:
-	var water := MeshInstance3D.new()
-	water.name = "PondWater"
-	water.mesh = _get_pond_water_mesh()
-	water.position = center + Vector3(0.0, POND_WATER_Y, 0.0)
-	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Medium/High: rippling water with a warm sky reflection (NatureFX).
-	var fx_material: Material = NatureFX.get_water_material("pond")
-	if fx_material != null:
-		water.material_override = fx_material
-	root.add_child(water)
-
-
-static func _get_pond_water_mesh() -> ArrayMesh:
-	if _pond_water_mesh != null:
-		return _pond_water_mesh
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_normal(Vector3.UP)
-	var segments: int = 18
-	var rx: float = VillageMeshes.POND_RX + 0.05
-	var rz: float = VillageMeshes.POND_RZ + 0.05
-	for i in segments:
-		var a0: float = TAU * float(i) / float(segments)
-		var a1: float = TAU * float(i + 1) / float(segments)
-		st.add_vertex(Vector3(cos(a0) * rx, 0.0, sin(a0) * rz))
-		st.add_vertex(Vector3(cos(a1) * rx, 0.0, sin(a1) * rz))
-		st.add_vertex(Vector3.ZERO)
-	_pond_water_mesh = st.commit()
-	if _pond_water_material == null:
-		_pond_water_material = StandardMaterial3D.new()
-		_pond_water_material.albedo_color = POND_WATER_COLOR
-		_pond_water_material.roughness = 0.08
-		_pond_water_material.metallic_specular = 0.7
-		_pond_water_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_pond_water_mesh.surface_set_material(0, _pond_water_material)
-	return _pond_water_mesh
+	var chunk := root.get_parent() as Node3D
+	((chunk.get("_generator") as Node3D).get("batch") as Node3D).call("add", chunk, _get_plane_mesh(7.6, 9.6, NatureMeshes.run_water("pond"), "pond"), null, false,
+		[Transform3D(Basis.IDENTITY, center + Vector3(0.0, POND_WATER_Y, 0.0))])
 
 
 static func _get_plain_water_material() -> StandardMaterial3D:

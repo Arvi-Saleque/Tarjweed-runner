@@ -7,11 +7,19 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## Added in the P1-C nature batch (art/p1c-nature)
+
+| What | Where in the repo | Source | License |
+|---|---|---|---|
+| Leaves, fern, flowers, bark and rock pictures inside the plant texture; the three rock shapes | `assets/premium/nature/T_Nature.png`, `rock_*.glb` | Quaternius, "Stylized Nature MegaKit" (Standard, free), https://quaternius.itch.io/stylized-nature-megakit . Cut out, recoloured and laid together again (`tools/blender/nature/paint.py`); rocks made lighter | CC0 1.0 (the pack's `License_Standard.txt`) |
+| Trodden earth in the ground texture (green channel) | `assets/premium/nature/T_Ground.png` | ambientCG, "Ground054" https://ambientcg.com/a/Ground054 and "Ground103" https://ambientcg.com/a/Ground103 | CC0 1.0 |
+| All plant models (village trees, tea terraces, guava, hijol, sundari, keora, golpata, casuarina, screw pine, reeds, rice ...), hills, clouds, fronds, and the map of Home; the crescent fishing boat and the beach parasol (`assets/premium/village/`) | `assets/premium/nature/` | Made in Blender and Python for this game by script (`tools/blender/nature/`, `tools/blender/village/`) | The game's own |
+
 ## Added in the P1-B village batch (art/p1b-village)
 
 | What | Where in the repo | Source | License |
 |---|---|---|---|
-| Mosque, maktab, minaret, four tin-roof houses, two mud and bamboo houses, tea shop, grocery, railway station and track, bamboo bridge, high bamboo sanko, ghat, bamboo fence and gate, playground (swing, slide, seesaw), ferris wheel, striped tent, three market stalls, bunting, pinwheels, country boat, sail boat, market boat, cave hill, rocks, haystack, bookcase, the Home land and river | `assets/premium/village/*.glb` | Made in Blender for this game by script (`tools/blender/village/`). No real building or other game was copied | The game's own |
+| Mosque, maktab, minaret, four tin-roof houses, two mud and bamboo houses, tea shop, grocery, railway station and track, bamboo bridge, high bamboo sanko, ghat, bamboo fence and gate, playground (swing, slide, seesaw), ferris wheel, striped tent, three market stalls, bunting, pinwheels, country boat, sail boat, market boat, cave hill, rocks, haystack, bookcase | `assets/premium/village/*.glb` | Made in Blender for this game by script (`tools/blender/village/`). No real building or other game was copied | The game's own |
 | Brick, plaster, roof tile, wood and stone strips inside the shared texture | `assets/premium/village/T_Village.png` | Quaternius, "Medieval Village MegaKit" (Standard, free), https://quaternius.itch.io/medieval-village-megakit. Cut, recoloured and repainted (`atlas.py`); the tin, thatch, bamboo, books, lattice and border strips are painted by the same script | CC0 1.0 (the pack's `License_Standard.txt`); the painted strips are the game's own |
 | Crate by the station house | inside `station.glb` | Quaternius, "Medieval Village MegaKit" (Standard), same page | CC0 1.0 |
 | Wooden bridge | `bridge_wood.glb` | Quaternius, "Small Bridge", https://poly.pizza/m/j4KsIuJYnq. Lighter and repainted | CC0 1.0 |

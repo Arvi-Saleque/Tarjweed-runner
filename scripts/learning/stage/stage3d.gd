@@ -14,7 +14,7 @@ const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
 const VillageMeshes = preload("res://scripts/world/village_meshes.gd")
 const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
 const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
-const NatureFX = preload("res://scripts/world/nature_fx.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
@@ -25,12 +25,12 @@ const DOEL_SCENE := "res://assets/premium/characters/doel.tscn"
 
 ## Sky moods: [sky top, horizon, ground, sun colour, sun energy, ambient, fog].
 const MOODS := {
-	"day": [Color("2F7DCC"), Color("A8D2EC"), Color("9DBFA0"), Color("FFF1D8"), 1.15, Color(0.78, 0.82, 0.86), Color(0.80, 0.87, 0.93)],
-	"morning": [Color("5A9BD8"), Color("F6D9B0"), Color("A8C39A"), Color("FFE1B5"), 1.0, Color(0.82, 0.80, 0.78), Color(0.95, 0.88, 0.80)],
+	"day": [Color("2F7FD6"), Color("A6D8F2"), Color("9DBFA0"), Color("FFF3DC"), 1.05, Color(0.70, 0.76, 0.84), Color(0.78, 0.88, 0.96)],
+	"morning": [Color("3F8EDC"), Color("DDE6D8"), Color("A8C39A"), Color("FFE9C6"), 1.0, Color(0.72, 0.75, 0.80), Color(0.88, 0.90, 0.88)],
 	"evening": [Color("4A5D9A"), Color("F3A66B"), Color("8E8A6E"), Color("FFB37A"), 0.85, Color(0.74, 0.66, 0.66), Color(0.93, 0.70, 0.55)],
-	"golden": [Color("4F86D6"), Color("FFC48A"), Color("B79A6A"), Color("FFC27C"), 0.88, Color(0.48, 0.49, 0.62), Color(1.0, 0.80, 0.62)],
+	"clear": [Color("1F74D8"), Color("8FCBF2"), Color("9DBFA0"), Color("FFF3DC"), 1.0, Color(0.68, 0.76, 0.86), Color(0.72, 0.87, 0.97)],
 	"night": [Color("0E1730"), Color("2C3B66"), Color("1C2A2A"), Color("9FB4FF"), 0.25, Color(0.30, 0.36, 0.55), Color(0.16, 0.20, 0.32)],
-	"rain": [Color("56657A"), Color("A3AEBC"), Color("7C8C80"), Color("D8E0EA"), 0.55, Color(0.62, 0.66, 0.72), Color(0.66, 0.71, 0.77)],
+	"rain": [Color("56657A"), Color("A3AEBC"), Color("7C8C80"), Color("D8E0EA"), 0.78, Color(0.62, 0.66, 0.72), Color(0.66, 0.71, 0.77)],
 }
 
 var viewport: SubViewport
@@ -46,104 +46,11 @@ var _spinners: Array = []   # [node, axis, speed]
 var _bobbers: Array = []    # [node, base_y, amp, speed, phase]
 var _still: Array = []      # nodes to join on the next frame (see join_still)
 var _still_owner: Object
+var _ground: ShaderMaterial
+var _spots: Array = []
+var _spot_kinds: Array = []
+var _blobs: Array = []      # [who, shadow, radius]: soft shadows on Low
 
-## Cheap shaders made for these small stages, so phones (Low graphics) get
-## swaying trees and moving water too: one tree sways with a sine on its
-## height, the water is a colour ramp with drifting ripple bands.
-const SWAY_SHADER := """
-shader_type spatial;
-render_mode cull_disabled;
-uniform float sway = 0.03;
-uniform float height = 3.0;
-void vertex() {
-	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float h = clamp(VERTEX.y / height, 0.0, 1.5);
-	float w = sin(TIME * 1.3 + wp.x * 0.35 + wp.z * 0.2) + 0.4 * sin(TIME * 2.9 + wp.x);
-	VERTEX.x += w * sway * h * h * height;
-	VERTEX.z += w * sway * 0.5 * h * h * height;
-}
-void fragment() {
-	ALBEDO = COLOR.rgb;
-	ROUGHNESS = 0.9;
-	SPECULAR = 0.15;
-}
-"""
-const WATER_SHADER := """
-shader_type spatial;
-render_mode cull_disabled;
-uniform vec4 deep : source_color = vec4(0.16, 0.47, 0.62, 1.0);
-uniform vec4 shallow : source_color = vec4(0.42, 0.74, 0.82, 1.0);
-uniform vec4 glint : source_color = vec4(1.0, 1.0, 0.95, 1.0);
-uniform float rim = 0.35;
-varying vec3 wp;
-varying vec2 uvv;
-void vertex() {
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	uvv = VERTEX.xz;
-}
-void fragment() {
-	float r = length(uvv * 2.0);
-	vec3 c = mix(deep.rgb, shallow.rgb, smoothstep(1.0 - rim, 1.0, r));
-	float band = sin(wp.x * 2.3 + TIME * 1.1) * sin(wp.z * 3.1 - TIME * 0.9);
-	float band2 = sin((wp.x + wp.z) * 1.4 - TIME * 0.7);
-	c += vec3(0.06) * smoothstep(0.55, 1.0, band) + vec3(0.04) * smoothstep(0.75, 1.0, band2);
-	float sp = smoothstep(0.985, 1.0, sin(wp.x * 7.0 + TIME * 2.0) * sin(wp.z * 9.0 - TIME * 1.7));
-	c = mix(c, glint.rgb, sp * 0.8);
-	ALBEDO = c;
-	ROUGHNESS = 0.18;
-	SPECULAR = 0.7;
-}
-"""
-const RIVER_SHADER := """
-shader_type spatial;
-uniform vec4 deep : source_color;
-uniform vec4 shallow : source_color;
-uniform vec4 sky : source_color;
-varying vec3 wp;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-void fragment() {
-	float d = COLOR.r;
-	float a = sin(wp.x * 2.1 + wp.z * 0.7 + TIME * 0.9) * sin(wp.z * 2.7 - wp.x * 0.5 - TIME * 0.8);
-	float b = sin((wp.x - wp.z) * 1.1 - TIME * 0.6 + a);
-	vec3 c = mix(shallow.rgb, deep.rgb, smoothstep(0.0, 0.8, d + 0.08 * b));
-	float away = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	c = mix(c, sky.rgb, 0.04 + 0.5 * away * away * away);
-	c += vec3(0.07, 0.07, 0.06) * smoothstep(0.35, 0.95, a) + vec3(0.05) * smoothstep(0.7, 1.0, b);
-	float foam = smoothstep(0.075, 0.03, abs(d - 0.05 - 0.035 * sin(TIME * 0.8 + wp.x * 1.3 + wp.z)));
-	c = mix(c, vec3(0.96, 0.98, 0.95), foam * 0.55);
-	ALBEDO = c;
-	ROUGHNESS = 0.25;
-	SPECULAR = 0.5;
-}
-"""
-## kind -> [sway, height] for the trees and plants that move in the wind.
-const SWAY := {
-	"kit_tree_a": [0.025, 4.0], "kit_tree_b": [0.025, 4.0], "kit_tree_c": [0.025, 3.5], "kit_tree_small": [0.035, 2.0],
-	"kit_round_tree_a": [0.02, 3.5], "kit_round_tree_b": [0.02, 3.5], "kit_krishnachura": [0.025, 3.5],
-	"kit_radhachura": [0.025, 3.0], "kit_palm_tall": [0.03, 5.0], "kit_palm_bend": [0.03, 4.0], "kit_palm_short": [0.035, 3.0],
-	"kit_bamboo": [0.05, 2.5], "kit_grass": [0.10, 0.4], "kit_flower_a": [0.08, 0.5], "kit_flower_b": [0.08, 0.5],
-	"kit_flower_c": [0.08, 0.5], "kit_flower_red": [0.08, 0.5], "kit_flower_yellow": [0.08, 0.5], "kit_bush_leafy": [0.04, 1.0],
-	"mango": [0.02, 4.0], "jackfruit": [0.02, 4.0], "coconut": [0.03, 6.0], "taal": [0.025, 7.0], "banana": [0.05, 3.0],
-	"bamboo": [0.04, 5.0], "krishnachura": [0.02, 4.0],
-}
-const GROUND_SHADER := """
-shader_type spatial;
-uniform vec4 base : source_color = vec4(0.45, 0.71, 0.32, 1.0);
-uniform vec4 patch : source_color = vec4(0.38, 0.63, 0.27, 1.0);
-uniform vec4 light : source_color = vec4(0.56, 0.78, 0.38, 1.0);
-varying vec3 wp;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-void fragment() {
-	float n = sin(wp.x * 0.31 + sin(wp.z * 0.23) * 2.0) * sin(wp.z * 0.27 + sin(wp.x * 0.19) * 1.7);
-	float m = sin(wp.x * 1.3 + wp.z * 0.7) * sin(wp.z * 1.1 - wp.x * 0.4);
-	vec3 c = mix(base.rgb, patch.rgb, smoothstep(0.2, 0.7, n));
-	c = mix(c, light.rgb, smoothstep(0.6, 0.95, m) * 0.5);
-	ALBEDO = c;
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.05;
-}
-"""
-static var _shader_cache: Dictionary = {}
 
 
 func _init() -> void:
@@ -183,6 +90,28 @@ func _process(delta: float) -> void:
 			_bobbers.remove_at(i)
 			continue
 		(entry[0] as Node3D).position.y = float(entry[1]) + sin(t * float(entry[3]) + float(entry[4])) * float(entry[2])
+	for i in range(_blobs.size() - 1, -1, -1):
+		var who: Node3D = _blobs[i][0] if is_instance_valid(_blobs[i][0]) else null
+		var blob: MeshInstance3D = _blobs[i][1]
+		if who == null or not who.is_inside_tree():
+			blob.queue_free()
+			_blobs.remove_at(i)
+			continue
+		blob.visible = who.is_visible_in_tree() and not (who.has_meta("in_air") and who.get_meta("in_air"))
+		blob.global_position = who.global_position + Vector3(0.0, 0.03, 0.0)
+
+
+## Low graphics have no shadows: a soft dark spot under whoever stands there,
+## so nobody seems to float.
+func add_blob_shadow(who: Node3D, radius: float) -> void:
+	if who == null or GraphicsSettings.get_level() != "low":
+		return
+	var blob := MeshInstance3D.new()
+	blob.mesh = NatureMeshes.shadow_mesh()
+	blob.scale = Vector3(radius * 2.0, 1.0, radius * 2.0)
+	blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(blob)
+	_blobs.append([who, blob, radius])
 
 
 ## Everything standing in the world now never moves again, except what
@@ -268,19 +197,19 @@ func _build_sky_and_light() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.75
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.0
 	env.tonemap_white = 6.0
 	env.fog_enabled = true
 	env.fog_light_energy = 0.8
-	env.fog_density = 0.0028
+	env.fog_density = 0.0016
 	env.fog_sky_affect = 0.0
 	if GraphicsSettings.get_level() != "low":
 		env.glow_enabled = true
 		env.glow_intensity = 0.6
-		env.glow_bloom = 0.05
+		env.glow_bloom = 0.0
 		env.glow_hdr_threshold = 1.1
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
@@ -298,7 +227,7 @@ func _build_sky_and_light() -> void:
 	set_mood("day")
 
 
-## "day", "morning", "golden", "evening", "night" or "rain"; blend 0..1 eases toward it.
+## "day", "morning", "clear", "evening", "night" or "rain"; blend 0..1 eases toward it.
 func set_mood(kind: String, blend: float = 1.0) -> void:
 	if not MOODS.has(kind):
 		return
@@ -310,83 +239,79 @@ func set_mood(kind: String, blend: float = 1.0) -> void:
 	_sky_material.ground_horizon_color = _sky_material.sky_horizon_color
 	_sky_material.ground_bottom_color = m[2]
 	sun.light_color = sun.light_color.lerp(m[3], b) if b < 1.0 else m[3]
-	sun.light_energy = lerpf(sun.light_energy, float(m[4]), b)
+	# No glow on Low to lift the picture: a little more light instead.
+	var low: bool = GraphicsSettings.get_level() == "low"
+	sun.light_energy = lerpf(sun.light_energy, float(m[4]) * (1.3 if low else 1.0), b)
+	env.ambient_light_energy = 0.86 if low else 0.75
 	env.ambient_light_color = env.ambient_light_color.lerp(m[5], b) if b < 1.0 else m[5]
 	env.fog_light_color = env.fog_light_color.lerp(m[6], b) if b < 1.0 else m[6]
-	NatureFX.set_water_sky(_sky_material.sky_horizon_color)
 
 
-## One flat coloured ground plane (or the place's painted ground).
+## The ground of the place: grass (or sand, when `color` is a brown one)
+## that shows no pattern. add_patch draws yards and lanes into it.
 func add_ground(color: Color, size_xz: Vector2 = Vector2(120, 120), y: float = 0.0) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = size_xz
-	plane.subdivide_width = 2
-	plane.subdivide_depth = 2
 	node.mesh = plane
 	node.position = Vector3(0.0, y, 0.0)
-	var material := ShaderMaterial.new()
-	material.shader = _shader("ground", GROUND_SHADER)
-	material.set_shader_parameter("base", color)
-	material.set_shader_parameter("patch", color.darkened(0.12))
-	material.set_shader_parameter("light", color.lightened(0.14))
-	node.material_override = material
+	var sandy := color.r > color.g
+	_ground = NatureMeshes.make_land([color.darkened(0.24), color.lightened(0.08), color.lerp(Color("C9C56A"), 0.45) if not sandy else color.darkened(0.12),
+		Color("8A6440") if not sandy else color.darkened(0.30), Color("DDB98A") if not sandy else color.lightened(0.18), 1.0 if sandy else 0.0])
+	node.material_override = _ground
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(node)
+	if y == 0.0:
+		_add_woods()
 	return node
 
 
-## A water surface: a soft-edged oval (or a rectangle with oval=false) with
-## the stage's own cheap ripple shader, on a muddy bank ring.
-func add_water(center: Vector3, size_xz: Vector2, oval: bool = true, deep: Color = Color("2A7FA3"), shallow: Color = Color("6CBFD0")) -> MeshInstance3D:
-	if oval:
-		var bank := MeshInstance3D.new()
-		var bank_mesh := CylinderMesh.new()
-		bank_mesh.top_radius = 0.5
-		bank_mesh.bottom_radius = 0.5
-		bank_mesh.height = 0.04
-		bank_mesh.radial_segments = 36
-		bank.mesh = bank_mesh
-		bank.scale = Vector3(size_xz.x + 0.9, 1.0, size_xz.y + 0.7)
-		bank.position = center + Vector3(0, -0.015, 0)
-		bank.material_override = plain(Color("8C6E45"))
-		bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		world.add_child(bank)
+## Two rows of far woods in the haze, where the land ends.
+func _add_woods() -> void:
+	for k in 22:
+		var far := k % 2
+		var row := add_nature("treeline", Vector3(-84.0 + 8.0 * float(k), 0.0, -44.0 - 12.0 * float(far)), 1.7 + 0.5 * float(far), 0.0)
+		row.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## A trodden yard (oval) or a lane (box) in the ground, with a ragged edge.
+## Eight of these at most, ponds and canals included.
+func add_patch(center: Vector3, size_xz: Vector2, oval: bool = true) -> void:
+	_add_spot(center, size_xz, 0.0 if oval else 1.0)
+
+
+func _add_spot(center: Vector3, size_xz: Vector2, kind: float) -> void:
+	if _ground == null or _spots.size() >= 8:
+		return
+	_spots.append(Vector4(center.x, center.z, size_xz.x * 0.5, size_xz.y * 0.5))
+	_spot_kinds.append(kind)
+	var spots := _spots.duplicate()
+	var kinds := _spot_kinds.duplicate()
+	while spots.size() < 8:
+		spots.append(Vector4(0, 0, 1, 1))
+		kinds.append(0.0)
+	_ground.set_shader_parameter("spots", _spots.size())
+	_ground.set_shader_parameter("spot", spots)
+	_ground.set_shader_parameter("spot_kind", kinds)
+
+
+## Still water with a ragged shore: an oval pond, or a canal (oval = false).
+## `deep` and `shallow` paint it; `shore` lays a muddy bank in the ground.
+func add_water(center: Vector3, size_xz: Vector2, oval: bool = true, deep: Color = Color("17667A"), shallow: Color = Color("8CC0A0"), shore: bool = true) -> MeshInstance3D:
+	if shore:
+		_add_spot(center, size_xz + Vector2(1.3, 1.1), 2.0 if oval else 3.0)
 	var node := MeshInstance3D.new()
-	if oval:
-		var disc := CylinderMesh.new()
-		disc.top_radius = 0.5
-		disc.bottom_radius = 0.5
-		disc.height = 0.02
-		disc.radial_segments = 36
-		node.mesh = disc
-		node.scale = Vector3(size_xz.x, 1.0, size_xz.y)
-	else:
-		var plane := PlaneMesh.new()
-		plane.size = size_xz
-		node.mesh = plane
+	var plane := PlaneMesh.new()
+	plane.size = size_xz * 1.08
+	node.mesh = plane
 	node.position = center
-	var material := ShaderMaterial.new()
-	material.shader = _shader("water", WATER_SHADER)
+	var material := NatureMeshes.make_water("stage")
 	material.set_shader_parameter("deep", deep)
-	material.set_shader_parameter("shallow", shallow)
-	material.set_shader_parameter("rim", 0.35 if oval else 0.0)
-	node.material_override = material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	world.add_child(node)
-	return node
-
-
-## A river's own surface: a mesh whose vertex red tells how deep it is there.
-## Lighter by the bank with a moving line of foam, the sky's colour far away.
-func add_river(mesh: Mesh, deep: Color = Color("116C8C"), shallow: Color = Color("58BDBE")) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	var material := ShaderMaterial.new()
-	material.shader = _shader("river", RIVER_SHADER)
-	material.set_shader_parameter("deep", deep)
+	material.set_shader_parameter("middle", deep.lerp(shallow, 0.38))
 	material.set_shader_parameter("shallow", shallow)
 	material.set_shader_parameter("sky", _sky_material.sky_horizon_color)
+	material.set_shader_parameter("shape", 2 if oval else 3)
+	material.set_shader_parameter("size", size_xz)
 	node.material_override = material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(node)
@@ -427,28 +352,13 @@ func add_kit(kind: String, pos: Vector3, s: float = 1.0, rot_y: float = 0.0, par
 	return node
 
 
-## The vertex-colour material, swaying when the kind is a tree or plant.
+## The material of a kind: a real model brings its own.
 func prop_material(kind: String) -> Material:
 	if PremiumMeshes.has_kind(kind):
 		return PremiumMeshes.get_material(kind)
-	if not SWAY.has(kind):
-		return KitMeshes.plain_material()
-	var key := "sway_" + kind
-	if not _shader_cache.has(key):
-		var material := ShaderMaterial.new()
-		material.shader = _shader("sway", SWAY_SHADER)
-		material.set_shader_parameter("sway", float(SWAY[kind][0]))
-		material.set_shader_parameter("height", float(SWAY[kind][1]))
-		_shader_cache[key] = material
-	return _shader_cache[key]
-
-
-static func _shader(key: String, code: String) -> Shader:
-	if not _shader_cache.has(key):
-		var shader := Shader.new()
-		shader.code = code
-		_shader_cache[key] = shader
-	return _shader_cache[key]
+	if NatureMeshes.has_alias(kind):
+		return NatureMeshes.alias_material(kind)
+	return KitMeshes.plain_material()
 
 
 ## A VillageMeshes plant or a premium village model ("house_tin", "mosque",
@@ -458,6 +368,15 @@ func add_village(kind: String, pos: Vector3, s: float = 1.0, rot_y: float = 0.0,
 	kind = PremiumMeshes.variant(kind, pos)
 	node.mesh = VillageMeshes.get_mesh(kind)
 	node.material_override = prop_material(kind)
+	_place(node, pos, s, rot_y, parent)
+	return node
+
+
+## A plant or rock of the nature set ("mango", "bush_pink", "reed", ...).
+func add_nature(kind: String, pos: Vector3, s: float = 1.0, rot_y: float = 0.0, parent: Node3D = null) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = NatureMeshes.get_mesh(kind)
+	node.material_override = NatureMeshes.plant_material()
 	_place(node, pos, s, rot_y, parent)
 	return node
 
@@ -504,6 +423,7 @@ func add_doel(pos: Vector3, s: float = 1.0, rot_y: float = 0.0, parent: Node3D =
 		return add_mesh(Props3D.doel(), pos, s, rot_y, parent)
 	var node := packed.instantiate() as Node3D
 	_place(node, pos, s, rot_y, parent)
+	add_blob_shadow(node, 0.085 * s)
 	return node
 
 
@@ -539,6 +459,7 @@ func add_hero(pos: Vector3, rot_y: float = 0.0, anims: Array[String] = ["Idle"],
 	var player_profile: Dictionary = ThemeRegistryScript.get_profile().get("player", {})
 	_place(hero, pos, float(player_profile.get("visual_scale", 0.44)) * s, rot_y, null)
 	play_anim(hero, anims)
+	add_blob_shadow(hero, 0.42 * s)
 	return hero
 
 
@@ -581,11 +502,9 @@ func unbob(node: Node3D) -> void:
 			_bobbers.remove_at(i)
 
 
-## A soft round bush (instead of the kit bushes, which need the painted
-## shader to look round).
-func add_bush(pos: Vector3, s: float = 1.0, color: Color = Color("3E8E41"), parent: Node3D = null) -> MeshInstance3D:
-	var node := add_mesh(Props3D.round_bush(color, int(absf(pos.x * 7.0 + pos.z * 3.0)) % 5), pos, s, randf() * TAU, parent)
-	return node
+## A leafy bush.
+func add_bush(pos: Vector3, s: float = 1.0, _color: Color = Color("3E8E41"), parent: Node3D = null) -> MeshInstance3D:
+	return add_nature("bush", pos, s, pos.x * 1.7 + pos.z, parent)
 
 
 ## A few soft clouds far away.

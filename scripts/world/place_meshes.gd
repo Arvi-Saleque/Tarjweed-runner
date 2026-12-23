@@ -19,17 +19,18 @@ extends RefCounted
 const VM = preload("res://scripts/world/village_meshes.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 
 const KINDS: Array[String] = [
 	"ghat_steps", "jetty", "lift_net", "tea_stall", "kash", "hyacinth", "sail_boat",
 	"tea_terrace_a", "tea_terrace_b", "shade_tree", "tea_hill",
-	"jhau", "umbrella", "sea_boat", "shells", "crab", "surf",
+	"jhau", "umbrella", "sea_boat", "shells", "crab", 
 	"stall", "stall_b", "stall_c", "stall_lights", "wheel_stand", "wheel", "bulbs", "flags", "balloons", "lantern",
 ]
 ## Kinds drawn with the unshaded glow material.
 const GLOW_KINDS: Array[String] = ["stall_lights", "bulbs", "lantern"]
 ## Kinds that lie flat and never cast shadows.
-const NO_SHADOW_KINDS: Array[String] = ["hyacinth", "shells", "crab", "surf", "stall_lights", "bulbs", "lantern", "flags"]
+const NO_SHADOW_KINDS: Array[String] = ["hyacinth", "shells", "crab",  "stall_lights", "bulbs", "lantern", "flags"]
 ## Big kinds that should be seen from far away.
 const FAR_KINDS: Array[String] = ["tea_hill", "jhau", "shade_tree", "wheel_stand", "sail_boat", "tea_terrace_a", "tea_terrace_b"]
 
@@ -89,6 +90,8 @@ static func has_kind(kind: String) -> bool:
 static func get_mesh(kind: String) -> ArrayMesh:
 	if PremiumMeshes.has_kind(kind):
 		return PremiumMeshes.get_mesh(kind)
+	if NatureMeshes.has_alias(kind):
+		return NatureMeshes.get_alias(kind)
 	if _meshes.has(kind):
 		return _meshes[kind]
 	var st := SurfaceTool.new()
@@ -96,18 +99,8 @@ static func get_mesh(kind: String) -> ArrayMesh:
 	st.set_smooth_group(-1)
 	match kind:
 		"lift_net": _build_lift_net(st)
-		"kash": _build_kash(st)
-		"hyacinth": _build_hyacinth(st)
-		"tea_terrace_a": _build_tea_terrace(st, 11)
-		"tea_terrace_b": _build_tea_terrace(st, 37)
-		"shade_tree": _build_shade_tree(st)
-		"tea_hill": _build_tea_hill(st)
-		"jhau": _build_jhau(st)
-		"umbrella": _build_umbrella(st)
-		"sea_boat": _build_sea_boat(st)
 		"shells": _build_shells(st)
 		"crab": _build_crab(st)
-		"surf": _build_surf(st)
 		"stall_lights": _build_stall_lights(st)
 		"bulbs": _build_bulbs(st)
 		"balloons": _build_balloons(st)
@@ -161,186 +154,13 @@ static func _build_lift_net(st: SurfaceTool) -> void:
 	VM._stick(st, Vector3(0.0, 0.0, -0.4), Vector3(0.0, 1.5, -0.2), 0.06, BAMBOO_DARK)
 
 
-## Kash flowers (kash phul): a clump of tall grass with white plumes.
-static func _build_kash(st: SurfaceTool) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 91
-	for i in 9:
-		var a: float = TAU * float(i) / 9.0 + rng.randf_range(-0.3, 0.3)
-		var lean := Vector3(cos(a), 0.0, sin(a)) * rng.randf_range(0.15, 0.45)
-		var base := Vector3(cos(a) * 0.12, 0.0, sin(a) * 0.12)
-		var top: Vector3 = base + lean + Vector3(0.0, rng.randf_range(1.2, 1.7), 0.0)
-		VM._stick(st, base, top, 0.015, KASH_STEM)
-		# Plume: a soft white tuft leaning further out.
-		VM._clump(st, top + lean * 0.3 + Vector3(0.0, 0.18, 0.0), Vector3(0.09, 0.26, 0.09), KASH_FLOWER, KASH_FLOWER.darkened(0.08), 5 + i, 5, 3)
-	for i in 6:
-		var a: float = TAU * float(i) / 6.0
-		VM._leaf(st, Vector3.ZERO, a, 0.8, 0.9, 0.5, 0.05, 0.2, KASH_STEM.darkened(0.2), KASH_STEM, 3)
-
-
-## Water hyacinth (kochuripana): a floating mat of round leaves with a few
-## pale purple flower spikes.
-static func _build_hyacinth(st: SurfaceTool) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 17
-	for i in 10:
-		var c := Vector3(rng.randf_range(-0.9, 0.9), 0.04, rng.randf_range(-0.6, 0.6))
-		var r: float = rng.randf_range(0.16, 0.24)
-		var ring := VM._ring(c, r, 6, rng.randf() * TAU)
-		VM._cap(st, ring, c + Vector3(0.0, 0.12, 0.0), HYACINTH_LEAF if i % 2 == 0 else HYACINTH_LEAF.lightened(0.15))
-	for i in 3:
-		var base := Vector3(rng.randf_range(-0.6, 0.6), 0.1, rng.randf_range(-0.4, 0.4))
-		VM._stick(st, base, base + Vector3(0.0, 0.35, 0.0), 0.015, HYACINTH_LEAF)
-		VM._clump(st, base + Vector3(0.0, 0.42, 0.0), Vector3(0.07, 0.12, 0.07), HYACINTH_FLOWER, HYACINTH_FLOWER.darkened(0.15), 3 + i, 5, 3)
-
-
 # =============================================================================
 # TEA GARDEN
 # =============================================================================
 
-## A terraced hillside of tea, TERRACE_LENGTH along local Z (from 0 to -10)
-## and rising away from the road along local +X: soil steps, each with a row
-## of round-topped tea bushes clipped to waist height.
-static func _build_tea_terrace(st: SurfaceTool, seed_value: int) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var length: float = TERRACE_LENGTH
-	for i in TERRACE_ROWS:
-		var x0: float = float(i) * TERRACE_STEP_X
-		var x1: float = x0 + TERRACE_STEP_X
-		var y: float = float(i) * TERRACE_STEP_Y
-		# Riser (front of the step) and the flat soil top.
-		if i > 0:
-			VM._quad(st, Vector3(x0, y - TERRACE_STEP_Y, 0.0), Vector3(x0, y - TERRACE_STEP_Y, -length), Vector3(x0, y, -length), Vector3(x0, y, 0.0), TEA_SOIL)
-		VM._quad(st, Vector3(x0, y, 0.0), Vector3(x0, y, -length), Vector3(x1, y, -length), Vector3(x1, y, 0.0), TEA_SOIL_TOP)
-		# A row of bushes: overlapping clumps along the row.
-		var bushes: int = 5
-		for b in bushes:
-			var z: float = -length * (float(b) + 0.5) / float(bushes) + rng.randf_range(-0.2, 0.2)
-			var top: Color = TEA_TOP.lerp(TEA_TOP.lightened(0.12), rng.randf())
-			VM._clump(st, Vector3(x0 + TERRACE_STEP_X * 0.45, y + 0.45, z), Vector3(0.85, 0.45, 1.25), top, TEA_SIDE, seed_value + i * 7 + b, 6, 3)
-	# Back face so the terraces don't look hollow from far.
-	var back_x: float = float(TERRACE_ROWS) * TERRACE_STEP_X
-	var back_y: float = float(TERRACE_ROWS - 1) * TERRACE_STEP_Y
-	VM._quad(st, Vector3(back_x, 0.0, 0.0), Vector3(back_x, 0.0, -length), Vector3(back_x, back_y, -length), Vector3(back_x, back_y, 0.0), TEA_SOIL)
-
-
-## Shade tree of the tea garden: a tall pale trunk and a wide, flat, airy
-## crown (like the koroi trees in Sylhet), about 9 m tall.
-static func _build_shade_tree(st: SurfaceTool) -> void:
-	var profile: Array[Vector2] = [Vector2(0.0, 0.2), Vector2(3.0, 0.16), Vector2(6.0, 0.13), Vector2(7.6, 0.10)]
-	VM._trunk(st, profile, SHADE_BARK, SHADE_BARK.darkened(0.12))
-	VM._stick(st, Vector3(0.0, 6.2, 0.0), Vector3(1.8, 7.8, 0.4), 0.08, SHADE_BARK)
-	VM._stick(st, Vector3(0.0, 6.0, 0.0), Vector3(-1.6, 7.6, -0.6), 0.08, SHADE_BARK)
-	VM._clump(st, Vector3(0.0, 8.2, 0.0), Vector3(3.6, 0.8, 3.2), SHADE_LEAF_TOP, SHADE_LEAF_BOTTOM, 23, 9, 3)
-	VM._clump(st, Vector3(2.0, 8.0, 0.8), Vector3(1.8, 0.6, 1.6), SHADE_LEAF_TOP, SHADE_LEAF_BOTTOM, 29, 7, 3)
-	VM._clump(st, Vector3(-1.8, 7.9, -0.9), Vector3(1.8, 0.6, 1.6), SHADE_LEAF_TOP, SHADE_LEAF_BOTTOM, 31, 7, 3)
-
-
-## A far tea hill: a soft mound about 40 m wide and 14 m tall, striped with
-## light and dark green rows of tea that follow the slope.
-static func _build_tea_hill(st: SurfaceTool) -> void:
-	var lon: int = 14
-	var lat: int = 9
-	var rx: float = 22.0
-	var rz: float = 16.0
-	var h: float = 14.0
-	var rows: Array = []
-	for j in lat:
-		var t: float = float(j) / float(lat - 1)
-		var r: float = cos(t * PI * 0.5)
-		var y: float = sin(t * PI * 0.5) * h
-		var row: Array[Vector3] = []
-		for i in lon:
-			var a: float = TAU * float(i) / float(lon)
-			var wobble: float = 1.0 + 0.06 * sin(float(i) * 2.3 + float(j))
-			row.append(Vector3(cos(a) * rx * r * wobble, y, sin(a) * rz * r * wobble))
-		rows.append(row)
-	for j in lat - 1:
-		var lower: Array = rows[j]
-		var upper: Array = rows[j + 1]
-		var color: Color = HILL_LIGHT if j % 2 == 0 else HILL_DARK
-		for i in lon:
-			var n: int = (i + 1) % lon
-			VM._quad(st, lower[i], lower[n], upper[n], upper[i], color)
-
-
 # =============================================================================
 # SEA BEACH
 # =============================================================================
-
-## Jhau (casuarina) tree: a thin trunk and a tall, narrow, feathery crown of
-## stacked dark-green cones, about 10 m tall.
-static func _build_jhau(st: SurfaceTool) -> void:
-	var profile: Array[Vector2] = [Vector2(0.0, 0.16), Vector2(4.0, 0.12), Vector2(8.5, 0.06)]
-	VM._trunk(st, profile, JHAU_BARK, JHAU_BARK.darkened(0.1))
-	var tiers: int = 5
-	for i in tiers:
-		var t: float = float(i) / float(tiers - 1)
-		var y: float = lerpf(3.2, 8.6, t)
-		var r: float = lerpf(1.7, 0.5, t)
-		var ring := VM._ring(Vector3(0.0, y, 0.0), r, 7, float(i) * 0.4)
-		VM._cap(st, ring, Vector3(0.0, y + lerpf(2.4, 1.6, t), 0.0), JHAU_TOP.lerp(JHAU_BOTTOM, 1.0 - t * 0.6))
-		VM._cap(st, ring, Vector3(0.0, y - 0.6, 0.0), JHAU_BOTTOM)
-
-
-## Beach umbrella with two chairs under it. Origin at the pole's foot.
-static func _build_umbrella(st: SurfaceTool) -> void:
-	VM._stick(st, Vector3(0.0, 0.0, 0.0), Vector3(0.08, 2.3, 0.0), 0.03, Color(0.9, 0.9, 0.9))
-	var segments: int = 8
-	var apex := Vector3(0.08, 2.55, 0.0)
-	for k in segments:
-		var a0: float = TAU * float(k) / float(segments)
-		var a1: float = TAU * float(k + 1) / float(segments)
-		var p0 := Vector3(cos(a0) * 1.5 + 0.08, 2.0, sin(a0) * 1.5)
-		var p1 := Vector3(cos(a1) * 1.5 + 0.08, 2.0, sin(a1) * 1.5)
-		VM._tri(st, p0, p1, apex, UMBRELLA_COLORS[k % 2 if k % 4 < 2 else 2 + k % 2])
-	# Two low chairs facing local +Z.
-	for x: float in [-0.6, 0.6]:
-		VM._quad(st, Vector3(x - 0.25, 0.25, 0.2), Vector3(x + 0.25, 0.25, 0.2), Vector3(x + 0.25, 0.25, 0.8), Vector3(x - 0.25, 0.25, 0.8), UMBRELLA_COLORS[1])
-		VM._quad(st, Vector3(x - 0.25, 0.25, 0.2), Vector3(x + 0.25, 0.25, 0.2), Vector3(x + 0.25, 0.75, 0.0), Vector3(x - 0.25, 0.75, 0.0), UMBRELLA_COLORS[1].darkened(0.1))
-		for dx: float in [-0.22, 0.22]:
-			VM._stick(st, Vector3(x + dx, 0.0, 0.25), Vector3(x + dx, 0.25, 0.25), 0.015, WOOD)
-			VM._stick(st, Vector3(x + dx, 0.0, 0.75), Vector3(x + dx, 0.25, 0.75), 0.015, WOOD)
-
-
-## Painted sea fishing boat drawn up on the sand: a high curved prow and
-## stern, blue hull with yellow and red bands. Along local X.
-static func _build_sea_boat(st: SurfaceTool) -> void:
-	var length: float = 7.0
-	var beam: float = 0.95
-	var sections: int = 14
-	var prev: Array[Vector3] = []
-	for i in sections + 1:
-		var t: float = float(i) / float(sections)
-		var x: float = (t - 0.5) * length
-		var e: float = absf(2.0 * t - 1.0)
-		var half_w: float = beam * pow(sin(PI * t), 0.7)
-		var rim_y: float = 0.9 + 1.4 * pow(e, 4.0)
-		var keel_y: float = 0.0 + 0.6 * pow(e, 2.5)
-		var mid_y: float = lerpf(keel_y, rim_y, 0.55)
-		var section: Array[Vector3] = [
-			Vector3(x, rim_y, -half_w),
-			Vector3(x, mid_y, -half_w * 0.9),
-			Vector3(x, keel_y, 0.0),
-			Vector3(x, mid_y, half_w * 0.9),
-			Vector3(x, rim_y, half_w),
-		]
-		if i > 0:
-			for j in 4:
-				var color: Color = SEA_BOAT_BAND if j == 0 or j == 3 else SEA_BOAT_HULL
-				if i % 4 == 0 and (j == 0 or j == 3):
-					color = SEA_BOAT_RED
-				VM._quad(st, prev[j], section[j], section[j + 1], prev[j + 1], color)
-		prev = section
-	for x: float in [-1.8, 0.0, 1.8]:
-		VM._box(st, Vector3(x, 0.75, 0.0), Vector3(0.25, 0.06, beam * 1.6), WOOD_LIGHT, WOOD_LIGHT)
-	# A small flag on a stick at the prow.
-	VM._stick(st, Vector3(3.3, 2.0, 0.0), Vector3(3.3, 3.0, 0.0), 0.02, WOOD)
-	VM._tri(st, Vector3(3.3, 3.0, 0.0), Vector3(3.3, 2.65, 0.0), Vector3(3.8, 2.85, 0.0), SEA_BOAT_RED)
-	# Rolled net on board.
-	VM._blob(st, Vector3(-0.9, 0.9, 0.0), Vector3(0.5, 0.25, 0.4), NET)
-
 
 ## A few sea shells and a starfish on the sand.
 static func _build_shells(st: SurfaceTool) -> void:
@@ -370,23 +190,6 @@ static func _build_crab(st: SurfaceTool) -> void:
 		VM._blob(st, Vector3(0.16, 0.07, side * 0.09), Vector3(0.05, 0.03, 0.04), CRAB_RED.lightened(0.1))
 	for z: float in [-0.03, 0.03]:
 		VM._stick(st, Vector3(0.08, 0.08, z), Vector3(0.1, 0.13, z), 0.006, Color(0.1, 0.1, 0.1))
-
-
-## Surf foam: a long wavy white band lying on the water, 20 m along local Z.
-static func _build_surf(st: SurfaceTool) -> void:
-	var steps: int = 20
-	var prev_a := Vector3.ZERO
-	var prev_b := Vector3.ZERO
-	for i in steps + 1:
-		var z: float = -20.0 * float(i) / float(steps)
-		var wave: float = sin(float(i) * 0.9) * 0.35 + sin(float(i) * 2.1) * 0.15
-		var width: float = 0.5 + 0.25 * sin(float(i) * 1.7)
-		var a := Vector3(wave - width, 0.0, z)
-		var b := Vector3(wave + width, 0.0, z)
-		if i > 0:
-			VM._quad(st, prev_a, a, b, prev_b, FOAM)
-		prev_a = a
-		prev_b = b
 
 
 # =============================================================================

@@ -18,10 +18,10 @@ extends RefCounted
 const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
 const VillageMeshes = preload("res://scripts/world/village_meshes.gd")
 const UiThemeAssets = preload("res://scripts/ui/ui_theme_assets.gd")
-const NatureFX = preload("res://scripts/world/nature_fx.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
+## Wet tidal mud (NatureMeshes.LANDS order).
+const MUD_LOOK := [Color(0.13, 0.17, 0.14), Color(0.25, 0.30, 0.23), Color(0.22, 0.38, 0.15), Color(0.13, 0.17, 0.14), Color(0.25, 0.30, 0.23), 0.9]
 
-const MUD_COLOR: Color = Color(0.32, 0.27, 0.20)
-const CREEK_COLOR: Color = Color(0.25, 0.34, 0.27)
 const MUD_X_MIN: float = 4.15
 const MUD_X_MAX: float = 44.0
 const MUD_Y: float = 0.006
@@ -85,8 +85,6 @@ const TREE_RADIUS: Dictionary = {
 	"keora": 2.0,
 }
 
-static var _mud_material: StandardMaterial3D = null
-static var _creek_material: StandardMaterial3D = null
 static var _planes: Dictionary = {}
 static var _sign_font: Font = null
 
@@ -221,24 +219,16 @@ static func _rect(x_a: float, x_b: float, z_a: float, z_b: float) -> Rect2:
 static func _add_ground(root: Node3D, side: float, chunk_length: float) -> void:
 	var mud := MeshInstance3D.new()
 	mud.name = "Mud"
-	mud.mesh = _get_plane(MUD_X_MAX - MUD_X_MIN, chunk_length, _get_mud_material(), "mud")
+	mud.mesh = _get_plane(MUD_X_MAX - MUD_X_MIN, chunk_length, NatureMeshes.make_land(MUD_LOOK), "mud")
 	mud.position = Vector3(side * (MUD_X_MIN + MUD_X_MAX) * 0.5, MUD_Y, -chunk_length * 0.5)
 	mud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Medium/High: painted wet mud with shiny puddles (NatureFX).
-	var mud_fx: Material = NatureFX.get_mud_material()
-	if mud_fx != null:
-		mud.material_override = mud_fx
 	root.add_child(mud)
 
 	var creek := MeshInstance3D.new()
 	creek.name = "Creek"
-	creek.mesh = _get_plane(CREEK_X_MAX - CREEK_X_MIN, chunk_length, _get_creek_material(), "creek")
+	creek.mesh = _get_plane(CREEK_X_MAX - CREEK_X_MIN, chunk_length, NatureMeshes.run_water("creek"), "creek")
 	creek.position = Vector3(side * (CREEK_X_MIN + CREEK_X_MAX) * 0.5, CREEK_Y, -chunk_length * 0.5)
 	creek.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Medium/High: slowly flowing, rippling creek water (NatureFX).
-	var creek_fx: Material = NatureFX.get_water_material("creek")
-	if creek_fx != null:
-		creek.material_override = creek_fx
 	root.add_child(creek)
 
 
@@ -292,18 +282,3 @@ static func _get_plane(width: float, depth: float, material: Material, tag: Stri
 	return plane
 
 
-static func _get_mud_material() -> StandardMaterial3D:
-	if _mud_material == null:
-		_mud_material = StandardMaterial3D.new()
-		_mud_material.albedo_color = MUD_COLOR
-		_mud_material.roughness = 0.55
-	return _mud_material
-
-
-static func _get_creek_material() -> StandardMaterial3D:
-	if _creek_material == null:
-		_creek_material = StandardMaterial3D.new()
-		_creek_material.albedo_color = CREEK_COLOR
-		_creek_material.roughness = 0.08
-		_creek_material.metallic_specular = 0.7
-	return _creek_material

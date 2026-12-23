@@ -7,7 +7,8 @@ const DecorationSpawnerScript = preload("res://scripts/world/decoration_spawner.
 const CoinPatternScript = preload("res://scripts/world/coin_pattern.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const VillageSceneryScript = preload("res://scripts/world/village_scenery.gd")
-const NatureFX = preload("res://scripts/world/nature_fx.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
+const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
 const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const WaterPlaces = preload("res://scripts/world/water_places.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
@@ -22,6 +23,8 @@ static var _shared_meshes: Dictionary = {}
 
 var chunk_index: int = 0
 var chunk_length: float = 20.0
+## Where the grass takes over from the earth road (|x|, metres).
+const ROAD_EDGE: float = 3.9
 var path_width: float = 8.0
 var is_safe: bool = false
 var _generator: Node3D = null  # Reference to WorldGenerator for shared resources
@@ -69,10 +72,8 @@ func _create_ground() -> void:
 	# Visual mesh
 	var road := _get_box(Vector3(path_width, 0.2, chunk_length))
 	var road_at := Vector3(0, -0.1, -chunk_length / 2.0)
-	# Medium/High nature: a hand-painted earth village road (NatureFX).
-	var road_material: Material = NatureFX.get_road_material()
-	if road_material == null:
-		road_material = _get_chunk_ground_material()
+	# The earth road of this place; it melts into the land beside it.
+	var road_material: Material = NatureMeshes.land_material(_land(), ROAD_EDGE) if not _is_cyber_theme() else _get_chunk_ground_material()
 
 	# Adventure modes: the boat floats on a canal or the haor, the car
 	# drives Marine Drive's paved road (AdventureMode).
@@ -325,21 +326,23 @@ func _create_cyber_track_accents() -> void:
 				add_child(node)
 
 
+## Whose earth this chunk has (NatureMeshes.LANDS).
+func _land() -> String:
+	if SundarbansZone.is_zone(chunk_index):
+		return "sundarbans"
+	var place: String = ScenePlace.current_place()
+	return place if NatureMeshes.LANDS.has(place) else "village"
+
+
 func _create_side_terrain() -> void:
 	if not _generator:
 		return
 	var terrain_width: float = 40.0
-	var material: Material = _generator.get("grass_material")
-	# Medium/High nature: hand-painted grass (NatureFX).
-	var grass_fx: Material = NatureFX.get_grass_material()
-	# Letters places: sand at the beach, earth at the fair (ScenePlace).
-	var place_ground: Material = NatureFX.get_place_ground_material(ScenePlace.current_place())
-	if place_ground != null:
-		grass_fx = place_ground
+	var material: Material = NatureMeshes.land_material(_land(), 0.0 if AdventureMode.paved_road() else ROAD_EDGE)
+	if ScenePlace.is_water_place():
+		material = NatureMeshes.land_material(_land())
 	if ScenePlace.current_place() == ScenePlace.PLACE_HAOR:
-		grass_fx = WaterPlaces.water_material(ScenePlace.PLACE_HAOR)
-	if grass_fx != null:
-		material = grass_fx
+		material = WaterPlaces.water_material(ScenePlace.PLACE_HAOR)
 	var x := path_width / 2.0 + terrain_width / 2.0
 	_put(_get_box(Vector3(terrain_width, 0.18, chunk_length)), material,
 		[Vector3(-x, -0.11, -chunk_length / 2.0), Vector3(x, -0.11, -chunk_length / 2.0)])
@@ -348,8 +351,8 @@ func _create_side_terrain() -> void:
 func _create_path_edges() -> void:
 	if not _generator:
 		return
-	if ScenePlace.is_water_place():
-		return
+	if not _is_cyber_theme() and not AdventureMode.paved_road():
+		return   # no hard line: the road ends in ragged grass
 	_put(_get_box(Vector3(0.15, 0.24, chunk_length)), _generator.get("path_edge_material"),
 		[Vector3(-path_width / 2.0, -0.08, -chunk_length / 2.0), Vector3(path_width / 2.0, -0.08, -chunk_length / 2.0)])
 

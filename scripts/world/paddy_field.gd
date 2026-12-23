@@ -8,13 +8,14 @@ extends RefCounted
 ## Cost is kept low for phones:
 ## - every mesh, material and rice MultiMesh is built once and shared by all chunks,
 ## - one ridge mesh per side (vertex colours, one draw call),
-## - one rice MultiMesh per plot, hidden beyond a short distance,
-## - Low graphics draws flat coloured plots with no rice at all,
+## - rice stands in rows (NatureMeshes), one draw per crop for all fields,
+##   hidden beyond a short distance,
 ## - nothing here casts shadows or has collision.
 
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
 
 const FIELD_X_MIN: float = 5.4
@@ -25,7 +26,6 @@ const RIDGE_HEIGHT: float = 0.20
 const RIDGE_SINK: float = 0.06
 const BASE_TOP_Y: float = 0.03
 const BASE_THICKNESS: float = 0.06
-const RICE_VARIANTS: int = 2
 
 ## Crop colours: young green, deep green, ripening gold.
 const CROP_COLORS: Array[Color] = [
@@ -36,22 +36,21 @@ const CROP_COLORS: Array[Color] = [
 const CROP_WEIGHTS: Array[float] = [0.30, 0.42, 0.28]
 const FLOODED_CHANCE: float = 0.24
 const WATER_COLOR: Color = Color(0.36, 0.52, 0.49)
-const RIDGE_SIDE_COLOR: Color = Color(0.46, 0.34, 0.22)
+const RIDGE_SIDE_COLOR: Color = Color(0.60, 0.46, 0.31)
 const RIDGE_TOP_COLOR: Color = Color(0.40, 0.60, 0.22)
 
-## Rice spacing (x, z) in metres and how far away rice is still drawn.
+## The model of each crop, and how far away it is still drawn.
+const CROP_MODELS: Array[String] = ["rice_a", "rice_a", "rice_b"]
 const RICE_DENSITY: Dictionary = {
-	"low": {"spacing": Vector2.ZERO, "range": 0.0},
-	"medium": {"spacing": Vector2(0.80, 0.72), "range": 55.0},
-	"high": {"spacing": Vector2(0.54, 0.50), "range": 75.0},
+	"low": {"range": 48.0},
+	"medium": {"range": 65.0},
+	"high": {"range": 85.0},
 }
 
 static var _ridge_mesh: ArrayMesh = null
 static var _ridge_material: StandardMaterial3D = null
-static var _rice_tuft_mesh: ArrayMesh = null
 static var _rice_material: StandardMaterial3D = null
 static var _base_meshes: Dictionary = {}
-static var _rice_multimeshes: Dictionary = {}
 
 
 ## Whether this side of this chunk is a rice field. Every few chunks one side
@@ -127,21 +126,21 @@ static func _add_plot(root: Node3D, center_z: float, plot_length: float, crop_id
 	batch.call("add", chunk, _get_base_mesh(plot_size, crop_idx, flooded, level), water_material, false,
 		[root.transform * Transform3D(Basis.IDENTITY, Vector3(center_x, BASE_TOP_Y - BASE_THICKNESS * 0.5, center_z))])
 
-	var spacing: Vector2 = density.get("spacing", Vector2.ZERO)
-	if spacing == Vector2.ZERO:
-		return
-
-	var rice := MultiMeshInstance3D.new()
-	rice.name = "Rice"
-	rice.multimesh = _get_rice_multimesh(plot_size, spacing, crop_idx, flooded, randi() % RICE_VARIANTS)
-	rice.position = Vector3(center_x, BASE_TOP_Y, center_z)
-	rice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rice.visibility_range_end = float(density.get("range", 60.0))
-	# Medium/High: the rice sways and gusts roll across the field (NatureFX).
-	var rice_material: Material = NatureFX.get_rice_material()
-	if rice_material != null:
-		rice.material_override = rice_material
-	root.add_child(rice)
+	# Rows of rice, the same few models for every field in sight (WorldBatch).
+	var crop: String = CROP_MODELS[crop_idx]
+	if crop_idx == 1 and posmod(int(chunk.get("chunk_index")) * 3 + int(center_z), 4) == 0:
+		crop = "mustard"
+	var places: Array = []
+	var colors: Array = []
+	var height: float = 0.55 if flooded else (0.8 if crop_idx == 0 else 1.05)
+	for i in 4:
+		for k in 5:
+			var at := Vector3(center_x + (float(i) - 1.5) * plot_size.x / 4.0, BASE_TOP_Y, center_z + (float(k) - 2.0) * plot_size.y / 5.0)
+			# Rows look across the road; every other bed is turned round.
+			places.append(root.transform * Transform3D(Basis(Vector3.UP, PI * float((i + k) % 2)).scaled(Vector3(0.94, height, 1.0)), at))
+			var shade: float = 0.90 + 0.10 * float((i * 5 + k * 3) % 4) / 3.0
+			colors.append(Color(shade, shade, shade))
+	batch.call("add", chunk, NatureMeshes.scaled(crop, 1.0), null, false, places, colors, float(density.get("range", 60.0)))
 
 
 # --- Shared resources ---
@@ -210,10 +209,8 @@ static func _get_base_mesh(size: Vector2, crop_idx: int, flooded: bool, level: S
 		material.albedo_color = WATER_COLOR
 		material.roughness = 0.12
 	else:
-		# With rice on top the ground shows only between the plants, so it is
-		# darker; on Low the plot itself carries the crop colour.
-		var darken: float = 0.12 if level == "low" else 0.40
-		material.albedo_color = CROP_COLORS[crop_idx].darkened(darken)
+		# The earth shows only between the rows.
+		material.albedo_color = CROP_COLORS[crop_idx].darkened(0.45)
 		material.roughness = 0.95
 
 	var mesh := BoxMesh.new()
@@ -221,84 +218,6 @@ static func _get_base_mesh(size: Vector2, crop_idx: int, flooded: bool, level: S
 	mesh.material = material
 	_base_meshes[key] = mesh
 	return mesh
-
-
-static func _get_rice_multimesh(size: Vector2, spacing: Vector2, crop_idx: int, flooded: bool, variant: int) -> MultiMesh:
-	var key: String = "%d_%s_%.2f_%d" % [crop_idx, "water" if flooded else "dry", spacing.x, variant]
-	if _rice_multimeshes.has(key):
-		return _rice_multimeshes[key]
-
-	# Young rice in flooded plots is planted wider apart and is shorter.
-	var step: Vector2 = spacing * (1.35 if flooded else 1.0)
-	var height_scale: float = 0.62 if flooded else (1.12 if crop_idx == 2 else 1.0)
-	var cols: int = maxi(1, int(floor((size.x - 0.3) / step.x)))
-	var rows: int = maxi(1, int(floor((size.y - 0.3) / step.y)))
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(key)
-
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.mesh = _get_rice_tuft_mesh()
-	multimesh.instance_count = cols * rows
-
-	var start := Vector2(-float(cols - 1) * step.x * 0.5, -float(rows - 1) * step.y * 0.5)
-	var base_color: Color = CROP_COLORS[crop_idx]
-	var idx: int = 0
-	for row in rows:
-		for col in cols:
-			var pos := Vector3(
-				start.x + float(col) * step.x + rng.randf_range(-0.08, 0.08),
-				0.0,
-				start.y + float(row) * step.y + rng.randf_range(-0.06, 0.06)
-			)
-			var s: float = rng.randf_range(0.85, 1.15)
-			var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s * height_scale * rng.randf_range(0.9, 1.12), s))
-			multimesh.set_instance_transform(idx, Transform3D(basis, pos))
-			var shade: float = rng.randf_range(-0.07, 0.07)
-			multimesh.set_instance_color(idx, Color(
-				clampf(base_color.r + shade, 0.0, 1.0),
-				clampf(base_color.g + shade, 0.0, 1.0),
-				clampf(base_color.b + shade * 0.5, 0.0, 1.0)
-			))
-			idx += 1
-
-	_rice_multimeshes[key] = multimesh
-	return multimesh
-
-
-## One rice clump: seven thin blades fanning out from the centre.
-static func _get_rice_tuft_mesh() -> ArrayMesh:
-	if _rice_tuft_mesh != null:
-		return _rice_tuft_mesh
-
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var blade_count: int = 7
-	for blade in blade_count:
-		var angle: float = float(blade) / float(blade_count) * TAU + 0.35 * float(blade % 2)
-		var dir := Vector3(cos(angle), 0.0, sin(angle))
-		var side := Vector3(-dir.z, 0.0, dir.x)
-		var lean: float = 0.10 + 0.06 * float(blade % 3)
-		var height: float = 0.40 + 0.05 * float((blade * 5) % 3)
-		var base_width: float = 0.035
-		var tip := dir * lean + Vector3(0.0, height, 0.0)
-		# Soft upward normals make the clump read as one shape in the light.
-		var normal := (Vector3.UP * 0.8 + dir * 0.2).normalized()
-		st.set_normal(normal)
-		st.set_color(Color(0.62, 0.62, 0.62))
-		st.add_vertex(side * base_width)
-		st.set_normal(normal)
-		st.set_color(Color(0.62, 0.62, 0.62))
-		st.add_vertex(-side * base_width)
-		st.set_normal(normal)
-		st.set_color(Color(1.0, 1.0, 1.0))
-		st.add_vertex(tip)
-
-	_rice_tuft_mesh = st.commit()
-	_rice_tuft_mesh.surface_set_material(0, _get_rice_material())
-	return _rice_tuft_mesh
 
 
 static func _get_rice_material() -> StandardMaterial3D:

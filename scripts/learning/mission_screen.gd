@@ -1071,17 +1071,7 @@ func _open_party(pieces: Array[String]) -> void:
 	st.call("look", Vector3(0.0, 3.8, 11.0), Vector3(0.8, 2.4, -0.5), 44.0)
 	st.call("set_mood", "morning")
 	st.call("add_ground", Color("7CBF50"))
-	var yard := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 0.5
-	disc.bottom_radius = 0.5
-	disc.height = 0.02
-	disc.radial_segments = 28
-	yard.mesh = disc
-	yard.scale = Vector3(13.0, 1.0, 6.0)
-	yard.position = Vector3(0.5, 0.005, 0.6)
-	yard.material_override = st.call("plain", Color("E0C895"))
-	st.world.add_child(yard)
+	st.call("add_patch", Vector3(0.5, 0, 0.6), Vector2(13.0, 6.0))
 	st.call("add_village", "house_tin", Vector3(-6.5, 0, -6.0), 0.95, 0.4)
 	st.call("add_village", "house_mud", Vector3(6.8, 0, -7.0), 0.9, -0.3)
 	st.call("add_village", "mango", Vector3(-10.0, 0, -2.5), 1.0)

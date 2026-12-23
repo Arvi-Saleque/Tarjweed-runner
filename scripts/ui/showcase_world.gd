@@ -13,6 +13,7 @@ extends Node3D
 ## for ever without new nodes.
 
 const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
 const RoadFX = preload("res://scripts/world/road_fx.gd")
 const JumpingFish = preload("res://scripts/world/jumping_fish.gd")
@@ -39,8 +40,6 @@ const SHOTS := {
 const COL_GRASS := Color("6DB34A")
 ## Only these kinds cast sun shadows in the picture.
 const SHADOW_KINDS: Array[String] = ["kit_palm_tall", "kit_palm_bend", "kit_palm_short", "kit_round_tree_a", "kit_round_tree_b", "kit_bush_b", "kit_bush_leafy"]
-const COL_SAND := Color("D2B886")
-const COL_LANE := Color("C9A272")
 
 var mode: String = ""
 var _scroller: Node3D
@@ -64,6 +63,9 @@ func _ready() -> void:
 	add_child(_camera)
 
 
+var _lands: Array = []   # ground materials that slide with the scroller
+
+
 ## Builds the diorama for "car", "bike", "boat" or "runner".
 func show_mode(new_mode: String) -> void:
 	if new_mode == mode and _scroller != null:
@@ -72,6 +74,7 @@ func show_mode(new_mode: String) -> void:
 	for node: Node in [_scroller, _actor]:
 		if node != null and is_instance_valid(node):
 			node.queue_free()
+	_lands.clear()
 	_scroller = Node3D.new()
 	_scroller.name = "Scroller"
 	add_child(_scroller)
@@ -93,6 +96,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	var travelled := _time * _speed
 	_scroller.position.z = fposmod(travelled, PERIOD)
+	for land: ShaderMaterial in _lands:
+		land.set_shader_parameter("scroll", fposmod(travelled, 4000.0))
 	if mode == AdventureMode.CAR:
 		RoadFX.set_scroll(fposmod(travelled, 4000.0))
 	# A slow cinematic drift; after a mode change the camera eases in.
@@ -129,15 +134,15 @@ func _build_sky_and_light() -> void:
 	# Same light recipe as the game (scenes/game.tscn), a touch warmer.
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_env.ambient_light_color = Color(0.78, 0.82, 0.86)
-	_env.ambient_light_energy = 0.5
+	_env.ambient_light_energy = 0.62
 	_env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	_env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_env.tonemap_exposure = 1.0
 	_env.tonemap_white = 6.0
 	_env.fog_enabled = true
 	_env.fog_light_color = Color(0.80, 0.87, 0.93)
 	_env.fog_light_energy = 0.8
-	_env.fog_density = 0.0035
+	_env.fog_density = 0.0045
 	_env.fog_sky_affect = 0.0
 	var world_env := WorldEnvironment.new()
 	world_env.environment = _env
@@ -146,7 +151,7 @@ func _build_sky_and_light() -> void:
 	_sun = DirectionalLight3D.new()
 	_sun.rotation_degrees = Vector3(-38.0, 148.0, 0.0)
 	_sun.light_color = Color("FFF1D8")
-	_sun.light_energy = 1.15
+	_sun.light_energy = 0.92
 	_sun.light_indirect_energy = 0.5
 	_sun.shadow_enabled = GraphicsSettings.get_level() != "low"
 	_sun.shadow_blur = 1.6
@@ -182,8 +187,8 @@ func _build_marine_drive() -> void:
 		kerb.material_override = RoadFX.kerb()
 		_scroller.add_child(kerb)
 	_strip(Vector3(-9.78, 0.012, mid), Vector2(11.0, length), RoadFX.verge())
-	_strip(Vector3(-40.0, 0.006, mid), Vector2(50.0, length), _ground("beach", COL_SAND))
-	_strip(Vector3(10.0, 0.004, mid), Vector2(12.0, length), _ground("beach", COL_SAND))
+	_strip(Vector3(-40.0, 0.006, mid), Vector2(50.0, length), _ground("beach"))
+	_strip(Vector3(10.0, 0.004, mid), Vector2(12.0, length), _ground("beach"))
 	var sea := MeshInstance3D.new()
 	var sea_plane := PlaneMesh.new()
 	sea_plane.size = Vector2(200.0, 260.0)
@@ -191,8 +196,7 @@ func _build_marine_drive() -> void:
 	sea_plane.subdivide_depth = 8
 	sea.mesh = sea_plane
 	sea.position = Vector3(115.0, 0.02, 40.0)
-	var sea_material: Material = NatureFX.get_water_material("sea")
-	sea.material_override = sea_material if sea_material != null else _plain(Color("2E8FB0"))
+	sea.material_override = NatureMeshes.make_water("sea")
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sea)
 
@@ -221,10 +225,9 @@ func _build_marine_drive() -> void:
 func _build_village_lane() -> void:
 	var length := PERIOD * 6.0
 	var mid := PERIOD * 1.5
-	var lane_material: Material = NatureFX.get_road_material()
-	_strip(Vector3(0.0, 0.0, mid), Vector2(3.6, length), lane_material if lane_material != null else _plain(COL_LANE))
-	_strip(Vector3(-11.8, 0.004, mid), Vector2(20.0, length), _ground("guava", COL_GRASS))
-	_strip(Vector3(11.8, 0.004, mid), Vector2(20.0, length), _ground("guava", COL_GRASS))
+	_strip(Vector3(0.0, 0.0, mid), Vector2(3.6, length), _ground("village", 90.0))
+	_strip(Vector3(-11.8, 0.004, mid), Vector2(20.0, length), _ground("guava"))
+	_strip(Vector3(11.8, 0.004, mid), Vector2(20.0, length), _ground("guava"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1952
 	var items := {}
@@ -256,8 +259,7 @@ func _build_haor() -> void:
 	plane.subdivide_depth = 10
 	water.mesh = plane
 	water.position = Vector3(0.0, -0.02, 40.0)
-	var water_material: Material = NatureFX.get_water_material("haor")
-	water.material_override = water_material if water_material != null else _plain(Color("2C8E9A"))
+	water.material_override = NatureMeshes.make_water("haor")
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
 	var rng := RandomNumberGenerator.new()
@@ -448,6 +450,7 @@ func _plain(color: Color) -> StandardMaterial3D:
 	return material
 
 
-func _ground(place: String, fallback: Color) -> Material:
-	var material: Material = NatureFX.get_place_ground_material(place)
-	return material if material != null else _plain(fallback)
+func _ground(place: String, edge: float = 0.0) -> Material:
+	var material := NatureMeshes.make_land(NatureMeshes.LANDS[place], edge)
+	_lands.append(material)
+	return material
