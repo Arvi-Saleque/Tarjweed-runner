@@ -171,6 +171,8 @@ func _on_item_pressed(index: int) -> void:
 		return
 	if _round_locked or index < 0 or index >= _items.size():
 		return
+	if _too_early():
+		return
 	if _answer(_item_ids[index]):
 		_on_right(index)
 	else:
@@ -235,6 +237,11 @@ func _drag_returned(_index: int) -> void:
 
 func _dropped_on_target(index: int) -> void:
 	if _round_locked or index >= _items.size():
+		return
+	if _too_early():
+		# not heard yet: the thing glides back, nothing is counted
+		create_tween().tween_property(_items[index], "position", _drag_from, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_drag_returned(index)
 		return
 	if _answer(_item_ids[index]):
 		_on_right(index)

@@ -60,6 +60,9 @@ var activity_id: String = ""
 ## listened answer: it is a likely guess and earns nothing (no blame).
 const QUICK_TAP := 0.35
 var _sound_at: float = -10.0
+## Answers are taken from here on: the round's letter has been heard.
+var _open_at: float = -10.0
+var _letter_said: bool = false
 var _doel: Control
 var _round_hinted: bool = false
 var _round_misses: int = 0
@@ -213,6 +216,26 @@ func _answer(letter_id: String) -> bool:
 	return is_right
 
 
+## True while the round's letter waits for Doel's line to end (a praise line
+## can be 3 s long): the child has not heard the letter yet.
+func _waiting_for_sound() -> bool:
+	return _clock < _open_at
+
+
+## Every pick asks this first. A pick before the letter was heard is not an
+## answer (no "try again", no mistake, nothing recorded): Doel stops at once
+## and the letter plays, so the tap never feels dead.
+func _too_early() -> bool:
+	if not _waiting_for_sound():
+		return false
+	if _clock < _sound_at:
+		_doel.call("hush")
+		ListenManager.play_letter_sound(str(_current.get("correct", "")))
+		_sound_at = _clock
+		_open_at = _clock + QUICK_TAP
+	return true
+
+
 ## A hand slip: the thing glides back and the child simply tries again. It
 ## is not a wrong answer (no letter is recorded, no "try again" line).
 func note_slip(_kind: String = "") -> void:
@@ -328,6 +351,8 @@ func _next_round() -> void:
 	_round_hinted = false
 	_round_misses = 0
 	_help_offered = false
+	_letter_said = false
+	_open_at = _clock
 	_round_started = _clock
 	if _doel:
 		_doel.call("go_home")
@@ -347,6 +372,11 @@ func _say_current() -> void:
 	var wait: float = ListenManager.doel_voice_left()
 	_sound_at = _clock + wait
 	var has_audio: bool = ListenManager.play_letter_sound(correct_id)
+	# Only the round's first time: a repeat (after a miss, a hint) never
+	# holds up a child who has heard the letter already.
+	if has_audio and wait > 0.0 and not _letter_said:
+		_open_at = _sound_at + QUICK_TAP
+	_letter_said = true
 	if has_audio and AgePreset.say_twice():
 		get_tree().create_timer(1.7 + wait).timeout.connect(_say_twice.bind(correct_id))
 	# No recording: show the letter's Bangla name instead.

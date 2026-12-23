@@ -98,7 +98,7 @@ func _setup_stage() -> void:
 	_boat.position = BOAT_HOME
 	stage.world.add_child(_boat)
 	stage.call("add_village", "boat", Vector3.ZERO, 0.75, 0.0, _boat)
-	_hero = stage.call("add_hero", Vector3(-0.35, 0.28, 0.0), PI * 0.5, ["Idle"] as Array[String], 0.9) as Node3D
+	_hero = stage.call("add_hero", Vector3(-0.35, 0.28, 0.0), PI * 0.5, ["Fishing", "Idle"] as Array[String], 0.9) as Node3D
 	if _hero:
 		_hero.reparent(_boat, false)
 	var rod := stage.call("add_mesh", _rod_mesh(), Vector3(0.1, 0.9, 0.0), 1.0, 0.0, _boat) as Node3D
@@ -228,6 +228,8 @@ func _on_row_release(index: int) -> void:
 	if index >= _things.size() or not is_instance_valid(_things[index]):
 		_arm_row()
 		return
+	if _too_early():
+		return  # before the trip: the child can simply row again
 	# Row over beside the fish (it waits), drop the hook, then the fish decides.
 	gesture.call("stop")
 	_swim[index]["hold"] = true
@@ -341,7 +343,7 @@ func _pulled(fish: Node3D) -> void:
 	leap.tween_interval(0.7)
 	leap.tween_callback(func() -> void:
 		if _hero:
-			stage.call("play_anim", _hero, ["Idle"] as Array[String]))
+			stage.call("play_anim", _hero, ["Fishing", "Idle"] as Array[String]))
 	leap.tween_callback(_round_done)
 
 

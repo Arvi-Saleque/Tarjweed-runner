@@ -482,8 +482,11 @@ static func doel(ci: CanvasItem, center: Vector2, s: float, mood: String = "happ
 
 ## Premium heroes (the 3D kids) as pictures: the whole kid, then the cloth
 ## (and the girl's hijab) tinted with the picked colour, as in 3D.
-const HERO_SPRITES := {"bd_panjabi": "kid_boy", "bd_salwar": "kid_girl"}
-const HIJAB_PASTEL := 0.62
+const HERO_SPRITES := {
+	"bd_panjabi": "kid_panjabi", "bd_lungi": "kid_lungi", "bd_school": "kid_school",
+	"bd_salwar": "kid_salwar", "bd_frock": "kid_frock", "bd_school_girl": "kid_school_girl",
+}
+const HIJAB_PASTEL := 0.5
 
 
 static func _hero_sprite(ci: CanvasItem, base: Vector2, s: float, t: float, cheer: bool, outfit: String, color: Color) -> bool:

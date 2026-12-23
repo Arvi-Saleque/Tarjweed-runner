@@ -326,7 +326,7 @@ func _clear_cards() -> void:
 
 
 func _judge(says_right: bool) -> void:
-	if _round_locked or _fixing or _current.is_empty():
+	if _round_locked or _fixing or _current.is_empty() or _too_early():
 		return
 	var correct := str(_current.get("correct", ""))
 	var doel_was_right := _shown_id == correct

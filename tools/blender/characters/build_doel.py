@@ -405,4 +405,13 @@ if __name__ == "__main__":
         objs = K.join_by_material(objs, keep=(K.MESH_PREFIX + "Face",))
         print("MESHES", [(o.name, K.tri_count([o])) for o in objs])
         print("GLB", K.export_glb(os.path.join(K.GAME_OUT, NAME + ".glb"), arm, objs, list(cl.values())))
+        # low graphics level: ~1,300 triangles (the face keeps its shape keys)
+        face = K.MESH_PREFIX + "Face"
+        face_tris = K.tri_count([o for o in objs if o.name == face])
+        ratio = (1300 - face_tris) / max(1, K.tri_count(objs) - face_tris)
+        low = K.make_lod(objs, ratio, keep=(face,))
+        print("LOW", K.tri_count(low))
+        print("GLB", K.export_glb(os.path.join(K.GAME_OUT, NAME + "_low.glb"), arm, low, list(cl.values())))
+        for o in low:
+            bpy.data.objects.remove(o, do_unlink=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(K.BLENDER_OUT, NAME + ".blend"))

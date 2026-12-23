@@ -196,6 +196,8 @@ func _start_round(question: Dictionary) -> void:
 func _on_board_pressed(index: int) -> void:
 	if _round_locked or index < 0 or index >= _boards.size():
 		return
+	if _too_early():
+		return
 	var board: Button = _boards[index]
 	var target := Vector2(board.position.x + BOARD_SIZE.x * 0.5, 540.0) - BOAT_SIZE * 0.5
 	if _answer(_board_ids[index]):

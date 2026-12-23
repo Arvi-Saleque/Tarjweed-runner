@@ -323,8 +323,8 @@ func _play(id: String, size: Vector2i) -> void:
 ## Waits until the round's choice can be made (and the letter has played).
 func _wait_ready(id: String) -> void:
 	var waited := 0.0
-	while waited < 5.0 and is_instance_valid(_game):
-		var locked := bool(_game.get("_round_locked"))
+	while waited < 9.0 and is_instance_valid(_game):
+		var locked := bool(_game.get("_round_locked")) or bool(_game.call("_waiting_for_sound"))
 		var current: Dictionary = _game.get("_current")
 		var g := _gesture()
 		var busy: bool = g != null and bool(g.get("active")) and str(g.get("kind")) in ["drag", "rub", "trace"] and not (id == "cloud" and not bool(_game.get("_revealed")))

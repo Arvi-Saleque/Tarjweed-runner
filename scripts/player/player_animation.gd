@@ -16,6 +16,11 @@ const ANIM_STUMBLE_OPTIONS: Array[String] = PlayerAnimationCatalog.STUMBLE_OPTIO
 
 ## A looping, calm idle for riding a vehicle (the upper body breathes).
 const RIDE_IDLE_OPTIONS: Array[String] = ["Idle_A", "Idle_Rail_Loop", "Idle_B", "Idle"]
+## The premium kids have a sitting clip for each riding pose (the vehicle's
+## "pose" meta); other models play the idle and SeatedPose bends them.
+const RIDE_CLIPS: Dictionary = {
+	"drive": "RideDrive", "scooter": "RideDrive", "pedal": "Cycling", "bike": "Cycling", "row": "Rowing",
+}
 const XFADE: float = PlayerAnimationCatalog.XFADE
 const XFADE_FAST: float = PlayerAnimationCatalog.XFADE_FAST
 
@@ -87,7 +92,7 @@ func _update_animation_state() -> void:
 	match current_anim_state:
 		AnimState.IDLE:
 			if _player.get("vehicle_rig") != null:
-				_play_first_available(RIDE_IDLE_OPTIONS, XFADE)
+				_play_first_available(_ride_options(), XFADE)
 			else:
 				_play_first_available(ANIM_IDLE_OPTIONS, XFADE)
 		AnimState.RUN:
@@ -104,7 +109,23 @@ func _update_animation_state() -> void:
 		AnimState.DEATH:
 			_play_first_available(ANIM_DEATH_OPTIONS, XFADE_FAST)
 		AnimState.STUMBLE:
-			_play_first_available(ANIM_STUMBLE_OPTIONS, XFADE_FAST)
+			if _player.get("vehicle_rig") != null and _ride_options().size() > RIDE_IDLE_OPTIONS.size():
+				_play_first_available(_ride_options(), XFADE_FAST)  # stays seated; the model flinches
+			else:
+				_play_first_available(ANIM_STUMBLE_OPTIONS, XFADE_FAST)
+
+
+## The riding clip for this vehicle first, then the calm idles.
+func _ride_options() -> Array[String]:
+	var options: Array[String] = []
+	var rig: Variant = _player.get("vehicle_rig")
+	var vehicle: Variant = rig.get("vehicle") if rig is Object and is_instance_valid(rig) else null
+	if vehicle is Node:
+		var clip := str(RIDE_CLIPS.get(str((vehicle as Node).get_meta("pose", "drive")), ""))
+		if clip != "" and _anim_player and _anim_player.has_animation(clip):
+			options.append(clip)
+	options.append_array(RIDE_IDLE_OPTIONS)
+	return options
 
 
 func _determine_state() -> AnimState:

@@ -814,18 +814,28 @@ func get_reached_letter_ids() -> Array[String]:
 	return result
 
 
+var _letter_ticket: int = 0
+
+
 ## Plays one letter's sound; returns false when the file is missing.
 func play_letter_sound(letter_id: String) -> bool:
 	letter_id = sound_id(letter_id)
 	if not has_letter_audio(letter_id):
 		return false
+	_letter_ticket += 1
 	# Doel finishes her spoken line first, so the two voices never overlap.
 	var wait := doel_voice_left()
 	if wait > 0.0:
-		get_tree().create_timer(wait).timeout.connect(_play_letter.bind(letter_id))
+		get_tree().create_timer(wait).timeout.connect(_play_waiting_letter.bind(letter_id, _letter_ticket))
 	else:
 		_play_letter(letter_id)
 	return true
+
+
+## A letter that waited for Doel: not played when a newer one came meanwhile.
+func _play_waiting_letter(letter_id: String, ticket: int) -> void:
+	if ticket == _letter_ticket:
+		_play_letter(letter_id)
 
 
 ## Seconds until Doel's spoken line ends (plus a short gap), 0 when she is quiet.
