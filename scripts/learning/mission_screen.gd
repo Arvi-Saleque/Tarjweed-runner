@@ -110,7 +110,7 @@ const STEP_NAMES := {"intro": "পরিচয়", "practice": "খেলা", 
 const SCENES := {"field": "paddy", "bridge": "village_calm", "market": "fair", "river": "ghat",
 	"tea": "tea", "hills": "tea", "forest": "forest", "fair": "fair"}
 const STEP_ICONS := {"intro": "story", "practice": "playhouse", "run": "map", "special": "flame", "check": "certificate", "celebrate": "treasure"}
-## Where Doel's words come from: her stack of books in the maktab, else her corner.
+## Where Doel's words come from: her perch in the maktab, else her corner.
 const DOEL_SEAT := Vector2(115, 795)
 const DOEL_CORNER := Vector2(110, 800)
 const RUN_NEEDED := {"4-5": 5, "6-7": 6, "8-10": 7}
@@ -525,7 +525,7 @@ func _open_classroom() -> void:
 	var room := MaktabStage.of(_classroom)
 	room.call("settle")
 	if _doel:
-		# One Doel on the screen: she sits in the class, on her own books.
+		# One Doel on the screen: she sits in the class, on her own perch.
 		room.call("seat_doel", _doel)
 		_doel.set("show_bird", false)
 		_doel.call("set_home", DOEL_SEAT)

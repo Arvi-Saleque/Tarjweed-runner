@@ -31,8 +31,8 @@ const CLASS := [
 	["maktab_girl_b", Vector3(7.9, FLOOR + 0.09, -2.5), -78.0, ["maktab_read", "maktab_listen", "maktab_say"]],
 	["maktab_boy_b", Vector3(3.9, FLOOR + 0.09, -1.9), -58.0, ["maktab_listen", "maktab_read", "maktab_say"]],
 ]
-## Doel's places: her stack of books, the sill of the left window, beside the hero's rehal.
-const PERCHES: Array[Vector3] = [Vector3(-6.55, FLOOR + 0.79, 1.2), Vector3(-5.5, 2.26, -6.72), Vector3(4.9, FLOOR + 0.07, 1.35)]
+## Doel's places: her own wooden perch (never a book), the sill of the left window, the carpet beside the hero.
+const PERCHES: Array[Vector3] = [Vector3(-6.55, FLOOR + 0.76, 1.2), Vector3(-5.5, 2.26, -6.72), Vector3(4.9, FLOOR + 0.07, 1.35)]
 const DOEL_TURN: Array[float] = [-0.75, -1.1, 0.15]
 ## The camera of a lesson's start, and where its short way in begins.
 const VIEW := [Vector3(0.0, 4.6, 9.6), Vector3(0.0, 3.6, -3.0), 52.0]
@@ -44,6 +44,8 @@ render_mode unshaded;
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D light : source_color, filter_linear_mipmap, repeat_disable;
 uniform float even = 0.0;
+// How far the carpets step back behind the buttons of a game (their strips lie together in the atlas).
+uniform float calm = 0.0;
 void vertex() {
 	// Cloth: the looser, the smaller the alpha (1 = still, 0 = shines by itself).
 	float loose = COLOR.a > 0.15 && COLOR.a < 0.97 ? 1.0 - COLOR.a : 0.0;
@@ -53,7 +55,11 @@ void fragment() {
 	// The Compatibility renderer paints in sRGB numbers: there 1.37 is twice the light.
 	vec3 tint = OUTPUT_IS_SRGB ? COLOR.rgb : mix(pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), COLOR.rgb / 12.92, lessThan(COLOR.rgb, vec3(0.04045)));
 	vec3 lit = even > 0.0 ? vec3(even) : (COLOR.a < 0.15 ? vec3(1.12) : texture(light, UV2).rgb * (OUTPUT_IS_SRGB ? 1.37 : 2.0));
-	ALBEDO = texture(atlas, UV).rgb * tint * lit;
+	vec3 cloth = texture(atlas, UV).rgb;
+	if (calm > 0.0 && UV.y > 0.0791 && UV.y < 0.5752) {
+		cloth = mix(cloth, vec3(0.13, 0.42, 0.37) * (0.80 + 0.5 * dot(cloth, vec3(0.33))), calm);
+	}
+	ALBEDO = cloth * tint * lit;
 }
 """
 const BEAM_SHADER := """
@@ -127,6 +133,11 @@ static func material(even: float = 0.0) -> ShaderMaterial:
 	return _materials[even]
 
 
+## 0 the carpets in full colour .. 1 one quiet tone.
+func calm(amount: float) -> void:
+	material().set_shader_parameter("calm", amount)
+
+
 func _piece(part: String, at: Vector3, even: float = 0.0, parent: Node3D = self) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh(part)
@@ -149,6 +160,7 @@ func _fill() -> void:
 	stage.env.ambient_light_energy = 0.92
 	stage.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR   # the light map has its own shoulder
 	_piece("maktab_room", Vector3(0, FLOOR, 0))
+	calm(0.55)
 	for x: float in [-4.8, 4.8]:
 		var fan := _piece("maktab_fan", Vector3(x, 6.75, -2.4), 0.92)
 		fan.scale = Vector3.ONE * 0.95
@@ -183,29 +195,37 @@ func _village() -> void:
 
 ## The child's own hero on a cushion in front, reading, in the clothes and colour that were picked.
 func _seat_hero() -> void:
-	var outfit := HeroProfile.get_outfit()
-	var scene_path := str((ThemeRegistryScript.NATURE_PLAYER_VARIANTS.get(outfit, {}) as Dictionary).get("base_scene_path", ""))
-	var model := "res://assets/premium/characters/models/%s_sit.gltf" % scene_path.get_file().get_basename()
-	if not ResourceLoader.exists(model):
+	hero = make_hero()
+	if hero == null:
 		return
-	hero = Node3D.new()
-	hero.set_script(KidCharacter)
-	hero.name = "Hero"
-	hero.set("model", model)
-	hero.set("clips_scene", "res://assets/premium/characters/kid_maktab.glb")
-	hero.set("autoplay", "MaktabRead")
-	hero.call("_add_model")
-	PlayerOutfits.apply(hero, outfit, HeroProfile.get_color_index())
 	hero.position = HERO[0]
 	hero.rotation.y = deg_to_rad(HERO[1])
 	hero.scale = Vector3.ONE * SIZE
 	add_child(hero)
 	for found: Node in hero.find_children("*", "AnimationPlayer", true, false):
 		_player = found as AnimationPlayer
-	for found: Node in hero.find_children("*", "GeometryInstance3D", true, false):
-		(found as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	page = _piece("maktab_page", Vector3(0.0, 0.180 - 0.09 / SIZE, 0.335), 1.0, hero)
 	page.visible = false
+
+
+## The child's hero as it sits cross-legged (null for an outfit without that model); not in the scene yet.
+static func make_hero(clip: String = "MaktabRead") -> Node3D:
+	var outfit := HeroProfile.get_outfit()
+	var scene_path := str((ThemeRegistryScript.NATURE_PLAYER_VARIANTS.get(outfit, {}) as Dictionary).get("base_scene_path", ""))
+	var model := "res://assets/premium/characters/models/%s_sit.gltf" % scene_path.get_file().get_basename()
+	if not ResourceLoader.exists(model):
+		return null
+	var hero := Node3D.new()
+	hero.set_script(KidCharacter)
+	hero.name = "Hero"
+	hero.set("model", model)
+	hero.set("clips_scene", "res://assets/premium/characters/kid_maktab.glb")
+	hero.set("autoplay", clip)
+	hero.call("_add_model")
+	PlayerOutfits.apply(hero, outfit, HeroProfile.get_color_index())
+	for found: Node in hero.find_children("*", "GeometryInstance3D", true, false):
+		(found as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return hero
 
 
 ## Doel joins the class. voice: the helper that speaks for her; while that is hidden
@@ -232,7 +252,9 @@ func skip_enter() -> void:
 		_way_in.custom_step(100.0)
 
 
+## The view of a lesson's start.
 func settle() -> void:
+	calm(0.25)
 	_glide(1.0)
 
 
@@ -261,7 +283,7 @@ func _hero_lives(delta: float) -> void:
 		_hero_wait = _player.get_animation(next).length * float(randi_range(1, 2))
 
 
-## She sits on her books while she talks; when it is quiet she visits the window and the hero's book.
+## She sits on her perch while she talks; when it is quiet she visits the window and the hero's book.
 func _doel_lives(delta: float) -> void:
 	doel.visible = _voice == null or not is_instance_valid(_voice) or _voice.visible
 	var talks := VoiceLines.is_playing()

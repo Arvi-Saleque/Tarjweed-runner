@@ -105,6 +105,8 @@ var _turn: int = 0
 var _frame: int = 0
 ## On the road: where the runner is (in this node's space), and how far ahead anybody is worth drawing.
 var open: bool = false
+## The place has no sun shadows (they are painted on its ground): soft spots on every level.
+var painted_shadows: bool = false
 var eye := Vector3.ZERO
 var reach: float = 60.0
 ## Metres ahead from which the light model is enough: those are moved and sent
@@ -214,6 +216,8 @@ func _multi(mesh: Mesh) -> MultiMeshInstance3D:
 
 ## Real shadows: in the stages on Medium and High, on the road on High only (as the houses there).
 func _casts() -> bool:
+	if painted_shadows:
+		return false
 	return GraphicsSettings.get_level() == "high" and not OS.has_feature("mobile") if open else GraphicsSettings.get_level() != "low"
 
 

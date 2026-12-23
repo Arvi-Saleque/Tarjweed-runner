@@ -1,10 +1,11 @@
 extends Node
-## Test only: a picture of every screen that plays in the maktab.
+## Test only: a picture of every screen that plays in the maktab, and of the pond.
 ##   SHOT_DIR=<folder>  SHOT_TAG=before|after  SHOT_LEVEL=low|medium|high
 ##   SHOT_ONLY=intro,teacher,...  SHOT_WAIT=<seconds before the picture>
 ##   SHOT_CLOSE=hero|imam|left|right|window|room  looks at that from near by, without cards and buttons
 ##   SHOT_CLOSE=tour  goes from one of these to the next
 ##   SHOT_PLAY=1  plays the game: taps the right answer every few seconds
+##   SHOT_PLAY=wrong  the same, with one wrong answer at the start of every round
 ##   SHOT_WAY_IN=1  with the camera's way in
 ## With --write-movie and one screen it is a film of that screen.
 
@@ -18,7 +19,8 @@ const LETTERS: Array[String] = ["02_ba", "03_ta", "24_mim", "23_lam", "05_jim"]
 const MARKED: Array[String] = ["02_ba^fatha", "02_ba^kasra", "02_ba^damma", "03_ta^fatha"]
 ## screen -> mission (an intro) or pool (a game)
 const SCREENS := {"intro": 0, "intro_many": 3, "intro_joined": "w2_m01", "intro_marks": "w4_m01",
-	"dots": LETTERS, "puzzle": LETTERS, "teacher": LETTERS, "wrongjoin": LETTERS, "wrongmark": MARKED, "selfread": MARKED}
+	"dots": LETTERS, "puzzle": LETTERS, "teacher": LETTERS, "wrongjoin": LETTERS, "wrongmark": MARKED, "selfread": MARKED,
+	"fishing": LETTERS, "fishing_joined": ["02_ba@initial", "24_mim@initial", "23_lam@initial", "03_ta@initial"]}
 
 
 func _arg(name: String, fallback: String) -> String:
@@ -95,14 +97,27 @@ func _play(page: Control) -> void:
 		await get_tree().create_timer(3.2).timeout
 		if not is_instance_valid(page) or not page.has_method("_choice_control"):
 			return
-		var target: Control = page.call("_choice_control", str((page.get("_current") as Dictionary).get("correct", "")))
+		var correct := str((page.get("_current") as Dictionary).get("correct", ""))
+		var pick := correct
+		if _arg("SHOT_PLAY", "") == "wrong" and int(page.get("_round_misses")) == 0:
+			for id in (page.get("_current") as Dictionary).get("choices", []):
+				if str(id) != correct:
+					pick = str(id)
+		var target: Control = page.call("_choice_control", pick)
 		if target == null or not target.is_visible_in_tree():
+			continue
+		var at := target.size * 0.5
+		var hand: Variant = page.get("gesture")
+		if hand is Control and str(hand.get("kind")) == "drag" and bool(hand.get("active")):
+			target = hand   # the hands-on part: a tap on the handle does it
+			at = hand.get("handle_pos")
+		elif bool(page.get("_round_locked")):
 			continue
 		for down in [true, false]:
 			var tap := InputEventMouseButton.new()
 			tap.button_index = MOUSE_BUTTON_LEFT
 			tap.pressed = down
-			tap.position = get_viewport().get_screen_transform() * target.get_global_transform_with_canvas() * (target.size * 0.5)
+			tap.position = get_viewport().get_screen_transform() * target.get_global_transform_with_canvas() * at
 			tap.global_position = tap.position
 			Input.parse_input_event(tap)
 			await get_tree().process_frame
@@ -125,8 +140,8 @@ func open(name: String) -> Control:
 	else:
 		var pool: Array[String] = []
 		pool.assign(what)
-		page.set_script(load(str(MissionScreen.ACTIVITIES[name])))
-		for pair in [["pool_override", pool], ["mission_mode", true], ["rounds_total", 3], ["activity_id", name], ["intro_line", "act_%s" % name]]:
+		page.set_script(load(str(MissionScreen.ACTIVITIES[name.get_slice("_", 0)])))
+		for pair in [["pool_override", pool], ["mission_mode", true], ["rounds_total", 3], ["activity_id", name.get_slice("_", 0)], ["intro_line", "act_%s" % name.get_slice("_", 0)]]:
 			page.set(pair[0], pair[1])
 	get_tree().root.add_child(page)
 	return page
