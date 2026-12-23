@@ -92,7 +92,7 @@ static func bake(world: Node3D, nodes: Array = [], keep: Array = []) -> int:
 		joined.mesh = mesh
 		joined.material_override = g.material
 		joined.cast_shadow = g.cast
-		world.add_child(joined)
+		world.add_child(joined, true)
 	for node in taken:
 		node.queue_free()
 		node.hide()
