@@ -20,6 +20,7 @@ const FISH_MODELS: Array[String] = [
 	"res://assets/Kit/fish/fish2.glb",
 	"res://assets/Kit/fish/fish3.glb",
 ]
+const StageLife = preload("res://scripts/learning/stage/stage_life.gd")
 const LANES_X: Array[float] = [-4.6, -1.6, 1.4, 4.4, 0.0]
 const LANES_Z: Array[float] = [-1.2, 0.4, -0.9, 0.5, -2.4]
 const POND_C := Vector3(0, 0.02, -0.6)
@@ -92,6 +93,10 @@ func _setup_stage() -> void:
 			stage.call("add_kit", "kit_shapla", Vector3(float(lilies[i][0]) + 0.3, 0.05, float(lilies[i][1]) + 0.2), 0.3)
 	stage.call("add_clouds", 4, 12.0, -30.0)
 	stage.call("join_still", self)
+	var life: Node3D = StageLife.build(stage, "pond")
+	for one: Dictionary in life.get("list"):
+		if one["kind"] == "fish":
+			one["splash"] = func(at: Vector3) -> void: splash(Vector3(at.x, 0.06, at.z), 0.5)
 	# The boat: one node that carries the hero, the rod and the basket, so
 	# the child really moves the rod by moving the boat.
 	_boat = Node3D.new()

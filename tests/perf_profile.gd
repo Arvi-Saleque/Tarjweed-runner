@@ -19,10 +19,11 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
-const SCENES: Array[String] = ["home", "map", "my_village", "fishing", "treasure", "train", "run", "bike", "car", "boat", "plane",
+const SCENES: Array[String] = ["home", "map", "my_village", "fishing", "treasure", "train", "run", "bike", "car", "boat", "plane", "ghat", "sundarbans", "fair", "guava",
 	"home_map", "home_mission", "home_fishing"]
 ## ride -> [mode, place]
-const RIDES := {"run": ["runner", ""], "bike": ["bike", "tea_garden"], "car": ["car", "marine_drive"], "boat": ["boat", "haor"], "plane": ["plane", ""]}
+const RIDES := {"run": ["runner", ""], "bike": ["bike", "tea_garden"], "car": ["car", "marine_drive"], "boat": ["boat", "haor"], "plane": ["plane", ""],
+	"ghat": ["runner", ""], "sundarbans": ["runner", ""], "fair": ["runner", ""], "guava": ["boat", "guava_canal"]}
 const SEED := 20261223
 
 var _args: Dictionary = {}
@@ -165,7 +166,8 @@ func _ride(name: String) -> void:
 	AdventureMode.override_place = RIDES[name][1]
 	GameManager.current_mode = "listen"
 	GameManager.current_visual_theme = "nature"
-	GameManager.current_listen_stage = 1
+	# Each stage of the Letters map is a place of its own (ScenePlace).
+	GameManager.current_listen_stage = {"ghat": 2, "sundarbans": 4, "fair": 5}.get(name, 1)
 	GameManager.current_listen_level = 2
 	var t0 := Time.get_ticks_usec()
 	get_tree().change_scene_to_file("res://scenes/game.tscn")

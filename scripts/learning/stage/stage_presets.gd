@@ -17,6 +17,7 @@ extends RefCounted
 
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
 const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
+const StageLife = preload("res://scripts/learning/stage/stage_life.gd")
 
 
 static func build(stage: Control, kind: String) -> void:
@@ -50,6 +51,7 @@ static func build(stage: Control, kind: String) -> void:
 		_:
 			_yard(stage)
 	stage.call("join_still")
+	StageLife.build(stage, kind)
 
 
 static func _scatter(stage: Control, seed_value: int, count: int, area: Rect2, kinds: Array, scale_range: Vector2 = Vector2(0.4, 0.7)) -> void:

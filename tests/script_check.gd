@@ -177,6 +177,7 @@ func _run() -> void:
 	await _check_run_pieces()
 	_check_village_models()
 	_check_animals()
+	await _check_run_life()
 
 	# Polish batch: Bangla settings (every tab), the living village behind
 	# the menu, and the star burst after a right answer.
@@ -300,6 +301,54 @@ func _check_animals() -> void:
 	herd.queue_free()
 	boat.queue_free()
 	print("script_check: %d animals and %d people checked" % [(Animals.get("KINDS") as Array).size(), (Animals.get("PEOPLE") as Dictionary).size()])
+
+
+## Every place has its company beside the road, and nobody ever comes between
+## the child and a letter card: the lanes and the cards lie within 3 m of the
+## middle, so whoever stays beyond 4.3 m (or flies above 9 m) hides nothing.
+func _check_run_life() -> void:
+	var AdventureMode: Script = load("res://scripts/adventure/adventure_mode.gd")
+	var keep: Variant = SaveManager.get_setting("scene_place", "stage")
+	var mode: String = GameManager.current_mode
+	GameManager.current_mode = "listen"
+	var total := 0
+	for place in ["village", "ghat", "tea", "sundarbans", "fair", "beach", "guava", "haor"]:
+		AdventureMode.set("override_mode", "boat" if place in ["guava", "haor"] else "runner")
+		AdventureMode.set("override_place", {"guava": "guava_canal", "haor": "haor"}.get(place, ""))
+		SaveManager.set_setting("scene_place", place if not place in ["guava", "haor"] else "stage")
+		GameManager.set_meta(ListenManager.NEXT_TRACK_Z_KEY, -40.0)
+		var road := Node3D.new()
+		road.set_script(load("res://scripts/world/world_generator.gd"))
+		add_child(road)
+		road.call("_on_game_started")
+		road.set_process(false)
+		var life: Node3D = (road.get("life") as Node3D).get("animals")
+		var folk: Array = life.get("list")
+		var people: Dictionary = life.get("PEOPLE")
+		var alive := 0
+		for one: Dictionary in folk:
+			alive += 1 if people.has(one["kind"]) else 0
+		if folk.size() < 12 or alive < 3:
+			_failed.append("run life: only %d living things (%d people) in %s" % [folk.size(), alive, place])
+		total += folk.size()
+		for step in 500:
+			life.set("eye", Vector3(0.0, 0.0, -0.25 * float(step)))
+			life.call("_step", 0.05)
+			for one: Dictionary in folk:
+				var at: Vector3 = one["pos"]
+				if absf(at.x) < 4.3 and at.y < 9.0 and at.y > -2.0:
+					_failed.append("run life: %s in %s comes onto the road, x %.2f y %.2f" % [one["kind"], place, at.x, at.y])
+					one["pos"] = Vector3(99, 0, 0)
+		life.call("forget")
+		if not (life.get("list") as Array).is_empty():
+			_failed.append("run life: somebody stays when the road is gone (%s)" % place)
+		road.queue_free()
+		await _frames(1)
+	AdventureMode.set("override_mode", "")
+	AdventureMode.set("override_place", "")
+	SaveManager.set_setting("scene_place", keep)
+	GameManager.current_mode = mode
+	print("script_check: %d living things beside eight roads, none of them on it" % total)
 
 
 ## Every village model is there, light enough, and ready to be joined with the

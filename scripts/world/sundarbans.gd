@@ -32,8 +32,6 @@ const FOREST_X_MIN: float = 21.5
 const FOREST_X_MAX: float = 34.0
 ## How far a road river carries on in the forest: just into the creek.
 const RIVER_EXTENT: float = CREEK_X_MIN + 0.6
-const DEER_PATH: String = "res://assets/Environment/animals/Stag.glb"
-const DEER_HEIGHT: float = 1.45
 const SIGN_TEXT: String = "সুন্দরবন"
 
 ## Vector2i values are (min, max) counts per side of a chunk.
@@ -91,7 +89,7 @@ static var _sign_font: Font = null
 
 ## Plans the forest for one chunk. plan is VillageScenery's plan: its items,
 ## clear and occupied lists, plus "boats" ([position, yaw]) and "animals"
-## ([path, height, position, yaw]) for VillageScenery to place.
+## ([kind, position, yaw]) for RunLife to place.
 static func plan_chunk(plan: Dictionary, root: Node3D, chunk_index: int, chunk_length: float, level: String, river_zs: Array, view_range: float) -> void:
 	var profile: Dictionary = PROFILES.get(level, PROFILES["medium"])
 
@@ -176,7 +174,7 @@ static func _plan_far_bank(plan: Dictionary, side: float, chunk_length: float, p
 	# A spotted deer at the edge of the forest.
 	if randf() < float(profile["deer_chance"]):
 		var pos := Vector3(side * randf_range(CREEK_X_MAX + 1.0, FOREST_X_MIN + 1.0), 0.0, _z(chunk_length))
-		plan["animals"].append([DEER_PATH, DEER_HEIGHT, pos, randf() * TAU])
+		plan["animals"].append(["deer", pos, randf() * TAU])
 
 
 ## Adds a prop unless its spot is taken (a river, another bank prop), and

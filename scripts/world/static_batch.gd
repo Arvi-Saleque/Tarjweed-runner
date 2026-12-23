@@ -111,6 +111,8 @@ static func _look_of(node: MeshInstance3D) -> Dictionary:
 		return {"key": "plain", "material": material}
 	if material == PremiumMeshes.get_material():
 		return {"key": "village", "material": material, "uv": true}
+	if material == PremiumMeshes.get_material("flags"):
+		return {"key": "breeze", "material": material, "uv": true}
 	if material == NatureMeshes.plant_material():
 		return {"key": "nature", "material": material, "uv": true}
 	if material is StandardMaterial3D:

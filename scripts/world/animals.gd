@@ -23,10 +23,18 @@ extends Node3D
 ##   stay   stands where it is and goes through its "clips"
 ##   route  walks a line of points, waits out of sight, and comes again
 ##   ride   stays on something that moves (a boat), going through its "clips"
+##   sail   a boat on the water: rocks, and goes round its "path" if it has one
+##   soar   a bird high up, one of a flock, round a wide "path"
 ## "far": true for somebody at a distance: the light model, thought about on every second frame.
+##
+## A stage is filled once: add() ..., then ready_up(). On the road (open = true,
+## see RunLife) they come and go: forget() takes away those of a chunk, nobody
+## behind the runner or beyond "reach" is moved or drawn, and who is far off has
+## the light model and is moved on every second or fourth frame only.
 
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const DIR := "res://assets/premium/animals/"
 const KINDS: Array[String] = ["duck", "duckling", "hen", "rooster", "chick", "cow", "calf", "goat", "kid", "cat",
 	"egret", "sparrow", "seagull", "deer", "monkey", "butterfly", "fish", "crab"]
@@ -35,6 +43,8 @@ const PEOPLE_DIR := "res://assets/premium/people/"
 const PEOPLE := {"farmer": 1.0, "boatman": 1.02, "fisherman": 1.0, "imam": 1.03, "mother": 0.95, "shopkeeper": 0.98, "tea_seller": 0.99, "tea_worker": 0.94,
 	"fruit_seller": 0.99, "elder": 0.96, "station_master": 1.03, "visitor_man": 1.01, "visitor_woman": 0.95, "student_boy": 1.0, "student_girl": 0.98, "visitor_child": 0.88}
 const CHILDREN: Array[String] = ["student_boy", "student_girl", "visitor_child"]
+## Boats are moved and drawn with the rest -> how far the model must turn to look ahead (+Z).
+const BOATS := {"boat": -PI * 0.5, "sail_boat": -PI * 0.5, "sea_boat": -PI * 0.5, "market_boat": 0.0}
 ## How wide each one's soft shadow is (Low, metres); the others leave none.
 const SHADOW := {"duckling": 0.24, "hen": 0.40, "rooster": 0.46, "chick": 0.22, "cow": 1.9, "calf": 1.0, "goat": 0.85, "kid": 0.45,
 	"cat": 0.50, "egret": 0.42, "sparrow": 0.24, "seagull": 0.50, "deer": 1.0, "monkey": 0.6, "crab": 0.5}
@@ -82,7 +92,7 @@ static var _looks: Dictionary = {}
 static var _shader: Shader
 
 var list: Array[Dictionary] = []
-var _herds: Dictionary = {}     # kind -> {node, all}
+var _herds: Dictionary = {}     # kind -> {node, buffer}
 var _blobs: MultiMeshInstance3D # round soft shadows (Low has no sun shadows)
 var _rng := RandomNumberGenerator.new()
 var t: float = 0.0
@@ -90,7 +100,18 @@ var t: float = 0.0
 var _pace: float = 0.030 if GraphicsSettings.get_level() == "low" else 0.0
 var _owed: float = 0.0
 var _turn: int = 0
-var _odd: bool = false
+var _frame: int = 0
+## On the road: where the runner is (in this node's space), and how far ahead anybody is worth drawing.
+var open: bool = false
+var eye := Vector3.ZERO
+var reach: float = 60.0
+## Metres ahead from which the light model is enough: those are moved and sent
+## to the graphics chip on every second frame, and beyond FAR on every fourth.
+const NEAR := 15.0
+const FAR := 32.0
+var _wakes: MultiMeshInstance3D   # rings and wakes on the water (open only)
+var _rings: Array = []            # [place, age] of splashes
+var wake_y: float = 0.07           # they lie flat, whatever rocks on the water
 
 
 ## Mesh, material and clips of a kind, loaded once. far: the light model on every level.
@@ -98,6 +119,9 @@ static func model(kind: String, far: bool = false) -> Dictionary:
 	var low: bool = far or GraphicsSettings.get_level() == "low"
 	var key := kind + ("_low" if low else "")
 	if _models.has(key):
+		return _models[key]
+	if BOATS.has(kind):
+		_models[key] = {"mesh": PremiumMeshes.get_mesh(kind), "clips": {"idle": [0.0, 1.0]}}
 		return _models[key]
 	var person := PEOPLE.has(kind)
 	var root := (load((PEOPLE_DIR if person else DIR) + key + ".glb") as PackedScene).instantiate()
@@ -135,23 +159,19 @@ func add(kind: String, at: Vector3, life: String, more: Dictionary = {}) -> Dict
 	one.merge(more, true)
 	one["size"] = float(one["size"]) * float(PEOPLE.get(kind, 1.0))
 	one["near"] = float(one["near"]) * float(one["size"])
-	var far: bool = one.get("far", false)
-	one["all"] = model(kind, far)["clips"]
+	one["turn"] = float(BOATS.get(kind, 0.0))
+	one["all"] = model(kind, one.get("far", false))["clips"]
 	one["live"] = Callable(self, "_" + life)
-	var herd := kind + ("_far" if far else "")
-	if not _herds.has(herd):
-		var node := MultiMeshInstance3D.new()
-		node.name = kind.capitalize()
-		node.multimesh = MultiMesh.new()
-		node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		node.multimesh.use_custom_data = true
-		node.multimesh.use_colors = true
-		node.multimesh.mesh = model(kind, far)["mesh"]
-		node.custom_aabb = AABB(Vector3(-60, -5, -80), Vector3(120, 40, 120))
-		node.set_meta("moves", true)
-		add_child(node)
-		_herds[herd] = {"node": node, "all": []}
-	_herds[herd]["all"].append(one)
+	one["owed"] = 0.0
+	one["grown"] = 1.0
+	var cell := PackedFloat32Array()
+	cell.resize(20)
+	var tint: Color = one.get("tint", Color.WHITE)
+	for c in 4:
+		cell[12 + c] = tint[c]
+	one["cell"] = cell
+	var herd := _herd(kind, one.get("far", false))
+	one["herds"] = [herd, _herd(kind, true) if open else herd]
 	list.append(one)
 	# Nobody moves in step with anybody else.
 	play(one, str(one.get("first", _rest_clip(one))))
@@ -160,27 +180,61 @@ func add(kind: String, at: Vector3, life: String, more: Dictionary = {}) -> Dict
 	return one
 
 
-## Call once, after the last add().
+## One draw call for all of a kind; the far ones have a light model of their own.
+func _herd(kind: String, far: bool) -> Dictionary:
+	var light := far
+	far = far and not BOATS.has(kind) and GraphicsSettings.get_level() != "low"
+	var key := kind + ("_far" if light else "")
+	if not _herds.has(key):
+		var node := _multi(model(kind, far)["mesh"])
+		node.name = key.capitalize()
+		node.multimesh.use_custom_data = true
+		node.multimesh.use_colors = true
+		if open and (far or not _casts()):
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Half of the far lists take turns with the other half.
+		_herds[key] = {"node": node, "buffer": PackedFloat32Array(), "far": light, "phase": _herds.size(), "due": true}
+	return _herds[key]
+
+
+func _multi(mesh: Mesh) -> MultiMeshInstance3D:
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = MultiMesh.new()
+	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	node.multimesh.mesh = mesh
+	# Without one the engine measures every instance again on every refill.
+	node.multimesh.custom_aabb = AABB(Vector3(-130, -5, -80), Vector3(260, 50, 120))
+	node.custom_aabb = AABB(Vector3(-130, -5, -80), Vector3(260, 50, 120))
+	node.set_meta("moves", true)
+	add_child(node)
+	return node
+
+
+## Real shadows: in the stages on Medium and High, on the road on High only (as the houses there).
+func _casts() -> bool:
+	return GraphicsSettings.get_level() == "high" and not OS.has_feature("mobile") if open else GraphicsSettings.get_level() != "low"
+
+
+## Call once, after the last add() (on the road: before the first).
 func ready_up() -> void:
-	for kind: String in _herds:
-		var mm: MultiMesh = _herds[kind]["node"].multimesh
-		mm.instance_count = _herds[kind]["all"].size()
-		var buffer := PackedFloat32Array()
-		buffer.resize(20 * mm.instance_count)
-		for i in mm.instance_count:
-			var tint: Color = _herds[kind]["all"][i].get("tint", Color.WHITE)
-			for c in 4:
-				buffer[20 * i + 12 + c] = tint[c]
-		_herds[kind]["buffer"] = buffer
-	if GraphicsSettings.get_level() == "low":
-		_blobs = MultiMeshInstance3D.new()
-		_blobs.multimesh = MultiMesh.new()
-		_blobs.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		_blobs.multimesh.mesh = NatureMeshes.shadow_mesh()
-		_blobs.multimesh.instance_count = list.size()
+	if not _casts():
+		_blobs = _multi(NatureMeshes.shadow_mesh())
 		_blobs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_blobs)
+	if open:
+		_wakes = NatureMeshes.ripples(0)
+		_wakes.custom_aabb = AABB(Vector3(-130, -5, -80), Vector3(260, 50, 120))
+		add_child(_wakes)
 	_step(0.0)
+
+
+## Takes away everybody who belongs to a piece of the road (null: everybody).
+func forget(chunk: Node3D = null) -> void:
+	list = list.filter(func(one: Dictionary) -> bool: return chunk != null and one.get("chunk") != chunk)
+
+
+## A ring on the water where something went in or out.
+func ring(at: Vector3) -> void:
+	_rings.append([at, 0.0])
 
 
 func has_clip(one: Dictionary, clip: String) -> bool:
@@ -209,7 +263,7 @@ func _row(one: Dictionary) -> int:
 
 
 func _rest_clip(one: Dictionary) -> String:
-	return {"swim": "swim", "leap": "leap", "flit": "fly"}.get(one["do"], "idle")
+	return {"swim": "swim", "leap": "leap", "flit": "fly", "soar": "fly"}.get(one["do"], "idle")
 
 
 func _process(delta: float) -> void:
@@ -223,65 +277,132 @@ func _process(delta: float) -> void:
 
 func _step(delta: float) -> void:
 	t += delta
-	_odd = not _odd
-	for one in list:
-		if one.has("far"):
-			if _odd:
-				(one["live"] as Callable).call(one, delta * 2.0)
-		else:
-			(one["live"] as Callable).call(one, delta)
-	_make_room(delta)
-	# One write per kind: 12 numbers of place, 4 of tint, 4 for the picture rows.
+	_frame += 1
 	for herd: Dictionary in _herds.values():
-		var buffer: PackedFloat32Array = herd["buffer"]
-		var o := 0
-		for one: Dictionary in herd["all"]:
-			var time: float = one["time"] + delta * float(one["speed"]) * float(one["tempo"])
-			one["time"] = time
-			var first: float = one["row"]
-			var rows: float = one["rows"]
-			var at := fposmod(time * FPS, rows)
-			var whole := floorf(at)
-			var row := first + whole
-			var next := first + (whole + 1.0 if whole + 1.0 < rows else 0.0)
-			var mix := at - whole
-			var melt: float = one["melt"]
-			if melt < 1.0:
-				melt = minf(1.0, melt + delta / BLEND)
-				one["melt"] = melt
-				next = row
-				row = one["from"]
-				mix = smoothstep(0.0, 1.0, melt)
-			var size: float = one["size"]
-			var pos: Vector3 = one["pos"]
-			var turn := Basis(Vector3.UP, one["yaw"])
-			if one["pitch"] != 0.0 or one["roll"] != 0.0:
-				turn = turn * Basis.from_euler(Vector3(one["pitch"], 0.0, one["roll"]))
-			var x := turn.x * size
-			var y := turn.y * size
-			var z := turn.z * size
-			buffer[o] = x.x
-			buffer[o + 1] = y.x
-			buffer[o + 2] = z.x
-			buffer[o + 3] = pos.x
-			buffer[o + 4] = x.y
-			buffer[o + 5] = y.y
-			buffer[o + 6] = z.y
-			buffer[o + 7] = pos.y
-			buffer[o + 8] = x.z
-			buffer[o + 9] = y.z
-			buffer[o + 10] = z.z
-			buffer[o + 11] = pos.z
-			buffer[o + 16] = row
-			buffer[o + 17] = next
-			buffer[o + 18] = mix
-			o += 20
-		(herd["node"] as MultiMeshInstance3D).multimesh.buffer = buffer
+		herd["due"] = not herd["far"] or (_frame + int(herd["phase"])) % 2 == 0 or delta == 0.0
+		if herd["due"]:
+			herd["buffer"] = PackedFloat32Array()
+	var blobs := PackedFloat32Array()
+	var wakes := PackedFloat32Array()
+	if not open:
+		_make_room(delta)
+	for i in list.size():
+		var one := list[i]
+		var light := 0
+		var rest := false
+		if open:
+			var ahead := eye.z - (one["pos"] as Vector3).z
+			if ahead < -6.0 or ahead > float(one.get("reach", reach)):
+				continue
+			light = int(ahead > NEAR)
+			rest = ahead > FAR and (_frame / 2 + i) % 2 == 0
+			# Far away they grow out of the haze instead of popping up.
+			one["grown"] = clampf((float(one.get("reach", reach)) - ahead) * 0.16, 0.05, 1.0)
+		var herd: Dictionary = one["herds"][light]
+		one["owed"] = float(one["owed"]) + delta
+		if herd["due"]:
+			var cell: PackedFloat32Array = one["cell"]
+			if not rest or cell[0] == 0.0 and cell[2] == 0.0:
+				(one["live"] as Callable).call(one, one["owed"])
+				_write(one, cell, one["owed"])
+				one["owed"] = 0.0
+			# (A cast with "as" would fill a copy.)
+			var into: PackedFloat32Array = herd["buffer"]
+			into.append_array(cell)
+		if _blobs:
+			_add_blob(one, blobs)
+		if _wakes and one.has("wake"):
+			_add_wake(wakes, one["pos"], float(one["yaw"]) - PI * 0.5, one["wake"], float(i), 1.0 if one.has("path") else 0.0)
+	for herd: Dictionary in _herds.values():
+		if herd["due"]:
+			_send(herd["node"], herd["buffer"], 20)
 	if _blobs:
-		for i in list.size():
-			var one: Dictionary = list[i]
-			var wide := 0.0 if one["going"] and one["do"] == "perch" or one.get("wet", false) or one["do"] in ["swim", "leap", "flit", "ride"] else float(SHADOW.get(one["kind"], 0.62)) * float(one["size"])
-			_blobs.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(maxf(wide, 0.001), 1.0, maxf(wide, 0.001) * 1.2)).rotated(Vector3.UP, one["yaw"]), (one["pos"] as Vector3) + Vector3(0, 0.02, 0)))
+		_send(_blobs, blobs, 12)
+	if _wakes:
+		for i in range(_rings.size() - 1, -1, -1):
+			_rings[i][1] += delta
+			if _rings[i][1] > 1.1:
+				_rings.remove_at(i)
+			else:
+				_add_wake(wakes, _rings[i][0], 0.0, 0.5 + 1.6 * float(_rings[i][1]), 0.0, 0.0)
+		_send(_wakes, wakes, 16)
+
+
+## Hands a list over; the MultiMesh grows when it must, and never shrinks.
+func _send(node: MultiMeshInstance3D, buffer: PackedFloat32Array, stride: int) -> void:
+	var count := buffer.size() / stride
+	node.visible = count > 0
+	if count == 0:
+		return
+	var mm := node.multimesh
+	if count > mm.instance_count:
+		mm.instance_count = count + (count / 2 if open else 0)
+	if open:
+		node.custom_aabb.position.z = eye.z - 100.0
+	buffer.resize(mm.instance_count * stride)
+	mm.buffer = buffer
+	mm.visible_instance_count = count
+
+
+func _add_blob(one: Dictionary, blobs: PackedFloat32Array) -> void:
+	if one["going"] and one["do"] == "perch" or one.get("wet", false) or one["do"] in ["swim", "leap", "flit", "ride", "sail", "soar"]:
+		return
+	var wide := float(SHADOW.get(one["kind"], 0.62)) * float(one["size"])
+	var pos: Vector3 = one["pos"]
+	var c := cos(float(one["yaw"])) * wide
+	var s := sin(float(one["yaw"])) * wide
+	blobs.append_array(PackedFloat32Array([c, 0.0, s * 1.2, pos.x, 0.0, 1.0, 0.0, pos.y + 0.02, -s, 0.0, c * 1.2, pos.z]))
+
+
+func _add_wake(wakes: PackedFloat32Array, pos: Vector3, yaw: float, size: float, phase: float, behind: float) -> void:
+	var c := cos(yaw) * size
+	var s := sin(yaw) * size
+	wakes.append_array(PackedFloat32Array([c, 0.0, s, pos.x, 0.0, 1.0, 0.0, wake_y, -s, 0.0, c, pos.z, 0.37 * phase, behind, 0.0, 0.0]))
+
+
+## 12 numbers of place, 4 of tint (they stay), 4 for the picture rows.
+func _write(one: Dictionary, buffer: PackedFloat32Array, delta: float) -> void:
+	var time: float = one["time"] + delta * float(one["speed"]) * float(one["tempo"])
+	one["time"] = time
+	var first: float = one["row"]
+	var rows: float = one["rows"]
+	var at := fposmod(time * FPS, rows)
+	var whole := floorf(at)
+	var row := first + whole
+	var next := first + (whole + 1.0 if whole + 1.0 < rows else 0.0)
+	var mix := at - whole
+	var melt: float = one["melt"]
+	if melt < 1.0:
+		melt = minf(1.0, melt + delta / BLEND)
+		one["melt"] = melt
+		next = row
+		row = one["from"]
+		mix = smoothstep(0.0, 1.0, melt)
+	var size: float = float(one["size"]) * float(one["grown"])
+	var pos: Vector3 = one["pos"]
+	var turn := Basis(Vector3.UP, one["yaw"])
+	if one["pitch"] != 0.0 or one["roll"] != 0.0:
+		turn = turn * Basis.from_euler(Vector3(one["pitch"], 0.0, one["roll"]))
+	if one["turn"] != 0.0:
+		turn = turn * Basis(Vector3.UP, one["turn"])
+	var x := turn.x * size
+	var y := turn.y * size
+	var z := turn.z * size
+	buffer[0] = x.x
+	buffer[1] = y.x
+	buffer[2] = z.x
+	buffer[3] = pos.x
+	buffer[4] = x.y
+	buffer[5] = y.y
+	buffer[6] = z.y
+	buffer[7] = pos.y
+	buffer[8] = x.z
+	buffer[9] = y.z
+	buffer[10] = z.z
+	buffer[11] = pos.z
+	buffer[16] = row
+	buffer[17] = next
+	buffer[18] = mix
 
 
 # =============================================================================
@@ -294,6 +415,12 @@ func _turn_to(one: Dictionary, to: Vector3, delta: float, quick: float = 4.0) ->
 		one["yaw"] = lerp_angle(float(one["yaw"]), atan2(way.x, way.z), 1.0 - exp(-quick * delta))
 
 
+## Metres a second at which the feet of a clip move (a crab has no such number).
+func _pace_of(one: Dictionary, clip: String) -> float:
+	var clips: Array = one["all"][clip]
+	return float(clips[2]) if clips.size() > 2 else 0.35
+
+
 ## One step on foot, at the speed the clip's feet move. True when it has arrived.
 func _walk(one: Dictionary, to: Vector3, delta: float, hurry: float = 1.0) -> bool:
 	var pos: Vector3 = one["pos"]
@@ -304,7 +431,7 @@ func _walk(one: Dictionary, to: Vector3, delta: float, hurry: float = 1.0) -> bo
 	play(one, "walk")
 	one["speed"] = hurry
 	_turn_to(one, to, delta, 5.0)
-	var step := float(one["all"]["walk"][2]) * float(one["size"]) * float(one["tempo"]) * hurry * delta
+	var step := _pace_of(one, "walk") * float(one["size"]) * float(one["tempo"]) * hurry * delta
 	# Forward, not sideways: it curves round as it turns.
 	var ahead := Vector3(sin(one["yaw"]), 0.0, cos(one["yaw"]))
 	one["pos"] = pos + (ahead.lerp(way.normalized(), 0.35)).normalized() * minf(step, way.length())
@@ -321,24 +448,26 @@ func _stay(one: Dictionary, delta: float) -> void:
 
 
 ## path: points to walk along (their heights count). walk: the clip. pause: [shortest, longest] seconds out of
-## sight before it starts again. lag: seconds it sets out after the others.
+## sight before it starts again (back: a clip = it stays in sight, does that, and walks the same way back). lag: seconds it sets out after the others.
 func _route(one: Dictionary, delta: float) -> void:
 	var path: Array = one["path"]
 	if not one["going"]:
 		one["left"] = float(one.get("left", one.get("lag", 0.0))) - delta
-		one["pos"] = (path[0] as Vector3) + Vector3(0, -50, 0)
+		if not one.has("back"):
+			one["pos"] = (path[0] as Vector3) + Vector3(0, -50, 0)
 		if float(one["left"]) <= 0.0:
 			one["going"] = true
 			one["index"] = 1
 			one["pos"] = path[0]
-			_turn_to(one, path[1], 1.0, 100.0)
-			one["clip"] = ""
+			if not one.has("back"):
+				_turn_to(one, path[1], 1.0, 100.0)
+				one["clip"] = ""
 			play(one, str(one.get("walk", "walk")))
 		return
 	var to: Vector3 = path[one["index"]]
 	var pos: Vector3 = one["pos"]
 	var way := to - pos
-	var step := float(one["all"][one["clip"]][2]) * float(one["size"]) * float(one["tempo"]) * delta
+	var step := _pace_of(one, one["clip"]) * float(one["size"]) * float(one["tempo"]) * delta
 	_turn_to(one, to, delta, 3.5)
 	if way.length() <= step + 0.02:
 		one["index"] = int(one["index"]) + 1
@@ -346,17 +475,56 @@ func _route(one: Dictionary, delta: float) -> void:
 			one["going"] = false
 			var pause: Array = one.get("pause", [8.0, 16.0])
 			one["left"] = _rng.randf_range(pause[0], pause[1])
+			if one.has("back"):
+				path.reverse()
+				play(one, one["back"])
 		return
 	one["pos"] = pos + way.normalized() * step
 
 
-## on: the node it stands on. at: where on it. face: which way (degrees round, seen from the node).
+## on: the node it stands on, or a boat of ours. at: where on it. face: which way (degrees round, seen from the node).
 func _ride(one: Dictionary, delta: float) -> void:
+	if one["on"] is Dictionary:
+		var boat: Dictionary = one["on"]
+		var round: float = float(boat["yaw"]) + float(boat["turn"])
+		one["pos"] = (boat["pos"] as Vector3) + Basis(Vector3.UP, round) * ((one["at"] as Vector3) * float(boat["size"]))
+		one["yaw"] = round + deg_to_rad(float(one.get("face", 0.0)))
+		_stay(one, delta)
+		return
 	var on: Node3D = one["on"]
 	var where := on.global_transform if on.is_inside_tree() else on.transform
 	one["pos"] = global_transform.affine_inverse() * (where * (one["at"] as Vector3)) if is_inside_tree() else where * (one["at"] as Vector3)
 	one["yaw"] = on.rotation.y + deg_to_rad(float(one.get("face", 0.0)))
 	_stay(one, delta)
+
+
+## path: a closed line on the water (none: it lies at anchor). pace: metres a second.
+## steady: pushed to and fro with a pole, it never turns. It rocks, each in its own time.
+func _sail(one: Dictionary, delta: float) -> void:
+	var own: float = float(one["home"].x) + float(one["home"].z)
+	if one.has("path"):
+		one["along"] = fposmod(float(one.get("along", 0.0)) + float(one.get("pace", 0.7)) * delta, _length(one))
+		var here := _on_path(one["path"], float(one["along"]))
+		one["pos"] = here[0]
+		if not one.has("steady"):
+			one["yaw"] = lerp_angle(float(one["yaw"]), atan2(here[1].x, here[1].z), 1.0 - exp(-0.9 * delta) if delta > 0.0 else 1.0)
+	one["pos"].y = float(one["home"].y) + 0.03 * sin(t * 1.5 + own)
+	one["roll"] = 0.030 * sin(t * 1.15 + own * 1.7)
+	one["pitch"] = 0.016 * sin(t * 0.9 + own * 0.6)
+
+
+## path: a wide closed line in the air. along: where on it. aside: its place in the flock.
+func _soar(one: Dictionary, delta: float) -> void:
+	one["along"] = fposmod(float(one["along"]) + float(one.get("pace", 4.0)) * delta, _length(one))
+	var here := _on_path(one["path"], float(one["along"]))
+	var yaw := atan2(here[1].x, here[1].z)
+	one["roll"] = lerpf(float(one["roll"]), clampf(-angle_difference(float(one["yaw"]), yaw) * 5.0, -0.4, 0.4), 1.0 - exp(-3.0 * delta))
+	one["yaw"] = yaw
+	one["pos"] = here[0] + Basis(Vector3.UP, yaw) * (one.get("aside", Vector3.ZERO) as Vector3) + Vector3(0, 0.25 * sin(t * 0.8 + float(one["along"])), 0)
+	one["wait"] = float(one["wait"]) - delta
+	if float(one["wait"]) <= 0.0:
+		play(one, "glide" if one["clip"] == "fly" else "fly")
+		one["wait"] = _rng.randf_range(1.5, 4.0)
 
 
 ## round: how far from home it goes. spots: where it may stand (else anywhere in the round).
@@ -523,7 +691,7 @@ static func _on_path(path: Array, along: float) -> Array:
 
 
 ## spots: where it sits. rest: [shortest, longest] seconds. glides: 0..1 of the way with still wings.
-## ground: true when it hops and pecks between two flights.
+## bend 0: it flies straight.
 func _perch(one: Dictionary, delta: float) -> void:
 	var spots: Array = one["spots"]
 	if one["going"]:
@@ -578,7 +746,7 @@ func fly(one: Dictionary, to: Vector3) -> void:
 	one["f"] = 0.0
 	one["trip"] = clampf(far / float(one.get("pace", 3.4)), 0.8, 9.0)
 	one["rise"] = float(one.get("lift", 0.16)) * far + 0.35
-	one["bow"] = _rng.randf_range(-0.18, 0.18) * far
+	one["bow"] = _rng.randf_range(-0.18, 0.18) * far * float(one.get("bend", 1.0))
 	one["going"] = true
 
 
@@ -592,7 +760,7 @@ func _flit(one: Dictionary, delta: float) -> void:
 		var f := float(one["f"])
 		var air := sin(PI * f)
 		var before: Vector3 = one["pos"]
-		one["pos"] = (one["home"] as Vector3).lerp(one["to"], f * f * (3.0 - 2.0 * f)) + Vector3(0.45 * sin(t * 2.1 + float(one["trip"])), 0.55 + 0.22 * sin(t * 3.7), 0.40 * cos(t * 1.7)) * air
+		one["pos"] = (one["home"] as Vector3).lerp(one["to"], f * f * (3.0 - 2.0 * f)) + Vector3(0.45 * float(one.get("bend", 1.0)) * sin(t * 2.1 + float(one["trip"])), 0.55 + 0.22 * sin(t * 3.7), 0.40 * cos(t * 1.7)) * air
 		var move: Vector3 = (one["pos"] as Vector3) - before
 		one["yaw"] = lerp_angle(float(one["yaw"]), atan2(move.x, move.z), 1.0 - exp(-4.0 * delta))
 		one["pitch"] = -0.35 * air
@@ -650,3 +818,5 @@ func jump(one: Dictionary) -> void:
 func _splash(one: Dictionary, at: Vector3) -> void:
 	if one.has("splash"):
 		(one["splash"] as Callable).call(at)
+	elif open:
+		ring(at)
