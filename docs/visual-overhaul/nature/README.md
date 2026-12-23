@@ -158,7 +158,7 @@ to 3 GB phone is a target, not a result.
 
 The airplane hid up to 92 % of the middle letter card. Its cards now hang at
 5.25 m, above the plane, so it flies under them. `tests/adventure_check` looks
-at every card from 35 m to 5 m, three times a second or more, and counts how
+at every card from 35 m to 5 m, again and again as it comes closer, and counts how
 much of it lies behind the ride: **0 %** for the runner, bicycle, car, boat and
 all six airplanes. The check fails above 10 %.
 
