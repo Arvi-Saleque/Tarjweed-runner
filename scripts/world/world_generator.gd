@@ -7,7 +7,7 @@ const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const ChunkScript = preload("res://scripts/world/chunk.gd")
 const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
-const NatureFX = preload("res://scripts/world/nature_fx.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const CoinBatchScript = preload("res://scripts/collectibles/coin_batch.gd")
 const CoinScript = preload("res://scripts/collectibles/coin.gd")
 const WorldBatchScript = preload("res://scripts/world/world_batch.gd")
@@ -80,7 +80,9 @@ func _process(delta: float) -> void:
 
 	# Move world toward player (+Z direction)
 	_chunk_container.position.z += GameManager.current_speed * delta
-	RoadFX.set_scroll(fposmod(_chunk_container.position.z, 4000.0))
+	var scroll := fposmod(_chunk_container.position.z, 4000.0)
+	RoadFX.set_scroll(scroll)
+	NatureMeshes.set_scroll(scroll)
 
 	_cleanup_behind_chunks()
 	_ensure_chunks_ahead()
@@ -171,15 +173,10 @@ func _clear_all_chunks() -> void:
 func _setup_materials() -> void:
 	var road_profile: Dictionary = theme_profile.get("road", {})
 
-	if theme_id == "nature":
-		# Medium and High paint the road and the grass (NatureFX): the photo
-		# textures are loaded only where they show.
-		ground_material = _build_nature_road_material() if NatureFX.get_road_material() == null else StandardMaterial3D.new()
-	else:
-		ground_material = StandardMaterial3D.new()
-		ground_material.albedo_color = road_profile.get("ground", Color(0.60, 0.48, 0.31, 1.0))
-		ground_material.roughness = road_profile.get("ground_roughness", 0.96)
-		ground_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	ground_material = StandardMaterial3D.new()
+	ground_material.albedo_color = road_profile.get("ground", Color(0.60, 0.48, 0.31, 1.0))
+	ground_material.roughness = road_profile.get("ground_roughness", 0.96)
+	ground_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 	road_detail_material = StandardMaterial3D.new()
 	road_detail_material.albedo_color = road_profile.get("detail", Color(0.68, 0.55, 0.36, 1.0))
@@ -194,12 +191,8 @@ func _setup_materials() -> void:
 		road_patch_material.emission_energy_multiplier = road_profile.get("patch_emission_energy", 0.85)
 
 	grass_material = StandardMaterial3D.new()
-	if theme_id == "nature":
-		if NatureFX.get_grass_material() == null:
-			grass_material = _build_nature_side_material()
-	else:
-		grass_material.albedo_color = road_profile.get("side", Color(0.31, 0.47, 0.24, 1.0))
-		grass_material.roughness = road_profile.get("side_roughness", 0.95)
+	grass_material.albedo_color = road_profile.get("side", Color(0.31, 0.47, 0.24, 1.0))
+	grass_material.roughness = road_profile.get("side_roughness", 0.95)
 
 	path_edge_material = StandardMaterial3D.new()
 	path_edge_material.albedo_color = road_profile.get("edge", Color(0.33, 0.26, 0.18, 1.0))
@@ -233,78 +226,6 @@ func _setup_materials() -> void:
 	coin_material.emission_enabled = true
 	coin_material.emission = Color(1.0, 0.85, 0.1, 1.0)
 	coin_material.emission_energy_multiplier = 0.3
-
-
-func _build_nature_road_material() -> StandardMaterial3D:
-	var diffuse_path := "res://assets/road/cobblestone/textures/cobblestone_diffuse.jpg"
-	var normal_path := "res://assets/road/cobblestone/textures/cobblestone_normal_gl.png"
-	var rough_path := "res://assets/road/cobblestone/textures/cobblestone_rough.png"
-	var ao_path := "res://assets/road/cobblestone/textures/cobblestone_ao.jpg"
-	var road_profile: Dictionary = theme_profile.get("road", {})
-	if not ResourceLoader.exists(diffuse_path):
-		var fallback := StandardMaterial3D.new()
-		fallback.albedo_color = road_profile.get("ground", Color(0.60, 0.48, 0.31, 1.0))
-		fallback.roughness = road_profile.get("ground_roughness", 0.96)
-		return fallback
-
-	var material := StandardMaterial3D.new()
-	material.albedo_texture = load(diffuse_path) as Texture2D
-	material.albedo_color = road_profile.get("texture_tint", Color(0.96, 0.94, 0.90, 1.0))
-	material.roughness = 0.76
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	material.uv1_scale = Vector3(2.2, 1.0, 4.4)
-
-	if ResourceLoader.exists(normal_path):
-		material.normal_enabled = true
-		material.normal_texture = load(normal_path) as Texture2D
-		material.normal_scale = 1.1
-
-	# Low and Medium skip the roughness and AO maps: two fewer texture reads per pixel.
-	if _use_detail_maps and ResourceLoader.exists(rough_path):
-		material.roughness_texture = load(rough_path) as Texture2D
-
-	if _use_detail_maps and ResourceLoader.exists(ao_path):
-		material.ao_enabled = true
-		material.ao_texture = load(ao_path) as Texture2D
-		material.ao_light_affect = 0.65
-
-	return material
-
-
-func _build_nature_side_material() -> StandardMaterial3D:
-	var diffuse_path := "res://assets/ground/nature_rocky_side/textures/rocky_terrain_02_diff_1k.jpg"
-	var normal_path := "res://assets/ground/nature_rocky_side/textures/rocky_terrain_02_nor_gl_1k.png"
-	var rough_path := "res://assets/ground/nature_rocky_side/textures/rocky_terrain_02_rough_1k.png"
-	var ao_path := "res://assets/ground/nature_rocky_side/textures/rocky_terrain_02_ao_1k.jpg"
-	var road_profile: Dictionary = theme_profile.get("road", {})
-	var fallback := StandardMaterial3D.new()
-	fallback.albedo_color = road_profile.get("side", Color(0.31, 0.47, 0.24, 1.0))
-	fallback.roughness = road_profile.get("side_roughness", 0.95)
-
-	if not ResourceLoader.exists(diffuse_path):
-		return fallback
-
-	var material := StandardMaterial3D.new()
-	material.albedo_texture = load(diffuse_path) as Texture2D
-	material.albedo_color = road_profile.get("side_texture_tint", Color(1.0, 1.0, 1.0, 1.0))
-	material.roughness = 0.9
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	material.uv1_scale = Vector3(6.0, 1.0, 8.0)
-
-	if ResourceLoader.exists(normal_path):
-		material.normal_enabled = true
-		material.normal_texture = load(normal_path) as Texture2D
-		material.normal_scale = 0.75
-
-	if _use_detail_maps and ResourceLoader.exists(rough_path):
-		material.roughness_texture = load(rough_path) as Texture2D
-
-	if _use_detail_maps and ResourceLoader.exists(ao_path):
-		material.ao_enabled = true
-		material.ao_texture = load(ao_path) as Texture2D
-		material.ao_light_affect = 0.55
-
-	return material
 
 
 # --- Decoration Preloading ---

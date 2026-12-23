@@ -57,7 +57,14 @@ static func _scatter(stage: Control, seed_value: int, count: int, area: Rect2, k
 	rng.seed = seed_value
 	for k in count:
 		var p := Vector3(rng.randf_range(area.position.x, area.end.x), 0, rng.randf_range(area.position.y, area.end.y))
-		stage.call("add_kit", str(kinds[k % kinds.size()]), p, rng.randf_range(scale_range.x, scale_range.y), rng.randf() * TAU)
+		var kind := str(kinds[k % kinds.size()])
+		var size := rng.randf_range(scale_range.x, scale_range.y)
+		var turn := rng.randf() * TAU
+		stage.call("add_kit", kind, p, size, turn)
+		# A little family of grass round each, high and low.
+		for i in 3:
+			var at := p + Vector3(cos(turn + 2.1 * float(i)), 0, 0.8 * sin(turn + 2.1 * float(i))) * (0.35 + 0.22 * float(i))
+			stage.call("add_nature", "grass_b" if (i + k) % 4 == 0 else "grass_a", at, 0.75 + 0.22 * float((i * 2 + k) % 4))
 
 
 static func _backdrop_trees(stage: Control, z: float = -14.0) -> void:
@@ -70,17 +77,7 @@ static func _yard(stage: Control) -> void:
 	stage.call("look", Vector3(0.0, 6.0, 15.0), Vector3(0.0, 1.6, -3.0), 44.0)
 	stage.call("set_mood", "day")
 	stage.call("add_ground", Color("86C35C"))
-	var yard := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 0.5
-	disc.bottom_radius = 0.5
-	disc.height = 0.02
-	disc.radial_segments = 28
-	yard.mesh = disc
-	yard.scale = Vector3(16.0, 1.0, 8.0)
-	yard.position = Vector3(0, 0.005, 0.5)
-	yard.material_override = stage.call("plain", Color("DCC492"))
-	stage.world.add_child(yard)
+	stage.call("add_patch", Vector3(0, 0, 0.5), Vector2(16.0, 8.0))
 	stage.call("add_village", "house_mud", Vector3(-10.0, 0, -9.0), 1.0, 0.5)
 	stage.call("add_village", "mango", Vector3(10.5, 0, -8.0), 1.0)
 	stage.call("add_village", "haystack", Vector3(-13.0, 0, -3.0), 1.0)
@@ -139,13 +136,7 @@ static func _lane(stage: Control) -> void:
 	stage.call("look", Vector3(0.0, 3.2, 9.5), Vector3(0.0, 1.6, -2.0), 46.0)
 	stage.call("set_mood", "morning")
 	stage.call("add_ground", Color("86C35C"))
-	var lane := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(40, 4.0)
-	lane.mesh = plane
-	lane.position = Vector3(0, 0.01, 1.6)
-	lane.material_override = stage.call("plain", Color("D2B886"))
-	stage.world.add_child(lane)
+	stage.call("add_patch", Vector3(0, 0, 1.6), Vector2(44, 3.9), false)
 	for k in 5:
 		stage.call("add_village", ["house_tin_a", "house_mud_b", "house_tin_b", "house_mud_a", "house_tin_c"][k], Vector3(-15.0 + 7.5 * float(k), 0, -9.0 - 0.8 * float(k % 2)), 0.9, 0.1 * float(k - 2))
 	_backdrop_trees(stage, -22.0)
@@ -159,7 +150,7 @@ static func _sky(stage: Control) -> void:
 	stage.call("look", Vector3(0.0, 9.0, 12.0), Vector3(0.0, 7.0, -4.0), 52.0)
 	stage.call("set_mood", "day")
 	stage.call("add_ground", Color("7DBE55"), Vector2(260, 260), -6.0)
-	stage.call("add_water", Vector3(0, -5.95, -30.0), Vector2(120, 10), false, Color("3C8FC2"), Color("6CBFD0"))
+	stage.call("add_water", Vector3(0, -5.95, -30.0), Vector2(120, 10), false)
 	for k in 10:
 		stage.call("add_kit", ["kit_round_tree_a", "kit_tree_b", "kit_palm_tall"][k % 3], Vector3(-45.0 + 10.0 * float(k), -6.0, -42.0 + 6.0 * float(k % 2)), 2.0)
 	for k in 6:
@@ -292,18 +283,11 @@ static func _valley(stage: Control) -> void:
 	stage.call("set_mood", "rain")
 	stage.call("add_ground", Color("6FB04C"))
 	# Rolling green hills on both sides and far away.
-	for k in 9:
-		var hill := MeshInstance3D.new()
-		var dome := SphereMesh.new()
-		dome.radius = 6.0 + 2.0 * float(k % 3)
-		dome.height = dome.radius * 1.2
-		dome.is_hemisphere = true
-		hill.mesh = dome
+	for k in 8:
 		var side := -1.0 if k % 2 == 0 else 1.0
-		hill.position = Vector3(side * (12.0 + 4.0 * float(k / 2)), -0.5, -14.0 - 5.0 * float(k / 2))
-		hill.material_override = stage.call("plain", Color("4E9A3A").lightened(0.07 * float(k % 3)))
-		stage.world.add_child(hill)
-	stage.call("add_water", Vector3(0, 0.02, -12.0), Vector2(5.0, 40.0), false, Color("3C8FC2"), Color("7FC9DD"))
+		var hill := stage.call("add_nature", "forest_hill", Vector3(side * (17.0 + 4.5 * float(k / 2)), -0.6, -16.0 - 7.0 * float(k / 2)), 0.62 + 0.14 * float(k % 3)) as MeshInstance3D
+		hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.call("add_water", Vector3(0, 0.02, -12.0), Vector2(5.0, 40.0), false)
 	for k in 12:
 		var side := -1.0 if k % 2 == 0 else 1.0
 		stage.call("add_kit", ["kit_round_tree_a", "kit_tree_b", "kit_palm_tall", "kit_tree_small"][k % 4],
@@ -365,7 +349,7 @@ static func _riverbank(stage: Control) -> void:
 	stage.call("set_mood", "day")
 	stage.call("add_ground", Color("7FBF56"))
 	# A slow canal across the middle, two banks, a bamboo plank bridge.
-	stage.call("add_water", Vector3(0, 0.03, -2.2), Vector2(70.0, 5.0), false, Color("3C8FC2"), Color("7FC9DD"))
+	stage.call("add_water", Vector3(0, 0.03, -2.2), Vector2(70.0, 5.0), false)
 	stage.call("add_village", "bridge_bamboo", Vector3(0, 0, -2.2), 1.0, PI * 0.5)
 	stage.call("add_village", "house_mud", Vector3(-9.0, 0, -9.5), 0.9, 0.4)
 	stage.call("add_village", "house_tin", Vector3(8.5, 0, -9.0), 0.8, -0.3)

@@ -287,7 +287,6 @@ func _animate_boat(delta: float, speed: float, steer_amount: float) -> void:
 	if _sail:
 		_sail.rotation.y = deg_to_rad(62) + 0.06 * sin(_time * 0.9)
 	_scroll += speed * delta
-	NatureFX.set_water_scroll(_scroll)
 	if _wake:
 		_wake.emitting = speed > 0.5
 		_wake.initial_velocity_min = speed * 0.9

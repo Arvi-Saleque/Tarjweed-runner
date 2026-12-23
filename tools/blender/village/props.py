@@ -4,7 +4,7 @@ from kit import *
 from buildings import bush, pot_plant, awning, goods, bananas, posts, lamp, crescent, jar, alpona
 
 ALL = ["bridge_bamboo", "bridge_wood", "dock", "ghat", "fence", "gate", "swing_frame", "swing_seat", "slide", "seesaw", "ferris_stand", "ferris_wheel",
-       "fair_tent", "stall", "stall_b", "stall_c", "pinwheel_pot", "pinwheel", "nouka", "sail_boat", "cave_hill", "rocks_a", "rocks_b", "haystack", "well", "track", "bunting", "jetty", "sanko", "market_boat"]
+       "fair_tent", "stall", "stall_b", "stall_c", "pinwheel_pot", "pinwheel", "nouka", "sail_boat", "cave_hill", "rocks_a", "rocks_b", "haystack", "well", "track", "bunting", "jetty", "sanko", "market_boat", "moon_boat", "beach_umbrella"]
 BU = um("bamboo", 0.16)
 
 
@@ -351,3 +351,26 @@ def market_boat():
         m.lathe((x, 0, 0.04), [(0.27, 0), (0.37, 0.26), (0.40, 0.30), (0.33, 0.29), (0, 0.27)], 10, "thatch", (0.94, 0.74, 0.46)); c = fr[i % 3]
         for k in range(7): a = k * 1.047; r = 0.20 * (k > 0); m.lathe((x + math.cos(a) * r, math.sin(a) * r, 0.30 + 0.09 * (k == 0)), [(0, 0), (0.105, 0.06), (0.10, 0.12), (0, 0.18)], 6, "white", [c, mul(c, 1.08), c])
     m.pop(); return m
+
+
+def moon_boat():
+    """The crescent fishing boat of Cox's Bazar, drawn up on the sand: painted eyes, flags, 7 m."""
+    m = Model("moon_boat"); m.push((0, 0, .50)); hull(m, 7.0, 1.70, .72, (.24, .22, .24), (.98, .78, .24), 1.55, (.62, .42, .28))
+    for x in (-1.3, -.2, .9): m.box((x, 0, .26), (.18, 1.30, .07), "wood", WOOD)
+    for s in (-1, 1): m.lathe((2.45, s * .52, .44), [(0, -.02), (.13, 0), (.13, .02), (0, .03)], 8, "white", WHITE)
+    m.pole((.4, 0, .1), (.4, 0, 2.6), .045, tint=WOOD, n=6); flags(m, (-3.3, 0, 1.75), (.4, 0, 2.55), 7, .12, .26); flags(m, (.4, 0, 2.55), (3.3, 0, 1.75), 7, .12, .26); m.pop()
+    for x in (-1.4, 1.4): m.pole((x, -.75, .10), (x, .75, .10), .10, tint=WOOD_D, n=6)
+    return m
+
+
+def beach_umbrella():
+    """A striped parasol over two loungers (the beach chairs of Cox's Bazar). They look to -y."""
+    m = Model("beach_umbrella"); n = 10; R0 = 1.45; P = lambda i, r, z: Vector((math.sin(6.2832 * i / n) * r, -math.cos(6.2832 * i / n) * r, z)); m.pole((0, .1, 0), (0, .1, 2.45), .035, strip="white", tint=WHITE, n=6)
+    for i in range(n):
+        c = [RED, WHITE, YELLOW, WHITE, BLUE][i % 5]
+        for (r0, z0), (r1, z1) in (((R0, 1.98), (.8, 2.32)), ((.8, 2.32), (.03, 2.50))): q = [P(i, r0, z0), P(i + 1, r0, z0), P(i + 1, r1, z1), P(i, r1, z1)]; m.face(q, [(0, .5)] * 4, "white", c, True); m.face(q[::-1], [(0, .5)] * 4, "white", mul(c, .72), True)
+        a, b = P(i, R0, 1.98), P(i + 1, R0, 1.98); d = Vector((0, 0, .16)); m.face([a - d, b - d, b, a], [(0, .5)] * 4, "white", mul(c, .92)); m.face([a, b, b - d, a - d], [(0, .5)] * 4, "white", mul(c, .70))
+    for s in (-1, 1):
+        x = s * .72; m.box((x, -.45, .34), (.56, 1.25, .06), "wood", WOOD, along='y'); m.box((x, -.45, .40), (.50, 1.20, .07), "white", BLUE if s < 0 else RED, .02); m.box((x, .38, .66), (.50, .08, .78), "white", BLUE if s < 0 else RED, .02, tilt=(-.55, 0))
+        for y in (-.95, .05): [m.pole((x + e * .24, y, 0), (x + e * .24, y, .34), .025, tint=WOOD_D, n=5) for e in (-1, 1)]
+    return m

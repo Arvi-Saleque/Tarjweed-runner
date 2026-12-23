@@ -57,7 +57,7 @@ class Plant:
             for i in range(k):
                 z = 1 - 1.72 * (i + 0.5) / k; t = i * 2.39996 + self.rd.uniform(-.2, .2); s = math.sqrt(max(0, 1 - z * z)); d = V((s * math.cos(t), s * math.sin(t), z)); p = c + V((d.x * r.x, d.y * r.y, d.z * r.z)) * 0.90
                 if any(o is not c and V(((p - o).x / q.x, (p - o).y / q.y, (p - o).z / q.z)).length < 0.80 for o, q in cs): continue
-                h = (p.z - lo) / (hi - lo); f = d + V((self.rd.uniform(-.75, .75), self.rd.uniform(-.75, .75), self.rd.uniform(-.55, .55))); up = top and d.z > -0.05; g = mix(dark, light, min(1, max(0, h * 0.85 + self.rd.uniform(-.12, .18)))); g = mul(W1, 0.78 + 0.22 * h) if up else g
+                h = (p.z - lo) / (hi - lo); f = d + V((self.rd.uniform(-.55, .55), self.rd.uniform(-.55, .55), self.rd.uniform(-.40, .40))); up = top and d.z > -0.05; g = mix(dark, light, min(1, max(0, h * 0.85 + self.rd.uniform(-.12, .18)))); g = mul(W1, 0.78 + 0.22 * h) if up else g
                 self.card(p, f, size * self.rd.uniform(.85, 1.15) * (sum(r) / 3) ** 0.35, top if up else rect, g, wind * (0.7 + 0.5 * h), (p - mid).normalized() + V((0, 0, .35)), low_tint=mul(g, 0.74))
 
     def strip(self, base, yaw, rise, length, width, rect, tint, segs=5, droop=1.6, fold=0.25, wind=0.8, stalk=0.0, tip=None):
@@ -141,7 +141,7 @@ def coconut_b(low=False):
 
 def taal(low=False):
     """Palmyra: straight dark trunk, a round head of stiff fans."""
-    p = Plant("taal", low); p.tube([(0, 0, -.1), (.02, 0, 1.6), (0, 0, 3.4), (0, 0, 5.2)], [.26, .19, .17, .19], "palmbark", (0.70, 0.70, 0.70), 7, 0, .15); c = V((0, 0, 5.35)); n = 14 if low else 22; p.ball(c, (.42, .42, .42), "core", (0.42, 0.50, 0.34), None, .15)
+    p = Plant("taal", low); p.tube([(0, 0, -.1), (.02, 0, 1.6), (0, 0, 3.4), (0, 0, 5.2)], [.26, .19, .17, .19], "palmbark", (0.70, 0.70, 0.70), 7, 0, .15); c = V((0, 0, 5.35)); n = 14 if low else 22; p.ball(c, (.34, .34, .40), "core", (0.86, 0.96, 0.62), None, .15, 1, .85)
     for i in range(n):
         z = 1 - 1.55 * (i + .5) / n; a = i * 2.39996; s = math.sqrt(max(0, 1 - z * z)); d = V((s * math.cos(a), s * math.sin(a), z)); m = c + d * .98; t = d.cross(UP).normalized() if abs(d.z) < .97 else V((1, 0, 0)); nn = (t.cross(d)).normalized(); nn = nn if nn.z >= 0 else -nn; x = t * .72; y = d * .72; g = mul(mix((0.62, 0.74, 0.60), (1, 1, .86), .5 + .5 * z), 1)
         for sgn in (-1, 1): q = [m - y, m - y + x * sgn - nn * .16, m + y + x * sgn - nn * .16, m + y]; uv = [(.5, 0), (.5 + .5 * sgn, 0), (.5 + .5 * sgn, 1), (.5, 1)]; w = [.15, .4, .7, .6]; no = [d + nn] * 4; q, uv, w = (q, uv, w) if sgn > 0 else (q[::-1], uv[::-1], w[::-1]); p.face(q, uv, "fan", g, w, no)
@@ -171,8 +171,12 @@ def bamboo(low=False):
 
 def _bush(name, low, flower, dark, light, n=5, big=1.0):
     p = Plant(name, low); p.crown([((0, 0, .48 * big), (.62 * big, .62 * big, .50 * big)), ((.42 * big, -.12, .34 * big), (.42 * big, .42 * big, .36 * big)), ((-.40 * big, .10, .36 * big), (.44 * big, .44 * big, .38 * big))], "bush", dark, light, 13, .92 * big, .18)
-    if flower:
-        for i in range(n if not low else n - 2): a = i * 2.39996; z = .35 + .55 * ((i * .618) % 1); d = V((math.cos(a) * math.sqrt(1 - z * z), math.sin(a) * math.sqrt(1 - z * z), z)); p.card(V((0, 0, .40 * big)) + V((d.x * .86, d.y * .80, d.z * .68)) * big, d, .34 * big, flower, W1, .18, d + UP * .3)
+    if flower:                                                          # blossoms sit on the leaf balls, half sunk in
+        cs = [(V((0, 0, .48 * big)), V((.62, .62, .50)) * big), (V((.42 * big, -.12, .34 * big)), V((.42, .42, .36)) * big), (V((-.40 * big, .10, .36 * big)), V((.44, .44, .38)) * big)]; got = i = 0
+        while got < (n if not low else n - 3) and i < 60:
+            i += 1; c, r = cs[i % 3]; z = -.05 + .95 * ((i * .618) % 1); t = i * 2.39996; q = math.sqrt(1 - z * z); d = V((math.cos(t) * q, math.sin(t) * q, z)); w = c + V((d.x * r.x, d.y * r.y, d.z * r.z)) * .98
+            if any(o is not c and V(((w - o).x / k.x, (w - o).y / k.y, (w - o).z / k.z)).length < 1.02 for o, k in cs): continue
+            p.card(w, d, .30 * big, flower, W1, .18, d + UP * .3); got += 1
     return p
 
 
@@ -274,4 +278,188 @@ def rock_b(low=False): return _rock("rock_b", "Rock_Medium_2", 1.0, low)
 def rock_c(low=False): return _rock("rock_c", "Rock_Medium_3", .8, low)
 
 
-ALL = [mango, jackfruit, krishnachura, tree_round, tree_tall, coconut, coconut_b, taal, banana, bamboo, bush, bush_hibiscus, bush_pink, taro, fern, grass_a, grass_b, flower_red, flower_yellow, flower_purple, flower_pink, reed, kash, lily, rice_a, rice_b, treeline, rock_a, rock_b, rock_c]
+# -- Sylhet -------------------------------------------------------------
+TEA_D, TEA_L, SOIL = (0.52, 0.70, 0.44), (0.98, 1.0, 0.70), (0.66, 0.46, 0.32)
+
+
+def _hedge(p, x, y0, y1, z, w, h, seed, segs, cards):
+    """A clipped row of tea along y: round on top, leaves all over."""
+    prof = [(-.5, 0), (-.46, .62), (-.24, .96), (.24, 1.0), (.46, .60), (.5, 0)] if not p.low else [(-.5, 0), (-.40, .80), (.32, 1.0), (.5, 0)]; rd = random.Random(seed); wob = [(rd.uniform(.88, 1.10), rd.uniform(.90, 1.08), rd.uniform(-.06, .06)) for _ in range(segs + 1)]; wob[-1] = wob[0]
+    for i in range(segs):
+        ya, yb = y0 + (y1 - y0) * i / segs, y0 + (y1 - y0) * (i + 1) / segs; g = rd.uniform(.90, 1.08)
+        for (a0, b0), (a1, b1) in zip(prof, prof[1:]):
+            q = []; n = []; c = []
+            for (a, b), y, k in (((a0, b0), ya, wob[i]), ((a0, b0), yb, wob[i + 1]), ((a1, b1), yb, wob[i + 1]), ((a1, b1), ya, wob[i])): q.append((x + a * w * k[0] + k[2], y, z + b * h * k[1])); n.append(V((a * 1.4, 0, .25 + b))); c.append(mul(mix(TEA_D, TEA_L, b ** 1.5), g * (.62 + .38 * b)))
+            u = (yb - ya) / 2.2; p.face(q[::-1], [((i * u) % 1 * 0, b1 * .9), (min(1, u), b1 * .9), (min(1, u), b0 * .9), (0, b0 * .9)][::1], "core", c[::-1], [.08 * v for v in (b1, b1, b0, b0)], n[::-1])
+        if cards:
+            for j in range(cards): t = rd.uniform(ya, yb) if y0 < y1 else ya; p.card(V((x + rd.uniform(-.36, .30) * w, t, z + h * .86)), V((rd.uniform(-.9, -.2), rd.uniform(-.4, .4), 1)), .78, "bush", mul(TEA_L, g), .14, UP + V((-.3, 0, 0)), low_tint=mul(TEA_L, .86 * g))
+
+
+def _terrace(name, low, seed):
+    """Ten steps of tea rising from the road (PlaceMeshes TERRACE_*): 2.3 m deep, 0.5 m high, 10 m long."""
+    p = Plant(name, low); rd = random.Random(seed)
+    for i in range(10):
+        x0, z = i * 2.3, i * .5; near = i < 4
+        if i: p.face([(x0, 0, z - .5), (x0, 10, z - .5), (x0, 10, z), (x0, 0, z)][::-1], [(0, 0), (1, 0), (1, .4), (0, .4)], "bark", [mul(SOIL, 1.35)] * 2 + [mul(SOIL, 1.0)] * 2, 0, V((-1, 0, .6)))
+        p.face([(x0, 0, z), (x0 + 2.3, 0, z), (x0 + 2.3, 10, z), (x0, 10, z)], [(0, 0), (.3, 0), (.3, 1), (0, 1)], "core", [(.62, .56, .36), (.44, .42, .26), (.44, .42, .26), (.62, .56, .36)], 0, UP); _hedge(p, x0 + 1.08, 0, 10, z, 1.62, .86, seed * 31 + i, 5 if near and not low else 3, (2 if not low else 1) if near else 0)
+    return p
+
+
+def tea_terrace_a(low=False): return _terrace("tea_terrace_a", low, 3)
+def tea_terrace_b(low=False): return _terrace("tea_terrace_b", low, 8)
+
+
+def _dome(p, rx, ry, h, rows, cols, tint, rect="core"):
+    """A soft hill; tint(ring 0..1, angle) paints it."""
+    P = lambda i, j: V((rx * math.cos(6.2832 * j / cols) * (1 - i / rows) ** .8 * (1 + .10 * math.sin(3 * 6.2832 * j / cols + 1)), ry * math.sin(6.2832 * j / cols) * (1 - i / rows) ** .8 * (1 + .10 * math.sin(2 * 6.2832 * j / cols)), h * (1 - (1 - i / rows) ** 2.1)))
+    for i in range(rows):
+        for j in range(cols):
+            q = [P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j)]; n = [V((v.x / rx ** 1.0, v.y / ry, .35 + v.z / h * .9)) for v in q]; m = 3 if i < rows - 1 else 3; p.face(q, [(0, 0), (1, 0), (1, 1), (0, 1)], rect, [tint(i / rows, j), tint(i / rows, j + 1), tint((i + 1) / rows, j + 1), tint((i + 1) / rows, j)], 0, n)
+
+
+def tea_hill(low=False):
+    """A far hill with rows of tea round it, 43 x 31 x 14 m."""
+    p = Plant("tea_hill", low); R, C = (9, 14) if not low else (6, 10)
+    for i in range(R):                                                      # each ring: a dark gap below, a light row above
+        for j in range(C):
+            f = lambda t, k: V((21.5 * math.cos(6.2832 * k / C) * (1 - t) ** .75 * (1 + .08 * math.sin(3 * 6.2832 * k / C)), 15.5 * math.sin(6.2832 * k / C) * (1 - t) ** .75, 14 * (1 - (1 - t) ** 2)))
+            for t0, t1, c0, c1 in (((i) / R, (i + .28) / R, .52, .66), ((i + .28) / R, (i + 1) / R, 1.0, .84)): q = [f(t0, j), f(t0, j + 1), f(t1, j + 1), f(t1, j)]; g = .92 + .12 * math.sin(j * 1.7 + i); p.face(q, [(0, 0), (1, 0), (1, 1), (0, 1)], "core", [mul((.86, .96, .62), c0 * g)] * 2 + [mul((.86, .96, .62), c1 * g)] * 2, 0, [V((v.x / 21, v.y / 15, .5 + v.z / 14)) for v in q])
+    return p
+
+
+def shade_tree(low=False):
+    """Koroi over the tea: tall pale trunk, a thin flat crown."""
+    p = Plant("shade_tree", low); T = (1.0, 1.0, .98); p.tube([(0, 0, -.1), (.08, 0, 2.6), (-.05, 0, 5.2), (0, 0, 7.2)], [.21, .16, .13, .09], n=6, tint=T); p.tube([(0, 0, 5.6), (.9, .2, 6.8), (1.9, .4, 7.5)], [.09, .07, .04], n=5, tint=T); p.tube([(0, 0, 5.3), (-.9, -.3, 6.6), (-1.7, -.6, 7.3)], [.09, .07, .04], n=5, tint=T)
+    p.crown([((0, 0, 8.0), (1.9, 1.7, .55)), ((2.0, .5, 7.7), (1.35, 1.2, .42)), ((-1.8, -.6, 7.6), (1.4, 1.25, .42)), ((.3, 1.6, 7.6), (1.2, 1.1, .40))], "bush", (.62, .78, .52), (1, 1, .80), 13, 1.45, .4, core=.72); return p
+
+
+# -- Barishal ------------------------------------------------------------
+
+def guava_tree(low=False):
+    """Low and spreading, pale guavas all over."""
+    p = Plant("guava_tree", low); T = (1.0, .92, .82)
+    for a, l in ((.3, 1.0), (2.3, 1.1), (4.2, .95)): p.tube([(0, 0, -.05), (math.cos(a) * .18, math.sin(a) * .18, .8), (math.cos(a) * l, math.sin(a) * l, 1.9)], [.13, .10, .05], n=5, tint=T)
+    B = [((0, 0, 2.9), (1.25, 1.2, .95)), ((1.15, .25, 2.3), (.95, .95, .70)), ((-1.05, .45, 2.35), (.95, .95, .72)), ((-.2, -1.05, 2.25), (1.0, .95, .70))]; p.crown(B, "jack", (.62, .78, .52), (1, 1, .74), 15, 1.15)
+    for i in range(8 if low else 15): c, r = B[i % 4]; z = .5 - .95 * ((i * .618) % 1); t = i * 2.39996; q = math.sqrt(1 - z * z); w = V(c) + V((math.cos(t) * q * r[0], math.sin(t) * q * r[1], z * r[2])) * 1.04; fruit(p, w, .105, (.86, .92, .42) if i % 3 else (.96, .86, .40), 1.15)
+    return p
+
+
+def guava_bed(low=False):
+    """The raised orchard bed: soft earth sides, grass on top (3 x 10 m)."""
+    p = Plant("guava_bed", low); prof = [(-1.62, -.08), (-1.28, .26), (-.6, .36), (.6, .36), (1.28, .26), (1.62, -.08)]; E, G = (.52, .38, .26), (.50, .68, .26)
+    for (x0, z0), (x1, z1) in zip(prof, prof[1:]):
+        for k in range(2): y0, y1 = -5 + 5 * k, 5 * k; c0, c1 = (E if z0 < 0 else G), (E if z1 < 0 else G); p.face([(x0, y0, z0), (x1, y0, z1), (x1, y1, z1), (x0, y1, z0)], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [c0, c1, mul(c1, .94), mul(c0, .94)], 0, V(((x0 + x1) * .3, 0, 1)))
+    for i in range(3 if low else 7): _blades(p, 4, .34, .24, (.36, .55, .18), (.76, .92, .38), .026, (-1.2 if i % 2 else 1.2) + p.rd.uniform(-.1, .1), -4.4 + 8.8 * i / 6)
+    return p
+
+
+def hyacinth(low=False):
+    """Kochuripana: a raft of round shining leaves with lilac flowers."""
+    p = Plant("hyacinth", low)
+    for i in range(9 if low else 16):
+        a = i * 2.39996; r = .70 * math.sqrt((i + .4) / 16); c = V((math.cos(a) * r, math.sin(a) * r, .13 + .10 * (1 - r))); o = V((math.cos(a), math.sin(a), 0)); f = (UP * .9 + o * .7); p.card(c, f, .34, "lily", mix((.72, .90, .60), (1, 1, .82), p.rd.random()), .06, UP + o * .4, p.rd.uniform(0, 6))
+    for x, y in ((.10, .05), (-.34, .22), (.30, -.34))[:2 if low else 3]:
+        for k in range(3): p.card(V((x, y, .30 + .10 * k)), V((.3 * math.cos(k * 2), -.8, .55)), .22 - .03 * k, "purple", (1, .94, 1), .12, UP - V((0, .5, 0)), k)
+    return p
+
+
+# -- Tanguar Haor ----------------------------------------------------------
+
+def hijol(low=False):
+    """Standing in the water: short twisted trunks, a broad low crown, strings of red flowers."""
+    p = Plant("hijol", low); T = (.62, .60, .56)
+    for a, l in ((.2, 1.3), (1.9, 1.15), (3.7, 1.35), (5.1, 1.0)): p.tube([(math.cos(a) * .22, math.sin(a) * .22, -.7), (math.cos(a + .5) * .34, math.sin(a + .5) * .34, .9), (math.cos(a) * l, math.sin(a) * l, 2.5)], [.20, .15, .07], n=5, tint=T)
+    B = [((0, 0, 3.9), (1.7, 1.6, 1.15)), ((1.65, .3, 3.2), (1.30, 1.25, .85)), ((-1.55, .6, 3.25), (1.30, 1.25, .88)), ((-.2, -1.5, 3.1), (1.35, 1.25, .85)), ((.5, 1.5, 3.2), (1.2, 1.15, .8))]; p.crown(B, "bush", (.50, .68, .46), (.92, 1, .70), 15, 1.45)
+    for i in range(6 if low else 12): c, r = B[1 + i % 4]; t = i * 2.39996; w = V(c) + V((math.cos(t) * r[0] * .75, math.sin(t) * r[1] * .75, -r[2] * .75)); s = V((math.cos(t), math.sin(t), 0)) * .045; p.face([w - s, w + s, w + s - UP * .85, w - s - UP * .85], [(0, 1), (1, 1), (1, 0), (0, 0)], "petal", (1, .42, .46), [.2, .2, .7, .7], UP + V((0, -.6, 0)))
+    return p
+
+
+def kanda(low=False):
+    """A raised homestead island, 14.5 x 11 m."""
+    p = Plant("kanda", low); n = 16; E, G = (.60, .47, .32), (.52, .70, .28); rings = [(1.0, -.30), (.90, .30), (.74, .72), (.40, .80)]; rad = lambda j: 1 + .07 * math.sin(j * 1.9) + .05 * math.sin(j * 3.1)
+    at = lambda k, j: V((7.0 * rings[k][0] * rad(j % n) * math.cos(6.2832 * j / n), 5.2 * rings[k][0] * rad(j % n) * math.sin(6.2832 * j / n), rings[k][1]))
+    for j in range(n):
+        for k in range(3): q = [at(k, j), at(k, j + 1), at(k + 1, j + 1), at(k + 1, j)]; c = [E, mix(E, G, .6), G, mul(G, 1.12)]; p.face(q, [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [c[k], c[k], c[k + 1], c[k + 1]], 0, [V((v.x * .12, v.y * .15, 1)) for v in q])
+        p.face([at(3, j), at(3, j + 1), V((0, 0, .82))], [(.2, .2), (.8, .2), (.5, .8)], "white", mul(G, 1.12), 0, UP)
+        if j % (2 if low else 1) == 0: q = at(0, j) * .93; b = len(p.v); _blades(p, 4, .75, .30, (.36, .52, .18), (.80, .90, .44), .035, q.x, q.y); [setattr(p.v[i], 'z', p.v[i].z + .18) for i in range(b, len(p.v))]
+    return p
+
+
+def blue_hill(low=False):
+    """The Meghalaya hills: three ridges, each paler, 24 m that repeat (z from -12 to 12, x from -22 to 0)."""
+    p = Plant("blue_hill", low); n = 5 if low else 8
+    for L, (x, h, c) in enumerate(((-2, 11, (.42, .58, .62)), (-11, 18, (.54, .69, .77)), (-20, 25, (.69, .81, .89)))):
+        f = lambda t: h * (.72 + .16 * math.sin(6.2832 * t + L * 1.7) + .10 * math.sin(6.2832 * 2 * t + L) + (.05 * math.sin(6.2832 * 3 * t + 2 * L)))
+        for i in range(n):
+            t0, t1 = i / n, (i + 1) / n; y0, y1 = -12 + 24 * t0, -12 + 24 * t1; q = [(x + 2, y0, 0), (x + 2, y1, 0), (x, y1, f(t1)), (x, y0, f(t0))]; p.face(q, [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [mix(c, (.86, .93, .96), .45)] * 2 + [c] * 2, 0, V((1, 0, .8)))
+    return p
+
+
+# -- Sundarbans --------------------------------------------------------------
+
+def sundari(low=False):
+    """Straight and dark, narrow crown, plank roots."""
+    p = Plant("sundari", low); T = (.66, .60, .58); p.tube([(0, 0, -.1), (.05, 0, 2.6), (-.04, 0, 5.2), (0, 0, 7.6)], [.22, .16, .13, .08], n=6, tint=T)
+    for i in range(4 if low else 5): a = i * 1.2566; o = V((math.cos(a), math.sin(a), 0)); p.face([o * .10, o * .75, o * .12 + UP * .95], [(0, 0), (.4, 0), (0, .5)], "bark", T, 0, V((-o.y, o.x, .3)))
+    p.crown([((0, 0, 8.6), (1.05, 1.05, 1.35)), ((.55, .2, 7.1), (1.0, 1.0, .95)), ((-.5, -.25, 6.3), (.95, .95, .85))], "bush", (.40, .56, .42), (.76, .90, .58), 14, 1.40); return p
+
+
+def keora(low=False):
+    """Leans over the creek (+x), pale airy crown."""
+    p = Plant("keora", low); T = (.92, .86, .78); p.tube([(0, 0, -.1), (.35, 0, 1.4), (1.0, 0, 2.8), (1.6, 0, 3.9)], [.24, .18, .14, .09], n=6, tint=T)
+    p.crown([((1.8, 0, 4.7), (1.35, 1.3, .85)), ((2.9, .5, 4.1), (1.15, 1.1, .68)), ((.7, -.7, 4.2), (1.15, 1.1, .68)), ((1.6, 1.1, 4.0), (1.0, 1.0, .62))], "jack", (.62, .76, .56), (1, 1, .84), 14, 1.25, .45, core=.74); return p
+
+
+def golpata(low=False):
+    """Nipa palm: great leaves straight out of the mud."""
+    p = Plant("golpata", low); n = 7 if low else 10
+    for i in range(n): r = i / n; p.strip((0, 0, -.05), i * 2.39996, 1.42 - .50 * r, 3.3 - .7 * r, .95, "coconut", mix((.86, 1, .72), (.62, .80, .54), r), 5, 1.15 + .4 * r, .22, .8)
+    return p
+
+
+def garan(low=False): return _bush("garan", low, None, (.44, .60, .42), (.84, .96, .62), big=1.7)
+
+
+def roots(low=False):
+    """Breathing roots, a handful of pegs in the mud."""
+    p = Plant("roots", low)
+    for i in range(9 if low else 16): a = i * 2.39996; r = .95 * math.sqrt((i + .3) / 16); h = .16 + .16 * ((i * .618) % 1); p.tube([(math.cos(a) * r, math.sin(a) * r, -.03), (math.cos(a) * r + .02, math.sin(a) * r, h)], [.040, .012], "bark", (.62, .52, .44), 4 if low else 4, 0, 0)
+    return p
+
+
+# -- Cox's Bazar -------------------------------------------------------------
+
+def jhau(low=False):
+    """Casuarina: a tall feathery cone, soft against the sky."""
+    p = Plant("jhau", low); p.tube([(0, 0, -.1), (.08, 0, 3.0), (0, 0, 6.4), (.05, 0, 9.4)], [.20, .14, .09, .03], n=6, tint=(.86, .78, .70))
+    p.crown([((0, 0, 3.2), (1.25, 1.25, 1.35)), ((.25, .1, 5.2), (1.10, 1.10, 1.35)), ((-.10, -.1, 7.1), (.85, .85, 1.25)), ((.06, 0, 8.8), (.50, .50, 1.05))], "bamboo", (.46, .60, .50), (.80, .92, .70), 15, 1.55, .5, core=.62, core_tint=(.36, .52, .38)); return p
+
+
+def pandan(low=False):
+    """Keya on the dune: stiff swords in a round head."""
+    p = Plant("pandan", low); p.tube([(0, 0, -.05), (.05, 0, .8)], [.10, .08], "palmbark", (.9, .9, .9), 5)
+    for i in range(12 if low else 20): z = 1 - 1.35 * (i + .5) / 20; a = i * 2.39996; q = math.sqrt(max(0, 1 - z * z)); d = V((math.cos(a) * q, math.sin(a) * q, z)); s = d.cross(UP).normalized() * .05 if abs(d.z) < .98 else V((.05, 0, 0)); b = V((.05, 0, .85)); m = b + d * .62; t = b + d * 1.15 - UP * .22; g = mix((.60, .76, .50), (.96, 1, .74), .5 + .5 * z); p.face([b - s, b + s, m + s, m - s], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [mul((.34, .52, .24), .8)] * 2 + [mul((.50, .70, .32), 1)] * 2, [0, 0, .2, .2], d + UP * .6); p.face([m - s, m + s, t], [(.2, .2), (.8, .2), (.5, .8)], "white", [(.50, .70, .32)] * 2 + [(.74, .88, .48)], [.2, .2, .5], d + UP * .6)
+    return p
+
+
+def forest_hill(low=False):
+    """A wooded hill for the horizon, 40 x 30 x 13 m."""
+    p = Plant("forest_hill", low); _dome(p, 20, 15, 11.5, 4 if low else 6, 10 if low else 14, lambda t, j: mul((.62, .82, .52), .78 + .24 * t + .10 * math.sin(j * 2.1)))
+    for i in range(16 if low else 34): t = .03 + .90 * ((i * .381966 * 7) % 1); a = i * 1.17 + p.rd.uniform(-.3, .3); k = (1 - t) ** .8; c = V((20 * math.cos(a) * k, 15 * math.sin(a) * k, 11.5 * (1 - (1 - t) ** 2.1) + .6)); o = V((c.x / 20, c.y / 15, .5)); p.card(c, o, 5.4, "bush" if i % 3 else "jack", mul((.72, .90, .60), .78 + .3 * p.rd.random()), .04, o + UP * .5)
+    return p
+
+
+# -- village roads -------------------------------------------------------------
+
+def lily_pad(low=False):
+    """One pad."""
+    p = Plant("lily_pad", low); p.face([(-.5, -.5, .012), (.5, -.5, .012), (.5, .5, .012), (-.5, .5, .012)], [(0, 0), (1, 0), (1, 1), (0, 1)], "lily", W1, .02, UP); return p
+
+
+def mustard(low=False):
+    """Rows of mustard in flower: a yellow field."""
+    p = rice_field(low, "rice_gold", "mustard"); p.col = [[(min(1, c[0] * 1.0), min(1, c[1] * .98), c[2] * .30, c[3]) for c in cs] for cs in p.col]; return p
+
+
+ALL = [mango, jackfruit, krishnachura, tree_round, tree_tall, coconut, coconut_b, taal, banana, bamboo, bush, bush_hibiscus, bush_pink, taro, fern, grass_a, grass_b, flower_red, flower_yellow, flower_purple, flower_pink, reed, kash, lily, rice_a, rice_b, treeline, rock_a, rock_b, rock_c,
+       tea_terrace_a, tea_terrace_b, tea_hill, shade_tree, guava_tree, guava_bed, hyacinth, hijol, kanda, blue_hill, sundari, keora, golpata, garan, roots, jhau, pandan, forest_hill, lily_pad, mustard]

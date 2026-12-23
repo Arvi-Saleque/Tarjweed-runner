@@ -73,15 +73,6 @@ func add(chunk: Node3D, mesh: Mesh, material: Material, cast: bool, places: Arra
 	kind.dirty = true
 
 
-## Adds copies of an imported model (its meshes with their own materials).
-func add_scene(chunk: Node3D, scene: PackedScene, cast: bool, places: Array) -> void:
-	for piece: Array in _pieces_of(scene):
-		var moved: Array = []
-		for place: Transform3D in places:
-			moved.append(place * (piece[1] as Transform3D))
-		add(chunk, piece[0], null, cast, moved)
-
-
 func remove_chunk(chunk: Node3D) -> void:
 	for key in _kinds:
 		var kind: Kind = _kinds[key]

@@ -88,14 +88,6 @@ func setup(target: Control) -> void:
 	# Morning sun from the left, over the child's shoulder.
 	stage.sun.rotation_degrees = Vector3(-44.0, -42.0, 0.0)
 	stage.sun.directional_shadow_max_distance = 46.0
-	stage.env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	stage.env.ambient_light_energy = 0.75
-	stage.env.fog_density = 0.0016
-	stage.env.glow_bloom = 0.0
-	if GraphicsSettings.get_level() == "low":
-		# No glow there to lift the picture: a little more light instead.
-		stage.sun.light_energy = 1.2
-		stage.env.ambient_light_energy = 0.95
 	_build_land()
 	_build_far()
 	_build_left_bank()
@@ -156,8 +148,8 @@ func _build_far() -> void:
 	for k in 6:
 		var cloud := MeshInstance3D.new()
 		cloud.mesh = NatureMeshes.cloud_mesh(k)
-		cloud.position = Vector3(-44.0 + 17.0 * float(k), 13.0 + 5.0 * float(k % 3), -70.0 - 2.0 * float(k))
-		cloud.scale = Vector3(22.0, 20.0, 1.0) * (0.8 + 0.25 * float((k * 2) % 3))
+		cloud.position = Vector3(-46.0 + 18.0 * float(k), 9.0 + 4.0 * float(k % 3), -70.0 - 2.0 * float(k))
+		cloud.scale = Vector3(3.2, 3.2, 1.0) * (0.8 + 0.25 * float((k * 2) % 3))
 		cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cloud.set_meta("speed", 0.35 + 0.15 * float(k % 3))
 		stage.world.add_child(cloud)
@@ -285,6 +277,7 @@ func _scatter(kind: String, count: int, area: Rect2, s_min: float, s_max: float,
 	rng.seed = seed_value
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
 	mm.mesh = NatureMeshes.get_mesh(kind)
 	var spots: Array[Transform3D] = []
 	var family := Vector3.ZERO
@@ -297,11 +290,14 @@ func _scatter(kind: String, count: int, area: Rect2, s_min: float, s_max: float,
 		var p := family + Vector3(rng.randf_range(-0.7, 0.7), 0, rng.randf_range(-0.6, 0.6))
 		if _is_taken(p):
 			continue
-		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(s_min, s_max))
+		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, rng.randf_range(0.70, 1.45), 1.0) * rng.randf_range(s_min, s_max))
 		spots.append(Transform3D(basis, p))
 	mm.instance_count = spots.size()
 	for i in spots.size():
 		mm.set_instance_transform(i, spots[i])
+		# From cool green to sun-dried, family by family.
+		var dry := 0.5 + 0.5 * sin(spots[i].origin.x * 0.55 + 1.3 * sin(spots[i].origin.z * 0.4))
+		mm.set_instance_color(i, Color(0.80, 0.90, 0.72).lerp(Color(1.0, 0.98, 0.80), dry) if kind.begins_with("grass") else Color.WHITE)
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -330,7 +326,7 @@ func _is_taken(p: Vector3) -> bool:
 func _build_life() -> void:
 	hero = stage.call("add_hero", HERO_AT, HERO_YAW, ["Wave", "Idle"] as Array[String], HERO_SCALE) as Node3D
 	_hero_busy = 2.6  # waves hello, then the idle
-	doel = stage.call("add_doel", DOEL_SPOTS[2], 3.8, DOEL_YAW) as Node3D
+	doel = stage.call("add_doel", DOEL_SPOTS[2], 3.15, DOEL_YAW) as Node3D
 	_doel_from = DOEL_SPOTS[2]
 	_doel_to = DOEL_SPOTS[2]
 	_doel_spot = 2
@@ -496,6 +492,7 @@ func _ring(at: Vector3, s: float) -> void:
 func _tick_doel(delta: float) -> void:
 	if doel == null:
 		return
+	doel.set_meta("in_air", _doel_f < 1.0)
 	if _doel_f < 1.0:
 		_doel_f = minf(1.0, _doel_f + delta / 1.6)
 		var f := _doel_f * _doel_f * (3.0 - 2.0 * _doel_f)

@@ -21,6 +21,7 @@ const VM = preload("res://scripts/world/village_meshes.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const VillagePieces = preload("res://scripts/story/village_pieces.gd")
 const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 const CANAL_X := -7.2
@@ -164,23 +165,14 @@ static func clock_time() -> String:
 func _build_land() -> void:
 	stage.call("add_ground", Color("7DBE55"), Vector2(140, 140))
 	# Paddy fields at the back, a lane across, trees all round.
-	var paddy := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(60, 9)
-	paddy.mesh = plane
-	paddy.position = Vector3(0, 0.02, -12.5)
-	paddy.material_override = stage.call("plain", Color("B9D65A"))
-	stage.world.add_child(paddy)
-	for k in 26:
-		for r in 3:
-			stage.call("add_kit", "kit_grass", Vector3(-26.0 + 2.0 * float(k) + float(r % 2), 0.02, -9.5 - 2.4 * float(r)), 0.55, float(k + r))
-	var lane := MeshInstance3D.new()
-	var lane_plane := PlaneMesh.new()
-	lane_plane.size = Vector2(60, 1.6)
-	lane.mesh = lane_plane
-	lane.position = Vector3(0, 0.015, -7.6)
-	lane.material_override = stage.call("plain", Color("C9A272"))
-	stage.world.add_child(lane)
+	for k in 9:
+		for row in 2:
+			var x := -24.0 + 5.6 * float(k)
+			if absf(x + 12.4) < 6.5 or absf(x - CANAL_X) < 2.4:
+				continue   # the mosque and the canal
+			for half in 2:
+				stage.call("add_nature", ["rice_a", "rice_b", "mustard"][(k + row) % 3], Vector3(x + 2.4 * float(half), 0, -15.8 - 2.6 * float(row)), 1.0).rotation.y = 0.0
+	stage.call("add_patch", Vector3(0, 0, -7.6), Vector2(64, 1.7), false)
 	var back := [["kit_round_tree_a", -18.0, -17.0], ["kit_tree_b", -11.0, -18.0], ["krishnachura", -4.0, -17.5], ["coconut", 2.0, -16.5],
 		["kit_round_tree_b", 8.0, -17.5], ["taal", 13.0, -16.0], ["kit_tree_c", 19.0, -17.0], ["bamboo", -22.0, -10.0],
 		["kit_round_tree_a", 22.0, -9.0], ["banana", -16.0, -8.6], ["kit_palm_bend", 17.0, -8.5]]
@@ -201,17 +193,7 @@ func _build_land() -> void:
 		if p.distance_to(POND_CENTER) < 4.2:
 			continue
 		stage.call("add_kit", ["kit_grass", "kit_grass", "kit_grass", "kit_flower_yellow", "kit_flower_red", "kit_flower_purple"][k % 6], p, rng.randf_range(0.4, 0.7), rng.randf() * TAU)
-	var yard := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 0.5
-	disc.bottom_radius = 0.5
-	disc.height = 0.02
-	disc.radial_segments = 28
-	yard.mesh = disc
-	yard.scale = Vector3(9.0, 1.0, 5.0)
-	yard.position = Vector3(3.0, 0.005, 0.6)
-	yard.material_override = stage.call("plain", Color("D8BE8A"))
-	stage.world.add_child(yard)
+	stage.call("add_patch", Vector3(3.0, 0, 0.6), Vector2(9.0, 5.0))
 	for k in 6:
 		var stone := stage.call("add_kit", "kit_rock_flat", Vector3(-3.5 + 1.1 * float(k), 0.0, 4.8 + 0.25 * sin(float(k) * 1.7)), 0.5, float(k)) as MeshInstance3D
 		stone.material_override = stage.call("plain", Color("B8B2A6"))
@@ -220,7 +202,7 @@ func _build_land() -> void:
 	stage.call("add_village", "house_mud_b_low", Vector3(4.6, 0, -14.6), 0.8, -0.1)
 	stage.call("add_village", "house_tin_a_low", Vector3(14.6, 0, -13.2), 0.8, -0.35)
 	# The canal behind the lane (the bamboo bridge goes over it).
-	stage.call("add_water", Vector3(CANAL_X, 0.02, -10.6), Vector2(1.5, 7.6), false, Color("2A7FA3"), Color("6CBFD0"))
+	stage.call("add_water", Vector3(CANAL_X, 0.02, -10.6), Vector2(1.5, 7.6), false)
 	# The pond (always there) with a muddy bank.
 	stage.call("add_water", POND_CENTER, POND_SIZE)
 	for k in 5:
@@ -314,11 +296,12 @@ func _build_milestones() -> void:
 	# 8. The orchard.
 	if has.call("m_orchard"):
 		for k in 4:
-			var tree_pos := Vector3(10.6 + 2.2 * float(k % 2), 0, -5.2 + 2.0 * float(k / 2))
-			stage.call("add_village", "mango" if k % 2 == 0 else "jackfruit", tree_pos, 0.55, float(k))
+			# Behind the school board, so its letters stay free.
+			var tree_pos := Vector3(10.6 + 2.2 * float(k % 2), 0, -6.6 + 2.0 * float(k / 2))
+			stage.call("add_village", "mango" if k % 2 == 0 else "jackfruit", tree_pos, 0.42, float(k))
 			for f in 4:
 				var a := TAU * float(f) / 4.0
-				stage.call("add_mesh", Props3D.fruit("mango" if k % 2 == 0 else "jackfruit"), tree_pos + Vector3(cos(a) * 0.7, 1.6 + 0.25 * float(f % 2), sin(a) * 0.7), 1.2)
+				stage.call("add_mesh", Props3D.fruit("mango" if k % 2 == 0 else "jackfruit"), tree_pos + Vector3(cos(a) * 1.05, 1.35 + 0.25 * float(f % 2), sin(a) * 1.05), 1.2)
 		_area("m_orchard", null, Vector3(11.7, 1.6, -4.2), 140.0)
 	# 9. The little railway along the front and its train.
 	if has.call("m_station"):
@@ -1077,13 +1060,11 @@ func build_piece(id: String) -> Node3D:
 		"tea_bush":
 			stage.call("add_bush", Vector3.ZERO, 0.9, Color("2F7D3B"), root)
 		"lotus_pond":
-			stage.call("add_water", Vector3(0, 0.02, 0), Vector2(2.6, 1.6))
-			var small_pond: Node3D = stage.world.get_child(stage.world.get_child_count() - 1)
-			var bank: Node3D = stage.world.get_child(stage.world.get_child_count() - 2)
-			for n: Node3D in [bank, small_pond]:
-				var keep_scale := n.scale
-				n.reparent(root, false)
-				n.scale = keep_scale
+			var shore := MeshInstance3D.new()
+			shore.mesh = NatureMeshes.patch_mesh(Vector2(3.4, 2.4), true)
+			root.add_child(shore)
+			var small_pond := stage.call("add_water", Vector3(0, 0.035, 0), Vector2(2.6, 1.6), true, Color("17667A"), Color("8CC0A0"), false) as Node3D
+			small_pond.reparent(root, false)
 			stage.call("add_kit", "kit_shapla", Vector3(0.3, 0.05, 0.1), 0.25, 0.0, root)
 			stage.call("add_kit", "kit_lily_small", Vector3(-0.5, 0.03, -0.1), 0.9, 0.0, root)
 		"swing":

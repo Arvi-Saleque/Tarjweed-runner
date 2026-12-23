@@ -1,17 +1,14 @@
 extends Node3D
-## SkyClouds - A few soft low-poly clouds high over the village (nature theme).
+## SkyClouds - painted clouds high over the land, and what closes the view.
 ##
-## The procedural sky used on phones has no clouds, which leaves an empty blue
-## band over the fields. This draws a handful of puffy clouds far ahead and to
-## the sides, all in one MultiMesh (one draw call, unshaded, no shadows). The
-## group follows the camera along the road, so the clouds sit still in the sky
-## like real far-away clouds; nothing else changes per frame.
+## Clouds and horizon are a few cards that follow the camera along the road, so
+## they sit still like real far-away things: three draw calls, no shadows.
 ##
 ## They are kept inside the camera's far plane (200 m, player.tscn), so they
 ## are never cut off.
 
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
-const VillageMeshes = preload("res://scripts/world/village_meshes.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 
 const COUNTS: Dictionary = {"low": 4, "medium": 6, "high": 8}
 const X_SPAN: float = 110.0
@@ -21,32 +18,63 @@ const AHEAD_RANGE: Vector2 = Vector2(70.0, 140.0)
 ## Colour the clouds are multiplied by (time of day: peach at evening, dark
 ## blue at night). Set before the node enters the tree.
 var tint: Color = Color.WHITE
+var place: String = ""
+## What closes the view: [model, width, height, shade]. The sea has none.
+const HORIZONS: Dictionary = {
+	"classic": ["treeline", 3.4, 3.4, Color(1.0, 1.0, 1.0)], "village": ["treeline", 3.4, 3.4, Color(1.0, 1.0, 1.0)],
+	"ghat": ["treeline", 2.6, 2.6, Color(0.92, 1.0, 1.0)], "fair": ["treeline", 3.4, 3.4, Color(1.0, 1.0, 0.94)],
+	"guava": ["treeline", 4.0, 4.4, Color(0.80, 0.96, 0.80)], "sundarbans": ["treeline", 4.4, 5.2, Color(0.62, 0.74, 0.56)],
+	"tea": ["blue_hill", 2.2, 0.90, Color(0.84, 1.0, 0.74)], "haor": ["blue_hill", 2.6, 1.10, Color(1.0, 1.0, 1.0)],
+}
 
 
 func _ready() -> void:
 	var level: String = GraphicsSettings.get_level()
 	var count: int = int(COUNTS.get(level, 6))
 
+	# Two of the painted clouds, a draw call each.
+	for which in 2:
+		var spots: Array = []
+		for i in range(which, count, 2):
+			# Spread evenly across the sky, then jitter, so clouds don't bunch up.
+			var x: float = lerpf(-X_SPAN, X_SPAN, (float(i) + randf_range(0.2, 0.8)) / float(count))
+			var s: float = randf_range(3.2, 5.6)
+			spots.append([Transform3D(Basis.from_scale(Vector3(s, s * randf_range(0.8, 1.05), s)), Vector3(x, randf_range(HEIGHT_RANGE.x, HEIGHT_RANGE.y), -randf_range(AHEAD_RANGE.x, AHEAD_RANGE.y))), tint])
+		_add_cards("Clouds%d" % which, NatureMeshes.cloud_mesh(which * 2 + randi() % 2), spots)
+	_add_horizon()
+
+
+## The land where the road ends: hills or woods in the haze, one draw call.
+func _add_horizon() -> void:
+	if not HORIZONS.has(place):
+		return
+	var look: Array = HORIZONS[place]
+	var hills: bool = look[0] == "blue_hill"
+	var step: float = (24.0 if hills else 8.0) * float(look[1])
+	var spots: Array = []
+	var x: float = -240.0
+	while x < 240.0 + step:
+		var turn := Basis(Vector3.UP, -PI * 0.5) if hills else Basis.IDENTITY
+		spots.append([Transform3D(turn.scaled(Vector3(look[1], look[2], look[1])), Vector3(x, -1.0, -172.0)), (look[3] as Color) * Color(tint.r, tint.g, tint.b)])
+		x += step * 0.985
+	_add_cards("Horizon", NatureMeshes.get_mesh(look[0]), spots)
+
+
+func _add_cards(what: String, mesh: Mesh, spots: Array) -> void:
+	if spots.is_empty():
+		return
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = VillageMeshes.get_cloud_mesh()
-	multimesh.instance_count = count
-	for i in count:
-		# Spread evenly across the sky, then jitter, so clouds don't bunch up.
-		var x: float = lerpf(-X_SPAN, X_SPAN, (float(i) + randf_range(0.2, 0.8)) / float(count))
-		var pos := Vector3(x, randf_range(HEIGHT_RANGE.x, HEIGHT_RANGE.y), -randf_range(AHEAD_RANGE.x, AHEAD_RANGE.y))
-		var s: float = randf_range(0.8, 1.5)
-		var basis := Basis(Vector3.UP, randf_range(-0.4, 0.4)).scaled(Vector3(s, s * randf_range(0.8, 1.1), s))
-		multimesh.set_instance_transform(i, Transform3D(basis, pos))
-
+	multimesh.use_colors = true
+	multimesh.mesh = mesh
+	multimesh.instance_count = spots.size()
+	for i in spots.size():
+		multimesh.set_instance_transform(i, spots[i][0])
+		multimesh.set_instance_color(i, spots[i][1])
 	var instance := MultiMeshInstance3D.new()
-	instance.name = "Clouds"
+	instance.name = what
 	instance.multimesh = multimesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if not tint.is_equal_approx(Color.WHITE):
-		var material := (multimesh.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
-		material.albedo_color = tint
-		instance.material_override = material
 	add_child(instance)
 
 

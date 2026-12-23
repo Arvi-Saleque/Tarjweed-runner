@@ -3,8 +3,8 @@ extends RefCounted
 ##
 ## A village drawn thing by thing costs one draw call each, and again for its
 ## shadow. Everything here that never moves and shares the same simple look
-## (vertex colours, a plain colour, the painted village models, or trees
-## swaying in the wind) becomes one
+## (vertex colours, a plain colour, the village models, or the plants, which go
+## on swaying) becomes one
 ## mesh per look, so the phone gets a handful of draw calls instead of a
 ## hundred. The picture stays the same.
 ##
@@ -15,24 +15,6 @@ const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
 const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 
-const SWAY_SHADER := """
-shader_type spatial;
-render_mode cull_disabled;
-// UV2.x: how far the wind bends this thing (sway / its own height).
-void vertex() {
-	float y = max(VERTEX.y, 0.0);
-	float w = sin(TIME * 1.3 + VERTEX.x * 0.35 + VERTEX.z * 0.2) + 0.4 * sin(TIME * 2.9 + VERTEX.x);
-	float bend = w * UV2.x * y * y;
-	VERTEX.x += bend;
-	VERTEX.z += bend * 0.5;
-}
-void fragment() {
-	ALBEDO = COLOR.rgb;
-	ROUGHNESS = 0.9;
-	SPECULAR = 0.15;
-}
-"""
-
 ## One joined mesh while it grows.
 class Group:
 	var material: Material
@@ -40,12 +22,10 @@ class Group:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
-	var bends := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var index := PackedInt32Array()
 
 
-static var _sway_material: ShaderMaterial
 static var _flat_material: StandardMaterial3D
 
 
@@ -86,8 +66,6 @@ static func bake(world: Node3D, nodes: Array = [], keep: Array = []) -> int:
 		arrays[Mesh.ARRAY_VERTEX] = g.verts
 		arrays[Mesh.ARRAY_NORMAL] = g.normals
 		arrays[Mesh.ARRAY_COLOR] = g.colors
-		if not g.bends.is_empty():
-			arrays[Mesh.ARRAY_TEX_UV2] = g.bends
 		if not g.uvs.is_empty():
 			arrays[Mesh.ARRAY_TEX_UV] = g.uvs
 		arrays[Mesh.ARRAY_INDEX] = g.index
@@ -135,12 +113,6 @@ static func _look_of(node: MeshInstance3D) -> Dictionary:
 		return {"key": "village", "material": material, "uv": true}
 	if material == NatureMeshes.plant_material():
 		return {"key": "nature", "material": material, "uv": true}
-	if material is ShaderMaterial and (material as ShaderMaterial).get_shader_parameter("sway") != null:
-		# The wind bends from the ground up: only things standing on it.
-		if absf(node.position.y) > 0.3 or absf(node.rotation.x) + absf(node.rotation.z) > 0.001:
-			return {}
-		var bend := float((material as ShaderMaterial).get_shader_parameter("sway")) / float((material as ShaderMaterial).get_shader_parameter("height"))
-		return {"key": "sway", "material": _get_sway_material(), "bend": bend / maxf(0.01, node.scale.y)}
 	if material is StandardMaterial3D:
 		var flat := material as StandardMaterial3D
 		if flat.has_meta("stage_plain") and not flat.emission_enabled and flat.albedo_color.a >= 1.0 and flat.cull_mode == BaseMaterial3D.CULL_BACK:
@@ -163,11 +135,6 @@ static func _append(g: Group, node: MeshInstance3D, look: Dictionary, source: Ar
 	g.colors.append_array(colors)
 	if look.has("uv"):
 		g.uvs.append_array(source[Mesh.ARRAY_TEX_UV])
-	if look.has("bend"):
-		var bends := PackedVector2Array()
-		bends.resize(verts.size())
-		bends.fill(Vector2(float(look["bend"]), 0.0))
-		g.bends.append_array(bends)
 	if source[Mesh.ARRAY_INDEX] == null:
 		g.index.append_array(PackedInt32Array(range(base, base + verts.size())))
 	else:
@@ -185,15 +152,6 @@ static func _arrays_of(mesh: Mesh) -> Array:
 		white.fill(Color.WHITE)
 		arrays[Mesh.ARRAY_COLOR] = white
 	return arrays
-
-
-static func _get_sway_material() -> ShaderMaterial:
-	if _sway_material == null:
-		var shader := Shader.new()
-		shader.code = SWAY_SHADER
-		_sway_material = ShaderMaterial.new()
-		_sway_material.shader = shader
-	return _sway_material
 
 
 ## The same look as Stage3D.plain(), its colour in the vertices.

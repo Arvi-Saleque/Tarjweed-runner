@@ -30,17 +30,11 @@ const GUAVA_BED_XS: Array[float] = [9.0, 13.0, 17.0, 21.0]
 const GUAVA_DITCH_XS: Array[float] = [11.0, 15.0, 19.0]
 const HAOR_FAR_X: float = 44.0
 const HAOR_HILL_X: float = 120.0
-const WATER_COLOR_CANAL: Color = Color(0.26, 0.42, 0.34)
-const WATER_COLOR_HAOR: Color = Color(0.20, 0.44, 0.50)
 
 
 ## The water the boat's lanes float on (also used beside them).
 static func water_material(place: String) -> Material:
-	var kind: String = "canal" if place == "guava" else "haor"
-	var material: Material = NatureFX.get_water_material(kind)
-	if material == null:
-		material = PlaceScenery._plain_material("water_%s" % kind, WATER_COLOR_CANAL if kind == "canal" else WATER_COLOR_HAOR, 0.25)
-	return material
+	return NatureFX.get_water_material("canal" if place == "guava" else "haor")
 
 
 ## Plans a guava-canal chunk. gate_zs: where the letter cards stand, so a

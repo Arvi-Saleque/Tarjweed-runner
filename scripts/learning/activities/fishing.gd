@@ -55,7 +55,7 @@ func _setup_stage() -> void:
 	stage.call("look", Vector3(0.0, 7.0, 12.6), Vector3(0.0, 0.4, -1.2), 45.0)
 	stage.call("set_mood", "morning")
 	stage.call("add_ground", Color("74B552"))
-	stage.call("add_water", POND_C, Vector2(16.0, 8.6), true, Color("1F6E8C"), Color("5FB8C8"))
+	stage.call("add_water", POND_C, Vector2(16.0, 8.6), true)
 	# Banks: trees, bamboo, bushes, the far hut.
 	var far := [["kit_round_tree_a", -9.0, -11.5, 1.0], ["kit_tree_b", -4.0, -13.0, 0.9], ["kit_tree_small", 1.5, -12.5, 1.1],
 		["kit_round_tree_b", 7.0, -11.8, 1.0], ["kit_palm_bend", 11.0, -7.5, 0.9], ["kit_bamboo", -11.5, -7.0, 0.8],

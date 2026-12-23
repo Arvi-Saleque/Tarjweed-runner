@@ -142,8 +142,8 @@ def treeline():
         for o in (-W, 0, W): d.ellipse((x + o - R, y - R, x + o + R, y + R), fill=rgb(c) + (255,))
     d.rectangle((0, H * .82, W, H), fill=rgb((0.42, 0.62, 0.36)) + (255,))
     for x0, h in ((.14, .92), (.46, .98), (.80, .88)):                         # palms stand out of it
-        x = W * x0; y = H * (1 - h); d.line([(x + W * .012, H * .8), (x, y + H * .06)], fill=rgb((0.46, 0.46, 0.34)) + (255,), width=2 * S)
-        for k in range(9): a = math.pi * (-1.12 + 1.24 * k / 8); leaf(d, x, y + H * .06, a, W * .062, W * .006, mix((0.36, 0.58, 0.32), (0.56, 0.76, 0.42), k % 2), .8 if math.cos(a) > 0 else -.8, False)
+        x = W * x0; y = H * (1 - h); d.line([(x + W * .012, H * .8), (x, y + H * .06)], fill=rgb((0.46, 0.48, 0.36)) + (255,), width=6 * S)
+        for k in range(9): a = math.pi * (-1.12 + 1.24 * k / 8); leaf(d, x, y + H * .06, a, W * .062, W * .009, mix((0.36, 0.58, 0.32), (0.56, 0.76, 0.42), k % 2), .8 if math.cos(a) > 0 else -.8, False)
     return im
 
 
@@ -204,14 +204,18 @@ def ground():
 
 
 def clouds():
-    """Four soft clouds, lit from the upper left, flat below."""
-    n = 512; out = np.zeros((n, n, 4)); yy, xx = np.mgrid[0:256, 0:256] / 256.0
+    """Four heaped clouds, 512 x 256 each: heaps of balls lit from the upper left, crisp above, flat and blue below."""
+    S2 = 2; W, H = 512 * S2, 256 * S2; out = np.zeros((512, 1024, 4)); yy, xx = np.mgrid[0:H, 0:W].astype(float); xx /= H; yy /= H; L = np.array([-.46, -.66, .60]); L /= np.linalg.norm(L)
     for k in range(4):
-        r = np.random.default_rng(50 + k); h = np.zeros((256, 256)); m = 34 + 4 * k
-        for i in range(m): t = (i * .618 + .07) % 1; cx = .13 + .74 * t; q = math.sin(math.pi * t); R = (.045 + .085 * q) * r.uniform(.7, 1.25); cy = .66 - R * .5 - .30 * q ** 1.5 * r.uniform(0, 1); h = np.maximum(h, np.sqrt(np.clip(R * R - (xx - cx) ** 2 - (yy - cy) ** 2, 0, None)))
-        im = Image.fromarray((h / h.max() * 255).astype(np.uint8)); h = np.asarray(im.filter(ImageFilter.GaussianBlur(3))).astype(float) / 255 + .10 * (fbm(256, 9, 60 + k, 4) - .5); gy, gx = np.gradient(h); lit = np.clip(.80 + (gx * -.6 + gy * 1.0) * 7, .40, 1.0); base = np.clip((.70 - yy) / .10, 0, 1); a = np.clip((h - .10) / .30, 0, 1) * np.clip((.73 - yy) / .07, 0, 1); lit = lit * (.86 + .14 * base)
-        c = np.array([.84, .90, .98])[None, None] * (1 - lit[..., None]) * 1.0 + np.array([1, .995, .98])[None, None] * lit[..., None]; Y, X = (k // 2) * 256, (k % 2) * 256; out[Y:Y + 256, X:X + 256, :3] = np.clip(c, 0, 1); out[Y:Y + 256, X:X + 256, 3] = a ** .8
-    Image.fromarray((out * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "T_Clouds.png"))
+        r = np.random.default_rng(80 + k); depth = np.full((H, W), -9.0); shade = np.zeros((H, W)); peaks = [(r.uniform(.45, .75), .30 + .08 * k % .1), (r.uniform(.85, 1.15), .40), (r.uniform(1.3, 1.6), .26)]
+        for i in range(150):
+            px, ph = peaks[i % 3]; t = r.uniform(-1, 1); cx = px + t * .34; top = ph * (1 - abs(t) ** 1.6); cy = .80 - r.uniform(0, 1) ** .8 * top; R = (.035 + .085 * (1 - (.80 - cy) / .62)) * r.uniform(.65, 1.15); z = r.uniform(-.06, .06) - abs(t) * .05
+            if not (R + .02 < cx < 2 - R - .02) or cy - R < .03: continue
+            q = R * R - (xx - cx) ** 2 - (yy - cy) ** 2; m = q > 0; h = np.sqrt(np.where(m, q, 0)); zz = z + h; v = m & (zz > depth); lit = ((xx - cx) * L[0] + (yy - cy) * L[1] + h * L[2]) / R; depth[v] = zz[v]; shade[v] = (np.clip(lit, -.4, 1) * .5 + .5)[v]
+        a = (depth > -8) & (yy < .815); soft = lambda x, b: np.asarray(Image.fromarray((np.clip(x, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(b))).astype(float) / 255
+        big = soft(np.where(a, shade, .5), 26); fine = soft(np.where(a, shade, .75), 2.2); s = np.clip(.55 * fine + .45 * big, 0, 1); s = np.clip((s - .30) / .55, 0, 1) * (1 - .55 * np.clip((yy - .50) / .32, 0, 1)); al = soft(a.astype(float), 1.6); c = np.array([.66, .76, .92]) * (1 - s[..., None]) + np.array([1.0, .99, .97]) * s[..., None]
+        px4 = np.concatenate([c, al[..., None]], 2).reshape(256, S2, 512, S2, 4).mean((1, 3)); Y, X = (k // 2) * 256, (k % 2) * 512; out[Y:Y + 256, X:X + 512] = px4
+    out[..., :3] = np.where(out[..., 3:] > .02, out[..., :3], .9); Image.fromarray((out * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "T_Clouds.png"))
 
 
 if __name__ == "__main__":
