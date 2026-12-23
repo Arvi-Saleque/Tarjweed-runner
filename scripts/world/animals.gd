@@ -25,6 +25,7 @@ extends Node3D
 ##   ride   stays on something that moves (a boat), going through its "clips"
 ##   sail   a boat on the water: rocks, and goes round its "path" if it has one
 ##   soar   a bird high up, one of a flock, round a wide "path"
+## "baked": true: its shadow lies in the light map of the room already.
 ## "far": true for somebody at a distance: the light model, thought about on every second frame.
 ##
 ## A stage is filled once: add() ..., then ready_up(). On the road (open = true,
@@ -41,8 +42,9 @@ const KINDS: Array[String] = ["duck", "duckling", "hen", "rooster", "chick", "co
 const PEOPLE_DIR := "res://assets/premium/people/"
 ## Everybody in the village -> how tall (1 = the model's own size), and the skeleton.
 const PEOPLE := {"farmer": 1.0, "boatman": 1.02, "fisherman": 1.0, "imam": 1.03, "mother": 0.95, "shopkeeper": 0.98, "tea_seller": 0.99, "tea_worker": 0.94,
-	"fruit_seller": 0.99, "elder": 0.96, "station_master": 1.03, "visitor_man": 1.01, "visitor_woman": 0.95, "student_boy": 1.0, "student_girl": 0.98, "visitor_child": 0.88}
-const CHILDREN: Array[String] = ["student_boy", "student_girl", "visitor_child"]
+	"fruit_seller": 0.99, "elder": 0.96, "station_master": 1.03, "visitor_man": 1.01, "visitor_woman": 0.95, "student_boy": 1.0, "student_girl": 0.98, "visitor_child": 0.88,
+	"maktab_imam": 1.03, "maktab_boy": 1.0, "maktab_boy_b": 0.97, "maktab_girl": 0.98, "maktab_girl_b": 0.96}
+const CHILDREN: Array[String] = ["student_boy", "student_girl", "visitor_child", "maktab_boy", "maktab_boy_b", "maktab_girl", "maktab_girl_b"]
 ## Boats are moved and drawn with the rest -> how far the model must turn to look ahead (+Z).
 const BOATS := {"boat": -PI * 0.5, "sail_boat": -PI * 0.5, "sea_boat": -PI * 0.5, "market_boat": 0.0}
 ## How wide each one's soft shadow is (Low, metres); the others leave none.
@@ -345,7 +347,7 @@ func _send(node: MultiMeshInstance3D, buffer: PackedFloat32Array, stride: int) -
 
 
 func _add_blob(one: Dictionary, blobs: PackedFloat32Array) -> void:
-	if one["going"] and one["do"] == "perch" or one.get("wet", false) or one["do"] in ["swim", "leap", "flit", "ride", "sail", "soar"]:
+	if one["going"] and one["do"] == "perch" or one.get("wet", false) or one.get("baked", false) or one["do"] in ["swim", "leap", "flit", "ride", "sail", "soar"]:
 		return
 	var wide := float(SHADOW.get(one["kind"], 0.62)) * float(one["size"])
 	var pos: Vector3 = one["pos"]

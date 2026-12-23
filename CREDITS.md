@@ -7,6 +7,32 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## Added in the P2-B.1 maktab batch (art/p2b1-maktab)
+
+The maktab's room (`assets/premium/maktab/`) is built in Blender with this project's
+village workshop. The furniture comes from these downloaded models, all changed (size,
+colours, fewer triangles). CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+Each license was read on the model's own page on 2026-12-24. The makers of the CC BY
+models are also named in the game (Settings > ছবি).
+
+| Model | Maker | Source | License | Used for |
+|---|---|---|---|---|
+| "Bookcase with Books" | Quaternius | https://poly.pizza/m/tACDGJ4CGW | CC0 1.0 | bookcases |
+| "Book Open" | Quaternius | https://poly.pizza/m/JO0bV6osMQ | CC0 1.0 | the open books on the rehals |
+| "Curtains Double" | Quaternius | https://poly.pizza/m/kkeII96j9N | CC0 1.0 | curtains |
+| "Books" | CreativeTrio | https://poly.pizza/m/dxt7dETAy9 | CC0 1.0 | books on a chest |
+| "Globe" | CreativeTrio | https://poly.pizza/m/Y4Dof9b2p5 | CC0 1.0 | globe |
+| "Mug With Office Tool" | CreativeTrio | https://poly.pizza/m/4jSgnM5WWk | CC0 1.0 | pencils |
+| "Potted Plant" | CreativeTrio | https://poly.pizza/m/GJ3Bm5FDE4 | CC0 1.0 | plants |
+| "Clay Jug" | reyshapes | https://poly.pizza/m/FfvhIuFaLu | CC0 1.0 | water jug |
+| "Ceiling fan" | Poly by Google | https://poly.pizza/m/evjKlG1pgr- | CC-BY 3.0 | ceiling fans |
+| "Book Stack" | Danni Bittman | https://poly.pizza/m/1WggoIFq8tx | CC-BY 3.0 | Doel's seat, books on a chest |
+
+The Islamic patterns in `T_Maktab.png` (star and cross, arches, coloured glass, carving)
+are drawn by `tools/blender/maktab/atlas.py`, its wood, plaster and book strips come from
+`T_Village.png` (see the P1-B batch). It holds patterns only, no writing. `L_Maktab.png` is
+our own light bake. The seated people are this project's own villagers and heroes.
+
 ## Added in the P2-A vehicles batch (art/p2a-vehicles)
 
 The first four premium vehicles (`assets/premium/vehicles/learning/`) are built in

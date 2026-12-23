@@ -179,6 +179,7 @@ func _run() -> void:
 	_check_animals()
 	await _check_run_life()
 	await _check_riders()
+	await _check_maktab()
 
 	# Polish batch: Bangla settings (every tab), the living village behind
 	# the menu, and the star burst after a right answer.
@@ -302,6 +303,43 @@ func _check_animals() -> void:
 	herd.queue_free()
 	boat.queue_free()
 	print("script_check: %d animals and %d people checked" % [(Animals.get("KINDS") as Array).size(), (Animals.get("PEOPLE") as Dictionary).size()])
+
+
+## The maktab: everybody has a seat, the hero sits there in all six outfits, and the
+## camera's way in ends in the lesson's view, whether it is watched or skipped, once.
+func _check_maktab() -> void:
+	var Maktab: Script = load("res://scripts/learning/stage/maktab_stage.gd")
+	var Profile: Script = load("res://scripts/story/hero_profile.gd")
+	var keep := [Profile.call("get_outfit"), Profile.call("get_color_index"), Profile.call("get_hero_name")]
+	for outfit in OUTFITS:
+		Profile.call("save_profile", outfit, 1, "আয়েশা")
+		var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
+		add_child(stage)
+		load("res://scripts/learning/stage/stage_presets.gd").call("build", stage, "maktab")
+		await _frames(2)
+		var room: Node3D = Maktab.call("of", stage)
+		var hero: Node3D = room.get("hero")
+		var player: AnimationPlayer = room.get("_player")
+		if hero == null or player == null or player.current_animation != "MaktabRead" or not player.has_animation("MaktabSay") or not player.has_animation("MaktabListen"):
+			_failed.append("maktab: %s does not sit and read" % outfit)
+		if (room.get("life").get("list") as Array).size() != 5:
+			_failed.append("maktab: the class is not complete")
+		if outfit == OUTFITS[0]:
+			var ends := [0]
+			room.call("enter", func() -> void: ends[0] += 1)
+			await _frames(2)
+			room.call("skip_enter")
+			room.call("skip_enter")
+			await _frames(3)
+			if ends[0] != 1 or stage.get("camera").position.distance_to(Maktab.get("VIEW")[0]) > 0.01:
+				_failed.append("maktab: the way in does not end well (%d)" % ends[0])
+			room.call("seat_doel")
+			room.call("_fly_to", 1)
+			await _frames(2)
+		stage.queue_free()
+		await _frames(1)
+	Profile.call("save_profile", keep[0], keep[1], keep[2])
+	print("script_check: the maktab stands, six outfits read in it")
 
 
 ## All six outfits in every premium vehicle: the hands reach the wheel, the

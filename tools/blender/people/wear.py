@@ -235,11 +235,11 @@ def visitor_man(arm, head, tone): return panjabi(arm, (.40, .56, .80), B.KURTA) 
 def visitor_woman(arm, head, tone): return kameez(arm, head, tone, (.80, .52, .78), (.98, .84, .92), (.96, .94, .96)) + skin_parts(arm, tone)
 
 
-def student_boy(arm, head, tone): return panjabi(arm, (.98, .98, .95), B.KURTA) + skin_parts(arm, tone) + [P.ears(arm, head, ("body", tone)), O.boy_hair(head, ("body", W)), tupi(head)] + sandals(arm, tone)
+def student_boy(arm, head, tone, t=(.98, .98, .95)): return panjabi(arm, t, B.KURTA) + skin_parts(arm, tone) + [P.ears(arm, head, ("body", tone)), O.boy_hair(head, ("body", W)), tupi(head)] + sandals(arm, tone)
 
 
-def student_girl(arm, head, tone):
-    t = (.42, .66, .62); dw = O.skirt_weights(arm, calf_follow=.25, hem_z=O.SCHOOL_TUNIC[-1][0]); r = O.DRESS; return [O.tunic("Dress", r, ("plain", t), O.CL_BODY, O.skirt_weights(arm, calf_follow=.25, hem_z=r[-1][0], follow=.75, split=.10))] + O.sleeves(arm, "Sleeve", O.GIRL_SLEEVE, ("plain", t), O.CL_SLEEVE) + O.legs(arm, "Salwar", O.SALWAR, ("trim", W), COTTON) + O.hijab(arm, head, ("veil", (.99, .99, .97)), None) + shoes(arm, (.22, .18, .18)) + skin_parts(arm, tone)
+def student_girl(arm, head, tone, t=(.42, .66, .62), veil=(.99, .99, .97)):
+    dw = O.skirt_weights(arm, calf_follow=.25, hem_z=O.SCHOOL_TUNIC[-1][0]); r = O.DRESS; return [O.tunic("Dress", r, ("plain", t), O.CL_BODY, O.skirt_weights(arm, calf_follow=.25, hem_z=r[-1][0], follow=.75, split=.10))] + O.sleeves(arm, "Sleeve", O.GIRL_SLEEVE, ("plain", t), O.CL_SLEEVE) + O.legs(arm, "Salwar", O.SALWAR, ("trim", W), COTTON) + O.hijab(arm, head, ("veil", veil), None) + shoes(arm, (.22, .18, .18)) + skin_parts(arm, tone)
 
 
 def visitor_child(arm, head, tone): f = (.98, .62, .36); fw = O.skirt_weights(arm, calf_follow=.12, hem_z=O.FROCK[-1][0], follow=.75, split=.10); return O.girl_hair(arm, head, ("body", W), ("plain", (.90, .24, .26)), (.6, .3, .2, .2)) + [O.tunic("Frock", O.FROCK, ("print", f), O.CL_BODY, fw), O.orna(arm, ("veil", (1, .90, .62)))] + O.sleeves(arm, "Puff", O.PUFF_SLEEVE, ("print", f), O.CL_SLEEVE, turn=True) + O.sleeves(arm, "Inner", O.INNER_SLEEVE, ("trim", W), COTTON) + O.legs(arm, "Leggings", O.LEGGINGS, ("trim", W), COTTON) + shoes(arm, (.80, .28, .32)) + skin_parts(arm, tone) + [P.ears(arm, head, ("body", tone))]
@@ -263,4 +263,10 @@ PEOPLE = {
     "student_boy": dict(face="child", skin="wheat", wear=student_boy, hold=[("book", "tool_l")], size=1.0, smile=.4),
     "student_girl": dict(face="child", skin="fair", wear=student_girl, hold=[("book", "tool_l")], size=.98, girl=True, smile=.4),
     "visitor_child": dict(face="child", skin="wheat", wear=visitor_child, hold=[("balloon", "hang_r")], size=.88, girl=True, smile=.6),
+    # Always on the carpet of the maktab: their clothes lie in the lap (maktab_moves.lap).
+    "maktab_imam": dict(face="man", skin="wheat", wear=imam, hold=[], girth=(1.34, 1.36, 1.30), size=1.03, smile=.5, sits=True),
+    "maktab_boy": dict(face="child", skin="wheat", wear=student_boy, hold=[], size=1.0, smile=.4, sits=True),
+    "maktab_boy_b": dict(face="child", skin="brown", wear=lambda a, h, t: student_boy(a, h, t, (.62, .80, .92)), hold=[], size=.97, smile=.5, sits=True),
+    "maktab_girl": dict(face="child", skin="fair", wear=student_girl, hold=[], size=.98, girl=True, smile=.4, sits=True),
+    "maktab_girl_b": dict(face="child", skin="wheat", wear=lambda a, h, t: student_girl(a, h, t, (.94, .56, .50), (1, .93, .78)), hold=[], size=.96, girl=True, smile=.5, sits=True),
 }
