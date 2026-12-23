@@ -3,7 +3,8 @@ extends RefCounted
 ##
 ## A village drawn thing by thing costs one draw call each, and again for its
 ## shadow. Everything here that never moves and shares the same simple look
-## (vertex colours, a plain colour, or trees swaying in the wind) becomes one
+## (vertex colours, a plain colour, the painted village models, or trees
+## swaying in the wind) becomes one
 ## mesh per look, so the phone gets a handful of draw calls instead of a
 ## hundred. The picture stays the same.
 ##
@@ -11,6 +12,7 @@ extends RefCounted
 ## Whoever builds the place names the nodes it still moves (`keep`).
 
 const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 
 const SWAY_SHADER := """
 shader_type spatial;
@@ -38,6 +40,7 @@ class Group:
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var bends := PackedVector2Array()
+	var uvs := PackedVector2Array()
 	var index := PackedInt32Array()
 
 
@@ -84,6 +87,8 @@ static func bake(world: Node3D, nodes: Array = [], keep: Array = []) -> int:
 		arrays[Mesh.ARRAY_COLOR] = g.colors
 		if not g.bends.is_empty():
 			arrays[Mesh.ARRAY_TEX_UV2] = g.bends
+		if not g.uvs.is_empty():
+			arrays[Mesh.ARRAY_TEX_UV] = g.uvs
 		arrays[Mesh.ARRAY_INDEX] = g.index
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -125,6 +130,8 @@ static func _look_of(node: MeshInstance3D) -> Dictionary:
 	var material := node.material_override
 	if material == KitMeshes.plain_material():
 		return {"key": "plain", "material": material}
+	if material == PremiumMeshes.get_material():
+		return {"key": "village", "material": material, "uv": true}
 	if material is ShaderMaterial and (material as ShaderMaterial).get_shader_parameter("sway") != null:
 		# The wind bends from the ground up: only things standing on it.
 		if absf(node.position.y) > 0.3 or absf(node.rotation.x) + absf(node.rotation.z) > 0.001:
@@ -151,6 +158,8 @@ static func _append(g: Group, node: MeshInstance3D, look: Dictionary, source: Ar
 		colors = colors.duplicate()
 		colors.fill(look["color"])
 	g.colors.append_array(colors)
+	if look.has("uv"):
+		g.uvs.append_array(source[Mesh.ARRAY_TEX_UV])
 	if look.has("bend"):
 		var bends := PackedVector2Array()
 		bends.resize(verts.size())

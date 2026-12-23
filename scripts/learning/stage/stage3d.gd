@@ -13,6 +13,7 @@ extends SubViewportContainer
 const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
 const VillageMeshes = preload("res://scripts/world/village_meshes.gd")
 const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
@@ -27,6 +28,7 @@ const MOODS := {
 	"day": [Color("2F7DCC"), Color("A8D2EC"), Color("9DBFA0"), Color("FFF1D8"), 1.15, Color(0.78, 0.82, 0.86), Color(0.80, 0.87, 0.93)],
 	"morning": [Color("5A9BD8"), Color("F6D9B0"), Color("A8C39A"), Color("FFE1B5"), 1.0, Color(0.82, 0.80, 0.78), Color(0.95, 0.88, 0.80)],
 	"evening": [Color("4A5D9A"), Color("F3A66B"), Color("8E8A6E"), Color("FFB37A"), 0.85, Color(0.74, 0.66, 0.66), Color(0.93, 0.70, 0.55)],
+	"golden": [Color("4F86D6"), Color("FFC48A"), Color("B79A6A"), Color("FFC27C"), 0.88, Color(0.48, 0.49, 0.62), Color(1.0, 0.80, 0.62)],
 	"night": [Color("0E1730"), Color("2C3B66"), Color("1C2A2A"), Color("9FB4FF"), 0.25, Color(0.30, 0.36, 0.55), Color(0.16, 0.20, 0.32)],
 	"rain": [Color("56657A"), Color("A3AEBC"), Color("7C8C80"), Color("D8E0EA"), 0.55, Color(0.62, 0.66, 0.72), Color(0.66, 0.71, 0.77)],
 }
@@ -92,6 +94,28 @@ void fragment() {
 	SPECULAR = 0.7;
 }
 """
+const RIVER_SHADER := """
+shader_type spatial;
+uniform vec4 deep : source_color;
+uniform vec4 shallow : source_color;
+uniform vec4 sky : source_color;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float d = COLOR.r;
+	float a = sin(wp.x * 2.1 + wp.z * 0.7 + TIME * 0.9) * sin(wp.z * 2.7 - wp.x * 0.5 - TIME * 0.8);
+	float b = sin((wp.x - wp.z) * 1.1 - TIME * 0.6 + a);
+	vec3 c = mix(shallow.rgb, deep.rgb, smoothstep(0.0, 0.8, d + 0.08 * b));
+	float away = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	c = mix(c, sky.rgb, 0.04 + 0.5 * away * away * away);
+	c += vec3(0.07, 0.07, 0.06) * smoothstep(0.35, 0.95, a) + vec3(0.05) * smoothstep(0.7, 1.0, b);
+	float foam = smoothstep(0.075, 0.03, abs(d - 0.05 - 0.035 * sin(TIME * 0.8 + wp.x * 1.3 + wp.z)));
+	c = mix(c, vec3(0.96, 0.98, 0.95), foam * 0.55);
+	ALBEDO = c;
+	ROUGHNESS = 0.25;
+	SPECULAR = 0.5;
+}
+"""
 ## kind -> [sway, height] for the trees and plants that move in the wind.
 const SWAY := {
 	"kit_tree_a": [0.025, 4.0], "kit_tree_b": [0.025, 4.0], "kit_tree_c": [0.025, 3.5], "kit_tree_small": [0.035, 2.0],
@@ -125,6 +149,7 @@ static var _shader_cache: Dictionary = {}
 func _init() -> void:
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	if GraphicsSettings.get_level() == "low":
 		stretch_shrink = 2
 	viewport = SubViewport.new()
@@ -273,7 +298,7 @@ func _build_sky_and_light() -> void:
 	set_mood("day")
 
 
-## "day", "morning", "evening", "night" or "rain"; blend 0..1 eases toward it.
+## "day", "morning", "golden", "evening", "night" or "rain"; blend 0..1 eases toward it.
 func set_mood(kind: String, blend: float = 1.0) -> void:
 	if not MOODS.has(kind):
 		return
@@ -352,6 +377,22 @@ func add_water(center: Vector3, size_xz: Vector2, oval: bool = true, deep: Color
 	return node
 
 
+## A river's own surface: a mesh whose vertex red tells how deep it is there.
+## Lighter by the bank with a moving line of foam, the sky's colour far away.
+func add_river(mesh: Mesh, deep: Color = Color("116C8C"), shallow: Color = Color("58BDBE")) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	var material := ShaderMaterial.new()
+	material.shader = _shader("river", RIVER_SHADER)
+	material.set_shader_parameter("deep", deep)
+	material.set_shader_parameter("shallow", shallow)
+	material.set_shader_parameter("sky", _sky_material.sky_horizon_color)
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(node)
+	return node
+
+
 func plain(color: Color, emission: float = 0.0) -> StandardMaterial3D:
 	var key := "%s_%s" % [color.to_html(), emission]
 	if _plain_cache.has(key):
@@ -388,6 +429,8 @@ func add_kit(kind: String, pos: Vector3, s: float = 1.0, rot_y: float = 0.0, par
 
 ## The vertex-colour material, swaying when the kind is a tree or plant.
 func prop_material(kind: String) -> Material:
+	if PremiumMeshes.has_kind(kind):
+		return PremiumMeshes.get_material(kind)
 	if not SWAY.has(kind):
 		return KitMeshes.plain_material()
 	var key := "sway_" + kind
@@ -408,9 +451,11 @@ static func _shader(key: String, code: String) -> Shader:
 	return _shader_cache[key]
 
 
-## A VillageMeshes model ("house_tin", "mango", "haystack", "boat", ...).
+## A VillageMeshes plant or a premium village model ("house_tin", "mosque",
+## "mango", "haystack", "boat", ...).
 func add_village(kind: String, pos: Vector3, s: float = 1.0, rot_y: float = 0.0, parent: Node3D = null) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
+	kind = PremiumMeshes.variant(kind, pos)
 	node.mesh = VillageMeshes.get_mesh(kind)
 	node.material_override = prop_material(kind)
 	_place(node, pos, s, rot_y, parent)
@@ -423,7 +468,7 @@ func add_place(kind: String, pos: Vector3, s: float = 1.0, rot_y: float = 0.0, p
 		return null
 	var node := MeshInstance3D.new()
 	node.mesh = PlaceMeshes.get_mesh(kind)
-	node.material_override = KitMeshes.plain_material()
+	node.material_override = prop_material(kind)
 	_place(node, pos, s, rot_y, parent)
 	return node
 

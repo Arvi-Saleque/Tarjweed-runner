@@ -16,6 +16,7 @@ extends RefCounted
 ##   riverbank  two green banks over a slow canal, a bamboo plank bridge
 
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 
 
 static func build(stage: Control, kind: String) -> void:
@@ -84,6 +85,7 @@ static func _yard(stage: Control) -> void:
 	stage.call("add_village", "mango", Vector3(10.5, 0, -8.0), 1.0)
 	stage.call("add_village", "haystack", Vector3(-13.0, 0, -3.0), 1.0)
 	stage.call("add_village", "banana", Vector3(13.5, 0, -1.5), 0.9)
+	stage.call("add_village", "seesaw", Vector3(6.0, 0, -6.5), 1.0, 0.3)
 	_backdrop_trees(stage, -18.0)
 	for k in 6:
 		stage.call("add_bush", Vector3(-12.0 + 4.8 * float(k), 0, -11.5), 1.1)
@@ -96,12 +98,12 @@ static func _night(stage: Control) -> void:
 	stage.call("set_mood", "night")
 	stage.call("add_ground", Color("2F5A3A"))
 	stage.call("add_water", Vector3(6.0, 0.02, -3.0), Vector2(8.0, 3.2), true, Color("1A3350"), Color("2C4E70"))
-	stage.call("add_village", "house_mud", Vector3(-7.5, 0, -7.0), 1.0, 0.6)
+	var hut := stage.call("add_village", "house_mud_a", Vector3(-7.5, 0, -7.0), 1.0, 0.6) as Node3D
 	var window := MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.6, 0.45)
 	window.mesh = quad
-	window.position = Vector3(-7.1, 1.2, -5.5)
+	window.position = hut.transform * (PremiumMeshes.WINDOWS["house_mud_a"] as Vector3)
 	window.rotation.y = 0.6
 	window.material_override = stage.call("plain", Color("FFD27A"), 3.0)
 	stage.world.add_child(window)
@@ -144,9 +146,11 @@ static func _lane(stage: Control) -> void:
 	lane.position = Vector3(0, 0.01, 1.6)
 	lane.material_override = stage.call("plain", Color("D2B886"))
 	stage.world.add_child(lane)
+	for k in 5:
+		stage.call("add_village", ["house_tin_a", "house_mud_b", "house_tin_b", "house_mud_a", "house_tin_c"][k], Vector3(-15.0 + 7.5 * float(k), 0, -9.0 - 0.8 * float(k % 2)), 0.9, 0.1 * float(k - 2))
 	_backdrop_trees(stage, -22.0)
-	for k in 8:
-		stage.call("add_bush", Vector3(-16.0 + 4.6 * float(k), 0, -4.6), 1.0)
+	for k in 9:
+		stage.call("add_village", "fence", Vector3(-11.4 + 2.4 * float(k) + (2.4 if k > 4 else 0.0), 0, -4.4))
 	_scatter(stage, 4, 24, Rect2(-14, 4, 28, 3), ["kit_grass", "kit_flower_yellow", "kit_flower_red"])
 	stage.call("add_clouds", 3, 11.0, -30.0)
 
@@ -169,10 +173,8 @@ static func _orchard(stage: Control) -> void:
 	stage.call("add_ground", Color("7DBE55"))
 	for k in 5:
 		stage.call("add_village", "mango" if k % 2 == 0 else "jackfruit", Vector3(-14.0 + 7.0 * float(k), 0, -14.0 - 1.5 * float(k % 2)), 1.0, float(k))
-	var fence := Node3D.new()
-	stage.world.add_child(fence)
-	for k in 30:
-		stage.call("add_model", "res://assets/premium/environment/kenney_maps/k_fence_simple.glb", Vector3(-15.0 + 1.0 * float(k), 0, -12.5), 1.0, 0.0, fence)
+	for k in 13:
+		stage.call("add_village", "fence", Vector3(-14.4 + 2.4 * float(k), 0, -12.5))
 	_backdrop_trees(stage, -16.0)
 	_scatter(stage, 6, 30, Rect2(-14, 3, 28, 5), ["kit_grass", "kit_flower_yellow", "kit_flower_red", "kit_flower_purple"])
 
@@ -181,38 +183,9 @@ static func _station(stage: Control) -> void:
 	stage.call("look", Vector3(0.0, 4.2, 11.0), Vector3(0.0, 1.2, -1.0), 46.0)
 	stage.call("set_mood", "day")
 	stage.call("add_ground", Color("86C35C"))
-	var bed := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(60, 2.2)
-	bed.mesh = plane
-	bed.position = Vector3(0, 0.01, 0.0)
-	bed.material_override = stage.call("plain", Color("8E8378"))
-	stage.world.add_child(bed)
-	for z: float in [-0.55, 0.55]:
-		var rail := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(60, 0.08, 0.08)
-		rail.mesh = box
-		rail.position = Vector3(0, 0.08, z)
-		rail.material_override = stage.call("plain", Color("6E6E78"))
-		stage.world.add_child(rail)
-	for k in 40:
-		var sleeper := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.22, 0.05, 1.6)
-		sleeper.mesh = box
-		sleeper.position = Vector3(-30.0 + 1.5 * float(k), 0.03, 0)
-		sleeper.material_override = stage.call("plain", Color("6E4A2A"))
-		stage.world.add_child(sleeper)
-	# The platform and a little station hut.
-	var platform := MeshInstance3D.new()
-	var slab := BoxMesh.new()
-	slab.size = Vector3(16, 0.4, 2.4)
-	platform.mesh = slab
-	platform.position = Vector3(0, 0.2, -2.4)
-	platform.material_override = stage.call("plain", Color("C9B79A"))
-	stage.world.add_child(platform)
-	stage.call("add_village", "house_tin", Vector3(-4.0, 0.4, -4.6), 0.8, 0.0)
+	for k in 31:
+		stage.call("add_village", "track", Vector3(-30.0 + 2.0 * float(k), 0, 0))
+	stage.call("add_village", "station", Vector3(0, 0, -2.6))
 	stage.call("add_village", "krishnachura", Vector3(5.0, 0, -5.5), 1.0)
 	_backdrop_trees(stage, -14.0)
 	_scatter(stage, 5, 26, Rect2(-14, 2.5, 28, 5), ["kit_grass", "kit_flower_yellow", "kit_grass"])
@@ -225,6 +198,8 @@ static func _market(stage: Control) -> void:
 	stage.call("add_ground", Color("C9A974"))
 	for k in 3:
 		stage.call("add_place", ["stall", "stall_b", "stall_c"][k], Vector3(-9.0 + 9.0 * float(k), 0, -8.0), 0.8, 0.0)
+	stage.call("add_village", "shop_grocery", Vector3(-4.5, 0, -11.0), 1.0, 0.1)
+	stage.call("add_village", "shop_tea", Vector3(4.5, 0, -11.0), 1.0, -0.1)
 	for k in 5:
 		stage.call("add_place", "flags", Vector3(-10.0 + 5.0 * float(k), 0, -5.5), 0.7)
 	_backdrop_trees(stage, -15.0)
@@ -333,6 +308,7 @@ static func _valley(stage: Control) -> void:
 		var side := -1.0 if k % 2 == 0 else 1.0
 		stage.call("add_kit", ["kit_round_tree_a", "kit_tree_b", "kit_palm_tall", "kit_tree_small"][k % 4],
 			Vector3(side * (5.0 + 1.2 * float(k % 3)), 0, -6.0 - 3.0 * float(k / 2)), 1.0, float(k))
+	stage.call("add_village", "bridge_wood", Vector3(0, 0.1, -10.0), 1.35)
 	stage.call("add_village", "house_tin", Vector3(-8.0, 0, -9.0), 0.7, 0.4)
 	stage.call("add_village", "haystack", Vector3(8.5, 0, -8.0), 0.8)
 	_scatter(stage, 14, 34, Rect2(-14, 2, 28, 6), ["kit_grass", "kit_flower_yellow", "kit_flower_purple", "kit_grass", "kit_flower_red"])
@@ -357,11 +333,9 @@ static func _maktab(stage: Control) -> void:
 	for k in 6:
 		var x := -7.5 + 3.0 * float(k)
 		_box(stage, Vector3(2.4, 0.04, 1.6), Vector3(x, 0.03, 1.8 + 1.0 * float(k % 2)), colors[k % 3])
-		_box(stage, Vector3(1.0, 0.5, 0.6), Vector3(x, 0.3, 1.2 + 1.0 * float(k % 2)), Color("8A5E36"))
-	# Bookshelf and a water pot, sunlight from the windows.
-	_box(stage, Vector3(2.0, 3.2, 0.8), Vector3(-8.6, 1.6, -5.6), Color("8A5E36"))
-	for k in 3:
-		_box(stage, Vector3(1.6, 0.5, 0.5), Vector3(-8.6, 0.8 + 1.0 * float(k), -5.3), [Color("C0392B"), Color("2F8FD9"), Color("3FB36B")][k])
+		stage.call("add_village", "rehal_stand", Vector3(x, 0.05, 1.6 + 1.0 * float(k % 2)), 1.6)
+	# Bookcase and a water pot, sunlight from the windows.
+	stage.call("add_village", "bookcase", Vector3(-8.6, 0, -6.3), 1.5)
 	stage.call("add_mesh", Props3D.jar(), Vector3(8.6, 0, -5.0), 1.4)
 	_lamp(stage, Vector3(-7.0, 5.0, -4.0), Color("FFF1D0"), 1.6, 12.0)
 	_lamp(stage, Vector3(7.0, 5.0, -4.0), Color("FFF1D0"), 1.6, 12.0)
@@ -374,11 +348,12 @@ static func _fair(stage: Control) -> void:
 	for k in 4:
 		stage.call("add_place", ["stall", "stall_b", "stall_c", "stall_lights"][k], Vector3(-12.0 + 8.0 * float(k), 0, -9.0 - 1.0 * float(k % 2)), 0.8, 0.0)
 	stage.call("add_place", "wheel_stand", Vector3(10.0, 0, -13.0), 0.9)
-	var wheel := stage.call("add_place", "wheel", Vector3(10.0, 4.6, -13.0), 0.9) as Node3D
+	var wheel := stage.call("add_place", "wheel", Vector3(10.0, 7.2 * 0.9, -13.0), 0.9) as Node3D
 	if wheel:
 		stage.call("spin", wheel, Vector3.FORWARD, 0.25)
 	for k in 6:
 		stage.call("add_place", "flags", Vector3(-12.0 + 5.0 * float(k), 0, -6.0), 0.7)
+	stage.call("add_village", "fair_tent", Vector3(-1.5, 0, -14.0), 1.2)
 	for k in 3:
 		stage.call("add_place", "balloons", Vector3(-9.0 + 7.0 * float(k), 0, -4.0), 0.8)
 	_backdrop_trees(stage, -18.0)
@@ -391,12 +366,7 @@ static func _riverbank(stage: Control) -> void:
 	stage.call("add_ground", Color("7FBF56"))
 	# A slow canal across the middle, two banks, a bamboo plank bridge.
 	stage.call("add_water", Vector3(0, 0.03, -2.2), Vector2(70.0, 5.0), false, Color("3C8FC2"), Color("7FC9DD"))
-	for k in 9:
-		_box(stage, Vector3(0.24, 0.16, 5.6), Vector3(-1.2 + 0.3 * float(k), 0.32, -2.2), Color("C9A26A").darkened(0.06 * float(k % 3)))
-	for x: float in [-1.45, 1.45]:
-		for z: float in [-4.6, 0.2]:
-			_box(stage, Vector3(0.14, 1.4, 0.14), Vector3(x, 0.5, z), Color("8B6A3E"))
-		_box(stage, Vector3(0.08, 0.08, 5.2), Vector3(x, 1.1, -2.2), Color("A47C48"))
+	stage.call("add_village", "bridge_bamboo", Vector3(0, 0, -2.2), 1.0, PI * 0.5)
 	stage.call("add_village", "house_mud", Vector3(-9.0, 0, -9.5), 0.9, 0.4)
 	stage.call("add_village", "house_tin", Vector3(8.5, 0, -9.0), 0.8, -0.3)
 	stage.call("add_village", "banana", Vector3(-12.0, 0, -6.0), 0.9)

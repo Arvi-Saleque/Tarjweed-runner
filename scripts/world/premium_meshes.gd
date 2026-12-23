@@ -1,0 +1,130 @@
+extends RefCounted
+## PremiumMeshes - the village's real models (assets/premium/village, made by
+## tools/blender/village): houses, mosque, maktab, shops, bridges, fair, boats.
+##
+## Every model is one mesh, and all of them share one material: a small strip
+## atlas (T_Village) times the vertex colour, which carries the paint and a
+## baked soft shadow. So any number of them can be joined (StaticBatch) or
+## instanced (WorldBatch) without a new material.
+##
+## The game keeps its old names ("house_tin", "stall", "boat", ...): KINDS
+## tells which model stands for them. Low graphics take the "_low" version.
+
+const DIR := "res://assets/premium/village/"
+const ATLAS := "res://assets/premium/village/T_Village.png"
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+
+## Name in the game -> model file.
+const KINDS := {
+	"house_tin": "house_tin_b", "house_mud": "house_mud_a", "haystack": "haystack", "boat": "nouka",
+	"ghat_steps": "ghat", "jetty": "jetty", "tea_stall": "shop_tea", "sail_boat": "sail_boat",
+	"stall": "stall", "stall_b": "stall_b", "stall_c": "stall_c", "flags": "bunting",
+	"wheel_stand": "ferris_stand", "wheel": "ferris_wheel", "sanko": "sanko", "market_boat": "market_boat",
+}
+const MODELS: Array[String] = [
+	"mosque", "maktab", "minaret", "station", "house_tin_a", "house_tin_b", "house_tin_c", "house_tin_d",
+	"house_mud_a", "house_mud_b", "shop_tea", "shop_grocery", "bridge_bamboo", "bridge_wood", "dock", "ghat",
+	"fence", "gate", "swing_frame", "swing_seat", "slide", "seesaw", "ferris_stand", "ferris_wheel", "fair_tent",
+	"pinwheel_pot", "pinwheel", "nouka", "cave_hill", "rocks_a", "rocks_b", "well", "track", "bunting",
+	"rehal_stand", "bookcase", "home_land", "home_water",
+]
+## Houses that take turns, so a village does not repeat one house.
+const VARIANTS := {
+	"house_tin": ["house_tin_a", "house_tin_b", "house_tin_c", "house_tin_d"],
+	"house_mud": ["house_mud_a", "house_mud_b"],
+}
+## Middle of a front window (model space), for the warm light at night.
+const WINDOWS := {
+	"house_tin_a": Vector3(1.33, 1.50, 1.37), "house_tin_b": Vector3(-1.55, 1.57, 1.18),
+	"house_mud_a": Vector3(-1.15, 1.51, 1.12), "house_mud_b": Vector3(1.10, 1.55, 1.04),
+}
+
+## The wheel turns, its cabins (vertex alpha 0) stay upright under their axles.
+const WHEEL_SHADER := """
+shader_type spatial;
+uniform sampler2D atlas : source_color, filter_linear_mipmap;
+void vertex() {
+	if (COLOR.a < 0.5) {
+		vec2 pin = vec2(0.0);
+		float best = 1e6;
+		for (int i = 0; i < 8; i++) {
+			float t = TAU * float(i) / 8.0;
+			vec2 p = vec2(sin(t), cos(t)) * 4.8;
+			float d = distance(p, VERTEX.xy);
+			if (d < best) { best = d; pin = p; }
+		}
+		vec3 side = MODEL_MATRIX[0].xyz;
+		vec3 up = MODEL_MATRIX[1].xyz;
+		float k = length(up);
+		float c = up.y / k;
+		float s = side.y / k;
+		mat2 turn = mat2(vec2(c, -s), vec2(s, c));
+		VERTEX.xy = pin + turn * (VERTEX.xy - pin);
+		NORMAL.xy = turn * NORMAL.xy;
+	}
+}
+void fragment() {
+	vec3 tint = mix(pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), COLOR.rgb / 12.92, lessThan(COLOR.rgb, vec3(0.04045)));
+	ALBEDO = texture(atlas, UV).rgb * tint;
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.2;
+}
+"""
+
+static var _meshes: Dictionary = {}   # path -> mesh
+static var _material: StandardMaterial3D
+static var _wheel_material: ShaderMaterial
+
+
+## (A "..._low" name asks for the light version on every level: far things.)
+static func has_kind(kind: String) -> bool:
+	return KINDS.has(kind) or MODELS.has(kind.trim_suffix("_low"))
+
+
+static func get_mesh(kind: String) -> ArrayMesh:
+	var file := str(KINDS.get(kind, kind))
+	var path := DIR + file + ".glb"
+	if GraphicsSettings.get_level() == "low" and ResourceLoader.exists(DIR + file + "_low.glb"):
+		path = DIR + file + "_low.glb"
+	if _meshes.has(path):
+		return _meshes[path]
+	var mesh: ArrayMesh = null
+	var packed := load(path) as PackedScene
+	var root := packed.instantiate() if packed else null
+	if root:
+		for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+			mesh = (node as MeshInstance3D).mesh as ArrayMesh
+		root.free()
+	if mesh:
+		mesh.surface_set_material(0, get_material(kind))
+	else:
+		push_warning("PremiumMeshes: no model for '%s'" % kind)
+	_meshes[path] = mesh
+	return mesh
+
+
+static func get_material(kind: String = "") -> Material:
+	if _material == null:
+		var atlas := load(ATLAS) as Texture2D
+		_material = StandardMaterial3D.new()
+		_material.albedo_texture = atlas
+		_material.vertex_color_use_as_albedo = true
+		_material.vertex_color_is_srgb = true
+		_material.roughness = 0.85
+		_material.metallic_specular = 0.2
+		var shader := Shader.new()
+		shader.code = WHEEL_SHADER
+		_wheel_material = ShaderMaterial.new()
+		_wheel_material.shader = shader
+		_wheel_material.set_shader_parameter("atlas", atlas)
+	return _wheel_material if kind == "wheel" else _material
+
+
+## Which house stands at `pos`: the same one every time, no dice (the runs'
+## random order stays as it was). Low draws two kinds of each, not four.
+static func variant(kind: String, pos: Vector3) -> String:
+	if not VARIANTS.has(kind):
+		return kind
+	var all: Array = VARIANTS[kind]
+	var count: int = mini(2, all.size()) if GraphicsSettings.get_level() == "low" else all.size()
+	return all[posmod(floori(pos.x * 0.7) + 3 * floori(pos.z * 0.5), count)]

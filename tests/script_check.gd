@@ -175,6 +175,7 @@ func _run() -> void:
 	for game in ["firefly_catch", "butterfly_catch"]:
 		await _show("res://scripts/ui/mini_games/%s.gd" % game, {}, 40)
 	await _check_run_pieces()
+	_check_village_models()
 
 	# Polish batch: Bangla settings (every tab), the living village behind
 	# the menu, and the star burst after a right answer.
@@ -249,6 +250,24 @@ func _check_run_pieces() -> void:
 	world.queue_free()
 	PlayDifficulty.call("set_id", "easy")
 	await _frames(2)
+
+
+## Every village model is there, light enough, and ready to be joined with the
+## others: one surface, with UVs and vertex colours.
+func _check_village_models() -> void:
+	var Premium: Script = load("res://scripts/world/premium_meshes.gd")
+	var kinds: Array = (Premium.get("KINDS") as Dictionary).keys() + (Premium.get("MODELS") as Array)
+	for list: Array in (Premium.get("VARIANTS") as Dictionary).values():
+		kinds.append_array(list)
+	for kind: String in kinds:
+		var mesh := Premium.call("get_mesh", kind) as ArrayMesh
+		var ok := mesh != null and mesh.get_surface_count() == 1
+		if ok:
+			var arrays := mesh.surface_get_arrays(0)
+			ok = arrays[Mesh.ARRAY_TEX_UV] != null and arrays[Mesh.ARRAY_COLOR] != null and (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 <= 10000
+		if not ok:
+			_failed.append("village model " + kind)
+	print("script_check: %d village models checked" % kinds.size())
 
 
 func _show(path: String, values: Dictionary, frames: int) -> void:

@@ -2,9 +2,9 @@ extends RefCounted
 ## VillageMeshes - Low-poly Bangladesh village props built in code.
 ##
 ## Coconut palm, palmyra (taal) palm, banana clump, mango, jackfruit and
-## krishnachura trees, a bamboo clump, tin-roof houses, haystack, clay yard, a
-## pond bank with a brick ghat, water lilies (shapla), an egret (bok) and a
-## country boat (nouka). Everything is made here from simple shapes, so there
+## krishnachura trees, a bamboo clump, clay yard, a pond bank with a brick
+## ghat, water lilies (shapla) and an egret (bok). Houses, haystack and boat
+## are real models from PremiumMeshes. Everything else is made here from simple shapes, so there
 ## are no model files or textures to load. Clouds for the sky are built here
 ## too (get_cloud_mesh), with their own unshaded material.
 ##
@@ -14,6 +14,7 @@ extends RefCounted
 ## in one call with a MultiMesh.
 
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 
 # --- Colours (sRGB) ---
 # A colour's alpha marks a painted surface for NatureFX's props shader (Medium/
@@ -41,33 +42,11 @@ const BANANA_LEAF_TIP: Color = Color(0.50, 0.74, 0.24)
 const BANANA_LEAF_DRY: Color = Color(0.56, 0.50, 0.26)
 const BANANA_FLOWER: Color = Color(0.45, 0.16, 0.26)
 
-const PLINTH_SIDE: Color = Color(0.50, 0.38, 0.27, 0.9)
-const PLINTH_TOP: Color = Color(0.60, 0.47, 0.34, 0.9)
-const MUD_WALL: Color = Color(0.68, 0.54, 0.39, 0.9)
-const MUD_WALL_DARK: Color = Color(0.62, 0.48, 0.34, 0.9)
-const TIN_WALL_A: Color = Color(0.27, 0.50, 0.48, 0.8)
-const TIN_WALL_B: Color = Color(0.22, 0.43, 0.42, 0.8)
-const TIN_ROOF_A: Color = Color(0.66, 0.68, 0.70, 0.8)
-const TIN_ROOF_B: Color = Color(0.53, 0.55, 0.58, 0.8)
-const RUST_ROOF_A: Color = Color(0.56, 0.34, 0.21, 0.8)
-const RUST_ROOF_B: Color = Color(0.46, 0.27, 0.17, 0.8)
-const RIDGE_CAP: Color = Color(0.38, 0.38, 0.40)
-const DOOR: Color = Color(0.33, 0.21, 0.13)
-const WINDOW_FRAME: Color = Color(0.20, 0.36, 0.56)
-const WINDOW_DARK: Color = Color(0.13, 0.11, 0.09)
 
-const HAY_A: Color = Color(0.83, 0.67, 0.33, 0.7)
-const HAY_B: Color = Color(0.74, 0.58, 0.27, 0.7)
-const BAMBOO: Color = Color(0.52, 0.42, 0.24)
 
 const YARD_EDGE: Color = Color(0.66, 0.53, 0.38, 0.9)
 const YARD_CENTER: Color = Color(0.76, 0.63, 0.47, 0.9)
 
-const BOAT_HULL: Color = Color(0.19, 0.15, 0.12)
-const BOAT_RIM: Color = Color(0.45, 0.32, 0.19)
-const BOAT_PLANK: Color = Color(0.52, 0.38, 0.23)
-const BOAT_CANOPY_A: Color = Color(0.58, 0.45, 0.27, 0.7)
-const BOAT_CANOPY_B: Color = Color(0.48, 0.36, 0.21, 0.7)
 
 const MANGO_BARK_A: Color = Color(0.33, 0.25, 0.18)
 const MANGO_BARK_B: Color = Color(0.27, 0.20, 0.14)
@@ -151,6 +130,8 @@ static var _cloud_mesh: ArrayMesh = null
 
 
 static func get_mesh(kind: String) -> ArrayMesh:
+	if PremiumMeshes.has_kind(kind):
+		return PremiumMeshes.get_mesh(kind)
 	if _meshes.has(kind):
 		return _meshes[kind]
 
@@ -165,16 +146,8 @@ static func get_mesh(kind: String) -> ArrayMesh:
 			_build_taal(st)
 		"banana":
 			_build_banana(st)
-		"house_mud":
-			_build_house(st, false)
-		"house_tin":
-			_build_house(st, true)
-		"haystack":
-			_build_haystack(st)
 		"yard":
 			_build_yard(st)
-		"boat":
-			_build_boat(st)
 		"mango":
 			_build_mango(st)
 		"jackfruit":
@@ -379,107 +352,8 @@ static func _build_banana(st: SurfaceTool) -> void:
 
 
 # =============================================================================
-# HOUSES, HAYSTACK, YARD
+# YARD
 # =============================================================================
-
-## Village house on a raised mud plinth with a corrugated tin roof. The door
-## side faces local +Z. Mud walls with a silver roof, or painted tin walls
-## with a rusty roof.
-static func _build_house(st: SurfaceTool, painted_tin: bool) -> void:
-	var w: float = 4.4
-	var d: float = 3.2
-	var plinth_h: float = 0.35
-	var wall_h: float = 2.1
-	var wall_top: float = plinth_h + wall_h
-	var ridge_y: float = wall_top + 1.05
-	var hw: float = w * 0.5
-	var hd: float = d * 0.5
-
-	# Raised mud plinth and a front step.
-	_box(st, Vector3(0.0, plinth_h * 0.5, 0.15), Vector3(w + 0.6, plinth_h, d + 1.1), PLINTH_SIDE, PLINTH_TOP)
-	_box(st, Vector3(-0.6, plinth_h * 0.25, hd + 0.9), Vector3(1.0, plinth_h * 0.5, 0.4), PLINTH_SIDE, PLINTH_TOP)
-
-	var wall_a: Color = TIN_WALL_A if painted_tin else MUD_WALL
-	var wall_b: Color = TIN_WALL_B if painted_tin else MUD_WALL
-	var strips: int = 10 if painted_tin else 1
-	_wall(st, Vector3(-hw, 0.0, hd), Vector3(hw, 0.0, hd), plinth_h, wall_top, strips, wall_a, wall_b)
-	_wall(st, Vector3(hw, 0.0, -hd), Vector3(-hw, 0.0, -hd), plinth_h, wall_top, strips, wall_a, wall_b)
-	_wall(st, Vector3(hw, 0.0, hd), Vector3(hw, 0.0, -hd), plinth_h, wall_top, maxi(1, int(strips * 0.75)), wall_a, wall_b)
-	_wall(st, Vector3(-hw, 0.0, -hd), Vector3(-hw, 0.0, hd), plinth_h, wall_top, maxi(1, int(strips * 0.75)), wall_a, wall_b)
-	# A darker band at the bottom of mud walls, where rain splashes.
-	if not painted_tin:
-		_wall(st, Vector3(-hw - 0.01, 0.0, hd + 0.01), Vector3(hw + 0.01, 0.0, hd + 0.01), plinth_h, plinth_h + 0.35, 1, MUD_WALL_DARK, MUD_WALL_DARK)
-
-	# Gable ends.
-	var gable: Color = wall_b if painted_tin else MUD_WALL
-	for x: float in [-hw, hw]:
-		_tri(st, Vector3(x, wall_top, -hd), Vector3(x, wall_top, hd), Vector3(x, ridge_y, 0.0), gable)
-
-	# Corrugated roof: alternating light and dark strips with an overhang.
-	var roof_a: Color = RUST_ROOF_A if painted_tin else TIN_ROOF_A
-	var roof_b: Color = RUST_ROOF_B if painted_tin else TIN_ROOF_B
-	var over_x: float = 0.35
-	var over_z: float = 0.55
-	var slope: float = (ridge_y - wall_top) / hd
-	var lift: float = 0.04
-	var eave_y: float = wall_top - slope * over_z + lift
-	var roof_strips: int = 18
-	for i in roof_strips:
-		var x0: float = lerpf(-hw - over_x, hw + over_x, float(i) / float(roof_strips))
-		var x1: float = lerpf(-hw - over_x, hw + over_x, float(i + 1) / float(roof_strips))
-		var color: Color = roof_a if i % 2 == 0 else roof_b
-		for zs: float in [1.0, -1.0]:
-			_quad(st,
-				Vector3(x0, ridge_y + lift, 0.0),
-				Vector3(x1, ridge_y + lift, 0.0),
-				Vector3(x1, eave_y, zs * (hd + over_z)),
-				Vector3(x0, eave_y, zs * (hd + over_z)),
-				color)
-	_box(st, Vector3(0.0, ridge_y + lift + 0.04, 0.0), Vector3(w + over_x * 2.0, 0.08, 0.22), RIDGE_CAP, RIDGE_CAP)
-
-	# Door and window on the front, a window at the back.
-	var fz: float = hd + 0.02
-	_quad(st, Vector3(-1.05, plinth_h, fz), Vector3(-0.15, plinth_h, fz), Vector3(-0.15, plinth_h + 1.75, fz), Vector3(-1.05, plinth_h + 1.75, fz), DOOR)
-	_window(st, Vector3(1.15, plinth_h + 1.2, fz), 1.0)
-	_window(st, Vector3(-0.6, plinth_h + 1.2, -fz), -1.0)
-
-
-static func _window(st: SurfaceTool, center: Vector3, facing: float) -> void:
-	var fr := Vector2(0.42, 0.38)
-	var gl := Vector2(0.32, 0.28)
-	var z1: float = center.z + 0.012 * facing
-	_quad(st,
-		Vector3(center.x - fr.x, center.y - fr.y, center.z), Vector3(center.x + fr.x, center.y - fr.y, center.z),
-		Vector3(center.x + fr.x, center.y + fr.y, center.z), Vector3(center.x - fr.x, center.y + fr.y, center.z),
-		WINDOW_FRAME)
-	_quad(st,
-		Vector3(center.x - gl.x, center.y - gl.y, z1), Vector3(center.x + gl.x, center.y - gl.y, z1),
-		Vector3(center.x + gl.x, center.y + gl.y, z1), Vector3(center.x - gl.x, center.y + gl.y, z1),
-		WINDOW_DARK)
-	# Middle bar.
-	var z2: float = center.z + 0.02 * facing
-	_quad(st,
-		Vector3(center.x - 0.03, center.y - gl.y, z2), Vector3(center.x + 0.03, center.y - gl.y, z2),
-		Vector3(center.x + 0.03, center.y + gl.y, z2), Vector3(center.x - 0.03, center.y + gl.y, z2),
-		WINDOW_FRAME)
-
-
-## Straw stack (kher-er gada) wound round a bamboo pole, about 3 m tall.
-static func _build_haystack(st: SurfaceTool) -> void:
-	var profile: Array[Vector2] = [
-		Vector2(0.0, 0.85), Vector2(0.35, 1.05), Vector2(1.15, 1.0),
-		Vector2(1.85, 0.78), Vector2(2.45, 0.42), Vector2(2.80, 0.12),
-	]
-	var prev: Array[Vector3] = []
-	for i in profile.size():
-		var p: Vector2 = profile[i]
-		var ring := _ring(Vector3(0.0, p.x, 0.0), p.y, 9, 0.17 * float(i))
-		if i > 0:
-			_tube(st, prev, ring, HAY_A if i % 2 == 1 else HAY_B)
-		prev = ring
-	_cap(st, prev, Vector3(0.0, 2.95, 0.0), HAY_B)
-	_stick(st, Vector3(0.0, 2.6, 0.0), Vector3(0.0, 3.55, 0.0), 0.05, BAMBOO)
-
 
 ## Swept clay yard (uthan): a flat oval, lighter in the middle. 9 m by 7 m.
 static func _build_yard(st: SurfaceTool) -> void:
@@ -497,61 +371,6 @@ static func _build_yard(st: SurfaceTool) -> void:
 # =============================================================================
 # BOAT
 # =============================================================================
-
-## Country boat (nouka), 5.6 m long along local X, with upswept ends, three
-## thwarts, a straw canopy (chhoi) and a bamboo pole. Origin at the waterline.
-static func _build_boat(st: SurfaceTool) -> void:
-	var length: float = 5.6
-	var beam: float = 0.66
-	var sections: int = 12
-	var prev: Array[Vector3] = []
-	for i in sections + 1:
-		var t: float = float(i) / float(sections)
-		var x: float = (t - 0.5) * length
-		var e: float = absf(2.0 * t - 1.0)
-		var half_w: float = beam * pow(sin(PI * t), 0.8)
-		var rim_y: float = 0.42 + 0.60 * pow(e, 3.0)
-		var keel_y: float = -0.16 + 0.52 * pow(e, 2.5)
-		var mid_y: float = lerpf(keel_y, rim_y, 0.35)
-		var section: Array[Vector3] = [
-			Vector3(x, rim_y, -half_w),
-			Vector3(x, mid_y, -half_w * 0.82),
-			Vector3(x, keel_y, 0.0),
-			Vector3(x, mid_y, half_w * 0.82),
-			Vector3(x, rim_y, half_w),
-		]
-		if i > 0:
-			for j in 4:
-				var color: Color = BOAT_RIM if j == 0 or j == 3 else BOAT_HULL
-				# Outer top panels show a lighter wooden band under the rim.
-				_quad(st, prev[j], section[j], section[j + 1], prev[j + 1], color)
-		prev = section
-
-	# Thwarts (seat planks).
-	for x: float in [-1.5, 0.0, 1.5]:
-		var t: float = x / length + 0.5
-		var half_w: float = beam * pow(sin(PI * t), 0.8)
-		_box(st, Vector3(x, 0.36, 0.0), Vector3(0.22, 0.05, half_w * 1.9), BOAT_PLANK, BOAT_PLANK)
-
-	# Straw canopy over the middle: a half tube made of bands.
-	var canopy_len: float = 1.8
-	var radius: float = 0.62
-	var arc_steps: int = 7
-	for k in arc_steps:
-		var a0: float = PI * float(k) / float(arc_steps)
-		var a1: float = PI * float(k + 1) / float(arc_steps)
-		var y0: float = 0.38 + sin(a0) * radius
-		var y1: float = 0.38 + sin(a1) * radius
-		var z0: float = cos(a0) * radius
-		var z1: float = cos(a1) * radius
-		_quad(st,
-			Vector3(-canopy_len * 0.5 + 0.3, y0, z0), Vector3(canopy_len * 0.5 + 0.3, y0, z0),
-			Vector3(canopy_len * 0.5 + 0.3, y1, z1), Vector3(-canopy_len * 0.5 + 0.3, y1, z1),
-			BOAT_CANOPY_A if k % 2 == 0 else BOAT_CANOPY_B)
-
-	# Bamboo pole (lagi) lying along the boat.
-	_stick(st, Vector3(-2.3, 0.52, 0.18), Vector3(2.0, 0.62, -0.22), 0.035, BAMBOO)
-
 
 # =============================================================================
 # BANGLADESHI TREES
