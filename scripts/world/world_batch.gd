@@ -35,6 +35,12 @@ var _wait := 0.0
 static var _scene_parts: Dictionary = {}
 
 
+func _init() -> void:
+	# The new-letters card pauses the run just after the first road is made:
+	# the village behind it has to appear all the same.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
 ## Adds copies of `mesh` for one chunk. `places` are in the chunk's space;
 ## `colors` (one each) or empty; `view_range` 0 = always drawn.
 func add(chunk: Node3D, mesh: Mesh, material: Material, cast: bool, places: Array, colors: Array = [], view_range: float = 0.0) -> void:

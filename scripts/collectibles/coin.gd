@@ -69,6 +69,7 @@ func setup(model_scene: PackedScene, type: String = "gold", batch: MultiMeshInst
 		_glint.visible = false
 		_glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_glint)
+	_show_in_batch()
 
 
 func _create_placeholder() -> void:

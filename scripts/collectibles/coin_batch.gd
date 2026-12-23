@@ -20,6 +20,10 @@ func setup(mesh: Mesh, piece: Transform3D, material: Material) -> void:
 	_grow()
 
 
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # coins also show while the run waits
+
+
 ## A place in the list for one coin.
 func take() -> int:
 	if _free.is_empty():
