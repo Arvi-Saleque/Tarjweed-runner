@@ -1,38 +1,46 @@
 extends Node
-## HomeVillage - the living village behind the home screen (premium
-## prototype). One calm 3D picture, built once from the low-poly kit and a
-## few shapes made here, with small things always moving: ducks paddle round
-## the pond, ripples spread, butterflies flit over the flowers, the trees
-## sway, clouds drift, Doel flies between the gate and the maktab roof, and
-## the child's own hero waits on the road.
+## HomeVillage - the living village behind the home screen. One calm 3D
+## picture in the warm light before sunset: a river winds round a green
+## island with a cave; the maktab stands on the left bank, the mosque behind
+## it, the fair and the playground on the right, paddy and far huts beyond.
+## Small things always move: ducks, ripples, a red sail, butterflies, the
+## ferris wheel, pinwheels, swaying trees, drifting clouds, Doel, and the
+## child's own hero waits on the near bank.
 ##
 ## Three places can be tapped (home_hub puts a round picture over each):
 ##   maktab  -> আমার কায়দা (the book)
 ##   field   -> খেলাঘর (the play corner)
-##   road    -> the adventure map (the road runs off to the gate)
+##   road    -> the adventure map (the cave on the island)
 ## plus little surprises: a duck quacks and dives, Doel hops, the hero jumps.
 ##
-## Cheap on purpose (2 GB phones): grass and flowers are MultiMeshes, every
-## prop shares the kit's one vertex-colour material, no lights but the sun,
-## and Stage3D already draws at half size with no shadows on Low.
+## The land and the river's surface are models (tools/blender/village/land.py
+## holds the plan: move a building here and its soft shadow there). Cheap on
+## purpose (2 GB phones): everything still is joined into a few meshes, grass
+## and flowers are MultiMeshes, no lights but the sun, and Stage3D already
+## draws at half size with no shadows on Low.
 
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
-const VM = preload("res://scripts/world/village_meshes.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
-## Which way the hero faces on the road (and turns back to after Doel spoke).
-const HERO_YAW := 0.25
+## Which way the hero faces (and turns back to after Doel spoke).
+const HERO_YAW := -0.12
 
 ## Where the tappable places stand (their picture floats above).
 const ANCHORS := {
-	"maktab": Vector3(-6.6, 4.6, -4.2),
-	"field": Vector3(6.9, 3.4, -2.6),
-	"road": Vector3(1.6, 3.6, -13.0),
+	"maktab": Vector3(-6.1, 4.1, -3.0),
+	"field": Vector3(8.7, 2.9, -7.0),
+	"road": Vector3(-1.4, 3.1, -14.6),
 }
-const POND := Vector3(-6.2, 0.02, 3.4)
-const POND_SIZE := Vector2(5.6, 3.0)
-const HERO_AT := Vector3(1.9, 0.0, 3.2)
-const GATE_AT := Vector3(1.6, 0.0, -13.0)
+const WATER_Y := -0.26
+## The ducks' bend of the river.
+const POND := Vector3(-4.3, WATER_Y, 5.3)
+const POND_SIZE := Vector2(3.0, 2.8)
+const HERO_AT := Vector3(3.5, 0.0, 6.4)
+const HERO_SCALE := 1.7
+const WHEEL_AT := Vector3(13.4, 0.0, -9.6)
+const WHEEL_SCALE := 0.62
 
 var stage: Control
 var hero: Node3D
@@ -52,29 +60,33 @@ var _hero_busy: float = 0.0
 var _swing: Node3D
 var _ball: Node3D
 var _ball_v: Vector3 = Vector3.ZERO
-var _flag: MeshInstance3D
+var _sail: Node3D
 var _smoke: Array[MeshInstance3D] = []
+var _tops: Array[Node3D] = []   # pinwheels
 const DOEL_SPOTS: Array[Vector3] = [
-	Vector3(2.55, 2.55, -12.9),   # the gate's top
-	Vector3(-6.6, 4.05, -4.2),    # the maktab's dome
-	Vector3(2.7, 1.25, 3.0),      # near the hero
-	Vector3(7.8, 2.45, -2.3),     # the swing's bar
+	Vector3(-3.6, 1.42, -5.9),    # the bridge's post
+	Vector3(-6.7, 1.45, -0.55),   # by the maktab's steps
+	Vector3(1.75, 0.0, 6.7),      # near the hero
+	Vector3(9.2, 4.75, -8.3),     # the tent's top
 ]
 
 
 func setup(target: Control) -> void:
 	stage = target
-	stage.call("look", Vector3(0.0, 5.4, 15.5), Vector3(0.0, 1.3, -2.0), 42.0)
-	stage.call("set_mood", "morning")
-	stage.call("add_ground", Color("78BA4C"), Vector2(160, 160))
+	stage.call("look", Vector3(0.0, 7.4, 15.4), Vector3(0.2, 0.2, -4.4), 42.0)
+	stage.call("set_mood", "golden")
+	# Low sun from the left, over the child's shoulder: long soft shadows.
+	stage.sun.rotation_degrees = Vector3(-34.0, -48.0, 0.0)
+	stage.sun.directional_shadow_max_distance = 46.0
+	_build_land()
 	_build_far()
-	_build_road()
-	_build_maktab()
-	_build_field()
-	_build_pond()
+	_build_left_bank()
+	_build_island()
+	_build_fair()
+	_build_playground()
+	_build_river()
 	_build_trees()
 	_build_meadow()
-	_build_gate()
 	_build_life()
 	stage.call("join_still", self)
 
@@ -83,147 +95,49 @@ func setup(target: Control) -> void:
 # Building
 # =============================================================================
 
-## Hills, paddy and the far houses: a calm back of the picture.
+func _put(kind: String, pos: Vector3, s: float = 1.0, yaw: float = 0.0, parent: Node3D = null) -> MeshInstance3D:
+	return stage.call("add_village", kind, pos, s, yaw, parent) as MeshInstance3D
+
+
+## Banks, island, paths, paddy and hills are one model, the water another.
+func _build_land() -> void:
+	var land := _put("home_land", Vector3.ZERO)
+	land.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.call("add_river", PremiumMeshes.get_mesh("home_water"))
+
+
+## The far bank: huts, trees, smoke from a kitchen, clouds.
 func _build_far() -> void:
-	for k in 7:
-		var hill := MeshInstance3D.new()
-		var dome := SphereMesh.new()
-		dome.radius = 9.0 + 3.0 * float(k % 3)
-		dome.height = dome.radius * 0.9
-		dome.is_hemisphere = true
-		dome.radial_segments = 16
-		dome.rings = 6
-		hill.mesh = dome
-		hill.position = Vector3(-42.0 + 14.0 * float(k), -1.2, -42.0 - 5.0 * float(k % 2))
-		hill.scale = Vector3(1.4, 0.55, 1.0)
-		hill.material_override = stage.call("plain", Color("6FA85A").lerp(Color("9CC3A0"), 0.35 + 0.15 * float(k % 2)))
-		hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		stage.world.add_child(hill)
-	# Golden-green paddy behind the village, in soft strips.
-	for r in 3:
-		var strip := MeshInstance3D.new()
-		var plane := PlaneMesh.new()
-		plane.size = Vector2(70, 4.0)
-		strip.mesh = plane
-		strip.position = Vector3(0, 0.012 + 0.002 * float(r), -20.0 - 4.4 * float(r))
-		strip.material_override = stage.call("plain", [Color("B7D45C"), Color("9CC64E"), Color("C8D86A")][r])
-		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		stage.world.add_child(strip)
-	_scatter("kit_grass", 90, Rect2(-30, -32, 60, 13), 0.55, 0.75, 17)
-	stage.call("add_village", "house_tin", Vector3(-12.0, 0, -15.5), 0.85, 0.5)
-	stage.call("add_village", "house_mud", Vector3(9.5, 0, -16.0), 0.85, -0.4)
-	stage.call("add_village", "haystack", Vector3(12.8, 0, -14.0), 0.9)
-	stage.call("add_village", "haystack", Vector3(-15.5, 0, -13.0), 0.75)
-	for entry in [["coconut", -19.0, -18.0], ["taal", 17.0, -19.0], ["kit_round_tree_a", -5.5, -21.0], ["kit_round_tree_b", 7.0, -22.0],
-			["krishnachura", 22.0, -12.0], ["bamboo", -23.0, -10.0], ["kit_tree_b", -9.0, -24.0], ["coconut", 13.5, -24.0]]:
-		_add_tree(str(entry[0]), Vector3(float(entry[1]), 0, float(entry[2])), 1.05)
-	var smoke_from := Vector3(-12.0, 3.0, -15.5)
+	_put("mosque_low", Vector3(-8.6, 0, -27.4), 1.25, 0.3)
+	_put("house_mud_b_low", Vector3(8.5, 0, -27.0), 1.0, -0.3)
+	_put("house_tin_a_low", Vector3(17.5, 0, -30.5), 1.0, -0.45)
+	_put("haystack", Vector3(-15.4, 0, -26.8), 0.9)
+	_put("haystack", Vector3(12.8, 0, -28.4), 0.8)
+	for entry in [["coconut", -15.0, -29.0], ["taal", 4.6, -29.0], ["kit_round_tree_a", -2.6, -29.5], ["kit_round_tree_b", 13.5, -33.0],
+			["krishnachura", 22.5, -31.0], ["bamboo", -20.0, -29.0], ["coconut", 6.0, -31.0], ["coconut", 25.5, -33.0],
+			["kit_round_tree_a", -25.0, -34.0], ["kit_palm_tall", -11.0, -33.0], ["mango", 29.0, -34.0], ["kit_round_tree_b", -31.0, -36.0]]:
+		_add_tree(str(entry[0]), Vector3(float(entry[1]), 0, float(entry[2])), 1.15)
 	for k in 4:
-		var puff := stage.call("add_mesh", Props3D.puff(Color(1, 1, 1)), smoke_from, 0.4, 0.0) as MeshInstance3D
+		var puff := stage.call("add_mesh", Props3D.puff(Color(1, 1, 1)), Vector3(8.5, 3.0, -27.3), 0.4, 0.0) as MeshInstance3D
 		puff.material_override = stage.call("plain", Color(1, 1, 1, 0.55))
 		puff.set_meta("k", k)
 		_smoke.append(puff)
 	for k in 5:
 		var cloud := stage.call("add_kit", ["kit_cloud_a", "kit_cloud_b", "kit_cloud_c", "kit_cloud_d"][k % 4],
-			Vector3(-34.0 + 17.0 * float(k), 15.0 + 2.5 * float(k % 2), -46.0 - 5.0 * float(k % 3)), 2.8) as Node3D
+			Vector3(-34.0 + 17.0 * float(k), 13.0 + 2.5 * float(k % 2), -56.0 - 5.0 * float(k % 3)), 2.8) as Node3D
 		if cloud:
 			cloud.set_meta("speed", 0.35 + 0.15 * float(k % 3))
 			_clouds.append(cloud)
 
 
-## The sandy road: it starts near the child and winds back to the gate.
-func _build_road() -> void:
-	var points: Array[Vector3] = [Vector3(2.6, 0, 10.0), Vector3(1.9, 0, 5.0), Vector3(0.4, 0, 0.5),
-		Vector3(1.4, 0, -4.5), Vector3(3.0, 0, -8.5), Vector3(1.6, 0, -13.5), Vector3(-0.5, 0, -19.0)]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var edge := Color("B89564")
-	var sand := Color("E2C690")
-	var steps := 60
-	var prev_l := Vector3.ZERO
-	var prev_r := Vector3.ZERO
-	var prev_el := Vector3.ZERO
-	var prev_er := Vector3.ZERO
-	for i in steps + 1:
-		var f := float(i) / float(steps) * float(points.size() - 1)
-		var seg := mini(int(f), points.size() - 2)
-		var u := f - float(seg)
-		var p := _catmull(points, seg, u)
-		var ahead := _catmull(points, seg, minf(u + 0.05, 1.0)) - p if u < 0.99 else p - _catmull(points, seg, u - 0.05)
-		var side := Vector3(-ahead.z, 0, ahead.x).normalized()
-		var width := lerpf(1.7, 0.9, float(i) / float(steps))
-		var l := p + side * width + Vector3(0, 0.03, 0)
-		var r := p - side * width + Vector3(0, 0.03, 0)
-		var el := p + side * (width + 0.35) + Vector3(0, 0.02, 0)
-		var er := p - side * (width + 0.35) + Vector3(0, 0.02, 0)
-		if i > 0:
-			var shade := sand.lerp(Color("D6B57C"), 0.5 + 0.5 * sin(float(i) * 0.7))
-			VM._quad(st, prev_r, r, l, prev_l, shade)
-			VM._quad(st, prev_l, l, el, prev_el, edge)
-			VM._quad(st, er, r, prev_r, prev_er, edge)
-		prev_l = l
-		prev_r = r
-		prev_el = el
-		prev_er = er
-	st.generate_normals()
-	var road := stage.call("add_mesh", st.commit(), Vector3.ZERO, 1.0) as MeshInstance3D
-	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Stepping stones from the road to the maktab.
-	for k in 5:
-		var stone := stage.call("add_kit", "kit_rock_flat", Vector3(-0.8 - 1.2 * float(k), 0.0, 0.2 - 0.85 * float(k)), 0.55, float(k)) as MeshInstance3D
-		if stone:
-			stone.material_override = stage.call("plain", Color("C9C2B4"))
-
-
-static func _catmull(pts: Array[Vector3], seg: int, u: float) -> Vector3:
-	var p0 := pts[maxi(seg - 1, 0)]
-	var p1 := pts[seg]
-	var p2 := pts[mini(seg + 1, pts.size() - 1)]
-	var p3 := pts[mini(seg + 2, pts.size() - 1)]
-	var u2 := u * u
-	var u3 := u2 * u
-	return 0.5 * ((2.0 * p1) + (-p0 + p2) * u + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * u3)
-
-
-## The maktab: a small white school with a green dome, an arched door, a
-## board with the first letters, and reading mats on the porch.
-func _build_maktab() -> void:
-	var root := Node3D.new()
-	root.position = Vector3(-6.6, 0, -4.2)
-	root.rotation.y = 0.35
-	stage.world.add_child(root)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var wall := Color("F6F0E2")
-	var trim := Color("2E8B57")
-	VM._box(st, Vector3(0, 0.15, 0), Vector3(4.6, 0.3, 3.6), Color("C9B79A"), Color("DCCDB2"))
-	VM._box(st, Vector3(0, 1.45, 0), Vector3(4.0, 2.3, 3.0), wall, wall)
-	VM._box(st, Vector3(0, 2.68, 0), Vector3(4.3, 0.18, 3.3), trim, trim.lightened(0.15))
-	# Arched door and two round-topped windows (dark on the front wall).
-	VM._box(st, Vector3(0, 1.05, 1.51), Vector3(0.95, 1.5, 0.04), Color("6B4226"), Color("6B4226"))
-	Props3D._ball(st, Vector3(0, 1.8, 1.515), Vector3(0.475, 0.42, 0.02), Color("6B4226"), 10, 4)
-	for x: float in [-1.35, 1.35]:
-		VM._box(st, Vector3(x, 1.45, 1.51), Vector3(0.6, 0.7, 0.04), Color("3B6EA5"), Color("3B6EA5"))
-		Props3D._ball(st, Vector3(x, 1.8, 1.515), Vector3(0.3, 0.26, 0.02), Color("3B6EA5"), 8, 4)
-	# The dome on a little drum, and a crescent on a stick.
-	VM._box(st, Vector3(0, 2.95, 0), Vector3(1.5, 0.4, 1.5), wall, wall)
-	Props3D._ball(st, Vector3(0, 3.2, 0), Vector3(0.95, 0.95, 0.95), Color("3FA66B"), 12, 7)
-	VM._stick(st, Vector3(0, 4.05, 0), Vector3(0, 4.55, 0), 0.04, Color("E3B23C"))
-	Props3D._ball(st, Vector3(0, 4.62, 0), Vector3(0.12, 0.12, 0.05), Color("F2C94C"), 8, 4)
-	# Two small corner towers.
-	for x: float in [-1.85, 1.85]:
-		VM._box(st, Vector3(x, 1.9, 1.35), Vector3(0.36, 3.4, 0.36), wall, wall)
-		Props3D._ball(st, Vector3(x, 3.75, 1.35), Vector3(0.24, 0.3, 0.24), Color("3FA66B"), 8, 4)
-	# Reading mats on the porch.
-	VM._box(st, Vector3(-0.9, 0.32, 2.15), Vector3(1.1, 0.03, 0.6), Color("C0392B"), Color("D35445"))
-	VM._box(st, Vector3(0.9, 0.32, 2.15), Vector3(1.1, 0.03, 0.6), Color("2E7D9A"), Color("3B92B0"))
-	st.generate_normals()
-	var body := MeshInstance3D.new()
-	body.mesh = st.commit()
-	body.material_override = KitMeshes.plain_material()
-	root.add_child(body)
-	# The board by the door: the first letters of the Qaida.
-	var board := stage.call("add_mesh", Props3D.board(), Vector3(2.75, 0, 1.6), 1.15, -0.25, root) as Node3D
+## The maktab with its veranda, two homes behind it, the dock.
+func _build_left_bank() -> void:
+	_put("maktab", Vector3(-8.2, 0, -3.0), 1.0, 0.42)
+	_put("house_mud_a_low", Vector3(-13.4, 0, -12.6), 1.0, 0.45)
+	_put("house_tin_d_low", Vector3(-19.5, 0, -4.0), 1.0, 0.9)
+	_put("well", Vector3(-12.6, 0, -4.6), 0.75, 0.5)
+	# The board by the steps: the first letters of the Qaida.
+	var board := stage.call("add_mesh", Props3D.board(), Vector3(-10.7, 0, 0.9), 1.15, 0.5) as Node3D
 	var label := Label3D.new()
 	label.text = "ا ب ت"
 	if UITheme.font_arabic:
@@ -234,98 +148,81 @@ func _build_maktab() -> void:
 	label.outline_size = 0
 	label.position = Vector3(0, 1.07, 0.07)
 	board.add_child(label)
-	_add_tree("krishnachura", Vector3(-10.0, 0, -6.0), 1.0)
-	stage.call("add_bush", Vector3(-3.6, 0, -2.6), 1.0, Color("4E9A3A"))
-	stage.call("add_bush", Vector3(-9.4, 0, -2.0), 1.1, Color("3E8E41"))
+	_put("dock", Vector3(-6.3, 0.0, 3.2), 0.8, 0.95)
 
 
-## The field (মাঠ): a swing, a slide, a little goal and a ball.
-func _build_field() -> void:
-	var yard := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 0.5
-	disc.bottom_radius = 0.5
-	disc.height = 0.02
-	disc.radial_segments = 28
-	yard.mesh = disc
-	yard.scale = Vector3(8.5, 1.0, 5.2)
-	yard.position = Vector3(7.4, 0.008, -2.2)
-	yard.material_override = stage.call("plain", Color("8FCB5C"))
-	yard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	stage.world.add_child(yard)
-	# Swing.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var post := Color("D9663B")
-	for x: float in [-1.1, 1.1]:
-		VM._stick(st, Vector3(x, 0, -0.5), Vector3(x * 0.85, 2.3, 0), 0.07, post)
-		VM._stick(st, Vector3(x, 0, 0.5), Vector3(x * 0.85, 2.3, 0), 0.07, post)
-	VM._stick(st, Vector3(-1.0, 2.3, 0), Vector3(1.0, 2.3, 0), 0.08, Color("F2C94C"))
-	st.generate_normals()
-	var frame := stage.call("add_mesh", st.commit(), Vector3(7.8, 0, -2.3), 1.0, 0.25) as Node3D
+## The island: a bamboo bridge, the winding path, the cave with its flag.
+func _build_island() -> void:
+	_put("bridge_bamboo", Vector3(-2.75, 0.05, -8.2), 1.0, 0.64)
+	_put("cave_hill", Vector3(0.4, 1.2, -17.4), 1.0)
+	for spot in [[-2.2, 0.5, -12.4, 1.1], [3.0, 0.5, -11.6, 1.0], [-3.4, 0.6, -15.0, 1.3], [4.2, 0.6, -14.6, 1.2], [1.9, 0.1, -7.6, 1.0]]:
+		_put("rocks_a" if float(spot[3]) > 1.05 else "rocks_b", Vector3(float(spot[0]), float(spot[1]), float(spot[2])), float(spot[3]), float(spot[0]) * 2.0)
+
+
+## The fair on its sandy yard: wheel, striped tent, stalls, pinwheels.
+func _build_fair() -> void:
+	_put("wheel_stand", WHEEL_AT, WHEEL_SCALE, -0.3)
+	var wheel := _put("wheel", WHEEL_AT + Vector3(0, 7.2 * WHEEL_SCALE, 0), WHEEL_SCALE, -0.3)
+	stage.call("spin", wheel, Vector3.FORWARD, 0.22)
+	_put("fair_tent", Vector3(9.2, 0, -8.3), 1.0, -0.15)
+	_put("stall", Vector3(6.9, 0, -5.6), 0.62, 0.3)
+	_put("stall_c", Vector3(13.4, 0, -5.0), 0.62, -0.5)
+	for spot: Vector3 in [Vector3(9.0, 0, -4.4), Vector3(10.2, 0, -4.2)]:
+		_put("pinwheel_pot", spot, 0.9)
+		var top := _put("pinwheel", spot + Vector3(0, 1.2, 0.05), 1.0)
+		stage.call("spin", top, Vector3.FORWARD, 1.6 + 0.5 * float(_tops.size()))
+		_tops.append(top)
+	_put("flags", Vector3(6.6, 0, -10.9), 0.95, -PI * 0.5)
+	for k in 5:
+		if k != 1:
+			_put("fence", Vector3(5.6 + 2.3 * float(k), 0, -2.5 - 0.10 * float(k * k)), 0.95, 0.02 + 0.08 * float(k))
+
+
+## The playground (মাঠ) by the road: a swing, a slide, a seesaw and a ball.
+func _build_playground() -> void:
+	var frame := _put("swing_frame", Vector3(17.2, 0, -7.4), 1.0, -0.4)
 	_swing = Node3D.new()
-	_swing.position = Vector3(0, 2.3, 0)
+	_swing.position = Vector3(0, 2.36, 0)
 	frame.add_child(_swing)
-	var seat := SurfaceTool.new()
-	seat.begin(Mesh.PRIMITIVE_TRIANGLES)
-	VM._stick(seat, Vector3(-0.3, 0, 0), Vector3(-0.3, -1.6, 0), 0.02, Color("EEEEEE"))
-	VM._stick(seat, Vector3(0.3, 0, 0), Vector3(0.3, -1.6, 0), 0.02, Color("EEEEEE"))
-	VM._box(seat, Vector3(0, -1.62, 0), Vector3(0.75, 0.08, 0.32), Color("3B7FC4"), Color("4F95DA"))
-	seat.generate_normals()
-	stage.call("add_mesh", seat.commit(), Vector3.ZERO, 1.0, 0.0, _swing)
-	# Slide.
-	var slide := SurfaceTool.new()
-	slide.begin(Mesh.PRIMITIVE_TRIANGLES)
-	VM._box(slide, Vector3(0, 0.75, 0), Vector3(0.9, 1.5, 0.9), Color("2E9C6A"), Color("F2C94C"))
-	VM._stick(slide, Vector3(-0.4, 1.5, 0.45), Vector3(-0.4, 0, 1.6), 0.05, Color("CCCCCC"))
-	VM._stick(slide, Vector3(0.4, 1.5, 0.45), Vector3(0.4, 0, 1.6), 0.05, Color("CCCCCC"))
-	VM._quad(slide, Vector3(-0.4, 1.5, -0.45), Vector3(0.4, 1.5, -0.45), Vector3(0.45, 0.08, -2.2), Vector3(-0.45, 0.08, -2.2), Color("E85A71"))
-	slide.generate_normals()
-	stage.call("add_mesh", slide.commit(), Vector3(5.2, 0, -3.6), 1.0, 1.2)
-	# A small goal and a ball (the ball rolls when the field is tapped).
-	var goal := SurfaceTool.new()
-	goal.begin(Mesh.PRIMITIVE_TRIANGLES)
-	VM._stick(goal, Vector3(-1.0, 0, 0), Vector3(-1.0, 1.0, 0), 0.05, Color.WHITE)
-	VM._stick(goal, Vector3(1.0, 0, 0), Vector3(1.0, 1.0, 0), 0.05, Color.WHITE)
-	VM._stick(goal, Vector3(-1.0, 1.0, 0), Vector3(1.0, 1.0, 0), 0.05, Color.WHITE)
-	goal.generate_normals()
-	stage.call("add_mesh", goal.commit(), Vector3(10.3, 0, -0.6), 1.0, -1.1)
+	_put("swing_seat", Vector3.ZERO, 1.0, 0.0, _swing)
+	_put("slide", Vector3(17.6, 0, -3.8), 1.0, -2.6)
 	var ball_st := SurfaceTool.new()
 	ball_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	Props3D._ball(ball_st, Vector3(0, 0.22, 0), Vector3(0.22, 0.22, 0.22), Color("FAFAFA"), 10, 6)
-	Props3D._ball(ball_st, Vector3(0, 0.43, 0), Vector3(0.07, 0.03, 0.07), Color("222222"), 5, 2)
+	Props3D._ball(ball_st, Vector3(0, 0.43, 0), Vector3(0.07, 0.03, 0.07), Color("E2373E"), 5, 2)
 	ball_st.generate_normals()
-	_ball = stage.call("add_mesh", ball_st.commit(), Vector3(7.2, 0, -0.4), 1.0) as Node3D
+	_ball = stage.call("add_mesh", ball_st.commit(), Vector3(11.4, 0, -3.6), 1.0) as Node3D
 
 
-## The pond with lilies, shapla, a little ghat and ducks.
-func _build_pond() -> void:
-	stage.call("add_water", POND, POND_SIZE, true, Color("1F6E8C"), Color("5FB8C8"))
+## Boats, ducks, lilies with shapla, rocks along the banks.
+func _build_river() -> void:
+	_sail = _put("sail_boat", Vector3(-0.9, WATER_Y + 0.12, 0.6), 0.62, 0.75)
+	stage.call("bob", _sail, 0.04, 1.2)
+	var nouka := _put("boat", Vector3(4.5, WATER_Y + 0.14, -10.2), 0.5, 2.1)
+	stage.call("bob", nouka, 0.03, 1.4, 1.0)
 	for i in 6:
 		var a := TAU * float(i) / 6.0 + 0.3
-		var p := POND + Vector3(cos(a) * POND_SIZE.x * 0.32, 0.03, sin(a) * POND_SIZE.y * 0.3)
+		var p := Vector3(-8.6 + cos(a) * 1.5, WATER_Y + 0.02, 9.0 + sin(a) * 1.0)
 		stage.call("add_kit", "kit_lily_large" if i % 2 == 0 else "kit_lily_small", p, 0.9, float(i))
 		if i % 2 == 0:
-			stage.call("add_kit", "kit_shapla", p + Vector3(0.2, 0.03, 0.1), 0.28)
-	for k in 7:
-		var a := TAU * float(k) / 7.0
-		stage.call("add_kit", "kit_grass", POND + Vector3(cos(a) * POND_SIZE.x * 0.56, 0, sin(a) * POND_SIZE.y * 0.62), 0.8, float(k))
+			stage.call("add_kit", "kit_shapla", p + Vector3(0.2, 0.03, 0.1), 0.3)
 	for k in 3:
-		var duck := stage.call("add_mesh", Props3D.duck(), POND, 1.6) as Node3D
+		var duck := stage.call("add_mesh", Props3D.duck(), POND, 1.4) as Node3D
 		_ducks.append([duck, TAU * float(k) / 3.0, 0.32 + 0.06 * float(k), 0.55 + 0.12 * float(k), 0.0])
-	var boat := stage.call("add_village", "boat", POND + Vector3(1.6, 0.0, -0.6), 0.45, 0.8) as Node3D
-	stage.call("bob", boat, 0.03, 1.3)
+	for spot in [[-2.0, 6.0, 0.9], [-2.6, 9.2, 1.3], [0.4, 3.4, 0.9], [-9.9, 5.0, 1.0], [-11.6, 6.6, 1.3], [3.4, -1.6, 1.0], [4.6, -5.4, 0.9], [-1.9, -2.6, 0.9], [-4.2, -0.2, 0.8], [7.4, -11.6, 1.2]]:
+		_put("rocks_a" if float(spot[2]) > 1.0 else "rocks_b", Vector3(float(spot[0]), -0.1, float(spot[1])), float(spot[2]), float(spot[0]) * 1.9)
 
 
 ## Trees round the edges, framing the picture (they sway in the wind).
 func _build_trees() -> void:
-	var trees := [["coconut", -11.0, 2.5, 1.0], ["banana", -12.4, 4.6, 0.9], ["kit_palm_bend", 12.5, 4.0, 1.1],
-		["mango", 12.0, -6.5, 1.0], ["kit_round_tree_a", -13.5, -8.0, 1.2], ["bamboo", -15.5, -1.0, 1.0],
-		["kit_round_tree_b", 6.8, -11.5, 1.0], ["jackfruit", 9.0, -10.0, 0.95], ["mango", -3.6, -11.5, 0.9],
-		["kit_tree_small", 14.5, -1.5, 1.2], ["banana", 10.8, 1.2, 0.75]]
+	var trees := [["banana", -4.6, -5.2, 0.9], ["mango", -13.6, 0.4, 1.05], ["krishnachura", -17.0, -8.0, 0.95],
+		["coconut", -18.0, -12.0, 1.1], ["kit_palm_bend", -14.5, -17.5, 1.0], ["bamboo", -19.6, -9.0, 1.0],
+		["banana", 13.4, 8.2, 0.95], ["kit_round_tree_a", 17.6, -12.6, 1.2], ["jackfruit", 21.0, -9.0, 1.0],
+		["coconut", 11.6, -14.6, 0.9], ["kit_palm_short", 3.3, -13.0, 0.7], ["kit_palm_bend", 4.6, -19.2, 0.9],
+		["banana", -2.9, -17.4, 0.85], ["kit_round_tree_b", 20.5, -3.0, 1.1], ["kit_tree_small", -15.8, -5.0, 1.1]]
 	for entry in trees:
 		_add_tree(str(entry[0]), Vector3(float(entry[1]), 0, float(entry[2])), float(entry[3]))
-	for p: Vector3 in [Vector3(-1.6, 0, 7.0), Vector3(5.4, 0, 5.8), Vector3(-4.2, 0, -7.6), Vector3(9.6, 0, -4.8), Vector3(-12.0, 0, -3.6)]:
+	for p: Vector3 in [Vector3(-11.6, 0, 2.8), Vector3(5.6, 0, 8.9), Vector3(-5.2, 0, -7.9), Vector3(5.2, 0, -10.4), Vector3(-10.8, 0, -5.6), Vector3(16.0, 0, -11.0), Vector3(-1.2, 0, 8.0)]:
 		stage.call("add_bush", p, 0.9 + 0.2 * float(int(p.x) % 2), Color("4E9A3A"))
 
 
@@ -333,15 +230,15 @@ func _add_tree(kind: String, pos: Vector3, s: float) -> void:
 	if kind.begins_with("kit_"):
 		stage.call("add_kit", kind, pos, s, pos.x * 1.7)
 	else:
-		stage.call("add_village", kind, pos, s, pos.x * 1.7)
+		_put(kind, pos, s, pos.x * 1.7)
 
 
-## Grass tufts and flowers all over, as two MultiMeshes (two draw calls).
+## Grass tufts and flowers all over, one MultiMesh each.
 func _build_meadow() -> void:
-	_scatter("kit_grass", 120, Rect2(-16, -11, 32, 22), 0.45, 0.8, 5)
+	_scatter("kit_grass", 130, Rect2(-15, -9, 32, 22), 0.45, 0.8, 5)
 	var flowers := ["kit_flower_red", "kit_flower_yellow", "kit_flower_purple"]
 	for i in flowers.size():
-		_scatter(str(flowers[i]), 18, Rect2(-14, -6, 28, 15), 0.5, 0.75, 40 + i)
+		_scatter(str(flowers[i]), 18, Rect2(-13, -5, 26, 15), 0.5, 0.75, 40 + i)
 
 
 func _scatter(kind: String, count: int, area: Rect2, s_min: float, s_max: float, seed_value: int) -> void:
@@ -353,11 +250,11 @@ func _scatter(kind: String, count: int, area: Rect2, s_min: float, s_max: float,
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = KitMeshes.get_mesh(kind)
 	var spots: Array[Transform3D] = []
-	for k in count * 2:
+	for k in count * 3:
 		if spots.size() >= count:
 			break
 		var p := Vector3(rng.randf_range(area.position.x, area.end.x), 0, rng.randf_range(area.position.y, area.end.y))
-		if _on_path(p):
+		if _is_taken(p):
 			continue
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(s_min, s_max))
 		spots.append(Transform3D(basis, p))
@@ -371,59 +268,35 @@ func _scatter(kind: String, count: int, area: Rect2, s_min: float, s_max: float,
 	stage.world.add_child(node)
 
 
-## Keeps the scattered grass off the road, the pond, the maktab and the field.
-func _on_path(p: Vector3) -> bool:
-	if Vector2(p.x - POND.x, (p.z - POND.z) * 1.7).length() < POND_SIZE.x * 0.62:
-		return true
-	if Vector2(p.x + 6.6, p.z + 4.2).length() < 3.2:
-		return true
-	if Vector2((p.x - 7.4) * 0.65, p.z + 2.2).length() < 2.6:
-		return true
-	var road_x := 1.6 + sin(p.z * 0.25) * 1.2
-	return absf(p.x - road_x) < 2.0 and p.z > -16.0
+## Keeps the scattered grass out of the river, off the paths, the buildings,
+## the fair and the paddy ([x, z, radius] rounds along each; see land.py).
+const TAKEN := [
+	[-10.0, 11.5, 4.2], [-7.4, 8.2, 3.6], [-5.0, 5.4, 3.3], [-2.6, 2.6, 3.0], [-0.8, 0.0, 2.9], [0.9, -2.6, 2.9], [1.9, -5.1, 2.9], [2.9, -7.6, 3.0], [-0.9, -5.7, 2.5], [-2.7, -8.2, 2.5],
+	[7.5, 11.0, 1.3], [6.8, 8.6, 1.3], [6.4, 6.2, 1.3], [7.0, 3.6, 1.3], [7.1, 1.0, 1.3], [7.2, -1.8, 1.4],
+	[-8.6, 3.2, 1.0], [-7.2, 1.0, 1.0], [-5.7, -1.4, 1.0], [-5.0, -4.2, 1.0], [-8.2, -3.0, 3.6],
+	[10.2, -6.3, 5.4], [6.6, -6.0, 2.2], [14.0, -6.3, 3.0], [10.4, 0.4, 2.6], [10.4, 3.0, 2.8], [11.2, 5.6, 3.0], [14.0, 0.4, 3.0], [14.0, 3.4, 3.2], [14.4, 5.6, 2.8], [17.0, 3.0, 3.6],
+]
 
 
-## The gate where the road leaves the village: bamboo posts, a bunting of
-## flags, and a little pennant that waves.
-func _build_gate() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var bamboo := Color("C9A35C")
-	for x: float in [-1.6, 1.6]:
-		VM._stick(st, Vector3(x, 0, 0), Vector3(x, 3.0, 0), 0.11, bamboo)
-	VM._stick(st, Vector3(-1.9, 2.75, 0), Vector3(1.9, 2.75, 0), 0.1, bamboo.darkened(0.1))
-	var colors := [Color("E85A71"), Color("F2C94C"), Color("3BA7D8"), Color("8DC63F"), Color("F28C28")]
-	for k in 7:
-		var x := -1.5 + 0.5 * float(k)
-		var sag := 2.55 - 0.18 * sin(float(k) / 6.0 * PI)
-		VM._tri(st, Vector3(x - 0.18, sag, 0.02), Vector3(x + 0.18, sag, 0.02), Vector3(x, sag - 0.4, 0.02), colors[k % colors.size()])
-	st.generate_normals()
-	stage.call("add_mesh", st.commit(), GATE_AT, 1.0, 0.0)
-	var pole := SurfaceTool.new()
-	pole.begin(Mesh.PRIMITIVE_TRIANGLES)
-	VM._stick(pole, Vector3.ZERO, Vector3(0, 1.3, 0), 0.03, Color("8A5E36"))
-	pole.generate_normals()
-	stage.call("add_mesh", pole.commit(), GATE_AT + Vector3(1.6, 3.0, 0), 1.0)
-	var flag_st := SurfaceTool.new()
-	flag_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	VM._quad(flag_st, Vector3(0, 0, 0), Vector3(0.8, 0.1, 0), Vector3(0.8, 0.5, 0), Vector3(0, 0.6, 0), Color("2E8B45"))
-	Props3D._ball(flag_st, Vector3(0.38, 0.3, 0.02), Vector3(0.14, 0.14, 0.02), Color("E8403A"), 8, 3)
-	flag_st.generate_normals()
-	_flag = stage.call("add_mesh", flag_st.commit(), GATE_AT + Vector3(1.62, 3.6, 0), 1.0) as MeshInstance3D
+func _is_taken(p: Vector3) -> bool:
+	for round: Array in TAKEN:
+		if Vector2(p.x - float(round[0]), p.z - float(round[1])).length() < float(round[2]):
+			return true
+	return false
 
 
-## The hero on the road, Doel, butterflies.
+## The hero on the near bank, Doel, butterflies.
 func _build_life() -> void:
-	hero = stage.call("add_hero", HERO_AT, HERO_YAW, ["Wave", "Idle"] as Array[String], 1.25) as Node3D
+	hero = stage.call("add_hero", HERO_AT, HERO_YAW, ["Wave", "Idle"] as Array[String], HERO_SCALE) as Node3D
 	_hero_busy = 2.6  # waves hello, then the idle
-	doel = stage.call("add_doel", DOEL_SPOTS[2], 3.0, 0.0) as Node3D
+	doel = stage.call("add_doel", DOEL_SPOTS[2], 3.6, 0.0) as Node3D
 	_doel_from = DOEL_SPOTS[2]
 	_doel_to = DOEL_SPOTS[2]
 	_doel_spot = 2
 	var colors := [Color("FFB238"), Color("F06292"), Color("7EC8F2"), Color("FFF176"), Color("BA68C8")]
 	for k in 5:
 		var fly := _butterfly(colors[k])
-		var center := Vector3([-3.5, 4.5, -1.0, 6.0, -9.0][k], 0.8, [5.0, 3.5, -2.0, 1.5, -1.0][k])
+		var center := Vector3([-1.5, 5.4, 4.5, 8.5, -10.0][k], 0.8, [7.0, 7.5, 0.5, 4.0, 1.5][k])
 		_butterflies.append([fly, center, randf() * TAU, 0.8 + 0.25 * float(k % 3)])
 
 
@@ -470,13 +343,15 @@ func _process(delta: float) -> void:
 				cloud.position.x = -48.0
 	if _swing:
 		_swing.rotation.x = 0.28 * sin(t * 1.6)
-	if _flag:
-		_flag.rotation.y = 0.25 * sin(t * 3.1)
-		_flag.scale.x = 1.0 + 0.08 * sin(t * 5.3)
+	if _sail:
+		# The red sail goes slowly up and down the river.
+		var f := 0.5 - 0.5 * cos(t * 0.09)
+		_sail.position.x = lerpf(-1.7, 1.0, f)
+		_sail.position.z = lerpf(1.5, -2.6, f)
 	for puff in _smoke:
 		var k := int(puff.get_meta("k"))
 		var f := fmod(t * 0.18 + float(k) * 0.25, 1.0)
-		puff.position = Vector3(-12.0 + f * 1.2, 3.1 + f * 3.0, -15.5)
+		puff.position = Vector3(8.5 + f * 1.4, 3.4 + f * 3.4, -27.3)
 		puff.scale = Vector3.ONE * (0.3 + f * 0.9)
 		(puff.material_override as StandardMaterial3D).albedo_color.a = 0.5 * (1.0 - f)
 	if _ball and _ball_v.length() > 0.01:
@@ -513,7 +388,7 @@ func _tick_ducks(delta: float) -> void:
 		var p := POND + Vector3(cos(a) * POND_SIZE.x * 0.5 * r, 0.0, sin(a) * POND_SIZE.y * 0.5 * r)
 		entry[4] = move_toward(float(entry[4]), 0.0, delta * 0.7)
 		var dive := float(entry[4])
-		p.y = -0.02 + 0.03 * sin(t * 3.0 + a) - (0.35 * sin(dive * PI) if dive > 0.0 else 0.0)
+		p.y = WATER_Y - 0.02 + 0.03 * sin(t * 3.0 + a) - (0.35 * sin(dive * PI) if dive > 0.0 else 0.0)
 		duck.position = p
 		duck.rotation.y = -a
 		duck.rotation.z = 0.9 * sin(dive * PI) if dive > 0.0 else 0.0
@@ -538,7 +413,7 @@ func _tick_ripples(delta: float) -> void:
 	if _ripple_wait <= 0.0:
 		_ripple_wait = randf_range(0.7, 1.6)
 		var a := randf() * TAU
-		_ring(POND + Vector3(cos(a) * POND_SIZE.x * 0.3 * randf(), 0.03, sin(a) * POND_SIZE.y * 0.3 * randf()), 0.5)
+		_ring(POND + Vector3(cos(a) * POND_SIZE.x * 0.3 * randf(), 0.05, sin(a) * POND_SIZE.y * 0.3 * randf()), 0.5)
 	for i in range(_ripples.size() - 1, -1, -1):
 		var entry: Array = _ripples[i]
 		var node: MeshInstance3D = entry[0]
@@ -602,21 +477,31 @@ func fly_doel(spot: int) -> void:
 # Taps
 # =============================================================================
 
+## A point of the village on home_hub's 1600x900 board of buttons (KidUI
+## fits that board into the screen, the 3D picture fills all of it).
+func _on_board(pos: Vector3) -> Vector2:
+	var full: Vector2 = stage.size
+	var k := minf(full.x / KidUI.BASE_SIZE.x, full.y / KidUI.BASE_SIZE.y)
+	if k <= 0.0:
+		return Vector2(-999, -999)
+	return ((stage.call("project", pos) as Vector2) - (full - KidUI.BASE_SIZE * k) * 0.5) / k
+
+
 ## Screen point of a place's picture (home_hub keeps its badge there).
 func anchor_screen(place: String) -> Vector2:
-	return stage.call("project", ANCHORS.get(place, Vector3.ZERO))
+	return _on_board(ANCHORS.get(place, Vector3.ZERO))
 
 
 func hero_screen() -> Vector2:
-	return stage.call("project", HERO_AT + Vector3(0, 1.0, 0))
+	return _on_board(HERO_AT + Vector3(0, 1.3, 0))
 
 
 func doel_screen() -> Vector2:
-	return stage.call("project", doel.position + Vector3(0, 0.4, 0)) if doel else Vector2(-999, -999)
+	return _on_board(doel.position + Vector3(0, 0.4, 0)) if doel else Vector2(-999, -999)
 
 
 func pond_screen() -> Vector2:
-	return stage.call("project", POND)
+	return _on_board(POND)
 
 
 ## A small reaction where the child tapped (before the place opens).

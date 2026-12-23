@@ -28,6 +28,7 @@ extends RefCounted
 ## compiles it while the scene fades in, not in the middle of a run.
 
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
 
 ## Vertex colour alpha codes used by VillageMeshes for painted surfaces.
@@ -430,6 +431,8 @@ static func _get_shader(key: String, code: String) -> Shader:
 ## Material for one village prop kind, or null to keep the mesh's own plain
 ## material (Low, or the cyber theme).
 static func get_prop_material(kind: String) -> Material:
+	if PremiumMeshes.has_kind(kind):
+		return null  # a real model with its own painted material
 	var wind: bool = wind_enabled()
 	var painted: bool = painted_enabled()
 	if not wind and not painted:

@@ -21,9 +21,12 @@ const VM = preload("res://scripts/world/village_meshes.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const VillagePieces = preload("res://scripts/story/village_pieces.gd")
 const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 const CANAL_X := -7.2
 const RAIL_Z := 5.6
+## The bamboo bridge over the canal: 3.5 m, its deck where the walkers step.
+const BRIDGE_SCALE := Vector3(0.54, 0.44, 0.54)
 
 ## The 2D save space of my_village (x 0..1480, y 232..548) <-> the ground.
 const SAVE_W := 1480.0
@@ -212,6 +215,10 @@ func _build_land() -> void:
 	for k in 6:
 		var stone := stage.call("add_kit", "kit_rock_flat", Vector3(-3.5 + 1.1 * float(k), 0.0, 4.8 + 0.25 * sin(float(k) * 1.7)), 0.5, float(k)) as MeshInstance3D
 		stone.material_override = stage.call("plain", Color("B8B2A6"))
+	# The mosque by the paddy and two homes beyond the lane.
+	stage.call("add_village", "mosque", Vector3(-12.4, 0, -12.2), 0.85, 0.3)
+	stage.call("add_village", "house_mud_b_low", Vector3(4.6, 0, -14.6), 0.8, -0.1)
+	stage.call("add_village", "house_tin_a_low", Vector3(14.6, 0, -13.2), 0.8, -0.35)
 	# The canal behind the lane (the bamboo bridge goes over it).
 	stage.call("add_water", Vector3(CANAL_X, 0.02, -10.6), Vector2(1.5, 7.6), false, Color("2A7FA3"), Color("6CBFD0"))
 	# The pond (always there) with a muddy bank.
@@ -236,9 +243,8 @@ func _area(id: String, _node: Node3D, anchor: Vector3, radius: float = 90.0) -> 
 func _build_milestones() -> void:
 	var has := func(id: String) -> bool: return Rewards.has(id)
 	# 1. The bamboo bridge over the canal (broken until the first mission).
-	var bridge := _mesh_node(_bridge_mesh())
-	bridge.position = Vector3(CANAL_X, 0.0, -7.6)
-	stage.world.add_child(bridge)
+	var bridge := stage.call("add_village", "bridge_bamboo", Vector3(CANAL_X, 0.0, -7.6)) as Node3D
+	bridge.scale = BRIDGE_SCALE
 	if has.call("m_bridge"):
 		_area("m_bridge", bridge, bridge.position + Vector3(0, 0.6, 0), 110.0)
 		var walker := stage.call("add_hero", Vector3(-11.0, 0, -7.6), PI * 0.5, ["Walk", "Run"] as Array[String], 0.8) as Node3D
@@ -246,7 +252,7 @@ func _build_milestones() -> void:
 		var hen := stage.call("add_mesh", Props3D.hen(), Vector3(-3.0, 0, -7.4), 1.4) as Node3D
 		_crossers.append([hen, 2.4, 0.16])
 	else:
-		bridge.scale = Vector3(0.35, 0.6, 1.0)
+		bridge.scale = BRIDGE_SCALE * Vector3(0.35, 0.6, 1.0)
 		bridge.position.x = CANAL_X - 1.2
 	# 2. Doel's nest in the mango tree behind the lane.
 	if has.call("m_nest"):
@@ -289,8 +295,8 @@ func _build_milestones() -> void:
 		_area("m_treasure", pot, pot.position + Vector3(0, 0.6, 0))
 	# 5. The child's own little house.
 	if has.call("m_house"):
-		var house := stage.call("add_village", "house_tin", Vector3(8.5, 0, -5.4), 1.0, -0.3) as Node3D
-		_glow_window(Vector3(8.5, 1.3, -4.0))
+		var house := stage.call("add_village", "house_tin_b", Vector3(8.5, 0, -5.4), 1.0, -0.3) as Node3D
+		_glow_window(house.transform * (PremiumMeshes.WINDOWS["house_tin_b"] as Vector3), null, -0.3)
 		_area("m_house", house, Vector3(8.5, 1.4, -5.0), 120.0)
 	# 6. The village shop on the lane.
 	if has.call("m_shop"):
@@ -329,25 +335,20 @@ func _build_milestones() -> void:
 		stage.call("add_mesh", Props3D.train_engine(Color("2E7D4F")), Vector3.ZERO, 0.45, 0.0, _train)
 		stage.call("add_mesh", Props3D.train_car(Color("E2373E")), Vector3(-0.75, 0, 0), 0.45, 0.0, _train)
 		stage.call("add_mesh", Props3D.train_car(Color("2F8FD9")), Vector3(-1.4, 0, 0), 0.45, 0.0, _train)
-		stage.call("add_village", "house_tin", Vector3(11.2, 0, 4.4), 0.4, -0.2)
+		stage.call("add_village", "station", Vector3(11.0, 0, 4.7), 0.34)
 		_area("m_station", _train, Vector3.ZERO, 110.0)
 	# 10. The playground.
 	if has.call("m_playground"):
 		var swing := _make_swing()
 		swing.position = Vector3(-2.6, 0, 3.6)
-		var slide := _mesh_node(_slide_mesh())
-		slide.position = Vector3(-0.6, 0, 3.8)
-		slide.rotation.y = -0.4
-		stage.world.add_child(slide)
+		stage.call("add_village", "slide", Vector3(-0.6, 0, 3.8), 0.95, -0.4)
 		stage.world.add_child(swing)
 		_area("m_playground", swing, Vector3(-1.8, 1.2, 3.7), 120.0)
 	# 11. After the storm: new fences and a mended shed.
 	if has.call("m_repair"):
 		for k in 4:
-			var fence := _mesh_node(_fence_mesh())
-			fence.position = Vector3(4.6 + 2.4 * float(k), 0, -6.7)
-			stage.world.add_child(fence)
-		var shed := stage.call("add_village", "house_tin", Vector3(-11.4, 0, -4.4), 0.55, 0.5) as Node3D
+			stage.call("add_village", "fence", Vector3(4.6 + 2.4 * float(k), 0, -6.7))
+		var shed := stage.call("add_village", "house_tin_c", Vector3(-11.4, 0, -4.4), 0.5, 0.5) as Node3D
 		var ladder := _mesh_node(_post_mesh())
 		ladder.position = Vector3(-10.6, 0, -3.6)
 		ladder.rotation.z = 0.35
@@ -543,7 +544,7 @@ func _build_world34(has: Callable) -> void:
 			_w4_bells.append(bell)
 		_area("m4_bells", null, Vector3(8.2, 2.3, -2.4), 110.0)
 	if has.call("m4_school"):
-		var school := stage.call("add_village", "house_tin", Vector3(13.0, 0, -3.6), 0.55, -0.9) as Node3D
+		var school := stage.call("add_village", "house_tin_d", Vector3(13.0, 0, -3.6), 0.6, -0.9) as Node3D
 		stage.world.add_child(_bar(Vector3(1.8, 1.0, 0.08), Vector3(11.0, 1.2, -2.6), Color("2F5A3A")))
 		var board := Label3D.new()
 		if UITheme.font_arabic:
@@ -627,7 +628,7 @@ func _build_world567(has: Callable) -> void:
 		_area("m6_sign", _w6_sign, at + Vector3(0, 1.3, 0), 100.0)
 	if has.call("m6_stall"):
 		var at := Vector3(9.6, 0, 5.4)
-		var stall := stage.call("add_village", "hut", at, 0.5, -0.4) as Node3D
+		var stall := stage.call("add_village", "stall_b", at + Vector3(-0.95, 0, 0.9), 0.5) as Node3D
 		var book_colors := [Color("C2553A"), Color("2F8FD9"), Color("3FB36B"), Color("F2B233")]
 		for k in 4:
 			stage.world.add_child(_bar(Vector3(0.22, 0.3, 0.1), at + Vector3(-1.4 + 0.28 * float(k), 0.55, 1.1), book_colors[k]))
@@ -635,17 +636,10 @@ func _build_world567(has: Callable) -> void:
 		_area("m6_stall", stall, at + Vector3(-0.8, 0.8, 1.0), 120.0)
 	if has.call("m6_field"):
 		for k in 3:
-			var stack := MeshInstance3D.new()
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.05
-			cone.bottom_radius = 0.6
-			cone.height = 1.2
-			stack.mesh = cone
-			stack.material_override = stage.call("plain", Color("D9B44A"))
-			stack.position = Vector3(-4.6 + 1.5 * float(k), 0.6, -4.0)
-			stage.world.add_child(stack)
-			stage.world.add_child(_bar(Vector3(0.04, 0.6, 0.04), stack.position + Vector3(0, 0.85, 0), Color("6E4A2A")))
-			var pennant := _bar(Vector3(0.36, 0.22, 0.02), stack.position + Vector3(0.2, 1.05, 0), Color("3E7CB1"))
+			var at := Vector3(-4.6 + 1.5 * float(k), 0.0, -4.0)
+			stage.call("add_village", "haystack", at, 0.38)
+			stage.world.add_child(_bar(Vector3(0.04, 0.6, 0.04), at + Vector3(0, 1.45, 0), Color("6E4A2A")))
+			var pennant := _bar(Vector3(0.36, 0.22, 0.02), at + Vector3(0.2, 1.65, 0), Color("3E7CB1"))
 			stage.world.add_child(pennant)
 			_w6_pennants.append(pennant)
 		_area("m6_field", null, Vector3(-3.1, 1.0, -4.0), 130.0)
@@ -671,16 +665,7 @@ func _build_world567(has: Callable) -> void:
 		_area("m7_kite", _w7_kite, _w7_kite.position, 120.0)
 	if has.call("m7_minaret"):
 		var at := Vector3(-12.6, 0, -1.8)
-		stage.world.add_child(_bar(Vector3(0.8, 4.2, 0.8), at + Vector3(0, 2.1, 0), Color("F0E6D2")))
-		stage.world.add_child(_bar(Vector3(1.1, 0.16, 1.1), at + Vector3(0, 3.5, 0), Color("C9A26A")))
-		var dome := MeshInstance3D.new()
-		var s := SphereMesh.new()
-		s.radius = 0.5
-		s.height = 0.8
-		dome.mesh = s
-		dome.material_override = stage.call("plain", Color("3E8E6A"))
-		dome.position = at + Vector3(0, 4.45, 0)
-		stage.world.add_child(dome)
+		var dome := stage.call("add_village", "minaret", at, 0.85) as Node3D
 		_w7_light = OmniLight3D.new()
 		_w7_light.light_color = Color("FFE2A0")
 		_w7_light.omni_range = 5.0
@@ -720,7 +705,7 @@ func _build_world2(has: Callable) -> void:
 		_area("m2_kites", null, Vector3(-6.3, 3.8, -3.5), 150.0)
 	# The little maktab, its board showing letters joined.
 	if has.call("m2_maktab"):
-		var school := stage.call("add_village", "house_tin", Vector3(12.4, 0, 1.4), 0.55, -0.5) as Node3D
+		var school := stage.call("add_village", "maktab", Vector3(12.4, 0, 1.4), 0.6, -0.5) as Node3D
 		var stand := _bar(Vector3(2.0, 1.1, 0.08), Vector3(10.4, 1.2, 2.6), Color("2F5A3A"))
 		stage.world.add_child(stand)
 		for x: float in [-0.6, 0.6]:
@@ -762,8 +747,7 @@ func _build_world2(has: Callable) -> void:
 		_area("m2_boatrace", null, POND_CENTER + Vector3(0, 0.4, 0), 110.0)
 	# The friendship gate over the lane, letters joined along its top.
 	if has.call("m2_gate"):
-		for x: float in [-2.6, 0.6]:
-			stage.world.add_child(_bar(Vector3(0.22, 3.0, 0.22), Vector3(x, 1.5, -6.3), Color("C2553A")))
+		stage.call("add_village", "gate", Vector3(-1.0, 0, -6.45), 0.95)
 		stage.world.add_child(_bar(Vector3(3.8, 0.8, 0.25), Vector3(-1.0, 3.2, -6.3), Color("F2E2B8")))
 		_gate_label = Label3D.new()
 		if UITheme.font_arabic:
@@ -1059,11 +1043,11 @@ func build_piece(id: String) -> Node3D:
 		return root
 	match id:
 		"hut":
-			stage.call("add_village", "house_mud", Vector3.ZERO, 0.75, 0.0, root)
-			_glow_window(Vector3(0, 0.9, 1.0), root)
+			stage.call("add_village", "house_mud_a", Vector3.ZERO, 0.75, 0.0, root)
+			_glow_window((PremiumMeshes.WINDOWS["house_mud_a"] as Vector3) * 0.75, root)
 		"village_house":
-			stage.call("add_village", "house_tin", Vector3.ZERO, 0.7, 0.0, root)
-			_glow_window(Vector3(0, 0.9, 1.0), root)
+			stage.call("add_village", "house_tin_b", Vector3.ZERO, 0.7, 0.0, root)
+			_glow_window((PremiumMeshes.WINDOWS["house_tin_b"] as Vector3) * 0.7, root)
 		"mango_tree":
 			stage.call("add_village", "mango", Vector3.ZERO, 0.8, 0.0, root)
 		"jackfruit_tree":
@@ -1132,13 +1116,13 @@ func build_piece(id: String) -> Node3D:
 		"bunting":
 			stage.call("add_place", "flags", Vector3.ZERO, 0.6, 0.0, root)
 		"bamboo_bridge":
-			stage.call("add_mesh", _bridge_mesh(), Vector3.ZERO, 1.0, 0.0, root)
+			(stage.call("add_village", "bridge_bamboo", Vector3.ZERO, 1.0, 0.0, root) as Node3D).scale = BRIDGE_SCALE
 		"tubewell":
 			stage.call("add_mesh", _tubewell_mesh(), Vector3.ZERO, 1.0, 0.0, root)
 		"pot":
 			stage.call("add_mesh", _pot_mesh(), Vector3.ZERO, 1.0, 0.0, root)
 		"fence":
-			stage.call("add_mesh", _fence_mesh(), Vector3.ZERO, 1.0, 0.0, root)
+			stage.call("add_village", "fence", Vector3.ZERO, 1.0, 0.0, root)
 		"cow":
 			var cow := stage.call("add_model", "res://assets/Environment/animals/Cow/Cow.fbx", Vector3.ZERO, 0.35, 0.0, root) as Node3D
 			if cow:
@@ -1158,12 +1142,13 @@ func build_piece(id: String) -> Node3D:
 
 ## A warm window for evening and night: a lit pane in front of the wall,
 ## a soft light that spills onto the ground, and a thread of chimney smoke.
-func _glow_window(at: Vector3, parent: Node3D = null) -> void:
+func _glow_window(at: Vector3, parent: Node3D = null, yaw: float = 0.0) -> void:
 	var window := MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.62, 0.46)
 	window.mesh = quad
-	window.position = at + Vector3(0, 0, 0.32)
+	window.position = at
+	window.rotation.y = yaw
 	window.material_override = stage.call("plain", Color("FFD27A"), 0.0)
 	window.visible = false
 	(parent if parent != null else stage.world).add_child(window)
@@ -1208,11 +1193,11 @@ func _glow_window(at: Vector3, parent: Node3D = null) -> void:
 
 func _make_swing() -> Node3D:
 	var root := Node3D.new()
-	root.add_child(_mesh_node(_swing_frame_mesh()))
+	stage.call("add_village", "swing_frame", Vector3.ZERO, 1.0, 0.0, root)
 	var seat := Node3D.new()
-	seat.position = Vector3(0, 2.2, 0)
+	seat.position = Vector3(0, 2.36, 0)
 	root.add_child(seat)
-	seat.add_child(_mesh_node(_swing_seat_mesh()))
+	stage.call("add_village", "swing_seat", Vector3.ZERO, 1.0, 0.0, seat)
 	_swings.append(seat)
 	return root
 
@@ -1263,48 +1248,6 @@ static func _post_mesh() -> ArrayMesh:
 	return _done(st)
 
 
-static func _swing_frame_mesh() -> ArrayMesh:
-	var st := _st()
-	var wood := Color("8A5E36")
-	for x: float in [-0.9, 0.9]:
-		VM._stick(st, Vector3(x, 0, -0.5), Vector3(x, 2.3, 0), 0.06, wood)
-		VM._stick(st, Vector3(x, 0, 0.5), Vector3(x, 2.3, 0), 0.06, wood)
-	VM._stick(st, Vector3(-1.0, 2.3, 0), Vector3(1.0, 2.3, 0), 0.07, wood)
-	return _done(st)
-
-
-static func _swing_seat_mesh() -> ArrayMesh:
-	var st := _st()
-	for x: float in [-0.35, 0.35]:
-		VM._stick(st, Vector3(x, 0, 0), Vector3(x, -1.6, 0), 0.015, Color("D8C7A0"))
-	VM._box(st, Vector3(0, -1.65, 0), Vector3(0.9, 0.08, 0.36), Color("C2553A"), Color("E06A4A"))
-	return _done(st)
-
-
-static func _slide_mesh() -> ArrayMesh:
-	var st := _st()
-	var red := Color("E2373E")
-	for z: float in [-0.3, 0.3]:
-		VM._stick(st, Vector3(-0.8, 0, z), Vector3(-0.8, 1.5, z), 0.05, Color("2F8FD9"))
-	VM._box(st, Vector3(-0.8, 1.5, 0), Vector3(0.6, 0.08, 0.7), Color("F2B233"), Color("F2C94C"))
-	VM._quad(st, Vector3(-0.5, 1.5, -0.3), Vector3(-0.5, 1.5, 0.3), Vector3(1.0, 0.1, 0.3), Vector3(1.0, 0.1, -0.3), red)
-	for k in 4:
-		VM._stick(st, Vector3(-1.1, 0.35 * float(k), -0.3), Vector3(-1.1, 0.35 * float(k), 0.3), 0.03, Color("2F8FD9"))
-	return _done(st)
-
-
-static func _bridge_mesh() -> ArrayMesh:
-	var st := _st()
-	var bamboo := Color("C9B460")
-	for k in 9:
-		VM._stick(st, Vector3(-1.6 + 0.4 * float(k), 0.45, -0.45), Vector3(-1.6 + 0.4 * float(k), 0.45, 0.45), 0.05, bamboo)
-	for z: float in [-0.5, 0.5]:
-		VM._stick(st, Vector3(-1.7, 0.95, z), Vector3(1.7, 0.95, z), 0.04, bamboo.darkened(0.1))
-		for x: float in [-1.6, 0.0, 1.6]:
-			VM._stick(st, Vector3(x, 0, z), Vector3(x, 1.0, z), 0.05, bamboo.darkened(0.2))
-	return _done(st)
-
-
 static func _tubewell_mesh() -> ArrayMesh:
 	var st := _st()
 	VM._box(st, Vector3(0, 0.1, 0), Vector3(0.9, 0.2, 0.9), Color("9AA0A6"), Color("B5BBC0"))
@@ -1320,16 +1263,6 @@ static func _pot_mesh() -> ArrayMesh:
 	var rings := [[0.0, 0.18], [0.18, 0.34], [0.38, 0.38], [0.58, 0.30], [0.70, 0.16], [0.76, 0.19]]
 	for i in rings.size() - 1:
 		VM._tube(st, VM._ring(Vector3(0, float(rings[i][0]), 0), float(rings[i][1]), 10), VM._ring(Vector3(0, float(rings[i + 1][0]), 0), float(rings[i + 1][1]), 10), clay.lightened(0.04 * float(i)))
-	return _done(st)
-
-
-static func _fence_mesh() -> ArrayMesh:
-	var st := _st()
-	var bamboo := Color("C9B460")
-	for k in 6:
-		VM._stick(st, Vector3(-1.1 + 0.44 * float(k), 0, 0), Vector3(-1.1 + 0.44 * float(k), 0.9, 0), 0.04, bamboo)
-	for y: float in [0.35, 0.7]:
-		VM._stick(st, Vector3(-1.2, y, 0.04), Vector3(1.2, y, 0.04), 0.03, bamboo.darkened(0.15))
 	return _done(st)
 
 

@@ -38,6 +38,7 @@ const PlaceScenery = preload("res://scripts/world/place_scenery.gd")
 const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
 const WaterPlaces = preload("res://scripts/world/water_places.gd")
 const WaterMeshes = preload("res://scripts/world/water_meshes.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
 const BenchmarkScenery = preload("res://scripts/world/benchmark_scenery.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
@@ -510,6 +511,7 @@ static func _add_palm(plan: Dictionary, pos: Vector3, yaw: float) -> void:
 
 static func _add(plan: Dictionary, kind: String, pos: Vector3, yaw: float, scale: float, shade: float) -> void:
 	var items: Dictionary = plan["items"]
+	kind = PremiumMeshes.variant(kind, pos)
 	if not items.has(kind):
 		items[kind] = []
 	var basis := Basis(Vector3.UP, yaw).scaled(Vector3(scale, scale, scale))
@@ -550,6 +552,8 @@ static func _build_instances(root: Node3D, plan: Dictionary, profile: Dictionary
 			mesh = WaterMeshes.get_mesh(name)
 		elif PlaceMeshes.has_kind(name):
 			mesh = PlaceMeshes.get_mesh(name)
+		elif PremiumMeshes.has_kind(name):
+			mesh = PremiumMeshes.get_mesh(name)
 		else:
 			mesh = VillageMeshes.get_mesh(name)
 		if mesh == null:

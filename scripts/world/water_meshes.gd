@@ -14,6 +14,7 @@ extends RefCounted
 
 const VM = preload("res://scripts/world/village_meshes.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 
 const KINDS: Array[String] = [
 	"guava_tree", "guava_bed", "sanko", "market_boat", "duck_flock",
@@ -36,10 +37,6 @@ const GUAVA_FRUIT: Color = Color(0.74, 0.86, 0.36)
 const GUAVA_FRUIT_RIPE: Color = Color(0.90, 0.88, 0.40)
 const BED_SOIL: Color = Color(0.40, 0.31, 0.21)
 const BED_GRASS: Color = Color(0.34, 0.52, 0.18)
-const BAMBOO: Color = Color(0.70, 0.60, 0.34)
-const BAMBOO_DARK: Color = Color(0.52, 0.44, 0.24)
-const HULL: Color = Color(0.36, 0.25, 0.16)
-const HULL_DARK: Color = Color(0.26, 0.18, 0.12)
 const BASKET: Color = Color(0.72, 0.56, 0.30)
 const DUCK_WHITE: Color = Color(0.96, 0.95, 0.90)
 const DUCK_BROWN: Color = Color(0.52, 0.38, 0.24)
@@ -64,6 +61,8 @@ static func has_kind(kind: String) -> bool:
 
 
 static func get_mesh(kind: String) -> ArrayMesh:
+	if PremiumMeshes.has_kind(kind):
+		return PremiumMeshes.get_mesh(kind)
 	if _meshes.has(kind):
 		return _meshes[kind]
 	var st := SurfaceTool.new()
@@ -72,8 +71,6 @@ static func get_mesh(kind: String) -> ArrayMesh:
 	match kind:
 		"guava_tree": _build_guava_tree(st)
 		"guava_bed": _build_guava_bed(st)
-		"sanko": _build_sanko(st)
-		"market_boat": _build_market_boat(st)
 		"duck_flock": _build_duck_flock(st)
 		"hijol": _build_hijol(st)
 		"kanda": _build_kanda(st)
@@ -134,72 +131,6 @@ static func _build_guava_bed(st: SurfaceTool) -> void:
 	VM._quad(st, Vector3(-top_w, h, l), Vector3(top_w, h, l), Vector3(top_w, h, -l), Vector3(-top_w, h, -l), BED_GRASS)
 	VM._quad(st, Vector3(top_w, h, l), Vector3(w, -0.05, l), Vector3(w, -0.05, -l), Vector3(top_w, h, -l), BED_SOIL)
 	VM._quad(st, Vector3(-w, -0.05, l), Vector3(-top_w, h, l), Vector3(-top_w, h, -l), Vector3(-w, -0.05, -l), BED_SOIL)
-
-
-## Sanko: a thin bamboo footbridge arching right over the canal (local X
-## across the water), two bamboo poles for the deck, a hand rail on one side
-## and crossed bamboo legs standing in the water near the banks.
-static func _build_sanko(st: SurfaceTool) -> void:
-	var steps: int = 14
-	var prev_l := Vector3.ZERO
-	var prev_r := Vector3.ZERO
-	var prev_rail := Vector3.ZERO
-	for i in steps + 1:
-		var x: float = lerpf(-SANKO_HALF - 1.4, SANKO_HALF + 1.4, float(i) / float(steps))
-		var y: float = sanko_height(x) if absf(x) <= SANKO_HALF else SANKO_BASE - 0.1 * (absf(x) - SANKO_HALF)
-		var l := Vector3(x, y, -0.12)
-		var r := Vector3(x, y, 0.12)
-		var rail := Vector3(x, y + 0.95, -0.2)
-		if i > 0:
-			VM._stick(st, prev_l, l, 0.07, BAMBOO)
-			VM._stick(st, prev_r, r, 0.07, BAMBOO_DARK)
-			VM._stick(st, prev_rail, rail, 0.045, BAMBOO)
-		if i % 2 == 0:
-			VM._stick(st, l, rail, 0.035, BAMBOO_DARK)
-		prev_l = l
-		prev_r = r
-		prev_rail = rail
-	# Crossed legs near each bank, standing in the water.
-	for side: float in [-1.0, 1.0]:
-		for x: float in [5.0, 6.9]:
-			var top_y: float = sanko_height(x)
-			VM._stick(st, Vector3(side * (x - 0.45), -0.6, -0.5), Vector3(side * x, top_y, 0.0), 0.06, BAMBOO_DARK)
-			VM._stick(st, Vector3(side * (x + 0.45), -0.6, 0.5), Vector3(side * x, top_y, 0.0), 0.06, BAMBOO_DARK)
-
-
-## A floating-market boat (ভাসমান হাট): a low wooden dingi with a heap of
-## guavas in round bamboo baskets. About 5 m long along local Z.
-static func _build_market_boat(st: SurfaceTool) -> void:
-	var half_l: float = 2.5
-	var half_w: float = 0.62
-	var depth: float = 0.42
-	# Hull: tapered box with pointed ends.
-	var top_ring: Array[Vector3] = [
-		Vector3(0.0, depth + 0.18, -half_l), Vector3(half_w, depth, -half_l * 0.55), Vector3(half_w, depth, half_l * 0.55),
-		Vector3(0.0, depth + 0.18, half_l), Vector3(-half_w, depth, half_l * 0.55), Vector3(-half_w, depth, -half_l * 0.55),
-	]
-	var bottom_ring: Array[Vector3] = [
-		Vector3(0.0, 0.1, -half_l + 0.4), Vector3(half_w * 0.6, -0.05, -half_l * 0.45), Vector3(half_w * 0.6, -0.05, half_l * 0.45),
-		Vector3(0.0, 0.1, half_l - 0.4), Vector3(-half_w * 0.6, -0.05, half_l * 0.45), Vector3(-half_w * 0.6, -0.05, -half_l * 0.45),
-	]
-	for i in 6:
-		var j: int = (i + 1) % 6
-		VM._quad(st, bottom_ring[i], bottom_ring[j], top_ring[j], top_ring[i], HULL if i % 2 == 0 else HULL_DARK)
-	# Deck boards inside.
-	VM._quad(st, Vector3(-half_w * 0.9, depth - 0.12, half_l * 0.5), Vector3(half_w * 0.9, depth - 0.12, half_l * 0.5),
-		Vector3(half_w * 0.9, depth - 0.12, -half_l * 0.5), Vector3(-half_w * 0.9, depth - 0.12, -half_l * 0.5), HULL.lightened(0.15))
-	# Baskets heaped with guavas.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 61
-	for z: float in [-1.0, 0.0, 1.0]:
-		var ring := VM._ring(Vector3(0.0, depth - 0.12, z), 0.42, 8)
-		var top := VM._ring(Vector3(0.0, depth + 0.18, z), 0.5, 8)
-		VM._tube(st, ring, top, BASKET)
-		for k in 9:
-			var a: float = TAU * float(k) / 9.0
-			var r: float = 0.28 if k < 8 else 0.0
-			VM._blob(st, Vector3(cos(a) * r, depth + 0.24 + (0.1 if k == 8 else 0.0), z + sin(a) * r),
-				Vector3(0.12, 0.12, 0.12), GUAVA_FRUIT if rng.randf() < 0.8 else GUAVA_FRUIT_RIPE)
 
 
 ## A flock of five ducks swimming one behind the other, about 2 m long.
