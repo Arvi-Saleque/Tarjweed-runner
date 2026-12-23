@@ -4,7 +4,7 @@ extends Node
 ##   godot --rendering-method gl_compatibility --path . --resolution 1600x900 \
 ##     --fixed-fps 60 --disable-vsync res://tests/perf_profile.tscn
 ## PERF_DIR=<folder>  pictures, <tag>_perf.csv and <tag>_break.txt
-## PERF_TAG=before|after, PERF_LEVEL=low|medium|high, PERF_ONLY=home,car,...
+## PERF_TAG=before|after, PERF_LEVEL=low,medium,high, PERF_ONLY=home,car,...
 ## PERF_FRAMES=<n> frames measured per scene (default 240).
 ## On a phone (no environment variables) the values come from
 ## user://perf_args.txt: one NAME=value per line. Saves are put back.
@@ -67,10 +67,6 @@ func _run() -> void:
 	var outfit := HeroProfile.get_outfit()
 	var color := HeroProfile.get_color_index()
 	var child_name := HeroProfile.get_hero_name()
-	var level := _arg("PERF_LEVEL")
-	if not level.is_empty():
-		GraphicsSettings.set_level(level)
-	GraphicsSettings.apply_rendering(get_tree().root)
 	HeroProfile.save_profile("bd_salwar", 1, "আয়েশা")
 	SaveManager.set_setting("weather_choice", "sun")
 	SaveManager.set_setting("letters_tutorial_done", true)
@@ -83,6 +79,23 @@ func _run() -> void:
 		Journey.complete(Curriculum.MISSIONS[i], 3)
 	_rows.append("tag,scene,level,load_ms,longest_ms,frame_ms,cpu_ms,gpu_ms,p95_ms,max_ms,draws,objects,tris,nodes,tex_mb,buf_mb,static_mb")
 	await _frames(20)
+	for level in _arg("PERF_LEVEL", GraphicsSettings.get_level()).split(","):
+		GraphicsSettings.set_level(level)
+		GraphicsSettings.apply_rendering(get_tree().root)
+		await _all_scenes()
+	_write("%s/%s_perf.csv" % [_dir, _tag], _rows)
+	_write("%s/%s_break.txt" % [_dir, _tag], _break)
+	for key in keep:
+		if keep[key] != null:
+			SaveManager.set_setting(str(key), keep[key])
+	HeroProfile.save_profile(outfit, color, child_name)
+	AdventureMode.override_mode = ""
+	AdventureMode.override_place = ""
+	print("perf_profile: done")
+	get_tree().quit()
+
+
+func _all_scenes() -> void:
 	var only := _arg("PERF_ONLY")
 	for scene in SCENES:
 		if not only.is_empty() and not (scene in only.split(",")):
@@ -94,16 +107,6 @@ func _run() -> void:
 			await _nested(scene)
 		else:
 			await _screen(scene)
-	_write("%s/%s_perf.csv" % [_dir, _tag], _rows)
-	_write("%s/%s_break.txt" % [_dir, _tag], _break)
-	for key in keep:
-		if keep[key] != null:
-			SaveManager.set_setting(str(key), keep[key])
-	HeroProfile.save_profile(outfit, color, child_name)
-	AdventureMode.override_mode = ""
-	AdventureMode.override_place = ""
-	print("perf_profile: done")
-	get_tree().quit()
 
 
 func _screen(name: String) -> void:

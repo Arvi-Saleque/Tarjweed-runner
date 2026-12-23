@@ -7,6 +7,7 @@ const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const ChunkScript = preload("res://scripts/world/chunk.gd")
 const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const NatureFX = preload("res://scripts/world/nature_fx.gd")
 const CoinBatchScript = preload("res://scripts/collectibles/coin_batch.gd")
 const CoinScript = preload("res://scripts/collectibles/coin.gd")
 const WorldBatchScript = preload("res://scripts/world/world_batch.gd")
@@ -171,7 +172,9 @@ func _setup_materials() -> void:
 	var road_profile: Dictionary = theme_profile.get("road", {})
 
 	if theme_id == "nature":
-		ground_material = _build_nature_road_material()
+		# Medium and High paint the road and the grass (NatureFX): the photo
+		# textures are loaded only where they show.
+		ground_material = _build_nature_road_material() if NatureFX.get_road_material() == null else StandardMaterial3D.new()
 	else:
 		ground_material = StandardMaterial3D.new()
 		ground_material.albedo_color = road_profile.get("ground", Color(0.60, 0.48, 0.31, 1.0))
@@ -192,7 +195,8 @@ func _setup_materials() -> void:
 
 	grass_material = StandardMaterial3D.new()
 	if theme_id == "nature":
-		grass_material = _build_nature_side_material()
+		if NatureFX.get_grass_material() == null:
+			grass_material = _build_nature_side_material()
 	else:
 		grass_material.albedo_color = road_profile.get("side", Color(0.31, 0.47, 0.24, 1.0))
 		grass_material.roughness = road_profile.get("side_roughness", 0.95)
