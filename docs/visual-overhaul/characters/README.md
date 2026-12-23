@@ -9,12 +9,12 @@ backup. The P0 notes further down are kept as history.
 
 | Outfit (game id) | Clothes | Tinted with the picked colour | Triangles: detailed / low |
 |---|---|---|---|
-| Panjabi (`bd_panjabi`) | tupi, embroidered panjabi, pajama, sandals | panjabi | 7,720 / 4,198 |
-| Lungi (`bd_lungi`) | fotua with short sleeves, check lungi, red gamchha, sandals | fotua | 7,536 / 4,196 |
+| Panjabi (`bd_panjabi`) | tupi, embroidered panjabi, pajama, sandals | panjabi | 7,720 / 4,197 |
+| Lungi (`bd_lungi`) | fotua with short sleeves, check lungi, red gamchha, sandals | fotua | 7,472 / 4,196 |
 | School (`bd_school`) | white shirt, tie, trousers, belt, socks, black shoes | trousers and tie | 7,516 / 4,196 |
-| Salwar-kameez (`bd_salwar`) | hijab with drape and lace, kameez, salwar, shoes | kameez; hijab as a pastel | 7,252 / 4,195 |
+| Salwar-kameez (`bd_salwar`) | hijab with drape and lace, kameez, salwar, shoes | kameez; hijab as a pastel | 7,196 / 4,195 |
 | Frock (`bd_frock`) | frock with puff sleeves over white sleeves, leggings, orna, two plaits with ribbons | frock and ribbons; orna as a pastel | 7,800 / 4,196 |
-| School girl (`bd_school_girl`) | white hijab, tunic, white belt, salwar, black shoes | tunic | 6,964 / 4,197 |
+| School girl (`bd_school_girl`) | white hijab, tunic, white belt, salwar, black shoes | tunic | 6,908 / 4,195 |
 | Doel | | | 2,620 / 1,300 |
 
 - Every outfit has the same head, face, hands, body and rig: changing the
@@ -71,7 +71,7 @@ Takeoff, Hover, Surprise and Sleep.
 
 ### Source backup
 
-`art_source/backups/characters_p0.5_2026-12-23.zip` (273 MB): the nine
+`art_source/backups/characters_p0.5_2026-12-23_v2.zip` (273 MB): the nine
 .blend files, the textures, the scripts, the two UAL packs (CC0), credits,
 docs, rebuild steps and SHA-256 sums. art_source is outside git and Godot
 does not import it, so none of it goes into the Android game. Keep a copy
@@ -113,10 +113,29 @@ village, trees and props (P1 and P7) are where phone time will be won.
 Export size (Android data pack, `--export-pack "Android"`): the character
 files are 6.1 MB in this branch against 3.9 MB in P0 (+2.2 MB for six
 outfits with two levels of detail, the shared clips, sprites and textures).
-Warning found while measuring: this PC has 430 MB of 4K sky pictures in
-`assets/premium/sky/hdri_local/` (ignored by git, used by no script). Since
-`export_presets.cfg` stopped excluding that folder (commit c8ee4f5), an AAB
-built on this PC packs them (the pack was 734 MB with them, 60 MB without).
+The 430 MB of 4K sky pictures in `assets/premium/sky/hdri_local/` stay on
+the owner's PC for Blender and the environment work. They are ignored by git
+and left out of all three export presets, together with `tests/`, `docs/`,
+`tools/`, `art_source/` and `android/`.
+
+**Checked on a real AAB** (debug, built on the owner's PC from a copy of the
+project that held the HDRIs): 98.5 MB, of which game data 44.8 MB and the
+Godot engine libraries 51.5 MB. None of its 2,499 files is an HDRI, a
+Blender source, a backup, a test, a doc or a tool; two marker files planted in
+`art_source/` and `tools/` stayed out as well. It includes the owner's
+recordings that are not in git yet. A signed release AAB was not built.
+
+### Clothes over legs
+
+`tools/blender/characters/check_clipping.py` counts the points of an inner
+layer (trousers, shins) that come out through the cloth over it, over 12
+clips. Mean points per clip, before and after this fix: frock 1.4 → 0.8,
+salwar kameez 4.0 → 1.1, panjabi 2.3 → 1.3, school girl 1.8 → 1.2. Walk and
+run look clean in renders of all three girls' outfits. Known limits: seated
+and deep-crouch poses can still show a few points, and the unused `Sprint`
+clip shows a hairline on the kameez for two frames. The count is only fair
+between shapes with rings at the same heights: rings right above a hem are
+counted when the leg is simply seen below the lifted cloth.
 
 
 ---
