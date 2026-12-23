@@ -160,11 +160,7 @@ static func plan_haor(plan: Dictionary, root: Node3D, chunk_index: int, chunk_le
 		PlaceScenery._add(plan, "sail_boat", Vector3(sail_side * randf_range(30.0, 70.0), -0.08, PlaceScenery._z(chunk_length)), PI * 0.5, randf_range(1.0, 1.3))
 
 	# The blue hills of Meghalaya, far across the water on the left.
-	var hill := MeshInstance3D.new()
-	hill.name = "BlueHills"
-	hill.mesh = WaterMeshes.get_mesh("blue_hill")
-	hill.position = Vector3(-HAOR_HILL_X, -0.5, -chunk_length * 0.5)
-	hill.rotation.y = PI
-	hill.scale = Vector3(1.0, randf_range(0.9, 1.1), chunk_length / 24.0 + 0.05)
-	hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(hill)
+	var chunk := root.get_parent() as Node3D
+	var hill := Basis(Vector3.UP, PI) * Basis.from_scale(Vector3(1.0, randf_range(0.9, 1.1), chunk_length / 24.0 + 0.05))
+	((chunk.get("_generator") as Node3D).get("batch") as Node3D).call("add", chunk, WaterMeshes.get_mesh("blue_hill"), null, false,
+		[Transform3D(hill, Vector3(-HAOR_HILL_X, -0.5, -chunk_length * 0.5))])

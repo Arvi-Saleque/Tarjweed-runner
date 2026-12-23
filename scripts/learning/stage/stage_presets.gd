@@ -48,6 +48,7 @@ static func build(stage: Control, kind: String) -> void:
 			_riverbank(stage)
 		_:
 			_yard(stage)
+	stage.call("join_still")
 
 
 static func _scatter(stage: Control, seed_value: int, count: int, area: Rect2, kinds: Array, scale_range: Vector2 = Vector2(0.4, 0.7)) -> void:

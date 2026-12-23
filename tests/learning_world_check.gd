@@ -104,6 +104,7 @@ func _run() -> void:
 		_check_verification()
 		await _check_village()
 		_check_parent_summary()
+		await _check_cover()
 	if "early" in parts:
 		await _check_early_taps()
 	if "activities" in parts:
@@ -598,6 +599,44 @@ func _check_village() -> void:
 	village.queue_free()
 	await _seconds(0.2)
 	SaveManager.set_setting("my_village", save_v)
+
+
+## Nothing under a page is drawn again and again, and it all comes back.
+func _check_cover() -> void:
+	var home := Control.new()
+	home.set_script(load("res://scripts/ui/main_menu_screen.gd"))
+	add_child(home)
+	await _seconds(0.6)
+	var hub := home.get_node("HomeHub")
+	var stage: Control = hub.get("_stage")
+	var buttons: Control = hub.get("_root")
+	var view: SubViewport = stage.get("viewport")
+	var drawing := func() -> bool: return stage.visible and buttons.visible and view.render_target_update_mode != SubViewport.UPDATE_DISABLED
+	_check("cover: the home draws while it shows", drawing.call())
+	var joined: Array = (stage.get("world") as Node3D).find_children("Joined*", "MeshInstance3D", false, false)
+	_check("cover: still scenery is joined, the hero is not", joined.size() >= 2 and joined.size() <= 8 and is_instance_valid((hub.get("_village") as Node).get("hero")), "joined=%d" % joined.size())
+	hub.call("_open_map", false)
+	await _seconds(0.6)
+	var map: Control = hub.get_node("JourneyMap")
+	_check("cover: under the map the village stands still", not buttons.visible and view.render_target_update_mode == SubViewport.UPDATE_DISABLED and map.visible)
+	var mission: Control = hub.call("_open_mission", Curriculum.MISSIONS[1])
+	await _seconds(0.6)
+	_check("cover: under a mission neither home nor map is drawn", not stage.visible and not buttons.visible and not map.visible)
+	mission.call("_launch_activity", "practice", "firefly")
+	await _seconds(0.3)
+	_check("cover: a game hides the lesson's cards", not (mission.get("_root") as Control).visible)
+	(mission.get("_activity") as Control).queue_free()
+	await _seconds(0.3)
+	_check("cover: the cards come back after the game", (mission.get("_root") as Control).visible)
+	MissionSession.clear()
+	mission.queue_free()
+	await _seconds(0.3)
+	_check("cover: the map comes back after the mission", map.visible and not buttons.visible)
+	map.queue_free()
+	await _seconds(0.3)
+	_check("cover: the home comes back after the map", drawing.call() and view.size.x > 200, str(view.size))
+	home.queue_free()
+	await _seconds(0.2)
 
 
 func _check_parent_summary() -> void:

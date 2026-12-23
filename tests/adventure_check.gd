@@ -129,6 +129,17 @@ func _play_mode(mode: String, place: String) -> void:
 	GameManager.current_listen_level = 2
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 	await _seconds(1.5)
+	for i in 40:
+		if GameManager.is_playing():
+			break
+		await _seconds(0.1)
+	await _seconds(0.3)
+	# (The new-letters card may hold the run now: the world shows behind it.)
+	var drawn := 0
+	for found in get_tree().current_scene.find_children("*", "MultiMeshInstance3D", true, false):
+		if (found as Node3D).is_visible_in_tree() and (found as MultiMeshInstance3D).multimesh.visible_instance_count > 0:
+			drawn += 1
+	_check("%s: the road and its scenery show from the start" % tag, drawn >= 5, "kinds=%d paused=%s" % [drawn, get_tree().paused])
 	_skip_cards()
 	await _seconds(1.0)
 	_skip_cards()

@@ -37,6 +37,7 @@ const VM = preload("res://scripts/world/village_meshes.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 
+const StaticBatch = preload("res://scripts/world/static_batch.gd")
 const COLOR_BLOOM: Array[Color] = [Color("F28DB2"), Color("FFD166"), Color("FFFFFF"), Color("FF8A3D")]
 
 const LANE_COLORS: Array[Color] = [
@@ -201,18 +202,10 @@ func _build_gate(lane: int, letter_text: String) -> void:
 	card.add_child(frame)
 	_frames.append(frame)
 
-	# A thin white line between the coloured edge and the face.
-	var inlay := MeshInstance3D.new()
-	inlay.mesh = _get_tile_mesh("inlay_%d" % int(card_w * 100.0), card_w - BORDER * 2.0 + 0.06, card_h - BORDER * 2.0 + 0.06, FACE_RADIUS + 0.03, 0.012, 0.006)
-	inlay.material_override = _get_material("inlay", Color("FFFFFF"))
-	inlay.position = Vector3(0.0, 0.0, TILE_DEPTH * 0.5 + 0.004)
-	inlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	card.add_child(inlay)
-
+	# The cream face with a thin white line round it (one mesh).
 	var face := MeshInstance3D.new()
-	face.mesh = _get_tile_mesh("face_%d" % int(card_w * 100.0), card_w - BORDER * 2.0, card_h - BORDER * 2.0, FACE_RADIUS, 0.012, 0.004)
-	face.material_override = _get_material("face", COLOR_FACE)
-	face.position = Vector3(0.0, 0.0, TILE_DEPTH * 0.5 + 0.012)
+	face.mesh = _get_face_mesh(card_w, card_h)
+	face.material_override = _get_face_material()
 	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	card.add_child(face)
 
@@ -534,6 +527,31 @@ static func _get_quad_mesh(key: String, size: Vector2) -> QuadMesh:
 
 ## A thin rounded tile: flat back, straight sides and a bevelled front edge,
 ## so the rim catches a crisp line of light instead of looking puffy.
+static func _get_face_mesh(card_w: float, card_h: float) -> ArrayMesh:
+	var key := "both_%d" % int(card_w * 100.0)
+	if not _meshes.has(key):
+		var w := card_w - BORDER * 2.0
+		var h := card_h - BORDER * 2.0
+		_meshes[key] = StaticBatch.join_parts([
+			[_get_tile_mesh("inlay_%d" % int(card_w * 100.0), w + 0.06, h + 0.06, FACE_RADIUS + 0.03, 0.012, 0.006),
+				Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, TILE_DEPTH * 0.5 + 0.004)), Color.WHITE],
+			[_get_tile_mesh("face_%d" % int(card_w * 100.0), w, h, FACE_RADIUS, 0.012, 0.004),
+				Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, TILE_DEPTH * 0.5 + 0.012)), COLOR_FACE],
+		])
+	return _meshes[key]
+
+
+static func _get_face_material() -> StandardMaterial3D:
+	if not _materials.has("painted_face"):
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.vertex_color_is_srgb = true
+		mat.roughness = 0.42
+		mat.metallic_specular = 0.6
+		_materials["painted_face"] = mat
+	return _materials["painted_face"]
+
+
 static func _get_tile_mesh(key: String, w: float, h: float, radius: float, depth: float, bevel: float) -> ArrayMesh:
 	if _meshes.has(key):
 		return _meshes[key]

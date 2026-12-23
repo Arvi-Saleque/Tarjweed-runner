@@ -41,43 +41,32 @@ class PlayOrb extends Button:
 	func _draw() -> void:
 		var c := size * 0.5
 		var r := minf(size.x, size.y) * 0.5 * (1.0 - 0.06 * press) * (1.0 + 0.025 * sin(t * 2.4))
+		var ink := D.Paint.new()
 		# Soft sun rays turning slowly behind.
 		for k in 12:
 			var a := t * 0.25 + TAU * float(k) / 12.0
 			var w := 0.11
-			var p1 := c + Vector2(cos(a - w), sin(a - w)) * r * 1.02
-			var p2 := c + Vector2(cos(a + w), sin(a + w)) * r * 1.02
-			var p3 := c + Vector2(cos(a), sin(a)) * r * 1.42
-			draw_colored_polygon(PackedVector2Array([p1, p3, p2]), Color(1.0, 0.93, 0.6, 0.28))
-		draw_circle(c, r * 1.12, Color(1.0, 0.95, 0.7, 0.25), true, -1.0, true)
-		SoftUI_shadow(c + Vector2(0, r * 0.86), r * 0.85)
+			ink.shape(PackedVector2Array([c + Vector2.from_angle(a - w) * r * 1.02, c + Vector2.from_angle(a) * r * 1.42,
+				c + Vector2.from_angle(a + w) * r * 1.02]), Color(1.0, 0.93, 0.6, 0.28))
+		ink.disc(c, r * 1.12, Color(1.0, 0.95, 0.7, 0.25))
+		for k in 4:
+			var f := float(k) / 4.0
+			ink.disc(c + Vector2(0, r * 0.86), r * 0.85 * (1.0 + 0.12 * f), Color(0, 0, 0, 0.09 * (1.0 - f)), 0.28)
 		# Gold rim, then the glossy green body.
-		draw_circle(c + Vector2(0, r * 0.06), r, Color("D98E1F"), true, -1.0, true)
-		draw_circle(c, r, Color("FFC94A"), true, -1.0, true)
-		draw_circle(c + Vector2(0, -r * 0.05), r * 0.95, Color("FFE08A"), true, -1.0, true)
+		ink.disc(c + Vector2(0, r * 0.06), r, Color("D98E1F"))
+		ink.disc(c, r, Color("FFC94A"))
+		ink.disc(c + Vector2(0, -r * 0.05), r * 0.95, Color("FFE08A"))
 		var body := base_color
 		var br := r * 0.84
-		draw_circle(c + Vector2(0, br * 0.05), br, body.darkened(0.3), true, -1.0, true)
-		draw_circle(c, br * 0.97, body, true, -1.0, true)
-		draw_circle(c + Vector2(0, -br * 0.1), br * 0.82, body.lightened(0.1), true, -1.0, true)
-		var hl := PackedVector2Array()
-		for i in 24:
-			var a := PI + PI * float(i) / 23.0
-			hl.append(c + Vector2(cos(a) * br * 0.72, -br * 0.22 + sin(a) * br * 0.52))
-		draw_colored_polygon(hl, Color(1, 1, 1, 0.2))
-		# The ▶, with a soft drop under it.
+		ink.disc(c + Vector2(0, br * 0.05), br, body.darkened(0.3))
+		ink.disc(c, br * 0.97, body)
+		ink.disc(c + Vector2(0, -br * 0.1), br * 0.82, body.lightened(0.1))
+		ink.shape(D.Paint.half_moon(c + Vector2(0, -br * 0.22), Vector2(br * 0.72, br * 0.52)), Color(1, 1, 1, 0.2))
+		# The play sign, with a soft drop under it.
 		var tri := c + Vector2(br * 0.08, 0)
-		D.rounded_triangle(self, tri + Vector2(0, br * 0.06), br * 0.82, Color(0, 0.2, 0.05, 0.3))
-		D.rounded_triangle(self, tri, br * 0.82, Color.WHITE)
-	func SoftUI_shadow(c: Vector2, r: float) -> void:
-		for k in 5:
-			var f := float(k) / 4.0
-			var rr := r * (1.0 + 0.12 * f)
-			var pts := PackedVector2Array()
-			for i in 28:
-				var a := TAU * float(i) / 28.0
-				pts.append(c + Vector2(cos(a) * rr, sin(a) * rr * 0.28))
-			draw_colored_polygon(pts, Color(0, 0, 0, 0.09 * (1.0 - f)))
+		ink.rounded_triangle(tri + Vector2(0, br * 0.06), br * 0.82, Color(0, 0.2, 0.05, 0.3))
+		ink.rounded_triangle(tri, br * 0.82, Color.WHITE)
+		ink.put(self)
 
 
 ## A round picture button: glossy coloured disc, white rim, an icon.
@@ -86,6 +75,7 @@ class OrbButton extends Button:
 	var press: float = 0.0
 	var base_color: Color = Color("3BA7D8")
 	var ring: bool = false
+	var _was_ring: bool = false
 	var base_scale: float = 1.0
 	var icon_node: Control
 	func setup(kind: String, color: Color, diameter: float, mode_icon: bool = false) -> OrbButton:
@@ -115,15 +105,19 @@ class OrbButton extends Button:
 		if press > 0.0:
 			press = move_toward(press, 0.0, delta * 5.0)
 			scale = Vector2.ONE * base_scale * (1.0 - 0.08 * press)
-		queue_redraw()
+		if ring != _was_ring or ring:
+			_was_ring = ring
+			queue_redraw()
 	func _draw() -> void:
 		var c := size * 0.5
 		var r := minf(size.x, size.y) * 0.5
-		draw_circle(c + Vector2(0, r * 0.12), r * 1.03, Color(0, 0, 0, 0.12))
+		var ink := D.Paint.new()
+		ink.disc(c + Vector2(0, r * 0.12), r * 1.03, Color(0, 0, 0, 0.12))
 		if ring:
-			draw_circle(c, r * 1.12, Color(Color("FFC94A"), 0.6 + 0.3 * sin(t * 4.0)), true, -1.0, true)
-		draw_circle(c, r, Color.WHITE, true, -1.0, true)
-		D.glossy_disc(self, c, r * 0.88, base_color)
+			ink.disc(c, r * 1.12, Color(Color("FFC94A"), 0.6 + 0.3 * sin(t * 4.0)))
+		ink.disc(c, r, Color.WHITE)
+		ink.glossy_disc(c, r * 0.88, base_color)
+		ink.put(self)
 
 
 ## A round picture floating over a 3D place, with a small tail that
@@ -167,10 +161,12 @@ class PlaceBadge extends Button:
 		var r := diameter * 0.5
 		var c := Vector2(r, r)
 		var tip := Vector2(r, diameter * 1.2)
-		draw_circle(c + Vector2(0, r * 0.14), r * 1.03, Color(0, 0, 0, 0.13))
-		draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.32, r * 0.7), c + Vector2(r * 0.32, r * 0.7), tip]), Color.WHITE)
-		draw_circle(c, r, Color.WHITE, true, -1.0, true)
-		D.glossy_disc(self, c, r * 0.87, base_color)
+		var ink := D.Paint.new()
+		ink.disc(c + Vector2(0, r * 0.14), r * 1.03, Color(0, 0, 0, 0.13))
+		ink.shape(PackedVector2Array([c + Vector2(-r * 0.32, r * 0.7), c + Vector2(r * 0.32, r * 0.7), tip]), Color.WHITE)
+		ink.disc(c, r, Color.WHITE)
+		ink.glossy_disc(c, r * 0.87, base_color)
+		ink.put(self)
 		# A soft halo that breathes so the child sees it can be pressed.
 		draw_arc(c, r * (1.08 + 0.04 * sin(t * 3.0 + phase)), 0.0, TAU, 40, Color(1, 1, 1, 0.45), 4.0, true)
 
@@ -188,6 +184,8 @@ class Glow extends Control:
 	func _draw() -> void:
 		var c := size * 0.5
 		var r := minf(size.x, size.y) * 0.5
+		var ink := D.Paint.new()
 		for k in 8:
 			var f := float(k) / 7.0
-			draw_circle(c, r * (1.0 - f * 0.85), Color(color, strength * 0.16 * (0.6 + 0.4 * sin(t * 1.5))), true, -1.0, true)
+			ink.disc(c, r * (1.0 - f * 0.85), Color(color, strength * 0.16 * (0.6 + 0.4 * sin(t * 1.5))))
+		ink.put(self)

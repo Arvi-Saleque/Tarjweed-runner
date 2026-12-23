@@ -229,6 +229,14 @@ func _ready() -> void:
 	KidUI.open_screen(self, _root)
 
 
+## A game covers the lesson's own cards: they are not drawn meanwhile (the
+## mission's place stays, still, at the edges of a wide phone).
+func _process(_delta: float) -> void:
+	var covered := _activity != null and is_instance_valid(_activity) and _activity.is_inside_tree()
+	_root.visible = not covered
+	_scene_back.set_process(not covered)
+
+
 func _build_frame() -> void:
 	var title := str(mission.get("title", ""))
 	var index := Curriculum.mission_index(str(mission.get("id", "")))

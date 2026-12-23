@@ -76,6 +76,7 @@ func setup(target: Control) -> void:
 	_build_meadow()
 	_build_gate()
 	_build_life()
+	stage.call("join_still", self)
 
 
 # =============================================================================

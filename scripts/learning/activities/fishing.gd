@@ -91,6 +91,7 @@ func _setup_stage() -> void:
 		if i % 3 == 0:
 			stage.call("add_kit", "kit_shapla", Vector3(float(lilies[i][0]) + 0.3, 0.05, float(lilies[i][1]) + 0.2), 0.3)
 	stage.call("add_clouds", 4, 12.0, -30.0)
+	stage.call("join_still", self)
 	# The boat: one node that carries the hero, the rod and the basket, so
 	# the child really moves the rod by moving the boat.
 	_boat = Node3D.new()

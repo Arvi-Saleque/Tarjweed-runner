@@ -96,11 +96,8 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 			root.position.z = -chunk_length
 		chunk.add_child(root)
 
-		var ridges := MeshInstance3D.new()
-		ridges.name = "Ridges"
-		ridges.mesh = _get_ridge_mesh(chunk_length)
-		ridges.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(ridges)
+		var batch: Node3D = (chunk.get("_generator") as Node3D).get("batch")
+		batch.call("add", chunk, _get_ridge_mesh(chunk_length), null, false, [root.transform])
 
 		for plot_idx in PLOTS_PER_CHUNK:
 			var center_z: float = -(float(plot_idx) + 0.5) * plot_length
@@ -123,17 +120,12 @@ static func _add_plot(root: Node3D, center_z: float, plot_length: float, crop_id
 	var center_x: float = (FIELD_X_MIN + FIELD_X_MAX) * 0.5
 	var plot_size := Vector2(FIELD_X_MAX - FIELD_X_MIN - RIDGE_WIDTH, plot_length - RIDGE_WIDTH)
 
-	var base := MeshInstance3D.new()
-	base.name = "Plot"
-	base.mesh = _get_base_mesh(plot_size, crop_idx, flooded, level)
-	base.position = Vector3(center_x, BASE_TOP_Y - BASE_THICKNESS * 0.5, center_z)
-	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if flooded:
-		# Medium/High: rippling water between the young rice (NatureFX).
-		var water_material: Material = NatureFX.get_water_material("paddy")
-		if water_material != null:
-			base.material_override = water_material
-	root.add_child(base)
+	# Medium/High: rippling water between the young rice (NatureFX).
+	var water_material: Material = NatureFX.get_water_material("paddy") if flooded else null
+	var chunk := root.get_parent() as Node3D
+	var batch: Node3D = (chunk.get("_generator") as Node3D).get("batch")
+	batch.call("add", chunk, _get_base_mesh(plot_size, crop_idx, flooded, level), water_material, false,
+		[root.transform * Transform3D(Basis.IDENTITY, Vector3(center_x, BASE_TOP_Y - BASE_THICKNESS * 0.5, center_z))])
 
 	var spacing: Vector2 = density.get("spacing", Vector2.ZERO)
 	if spacing == Vector2.ZERO:

@@ -16,6 +16,10 @@ static var _coin_materials: Dictionary = {}
 
 var coin_type: String = "gold"
 var _model: Node3D = null
+## The shared list of coins (CoinBatch) and this coin's place in it.
+var _batch: MultiMeshInstance3D = null
+var _slot: int = -1
+var _spin: float = 0.0
 var _base_y: float = 0.0
 var _time: float = 0.0
 var _collected: bool = false
@@ -27,7 +31,7 @@ var _glint: Sprite3D = null
 static var _glint_texture: Texture2D = null
 
 
-func setup(model_scene: PackedScene, type: String = "gold") -> void:
+func setup(model_scene: PackedScene, type: String = "gold", batch: MultiMeshInstance3D = null) -> void:
 	coin_type = type
 	collision_layer = 8  # Collectibles layer (layer 4)
 	collision_mask = 0
@@ -35,7 +39,10 @@ func setup(model_scene: PackedScene, type: String = "gold") -> void:
 	set_meta("coin_type", coin_type)
 
 	# Instance the GLB model
-	if model_scene:
+	if batch:
+		_batch = batch
+		_slot = int(batch.call("take"))
+	elif model_scene:
 		_model = model_scene.instantiate()
 		add_child(_model)
 		_apply_coin_material(_model, coin_type)
@@ -59,7 +66,10 @@ func setup(model_scene: PackedScene, type: String = "gold") -> void:
 		_glint.pixel_size = 0.0075
 		_glint.position = Vector3(0.14, 0.16, 0.0)
 		_glint.modulate = Color(1.0, 0.97, 0.8, 0.0)
+		_glint.visible = false
+		_glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_glint)
+	_show_in_batch()
 
 
 func _create_placeholder() -> void:
@@ -83,21 +93,36 @@ func _create_placeholder() -> void:
 	add_child(_model)
 
 
+func _exit_tree() -> void:
+	if _slot >= 0 and is_instance_valid(_batch):
+		_batch.call("give_back", _slot)
+	_slot = -1
+
+
+func _show_in_batch() -> void:
+	if _slot >= 0 and is_instance_valid(_batch):
+		var place := (get_parent() as Node3D).transform * transform
+		_batch.call("show_at", _slot, place.rotated_local(Vector3.UP, _spin))
+
+
 func _process(delta: float) -> void:
+	_show_in_batch()
 	if _collected:
 		return
 
 	_time += delta
 
 	# Spin
+	_spin += SPIN_SPEED * delta
 	if _model:
-		_model.rotation.y += SPIN_SPEED * delta
+		_model.rotation.y = _spin
 
 	# Bob
 	position.y = _base_y + sin(_time * BOB_SPEED) * BOB_HEIGHT
 	if _glint:
 		# A quick flash every ~2.5 s, each coin at its own moment.
 		var flash := maxf(0.0, sin(_time * 2.5) - 0.86) / 0.14
+		_glint.visible = flash > 0.0
 		_glint.modulate.a = flash
 		_glint.rotation.z = _time * 1.5
 
@@ -170,9 +195,12 @@ static func _get_glint_texture() -> Texture2D:
 
 func _apply_coin_material(node: Node, type: String) -> void:
 	## Override coin mesh materials to look like real shiny metal coins.
+	_override_coin_meshes(node, coin_material(type))
+
+
+static func coin_material(type: String) -> StandardMaterial3D:
 	if _coin_materials.has(type):
-		_override_coin_meshes(node, _coin_materials[type])
-		return
+		return _coin_materials[type]
 	var mat := StandardMaterial3D.new()
 	match type:
 		"gold":
@@ -200,7 +228,7 @@ func _apply_coin_material(node: Node, type: String) -> void:
 			mat.emission = Color(0.7, 0.45, 0.15)
 			mat.emission_energy_multiplier = 0.2
 	_coin_materials[type] = mat
-	_override_coin_meshes(node, mat)
+	return mat
 
 
 func _override_coin_meshes(node: Node, mat: StandardMaterial3D) -> void:
