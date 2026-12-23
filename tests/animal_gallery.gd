@@ -1,5 +1,5 @@
 extends Node3D
-## Every animal of the game in the game's own light (not part of the game;
+## Every animal, or with WHO=people every villager, in the game's own light (not part of the game;
 ## left out of every export). SHEET=/path/out.png saves one picture of all;
 ## without it every animal shows its clips, one page each (film it with
 ## --write-movie), then it quits.
@@ -10,7 +10,15 @@ const NAMES := {"duck": "হাঁস", "duckling": "হাঁসের ছা�
 	"goat": "ছাগল", "kid": "ছাগলছানা", "cat": "বিড়াল", "egret": "বক", "sparrow": "চড়ুই", "seagull": "গাঙচিল", "deer": "হরিণ", "monkey": "বানর",
 	"butterfly": "প্রজাপতি", "fish": "মাছ", "crab": "কাঁকড়া"}
 const CLIPS := {"idle": "দাঁড়ানো", "walk": "হাঁটা", "eat": "খাওয়া", "flap": "ডানা ঝাপটানো", "fly": "ওড়া", "glide": "ভেসে চলা", "swim": "সাঁতার", "dabble": "ডুব দেওয়া",
-	"crow": "ডাক দেওয়া", "look": "তাকানো", "jump": "লাফ", "sit": "বসা", "stretch": "আড়মোড়া", "rest": "ফুলে বসা", "leap": "লাফ", "wave": "দাঁড়া নাড়া"}
+	"crow": "ডাক দেওয়া", "look": "তাকানো", "jump": "লাফ", "sit": "বসা", "stretch": "আড়মোড়া", "rest": "ফুলে বসা", "leap": "লাফ", "wave": "হাত নাড়া", "talk": "কথা বলা", "salam": "সালাম", "sit_talk": "বসে কথা",
+	"read": "পড়া", "walk_book": "বই হাতে হাঁটা", "hand": "হাত ধরে হাঁটা", "fold": "হাত গুটিয়ে", "carry": "বহন করা", "harvest": "ফসল কাটা", "plant": "বীজ বোনা", "row": "বৈঠা চালানো", "cast": "জাল ফেলা",
+	"pluck": "চা-পাতা তোলা", "teach": "পড়ানো", "pour": "চা ঢালা", "give": "জিনিস দেওয়া", "signal": "সংকেত দেওয়া", "old": "লাঠিতে ভর", "old_walk": "লাঠি নিয়ে হাঁটা"}
+const PEOPLE := {"farmer": ["কৃষক", ["harvest", "plant", "walk", "look"]], "boatman": ["মাঝি", ["row", "idle", "talk", "look"]], "fisherman": ["জেলে", ["cast", "walk", "sit", "look"]],
+	"imam": ["হুজুর", ["teach", "read", "salam", "walk"]], "student_boy": ["মক্তবের ছাত্র", ["walk_book", "read", "wave", "look"]], "student_girl": ["মক্তবের ছাত্রী", ["walk_book", "read", "salam", "talk"]],
+	"mother": ["গ্রামীণ মা", ["walk", "talk", "salam", "sit"]], "shopkeeper": ["দোকানদার", ["give", "talk", "fold", "salam"]], "tea_seller": ["চা বিক্রেতা", ["pour", "give", "talk", "walk"]],
+	"tea_worker": ["চা-শ্রমিক", ["pluck", "walk", "look", "wave"]], "fruit_seller": ["ফল বিক্রেতা", ["give", "sit_talk", "carry", "wave"]], "elder": ["বৃদ্ধ", ["old_walk", "old", "salam", "sit"]],
+	"station_master": ["স্টেশনমাস্টার", ["signal", "look", "walk", "fold"]], "visitor_man": ["মেলার দর্শনার্থী: বাবা", ["hand", "look", "wave", "talk"]], "visitor_woman": ["মেলার দর্শনার্থী: মা", ["hand", "talk", "wave", "look"]],
+	"visitor_child": ["মেলার দর্শনার্থী: শিশু", ["hand", "walk", "wave", "look"]]}
 const TINTS := [Color("FF9A1F"), Color("F2609A"), Color("4FB6F2")]
 
 var _camera := Camera3D.new()
@@ -46,6 +54,10 @@ func _ready() -> void:
 	_camera.far = 200.0
 	add_child(_camera)
 	var sheet := OS.get_environment("SHEET")
+	if OS.get_environment("WHO") == "people":
+		await _people(sheet)
+		get_tree().quit()
+		return
 	if not sheet.is_empty():
 		_new_page()
 		var herd := _herd()
@@ -81,6 +93,51 @@ func _ready() -> void:
 		_look(Vector3(0, tall * 0.62, float(rows - 1) * tall * 2.1), maxf(tall * (2.7 + 1.65 * float(rows - 1)), float(row) * wide * 9.0 / 16.0 * 1.02), -20.0)
 		await get_tree().create_timer(clampf(longest, 2.8, 4.2)).timeout
 	get_tree().quit()
+
+
+func _people(sheet: String) -> void:
+	var kinds := PEOPLE.keys()
+	if not sheet.is_empty():
+		_new_page()
+		var herd := _herd()
+		for i in kinds.size():
+			var at := Vector3(float(i % 8) * 1.12, 0.0, float(i / 8) * 6.6)
+			_show(herd, kinds[i], PEOPLE[kinds[i]][1][0] if kinds[i] in ["boatman", "imam", "tea_seller", "elder", "student_boy", "student_girl", "station_master"] else "idle", at, 1.0)
+			_label(str(PEOPLE[kinds[i]][0]).replace("মেলার দর্শনার্থী: ", "মেলার "), at + Vector3(0, 0.02, 0.75), 0.0024)
+		herd.call("ready_up")
+		_look(Vector3(3.92, 0.68, 3.3), 5.2, -20.0)
+		for i in 20:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(sheet)
+		return
+	for kind: String in kinds:
+		_new_page()
+		var herd := _herd()
+		var clips: Array = PEOPLE[kind][1]
+		for i in clips.size():
+			var at := Vector3((float(i) - 1.5) * 1.75, 0.0, 0.0)
+			_show(herd, kind, clips[i], at, 1.0)
+			_label(CLIPS[clips[i]], at + Vector3(0, 0.02, 0.85), 0.0030)
+		_label(PEOPLE[kind][0], Vector3(0, 2.25, 0), 0.0052)
+		herd.call("ready_up")
+		_look(Vector3(0, 0.95, 0), 3.9, -12.0)
+		await get_tree().create_timer(5.0).timeout
+	# The family, hand in hand, walking toward us.
+	_new_page()
+	var family := _herd()
+	var way: Array[Vector3] = [Vector3(0, 0, -4.0), Vector3(0, 0, 4.0)]
+	for who: Array in [["visitor_man", 0.0], ["visitor_child", -0.62], ["visitor_woman", 0.85]]:
+		var line: Array[Vector3] = []
+		for p in way:
+			line.append(p + Vector3(who[1], 0, 0))
+		# Three sizes, one pace.
+		var pace := 0.72 / (float(Animals.model(who[0])["clips"]["hand"][2]) * float(Animals.PEOPLE[who[0]]))
+		family.call("add", who[0], line[0], "route", {"path": line, "walk": "hand", "tempo": pace, "speed": 1.0})
+	_label("মা-বাবার সঙ্গে শিশু", Vector3(0, 2.25, 0), 0.0052)
+	family.call("ready_up")
+	_look(Vector3(0, 0.95, 0), 3.9, -12.0)
+	await get_tree().create_timer(9.0).timeout
 
 
 func _new_page() -> void:
