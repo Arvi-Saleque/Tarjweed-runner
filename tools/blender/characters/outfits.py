@@ -37,9 +37,12 @@ WHITE = srgb(0.90, 0.90, 0.87)   # white cloth, kept below pure white so it does
 
 # ----------------------------------------------------------------- weights
 
-def skirt_weights(arm, calf_follow=0.0, hem_z=0.2):
+def skirt_weights(arm, calf_follow=0.0, hem_z=0.2, follow=0.94, split=0.03, full_z=0.32):
     """Torso to hem: spine by height, the skirt below the hips follows the
-    thighs (and near the hem a little of the shins), shoulders the arms."""
+    thighs (and near the hem a little of the shins), shoulders the arms.
+    follow: how much it goes with the thighs. split: half width of the band
+    where left turns into right (wide = one soft drape, no peak at a knee).
+    full_z: the height from which it follows fully (higher = covers a lap)."""
     spine = K.by_axis_weights(arm, ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01"], blend=0.035)
     arm_l = K.chain_weights(arm, ["clavicle_l", "upperarm_l"], 0.02)
     arm_r = K.chain_weights(arm, ["clavicle_r", "upperarm_r"], 0.02)
@@ -48,9 +51,9 @@ def skirt_weights(arm, calf_follow=0.0, hem_z=0.2):
 
     def f(p):
         w = dict(spine(p))
-        k = 0.94 * smoothstep(hip_z + 0.02, 0.32, p.z)
+        k = follow * smoothstep(hip_z + 0.02, full_z, p.z)
         if k > 0:
-            wl = smoothstep(-0.03, 0.03, p.x)
+            wl = smoothstep(-split, split, p.x)
             kc = calf_follow * smoothstep(knee_z + 0.02, hem_z, p.z)
             w = {b: x * (1 - k) for b, x in w.items()}
             for side, ws in (("l", wl), ("r", 1 - wl)):
@@ -172,7 +175,7 @@ def boy_hair(head, mat):
         return base - fringe - clumps
     hair = K.Part("Hair", mat, K.const("Head"))
     K.shell(hair, head, hairline, lambda t, lon: lerp(0.016, 0.004, t) + 0.003 * t * (0.5 + 0.5 * math.cos(lon * 16)),
-            n_lon=48, rows=7, rim=0.0005, rect=P.HAIR)
+            n_lon=48, rows=7, rim=0.0005, rect=P.HAIR_UV)
     return hair
 
 
@@ -188,14 +191,14 @@ def boy_hair_full(head, mat):
     hair = K.Part("Hair", mat, K.const("Head"))
     K.shell(hair, head, hairline, lambda t, lon: lerp(0.026, 0.005, t) + 0.004 * (1 - t) * (0.5 + 0.5 * math.cos(lon * 11))
             + 0.004 * t * (0.5 + 0.5 * math.cos(lon * 16)),
-            n_lon=48, rows=8, rim=0.0005, rect=P.HAIR, lat_top=math.pi / 2 - 0.08)
+            n_lon=48, rows=8, rim=0.0005, rect=P.HAIR_UV, lat_top=math.pi / 2 - 0.08)
     # a few soft locks over the forehead and a tuft at the crown
     for lon, lat, ln in ((-0.45, 0.62, 0.050), (-0.15, 0.66, 0.056), (0.15, 0.64, 0.054), (0.42, 0.60, 0.046)):
         a = head.point(K.sphere_dir(lon, lat), 0.020)
         b = head.point(K.sphere_dir(lon * 1.1 + 0.12, lat - 0.30), 0.012)
-        K.loft(hair, K.capsule_rings(a, b, 0.016, 0.006, n=8, rings=3), P.HAIR, cap_start=True, cap_end=True)
+        K.loft(hair, K.capsule_rings(a, b, 0.016, 0.006, n=8, rings=3), P.HAIR_UV, cap_start=True, cap_end=True)
     a = head.point(K.sphere_dir(3.0, 1.2), 0.018)
-    K.loft(hair, K.capsule_rings(a, a + Vector((0.004, 0.022, 0.026)), 0.012, 0.003, n=8, rings=3), P.HAIR, cap_start=True, cap_end=True)
+    K.loft(hair, K.capsule_rings(a, a + Vector((0.004, 0.022, 0.026)), 0.012, 0.003, n=8, rings=3), P.HAIR_UV, cap_start=True, cap_end=True)
     return hair
 
 
@@ -209,13 +212,13 @@ def girl_hair(arm, head, mat, ribbon_mat, ribbon_rect):
         return base - fringe
     hair = K.Part("Hair", mat, K.const("Head"))
     K.shell(hair, head, hairline, lambda t, lon: lerp(0.020, 0.007, t), n_lon=40, rows=7, rim=0.0006,
-            rect=P.HAIR, lat_top=math.pi / 2 - 0.08)
+            rect=P.HAIR_UV, lat_top=math.pi / 2 - 0.08)
     ribbons = K.Part("Ribbons", ribbon_mat, K.const("Head"))
     for side in (1, -1):
         d = Vector((0.80 * side, 0.50, -0.30)).normalized()
         top = head.point(d, -0.004)
         bot = top + Vector((0.012 * side, 0.020, -0.120))
-        K.loft(hair, K.capsule_rings(top, bot, 0.024, 0.012, n=10, rings=5), P.HAIR, cap_start=True, cap_end=True)
+        K.loft(hair, K.capsule_rings(top, bot, 0.024, 0.012, n=10, rings=5), P.HAIR_UV, cap_start=True, cap_end=True)
         knot = top.lerp(bot, 0.22)
         rr = [K.ring(knot + Vector((0, 0, dz)), v(1, 0, 0), v(0, 1, 0), r, r, 10) for dz, r in ((0.008, 0.019), (0.0, 0.026), (-0.008, 0.019))]
         K.loft(ribbons, rr, ribbon_rect, cap_start=True, cap_end=True)
@@ -306,14 +309,15 @@ def placket(name, rows, mat, rect, weights, z_top=0.772, length=0.17, n_buttons=
 # ------------------------------------------------------------- profiles
 
 KURTA = B.KURTA
-FOTUA = KURTA[:10] + [(0.400, 0.150, 0.111, 0.099)]
+# below the lungi's waist (0.525) it is tucked in, well inside the lungi
+FOTUA = KURTA[:8] + [(0.500, 0.128, 0.098, 0.080), (0.450, 0.124, 0.094, 0.078)]
 SHIRT = KURTA[:9]                               # tucked in at the waist
 DRESS = G.DRESS
 FROCK = DRESS[:8] + [(0.430, 0.158, 0.122, 0.108), (0.360, 0.186, 0.146, 0.128),
                      (0.300, 0.205, 0.162, 0.142), (0.262, 0.214, 0.168, 0.149)]
 SCHOOL_TUNIC = DRESS[:9] + [(0.360, 0.166, 0.128, 0.110), (0.300, 0.178, 0.138, 0.118), (0.268, 0.184, 0.142, 0.122)]
 # the kameez a little fuller at the knees (room for a running knee)
-DRESS = DRESS[:9] + [(z, rx * 1.04, rf * 1.08, rb * 1.02) for z, rx, rf, rb in DRESS[9:]]
+DRESS = DRESS[:9] + [(z, rx * 1.04, rf * 1.16, rb * 1.02) for z, rx, rf, rb in DRESS[9:]]
 LUNGI = [(0.525, 0.141, 0.112, 0.092), (0.470, 0.147, 0.111, 0.096), (0.400, 0.151, 0.113, 0.100),
          (0.320, 0.154, 0.116, 0.104), (0.240, 0.156, 0.118, 0.107), (0.175, 0.157, 0.119, 0.108)]
 
@@ -324,10 +328,12 @@ PUFF_SLEEVE = ((0.085, 0.044), (0.115, 0.058), (0.15, 0.061), (0.175, 0.054), (0
 INNER_SLEEVE = ((0.15, 0.040), (0.21, 0.040), (0.26, 0.039), (0.31, 0.040), (0.338, 0.042), (0.340, 0.036))
 CUFF = ((0.318, 0.0475), (0.326, 0.049), (0.344, 0.049), (0.350, 0.046), (0.345, 0.041))
 
-PAJAMA = ((0.50, 0.060), (0.44, 0.059), (0.37, 0.056), (0.30, 0.054), (0.23, 0.053), (0.16, 0.051), (0.11, 0.049), (0.080, 0.044), (0.074, 0.035))
-SALWAR = ((0.50, 0.058), (0.42, 0.057), (0.34, 0.055), (0.26, 0.054), (0.19, 0.054), (0.13, 0.052), (0.096, 0.047), (0.080, 0.040), (0.076, 0.033))
+# Hidden under a skirt the thighs are slim, so a lifted or seated leg stays
+# inside it (check_clipping.py measures this).
+PAJAMA = ((0.50, 0.046), (0.44, 0.046), (0.37, 0.047), (0.30, 0.052), (0.23, 0.053), (0.16, 0.051), (0.11, 0.049), (0.080, 0.044), (0.074, 0.035))
+SALWAR = ((0.41, 0.029), (0.34, 0.030), (0.26, 0.044), (0.19, 0.054), (0.13, 0.052), (0.096, 0.047), (0.080, 0.040), (0.076, 0.033))
 PANTS = ((0.53, 0.062), (0.46, 0.060), (0.38, 0.056), (0.30, 0.052), (0.22, 0.049), (0.15, 0.047), (0.10, 0.046), (0.082, 0.045), (0.078, 0.036))
-LEGGINGS = ((0.42, 0.052), (0.34, 0.046), (0.26, 0.041), (0.18, 0.037), (0.12, 0.035), (0.090, 0.034), (0.080, 0.028))
+LEGGINGS = ((0.42, 0.040), (0.34, 0.039), (0.26, 0.039), (0.18, 0.037), (0.12, 0.035), (0.090, 0.034), (0.080, 0.028))
 SOCKS = ((0.140, 0.034), (0.110, 0.034), (0.085, 0.034), (0.080, 0.028))
 
 
@@ -445,7 +451,8 @@ def build(arm, outfit, head):
     parts += P.head_parts(arm, head, body, body, lashes=girl)
     parts.append(P.neck(arm, body))
     parts += P.hands(arm, body)
-    parts += P.shins(arm, body)
+    # bare under the lungi, so whole there; hidden in trousers elsewhere
+    parts += P.shins(arm, body, 0.0, 0.030) if outfit == "lungi" else P.shins(arm, body)
     if outfit not in ("salwar", "school_girl"):
         parts.append(P.ears(arm, head, body))
 
@@ -525,7 +532,7 @@ def build(arm, outfit, head):
         parts += shoes(arm, trim, TR_SHOE)
 
     elif outfit == "salwar":
-        dw = skirt_weights(arm, calf_follow=0.40, hem_z=DRESS[-1][0])
+        dw = skirt_weights(arm, calf_follow=0.25, hem_z=DRESS[-1][0], follow=0.75, split=0.10)
         parts += hijab(arm, head, M["hijab"], trim)
         parts.append(tunic("Kameez", DRESS, cloth, CL_BODY, dw))
         parts.append(band("HemBand", DRESS, DRESS[-1][0] + 0.036, DRESS[-1][0], trim, B.TR_HEM, dw, turn=True))
@@ -535,7 +542,7 @@ def build(arm, outfit, head):
         parts += shoes(arm, trim, TR_SHOE)
 
     elif outfit == "frock":
-        fw = skirt_weights(arm, calf_follow=0.25, hem_z=FROCK[-1][0])
+        fw = skirt_weights(arm, calf_follow=0.12, hem_z=FROCK[-1][0], follow=0.75, split=0.10)
         parts += girl_hair(arm, head, body, cloth, CL_SLEEVE)
         parts.append(tunic("Frock", FROCK, cloth, CL_BODY, fw))
         parts.append(band("Lace", FROCK, FROCK[-1][0] + 0.030, FROCK[-1][0] - 0.004, trim, B.TR_COLLAR, fw, grow=0.003, turn=True))

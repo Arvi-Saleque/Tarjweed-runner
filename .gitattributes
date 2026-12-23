@@ -11,3 +11,6 @@
 *.txt text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
+# Data files the game and its tests read byte for byte (voice lines, manifests).
+*.tsv text eol=lf
+*.csv text eol=lf

@@ -344,6 +344,9 @@ def shell(part, head, lat_edge, offset, n_lon=32, rows=6, tilt=0.0, rect=(0, 0, 
             inner.append(head.point(d, rim))
         rings.append(inner)
     base = loft(part, rings, rect, cap_start=True)
+    # the cap's middle belongs on the dome; the ring's flat centre lies under
+    # the scalp and left a bald spot on the crown
+    part.verts[-1] = head.point(sphere_dir(0.0, math.pi / 2, tilt), offset(0.0, 0.0))
     return base
 
 

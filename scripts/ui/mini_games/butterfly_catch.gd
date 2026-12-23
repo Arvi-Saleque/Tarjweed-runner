@@ -199,6 +199,8 @@ func _stop(fly: Button) -> void:
 func _on_fly_pressed(index: int) -> void:
 	if _round_locked or index < 0 or index >= _flies.size():
 		return
+	if _too_early():
+		return
 	var fly: Button = _flies[index]
 	if _answer(_fly_ids[index]):
 		for other in _flies:

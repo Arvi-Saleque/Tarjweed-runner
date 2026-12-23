@@ -36,6 +36,9 @@ FACE_EYE = (0.5, 0.25, 0.25, 0.25)
 FACE_MOUTH = (0.75, 0.375, 0.125, 0.125)
 FACE_BROW = (0.875, 0.375, 0.125, 0.125)
 HAIR = (0.0, 0.0, 0.5, 0.375)
+# UVs stay off the atlas border: there the texture wraps to the skin above
+# (a bald spot on the crown).
+HAIR_UV = (0.012, 0.012, 0.476, 0.351)
 SANDAL = (0.5, 0.0, 0.25, 0.25)
 SHOE = (0.75, 0.0, 0.25, 0.375)
 HAIR_COLOR = srgb(0.10, 0.07, 0.06)
@@ -352,14 +355,15 @@ def hands(arm, skin_mat):
     return out
 
 
-def shins(arm, skin_mat):
-    """Lower legs inside the trousers, so no hole shows when a hem lifts."""
+def shins(arm, skin_mat, below_knee=0.13, r0=0.022):
+    """Lower legs inside the trousers, so no hole shows when a hem lifts.
+    They start below the knee: a cap at the joint pokes out when it bends."""
     out = []
     for side in ("l", "r"):
-        p = K.Part("Shin_" + side, skin_mat, K.chain_weights(arm, ["calf_" + side, "foot_" + side], 0.03))
-        a = K.joint(arm, "calf_" + side)
+        p = K.Part("Shin_" + side, skin_mat, K.chain_weights(arm, ["calf_" + side, "foot_" + side], 0.04))  # bends like the trousers
+        a = K.joint(arm, "calf_" + side) + Vector((0, 0, -below_knee))
         b = K.joint(arm, "foot_" + side)
-        K.loft(p, K.capsule_rings(a, b + Vector((0, 0, -0.012)), 0.030, 0.026, n=8, rings=3), SKIN_BODY,
+        K.loft(p, K.capsule_rings(a, b + Vector((0, 0, -0.012)), r0, min(r0, 0.025), n=8, rings=3), SKIN_BODY,
                cap_start=True, cap_end=True)
         out.append(p)
     return out

@@ -120,6 +120,8 @@ func _tap_letter(p: Vector2) -> void:
 func _fly_to(index: int) -> void:
 	if _flying or index < 0 or index >= _things.size() or _things[index] == null:
 		return
+	if _too_early():
+		return  # before the flight: the balloon stays in the child's hand
 	_flying = true
 	gesture.call("stop")
 	var goal := _things[index].position + Vector3(-1.4, -0.4, 0)

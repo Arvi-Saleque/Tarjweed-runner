@@ -228,6 +228,7 @@ func step(dir: Vector2i) -> void:
 		if _queue.size() < 2:
 			_queue.append(dir)
 		return
+	_too_early()  # a first step stops Doel's line; walking itself is free
 	var to := _cell + dir
 	if not _is_cell(to) or not is_open(_cell, to):
 		_bump(dir)
@@ -262,6 +263,8 @@ func _landed() -> void:
 	var gate := _gates.find(_cell)
 	if gate >= 0:
 		_queue.clear()
+		if _waiting_for_sound():
+			_step_back()
 		super._on_item_pressed(gate)
 		return
 	if not _queue.is_empty():
@@ -365,7 +368,11 @@ func _on_right(index: int) -> void:
 
 func _on_wrong(index: int) -> void:
 	super._on_wrong(index)
-	# The gate stays shut: Doel hops back a square.
+	_step_back()
+
+
+## The gate stays shut: Doel hops back a square.
+func _step_back() -> void:
 	get_tree().create_timer(0.35).timeout.connect(func() -> void:
 		if not _round_locked and _gates.has(_cell):
 			_hop(_cell + Vector2i(0, -1)))

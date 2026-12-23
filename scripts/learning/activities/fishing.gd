@@ -228,6 +228,8 @@ func _on_row_release(index: int) -> void:
 	if index >= _things.size() or not is_instance_valid(_things[index]):
 		_arm_row()
 		return
+	if _too_early():
+		return  # before the trip: the child can simply row again
 	# Row over beside the fish (it waits), drop the hook, then the fish decides.
 	gesture.call("stop")
 	_swim[index]["hold"] = true

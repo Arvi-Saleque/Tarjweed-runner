@@ -1674,7 +1674,7 @@
 			],
 			"min":[
 				-0.44750508666038513,
-				0.04203273728489876,
+				0.04341897740960121,
 				-0.16132177412509918
 			],
 			"type":"VEC3"
@@ -1722,7 +1722,7 @@
 			"max":[
 				0.3400000035762787,
 				0.7599999904632568,
-				0.16200000047683716
+				0.17399999499320984
 			],
 			"min":[
 				-0.3400000035762787,
@@ -2038,7 +2038,7 @@
 			"count":915,
 			"max":[
 				0.19245047867298126,
-				1.1255059242248535,
+				1.125650405883789,
 				0.17674687504768372
 			],
 			"min":[
@@ -2081,11 +2081,11 @@
 		{
 			"bufferView":43,
 			"componentType":5126,
-			"count":953,
+			"count":923,
 			"max":[
 				0.3499999940395355,
 				0.7542595863342285,
-				0.16419999301433563
+				0.1762000024318695
 			],
 			"min":[
 				-0.3499999940395355,
@@ -2097,31 +2097,31 @@
 		{
 			"bufferView":44,
 			"componentType":5126,
-			"count":953,
+			"count":923,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":45,
 			"componentType":5126,
-			"count":953,
+			"count":923,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":46,
 			"componentType":5121,
-			"count":953,
+			"count":923,
 			"type":"VEC4"
 		},
 		{
 			"bufferView":47,
 			"componentType":5126,
-			"count":953,
+			"count":923,
 			"type":"VEC4"
 		},
 		{
 			"bufferView":48,
 			"componentType":5123,
-			"count":4080,
+			"count":3912,
 			"type":"SCALAR"
 		}
 	],
@@ -2367,38 +2367,38 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":11436,
+			"byteLength":11076,
 			"byteOffset":248312,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":11436,
-			"byteOffset":259748,
+			"byteLength":11076,
+			"byteOffset":259388,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":7624,
-			"byteOffset":271184,
+			"byteLength":7384,
+			"byteOffset":270464,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":3812,
-			"byteOffset":278808,
+			"byteLength":3692,
+			"byteOffset":277848,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":15248,
-			"byteOffset":282620,
+			"byteLength":14768,
+			"byteOffset":281540,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":8160,
-			"byteOffset":297868,
+			"byteLength":7824,
+			"byteOffset":296308,
 			"target":34963
 		}
 	],
@@ -2410,7 +2410,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":306028,
+			"byteLength":304132,
 			"uri":"kid_salwar.bin"
 		}
 	]
