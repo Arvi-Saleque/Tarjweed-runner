@@ -13,6 +13,7 @@ extends RefCounted
 
 const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
 const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 
 const SWAY_SHADER := """
 shader_type spatial;
@@ -132,6 +133,8 @@ static func _look_of(node: MeshInstance3D) -> Dictionary:
 		return {"key": "plain", "material": material}
 	if material == PremiumMeshes.get_material():
 		return {"key": "village", "material": material, "uv": true}
+	if material == NatureMeshes.plant_material():
+		return {"key": "nature", "material": material, "uv": true}
 	if material is ShaderMaterial and (material as ShaderMaterial).get_shader_parameter("sway") != null:
 		# The wind bends from the ground up: only things standing on it.
 		if absf(node.position.y) > 0.3 or absf(node.rotation.x) + absf(node.rotation.z) > 0.001:

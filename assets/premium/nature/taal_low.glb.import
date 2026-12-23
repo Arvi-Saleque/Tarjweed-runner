@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bsg04cvmcjbc8"
-path="res://.godot/imported/home_land.glb-ad63151ddbbe9b3f53ad1650cf2defab.scn"
+uid="uid://c5b2rnw464hm6"
+path="res://.godot/imported/taal_low.glb-302cb5148b047203311d2f664e2820de.scn"
 
 [deps]
 
-source_file="res://assets/premium/village/home_land.glb"
-dest_files=["res://.godot/imported/home_land.glb-ad63151ddbbe9b3f53ad1650cf2defab.scn"]
+source_file="res://assets/premium/nature/taal_low.glb"
+dest_files=["res://.godot/imported/taal_low.glb-302cb5148b047203311d2f664e2820de.scn"]
 
 [params]
 
@@ -22,7 +22,7 @@ nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=false
-meshes/generate_lods=true
+meshes/generate_lods=false
 meshes/create_shadow_meshes=true
 meshes/light_baking=0
 meshes/lightmap_texel_size=0.2

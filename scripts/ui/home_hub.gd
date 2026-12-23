@@ -256,7 +256,7 @@ func _build_top_bar() -> void:
 	_root.add_child(bubble)
 	_hello = bubble
 	var at: Vector2 = _village.call("hero_screen")
-	bubble.position = Vector2(minf(at.x + 40.0, KidUI.BASE_SIZE.x - 420.0), at.y - 250.0)
+	bubble.position = Vector2(minf(at.x + 40.0, KidUI.BASE_SIZE.x - 420.0), at.y - 275.0)
 	KidUI.pop_in(bubble, false)
 	var fade := bubble.create_tween()
 	fade.tween_interval(4.5)
