@@ -50,11 +50,11 @@ func _choice_count() -> int:
 
 
 func _build_scene() -> void:
-	var back := ColorRect.new()
-	back.size = BASE_SIZE
-	back.color = Color("E9DCC0")
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(back)
+	# The maktab, as in the lesson before it; calm behind the slate.
+	var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
+	stage.size = BASE_SIZE
+	_root.add_child(stage)
+	load("res://scripts/learning/stage/stage_presets.gd").build(stage, "maktab")
 
 	# Wooden frame and the slate.
 	var frame := Panel.new()
@@ -108,6 +108,8 @@ func _build_scene() -> void:
 	var tip := make_bangla_label("শোনো, তারপর আঙুল দিয়ে অক্ষরের উপর আঁকো", 28, COL_DARK_GREEN)
 	tip.position = Vector2(300, 108)
 	tip.size = Vector2(1000, 50)
+	tip.add_theme_constant_override("outline_size", 14)
+	tip.add_theme_color_override("font_outline_color", Color("FFFBEA"))
 	_root.add_child(tip)
 
 	_done_label = make_bangla_label("", 34, COL_DARK_GREEN)

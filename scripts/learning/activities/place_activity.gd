@@ -12,6 +12,7 @@ const MaktabStage = preload("res://scripts/learning/stage/maktab_stage.gd")
 var place: Node3D
 var _shown: float = 1.0              # the bubbles during the way in
 var _way_in: Control
+var _watcher: Node3D                 # the hero, where a game has no part for the child: looks on, claps, thinks
 var _held_letter: int = -1           # the bubble that is shown beside the prize
 var _held_at: Callable               # where that is: () -> Vector3
 var _held_top: float = 126.0         # not higher than this (px): under what hangs at the top
@@ -23,9 +24,35 @@ func _ready() -> void:
 	super._ready()
 	if place == null:
 		return
-	place.call("seat_doel", _doel)
+	if _has_doel():
+		place.call("seat_doel", _doel)
 	if MaktabStage.ways_in:
 		_come_in()
+
+
+## A game in which Doel herself plays has no second one on a perch.
+func _has_doel() -> bool:
+	return true
+
+
+## The child's hero stands at the right and shares the game.
+func add_watcher(at: Vector3, size: float = 1.25, turn: float = -0.5) -> void:
+	_watcher = place.call("add_hero", at, turn, size)
+
+
+func _on_wrong(index: int) -> void:
+	super._on_wrong(index)
+	if _watcher:
+		stage.call("act", _watcher, "Think", 1.6)
+
+
+## Joy after a right answer: stars, the hero claps, Doel flies round.
+func cheer(at: Vector3, count: int = 18) -> void:
+	place.call("sparkle", at, count)
+	if _watcher:
+		stage.call("act", _watcher, "Celebrate", 1.5)
+		if _has_doel():
+			place.call("rejoice", _watcher.position + Vector3(0.0, 0.1, 0.0))
 
 
 ## The camera glides in while Doel says what to do. The letter plays when she

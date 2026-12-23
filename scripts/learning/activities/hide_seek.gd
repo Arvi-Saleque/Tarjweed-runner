@@ -1,4 +1,4 @@
-extends "res://scripts/learning/activities/stage_activity.gd"
+extends "res://scripts/learning/activities/place_activity.gd"
 ## লুকোচুরি (letter hide and seek) - a courtyard in the golden evening.
 ## Friends hide behind a bush, the haystack, a basket... each hiding place
 ## shows only a leafy "?". Doel calls a letter; the child explores: a tap on
@@ -25,9 +25,10 @@ func _ready() -> void:
 
 
 func _setup_stage() -> void:
-	StagePresets.build(stage, "yard")
-	stage.call("set_mood", "evening")
-	stage.call("look", Vector3(0.0, 5.0, 11.5), Vector3(0.0, 1.0, -1.0), 46.0)
+	place = StagePresets.build(stage, "yard")
+	place.call("golden")
+	place.call("set_view", Vector3(0.0, 5.0, 11.5), Vector3(0.0, 1.0, -1.0), 46.0)
+	add_watcher(stage.call("ground_point", Vector2(1450, 770)), 1.2, -0.7)
 
 
 func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
@@ -41,14 +42,14 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	stage.world.add_child(root)
 	match (index + _round) % 4:
 		0:
-			stage.call("add_bush", Vector3.ZERO, 1.6, Color("3E8E41"), root)
+			stage.call("add_nature", "bush_hibiscus", Vector3.ZERO, 1.35, 0.4, root)
 		1:
-			stage.call("add_village", "haystack", Vector3.ZERO, 0.55, 0.0, root)
+			stage.call("add_village", "haystack", Vector3.ZERO, 0.62, 0.0, root)
 		2:
-			stage.call("add_mesh", Props3D.basket(), Vector3.ZERO, 1.6, 0.0, root)
+			stage.call("add_village", "big_jar", Vector3.ZERO, 1.05, 0.5, root)
 		_:
-			stage.call("add_bush", Vector3.ZERO, 1.4, Color("2F7D3B"), root)
-			stage.call("add_kit", "kit_flower_red", Vector3(0.6, 0, 0.5), 0.7, 0.0, root)
+			stage.call("add_nature", "bush_pink", Vector3.ZERO, 1.35, 1.4, root)
+	place.call("shade", root, 2.4)
 	return root
 
 
@@ -75,7 +76,7 @@ func _draw_item(ci: Control, index: int, letter_id: String, open: float, t: floa
 		var c := ci.size * 0.5
 		ci.draw_circle(c, ci.size.x * 0.40, Color(0.25, 0.55, 0.25, 0.85))
 		ci.draw_arc(c, ci.size.x * 0.40, 0.0, TAU, 28, Color(1, 1, 1, 0.8), 4.0)
-		StoryArt.draw_text(ci, "?", c + Vector2(-14, -34 + 3.0 * sin(t * 3.0 + float(index))), 64.0, Color.WHITE)
+		StoryArt.draw_text(ci, "?", c + Vector2(-15, 22 + 3.0 * sin(t * 3.0 + float(index))), 64.0, Color.WHITE)
 		return
 	super._draw_item(ci, index, letter_id, open, t)
 
@@ -96,7 +97,7 @@ func _peek(index: int) -> void:
 		shake.tween_property(spot, "rotation:z", 0.08, 0.06)
 		shake.tween_property(spot, "rotation:z", -0.08, 0.06)
 	shake.tween_property(spot, "rotation:z", 0.0, 0.05)
-	var friend := stage.call("add_friend", index + _round, Vector3(0.7, 0.1, 0.6), 1.6, 0.4, spot) as Node3D
+	var friend := place.call("critter", ["kid", "cat", "hen", "duckling", "chick"][(index + _round) % 5], Vector3(0.7, 0.1, 0.6), [1.35, 1.6, 1.7, 2.4, 2.8][(index + _round) % 5], spot) as Node3D
 	_friends[index] = friend
 	create_tween().tween_property(friend, "position:y", 0.6, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var label := _items[index].get_node_or_null("Letter") as Control
@@ -121,7 +122,7 @@ func _on_right(index: int) -> void:
 			jump.tween_property(friend, "position", Vector3(0.6, 1.6, 1.0), 0.25).set_ease(Tween.EASE_OUT)
 			jump.tween_property(friend, "position", Vector3(1.0, 0.0, 1.4), 0.25).set_ease(Tween.EASE_IN)
 			jump.tween_property(friend, "rotation:y", TAU, 0.4)
-		sparkle(spot.position + Vector3(0, 1.0, 0.5))
+		cheer(spot.position + Vector3(0, 1.0, 0.5))
 		AudioManager.play_coin_sound()
 		_found += 1)
 	shake.tween_interval(1.0)

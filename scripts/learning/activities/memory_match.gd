@@ -108,13 +108,9 @@ func _build_scene() -> void:
 	_root.add_child(stage)
 	load("res://scripts/learning/stage/stage_presets.gd").build(stage, "yard")
 	var mat := Panel.new()
-	var weave := StyleBoxFlat.new()
-	weave.bg_color = Color("D9AE6E")
-	weave.border_color = Color("A8323A")
-	weave.set_border_width_all(10)
-	weave.set_corner_radius_all(30)
-	weave.shadow_color = Color(0, 0, 0, 0.25)
-	weave.shadow_size = 16
+	var weave := StyleBoxTexture.new()   # tools/blender/games/sign.py
+	weave.texture = preload("res://assets/premium/games/T_Mat.png")
+	weave.set_expand_margin_all(16.0)
 	mat.add_theme_stylebox_override("panel", weave)
 	mat.position = Vector2(140, 170)
 	mat.size = Vector2(1320, 690)
