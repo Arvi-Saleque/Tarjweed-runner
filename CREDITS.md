@@ -7,6 +7,11 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## Added in the P2-B.6 my village batch (art/p2b6-my-village)
+
+No outside files. All new things of the child's village are our own (`tools/blender/village/places.py`); the little train
+is the one of P2-B.4, the lotus the one of P2-B.2.
+
 ## Added in the P2-B.5 fair batch (art/p2b5-fair)
 
 No outside files. Hot-air balloon, basket, letter balloons, merry-go-round, toy stall, counter, jute bag, card

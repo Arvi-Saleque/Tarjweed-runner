@@ -253,6 +253,11 @@ static func has_new(kind: String = "") -> bool:
 	return false
 
 
+## The ids of a kind that came since the child looked last.
+static func fresh(kind: String) -> Array:
+	return (_data()["new"] as Array).filter(func(id: Variant) -> bool: return kind_of(str(id)) == kind)
+
+
 static func mark_seen(kind: String = "") -> void:
 	var data := _data()
 	var keep: Array = []
