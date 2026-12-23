@@ -2,9 +2,9 @@ extends RefCounted
 ## VillageMeshes - Low-poly Bangladesh village props built in code.
 ##
 ## Coconut palm, palmyra (taal) palm, banana clump, mango, jackfruit and
-## krishnachura trees, a bamboo clump, tin-roof houses, haystack, clay yard, a
-## pond bank with a brick ghat, water lilies (shapla), an egret (bok) and a
-## country boat (nouka). Everything is made here from simple shapes, so there
+## krishnachura trees, a bamboo clump, clay yard, a pond bank with a brick
+## ghat, water lilies (shapla) and an egret (bok). Houses, haystack and boat
+## are real models from PremiumMeshes. Everything else is made here from simple shapes, so there
 ## are no model files or textures to load. Clouds for the sky are built here
 ## too (get_cloud_mesh), with their own unshaded material.
 ##
@@ -352,7 +352,7 @@ static func _build_banana(st: SurfaceTool) -> void:
 
 
 # =============================================================================
-# HOUSES, HAYSTACK, YARD
+# YARD
 # =============================================================================
 
 ## Swept clay yard (uthan): a flat oval, lighter in the middle. 9 m by 7 m.

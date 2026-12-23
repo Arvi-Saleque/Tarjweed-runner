@@ -1,14 +1,15 @@
 extends RefCounted
 ## PlaceMeshes - Low-poly props for the new Letters places, built in code.
 ##
-## River ghat (নদীর ঘাট): brick ghat steps, bamboo jetty, lift net (vesal),
-## tea stall (tong), kash flowers, water hyacinth and a sail boat.
+## The ghat, jetty, tea stall, sail boat, fair stalls, wheel and flags are real
+## models now: get_mesh hands them over from PremiumMeshes.
+##
+## River ghat (নদীর ঘাট): lift net (vesal), kash flowers, water hyacinth.
 ## Tea garden (চা বাগান): terraced rows of tea bushes, shade trees and far
 ## tea hills.
 ## Sea beach (সমুদ্র সৈকত): jhau (casuarina) trees, beach umbrellas, a
 ## painted fishing boat, shells, red crabs and surf foam.
-## Village fair (মেলা): striped stalls, a nagordola (ferris wheel), strings of
-## light bulbs and paper flags, a balloon seller.
+## Village fair (মেলা): strings of light bulbs, a balloon seller.
 ##
 ## Same rules as VillageMeshes: one mesh per prop with vertex colours and flat
 ## normals, the shared rice material (no new shader), so every copy of a prop

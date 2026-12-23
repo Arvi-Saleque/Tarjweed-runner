@@ -2,8 +2,8 @@ extends RefCounted
 ## WaterMeshes - low-poly props for the boat's places, built in code.
 ##
 ## Barishal's guava canal (বরিশালের পেয়ারা বাগান): guava trees heavy with
-## pale green fruit, a bamboo sanko (footbridge) arching over the canal, a
-## floating-market boat piled with guavas, raised orchard beds.
+## pale green fruit, raised orchard beds. (The bamboo sanko over the canal and
+## the floating-market boat are real models from PremiumMeshes.)
 ## Tanguar Haor (টাঙ্গুয়ার হাওর): hijol trees standing in the water, a raised
 ## island (kanda) for a homestead, reeds, and far blue hills.
 ## Both: ducks swimming in a small flock.

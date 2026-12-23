@@ -382,7 +382,10 @@ func _choose(id: String, index: int, real: bool, right: bool = true) -> void:
 			await _wait_kind(["steer"])
 			if real:
 				var from: Vector2 = _gesture().get("handle_pos")
-				await drag(from, Vector2(from.x, _bubble_center(index).y))
+				# Down a little first: a letter at the balloon's own height would
+				# otherwise need no move at all, and that is only a touch.
+				var to := Vector2(from.x, _bubble_center(index).y)
+				await trace(PackedVector2Array([from, from + Vector2(0, 40), from + Vector2(0, 80), from.lerp(to, 0.5), to, to]))
 			else:
 				await tap(_bubble_center(index))
 		"train", "nest", "shop":

@@ -72,7 +72,82 @@ Renders of each building:
 
 ![My Village, mini-games and runs](before_after_places.jpg)
 
-@@PERF@@
+## Cost compared with P1-A
+
+Same PC (RTX 3060 Ti, Compatibility renderer, 1600x900, vsync off), same seed,
+frame and camera, one run at a time, 240 frames each
+(`tests/perf_profile.tscn`). "Before" is `main` after PR #62. Differences of
+0.1 to 0.3 ms come and go between runs of the same build.
+
+Short answer: draw calls and frame time stay where P1-A left them, triangles
+go up. Home uses 6 fewer draw calls but has 20 % more triangles on Low and
+48 % more on Medium and High (the shadow draws them a second time there); My
+Village has 25 to 36 % more. This PC does not feel it. Whether a 2 GB phone
+does has to be measured on one.
+
+#### Low
+
+| Scene | Draw calls | Triangles (k) | Frame ms | CPU ms | GPU ms | Textures MB |
+|---|---|---|---|---|---|---|
+| Living village home | 151 → 145 | 92 → 110 | 1.7 → 1.6 | 0.8 → 0.7 | 0.52 → 0.50 | 36 → 36 |
+| Map alone | 134 → 134 | 30 → 30 | 1.4 → 1.4 | 0.5 → 0.5 | 0.12 → 0.12 | 44 → 45 |
+| My Village | 150 → 151 | 58 → 72 | 1.7 → 1.8 | 0.8 → 0.8 | 0.58 → 0.58 | 37 → 38 |
+| Fishing | 80 → 81 | 29 → 32 | 1.3 → 1.3 | 0.5 → 0.5 | 0.31 → 0.33 | 39 → 39 |
+| Treasure | 113 → 114 | 40 → 42 | 1.4 → 1.4 | 0.6 → 0.6 | 0.36 → 0.36 | 39 → 39 |
+| Train | 51 → 50 | 21 → 26 | 0.9 → 0.9 | 0.4 → 0.4 | 0.29 → 0.29 | 39 → 39 |
+| Run | 195 → 195 | 67 → 68 | 2.5 → 2.5 | 1.3 → 1.3 | 0.67 → 0.80 | 72 → 73 |
+| Bicycle | 222 → 222 | 80 → 80 | 2.8 → 2.4 | 1.4 → 1.2 | 0.68 → 0.65 | 64 → 64 |
+| Car | 209 → 209 | 95 → 95 | 3.4 → 2.5 | 1.7 → 1.3 | 0.75 → 0.67 | 64 → 65 |
+| Boat | 202 → 202 | 69 → 73 | 2.5 → 2.5 | 1.2 → 1.2 | 0.76 → 0.75 | 65 → 66 |
+| Airplane | 168 → 168 | 60 → 60 | 2.0 → 2.0 | 1.1 → 1.1 | 0.64 → 0.63 | 65 → 66 |
+| Map opened from home | 135 → 135 | 30 → 30 | 1.5 → 1.5 | 0.5 → 0.5 | 0.30 → 0.25 | 80 → 81 |
+| Mission opened from home | 145 → 146 | 19 → 20 | 2.3 → 2.2 | 0.8 → 0.8 | 0.66 → 0.79 | 84 → 85 |
+| Fishing inside a mission | 96 → 98 | 34 → 38 | 2.4 → 2.3 | 0.8 → 0.8 | 0.67 → 0.69 | 88 → 89 |
+
+#### Medium
+
+| Scene | Draw calls | Triangles (k) | Frame ms | CPU ms | GPU ms | Textures MB |
+|---|---|---|---|---|---|---|
+| Living village home | 175 → 169 | 126 → 187 | 1.7 → 1.7 | 0.9 → 0.9 | 0.95 → 1.02 | 98 → 98 |
+| Map alone | 134 → 134 | 30 → 30 | 1.4 → 1.4 | 0.5 → 0.5 | 0.11 → 0.11 | 44 → 45 |
+| My Village | 197 → 199 | 127 → 173 | 2.0 → 2.0 | 1.0 → 1.0 | 0.94 → 0.94 | 62 → 62 |
+| Fishing | 98 → 100 | 59 → 65 | 1.5 → 1.6 | 0.7 → 0.7 | 0.69 → 0.67 | 82 → 82 |
+| Treasure | 157 → 159 | 82 → 85 | 1.6 → 1.6 | 0.8 → 0.8 | 0.64 → 0.63 | 82 → 82 |
+| Train | 58 → 56 | 37 → 49 | 1.1 → 1.1 | 0.5 → 0.5 | 0.50 → 0.51 | 82 → 82 |
+| Run | 250 → 250 | 119 → 122 | 3.2 → 3.1 | 1.6 → 1.6 | 0.94 → 0.94 | 73 → 74 |
+| Bicycle | 230 → 230 | 108 → 108 | 2.5 → 2.5 | 1.2 → 1.2 | 0.71 → 0.74 | 65 → 65 |
+| Car | 242 → 242 | 145 → 145 | 2.8 → 2.8 | 1.4 → 1.4 | 0.77 → 0.83 | 65 → 66 |
+| Boat | 233 → 233 | 111 → 116 | 2.9 → 2.9 | 1.5 → 1.5 | 0.85 → 0.93 | 66 → 66 |
+| Airplane | 239 → 240 | 103 → 106 | 2.6 → 2.5 | 1.4 → 1.4 | 0.78 → 0.73 | 66 → 66 |
+| Map opened from home | 135 → 135 | 30 → 30 | 1.5 → 1.5 | 0.5 → 0.5 | 0.26 → 0.18 | 147 → 148 |
+| Mission opened from home | 154 → 156 | 29 → 31 | 2.5 → 2.5 | 0.9 → 0.9 | 0.86 → 0.87 | 151 → 151 |
+| Fishing inside a mission | 123 → 127 | 74 → 83 | 2.9 → 2.8 | 1.2 → 1.1 | 1.42 → 1.42 | 198 → 198 |
+
+#### High
+
+| Scene | Draw calls | Triangles (k) | Frame ms | CPU ms | GPU ms | Textures MB |
+|---|---|---|---|---|---|---|
+| Living village home | 175 → 169 | 126 → 187 | 1.7 → 1.8 | 0.9 → 0.9 | 0.93 → 1.01 | 98 → 98 |
+| Map alone | 134 → 134 | 30 → 30 | 1.4 → 1.4 | 0.5 → 0.5 | 0.11 → 0.11 | 44 → 45 |
+| My Village | 197 → 199 | 127 → 173 | 1.9 → 2.0 | 1.0 → 1.0 | 0.93 → 0.94 | 62 → 62 |
+| Fishing | 98 → 100 | 59 → 65 | 1.5 → 1.5 | 0.7 → 0.7 | 0.68 → 0.67 | 82 → 82 |
+| Treasure | 157 → 159 | 82 → 85 | 1.6 → 1.6 | 0.8 → 0.8 | 0.64 → 0.63 | 82 → 82 |
+| Train | 58 → 56 | 37 → 49 | 1.1 → 1.1 | 0.5 → 0.5 | 0.50 → 0.50 | 82 → 82 |
+| Run | 303 → 307 | 320 → 334 | 3.5 → 3.5 | 1.9 → 1.9 | 1.38 → 1.38 | 75 → 76 |
+| Bicycle | 245 → 245 | 231 → 231 | 2.7 → 2.7 | 1.3 → 1.3 | 0.84 → 0.84 | 67 → 67 |
+| Car | 297 → 296 | 264 → 265 | 3.0 → 3.0 | 1.6 → 1.6 | 0.91 → 0.91 | 67 → 68 |
+| Boat | 288 → 288 | 179 → 196 | 3.5 → 3.3 | 1.8 → 1.7 | 1.11 → 1.06 | 68 → 68 |
+| Airplane | 316 → 323 | 331 → 342 | 3.2 → 3.3 | 1.9 → 1.9 | 1.78 → 1.78 | 68 → 68 |
+| Map opened from home | 135 → 135 | 30 → 30 | 1.5 → 1.5 | 0.5 → 0.5 | 0.24 → 0.15 | 149 → 150 |
+| Mission opened from home | 154 → 156 | 29 → 31 | 2.5 → 2.5 | 0.9 → 0.9 | 0.86 → 0.86 | 152 → 153 |
+| Fishing inside a mission | 123 → 127 | 74 → 83 | 2.8 → 3.0 | 1.1 → 1.2 | 1.41 → 1.41 | 200 → 200 |
+
+- **My Village opens a little later** the first time: about 80 → 125 ms on this
+  PC (more vertices to join). Nothing later in the page is slower.
+- **Memory:** one new texture, 0.7 MB on every level.
+- **Export size:** the packed game files grew by 3.4 MB (39.8 → 43.2 MB; the
+  owner's new voice files, 3.8 MB, not counted). The raw downloads (170 MB)
+  and the `.blend` files are not in the export (checked in the packed file).
 
 ## Sources and licenses
 
