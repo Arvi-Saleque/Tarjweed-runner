@@ -50,6 +50,23 @@ lighter models, soft round shadows, 30 steps a second at most.
 
 ![Home on Low](home_low.jpg)
 
+## After the owner's review
+
+![Cow, cat and goat](polish.jpg)
+
+- **Cow and calf:** round ribs and rump instead of a box, the hump and the fold
+  under the neck of a country cow, soft ears, nostrils and a mouth; the tail
+  swings and flicks at flies.
+- **Cat:** large green eyes, pink nose, white muzzle, whiskers, soft stripes; the
+  tail has four joints and moves in a slow wave.
+- **Goat and kid:** round belly, fuller shoulders and thighs that run softly into
+  the legs, drooping ears.
+- **Place:** two rice plots nearest the path became a meadow, where the cow and
+  the calf graze, away from the stalls.
+- **Behaviour:** two that stand near each other turn and look at each other for a
+  while; one may halt on its way; each has its own pace; nobody walks to a place
+  that is taken, and whoever stands too close steps aside.
+
 ## How it works
 
 - `tools/blender/animals/` (`rig.py`, `species.py`, `build_animals.py`) takes the

@@ -76,6 +76,7 @@ var t: float = 0.0
 ## Low moves them 30 times a second at most, however fast the screen is.
 var _pace: float = 0.030 if GraphicsSettings.get_level() == "low" else 0.0
 var _owed: float = 0.0
+var _turn: int = 0
 
 
 ## Mesh, material and clips of a kind, loaded once.
@@ -104,8 +105,9 @@ static func model(kind: String) -> Dictionary:
 ## Puts an animal in the world. more: whatever its way of life needs (see below).
 func add(kind: String, at: Vector3, life: String, more: Dictionary = {}) -> Dictionary:
 	var one := {"kind": kind, "pos": at, "home": at, "yaw": _rng.randf() * TAU, "size": 1.0, "do": life, "clip": "", "time": 0.0,
-		"from": -1, "melt": 1.0, "wait": _rng.randf_range(0.5, 4.0), "going": false, "pitch": 0.0, "roll": 0.0, "speed": 1.0, "index": 0}
+		"from": -1, "melt": 1.0, "tempo": _rng.randf_range(0.88, 1.10), "near": float(SHADOW.get(kind, 0.0)) * 0.42, "wait": _rng.randf_range(0.5, 4.0), "going": false, "pitch": 0.0, "roll": 0.0, "speed": 1.0, "index": 0}
 	one.merge(more, true)
+	one["near"] = float(one["near"]) * float(one["size"])
 	one["all"] = model(kind)["clips"]
 	one["live"] = Callable(self, "_" + life)
 	if not _herds.has(kind):
@@ -194,12 +196,13 @@ func _step(delta: float) -> void:
 	t += delta
 	for one in list:
 		(one["live"] as Callable).call(one, delta)
+	_make_room(delta)
 	# One write per kind: 12 numbers of place, 4 of tint, 4 for the picture rows.
 	for herd: Dictionary in _herds.values():
 		var buffer: PackedFloat32Array = herd["buffer"]
 		var o := 0
 		for one: Dictionary in herd["all"]:
-			var time: float = one["time"] + delta * float(one["speed"])
+			var time: float = one["time"] + delta * float(one["speed"]) * float(one["tempo"])
 			one["time"] = time
 			var first: float = one["row"]
 			var rows: float = one["rows"]
@@ -267,7 +270,7 @@ func _walk(one: Dictionary, to: Vector3, delta: float, hurry: float = 1.0) -> bo
 	play(one, "walk")
 	one["speed"] = hurry
 	_turn_to(one, to, delta, 5.0)
-	var step := float(one["all"]["walk"][2]) * float(one["size"]) * hurry * delta
+	var step := float(one["all"]["walk"][2]) * float(one["size"]) * float(one["tempo"]) * hurry * delta
 	# Forward, not sideways: it curves round as it turns.
 	var ahead := Vector3(sin(one["yaw"]), 0.0, cos(one["yaw"]))
 	one["pos"] = pos + (ahead.lerp(way.normalized(), 0.35)).normalized() * minf(step, way.length())
@@ -286,13 +289,25 @@ func _stay(one: Dictionary, delta: float) -> void:
 ## round: how far from home it goes. spots: where it may stand (else anywhere in the round).
 func _roam(one: Dictionary, delta: float) -> void:
 	if one["going"]:
+		# It halts on the way now and then, as if it had heard something.
+		if _rng.randf() < 0.05 * delta:
+			one["going"] = false
+			one["speed"] = 1.0
+			play(one, "idle")
+			one["wait"] = _rng.randf_range(1.0, 2.5)
+			return
 		if _walk(one, one["to"], delta):
 			one["going"] = false
 			play(one, "eat" if _rng.randf() < float(one.get("hungry", 0.6)) else "idle")
 			one["wait"] = clip_length(one) * float(_rng.randi_range(1, 2))
 		return
 	one["wait"] = float(one["wait"]) - delta
+	if one.has("friend"):
+		_turn_to(one, one["friend"]["pos"], delta, 1.6)
 	if float(one["wait"]) > 0.0:
+		return
+	one.erase("friend")
+	if _rng.randf() < 0.3 and _greet(one):
 		return
 	var other: Array = one.get("clips", [])
 	if not other.is_empty() and _rng.randf() < 0.35:
@@ -302,7 +317,47 @@ func _roam(one: Dictionary, delta: float) -> void:
 	var reach: float = one.get("round", 1.5)
 	var a := _rng.randf() * TAU
 	one["to"] = (one["spots"] as Array).pick_random() if one.has("spots") else (one["home"] as Vector3) + Vector3(cos(a), 0, sin(a)) * reach * sqrt(_rng.randf())
-	one["going"] = true
+	one["going"] = _is_free(one, one["to"])
+
+
+## Two that stand near each other turn, look at each other for a while, and go on.
+func _greet(one: Dictionary) -> bool:
+	for other in list:
+		if other != one and other["do"] in ["roam", "stay"] and not other["going"] and (other["pos"] as Vector3).distance_to(one["pos"]) < 4.0:
+			for pair: Array in [[one, other], [other, one]]:
+				if pair[0]["do"] == "roam":
+					pair[0]["friend"] = pair[1]
+					play(pair[0], "idle")
+					pair[0]["wait"] = _rng.randf_range(2.5, 4.5)
+			return true
+	return false
+
+
+func _is_free(one: Dictionary, spot: Vector3) -> bool:
+	for other in list:
+		if other != one and float(other["near"]) > 0.0 and (other["pos"] as Vector3).distance_to(spot) < float(one["near"]) + float(other["near"]):
+			return false
+	return true
+
+
+## Nobody stands in anybody: each frame one of them looks round and steps aside.
+func _make_room(delta: float) -> void:
+	if list.is_empty():
+		return
+	_turn = (_turn + 1) % list.size()
+	var one := list[_turn]
+	if float(one["near"]) <= 0.0 or one["do"] == "stay" or one.get("wet", false) or (one["do"] == "perch" and one["going"]):
+		return
+	var pos: Vector3 = one["pos"]
+	for other in list:
+		if other == one or float(other["near"]) <= 0.0 or absf((other["pos"] as Vector3).y - pos.y) > 0.5:
+			continue
+		var gap := pos - (other["pos"] as Vector3)
+		gap.y = 0.0
+		var short := float(one["near"]) + float(other["near"]) - gap.length()
+		if short > 0.0:
+			pos += (gap.normalized() if gap.length() > 0.01 else Vector3.RIGHT) * minf(short, delta * float(list.size()) * 0.5)
+	one["pos"] = pos
 
 
 ## who: the animal in front. gap: how far behind. On the water it swims, on land it runs after.

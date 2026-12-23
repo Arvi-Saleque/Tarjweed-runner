@@ -108,6 +108,11 @@ def recolour(p, paint):
         c = sum((V(p.v[a]) for a in f), V((0, 0, 0))) / 3; p.col[i] = [tuple(paint(c, q)) for q in p.col[i]]
 
 
+def corners(p, paint):
+    """Like recolour, but at every corner, so that the colours run into each other."""
+    p.col = [[tuple(paint(V(p.v[i]), q)) for i, q in zip(f, c)] for f, c in zip(p.f, p.col)]
+
+
 def rounder(p):
     """One step of subdivision for the coarse ones."""
     bm = bmesh.new(); vs = [bm.verts.new(v) for v in p.v]; bm.verts.ensure_lookup_table(); lay = bm.loops.layers.float_color.new('c'); luv = bm.loops.layers.uv.new('u')
@@ -130,19 +135,45 @@ def ball(at, r, colour, seg=8, rings=5):
     return p
 
 
+def ear(at, way, wide, colour, inner):
+    """A soft leaf-shaped ear from `at` along `way`, paler inside (the front)."""
+    p = Piece(); at, way = V(at), V(way); up = V((0, -.25, 1)).normalized(); side = way.cross(up).normalized(); up = side.cross(way).normalized() * wide; pts = [at, at + way * .35 + up, at + way * .75 + up * .7, at + way, at + way * .75 - up * .7, at + way * .35 - up]
+    for off, c, flip in ((V((0, .012, 0)), colour, 1), (V((0, -.004, 0)), inner, -1)):
+        n = len(p.v); m = at + way * .5 + off + V((0, .02, 0)); p.v += [tuple(q + off) for q in pts] + [tuple(m)]
+        for i in range(6): a, b = n + i, n + (i + 1) % 6; p.f.append((a, b, n + 6)[::flip * (1 if way.x > 0 else -1)]); p.col.append([colour if i in (0, 5) and flip < 0 else c] * 3); p.uv.append([(0, 0)] * 3)
+    return p
+
+
 def on_skin(p, at, r):
     """The eye sits a little sunk into the head at this height and depth."""
     from mathutils.bvhtree import BVHTree
     hit = BVHTree.FromPolygons(p.v, p.f).ray_cast(V((abs(at[0]) + .5, at[1], at[2])), V((-1, 0, 0)))[0]; return V((hit.x - r * .38 if hit and hit.x > 0 else at[0], at[1], at[2]))
 
 
-def eyes(at, r, out=.72, colour=(.07, .05, .05), ring=None, low=False):
+def spread(old, w, new):
+    """Bone shares for a re-shaped mesh: mixed from the four nearest old points, the two strongest kept."""
+    from mathutils.kdtree import KDTree
+    t = KDTree(len(old)); out = []
+    for i, v in enumerate(old): t.insert(v, i)
+    t.balance()
+    for v in new:
+        s = {}
+        for _, i, d in t.find_n(v, 4):
+            q = 1 / (d * d + 1e-6)
+            for b, k in ((w[i][0], w[i][2]), (w[i][1], 1 - w[i][2])): s[b] = s.get(b, 0) + q * k
+        a = sorted(s.items(), key=lambda x: -x[1])[:2]; a += a[:1] * (2 - len(a)); out.append((a[0][0], a[1][0], 1.0 if a[0][0] == a[1][0] else a[0][1] / (a[0][1] + a[1][1])))
+    return out
+
+
+def eyes(at, r, out=.72, colour=(.07, .05, .05), ring=None, low=False, iris=None, flat=1.0):
     """Two big dark eyes with a spark of light; at = the right one (x > 0). out: how far they look sideways."""
-    p = Piece(); s, n = (6, 4) if low else (8, 5)
+    p = Piece(); s, n = (6, 4) if low else (8, 5); R = V((r, r * flat, r))   # flat: eyes that look forward lie in the face
     for x in (1, -1):
         c = V((at[0] * x, at[1], at[2])); look = V((out * x, -math.sqrt(1 - out * out), 0))
         if ring: p.add(ball(c - look * r * .50, r * 1.30, ring, s, n))
-        p.add(ball(c, r, colour, s, n)); p.add(ball(c + look * r * .80 + V((r * .05, 0, r * .42)), r * .30, (1.6, 1.6, 1.6), 5, 3))
+        if iris: p.add(ball(c, R, iris, s, n)); p.add(ball(c + look * r * .30 * flat, V((r * .56, r * .82 * flat, r * .82)), colour, s, n))
+        else: p.add(ball(c, R, colour, s, n))
+        p.add(ball(c + look * r * .84 * flat + V((r * .12, 0, r * .36)), V((r, r * flat, r)) * .28, (1.6, 1.6, 1.6), 5, 3))
     return p
 
 
@@ -151,14 +182,14 @@ def eyes(at, r, out=.72, colour=(.07, .05, .05), ring=None, low=False):
 class Rig:
     def __init__(self, bones): self.b = [(n, q, V(h), V(t), r) for n, q, h, t, r in bones]; self.names = [b[0] for b in self.b]; self.at = {b[0]: b[2] for b in self.b}; self.tail = {b[0]: b[3] for b in self.b}
 
-    def weights(self, pts, rigid=()):
+    def weights(self, pts, hard=5):
         """Two bones for each point: the nearest, measured in the bone's own thickness."""
         out = []
         for i, q in enumerate(pts):
             q = V(q); s = []
             for k, (n, _, h, t, r) in enumerate(self.b):
                 if r <= 0: continue
-                d = t - h; u = max(0, min(1, (q - h).dot(d) / max(d.length_squared, 1e-9))); s.append(((max(1e-4, (q - h - d * u).length) / r) ** -5, k))
+                d = t - h; u = max(0, min(1, (q - h).dot(d) / max(d.length_squared, 1e-9))); s.append(((max(1e-4, (q - h - d * u).length) / r) ** -hard, k))
             s.sort(reverse=True); (a, i0), (b, i1) = s[0], s[1] if len(s) > 1 else (0, s[0][1]); out.append((i0, i1, a / (a + b)))
         return out
 

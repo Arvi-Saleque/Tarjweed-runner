@@ -27,14 +27,17 @@ def wings(w):
     return out
 
 
-def finish(s, low):
+def finish(s, low, top):
     """The model of one species in model units: piece, weights, picture."""
     p, picture, _, new = K.load(os.path.join(SRC, s["src"] + ".glb"), s.get("painted", False)); drop_new(new); K.fit(p); K.weld(p); R = s["rig"]
     if s.get("crop"): K.drop(p, s["crop"])
     if s.get("paint"): K.recolour(p, s["paint"])
     if s.get("tint"): K.recolour(p, lambda c, q: [a * b for a, b in zip(q, s["tint"])])
-    if s.get("round") and not low: K.rounder(p)
-    w = R.weights(p.v); hi = R.names.index("head") if "head" in R.names else -1; big = s.get("head", 1); thick = s.get("legs", 1); at = R.at.get("head"); legs = [i for i, n in enumerate(R.names) if n[:3] == "leg" or n[:2] in ("fl", "fr", "bl", "br")]
+    if s.get("round"): K.rounder(p)
+    if s.get("shape"): p.v = [tuple(s["shape"](V(q))) for q in p.v]
+    if s.get("late"): K.corners(p, s["late"])
+    if len(p.f) > top: p = thin(p, [(0, 0, 1)] * len(p.v), [[0] * 3 for _ in p.f], top / len(p.f))[0]
+    w = R.weights(p.v, s.get("hard", 5)); hi = R.names.index("head") if "head" in R.names else -1; big = s.get("head", 1); thick = s.get("legs", 1); at = R.at.get("head"); legs = [i for i, n in enumerate(R.names) if n[:3] == "leg" or n[:2] in ("fl", "fr", "bl", "br")]
     for i, q in enumerate(p.v):
         a, b, k = w[i]; q = V(q); h = k * (a == hi) + (1 - k) * (b == hi); h = K.smooth(.15, .95, h)
         if h: q += (q - at) * (big - 1) * h
@@ -43,7 +46,9 @@ def finish(s, low):
         p.v[i] = tuple(q)
     flag = [[0] * 3 for _ in p.f]
     if s.get("eye"):
-        (x, y, z), r = s["eye"]; e = at + (V((x, y, z)) - at) * big; e = K.on_skin(p, e, r * big); R.eye = V((0, e.y, e.z)); q = K.eyes(e, r * big, s.get("eye_out", .72), ring=s.get("eye_ring"), low=low); w += [(R.names.index("eyes"),) * 2 + (1,)] * len(q.v); flag += [[1] * 3 for _ in q.f]; p.add(q)
+        (x, y, z), r = s["eye"]; e = at + (V((x, y, z)) - at) * big; e = e if s.get("flat") else K.on_skin(p, e, r * big); R.eye = V((0, e.y, e.z)); q = K.eyes(e, r * big, s.get("eye_out", .72), ring=s.get("eye_ring"), low=low, iris=s.get("iris"), flat=s.get("flat", 1.0)); w += [(R.names.index("eyes"),) * 2 + (1,)] * len(q.v); flag += [[1] * 3 for _ in q.f]; p.add(q)
+    if s.get("extra"):   # nose, whiskers, ears: they go with the head
+        for bone, q in s["extra"](at, big): w += [(R.names.index(bone),) * 2 + (1,)] * len(q.v); flag += [[1] * 3 for _ in q.f]; p.add(q)
     if s.get("wing"):
         q = wings(s["wing"]); W = s["wing"]
         for v in q.v: n = "l" if v[0] > 0 else "r"; k = K.smooth(.36, .60, (abs(v[0]) - W["at"][0]) / W["span"]); w.append((R.names.index("wing_" + n), R.names.index("tip_" + n), 1 - k))
@@ -109,21 +114,35 @@ def cow(low, calf=False):
     lo0 = {tuple(round(c, 3) for c in v): i for i, v in enumerate(p.v)}; N = K.fit(p); new_i = K.weld(p); wt = [None] * len(p.v)
     for i, j in enumerate(new_i): wt[j] = vg[i]
     used = sorted({n for q in wt for _, n in q}, key=names.index); idx = {n: i for i, n in enumerate(used)}; w = [(idx[a[1]], idx[b[1]], a[0] / (a[0] + b[0])) if a[1] != b[1] else (idx[a[1]], idx[a[1]], 1) for a, b in wt]
-    red = calf; K.recolour(p, lambda c, q: (.30, .24, .20) if c.z < .10 else ((.99, .80, .72) if c.y < -.80 and c.z < .74 else ((.97, .93, .86) if q[2] > .30 and c.z < .55 or (q[2] > .3 and c.y < -.6) else ((.68, .42, .24) if not red else (.82, .58, .36)))))
+    coat = (.82, .58, .36) if calf else (.68, .42, .24); white = (.97, .93, .86); K.recolour(p, lambda c, q: (.30, .24, .20) if c.z < .10 else ((.96, .74, .68) if c.y < -.80 and c.z < .74 else (white if q[2] > .30 and c.z < .55 or (q[2] > .3 and c.y < -.6 and abs(c.x) < .075) or (abs(c.x) > .125 and c.z > .875 and c.y < -.5 and q[2] > .2) else coat)))
     H = N @ (arm.matrix_world @ arm.data.bones["Head"].head_local); neck = N @ (arm.matrix_world @ arm.data.bones["Neck2"].head_local); hb = {idx[n] for n in ("Head", "Neck3") if n in idx}
     if calf:
-        horn = lambda c: abs(c.x) > .125 and c.z > .875 and c.y < -.5; K.drop(p, horn)
-    for i, q in enumerate(p.v):
-        a, b, k = w[i]; q = V(q); h = K.smooth(.1, .9, k * (a in hb) + (1 - k) * (b in hb)); q += (q - neck) * ((1.34 if calf else 1.10) - 1) * h
-        if calf and q.y > -.45: q.z += .05 * K.smooth(.55, .30, q.z) * 0
-        p.v[i] = tuple(q)
-    s = 1.34 if calf else 1.10; e = neck + (V((.118, -.72, .855)) - neck) * s; r = (.030 if calf else .027) * s; q = K.eyes(K.on_skin(p, e, r), r, .86, ring=(.42, .24, .14), low=low); w += [(idx["Head"],) * 2 + (1,)] * len(q.v); p.add(q)
+        K.drop(p, lambda c: abs(c.x) > .125 and c.z > .875 and c.y < -.5)
+    K.drop(p, lambda c: abs(c.x) > .128 and .76 < c.z < (.90 if calf else .872) and -.655 < c.y < -.45)   # its small stiff ears make room for soft ones
+    old = list(p.v); K.rounder(p); w = K.spread(old, w, p.v)
+    for i, q in enumerate(p.v):   # a barrel, not a box: round ribs, a deep chest with a fold of skin, the hump of a country cow
+        q = V(q); y = q.y
+        if q.z > .42 and -.42 < y < .84 and names[0] and used[w[i][0]][:4] != "Tail":
+            back = K.smooth(.42, .84, y); m = K.smooth(-.42, -.22, y); hub = .705 - .004 * back; rx = (1 - .38 * back ** 2) * .205 + .035 * math.exp(-((y - .22) / .30) ** 2); rz = (1 - .10 * back ** 2) * .235 - .012 * math.exp(-((y - .15) / .18) ** 2) + .030 * math.exp(-((y - .25) / .30) ** 2); d = V((q.x / rx, 0, (q.z - hub) / rz)); n = d.length
+            if n > .55: t = V((q.x / n, 0, (q.z - hub) / n)); q = q.lerp(V((t.x, y, hub + t.z)), .72 * m * K.smooth(.55, .85, n))
+        if q.z > .84: q.z += (.030 if calf else .085) * math.exp(-((y + .27) / .10) ** 2) * math.exp(-(q.x / .10) ** 2)
+        if y < -.18 and q.z < .66 and abs(q.x) < .10: q.z -= (.02 if calf else .055) * math.exp(-((y + .40) / .13) ** 2) * (1 - (q.x / .10) ** 2)
+        if used[w[i][0]][:4] == "Tail": q.z -= .040 * K.smooth(.78, .88, q.z); q.y -= .012
+        a, b, k = w[i]; h = K.smooth(.1, .9, k * (a in hb) + (1 - k) * (b in hb)); q += (q - neck) * ((1.34 if calf else 1.12) - 1) * h; p.v[i] = tuple(q)
+    if len(p.f) > (1300 if calf else 1500) * (.45 if low else 1): p, w, _ = thin(p, w, [[0] * 3 for _ in p.f], (1300 if calf else 1500) * (.45 if low else 1) / len(p.f))
+    s = 1.34 if calf else 1.12; r = (.030 if calf else .028) * s; e = neck + (V((.118, -.72, .855)) - neck) * s; e = K.on_skin(p, e, r); g = lambda x, y, z: neck + (V((x, y, z)) - neck) * s; hd = (idx["Head"],) * 2 + (1,)
+    for q in (K.eyes(e, r, .80, ring=(.35, .20, .12), low=low), *[K.ball(g(.026 * x, -.856, .728), V((.013, .008, .011)) * s, (.45, .24, .22), 5, 3) for x in (1, -1)], *[K.ear(g(.105 * x, -.585, .885), V((.17 * x, .03, -.045)) * s, .052 * s, coat, (.93, .68, .60)) for x in (1, -1)], K.ball(g(0, -.856, .682), V((.040, .010, .005)) * s, (.62, .38, .34), 6, 3)):
+        w += [hd] * len(q.v); p.add(q)
     sc = bpy.context.scene; clips = {}; rest = {n: (N @ arm.matrix_world @ arm.data.bones[n].matrix_local) for n in used}
     for name, act, step in (("idle", "Idle", 1.6), ("look", "Idle_2", 1.6), ("eat", "Eating", 1.6), ("walk", "Walk", 1.6)):
         ac = bpy.data.actions[act]; arm.animation_data_create(); arm.animation_data.action = ac
         if hasattr(arm.animation_data, "action_slot") and ac.slots: arm.animation_data.action_slot = ac.slots[0]
         n = int(round(ac.frame_range[1] / step)); fr = []
         for i in range(n): t = ac.frame_range[1] * i / n; sc.frame_set(int(t), subframe=t % 1); bpy.context.view_layer.update(); a = arm.evaluated_get(bpy.context.evaluated_depsgraph_get()); fr.append({b: N @ a.matrix_world @ a.pose.bones[b].matrix @ rest[b].inverted() for b in used})
+        tails = [b for b in ("Tail%d" % k for k in range(1, 8)) if b in used]
+        for i, f in enumerate(fr):   # the author's tail hangs still: a lazy swing, and a flick at the flies now and then
+            E = M(); t = i / n; flick = smooth(.52, .58, t) * (1 - smooth(.74, .84, t)) if name != "walk" else 0
+            for k, b in enumerate(tails): at = f[b] @ rest[b].translation; E = E @ M(); E = turn(E @ at, 0, 5 * sin(t * (1 if name == "walk" else 2) - .07 * k) + 13 * flick * sin(6 * t - .09 * k)) @ E; f[b] = E @ f[b]
         clips[name] = (n, (lambda fr, n: lambda t: fr[int(round(t * n)) % n])(fr, n))
     R = Rig([(n, None, rest[n].translation[:], (0, 0, 0), 0) for n in used]); drop_new(new); return p, w, [[0] * 3 for _ in p.f], None, R, clips
 
@@ -136,13 +155,10 @@ HOOF = {"cow": "FF.L", "calf": "FF.L"}
 
 def thin(p, w, flag, share):
     """The Low model: fewer triangles, the weights and paint of the nearest old corner."""
-    from mathutils.kdtree import KDTree
     me = bpy.data.meshes.new('t'); me.from_pydata(p.v, [], p.f); o = bpy.data.objects.new('t', me); bpy.context.scene.collection.objects.link(o); a = me.color_attributes.new('c', 'FLOAT_COLOR', 'CORNER'); u = me.uv_layers.new(name='u')
     for i, (c, q, g) in enumerate(zip(p.col, p.uv, flag)):
         for j in range(3): a.data[i * 3 + j].color = (*c[j], g[j]); u.data[i * 3 + j].uv = q[j]
-    m = o.modifiers.new('d', 'DECIMATE'); m.ratio = share; e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); t = KDTree(len(p.v))
-    for i, v in enumerate(p.v): t.insert(v, i)
-    t.balance(); q = Piece(); q.v = [tuple(v.co) for v in e.vertices]; nw = [w[t.find(v)[1]] for v in q.v]; ca, ua = e.color_attributes['c'].data, e.uv_layers['u'].data; fl = []
+    m = o.modifiers.new('d', 'DECIMATE'); m.ratio = share; e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); q = Piece(); q.v = [tuple(v.co) for v in e.vertices]; nw = K.spread(p.v, w, q.v); ca, ua = e.color_attributes['c'].data, e.uv_layers['u'].data; fl = []
     for l in e.loop_triangles: q.f.append(tuple(l.vertices)); q.col.append([tuple(ca[i].color[:3]) for i in l.loops]); q.uv.append([tuple(ua[i].uv) for i in l.loops]); fl.append([round(ca[i].color[3]) for i in l.loops])
     bpy.data.objects.remove(o); return q, nw, fl
 
@@ -161,13 +177,13 @@ def posed(p, w, g, names): return [tuple(((g[names[a]] @ V(v)) * k + (g[names[b]
 
 
 def make(name, low):
+    top = int({"cow": 1500, "calf": 1300, "duckling": 440, "chick": 440, "sparrow": 700, "butterfly": 260, "fish": 480, "crab": 1300, "monkey": 1050, "cat": 950, "goat": 1100, "kid": 1000}.get(name, 850) * (.45 if low else 1))
     if name in SPECIAL: size, f = SPECIAL[name]; p, w, fl, pic, R, clips = f(low); s = dict(size=size, short=.84 if name == "calf" else None)
-    else: s = A[name]; R = s["rig"]; p, w, fl, pic = finish(s, low); clips = s["clips"]; size = s["size"]
+    else: s = A[name]; R = s["rig"]; p, w, fl, pic = finish(s, low, top); clips = s["clips"]; size = s["size"]
     k = s.get("short")
     if k: S = M.Diagonal((1, k, 1, 1)); Si = S.inverted(); p.v = [(x, y * k, z) for x, y, z in p.v]; clips = {c: (n, (lambda f: lambda t: {b: S @ g @ Si for b, g in f(t).items()})(f)) for c, (n, f) in clips.items()}
     if pic and s.get("light"): a = np.array(pic.pixels[:]).reshape(-1, 4); a[:, :3] = np.minimum(1, a[:, :3] ** s["light"][0] * s["light"][1:]); pic = pic.copy(); pic.pixels = a.ravel()
-    top = {"cow": 1700, "calf": 1500, "duckling": 640, "chick": 640, "sparrow": 900, "butterfly": 260, "fish": 480, "crab": 1300, "monkey": 1300}.get(name, 1050) * (.45 if low else 1)
-    if len(p.f) > top: p, w, fl = thin(p, w, fl, top / len(p.f))
+    if name in ("butterfly", "fish", "crab") and len(p.f) > top: p, w, fl = thin(p, w, fl, top / len(p.f))
     return p, w, fl, pic, R, clips, s
 
 
@@ -233,7 +249,7 @@ if "blend" in args:
     for n in names: blend(n); A = species.ALL()
 for a in args:
     if a.startswith("sheet="): picture(a[6:], [(n, n, {"butterfly": "rest", "fish": "swim"}.get(n, "idle"), 0, 35) for n in names], 6)
-    if a.startswith("close="): picture(a[6:], [(f"{n} {y}", n, {"butterfly": "rest", "fish": "swim"}.get(n, "idle"), 0, y) for n in names for y in (15, 60)], 6, .25)
+    if a.startswith("close="): picture(a[6:], [(f"{n} {y}", n, {"butterfly": "rest", "fish": "swim"}.get(n, "idle"), 0, y) for n in names for y in (0, 25, 60)], 3 if len(names) < 4 else 6, .12)
     if a.startswith("air="): picture(a[4:], [(f"{n} {c} {f}", n, c, f, y) for n in names for c, f in (("fly", 0), ("fly", .3), ("fly", .75), ("glide", 0)) for y in (60, 150)], 8, .35)
     if a.startswith("poses="):
         cells = []

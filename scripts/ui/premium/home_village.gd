@@ -51,7 +51,7 @@ const DOEL_YAW := -1.05
 const HERO_AT := Vector3(3.6, 0.0, 5.4)
 const HERO_SCALE := 1.7
 ## The rice (home_plan.py PADDY): x, z, 0 green, 1 golden, 2 young.
-const PADDY := [[9.6, 0.5, 0], [12.4, 0.2, 1], [15.2, -0.1, 0], [9.9, 2.8, 1], [12.7, 2.5, 2], [15.5, 2.2, 1], [10.4, 5.1, 0], [13.2, 4.8, 1], [16.0, 4.5, 0]]
+const PADDY := [[12.4, 0.2, 1], [15.2, -0.1, 0], [12.7, 2.5, 2], [15.5, 2.2, 1], [10.4, 5.1, 0], [13.2, 4.8, 1], [16.0, 4.5, 0]]
 const WHEEL_AT := Vector3(13.4, 0.0, -9.6)
 const WHEEL_SCALE := 0.62
 
@@ -318,7 +318,7 @@ const TAKEN := [
 	[-10.0, 11.5, 4.2], [-7.4, 8.2, 3.6], [-5.0, 5.4, 3.3], [-2.6, 2.6, 3.0], [-0.8, 0.0, 2.9], [0.9, -2.6, 2.9], [1.9, -5.1, 2.9], [2.9, -7.6, 3.0], [-0.9, -5.7, 2.5], [-2.7, -8.2, 2.5],
 	[7.5, 11.0, 1.3], [6.8, 8.6, 1.3], [6.4, 6.2, 1.3], [7.0, 3.6, 1.3], [7.1, 1.0, 1.3], [7.2, -1.8, 1.4],
 	[-8.6, 3.2, 1.0], [-7.2, 1.0, 1.0], [-5.7, -1.4, 1.0], [-5.0, -4.2, 1.0], [-8.2, -3.0, 3.6],
-	[10.2, -6.3, 5.4], [6.6, -6.0, 2.2], [14.0, -6.3, 3.0], [10.4, 0.6, 1.9], [13.0, 0.2, 2.0], [15.6, 0.0, 2.0], [10.4, 3.0, 1.9], [13.0, 2.6, 2.0], [15.8, 2.4, 2.0], [10.8, 5.2, 1.9], [13.4, 4.9, 2.0], [16.2, 4.6, 2.0],
+	[10.2, -6.3, 5.4], [6.6, -6.0, 2.2], [14.0, -6.3, 3.0], [13.0, 0.2, 2.0], [15.6, 0.0, 2.0], [13.0, 2.6, 2.0], [15.8, 2.4, 2.0], [10.8, 5.2, 1.9], [13.4, 4.9, 2.0], [16.2, 4.6, 2.0],
 	[3.6, 5.4, 0.9], [2.0, 6.3, 0.9],
 ]
 
@@ -351,11 +351,11 @@ func _build_animals() -> void:
 	for i in 2 if low else 4:
 		animals.add("chick", hen["pos"] + Vector3(0.5 - 0.35 * float(i), 0, 0.5), "follow", {"size": k * 0.95, "who": hen, "gap": 0.62 + 0.42 * float(i), "aside": 0.32 * (1.0 if i % 2 == 0 else -1.0), "leads": i == 0})
 	animals.add("rooster", Vector3(-6.2, 0.0, 0.5), "roam", {"size": k, "round": 0.5, "clips": ["crow", "crow", "flap"], "yaw": 0.6})
-	# The goat and her kid on the grass, the cow and her calf by the rice.
+	# The goat and her kid on the grass, the cow and her calf on the meadow by the rice.
 	animals.add("goat", Vector3(-7.7, 0.0, 1.7), "roam", {"size": k, "round": 0.45, "hungry": 0.85, "yaw": 1.2})
 	animals.add("kid", Vector3(-8.5, 0.0, 2.9), "roam", {"size": k, "round": 0.5, "clips": ["jump", "jump", "eat"], "yaw": 2.0})
-	animals.add("cow", Vector3(8.7, 0.0, -1.4), "roam", {"size": k * 0.82, "round": 0.5, "hungry": 0.8, "clips": ["look"], "yaw": -1.0})
-	animals.add("calf", Vector3(7.2, 0.0, 0.5), "roam", {"size": k * 0.85, "round": 0.45, "clips": ["look"], "yaw": -0.5})
+	animals.add("cow", Vector3(9.0, 0.0, 0.5), "roam", {"size": k * 0.82, "round": 0.6, "hungry": 0.8, "clips": ["look"], "yaw": -1.0})
+	animals.add("calf", Vector3(8.3, 0.0, 2.2), "roam", {"size": k * 0.85, "round": 0.4, "clips": ["look"], "yaw": -0.5})
 	animals.add("cat", Vector3(-5.9, 0.36, 4.3), "stay", {"size": k, "clips": ["sit", "sit", "sit", "stretch"], "first": "sit", "yaw": 0.9})
 	# Egrets by the water and in the rice; sparrows on the fence, the ground and the roofs.
 	var egret_spots := [Vector3(3.7, -0.12, -2.3), Vector3(9.9, 0.05, 2.9), Vector3(-2.0, -0.1, -2.4), Vector3(12.6, 0.05, 0.4), Vector3(2.3, 0.0, 2.7)]

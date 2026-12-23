@@ -73,14 +73,14 @@ def dabble(make, even):
 # -- four legs --------------------------------------------------------------
 
 def beast(fl, bl, chest, rump, neck, head, nose, tail, r, stride=.34, graze=(9, 58, 46, 18), wag=1.0, tail_up=0):
-    """fl, bl: hip, knee, foot of the left front and back leg. neck: two points. tail: three points."""
+    """fl, bl: hip, knee, foot of the left front and back leg. neck: two points. tail: any number of points."""
     S = {"fl": (fl, 1, 1), "fr": (fl, -1, 1), "bl": (bl, 1, -1), "br": (bl, -1, -1)}; X = lambda p, x: (p[0] * x, p[1], p[2])
-    B = [("body", None, chest, rump, r[0]), ("neck1", "body", neck[0], neck[1], r[1]), ("neck2", "neck1", neck[1], head, r[1]), ("head", "neck2", head, nose, r[2]), ("eyes", "head", head, head, 0), ("tail1", "body", tail[0], tail[1], r[4]), ("tail2", "tail1", tail[1], tail[2], r[4])]
+    B = [("body", None, chest, rump, r[0]), ("neck1", "body", neck[0], neck[1], r[1]), ("neck2", "neck1", neck[1], head, r[1]), ("head", "neck2", head, nose, r[2]), ("eyes", "head", head, head, 0)] + [(f"tail{i + 1}", f"tail{i}" if i else "body", tail[i], tail[i + 1], r[4]) for i in range(len(tail) - 1)]; T = len(tail) - 1
     for n, (l, x, _) in S.items(): B += [(n + "1", "body", X(l[0], x), X(l[1], x), r[3]), (n + "2", n + "1", X(l[1], x), X(l[2], x), r[3])]
     R = Rig(B); at = R.at; mid = ((V(chest) + V(rump)) / 2)[:]; front = -1 if fl[1][1] <= (fl[0][1] + fl[2][1]) / 2 else 1
 
     def make(body=(0, 0, 0), about=None, move=(0, 0, 0), puff=0, neck_=((0, 0, 0), (0, 0, 0)), head_=(0, 0, 0), tail_=((0, 0, 0), (0, 0, 0)), feet=None, blink=0, arm=None):
-        L = {"body": turn(about or mid, *body, move=move, size=(1 + puff, 1, 1 + puff)), "neck1": turn(at["neck1"], *neck_[0]), "neck2": turn(at["neck2"], *neck_[1]), "head": turn(at["head"], *head_), "tail1": turn(at["tail1"], *tail_[0]), "tail2": turn(at["tail2"], *tail_[1])}
+        L = {"body": turn(about or mid, *body, move=move, size=(1 + puff, 1, 1 + puff)), "neck1": turn(at["neck1"], *neck_[0]), "neck2": turn(at["neck2"], *neck_[1]), "head": turn(at["head"], *head_), **{f"tail{i + 1}": turn(at[f"tail{i + 1}"], *(tail_[i] if len(tail_) == T else [v * 2 / T for v in tail_[0 if i < T / 2 else 1]])) for i in range(T)}}
         L["eyes"] = turn(R.eye, size=(1, 1, max(.06, 1 - blink))); g = L["body"]; F = {}
         for n, (l, x, fr) in S.items():
             d = (feet or {}).get(n, (0, 0)); h, k, t = (X(q, x) for q in l); F[n + "1"], F[n + "2"] = leg(g, h, k, t, (t[0], t[1] + d[0], t[2] + d[1]), knee_side(l))
@@ -91,6 +91,11 @@ def beast(fl, bl, chest, rump, neck, head, nose, tail, r, stride=.34, graze=(9, 
     def blinks(f, *t): return max(keys(f, (0, 0), (a, 0), (a + .02, 1), (a + .05, 0), (1, 0)) for a in t)
 
     def swish(f, k=1.0): a = wag * k * (14 * sin(f) + 22 * sin(3 * f) * smooth(.45, .55, f) * (1 - smooth(.80, .95, f))); return ((tail_up, 0, a * .6), (0, 0, a))
+
+    def wave(f, lift=0, k=1.0):
+        """A cat's tail: a slow wave that runs up to the tip, which curls."""
+        return [(lift if i == 0 else 6 * sin(f - .12 * i), 9 * k * sin(2 * f - .16 * i) * (.5 + .3 * i), 0) for i in range(T)]
+    make.wave = wave
 
     def idle(f):
         look = keys(f, (0, 0), (.12, 0), (.22, 26), (.45, 26), (.56, -18), (.74, -18), (.86, 0), (1, 0)); return make(puff=.012 * sin(2 * f), neck_=((1.5 * sin(f), 0, look * .3), (0, 0, look * .3)), head_=(3 * sin(2 * f), look * .12, look * .5), tail_=swish(f), blink=blinks(f, .18, .50, .9))
@@ -107,6 +112,13 @@ def beast(fl, bl, chest, rump, neck, head, nose, tail, r, stride=.34, graze=(9, 
         c = smooth(0, .18, f) * (1 - smooth(.18, .30, f)) + smooth(.62, .74, f) * (1 - smooth(.74, .98, f)); u = math.sin(math.pi * max(0, min(1, (f - .24) / .42))); t = u * .30; q = (.10 * u, t * .9)
         return make((-13 * u * math.cos(math.pi * max(0, min(1, (f - .24) / .42))), 0, 0), move=(0, 0, t - .10 * c), neck_=((-8 * u, 0, 0), (0, 0, 0)), head_=(6 * u, 0, 0), tail_=((-30 * u, 0, 0), (-20 * u, 0, 0)), feet={"fl": q, "fr": q, "bl": (.12 * u, t), "br": (.12 * u, t)})
     return R, {"idle": (60, idle), "walk": (16, walk), "eat": (60, eat), "jump": (22, jump)}, make, swish, blinks
+
+
+def tail_on(R, g, turns):
+    """Another tail for a finished pose."""
+    g = dict(g); q = g["body"]
+    for i, a in enumerate(turns): n = f"tail{i + 1}"; q = g[n] = q @ turn(R.at[n], *a)
+    return g
 
 
 def knee_side(l):
@@ -143,15 +155,41 @@ def ALL():
     W = dict(at=(.12, -.10, .60), span=.86, colour=(.62, .67, .73), tip=(.20, .22, .26)); R, C, mk, ev = bird((.09, -.05, .32), (.09, -.07, .02), (0, -.12, .52), (0, .22, .44), [(0, -.20, .64)], (0, -.32, .89), (0, -.55, .87), (0, .56, .28), (.18, .11, .11, .035), W, .8, (30, 55, 30)); add("seagull", "seagull", .62, R, C, wing=W, eye=((.068, -.365, .945), .021), head=1.10, legs=1.2, paint=lambda c, q: (1.0, .60, .20) if q[0] > .7 and q[2] < .75 and q[1] < .8 else q)
     # Four legs.
     goat = dict(fl=((.09, -.10, .44), (.09, -.085, .22), (.09, -.10, .02)), bl=((.09, .42, .50), (.09, .485, .24), (.09, .44, .02)), chest=(0, -.14, .53), rump=(0, .38, .54), neck=[(0, -.22, .60), (0, -.31, .74)], head=(0, -.355, .87), nose=(0, -.52, .80), tail=[(0, .49, .62), (0, .53, .63), (0, .56, .64)], r=(.17, .085, .10, .048, .03))
-    R, C, *_ = beast(**goat, stride=.30, graze=(9, 66, 46, -44), wag=1.6); add("goat", "goat", .92, R, C, painted=True, light=(.86, 1.05, 1.0, .97), eye=((.062, -.405, .885), .022), head=1.18, eye_ring=(.30, .22, .18))
-    R, C, *_ = beast(**goat, stride=.34, graze=(9, 66, 46, -44), wag=2.2); add("kid", "goat", .56, R, C, painted=True, eye=((.062, -.405, .885), .026), head=1.46, legs=1.12, short=.82, light=(.42, 1.0, .80, .58), crop=lambda c: c.z > .905 and c.y > -.385 and abs(c.x) < .075, eye_ring=(.30, .22, .18))
-    R, C, mk, sw, bl = beast(fl=((.055, -.13, .40), (.055, -.125, .20), (.055, -.16, .02)), bl=((.06, .33, .42), (.06, .385, .17), (.06, .31, .02)), chest=(0, -.24, .43), rump=(0, .32, .44), neck=[(0, -.36, .52), (0, -.41, .54)], head=(0, -.45, .565), nose=(0, -.58, .54), tail=[(0, .46, .55), (0, .55, .72), (0, .55, .98)], r=(.14, .09, .11, .05, .04), stride=.26, graze=(14, 26, 20, -12), wag=1.0)
+    def flesh(q):   # round ribs, shoulders and thighs that run softly into the legs
+        x = abs(q.x); k = 1 + .22 * math.exp(-((q.y - .12) / .24) ** 2) * smooth(.36, .46, q.z) + .10 * math.exp(-((q.z - .40) / .10) ** 2) * (math.exp(-((q.y + .10) / .10) ** 2) + math.exp(-((q.y - .43) / .10) ** 2))
+        return V((q.x * k, q.y, q.z - .030 * math.exp(-((q.y - .12) / .20) ** 2) * (1 - smooth(.38, .50, q.z)) * smooth(.33, .37, q.z)))
 
-    def sit(f, mk=mk, bl=bl): look = keys(f, (0, 0), (.15, 0), (.24, 30), (.42, 30), (.55, -24), (.72, -24), (.84, 0), (1, 0)); q = 12 * sin(f) + 10 * sin(2 * f); return mk((-33, 0, 0), about=(0, .30, .22), move=(0, .02, -.085), neck_=((14, 0, look * .3), (8, 0, look * .2)), head_=(10 + 3 * sin(2 * f), look * .15, look * .5), tail_=((72, 0, q), (-18, 0, q)), feet={"fl": (.10, 0), "fr": (.10, 0), "bl": (-.10, 0), "br": (-.10, 0)}, blink=bl(f, .2, .48, .52, .9))
+    def droop(at, big, colour=(.32, .24, .20)): return [("head", ear(at + (V((.052 * x, -.375, .900)) - at) * big, V((.085 * x, .012, -.075)) * big, .024 * big, colour, (.80, .58, .52))) for x in (1, -1)]
+    R, C, *_ = beast(**goat, stride=.30, graze=(9, 66, 46, -44), wag=1.6); add("goat", "goat", .92, R, C, painted=True, round=True, hard=3.4, shape=flesh, extra=droop, light=(.80, 1.08, 1.0, .95), eye=((.062, -.405, .885), .022), head=1.18, eye_ring=(.30, .22, .18))
+    R, C, *_ = beast(**goat, stride=.34, graze=(9, 66, 46, -44), wag=2.2); add("kid", "goat", .56, R, C, painted=True, round=True, hard=3.4, shape=flesh, extra=lambda at, big: droop(at, big, (.62, .44, .30)), eye=((.062, -.405, .885), .026), head=1.46, legs=1.12, short=.82, light=(.42, 1.0, .80, .58), crop=lambda c: c.z > .905 and c.y > -.385 and abs(c.x) < .075, eye_ring=(.30, .22, .18))
+    R, C, mk, sw, bl = beast(fl=((.055, -.13, .40), (.055, -.125, .20), (.055, -.16, .02)), bl=((.06, .33, .42), (.06, .385, .17), (.06, .31, .02)), chest=(0, -.24, .43), rump=(0, .32, .44), neck=[(0, -.36, .52), (0, -.41, .54)], head=(0, -.45, .565), nose=(0, -.58, .54), tail=[(0, .46, .55), (0, .53, .65), (0, .555, .76), (0, .55, .87), (0, .56, .99)], r=(.14, .09, .11, .05, .04), stride=.26, graze=(14, 26, 20, -12), wag=1.0)
 
-    def stretch(f, mk=mk): d = keys(f, (0, 0), (.25, 1), (.65, 1), (.9, 0), (1, 0)); return mk((17 * d, 0, 0), about=(0, .3, .42), move=(0, .03 * d, -.02 * d), neck_=((-14 * d, 0, 0), (-10 * d, 0, 0)), head_=(-6 * d, 0, 0), tail_=((-14 * d, 0, 8 * sin(2 * f)), (0, 0, 10 * sin(2 * f))), feet={"fl": (-.15 * d, 0), "fr": (-.15 * d, 0)}, blink=.95 * d)
-    C["sit"] = (75, sit); C["stretch"] = (45, stretch); ginger = lambda c, q: (1.0, .97, .92) if min(q) > .8 or (c.y < -.50 and c.z < .55) else ((.98, .55, .50) if q[0] > q[2] * 1.15 and q[0] > .6 else (.92, .52, .21))
-    add("cat", "cat", .52, R, C, eye=((.040, -.545, .600), .0165), head=1.42, legs=1.12, paint=ginger, eye_out=.45, drop_eyes=(.42, 1))
+    def sit(f, mk=mk, bl=bl): look = keys(f, (0, 0), (.15, 0), (.24, 30), (.42, 30), (.55, -24), (.72, -24), (.84, 0), (1, 0)); q = 12 * sin(f) + 10 * sin(2 * f); return mk((-33, 0, 0), about=(0, .30, .22), move=(0, .02, -.085), neck_=((14, 0, look * .3), (8, 0, look * .2)), head_=(10 + 3 * sin(2 * f), look * .15, look * .5), tail_=mk.wave(f, 62, 1.3), feet={"fl": (.10, 0), "fr": (.10, 0), "bl": (-.10, 0), "br": (-.10, 0)}, blink=bl(f, .2, .48, .52, .9))
+
+    def stretch(f, mk=mk): d = keys(f, (0, 0), (.25, 1), (.65, 1), (.9, 0), (1, 0)); return mk((17 * d, 0, 0), about=(0, .3, .42), move=(0, .03 * d, -.02 * d), neck_=((-14 * d, 0, 0), (-10 * d, 0, 0)), head_=(-6 * d, 0, 0), tail_=mk.wave(f, -14 * d, 1.0), feet={"fl": (-.15 * d, 0), "fr": (-.15 * d, 0)}, blink=.95 * d)
+    C["sit"] = (75, sit); C["stretch"] = (45, stretch); idle, walk = C["idle"][1], C["walk"][1]
+
+    def living(old, k):   # the same clip with the long tail alive
+        return lambda f, mk=mk, R=R: tail_on(R, old(f), mk.wave(f, 0, k))
+    C["idle"] = (60, living(idle, 1.2)); C["walk"] = (16, living(walk, .8))
+
+    def ginger(c, q):
+        if (q[0] > q[2] * 1.15 and q[0] > .6): return (.97, .62, .56)          # inside the ears
+        if min(q) > .8 or (c.y < -.50 and c.z < .56) or (c.z < .33 and abs(c.x) < .05 and c.y < .30): return (1.0, .97, .92)
+        return (.93, .57, .25)
+
+    def tabby(c, q):   # stripes over the back, the tail and the brow
+        if q[2] > .5: return q
+        band = c.y * 6.2 if c.y < .46 else c.z * 7.0; on = smooth(.0, .7, math.sin(band * math.tau)) * (smooth(.44, .52, c.z) * smooth(-.34, -.26, c.y) if c.y < .46 else 1); on = max(on, smooth(-.44, -.48, c.y) * smooth(.63, .655, c.z) * (abs(math.sin(c.x * 95)) > .7)); return tuple(a + (b - a) * .95 * on for a, b in zip(q, (.76, .39, .13)))
+
+    def face(at, big):
+        g = lambda x, y, z: at + (V((x, y, z)) - at) * big; out = [("head", ball(g(0, -.598, .556), V((.0105, .007, .0075)) * big, (.93, .47, .47), 6, 4)), ("head", ball(g(0, -.588, .533), V((.012, .004, .0028)) * big, (.55, .28, .24), 6, 3))]
+        for x in (1, -1):
+            out.append(("head", ball(g(.013 * x, -.585, .541), V((.018, .014, .0125)) * big, (1.0, .97, .92), 7, 4)))
+            for k in (-1, 0, 1):
+                p = Piece(); a, b = g(.022 * x, -.592, .543 + .004 * k), g(.085 * x, -.575, .545 + .016 * k); u = V((0, 0, .0016)) * big; p.v = [tuple(a - u), tuple(b), tuple(a + u)]; p.f = [(0, 1, 2), (2, 1, 0)]; p.col = [[(.99, .98, .95)] * 3] * 2; p.uv = [[(0, 0)] * 3] * 2; out.append(("head", p))
+        return out
+    add("cat", "cat", .52, R, C, eye=((.0265, -.559, .590), .0205), head=1.50, legs=1.12, round=True, hard=4, paint=ginger, late=tabby, eye_out=.30, iris=(.62, .74, .30), flat=.55, extra=face, shape=lambda q: V((q.x * (1.10 if q.y < -.40 else 1.12), q.y, q.z)))
     R, C, *_ = beast(fl=((.10, -.12, .50), (.10, -.095, .26), (.10, -.13, .02)), bl=((.10, .48, .58), (.10, .565, .30), (.10, .46, .02)), chest=(0, -.16, .60), rump=(0, .46, .65), neck=[(0, -.27, .66), (0, -.36, .75)], head=(0, -.43, .86), nose=(0, -.62, .81), tail=[(0, .57, .77), (0, .62, .68), (0, .63, .60)], r=(.18, .085, .10, .05, .03), stride=.32, graze=(12, 58, 44, -42), wag=1.4); add("deer", "deer_spotted", 1.15, R, C, painted=True, eye=((.066, -.485, .885), .024), head=1.20, eye_ring=(.42, .28, .20))
     R, C, mk, sw, bl = beast(fl=((.075, -.60, .44), (.075, -.555, .21), (.075, -.645, .02)), bl=((.085, -.19, .42), (.08, -.10, .16), (.075, -.17, .02)), chest=(0, -.62, .47), rump=(0, -.17, .47), neck=[(0, -.69, .53), (0, -.73, .56)], head=(0, -.77, .59), nose=(0, -.88, .57), tail=[(0, -.06, .52), (0, .30, .52), (0, .86, .515)], r=(.13, .08, .12, .05, .045), stride=.26, graze=(12, 24, 16, 10), wag=1.1, tail_up=-28)
 

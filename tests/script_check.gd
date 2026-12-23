@@ -264,7 +264,7 @@ func _check_animals() -> void:
 		var low := load("res://assets/premium/animals/%s_low.glb" % kind)
 		var model: Dictionary = Animals.call("model", kind)
 		var arrays := (model["mesh"] as ArrayMesh).surface_get_arrays(0)
-		if low == null or (model["clips"] as Dictionary).is_empty() or arrays[Mesh.ARRAY_TEX_UV2] == null or (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 > 1800:
+		if low == null or (model["clips"] as Dictionary).is_empty() or arrays[Mesh.ARRAY_TEX_UV2] == null or (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 > 2000:
 			_failed.append("animal " + kind)
 	var duck: Dictionary = herd.call("add", "duck", way[0], "swim", {"path": way})
 	herd.call("add", "duckling", way[1], "follow", {"who": duck, "gap": 0.8, "wet": true, "first": "swim", "leads": true})
