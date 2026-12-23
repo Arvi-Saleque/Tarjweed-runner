@@ -178,6 +178,7 @@ func _run() -> void:
 	_check_village_models()
 	_check_animals()
 	await _check_run_life()
+	await _check_riders()
 
 	# Polish batch: Bangla settings (every tab), the living village behind
 	# the menu, and the star burst after a right answer.
@@ -301,6 +302,47 @@ func _check_animals() -> void:
 	herd.queue_free()
 	boat.queue_free()
 	print("script_check: %d animals and %d people checked" % [(Animals.get("KINDS") as Array).size(), (Animals.get("PEOPLE") as Dictionary).size()])
+
+
+## All six outfits in every premium vehicle: the hands reach the wheel, the
+## bars, both ends of the paddle's stroke, the feet every turn of the pedals.
+func _check_riders() -> void:
+	var VehicleRig: Script = load("res://scripts/adventure/vehicle_rig.gd")
+	var PlaneRig: Script = load("res://scripts/adventure/plane_rig.gd")
+	var Themes: Script = load("res://scripts/theme/theme_registry.gd")
+	var worst := 0.0
+	for outfit in OUTFITS:
+		for ride: Array in [["car", "jeep"], ["bike", "bicycle"], ["boat", "dingi"], ["plane", "small"]]:
+			var profile: Dictionary = Themes.get("NATURE_PLAYER_VARIANTS")[outfit]
+			var holder := Node3D.new()
+			add_child(holder)
+			var hero := (load(str(profile["base_scene_path"])) as PackedScene).instantiate() as Node3D
+			hero.name = "VisualRig"
+			hero.scale = Vector3.ONE * float(Themes.call("get_profile")["player"].get("visual_scale", 0.58))
+			hero.rotation.y = PI
+			holder.add_child(hero)
+			var rig: Node3D = PlaneRig.new() if ride[0] == "plane" else VehicleRig.new()
+			if ride[0] == "plane":
+				rig.call("setup", null, holder, ride[1], "sky")
+			else:
+				rig.call("setup", null, holder, {"mode": ride[0], "id": ride[1], "kind": ride[1], "color": Color.RED})
+			rig.set_process(false)
+			var player := hero.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+			player.play({"pedal": "Cycling", "row": "Rowing"}.get(str((rig.get("vehicle") as Node).get_meta("pose")), "RideDrive"))
+			var hold: SkeletonModifier3D = rig.get("_hold")
+			if hold == null:
+				_failed.append("rider: %s has no hold on the %s" % [outfit, ride[1]])
+				continue
+			for step in 24:
+				rig.call("_process", 0.11)
+				await _frames(1)
+				worst = maxf(worst, float(hold.get("short")) * hero.scale.x * 3.0)
+				if float(hold.get("short")) * hero.scale.x * 3.0 > 0.05:
+					_failed.append("rider: a hand or foot of %s stays %.2f m short on the %s" % [outfit, float(hold.get("short")) * hero.scale.x * 3.0, ride[1]])
+					break
+			holder.queue_free()
+			await _frames(1)
+	print("script_check: six outfits hold on in four vehicles, at most %.3f m short" % worst)
 
 
 ## Every place has its company beside the road, and nobody ever comes between

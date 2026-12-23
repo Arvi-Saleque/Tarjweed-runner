@@ -216,6 +216,9 @@ func _rebuild_vehicle() -> void:
 	info["mode"] = _mode
 	_vehicle = VehicleBuilder.build(info)
 	var scale_value: float = {"car": 1.55, "bike": 2.0, "boat": 1.4}.get(_mode, 1.0)
+	if _vehicle.has_meta("fit"):
+		# (Made to the child's size: a little larger than the old ones.)
+		scale_value = {"car": 1.42, "bike": 1.85, "boat": 1.28}.get(_mode, 1.0)
 	_vehicle.scale = Vector3.ONE * scale_value
 	_vehicle.position.y = 0.04 if _mode == AdventureMode.BOAT else 0.03
 	_turntable.add_child(_vehicle)

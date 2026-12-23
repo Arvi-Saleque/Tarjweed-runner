@@ -552,6 +552,14 @@ func _fill_beach(chunk_index: int) -> void:
 			{"wide": 3.0, "pace": 1.1, "wake": 7.0, "reach": 90.0})
 	for boat: Transform3D in _items("sea_boat"):
 		_stand("fisherman", boat.origin + Vector3(-sea * 1.9, 0.0, 1.2), ["sit", "sit_talk", "sit"], 20.0)
+	if _level != "low":
+		# A fish leaps in the surf; two children wait for the next wave.
+		if posmod(chunk_index, 2) == 1:
+			_fish(Vector3(sea * 24.5, PlaceScenery.SEA_Y, _z(4.0)), 1.6)
+		if posmod(chunk_index, 4) == 2:
+			var z := _z(5.0)
+			_stand("visitor_child", Vector3(sea * 19.4, 0.0, z), ["wave", "look", "wave", "idle"], 170.0)
+			_stand("student_boy", Vector3(sea * 19.0, 0.0, z + 0.9), ["look", "wave", "talk"], -150.0)
 	# Gulls on the wet sand and over the surf.
 	var spots: Array = []
 	for i in 4:
@@ -600,6 +608,10 @@ func _fill_fair(chunk_index: int) -> void:
 		_stand("visitor_child", at + Vector3(out * 0.2, 0.0, 1.2), ["wave", "look", "wave"], -80.0)
 		if _level != "low":
 			_stand("student_girl", at + Vector3(out * 0.9, 0.0, 1.4), ["look", "talk"], -120.0)
+	if _level != "low" and posmod(chunk_index, 3) == 1:
+		# Two friends hurry to the wheel, an old man rests by the fence.
+		_stroll(["student_boy"], Vector3((1.0 if posmod(chunk_index, 2) == 0 else -1.0) * 12.4, 0.0, -2.0), Vector3((1.0 if posmod(chunk_index, 2) == 0 else -1.0) * 12.8, 0.0, -13.0), "walk", "wave")
+		_stand("elder", Vector3((1.0 if posmod(chunk_index, 2) == 0 else -1.0) * 7.6, 0.0, -10.0), ["sit_talk", "sit"], 0.0)
 	# Families out for a walk.
 	var company: Array = [["mother", "visitor_child"], ["visitor_man", "visitor_child"], ["student_boy", "student_girl"], ["visitor_woman", "visitor_child"]]
 	var side := 1.0 if posmod(chunk_index, 2) == 0 else -1.0
@@ -622,6 +634,9 @@ func _fill_guava(chunk_index: int) -> void:
 			crowd.append(["fruit_seller", Vector3(0.0, 0.28, -1.55), ["give", "talk", "look", "salam"], 0.0 if i % 2 == 0 else 180.0])
 		if _level != "low" and i % 2 == 0:
 			crowd.append(["boatman", Vector3(0.0, 0.30, 1.9), ["row", "idle"], 180.0])
+		elif _level != "low" and boats.size() > 2:
+			# A buyer has come over to the middle boat of the market.
+			crowd.append(["visitor_man", Vector3(0.0, 0.30, 1.9), ["talk", "look", "talk"], 180.0])
 		# Alone it goes down the canal; two and more lie side by side and trade.
 		if boats.size() > 2:
 			_boat("market_boat", at, 0.0, 0.0, crowd)
