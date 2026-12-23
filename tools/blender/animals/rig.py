@@ -1,0 +1,177 @@
+"""Loading, softening, rigging and clips for the animals. Works in "model units": the
+animal stands on z = 0, looks along -Y, and is about 1 high (see species.py).
+
+A bone is (name, parent, head, tail, radius): the vertices follow the two nearest bones.
+A clip is a function(f 0..1) that returns every bone's 4x4 (Rig.pose). +X rotation turns the nose down, +Z turns it to the animal's left."""
+import math
+import bpy, bmesh
+import numpy as np
+from mathutils import Vector as V, Matrix as M, Euler
+
+TAU = math.tau
+sin, cos = lambda f: math.sin(TAU * f), lambda f: math.cos(TAU * f)
+
+
+def smooth(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+
+
+def keys(f, *pairs):
+    """Eased curve through (time, value) pairs."""
+    for (a, u), (b, w) in zip(pairs, pairs[1:]):
+        if f <= b: return u + (w - u) * smooth(a, b, f)
+    return pairs[-1][1]
+
+
+def turn(at, rx=0, ry=0, rz=0, move=(0, 0, 0), size=(1, 1, 1)):
+    """Turn (degrees) and stretch round a point, then move."""
+    at = V(at); s = M.Diagonal((*size, 1)); return M.Translation(at + V(move)) @ Euler([math.radians(a) for a in (rx, ry, rz)]).to_matrix().to_4x4() @ s @ M.Translation(-at)
+
+
+# -- loading ----------------------------------------------------------------
+
+def srgb(c): return tuple(12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055 for x in c[:3])
+
+
+class Piece:
+    """Triangles with a paint and a picture place at each corner."""
+    def __init__(self): self.v, self.f, self.col, self.uv = [], [], [], []
+
+    def add(self, other):
+        n = len(self.v); self.v += other.v; self.f += [tuple(i + n for i in f) for f in other.f]; self.col += other.col; self.uv += other.uv
+
+
+def side_by_side(pics):
+    a = [np.array(i.pixels[:], dtype=np.float32).reshape(i.size[1], i.size[0], -1) for i in pics]; h = min(q.shape[0] for q in a); a = [q[::q.shape[0] // h, ::q.shape[0] // h, :4] for q in a]; a = np.concatenate(a, 1); img = bpy.data.images.new('pic', a.shape[1], a.shape[0]); img.pixels = a.ravel(); return img
+
+
+def load(path, painted):
+    """The downloaded model; its flat colours become corner colours (a painted one keeps its picture)."""
+    old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=path); new = [o for o in bpy.data.objects if o not in old]; p = Piece(); picture = None; arm = None; pics = []
+    bpy.context.view_layer.update()
+    for o in new:
+        if o.type == 'ARMATURE': arm = o
+        if o.type != 'MESH' or o.name.startswith('Icosphere'): continue
+        me = o.data; me.calc_loop_triangles(); uv = me.uv_layers.active; look = []
+        for m in me.materials:
+            node = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None); s = node.inputs['Base Color']; img = None; base = tuple(s.default_value)
+            if s.links:
+                walk = [s.links[0].from_node]
+                while walk:
+                    n = walk.pop()
+                    if n.type == 'TEX_IMAGE': img = n.image; break
+                    walk += [l.from_node for i in n.inputs for l in i.links]
+                    for i in n.inputs:
+                        if n.type == 'MIX' and i.type == 'RGBA' and not i.links and i.enabled: base = tuple(i.default_value)
+            px = None
+            if img: px = np.array(img.pixels[:]).reshape(img.size[1], img.size[0], -1); base = (1, 1, 1, 1)
+            if img and painted and img not in pics: pics.append(img)
+            look.append((px, base, pics.index(img) if img in pics else 0))
+        n = len(p.v); p.v += [tuple(o.matrix_world @ v.co) for v in me.vertices]
+        for t in me.loop_triangles:
+            p.f.append(tuple(i + n for i in t.vertices)); px, base, pic = look[t.material_index] if look else (None, (1, 1, 1, 1), 0); c = [uv.data[l].uv[:] if uv else (0, 0) for l in t.loops]
+            if px is not None and not painted:
+                h, w = px.shape[:2]; m = (sum(a[0] for a in c) / 3, sum(a[1] for a in c) / 3); q = px[int(m[1] % 1 * h) % h, int(m[0] % 1 * w) % w]; col = [tuple(q[:3])] * 3
+            else: col = [(1, 1, 1)] * 3 if painted and px is not None else [srgb(base)] * 3
+            p.col.append(col); p.uv.append([(u + pic, v) for u, v in c] if painted else c)
+    if pics: picture, p.uv = side_by_side(pics), [[(u / len(pics), v) for u, v in c] for c in p.uv]
+    return p, picture, arm, new
+
+
+def fit(p, k=None, at=None):
+    """Stand on z = 0 in the middle of x and y, about 1 high."""
+    a = np.array(p.v); lo, hi = a.min(0), a.max(0); d = hi - lo; k = k or 1 / max(d[2], d[1] / 1.8, d[0] / 1.1); c = at if at is not None else np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
+    p.v = [tuple(q) for q in (a - c) * k]; return M.Scale(k, 4) @ M.Translation(-V(c))
+
+
+def weld(p, eps=1e-3):
+    """One vertex where the model has many, so that the light runs softly over it."""
+    seen, new, v = {}, [], []
+    for q in p.v:
+        key = tuple(round(x / eps) for x in q)
+        if key not in seen: seen[key] = len(v); v.append(q)
+        new.append(seen[key])
+    keep = [i for i, f in enumerate(p.f) if len({new[a] for a in f}) == 3]
+    p.f, p.col, p.uv, p.v = [tuple(new[a] for a in p.f[i]) for i in keep], [p.col[i] for i in keep], [p.uv[i] for i in keep], v
+    return new
+
+
+def drop(p, test):
+    """Take away the triangles whose centre passes the test."""
+    keep = [i for i, f in enumerate(p.f) if not test(sum((V(p.v[a]) for a in f), V((0, 0, 0))) / 3)]
+    p.f, p.col, p.uv = [p.f[i] for i in keep], [p.col[i] for i in keep], [p.uv[i] for i in keep]
+
+
+def recolour(p, paint):
+    """paint(centre, colour) -> colour, for every triangle."""
+    for i, f in enumerate(p.f):
+        c = sum((V(p.v[a]) for a in f), V((0, 0, 0))) / 3; p.col[i] = [tuple(paint(c, q)) for q in p.col[i]]
+
+
+def rounder(p):
+    """One step of subdivision for the coarse ones."""
+    bm = bmesh.new(); vs = [bm.verts.new(v) for v in p.v]; bm.verts.ensure_lookup_table(); lay = bm.loops.layers.float_color.new('c'); luv = bm.loops.layers.uv.new('u')
+    for f, c, u in zip(p.f, p.col, p.uv):
+        try: b = bm.faces.new([vs[a] for a in f])
+        except ValueError: continue
+        for l, q, w in zip(b.loops, c, u): l[lay] = (*q, 1); l[luv].uv = w
+    me = bpy.data.meshes.new('t'); bm.to_mesh(me); o = bpy.data.objects.new('t', me); bpy.context.scene.collection.objects.link(o); m = o.modifiers.new('s', 'SUBSURF'); m.levels = 1; m.boundary_smooth = 'PRESERVE_CORNERS'; dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg).to_mesh(); e.calc_loop_triangles()
+    p.v = [tuple(v.co) for v in e.vertices]; cl = e.color_attributes['c'].data; ul = e.uv_layers['u'].data; p.f = [tuple(t.vertices) for t in e.loop_triangles]; p.col = [[tuple(cl[l].color[:3]) for l in t.loops] for t in e.loop_triangles]; p.uv = [[tuple(ul[l].uv) for l in t.loops] for t in e.loop_triangles]; bpy.data.objects.remove(o)
+
+
+def ball(at, r, colour, seg=8, rings=5):
+    p = Piece(); at = V(at); r = V(r) if hasattr(r, '__len__') else V((r, r, r))
+    for i in range(rings + 1):
+        for j in range(seg): a, b = math.pi * i / rings, TAU * j / seg; p.v.append(tuple(at + V((r.x * math.sin(a) * math.cos(b), r.y * math.sin(a) * math.sin(b), r.z * math.cos(a)))))
+    for i in range(rings):
+        for j in range(seg):
+            a, b, c, d = i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j
+            for t in ((a, d, c), (a, c, b)): p.f.append(t); p.col.append([colour] * 3); p.uv.append([(0, 0)] * 3)
+    return p
+
+
+def on_skin(p, at, r):
+    """The eye sits a little sunk into the head at this height and depth."""
+    from mathutils.bvhtree import BVHTree
+    hit = BVHTree.FromPolygons(p.v, p.f).ray_cast(V((abs(at[0]) + .5, at[1], at[2])), V((-1, 0, 0)))[0]; return V((hit.x - r * .38 if hit and hit.x > 0 else at[0], at[1], at[2]))
+
+
+def eyes(at, r, out=.72, colour=(.07, .05, .05), ring=None, low=False):
+    """Two big dark eyes with a spark of light; at = the right one (x > 0). out: how far they look sideways."""
+    p = Piece(); s, n = (6, 4) if low else (8, 5)
+    for x in (1, -1):
+        c = V((at[0] * x, at[1], at[2])); look = V((out * x, -math.sqrt(1 - out * out), 0))
+        if ring: p.add(ball(c - look * r * .50, r * 1.30, ring, s, n))
+        p.add(ball(c, r, colour, s, n)); p.add(ball(c + look * r * .80 + V((r * .05, 0, r * .42)), r * .30, (1.6, 1.6, 1.6), 5, 3))
+    return p
+
+
+# -- rig --------------------------------------------------------------------
+
+class Rig:
+    def __init__(self, bones): self.b = [(n, q, V(h), V(t), r) for n, q, h, t, r in bones]; self.names = [b[0] for b in self.b]; self.at = {b[0]: b[2] for b in self.b}; self.tail = {b[0]: b[3] for b in self.b}
+
+    def weights(self, pts, rigid=()):
+        """Two bones for each point: the nearest, measured in the bone's own thickness."""
+        out = []
+        for i, q in enumerate(pts):
+            q = V(q); s = []
+            for k, (n, _, h, t, r) in enumerate(self.b):
+                if r <= 0: continue
+                d = t - h; u = max(0, min(1, (q - h).dot(d) / max(d.length_squared, 1e-9))); s.append(((max(1e-4, (q - h - d * u).length) / r) ** -5, k))
+            s.sort(reverse=True); (a, i0), (b, i1) = s[0], s[1] if len(s) > 1 else (0, s[0][1]); out.append((i0, i1, a / (a + b)))
+        return out
+
+    def pose(self, local, fixed={}):
+        """All bones' matrices: `local` ones on top of their parent, `fixed` ones as they are (legs on the ground)."""
+        g = {}
+        for n, q, *_ in self.b: g[n] = fixed[n] if n in fixed else (g[q] if q else M()) @ local.get(n, M())
+        return g
+
+
+def leg(g, hip, knee, foot, to, bend):
+    """Two-bone leg in the side plane: hip goes with g, the foot stands at `to`; bend -1 or +1 (which way the knee breaks)."""
+    H = g @ V(hip); a, b = (V(knee) - V(hip)).length, (V(foot) - V(knee)).length; d = V(to) - H; r = min(math.hypot(d.y, d.z), (a + b) * .999); base = math.atan2(d.z, d.y)
+    k = base + bend * math.acos(max(-1, min(1, (a * a + r * r - b * b) / (2 * a * r)))); K = V((H.x, H.y + a * math.cos(k), H.z + a * math.sin(k))); e = V((H.x, H.y + r * math.cos(base), H.z + r * math.sin(base))) - K
+    ang = lambda p, q: math.atan2(q.z - p.z, q.y - p.y); up = k - ang(V(hip), V(knee)); lo = math.atan2(e.z, e.y) - ang(V(knee), V(foot))
+    return M.Translation(H) @ M.Rotation(up, 4, 'X') @ M.Translation(-V(hip)), M.Translation(K) @ M.Rotation(lo, 4, 'X') @ M.Translation(-V(knee))

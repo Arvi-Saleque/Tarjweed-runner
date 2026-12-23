@@ -176,6 +176,7 @@ func _run() -> void:
 		await _show("res://scripts/ui/mini_games/%s.gd" % game, {}, 40)
 	await _check_run_pieces()
 	_check_village_models()
+	_check_animals()
 
 	# Polish batch: Bangla settings (every tab), the living village behind
 	# the menu, and the star burst after a right answer.
@@ -250,6 +251,42 @@ func _check_run_pieces() -> void:
 	world.queue_free()
 	PlayDifficulty.call("set_id", "easy")
 	await _frames(2)
+
+
+## Every animal has its models, its clips and paint, and lives two minutes of
+## every way of life without leaving its place or its picture rows.
+func _check_animals() -> void:
+	var Animals: Script = load("res://scripts/world/animals.gd")
+	var herd := Animals.new() as Node3D
+	add_child(herd)
+	var way: Array[Vector3] = [Vector3(-2, 0, -2), Vector3(2, 0, -2), Vector3(2, 0, 2), Vector3(-2, 0, 2)]
+	for kind: String in Animals.get("KINDS"):
+		var low := load("res://assets/premium/animals/%s_low.glb" % kind)
+		var model: Dictionary = Animals.call("model", kind)
+		var arrays := (model["mesh"] as ArrayMesh).surface_get_arrays(0)
+		if low == null or (model["clips"] as Dictionary).is_empty() or arrays[Mesh.ARRAY_TEX_UV2] == null or (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 > 1800:
+			_failed.append("animal " + kind)
+	var duck: Dictionary = herd.call("add", "duck", way[0], "swim", {"path": way})
+	herd.call("add", "duckling", way[1], "follow", {"who": duck, "gap": 0.8, "wet": true, "first": "swim", "leads": true})
+	var hen: Dictionary = herd.call("add", "hen", Vector3.ZERO, "roam", {"round": 1.5, "clips": ["flap"]})
+	herd.call("add", "chick", way[2], "follow", {"who": hen, "gap": 0.6, "leads": true})
+	herd.call("add", "cat", way[2], "stay", {"clips": ["sit", "stretch"]})
+	herd.call("add", "egret", way[0], "perch", {"spots": way, "glides": 0.7, "rest": [1.0, 2.0]})
+	herd.call("add", "butterfly", way[3], "flit", {"flowers": way})
+	herd.call("add", "fish", way[1], "leap", {"spots": [[way[0], way[1]]], "every": [1.0, 2.0]})
+	herd.call("ready_up")
+	for i in 1200:
+		herd.call("_step", 0.1)
+		for one: Dictionary in herd.get("list"):
+			var clip: Array = Animals.call("model", one["kind"])["clips"][one["clip"]]
+			var row: int = herd.call("_row", one)
+			var pos: Vector3 = one["pos"]
+			if not pos.is_finite() or pos.length() > 9.0 or row < int(clip[0]) or row >= int(clip[0]) + int(clip[1]):
+				_failed.append("animal life %s at %s" % [one["kind"], pos])
+				herd.queue_free()
+				return
+	herd.queue_free()
+	print("script_check: %d animals checked" % (Animals.get("KINDS") as Array).size())
 
 
 ## Every village model is there, light enough, and ready to be joined with the

@@ -3,7 +3,8 @@ extends Node
 ## picture on a clear morning: a river winds round a green
 ## island with a cave; the maktab stands on the left bank, the mosque behind
 ## it, the fair and the playground on the right, paddy and far huts beyond.
-## Small things always move: ducks, ripples, a red sail, butterflies, the
+## Small things always move: a duck with her ducklings, hens, a goat and her
+## kid, a cow and her calf, birds, a leaping fish (_build_animals), ripples, a red sail, butterflies, the
 ## ferris wheel, pinwheels, swaying trees, drifting clouds, Doel, and the
 ## child's own hero waits on the near bank.
 ##
@@ -22,6 +23,7 @@ extends Node
 
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
 const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
+const Animals = preload("res://scripts/world/animals.gd")
 const HOME_MAP := preload("res://assets/premium/nature/T_HomeMap.png")
 ## What the map covers: west edge, north edge, side (home_plan.py BOX).
 const HOME_BOX := Vector3(-23.0, -29.0, 46.0)
@@ -38,9 +40,12 @@ const ANCHORS := {
 	"road": Vector3(-1.4, 3.1, -14.6),
 }
 const WATER_Y := -0.26
-## The ducks' bend of the river.
-const POND := Vector3(-4.3, WATER_Y, 5.3)
+## The ducks' bend of the river, and the way they swim round it.
+const POND := Vector3(-4.9, WATER_Y, 5.6)
 const POND_SIZE := Vector2(3.0, 2.8)
+const DUCK_WAY := [Vector2(-5.0, 7.5), Vector2(-4.2, 6.7), Vector2(-3.4, 5.8), Vector2(-2.7, 5.0), Vector2(-2.1, 4.2), Vector2(-2.1, 3.4), Vector2(-2.9, 3.9), Vector2(-3.6, 4.7), Vector2(-4.3, 5.5), Vector2(-4.9, 6.3), Vector2(-5.3, 7.0)]
+## Animals are drawn larger than life, like the child.
+const ANIMAL_SCALE := 1.45
 ## Doel on its rock looks at the child on the screen, half toward the hero.
 const DOEL_YAW := -1.05
 const HERO_AT := Vector3(3.6, 0.0, 5.4)
@@ -54,8 +59,10 @@ var stage: Control
 var hero: Node3D
 var doel: Node3D
 var t: float = 0.0
-var _ducks: Array = []        # [node, phase, speed, radius, dive]
-var _butterflies: Array = []  # [node, center, phase, speed, color]
+var animals: Node3D
+var _swimmers: Array[Dictionary] = []   # the duck and her ducklings
+var _flowers: Array[Vector3] = []       # where butterflies may land
+var _fish: Dictionary = {}
 var _ripples: Array = []      # [node, age]
 var _clouds: Array[Node3D] = []
 var _ripple_wait: float = 0.6
@@ -72,7 +79,7 @@ var _sail: Node3D
 var _smoke: Array[MeshInstance3D] = []
 var _tops: Array[Node3D] = []   # pinwheels
 var _nouka: Node3D
-var _wakes: MultiMeshInstance3D   # rings and wakes: 3 ducks, 2 boats
+var _wakes: MultiMeshInstance3D   # rings and wakes: the swimmers, then 2 boats
 const DOEL_SPOTS: Array[Vector3] = [
 	Vector3(-3.6, 1.42, -5.9),    # the bridge's post
 	Vector3(-6.7, 1.45, -0.55),   # by the maktab's steps
@@ -98,6 +105,7 @@ func setup(target: Control) -> void:
 	_build_trees()
 	_build_meadow()
 	_build_life()
+	_build_animals()
 	stage.call("join_still", self)
 
 
@@ -231,11 +239,6 @@ func _build_river() -> void:
 	_plant("lily", Vector3(-8.4, WATER_Y + 0.02, 9.6), 1.5)
 	_plant("lily", Vector3(-6.6, WATER_Y + 0.02, 8.6), 1.1)
 	_plant("lily", Vector3(2.9, WATER_Y + 0.02, -4.4), 1.0)
-	for k in 3:
-		var duck := stage.call("add_mesh", Props3D.duck(), POND, 1.4) as Node3D
-		_ducks.append([duck, TAU * float(k) / 3.0, 0.32 + 0.06 * float(k), 0.55 + 0.12 * float(k), 0.0])
-	_wakes = NatureMeshes.ripples(5)
-	stage.world.add_child(_wakes)
 	for spot in [[-2.6, 9.2, 1.3], [-2.0, 6.0, 0.9], [0.4, 3.4, 0.9], [-9.9, 5.0, 1.0], [-11.6, 6.6, 1.3], [3.4, -1.6, 1.0], [4.6, -5.4, 0.9], [-1.9, -2.6, 0.9], [-4.2, -0.2, 0.8], [7.4, -11.6, 1.2]]:
 		_plant(["rock_a", "rock_b", "rock_c"][absi(int(float(spot[0]) * 10.0)) % 3], Vector3(float(spot[0]), -0.1, float(spot[1])), float(spot[2]))
 	# Doel's rock, beside the child.
@@ -302,6 +305,11 @@ func _scatter(kind: String, count: int, area: Rect2, s_min: float, s_max: float,
 	node.multimesh = mm
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.world.add_child(node)
+	if kind.begins_with("flower"):
+		for spot in spots:
+			# The near ones, where a child sees who lands there.
+			if spot.origin.z > 0.5 and absf(spot.origin.x) < 9.0:
+				_flowers.append(spot.origin + Vector3(0, 0.40 * spot.basis.y.length(), 0))
 
 
 ## Keeps the scattered grass out of the river, off the paths, the buildings,
@@ -322,7 +330,52 @@ func _is_taken(p: Vector3) -> bool:
 	return false
 
 
-## The hero on the near bank, Doel, butterflies.
+## Who lives here. Low has the same families, with fewer little ones.
+func _build_animals() -> void:
+	var low: bool = GraphicsSettings.get_level() == "low"
+	var k := ANIMAL_SCALE
+	animals = Animals.new()
+	animals.name = "Animals"
+	stage.world.add_child(animals)
+	# The duck leads her ducklings round the bend of the river.
+	var way: Array[Vector3] = []
+	for p: Vector2 in DUCK_WAY:
+		way.append(Vector3(p.x, WATER_Y - 0.20 * k, p.y))
+	var duck: Dictionary = animals.add("duck", way[0], "swim", {"size": k, "path": way, "pace": 0.42, "wait": 9.0, "along": 4.0})
+	_swimmers.append(duck)
+	for i in 2 if low else 4:
+		_swimmers.append(animals.add("duckling", way[0] + Vector3(0, 0.12 * k, 0), "follow", {"size": k * (0.98 - 0.05 * float(i % 3)), "who": duck, "gap": 0.75 + 0.42 * float(i), "leads": i == 0,
+			"aside": 0.13 * (1.0 if i % 2 == 0 else -1.0), "wet": true, "first": "swim"}))
+	# A hen with chicks on the path, the rooster by the maktab.
+	var hen: Dictionary = animals.add("hen", Vector3(6.2, 0.0, 5.5), "roam", {"size": k, "round": 0.8, "hungry": 0.8, "clips": ["flap", "eat"]})
+	for i in 2 if low else 4:
+		animals.add("chick", hen["pos"] + Vector3(0.5 - 0.35 * float(i), 0, 0.5), "follow", {"size": k * 0.95, "who": hen, "gap": 0.62 + 0.42 * float(i), "aside": 0.32 * (1.0 if i % 2 == 0 else -1.0), "leads": i == 0})
+	animals.add("rooster", Vector3(-6.2, 0.0, 0.5), "roam", {"size": k, "round": 0.5, "clips": ["crow", "crow", "flap"], "yaw": 0.6})
+	# The goat and her kid on the grass, the cow and her calf by the rice.
+	animals.add("goat", Vector3(-7.7, 0.0, 1.7), "roam", {"size": k, "round": 0.45, "hungry": 0.85, "yaw": 1.2})
+	animals.add("kid", Vector3(-8.5, 0.0, 2.9), "roam", {"size": k, "round": 0.5, "clips": ["jump", "jump", "eat"], "yaw": 2.0})
+	animals.add("cow", Vector3(8.7, 0.0, -1.4), "roam", {"size": k * 0.82, "round": 0.5, "hungry": 0.8, "clips": ["look"], "yaw": -1.0})
+	animals.add("calf", Vector3(7.2, 0.0, 0.5), "roam", {"size": k * 0.85, "round": 0.45, "clips": ["look"], "yaw": -0.5})
+	animals.add("cat", Vector3(-5.9, 0.36, 4.3), "stay", {"size": k, "clips": ["sit", "sit", "sit", "stretch"], "first": "sit", "yaw": 0.9})
+	# Egrets by the water and in the rice; sparrows on the fence, the ground and the roofs.
+	var egret_spots := [Vector3(3.7, -0.12, -2.3), Vector3(9.9, 0.05, 2.9), Vector3(-2.0, -0.1, -2.4), Vector3(12.6, 0.05, 0.4), Vector3(2.3, 0.0, 2.7)]
+	for i in 1 if low else 2:
+		animals.add("egret", egret_spots[i], "perch", {"size": k * 0.95, "spots": egret_spots, "rest": [9.0, 18.0], "glides": 0.7, "beat": 0.55, "pace": 2.6, "clips": ["idle", "idle", "eat"], "left": 6.0 + 7.0 * float(i)})
+	var sparrow_spots := [Vector3(7.9, 0.95, -2.6), Vector3(9.2, 0.98, -2.65), Vector3(4.9, 0.0, 6.9), Vector3(5.4, 0.0, 7.5), Vector3(-10.7, 1.75, 0.9), Vector3(5.4, 0.0, 3.6), Vector3(12.5, 0.98, -3.2), Vector3(-4.3, 0.0, 0.4)]
+	for i in 2 if low else 4:
+		animals.add("sparrow", sparrow_spots[i], "perch", {"size": k * 0.85, "spots": sparrow_spots, "rest": [5.0, 12.0], "beat": 1.7, "pace": 4.2, "left": 3.0 + 2.3 * float(i), "clips": ["idle", "eat"]})
+	# Butterflies land on the flowers, a fish leaps in the river.
+	var colors := [Color("FF9A1F"), Color("F2609A"), Color("4FB6F2"), Color("FFE03A"), Color("B768D6")]
+	for i in 3 if low else 5:
+		animals.add("butterfly", _flowers[i * 3 % _flowers.size()], "flit", {"size": 1.1, "flowers": _flowers, "tint": colors[i]})
+	_fish = animals.add("fish", Vector3(1.0, WATER_Y, -1.6), "leap", {"size": 1.25, "high": 1.15, "every": [6.0, 13.0], "wait": 3.0, "splash": _ring.bind(0.9),
+		"spots": [[Vector3(0.7, WATER_Y, -1.2), Vector3(2.1, WATER_Y, -3.2)], [Vector3(2.6, WATER_Y, -4.2), Vector3(1.4, WATER_Y, -2.6)], [Vector3(-7.6, WATER_Y, 6.9), Vector3(-6.4, WATER_Y, 5.6)]]})
+	animals.ready_up()
+	_wakes = NatureMeshes.ripples(_swimmers.size() + 2)
+	stage.world.add_child(_wakes)
+
+
+## The hero on the near bank, Doel.
 func _build_life() -> void:
 	hero = stage.call("add_hero", HERO_AT, HERO_YAW, ["Wave", "Idle"] as Array[String], HERO_SCALE) as Node3D
 	_hero_busy = 2.6  # waves hello, then the idle
@@ -330,34 +383,6 @@ func _build_life() -> void:
 	_doel_from = DOEL_SPOTS[2]
 	_doel_to = DOEL_SPOTS[2]
 	_doel_spot = 2
-	var colors := [Color("FFB238"), Color("F06292"), Color("7EC8F2"), Color("FFF176"), Color("BA68C8")]
-	for k in 5:
-		var fly := _butterfly(colors[k])
-		var center := Vector3([-1.5, 5.4, 4.5, 8.5, -10.0][k], 0.8, [7.0, 7.5, 0.5, 4.0, 1.5][k])
-		_butterflies.append([fly, center, randf() * TAU, 0.8 + 0.25 * float(k % 3)])
-
-
-func _butterfly(color: Color) -> Node3D:
-	var root := Node3D.new()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for side: float in [-1.0, 1.0]:
-		var hinge := Node3D.new()
-		hinge.name = "L" if side < 0.0 else "R"
-		root.add_child(hinge)
-		var wing := MeshInstance3D.new()
-		var quad := QuadMesh.new()
-		quad.size = Vector2(0.26, 0.2)
-		wing.mesh = quad
-		wing.material_override = material
-		wing.position = Vector3(side * 0.13, 0, 0)
-		wing.rotation.x = -PI * 0.5
-		wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		hinge.add_child(wing)
-	stage.world.add_child(root)
-	return root
 
 
 # =============================================================================
@@ -368,8 +393,6 @@ func _process(delta: float) -> void:
 	if stage == null:
 		return
 	t += delta
-	_tick_ducks(delta)
-	_tick_butterflies()
 	_tick_ripples(delta)
 	_tick_doel(delta)
 	_tick_listening(delta)
@@ -387,12 +410,15 @@ func _process(delta: float) -> void:
 		_sail.position.z = lerpf(1.5, -2.6, f)
 		_sail.rotation.y = 0.99 + PI * (1.0 - smoothstep(-0.22, 0.22, sin(t * 0.09)))
 	if _wakes:
-		for k in 5:
-			var maker: Node3D = _ducks[k][0] if k < 3 else ([_sail, _nouka] as Array)[k - 3]
-			var size := 1.5 if k < 3 else (5.2 if k == 3 else 3.0)
-			var at := Transform3D(Basis(Vector3.UP, maker.rotation.y).scaled(Vector3(size, 1.0, size)), Vector3(maker.position.x, WATER_Y + 0.012 + 0.001 * float(k), maker.position.z))
-			_wakes.multimesh.set_instance_transform(k, at)
-			_wakes.multimesh.set_instance_custom_data(k, Color(0.37 * float(k), 1.0 if k == 3 else 0.0, 0, 0))
+		var ducks := _swimmers.size()
+		for k in ducks + 2:
+			var boat: Node3D = null if k < ducks else ([_sail, _nouka] as Array)[k - ducks]
+			var pos: Vector3 = boat.position if boat else _swimmers[k]["pos"]
+			# A model of a boat looks along +X, an animal along +Z.
+			var yaw: float = boat.rotation.y if boat else float(_swimmers[k]["yaw"]) - PI * 0.5
+			var size := (1.9 if k == 0 else 0.85) if k < ducks else (5.2 if k == ducks else 3.0)
+			_wakes.multimesh.set_instance_transform(k, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(size, 1.0, size)), Vector3(pos.x, WATER_Y + 0.012 + 0.001 * float(k), pos.z)))
+			_wakes.multimesh.set_instance_custom_data(k, Color(0.37 * float(k), 1.0 if k == ducks or k == 0 else 0.0, 0, 0))
 	for puff in _smoke:
 		var k := int(puff.get_meta("k"))
 		var f := fmod(t * 0.18 + float(k) * 0.25, 1.0)
@@ -421,36 +447,6 @@ func _tick_listening(delta: float) -> void:
 		var to := doel.global_position - hero.global_position
 		want = atan2(to.x, to.z)  # the model faces +Z
 	hero.rotation.y = lerp_angle(hero.rotation.y, want, 1.0 - exp(-4.0 * delta))
-
-
-func _tick_ducks(delta: float) -> void:
-	for entry in _ducks:
-		var duck: Node3D = entry[0]
-		if not is_instance_valid(duck):
-			continue
-		var a := float(entry[1]) + t * float(entry[2])
-		var r := float(entry[3])
-		var p := POND + Vector3(cos(a) * POND_SIZE.x * 0.5 * r, 0.0, sin(a) * POND_SIZE.y * 0.5 * r)
-		entry[4] = move_toward(float(entry[4]), 0.0, delta * 0.7)
-		var dive := float(entry[4])
-		p.y = WATER_Y - 0.02 + 0.03 * sin(t * 3.0 + a) - (0.35 * sin(dive * PI) if dive > 0.0 else 0.0)
-		duck.position = p
-		duck.rotation.y = -a
-		duck.rotation.z = 0.9 * sin(dive * PI) if dive > 0.0 else 0.0
-
-
-func _tick_butterflies() -> void:
-	for entry in _butterflies:
-		var fly: Node3D = entry[0]
-		var c: Vector3 = entry[1]
-		var ph := float(entry[2]) + t * float(entry[3])
-		var p := c + Vector3(cos(ph) * 1.6, 0.6 + 0.35 * sin(ph * 2.3), sin(ph * 1.3) * 1.2)
-		var ahead := c + Vector3(cos(ph + 0.1) * 1.6, 0, sin((ph + 0.1) * 1.3) * 1.2)
-		fly.position = p
-		fly.rotation.y = atan2(ahead.x - p.x, ahead.z - p.z)
-		var flap := 0.9 * sin(t * 18.0 + ph)
-		fly.get_node("L").rotation.z = flap
-		fly.get_node("R").rotation.z = -flap
 
 
 func _tick_ripples(delta: float) -> void:
@@ -561,12 +557,13 @@ func react(place: String) -> void:
 			if _ball:
 				_ball_v = Vector3(randf_range(-1.5, 1.5), 0, -2.5)
 		"pond":
-			for entry in _ducks:
-				if float(entry[4]) <= 0.0:
-					entry[4] = 1.0
-					var duck: Node3D = entry[0]
-					_ring(duck.position + Vector3(0, 0.05, 0), 0.8)
-					break
+			var duck := _swimmers[0]
+			if duck["clip"] == "swim":
+				animals.play(duck, "dabble")
+				duck["wait"] = animals.clip_length(duck)
+				var at: Vector3 = duck["pos"]
+				_ring(Vector3(at.x, WATER_Y + 0.05, at.z), 0.8)
+			animals.jump(_fish)
 		"hero":
 			if hero:
 				stage.call("play_anim", hero, ["Jump"] as Array[String], 1.1)
