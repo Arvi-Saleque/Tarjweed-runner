@@ -7,6 +7,8 @@ const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const ChunkScript = preload("res://scripts/world/chunk.gd")
 const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const CoinBatchScript = preload("res://scripts/collectibles/coin_batch.gd")
+const CoinScript = preload("res://scripts/collectibles/coin.gd")
 const WorldBatchScript = preload("res://scripts/world/world_batch.gd")
 const ShaderWarmupScript = preload("res://scripts/vfx/shader_warmup.gd")
 
@@ -25,6 +27,7 @@ var _next_chunk_z: float = 0.0
 var _chunk_container: Node3D
 ## One draw call for all the copies of a thing along the road.
 var batch: Node3D
+var _coin_batch: MultiMeshInstance3D
 var _is_generating: bool = false
 var _chunk_index: int = 0
 var theme_id: String = "nature"
@@ -344,6 +347,17 @@ func _warm_up_runtime_resources() -> void:
 	warmup.set_script(ShaderWarmupScript)
 	warmup.set("generator", self)
 	add_child(warmup)
+
+
+## The one list every coin on the road is drawn from.
+func get_coin_batch() -> MultiMeshInstance3D:
+	if _coin_batch == null and coin_scenes.has("gold"):
+		var pieces: Array = WorldBatchScript._pieces_of(coin_scenes["gold"])
+		if pieces.size() == 1:
+			_coin_batch = CoinBatchScript.new()
+			_coin_batch.call("setup", pieces[0][0], pieces[0][1], CoinScript.coin_material("gold"))
+			_chunk_container.add_child(_coin_batch)
+	return _coin_batch
 
 
 func get_coin_scene(type: String) -> PackedScene:

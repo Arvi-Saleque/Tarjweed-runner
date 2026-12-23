@@ -540,12 +540,18 @@ static func _build_instances(root: Node3D, plan: Dictionary, profile: Dictionary
 		var entries: Array = items[kind]
 		if entries.is_empty():
 			continue
-		var is_place_kind: bool = PlaceMeshes.has_kind(String(kind))
-		var mesh: ArrayMesh = PlaceMeshes.get_mesh(String(kind)) if is_place_kind else VillageMeshes.get_mesh(String(kind))
-		if WaterMeshes.has_kind(String(kind)):
-			mesh = WaterMeshes.get_mesh(String(kind))
-		if KitMeshes.has_kind(String(kind)):
-			mesh = KitMeshes.get_mesh(String(kind))
+		# Ask only the builder that knows this kind: VillageMeshes writes
+		# a warning for each name it does not know (30-50 ms per chunk).
+		var name := String(kind)
+		var mesh: ArrayMesh
+		if KitMeshes.has_kind(name):
+			mesh = KitMeshes.get_mesh(name)
+		elif WaterMeshes.has_kind(name):
+			mesh = WaterMeshes.get_mesh(name)
+		elif PlaceMeshes.has_kind(name):
+			mesh = PlaceMeshes.get_mesh(name)
+		else:
+			mesh = VillageMeshes.get_mesh(name)
 		if mesh == null:
 			continue
 

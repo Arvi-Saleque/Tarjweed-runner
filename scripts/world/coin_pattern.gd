@@ -127,4 +127,5 @@ static func _create_coin(parent: Node3D, pos: Vector3, type: String, gen: Node3D
 	if gen and gen.has_method("get_coin_scene"):
 		model_scene = gen.get_coin_scene(type)
 
-	coin.call("setup", model_scene, type)
+	var batch: MultiMeshInstance3D = gen.call("get_coin_batch") if gen and gen.has_method("get_coin_batch") else null
+	coin.call("setup", model_scene, type, batch)

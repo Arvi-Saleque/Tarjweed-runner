@@ -372,7 +372,7 @@ static func _rect(x_a: float, x_b: float, z_a: float, z_b: float) -> Rect2:
 
 
 ## A flat plane between x_a and x_b over the whole chunk.
-static func _add_plane(root: Node3D, node_name: String, x_a: float, x_b: float, chunk_length: float, y: float, material: Material) -> void:
+static func _add_plane(root: Node3D, _what: String, x_a: float, x_b: float, chunk_length: float, y: float, material: Material) -> void:
 	var width: float = absf(x_b - x_a)
 	var key: String = "%.2f_%.2f" % [width, chunk_length]
 	var plane: PlaneMesh = _planes.get(key)
@@ -380,13 +380,9 @@ static func _add_plane(root: Node3D, node_name: String, x_a: float, x_b: float, 
 		plane = PlaneMesh.new()
 		plane.size = Vector2(width, chunk_length)
 		_planes[key] = plane
-	var mesh := MeshInstance3D.new()
-	mesh.name = node_name
-	mesh.mesh = plane
-	mesh.material_override = material
-	mesh.position = Vector3((x_a + x_b) * 0.5, y, -chunk_length * 0.5)
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mesh)
+	var chunk := root.get_parent() as Node3D
+	((chunk.get("_generator") as Node3D).get("batch") as Node3D).call("add", chunk, plane, material, false,
+		[Transform3D(Basis.IDENTITY, Vector3((x_a + x_b) * 0.5, y, -chunk_length * 0.5))])
 
 
 static func _plain_material(key: String, color: Color, roughness: float) -> StandardMaterial3D:

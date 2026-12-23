@@ -99,6 +99,27 @@ static func bake(world: Node3D, nodes: Array = [], keep: Array = []) -> int:
 	return taken.size()
 
 
+## One mesh from a few coloured shapes: `parts` = [[mesh, place, colour], ...].
+## The colours sit in the vertices (use a vertex-colour material).
+static func join_parts(parts: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for part: Array in parts:
+		var source := _arrays_of(part[0])
+		var colors: PackedColorArray = source[Mesh.ARRAY_COLOR]
+		colors.fill(part[2])
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = source[Mesh.ARRAY_VERTEX]
+		arrays[Mesh.ARRAY_NORMAL] = source[Mesh.ARRAY_NORMAL]
+		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_INDEX] = source[Mesh.ARRAY_INDEX]
+		var piece := ArrayMesh.new()
+		piece.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		st.append_from(piece, 0, part[1])
+	return st.commit()
+
+
 ## Which joined look a node fits, {} when it has to stay on its own.
 static func _look_of(node: MeshInstance3D) -> Dictionary:
 	var material := node.material_override

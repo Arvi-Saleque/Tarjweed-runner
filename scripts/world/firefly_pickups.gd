@@ -17,6 +17,7 @@ const AdventureModeScript = preload("res://scripts/adventure/adventure_mode.gd")
 const FIREFLY := "firefly"
 const GOLDEN := "golden"
 const BUTTERFLY := "butterfly"
+const StaticBatch = preload("res://scripts/world/static_batch.gd")
 const CATCH_HALF_WIDTH: float = 1.05   # a little generous: near enough counts
 const CATCH_HALF_DEPTH: float = 0.9
 const BUTTERFLY_COLORS: Array[Color] = [Color("FF8A3D"), Color("F28DB2"), Color("5DB7F0"), Color("FFD166")]
@@ -94,42 +95,52 @@ func _build_firefly() -> void:
 	_halo.pixel_size = 0.0042 if golden else 0.0032
 	_halo.modulate = Color(1.0, 0.86, 0.25, 0.85) if golden else Color(0.85, 1.0, 0.35, 0.8)
 	_halo.position = Vector3(0, 0, 0.13)
+	_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_body.add_child(_halo)
 
 	# Body: a little beetle facing the runner (its tail away from them).
-	var back := MeshInstance3D.new()
-	back.mesh = _capsule("body", 0.055, 0.24)
-	back.rotation.x = PI * 0.5
-	back.material_override = _mat("back_gold" if golden else "back", Color("8A5A1E") if golden else Color("5B2A1E"), false)
-	_body.add_child(back)
-	var head := MeshInstance3D.new()
-	head.mesh = _sphere("head", 0.045)
-	head.position = Vector3(0, 0.005, -0.12)
-	head.material_override = _mat("head", Color("231812"), false)
-	_body.add_child(head)
-	var collar := MeshInstance3D.new()
-	collar.mesh = _sphere("collar", 0.05)
-	collar.scale = Vector3(1.1, 0.6, 0.7)
-	collar.position = Vector3(0, 0.01, -0.075)
-	collar.material_override = _mat("collar", Color("E5534B"), false)
-	_body.add_child(collar)
+	# Back, head, collar and feelers are one mesh.
+	var beetle := MeshInstance3D.new()
+	beetle.mesh = _beetle_mesh(golden)
+	beetle.material_override = _painted_mat()
+	beetle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_body.add_child(beetle)
 	_tail = MeshInstance3D.new()
 	_tail.mesh = _sphere("tail", 0.07)
 	_tail.position = Vector3(0, -0.01, 0.13)
+	_tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_tail.material_override = _mat("tail_gold" if golden else "tail", Color("FFD23F") if golden else Color("D8FF5A"), true)
 	_body.add_child(_tail)
-	# Two feelers.
-	for side in [-1.0, 1.0]:
-		var feeler := MeshInstance3D.new()
-		feeler.mesh = _box("feeler", Vector3(0.008, 0.008, 0.09))
-		feeler.position = Vector3(0.025 * side, 0.03, -0.18)
-		feeler.rotation = Vector3(0.5, 0.35 * side, 0)
-		feeler.material_override = _mat("head", Color("231812"), false)
-		_body.add_child(feeler)
 	# See-through wings that flap.
 	_wing_l = _make_wing("wing", Vector2(0.15, 0.07), Color(0.92, 0.96, 1.0, 0.55), -1.0)
 	_wing_r = _make_wing("wing", Vector2(0.15, 0.07), Color(0.92, 0.96, 1.0, 0.55), 1.0)
 	_add_glow_trail(golden)
+
+
+static func _beetle_mesh(golden: bool) -> ArrayMesh:
+	var key := "beetle_gold" if golden else "beetle"
+	if not _meshes.has(key):
+		var dark := Color("231812")
+		var parts: Array = [
+			[_capsule("body", 0.055, 0.24), Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO), Color("8A5A1E") if golden else Color("5B2A1E")],
+			[_sphere("head", 0.045), Transform3D(Basis.IDENTITY, Vector3(0, 0.005, -0.12)), dark],
+			[_sphere("collar", 0.05), Transform3D(Basis.from_scale(Vector3(1.1, 0.6, 0.7)), Vector3(0, 0.01, -0.075)), Color("E5534B")],
+		]
+		for side: float in [-1.0, 1.0]:
+			parts.append([_box("feeler", Vector3(0.008, 0.008, 0.09)),
+				Transform3D(Basis.from_euler(Vector3(0.5, 0.35 * side, 0)), Vector3(0.025 * side, 0.03, -0.18)), dark])
+		_meshes[key] = StaticBatch.join_parts(parts)
+	return _meshes[key]
+
+
+static func _painted_mat() -> StandardMaterial3D:
+	if not _materials.has("painted"):
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.vertex_color_is_srgb = true
+		mat.roughness = 0.6
+		_materials["painted"] = mat
+	return _materials["painted"]
 
 
 ## A short trail of tiny lights the firefly leaves as it drifts (not on Low).
@@ -155,6 +166,8 @@ func _add_glow_trail(golden: bool) -> void:
 	trail.mesh = _quad("trail_spark", Vector2(0.16, 0.16))
 	trail.material_override = _trail_mat(golden)
 	trail.position = Vector3(0, 0, 0.13)
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	trail.visibility_range_end = 45.0
 	_body.add_child(trail)
 
 
@@ -178,6 +191,7 @@ func _build_butterfly() -> void:
 	body.mesh = _capsule("bfly_body", 0.02, 0.18)
 	body.rotation.x = PI * 0.5
 	body.material_override = _mat("head", Color("231812"), false)
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_body.add_child(body)
 	_wing_l = _make_wing("bwing_%d" % (color_index % BUTTERFLY_COLORS.size()), Vector2(0.2, 0.16), color, -1.0)
 	_wing_r = _make_wing("bwing_%d" % (color_index % BUTTERFLY_COLORS.size()), Vector2(0.2, 0.16), color, 1.0)
@@ -194,6 +208,7 @@ func _make_wing(key: String, wing_size: Vector2, color: Color, side: float) -> N
 	wing.rotation.x = -PI * 0.5
 	wing.position = Vector3(wing_size.x * 0.5 * side, 0, 0.02)
 	wing.material_override = _wing_mat(key, color)
+	wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	hinge.add_child(wing)
 	return hinge
 
