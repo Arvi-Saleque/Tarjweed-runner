@@ -235,6 +235,17 @@ def reed(low=False): return _stand("reed", low, "reed", .85, 1.65, 3)
 def kash(low=False): return _stand("kash", low, "kash", 1.0, 1.95, 3)
 
 
+def vine(low=False):
+    """Hangs from 0 down to -1.7 m, 2.2 m wide, against a wall at its back (+y); little pink flowers."""
+    p = Plant("vine", low); n = 6 if low else 11
+    for i in range(n):
+        x = -1.05 + 2.1 * (i + .5) / n; long = (.55 + 1.15 * abs(math.sin(i * 2.3 + .8))); k = 3 if low else 5
+        for j in range(k):
+            t = (j + .3) / k; s = (.46 if low else .36) * (1.15 - .5 * t); c = V((x + .10 * math.sin(i + j * 1.7), -.06 - .05 * (j % 2), -long * t + .06)); p.card(c, V((.2 * math.sin(i * 3 + j), -1, .25)), s * 2, "bush", mix((.62, .86, .42), (.92, 1.0, .58), .5 + .5 * math.sin(i * 1.9 + j * 2.7)), .10 + .5 * t, V((0, -1, .5)))
+        if i % 2 == 0 and not low: p.card(V((x + .1, -.16, -long * .55)), V((0, -1, .3)), .20, "pink", (1, 1, 1), .3, V((0, -1, .5)))
+    return p
+
+
 def lily(low=False):
     """Shapla: pads on the water and two open flowers."""
     p = Plant("lily", low)
@@ -467,4 +478,4 @@ def mustard(low=False):
 
 
 ALL = [mango, jackfruit, krishnachura, tree_round, tree_tall, coconut, coconut_b, taal, banana, bamboo, bush, bush_hibiscus, bush_pink, taro, fern, grass_a, grass_b, flower_red, flower_yellow, flower_purple, flower_pink, reed, kash, lily, rice_a, rice_b, treeline, rock_a, rock_b, rock_c,
-       tea_terrace_a, tea_terrace_b, tea_hill, shade_tree, guava_tree, guava_bed, hyacinth, hijol, kanda, blue_hill, sundari, keora, golpata, garan, roots, jhau, pandan, forest_hill, lily_pad, mustard]
+       tea_terrace_a, tea_terrace_b, tea_hill, shade_tree, guava_tree, guava_bed, hyacinth, hijol, kanda, blue_hill, sundari, keora, golpata, garan, roots, jhau, pandan, forest_hill, lily_pad, mustard, vine]

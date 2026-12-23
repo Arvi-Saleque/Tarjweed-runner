@@ -13,7 +13,7 @@ const KINDS: Array[String] = [
 	"bush", "bush_hibiscus", "bush_pink", "taro", "fern", "grass_a", "grass_b", "flower_red", "flower_yellow",
 	"flower_purple", "flower_pink", "reed", "kash", "lily", "rice_a", "rice_b", "treeline", "rock_a", "rock_b", "rock_c",
 	"tea_terrace_a", "tea_terrace_b", "tea_hill", "shade_tree", "guava_tree", "guava_bed", "hyacinth", "hijol", "kanda",
-	"blue_hill", "sundari", "keora", "golpata", "garan", "roots", "jhau", "pandan", "forest_hill", "lily_pad", "mustard",
+	"blue_hill", "sundari", "keora", "golpata", "garan", "roots", "jhau", "pandan", "forest_hill", "lily_pad", "mustard", "vine",
 	"home_land", "home_water",
 ]
 ## The names the runs and stages use -> [model, size against the old shape].

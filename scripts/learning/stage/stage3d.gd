@@ -107,8 +107,8 @@ func _process(delta: float) -> void:
 
 ## Low graphics have no shadows: a soft dark spot under whoever stands there,
 ## so nobody seems to float.
-func add_blob_shadow(who: Node3D, radius: float) -> void:
-	if who == null or GraphicsSettings.get_level() != "low":
+func add_blob_shadow(who: Node3D, radius: float, always: bool = false) -> void:
+	if who == null or GraphicsSettings.get_level() != "low" and not always:
 		return
 	var blob := MeshInstance3D.new()
 	blob.mesh = NatureMeshes.shadow_mesh()

@@ -20,7 +20,7 @@ const MARKED: Array[String] = ["02_ba^fatha", "02_ba^kasra", "02_ba^damma", "03_
 ## screen -> mission (an intro) or pool (a game)
 const SCREENS := {"intro": 0, "intro_many": 3, "intro_joined": "w2_m01", "intro_marks": "w4_m01",
 	"dots": LETTERS, "puzzle": LETTERS, "teacher": LETTERS, "wrongjoin": LETTERS, "wrongmark": MARKED, "selfread": MARKED,
-	"fishing": LETTERS, "fishing_joined": ["02_ba@initial", "24_mim@initial", "23_lam@initial", "03_ta@initial"]}
+	"fishing": LETTERS, "treasure": LETTERS, "fishing_joined": ["02_ba@initial", "24_mim@initial", "23_lam@initial", "03_ta@initial"]}
 
 
 func _arg(name: String, fallback: String) -> String:
@@ -97,6 +97,10 @@ func _play(page: Control) -> void:
 		await get_tree().create_timer(3.2).timeout
 		if not is_instance_valid(page) or not page.has_method("_choice_control"):
 			return
+		var task: Variant = page.get("gesture")
+		if task is Control and bool(task.get("active")) and str(task.get("kind")) == "rub":
+			await _rub(task)
+			continue
 		var correct := str((page.get("_current") as Dictionary).get("correct", ""))
 		var pick := correct
 		if _arg("SHOT_PLAY", "") == "wrong" and int(page.get("_round_misses")) == 0:
@@ -145,3 +149,31 @@ func open(name: String) -> Control:
 			page.set(pair[0], pair[1])
 	get_tree().root.add_child(page)
 	return page
+
+
+## A finger rubs over the area of a rub task until it is done.
+func _rub(task: Control) -> void:
+	var area: Rect2 = task.get("area")
+	var last := area.get_center()
+	for k in 90:
+		if not is_instance_valid(task) or not bool(task.get("active")) or str(task.get("kind")) != "rub":
+			break
+		var at := area.get_center() + Vector2(sin(float(k) * 0.42) * 80.0, cos(float(k) * 0.23) * 30.0)
+		var event: InputEvent
+		if k == 0:
+			event = InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = true
+		else:
+			event = InputEventMouseMotion.new()
+			event.relative = at - last
+			event.button_mask = MOUSE_BUTTON_MASK_LEFT
+		event.position = at
+		task.call("_gui_input", event)
+		last = at
+		await get_tree().process_frame
+	if is_instance_valid(task):
+		var up := InputEventMouseButton.new()
+		up.button_index = MOUSE_BUTTON_LEFT
+		up.position = last
+		task.call("_gui_input", up)

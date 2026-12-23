@@ -45,7 +45,7 @@ def send(p, uv=False):
     o = p.build() if isinstance(p, Plant) else p; o.data.materials.clear(); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4); bm.to_mesh(o.data); bm.free()
     if isinstance(p, Plant):
         for q in o.data.polygons: q.use_smooth = True
-    F.export(o); print("THING", o.name, sum(len(q.vertices) - 2 for q in o.data.polygons), "tris"); return o
+    F.export(o, F.OUT); print("THING", o.name, sum(len(q.vertices) - 2 for q in o.data.polygons), "tris"); return o
 
 
 def coloured(name, bm, col, alpha=lambda v: 1.0, smooth=True):
