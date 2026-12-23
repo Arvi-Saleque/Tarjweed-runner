@@ -286,6 +286,13 @@ class Model:
             if keys: self.col[k] = [tuple(x * w for x, w in zip(col, ((share[q][0] / share[q][1]) ** 0.92, share[q][0] / share[q][1], (share[q][0] / share[q][1]) ** 1.06))) for col, q in zip(self.col[k], keys)]
 
     def build(self, sharp=38):
+        seen = set()                                       # the back of a thin cloth: a hair behind its front, or welding eats it
+        for f in self.f:
+            k = frozenset(tuple(round(x, 3) for x in self.v[i]) for i in f)
+            if k in seen:
+                n = (self.v[f[1]] - self.v[f[0]]).cross(self.v[f[-1]] - self.v[f[0]]).normalized() * 0.004
+                for i in f: self.v[i] = self.v[i] + n
+            seen.add(k)
         me = bpy.data.meshes.new(self.name); me.from_pydata([tuple(v) for v in self.v], [], self.f)
         uv = me.uv_layers.new(name="UVMap"); ca = me.color_attributes.new("Color", 'FLOAT_COLOR', 'CORNER'); i = 0
         for k, (p, us, cs, sm) in enumerate(zip(me.polygons, self.uv, self.col, self.smooth)):

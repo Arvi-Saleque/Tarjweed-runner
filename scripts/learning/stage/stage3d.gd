@@ -28,7 +28,7 @@ const MOODS := {
 	"day": [Color("2F7DCC"), Color("A8D2EC"), Color("9DBFA0"), Color("FFF1D8"), 1.15, Color(0.78, 0.82, 0.86), Color(0.80, 0.87, 0.93)],
 	"morning": [Color("5A9BD8"), Color("F6D9B0"), Color("A8C39A"), Color("FFE1B5"), 1.0, Color(0.82, 0.80, 0.78), Color(0.95, 0.88, 0.80)],
 	"evening": [Color("4A5D9A"), Color("F3A66B"), Color("8E8A6E"), Color("FFB37A"), 0.85, Color(0.74, 0.66, 0.66), Color(0.93, 0.70, 0.55)],
-	"golden": [Color("4F86D6"), Color("FFC48A"), Color("B79A6A"), Color("FFC27C"), 1.0, Color(0.50, 0.50, 0.62), Color(1.0, 0.80, 0.62)],
+	"golden": [Color("4F86D6"), Color("FFC48A"), Color("B79A6A"), Color("FFC27C"), 0.88, Color(0.48, 0.49, 0.62), Color(1.0, 0.80, 0.62)],
 	"night": [Color("0E1730"), Color("2C3B66"), Color("1C2A2A"), Color("9FB4FF"), 0.25, Color(0.30, 0.36, 0.55), Color(0.16, 0.20, 0.32)],
 	"rain": [Color("56657A"), Color("A3AEBC"), Color("7C8C80"), Color("D8E0EA"), 0.55, Color(0.62, 0.66, 0.72), Color(0.66, 0.71, 0.77)],
 }

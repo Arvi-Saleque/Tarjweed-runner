@@ -7,6 +7,23 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## Added in the P1-B village batch (art/p1b-village)
+
+| What | Where in the repo | Source | License |
+|---|---|---|---|
+| Mosque, maktab, minaret, four tin-roof houses, two mud and bamboo houses, tea shop, grocery, railway station and track, bamboo bridge, high bamboo sanko, ghat, bamboo fence and gate, playground (swing, slide, seesaw), ferris wheel, striped tent, three market stalls, bunting, pinwheels, country boat, sail boat, market boat, cave hill, rocks, haystack, bookcase, the Home land and river | `assets/premium/village/*.glb` | Made in Blender for this game by script (`tools/blender/village/`). No real building or other game was copied | The game's own |
+| Brick, plaster, roof tile, wood and stone strips inside the shared texture | `assets/premium/village/T_Village.png` | Quaternius, "Medieval Village MegaKit" (Standard, free), https://quaternius.itch.io/medieval-village-megakit. Cut, recoloured and repainted (`atlas.py`); the tin, thatch, bamboo, books, lattice and border strips are painted by the same script | CC0 1.0 (the pack's `License_Standard.txt`); the painted strips are the game's own |
+| Crate by the station house | inside `station.glb` | Quaternius, "Medieval Village MegaKit" (Standard), same page | CC0 1.0 |
+| Wooden bridge | `bridge_wood.glb` | Quaternius, "Small Bridge", https://poly.pizza/m/j4KsIuJYnq. Lighter and repainted | CC0 1.0 |
+| Pond dock and river jetty | `dock.glb`, `jetty.glb` | Quaternius, "Dock Wide", https://poly.pizza/m/XndOrGa7rN. Resized, lighter, repainted; the lantern is ours | CC0 1.0 |
+| Village well | `well.glb` | Quaternius, "Well", https://poly.pizza/m/QlqncKYxXb. Lighter, tin roof and new colours | CC0 1.0 |
+| Open book on the rehal (book stand) | inside `maktab.glb`, `rehal_stand.glb` | Quaternius, "Open Book", https://poly.pizza/m/FsCIGEfTEs. Lighter and repainted | CC0 1.0 |
+
+Looked at and not used: twenty more CC0 models from Poly Pizza (list with
+links and licenses in `docs/visual-overhaul/village/README.md`), and the free
+mosque models on Poly Pizza and Sketchfab: they are CC-BY or have no clear
+license, which this game does not take.
+
 ## Added in the P0 character batch (art/p0-characters)
 
 | What | Where in the repo | Source | License |

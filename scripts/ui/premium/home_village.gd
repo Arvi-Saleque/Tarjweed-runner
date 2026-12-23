@@ -23,6 +23,7 @@ const Props3D = preload("res://scripts/learning/stage/props3d.gd")
 const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 ## Which way the hero faces (and turns back to after Doel spoke).
 const HERO_YAW := -0.12
@@ -78,6 +79,8 @@ func setup(target: Control) -> void:
 	# Low sun from the left, over the child's shoulder: long soft shadows.
 	stage.sun.rotation_degrees = Vector3(-34.0, -48.0, 0.0)
 	stage.sun.directional_shadow_max_distance = 46.0
+	if GraphicsSettings.get_level() == "low":
+		stage.env.ambient_light_energy = 0.8  # no glow there to lift the shade
 	_build_land()
 	_build_far()
 	_build_left_bank()
@@ -167,9 +170,9 @@ func _build_fair() -> void:
 	_put("fair_tent", Vector3(9.2, 0, -8.3), 1.0, -0.15)
 	_put("stall", Vector3(6.9, 0, -5.6), 0.62, 0.3)
 	_put("stall_c", Vector3(13.4, 0, -5.0), 0.62, -0.5)
-	for spot: Vector3 in [Vector3(9.0, 0, -4.4), Vector3(10.2, 0, -4.2)]:
-		_put("pinwheel_pot", spot, 0.9)
-		var top := _put("pinwheel", spot + Vector3(0, 1.2, 0.05), 1.0)
+	for spot: Vector3 in [Vector3(9.2, 0, -4.5), Vector3(10.9, 0, -4.4)]:
+		_put("pinwheel_pot", spot, 1.15)
+		var top := _put("pinwheel", spot + Vector3(0, 1.55, 0.06), 1.3)
 		stage.call("spin", top, Vector3.FORWARD, 1.6 + 0.5 * float(_tops.size()))
 		_tops.append(top)
 	_put("flags", Vector3(6.6, 0, -10.9), 0.95, -PI * 0.5)

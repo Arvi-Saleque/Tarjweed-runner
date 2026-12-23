@@ -88,11 +88,13 @@ def home_land():
         for j in range(len(zs) - 1):
             q = [P[i, j], P[i + 1, j], P[i + 1, j + 1], P[i, j + 1]]
             if max(p[2] for p in q) < -1.1: continue
-            wet = sum(p[2] for p in q) / 4 < -0.02; pts = [(x, -z, height(x, z, d)) for x, z, d in q]; uv = [(x / 7.0, (0.06 if (j + k) % 2 else 0.94)) for k, (x, z, d) in zip((0, 0, 1, 1), q)]
-            if wet: col = [mix((0.86, 0.72, 0.46), (0.50, 0.44, 0.34), smooth(0, -0.7, d)) for x, z, d in q]
-            else: col = [grass(x, z, d) for x, z, d in q]
-            t = [(0, 1, 2), (0, 2, 3)] if abs(pts[0][2] - pts[2][2]) <= abs(pts[1][2] - pts[3][2]) else [(0, 1, 3), (1, 2, 3)]
-            for a in t: m.face([pts[k] for k in a], [uv[k] for k in a], "plaster", [col[k] for k in a], True)
+            pts = [(x, -z, height(x, z, d)) for x, z, d in q]; uv = [(x / 7.0, (0.06 if (j + k) % 2 else 0.94)) for k, (x, z, d) in zip((0, 0, 1, 1), q)]
+            # cut each square along the diagonal that follows the water's edge
+            t = [(0, 1, 2), (0, 2, 3)] if abs(q[0][2] - q[2][2]) <= abs(q[1][2] - q[3][2]) else [(0, 1, 3), (1, 2, 3)]
+            for a in t:
+                wet = sum(q[k][2] for k in a) / 3 < -0.02
+                col = [mix((0.86, 0.72, 0.46), (0.50, 0.44, 0.34), smooth(0, -0.7, q[k][2])) if wet else grass(*q[k]) for k in a]
+                m.face([pts[k] for k in a], [uv[k] for k in a], "plaster", col, True)
     for pts, w in PATHS: path(m, pts, w)
     yard(m)
     for k, (x, z, w, d, kind) in enumerate(PADDY): paddy(m, x, z, w, d, kind, k)

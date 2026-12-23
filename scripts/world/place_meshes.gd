@@ -398,7 +398,7 @@ static func _build_stall_lights(st: SurfaceTool) -> void:
 	var d: float = 2.0
 	for i in 7:
 		var x: float = lerpf(-w * 0.5, w * 0.5, float(i) / 6.0)
-		VM._blob(st, Vector3(x, 2.18, d * 0.5 + 0.38), Vector3(0.07, 0.09, 0.07), BULB_COLORS[i % BULB_COLORS.size()])
+		VM._blob(st, Vector3(x, 1.84, d * 0.5 + 0.30), Vector3(0.07, 0.09, 0.07), BULB_COLORS[i % BULB_COLORS.size()])
 
 
 ## A string of coloured bulbs hanging between two bamboo poles 8 m apart
