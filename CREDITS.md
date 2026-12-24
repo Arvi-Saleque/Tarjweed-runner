@@ -7,6 +7,12 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## P3 scene 02, আমার হিরো (art/p3-hero)
+
+No outside files. The veranda, the round stand, the clay pot and the cane stool are our own
+(`tools/blender/village/places.py`), painted with the village's strips (see their credit below); the pictures on the cards are
+taken of this game's own children (`tools/godot/hero_thumbs.gd`).
+
 ## P3 UI kit and Home (art/p3-home)
 
 | What | Where | From | License |

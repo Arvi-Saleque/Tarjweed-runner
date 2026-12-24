@@ -449,8 +449,9 @@ func _place(node: Node3D, pos: Vector3, s: float, rot_y: float, parent: Node3D) 
 
 
 ## The child's own hero (the outfit they picked), playing `anims` (first found).
-func add_hero(pos: Vector3, rot_y: float = 0.0, anims: Array[String] = ["Idle"], s: float = 1.0) -> Node3D:
-	var outfit := HeroProfile.get_outfit()
+## The child's own hero; or, to try something on, the `wear` outfit in colour `dye`.
+func add_hero(pos: Vector3, rot_y: float = 0.0, anims: Array[String] = ["Idle"], s: float = 1.0, wear: String = "", dye: int = 0) -> Node3D:
+	var outfit := wear if not wear.is_empty() else HeroProfile.get_outfit()
 	var profile: Dictionary = ThemeRegistryScript.NATURE_PLAYER_VARIANTS.get(outfit, {})
 	var scene_path := str(profile.get("base_scene_path", ""))
 	if scene_path.is_empty() or not ResourceLoader.exists(scene_path):
@@ -459,7 +460,7 @@ func add_hero(pos: Vector3, rot_y: float = 0.0, anims: Array[String] = ["Idle"],
 	var hero := packed.instantiate() as Node3D if packed else null
 	if hero == null:
 		return null
-	PlayerOutfits.apply(hero, outfit, HeroProfile.get_color_index())
+	PlayerOutfits.apply(hero, outfit, dye if not wear.is_empty() else HeroProfile.get_color_index())
 	var player_profile: Dictionary = ThemeRegistryScript.get_profile().get("player", {})
 	_place(hero, pos, float(player_profile.get("visual_scale", 0.44)) * s, rot_y, null)
 	play_anim(hero, anims)

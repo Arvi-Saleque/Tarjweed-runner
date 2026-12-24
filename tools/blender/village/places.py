@@ -3,7 +3,7 @@ the treasure garden, its wooden path, lanterns and digging places."""
 import math, os, random
 from kit import *
 from props import bam, tie, rock, BU
-from buildings import lamp
+from buildings import lamp, shutters, alpona
 
 ALL = ["ruin_gate", "ruin_wall", "ruin_pillar", "boardwalk", "lantern_post", "clay_pots", "dig_mound", "dig_hole", "dig_flag"]
 OLD = (.98, .80, .70); MOSS = (.62, .74, .44); SOIL = (.60, .40, .24); SOIL_D = (.40, .25, .15)
@@ -693,3 +693,105 @@ def race_flag(): m = Model("race_flag"); bam(m, (0, 0, -.5), (0, 0, 2.6), .045);
 def ghat_board():
     """A landing place on the river: three brick steps, two posts and an empty board for the letter (its middle at 2.0)."""
     m = Model("ghat_board"); [m.box((0, -.3 - .42 * i, .34 - .17 * i), (2.3, .46, .20), "brick", mix(BRICK, OLD, .4), .02, u_m=um("brick", .5)) for i in range(3)]; [m.pole((s * .92, .1, .2), (s * .92, .1, 2.9), .06, tint=WOOD_D, n=7) for s in (-1, 1)]; m.box((0, .05, 2.02), (1.94, .09, 1.50), "wood", WOOD, .03, u_m=2.0); m.box((0, .0, 2.02), (1.72, .05, 1.28), "white", (1, .98, .90), .01); m.gable(0, .08, 2.3, .62, 2.82, 3.14, "thatch", (1, .92, .7), .07, u_m=2.0); return m
+
+
+# =====================================================================
+# "আমার হিরো" (P3 scene 02): the wooden veranda by the river
+# =====================================================================
+ALL += ["veranda", "hero_stand", "hero_stand_gold", "big_pot", "mora"]
+TEAK = (.74, .43, .25); TEAK_D = (.55, .30, .17); TEAK_L = (.90, .60, .38); LEAF_D = (.03, .40, .29); GOLD_L = (1, .80, .30)
+
+
+def carved(m, outline, holes, y0, y1, tint, x=0.0, z=0.0, flip=1):
+    """Fretwork: a board cut to `outline` (x, z) with round holes, from y0 to y1."""
+    o = [(p[0], p[1]) for p in outline]; o = o if area(o) > 0 else o[::-1]
+    hs = [[(cx + r * math.cos(t), cz + r * math.sin(t)) for t in (6.2832 * i / 10 for i in range(10))] for cx, cz, r in holes]
+    m.push((x, 0, z), 0, (flip, 1, 1))
+    m.panel((0, y0, 0), (1, 0, 0), (0, 0, 1), o, hs, "wood", tint, 2.0); m.panel((0, y1, 0), (-1, 0, 0), (0, 0, 1), [(-a, b) for a, b in o][::-1], [[(-a, b) for a, b in h][::-1] for h in hs], "wood", tint, 2.0)
+    for loop, inner in [(o, False)] + [(h, True) for h in hs]:
+        for p, q in zip(loop, loop[1:] + loop[:1]):
+            k = [(p[0], y0, p[1]), (p[0], y1, p[1]), (q[0], y1, q[1]), (q[0], y0, q[1])]; m.face(k[::-1] if inner else k, [(0, .2), (0, .8), (.1, .8), (.1, .2)], "wood", mul(tint, .74))
+    m.pop()
+
+
+def turned(m, x, y, h, s=1.0):
+    """A turned post on a square foot, h tall."""
+    m.box((x, y, .30), (.44 * s, .44 * s, .60), "wood", TEAK, .03, along='z'); m.box((x, y, h - .22), (.40 * s, .40 * s, .44), "wood", TEAK, .03, along='z')
+    r = [(.17, .60), (.21, .63), (.21, .70), (.13, .74), (.12, .82), (.20, .95), (.22, 1.08), (.17, 1.24), (.12, 1.32), (.15, 1.36), (.15, 1.42), (.12, 1.46), (.135, 1.9), (.12, h - .92), (.16, h - .88), (.16, h - .80), (.11, h - .75), (.19, h - .58), (.19, h - .50), (.15, h - .44)]
+    m.lathe((x, y, 0), [(a * s, b) for a, b in r], 14, "wood", [mul(TEAK, 1.06 if i % 5 else .82) for i in range(len(r))], u_rep=1)
+
+
+def veranda():
+    """A country house's veranda seen from inside: planks, a painted wall with a green window, carved posts and railing. Floor at 0, the river lies to +y."""
+    m = Model("veranda"); R = 2.15; X0, X1 = -3.45, 7.6; rd = random.Random(7); H = 3.75
+    for i in range(27):                                                                                                  # planks, their ends not in one line
+        y = 2.34 - .30 * i - .15; cuts = [X0 - .2, rd.uniform(-1.8, 0.4), rd.uniform(2.4, 5.0), X1]
+        for a, b in zip(cuts, cuts[1:]): m.box(((a + b) / 2, y, -.03), (b - a - .012, .288, .06), "wood", mul(TEAK_L, rd.uniform(.80, 1.02)), 0, u_m=2.2, skip="bottom")
+    m.box(((X0 + X1) / 2, 2.36, -.45), (X1 - X0 + .3, .10, .86), "wood", TEAK_D, 0, u_m=2.4)
+    a, b = (-3.3, -5.8), (-3.3, 1.94); win = 5.55                                                                         # the wall on the left
+    m.wall(a, b, 0, 5.6, .2, "plaster", (1, .97, .91), [rect(win, 1.12, 1.12, 1.62)], reveal=CREAM); shutters(m, a, b, win, 1.12, 1.12, 1.62, (.16, .48, .36), .2, TEAK)
+    A, B = Vector((-3.3, -5.8, 0)), Vector((-3.3, 1.94, 0)); m.box((-3.27, -1.93, .30), (.08, 7.74, .60), "plaster", (.80, .42, .30), 0, u_m=3.0); m.box((-3.26, -1.93, .64), (.08, 7.74, .07), "wood", TEAK_D, 0)
+    alpona(m, a, b, .32, 15, (1, .95, .88), .075, .15); alpona(m, a, b, 3.05, 15, (.78, .40, .30), .008, .13)
+    for x in (-2.98, 5.3): turned(m, x, R, H)                                                                              # posts and the beam
+    m.box(((X0 + X1) / 2, R, H + .12), (X1 - X0 + .4, .26, .26), "wood", TEAK, .03, u_m=2.4); m.box(((X0 + X1) / 2, R - .02, H - .06), (X1 - X0 + .4, .10, .10), "wood", TEAK_D, .02)
+    arc = [(1.45 - 1.33 * math.cos(t) * (1 + .035 * math.sin(t * 18)), -1.45 + 1.33 * math.sin(t) * (1 + .035 * math.sin(t * 18))) for t in (math.pi / 2 * i / 26 for i in range(27))]
+    bracket = [(0, 0), (0, -1.45)] + arc + [(1.45, 0)]; eyes = [(.24, -.24, .14), (.56, -.15, .08), (.15, -.56, .08), (.84, -.085, .05), (.085, -.84, .05)]
+    for x, f in ((-2.80, 1), (5.12, -1), (5.48, 1)): carved(m, bracket, eyes, R - .05, R + .05, TEAK_L, x, H - .10, f)
+    n = 22                                                                                                                # a fringe of little leaves under the beam
+    for i in range(n):
+        x = -1.25 + 4.9 * (i + .5) / n; w = 4.9 / n; q = [(-w * .48, 0), (-w * .48, -.10), (-w * .22, -.20), (0, -.27), (w * .22, -.20), (w * .48, -.10), (w * .48, 0)]; carved(m, q, [(0, -.11, .035)], R - .035, R + .035, TEAK_L if i % 2 else TEAK, x, H - .10)
+    m.box(((X0 + X1) / 2 + .25, R, .98), (X1 - X0 - .3, .17, .09), "wood", TEAK, .02, u_m=2.4); m.box(((X0 + X1) / 2 + .25, R, .87), (X1 - X0 - .3, .08, .06), "wood", TEAK_D, 0); m.box(((X0 + X1) / 2 + .25, R, .14), (X1 - X0 - .3, .13, .09), "wood", TEAK, .02, u_m=2.4)
+    x = -2.56
+    while x < X1:
+        if abs(x - 5.3) > .3: m.lathe((x, R, .18), [(.055, 0), (.03, .09), (.075, .22), (.080, .31), (.032, .50), (.055, .56), (.038, .66)], 8, "wood", TEAK_L, u_rep=.6)
+        x += .31
+    m.slope((8.2, 3.15, H - .03), (-4.2, 3.15, H - .03), (-4.2, -5.9, H + 2.6), (8.2, -5.9, H + 2.6), "thatch", THATCH, .12, u_m=2.0, under=(.86, .62, .40))
+    for i in range(11): u = -3.9 + 1.16 * i; bam(m, (u, 3.1, H - .15), (u, -5.8, H + 2.43), .05, n=6)
+    for i in range(3): bam(m, (-4.1, 1.0 - 2.2 * i, H + .36 + .63 * i), (8.1, 1.0 - 2.2 * i, H + .36 + .63 * i), .045, n=6)
+    return m
+
+
+def _petal(m, t0, z, ang, L, w, tint, R=1.105):
+    """A leaf lying on the stand's round side at angle t0; ang turns it."""
+    e = Vector((math.cos(ang), math.sin(ang))); f = Vector((-e.y, e.x)); P = lambda p, k: (math.cos(t0 + p.x / R) * (R + k), math.sin(t0 + p.x / R) * (R + k), z + p.y)
+    c, a, b, l, r, t = Vector((0, 0)), e * L * .08, e * L * .5, e * L * .45 + f * w, e * L * .45 - f * w, e * L
+    for q in ((a, r, t, b), (a, b, t, l)): m.face([P(q[0], .004), P(q[1], .006), P(q[2], .004), P(q[3], .030)] if q[1] is r else [P(q[0], .004), P(q[1], .030), P(q[2], .004), P(q[3], .006)], [(0, .5)] * 4, "white", tint, True)
+
+
+def hero_stand():
+    """The green part of the round stand the hero stands on, 2.4 m wide, .44 high."""
+    m = Model("hero_stand"); m.lathe((0, 0, 0), [(1.10, .02), (1.10, .34)], 48, "white", LEAF_D); m.lathe((0, 0, 0), [(1.10, .425), (1.02, .44), (.60, .44), (0, .44)], 48, "white", [(.20, .50, .38), (.25, .56, .43), (.29, .61, .47), (.31, .63, .49)], blend=True); return m
+
+
+def hero_stand_gold():
+    """Its gold: two rims, and leaves and scrolls round the side."""
+    m = Model("hero_stand_gold"); n = 48
+    m.lathe((0, 0, 0), [(1.10, 0), (1.22, 0), (1.25, .035), (1.22, .075), (1.16, .085), (1.14, .11), (1.10, .115)], n, "white", GOLD_L); m.lathe((0, 0, 0), [(1.10, .325), (1.15, .33), (1.17, .355), (1.23, .365), (1.25, .40), (1.22, .435), (1.12, .45), (1.05, .442)], n, "white", GOLD_L)
+    k = 9; R = 1.105
+    for i in range(k):
+        t = 6.2832 * i / k - math.pi / 2
+        for a, L, w in ((90, .150, .032), (52, .125, .028), (128, .125, .028), (18, .10, .024), (162, .10, .024)): _petal(m, t, .165, math.radians(a), L, w, GOLD_L)
+        for s in (-1, 1):                                                                                                 # an S-shaped scroll on both sides
+            P = [Vector((s * (.10 + .27 * u), .218 + .055 * math.sin(u * 6.2832))) for u in (j / 12 for j in range(13))]; Q = [(math.cos(t + p.x / R) * (R + .012), math.sin(t + p.x / R) * (R + .012), p.y) for p in P]
+            for p, q in zip(Q, Q[1:]): m.pole(p, q, .011, strip="white", tint=GOLD_L, n=5, caps=False)
+            _petal(m, t + s * .16 / R, .262, math.radians(90 - s * 50), .070, .020, GOLD_L); _petal(m, t + s * .28 / R, .172, math.radians(-90 + s * 50), .070, .020, GOLD_L)
+    m.baked = True; return m
+
+
+def big_pot():
+    """A big clay pot with white painted flowers, .74 high; its plant is put in by the game."""
+    m = Model("big_pot"); C = (.86, .45, .30); m.lathe((0, 0, 0), [(.26, 0), (.30, .03), (.42, .30), (.44, .46), (.40, .58), (.38, .62), (.46, .64), (.47, .71), (.42, .73), (.38, .68), (0, .66)], 20, "plaster", [mul(C, .86), C, C, mul(C, 1.05), C, mul(C, .8), mul(C, 1.08), mul(C, 1.08), mul(C, .8), (.30, .20, .14), (.30, .20, .14)], u_rep=2)
+    for i in range(9):
+        t = 6.2832 * i / 9
+        for j in range(8 if i % 1 == 0 else 0): a = 6.2832 * j / 8; P = lambda d, w: (math.cos(t + (math.cos(a) * d - math.sin(a) * w) / .435) * .452, math.sin(t + (math.cos(a) * d - math.sin(a) * w) / .435) * .452, .40 + math.sin(a) * d + math.cos(a) * w); m.face([P(.02, 0), P(.055, -.016), P(.095, 0), P(.055, .016)], [(0, .5)] * 4, "white", (1, .96, .88))
+    return m
+
+
+def mora():
+    """A cane stool."""
+    m = Model("mora"); C = (.90, .68, .42)
+    for i in range(16):
+        t = 6.2832 * i / 16
+        for s in (-1, 1): m.pole((math.cos(t) * .30, math.sin(t) * .30, .03), (math.cos(t + s * 1.1) * .30, math.sin(t + s * 1.1) * .30, .45), .013, strip="bamboo", tint=C, n=5, caps=False)
+    for z, r in ((.03, .32), (.24, .275), (.45, .32)): m.lathe((0, 0, z), [(r - .02, -.02), (r + .02, -.015), (r + .025, .015), (r - .02, .025)], 18, "bamboo", mul(C, .86), u_rep=3)
+    m.lathe((0, 0, .46), [(.32, 0), (.30, .035), (.18, .05), (0, .055)], 18, "thatch", [(.96, .74, .46), (1, .80, .52), (.90, .66, .40)], u_rep=5); return m

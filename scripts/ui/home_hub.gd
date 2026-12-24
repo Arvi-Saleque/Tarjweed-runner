@@ -102,8 +102,8 @@ var _ride_button: Button
 
 ## Pages that hide the whole home, and pages that hide its buttons (the
 ## village stays, still, at the edges of a wide phone).
-const PAGES_OVER_ALL: Array[String] = ["Mission"]
-const PAGES_OVER_BUTTONS: Array[String] = ["Mission", "JourneyMap", "MyVillage", "MyQaida", "Collection"]
+const PAGES_OVER_ALL: Array[String] = ["Mission", "HeroCreator"]
+const PAGES_OVER_BUTTONS: Array[String] = ["Mission", "HeroCreator", "JourneyMap", "MyVillage", "MyQaida", "Collection"]
 
 
 ## What lies under a page is not drawn again and again: before this the
@@ -532,7 +532,10 @@ func _refresh() -> void:
 	_star_plate.size.x = 96.0 + 28.0 * float(_hero_stars.text.length())
 	_hero_stars.size.x = _star_plate.size.x - 92.0
 	(_star_plate.get_node("Face/Pill") as Control).size.x = (_star_plate.size.x + 12.0) * Kit.R.SCALE
-	_picture(_hero_button, "%s %d" % [HeroProfile.get_outfit(), HeroProfile.get_color_index()])
+	var look := "%s %d" % [HeroProfile.get_outfit(), HeroProfile.get_color_index()]
+	if _portraits.get(_hero_button, look) != look:
+		_village.call("dress_hero")
+	_picture(_hero_button, look)
 
 	# The next level to play (playing together keeps the stage levels).
 	_next_stage = clampi(ListenManager.get_reached_stage(), 1, ListenManager.get_stage_count())

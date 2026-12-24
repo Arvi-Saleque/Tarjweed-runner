@@ -428,6 +428,26 @@ picture("s_ask", [(font_sign("?", 78), "matte", "FFFFFF", 4)], 84, 84, 0.3)
 picture("s_lock", [(line([(28, 40), (28, 30)] + arc(42, 30, 14, 180, 360) + [(56, 30), (56, 40)], 8), "matte", "E9ECE8", 3), (box(17, 37, 67, 74, 8), "matte", "F4F6F2", 6), (both(ball(42, 52, 5.5), poly((39.5, 53), (44.5, 53), (46.5, 65), (37.5, 65))), "flat", "6A6E69", 1)], 84, 84, 0.25)
 
 
+# --- the hero's page (scene 02) ----------------------------------------------
+
+nine("tab_on", 170, 150, [10, 7, 160, 137], 40, lambda m: over(shadow(m, 5, 5, 0.36), gold(m, 5.5), fade(layer(grow(m, -6.6), rgb("7A4A06")), 0.55), gloss(grow(m, -7.8), GREEN, 14, 0.24)), (56, 49, 56, 56))
+# A colour to pick: a white disc that the game tints, and its rim and shine.
+m = disc(96, 37)
+P["dye"] = layer(m, np.ones(3))
+n_ = normals(m, 11)
+d_ = n_ @ L
+yy, xx = np.mgrid[0:m.shape[0], 0:m.shape[1]] / K
+P["dye_rim"] = over(fade(layer(m, np.zeros(3)), np.clip(0.60 - d_, 0, 1) * 0.55), fade(layer(m, np.ones(3)), np.clip((1 - ((xx - 48) / 27) ** 2 - ((yy - 27) / 15) ** 2) * 2.4, 0, 1) * 0.42),
+                    gold(disc(96, 43) - disc(96, 36.5), 3.4))
+P["dye_rim"] = over(fade(shadow(disc(96, 43), 3, 3, 0.4), 1 - disc(96, 42)), P["dye_rim"])
+turn_ = arc(42, 48, 22, -200, -20)
+for name, f in (("s_turn_right", 1), ("s_turn_left", -1)):
+    picture(name, [(both(line([(42 + f * (x - 42), y) for x, y in turn_], 9), poly(*[(42 + f * (x - 42), y) for x, y in ((50, 44), (77, 44), (66, 64))])), "matte", INK, 3)], 84, 84, 0.25)
+picture("s_leave", [(both(line([(68, 42), (22, 42)], 10), line([(40, 22), (19, 42), (40, 62)], 10)), "matte", INK, 4)], 84, 84, 0.25)
+picture("i_pencil", [(poly((14, 82), (20, 58), (38, 76)), "matte", "F2CFA0", 4), (poly((14, 82), (16.5, 73), (23, 79.5)), "flat", INK, 1), (poly((20, 58), (60, 18), (78, 36), (38, 76)), "gloss", GOLD, 6),
+                     (poly((60, 18), (66, 12), (84, 30), (78, 36)), "matte", "C3CACC", 3), (both(poly((66, 12), (72, 6), (90, 24), (84, 30)), ball(78, 18, 10)), "gloss", "F2708A", 5)])
+
+
 def pack(pics):
     pad, width = 8, 2048
     spots, x, y, row = {}, pad, pad, 0

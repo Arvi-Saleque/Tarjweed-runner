@@ -120,6 +120,14 @@ func _add_model() -> void:
 	anim_player.add_animation_library("", library)
 
 
+## Gives back the models that were only tried on: all but `outfit_file`
+## ("kid_lungi") are let go once nobody on the screen wears them.
+static func forget_others(outfit_file: String) -> void:
+	for path: String in _model_scenes.keys():
+		if not path.get_file().begins_with(outfit_file + ".") and not path.get_file().begins_with(outfit_file + "_low"):
+			_model_scenes.erase(path)
+
+
 ## The "low" graphics level (2 GB phones). Without the game's autoloads
 ## (a bare test) the detailed model is used.
 static func _low_graphics() -> bool:
