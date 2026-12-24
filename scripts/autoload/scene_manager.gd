@@ -16,6 +16,20 @@ var _is_transitioning: bool = false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_create_overlay()
+	# The phone's Back must never close the game by itself (Godot's default).
+	get_tree().quit_on_go_back = false
+
+
+## The phone's Back is the Escape key: it closes the page on top, pauses a
+## run, and on the home screen asks "খেলা থেকে বের হবে?".
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not _is_transitioning:
+		for down: bool in [true, false]:
+			var key := InputEventKey.new()
+			key.keycode = KEY_ESCAPE
+			key.physical_keycode = KEY_ESCAPE
+			key.pressed = down
+			Input.parse_input_event(key)
 
 
 # --- Public API ---

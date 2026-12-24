@@ -490,6 +490,10 @@ func _on_reset_controls_pressed() -> void:
 
 func _input(event: InputEvent) -> void:
 	if _listening_action == "":
+		# The phone's Back closes this page only, not the pause menu under it.
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_on_close_pressed()
 		return
 	if event is InputEventKey:
 		var key_event := event as InputEventKey

@@ -7,6 +7,15 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## P3 UI kit and Home (art/p3-home)
+
+| What | Where | From | License |
+|---|---|---|---|
+| Open book in the picture of মক্তব | `assets/premium/ui/kit/T_UIKit.png` | Quaternius, "Open Book", https://poly.pizza/m/FsCIGEfTEs, recoloured and photographed in Blender | CC0 1.0 |
+
+The buttons, panels, ribbon, signs, the map, the ball and the kite are our own (`tools/ui/`). Letters: Baloo Da 2 and Noto
+Naskh Arabic, see their credit below.
+
 ## P2-B.8 polish batch (art/p2b8-polish)
 
 No outside files.

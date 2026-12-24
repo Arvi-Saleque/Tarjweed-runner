@@ -1,20 +1,23 @@
 extends Control
-## HomeHub - the one home screen of the letter game (premium prototype).
+## HomeHub - the one home screen of the letter game (the P3 look, see
+## docs/visual-overhaul/ui-kit/README.md).
 ##
-## The screen is the child's living village (HomeVillage, 3D): the hero on
-## the sandy road, Doel flying about, ducks on the pond, butterflies, swaying
-## trees. Almost no words, so a 4 year old who cannot read knows what to do:
-##   - bottom middle: one big round ▶ (PlayOrb) that starts the next mission
-##     straight away (or Doel's revision when old letters are due), with the
-##     mission's letters under it as a small hint;
+## The screen is the child's living village (HomeVillage, 3D) with a few
+## big buttons of the UI kit over it:
+##   - bottom middle: ▶ খেলি starts the next mission straight away (or Doel's
+##     revision when old letters are due), its letters on a pill under it;
 ##   - three round pictures float over places in the village:
-##       the maktab (book) -> আমার কায়দা,
-##       the field (playhouse) -> খেলাঘর (the mini-games),
-##       the road's gate (map) -> the adventure map (হরফের রাজ্য);
-##   - bottom left: the ride (দৌড় / গাড়ি / বাইক / নৌকা / বিমান) as one round
-##     picture; a tap opens the rides and the garage as pictures;
-##   - top left: the child's hero in a round frame (আমার ঝুলি) and the stars;
-##   - top right: sound on/off and a small blue lock for grown-ups.
+##       মক্তব (book) -> আমার কায়দা, মানচিত্র (map) -> হরফের রাজ্য,
+##       খেলাঘর (kite) -> the mini-games. The camera walks to the place
+##       before its page opens, and back when the page closes;
+##   - bottom left: the chosen ride as a small 3D picture; a tap opens the
+##     rides and the garage;
+##   - top left: the child's hero (আমার ঝুলি), the hanger (dress the hero)
+##     and the stars (আমার সংগ্রহ);
+##   - top right: Doel's help, sound, settings (behind the grown-ups' sum)
+##     and the red ✕, which asks before the game closes. The phone's Back
+##     asks the same.
+## On a phone wider than 16:9 the corner buttons move out to its edges.
 ## Tapping the hero, Doel or the pond makes them react (a jump, a flight, a
 ## duck that dives). The first time, the hero maker opens by itself; coming
 ## back from a level, the map opens by itself.
@@ -27,6 +30,8 @@ const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
 const HomeVillageScript = preload("res://scripts/ui/premium/home_village.gd")
 const SoftUI = preload("res://scripts/ui/premium/soft_ui.gd")
+const Kit = preload("res://scripts/ui/kit/kit.gd")
+const ExitPopupScript = preload("res://scripts/ui/exit_popup.gd")
 const WorldMapScript = preload("res://scripts/ui/world_map.gd")
 const MyBagScript = preload("res://scripts/ui/my_bag.gd")
 const GrownUpCornerScript = preload("res://scripts/ui/grown_up_corner.gd")
@@ -54,10 +59,9 @@ const Rewards = preload("res://scripts/learning/rewards.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
 const CoachOverlayScript = preload("res://scripts/ui/coach_overlay.gd")
 
-const PLAY_SIZE := 250.0
-const PLAY_CENTER := Vector2(800, 742)
-## The places in the village the child can open: [place, picture, colour].
-const PLACES := [["maktab", "story", Color("6A4C9C")], ["field", "playhouse", Color("E8892B")], ["road", "map", Color("2E86C1")]]
+const PLAY_CENTER := Vector2(752, 736)
+## The places in the village the child can open: [place, colour, picture, name].
+const PLACES := [["maktab", "purple", "i_book", "মক্তব"], ["road", "blue", "i_map", "মানচিত্র"], ["field", "coral", "i_kite", "খেলাঘর"]]
 ## The small picture on the place plate for each ride place.
 const RIDE_ICONS := {
 	"marine_drive": "beach",
@@ -70,7 +74,6 @@ const RIDE_ICONS := {
 var _root: Control
 var _festival_badge: Control
 var _hero_button: Button
-var _hero_icon: Control
 var _hero_name: Label
 var _hero_stars: Label
 var _hello: Control
@@ -79,6 +82,15 @@ var _star_plate: Control
 var _help_button: Button
 var _play: Button
 var _play_letters: Label
+var _letters_pill: Control
+var _left: Control    # the buttons of the four edges (see _fit)
+var _right: Control
+var _low_left: Control
+var _low: Control
+var _shield: Control  # takes every tap while the camera walks
+var _going: bool = false
+var _away: bool = false
+var _portraits: Dictionary = {}   # button -> what its 3D picture shows
 var _bag_tag: Control
 var _toast: PanelContainer
 var _toast_tween: Tween
@@ -105,10 +117,14 @@ func _update_cover() -> void:
 	var all := false
 	var buttons := false
 	var any := false
+	var pages := 0
 	for i in range(_root.get_index() + 1, get_child_count()):
 		var page := get_child(i) as Control
+		if page == null or not page.visible or page.is_queued_for_deletion() or page.name == &"CoachOverlay":
+			continue
+		pages += 1
 		# Not while a page fades in or out: the home shows through it then.
-		if page == null or not page.visible or page.is_queued_for_deletion() or page.name == &"CoachOverlay" or page.modulate.a < 0.999:
+		if page.modulate.a < 0.999:
 			continue
 		any = true
 		all = all or PAGES_OVER_ALL.has(str(page.name))
@@ -120,6 +136,16 @@ func _update_cover() -> void:
 	var map := get_node_or_null("JourneyMap") as Control
 	if map:
 		map.visible = not all
+	if _away and not _going and pages == 0:
+		_come_home()
+
+
+func _has_page() -> bool:
+	for i in range(_root.get_index() + 1, get_child_count()):
+		var page := get_child(i) as Control
+		if page and page.visible and not page.is_queued_for_deletion():
+			return true
+	return false
 
 
 func _ready() -> void:
@@ -134,8 +160,9 @@ func _ready() -> void:
 	add_child(_village)
 	_village.call("setup", _stage)
 	_root = KidUI.make_screen(self, Color(0.05, 0.10, 0.03, 0.0))
-	resized.connect(func() -> void: KidUI.fit_root(self, _root))
+	resized.connect(_fit)
 	_build()
+	_fit()
 	_refresh()
 	if not HeroProfile.is_created():
 		_open_hero_creator.call_deferred()
@@ -190,50 +217,90 @@ func start_home_tour() -> Control:
 func _build() -> void:
 	_build_taps()
 	_build_places()
+	_left = _edge("Left")
+	_right = _edge("Right")
+	_low = _edge("Low")
+	_low_left = _edge("LowLeft")
 	_build_top_bar()
 	_build_play()
 	_build_modes()
 
 	_toast = PanelContainer.new()
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast.add_theme_stylebox_override("panel", KidUI.make_style(Color("FFF6D8"), KidUI.COL_GOLD, 4, 26, 20))
-	_toast.add_child(KidUI.make_label("", 30, KidUI.COL_DARK_GREEN))
-	_toast.position = Vector2(440, 150)
-	_toast.custom_minimum_size = Vector2(720, 0)
+	_toast.add_theme_stylebox_override("panel", KidUI.make_style(Kit.CREAM, Kit.GOLD, 5, 30, 20))
+	_toast.add_child(Kit.label("", 34))
 	_toast.modulate.a = 0.0
 	_root.add_child(_toast)
 
+	_shield = Control.new()
+	_shield.name = "Shield"
+	_shield.position = Vector2(-1000, -500)
+	_shield.size = Vector2(3600, 1900)
+	_shield.visible = false
+	_root.add_child(_shield)
+
+
+func _edge(edge_name: String) -> Control:
+	var node := Control.new()
+	node.name = edge_name
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(node)
+	return node
+
+
+## The board is 16:9; a longer phone has room beside it, a tablet above and
+## below. The buttons go out to the screen's edges, but not under the camera
+## hole.
+func _fit() -> void:
+	KidUI.fit_root(self, _root)
+	if _left == null or _root.scale.x <= 0.0:
+		return
+	var inset := Vector2.ZERO
+	if OS.has_feature("mobile"):
+		var window := Vector2(DisplayServer.window_get_size())
+		var safe := Rect2(DisplayServer.get_display_safe_area())
+		if window.x > 0.0 and safe.size.x > 0.0:
+			inset = Vector2(maxf(0.0, safe.position.x), maxf(0.0, window.x - safe.end.x)) * get_viewport_rect().size.x / window.x
+	_left.position.x = minf(0.0, (inset.x - _root.position.x) / _root.scale.x)
+	_right.position.x = maxf(0.0, (_root.position.x - inset.y) / _root.scale.x)
+	var spare := _root.position.y / _root.scale.y
+	_left.position.y = -spare
+	_right.position.y = -spare
+	_low.position.y = spare
+	_low_left.position = Vector2(_left.position.x, spare)
+
 
 func _build_top_bar() -> void:
-	# The hero in a round frame; a tap opens "আমার ঝুলি".
-	_hero_button = KidUI.make_round_button("hero", 132, Color("F2B84B"), true)
-	_hero_button.position = Vector2(28, 20)
+	# The hero in a gold ring; a tap opens "আমার ঝুলি".
+	_hero_button = Kit.RoundButton.new().setup("ring", 136.0)
+	_hero_button.name = "Hero"
+	_hero_button.position = Vector2(26, 18)
 	_hero_button.pressed.connect(_open_bag)
-	_root.add_child(_hero_button)
-	_hero_icon = _hero_button.get_node("Icon")
-	var bag := Control.new()
-	bag.set_script(MapIconScript)
-	bag.set("kind", "bag")
-	bag.position = Vector2(88, 88)
-	bag.size = Vector2(52, 52)
-	_hero_button.add_child(bag)
-	# Stars: a small gold pill (a number and a star, no words).
-	var plate := PanelContainer.new()
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var plate_style := KidUI.make_style(Color(1.0, 1.0, 1.0, 0.92), Color("F2B84B"), 4, 30, 14)
-	plate_style.shadow_color = Color(0, 0, 0, 0.15)
-	plate_style.shadow_size = 8
-	plate_style.shadow_offset = Vector2(0, 4)
-	plate.add_theme_stylebox_override("panel", plate_style)
-	plate.position = Vector2(170, 48)
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.add_child(box)
-	box.add_child(KidUI.make_star(40, true))
-	_hero_stars = KidUI.make_label("", 34, Color("B8740F"))
-	box.add_child(_hero_stars)
-	_root.add_child(plate)
+	_left.add_child(_hero_button)
+	# The hanger: another dress for the hero.
+	var hanger: Button = Kit.RoundButton.new().setup("cream", 68.0, "s_hanger", 0.80)
+	hanger.name = "Dress"
+	hanger.position = Vector2(116, 102)
+	hanger.pressed.connect(_open_hero_creator)
+	_left.add_child(hanger)
+	# Stars: a gold star and a number; a tap opens what they brought.
+	var plate: Button = Kit.PressButton.new()
+	plate.name = "Stars"
+	plate.position = Vector2(176, 38)
+	plate.size = Vector2(150, 80)
+	plate.add_child(plate.face)
+	plate.pressed.connect(func() -> void:
+		AudioManager.play_ui_sound(AudioManager.ui_open)
+		_open_collection())
+	var pill := Kit.patch("pill_cream", plate.size + Vector2(12, 16), Vector2(-6, -4))
+	pill.name = "Pill"
+	plate.face.add_child(pill)
+	plate.face.add_child(Kit.pic("star", Vector2(76, 76), Vector2(8, 0)))
+	_hero_stars = Kit.label("", 48)
+	_hero_stars.position = Vector2(80, -4)
+	_hero_stars.size = Vector2(58, 72)
+	plate.face.add_child(_hero_stars)
+	_left.add_child(plate)
 	_star_plate = plate
 	# The hero's name is kept for the grown-ups' screens; hidden here.
 	_hero_name = KidUI.make_label("", 2, KidUI.COL_DARK_GREEN)
@@ -243,7 +310,7 @@ func _build_top_bar() -> void:
 	# A short hello by the hero; it fades away by itself.
 	var bubble := PanelContainer.new()
 	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bubble_style := KidUI.make_style(Color.WHITE, Color.WHITE, 0, 28, 14)
+	var bubble_style := KidUI.make_style(Kit.CREAM, Kit.GOLD, 4, 30, 20)
 	bubble_style.shadow_color = Color(0, 0, 0, 0.18)
 	bubble_style.shadow_size = 10
 	bubble_style.shadow_offset = Vector2(0, 4)
@@ -252,11 +319,11 @@ func _build_top_bar() -> void:
 	var hello := "আসসালামু আলাইকুম!"
 	if not call_name.is_empty():
 		hello = "আসসালামু আলাইকুম, %s!" % call_name
-	bubble.add_child(KidUI.make_label(hello, 26, SoftUI.INK))
+	bubble.add_child(Kit.label(hello, 32))
 	_root.add_child(bubble)
 	_hello = bubble
 	var at: Vector2 = _village.call("hero_screen")
-	bubble.position = Vector2(minf(at.x + 40.0, KidUI.BASE_SIZE.x - 420.0), at.y - 275.0)
+	bubble.position = Vector2(minf(at.x + 40.0, KidUI.BASE_SIZE.x - 24.0 - bubble.get_combined_minimum_size().x), at.y - 292.0)
 	KidUI.pop_in(bubble, false)
 	var fade := bubble.create_tween()
 	fade.tween_interval(4.5)
@@ -271,26 +338,41 @@ func _build_top_bar() -> void:
 	_root.add_child(_festival_badge)
 
 	# Doel's ?: plays the home tour again ("how do I play?").
-	_help_button = KidUI.make_round_button("help", 92, Color("E8892B"))
-	_help_button.name = "Help"
-	_help_button.position = Vector2(1238, 26)
-	_help_button.pressed.connect(func() -> void:
-		AudioManager.play_ui_sound(AudioManager.ui_click)
-		start_home_tour())
-	_root.add_child(_help_button)
+	_help_button = _corner("Help", "s_help", start_home_tour)
+	_sound_button = _corner("Sound", "s_sound_on", _toggle_sound)
+	_corner("Settings", "s_gear", _open_grown_up_corner)
+	# A page in the browser is closed by the browser.
+	if not OS.has_feature("web"):
+		_corner("Exit", "s_cross", _ask_exit, "red")
+	var row := _right.get_children()
+	for i in row.size():
+		(row[i] as Control).position = Vector2(1572.0 - 112.0 * float(row.size() - i) + 12.0, 22)
 
-	# Sound on/off: one tap, a speaker picture.
-	_sound_button = KidUI.make_round_button("sound_on", 92, Color("5E9CC2"))
-	_sound_button.position = Vector2(1356, 26)
-	_sound_button.pressed.connect(_toggle_sound)
-	_root.add_child(_sound_button)
 
-	# Grown-ups: a small blue lock, behind a sum.
-	var grown := KidUI.make_round_button("lock", 92, KidUI.COL_GROWN_UP)
-	grown.name = "GrownUps"
-	grown.position = Vector2(1474, 26)
-	grown.pressed.connect(_open_grown_up_corner)
-	_root.add_child(grown)
+func _corner(button_name: String, sign_name: String, action: Callable, color: String = "cream") -> Button:
+	var button: Button = Kit.RoundButton.new().setup(color, 100.0, sign_name, 0.72)
+	button.name = button_name
+	button.pressed.connect(func() -> void:
+		if action != _toggle_sound:
+			AudioManager.play_ui_sound(AudioManager.ui_click)
+		action.call())
+	_right.add_child(button)
+	return button
+
+
+## "খেলা থেকে বের হবে?": the ✕ and the phone's Back.
+func _ask_exit() -> void:
+	if not has_node("ExitPopup"):
+		add_child(ExitPopupScript.new())
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if _ride_tray.visible:
+			_toggle_rides()
+		elif not _going and not _has_page() and not OS.has_feature("web"):
+			_ask_exit()
 
 
 ## Taps on the village itself: the hero jumps, Doel flies, a duck dives,
@@ -325,11 +407,11 @@ func _on_village_tap(p: Vector2) -> void:
 				return
 
 
-## The three round pictures over the maktab, the field and the gate.
+## The three round pictures over the maktab, the cave and the fair.
 func _build_places() -> void:
 	for i in PLACES.size():
 		var info: Array = PLACES[i]
-		var badge: Button = SoftUI.PlaceBadge.new().setup(str(info[1]), info[2], 118.0)
+		var badge: Button = Kit.PlaceBadge.new().setup(str(info[1]), str(info[2]), str(info[3]))
 		badge.name = "Place_%s" % info[0]
 		badge.set("phase", float(i) * 1.7)
 		badge.pressed.connect(_open_place.bind(str(info[0])))
@@ -353,8 +435,19 @@ func _place_badges() -> void:
 			badge.call("point_at", _village.call("anchor_screen", place))
 
 
+## The camera walks up to the place, then its page opens.
 func _open_place(place: String) -> void:
+	if _going:
+		return
+	_going = true
+	_away = true
+	_shield.visible = true
+	_ride_tray.visible = false
+	AudioManager.play_ui_sound(AudioManager.ui_click)
 	_village.call("react", place)
+	_fade_buttons(0.0, 0.22)
+	await (_village.call("visit", place) as Tween).finished
+	_going = false
 	match place:
 		"maktab":
 			_open_qaida()
@@ -362,6 +455,19 @@ func _open_place(place: String) -> void:
 			_open_play_corner()
 		"road":
 			_open_map(true)
+
+
+## The page is closed: back to where the camera always stands.
+func _come_home() -> void:
+	_away = false
+	_shield.visible = false
+	_village.process_mode = Node.PROCESS_MODE_INHERIT
+	_village.call("come_home")
+	_fade_buttons(1.0, 0.35)
+
+
+func _fade_buttons(to: float, time: float) -> void:
+	create_tween().tween_property(_root, "modulate:a", to, time)
 
 
 ## আমার কায়দা straight from the maktab.
@@ -375,51 +481,45 @@ func _open_qaida() -> void:
 	add_child(screen)
 
 
-## The one big round ▶: the next mission, straight away.
+## The one big ▶ খেলি: the next mission, straight away.
 func _build_play() -> void:
-	var glow: Control = SoftUI.Glow.new()
-	glow.size = Vector2(PLAY_SIZE, PLAY_SIZE) * 2.0
-	glow.position = PLAY_CENTER - glow.size * 0.5
-	_root.add_child(glow)
-	_play = SoftUI.PlayOrb.new()
+	var glow := Kit.pic("glow", Vector2(720, 420), PLAY_CENTER - Vector2(360, 210))
+	glow.stretch_mode = TextureRect.STRETCH_SCALE
+	glow.modulate = Color(1.0, 0.94, 0.62, 0.55)
+	_low.add_child(glow)
+	var shine := glow.create_tween().set_loops()
+	shine.tween_property(glow, "modulate:a", 0.9, 1.1).set_trans(Tween.TRANS_SINE)
+	shine.tween_property(glow, "modulate:a", 0.55, 1.1).set_trans(Tween.TRANS_SINE)
+	_play = Kit.PlayButton.new().setup("খেলি")
 	_play.name = "Play"
-	_play.size = Vector2(PLAY_SIZE, PLAY_SIZE)
-	_play.position = PLAY_CENTER - _play.size * 0.5 - Vector2(0, 26)
+	_play.position = PLAY_CENTER - _play.size * 0.5
 	_play.pressed.connect(_on_play_pressed)
-	_root.add_child(_play)
-	# Under it: the next mission's letters, as a hint (no words).
-	var pill := PanelContainer.new()
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pill_style := KidUI.make_style(Color(1, 1, 1, 0.94), SoftUI.GOLD, 4, 26, 10)
-	pill_style.content_margin_left = 22
-	pill_style.content_margin_right = 22
-	pill_style.content_margin_top = 0
-	pill_style.content_margin_bottom = 4
-	pill_style.shadow_color = Color(0, 0, 0, 0.18)
-	pill_style.shadow_size = 8
-	pill_style.shadow_offset = Vector2(0, 4)
-	pill.add_theme_stylebox_override("panel", pill_style)
-	_play_letters = KidUI.make_arabic_label("", 40, SoftUI.INK)
+	_low.add_child(_play)
+	KidUI.breathe(_play, 0.03, 2.2)
+	# On its lower edge: the next mission's letters, as a hint (no words).
+	_letters_pill = Control.new()
+	_letters_pill.name = "Letters"
+	_letters_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_letters_pill.position = Vector2(PLAY_CENTER.x, PLAY_CENTER.y + 66)
+	_low.add_child(_letters_pill)
+	_play_letters = KidUI.make_arabic_label("", 46, Kit.INK)
 	_play_letters.name = "PlayLetters"
-	pill.add_child(_play_letters)
-	pill.position = Vector2(PLAY_CENTER.x - 90, PLAY_CENTER.y + PLAY_SIZE * 0.5 - 50)
-	_root.add_child(pill)
-	pill.resized.connect(func() -> void: pill.position.x = PLAY_CENTER.x - pill.size.x * 0.5)
+	_letters_pill.add_child(_play_letters)
 
 
 ## The ride: one round picture (bottom left). A tap opens the rides and
 ## the garage as a row of pictures; a tap on one picks it.
 func _build_modes() -> void:
-	_ride_button = SoftUI.OrbButton.new().setup(AdventureMode.get_mode(), AdventureMode.MODE_COLORS.get(AdventureMode.get_mode(), Color("4C9A3F")), 132.0, true)
+	_ride_button = Kit.RoundButton.new().setup("green", 146.0)
 	_ride_button.name = "Ride"
-	_ride_button.position = Vector2(54, 730)
+	_ride_button.position = Vector2(34, 728)
 	_ride_button.pressed.connect(_toggle_rides)
-	_root.add_child(_ride_button)
+	_low_left.add_child(_ride_button)
 	_ride_tray = Control.new()
 	_ride_tray.name = "RideTray"
 	_ride_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ride_tray.visible = false
-	_root.add_child(_ride_tray)
+	_low_left.add_child(_ride_tray)
 	var keys: Array[String] = AdventureMode.MODES.duplicate()
 	keys.append("garage")
 	for i in keys.size():
@@ -461,7 +561,10 @@ func _refresh() -> void:
 	var hero_name := HeroProfile.get_hero_name()
 	_hero_name.text = hero_name if not hero_name.is_empty() else "আমার হিরো"
 	_hero_stars.text = KidUI.bn(total_stars)
-	_hero_icon.queue_redraw()
+	_star_plate.size.x = 96.0 + 28.0 * float(_hero_stars.text.length())
+	_hero_stars.size.x = _star_plate.size.x - 92.0
+	(_star_plate.get_node("Face/Pill") as Control).size.x = (_star_plate.size.x + 12.0) * Kit.R.SCALE
+	_picture(_hero_button, "%s %d" % [HeroProfile.get_outfit(), HeroProfile.get_color_index()])
 
 	# The next level to play (playing together keeps the stage levels).
 	_next_stage = clampi(ListenManager.get_reached_stage(), 1, ListenManager.get_stage_count())
@@ -478,22 +581,17 @@ func _refresh() -> void:
 			continue
 		hint.append(str(ListenManager.get_letter(str(id)).get("letter", "")))
 	_play_letters.text = "  ".join(hint) if not FamilyPlay.is_together() else ""
-	_play_letters.get_parent().visible = not _play_letters.text.strip_edges().is_empty()
+	_letters_pill.visible = not hint.is_empty() and not _play_letters.text.is_empty()
+	_fit_letters(hint.size())
 	# The ride picture shows the chosen ride; the chosen one glows in the row.
-	if _ride_button:
-		_ride_button.set("base_color", AdventureMode.MODE_COLORS.get(mode, Color("4C9A3F")))
-		var icon := _ride_button.get("icon_node") as Control
-		icon.set("kind", mode)
-		icon.queue_redraw()
+	_picture(_ride_button, "%s %s %s" % [mode, VehicleCatalog.current(), HeroProfile.get_outfit() if mode == AdventureMode.RUNNER else ""], mode)
 	for key: String in _mode_chips:
 		var chip := _mode_chips[key] as Control
 		chip.set("ring", key == mode)
 
 	# Sound picture.
 	var sound_on := AudioManager.is_music_enabled() or AudioManager.is_sfx_enabled()
-	var sound_icon := _sound_button.get_node("Icon") as Control
-	sound_icon.set("kind", "sound_on" if sound_on else "sound_off")
-	sound_icon.queue_redraw()
+	_sound_button.call("show_sign", "s_sound_on" if sound_on else "s_sound_off")
 
 	# Something new waits in the bag?
 	var has_new := not LetterPictures.get_new_unlocked().is_empty() or DoelNest.get_pending_count() > 0
@@ -510,8 +608,49 @@ func _refresh() -> void:
 	_festival_badge.call("refresh")
 
 
+## The pill is as wide as its letters.
+func _fit_letters(count: int) -> void:
+	var old := _letters_pill.get_node_or_null("Pill")
+	if old:
+		old.free()
+	var wide := 84.0 + 52.0 * float(count)
+	var pill := Kit.patch("pill_cream", Vector2(wide, 92), Vector2(-wide * 0.5, 0))
+	pill.name = "Pill"
+	_letters_pill.add_child(pill)
+	_letters_pill.move_child(pill, 0)
+	_play_letters.position = Vector2(-wide * 0.5, 0)
+	_play_letters.size = Vector2(wide, 74)
+
+
+## The small 3D picture in a round button; made again only when what it
+## shows (`what`) has changed.
+func _picture(button: Button, what: String, mode: String = "") -> void:
+	if _portraits.get(button, "") == what:
+		return
+	_portraits[button] = what
+	var face := button.get("face") as Control
+	var old := face.get_node_or_null("Portrait")
+	if old:
+		old.free()
+	var wide := button.size.x * (0.90 if mode.is_empty() else 0.84)
+	var view: Control = Kit.Portrait.new().setup(Vector2(wide, wide), mode.is_empty())
+	view.name = "Portrait"
+	view.position = (button.size - view.size) * 0.5
+	face.add_child(view)
+	if mode.is_empty():
+		view.call("hero", ["Idle"] as Array[String], 0.1)
+		var stage := view.get("stage") as Control
+		stage.call("add_ground", Color("7CC24F"))
+		stage.call("look", Vector3(0.0, 1.33, 4.0), Vector3(0.0, 1.17, 0.0), 20.5)
+		face.move_child(view, 0)
+	else:
+		view.call("ride", mode)
+
+
 func _show_toast(text: String) -> void:
 	(_toast.get_child(0) as Label).text = text
+	_toast.size = _toast.get_combined_minimum_size()
+	_toast.position = Vector2((KidUI.BASE_SIZE.x - _toast.size.x) * 0.5, 262)
 	if _toast_tween and _toast_tween.is_valid():
 		_toast_tween.kill()
 	_toast.modulate.a = 0.0

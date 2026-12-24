@@ -37,8 +37,16 @@ const HERO_YAW := -0.12
 ## Where the tappable places stand (their picture floats above).
 const ANCHORS := {
 	"maktab": Vector3(-6.1, 4.1, -3.0),
-	"field": Vector3(8.7, 2.9, -7.0),
+	"field": Vector3(8.9, 2.25, -7.0),
 	"road": Vector3(-1.4, 3.1, -14.6),
+}
+## Where the camera stands, looks and how wide it sees: at home, and in front
+## of a place before its page opens.
+const HOME_VIEW := [Vector3(0.0, 5.7, 16.0), Vector3(0.15, 0.75, -4.0), 40.0]
+const VISITS := {
+	"maktab": [Vector3(-4.6, 2.9, 7.6), Vector3(-7.7, 1.9, -3.0), 38.0],
+	"field": [Vector3(6.3, 3.0, 0.9), Vector3(9.7, 2.3, -8.0), 46.0],
+	"road": [Vector3(0.6, 3.4, -1.8), Vector3(0.3, 2.1, -14.6), 38.0],
 }
 const WATER_Y := -0.26
 ## The ducks' bend of the river, and the way they swim round it.
@@ -64,6 +72,9 @@ var stage: Control
 var hero: Node3D
 var doel: Node3D
 var t: float = 0.0
+var _at: String = ""        # the place the camera is at or goes to
+var _near: float = 0.0      # 0 at home, 1 at that place
+var _walk: Tween
 var animals: Node3D
 var _swimmers: Array[Dictionary] = []   # the duck and her ducklings
 var _flowers: Array[Vector3] = []       # where butterflies may land
@@ -95,7 +106,7 @@ const DOEL_SPOTS: Array[Vector3] = [
 
 func setup(target: Control) -> void:
 	stage = target
-	stage.call("look", Vector3(0.0, 5.7, 16.0), Vector3(0.15, 0.75, -4.0), 40.0)
+	stage.callv("look", HOME_VIEW)
 	stage.call("set_mood", "clear")
 	# Morning sun from the left, over the child's shoulder.
 	stage.sun.rotation_degrees = Vector3(-44.0, -42.0, 0.0)
@@ -568,6 +579,30 @@ func doel_screen() -> Vector2:
 
 func pond_screen() -> Vector2:
 	return _on_board(POND)
+
+
+## The camera goes up to a place; the tween ends when it is there.
+func visit(place: String) -> Tween:
+	_at = place
+	return _go(1.0, 0.55)
+
+
+func come_home() -> void:
+	_go(0.0, 0.6)
+
+
+func _go(to: float, time: float) -> Tween:
+	if _walk and _walk.is_valid():
+		_walk.kill()
+	_walk = create_tween()
+	_walk.tween_method(_look_near, _near, to, time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT if to > 0.5 else Tween.EASE_OUT)
+	return _walk
+
+
+func _look_near(f: float) -> void:
+	_near = f
+	var goal: Array = VISITS.get(_at, HOME_VIEW)
+	stage.call("look", (HOME_VIEW[0] as Vector3).lerp(goal[0], f), (HOME_VIEW[1] as Vector3).lerp(goal[1], f), lerpf(HOME_VIEW[2], goal[2], f))
 
 
 ## A small reaction where the child tapped (before the place opens).

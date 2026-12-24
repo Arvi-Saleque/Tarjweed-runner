@@ -360,3 +360,10 @@ class Shade extends Control:
 			draw_style_box(cs, card)
 			var w := font.get_string_size(glyphs[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x
 			draw_string(font, card.get_center() + Vector2(-w * 0.5, 22), glyphs[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 58, Color("1E3A2A"))
+
+
+## The phone's Back (see SceneManager).
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_end(true)
