@@ -7,6 +7,20 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## Added in the P2-B.4 train batch (art/p2b4-train)
+
+The steam engine, its wheels and the carriages' wheels (`assets/premium/train/`) are built in Blender from this
+downloaded model, changed (shorter, higher, new colours, loose wheels, fewer triangles).
+The license was read on the model's own page on 2026-12-24.
+
+| Model | Maker | Source | License | Used for |
+|---|---|---|---|---|
+| "Locomotive Front" | Quaternius | https://poly.pizza/m/WY84FHug9s | CC0 1.0 | steam engine, wheels |
+
+The carriages, rods and the halt's things (points, signal, clock, luggage, water tower) are our own
+(`tools/blender/village/places.py`). Whistle, chuff, clank and steam are made by
+`tools/audio/train_sounds.py`, not recorded.
+
 ## Added in the P2-B.3 treasure batch (art/p2b3-treasure)
 
 The chest, key, spade and jewels of the treasure garden (`assets/premium/treasure/`) are built in
