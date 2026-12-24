@@ -1,34 +1,18 @@
-extends Control
-## Settings - a Bangla settings card in the same look as the kids' screens.
-##
-## Short tabs, so no page is crowded:
-##   শব্দ     music and game sounds (on/off and how loud), and the nature
-##            sound behind the game (birds, pond or both);
-##   ছবি      picture quality, the place the run goes through and the
-##            weather (by itself, sun, rain or storm);
-##   কিবোর্ড   keyboard keys (only on a computer; a phone has two tabs).
-## Opening every stage lives in the grown-ups' corner on the home screen.
-## Opened from the grown-ups' corner and from the pause menu; closes itself
-## and saves on "ঠিক আছে" or the round red close button.
+extends "res://scripts/ui/kit/popup.gd"
+## Settings - "আরও সেটিংস": what a grown-up sets now and then.
+##   শব্দ         nature and game sounds, each on its own (on/off, how loud),
+##                and which nature is heard;
+##   খেলার জায়গা  the place the run goes through and the weather;
+##   কিবোর্ড       keyboard keys (only on a computer).
+## Opened from অভিভাবক কর্নার and, in a run, from the settings of the pause
+## menu. Everything counts at once.
 
 const ControlsManager = preload("res://scripts/input/controls_manager.gd")
-const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const GameFeatures = preload("res://scripts/game_features.gd")
 const ScenePlace = preload("res://scripts/world/scene_place.gd")
-const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const WeatherChoice = preload("res://scripts/settings/weather_choice.gd")
+const ROW := Vector2(1010, 106)
 
-const COL_TAB := Color("E9DDBE")
-const COL_ROW := Color("F6EED8")
-const COL_BLUE := Color("3F7FA8")
-const COL_RED := Color("C8553D")
-const COL_TAN := Color("B9783A")
-
-const GRAPHICS_NAMES_BN := {
-	"low": "হালকা (দ্রুত চলে)",
-	"medium": "মাঝারি",
-	"high": "সুন্দর (ভারী)",
-}
 const BACKGROUND_NAMES_BN := {
 	"mixed": "পাখি আর পুকুর",
 	"birds": "সকালের পাখি",
@@ -44,174 +28,49 @@ const ACTION_NAMES_BN := {
 	"pause": ["থামাও", "খেলা থামাও বা চালাও"],
 }
 
-var _overlay: ColorRect
-var _root: Control
-var _panel: PanelContainer
-var _tab_buttons: Array[Button] = []
+var _tabs: Control
 var _pages: Array[Control] = []
-var _music_toggle: Button
-var _sfx_toggle: Button
-var _music_slider: HSlider
-var _sfx_slider: HSlider
-var _graphics_btn: Button
-var _background_btn: Button
 var _scene_btn: Button
 var _weather_btn: Button
 var _binding_buttons: Dictionary = {}
 var _listening_action: String = ""
 var _hint: Label
 
-var _music_enabled: bool = true
-var _sfx_enabled: bool = true
+
+func _init() -> void:
+	box = Vector2(1110, 742)
+	title = "আরও সেটিংস"
+	name = "MoreSettings"
 
 
-func _ready() -> void:
+func _fill() -> void:
 	ControlsManager.ensure_controls_ready()
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	_music_enabled = SaveManager.get_setting("music_enabled", true)
-	_sfx_enabled = SaveManager.get_setting("sfx_enabled", true)
-	_build()
-	_show_tab(0)
-	_animate_in()
-	AudioManager.play_ui_sound(AudioManager.ui_open)
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED and _root:
-		KidUI.fit_root(self, _root)
-
-
-# =============================================================================
-# Building
-# =============================================================================
-
-func _build() -> void:
-	_root = KidUI.make_screen(self, Color(0.05, 0.12, 0.06, 0.0))
-	_overlay = get_child(0) as ColorRect
-
-	_panel = PanelContainer.new()
-	_panel.position = Vector2(230, 38)
-	_panel.custom_minimum_size = Vector2(1140, 800)
-	_panel.size = Vector2(1140, 800)
-	_panel.pivot_offset = Vector2(570, 400)
-	var card := KidUI.make_style(KidUI.COL_CREAM, KidUI.COL_PANEL_LINE, 6, 36, 34)
-	card.content_margin_top = 14
-	card.content_margin_bottom = 18
-	card.shadow_color = Color(0, 0, 0, 0.25)
-	card.shadow_size = 20
-	_panel.add_theme_stylebox_override("panel", card)
-	_root.add_child(_panel)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
-	_panel.add_child(vbox)
-
-	# Header: title in the middle, round close button on the right.
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 12)
-	vbox.add_child(header)
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(80, 0)
-	header.add_child(spacer)
-	var title := KidUI.make_label("⚙  সেটিংস", 46, KidUI.COL_DARK_GREEN)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
-	var close := KidUI.make_close_button()
-	close.pressed.connect(_on_close_pressed)
-	header.add_child(close)
-
-	# Tabs
-	var tabs := HBoxContainer.new()
-	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	tabs.add_theme_constant_override("separation", 14)
-	vbox.add_child(tabs)
-	var tab_names: Array[String] = ["♪  শব্দ", "☀  ছবি"]
+	var words := ["শব্দ", "খেলার জায়গা"]
 	if _has_keys_page():
-		tab_names.append("■  কিবোর্ড")
-	for i in tab_names.size():
-		var tab := KidUI.make_button(tab_names[i], 30, Vector2(300, 64), COL_TAB)
-		tab.pressed.connect(func():
-			AudioManager.play_ui_sound(AudioManager.ui_switch)
-			_show_tab(i)
-		)
-		tabs.add_child(tab)
-		_tab_buttons.append(tab)
-
-	# Pages share one area; only the chosen tab's page shows.
-	var page_area := PanelContainer.new()
-	page_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page_area.add_theme_stylebox_override("panel", KidUI.make_style(Color(1, 1, 1, 0.55), Color(0, 0, 0, 0), 0, 26, 22))
-	vbox.add_child(page_area)
-	_pages.append(_build_sound_page())
-	_pages.append(_build_picture_page())
+		words.append("কিবোর্ড")
+	_tabs = Kit.Segments.new().setup(300.0 * float(words.size()), range(words.size()), words, "0", 82.0, 38)
+	_tabs.position = Vector2((box.x - _tabs.size.x) * 0.5, 62)
+	_tabs.connect("picked", func(id: String) -> void:
+		AudioManager.play_ui_sound(AudioManager.ui_switch)
+		_show_tab(int(id)))
+	panel.add_child(_tabs)
+	_hint = Kit.label("", 28, Color("8A5A10"))
+	_hint.position = Vector2(50, 522)
+	_hint.size = Vector2(ROW.x, 48)
+	panel.add_child(_hint)
+	_pages = [_sound_page(), _place_page()]
 	if _has_keys_page():
-		_pages.append(_build_grown_up_page())
+		_pages.append(_keys_page())
 	for page in _pages:
-		page_area.add_child(page)
-
-	# Bottom: a short message line and the big "ঠিক আছে" button.
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", 16)
-	vbox.add_child(bottom)
-	_hint = KidUI.make_label("", 24, KidUI.COL_SOFT)
-	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bottom.add_child(_hint)
-	var done := KidUI.make_button("✓  ঠিক আছে", 32, Vector2(280, 74))
-	done.pressed.connect(_on_close_pressed)
-	bottom.add_child(done)
-
-
-func _build_sound_page() -> Control:
-	var page := _make_page()
-	_music_toggle = _add_switch_row(page, "♪", "গান", _music_enabled, _on_music_toggled)
-	_music_slider = _add_volume_slider(_music_toggle.get_parent(), SaveManager.get_setting("music_volume", 0.8), _on_music_volume_changed)
-	_sfx_toggle = _add_switch_row(page, "♫", "খেলার শব্দ", _sfx_enabled, _on_sfx_toggled)
-	_sfx_slider = _add_volume_slider(_sfx_toggle.get_parent(), SaveManager.get_setting("sfx_volume", 0.8), _on_sfx_volume_changed)
-	_background_btn = _add_choice_row(page, "❀", "প্রকৃতির শব্দ", _background_text(), _on_background_pressed)
-	return page
-
-
-func _build_picture_page() -> Control:
-	var page := _make_page()
-	_graphics_btn = _add_choice_row(page, "☀", "ছবির মান", _graphics_text(GraphicsSettings.get_level()), _on_graphics_pressed)
-	if GameFeatures.LETTERS_ONLY:
-		_scene_btn = _add_choice_row(page, "⛰", "খেলার জায়গা", ScenePlace.get_choice_name(), _on_scene_pressed)
-		_weather_btn = _add_choice_row(page, "✦", "আবহাওয়া", WeatherChoice.get_choice_name(), _on_weather_pressed)
-	var note := KidUI.make_label("ফোন ধীরে চললে \"হালকা\" বেছে নাও। জায়গা বা আবহাওয়া বদলালে পরের খেলা থেকে দেখা যাবে।", 24, KidUI.COL_SOFT)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(980, 0)
-	page.add_child(note)
-	# Their license (CC BY 3.0) asks for the makers' names inside the app; the full list is in CREDITS.md.
-	var credit := KidUI.make_label("প্রাণী, জিনিস আর বাহনের মডেল (বদলে নেওয়া): Duck, Duckling, Hen, Rooster, Baby chick, Goat, Cat, Great egret, Sparrow, Seagull, Flying gull, Mule Deer, Squirrel monkey, Crab, Butterfly, Fish, Basket, Walking stick, Truck, Tire, Steering wheel, Bicycle, Canoe, Paddle, Airplane, Ceiling fan, Goldfish, Piranha, Trout: Poly by Google, poly.pizza, CC BY 3.0 (creativecommons.org/licenses/by/3.0)। Book Stack: Danni Bittman, Lotus: Nadja Haldimann, Jewel: Zsky, poly.pizza, CC BY 3.0। Cow: Quaternius, CC0।", 17, KidUI.COL_SOFT)
-	credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	credit.custom_minimum_size = Vector2(980, 0)
-	page.add_child(credit)
-	return page
-
-
-func _build_grown_up_page() -> Control:
-	var page := _make_page()
-	page.add_theme_constant_override("separation", 10)
-	var keys_title := KidUI.make_label("কিবোর্ডের বাটন (কম্পিউটারে খেলার জন্য)", 24, KidUI.COL_DARK_GREEN)
-	keys_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	page.add_child(keys_title)
-
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 6)
-	page.add_child(grid)
-	for action_info in ControlsManager.get_actions():
-		grid.add_child(_make_binding_cell(action_info))
-	var reset := KidUI.make_button("আগের বাটনে ফেরাও", 22, Vector2(300, 54), COL_TAN)
-	reset.pressed.connect(_on_reset_controls_pressed)
-	# The reset button takes the last grid cell (7 keys leave one free).
-	var reset_cell := CenterContainer.new()
-	reset_cell.add_child(reset)
-	grid.add_child(reset_cell)
-	return page
+		page.position = Vector2(50, 166)
+		page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(page)
+	var done: Button = Kit.PillButton.new().setup("ঠিক আছে", "green", Vector2(340, 104), 44, "s_check")
+	done.name = "Done"
+	done.position = Vector2((box.x - 340.0) * 0.5, 594)
+	done.pressed.connect(close)
+	panel.add_child(done)
+	_show_tab(0)
 
 
 ## Keyboard keys only matter on a computer; a phone or tablet hides the tab.
@@ -219,109 +78,88 @@ func _has_keys_page() -> bool:
 	return not OS.has_feature("mobile")
 
 
-func _make_page() -> VBoxContainer:
-	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation", 14)
+func _sound_page() -> Control:
+	var page := Control.new()
+	_sound_row(page, 0, "প্রকৃতির শব্দ", "Nature", AudioManager.is_music_enabled(), AudioManager.get_music_volume(), AudioManager.set_music_enabled, AudioManager.set_music_volume)
+	_sound_row(page, 1, "খেলার শব্দ", "Game", AudioManager.is_sfx_enabled(), AudioManager.get_sfx_volume(), AudioManager.set_sfx_enabled, AudioManager.set_sfx_volume)
+	var row := Kit.row(ROW, "i_photo", "প্রকৃতি")
+	row.position.y = 236
+	page.add_child(row)
+	var choice := str(SaveManager.get_setting(AudioManager.BACKGROUND_SETTING_KEY, AudioManager.BACKGROUND_MIXED))
+	var ids: Array = BACKGROUND_NAMES_BN.keys()
+	var pick: Control = Kit.Segments.new().setup(690, ids, ids.map(func(id: String) -> String: return str(BACKGROUND_NAMES_BN[id])), choice if ids.has(choice) else "mixed", 84.0, 30)
+	pick.name = "Background"
+	pick.position = Vector2(ROW.x - 710, 7)
+	pick.connect("picked", func(id: String) -> void:
+		AudioManager.set_background_sound(id)
+		_set_hint(str({"mixed": "মেনুতে পাখি, খেলার সময় পুকুর।", "birds": "সবসময় সকালের পাখির ডাক।", "pond": "সবসময় পুকুরের ব্যাঙ আর পাখি।"}.get(id, "")))
+		AudioManager.play_ui_sound(AudioManager.ui_switch))
+	row.add_child(pick)
 	return page
 
 
-## A row with a round sign, a name and an on/off switch. Returns the switch;
-## its parent row is where a volume slider can be added.
-func _add_switch_row(page: Control, icon: String, title: String, enabled: bool, callback: Callable) -> Button:
-	var row := _make_row(page, icon, title)
-	var toggle := KidUI.make_button("", 28, Vector2(150, 64))
-	toggle.toggle_mode = true
-	toggle.button_pressed = enabled
-	_paint_switch(toggle, enabled)
-	toggle.toggled.connect(func(on: bool):
-		_paint_switch(toggle, on)
-		callback.call(on)
-	)
-	row.add_child(toggle)
-	return toggle
+func _sound_row(page: Control, index: int, text: String, key: String, on: bool, volume: float, turn: Callable, loud: Callable) -> void:
+	var row := Kit.row(ROW, "i_sound", text)
+	row.position.y = 118.0 * float(index)
+	page.add_child(row)
+	var slide: Control = Kit.Loudness.new().setup(360, volume, 0.0)
+	slide.name = key + "Volume"
+	slide.position = Vector2(ROW.x - 560, 5)
+	slide.connect("changed", func(value: float) -> void: loud.call(value))
+	slide.connect("released", func() -> void: AudioManager.play_ui_sound(AudioManager.ui_click))
+	row.add_child(slide)
+	var knob: Button = Kit.Switch.new().setup(on)
+	knob.name = key
+	knob.position = Vector2(ROW.x - 176, 7)
+	knob.connect("changed", func(is_on: bool) -> void:
+		turn.call(is_on)
+		AudioManager.play_ui_sound(AudioManager.ui_switch))
+	row.add_child(knob)
 
 
-func _add_volume_slider(row: Control, value: float, callback: Callable) -> HSlider:
-	var slider := HSlider.new()
-	slider.min_value = 0.0
-	slider.max_value = 1.0
-	slider.step = 0.05
-	slider.value = value
-	slider.custom_minimum_size = Vector2(380, 56)
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_style_slider(slider)
-	slider.value_changed.connect(callback)
-	row.add_child(slider)
-	row.move_child(slider, row.get_child_count() - 2)
-	return slider
+func _place_page() -> Control:
+	var page := Control.new()
+	if GameFeatures.LETTERS_ONLY:
+		_scene_btn = _choice_row(page, 0, "i_map", "খেলার জায়গা", ScenePlace.get_choice_name(), func() -> void:
+			ScenePlace.cycle_choice()
+			(_scene_btn.get("word") as Label).text = ScenePlace.get_choice_name()
+			_set_hint("নতুন জায়গা পরের খেলা থেকে দেখা যাবে।"))
+		_weather_btn = _choice_row(page, 1, "i_photo", "আবহাওয়া", WeatherChoice.get_choice_name(), func() -> void:
+			WeatherChoice.cycle_choice()
+			(_weather_btn.get("word") as Label).text = WeatherChoice.get_choice_name()
+			_set_hint("নতুন আবহাওয়া পরের খেলা থেকে দেখা যাবে।"))
+	return page
 
 
-## A row with a round sign, a name and a button that shows the current
-## choice; a tap moves to the next choice.
-func _add_choice_row(page: Control, icon: String, title: String, value: String, callback: Callable) -> Button:
-	var row := _make_row(page, icon, title)
-	var button := KidUI.make_button(value, 26, Vector2(440, 64), COL_BLUE)
-	button.pressed.connect(callback)
+## A name and a green button with the choice; a tap goes to the next one.
+func _choice_row(page: Control, index: int, picture: String, text: String, value: String, next: Callable) -> Button:
+	var row := Kit.row(ROW, picture, text)
+	row.position.y = 118.0 * float(index)
+	page.add_child(row)
+	var button: Button = Kit.PillButton.new().setup(value, "green", Vector2(500, 88), 36)
+	button.position = Vector2(ROW.x - 520, 7)
+	button.pressed.connect(func() -> void:
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		next.call())
 	row.add_child(button)
 	return button
 
 
-func _make_row(page: Control, icon: String, title: String) -> HBoxContainer:
-	var holder := PanelContainer.new()
-	holder.add_theme_stylebox_override("panel", KidUI.make_style(COL_ROW, Color(0, 0, 0, 0), 0, 22, 16))
-	page.add_child(holder)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	holder.add_child(row)
-	var badge := PanelContainer.new()
-	badge.custom_minimum_size = Vector2(64, 64)
-	badge.add_theme_stylebox_override("panel", KidUI.make_style(Color("FFE07A"), Color("C9861A"), 3, 32, 0))
-	badge.add_child(KidUI.make_label(icon, 32, KidUI.COL_DARK_GREEN))
-	row.add_child(badge)
-	var label := KidUI.make_label(title, 32, KidUI.COL_DARK_GREEN)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(label)
-	return row
-
-
-func _paint_switch(toggle: Button, on: bool) -> void:
-	toggle.text = "চালু" if on else "বন্ধ"
-	KidUI.apply_candy_style(toggle, KidUI.COL_BUTTON if on else KidUI.COL_LOCKED, 32)
-
-
-func _style_slider(slider: HSlider) -> void:
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color("D9CBA6")
-	track.set_corner_radius_all(10)
-	track.content_margin_top = 10.0
-	track.content_margin_bottom = 10.0
-	slider.add_theme_stylebox_override("slider", track)
-	var filled := StyleBoxFlat.new()
-	filled.bg_color = KidUI.COL_BUTTON
-	filled.set_corner_radius_all(10)
-	filled.content_margin_top = 10.0
-	filled.content_margin_bottom = 10.0
-	slider.add_theme_stylebox_override("grabber_area", filled)
-	slider.add_theme_stylebox_override("grabber_area_highlight", filled)
-	slider.add_theme_icon_override("grabber", _make_knob(Color("FFD54A")))
-	slider.add_theme_icon_override("grabber_highlight", _make_knob(Color("FFE58A")))
-
-
-## A round slider knob, big enough for a small finger.
-func _make_knob(color: Color) -> Texture2D:
-	var knob_size := 44
-	var image := Image.create(knob_size, knob_size, false, Image.FORMAT_RGBA8)
-	var center := Vector2(knob_size, knob_size) * 0.5
-	var edge := color.darkened(0.35)
-	for y in knob_size:
-		for x in knob_size:
-			var d := Vector2(x + 0.5, y + 0.5).distance_to(center)
-			if d <= 21.0:
-				image.set_pixel(x, y, color if d < 17.5 else edge)
-			elif d <= 22.0:
-				image.set_pixel(x, y, Color(edge, 22.0 - d))
-	return ImageTexture.create_from_image(image)
+func _keys_page() -> Control:
+	var page := GridContainer.new()
+	page.columns = 2
+	page.size = Vector2(ROW.x, 340)
+	page.add_theme_constant_override("h_separation", 14)
+	page.add_theme_constant_override("v_separation", 8)
+	for action_info in ControlsManager.get_actions():
+		page.add_child(_make_binding_cell(action_info))
+	var reset := KidUI.make_button("আগের বাটনে ফেরাও", 24, Vector2(320, 60), Kit.GREEN)
+	reset.pressed.connect(_on_reset_controls_pressed)
+	# The reset button takes the last grid cell (7 keys leave one free).
+	var reset_cell := CenterContainer.new()
+	reset_cell.add_child(reset)
+	page.add_child(reset_cell)
+	return page
 
 
 func _make_binding_cell(action_info: Dictionary) -> Control:
@@ -329,7 +167,7 @@ func _make_binding_cell(action_info: Dictionary) -> Control:
 	var names: Array = ACTION_NAMES_BN.get(action_name, [String(action_info.get("label", action_name)), ""])
 	var cell := PanelContainer.new()
 	cell.custom_minimum_size = Vector2(500, 0)
-	var cell_style := KidUI.make_style(COL_ROW, Color(0, 0, 0, 0), 0, 18, 14)
+	var cell_style := KidUI.make_style(Color("FFFAEE"), Color(0, 0, 0, 0), 0, 18, 14)
 	cell_style.content_margin_top = 4
 	cell_style.content_margin_bottom = 4
 	cell.add_theme_stylebox_override("panel", cell_style)
@@ -346,7 +184,7 @@ func _make_binding_cell(action_info: Dictionary) -> Control:
 	var hint_label := KidUI.make_label(str(names[1]), 16, KidUI.COL_SOFT)
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	text_box.add_child(hint_label)
-	var button := KidUI.make_button("", 20, Vector2(160, 50), COL_BLUE)
+	var button := KidUI.make_button("", 20, Vector2(160, 50), Kit.GREEN)
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.pressed.connect(func(): _begin_rebind(action_name))
 	row.add_child(button)
@@ -363,19 +201,10 @@ func _set_key_text(button: Button, text: String, bangla: bool) -> void:
 		button.add_theme_font_override("font", font)
 
 
-# =============================================================================
-# Tabs and texts
-# =============================================================================
-
 func _show_tab(index: int) -> void:
 	for i in _pages.size():
 		_pages[i].visible = i == index
-	for i in _tab_buttons.size():
-		var chosen := i == index
-		KidUI.apply_candy_style(_tab_buttons[i], KidUI.COL_BUTTON if chosen else COL_TAB)
-		var text_color := Color.WHITE if chosen else KidUI.COL_DARK_GREEN
-		for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			_tab_buttons[i].add_theme_color_override(color_name, text_color)
+	_tabs.call("choose", str(index))
 	if index != 2 and _listening_action != "":
 		_listening_action = ""
 		_refresh_binding_buttons()
@@ -383,77 +212,7 @@ func _show_tab(index: int) -> void:
 
 
 func _set_hint(text: String) -> void:
-	if _hint:
-		_hint.text = text
-
-
-func _graphics_text(level: String) -> String:
-	return str(GRAPHICS_NAMES_BN.get(level, GraphicsSettings.get_display_name(level)))
-
-
-func _background_text(choice: String = "") -> String:
-	if choice.is_empty():
-		choice = str(SaveManager.get_setting(AudioManager.BACKGROUND_SETTING_KEY, AudioManager.BACKGROUND_MIXED))
-	return str(BACKGROUND_NAMES_BN.get(choice, AudioManager.get_background_sound_name(choice)))
-
-
-# =============================================================================
-# Actions
-# =============================================================================
-
-func _on_music_toggled(enabled: bool) -> void:
-	_music_enabled = enabled
-	AudioManager.set_music_enabled(enabled)
-	AudioManager.play_ui_sound(AudioManager.ui_switch)
-
-
-func _on_sfx_toggled(enabled: bool) -> void:
-	_sfx_enabled = enabled
-	AudioManager.set_sfx_enabled(enabled)
-	AudioManager.play_ui_sound(AudioManager.ui_switch)
-
-
-func _on_music_volume_changed(val: float) -> void:
-	AudioManager.set_music_volume(val)
-
-
-func _on_sfx_volume_changed(val: float) -> void:
-	AudioManager.set_sfx_volume(val)
-
-
-func _on_background_pressed() -> void:
-	var choice: String = AudioManager.cycle_background_sound()
-	_background_btn.text = _background_text(choice)
-	var hints := {
-		AudioManager.BACKGROUND_MIXED: "মেনুতে পাখি, খেলার সময় পুকুর।",
-		AudioManager.BACKGROUND_BIRDS: "সবসময় সকালের পাখির ডাক।",
-		AudioManager.BACKGROUND_POND: "সবসময় পুকুরের ব্যাঙ আর পাখি।",
-	}
-	_set_hint(str(hints.get(choice, "")))
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-
-
-func _on_graphics_pressed() -> void:
-	var level: String = GraphicsSettings.next_level(GraphicsSettings.get_level())
-	GraphicsSettings.set_level(level)
-	GraphicsSettings.apply_rendering(get_viewport(), level)
-	_graphics_btn.text = _graphics_text(level)
-	_set_hint("পুরো বদল পরের খেলা থেকে দেখা যাবে।")
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-
-
-func _on_weather_pressed() -> void:
-	WeatherChoice.cycle_choice()
-	_weather_btn.text = WeatherChoice.get_choice_name()
-	_set_hint("নতুন আবহাওয়া পরের খেলা থেকে দেখা যাবে।")
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-
-
-func _on_scene_pressed() -> void:
-	ScenePlace.cycle_choice()
-	_scene_btn.text = ScenePlace.get_choice_name()
-	_set_hint("নতুন জায়গা পরের খেলা থেকে দেখা যাবে।")
-	AudioManager.play_ui_sound(AudioManager.ui_click)
+	_hint.text = text
 
 
 func _begin_rebind(action: String) -> void:
@@ -507,32 +266,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-# =============================================================================
-# Open and close
-# =============================================================================
-
-func _animate_in() -> void:
-	_panel.scale = Vector2(0.85, 0.85)
-	_panel.modulate.a = 0.0
-	var tween := create_tween()
-	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tween.tween_property(_overlay, "color:a", 0.55, 0.2)
-	tween.parallel().tween_property(_panel, "scale", Vector2.ONE, 0.3)
-	tween.parallel().tween_property(_panel, "modulate:a", 1.0, 0.2)
-
-
-func _animate_out() -> void:
-	_listening_action = ""
-	var tween := create_tween()
-	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tween.tween_property(_panel, "scale", Vector2(0.9, 0.9), 0.15)
-	tween.parallel().tween_property(_panel, "modulate:a", 0.0, 0.15)
-	tween.parallel().tween_property(_overlay, "color:a", 0.0, 0.15)
-	tween.tween_callback(queue_free)
+func close() -> void:
+	SaveManager.save_now()
+	super.close()
 
 
 func _on_close_pressed() -> void:
-	SaveManager.save_now()
-	AudioManager.play_ui_sound(AudioManager.ui_release)
-	_animate_out()
+	close()

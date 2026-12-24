@@ -96,11 +96,6 @@ static func set_level(level: String) -> void:
 	SaveManager.set_setting(SETTING_KEY, level)
 
 
-static func next_level(level: String) -> String:
-	var idx: int = LEVELS.find(level)
-	return LEVELS[(idx + 1) % LEVELS.size()]
-
-
 static func get_profile(level: String = "") -> Dictionary:
 	var resolved: String = level if LEVELS.has(level) else get_level()
 	return PROFILES[resolved]
@@ -145,10 +140,6 @@ static func apply_rendering(viewport: Viewport, level: String = "") -> void:
 	if viewport:
 		viewport.positional_shadow_atlas_size = atlas_size
 		viewport.scaling_3d_scale = float(profile.get("render_scale", 1.0))
-
-
-static func get_display_name(level: String) -> String:
-	return level.to_upper()
 
 
 ## Short-lived point lights (blast flash, projectile glow). On the phone's

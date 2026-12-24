@@ -158,10 +158,18 @@ func _check_home_tour() -> void:
 	var help := hub.find_child("Help", true, false) as Button
 	_check("home: Doel's ? button is there", help != null)
 	if help:
+		# Three small pages first; the tour is a button on the last one.
 		help.pressed.emit()
 		await _seconds(0.5)
+		var pages := hub.get_node_or_null("HelpPopup")
+		_check("home: the ? button opens the help pages", pages != null)
+		for i in 2:
+			(pages.find_child("Next", true, false) as Button).pressed.emit()
+			await _seconds(0.2)
+		(pages.find_child("Tour", true, false) as Button).pressed.emit()
+		await _seconds(0.5)
 		var again := hub.get_node_or_null("CoachOverlay")
-		_check("home: the ? button plays the tour again", again != null)
+		_check("home: help's last page plays the tour again", again != null)
 		if again:
 			var skip := again.find_child("Skip", true, false) as Button
 			skip.pressed.emit()

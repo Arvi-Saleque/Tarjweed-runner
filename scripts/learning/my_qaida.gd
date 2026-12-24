@@ -85,7 +85,7 @@ func _ready() -> void:
 	_root = KidUI.make_screen(self, Color(0.05, 0.08, 0.06, 0.82))
 	resized.connect(func() -> void: KidUI.fit_root(self, _root))
 	_player = AudioStreamPlayer.new()
-	_player.bus = "Master"
+	_player.bus = AudioManager.BUS_VOICE
 	add_child(_player)
 	var last: Dictionary = setting("last", {}) as Dictionary if setting("last", {}) is Dictionary else {}
 	lesson = clampi(int(last.get("lesson", 1)), 1, 17)

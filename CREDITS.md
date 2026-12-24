@@ -7,6 +7,15 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## P3 UI kit and Home (art/p3-home)
+
+| What | Where | From | License |
+|---|---|---|---|
+| Open book in the picture of মক্তব | `assets/premium/ui/kit/T_UIKit.png` | Quaternius, "Open Book", https://poly.pizza/m/FsCIGEfTEs, recoloured and photographed in Blender | CC0 1.0 |
+
+The buttons, panels, ribbon, signs, the map, the ball and the kite are our own (`tools/ui/`). Letters: Baloo Da 2 and Noto
+Naskh Arabic, see their credit below.
+
 ## P2-B.8 polish batch (art/p2b8-polish)
 
 No outside files.
@@ -87,7 +96,7 @@ The maktab's room (`assets/premium/maktab/`) is built in Blender with this proje
 village workshop. The furniture comes from these downloaded models, all changed (size,
 colours, fewer triangles). CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 Each license was read on the model's own page on 2026-12-24. The makers of the CC BY
-models are also named in the game (Settings > ছবি).
+models are also named in the game (সেটিংস > কৃতজ্ঞতা, `scripts/ui/credits_popup.gd`).
 
 | Model | Maker | Source | License | Used for |
 |---|---|---|---|---|
@@ -113,7 +122,7 @@ The first four premium vehicles (`assets/premium/vehicles/learning/`) are built 
 Blender from these downloaded models, all changed (taken apart, reshaped, new
 colours, new parts). CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 Each license was read on the model's own page on 2026-12-23. The makers' names
-also stand in the game (Settings > ছবি).
+also stand in the game (সেটিংস > কৃতজ্ঞতা, `scripts/ui/credits_popup.gd`).
 
 | Model | Maker | Source | License | Used for |
 |---|---|---|---|---|

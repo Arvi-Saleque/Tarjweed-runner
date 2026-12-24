@@ -345,8 +345,7 @@ static func play_stream(stream: AudioStream) -> void:
 		_player = AudioStreamPlayer.new()
 		_player.name = "DoelVoice"
 		_player.process_mode = Node.PROCESS_MODE_ALWAYS
-		if AudioServer.get_bus_index(&"SFX") >= 0:
-			_player.bus = &"SFX"
+		_player.bus = AudioManager.BUS_VOICE
 		(Engine.get_main_loop() as SceneTree).root.add_child(_player)
 	_player.stream = stream
 	_player.play()

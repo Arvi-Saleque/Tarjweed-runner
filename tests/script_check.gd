@@ -94,6 +94,10 @@ func _run() -> void:
 	await _show("res://scripts/ui/mini_games/play_corner.gd", {}, 4)
 	await _show("res://scripts/ui/my_bag.gd", {}, 4)
 	await _show("res://scripts/ui/parent_gate.gd", {}, 3)
+	for page in ["ride_popup", "settings_popup", "credits_popup", "help_popup", "rewards_popup", "exit_popup", "choice_popup", "confirm_popup"]:
+		await _show("res://scripts/ui/%s.gd" % page, {}, 6)
+	await _show("res://scripts/ui/settings_popup.gd", {"in_run": true}, 3)
+	await _show("res://scripts/learning/learning_settings.gd", {}, 3)
 	await _show("res://scripts/ui/grown_up_corner.gd", {}, 3)
 	var corner := Control.new()
 	corner.set_script(load("res://scripts/ui/grown_up_corner.gd"))

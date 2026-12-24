@@ -415,3 +415,10 @@ func _close() -> void:
 	KidUI.close_screen(self, func() -> void:
 		closed.emit()
 		queue_free())
+
+
+## The phone's Back (see SceneManager).
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close()

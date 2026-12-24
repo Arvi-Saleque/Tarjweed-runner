@@ -306,6 +306,7 @@ func _ready() -> void:
 		_letter_by_id[entry["id"]] = entry
 
 	_voice_player = AudioStreamPlayer.new()
+	_voice_player.bus = AudioManager.BUS_VOICE
 	_voice_player.name = "LetterVoice"
 	_voice_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	_voice_player.finished.connect(_on_voice_finished)
