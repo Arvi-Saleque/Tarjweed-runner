@@ -3,7 +3,7 @@ the treasure garden, its wooden path, lanterns and digging places."""
 import math, os, random
 from kit import *
 from props import bam, tie, rock, BU
-from buildings import lamp
+from buildings import lamp, shutters, alpona
 
 ALL = ["ruin_gate", "ruin_wall", "ruin_pillar", "boardwalk", "lantern_post", "clay_pots", "dig_mound", "dig_hole", "dig_flag"]
 OLD = (.98, .80, .70); MOSS = (.62, .74, .44); SOIL = (.60, .40, .24); SOIL_D = (.40, .25, .15)
@@ -693,3 +693,313 @@ def race_flag(): m = Model("race_flag"); bam(m, (0, 0, -.5), (0, 0, 2.6), .045);
 def ghat_board():
     """A landing place on the river: three brick steps, two posts and an empty board for the letter (its middle at 2.0)."""
     m = Model("ghat_board"); [m.box((0, -.3 - .42 * i, .34 - .17 * i), (2.3, .46, .20), "brick", mix(BRICK, OLD, .4), .02, u_m=um("brick", .5)) for i in range(3)]; [m.pole((s * .92, .1, .2), (s * .92, .1, 2.9), .06, tint=WOOD_D, n=7) for s in (-1, 1)]; m.box((0, .05, 2.02), (1.94, .09, 1.50), "wood", WOOD, .03, u_m=2.0); m.box((0, .0, 2.02), (1.72, .05, 1.28), "white", (1, .98, .90), .01); m.gable(0, .08, 2.3, .62, 2.82, 3.14, "thatch", (1, .92, .7), .07, u_m=2.0); return m
+
+
+# =====================================================================
+# "আমার হিরো" (P3 scene 02): the wooden veranda by the river
+# =====================================================================
+ALL += ["veranda", "hero_stand", "hero_stand_gold", "big_pot", "mora"]
+TEAK = (.74, .43, .25); TEAK_D = (.55, .30, .17); TEAK_L = (.90, .60, .38); LEAF_D = (.03, .40, .29); GOLD_L = (1, .80, .30)
+
+
+def carved(m, outline, holes, y0, y1, tint, x=0.0, z=0.0, flip=1):
+    """Fretwork: a board cut to `outline` (x, z) with round holes, from y0 to y1."""
+    o = [(p[0], p[1]) for p in outline]; o = o if area(o) > 0 else o[::-1]
+    hs = [[(cx + r * math.cos(t), cz + r * math.sin(t)) for t in (6.2832 * i / 10 for i in range(10))] for cx, cz, r in holes]
+    m.push((x, 0, z), 0, (flip, 1, 1))
+    m.panel((0, y0, 0), (1, 0, 0), (0, 0, 1), o, hs, "wood", tint, 2.0); m.panel((0, y1, 0), (-1, 0, 0), (0, 0, 1), [(-a, b) for a, b in o][::-1], [[(-a, b) for a, b in h][::-1] for h in hs], "wood", tint, 2.0)
+    for loop, inner in [(o, False)] + [(h, True) for h in hs]:
+        for p, q in zip(loop, loop[1:] + loop[:1]):
+            k = [(p[0], y0, p[1]), (p[0], y1, p[1]), (q[0], y1, q[1]), (q[0], y0, q[1])]; m.face(k[::-1] if inner else k, [(0, .2), (0, .8), (.1, .8), (.1, .2)], "wood", mul(tint, .74))
+    m.pop()
+
+
+def turned(m, x, y, h, s=1.0):
+    """A turned post on a square foot, h tall."""
+    m.box((x, y, .30), (.44 * s, .44 * s, .60), "wood", TEAK, .03, along='z'); m.box((x, y, h - .22), (.40 * s, .40 * s, .44), "wood", TEAK, .03, along='z')
+    r = [(.17, .60), (.21, .63), (.21, .70), (.13, .74), (.12, .82), (.20, .95), (.22, 1.08), (.17, 1.24), (.12, 1.32), (.15, 1.36), (.15, 1.42), (.12, 1.46), (.135, 1.9), (.12, h - .92), (.16, h - .88), (.16, h - .80), (.11, h - .75), (.19, h - .58), (.19, h - .50), (.15, h - .44)]
+    m.lathe((x, y, 0), [(a * s, b) for a, b in r], 14, "wood", [mul(TEAK, 1.06 if i % 5 else .82) for i in range(len(r))], u_rep=1)
+
+
+def veranda():
+    """A country house's veranda seen from inside: planks, a painted wall with a green window, carved posts and railing. Floor at 0, the river lies to +y."""
+    m = Model("veranda"); R = 2.15; X0, X1 = -3.45, 7.6; rd = random.Random(7); H = 3.75
+    for i in range(27):                                                                                                  # planks, their ends not in one line
+        y = 2.34 - .30 * i - .15; cuts = [X0 - .2, rd.uniform(-1.8, 0.4), rd.uniform(2.4, 5.0), X1]
+        for a, b in zip(cuts, cuts[1:]): m.box(((a + b) / 2, y, -.03), (b - a - .012, .288, .06), "wood", mul(TEAK_L, rd.uniform(.80, 1.02)), 0, u_m=2.2, skip="bottom")
+    m.box(((X0 + X1) / 2, 2.36, -.45), (X1 - X0 + .3, .10, .86), "wood", TEAK_D, 0, u_m=2.4)
+    a, b = (-3.3, -5.8), (-3.3, 1.94); win = 5.55                                                                         # the wall on the left
+    m.wall(a, b, 0, 5.6, .2, "plaster", (1, .97, .91), [rect(win, 1.12, 1.12, 1.62)], reveal=CREAM); shutters(m, a, b, win, 1.12, 1.12, 1.62, (.16, .48, .36), .2, TEAK)
+    A, B = Vector((-3.3, -5.8, 0)), Vector((-3.3, 1.94, 0)); m.box((-3.27, -1.93, .30), (.08, 7.74, .60), "plaster", (.80, .42, .30), 0, u_m=3.0); m.box((-3.26, -1.93, .64), (.08, 7.74, .07), "wood", TEAK_D, 0)
+    alpona(m, a, b, .32, 15, (1, .95, .88), .075, .15); alpona(m, a, b, 3.05, 15, (.78, .40, .30), .008, .13)
+    for x in (-2.98, 5.3): turned(m, x, R, H)                                                                              # posts and the beam
+    m.box(((X0 + X1) / 2, R, H + .12), (X1 - X0 + .4, .26, .26), "wood", TEAK, .03, u_m=2.4); m.box(((X0 + X1) / 2, R - .02, H - .06), (X1 - X0 + .4, .10, .10), "wood", TEAK_D, .02)
+    arc = [(1.45 - 1.33 * math.cos(t) * (1 + .035 * math.sin(t * 18)), -1.45 + 1.33 * math.sin(t) * (1 + .035 * math.sin(t * 18))) for t in (math.pi / 2 * i / 26 for i in range(27))]
+    bracket = [(0, 0), (0, -1.45)] + arc + [(1.45, 0)]; eyes = [(.24, -.24, .14), (.56, -.15, .08), (.15, -.56, .08), (.84, -.085, .05), (.085, -.84, .05)]
+    for x, f in ((-2.80, 1), (5.12, -1), (5.48, 1)): carved(m, bracket, eyes, R - .05, R + .05, TEAK_L, x, H - .10, f)
+    n = 22                                                                                                                # a fringe of little leaves under the beam
+    for i in range(n):
+        x = -1.25 + 4.9 * (i + .5) / n; w = 4.9 / n; q = [(-w * .48, 0), (-w * .48, -.10), (-w * .22, -.20), (0, -.27), (w * .22, -.20), (w * .48, -.10), (w * .48, 0)]; carved(m, q, [(0, -.11, .035)], R - .035, R + .035, TEAK_L if i % 2 else TEAK, x, H - .10)
+    m.box(((X0 + X1) / 2 + .25, R, .98), (X1 - X0 - .3, .17, .09), "wood", TEAK, .02, u_m=2.4); m.box(((X0 + X1) / 2 + .25, R, .87), (X1 - X0 - .3, .08, .06), "wood", TEAK_D, 0); m.box(((X0 + X1) / 2 + .25, R, .14), (X1 - X0 - .3, .13, .09), "wood", TEAK, .02, u_m=2.4)
+    x = -2.56
+    while x < X1:
+        if abs(x - 5.3) > .3: m.lathe((x, R, .18), [(.055, 0), (.03, .09), (.075, .22), (.080, .31), (.032, .50), (.055, .56), (.038, .66)], 8, "wood", TEAK_L, u_rep=.6)
+        x += .31
+    m.slope((8.2, 3.15, H - .03), (-4.2, 3.15, H - .03), (-4.2, -5.9, H + 2.6), (8.2, -5.9, H + 2.6), "thatch", THATCH, .12, u_m=2.0, under=(.86, .62, .40))
+    for i in range(11): u = -3.9 + 1.16 * i; bam(m, (u, 3.1, H - .15), (u, -5.8, H + 2.43), .05, n=6)
+    for i in range(3): bam(m, (-4.1, 1.0 - 2.2 * i, H + .36 + .63 * i), (8.1, 1.0 - 2.2 * i, H + .36 + .63 * i), .045, n=6)
+    return m
+
+
+def _petal(m, t0, z, ang, L, w, tint, R=1.105):
+    """A leaf lying on the stand's round side at angle t0; ang turns it."""
+    e = Vector((math.cos(ang), math.sin(ang))); f = Vector((-e.y, e.x)); P = lambda p, k: (math.cos(t0 + p.x / R) * (R + k), math.sin(t0 + p.x / R) * (R + k), z + p.y)
+    c, a, b, l, r, t = Vector((0, 0)), e * L * .08, e * L * .5, e * L * .45 + f * w, e * L * .45 - f * w, e * L
+    for q in ((a, r, t, b), (a, b, t, l)): m.face([P(q[0], .004), P(q[1], .006), P(q[2], .004), P(q[3], .030)] if q[1] is r else [P(q[0], .004), P(q[1], .030), P(q[2], .004), P(q[3], .006)], [(0, .5)] * 4, "white", tint, True)
+
+
+def hero_stand():
+    """The green part of the round stand the hero stands on, 2.4 m wide, .44 high."""
+    m = Model("hero_stand"); m.lathe((0, 0, 0), [(1.10, .02), (1.10, .34)], 48, "white", LEAF_D); m.lathe((0, 0, 0), [(1.10, .425), (1.02, .44), (.60, .44), (0, .44)], 48, "white", [(.20, .50, .38), (.25, .56, .43), (.29, .61, .47), (.31, .63, .49)], blend=True); return m
+
+
+def hero_stand_gold():
+    """Its gold: two rims, and leaves and scrolls round the side."""
+    m = Model("hero_stand_gold"); n = 48
+    m.lathe((0, 0, 0), [(1.10, 0), (1.22, 0), (1.25, .035), (1.22, .075), (1.16, .085), (1.14, .11), (1.10, .115)], n, "white", GOLD_L); m.lathe((0, 0, 0), [(1.10, .325), (1.15, .33), (1.17, .355), (1.23, .365), (1.25, .40), (1.22, .435), (1.12, .45), (1.05, .442)], n, "white", GOLD_L)
+    k = 9; R = 1.105
+    for i in range(k):
+        t = 6.2832 * i / k - math.pi / 2
+        for a, L, w in ((90, .150, .032), (52, .125, .028), (128, .125, .028), (18, .10, .024), (162, .10, .024)): _petal(m, t, .165, math.radians(a), L, w, GOLD_L)
+        for s in (-1, 1):                                                                                                 # an S-shaped scroll on both sides
+            P = [Vector((s * (.10 + .27 * u), .218 + .055 * math.sin(u * 6.2832))) for u in (j / 12 for j in range(13))]; Q = [(math.cos(t + p.x / R) * (R + .012), math.sin(t + p.x / R) * (R + .012), p.y) for p in P]
+            for p, q in zip(Q, Q[1:]): m.pole(p, q, .011, strip="white", tint=GOLD_L, n=5, caps=False)
+            _petal(m, t + s * .16 / R, .262, math.radians(90 - s * 50), .070, .020, GOLD_L); _petal(m, t + s * .28 / R, .172, math.radians(-90 + s * 50), .070, .020, GOLD_L)
+    m.baked = True; return m
+
+
+def big_pot():
+    """A big clay pot with white painted flowers, .74 high; its plant is put in by the game."""
+    m = Model("big_pot"); C = (.86, .45, .30); m.lathe((0, 0, 0), [(.26, 0), (.30, .03), (.42, .30), (.44, .46), (.40, .58), (.38, .62), (.46, .64), (.47, .71), (.42, .73), (.38, .68), (0, .66)], 20, "plaster", [mul(C, .86), C, C, mul(C, 1.05), C, mul(C, .8), mul(C, 1.08), mul(C, 1.08), mul(C, .8), (.30, .20, .14), (.30, .20, .14)], u_rep=2)
+    for i in range(9):
+        t = 6.2832 * i / 9
+        for j in range(8 if i % 1 == 0 else 0): a = 6.2832 * j / 8; P = lambda d, w: (math.cos(t + (math.cos(a) * d - math.sin(a) * w) / .435) * .452, math.sin(t + (math.cos(a) * d - math.sin(a) * w) / .435) * .452, .40 + math.sin(a) * d + math.cos(a) * w); m.face([P(.02, 0), P(.055, -.016), P(.095, 0), P(.055, .016)], [(0, .5)] * 4, "white", (1, .96, .88))
+    return m
+
+
+def mora():
+    """A cane stool."""
+    m = Model("mora"); C = (.90, .68, .42)
+    for i in range(16):
+        t = 6.2832 * i / 16
+        for s in (-1, 1): m.pole((math.cos(t) * .30, math.sin(t) * .30, .03), (math.cos(t + s * 1.1) * .30, math.sin(t + s * 1.1) * .30, .45), .013, strip="bamboo", tint=C, n=5, caps=False)
+    for z, r in ((.03, .32), (.24, .275), (.45, .32)): m.lathe((0, 0, z), [(r - .02, -.02), (r + .02, -.015), (r + .025, .015), (r - .02, .025)], 18, "bamboo", mul(C, .86), u_rep=3)
+    m.lathe((0, 0, .46), [(.32, 0), (.30, .035), (.18, .05), (0, .055)], 18, "thatch", [(.96, .74, .46), (1, .80, .52), (.90, .66, .40)], u_rep=5); return m
+
+
+# =============================================================================
+# The learning world: seven islands in the river, their rims, and what only they have
+# =============================================================================
+TURF = [(.36, .60, .22), (.50, .74, .28), (.64, .82, .34)]; CLAY = [(.72, .52, .34), (.62, .44, .29), (.80, .60, .40), (.55, .40, .28)]; LANE = (.90, .74, .50)
+TOP = 1.1                                                                                                                 # the grass of every island, over the water
+RINGS = [(0, TOP), (.34, TOP), (.60, TOP), (.80, TOP - .01), (.92, TOP - .09), (1.0, TOP - .30)]
+# Every island: its lobes (x, y, half width, half depth, seed), its lanes, its boulders (x, y, z, r).
+ISLES = {
+    1: ([(0, 0, 8.6, 6.2, 1)], [[(-.6, -4.6), (-.4, -3.2), (.2, -1.6), (.3, .4)], [(.0, -2.6), (2.0, -3.1), (3.9, -3.7)], [(-.3, -2.4), (-2.4, -2.0), (-4.8, -.9)]], [(-7.9, -2.6, .1, .7), (7.8, 2.0, .1, .8), (-3.6, -5.6, .0, .55)]),
+    2: ([(-4.5, .1, 4.5, 5.6, 2), (5.0, .7, 4.1, 4.7, 5)], [[(-5.4, .8), (-4.6, -1.0), (-2.6, -1.7), (-.9, -1.6)], [(-4.4, -1.2), (-3.6, -3.0), (-3.0, -4.8)], [(1.6, -1.2), (3.4, -1.1), (4.8, .4)]], [(1.2, -2.6, .0, .7), (1.7, -3.4, .0, .5), (8.6, -1.6, .0, .8), (-8.7, 1.6, .0, .6)]),
+    3: ([(0, 0, 8.3, 6.3, 3)], [[(-.3, -5.4), (.0, -3.9), (.0, -2.4), (.0, -1.0)], [(.0, -2.7), (-2.6, -2.9), (-4.9, -2.0), (-6.0, -.4)], [(.0, -2.7), (2.6, -2.9), (4.9, -2.0), (6.0, -.4)]], [(-7.0, -3.6, .0, .6), (7.3, -3.2, .0, .7)]),
+    4: ([(0, 0, 7.6, 5.6, 4)], [[(-.6, -4.8), (-.6, -3.2), (.6, -1.8), (2.3, -.7)], [(-.2, -2.6), (-1.8, -2.0), (-3.0, -.9)]], [(4.3, -3.7, .3, 1.35), (5.8, -2.6, .4, 1.6), (7.0, -1.1, .3, 1.45), (7.6, .9, .3, 1.3), (3.0, -4.7, .1, .95), (6.1, -4.1, .0, 1.0), (7.9, -2.6, .0, .9), (5.0, -5.0, -.1, .7), (6.9, 2.6, .3, 1.1), (-6.4, -2.5, .1, 1.0), (-7.2, -.9, .1, 1.1), (-5.4, -3.8, .0, .75), (-7.4, .9, .1, .8)]),
+    5: ([(0, 0, 8.6, 6.3, 6)], [[(-1.0, -5.2), (-1.4, -4.2), (-3.2, -3.6), (-5.6, -2.8)]], [(2.6, -4.6, .5, .9), (3.0, -5.7, .1, .8), (6.4, -4.2, .4, 1.1), (7.4, -2.8, .3, 1.2), (6.8, -5.2, .0, .9), (8.3, -1.2, .1, 1.0), (-7.8, -2.6, .0, .8)]),
+    6: ([(0, 0, 9.4, 6.4, 7)], [[(-8.0, .2), (-4.0, .1), (.0, .1), (4.0, .1), (8.0, .2)]], [(-8.8, -2.0, .0, .7), (8.9, -1.7, .0, .8), (4.6, -5.8, .0, .6)]),
+    7: ([(0, 0, 8.4, 6.2, 8)], [[(-.2, -5.2), (-.5, -3.6), (-1.5, -1.9), (-2.0, -.4)], [(-.6, -3.3), (1.8, -2.6), (4.2, -1.2)]], [(-7.6, -2.6, .0, .7), (7.8, -1.8, .0, .8), (3.4, -5.6, .0, .5)]),
+}
+
+
+def shore(l, t): s = l[4]; k = 1 + .055 * math.sin(2 * t + s) + .050 * math.sin(3 * t + s * 2.3) + .035 * math.sin(5 * t + s * 1.7) + .018 * math.sin(11 * t + s); return Vector((l[0] + math.cos(t) * l[2] * k, l[1] + math.sin(t) * l[3] * k, 0))
+
+
+def turf_z(lobes, x, y):
+    """How high the grass lies at (x, y)."""
+    best = -1.0
+    for l in lobes:
+        t = math.atan2((y - l[1]) / l[3], (x - l[0]) / l[2]); e = shore(l, t); f = math.hypot(x - l[0], y - l[1]) / max(.01, math.hypot(e.x - l[0], e.y - l[1]))
+        for (a, za), (b, zb) in zip(RINGS, RINGS[1:]):
+            if a <= f <= b: best = max(best, za + (zb - za) * (f - a) / (b - a))
+    return best
+
+
+def isle(k, low=False):
+    """One island: grass that hangs over a cliff of clay blocks, trodden lanes, boulders in the water."""
+    m = Model("isle_%d%s" % (k, "_low" * low), low); lobes, lanes, stones = ISLES[k]; rd = random.Random(k * 7)
+    for l in lobes:
+        n = int((34 if low else 58) * (.72 if len(lobes) > 1 else 1)); c = Vector((l[0], l[1], 0)); lip = [rd.uniform(-.16, .08) for _ in range(n)]
+        def P(i, f, z): e = shore(l, 6.2832 * i / n); q = c + (e - c) * f; q.z = z; return q
+        rings = [[P(i, f, z + (lip[i] if f == 1.0 else 0)) for i in range(n)] for f, z in RINGS]
+        def green(p, f): a = .5 + .5 * math.sin(p.x * .9 + l[4]) * math.sin(p.y * 1.2 + p.x * .35); return mul(mix(mix(TURF[0], TURF[1], a), TURF[2], .55 * (1 - a) * (1 - f)), 1 if f < .95 else .84)
+        for a in range(len(rings) - 1):
+            for i in range(n):
+                j = (i + 1) % n; q = [rings[a][i], rings[a + 1][i], rings[a + 1][j], rings[a][j]]; fs = [RINGS[a][0], RINGS[a + 1][0], RINGS[a + 1][0], RINGS[a][0]]
+                q, fs = (q[:3], fs[:3]) if a == 0 else (q, fs); m.face(q, [(p.x / 2.6, .5 + .45 * math.sin(p.y * .9 + p.x * .2)) for p in q], "plaster", [green(p, f) for p, f in zip(q, fs)], True)
+        rows = [rings[-1]] + [[P(i, f + rd.uniform(-w, w), z + rd.uniform(-w, w) * 2) for i in range(n)] for f, z, w in ((.965, .56, .010), (.985, .24, .016), (.955, -.02, .012), (.960, -.45, .0))]; walk = 0.0
+        for i in range(n):
+            j = (i + 1) % n; L = (rows[0][j] - rows[0][i]).length / 1.7
+            for a in range(4):
+                q = [rows[a][i], rows[a + 1][i], rows[a + 1][j], rows[a][j]]; t = mul(TURF[0], .62) if a == 0 else mul(CLAY[(i // 2 * 3 + a * 2 + rd.randrange(2)) % 4], 1.0 if a < 3 else .72); m.face(q, [(walk, 1 - a / 4), (walk, .75 - a / 4), (walk + L, .75 - a / 4), (walk + L, 1 - a / 4)], "stone", t, a == 0)
+            walk += L
+    for lane in lanes:
+        pts = [Vector(a).lerp(Vector(b), i / 5) for a, b in zip(lane, lane[1:]) for i in range(5)] + [Vector(lane[-1])]
+        for _ in range(3): pts = [pts[0]] + [(a + b * 2 + c) / 4 for a, b, c in zip(pts, pts[1:], pts[2:])] + [pts[-1]]
+        sides = []
+        for i, p in enumerate(pts):
+            d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); w = .62 * (1 if 0 < i < len(pts) - 1 else .45); s = [p + Vector((-d.y, d.x)) * w * o * (rd.uniform(.86, 1.16) if abs(o) == 1 else 1) for o in (1, .55, -.55, -1)]; sides.append([Vector((q.x, q.y, turf_z(lobes, q.x, q.y) + (.012 if j in (0, 3) else .05))) for j, q in enumerate(s)])
+        for a, b in zip(sides, sides[1:]):
+            for j in range(3): q = [a[j], a[j + 1], b[j + 1], b[j]]; m.face(q, [(p.x / 2.2, .5 + .4 * math.sin(p.y)) for p in q], "plaster", [mul(LANE, .86) if e in (0, 3) else LANE for e in (j, j + 1, j + 1, j)], True)
+    for i, (x, y, z, r) in enumerate(stones): rock(m, x, y, z, r, 40 + k * 20 + i, ((.70, .68, .68) if k in (4, 5) else (.78, .68, .56)), .82)
+    return m
+
+
+def isle_rim(k):
+    """Round an island on the water, for foam and golden light. The colour tells the shader where it is:
+    R = 0 at the shore .. 1.6 out on the river (stored / 1.6), G = up the glowing wall, B = 1 on that wall."""
+    m = Model("isle_rim_%d" % k)
+    for l in ISLES[k][0]:
+        n = 44; c = Vector((l[0], l[1], 0)); E = [shore(l, 6.2832 * i / n) for i in range(n)]
+        N = [(E[(i + 1) % n] - E[i - 1]).cross(Vector((0, 0, 1))).normalized() for i in range(n)]; O = lambda i, w, z: E[i] + N[i] * w + Vector((0, 0, z))
+        for i in range(n):
+            j = (i + 1) % n
+            for a, b in ((-.6, .3), (.3, 1.5), (1.5, 3.2), (3.2, 5.5)): m.face([O(i, a, .03), O(i, b, .03), O(j, b, .03), O(j, a, .03)], [(0, 0)] * 4, "white", [((v + .6) / 6.08, 0, 0) for v in (a, b, b, a)])
+            m.face([O(i, .10, -.05), O(j, .10, -.05), O(j, .20, 1.7), O(i, .20, 1.7)], [(0, 0)] * 4, "white", [(0, 0, 1), (0, 0, 1), (0, 1, 1), (0, 1, 1)])
+    m.baked = True; return m
+
+
+for _k in ISLES:
+    globals()["isle_%d" % _k] = lambda low=False, k=_k: isle(k, low); globals()["isle_rim_%d" % _k] = lambda k=_k: isle_rim(k); ALL += ["isle_%d" % _k, "isle_rim_%d" % _k]
+ALL += ["library", "lighthouse", "tea_mound", "tea_fall", "windmill", "windmill_sails"]
+
+
+def library(low=False):
+    """An open reading house: cream columns with arches, walls of books, a red tiled roof with a book on its gable. 6.4 m wide."""
+    from buildings import column, steps
+    m = Model("library" + "_low" * low, low); W, D, F, H = 2.7, 1.75, .42, 3.05; C = (.99, .90, .70)
+    m.box((0, 0, F / 2), (W * 2 + 1.0, D * 2 + .9, F), "stone", STONE, .04, u_m=1.8, skip="bottom"); m.box((0, 0, F + .02), (W * 2 + .8, D * 2 + .7, .05), "wood", (.86, .62, .40), 0, u_m=2.4); steps(m, 0, -D - .45, 3.4, 2, F)
+    m.wall((W, D), (-W, D), F, H, .16, "plaster", C, inside=(.94, .82, .60))
+    for s in (-1, 1): a, b = ((-W, D), (-W, .5)) if s < 0 else ((W, .5), (W, D)); m.wall(a, b, F, H, .16, "plaster", C, inside=(.94, .82, .60))
+    xs = [-W, -W / 3, W / 3, W]
+    for x in xs: column(m, x, -D, F, H, .13, C, GOLD)
+    for s in (-1, 1): column(m, s * W, -.35, F, H, .13, C, GOLD)
+    for a, b in zip(xs, xs[1:]):                                                                                         # arches between the columns
+        w = b - a - .30; o = arch(w / 2 + .15, w, 0, 1.0, 5 if low else 7)
+        top = [p for p in o if p[1] > .40 - 1e-6]; out = [(0, .40), (.15, .40)] + top + [(b - a - .15, .40), (b - a, .40), (b - a, 1.05), (0, 1.05)]; out = out if area(out) > 0 else out[::-1]
+        m.panel((a, -D - .07, H - 1.05), (1, 0, 0), (0, 0, 1), out, [], "plaster", C); m.panel((b, -D + .07, H - 1.05), (-1, 0, 0), (0, 0, 1), [(b - a - x, z) for x, z in out][::-1], [], "plaster", mul(C, .85)); m.frame((a, -D - .07), (b, -D - .07), [(x, z + H - 1.05) for x, z in top], .09, .05, GOLD)
+    for x in (-W * .64, 0, W * .64):                                                                                     # the shelves
+        w = 1.56; m.box((x, D - .36, F + 1.15), (w, .40, 2.3), "wood", WOOD_D, 0, along='z')
+        for i in range(4): z = F + .14 + .54 * i; m.box((x, D - .52, z + .23), (w - .16, .12, .42), "books", WHITE, 0, u_m=um("books", .42)); m.box((x, D - .58, z), (w, .06, .06), "wood", WOOD)
+        for s in (-1, 1): m.box((x + s * w / 2, D - .56, F + 1.15), (.08, .08, 2.34), "wood", WOOD, along='z')
+    m.box((0, -.35, F + .62), (1.5, .62, .07), "wood", WOOD, .02); [m.box((x, -.35, F + .30), (.08, .5, .60), "wood", WOOD_D) for x in (-.6, .6)]; [m.box((x, -.35, F + .69 + .05 * (i % 2)), (.34, .26, .07), "white", GAY[c], .01, r) for i, (x, c, r) in enumerate(((-.45, 2, .3), (.05, 4, -.2), (.5, 0, .1)))]
+    m.box((0, -.02, H + .07), (W * 2 + .55, D * 2 + .5, .16), "plaster", C, .02); R = (.96, .42, .32); m.push((0, 0, 0), math.pi / 2); m.gable(0, 0, D * 2 + 1.25, W * 2 + 1.3, H + .10, H + 1.95, "tiles", R, .10, ridge=.09); m.pop()
+    y = -D - .22; g = [(-W - .15, 0), (W + .15, 0), (0, 1.58)]; m.panel((0, y, H + .15), (1, 0, 0), (0, 0, 1), g, [], "plaster", (.99, .93, .78)); m.panel((0, -y, H + .15), (-1, 0, 0), (0, 0, 1), g, [], "plaster", C)
+    for s in (-1, 1): m.box((s * (W + .65) / 2, -D - .66, H + 1.00), (.10, .12, math.hypot(W + .65, 1.85)), "white", (1, .95, .84), 0, along='z', tilt=(0, -s * math.atan2(W + .65, 1.85)))
+    m.push((0, y - .03, H + .52))                                                                                        # an open book, no writing
+    for s in (-1, 1):
+        q = [(0, -.02, 0), (s * .62, -.02, .12), (s * .62, -.02, .62), (0, -.02, .50)]; q = q if s > 0 else q[::-1]; m.face(q, [(0, .5)] * 4, "white", (1, 1, .97)); m.box((s * .33, .02, .27), (.74, .04, .62), "white", (.86, .30, .22), 0, tilt=(0, -s * .19))
+        for i in range(3): z = .14 + .12 * i; q = [(s * .10, -.035, z), (s * .52, -.035, z + .08), (s * .52, -.035, z + .12), (s * .10, -.035, z + .04)]; m.face(q if s > 0 else q[::-1], [(0, .5)] * 4, "white", GOLD)
+    m.pop(); return m
+
+
+def lighthouse(low=False):
+    """A red and white lighthouse, 8.4 m, with a railed gallery and a lit lantern room; the keeper's white cottage leans on its left."""
+    m = Model("lighthouse" + "_low" * low, low); n = 22; W = (1, .98, .93); red = (.90, .22, .18); r = lambda z: 1.30 - .066 * z
+    m.lathe((0, 0, 0), [(1.62, 0), (1.58, .30), (1.42, .36)], n, "stone", STONE, u_rep=4)
+    for i, (a, b) in enumerate(((.3, 1.75), (1.75, 3.2), (3.2, 4.65), (4.65, 6.0))): m.lathe((0, 0, 0), [(r(a), a), (r(b), b)], n, "plaster", red if i % 2 == 0 else W, u_rep=2); m.lathe((0, 0, b), [(r(b) + .01, -.05), (r(b) + .05, -.03), (r(b) + .05, .03), (r(b) + .01, .05)], n, "white", W) if not low else None
+    m.lathe((0, 0, 6.0), [(.90, -.25), (1.32, .0), (1.36, .05), (1.36, .16), (0, .18)], n, "white", [mul(W, .8), W, W, (.62, .60, .60)])
+    k = 8 if low else 14
+    for i in range(k): t = 6.2832 * i / k; m.pole(P3(t, 1.26, 6.15), P3(t, 1.26, 6.72), .026, strip="white", tint=IRON, n=5)
+    for z in (6.45, 6.72): m.lathe((0, 0, z), [(1.24, -.025), (1.29, -.025), (1.29, .025), (1.24, .025)], n, "white", IRON)
+    m.lathe((0, 0, 6.15), [(.74, 0), (.74, .22)], 12, "white", red); m.lathe((0, 0, 6.37), [(.64, 0), (.64, .92)], 12, "white", [(1, .90, .48), (1, .97, .72)], blend=True); [m.pole(P3(6.2832 * i / 8, .68, 6.35), P3(6.2832 * i / 8, .68, 7.32), .035, strip="white", tint=red, n=5) for i in range(8)]
+    m.lathe((0, 0, 7.28), [(.70, -.02), (.92, 0), (.90, .07), (.55, .46), (.18, .72), (.10, .80), (0, .82)], n, "white", [mul(red, .7), red, red, mix(red, W, .12), red, red]); ball(m, 0, 0, 8.18, .13, GOLD); m.pole((0, 0, 8.2), (0, 0, 8.55), .025, strip="white", tint=GOLD, n=5)
+    for x, z in ((0, 2.45), (.42, 3.9), (-.32, 5.25)): R = r(z); y = -math.sqrt(R * R - x * x); m.push((x, y, z), math.asin(x / R)); m.box((0, 0, 0), (.44, .12, .66), "wood", WOOD, .01); m.box((0, -.05, 0), (.32, .05, .54), "white", (1, .86, .48)); m.box((0, -.085, 0), (.04, .02, .54), "wood", WOOD); m.box((0, -.085, 0), (.32, .02, .04), "wood", WOOD); m.pop()
+    h = arch(0, .78, .30, 1.35, 5); m.panel((0, -1.36, 0), (1, 0, 0), (0, 0, 1), h if area(h) > 0 else h[::-1], [], "wood", WOOD, 1.5); m.frame((-1, -1.34), (1, -1.34), [(x + 1, z) for x, z in h], .11, .08, W); m.box((0, -1.60, .14), (1.2, .5, .28), "stone", STONE, .03)
+    m.push((-3.2, .1, 0), .10); m.box((0, 0, .10), (3.5, 2.7, .20), "stone", STONE, .03, u_m=1.8)                         # the cottage
+    A, B, H = 1.55, 1.15, 1.85; door_, win = rect(2.25, .72, .20, 1.30), rect(.85, .72, .82, .72); m.wall((-A, -B), (A, -B), .2, H, .14, "plaster", W, [door_, win], inside=(.9, .8, .6)); m.wall((A, -B), (A, B), .2, H, .14, "plaster", mul(W, .96)); m.wall((A, B), (-A, B), .2, H, .14, "plaster", W); m.wall((-A, B), (-A, -B), .2, H, .14, "plaster", mul(W, .96))
+    m.box((2.25 - A, -B + .06, .84), (.72, .05, 1.28), "wood", (.46, .30, .20)); m.box((.85 - A, -B + .06, 1.18), (.72, .05, .72), "white", (1, .86, .48)); [m.box((.85 - A, -B - .02, 1.18), q, "wood", WOOD) for q in ((.05, .06, .72), (.72, .06, .05))]; m.frame((-A, -B), (A, -B), win, .08, .05, WOOD, "wood", True); m.frame((-A, -B), (A, -B), door_, .08, .05, WOOD, "wood")
+    for s in (-1, 1): g = [(-B, 0), (B, 0), (0, .98)]; m.panel((s * (A - .02), 0, H), (0, s, 0), (0, 0, 1), g, [], "plaster", mul(W, .96))
+    m.gable(0, 0, A * 2 + .6, B * 2 + .7, H - .18, H + 1.05, "tiles", (.92, .34, .26), .08, ridge=.07); m.pop(); return m
+
+
+def tea_mound(low=False):
+    """A natural hill of tea: uneven slopes, hedges that wind across them with two footpaths, and a cliff on the right for the waterfall. 13 m wide, 5.3 m high."""
+    m = Model("tea_mound" + "_low" * low, low); O = Vector((-1.5, 1.0, 0)); rd = random.Random(12); A = [(.17, .38, .14), (.30, .60, .20), (.50, .78, .28), (.72, .92, .40)]; TURFS = [(.42, .60, .24), (.56, .72, .32), (.66, .62, .36)]
+    def H(x, y):
+        t = math.atan2((y - O.y) / 4.7, (x - O.x) / 6.4); r = math.hypot((x - O.x) / 6.4, (y - O.y) / 4.7) / (1 + .07 * math.sin(3 * t + 1) + .05 * math.sin(5 * t + 2)); h = 5.0 * max(0, 1 - r ** 1.9) ** 1.12
+        return h + .75 * math.exp(-((x + 5.0) ** 2 + (y + .9) ** 2) / 2.6) - .22 * math.exp(-((x + 2.9 - .25 * y) / .75) ** 2) * min(1, h / 1.5) + .16 * math.sin(x * 1.3 + y) * min(1, h)
+    n, k = (26, 14) if low else (44, 24); X = [-8.2 + 13.4 * i / n for i in range(n + 1)]; Y = [-4.2 + 9.8 * (j / k) ** 1.25 for j in range(k + 1)]
+    for i in range(n):                                                                                                    # the slope itself
+        for j in range(k):
+            q = [(X[a], Y[b]) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]; h = [H(*p) for p in q]
+            if max(h) < .03: continue
+            m.face([(p[0], p[1], z - .06 * (z < .04)) for p, z in zip(q, h)], [(p[0] / 2.4, .5 + .45 * math.sin(p[1] * .9 + p[0] * .3)) for p in q], "plaster", [mix(TURFS[0], TURFS[1], .5 + .5 * math.sin(p[0] * 1.1 + p[1] * 1.7)) for p in q], True)
+    paths = (lambda y: -3.0 + .55 * math.sin(y * 1.1), lambda y: .55 + .5 * math.sin(y * 1.3 + 1)); G_ = lambda x, y: H(x, y) + .13 * x + .22 * math.sin(x * .85 + .6) + .10 * math.sin(x * 2.1)
+    level, row = .30, 0
+    while level < 5.4:                                                                                                    # the hedges: lines of (nearly) one height
+        line = []; x = -8.0; step = .42 if low else .27
+        while x < 4.6:
+            y = -4.1; hit = None
+            while y < 2.2:
+                if G_(x, y) >= level and H(x, y) > .16: hit = y; break
+                y += .05
+            line.append((x, hit) if hit is not None and all(abs(x - p(hit)) > .20 for p in paths) and not (row % 3 == 1 and rd.random() < .05) else None); x += step
+        run = []
+        for p in line + [None]:
+            if p and (not run or abs(p[1] - run[-1][1]) < 1.3): run.append(p); continue
+            if len(run) > 2:
+                rings = []; bush = rd.uniform(0, 6.28); long = rd.uniform(2.3, 3.1); tall = rd.uniform(.84, 1.14)   # every hedge is a line of round bushes of its own size
+                for i, (x, y) in enumerate(run):
+                    e = max(.55, min(1, i / 1.2 + .55, (len(run) - 1 - i) / 1.2 + .55)); lump = abs(math.sin(i * math.pi / long + bush)) ** .7; young = .5 + .5 * math.sin(x * 1.9 + y * 2.7 + row)
+                    w = (.175 + .075 * lump + rd.uniform(-.02, .03)) * e; h = (.27 + .17 * lump + rd.uniform(-.04, .06)) * e * tall; z = H(x, y); y += rd.uniform(-.045, .045)
+                    prof = [(-w * 1.15, -.10, 0), (-w * (1.15 + .12 * lump), h * .50, 1), (-w * .45, h * .96, 3), (w * .5, h * (.98 - .1 * rd.random()), 3), (w * 1.1, h * .55, 1)]
+                    rings.append([(Vector((x + rd.uniform(-.03, .03), y + a, max(z, H(x, y + a)) * .5 + z * .5 + b)), c, lump, young) for a, b, c in prof])
+                def leaf(p):                                                                                              # young leaves are yellow-green and light, old ones deep; dark between two bushes
+                    c = mul(mix(A[p[1]], [(.08, .28, .14), (.14, .42, .18), (.22, .55, .22), (.38, .68, .26)][p[1]], .95 * (1 - p[3])), .68 + .36 * p[2]); return mix(c, (.88, .94, .40), .38 * p[3] * (p[1] == 3))
+                for i in range(len(rings) - 1):
+                    v = rd.uniform(.90, 1.08)
+                    for j in range(4):
+                        q = [rings[i][j], rings[i + 1][j], rings[i + 1][j + 1], rings[i][j + 1]]; m.face([p[0] for p in q], [(p[0].x / 1.2, .5 + .45 * math.sin(p[0].z * 4 + p[0].x)) for p in q], "plaster", [mul(leaf(p), v) for p in q], True)
+                for ring, flip in ((rings[0], False), (rings[-1], True)): q = [p[0] for p in ring]; m.face(q if flip else q[::-1], [(.1, .5)] * 5, "plaster", A[1])
+            run = [p] if p else []
+        level += (.45 if low else .35) + .05 * math.sin(row * 2.3) + rd.uniform(-.03, .05); row += 1
+    G = (.70, .68, .68)
+    for i, (x, y, z, r) in enumerate([(3.3, .8, 2.9, 1.25), (5.5, .8, 2.7, 1.35), (4.4, 1.5, 3.4, 1.35), (2.9, -.5, 1.0, 1.25), (6.1, -.6, .9, 1.4), (4.4, .3, 1.1, 1.5), (4.4, .5, 2.4, 1.3), (6.7, .8, 1.1, 1.2), (2.7, .2, 2.0, 1.0), (6.2, .2, 1.9, 1.0), (2.9, -1.9, .1, .75), (6.2, -2.2, .1, .85), (3.4, -2.8, .0, .5), (5.9, -3.3, .0, .55)]): rock(m, x, y, z, r, 300 + i, G, 1.0)
+    return m
+
+
+def tea_fall():
+    """The water over that cliff, its pool and the stream down to the river. R = across, G = way along / 16 m, B = 1 where it falls."""
+    m = Model("tea_fall"); W = [(4.4, .9, 3.95, .55, 0), (4.4, -.55, 3.98, .60, 0), (4.4, -1.02, 3.6, .66, 1), (4.42, -1.22, 2.2, .72, 1), (4.45, -1.32, .16, .82, 1), (4.45, -1.75, .10, 1.25, .5), (4.5, -2.6, .08, 1.10, 0), (4.65, -3.6, .07, .72, 0), (4.8, -4.6, .02, .70, .3), (4.95, -5.5, -.22, .74, 1), (5.05, -6.15, -1.06, .95, 1), (5.1, -7.3, -1.07, 1.35, .3)]; s = 0.0; last = None
+    for x, y, z, w, b in W:
+        s += (Vector((x, y, z)) - last[4]).length if last else 0; now = ([Vector((x + w * (u * 2 - 1), y - .10 * math.sin(u * math.pi) * b, z)) for u in (0, .25, .5, .75, 1)], s / 16, b, w, Vector((x, y, z)))
+        if last:
+            for i in range(4): m.face([now[0][i], now[0][i + 1], last[0][i + 1], last[0][i]], [(0, 0)] * 4, "white", [(i / 4, now[1], now[2]), ((i + 1) / 4, now[1], now[2]), ((i + 1) / 4, last[1], last[2]), (i / 4, last[1], last[2])], True)
+        last = now
+    m.baked = True; return m
+
+
+def windmill(low=False):
+    """A cream mill with a red cap, 6 m; its sails turn in front of (0, -1.55, 4.75)."""
+    m = Model("windmill" + "_low" * low, low); C = (.98, .90, .74); m.lathe((0, 0, 0), [(1.78, 0), (1.74, .35)], 20, "stone", STONE, u_rep=4); r = lambda z: 1.64 - .125 * z
+    for i in range(4): a, b = .35 + 1.0 * i, 1.35 + 1.0 * i; m.lathe((0, 0, 0), [(r(a), a), (r(b), b)], 20, "plaster", [mul(C, .94 + .02 * i), mul(C, .96 + .02 * i)], u_rep=2)
+    m.lathe((0, 0, 4.35), [(1.10, -.04), (1.30, .0), (1.30, .12), (1.12, .16)], 20, "wood", WOOD, u_rep=3); m.lathe((0, 0, 4.5), [(1.24, 0), (1.16, .45), (.86, .95), (.42, 1.30), (0, 1.42)], 20, "tiles", [(.86, .30, .24), (.90, .34, .26), (.94, .38, .28), (.94, .38, .28)], u_rep=3, ribs=.10); m.lathe((0, 0, 5.9), [(.09, 0), (.09, .14), (.14, .20), (0, .34)], 8, "white", GOLD)
+    h = arch(0, .86, .35, 1.75, 5); m.panel((0, -1.70, 0), (1, 0, 0), (0, 0, 1), h if area(h) > 0 else h[::-1], [], "wood", WOOD, 1.5, grad=None); m.frame((-1, -1.68), (1, -1.68), [(x + 1, z) for x, z in h], .13, .10, (.99, .95, .84)); m.box((0, -1.95, .16), (1.3, .5, .32), "stone", STONE, .03)
+    for x, z in ((-.62, 2.55), (.62, 2.55), (0, 3.45)): y = -math.sqrt(max(.1, r(z) ** 2 - x * x)); m.push((x, y, z), math.asin(x / r(z)) if x else 0); m.box((0, 0, 0), (.44, .10, .56), "wood", WOOD, .01); m.box((0, -.05, 0), (.32, .04, .44), "white", (.99, .84, .46)); m.box((0, -.08, 0), (.04, .03, .46), "wood", WOOD); m.box((0, -.08, 0), (.34, .03, .04), "wood", WOOD); m.pop()
+    m.pole((0, -.8, 4.75), (0, -1.60, 4.75), .13, strip="wood", tint=WOOD_D, n=8); return m
+
+
+def windmill_sails():
+    """Four sails of lattice and cloth, 3 m each, middle at 0, facing -y."""
+    m = Model("windmill_sails"); red = (.88, .30, .22); m.pole((0, .10, 0), (0, -.18, 0), .24, .18, strip="wood", tint=red, n=10)
+    for i in range(4):
+        m.push((0, 0, 0), 0, 1, 0, 6.2832 * i / 4 + .5); m.pole((0, 0, .1), (0, 0, 3.05), .065, .045, strip="wood", tint=WOOD, n=6)
+        for x in (.10, .84): m.box((x, -.03, 1.85), (.07, .06, 2.40), "wood", red, 0, along='z')
+        for z in (.68, 3.02): m.box((.47, -.03, z), (.80, .06, .07), "wood", red)
+        for j in range(4): m.box((.47, -.02, 1.15 + .47 * j), (.74, .045, .045), "wood", red)
+        q = [(.10, -.01, .70), (.84, -.01, .70), (.84, -.01, 3.0), (.10, -.01, 3.0)]; uv = [(0, .1), (.3, .1), (.3, .9), (0, .9)]; m.face(q, uv, "plaster", (1, .95, .82)); m.face([(x, .012, z) for x, y, z in q][::-1], uv[::-1], "plaster", (.88, .80, .68)); m.pop()
+    return m

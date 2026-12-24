@@ -29,12 +29,59 @@ const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const TRACK_Y := 0.22
 const INK := Color("1E5128")
+## The sign as it is reckoned and painted; it is shown a little smaller, under the
+## mission's steps (see _seen), with the pill hanging on its lower edge.
 const BOARD := Rect2(330, 128, 940, 270)
+const SHOWN := 0.84
+const SHOWN_AT := Vector2(405, 240)
 const PRESETS := {"join": "yard", "morph": "lane", "jtrain": "station", "missing": "night",
 	"separate": "valley", "bridge": "riverbank"}
 const HELPERS: Array[String] = ["02_ba", "24_mim", "23_lam", "25_nun", "03_ta", "12_sin", "20_fa", "22_kaf"]
 
 var mode: String = "join"
+
+
+static func _seen(r: Rect2) -> Rect2:
+	return Rect2(SHOWN_AT + (r.position - BOARD.position) * SHOWN, r.size * SHOWN)
+
+
+static func _seen_at(p: Vector2) -> Vector2:
+	return SHOWN_AT + (p - BOARD.position) * SHOWN
+
+
+static func _reckoned(p: Vector2) -> Vector2:
+	return BOARD.position + (p - SHOWN_AT) / SHOWN
+
+
+## Painting on the sign goes on in its own measure.
+static func _on_the_sign(ci: Control) -> void:
+	ci.draw_set_transform(SHOWN_AT - BOARD.position * SHOWN, 0.0, Vector2.ONE * SHOWN)
+
+
+func _pill_size() -> float:
+	return 0.82
+
+
+func _pill_hangs() -> bool:
+	return true
+
+
+func _pill_place(box: Vector2) -> Vector2:
+	return Vector2(800.0 - box.x * 0.5, 456.0)
+
+
+func _clear_top() -> float:
+	return 536.0
+
+
+func _item_size() -> Vector2:
+	return Vector2(172, 172)
+
+
+func _letter_spot() -> Vector2:
+	return Vector2(86, 85)
+
+
 ## The joined group of this round (letter ids, reading order) and the place
 ## asked about (index into it).
 var _word: Array[String] = []
@@ -118,12 +165,24 @@ func _setup_stage() -> void:
 	_dress()
 
 
+func _build_header() -> void:
+	super._build_header()
+	# (Doel's words fit beside the sign.)
+	(func() -> void: _doel.call("set_bubble_width", 288.0)).call_deferred()
+	if place == null:
+		_scene3d = stage
+		_seat_doel.call_deferred(stage, Vector2(140, 800), 3.2)
+
+
 ## The child looks on from the right; a train waits where one is needed.
 func _dress() -> void:
 	if place == null:
 		return   # the maktab has the hero already
 	# The sign is there from the start: the camera only drifts in a little behind it.
-	var view: Array = place.get("view")
+	# The picture lies lower, so that the things stand free under the sign.
+	var foot: float = (stage.call("project", Vector3(0.0, 0.0, 4.2 if mode in ["jtrain", "mqtrain"] else 1.8)) as Vector2).y
+	var view: Array = lowered(place.get("view"), maxf(0.0, 812.0 - foot))
+	place.call("set_view", view[0], view[1], view[2])
 	place.set("view_in", [(view[0] as Vector3) + Vector3(-0.9, -0.5, -1.2), (view[1] as Vector3) + Vector3(-0.6, 0.0, -0.5), view[2]])
 	add_watcher((stage.call("ground_point", Vector2(1420, 760)) as Vector3), 1.2, -0.45)
 	if mode in ["jtrain", "mqtrain"]:
@@ -358,6 +417,7 @@ func _show_answers(on: bool) -> void:
 func _arm_drop() -> void:
 	var target := _drop_rect()
 	if target.has_area():
+		target = _seen(target)
 		drag_target = target
 		for i in _items.size():
 			var item := _items[i]
@@ -383,7 +443,7 @@ func _arm_join() -> void:
 	var from := _word_center() + Vector2(-360, 30)
 	var to := Rect2(_word_center() + Vector2(-150, -70), Vector2(160, 140))
 	_drag_at = from
-	gesture.call("start_drag", from, to, _on_joined, func(p: Vector2) -> void: _drag_at = p, "grab", Color("F2C94C"))
+	gesture.call("start_drag", _seen_at(from), _seen(to), _on_joined, func(p: Vector2) -> void: _drag_at = _reckoned(p), "grab", Color("F2C94C"))
 	_doel.call("say", "order_rtl", "", 2.6)
 
 
@@ -404,7 +464,7 @@ func _arm_separate() -> void:
 	if _round_locked or not is_inside_tree():
 		return
 	_joined = 1.0
-	gesture.call("start_rub", BOARD.grow(-40), _on_separated, func(f: float) -> void: _joined = 1.0 - 0.6 * f, 700.0)
+	gesture.call("start_rub", _seen(BOARD.grow(-40)), _on_separated, func(f: float) -> void: _joined = 1.0 - 0.6 * f, 700.0)
 
 
 func _on_separated() -> void:
@@ -466,7 +526,7 @@ func _on_wrong(index: int) -> void:
 
 func _avoid_rects() -> Array[Rect2]:
 	var out := super._avoid_rects()
-	out.append(BOARD)
+	out.append(_seen(BOARD.grow(38.0)))
 	return out
 
 
@@ -550,6 +610,7 @@ func _hook_rect() -> Rect2:
 func _draw_backdrop(ci: Control, t: float) -> void:
 	if _current.is_empty() or _word.is_empty():
 		return
+	_on_the_sign(ci)
 	draw_sign(ci, BOARD, false)
 	match mode:
 		"join":
@@ -569,14 +630,11 @@ func _draw_backdrop(ci: Control, t: float) -> void:
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(x0 - 104.0, y), Vector2(x0 - 86.0, y - 10.0), Vector2(x0 - 86.0, y + 10.0)]), Color(0.6, 0.45, 0.25, 0.8))
 
 
-static var _sprites: Dictionary = {}
-
-
 ## Kept while the game runs: a picture nobody holds is gone before it is drawn.
 static func sprite(what: String) -> Texture2D:
-	if not _sprites.has(what):
-		_sprites[what] = load("res://assets/premium/games/S_%s.png" % what)
-	return _sprites[what]
+	if not MaktabStage.sprites.has(what):
+		MaktabStage.sprites[what] = load("res://assets/premium/games/S_%s.png" % what)
+	return MaktabStage.sprites[what]
 
 
 ## A little picture of one of the game's models on the sign, standing at foot.

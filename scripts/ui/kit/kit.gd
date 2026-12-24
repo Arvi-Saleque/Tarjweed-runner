@@ -9,7 +9,7 @@ extends RefCounted
 ##   Kit.patch(name, size)          a panel, card or pill that grows
 ##   Kit.label(text, size, colour)  Baloo Da 2
 ##   RoundButton, PlayButton, PillButton, PlaceBadge
-##   CardButton, Tile, Switch, Loudness, Segments: what the pages are made of
+##   CardButton, Tile, DyeButton, Switch, Loudness, Segments: what the pages are made of
 ##   Portrait                       a small 3D picture: the hero, a ride
 
 const R = preload("res://scripts/ui/kit/kit_rects.gd")
@@ -271,6 +271,31 @@ class CardButton extends PressButton:
 		tick.visible = on
 
 
+## A colour to pick. The chosen one has a tick, a gift not given yet a lock.
+class DyeButton extends PressButton:
+	var mark: TextureRect
+
+	func setup(color: Color, diameter: float) -> DyeButton:
+		size = Vector2(diameter, diameter)
+		custom_minimum_size = size
+		depth = 3.0
+		add_child(face)
+		var art := size * 96.0 / 86.0
+		var disc := Kit.pic("dye", art, (size - art) * 0.5)
+		disc.modulate = color
+		face.add_child(disc)
+		face.add_child(Kit.pic("dye_rim", art, (size - art) * 0.5))
+		mark = Kit.pic("s_check", size * 0.76, size * 0.12)
+		# A white tick is lost on a white coat.
+		mark.modulate = INK if color.get_luminance() > 0.62 else Color.WHITE
+		face.add_child(mark)
+		return self
+
+	func show_state(chosen: bool, locked: bool) -> void:
+		mark.texture = Kit.piece("s_lock" if locked and not chosen else "s_check")
+		mark.visible = chosen or locked
+
+
 ## A wide card with a picture and a name, and a small line under it (what is
 ## chosen now).
 class Tile extends PressButton:
@@ -513,8 +538,8 @@ class Portrait extends Control:
 		stage.sun.rotation_degrees = Vector3(-30.0, -22.0, 0.0)
 		return self
 
-	func hero(anims: Array[String], yaw: float = 0.0) -> Node3D:
-		return stage.call("add_hero", Vector3.ZERO, yaw, anims, 1.0) as Node3D
+	func hero(anims: Array[String], yaw: float = 0.0, wear: String = "") -> Node3D:
+		return stage.call("add_hero", Vector3.ZERO, yaw, anims, 1.0, wear) as Node3D
 
 	## The ride the child has chosen; on foot, the running hero.
 	func ride(mode: String) -> void:

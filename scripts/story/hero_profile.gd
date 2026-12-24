@@ -12,6 +12,8 @@ const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
 
 const KEY := "hero_profile"
 const MAX_NAME_LENGTH := 14
+## Four colours of each outfit and the three festival gifts: 0 to 6.
+const LAST_COLOR := 6
 const DEFAULT_CALL_NAME := "বন্ধু"
 
 
@@ -24,7 +26,7 @@ static func get_profile() -> Dictionary:
 		outfit = current if PlayerOutfits.is_outfit(current) else PlayerOutfits.DEFAULT_OUTFIT
 	profile["outfit"] = outfit
 	profile["gender"] = "girl" if PlayerOutfits.is_girl_outfit(outfit) else "boy"
-	profile["color"] = clampi(int(profile.get("color", 0)), 0, 5)
+	profile["color"] = clampi(int(profile.get("color", 0)), 0, LAST_COLOR)
 	profile["name"] = str(profile.get("name", "")).strip_edges()
 	profile["created"] = bool(profile.get("created", false))
 	return profile
@@ -42,7 +44,7 @@ static func save_profile(outfit: String, color_index: int, hero_name: String) ->
 	SaveManager.set_setting(KEY, {
 		"created": true,
 		"outfit": outfit,
-		"color": clampi(color_index, 0, 5),
+		"color": clampi(color_index, 0, LAST_COLOR),
 		"name": clean_name,
 	})
 	GameManager.current_player_variant = outfit

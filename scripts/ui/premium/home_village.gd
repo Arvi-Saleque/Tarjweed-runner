@@ -605,6 +605,14 @@ func _look_near(f: float) -> void:
 	stage.call("look", (HOME_VIEW[0] as Vector3).lerp(goal[0], f), (HOME_VIEW[1] as Vector3).lerp(goal[1], f), lerpf(HOME_VIEW[2], goal[2], f))
 
 
+## The hero came back in other clothes: the one on the bank wears them too.
+func dress_hero() -> void:
+	if hero:
+		hero.queue_free()
+	hero = stage.call("add_hero", HERO_AT, HERO_YAW, ["Happy", "Idle"] as Array[String], HERO_SCALE) as Node3D
+	_hero_busy = 1.6
+
+
 ## A small reaction where the child tapped (before the place opens).
 func react(place: String) -> void:
 	match place:

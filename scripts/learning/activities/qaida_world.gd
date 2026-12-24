@@ -274,7 +274,7 @@ func _arm_mq_separate() -> void:
 	if _round_locked or not is_inside_tree():
 		return
 	_joined = 1.0
-	gesture.call("start_rub", BOARD.grow(-40), _on_separated, func(f: float) -> void: _joined = 1.0 - 0.6 * f, 700.0)
+	gesture.call("start_rub", _seen(BOARD.grow(-40)), _on_separated, func(f: float) -> void: _joined = 1.0 - 0.6 * f, 700.0)
 
 
 func _drop_rect() -> Rect2:
@@ -324,7 +324,7 @@ func _on_right(index: int) -> void:
 	if place:
 		_thing_joy(index)
 	else:
-		sparkle(Vector3(0, 2.2, 1.0))
+		_joy_at(_items[index].position + _items[index].size * 0.5)
 	tween.tween_interval(0.9)
 	tween.tween_callback(_round_done)
 
@@ -398,6 +398,7 @@ func _cell_rect(i: int) -> Rect2:
 func _draw_backdrop(ci: Control, t: float) -> void:
 	if _current.is_empty():
 		return
+	_on_the_sign(ci)
 	draw_sign(ci, BOARD, mode in ["path", "stars"])
 	var c := _word_center()
 	var correct := str(_current.get("correct", ""))

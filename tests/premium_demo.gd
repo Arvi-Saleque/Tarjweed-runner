@@ -180,7 +180,9 @@ func _run() -> void:
 	# 2 The map, from the road's gate.
 	var gate: Control = (hub.get("_badges") as Dictionary)["road"]
 	await tap(gate.position + Vector2(59, 59))
-	await _seconds(7.0)
+	await _seconds(4.0)
+	hub.get_node("Worlds").call("_on_go")
+	await _seconds(5.0)
 	var map := hub.get_node_or_null("JourneyMap") as Control
 	if map:
 		_root_of = map.get("_root") as Control

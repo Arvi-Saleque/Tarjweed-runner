@@ -4,14 +4,12 @@ extends "res://scripts/learning/activities/tap_activity.gd"
 ## Each round a subclass puts one 3D thing per answer into the world
 ## (_spawn_thing) and the letter floats beside it in a glossy bubble that
 ## follows the thing on screen. The bubble is the button (big, at least
-## 150 px), so taps never depend on 3D picking. Bubble rims take a random
-## colour each round: no letter keeps a colour, so colour is never a clue.
+## 150 px), so taps never depend on 3D picking. All bubbles look the same:
+## nothing but the letter tells them apart.
 
 const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
 const GestureLayerScript = preload("res://scripts/learning/activities/gesture_layer.gd")
-const BUBBLE_COLORS: Array[Color] = [Color("F28C28"), Color("E85A71"), Color("3BA7D8"), Color("F2C94C"),
-	Color("8DC63F"), Color("B07CD8"), Color("2EC4B6"), Color("FF7F50")]
 
 var stage: Control
 ## The hands-on part of each activity (drag, rub, trace, steer): see
@@ -19,7 +17,6 @@ var stage: Control
 var gesture: Control
 var _things: Array[Node3D] = []
 var _bubble_offset: Array[Vector3] = []
-var _bubble_colors: Array[Color] = []
 var _bubble_free: Array[bool] = []      # true: the bubble no longer follows (flying away)
 var _fx: Array = []                     # [node, age, life, kind]
 var _held: Dictionary = {}               # bubble index -> true while it glides home
@@ -50,8 +47,9 @@ func _letter_spot() -> Vector2:
 	return Vector2(75, 72)
 
 
-func _letter_size() -> int:
-	return 70
+## The bubbles stay under the pill that says what to do.
+func _clear_top() -> float:
+	return 300.0
 
 
 ## Machinery -----------------------------------------------------------------
@@ -116,14 +114,11 @@ func task_tap() -> void:
 
 func _start_round(question: Dictionary) -> void:
 	_clear_things()
-	var palette := BUBBLE_COLORS.duplicate()
-	palette.shuffle()
 	var choices: Array = question.get("choices", [])
 	for i in choices.size():
 		var thing := _spawn_thing(i, choices.size(), str(choices[i]))
 		_things.append(thing)
 		_bubble_offset.append(_bubble_lift(i))
-		_bubble_colors.append(palette[i % palette.size()])
 		_bubble_free.append(false)
 	super._start_round(question)
 	_follow_things()
@@ -172,7 +167,7 @@ func _follow_things() -> void:
 						spots[a] -= push
 					if moving[b]:
 						spots[b] += push
-	var top := 120.0
+	var top := _clear_top()
 	for i in spots.size():
 		if moving[i]:
 			var p := spots[i]
@@ -182,24 +177,7 @@ func _follow_things() -> void:
 
 
 func _draw_item(ci: Control, index: int, _letter_id: String, open: float, t: float) -> void:
-	var color: Color = _bubble_colors[index] if index < _bubble_colors.size() else BUBBLE_COLORS[0]
-	draw_bubble(ci, ci.size * 0.5, ci.size.x * 0.46, color, t + float(index) * 0.7, open)
-
-
-## A glossy letter bubble: cream face, coloured rim, a soft highlight.
-static func draw_bubble(ci: CanvasItem, c: Vector2, r: float, rim: Color, t: float, open: float = 0.0) -> void:
-	var pulse := 1.0 + 0.03 * sin(t * 2.6)
-	var rr := r * pulse * (1.0 + 0.25 * open)
-	ci.draw_circle(c + Vector2(0, rr * 0.10), rr * 1.02, Color(0, 0, 0, 0.16))
-	ci.draw_circle(c, rr, rim)
-	ci.draw_circle(c, rr * 0.86, Color("FFFDF4"))
-	ci.draw_circle(c + Vector2(0, rr * 0.10), rr * 0.80, Color("FFF7DE"))
-	ci.draw_arc(c, rr * 0.70, PI * 1.12, PI * 1.45, 10, Color(1, 1, 1, 0.95), rr * 0.07)
-	ci.draw_circle(c + Vector2(-rr * 0.48, -rr * 0.50), rr * 0.07, Color(1, 1, 1, 0.9))
-	if open > 0.01:
-		for k in 8:
-			var a := TAU * float(k) / 8.0 + t
-			ci.draw_circle(c + Vector2(cos(a), sin(a)) * rr * (1.1 + 0.4 * open), rr * 0.07 * (1.0 - open * 0.5), Color(1, 0.92, 0.45, 1.0 - open * 0.6))
+	GameFrame.medallion(ci, ci.size * 0.5, ci.size.x * 0.46, t + float(index) * 0.7, open)
 
 
 ## A dragged bubble's thing follows it (drag-to-place activities).
@@ -217,7 +195,6 @@ func _clear_things() -> void:
 			thing.queue_free()
 	_things.clear()
 	_bubble_offset.clear()
-	_bubble_colors.clear()
 	_bubble_free.clear()
 	_held.clear()
 

@@ -413,6 +413,9 @@ func _choose(id: String, index: int, real: bool, right: bool = true) -> void:
 				var gates: Array = _game.get("_gates")
 				var route: Array = _game.call("_route", _game.get("_cell"), gates[index])
 				for k in range(1, route.size()):
+					# (The game keeps two steps waiting; a slow PC walks slower than this taps.)
+					while is_instance_valid(_game) and (_game.get("_queue") as Array).size() >= 1:
+						await get_tree().process_frame
 					await tap(_pad_center(route[k] - route[k - 1]))
 					await _seconds(0.28)
 			else:

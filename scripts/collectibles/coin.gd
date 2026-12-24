@@ -102,7 +102,9 @@ func _exit_tree() -> void:
 func _show_in_batch() -> void:
 	if _slot >= 0 and is_instance_valid(_batch):
 		var place := (get_parent() as Node3D).transform * transform
-		_batch.call("show_at", _slot, place.rotated_local(Vector3.UP, _spin))
+		# (Gone before it would swing past right in front of the camera.)
+		var small := clampf((2.6 - global_position.z) / 1.4, 0.001, 1.0) if is_inside_tree() else 1.0
+		_batch.call("show_at", _slot, place.rotated_local(Vector3.UP, _spin).scaled_local(Vector3.ONE * small))
 
 
 func _process(delta: float) -> void:

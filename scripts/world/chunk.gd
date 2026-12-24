@@ -78,7 +78,8 @@ func _create_ground() -> void:
 	# Adventure modes: the boat floats on a canal or the haor, the car
 	# drives Marine Drive's paved road (AdventureMode).
 	if ScenePlace.is_water_place():
-		_put(road, WaterPlaces.water_material(ScenePlace.current_place()), [road_at + Vector3(0, -0.02, 0)])
+		# (A little wider and higher than its place, or the seam to the bank shows as a line.)
+		_put(_get_box(Vector3(path_width + 0.12, 0.2, chunk_length)), WaterPlaces.water_material(ScenePlace.current_place()), [road_at + Vector3(0, -0.015, 0)])
 		return
 	if AdventureMode.paved_road():
 		_put(road, RoadFX.asphalt(), [road_at])
@@ -150,15 +151,16 @@ static func _road_material(key: String, color: Color) -> StandardMaterial3D:
 	return material
 
 
+## Pale dashes between the three lanes, worn into the earth.
 func _create_lane_markers() -> void:
 	var marker_material: StandardMaterial3D = null
 	if _generator and _generator.get("lane_marker_material"):
 		marker_material = _generator.lane_marker_material
-
-	var spots: Array = []
-	for lane_x: float in GameManager.LANE_POSITIONS:
-		spots.append(Vector3(lane_x, 0.005, -chunk_length / 2.0))
-	_put(_get_box(Vector3(0.06, 0.01, chunk_length)), marker_material, spots)
+	var dashes: Array = []
+	for x: float in [-1.0, 1.0]:
+		for k in int(chunk_length / 4.0):
+			dashes.append(Vector3(x, 0.005, -1.4 - 4.0 * float(k)))
+	_put(_get_box(Vector3(0.12, 0.01, 1.5)), marker_material, dashes)
 
 
 func _create_road_surface_details() -> void:
