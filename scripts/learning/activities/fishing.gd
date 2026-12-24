@@ -1,4 +1,4 @@
-extends "res://scripts/learning/activities/stage_activity.gd"
+extends "res://scripts/learning/activities/place_activity.gd"
 ## মাছ ধরা (fishing) - a village pond in 3D (see PondStage): the child's own
 ## hero sits in a little dingi with a bamboo rod. Fish of the village (rui,
 ## katla, koi, tilapia, shing) swim slow loops under the clear water, each with
@@ -17,7 +17,6 @@ extends "res://scripts/learning/activities/stage_activity.gd"
 ## float plops in and comes back. Nothing is lost and nothing is timed.
 
 const PondStage = preload("res://scripts/learning/activities/pond_stage.gd")
-const MaktabStage = preload("res://scripts/learning/stage/maktab_stage.gd")
 const VehicleModel = preload("res://scripts/adventure/vehicle_model.gd")
 const RiderHold = preload("res://scripts/adventure/rider_hold.gd")
 const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
@@ -68,10 +67,7 @@ var _boat_target: Vector3 = BOAT_HOME
 var _wake_wait: float = 0.0
 var _basket_fish: Array[Node3D] = []
 var _hooked: Node3D
-var _held_letter: int = -1           # the bubble that is shown beside the held fish
 var _rowing: bool = false
-var _shown: float = 1.0              # the bubbles during the way in
-var _way_in: Control
 
 
 func _ready() -> void:
@@ -80,33 +76,6 @@ func _ready() -> void:
 	if not mission_mode:
 		rounds_total = 6
 	super._ready()
-	_pond.call("seat_doel", _doel)
-	if MaktabStage.ways_in:
-		_come_in()
-
-
-static var _been_here: bool = false
-
-
-## The camera rises from the water to the whole pond while Doel says what to
-## do; a tap skips it. Nothing waits for it: the letter plays when Doel is done.
-func _come_in() -> void:
-	_shown = 0.0
-	gesture.visible = false
-	_way_in = Control.new()
-	_way_in.name = "WayIn"
-	_way_in.position = Vector2(0.0, 130.0)   # the round buttons stay in reach
-	_way_in.size = BASE_SIZE - _way_in.position
-	_root.add_child(_way_in)
-	_way_in.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-			_pond.call("skip_enter"))
-	_pond.call("enter", 1.2 if _been_here else 2.6, func() -> void:
-		_way_in.queue_free()
-		_way_in = null
-		gesture.visible = true
-		create_tween().tween_property(self, "_shown", 1.0, 0.25))
-	_been_here = true
 
 
 func _sound(name: String, pitch: float = 0.06) -> void:
@@ -119,6 +88,7 @@ func _sound(name: String, pitch: float = 0.06) -> void:
 
 func _setup_stage() -> void:
 	_pond = PondStage.build(stage)
+	place = _pond
 	var life: Node3D = _pond.get("life")
 	life.call("add", "fish", Vector3(-0.8, 0.0, -4.4), "leap", {"size": 1.0, "high": 0.8, "every": [9.0, 17.0], "wait": 6.0,
 		"spots": [[Vector3(-1.2, WATER, -4.6), Vector3(0.2, WATER, -4.4)], [Vector3(4.8, WATER, -4.3), Vector3(5.8, WATER, -3.7)]]})
@@ -154,11 +124,11 @@ func _make_rod() -> void:
 	_rod.rotation.z = ROD_LEAN
 	_boat.add_child(_rod)
 	var cane := MeshInstance3D.new()
-	cane.mesh = PondStage.mesh("rod")
+	cane.mesh = PondStage.model("rod", PondStage.DIR)
 	cane.scale = Vector3.ONE * ROD_LONG
 	cane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# It bends like a bow, most at its tip (the same curve as _tick_rod's).
-	_rod_look = PondStage._made("""
+	_rod_look = PondStage.made("""
 shader_type spatial;
 uniform float bend = 0.0;
 void vertex() {
@@ -192,8 +162,8 @@ void fragment() {
 	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.world.add_child(line)
 	_float = MeshInstance3D.new()
-	(_float as MeshInstance3D).mesh = PondStage.mesh("bobber")
-	(_float as MeshInstance3D).material_override = PondStage._plain()
+	(_float as MeshInstance3D).mesh = PondStage.model("bobber", PondStage.DIR)
+	(_float as MeshInstance3D).material_override = PondStage.plain()
 	(_float as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.world.add_child(_float)
 
@@ -263,42 +233,12 @@ func _bubble_lift(_index: int) -> Vector3:
 	return Vector3(0, 1.65, 0)
 
 
-func _item_size() -> Vector2:
-	return Vector2(166, 166)
-
-
-func _letter_spot() -> Vector2:
-	return Vector2(83, 80)
-
-
-func _letter_size() -> int:
-	return 78
-
-
-## Little bubbles rise from the fish to its letter: it stays clear whose letter it is.
-func _draw_item(ci: Control, index: int, letter_id: String, open: float, t: float) -> void:
-	if index < _things.size() and is_instance_valid(_things[index]) and index < _bubble_free.size() and not _bubble_free[index]:
-		var fish: Vector2 = screen_at(_things[index].position + Vector3(0.0, 0.25, 0.0)) - _items[index].position
-		var c := ci.size * 0.5
-		var way := fish - c
-		var far := way.length()
-		if far > 92.0:
-			var color: Color = _bubble_colors[index]
-			for k in 3:
-				var p := c + way.normalized() * lerpf(84.0, far, (float(k) + 0.6 + 0.12 * sin(t * 2.0 + float(k))) / 3.4)
-				var r := 11.0 - 2.6 * float(k)
-				ci.draw_circle(p, r, color)
-				ci.draw_circle(p, r * 0.68, Color("FFFDF4"))
-	super._draw_item(ci, index, letter_id, open, t)
-
-
 func _start_round(question: Dictionary) -> void:
 	_swim.clear()
 	_hooked = null
 	_hook_down = 0.0
 	_float_dip = 0.0
 	_bend_to = 0.05
-	_held_letter = -1
 	# Back to its place, so that no letter hangs over the child.
 	_boat_target = BOAT_HOME
 	super._start_round(question)
@@ -410,11 +350,10 @@ func _on_right(index: int) -> void:
 	bubble.tween_property(_arts[index], "open", 1.0, 0.25)
 	bubble.parallel().tween_property(item, "modulate:a", 0.0, 0.3)
 	# The others make room for the catch.
-	for k in _items.size():
+	_clear_others(index)
+	for k in _swim.size():
 		if k != index:
-			_bubble_free[k] = true
 			_swim[k]["away_to"] = 1.0
-			create_tween().tween_property(_items[k], "modulate:a", 0.0, 0.4)
 	# It turns to the hook, nibbles twice, then the float goes under.
 	_hooked = fish
 	_swim[index]["sway"] = 1.5
@@ -559,23 +498,14 @@ func _in_the_hands(fish: Node3D, index: int) -> void:
 	AudioManager.play_coin_sound()
 	if is_instance_valid(fish):
 		fish.rotation = Vector3(0.0, PI * 0.5, 0.0)
-	_held_letter = index
-	if index >= 0 and index < _items.size():
-		_arts[index].open = 0.0
-		_items[index].scale = Vector2(0.5, 0.5)
-		create_tween().tween_property(_items[index], "scale", Vector2(1.12, 1.12), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_show_letter(index, func() -> Vector3: return _pride() + Vector3(0.0, 0.62, 0.0))
 	_pond.call("sparkle", _pride() + Vector3(0.0, 0.3, 0.0), 26)
 	_pond.call("ring", _boat.position, 2.4, 1.6)
 	_pond.call("rejoice", _boat.position)
 	var dip := create_tween()
 	dip.tween_property(_boat, "position:y", -0.09, 0.12)
 	dip.tween_property(_boat, "position:y", 0.0, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	# The camera leans in to look, and back.
-	var at := _boat.position
-	var lean := create_tween()
-	lean.tween_method(func(k: float) -> void: _pond.call("lean_in", k, at), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	lean.tween_interval(0.80)
-	lean.tween_method(func(k: float) -> void: _pond.call("lean_in", k, at), 1.0, 0.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_lean_in(_boat.position)
 
 
 func _to_basket(f: float, fish: Node3D) -> void:
@@ -617,15 +547,6 @@ func _process(delta: float) -> void:
 	_move_boat(delta)
 	_tick_rod(delta)
 	super._process(delta)
-	for i in _items.size():
-		if _shown < 1.0 and is_instance_valid(_items[i]):
-			_items[i].modulate.a = _shown
-	if _held_letter >= 0 and _held_letter < _items.size() and is_instance_valid(_items[_held_letter]):
-		var item := _items[_held_letter]
-		var at := screen_at(_pride() + Vector3(0.0, 0.62, 0.0)) - Vector2(83, 150)
-		item.position = Vector2(clampf(at.x, 20.0, BASE_SIZE.x - 190.0), clampf(at.y, 126.0, BASE_SIZE.y - 190.0))
-		if _proud > 0.99:
-			item.modulate.a = 1.0
 	_draw_line()
 
 
@@ -735,11 +656,6 @@ func _draw_line() -> void:
 		_line_mesh.surface_add_vertex(p + side)
 		_line_mesh.surface_add_vertex(p - side)
 	_line_mesh.surface_end()
-
-
-## The pond draws all splashes at once (see PondStage).
-func splash(at: Vector3, s: float = 1.0) -> void:
-	_pond.call("splash", at, s)
 
 
 func _restart() -> void:

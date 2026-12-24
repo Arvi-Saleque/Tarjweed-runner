@@ -7,6 +7,26 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## Added in the P2-B.3 treasure batch (art/p2b3-treasure)
+
+The chest, key, spade and jewels of the treasure garden (`assets/premium/treasure/`) are built in
+Blender from these downloaded models, all changed (size, new colours, the chest's lid made to open,
+fewer triangles). CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+Each license was read on the model's own page on 2026-12-24.
+
+| Model | Maker | Source | License | Used for |
+|---|---|---|---|---|
+| "Chest" | Quaternius | https://poly.pizza/m/O72u4Drp8k | CC0 1.0 | treasure chest |
+| "Key" | Quaternius | https://poly.pizza/m/bg6e1lfNsO | CC0 1.0 | key |
+| "Shovel" | Quaternius | https://poly.pizza/m/oNBQSf87ZJ | CC0 1.0 | spade |
+| "Gem Green" | Quaternius | https://poly.pizza/m/kbgiCMzdxg | CC0 1.0 | jewels |
+| "Jewel" | Zsky | https://poly.pizza/m/fvsPsdeT7T | CC-BY 3.0 | jewels |
+| "Jewel" | Zsky | https://poly.pizza/m/fOScYcI2Oh | CC-BY 3.0 | jewels |
+
+The brick ruins, plank path, lantern, clay pots, digging places (`tools/blender/village/places.py`),
+the creeper (`tools/blender/nature/plants.py`) and the land (`tools/blender/places`) are our own.
+The sounds of digging and of the lid are the Kenney impact sounds listed below.
+
 ## Added in the P2-B.2 fishing batch (art/p2b2-fishing)
 
 The fish, lotus and dragonfly of the pond (`assets/premium/fishing/`) are built in Blender
