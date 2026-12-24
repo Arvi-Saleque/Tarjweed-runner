@@ -1,5 +1,5 @@
 extends "res://scripts/ui/mini_games/mini_game.gd"
-## আঙুলে আঁকো (draw with your finger) - a big faint letter on a slate. The
+## আঙুলে আঁকো (draw with your finger) - a big faint letter on a wooden board. The
 ## letter plays, the child draws over it with a finger (or the mouse). When
 ## most of the letter is covered and the lines stay near it, it turns gold
 ## and the next letter comes. "মুছে ফেলো" wipes the slate; "পরের অক্ষর"
@@ -10,15 +10,14 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ## browsers), any long enough drawing is accepted, so the child never gets
 ## stuck.
 
-const SLATE_RECT := Rect2(500.0, 170.0, 600.0, 600.0)
+const SLATE_RECT := Rect2(530.0, 322.0, 540.0, 520.0)
 const MASK_CELLS: int = 40
 const BRUSH_WIDTH: float = 38.0
 const NEED_COVER: float = 0.6
 const MAX_OUTSIDE: float = 0.35
 const FALLBACK_POINTS: int = 60
-const COL_SLATE := Color("2F4A3A")
-const COL_CHALK := Color("FFF4C9")
-const COL_FAINT := Color(1.0, 1.0, 1.0, 0.28)
+const COL_CHALK := Color("0E8A5C")
+const COL_FAINT := Color(0.06, 0.24, 0.19, 0.20)
 
 var _slate: Panel
 var _canvas: Control
@@ -51,23 +50,13 @@ func _choice_count() -> int:
 
 func _build_scene() -> void:
 	# The maktab, as in the lesson before it; calm behind the slate.
-	var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
-	stage.size = BASE_SIZE
-	_root.add_child(stage)
-	load("res://scripts/learning/stage/stage_presets.gd").build(stage, "maktab")
-
-	# Wooden frame and the slate.
-	var frame := Panel.new()
-	frame.position = SLATE_RECT.position - Vector2(26, 26)
-	frame.size = SLATE_RECT.size + Vector2(52, 52)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_theme_stylebox_override("panel", make_style(Color("8A5A35"), Color("5A3A20"), 4, 26))
-	_root.add_child(frame)
+	var stage: Control = _place_stage("maktab")[0]
+	_stand_board(stage, "letter_board", SLATE_RECT.grow(8.0))
 	_slate = Panel.new()
 	_slate.position = SLATE_RECT.position
 	_slate.size = SLATE_RECT.size
 	_slate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_slate.add_theme_stylebox_override("panel", make_style(COL_SLATE, Color(0, 0, 0, 0), 0, 14))
+	_slate.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_root.add_child(_slate)
 
 	# The letter is drawn into a small viewport; the slate shows it faintly.
@@ -77,10 +66,6 @@ func _build_scene() -> void:
 	_viewport.disable_3d = true
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_viewport)
-	_viewport_label = make_arabic_label("", 420, Color.WHITE)
-	_viewport_label.position = Vector2.ZERO
-	_viewport_label.size = SLATE_RECT.size
-	_viewport.add_child(_viewport_label)
 
 	_ghost = TextureRect.new()
 	_ghost.texture = _viewport.get_texture()
@@ -96,34 +81,43 @@ func _build_scene() -> void:
 	_canvas.gui_input.connect(_on_canvas_input)
 	_slate.add_child(_canvas)
 
-	var wipe := make_button("মুছে ফেলো", 28, Vector2(240, 76))
-	wipe.position = Vector2(190, 560)
+	var wipe: Button = Kit.PillButton.new().setup("মুছে ফেলো", "cream", Vector2(270, 96), 38)
+	(wipe.get("word") as Label).add_theme_color_override("font_color", Kit.INK)
+	(wipe.get("word") as Label).add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	wipe.name = "Wipe"
+	wipe.position = Vector2(220, 720)
 	wipe.pressed.connect(_wipe)
 	_root.add_child(wipe)
-	var skip := make_button("পরের অক্ষর", 28, Vector2(240, 76))
-	skip.position = Vector2(1170, 560)
+	var skip: Button = Kit.PillButton.new().setup("পরের হরফ", "green", Vector2(270, 96), 38)
+	skip.name = "Skip"
+	skip.position = Vector2(1110, 720)
 	skip.pressed.connect(_skip)
 	_root.add_child(skip)
 
-	var tip := make_bangla_label("শোনো, তারপর আঙুল দিয়ে অক্ষরের উপর আঁকো", 28, COL_DARK_GREEN)
-	tip.position = Vector2(300, 108)
-	tip.size = Vector2(1000, 50)
-	tip.add_theme_constant_override("outline_size", 14)
-	tip.add_theme_color_override("font_outline_color", Color("FFFBEA"))
-	_root.add_child(tip)
-
 	_done_label = make_bangla_label("", 34, COL_DARK_GREEN)
-	_done_label.position = Vector2(300, 806)
-	_done_label.size = Vector2(1000, 60)
+	_done_label.position = Vector2(1110, 560)
+	_done_label.size = Vector2(400, 130)
+	_done_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_done_label.add_theme_constant_override("line_spacing", -16)
+	_done_label.add_theme_stylebox_override("normal", make_style(Kit.CREAM, Kit.GOLD, 4, 26))
+	_done_label.visible = false
 	_root.add_child(_done_label)
+
+
+func _build_header() -> void:
+	super._build_header()
+	_seat_doel.call_deferred(_scene3d, Vector2(150, 800), 3.2)
 
 
 func _start_round(question: Dictionary) -> void:
 	_round_token += 1
 	_wipe()
-	_done_label.text = ""
+	_done_label.visible = false
 	_ghost.modulate = COL_FAINT
-	_viewport_label.text = letter_text(str(question.get("correct", "")))
+	if _viewport_label:
+		_viewport_label.queue_free()
+	_viewport_label = make_letter(letter_text(str(question.get("correct", ""))), SLATE_RECT.size * 0.5, SLATE_RECT.size * 0.70, Color.WHITE)
+	_viewport.add_child(_viewport_label)
 	_mask_ready = false
 	_read_mask(_round_token)
 
@@ -223,6 +217,7 @@ func _check_done() -> void:
 		return
 	_answer(str(_current.get("correct", "")))
 	_done_label.text = "দারুণ! এবার খাতায়ও একবার লেখো"
+	_done_label.visible = true
 	for line in _lines:
 		line.default_color = COL_GOLD
 	var tween := create_tween()

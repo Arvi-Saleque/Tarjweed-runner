@@ -46,6 +46,7 @@ func _ready() -> void:
 
 func _setup_stage() -> void:
 	place = StagePresets.build(stage, "valley")
+	_lower(40.0)
 	add_watcher(stage.call("ground_point", Vector2(1440, 770)), 1.2, -0.5)
 
 

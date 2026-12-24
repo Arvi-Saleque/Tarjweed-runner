@@ -8,7 +8,8 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ## Counts as practice (Mastery), since luck plays a part in memory games.
 
 const StoryArt = preload("res://scripts/story/story_art.gd")
-const CARD_SIZE := Vector2(170, 210)
+## (Smaller when there are three rows.)
+var card_size := Vector2(168, 206)
 
 class CardArt extends Control:
 	var letter: String = ""
@@ -37,8 +38,8 @@ class CardArt extends Control:
 		box.shadow_offset = Vector2(0, 4)
 		if showing_front:
 			box.bg_color = Color("FFFDF3")
-			box.border_color = Color("E3A41E") if matched else Color("9B7445")
-			box.set_border_width_all(6 if matched else 4)
+			box.border_color = Color("FFBE32") if matched else Color("E0A326")
+			box.set_border_width_all(9 if matched else 5)
 			draw_style_box(box, rect)
 			if matched and sparkle_t < 1.2:
 				var f := sparkle_t / 1.2
@@ -48,20 +49,20 @@ class CardArt extends Control:
 			if w > size.x * 0.6:
 				var c := rect.get_center()
 				if is_sound and plain_card:
-					StoryArt.letter_glyph(self, letter, c + Vector2(0, -6), 110.0, Color("2E86AB"))
-					draw_arc(rect.position + Vector2(rect.size.x - 30, 30), 12.0, -0.8, 0.8, 8, Color("2E86AB", 0.8), 4.0)
+					StoryArt.letter_glyph(self, letter, c + Vector2(0, -6), 104.0 * size.y / 206.0, Color("168FD5"))
+					draw_arc(rect.position + Vector2(rect.size.x - 30, 30), 12.0, -0.8, 0.8, 8, Color("168FD5", 0.8), 4.0)
 				elif is_sound:
 					# A speaker with sound waves.
-					draw_rect(Rect2(c + Vector2(-34, -16), Vector2(22, 32)), Color("2E86AB"))
-					draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -16), c + Vector2(14, -36), c + Vector2(14, 36), c + Vector2(-12, 16)]), Color("2E86AB"))
+					draw_rect(Rect2(c + Vector2(-34, -16), Vector2(22, 32)), Color("168FD5"))
+					draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -16), c + Vector2(14, -36), c + Vector2(14, 36), c + Vector2(-12, 16)]), Color("168FD5"))
 					for k in 3:
-						draw_arc(c + Vector2(18, 0), 16.0 + 14.0 * k, -0.7, 0.7, 8, Color("2E86AB", 0.7), 4.0)
+						draw_arc(c + Vector2(18, 0), 16.0 + 14.0 * k, -0.7, 0.7, 8, Color("168FD5", 0.7), 4.0)
 				else:
-					StoryArt.letter_glyph(self, letter, c + Vector2(0, -6), 110.0, Color("1E5128"))
+					StoryArt.letter_glyph(self, letter, c + Vector2(0, -6), 104.0 * size.y / 206.0, Color("103D30"))
 		else:
-			box.bg_color = Color("3F7FA8")
-			box.border_color = Color("2C5F82")
-			box.set_border_width_all(4)
+			box.bg_color = Color("0B7A54")
+			box.border_color = Color("F0B32C")
+			box.set_border_width_all(6)
 			draw_style_box(box, rect)
 			# A little alpona flower pattern on the back.
 			if w > size.x * 0.3:
@@ -102,20 +103,28 @@ func _ready() -> void:
 
 
 func _build_scene() -> void:
-	# The cards lie on a woven mat (shital pati) in a 3D courtyard.
-	var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
-	stage.size = BASE_SIZE
-	_root.add_child(stage)
-	load("res://scripts/learning/stage/stage_presets.gd").build(stage, "yard")
+	# The cards lie on a woven mat (shital pati) in the courtyard; the child sits by.
+	var here := _place_stage("yard")
+	var place: Node3D = here[1]
+	place.call("add_hero", (here[0] as Control).call("ground_point", Vector2(1478, 822)), -0.55, 1.25)
 	var mat := Panel.new()
 	var weave := StyleBoxTexture.new()   # tools/blender/games/sign.py
 	weave.texture = preload("res://assets/premium/games/T_Mat.png")
-	weave.set_expand_margin_all(16.0)
+	weave.set_expand_margin_all(12.0)
 	mat.add_theme_stylebox_override("panel", weave)
-	mat.position = Vector2(140, 170)
-	mat.size = Vector2(1320, 690)
+	mat.position = Vector2(270, 326)
+	mat.size = Vector2(1060, 552)
 	mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(mat)
+
+
+func _build_header() -> void:
+	super._build_header()
+	_seat_doel.call_deferred(_scene3d, Vector2(130, 800), 3.2)
+
+
+func rounds_played() -> int:
+	return rounds_total - _pairs_left
 
 
 ## The board is one long round: it ends when every pair is found.
@@ -165,19 +174,20 @@ func _deal() -> void:
 	deck.shuffle()
 	var cols: int = int(ceil(float(deck.size()) / 2.0)) if deck.size() <= 8 else int(ceil(float(deck.size()) / 3.0))
 	var rows: int = int(ceil(float(deck.size()) / float(cols)))
-	var gap := Vector2(30, 28)
-	var total := Vector2(float(cols) * CARD_SIZE.x + float(cols - 1) * gap.x, float(rows) * CARD_SIZE.y + float(rows - 1) * gap.y)
-	var start := Vector2(800, 515) - total * 0.5
+	var gap := Vector2(28, 26) if rows < 3 else Vector2(22, 16)
+	card_size = Vector2(168, 206) if rows < 3 else Vector2(136, 160)
+	var total := Vector2(float(cols) * card_size.x + float(cols - 1) * gap.x, float(rows) * card_size.y + float(rows - 1) * gap.y)
+	var start := Vector2(800, 602) - total * 0.5
 	for i in deck.size():
 		var card := Button.new()
 		card.flat = true
 		card.focus_mode = Control.FOCUS_NONE
 		for style_name in ["normal", "hover", "pressed", "focus", "disabled"]:
 			card.add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
-		card.size = CARD_SIZE
-		card.position = start + Vector2(float(i % cols) * (CARD_SIZE.x + gap.x), float(i / cols) * (CARD_SIZE.y + gap.y))
+		card.size = card_size
+		card.position = start + Vector2(float(i % cols) * (card_size.x + gap.x), float(i / cols) * (card_size.y + gap.y))
 		var art := CardArt.new()
-		art.size = CARD_SIZE
+		art.size = card_size
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		art.letter = letter_text(str(deck[i][0]))
 		art.is_sound = bool(deck[i][1])
@@ -191,7 +201,6 @@ func _deal() -> void:
 		_cards.append(card)
 		_card_ids.append(str(deck[i][0]))
 		_arts.append(art)
-	_progress_label.text = "%s / %s" % [_bn(0), _bn(rounds_total)]
 
 
 ## Two shapes of one letter never share a board (their plain cards would
@@ -207,7 +216,7 @@ func _same_letter(id: String, picked: Array[String]) -> bool:
 ## its edge) and settles back down.
 func _flip(index: int, to_front: bool) -> void:
 	var card := _cards[index]
-	card.pivot_offset = CARD_SIZE * 0.5
+	card.pivot_offset = card_size * 0.5
 	var tween := create_tween()
 	tween.tween_property(card, "scale", Vector2(1.08, 1.08), 0.08)
 	tween.parallel().tween_property(card, "position:y", card.position.y - 10.0, 0.08)
@@ -254,7 +263,6 @@ func _on_card(index: int) -> void:
 		_count(_card_ids[a], true)
 		Mastery.record(_card_ids[a], Mastery.SKILL_PRACTICE, true, _round_hinted)
 		AudioManager.play_coin_sound()
-		_progress_label.text = "%s / %s" % [_bn(rounds_total - _pairs_left), _bn(rounds_total)]
 		_doel.call("go_home")
 		_round_hinted = false
 		_help_offered = false

@@ -5,18 +5,11 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ## step along the race track to the finish flag. A wrong ghat: the boat
 ## bumps back gently and the letter is said again. No timer.
 
-const COL_SKY := Color("BFE6F2")
-const COL_FIELD := Color("8CC152")
-const COL_BANK := Color("C9A36B")
-const COL_RIVER := Color("3E8FB8")
-const COL_RIVER_LIGHT := Color("6DB3D6")
-const COL_BOARD := Color("FFF6DA")
-const COL_POST := Color("6B4526")
 const BOAT_SIZE := Vector2(220.0, 90.0)
-const BOAT_HOME := Vector2(800.0, 610.0)
-const GHAT_Y: float = 330.0
-const BOARD_SIZE := Vector2(190.0, 170.0)
-const TRACK_RECT := Rect2(250.0, 820.0, 1100.0, 26.0)
+const DOWN := 66.0        # the picture lies lower than the place's own view (px)
+const BOAT_HOME := Vector2(800.0, 610.0 + DOWN)
+const GHAT_Y: float = 394.0
+const BOARD_SIZE := Vector2(190.0, 190.0)
 
 var _boat: Control
 var _stage: Control
@@ -29,8 +22,6 @@ var _wake: float = 0.0
 var _t: float = 0.0
 var _boards: Array[Button] = []
 var _board_ids: Array[String] = []
-var _track_boat: Control
-var _waves: Array[ColorRect] = []
 
 
 func _ready() -> void:
@@ -42,10 +33,11 @@ func _ready() -> void:
 
 func _build_scene() -> void:
 	# The river of the village in 3D; the child rows its own dingi.
-	_stage = load("res://scripts/learning/stage/stage3d.gd").new()
-	_stage.size = BASE_SIZE
-	_root.add_child(_stage)
-	_place = load("res://scripts/learning/stage/stage_presets.gd").build(_stage, "riverbank")
+	var here := _place_stage("riverbank")
+	_stage = here[0]
+	_place = here[1]
+	var view := lowered(_place.get("view"), DOWN)
+	_stage.call("look", view[0], view[1], view[2])
 	_dingi = Node3D.new()
 	_stage.world.add_child(_dingi)
 	var hull: Node3D = load("res://scripts/adventure/vehicle_model.gd").build(Node3D.new(), "dingi", Color("F4B63C"), Color("D9442F"))
@@ -63,42 +55,16 @@ func _build_scene() -> void:
 		_dingi.add_child(_hero)
 	_flag = _place.call("put", "race_flag", Vector3(6.6, 0.4, 1.0), 1.0, 0.0, _place)
 
-	_boat = _make_boat(1.0)
+	_boat = Control.new()   # only where the dingi is
+	_boat.size = BOAT_SIZE
+	_boat.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boat.position = BOAT_HOME - BOAT_SIZE * 0.5
-	_boat.modulate.a = 0.0   # only where the dingi is
 	_root.add_child(_boat)
-	var bob := create_tween().set_loops()
-	bob.tween_property(_boat, "rotation", 0.03, 0.9).set_trans(Tween.TRANS_SINE)
-	bob.tween_property(_boat, "rotation", -0.03, 0.9).set_trans(Tween.TRANS_SINE)
 
-	# The race track at the bottom: a small boat moves toward the flag.
-	var track := Panel.new()
-	track.position = TRACK_RECT.position
-	track.size = TRACK_RECT.size
-	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	track.add_theme_stylebox_override("panel", make_style(Color(1, 1, 1, 0.55), COL_POST, 3, 13))
-	_root.add_child(track)
-	var flag_pole := ColorRect.new()
-	flag_pole.position = Vector2(TRACK_RECT.end.x + 14, TRACK_RECT.position.y - 50)
-	flag_pole.size = Vector2(6, 80)
-	flag_pole.color = COL_POST
-	flag_pole.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(flag_pole)
-	var flag := Polygon2D.new()
-	flag.polygon = PackedVector2Array([Vector2(0, 0), Vector2(56, 18), Vector2(0, 36)])
-	flag.color = Color("E2483D")
-	flag.position = Vector2(TRACK_RECT.end.x + 20, TRACK_RECT.position.y - 50)
-	_root.add_child(flag)
-	_track_boat = _make_boat(0.32)
-	_track_boat.position = Vector2(TRACK_RECT.position.x - 20, TRACK_RECT.position.y - 22)
-	_root.add_child(_track_boat)
 
-	var tip := make_bangla_label("শোনো, তারপর সেই অক্ষরের ঘাটে নৌকা নিয়ে যাও", 28, COL_DARK_GREEN)
-	tip.position = Vector2(300, 112)
-	tip.size = Vector2(1000, 50)
-	tip.add_theme_constant_override("outline_size", 14)
-	tip.add_theme_color_override("font_outline_color", Color("FFFBEA"))
-	_root.add_child(tip)
+func _build_header() -> void:
+	super._build_header()
+	_seat_doel.call_deferred(_stage, Vector2(150, 830), 3.0)
 
 
 ## The dingi goes where the old flat boat goes; a wake behind it.
@@ -120,45 +86,6 @@ func _process(delta: float) -> void:
 		_place.call("ring", _dingi.position - speed.normalized() * 1.2, 1.1, 1.2)
 
 
-func _add_rect(pos: Vector2, size_value: Vector2, color: Color) -> ColorRect:
-	var rect := ColorRect.new()
-	rect.position = pos
-	rect.size = size_value
-	rect.color = color
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(rect)
-	return rect
-
-
-## A simple nouka: dark hull, a curved bow and stern, a small sail.
-func _make_boat(scale_value: float) -> Control:
-	var boat := Control.new()
-	boat.size = BOAT_SIZE
-	boat.pivot_offset = BOAT_SIZE * 0.5
-	boat.scale = Vector2(scale_value, scale_value)
-	boat.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var hull := Polygon2D.new()
-	hull.polygon = PackedVector2Array([
-		Vector2(0, 40), Vector2(30, 52), Vector2(190, 52), Vector2(220, 40),
-		Vector2(196, 86), Vector2(24, 86),
-	])
-	hull.color = Color("5B3A22")
-	boat.add_child(hull)
-	var rim := Polygon2D.new()
-	rim.polygon = PackedVector2Array([Vector2(30, 52), Vector2(190, 52), Vector2(186, 60), Vector2(34, 60)])
-	rim.color = Color("D9A441")
-	boat.add_child(rim)
-	var mast := Polygon2D.new()
-	mast.polygon = PackedVector2Array([Vector2(106, -40), Vector2(112, -40), Vector2(112, 52), Vector2(106, 52)])
-	mast.color = Color("3D2817")
-	boat.add_child(mast)
-	var sail := Polygon2D.new()
-	sail.polygon = PackedVector2Array([Vector2(114, -36), Vector2(176, 40), Vector2(114, 40)])
-	sail.color = Color("F3E6C4")
-	boat.add_child(sail)
-	return boat
-
-
 func _start_round(question: Dictionary) -> void:
 	_clear_boards()
 	var choices: Array = question.get("choices", [])
@@ -170,21 +97,17 @@ func _start_round(question: Dictionary) -> void:
 		board.size = BOARD_SIZE
 		board.focus_mode = Control.FOCUS_NONE
 		board.pivot_offset = BOARD_SIZE * 0.5
-		var style := make_style(COL_BOARD, COL_POST, 6, 18)
-		var hover := make_style(Color("FFFDF0"), COL_GOLD, 6, 18)
-		board.add_theme_stylebox_override("normal", style)
-		board.add_theme_stylebox_override("hover", hover)
-		board.add_theme_stylebox_override("pressed", hover)
-		board.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		board.add_theme_stylebox_override("disabled", style)
-		var label := make_arabic_label(letter_text(letter_id), 104, COL_DARK_GREEN)
-		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		board.add_child(label)
+		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+			board.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		var medal := GameFrame.Medal.new()
+		medal.size = BOARD_SIZE
+		board.add_child(medal)
+		board.add_child(make_letter(letter_text(letter_id), BOARD_SIZE * 0.5, Vector2(116, 108)))
 		var center_x: float = 200.0 + gap * (float(i) + 0.5)
 		board.position = Vector2(center_x - BOARD_SIZE.x * 0.5, GHAT_Y - BOARD_SIZE.y * 0.5)
 		board.pressed.connect(_on_board_pressed.bind(i))
 		# The landing place under the board (it is only drawn; the button is the board).
-		var foot: Vector3 = _stage.call("ground_point", Vector2(center_x, 480.0), 0.0)
+		var foot: Vector3 = _stage.call("ground_point", Vector2(center_x, 480.0 + DOWN), 0.0)
 		var ghat: Node3D = _place.call("put", "ghat_board", Vector3(foot.x, 0.0, foot.z), 1.0, 0.0, _place)
 		_ghats.append(ghat)
 		_root.add_child(board)
@@ -204,13 +127,12 @@ func _on_board_pressed(index: int) -> void:
 	if _too_early():
 		return
 	var board: Button = _boards[index]
-	var target := Vector2(board.position.x + BOARD_SIZE.x * 0.5, 540.0) - BOAT_SIZE * 0.5
+	var target := Vector2(board.position.x + BOARD_SIZE.x * 0.5, 540.0 + DOWN) - BOAT_SIZE * 0.5
 	if _answer(_board_ids[index]):
 		var tween := create_tween()
 		tween.tween_property(_boat, "position", target, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tween.tween_property(board, "scale", Vector2(1.15, 1.15), 0.15)
 		tween.tween_property(board, "scale", Vector2.ONE, 0.15)
-		tween.tween_callback(_advance_track)
 		tween.tween_callback(_joy)
 		tween.tween_interval(0.6)
 		tween.tween_callback(_round_done)
@@ -236,13 +158,6 @@ func _choice_control(letter_id: String) -> Control:
 	return _boards[index] if index >= 0 and index < _boards.size() else null
 
 
-func _advance_track() -> void:
-	var step: float = TRACK_RECT.size.x / float(rounds_total)
-	var x: float = TRACK_RECT.position.x - 20.0 + step * float(_round)
-	var tween := create_tween()
-	tween.tween_property(_track_boat, "position:x", x, 0.4).set_trans(Tween.TRANS_SINE)
-
-
 func _clear_boards() -> void:
 	for board in _boards:
 		if is_instance_valid(board):
@@ -253,8 +168,3 @@ func _clear_boards() -> void:
 	_ghats.clear()
 	_boards.clear()
 	_board_ids.clear()
-
-
-func _restart() -> void:
-	_track_boat.position.x = TRACK_RECT.position.x - 20.0
-	super._restart()

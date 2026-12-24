@@ -51,7 +51,8 @@ func _ready() -> void:
 
 func _setup_stage() -> void:
 	place = StagePresets.build(stage, "maze")
-	place.call("set_view", Vector3(0.0, 13.5, 9.6), Vector3(0.0, 0.0, 0.9), 50.0)
+	place.call("set_view", Vector3(0.0, 17.2, 11.6), Vector3(0.0, 0.0, 0.4), 50.0)
+	_lower(396.0 - (stage.call("project", Vector3(0.0, 0.0, Z0 - CELL * float(ROWS - 1))) as Vector2).y)
 	_maze_root = Node3D.new()
 	stage.world.add_child(_maze_root)
 	_bird = stage.call("add_doel", _world(_cell), 3.6, PI) as Node3D

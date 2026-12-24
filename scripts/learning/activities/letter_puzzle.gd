@@ -5,8 +5,8 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ## heard letter flies into its place; another letter's piece wiggles and
 ## goes back. With both pieces in, the whole letter shines and is said
 ## again. A piece can be dragged into the frame (it snaps in like a magnet
-## near its place) or simply tapped; nothing is timed. The frame stands on a
-## table in a 3D village courtyard.
+## near its place) or simply tapped; nothing is timed. The frame stands
+## in the maktab.
 
 const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
 const MAGNET := 160.0
@@ -17,9 +17,9 @@ var _skip: int = -1
 
 const StoryArt = preload("res://scripts/story/story_art.gd")
 const ActivityArt = preload("res://scripts/learning/activities/activity_art.gd")
-const GLYPH_BOX := Vector2(300, 320)
-const FONT_SIZE := 230
-const FRAME_POS := Vector2(650, 150)
+const GLYPH_BOX := Vector2(270, 266)
+const FONT_SIZE := 190
+const FRAME_POS := Vector2(665, 326)
 
 var _pieces: Array[Button] = []
 var _wide: bool = false   # this round's letter is cut left / right
@@ -62,8 +62,6 @@ class FrameArt extends Control:
 		queue_redraw()
 	func _draw() -> void:
 		var rect := Rect2(Vector2.ZERO, size)
-		draw_rect(rect.grow(16), StoryArt.WOOD)
-		draw_rect(rect, Color("FFF7DE"))
 		ActivityArt.dashed_rect(self, rect.grow(-8), Color("C9A867"), 4.0)
 		if bool(game.get("_wide")) if game else false:
 			draw_line(Vector2(size.x * 0.5, 8), Vector2(size.x * 0.5, size.y - 8), Color("C9A867", 0.6), 3.0)
@@ -83,23 +81,7 @@ func _ready() -> void:
 
 
 func _build_scene() -> void:
-	var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
-	stage.size = BASE_SIZE
-	_root.add_child(stage)
-	StagePresets.build(stage, "maktab")
-	var table := Panel.new()
-	var wood := StyleBoxFlat.new()
-	wood.bg_color = Color("B98451")
-	wood.border_color = Color("8A5E36")
-	wood.set_border_width_all(6)
-	wood.set_corner_radius_all(26)
-	wood.shadow_color = Color(0, 0, 0, 0.25)
-	wood.shadow_size = 14
-	table.add_theme_stylebox_override("panel", wood)
-	table.position = Vector2(60, 540)
-	table.size = Vector2(BASE_SIZE.x - 120, 330)
-	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(table)
+	_stand_board(_place_stage("maktab")[0], "letter_board", Rect2(FRAME_POS, GLYPH_BOX).grow(8.0))
 	_frame = FrameArt.new()
 	_frame.set("game", self)
 	_frame.position = FRAME_POS
@@ -107,6 +89,11 @@ func _build_scene() -> void:
 	_frame.pivot_offset = GLYPH_BOX * 0.5
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_frame)
+
+
+func _build_header() -> void:
+	super._build_header()
+	_seat_doel.call_deferred(_scene3d, Vector2(150, 760), 3.2)
 
 
 func _half_size() -> Vector2:
@@ -124,7 +111,7 @@ func _fit_size(letter_id: String) -> int:
 	var ink := ActivityArt.glyph_ink(letter_text(letter_id), font, FONT_SIZE)
 	if ink.size.x <= 0.0 or ink.size.y <= 0.0:
 		return FONT_SIZE
-	var fit := minf((GLYPH_BOX.x - 70.0) / ink.size.x, (GLYPH_BOX.y - 70.0) / ink.size.y)
+	var fit := minf((GLYPH_BOX.x - 56.0) / ink.size.x, (GLYPH_BOX.y - 56.0) / ink.size.y)
 	return int(float(FONT_SIZE) * minf(1.0, fit))
 
 
@@ -209,7 +196,7 @@ func _start_round(question: Dictionary) -> void:
 	var gap := (BASE_SIZE.x - float(entries.size()) * piece_w) / float(entries.size() + 1)
 	for i in entries.size():
 		var piece := _make_piece(str(entries[i][0]), int(entries[i][1]))
-		piece.position = Vector2(gap + (piece_w + gap) * float(i), (560.0 if _wide else 640.0) + 20.0 * float(i % 2))
+		piece.position = Vector2(gap + (piece_w + gap) * float(i), (622.0 if _wide else 694.0) - 12.0 * float(i % 2))
 		piece.rotation = randf_range(-0.12, 0.12)
 		piece.pressed.connect(_on_piece_pressed.bind(i))
 		piece.gui_input.connect(_on_piece_gui.bind(i))

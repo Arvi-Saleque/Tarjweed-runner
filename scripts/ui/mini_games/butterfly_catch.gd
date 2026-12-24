@@ -1,49 +1,23 @@
 extends "res://scripts/ui/mini_games/mini_game.gd"
 ## প্রজাপতি ধরো (catch the butterfly) - a sunny afternoon in a mustard
 ## field (সরষে খেত). Colourful butterflies flutter about, each carrying a
-## letter on a little round card. A letter plays; the child taps the
+## letter on a golden medallion. A letter plays; the child taps the
 ## butterfly with that letter and it flies down to sit on a flower. The
 ## butterflies keep moving (slowly at first, a little faster later), which
 ## makes it a bit of a chase. After a miss the letter is said again; when
 ## Doel points at the right butterfly, it stops still so it is easy to catch.
 
-const BugArt = preload("res://scripts/ui/bug_art.gd")
-const COL_SKY := Color("9ED8F5")
-const COL_SKY_LOW := Color("D9F1FB")
-const COL_FIELD := Color("F2C230")
-const COL_FIELD_DARK := Color("D9A21B")
-const COL_GRASS := Color("6DAA3C")
-const WING_COLORS: Array[Color] = [Color("FF8A3D"), Color("F28DB2"), Color("5DB7F0"), Color("B07CE8")]
-const SPOT_COLORS: Array[Color] = [Color("FFD166"), Color("FFFFFF"), Color("FFE08A"), Color("FFD1E8")]
-const FLY_SIZE := Vector2(180.0, 180.0)
-const PLAY_AREA := Rect2(170.0, 200.0, 1260.0, 380.0)
+const Critter = preload("res://scripts/world/critter.gd")
+const TINTS: Array[Color] = [Color("FFB070"), Color("FF9CC4"), Color("8CCBFF"), Color("CBA2FF"), Color("A8E878")]
+const FLY_SIZE := Vector2(196.0, 196.0)
+const PLAY_AREA := Rect2(170.0, 410.0, 1260.0, 170.0)
+const AWAY := 6.5
 const FLOWER_Y: float = 760.0
 
 var _flies: Array[Button] = []
 var _fly_ids: Array[String] = []
 var _flowers: Array[Vector2] = []
 var _caught: int = 0
-
-
-## One drawn butterfly with its letter card in the middle.
-class WingArt extends Control:
-	const BugArtScript = preload("res://scripts/ui/bug_art.gd")
-	var t: float = 0.0
-	var phase: float = 0.0
-	var wing := Color("F28DB2")
-	var spot := Color("FFD166")
-	var flap_speed: float = 1.0
-
-	func _process(delta: float) -> void:
-		t += delta * flap_speed
-		queue_redraw()
-
-	func _draw() -> void:
-		var c := size * 0.5
-		BugArtScript.butterfly(self, c, size.x * 1.1, t, phase, wing, spot)
-		# The letter card on the butterfly's back.
-		draw_circle(c, size.x * 0.27, Color(0.35, 0.22, 0.1, 0.35))
-		draw_circle(c, size.x * 0.25, Color("FFFAE8"))
 
 
 var _stage: Control
@@ -59,10 +33,11 @@ func _ready() -> void:
 
 func _build_scene() -> void:
 	# The mustard field of the village in 3D.
-	_stage = load("res://scripts/learning/stage/stage3d.gd").new()
-	_stage.size = BASE_SIZE
-	_root.add_child(_stage)
-	_place = load("res://scripts/learning/stage/stage_presets.gd").build(_stage, "field")
+	var here := _place_stage("field")
+	_stage = here[0]
+	_place = here[1]
+	var view := lowered(_place.get("view"), 50.0)
+	_stage.call("look", view[0], view[1], view[2])
 
 	# A row of flowers where the caught butterflies land.
 	_flowers.clear()
@@ -72,12 +47,10 @@ func _build_scene() -> void:
 		_place.call("put", "tall_flowers", foot, 1.0, 0.4 * float(i % 3) - 0.4, _place)
 		_flowers.append(Vector2(x, FLOWER_Y - 40.0))
 
-	var tip := make_bangla_label("শোনো, তারপর সেই অক্ষরের প্রজাপতি ধরো", 28, Color("1E5128"))
-	tip.position = Vector2(300, 118)
-	tip.size = Vector2(1000, 50)
-	tip.add_theme_constant_override("outline_size", 14)
-	tip.add_theme_color_override("font_outline_color", Color("FFFBEA"))
-	_root.add_child(tip)
+
+func _build_header() -> void:
+	super._build_header()
+	_seat_doel.call_deferred(_stage, Vector2(150, 820), 3.0)
 
 
 func _start_round(question: Dictionary) -> void:
@@ -94,25 +67,25 @@ func _start_round(question: Dictionary) -> void:
 		fly.focus_mode = Control.FOCUS_NONE
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 			fly.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		var art := WingArt.new()
+		var art := GameFrame.Medal.new()
 		art.size = FLY_SIZE
-		art.phase = randf() * TAU
-		art.wing = WING_COLORS[(i + _round) % WING_COLORS.size()]
-		art.spot = SPOT_COLORS[(i + _round) % SPOT_COLORS.size()]
-		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art.radius = 78.0
 		fly.add_child(art)
-		var label := make_arabic_label(letter_text(letter_id), 70, Color("1E3A2A"))
-		label.position = FLY_SIZE * 0.5 - Vector2(50, 50)
-		label.size = Vector2(100, 100)
-		fly.add_child(label)
+		fly.add_child(make_letter(letter_text(letter_id), FLY_SIZE * 0.5, Vector2(108, 100)))
 
-		var home := Vector2(PLAY_AREA.position.x + slot_width * (float(i) + 0.5), PLAY_AREA.position.y + randf_range(50, PLAY_AREA.size.y - 50))
+		var home := Vector2(PLAY_AREA.position.x + slot_width * (float(i) + 0.5), PLAY_AREA.position.y + randf_range(30, PLAY_AREA.size.y - 30))
 		# Fly in from the side of the screen it is nearest to.
 		var from_x: float = -200.0 if home.x < BASE_SIZE.x * 0.5 else BASE_SIZE.x + 20.0
 		fly.position = Vector2(from_x, home.y) - FLY_SIZE * 0.5
 		fly.pivot_offset = FLY_SIZE * 0.5
 		fly.pressed.connect(_on_fly_pressed.bind(i))
 		_root.add_child(fly)
+		var body: MultiMeshInstance3D = Critter.new()
+		body.setup("butterfly", ["fly"])
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_stage.world.add_child(body)
+		body.multimesh.set_instance_color(0, TINTS[(i + _round) % TINTS.size()])
+		_bring_along(fly, body, AWAY + 0.2 * float(i), 1180.0, FLY_SIZE * 0.5 + Vector2(0, -8), Basis(Vector3.RIGHT, 1.15))
 		_flies.append(fly)
 		_fly_ids.append(letter_id)
 
@@ -125,7 +98,7 @@ func _start_round(question: Dictionary) -> void:
 func _wander(fly: Button, home: Vector2, seconds: float) -> void:
 	if not is_instance_valid(fly) or _round_locked:
 		return
-	var spot := home + Vector2(randf_range(-110, 110), randf_range(-70, 70))
+	var spot := home + Vector2(randf_range(-100, 100), randf_range(-60, 60))
 	spot.x = clampf(spot.x, PLAY_AREA.position.x, PLAY_AREA.end.x)
 	spot.y = clampf(spot.y, PLAY_AREA.position.y, PLAY_AREA.end.y)
 	var hop := fly.create_tween()
@@ -176,14 +149,12 @@ func _land(fly: Button) -> void:
 			away.parallel().tween_property(other, "modulate:a", 0.0, 0.8)
 	var flower: Vector2 = _flowers[mini(_caught, _flowers.size() - 1)]
 	_caught += 1
-	var art := fly.get_child(0)
-	if art is WingArt:
-		(art as WingArt).flap_speed = 0.35
+	_place.call("sparkle", _stage.call("before", flower, 7.5), 18)
 	fly.rotation = 0.0
 	var tween := create_tween()
 	tween.tween_property(fly, "scale", Vector2(1.2, 1.2), 0.15)
 	tween.tween_property(fly, "position", flower - FLY_SIZE * 0.5, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.parallel().tween_property(fly, "scale", Vector2(0.5, 0.5), 0.75)
+	tween.parallel().tween_property(fly, "scale", Vector2(0.46, 0.46), 0.75)
 	tween.tween_interval(0.45)
 	tween.tween_callback(_round_done)
 	# This butterfly stays on its flower: take it out of the round's list.
@@ -208,6 +179,6 @@ func _restart() -> void:
 	_caught = 0
 	# Take the butterflies off the flowers.
 	for child in _root.get_children():
-		if child is Button and child.disabled and child.get_child_count() > 0 and child.get_child(0) is WingArt:
+		if child is Button and child.disabled and child.get_child_count() > 0 and child.get_child(0) is GameFrame.Medal:
 			child.queue_free()
 	super._restart()

@@ -11,7 +11,6 @@ extends "res://scripts/learning/activities/tap_activity.gd"
 const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
 
 var _kind_now: String = "listen"
-var _tint_seed: int = randi() % 97
 var _right_first: int = 0
 var _target_card: Control
 var _target_label: Label
@@ -26,26 +25,19 @@ func _ready() -> void:
 
 func _build_scene() -> void:
 	# In the maktab, calm: here the child shows alone what it can.
-	_add_stage(func(stage: Control) -> void: StagePresets.build(stage, "maktab"))
+	var card := Rect2(660, 330, 280, 216)
 	super._build_scene()
-	_target_card = PanelContainer.new()
-	_target_card.position = Vector2(640, 150)
-	_target_card.size = Vector2(320, 220)
+	_stand_board(_place_stage("maktab")[0], "letter_board", card.grow(8.0))
+	_target_card = Control.new()
+	_target_card.position = card.position
+	_target_card.size = card.size
 	_target_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_target_card.add_theme_stylebox_override("panel", make_style(Color("FFFDF3"), Color("E3A41E"), 6, 30))
 	_root.add_child(_target_card)
-	_target_label = make_arabic_label("", 150, COL_DARK_GREEN)
-	_target_card.add_child(_target_label)
 
 
-func _draw_backdrop(ci: Control, _t: float) -> void:
-	var strip := StyleBoxFlat.new()
-	strip.bg_color = Color(1.0, 0.99, 0.94, 0.72)
-	strip.set_corner_radius_all(24)
-	ci.draw_style_box(strip, Rect2(800.0 - 22.0 * float(rounds_total) - 22.0, 836.0, 44.0 * float(rounds_total) + 44.0, 48.0))
-	for i in rounds_total:
-		var c := Vector2(800.0 - float(rounds_total - 1) * 22.0 + 44.0 * float(i), 860.0)
-		ci.draw_circle(c, 13.0, Color("E3A41E") if i < _round - 1 else Color(0.62, 0.56, 0.46, 0.45))
+func _build_header() -> void:
+	super._build_header()
+	_seat_doel.call_deferred(_scene3d, Vector2(150, 790), 3.2)
 
 
 func _make_question(count: int) -> Dictionary:
@@ -74,14 +66,15 @@ func _make_question(count: int) -> Dictionary:
 
 func _start_round(question: Dictionary) -> void:
 	super._start_round(question)
+	if _target_label:
+		_target_label.queue_free()
 	if _kind_now == "look":
-		_target_card.visible = true
-		_target_label.text = letter_text(str(question.get("correct", "")))
-		_target_label.add_theme_font_size_override("font_size", fit_arabic_size(_target_label.text, 150))
+		_target_label = make_letter(letter_text(str(question.get("correct", ""))), _target_card.size * 0.5, _target_card.size * Vector2(0.72, 0.80))
 	else:
-		_target_card.visible = true
-		_target_label.text = "?"
-		_target_label.add_theme_font_size_override("font_size", 150)
+		_target_label = make_bangla_label("?", 130, Color(Kit.INK, 0.45))
+		_target_label.size = _target_card.size
+	_target_card.add_child(_target_label)
+	_retask("শুনে ঠিকটা ছোঁও" if _kind_now == "listen" else "এমনটা আর কোথায়?")
 
 
 func _say_current() -> void:
@@ -92,7 +85,7 @@ func _say_current() -> void:
 
 
 func _item_size() -> Vector2:
-	return Vector2(200, 200)
+	return Vector2(212, 212)
 
 
 func _item_positions(count: int) -> Array[Vector2]:
@@ -100,31 +93,12 @@ func _item_positions(count: int) -> Array[Vector2]:
 	var w := _item_size().x
 	var gap := (BASE_SIZE.x - float(count) * w) / float(count + 1)
 	for i in count:
-		out.append(Vector2(gap + (w + gap) * float(i), 450.0))
+		out.append(Vector2(gap + (w + gap) * float(i), 606.0))
 	return out
 
 
-func _letter_size() -> int:
-	return 110
-
-
-## Card colours change every round, so no colour ever stands for a letter.
-const CARD_TINTS: Array[Color] = [Color("FFFDF3"), Color("FDF2DC"), Color("EEF7E4"), Color("E8F2FB"), Color("FBEAF0"), Color("F3EEFB")]
-
-
-func _draw_item(ci: Control, index: int, _letter_id: String, open: float, _t: float) -> void:
-	var rect := Rect2(Vector2(8, 8), _item_size() - Vector2(16, 16))
-	var card := StyleBoxFlat.new()
-	card.bg_color = CARD_TINTS[(index * 7 + _round * 3 + _tint_seed) % CARD_TINTS.size()]
-	card.border_color = Color("9B7445")
-	card.set_border_width_all(4)
-	card.set_corner_radius_all(22)
-	card.shadow_color = Color(0, 0, 0, 0.18)
-	card.shadow_size = 6
-	card.shadow_offset = Vector2(0, 4)
-	ci.draw_style_box(card, rect)
-	if open > 0.0:
-		ci.draw_rect(rect, Color(1, 0.9, 0.4, 0.3 * open))
+func _draw_item(ci: Control, _index: int, _letter_id: String, open: float, t: float) -> void:
+	GameFrame.medallion(ci, ci.size * 0.5, 97.0, t, open * 0.4)
 
 
 ## A first tap before the sound could finish proves nothing: it is not

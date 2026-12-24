@@ -24,7 +24,7 @@ var _drag_card: int = -1
 var _drag_from: Vector2 = Vector2.ZERO
 var _drag_grab: Vector2 = Vector2.ZERO
 var _drag_moved: bool = false
-const SLATE := Rect2(740, 230, 300, 300)
+const SLATE := Rect2(720, 334, 330, 256)
 ## দোয়েলের ভুল ধরো (World 2): Doel writes two letters together, sometimes
 ## right, sometimes wrong: letters that should hold hands written apart, or
 ## a joining stroke after ا د ذ ر ز و (which never join the next letter).
@@ -64,37 +64,39 @@ func _ready() -> void:
 		rounds_total = 6
 	skill = Mastery.SKILL_PRACTICE
 	super._ready()
-	# One Doel only: the helper is the pupil holding up the card.
-	_doel.call("set_home", Vector2(570, 480), 1.6)
 	# A name shown in place of a missing recording sits under the slate.
-	_name_hint.position = Vector2(600, 560)
+	_name_hint.position = Vector2(600, 606)
+
+
+## One Doel only: she is the pupil and stands beside her board.
+func _build_header() -> void:
+	super._build_header()
+	_doel3d = _scene3d.call("add_doel", Vector3.ZERO, 1.0, 0.0)
+	var size := float(_scene3d.call("metres_of", 300.0, 5.2)) / 0.40
+	_doel3d.scale = Vector3.ONE * size
+	_doel3d.position = _scene3d.call("before", Vector2(545, 690), 5.2)
+	_doel3d.rotation.y = -0.45
+	(func() -> void: _doel.call("set_home", Vector2(560, 600))).call_deferred()
 
 
 func _build_scene() -> void:
-	var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
-	stage.size = BASE_SIZE
-	_root.add_child(stage)
-	StagePresets.build(stage, "maktab")
+	_stand_board(_place_stage("maktab")[0], "letter_board", SLATE.grow(8.0))
 	_board = Board.new()
 	_board.game = self
 	_board.size = BASE_SIZE
 	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_board)
-	_yes = _judge_button("ঠিক ✓", Color("2D7A3D"))
-	_yes.position = Vector2(560, 690)
+	_yes = _judge_button("ঠিক", "green", "s_check")
+	_yes.position = Vector2(480, 736)
 	_yes.pressed.connect(_judge.bind(true))
-	_no = _judge_button("ভুল ✗", Color("C2553A"))
-	_no.position = Vector2(900, 690)
+	_no = _judge_button("ভুল", "red", "s_cross")
+	_no.position = Vector2(840, 736)
 	_no.pressed.connect(_judge.bind(false))
 
 
-func _judge_button(text: String, color: Color) -> Button:
-	var button := make_button(text, 40, Vector2(280, 120))
-	for state in ["normal", "hover", "pressed"]:
-		button.add_theme_stylebox_override(state, make_style(color if state != "hover" else color.lightened(0.1), color.darkened(0.3), 4, 30))
-	button.add_theme_color_override("font_color", Color.WHITE)
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+func _judge_button(text: String, color: String, sign_name: String) -> Button:
+	var button: Button = Kit.PillButton.new().setup(text, color, Vector2(280, 116), 52, sign_name)
+	button.name = "Yes" if color == "green" else "No"
 	_root.add_child(button)
 	return button
 
@@ -105,6 +107,7 @@ func _start_round(question: Dictionary) -> void:
 	_reveal = 0.0
 	_clear_cards()
 	_fixing = false
+	_retask(_ask())
 	_yes.visible = true
 	_no.visible = true
 	if joined_mode:
@@ -160,32 +163,16 @@ func _draw_board(ci: Control, t: float) -> void:
 	if _current.is_empty():
 		return
 	var card := SLATE
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color("FFFDF3")
-	box.border_color = Color("9B7445")
-	box.set_border_width_all(6)
-	box.set_corner_radius_all(24)
-	box.shadow_color = Color(0, 0, 0, 0.25)
-	box.shadow_size = 10
-	ci.draw_style_box(box, card)
 	var shown := letter_text(_shown_id)
 	if _reveal > 0.0:
 		shown = letter_text(str(_current.get("correct", "")))
-	StoryArt.letter_glyph(ci, shown, card.get_center(), 190.0 if not joined_mode else 150.0, Color("1E5128"))
-	var pill := StyleBoxFlat.new()
-	pill.bg_color = Color(1, 0.98, 0.9, 0.95)
-	pill.border_color = Color("9B7445")
-	pill.set_border_width_all(3)
-	pill.set_corner_radius_all(26)
-	ci.draw_style_box(pill, Rect2(480, 118, 640, 64))
-	var ask := "দোয়েল কি ঠিক কার্ড দেখাল?"
-	if joined_mode:
-		ask = "দোয়েল কি ঠিক করে জুড়েছে?"
-	elif activity_id == "wrongmark":
-		ask = "দোয়েল কি ঠিক হরকত দেখাল?"
-	StoryArt.draw_text(ci, "এবার ঠিক কার্ডটা দোয়েলের বোর্ডে দাও" if _fixing else ask, Vector2(520, 164), 34.0, Color("1E5128"))
+	StoryArt.letter_glyph(ci, shown, card.get_center(), 170.0 if not joined_mode else 130.0, Kit.INK)
 	if _fixing:
-		ci.draw_arc(card.get_center(), 175.0 + 6.0 * sin(t * 4.0), 0.0, TAU, 40, Color(1, 0.9, 0.4, 0.8), 6.0)
+		ci.draw_arc(card.get_center(), 158.0 + 6.0 * sin(t * 4.0), 0.0, TAU, 40, Color(1, 0.9, 0.4, 0.8), 6.0)
+
+
+func _ask() -> String:
+	return "ঠিক জুড়েছে, না ভুল?" if joined_mode else ("হরকত ঠিক, না ভুল?" if activity_id == "wrongmark" else "ঠিক, না ভুল?")
 
 
 func _choice_control(letter_id: String) -> Control:
@@ -199,7 +186,6 @@ func _choice_control(letter_id: String) -> Control:
 func _avoid_rects() -> Array[Rect2]:
 	var out := super._avoid_rects()
 	out.append(SLATE)
-	out.append(Rect2(480, 118, 640, 64))
 	return out
 
 
@@ -213,6 +199,7 @@ func _avoid_controls() -> Array[Control]:
 ## The child shows the fix: three cards, one goes on Doel's slate.
 func _start_fix() -> void:
 	_fixing = true
+	_retask("ঠিকটা বোর্ডে দাও")
 	_round_misses = 0
 	_yes.visible = false
 	_no.visible = false
@@ -231,14 +218,10 @@ func _start_fix() -> void:
 	for i in ids.size():
 		var card := make_button("", 10, Vector2(170, 170))
 		card.size = Vector2(170, 170)
-		card.position = Vector2(470 + 230 * i, 640)
-		var tint: Color = [Color("FFE9B8"), Color("D7F0FF"), Color("E3F7D2")][i % 3]
+		card.position = Vector2(470 + 230 * i, 700)
 		for state in ["normal", "hover", "pressed"]:
-			card.add_theme_stylebox_override(state, make_style(tint, Color("9B7445"), 5, 26))
-		var label := make_arabic_label(letter_text(ids[i]), 96, COL_DARK_GREEN)
-		label.size = card.size
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.add_child(label)
+			card.add_theme_stylebox_override(state, make_style(Kit.CREAM, Color("E8A41C"), 6, 28))
+		card.add_child(make_letter(letter_text(ids[i]), card.size * 0.5, Vector2(126, 112)))
 		card.pressed.connect(_on_card_pressed.bind(i))
 		card.gui_input.connect(_on_card_gui.bind(i))
 		_root.add_child(card)
@@ -311,7 +294,7 @@ func _place_card(index: int) -> void:
 		back.tween_property(card, "rotation", 0.1, 0.08)
 		back.tween_property(card, "rotation", -0.1, 0.12)
 		back.tween_property(card, "rotation", 0.0, 0.08)
-		back.tween_property(card, "position", Vector2(470 + 230 * index, 640), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		back.tween_property(card, "position", Vector2(470 + 230 * index, 700), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		get_tree().create_timer(0.7).timeout.connect(_say_current)
 		if _round_misses >= 2 and not _round_hinted:
 			_give_hint()

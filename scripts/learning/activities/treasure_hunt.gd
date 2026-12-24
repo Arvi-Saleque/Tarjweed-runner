@@ -109,12 +109,12 @@ func _build_scene() -> void:
 	_root.add_child(once)
 	var picture := TextureRect.new()
 	picture.texture = once.get_texture()
-	picture.position = Vector2(470, 106)
+	picture.position = Vector2(470, 764)
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(picture)
 	_map = MapPanel.new()
 	_map.owner_game = self
-	_map.position = Vector2(470, 112)
+	_map.position = Vector2(470, 770)
 	_map.size = Vector2(660, 120)
 	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_map)

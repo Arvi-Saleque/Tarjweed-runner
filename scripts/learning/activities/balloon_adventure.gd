@@ -42,6 +42,7 @@ func _ready() -> void:
 
 func _setup_stage() -> void:
 	place = FairStage.build(stage)
+	_lower(105.0)
 	_ship = Node3D.new()
 	_ship.position = SHIP_HOME
 	stage.world.add_child(_ship)
@@ -79,7 +80,7 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	look.roughness = 0.22
 	look.rim_enabled = true
 	look.rim = 0.5
-	var balloon: Node3D = place.call("part", "letter_balloon", look, Vector3(LETTER_X + 1.6 * float(index % 2), _lane_y(index, count), -1.0), stage.world, DIR)
+	var balloon: Node3D = place.call("part", "letter_balloon", look, Vector3(LETTER_X - 0.8 + 2.9 * float(index % 2), _lane_y(index, count), -1.0), stage.world, DIR)
 	balloon.scale = Vector3.ONE * 0.05
 	create_tween().tween_property(balloon, "scale", Vector3.ONE * 1.55, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.07 * float(index))
 	stage.call("bob", balloon, 0.12, 1.1 + 0.2 * float(index), float(index))

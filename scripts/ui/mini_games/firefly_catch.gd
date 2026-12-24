@@ -3,50 +3,38 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ## fireflies drift over the dark water, each carrying a letter. A letter
 ## plays; the child taps the firefly with that letter and it flies into the
 ## jar. After a miss the letter is said again; Doel can point the way.
-## Each firefly is a real little beetle (scripts/ui/bug_art.gd): head and
-## feelers, flapping see-through wings, and a big glowing tail that holds
-## the letter. The tap target stays a big 170 px square.
+## Each firefly is a real little beetle in 3D (tools/blender/games/firefly.py) and its
+## glowing lamp is the letter's medallion. The tap target is the whole medallion.
 
-const BugArt = preload("res://scripts/ui/bug_art.gd")
-
-const COL_NIGHT_TOP := Color("0E1A33")
-const COL_NIGHT_LOW := Color("1B3A3A")
-const FLY_SIZE := Vector2(170.0, 170.0)
-## The beetle is drawn bigger than the tap square; its tail sits in the
-## square's lower middle with the letter inside it.
-const BUG_DRAW_SIZE: float = 230.0
-const BUG_CENTER := Vector2(85.0, 58.0)
-const PLAY_AREA := Rect2(160.0, 190.0, 1280.0, 440.0)
+const FLY_SIZE := Vector2(196.0, 196.0)
+const PLAY_AREA := Rect2(170.0, 420.0, 1260.0, 210.0)
 const JAR_CENTER := Vector2(800.0, 790.0)
+const AWAY := 7.0          # metres before the camera
+const FLY_SHADER := """
+shader_type spatial;
+render_mode cull_disabled, fog_disabled;
+uniform float own = 0.0;
+void vertex() {
+	float wing = 1.0 - COLOR.a;
+	VERTEX.y += wing * abs(VERTEX.x) * 0.42 * sin(TIME * 34.0 + own);
+	VERTEX.z -= wing * 0.10 * cos(TIME * 34.0 + own);
+}
+void fragment() {
+	vec3 c = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
+	ALBEDO = c;
+	EMISSION = c * 0.72;
+	ROUGHNESS = 0.45;
+}
+"""
 
 var _flies: Array[Button] = []
 var _fly_ids: Array[String] = []
-var _drift_tweens: Array[Tween] = []
-var _jar_fill: ColorRect
 var _jar_count: int = 0
 var _jar: JarArt
 var _ambient: Control
 ## Each firefly wanders on its own: home, a few slow sine "breezes" and
 ## a gentle push away from the others, so none ever hides another.
 var _wander: Array[Dictionary] = []
-
-
-## One drawn firefly (sits behind the letter inside its button).
-class FlyArt extends Control:
-	const BugArtScript = preload("res://scripts/ui/bug_art.gd")
-	var t: float = 0.0
-	var phase: float = 0.0
-	var glow_boost: float = 0.0
-	var draw_size: float = 230.0
-	var center := Vector2(85.0, 58.0)
-
-	func _process(delta: float) -> void:
-		t += delta
-		glow_boost = move_toward(glow_boost, 0.0, delta * 0.35)
-		queue_redraw()
-
-	func _draw() -> void:
-		BugArtScript.firefly(self, center, draw_size, t, phase, glow_boost)
 
 
 func _ready() -> void:
@@ -58,31 +46,32 @@ func _ready() -> void:
 
 func _build_scene() -> void:
 	# A summer night in 3D: the moon, stars, a hut with a lit window, a pond.
-	var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
-	stage.size = BASE_SIZE
-	_root.add_child(stage)
-	load("res://scripts/learning/stage/stage_presets.gd").build(stage, "night")
+	var here := _place_stage("night")
+	var stage: Control = here[0]
+	var view := lowered((here[1] as Node3D).get("view"), 40.0)
+	stage.call("look", view[0], view[1], view[2])
 	# Far fireflies that only drift (not for catching).
 	_ambient = AmbientFlies.new()
 	_ambient.size = BASE_SIZE
 	_ambient.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_ambient)
 	# The glass jar: glows brighter with every firefly caught.
+	var glass := (here[1] as Node3D).call("put", "firefly_jar", stage.call("ground_point", JAR_CENTER + Vector2(0, 84), 0.02), 2.1, 0.0, here[1]) as Node3D
+	glass.name = "Jar"
 	_jar = JarArt.new()
 	_jar.position = JAR_CENTER - Vector2(110, 110)
 	_jar.size = Vector2(220, 200)
 	_jar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_jar)
-	_jar_fill = ColorRect.new()
-	_jar_fill.visible = false
-	_jar.add_child(_jar_fill)
 
-	var tip := make_bangla_label("শোনো, তারপর সেই অক্ষরের জোনাকি ধরো", 28, Color("F6E7C8"))
-	tip.position = Vector2(300, 120)
-	tip.size = Vector2(1000, 50)
-	tip.add_theme_constant_override("outline_size", 14)
-	tip.add_theme_color_override("font_outline_color", Color("16243F"))
-	_root.add_child(tip)
+
+func _build_header() -> void:
+	super._build_header()
+	_ready_doel.call_deferred()
+
+
+func _ready_doel() -> void:
+	_seat_doel(_scene3d, Vector2(150, 800), 3.0)
 
 
 class AmbientFlies extends Control:
@@ -112,19 +101,11 @@ class JarArt extends Control:
 		if count > 0:
 			for k in 3:
 				draw_circle(c, 70.0 + 40.0 * fill + 18.0 * float(k), Color(1.0, 0.92, 0.4, (0.10 + 0.12 * fill) / float(k + 1)))
-		var glass := StyleBoxFlat.new()
-		glass.bg_color = Color(0.8, 0.95, 1.0, 0.16 + 0.12 * fill)
-		glass.border_color = Color(0.85, 0.95, 1.0, 0.85)
-		glass.set_border_width_all(4)
-		glass.set_corner_radius_all(46)
-		draw_style_box(glass, Rect2(Vector2(30, 40), Vector2(size.x - 60, size.y - 46)))
-		draw_rect(Rect2(Vector2(50, 18), Vector2(size.x - 100, 26)), Color("8A5A35"))
 		for k in count:
 			var s := float(k) * 2.3
-			var p := c + Vector2(sin(t * 1.3 + s) * 48.0, cos(t * 1.1 + s * 1.7) * 38.0)
+			var p := c + Vector2(sin(t * 1.3 + s) * 40.0, cos(t * 1.1 + s * 1.7) * 34.0)
 			draw_circle(p, 9.0, Color(1.0, 0.95, 0.45, 0.35))
 			draw_circle(p, 4.0, Color(1.0, 1.0, 0.75, 0.95))
-		draw_line(Vector2(46, 60), Vector2(46, size.y - 30), Color(1, 1, 1, 0.45), 4.0)
 
 
 func _start_round(question: Dictionary) -> void:
@@ -139,20 +120,26 @@ func _start_round(question: Dictionary) -> void:
 		fly.focus_mode = Control.FOCUS_NONE
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 			fly.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		var art := FlyArt.new()
+		var art := GameFrame.Medal.new()
 		art.size = FLY_SIZE
-		art.draw_size = BUG_DRAW_SIZE
-		art.center = BUG_CENTER
-		art.phase = randf() * TAU
-		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art.radius = 80.0
+		art.glow = Color(1.0, 0.90, 0.38, 0.34)
 		fly.add_child(art)
-		fly.add_child(_fly_label(letter_text(letter_id)))
-		var home := Vector2(PLAY_AREA.position.x + slot_width * (float(i) + 0.5), PLAY_AREA.position.y + randf_range(60, PLAY_AREA.size.y - 60))
+		fly.add_child(make_letter(letter_text(letter_id), FLY_SIZE * 0.5, Vector2(112, 104)))
+		var home := Vector2(PLAY_AREA.position.x + slot_width * (float(i) + 0.5), PLAY_AREA.position.y + randf_range(40, PLAY_AREA.size.y - 40))
 		fly.position = home - FLY_SIZE * 0.5
 		fly.pivot_offset = FLY_SIZE * 0.5
 		fly.scale = Vector2(0.2, 0.2)
 		fly.pressed.connect(_on_fly_pressed.bind(i))
 		_root.add_child(fly)
+		var body := MeshInstance3D.new()
+		body.mesh = load("res://scripts/learning/activities/place_stage.gd").call("model", "firefly", "res://assets/premium/games/")
+		var look: ShaderMaterial = load("res://scripts/learning/activities/place_stage.gd").call("made", FLY_SHADER)
+		look.set_shader_parameter("own", float(i) * 1.7)
+		body.material_override = look
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_scene3d.world.add_child(body)
+		_bring_along(fly, body, AWAY + 0.2 * float(i), 152.0, FLY_SIZE * 0.5)
 		_flies.append(fly)
 		_fly_ids.append(letter_id)
 
@@ -160,15 +147,6 @@ func _start_round(question: Dictionary) -> void:
 		appear.tween_property(fly, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_wander.append({"home": home, "f": Vector3(randf_range(0.35, 0.6), randf_range(0.5, 0.8), randf_range(0.2, 0.35)),
 			"p": Vector3(randf() * TAU, randf() * TAU, randf() * TAU), "free": true, "pos": home})
-
-
-func _fly_label(text: String) -> Label:
-	var label := make_arabic_label(text, 80, Color("1E3A2A"))
-	var tail := BUG_CENTER + Vector2(0.0, BUG_DRAW_SIZE * 0.18)
-	var r: float = BUG_DRAW_SIZE * 0.30
-	label.position = tail - Vector2(r, r)
-	label.size = Vector2(r * 2.0, r * 2.0)
-	return label
 
 
 func _on_fly_pressed(index: int) -> void:
@@ -199,19 +177,19 @@ func _process(delta: float) -> void:
 		var f: Vector3 = w["f"]
 		var ph: Vector3 = w["p"]
 		var home: Vector2 = w["home"]
-		spots.append(home + Vector2(sin(_clock * f.x + ph.x) * 80.0 + sin(_clock * f.z + ph.z) * 40.0,
-			cos(_clock * f.y + ph.y) * 45.0 + sin(_clock * f.z * 1.7) * 20.0))
+		spots.append(home + Vector2(sin(_clock * f.x + ph.x) * 70.0 + sin(_clock * f.z + ph.z) * 40.0,
+			cos(_clock * f.y + ph.y) * 36.0 + sin(_clock * f.z * 1.7) * 14.0))
 	for _pass in 3:
 		for a in spots.size():
 			for b in range(a + 1, spots.size()):
 				var d := spots[b] - spots[a]
-				if d.length() < 190.0:
-					var push := (d.normalized() if d.length() > 0.1 else Vector2.RIGHT) * (190.0 - d.length()) * 0.5
+				if d.length() < 236.0:
+					var push := (d.normalized() if d.length() > 0.1 else Vector2.RIGHT) * (236.0 - d.length()) * 0.5
 					spots[a] -= push
 					spots[b] += push
 	for i in _flies.size():
 		if bool(_wander[i]["free"]) and is_instance_valid(_flies[i]):
-			var target := spots[i] - FLY_SIZE * 0.5
+			var target := Vector2(clampf(spots[i].x, 130.0, 1470.0), clampf(spots[i].y, 400.0, 660.0)) - FLY_SIZE * 0.5
 			_flies[i].position = _flies[i].position.lerp(target, clampf(delta * 3.0, 0.0, 1.0))
 
 
@@ -243,17 +221,8 @@ func _fill_jar() -> void:
 	var pop := create_tween()
 	pop.tween_property(_jar, "scale", Vector2(1.08, 1.08), 0.12)
 	pop.tween_property(_jar, "scale", Vector2.ONE, 0.18)
-	var height: float = clampf(126.0 * float(_jar_count) / float(rounds_total), 0.0, 126.0)
-	var tween := create_tween()
-	tween.tween_property(_jar_fill, "size:y", height, 0.3)
-	tween.parallel().tween_property(_jar_fill, "position:y", 138.0 - height, 0.3)
-
 
 func _clear_flies() -> void:
-	for tween in _drift_tweens:
-		if tween and tween.is_valid():
-			tween.kill()
-	_drift_tweens.clear()
 	for fly in _flies:
 		if is_instance_valid(fly):
 			fly.queue_free()
@@ -265,6 +234,4 @@ func _clear_flies() -> void:
 func _restart() -> void:
 	_jar_count = 0
 	_jar.count = 0
-	_jar_fill.size.y = 0.0
-	_jar_fill.position.y = 138.0
 	super._restart()

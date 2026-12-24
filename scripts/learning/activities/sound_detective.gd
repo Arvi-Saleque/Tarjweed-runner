@@ -3,7 +3,7 @@ extends "res://scripts/learning/activities/place_activity.gd"
 ## a letter bubble over every door. Doel plays a sound: which house is it?
 ## The child knocks (taps): the door shakes with a knock-knock; the right
 ## door swings open and a friend hops out (a duck, a hen, a doel) with a
-## sparkle, and a clue star goes into the detective's notebook. A wrong door
+## sparkle. A wrong door
 ## only knocks and stays shut. The houses are picked from letters that look
 ## or sound alike (and the ones this child mixes up), so the child really
 ## has to listen.
@@ -12,18 +12,6 @@ const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
 const FRONTS: Array[String] = ["front_mud", "front_blue", "front_pink", "front_green"]
 const DOORS: Array[String] = ["leaf_blue", "leaf_red", "leaf_green", "leaf_violet", "leaf_gold", "leaf_teal"]
 
-
-var _clues: int = 0
-var _notebook: Notebook
-
-
-class Notebook extends Control:
-	var owner_game: Object
-	func _process(_d: float) -> void:
-		queue_redraw()
-	func _draw() -> void:
-		if owner_game:
-			owner_game.call("_draw_notebook", self)
 
 
 func _ready() -> void:
@@ -36,17 +24,8 @@ func _ready() -> void:
 
 func _setup_stage() -> void:
 	place = StagePresets.build(stage, "lane")
+	_lower(60.0)
 	add_watcher(stage.call("ground_point", Vector2(1450, 790)), 1.0, -0.6)
-
-
-func _build_scene() -> void:
-	super._build_scene()
-	_notebook = Notebook.new()
-	_notebook.owner_game = self
-	_notebook.position = Vector2(1240, 150)
-	_notebook.size = Vector2(320, 90)
-	_notebook.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_notebook)
 
 
 func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
@@ -105,22 +84,6 @@ func _make_question(count: int) -> Dictionary:
 	return {"correct": correct_id, "choices": choices}
 
 
-func _draw_notebook(ci: Control) -> void:
-	var r := Rect2(Vector2.ZERO, ci.size)
-	var paper := StyleBoxFlat.new()
-	paper.bg_color = Color("FFFDF3")
-	paper.border_color = Color("9B7445")
-	paper.set_border_width_all(3)
-	paper.set_corner_radius_all(14)
-	ci.draw_style_box(paper, r)
-	for i in rounds_total:
-		var c := Vector2(30.0 + 44.0 * float(i % 6), 45.0 + 0.0 * float(i / 6))
-		var on := i < _clues
-		ci.draw_circle(c, 16.0, Color("F2C94C") if on else Color(0.85, 0.85, 0.85, 0.7))
-		if on:
-			ci.draw_circle(c + Vector2(-5, -5), 4.0, Color(1, 1, 1, 0.9))
-
-
 func _on_right(index: int) -> void:
 	_knock(index)
 	var house := _things[index]
@@ -132,7 +95,6 @@ func _on_right(index: int) -> void:
 		tween.tween_property(door, "rotation:y", -1.9, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(_friend_hops_out.bind(house))
 	tween.tween_interval(1.1)
-	tween.tween_callback(func() -> void: _clues += 1)
 	tween.tween_interval(0.3)
 	tween.tween_callback(_round_done)
 
@@ -152,8 +114,3 @@ func _friend_hops_out(house: Node3D) -> void:
 func _on_wrong(index: int) -> void:
 	_knock(index)
 	super._on_wrong(index)
-
-
-func _restart() -> void:
-	_clues = 0
-	super._restart()
