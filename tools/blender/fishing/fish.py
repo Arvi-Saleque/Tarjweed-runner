@@ -1,4 +1,4 @@
-"""Five fish of the village pond - rui, katla, koi, tilapia, shing - from downloaded models: rounder,
+"""Five fish of the village pond - rui, katla, koi, tilapia, red tilapia (lal) - from downloaded models: rounder,
 bigger eyes, painted anew. One metre long, head to -y (Godot +z), middle of the body at 0.
 The game bends them in a shader (scripts/learning/activities/pond_stage.gd): vertex alpha 1 = body, less = fin
 (the smaller, the looser), so no skeleton is needed.
@@ -18,20 +18,19 @@ def sm(a, b, x): x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * 
 
 # colours of the body: f(y along: -.5 nose .. .5 tail, z: -1 belly .. 1 back) ; fins: (at the root, at the edge)
 def layers(back, side, belly, y, z, a=.25, b=-.45): return mix(mix(belly, side, sm(b - .25, b + .20, z)), back, sm(a, a + .45, z))
-def rui(y, z): c = layers(rgb("7A5B3A"), rgb("F0A98C"), rgb("FFF1DE"), y, z); return mix(c, rgb("E8705A"), .55 * sm(-.30, -.42, y))
-def katla(y, z): c = layers(rgb("2F5C74"), rgb("8FC3D6"), rgb("F4FAF6"), y, z); return mix(c, rgb("3F7C94"), .5 * sm(-.26, -.40, y))
-def koi(y, z): c = layers(rgb("8A4A12"), rgb("F59A2C"), rgb("FFE2A0"), y, z); bar = max(0, math.sin(y * 34)) ** 3 * sm(-.2, .1, z) * sm(-.24, -.16, y); c = mix(c, rgb("7A3C10"), .55 * bar); return mix(c, rgb("3A2010"), .9 * sm(.045, .02, math.hypot(y - .285, z * .10)))
-def tilapia(y, z): c = layers(rgb("4F8F6A"), rgb("A9DDA0"), rgb("FFF6D2"), y, z); bar = max(0, math.sin(y * 30 + .6)) ** 4 * sm(-.5, .0, z) * sm(-.22, -.12, y); return mix(c, rgb("2F6B58"), .60 * bar)
-def shing(y, z): c = layers(rgb("5A2A48"), rgb("A8527A"), rgb("F6C6C8"), y, z, .15, -.35); return mix(c, rgb("7E3A60"), .4 * sm(-.30, -.42, y))
-
+def rui(y, z): c = layers(rgb("C24E4A"), rgb("FF9C86"), rgb("FFF1DE"), y, z); return mix(c, rgb("F0665A"), .50 * sm(-.30, -.42, y))
+def katla(y, z): c = layers(rgb("1F6FA8"), rgb("6CC4F0"), rgb("F4FAF6"), y, z); return mix(c, rgb("2F8CC4"), .45 * sm(-.26, -.40, y))
+def koi(y, z): c = layers(rgb("E0641A"), rgb("FF9A2E"), rgb("FFE9B0"), y, z); return mix(c, rgb("F27A1E"), .5 * sm(-.28, -.42, y))
+def tilapia(y, z): c = layers(rgb("2F9A6E"), rgb("8FE0A0"), rgb("FFF6D2"), y, z); bar = max(0, math.sin(y * 30 + .6)) ** 4 * sm(-.5, .0, z) * sm(-.22, -.12, y); return mix(c, rgb("2F8A68"), .45 * bar)
+def lal(y, z): c = layers(rgb("8A4BC8"), rgb("C79AF2"), rgb("FFEFE4"), y, z); return mix(c, rgb("9A5AD6"), .45 * sm(-.28, -.42, y))
 
 FISH = {
     # wide, high: the body made rounder; deeper: more belly/back in the middle; eye: (y, z), size
-    "rui": dict(src="3GPUntjwqCa", paint=rui, fins=(rgb("F07A4E"), rgb("FFC08A")), wide=1.55, high=1.05, eye=(-.405, .025), r=.042),
-    "katla": dict(src="3GPUntjwqCa", paint=katla, fins=(rgb("2E5E78"), rgb("8CC4D4")), wide=1.75, high=1.28, head=1.32, eye=(-.385, .040), r=.047),
-    "koi": dict(src="XWl86YFtpF", paint=koi, fins=(rgb("D8452A"), rgb("FFC24A")), wide=1.75, high=1.05, comb=True, eye=(-.400, .030), r=.045),
-    "tilapia": dict(src="c307K4BlGr2", paint=tilapia, fins=(rgb("3F8A72"), rgb("F2B0A0")), wide=1.45, high=.86, comb=True, eye=(-.375, .035), r=.044),
-    "shing": dict(src="2W2sKWYvk8k", paint=shing, fins=(rgb("6A2C50"), rgb("D08AA8")), wide=1.75, high=.86, flat=True, eye=(-.425, .030), r=.030),
+    "rui": dict(src="3GPUntjwqCa", paint=rui, fins=(rgb("F0604A"), rgb("FFC08A")), wide=1.75, high=1.42, head=1.18, eye=(-.392, .050), r=.056),
+    "katla": dict(src="3GPUntjwqCa", paint=katla, fins=(rgb("1F6FA8"), rgb("8CD4F4")), wide=1.85, high=1.50, head=1.30, eye=(-.382, .055), r=.058),
+    "koi": dict(src="c307K4BlGr2", paint=koi, fins=(rgb("F0581E"), rgb("FFC24A")), wide=1.65, high=1.12, comb=True, eye=(-.372, .050), r=.057),
+    "tilapia": dict(src="c307K4BlGr2", paint=tilapia, fins=(rgb("2F9A7E"), rgb("F2C0A0")), wide=1.60, high=1.06, comb=True, eye=(-.372, .048), r=.056),
+    "lal": dict(src="3GPUntjwqCa", paint=lal, fins=(rgb("8A4BC8"), rgb("F0B0E0")), wide=1.80, high=1.46, head=1.22, eye=(-.388, .052), r=.057),
 }
 
 
@@ -99,7 +98,7 @@ def make(name, low=False):
     ey, ez = s["eye"]; r = s["r"]; n, m = (7, 4) if low else (12, 7)
     for x in (1, -1):
         hit = tree.ray_cast(V((x, ey, ez)), V((-x, 0, 0)), 2)[0] or V((x * .05, ey, ez)); d = V((x, -.34, .10)).normalized(); c = hit - d * r * .30
-        ball(c, r, (1, 1, 1), n, m, .80, d); ball(c + d * r * .36, r * .66, (.06, .07, .10), n, m, .74, d); ball(c + d * r * .80 + V((0, -r * .10, r * .26)), r * .20, (1, 1, 1), 6, 4, .6, d)
+        ball(c, r, (1, 1, 1), n, m, .80, d); ball(c + d * r * .34, r * .74, (.06, .07, .10), n, m, .74, d); ball(c + d * r * .80 + V((0, -r * .10, r * .26)), r * .20, (1, 1, 1), 6, 4, .6, d)
     if s.get("flat"):   # whiskers
         for x in (1, -1):
             for k, (up, out, back) in enumerate(((.020, .13, .13), (-.012, .16, .05), (-.040, .09, .12))):

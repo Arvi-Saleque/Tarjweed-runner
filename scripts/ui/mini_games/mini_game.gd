@@ -21,6 +21,8 @@ extends Control
 ## and, instead of its own end card, emits finished(result) and closes.
 
 signal closed
+## The red cross in a mission: all the way home.
+signal home_requested
 signal finished(result: Dictionary)
 
 const Mastery = preload("res://scripts/learning/mastery.gd")
@@ -30,7 +32,8 @@ const VoiceLinesScript = preload("res://scripts/learning/voice_lines.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
-const SoftUIScript = preload("res://scripts/ui/premium/soft_ui.gd")
+const Kit = preload("res://scripts/ui/kit/kit.gd")
+const GameFrame = preload("res://scripts/learning/premium/game_frame.gd")
 const BASE_SIZE := Vector2(1600.0, 900.0)
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 const COL_DARK_GREEN := Color("1E5128")
@@ -43,6 +46,15 @@ const COL_SOFT := Color("5F604F")
 const LOOK_ALIKE_CHANCE: float = 0.5
 
 var game_title: String = ""
+## The mission this game belongs to: its name, its steps and which one this is.
+var frame_title: String = ""
+var frame_steps: Array[String] = []
+var frame_step: String = ""
+## How far the screen reaches beyond the board of 1600x900 on each side (board units).
+var spare: Vector2 = Vector2.ZERO
+var _edge_left: Control
+var _edge_right: Control
+var _edge_top: Control
 var rounds_total: int = 8
 ## Mission use: the letters to play (empty = the stages reached).
 var pool_override: Array[String] = []
@@ -83,7 +95,6 @@ var _slips: int = 0
 var _round_missed: bool = false
 var _round_locked: bool = false
 var _current: Dictionary = {}   # {"correct": id, "choices": [ids]}
-var _progress_label: Label
 var _again: Button
 ## Text grows on small screens (a 960x540 phone shows the board at 0.6x,
 ## so a 26 px label would read as 16 px): 1.0 on big screens, up to 1.35.
@@ -102,7 +113,6 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.size = BASE_SIZE
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.clip_contents = true
 	add_child(_root)
 
 	_build_scene()
@@ -112,7 +122,7 @@ func _ready() -> void:
 	_doel.set_script(DoelHelperScript)
 	_root.add_child(_doel)
 	_doel.connect("help_requested", _give_hint)
-	_doel.set("avoid_source", _avoid_rects)
+	_doel.set("avoid_source", _word_rects)
 	if not intro_line.is_empty():
 		_doel.call("say", intro_line)
 	# The first time a child meets this game: the hand shows the move at once.
@@ -132,6 +142,13 @@ func _layout() -> void:
 	var scale_value := minf(viewport_size.x / BASE_SIZE.x, viewport_size.y / BASE_SIZE.y)
 	_root.scale = Vector2(scale_value, scale_value)
 	_root.position = (viewport_size - BASE_SIZE * scale_value) * 0.5
+	spare = _root.position / maxf(scale_value, 0.01)
+	_edge_left.position = -spare
+	_edge_right.position = Vector2(spare.x, -spare.y)
+	_edge_top.position.y = -spare.y
+	for child in _root.get_children():
+		if child.has_method("fill_board"):
+			child.call("fill_board", spare)
 	var boost := clampf(0.8 / maxf(scale_value, 0.01), 1.0, 1.35)
 	if absf(boost - text_boost) > 0.01:
 		text_boost = boost
@@ -141,10 +158,7 @@ func _layout() -> void:
 ## Small screens: the header, Doel's words and help grow a little.
 func _apply_text_boost() -> void:
 	if _again:
-		_again.set("base_scale", minf(text_boost, 1.2))
-		_again.scale = Vector2.ONE * minf(text_boost, 1.2)
-	if _progress_label:
-		_progress_label.add_theme_font_size_override("font_size", int(30.0 * text_boost))
+		_again.scale = Vector2.ONE * _pill_size() * minf(text_boost, 1.1)
 	if _doel:
 		_doel.call("set_text_boost", text_boost)
 
@@ -208,6 +222,8 @@ func _answer(letter_id: String) -> bool:
 			_count(correct_id, false)
 		_round_misses += 1
 		_doel.call("set_mood", "think", 1.4)
+		if _child3d and _scene3d:
+			_scene3d.call("act", _child3d, "Think", 1.6)
 		# Slow down: a short pause, then the right sound again.
 		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.8)
 		get_tree().create_timer(0.7).timeout.connect(_say_again_after_miss.bind(_round))
@@ -278,7 +294,8 @@ static func bird_rect(spot: Vector2) -> Rect2:
 
 
 func _avoid_rects() -> Array[Rect2]:
-	var out: Array[Rect2] = []
+	# (The ribbon, the steps and the pill are always kept clear.)
+	var out: Array[Rect2] = [Rect2(420, 0, 760, _again.position.y + _again.size.y + 8.0 if _again else 120.0)]
 	for control in _avoid_controls():
 		if control != null and is_instance_valid(control) and control.visible:
 			var gr := control.get_global_rect()
@@ -287,8 +304,22 @@ func _avoid_rects() -> Array[Rect2]:
 	return out
 
 
+## The same for Doel's words, which may have more to keep off than her perch.
+func _word_rects() -> Array[Rect2]:
+	return _avoid_rects()
+
+
 func _avoid_controls() -> Array[Control]:
-	return []
+	var out: Array[Control] = []
+	for list: String in ["_boards", "_pieces", "_cards"]:
+		if get(list) is Array:
+			for one: Variant in get(list):
+				if is_instance_valid(one) and one is Control:
+					out.append(one)
+	for one: String in ["_frame", "_canvas"]:
+		if get(one) is Control:
+			out.append(get(one))
+	return out
 
 
 func _to_board(global_pos: Vector2) -> Vector2:
@@ -323,11 +354,24 @@ func _give_hint() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _doel3d and _doel:
+		# One Doel: she sits in the place until she flies out to point at an answer.
+		var out: bool = bool(_doel.get("_pointing"))
+		_doel3d.visible = not out
+		_doel.set("show_bird", out)
+		_doel3d.call("set_talking", VoiceLinesScript.is_playing())
+	if not _along.is_empty():
+		_tick_along()
 	if assessment or _round_locked or _help_offered or _current.is_empty() or _end_panel != null:
 		return
 	if _clock - _round_started > AgePreset.hint_seconds():
 		_help_offered = true
 		_doel.call("offer_help")
+
+
+## The beads on the pill that are gold already.
+func rounds_played() -> int:
+	return _round - 1
 
 
 ## The round's animation is over: next round, or the end card.
@@ -357,7 +401,6 @@ func _next_round() -> void:
 	if _doel:
 		_doel.call("go_home")
 		_doel.call("hide_help")
-	_progress_label.text = "%s / %s" % [_bn(_round), _bn(rounds_total)]
 	_current = _make_question(_choice_count())
 	_start_round(_current)
 	# Doel stays on top of the round's things (so it can point at them).
@@ -459,80 +502,70 @@ func _finish() -> void:
 # =============================================================================
 
 func _build_header() -> void:
-	var back := KidUI.make_close_button()
-	back.position = Vector2(1494, 24)
+	_edge_top = _edge("Top")
+	_edge_left = _edge("Left")
+	_edge_right = _edge("Right")
+	_edge_top.add_child(GameFrame.ribbon(frame_title if not frame_title.is_empty() else game_title))
+	if not frame_steps.is_empty():
+		var steps := GameFrame.steps_row()
+		_edge_top.add_child(steps)
+		GameFrame.fill_steps(steps, frame_steps, frame_step)
+	var back: Button = Kit.RoundButton.new().setup("cream", 100.0, "s_leave", 0.72)
+	back.name = "Back"
+	back.position = Vector2(22, 18)
 	back.pressed.connect(_close)
-	_root.add_child(back)
+	_edge_left.add_child(back)
+	var home: Button = Kit.RoundButton.new().setup("red", 100.0, "s_cross", 0.72)
+	home.name = "Close"
+	home.position = Vector2(1478, 18)
+	home.pressed.connect(_go_home)
+	_edge_right.add_child(home)
 
-	# The game's name on a small soft pill (Doel says it aloud too).
-	var title_panel := PanelContainer.new()
-	title_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var title_style := make_style(Color(1, 1, 1, 0.9), Color(0, 0, 0, 0), 0, 34)
-	title_style.content_margin_left = 34
-	title_style.content_margin_right = 34
-	title_style.content_margin_top = 4
-	title_style.content_margin_bottom = 6
-	title_style.shadow_color = Color(0, 0, 0, 0.14)
-	title_style.shadow_size = 10
-	title_style.shadow_offset = Vector2(0, 4)
-	title_panel.add_theme_stylebox_override("panel", title_style)
-	_root.add_child(title_panel)
-	title_panel.add_child(make_bangla_label(game_title, 34, Color("1E3A2A")))
-	title_panel.position = Vector2(620, 26)
-	var center_title := func() -> void: title_panel.position.x = 800.0 - title_panel.size.x * 0.5
-	title_panel.resized.connect(center_title)
-	center_title.call_deferred()
-
-	# Rounds as little dots under the name (filled as they are played).
-	var dots := RoundDots.new()
-	dots.owner_game = self
-	dots.position = Vector2(600, 96)
-	dots.size = Vector2(400, 34)
-	_root.add_child(dots)
-	_progress_label = make_bangla_label("", 30, COL_DARK_GREEN)
-	_progress_label.visible = false
-	_root.add_child(_progress_label)
-
-	# Hear it again: a round ear-and-sound button (no words to read).
-	var again: Button = SoftUIScript.OrbButton.new().setup("sound_on", Color("2E86C1"), 108.0)
-	again.name = "Again"
-	_again = again
-	again.position = Vector2(30, 20)
-	again.pressed.connect(func() -> void:
+	# What to do, and hear it again.
+	_again = GameFrame.TaskPill.new().setup(str(GameFrame.TASKS.get(activity_id, game_title)), self)
+	_again.name = "Again"
+	_again.position = _pill_place(_again.size)
+	_again.pressed.connect(func() -> void:
 		VoiceLinesScript.stop()
 		_say_current())
-	_root.add_child(again)
+	_again.scale = Vector2.ONE * _pill_size()
+	(_root if _pill_hangs() else _edge_top).add_child(_again)
 
 	_name_hint = make_bangla_label("", 40, COL_DARK_GREEN)
-	_name_hint.position = Vector2(600, 130)
+	_name_hint.position = Vector2(600, 306)
 	_name_hint.size = Vector2(400, 60)
 	_name_hint.add_theme_stylebox_override("normal", make_style(Color(1, 0.98, 0.9, 0.9), Color(0, 0, 0, 0), 0, 20))
 	_name_hint.visible = false
 	_root.add_child(_name_hint)
 
 
-## The rounds of a game as a row of small round dots.
-class RoundDots extends Control:
-	var owner_game: Object
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _process(_d: float) -> void:
-		queue_redraw()
-	func _draw() -> void:
-		if owner_game == null:
-			return
-		var total := maxi(1, int(owner_game.get("rounds_total")))
-		var done := clampi(int(owner_game.get("_round")) - 1, 0, total)
-		var gap := minf(34.0, 380.0 / float(total))
-		var x0 := size.x * 0.5 - gap * float(total - 1) * 0.5
-		for i in total:
-			var c := Vector2(x0 + gap * float(i), size.y * 0.5)
-			draw_circle(c + Vector2(0, 2), 10.0, Color(0, 0, 0, 0.15))
-			draw_circle(c, 10.0, Color.WHITE)
-			if i < done:
-				draw_circle(c, 7.0, Color("F2B84B"))
-			elif i == done:
-				draw_circle(c, 7.0, Color("2FA35A"))
+## Other words on the pill (a game with two kinds of questions).
+func _retask(text: String) -> void:
+	if _again:
+		_again.call("say", text)
+
+
+## One side of the screen: what stands there goes out with it on wide and tall screens.
+func _edge(edge_name: String) -> Control:
+	var edge := Control.new()
+	edge.name = edge_name
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(edge)
+	return edge
+
+
+func _pill_size() -> float:
+	return 1.0
+
+
+## The pill hangs on something of the game (a sign) and does not go up with the ribbon.
+func _pill_hangs() -> bool:
+	return false
+
+
+## Under the steps, in the middle; without steps it moves up.
+func _pill_place(box: Vector2) -> Vector2:
+	return Vector2(800.0 - box.x * 0.5, 208.0 if not frame_steps.is_empty() else 134.0)
 
 
 func _show_end_panel(stars: int) -> void:
@@ -601,12 +634,22 @@ func _restart() -> void:
 
 
 func _close() -> void:
+	_leave(closed)
+
+
+## Home from a mission; where nobody listens to that, simply back.
+func _go_home() -> void:
+	_leave(home_requested if not home_requested.get_connections().is_empty() else closed)
+
+
+func _leave(where: Signal) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	VoiceLinesScript.stop()
+	ListenManager.hush_letter()
 	# Counts from an unfinished game still help the garden and the report.
 	ListenManager.record_letter_results(_results)
 	_results = {}
-	closed.emit()
+	where.emit()
 	queue_free()
 
 
@@ -620,6 +663,102 @@ func _unhandled_input(event: InputEvent) -> void:
 # Helpers (also used by the games)
 # =============================================================================
 
+## The game's place in 3D behind everything (see StagePresets): [stage, place].
+func _place_stage(kind: String) -> Array:
+	var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
+	stage.size = BASE_SIZE
+	_root.add_child(stage)
+	_root.move_child(stage, 0)
+	_scene3d = stage
+	return [stage, load("res://scripts/learning/stage/stage_presets.gd").build(stage, kind)]
+
+
+## Doel in the place, at the lower left, instead of the drawn one.
+func _seat_doel(stage: Control, at: Vector2 = Vector2(120, 720), size: float = 3.4) -> Node3D:
+	_doel3d = stage.call("add_doel", stage.call("ground_point", at, 0.05), size, -0.7)
+	_doel.call("set_home", at + Vector2(0, 40))
+	return _doel3d
+
+
+## A wooden board of the village kit that stands so that its writing side fills
+## just this part of the board: "letter_board" (cream) or "board_stand" (green).
+func _stand_board(stage: Control, kind: String, side: Rect2, metres: float = 5.0) -> Node3D:
+	var model: Array = {"letter_board": [Vector2(0.98, 0.76), Vector3(0.0, 1.10, 0.06)], "board_stand": [Vector2(1.88, 0.95), Vector3(0.0, 1.22, 0.05)]}[kind]
+	var k := float(stage.call("metres_of", 1.0, metres))
+	var scale := Vector3(side.size.x * k / (model[0] as Vector2).x, side.size.y * k / (model[0] as Vector2).y, 1.0)
+	scale.z = minf(scale.x, scale.y)
+	var node := stage.call("add_village", kind, Vector3.ZERO, 1.0, 0.0) as MeshInstance3D
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var turn := Basis(stage.camera.global_basis.x, stage.camera.global_basis.y, stage.camera.global_basis.z) * Basis.from_scale(scale)
+	node.transform = Transform3D(turn, (stage.call("before", side.get_center(), metres) as Vector3) - turn * (model[1] as Vector3))
+	node.set_meta("moves", true)
+	return node
+
+
+var _doel3d: Node3D
+var _child3d: Node3D       # the hero looking on, where a game has no part for it
+
+
+## The child's own hero stands at the right and shares the game.
+func _stand_child(here: Array, at: Vector2 = Vector2(1478, 822), size: float = 1.25) -> void:
+	_child3d = (here[1] as Node3D).call("add_hero", (here[0] as Control).call("ground_point", at), -0.55, size)
+
+
+## Joy over a right answer: small golden stars from there, the hero claps, Doel beats her wings.
+func _joy_at(at: Vector2) -> void:
+	for k in 12:
+		var star := Kit.pic("star", Vector2(38, 38), at - Vector2(19, 19))
+		star.pivot_offset = Vector2(19, 19)
+		star.scale = Vector2.ONE * 0.3
+		_root.add_child(star)
+		var a := TAU * (float(k) + randf() * 0.6) / 12.0
+		var way := Vector2(cos(a), sin(a) * 0.8 - 0.35) * randf_range(130.0, 230.0)
+		var fly := star.create_tween().set_parallel(true)
+		fly.tween_property(star, "position", star.position + way, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		fly.tween_property(star, "scale", Vector2.ONE * randf_range(0.7, 1.15), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		fly.tween_property(star, "rotation", randf_range(-2.4, 2.4), 0.95)
+		fly.tween_property(star, "modulate:a", 0.0, 0.35).set_delay(0.62)
+		fly.chain().tween_callback(star.queue_free)
+	if _child3d and _scene3d:
+		_scene3d.call("act", _child3d, "Celebrate", 1.5)
+	if _doel3d and _scene3d:
+		_scene3d.call("act", _doel3d, "WingCelebrate", 1.0)
+
+
+var _along: Array = []   # [button, model, metres before the camera, size, where on the button, turn]
+
+
+## A 3D model that goes wherever a button goes (a firefly with its letter), as large
+## as `wide` of its own metres are `px` on the board; it is gone with the button.
+func _bring_along(button: Control, model: Node3D, metres: float, px: float, at: Vector2, turn: Basis = Basis.IDENTITY) -> void:
+	_along.append([button, model, metres, px, at, turn])
+	_tick_along()
+
+
+func _tick_along() -> void:
+	for i in range(_along.size() - 1, -1, -1):
+		var one: Array = _along[i]
+		if not is_instance_valid(one[0]) or (one[0] as Node).is_queued_for_deletion():
+			if is_instance_valid(one[1]):
+				(one[1] as Node).queue_free()
+			_along.remove_at(i)
+			continue
+		var button := one[0] as Control
+		var model := one[1] as Node3D
+		var at := button.position + button.pivot_offset + ((one[4] as Vector2) - button.pivot_offset).rotated(button.rotation) * button.scale
+		model.visible = button.visible and button.modulate.a > 0.12
+		model.transform = Transform3D(_scene3d.camera.global_basis * Basis(Vector3.BACK, -button.rotation) * (one[5] as Basis) * Basis.from_scale(Vector3.ONE * maxf(0.001, float(_scene3d.call("metres_of", float(one[3]), float(one[2]))) * button.scale.x)), _scene3d.call("before", at, one[2]))
+
+
+## The whole picture lies so many pixels lower: room for what stands at the top.
+static func lowered(view: Array, px: float) -> Array:
+	var from: Vector3 = view[0]
+	var way := (view[1] as Vector3) - from
+	return [from, from + way.rotated(way.cross(Vector3.UP).normalized(), atan(px * tan(deg_to_rad(float(view[2])) * 0.5) / 450.0)), view[2]]
+
+
+var _scene3d: Control
+
 func make_arabic_label(text: String, size: int, color: Color = COL_DARK_GREEN) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -631,6 +770,30 @@ func make_arabic_label(text: String, size: int, color: Color = COL_DARK_GREEN) -
 		label.add_theme_font_override("font", UITheme.font_arabic)
 	label.add_theme_font_size_override("font_size", fit_arabic_size(text, size))
 	label.add_theme_color_override("font_color", color)
+	return label
+
+
+const LessonCard = preload("res://scripts/learning/premium/lesson_card.gd")
+
+
+## A letter as large as its room allows, measured by its ink with all its marks,
+## and with the ink in the middle of `spot` (a font's line is much taller).
+func make_letter(text: String, spot: Vector2, room: Vector2, color: Color = Kit.INK) -> Label:
+	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
+	var ink := LessonCard.ink_of(font, text, 100)
+	# (Alif beside kaf keeps its measure. Steps of six: a font keeps a picture of every size.)
+	var big := clampf(100.0 * minf(room.x / maxf(1.0, ink.size.x), room.y / maxf(1.0, ink.size.y)), 24.0, room.y * 1.12)
+	big = maxf(24.0, floorf(big / 6.0) * 6.0)
+	var label := Label.new()
+	label.name = "Letter"
+	label.text = text
+	label.text_direction = Control.TEXT_DIRECTION_RTL
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", font)
+	label.add_theme_font_size_override("font_size", int(big))
+	label.add_theme_color_override("font_color", color)
+	label.position = spot - ink.get_center() * big / 100.0
+	label.set_meta("ink", Rect2(spot - ink.size * big / 200.0, ink.size * big / 100.0))
 	return label
 
 

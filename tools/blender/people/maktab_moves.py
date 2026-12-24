@@ -104,7 +104,11 @@ def clips(m):
 
     def hand(t):   # the finger on the letter, then the open hand to the class, twice
         g = _s(.0, 1, .5 - .5 * math.cos(TAU * 2 * t)); a = B + V((-.05, .06, .05)) * k; b = V((-.20, y0 / k - .30, .47)) * k; return a.lerp(b, g), V((.1, -1, -.4)).lerp(V((-.25, -1, .55)), g)
-    c["maktab_teach"] = make(120, teach, lambda t: {"l": rest_l, "r": hand(t)}); return c
+    c["maktab_teach"] = make(120, teach, lambda t: {"l": rest_l, "r": hand(t)})
+
+    def show(t):   # the open left hand holds towards the letter cards; he looks there and says it
+        return {"spine_01": (4, 0, 0), "spine_02": (1.5 + 1.2 * sin(2 * t), 0, 3), "neck_01": (-2, 0, 0), "Head": (-5 + 2 * sin(2 * t), 0, 6 * sin(t) - 6), "talk": .8 * max(0, math.sin(TAU * 6 * t)) * (.08 < t < .62)}
+    c["maktab_show"] = make(75, show, lambda t: {"l": (V((.300 + .012 * sin(t), y0 / k - .215, .520 + .018 * sin(2 * t))) * k, V((.80, -.40, .48))), "r": (B + V((-.115, .075, -.005)) * k, V((.45, -.75, -.25)))}); return c
 
 
 def _s(a, b, x): x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x)

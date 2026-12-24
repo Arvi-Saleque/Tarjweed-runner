@@ -161,6 +161,8 @@ func _part_general() -> void:
 	_root_of = hub.get("_root") as Control
 	var gate: Control = (hub.get("_badges") as Dictionary)["road"]
 	await tap(gate.position + Vector2(59, 59))
+	await _seconds(2.0)
+	hub.get_node("Worlds").call("_on_go")
 	await _seconds(1.2)
 	VoiceLines.stop()
 	var map := hub.get_node_or_null("JourneyMap") as Control

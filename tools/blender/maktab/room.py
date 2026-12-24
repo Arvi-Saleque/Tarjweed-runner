@@ -1,6 +1,6 @@
 """The maktab: one room, one mesh, one picture (T_Maktab.png) and one light map, drawn at once.
 
-  blender -b --python tools/blender/maktab/room.py -- [export] [light] [spp=600] [render=<folder>]
+  blender -b --python tools/blender/maktab/room.py -- [lesson] [export] [light] [spp=600] [render=<folder>]
 
 Built with the village workshop (village/kit.py). The furniture comes from downloaded models (PROPS,
 credited in CREDITS.md); Cycles then works out how the morning sun falls through the windows and
@@ -28,6 +28,9 @@ WINDOWS = dict(back=(-6.0, 6.0), side=(4.7, 1.3, -2.1, -5.5)); SILL, WIN_W, WIN_
 # Who sits where: (x, y, turn in degrees: 0 looks at the camera, size). The same places stand in scripts/learning/stage/maktab_stage.gd.
 SIZE = 1.7
 SEATS = {"imam": (5.5, 4.4, -24, 1.36), "left_a": (-6.7, 4.5, 72, 1), "left_b": (-6.9, 2.4, 80, 1), "right_a": (7.9, 2.5, -78, 1), "right_b": (3.9, 1.9, -58, 1), "hero": (6.5, -.2, -36, 1)}
+LESSON = "lesson" in sys.argv   # the hall as a mission begins: only the imam and the child, near, on both sides of the letter cards
+if LESSON: SEATS = {"imam": (-3.85, -2.7, 40, 1.36), "hero": (4.15, -2.8, -40, 1.22)}
+NAME = "maktab_lesson" if LESSON else "maktab_room"
 AHEAD, HIGH = .335, .165       # the open book: in front of the hips, over the carpet (times SIZE)
 
 
@@ -202,7 +205,7 @@ def curtains(m, side, x):
 
 
 def room():
-    m = Room("maktab_room")
+    m = Room(NAME)
     # floor, carpets
     for k, (x0, y0, x1, y1) in enumerate(((-W, 5.5, W, BACK), (-W, FRONT, -8.7, 5.5), (-5.4, FRONT, -5.0, 5.5), (5.0, FRONT, 5.4, 5.5), (8.7, FRONT, W, 5.5))): flat(m, x0, y0, x1, y1, .0006 * (k > 0), "wood", FLOOR, 5.0, .80)   # only where no carpet lies
     m.fine(0, 1.2); s = len(m.f)
@@ -238,7 +241,9 @@ def room():
         if n not in ("imam",): px, py, _, _ = SEATS[n]; cushion(m, px, py, .035, 1.22, a, {"l": TEAL, "r": CORAL, "h": GOLD}[n[0]], WHITE, .10)
     for side in SIDES:
         for x in loops(side)[:2 if side == "left" else 9]: curtains(m, side, x)
-    perch(m, -6.55, -1.2, .05)   # Doel's place: never on a book
+    if not LESSON: perch(m, -6.55, -1.2, .05)   # Doel's place: never on a book (a lesson has her on the carpet)
+    else:
+        for x in (-7.1, 7.1): m.prop("GJ3Bm5FDE4", (x, -.2, .04), 1.9, x, lambda c, q: (.82, .45, .30) if q[2] < .42 and c[1] < c[0] else (.30 + .16 * q[2], .60 + .10 * q[2], .30))
     # brass lanterns between the beams
     for x in (-4.15, 4.15): lantern(m, x, BACK - .75, H - 1.25, 1.0)
     return m
@@ -347,7 +352,7 @@ def bake(ob, spp, size=2048):
     old = t.nodes["Image Texture"]; u0 = t.nodes.new("ShaderNodeUVMap"); u0.uv_map = "UVMap"; t.links.new(u0.outputs[0], old.inputs[0])
     for o in bpy.context.scene.objects: o.select_set(o == ob)
     bpy.context.view_layer.objects.active = ob; ob.data.uv_layers.active = ob.data.uv_layers["Light"]; ob.data.uv_layers["Light"].active_render = False; sc.render.bake.use_pass_direct = sc.render.bake.use_pass_indirect = True; sc.render.bake.use_pass_color = False; sc.render.bake.margin = 3; bpy.ops.object.bake(type='DIFFUSE', uv_layer="Light")
-    a = np.array(im.pixels[:], np.float32).reshape(size, size, 4)[..., :3]; np.save(os.path.join(WORK, "light.npy"), a); t.nodes.remove(n)   # light.py makes the picture of it
+    a = np.array(im.pixels[:], np.float32).reshape(size, size, 4)[..., :3]; np.save(os.path.join(WORK, "light_lesson.npy" if LESSON else "light.npy"), a); t.nodes.remove(n)   # light.py makes the picture of it
 
 
 def export(ob):
@@ -365,13 +370,13 @@ def look(folder, name, at, to, lens_deg, spp=96, wide=(1600, 900)):
 
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]; spp = int(next((a[4:] for a in args if a.startswith("spp=")), 600)); folder = next((a[7:] for a in args if a.startswith("render=")), None); os.makedirs(WORK, exist_ok=True); K.reset()
-    if "export" in args:
+    if "export" in args and not LESSON:
         for part in (fan, page, beams): f = part().object(); print("PART", f.name, len(f.data.polygons)); f.data.uv_layers.new(name="Light"); export(f); bpy.data.objects.remove(f, do_unlink=True)
     r = room(); ob = r.object(); print("ROOM", len(ob.data.polygons), "tris", len(ob.data.vertices), "verts", flush=True); unwrap(ob); sunlight()
     if "light" in args: bake(ob, spp)
     if folder:
         for name, at, to, lens in (("front", (0, -9.6, 4.4), (0, 3.0, 3.6), 52), ("window_side", (5.6, -5.2, 3.6), (-7.5, 3.6, 2.6), 50), ("reading_corner", (1.2, -1.6, 2.6), (7.6, 5.0, 1.5), 48), ("board", (-4.6, -1.0, 3.4), (1.6, 7.0, 3.1), 50)): look(folder, name, at, to, lens, 160)
-    if "export" in args: export(ob); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, "maktab_room.blend"), compress=True)
+    if "export" in args: export(ob); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, NAME + ".blend"), compress=True)
 
 
 main()

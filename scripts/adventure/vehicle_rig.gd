@@ -95,11 +95,29 @@ func setup(player: Node3D, player_model: Node3D, preview_info: Dictionary = {}) 
 		_seat_hero(player_model)
 	if mode == AdventureMode.BOAT:
 		_build_wake()
+	_dust_behind_wheels.call_deferred()
 	if _player:
 		var shadow := _player.get_node_or_null("RunnerShadow") as Node3D
 		if shadow:
 			shadow.visible = mode != AdventureMode.BOAT
 			shadow.scale = Vector3(2.4, 1.0, 3.6) if mode == AdventureMode.CAR else Vector3(1.3, 1.0, 2.6)
+
+
+## The runner's dust now rises behind the wheels; none on water or on the paved road.
+func _dust_behind_wheels() -> void:
+	var dust := _player.get_node_or_null("MovementDust") as CPUParticles3D if _player else null
+	if dust == null:
+		return
+	if mode == AdventureMode.BOAT or AdventureMode.paved_road():
+		dust.process_mode = Node.PROCESS_MODE_DISABLED
+		dust.emitting = false
+		return
+	var car := mode == AdventureMode.CAR
+	dust.amount = 8 if GraphicsSettings.get_level() == "low" else (18 if car else 10)
+	dust.position = Vector3(0.0, 0.08, 1.15 if car else 0.75)
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(0.62 if car else 0.06, 0.02, 0.10)
+	dust.scale_amount_max = 2.0 if car else 1.4
 
 
 ## Moves the hero's model into the seat and bends it into the riding pose.

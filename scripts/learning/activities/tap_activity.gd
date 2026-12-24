@@ -87,8 +87,9 @@ func _letter_spot() -> Vector2:
 	return _item_size() * 0.5
 
 
-func _letter_size() -> int:
-	return 84
+## The room a letter may fill on a thing, marks and all.
+func _letter_room() -> Vector2:
+	return _item_size() * Vector2(0.60, 0.56)
 
 
 func _on_right(index: int) -> void:
@@ -148,11 +149,7 @@ func _start_round(question: Dictionary) -> void:
 		art.size = _item_size()
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		item.add_child(art)
-		var label := make_arabic_label(letter_text(str(choices[i])), _letter_size(), COL_DARK_GREEN)
-		label.size = Vector2(160, 140)
-		label.position = _letter_spot() - label.size * 0.5
-		label.name = "Letter"
-		item.add_child(label)
+		item.add_child(make_letter(letter_text(str(choices[i])), _letter_spot(), _letter_room()))
 		item.pressed.connect(_on_item_pressed.bind(i))
 		if drag_target.has_area():
 			item.gui_input.connect(_on_item_gui.bind(i))

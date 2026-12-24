@@ -73,7 +73,6 @@ func _ready() -> void:
 
 func _setup_stage() -> void:
 	place = TreasureStage.build(stage)
-	_held_top = 238.0   # below the map
 	_hero = place.call("add_hero", _hero_home(3), 0.5, HERO_SIZE)
 	_reach = Node3D.new()
 	stage.world.add_child(_reach)
@@ -109,12 +108,12 @@ func _build_scene() -> void:
 	_root.add_child(once)
 	var picture := TextureRect.new()
 	picture.texture = once.get_texture()
-	picture.position = Vector2(470, 106)
+	picture.position = Vector2(470, 764)
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(picture)
 	_map = MapPanel.new()
 	_map.owner_game = self
-	_map.position = Vector2(470, 112)
+	_map.position = Vector2(470, 770)
 	_map.size = Vector2(660, 120)
 	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_map)
