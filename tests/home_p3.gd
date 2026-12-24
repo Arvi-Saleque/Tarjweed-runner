@@ -279,6 +279,13 @@ func _back() -> void:
 		var opened := _hub.has_node(str(page[1]))
 		_back_key()
 		await _wait(0.6)
+		if page[1] == "JourneyMap":
+			# From a World's map Back goes to the islands first.
+			_check("Back on the map: the islands", _hub.has_node("Worlds"))
+			await _wait(0.4)
+			_back_key()
+			await _wait(0.8)
+			_check("Back on the islands: home", not _hub.has_node("Worlds"))
 		_check("Back closes %s only" % page[1], opened and not _hub.has_node(str(page[1])) and not _hub.has_node("ExitPopup"))
 	# Settings lie over the grown-ups' corner: one Back, one page.
 	_hub.call("_open_settings")

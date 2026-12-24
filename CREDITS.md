@@ -7,6 +7,11 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## P3 scene 04, the mission maps (art/p3-map)
+
+No outside files. The ground and the water of the seven maps are our own (`tools/blender/nature/map_plan.py`, `map_land.py`);
+houses, people, animals, boats, the train and the plants were already in the game.
+
 ## P3 scene 03, শেখার জগৎ (art/p3-worlds)
 
 No outside files. The seven islands, the library, the lighthouse, the tea hill, the waterfall and the windmill are our own

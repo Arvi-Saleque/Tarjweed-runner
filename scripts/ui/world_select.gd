@@ -22,6 +22,9 @@ const PANEL := Rect2(330, 728, 940, 156)
 const BAR := 400.0
 const GO := Vector2(322, 112)
 
+## The World to show first ("" = the one the child is in): back from its map.
+var first_world: String = ""
+
 var _root: Control
 var _stage: Control
 var _isles: Node
@@ -38,6 +41,7 @@ var _fill: NinePatchRect
 var _go: Button
 var _chosen: int = -1
 var _leaving: bool = false
+var _flight: Tween
 
 
 func _ready() -> void:
@@ -56,7 +60,7 @@ func _ready() -> void:
 	_fit()
 	for i in _numbers.size():
 		_isles.set_state(i, state_of(i))
-	_choose(Curriculum.MISSION_WORLDS.find(Journey.current_world()), true)
+	_choose(maxi(0, Curriculum.MISSION_WORLDS.find(first_world if not first_world.is_empty() else Journey.current_world())), true)
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.2)
 
@@ -296,9 +300,28 @@ func _on_go() -> void:
 		_hint.scale = Vector2.ONE * 1.12
 		_hint.create_tween().tween_property(_hint, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		return
+	# The eye flies to the island, then its map opens; a tap skips the flight.
 	_leaving = true
-	world_requested.emit(id)
+	AudioManager.play_ui_sound(AudioManager.ui_sparkle)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.create_tween().tween_property(_root, "modulate:a", 0.0, 0.22)
+	_flight = _isles.fly_in(_chosen, 0.85)
+	_flight.finished.connect(_arrive)
+
+
+func _arrive() -> void:
+	if _flight == null:
+		return
+	_flight.kill()
+	_flight = null
+	world_requested.emit(Curriculum.MISSION_WORLDS[_chosen])
 	_end()
+
+
+func _input(event: InputEvent) -> void:
+	if _flight and (event is InputEventMouseButton or event.is_action("ui_cancel")) and event.is_pressed():
+		get_viewport().set_input_as_handled()
+		_arrive()
 
 
 func _leave() -> void:

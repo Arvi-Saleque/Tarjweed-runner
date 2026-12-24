@@ -614,8 +614,13 @@ func _check_cover() -> void:
 	var joined: Array = (stage.get("world") as Node3D).find_children("Joined*", "MeshInstance3D", false, false)
 	_check("cover: still scenery is joined, the hero is not", joined.size() >= 2 and joined.size() <= 8 and is_instance_valid((hub.get("_village") as Node).get("hero")), "joined=%d" % joined.size())
 	hub.call("_open_map", false)
-	await _seconds(0.6)
 	var map: Control = hub.get_node("JourneyMap")
+	# (On a busy computer the first opening takes longer.)
+	for i in 30:
+		await _seconds(0.1)
+		if map.modulate.a >= 0.999 and i > 4:
+			break
+	await _seconds(0.1)
 	_check("cover: under the map the village stands still", not buttons.visible and view.render_target_update_mode == SubViewport.UPDATE_DISABLED and map.visible)
 	var mission: Control = hub.call("_open_mission", Curriculum.MISSIONS[1])
 	await _seconds(0.6)

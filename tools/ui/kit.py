@@ -188,6 +188,27 @@ D = disc(W, 74)
 for name, color in [("green", GREEN), ("purple", PURPLE), ("blue", BLUE), ("coral", CORAL), ("red", RED)]:
     P["disc_" + name] = framed(D, 7.5, lambda m, c=color: gloss(m, c, 15), 8)
 P["disc_cream"] = framed(D, 7.5, lambda m: matte(m, CREAM, 12), 8)
+P["disc_gold"] = framed(D, 7.5, lambda m: gloss(m, "FFC21F", 15, 0.42), 8)
+
+
+def stone(m):
+    """Weathered grey stone with a few cracks, for what is still locked."""
+    body = matte(m, "B9B7AE", 13, 0.42)
+    h, w = m.shape
+    rnd = np.random.default_rng(5)
+    spots = blur(rnd.random((h, w)), 5 * K)
+    spots = (spots - spots.min()) / (spots.max() - spots.min())
+    body[..., :3] *= (0.90 + 0.18 * spots)[..., None]
+    img = Image.new("L", (w, h))
+    pen = ImageDraw.Draw(img)
+    for way in ([(40, 50), (55, 62), (52, 78), (63, 88)], [(55, 62), (70, 58)], [(136, 96), (122, 104), (124, 120), (112, 128)], [(122, 104), (110, 98)], [(112, 34), (108, 46), (118, 54)]):
+        pen.line([(x * K, y * K) for x, y in way], fill=255, width=round(1.7 * K))
+    crack = blur(np.asarray(img) / 255.0, 0.35 * K) * m
+    return over(body, fade(layer(down(crack, 1.2), np.ones(3)), 0.45), fade(layer(crack, rgb("6E6A62")), 0.60))
+
+
+P["disc_stone"] = framed(D, 6.0, stone, 8)
+P["disc_stone"][..., :3] = (P["disc_stone"][..., :3] @ np.array([0.30, 0.59, 0.11]))[..., None] * np.array([1.0, 0.985, 0.94])   # no gold on what is locked
 P["disc_lip"] = lip(D, 7)
 ring = D - grow(D, -9.5)
 P["ring"] = over(fade(shadow(ring, 2, 3, 0.5), grow(D, -9)), gold(ring, 5.5))
