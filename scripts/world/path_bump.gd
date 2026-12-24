@@ -24,12 +24,12 @@ const LOG := "log"
 const FLOAT_BASKET := "float_basket"
 const WATER_KINDS: Array[String] = [LOG, FLOAT_BASKET]
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const HALF_WIDTH: float = 0.85
 const HALF_DEPTH: float = 0.55
 ## A jump this high (runner's feet) clears the bump.
 const CLEAR_HEIGHT: float = 0.45
 
-static var _meshes: Dictionary = {}
 static var _materials: Dictionary = {}
 
 var kind: String = HAY
@@ -37,178 +37,19 @@ var _done: bool = false
 var _was_over: bool = false   # the runner was right above it in the air
 
 
+## The models (tools/blender/village/props.py), one draw call each.
+const MODELS := {HAY: "bump_hay", PUDDLE: "bump_puddle", BRANCH: "bump_branch", POTS: "bump_pots", BASKET: "bump_basket", LOG: "bump_log", FLOAT_BASKET: "bump_float"}
+
+
 func _ready() -> void:
 	add_to_group("listen_bumps")
-	match kind:
-		PUDDLE:
-			_build_puddle()
-		BRANCH:
-			_build_branch()
-		POTS:
-			_build_pots()
-		BASKET:
-			_build_basket()
-		LOG:
-			_build_log()
-		FLOAT_BASKET:
-			_build_float_basket()
-		_:
-			_build_hay()
+	var body := MeshInstance3D.new()
+	body.mesh = PremiumMeshes.get_mesh(MODELS.get(kind, MODELS[HAY]))
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GraphicsSettings.get_level() == "high" and kind != PUDDLE else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(body)
 	if WATER_KINDS.has(kind):
+		_add_ripple(0.95 if kind == LOG else 0.75)
 		_float_bob()
-
-
-func _build_hay() -> void:
-	var bale := MeshInstance3D.new()
-	bale.mesh = _box("bale", Vector3(1.3, 0.5, 0.75))
-	bale.position.y = 0.25
-	bale.material_override = _mat("hay", Color("E2B94E"))
-	add_child(bale)
-	# Two twine bands and loose straw on top.
-	for x in [-0.33, 0.33]:
-		var band := MeshInstance3D.new()
-		band.mesh = _box("band", Vector3(0.06, 0.52, 0.77))
-		band.position = Vector3(x, 0.25, 0)
-		band.material_override = _mat("twine", Color("9C6B2E"))
-		add_child(band)
-	for i in 5:
-		var straw := MeshInstance3D.new()
-		straw.mesh = _box("straw", Vector3(0.5, 0.03, 0.05))
-		straw.position = Vector3(randf_range(-0.45, 0.45), 0.52, randf_range(-0.25, 0.25))
-		straw.rotation.y = randf_range(-1.2, 1.2)
-		straw.material_override = _mat("straw", Color("F2D27A"))
-		add_child(straw)
-
-
-func _build_puddle() -> void:
-	var mud := MeshInstance3D.new()
-	mud.mesh = _cylinder("mud", 0.82, 0.06)
-	mud.scale = Vector3(1.0, 1.0, 0.75)
-	mud.position.y = 0.03
-	mud.material_override = _mat("mud", Color("6E4B2A"))
-	add_child(mud)
-	var water := MeshInstance3D.new()
-	water.mesh = _cylinder("water", 0.66, 0.02)
-	water.scale = Vector3(1.0, 1.0, 0.7)
-	water.position.y = 0.07
-	var mat := _mat("water", Color(0.42, 0.55, 0.62))
-	mat.metallic = 0.3
-	mat.roughness = 0.08
-	water.material_override = mat
-	add_child(water)
-	# A little mud lip, so it reads as something to jump over.
-	for i in 6:
-		var lump := MeshInstance3D.new()
-		lump.mesh = _sphere("lump", 0.16)
-		var angle := TAU * float(i) / 6.0
-		lump.position = Vector3(cos(angle) * 0.8, 0.05, sin(angle) * 0.58)
-		lump.scale = Vector3(1.2, 0.55, 1.0)
-		lump.material_override = _mat("mud", Color("6E4B2A"))
-		add_child(lump)
-
-
-## Two মাটির কলসি (clay pots) side by side, with a painted white band.
-func _build_pots() -> void:
-	for i in 2:
-		var x := -0.36 + 0.72 * float(i)
-		var body := MeshInstance3D.new()
-		body.mesh = _sphere("pot_body", 0.25)
-		body.position = Vector3(x, 0.23, randf_range(-0.08, 0.08))
-		body.scale = Vector3(1.0, 0.92, 1.0)
-		body.material_override = _mat("clay", Color("B8673C"))
-		add_child(body)
-		var band := MeshInstance3D.new()
-		band.mesh = _cylinder("pot_band", 0.252, 0.045)
-		band.position = Vector3(x, 0.28, body.position.z)
-		band.material_override = _mat("pot_white", Color("F2E6CF"))
-		add_child(band)
-		var neck := MeshInstance3D.new()
-		neck.mesh = _cylinder("pot_neck", 0.09, 0.1)
-		neck.position = Vector3(x, 0.47, body.position.z)
-		neck.material_override = _mat("clay", Color("B8673C"))
-		add_child(neck)
-		var lip := MeshInstance3D.new()
-		lip.mesh = _cylinder("pot_lip", 0.12, 0.035)
-		lip.position = Vector3(x, 0.53, body.position.z)
-		lip.material_override = _mat("clay_dark", Color("9A5230"))
-		add_child(lip)
-
-
-## An upturned বাঁশের ঝুড়ি (bamboo basket) with woven rings.
-func _build_basket() -> void:
-	var dome := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.42
-	mesh.bottom_radius = 0.6
-	mesh.height = 0.44
-	mesh.radial_segments = 14
-	mesh.rings = 1
-	dome.mesh = mesh
-	dome.position.y = 0.22
-	dome.material_override = _mat("bamboo_weave", Color("C9A35C"))
-	add_child(dome)
-	for i in 3:
-		var ring := MeshInstance3D.new()
-		var r: float = lerpf(0.6, 0.44, float(i) / 2.0) + 0.012
-		ring.mesh = _cylinder("weave_ring_%d" % i, r, 0.04)
-		ring.position.y = 0.05 + 0.16 * float(i)
-		ring.material_override = _mat("bamboo_dark", Color("9C7A3C"))
-		add_child(ring)
-
-
-## A floating log: a bark-brown trunk lying across the lane, half under
-## water, with a broken stub and a little moss.
-func _build_log() -> void:
-	var trunk := MeshInstance3D.new()
-	trunk.mesh = _cylinder("float_log", 0.2, 1.6)
-	trunk.rotation.z = PI * 0.5
-	trunk.position.y = 0.04
-	trunk.material_override = _mat("bark", Color("6B4428"))
-	add_child(trunk)
-	for x: float in [-0.8, 0.8]:
-		var end := MeshInstance3D.new()
-		end.mesh = _cylinder("log_end", 0.17, 0.02)
-		end.rotation.z = PI * 0.5
-		end.position = Vector3(x, 0.04, 0.0)
-		end.material_override = _mat("log_end", Color("C9A06A"))
-		add_child(end)
-	var stub := MeshInstance3D.new()
-	stub.mesh = _cylinder("log_stub", 0.07, 0.4)
-	stub.rotation = Vector3(0.0, 0.0, -0.6)
-	stub.position = Vector3(0.35, 0.25, 0.0)
-	stub.material_override = _mat("bark", Color("6B4428"))
-	add_child(stub)
-	for i in 3:
-		var moss := MeshInstance3D.new()
-		moss.mesh = _sphere("moss", 0.1)
-		moss.position = Vector3(-0.4 + 0.35 * float(i), 0.2, randf_range(-0.06, 0.06))
-		moss.scale = Vector3(1.6, 0.5, 1.2)
-		moss.material_override = _mat("moss", Color("5E8C3A"))
-		add_child(moss)
-	_add_ripple(0.95)
-
-
-## An empty bamboo basket floating mouth up, tipped a little.
-func _build_float_basket() -> void:
-	var bowl := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.55
-	mesh.bottom_radius = 0.36
-	mesh.height = 0.36
-	mesh.radial_segments = 14
-	mesh.rings = 1
-	bowl.mesh = mesh
-	bowl.position.y = 0.1
-	bowl.rotation.x = 0.18
-	bowl.material_override = _mat("bamboo_weave", Color("C9A35C"))
-	add_child(bowl)
-	for i in 2:
-		var ring := MeshInstance3D.new()
-		ring.mesh = _cylinder("float_ring_%d" % i, lerpf(0.42, 0.56, float(i)) + 0.012, 0.04)
-		ring.material_override = _mat("bamboo_dark", Color("9C7A3C"))
-		ring.position = Vector3(0.0, -0.12 + 0.24 * float(i), 0.0)
-		bowl.add_child(ring)
-	_add_ripple(0.75)
 
 
 ## A pale ring of ripples round something floating.
@@ -239,23 +80,6 @@ func _float_bob() -> void:
 	var rock := create_tween().set_loops()
 	rock.tween_property(self, "rotation:z", 0.06, period * 1.4).set_trans(Tween.TRANS_SINE)
 	rock.tween_property(self, "rotation:z", -0.06, period * 1.4).set_trans(Tween.TRANS_SINE)
-
-
-func _build_branch() -> void:
-	var log_mesh := MeshInstance3D.new()
-	log_mesh.mesh = _cylinder("log", 0.14, 1.5)
-	log_mesh.rotation.z = PI * 0.5
-	log_mesh.rotation.y = 0.2
-	log_mesh.position.y = 0.15
-	log_mesh.material_override = _mat("bark", Color("6B4428"))
-	add_child(log_mesh)
-	for i in 7:
-		var leaf := MeshInstance3D.new()
-		leaf.mesh = _sphere("leaf", 0.2)
-		leaf.position = Vector3(randf_range(-0.7, 0.7), randf_range(0.2, 0.42), randf_range(-0.2, 0.2))
-		leaf.scale = Vector3(1.3, 0.7, 1.0)
-		leaf.material_override = _mat("leaf_%d" % (i % 2), Color("4E8F33") if i % 2 == 0 else Color("6FB24A"))
-		add_child(leaf)
 
 
 func _physics_process(_delta: float) -> void:
@@ -355,37 +179,6 @@ func _squash() -> void:
 	var tween := create_tween()
 	tween.tween_property(self, "scale", Vector3(1.15, 0.6, 1.15), 0.08)
 	tween.tween_property(self, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK)
-
-
-static func _box(key: String, box_size: Vector3) -> BoxMesh:
-	if not _meshes.has(key):
-		var mesh := BoxMesh.new()
-		mesh.size = box_size
-		_meshes[key] = mesh
-	return _meshes[key]
-
-
-static func _cylinder(key: String, radius: float, height: float) -> CylinderMesh:
-	if not _meshes.has(key):
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = radius
-		mesh.bottom_radius = radius
-		mesh.height = height
-		mesh.radial_segments = 14
-		mesh.rings = 1
-		_meshes[key] = mesh
-	return _meshes[key]
-
-
-static func _sphere(key: String, radius: float) -> SphereMesh:
-	if not _meshes.has(key):
-		var mesh := SphereMesh.new()
-		mesh.radius = radius
-		mesh.height = radius * 2.0
-		mesh.radial_segments = 8
-		mesh.rings = 4
-		_meshes[key] = mesh
-	return _meshes[key]
 
 
 static func _mat(key: String, color: Color) -> StandardMaterial3D:

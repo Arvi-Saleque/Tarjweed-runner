@@ -188,6 +188,27 @@ D = disc(W, 74)
 for name, color in [("green", GREEN), ("purple", PURPLE), ("blue", BLUE), ("coral", CORAL), ("red", RED)]:
     P["disc_" + name] = framed(D, 7.5, lambda m, c=color: gloss(m, c, 15), 8)
 P["disc_cream"] = framed(D, 7.5, lambda m: matte(m, CREAM, 12), 8)
+P["disc_gold"] = framed(D, 7.5, lambda m: gloss(m, "FFC21F", 15, 0.42), 8)
+
+
+def stone(m):
+    """Weathered grey stone with a few cracks, for what is still locked."""
+    body = matte(m, "B9B7AE", 13, 0.42)
+    h, w = m.shape
+    rnd = np.random.default_rng(5)
+    spots = blur(rnd.random((h, w)), 5 * K)
+    spots = (spots - spots.min()) / (spots.max() - spots.min())
+    body[..., :3] *= (0.90 + 0.18 * spots)[..., None]
+    img = Image.new("L", (w, h))
+    pen = ImageDraw.Draw(img)
+    for way in ([(40, 50), (55, 62), (52, 78), (63, 88)], [(55, 62), (70, 58)], [(136, 96), (122, 104), (124, 120), (112, 128)], [(122, 104), (110, 98)], [(112, 34), (108, 46), (118, 54)]):
+        pen.line([(x * K, y * K) for x, y in way], fill=255, width=round(1.7 * K))
+    crack = blur(np.asarray(img) / 255.0, 0.35 * K) * m
+    return over(body, fade(layer(down(crack, 1.2), np.ones(3)), 0.45), fade(layer(crack, rgb("6E6A62")), 0.60))
+
+
+P["disc_stone"] = framed(D, 6.0, stone, 8)
+P["disc_stone"][..., :3] = (P["disc_stone"][..., :3] @ np.array([0.30, 0.59, 0.11]))[..., None] * np.array([1.0, 0.985, 0.94])   # no gold on what is locked
 P["disc_lip"] = lip(D, 7)
 ring = D - grow(D, -9.5)
 P["ring"] = over(fade(shadow(ring, 2, 3, 0.5), grow(D, -9)), gold(ring, 5.5))
@@ -292,6 +313,7 @@ def triangle(d):
 
 sign("s_help", font_sign("?", 86), INK)
 sign("s_sound_on", lambda d: speaker(d, True), INK)
+sign("s_sound_white", lambda d: speaker(d, True), "FFFFFF")
 sign("s_sound_off", lambda d: speaker(d, False), INK)
 sign("s_gear", gear, INK)
 sign("s_hanger", hanger, INK)
@@ -432,6 +454,8 @@ picture("s_lock", [(line([(28, 40), (28, 30)] + arc(42, 30, 14, 180, 360) + [(56
 
 nine("tab_on", 170, 150, [10, 7, 160, 137], 40, lambda m: over(shadow(m, 5, 5, 0.36), gold(m, 5.5), fade(layer(grow(m, -6.6), rgb("7A4A06")), 0.55), gloss(grow(m, -7.8), GREEN, 14, 0.24)), (56, 49, 56, 56))
 nine("tab_off", 170, 150, [10, 7, 160, 137], 40, lambda m: over(shadow(m, 5, 5, 0.26), matte(m, "C9C4B4", 5, 0.4), fade(layer(grow(m, -6.6), rgb("6E7A72")), 0.5), gloss(grow(m, -7.8), "9DB3A7", 14, 0.16)), (56, 49, 56, 56))
+nine("tab_blue", 170, 150, [10, 7, 160, 137], 40, lambda m: over(shadow(m, 5, 5, 0.36), gold(m, 5.5), fade(layer(grow(m, -6.6), rgb("7A4A06")), 0.55), gloss(grow(m, -7.8), "1576C8", 14, 0.24)), (56, 49, 56, 56))
+picture("i_flame", [(both(ball(48, 60, 27), poly((22, 52), (30, 34), (46, 6), (56, 26), (64, 34), (74, 54))), "gloss", "F6702C", 9), (both(ball(48, 67, 15), poly((34, 62), (47, 36), (62, 62))), "matte", "FFD25A", 6)])
 # A colour to pick: a white disc that the game tints, and its rim and shine.
 m = disc(96, 37)
 P["dye"] = layer(m, np.ones(3))
@@ -467,7 +491,7 @@ def pack(pics):
 
 if __name__ == "__main__":
     pics = {n: small(p) for n, p in P.items()}
-    for n in ("book", "map", "kite"):
+    for n in ("book", "map", "kite", "chest", "home", "field"):
         path = ROOT + "/tools/ui/icons/%s.png" % n
         if os.path.exists(path):
             pics["i_" + n] = Image.open(path).convert("RGBA").resize((round(124 * S),) * 2, Image.LANCZOS)

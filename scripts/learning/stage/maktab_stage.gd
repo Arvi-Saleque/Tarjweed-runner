@@ -74,9 +74,21 @@ void fragment() {
 }
 """
 
+## The hall as a lesson begins: only the imam and the child, near, on both sides
+## of the letter cards, and Doel in front on the carpet (never on a book).
+const LESSON_HERO := [Vector3(4.15, FLOOR + 0.09, 2.8), -40.0]
+const LESSON_IMAM := ["maktab_imam", Vector3(-3.85, FLOOR + 0.15, 2.7), 40.0, ["maktab_listen", "maktab_read"]]
+const LESSON_DOEL := Vector3(-4.72, FLOOR + 0.04, 3.45)
+const LESSON_VIEW := [Vector3(0.0, 3.55, 10.6), Vector3(0.0, 2.72, 0.0), 45.0]
+const LESSON_VIEW_IN := [Vector3(2.3, 1.9, 6.6), Vector3(4.2, 1.1, 2.6), 40.0]
+
 ## The way in is shown (not in a test scene, unless a test asks for it). The first one after the start is longer.
 static var ways_in: bool = Tutorial.active()
 static var _been_here: bool = false
+## The places whose way in has been seen. It lives here, not in PlaceActivity: a game's script is held
+## by nobody, and Godot 4.6 ends its clean-up at exit too early when such a script has a static Dictionary.
+static var been_in: Dictionary = {}
+static var sprites: Dictionary = {}     # and the small pictures of the letter workshops (JoinWorld)
 
 static var _materials: Dictionary = {}
 static var _meshes: Dictionary = {}
@@ -93,11 +105,16 @@ var _doel_at: int = 0
 var _voice: CanvasItem
 var _flight: Tween
 var _way_in: Tween
+var _lesson: bool = false
+var _imam: Dictionary = {}
+var _shown: bool = false      # the imam shows a card now
 
 
 ## Fills a stage (StagePresets "maktab").
-static func build(into: Control) -> Node3D:
+## lesson: the start of a mission, not the hall of a game.
+static func build(into: Control, lesson: bool = false) -> Node3D:
 	var room := new() as Node3D
+	room.set("_lesson", lesson)
 	room.name = "Maktab"
 	room.set("stage", into)
 	into.world.add_child(room)
@@ -119,23 +136,25 @@ static func mesh(part: String) -> Mesh:
 
 
 ## even: a steady light instead of the light map (things that move).
-static func material(even: float = 0.0) -> ShaderMaterial:
-	if not _materials.has(even):
+## light: another arrangement of the hall has a light map of its own.
+static func material(even: float = 0.0, light: String = "L_Maktab") -> ShaderMaterial:
+	var key: Variant = even if light == "L_Maktab" else light
+	if not _materials.has(key):
 		var shader := Shader.new()
 		shader.code = SHADER if even >= 0.0 else BEAM_SHADER
 		var made := ShaderMaterial.new()
 		made.shader = shader
 		if even >= 0.0:
 			made.set_shader_parameter("atlas", load(DIR + "T_Maktab.png"))
-			made.set_shader_parameter("light", load(DIR + "L_Maktab.png"))
+			made.set_shader_parameter("light", load(DIR + light + ".png"))
 			made.set_shader_parameter("even", even)
-		_materials[even] = made
-	return _materials[even]
+		_materials[key] = made
+	return _materials[key]
 
 
 ## 0 the carpets in full colour .. 1 one quiet tone.
 func calm(amount: float) -> void:
-	material().set_shader_parameter("calm", amount)
+	material(0.0, "L_MaktabLesson" if _lesson else "L_Maktab").set_shader_parameter("calm", amount)
 
 
 func _piece(part: String, at: Vector3, even: float = 0.0, parent: Node3D = self) -> MeshInstance3D:
@@ -154,17 +173,21 @@ func _fill() -> void:
 	stage.call("set_mood", "morning")
 	# The shadows are in the light map already; the sun only gives the faces their shape.
 	stage.sun.shadow_enabled = false
-	stage.sun.look_at_from_position(Vector3.ZERO, Vector3(0.8, -0.75, -0.35))
-	stage.sun.light_energy *= 0.80
+	# (In a lesson it comes from the front: the imam and the child turn to the cards, away from the window.)
+	stage.sun.look_at_from_position(Vector3.ZERO, Vector3(-0.15, -0.55, -0.80) if _lesson else Vector3(0.8, -0.75, -0.35))
+	stage.sun.light_energy *= 1.25 if _lesson else 0.80
 	stage.env.ambient_light_color = Color(0.86, 0.82, 0.76)
 	stage.env.ambient_light_energy = 0.92
 	stage.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR   # the light map has its own shoulder
-	_piece("maktab_room", Vector3(0, FLOOR, 0))
+	if _lesson:
+		_piece("maktab_lesson", Vector3(0, FLOOR, 0)).material_override = material(0.0, "L_MaktabLesson")
+	else:
+		_piece("maktab_room", Vector3(0, FLOOR, 0))
 	calm(0.55)
 	for x: float in [-4.8, 4.8]:
 		var fan := _piece("maktab_fan", Vector3(x, 6.75, -2.4), 0.92)
 		fan.scale = Vector3.ONE * 0.95
-		stage.call("spin", fan, Vector3.UP, 1.5)
+		stage.call("spin", fan, Vector3.UP, 0.8 if _lesson else 1.5)
 	if not low:
 		var beams := _piece("maktab_beams", Vector3(0, FLOOR, 0), -1.0)
 		beams.sorting_offset = 10.0
@@ -172,8 +195,10 @@ func _fill() -> void:
 	life = Animals.new()
 	life.name = "Life"
 	add_child(life)
-	for one: Array in CLASS:
-		life.call("add", one[0], one[1], "stay", {"yaw": deg_to_rad(one[2]), "size": SIZE, "clips": one[3], "first": one[3][0], "baked": true})
+	for one: Array in ([LESSON_IMAM] if _lesson else CLASS):
+		var who: Dictionary = life.call("add", one[0], one[1], "stay", {"yaw": deg_to_rad(one[2]), "size": SIZE, "clips": one[3], "first": one[3][0], "baked": true})
+		if _lesson:
+			_imam = who
 	life.call("ready_up")
 	_seat_hero()
 
@@ -198,9 +223,9 @@ func _seat_hero() -> void:
 	hero = make_hero()
 	if hero == null:
 		return
-	hero.position = HERO[0]
-	hero.rotation.y = deg_to_rad(HERO[1])
-	hero.scale = Vector3.ONE * SIZE
+	hero.position = LESSON_HERO[0] if _lesson else HERO[0]
+	hero.rotation.y = deg_to_rad(LESSON_HERO[1] if _lesson else HERO[1])
+	hero.scale = Vector3.ONE * SIZE * (1.22 if _lesson else 1.0)
 	add_child(hero)
 	for found: Node in hero.find_children("*", "AnimationPlayer", true, false):
 		_player = found as AnimationPlayer
@@ -234,14 +259,52 @@ func seat_doel(voice: CanvasItem = null) -> void:
 	_voice = voice
 	if doel:
 		return
-	doel = stage.call("add_doel", PERCHES[0], 3.7, DOEL_TURN[0])
+	doel = stage.call("add_doel", LESSON_DOEL if _lesson else PERCHES[0], 3.1 if _lesson else 3.7, -0.75 if _lesson else DOEL_TURN[0])
+
+
+## A letter card is heard: the imam shows it with his open hand (across: -1 the
+## left end of the cards .. 1 the right end), the child looks up and listens.
+func show_card(across: float) -> void:
+	if not _lesson:
+		return
+	_shown = true
+	_imam["clips"] = ["maktab_show"]
+	life.call("play", _imam, "maktab_show")
+	_imam["wait"] = 1.0
+	create_tween().tween_property(self, "_imam_turn", deg_to_rad(LESSON_IMAM[2] + 5.0 * across), 0.5).set_trans(Tween.TRANS_SINE)
+	if _player:
+		_player.play("MaktabListen", 0.4)
+		_hero_wait = 3.0
+
+
+## It is quiet again.
+func rest_card() -> void:
+	if not _lesson or not _shown:
+		return
+	_shown = false
+	_imam["clips"] = LESSON_IMAM[3]
+	life.call("play", _imam, "maktab_listen")
+	_imam["wait"] = 5.0
+	create_tween().tween_property(self, "_imam_turn", deg_to_rad(LESSON_IMAM[2]), 0.6).set_trans(Tween.TRANS_SINE)
+
+
+var _imam_turn: float = 0.0:
+	set(value):
+		_imam_turn = value
+		if not _imam.is_empty():
+			_imam["yaw"] = value
+
+
+## Where Doel is on the screen (her words come from there).
+func doel_spot() -> Vector2:
+	return stage.call("project", LESSON_DOEL + Vector3(0, 0.5, 0))
 
 
 ## The short way in: from the hero's open book back to the whole class. then: called at its end, or when it is skipped.
 func enter(then: Callable) -> void:
 	var seconds := 1.3 if _been_here else 2.8
 	_been_here = true
-	stage.call("look", VIEW_IN[0], VIEW_IN[1], VIEW_IN[2])
+	_glide(0.0)
 	_way_in = create_tween()
 	_way_in.tween_method(_glide, 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_way_in.finished.connect(then)
@@ -259,7 +322,13 @@ func settle() -> void:
 
 
 func _glide(k: float) -> void:
-	stage.call("look", (VIEW_IN[0] as Vector3).lerp(VIEW[0], k), (VIEW_IN[1] as Vector3).lerp(VIEW[1], k), lerpf(VIEW_IN[2], VIEW[2], k))
+	var from: Array = LESSON_VIEW_IN if _lesson else VIEW_IN
+	var to: Array = LESSON_VIEW if _lesson else VIEW
+	var fov := lerpf(from[2], to[2], k)
+	if _lesson and stage.size.x > 0.0:
+		# A squarer screen sees as much of the hall from side to side.
+		fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(fov * 0.5)) * maxf(1.0, 16.0 / 9.0 * stage.size.y / stage.size.x)))
+	stage.call("look", (from[0] as Vector3).lerp(to[0], k), (from[1] as Vector3).lerp(to[1], k), fov)
 
 
 func _process(delta: float) -> void:
@@ -277,8 +346,8 @@ func _hero_lives(delta: float) -> void:
 	if turning:
 		page.rotation.z = PI * smoothstep(0.82, 0.99, at)
 	_hero_wait -= delta
-	if _hero_wait <= 0.0:
-		var next: String = ["MaktabRead", "MaktabRead", "MaktabSay", "MaktabListen"][randi() % 4]
+	if _hero_wait <= 0.0 and not _shown:
+		var next: String = ["MaktabRead", "MaktabRead", "MaktabListen", "MaktabRead" if _lesson else "MaktabSay"][randi() % 4]
 		_player.play(next, 0.5)
 		_hero_wait = _player.get_animation(next).length * float(randi_range(1, 2))
 
@@ -288,6 +357,8 @@ func _doel_lives(delta: float) -> void:
 	doel.visible = _voice == null or not is_instance_valid(_voice) or _voice.visible
 	var talks := VoiceLines.is_playing()
 	doel.call("set_talking", talks and _doel_at == 0)
+	if _lesson:
+		return   # nobody flies about while letters are heard
 	_doel_wait -= delta
 	if _flight and _flight.is_running():
 		return

@@ -356,6 +356,22 @@ func _check_my_qaida() -> void:
 	_check("qaida: plain black reading mode", colour_after == Color("111111") and colour_before != colour_after)
 	await shot("qaida_lesson1_plain")
 	(screen.find_child("Colour", true, false) as Button).emit_signal("pressed")
+	# Every mark is on its own cell, also in the largest letters: nothing lies under the next row.
+	var LessonCard: GDScript = load("res://scripts/learning/premium/lesson_card.gd")
+	var hidden := 0
+	for step in [0, 4]:
+		MyQaida.set_setting("font", step)
+		for num in range(1, 8):
+			screen.call("_show_lesson", num)
+			await _seconds(0.05)
+			for line: Array in screen.get("_cells"):
+				for cell: Button in line:
+					var text := cell.get_node("Text") as Label
+					var ink: Rect2 = LessonCard.call("ink_of", text.get_theme_font("font"), text.text, text.get_theme_font_size("font_size"))
+					if text.position.y + ink.position.y < -1.0 or text.position.y + ink.end.y > cell.size.y + 1.0:
+						hidden += 1
+	_check("qaida: every mark is whole on its cell, small and large", hidden == 0, "%d cut" % hidden)
+	MyQaida.set_setting("font", 2)
 	screen.call("_show_lesson", 4)
 	await _seconds(0.4)
 	var rows4: Array = screen.get("_cells")

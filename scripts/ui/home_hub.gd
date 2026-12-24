@@ -127,10 +127,11 @@ func _update_cover() -> void:
 		all = all or PAGES_OVER_ALL.has(str(page.name))
 		buttons = buttons or PAGES_OVER_BUTTONS.has(str(page.name))
 	_root.visible = not buttons
-	_stage.call("put_away", all)
+	var map := get_node_or_null("JourneyMap") as Control
+	# (The map is a full 3D page too: the home gives its pictures' memory back.)
+	_stage.call("put_away", all or (map != null and map.visible and map.modulate.a >= 0.999))
 	_stage.call("freeze", any)
 	_village.process_mode = Node.PROCESS_MODE_DISABLED if any else Node.PROCESS_MODE_INHERIT
-	var map := get_node_or_null("JourneyMap") as Control
 	if map:
 		map.visible = not all
 	if _away and not _going and pages == 0:
@@ -644,17 +645,19 @@ func _on_play_pressed() -> void:
 		return
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	_village.call("react", "play")
+	JourneyMapScript.return_to = ""   # from Home, and back to Home
 	_open_mission(Journey.recommended())
 
 
 ## "পথ": the map of the Learning World (হরফের রাজ্য).
 ## শেখার জগৎ: the seven Worlds as islands; the chosen one opens its map.
-func _open_worlds() -> void:
+func _open_worlds(world: String = "") -> void:
 	if has_node("Worlds"):
 		return
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	var page := WorldSelectScript.new()
 	page.name = "Worlds"
+	page.first_world = world
 	page.closed.connect(_refresh)
 	page.world_requested.connect(func(world: String) -> void: _open_map(true, world))
 	add_child(page)
@@ -671,6 +674,7 @@ func _open_map(with_sound: bool = true, world: String = "") -> void:
 	map.set_script(JourneyMapScript)
 	map.set("world_id", world)
 	map.connect("closed", _refresh)
+	map.connect("back_requested", _open_worlds)
 	map.connect("mission_requested", _open_mission)
 	map.connect("stage_map_requested", _open_stage_map.bind(true))
 	map.connect("village_requested", _open_village)
@@ -680,6 +684,7 @@ func _open_map(with_sound: bool = true, world: String = "") -> void:
 
 ## A mission of the Learning World, on top of everything.
 func _open_mission(entry: Dictionary) -> Control:
+	JourneyMapScript.left_for(entry)
 	var old := get_node_or_null("Mission")
 	if old:
 		old.free()
@@ -688,11 +693,18 @@ func _open_mission(entry: Dictionary) -> Control:
 	screen.set_script(MissionScreenScript)
 	screen.set("mission", entry)
 	screen.connect("closed", _on_mission_closed)
+	# ✕: home, whichever way the child came.
+	screen.connect("home_requested", func() -> void:
+		JourneyMapScript.return_to = ""
+		var map := get_node_or_null("JourneyMap")
+		if map:
+			remove_child(map)
+			map.queue_free())
 	screen.connect("run_requested", func(stage: int, level: int) -> void: start_requested.emit(stage, level))
 	screen.connect("village_requested", func() -> void:
 		screen.queue_free()
 		_on_mission_closed()
-		_open_village())
+		_open_village.call_deferred())
 	screen.connect("next_requested", func() -> void:
 		screen.queue_free()
 		_open_mission.call_deferred(Journey.recommended()))
@@ -708,7 +720,12 @@ func _resume_mission() -> void:
 func _on_mission_closed() -> void:
 	var map := get_node_or_null("JourneyMap")
 	if map:
+		remove_child(map)
 		map.queue_free()
+	# Back on the map the mission was started from (after a run Home is new).
+	if not JourneyMapScript.return_to.is_empty():
+		_open_map.call_deferred(false, JourneyMapScript.return_to)
+	elif map:
 		_open_map.call_deferred(false)
 	_refresh()
 

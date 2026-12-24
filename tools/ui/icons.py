@@ -1,9 +1,10 @@
-"""Pictures for the three places on Home, taken of real models in Blender:
-the open book (Quaternius, CC0), the game's own kite, a ball and a map.
+"""Pictures for the three places on Home and the small doors of the mission map, taken of
+real models in Blender: the open book (Quaternius, CC0), the game's own kite, a ball and a
+map; the game's own treasure chest, a village home and the flag of the running field.
 
     python tools/ui/icons.py ["path/to/blender.exe"]
 
-Writes tools/ui/icons/{book,map,kite}.png; tools/ui/kit.py packs them.
+Writes tools/ui/icons/{book,map,kite,chest,home,field}.png; tools/ui/kit.py packs them.
 """
 import math
 import os
@@ -200,6 +201,108 @@ def render():
     bpy.ops.object.shade_smooth()
     b.matrix_world = Matrix.Translation((-0.24, -0.3, -0.33)) @ Matrix.Rotation(math.radians(28), 4, "Y") @ Matrix.Rotation(math.radians(52), 4, "X") @ Matrix.Rotation(math.radians(20), 4, "Z")
     shot(s, "kite", 1.36, (0.02, -0.05))
+
+    def dressed(path, atlas=None, at=(0, 0, 0), turn=0.0, size=1.0, bright=1.12, dye=None, open_=0.0):
+        """A model of the game: its vertex colours, times the village's picture."""
+        o = glb(path)
+        m = bpy.data.materials.new("d")
+        m.use_nodes = True
+        t, p = m.node_tree, m.node_tree.nodes["Principled BSDF"]
+        p.inputs["Roughness"].default_value = 0.5
+        col, gam = t.nodes.new("ShaderNodeVertexColor"), t.nodes.new("ShaderNodeGamma")
+        col.layer_name = o.data.color_attributes[0].name
+        gam.inputs[1].default_value = 2.2
+        t.links.new(col.outputs[0], gam.inputs[0])
+        out = gam.outputs[0]
+        if atlas:
+            im, mx = t.nodes.new("ShaderNodeTexImage"), t.nodes.new("ShaderNodeMix")
+            im.image = bpy.data.images.load(ROOT + "/assets/premium/village/T_Village.png", check_existing=True)
+            mx.data_type, mx.blend_type = "RGBA", "MULTIPLY"
+            mx.inputs[0].default_value = 1.0
+            t.links.new(im.outputs[0], mx.inputs[6])
+            t.links.new(out, mx.inputs[7])
+            out = mx.outputs[2]
+        hue = t.nodes.new("ShaderNodeHueSaturation")
+        hue.inputs["Saturation"].default_value, hue.inputs["Value"].default_value = 1.25, bright
+        t.links.new(out, hue.inputs["Color"])
+        t.links.new(hue.outputs[0], p.inputs[0])
+        o.data.materials.clear()
+        o.data.materials.append(m if dye is None else mat(dye, rough=0.12))
+        o.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Rotation(open_, 4, "X") @ Matrix.Scale(size, 4) @ o.matrix_world
+        return o
+
+    def over(s, tilt, width, mid):
+        """The eye a little above, looking down."""
+        s.camera.location = (0, -30 * math.cos(tilt), 30 * math.sin(tilt))
+        s.camera.rotation_euler = (math.pi / 2 - tilt, 0, 0)
+        s.camera.data.ortho_scale = width
+        s.camera.data.clip_end = 100
+        s.camera.data.shift_x, s.camera.data.shift_y = mid[0] / width, mid[1] / width
+
+    def mound(r, z=0.0):
+        """A piece of green to stand on."""
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=r, location=(0, 0, z), scale=(1, 0.86, 0.16))
+        bpy.context.object.data.materials.append(mat((0.42, 0.74, 0.26), rough=0.7))
+        bpy.ops.object.shade_smooth()
+
+    def suns(s, k):
+        for o in s.objects:
+            if o.type == "LIGHT":
+                o.data.energy *= k * k
+                o.data.size *= k
+                o.location *= k
+
+    TREASURE, VILLAGE = ROOT + "/assets/premium/treasure/", ROOT + "/assets/premium/village/"
+    # The chest, open, with three jewels.
+    s = fresh()
+    base = dressed(TREASURE + "chest_base.glb", turn=0.35)
+    top = max((base.matrix_world @ Vector(c)).z for c in base.bound_box)
+    wide = max(base.dimensions)
+    back = Matrix.Rotation(0.35, 4, "Z") @ Vector((0, 0.459, 0.7425))   # its hinge, as in the game
+    dressed(TREASURE + "chest_lid.glb", at=back, turn=0.35, open_=-1.15)
+    for i, (n, c) in enumerate(zip("abc", ((0.92, 0.12, 0.22), (0.10, 0.45, 0.95), (0.10, 0.72, 0.36)))):
+        dressed(TREASURE + "jewel_%s.glb" % n, at=((i - 1) * wide * 0.22, -0.03 * wide, top * 0.96), turn=i * 0.9, size=0.85, dye=c)
+    suns(s, wide)
+    over(s, 0.42, wide * 1.55, (0, wide * 0.42))
+    s.render.filepath = HERE + "/icons/chest.png"
+    bpy.ops.render.render(write_still=True)
+    # A home of the village.
+    s = fresh()
+    mound(4.0)
+    dressed(VILLAGE + "house_tin_b.glb", True, at=(0, 0, 0.45), turn=0.42, size=1.0)
+    dressed(VILLAGE + "flower_bed.glb", True, at=(1.9, -2.5, 0.35), turn=0.2, size=0.8)
+    suns(s, 4.5)
+    over(s, 0.36, 8.3, (0, 1.55))
+    s.render.filepath = HERE + "/icons/home.png"
+    bpy.ops.render.render(write_still=True)
+    # The running field: its flag beside a sandy lane.
+    s = fresh()
+    mound(1.7)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1.72, location=(0.30, -0.02, 0.012), rotation=(0, 0, -0.30), scale=(0.40, 0.84, 0.162))
+    bpy.context.object.data.materials.append(mat((0.93, 0.74, 0.44), rough=0.8))
+    bpy.ops.object.shade_smooth()
+    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.062, depth=2.6, location=(-0.85, 0.1, 1.45))
+    bpy.context.object.data.materials.append(mat((0.96, 0.76, 0.30), rough=0.4))
+    bpy.ops.object.shade_smooth()
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=0.12, location=(-0.85, 0.1, 2.80))
+    bpy.context.object.data.materials.append(mat((1.0, 0.72, 0.10), rough=0.2))
+    bpy.ops.object.shade_smooth()
+    for colour, odd in (((0.92, 0.16, 0.18), 0), ((1.0, 0.98, 0.93), 1)):   # a waving flag of squares
+        vs, fs = [], []
+        for i in range(4):
+            for j in range(3):
+                if (i + j) % 2 != odd:
+                    continue
+                for a in range(6):
+                    k = len(vs)
+                    for x, z in ((i + a / 6, j), (i + (a + 1) / 6, j), (i + (a + 1) / 6, j + 1), (i + a / 6, j + 1)):
+                        vs.append((-0.80 + x * 0.42, 0.1 - 0.14 * math.sin(x * 1.75), 1.52 + z * 0.37 + 0.07 * math.sin(x * 1.75)))
+                    fs.append((k, k + 1, k + 2, k + 3))
+        new("flag", vs, fs, [(0, 0)] * len(vs), mat(colour, rough=0.5), False)
+    suns(s, 2.6)
+    over(s, 0.34, 3.75, (0, 1.28))
+    s.render.filepath = HERE + "/icons/field.png"
+    bpy.ops.render.render(write_still=True)
 
 
 if "bpy" in sys.modules or os.path.basename(sys.executable or "").lower().startswith("blender") or "--render" in sys.argv:

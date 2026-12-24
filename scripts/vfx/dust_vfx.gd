@@ -78,9 +78,9 @@ func _setup_particles() -> void:
 	gradient.set_color(gradient.get_point_count() - 1, Color(1, 1, 1, 0))
 	color_ramp = gradient
 
-	# Draw pass — billboard dirt texture
+	# Draw pass: a soft white puff, tinted by the ramp (the old specks of dirt were dark)
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.15, 0.15)
+	quad.size = Vector2(0.34, 0.34)
 	var draw_mat := StandardMaterial3D.new()
 	draw_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	draw_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -89,8 +89,8 @@ func _setup_particles() -> void:
 	draw_mat.no_depth_test = false
 
 	var tex: Texture2D = null
-	if ResourceLoader.exists("res://assets/vfx/kenney_particle_pack/dirt_01.png"):
-		tex = load("res://assets/vfx/kenney_particle_pack/dirt_01.png")
+	if ResourceLoader.exists("res://assets/vfx/kenney_particle_pack/smoke_01.png"):
+		tex = load("res://assets/vfx/kenney_particle_pack/smoke_01.png")
 	if tex:
 		draw_mat.albedo_texture = tex
 	else:

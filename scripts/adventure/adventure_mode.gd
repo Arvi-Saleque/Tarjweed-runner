@@ -70,7 +70,7 @@ const MODE_PLACES := {
 ## Camera offsets: a little higher and further back with a vehicle, so the
 ## whole vehicle and the letter cards fit in the picture.
 const CAMERA := {
-	RUNNER: {"offset": Vector3(0.0, 3.0, 5.5), "look": Vector3(0.0, 1.0, -5.0)},
+	RUNNER: {"offset": Vector3(0.0, 2.75, 4.7), "look": Vector3(0.0, 1.25, -5.5)},
 	CAR: {"offset": Vector3(0.0, 3.4, 6.4), "look": Vector3(0.0, 0.9, -6.0)},
 	BIKE: {"offset": Vector3(0.0, 3.1, 5.9), "look": Vector3(0.0, 1.0, -5.5)},
 	BOAT: {"offset": Vector3(0.0, 3.6, 6.8), "look": Vector3(0.0, 0.6, -6.5)},

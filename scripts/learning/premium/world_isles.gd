@@ -153,7 +153,7 @@ var _kites: Array[Node3D] = []
 var _boat: Node3D
 var _way: MultiMeshInstance3D
 var _corners: Array[Node3D] = []
-var _gold_rice: ArrayMesh
+static var _gold_rice: ArrayMesh
 var _low: bool = false
 var _chosen: int = -1
 var _flight: Array = []       # [from, to, seconds so far, seconds]
@@ -285,7 +285,7 @@ func _island(i: int) -> void:
 		for row in 4:
 			for k in 6 - row / 2:
 				var rice := stage.call("add_nature", "rice_b", Vector3(-6.6 + 2.35 * k + 0.7 * (row % 2) + 0.5 * row, GRASS - 0.06 * row, 2.3 + 0.95 * row), 1.35, 0.1 * (k % 3), root) as MeshInstance3D
-				rice.mesh = _ripe(rice.mesh)
+				rice.mesh = ripe_rice()
 	if not _low:
 		# Tufts along the edge, so the grass does not end like a plate.
 		var rnd := RandomNumberGenerator.new()
@@ -296,9 +296,7 @@ func _island(i: int) -> void:
 	StaticBatch.bake(root)
 	if i == 4:
 		var fall := stage.call("add_village", "tea_fall", Vector3(-0.4, GRASS - 0.05, -0.7), 1.0, 0.0, root) as MeshInstance3D
-		var material := PlaceStage.made(FALL_SHADER) as ShaderMaterial
-		material.set_shader_parameter("detail", load(NatureMeshes.DIR + "T_Ground.png"))
-		_still(fall).material_override = material
+		_still(fall).material_override = fall_material()
 	if i == 6:
 		var hub := Vector3(-2.1, GRASS + 4.75, -0.9) + Vector3(0, 0, 1.62).rotated(Vector3.UP, 0.18)
 		_sails = stage.call("add_village", "windmill_sails", hub, 1.0, 0.18, root)
@@ -317,10 +315,16 @@ func _island(i: int) -> void:
 	_glows.append(glow)
 
 
+static func fall_material() -> ShaderMaterial:
+	var material := PlaceStage.made(FALL_SHADER) as ShaderMaterial
+	material.set_shader_parameter("detail", load(NatureMeshes.DIR + "T_Ground.png"))
+	return material
+
+
 ## Rice ready to be cut: the same clump in gold.
-func _ripe(rice: Mesh) -> ArrayMesh:
+static func ripe_rice() -> ArrayMesh:
 	if _gold_rice == null:
-		var arrays := rice.surface_get_arrays(0)
+		var arrays := NatureMeshes.get_mesh("rice_b").surface_get_arrays(0)
 		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 		for i in colors.size():
 			colors[i] = Color(minf(1.0, colors[i].r * 1.22), colors[i].g * 0.90, colors[i].b * 0.42, colors[i].a)
@@ -475,6 +479,16 @@ func anchor(i: int) -> Vector2:
 ## The middle of the island, and how far a finger may be from it.
 func middle(i: int) -> Vector2:
 	return stage.call("project", _roots[i].position + Vector3(0, 2.4, 0) * float(ISLES[i]["size"]))
+
+
+## The eye flies down to island i.
+func fly_in(i: int, seconds: float) -> Tween:
+	var size := float(ISLES[i]["size"])
+	var to := (ISLES[i]["at"] as Vector3) + Vector3(0.0, 6.2, 15.0) * size
+	var tween := create_tween().set_parallel()
+	tween.tween_property(stage.camera, "position", to, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(stage.camera, "rotation:x", -0.24, seconds)
+	return tween
 
 
 func _process(delta: float) -> void:

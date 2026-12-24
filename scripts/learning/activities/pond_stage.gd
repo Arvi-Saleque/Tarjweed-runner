@@ -17,9 +17,11 @@ const DIR := "res://assets/premium/fishing/"
 ## The painted map: west and north edge, side in metres (plan.py: BOX).
 const BOX := Vector3(-21.0, -24.0, 42.0)
 const WATER_Y := -0.10
-const FISH: Array[String] = ["rui", "katla", "koi", "tilapia", "shing"]
-## How long each is (metres).
-const LONG := {"rui": 1.75, "katla": 1.70, "koi": 1.45, "tilapia": 1.40, "shing": 1.85}
+## The mirrored picture is wider than any phone.
+const MIRROR_SHAPE := 2.4
+const FISH: Array[String] = ["koi", "katla", "rui", "tilapia", "lal"]
+## How long they are (metres).
+const LONG := 1.9
 
 ## [set, model, x, z, size, turn, how wide its soft shadow is]
 const PLACES := [
@@ -67,7 +69,7 @@ const AFLOAT := [
 ## They rock when the boat passes: [model, x, z, size, turn].
 const LILIES := [
 	["lily", -6.0, -4.1, 1.0, 0.0], ["lily", 6.3, -4.0, 1.0, 1.1], ["lily", 7.2, 0.9, 0.95, 2.4], ["lily", -7.0, -1.2, 0.9, 3.0], ["lily", 0.9, -5.2, 0.9, 0.6],
-	["lotus", 6.9, -3.2, 1.0, 0.4], ["lotus", -6.6, -3.0, 0.9, 1.2], ["lotus", 5.6, 2.6, 0.85, 2.0], ["lily", -2.4, 3.0, 0.8, 4.0],
+	["lotus", 6.9, -3.2, 1.0, 0.4], ["lotus", -6.6, -3.0, 0.9, 1.2], ["lotus", 5.6, 2.6, 0.85, 2.0], ["lily", -2.4, 3.0, 0.8, 4.0], ["lotus", 0.9, 3.35, 0.9, 0.7], ["lily", 1.7, 3.5, 0.8, 1.9],
 ]
 const FOLK := [
 	["fisherman", Vector3(6.3, 0.18, -7.0), "stay", {"face": -20, "size": 1.15, "clips": ["cast", "cast", "look"]}, true],
@@ -78,9 +80,10 @@ const FOLK := [
 	["egret", Vector3(-10.0, 0.2, -5.0), "stay", {"face": 60, "size": 1.2, "clips": ["idle", "eat", "idle"]}, false],
 	["goat", Vector3(10.4, 0.3, -9.6), "roam", {"round": 0.8, "hungry": 0.9}, false],
 ]
-const POST_TOP := Vector3(-5.45, 1.42, 5.0)
-const VIEW := [Vector3(0.0, 5.4, 12.4), Vector3(0.0, 0.95, -1.6), 45.0]
-const VIEW_IN := [Vector3(-1.4, 1.5, 7.4), Vector3(-4.0, 0.7, 0.8), 42.0]
+## Doel sits on the front corner of the bamboo deck, beside the child.
+const DOEL_AT := Vector3(-3.95, WATER_Y + 0.66, 2.55)
+const VIEW := [Vector3(0.0, 3.55, 8.4), Vector3(0.0, 0.86, -2.2), 43.0]
+const VIEW_IN := [Vector3(-1.6, 1.9, 5.6), Vector3(-3.4, 1.0, 0.4), 42.0]
 
 const WATER_SHADER := """
 shader_type spatial;
@@ -90,6 +93,7 @@ uniform sampler2D detail : filter_linear_mipmap, repeat_enable;
 uniform sampler2D mirror : filter_linear, repeat_disable;
 uniform vec3 box;
 uniform float rich = 1.0;
+uniform vec2 seen = vec2(0.7407, 1.0);   // how much of the (2.4 : 1) mirrored picture this screen shows
 uniform float still = 1.0;   // 1 while the camera stands where the mirrored picture was taken
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -106,7 +110,7 @@ void fragment() {
 	float cover = mix(0.08, 0.27, smoothstep(0.0, 0.55, dep));
 	// The far bank and the sky, broken by the ripples.
 	float away = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	vec2 look = SCREEN_UV + vec2(wave * 0.020, wave * 0.035);
+	vec2 look = (SCREEN_UV - 0.5) * seen + 0.5 + vec2(wave * 0.015, wave * 0.035);
 	vec3 far_bank = mix(vec3(0.74, 0.88, 0.94), texture(mirror, clamp(look, vec2(0.0), vec2(1.0))).rgb, still);
 	float shine = clamp((0.10 + 0.80 * away * away * away) * smoothstep(0.0, 0.25, dep), 0.0, 0.55);
 	c = mix(c, far_bank, shine);
@@ -193,7 +197,8 @@ func _fill() -> void:
 	view = VIEW
 	view_in = VIEW_IN
 	surface = WATER_Y
-	doel_home = POST_TOP
+	doel_home = DOEL_AT
+	doel_size = 3.0
 	fly_spots = [Vector3(-7.4, 1.25, -2.4), Vector3(7.6, 1.35, -2.0), Vector3(7.0, 0.75, 1.6), Vector3(-2.6, 0.55, 3.2), Vector3(6.4, 0.80, 2.7), Vector3(-6.4, 0.95, -3.4)]
 	morning()
 	var land := part("pond_land", land_material(), Vector3.ZERO, self, DIR)
@@ -205,6 +210,8 @@ func _fill() -> void:
 		_water.set_shader_parameter("mirror", load(DIR + "T_PondMirror.png"))
 	_water.set_shader_parameter("box", BOX)
 	_water.set_shader_parameter("rich", 0.0 if _low else 1.0)
+	_see()
+	stage.resized.connect(_see)
 	part("pond_water", _water, Vector3(0.0, WATER_Y, 0.0), self, DIR).name = "Water"
 	add_places(PLACES)
 	for one: Array in AFLOAT:
@@ -232,6 +239,12 @@ func ground(x: float, z: float) -> float:
 	return 0.12 + 0.55 * smoothstep(-7.5, -13.0, z) + 0.25 * smoothstep(9.0, 14.0, absf(x))
 
 
+## Wide and tall screens show more or less of the mirrored picture (see Stage3D: fill_board).
+func _see() -> void:
+	var shape: float = stage.size.x / maxf(1.0, stage.size.y)
+	_water.set_shader_parameter("seen", Vector2(maxf(shape, 16.0 / 9.0) / MIRROR_SHAPE, maxf(1.0, 16.0 / 9.0 / shape)))
+
+
 func _still(k: float) -> void:
 	_water.set_shader_parameter("still", k)
 
@@ -256,8 +269,8 @@ func add_fish(kind: String, parent: Node3D, size: float = 1.0) -> MeshInstance3D
 	look.set_shader_parameter("surface", WATER_Y)
 	look.set_shader_parameter("detail", load(NatureMeshes.DIR + "T_Ground.png"))
 	look.render_priority = 1
-	look.set_shader_parameter("scales", 0.0 if _low or kind == "shing" else 1.0)
+	look.set_shader_parameter("scales", 0.0 if _low else 1.0)
 	var fish := part(kind, look, Vector3.ZERO, parent, DIR)
-	fish.scale = Vector3.ONE * float(LONG[kind]) * size
+	fish.scale = Vector3.ONE * LONG * size
 	fish.set_meta("look", look)
 	return fish

@@ -27,7 +27,7 @@ const MODELS: Array[String] = [
 	"house_mud_a", "house_mud_b", "shop_tea", "shop_grocery", "bridge_bamboo", "bridge_wood", "dock", "ghat",
 	"fence", "gate", "swing_frame", "swing_seat", "slide", "seesaw", "ferris_stand", "ferris_wheel", "fair_tent",
 	"pinwheel_pot", "pinwheel", "nouka", "cave_hill", "rocks_a", "rocks_b", "well", "track", "bunting",
-	"rehal_stand", "bookcase", "fishing_macha", "lift_net", "fish_trap", "fish_basket", "perch_post", "ruin_gate", "ruin_wall", "ruin_pillar", "boardwalk",
+	"rehal_stand", "bookcase", "fishing_macha", "bamboo_deck", "lift_net", "fish_trap", "fish_basket", "perch_post", "ruin_gate", "ruin_wall", "ruin_pillar", "boardwalk",
 	"lantern_post", "clay_pots", "dig_mound", "dig_hole", "dig_flag",
 	"car_coach_red", "car_coach_blue", "car_summer", "car_mango", "car_flowers", "car_pots", "track_switch", "signal_post", "signal_arm",
 	"points_post", "points_handle", "station_clock", "luggage", "water_tower",
@@ -44,6 +44,7 @@ const MODELS: Array[String] = [
 	"race_flag", "ghat_board", "veranda", "hero_stand", "hero_stand_gold", "big_pot", "mora",
 	"isle_1", "isle_2", "isle_3", "isle_4", "isle_5", "isle_6", "isle_7",
 	"isle_rim_1", "isle_rim_2", "isle_rim_3", "isle_rim_4", "isle_rim_5", "isle_rim_6", "isle_rim_7",
+	"letter_gate", "letter_gate_water", "letter_gate_sky", "letter_badge", "star_coin", "road_bridge", "bump_hay", "bump_pots", "bump_basket", "bump_branch", "bump_puddle", "bump_log", "bump_float",
 	"library", "lighthouse", "tea_mound", "tea_fall", "windmill", "windmill_sails",
 ]
 ## Houses that take turns, so a village does not repeat one house.

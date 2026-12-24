@@ -952,17 +952,21 @@ def tea_mound(low=False):
         for p in line + [None]:
             if p and (not run or abs(p[1] - run[-1][1]) < 1.3): run.append(p); continue
             if len(run) > 2:
-                rings = []
+                rings = []; bush = rd.uniform(0, 6.28); long = rd.uniform(2.3, 3.1); tall = rd.uniform(.84, 1.14)   # every hedge is a line of round bushes of its own size
                 for i, (x, y) in enumerate(run):
-                    e = max(.55, min(1, i / 1.2 + .55, (len(run) - 1 - i) / 1.2 + .55)); w = (.215 + rd.uniform(-.03, .04)) * e; h = (.40 + rd.uniform(-.05, .07)) * e; z = H(x, y); prof = [(-w * 1.15, -.10, 0), (-w * 1.2, h * .50, 1), (-w * .45, h * .96, 3), (w * .5, h * .98, 3), (w * 1.1, h * .55, 1)]
-                    rings.append([(Vector((x, y + a, max(z, H(x, y + a)) * .5 + z * .5 + b)), c) for a, b, c in prof])
+                    e = max(.55, min(1, i / 1.2 + .55, (len(run) - 1 - i) / 1.2 + .55)); lump = abs(math.sin(i * math.pi / long + bush)) ** .7; young = .5 + .5 * math.sin(x * 1.9 + y * 2.7 + row)
+                    w = (.175 + .075 * lump + rd.uniform(-.02, .03)) * e; h = (.27 + .17 * lump + rd.uniform(-.04, .06)) * e * tall; z = H(x, y); y += rd.uniform(-.045, .045)
+                    prof = [(-w * 1.15, -.10, 0), (-w * (1.15 + .12 * lump), h * .50, 1), (-w * .45, h * .96, 3), (w * .5, h * (.98 - .1 * rd.random()), 3), (w * 1.1, h * .55, 1)]
+                    rings.append([(Vector((x + rd.uniform(-.03, .03), y + a, max(z, H(x, y + a)) * .5 + z * .5 + b)), c, lump, young) for a, b, c in prof])
+                def leaf(p):                                                                                              # young leaves are yellow-green and light, old ones deep; dark between two bushes
+                    c = mul(mix(A[p[1]], [(.08, .28, .14), (.14, .42, .18), (.22, .55, .22), (.38, .68, .26)][p[1]], .95 * (1 - p[3])), .68 + .36 * p[2]); return mix(c, (.88, .94, .40), .38 * p[3] * (p[1] == 3))
                 for i in range(len(rings) - 1):
-                    v = rd.uniform(.88, 1.10)
+                    v = rd.uniform(.90, 1.08)
                     for j in range(4):
-                        q = [rings[i][j], rings[i + 1][j], rings[i + 1][j + 1], rings[i][j + 1]]; m.face([p[0] for p in q], [(p[0].x / 1.2, .5 + .45 * math.sin(p[0].z * 4 + p[0].x)) for p in q], "plaster", [mul(A[p[1]], v) for p in q], True)
+                        q = [rings[i][j], rings[i + 1][j], rings[i + 1][j + 1], rings[i][j + 1]]; m.face([p[0] for p in q], [(p[0].x / 1.2, .5 + .45 * math.sin(p[0].z * 4 + p[0].x)) for p in q], "plaster", [mul(leaf(p), v) for p in q], True)
                 for ring, flip in ((rings[0], False), (rings[-1], True)): q = [p[0] for p in ring]; m.face(q if flip else q[::-1], [(.1, .5)] * 5, "plaster", A[1])
             run = [p] if p else []
-        level += (.45 if low else .36) + .04 * math.sin(row * 2.3); row += 1
+        level += (.45 if low else .35) + .05 * math.sin(row * 2.3) + rd.uniform(-.03, .05); row += 1
     G = (.70, .68, .68)
     for i, (x, y, z, r) in enumerate([(3.3, .8, 2.9, 1.25), (5.5, .8, 2.7, 1.35), (4.4, 1.5, 3.4, 1.35), (2.9, -.5, 1.0, 1.25), (6.1, -.6, .9, 1.4), (4.4, .3, 1.1, 1.5), (4.4, .5, 2.4, 1.3), (6.7, .8, 1.1, 1.2), (2.7, .2, 2.0, 1.0), (6.2, .2, 1.9, 1.0), (2.9, -1.9, .1, .75), (6.2, -2.2, .1, .85), (3.4, -2.8, .0, .5), (5.9, -3.3, .0, .55)]): rock(m, x, y, z, r, 300 + i, G, 1.0)
     return m

@@ -188,7 +188,9 @@ func _use() -> void:
 
 	# Into the World: the mission map that was always there.
 	(_node("Go") as Button).pressed.emit()
-	await _wait(0.9)
+	await _wait(0.3)
+	_check("the eye flies to the island first", is_instance_valid(_page) and not _hub.has_node("JourneyMap") and (_page.get("_root") as Control).modulate.a < 0.5)
+	await _wait(1.9)
 	var map := _hub.get_node_or_null("JourneyMap") as Control
 	_check("চলো opens the mission map of that World", map != null and map.visible and map.get("world_id") == "letters" and not _hub.has_node("Worlds"))
 	map.emit_signal("closed")
@@ -204,7 +206,9 @@ func _use() -> void:
 	_check("a done World wears no lock, a locked one does", _node("World_letters").find_child("Badge", true, false).get_child_count() == 2 and _node("World_joined").find_child("Badge", true, false).get_child_count() == 0 and _node("World_muqattaat").find_child("Badge", true, false).get_child_count() == 2)
 	(_node("World_letters") as Button).pressed.emit()
 	(_node("Go") as Button).pressed.emit()
-	await _wait(0.9)
+	await _wait(0.1)
+	_page.call("_arrive")   # (as a tap does: no waiting for the flight)
+	await _wait(1.0)
 	map = _hub.get_node_or_null("JourneyMap")
 	_check("a finished World can be opened again", map != null and map.get("world_id") == "letters")
 	map.emit_signal("closed")
@@ -219,7 +223,9 @@ func _use() -> void:
 		_check("parents' switch: World %d as Journey says" % (i + 1), (_page.call("state_of", i) != "locked") == Journey.world_unlocked(id))
 	(_node("World_khari") as Button).pressed.emit()
 	(_node("Go") as Button).pressed.emit()
-	await _wait(0.9)
+	await _wait(0.1)
+	_page.call("_arrive")   # (as a tap does: no waiting for the flight)
+	await _wait(1.0)
 	map = _hub.get_node_or_null("JourneyMap")
 	_check("parents' switch: the last World opens", map != null and map.get("world_id") == "khari")
 	map.queue_free()
