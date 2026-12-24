@@ -724,6 +724,8 @@ func _present_letter(letter_id: String, tile: Control) -> void:
 	# The Arabic sound comes after Doel's Bangla line (or at once, when the
 	# line has no recording yet and only shows as text).
 	var wait := 1.2 if VoiceLines.has_audio("letter_%s" % ListenManager.base_id(letter_id)) else 0.25
+	if wait > 1.0 and ListenManager.item_kind(letter_id) == "letter":
+		wait = 0.7   # "এটা হলো" ... and the letter ends the sentence
 	get_tree().create_timer(wait).timeout.connect(_play_letter_later.bind(letter_id))
 
 
