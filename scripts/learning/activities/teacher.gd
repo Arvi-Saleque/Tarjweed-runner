@@ -284,6 +284,7 @@ func _place_card(index: int) -> void:
 		tween.tween_property(card, "position", SLATE.get_center() - card.size * 0.5, 0.25).set_trans(Tween.TRANS_SINE)
 		tween.tween_property(card, "modulate:a", 0.0, 0.2)
 		tween.tween_property(self, "_reveal", 1.0, 0.2)
+		tween.tween_callback(_joy_at.bind(SLATE.get_center()))
 		tween.tween_callback(ListenManager.play_letter_sound.bind(correct))
 		tween.tween_interval(1.3)
 		tween.tween_callback(_round_done)
@@ -329,6 +330,7 @@ func _judge(says_right: bool) -> void:
 			_start_fix()
 		else:
 			_round_locked = true
+			_joy_at(SLATE.get_center())
 			var tween := create_tween()
 			tween.tween_interval(1.0)
 			tween.tween_callback(_round_done)

@@ -183,3 +183,12 @@ func sparkle(at: Vector3, color: Color = Color("FFD54A"), count: int = 12) -> vo
 		place.call("sparkle", at, count)
 	else:
 		super.sparkle(at, color, count)
+
+
+## Doel's words also keep off the thing under a letter (the star, the pot, the door).
+func _word_rects() -> Array[Rect2]:
+	var out := super._word_rects()
+	for item in _items:
+		if is_instance_valid(item) and item.visible:
+			out.append(Rect2(item.position + Vector2(0, item.size.y), Vector2(item.size.x, 110.0)))
+	return out

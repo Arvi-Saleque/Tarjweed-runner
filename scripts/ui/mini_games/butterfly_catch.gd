@@ -39,10 +39,11 @@ func _build_scene() -> void:
 	var view := lowered(_place.get("view"), 50.0)
 	_stage.call("look", view[0], view[1], view[2])
 
+	_stand_child(here, Vector2(1490, 838))
 	# A row of flowers where the caught butterflies land.
 	_flowers.clear()
 	for i in rounds_total:
-		var x: float = 260.0 + (1080.0 / float(rounds_total - 1)) * float(i)
+		var x: float = 260.0 + (1080.0 / float(maxi(1, rounds_total - 1))) * float(i)
 		var foot: Vector3 = _stage.call("ground_point", Vector2(x, FLOWER_Y + 92.0), 0.0)
 		_place.call("put", "tall_flowers", foot, 1.0, 0.4 * float(i % 3) - 0.4, _place)
 		_flowers.append(Vector2(x, FLOWER_Y - 40.0))
@@ -149,13 +150,13 @@ func _land(fly: Button) -> void:
 			away.parallel().tween_property(other, "modulate:a", 0.0, 0.8)
 	var flower: Vector2 = _flowers[mini(_caught, _flowers.size() - 1)]
 	_caught += 1
-	_place.call("sparkle", _stage.call("before", flower, 7.5), 18)
 	fly.rotation = 0.0
 	var tween := create_tween()
 	tween.tween_property(fly, "scale", Vector2(1.2, 1.2), 0.15)
 	tween.tween_property(fly, "position", flower - FLY_SIZE * 0.5, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.parallel().tween_property(fly, "scale", Vector2(0.46, 0.46), 0.75)
-	tween.tween_interval(0.45)
+	tween.tween_callback(_joy_at.bind(flower))
+	tween.tween_interval(0.55)
 	tween.tween_callback(_round_done)
 	# This butterfly stays on its flower: take it out of the round's list.
 	var i := _flies.find(fly)

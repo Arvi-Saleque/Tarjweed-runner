@@ -122,7 +122,7 @@ func _ready() -> void:
 	_doel.set_script(DoelHelperScript)
 	_root.add_child(_doel)
 	_doel.connect("help_requested", _give_hint)
-	_doel.set("avoid_source", _avoid_rects)
+	_doel.set("avoid_source", _word_rects)
 	if not intro_line.is_empty():
 		_doel.call("say", intro_line)
 	# The first time a child meets this game: the hand shows the move at once.
@@ -222,6 +222,8 @@ func _answer(letter_id: String) -> bool:
 			_count(correct_id, false)
 		_round_misses += 1
 		_doel.call("set_mood", "think", 1.4)
+		if _child3d and _scene3d:
+			_scene3d.call("act", _child3d, "Think", 1.6)
 		# Slow down: a short pause, then the right sound again.
 		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.8)
 		get_tree().create_timer(0.7).timeout.connect(_say_again_after_miss.bind(_round))
@@ -302,8 +304,22 @@ func _avoid_rects() -> Array[Rect2]:
 	return out
 
 
+## The same for Doel's words, which may have more to keep off than her perch.
+func _word_rects() -> Array[Rect2]:
+	return _avoid_rects()
+
+
 func _avoid_controls() -> Array[Control]:
-	return []
+	var out: Array[Control] = []
+	for list: String in ["_boards", "_pieces", "_cards"]:
+		if get(list) is Array:
+			for one: Variant in get(list):
+				if is_instance_valid(one) and one is Control:
+					out.append(one)
+	for one: String in ["_frame", "_canvas"]:
+		if get(one) is Control:
+			out.append(get(one))
+	return out
 
 
 func _to_board(global_pos: Vector2) -> Vector2:
@@ -513,7 +529,7 @@ func _build_header() -> void:
 		VoiceLinesScript.stop()
 		_say_current())
 	_again.scale = Vector2.ONE * _pill_size()
-	_edge_top.add_child(_again)
+	(_root if _pill_hangs() else _edge_top).add_child(_again)
 
 	_name_hint = make_bangla_label("", 40, COL_DARK_GREEN)
 	_name_hint.position = Vector2(600, 306)
@@ -540,6 +556,11 @@ func _edge(edge_name: String) -> Control:
 
 func _pill_size() -> float:
 	return 1.0
+
+
+## The pill hangs on something of the game (a sign) and does not go up with the ribbon.
+func _pill_hangs() -> bool:
+	return false
 
 
 ## Under the steps, in the middle; without steps it moves up.
@@ -675,6 +696,35 @@ func _stand_board(stage: Control, kind: String, side: Rect2, metres: float = 5.0
 
 
 var _doel3d: Node3D
+var _child3d: Node3D       # the hero looking on, where a game has no part for it
+
+
+## The child's own hero stands at the right and shares the game.
+func _stand_child(here: Array, at: Vector2 = Vector2(1478, 822), size: float = 1.25) -> void:
+	_child3d = (here[1] as Node3D).call("add_hero", (here[0] as Control).call("ground_point", at), -0.55, size)
+
+
+## Joy over a right answer: small golden stars from there, the hero claps, Doel beats her wings.
+func _joy_at(at: Vector2) -> void:
+	for k in 12:
+		var star := Kit.pic("star", Vector2(38, 38), at - Vector2(19, 19))
+		star.pivot_offset = Vector2(19, 19)
+		star.scale = Vector2.ONE * 0.3
+		_root.add_child(star)
+		var a := TAU * (float(k) + randf() * 0.6) / 12.0
+		var way := Vector2(cos(a), sin(a) * 0.8 - 0.35) * randf_range(130.0, 230.0)
+		var fly := star.create_tween().set_parallel(true)
+		fly.tween_property(star, "position", star.position + way, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		fly.tween_property(star, "scale", Vector2.ONE * randf_range(0.7, 1.15), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		fly.tween_property(star, "rotation", randf_range(-2.4, 2.4), 0.95)
+		fly.tween_property(star, "modulate:a", 0.0, 0.35).set_delay(0.62)
+		fly.chain().tween_callback(star.queue_free)
+	if _child3d and _scene3d:
+		_scene3d.call("act", _child3d, "Celebrate", 1.5)
+	if _doel3d and _scene3d:
+		_scene3d.call("act", _doel3d, "WingCelebrate", 1.0)
+
+
 var _along: Array = []   # [button, model, metres before the camera, size, where on the button, turn]
 
 

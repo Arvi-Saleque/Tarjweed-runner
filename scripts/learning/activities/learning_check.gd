@@ -127,3 +127,8 @@ func _finish() -> void:
 ## The share of first tries right (0..1), read by the mission.
 func accuracy() -> float:
 	return float(_right_first) / float(maxi(1, rounds_total))
+
+
+func _on_right(index: int) -> void:
+	_joy_at(_items[index].position + _items[index].size * 0.5)
+	super._on_right(index)

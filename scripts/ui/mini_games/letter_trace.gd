@@ -218,6 +218,7 @@ func _check_done() -> void:
 	_answer(str(_current.get("correct", "")))
 	_done_label.text = "দারুণ! এবার খাতায়ও একবার লেখো"
 	_done_label.visible = true
+	_joy_at(SLATE_RECT.get_center())
 	for line in _lines:
 		line.default_color = COL_GOLD
 	var tween := create_tween()

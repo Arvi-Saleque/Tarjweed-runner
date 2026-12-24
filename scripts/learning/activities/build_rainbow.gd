@@ -21,19 +21,19 @@ class RainbowArc extends Control:
 	func _process(_d: float) -> void:
 		queue_redraw()
 	func _draw() -> void:
-		var c := Vector2(size.x * 0.5, size.y * 0.78)
+		var c := Vector2(size.x * 0.5, size.y * 0.82)
 		var shown := mini(bands, 7)
 		for i in shown:
 			var amount := 1.0 if i < shown - 1 else grow
-			var r := 560.0 - 26.0 * float(i)
+			var r := 440.0 - 24.0 * float(i)
 			var col: Color = BANDS[i]
 			col.a = 0.82
-			draw_arc(c, r, PI, PI + PI * amount, 64, col, 26.5, true)
+			draw_arc(c, r, PI, PI + PI * amount, 64, col, 24.5, true)
 			draw_arc(c, r + 7.0, PI, PI + PI * amount, 64, Color(1.0, 1.0, 1.0, 0.16), 6.0, true)
 		if shown > 0:
 			# Its light on the mist: a soft edge outside and inside.
-			draw_arc(c, 580.0, PI, PI + PI * (1.0 if shown > 1 else grow), 64, Color(1.0, 0.92, 0.86, 0.14), 26.0, true)
-			draw_arc(c, 560.0 - 26.0 * float(shown), PI, PI + PI * grow, 64, Color(1.0, 1.0, 1.0, 0.14), 24.0, true)
+			draw_arc(c, 458.0, PI, PI + PI * (1.0 if shown > 1 else grow), 64, Color(1.0, 0.92, 0.86, 0.14), 26.0, true)
+			draw_arc(c, 440.0 - 24.0 * float(shown), PI, PI + PI * grow, 64, Color(1.0, 1.0, 1.0, 0.14), 24.0, true)
 
 
 func _ready() -> void:
@@ -89,8 +89,8 @@ func _arm_paint() -> void:
 	var band := mini(_bands, 6)
 	_arc.bands = band + 1
 	_arc.grow = 0.0
-	var c := Vector2(BASE_SIZE.x * 0.5, BASE_SIZE.y * 0.78)
-	var r := 560.0 - 26.0 * float(band)
+	var c := Vector2(BASE_SIZE.x * 0.5, BASE_SIZE.y * 0.82)
+	var r := 440.0 - 24.0 * float(band)
 	var points := PackedVector2Array()
 	for k in 41:
 		var a := PI + PI * float(k) / 40.0

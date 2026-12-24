@@ -324,7 +324,7 @@ func _on_right(index: int) -> void:
 	if place:
 		_thing_joy(index)
 	else:
-		sparkle(Vector3(0, 2.2, 1.0))
+		_joy_at(_items[index].position + _items[index].size * 0.5)
 	tween.tween_interval(0.9)
 	tween.tween_callback(_round_done)
 

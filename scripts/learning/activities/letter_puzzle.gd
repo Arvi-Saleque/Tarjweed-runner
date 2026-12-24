@@ -93,7 +93,7 @@ func _build_scene() -> void:
 
 func _build_header() -> void:
 	super._build_header()
-	_seat_doel.call_deferred(_scene3d, Vector2(150, 760), 3.2)
+	_seat_doel.call_deferred(_scene3d, Vector2(104, 706), 3.0)
 
 
 func _half_size() -> Vector2:
@@ -196,7 +196,7 @@ func _start_round(question: Dictionary) -> void:
 	var gap := (BASE_SIZE.x - float(entries.size()) * piece_w) / float(entries.size() + 1)
 	for i in entries.size():
 		var piece := _make_piece(str(entries[i][0]), int(entries[i][1]))
-		piece.position = Vector2(gap + (piece_w + gap) * float(i), (622.0 if _wide else 694.0) - 12.0 * float(i % 2))
+		piece.position = Vector2(gap + (piece_w + gap) * float(i), (622.0 if _wide else 742.0) - 12.0 * float(i % 2))
 		piece.rotation = randf_range(-0.12, 0.12)
 		piece.pressed.connect(_on_piece_pressed.bind(i))
 		piece.gui_input.connect(_on_piece_gui.bind(i))
@@ -276,6 +276,7 @@ func _on_piece(index: int) -> void:
 		done.tween_property(self, "_frame_glow", 1.0, 0.3)
 		done.tween_property(_frame, "scale", Vector2(1.08, 1.08), 0.15)
 		done.tween_property(_frame, "scale", Vector2.ONE, 0.2)
+		done.tween_callback(_joy_at.bind(FRAME_POS + GLYPH_BOX * 0.5))
 		done.tween_callback(func() -> void: ListenManager.play_letter_sound(correct_id))
 		done.tween_interval(1.3)
 		done.tween_callback(_round_done)

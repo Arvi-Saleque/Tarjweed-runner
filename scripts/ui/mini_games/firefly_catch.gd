@@ -58,6 +58,7 @@ func _build_scene() -> void:
 	# The glass jar: glows brighter with every firefly caught.
 	var glass := (here[1] as Node3D).call("put", "firefly_jar", stage.call("ground_point", JAR_CENTER + Vector2(0, 84), 0.02), 2.1, 0.0, here[1]) as Node3D
 	glass.name = "Jar"
+	_stand_child(here)
 	_jar = JarArt.new()
 	_jar.position = JAR_CENTER - Vector2(110, 110)
 	_jar.size = Vector2(220, 200)
@@ -218,6 +219,7 @@ func _fill_jar() -> void:
 	_jar_count += 1
 	_jar.count = _jar_count
 	_jar.total = rounds_total
+	_joy_at(JAR_CENTER)
 	var pop := create_tween()
 	pop.tween_property(_jar, "scale", Vector2(1.08, 1.08), 0.12)
 	pop.tween_property(_jar, "scale", Vector2.ONE, 0.18)

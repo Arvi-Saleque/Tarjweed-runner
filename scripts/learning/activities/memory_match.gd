@@ -105,8 +105,7 @@ func _ready() -> void:
 func _build_scene() -> void:
 	# The cards lie on a woven mat (shital pati) in the courtyard; the child sits by.
 	var here := _place_stage("yard")
-	var place: Node3D = here[1]
-	place.call("add_hero", (here[0] as Control).call("ground_point", Vector2(1478, 822)), -0.55, 1.25)
+	_stand_child(here)
 	var mat := Panel.new()
 	var weave := StyleBoxTexture.new()   # tools/blender/games/sign.py
 	weave.texture = preload("res://assets/premium/games/T_Mat.png")
@@ -227,6 +226,7 @@ func _flip(index: int, to_front: bool) -> void:
 
 ## A found pair hops together and gets a ring of sparkles.
 func _celebrate_pair(a: int, b: int) -> void:
+	get_tree().create_timer(0.42).timeout.connect(_joy_at.bind((_cards[a].position + _cards[b].position + card_size) * 0.5))
 	for i in [a, b]:
 		var card := _cards[i]
 		var hop := create_tween()
@@ -275,6 +275,8 @@ func _on_card(index: int) -> void:
 			get_tree().create_timer(0.9).timeout.connect(_next_round)
 		return
 	_mismatches += 1
+	if _child3d:
+		_scene3d.call("act", _child3d, "Think", 1.4)
 	if _arts[a].is_sound != _arts[b].is_sound:
 		var sound_id := _card_ids[a] if _arts[a].is_sound else _card_ids[b]
 		var shown_id := _card_ids[b] if _arts[a].is_sound else _card_ids[a]

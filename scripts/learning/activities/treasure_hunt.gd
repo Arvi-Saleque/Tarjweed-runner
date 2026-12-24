@@ -73,7 +73,6 @@ func _ready() -> void:
 
 func _setup_stage() -> void:
 	place = TreasureStage.build(stage)
-	_held_top = 238.0   # below the map
 	_hero = place.call("add_hero", _hero_home(3), 0.5, HERO_SIZE)
 	_reach = Node3D.new()
 	stage.world.add_child(_reach)

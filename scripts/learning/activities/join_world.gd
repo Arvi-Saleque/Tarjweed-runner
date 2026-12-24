@@ -62,6 +62,10 @@ func _pill_size() -> float:
 	return 0.82
 
 
+func _pill_hangs() -> bool:
+	return true
+
+
 func _pill_place(box: Vector2) -> Vector2:
 	return Vector2(800.0 - box.x * 0.5, 456.0)
 
@@ -163,6 +167,8 @@ func _setup_stage() -> void:
 
 func _build_header() -> void:
 	super._build_header()
+	# (Doel's words fit beside the sign.)
+	(func() -> void: _doel.call("set_bubble_width", 288.0)).call_deferred()
 	if place == null:
 		_scene3d = stage
 		_seat_doel.call_deferred(stage, Vector2(140, 800), 3.2)

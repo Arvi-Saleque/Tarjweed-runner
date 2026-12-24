@@ -148,6 +148,7 @@ func _on_right(index: int) -> void:
 	tween.parallel().tween_property(_items[index], "modulate:a", 0.0, 0.45)
 	tween.tween_property(self, "_solved", 1.0, 0.6)
 	tween.tween_callback(func() -> void:
+		_joy_at(SLATE.get_center())
 		ListenManager.play_letter_sound(str(_current.get("correct", ""))))
 	tween.tween_interval(1.2)
 	tween.tween_callback(_round_done)
