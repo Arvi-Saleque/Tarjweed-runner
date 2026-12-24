@@ -7,10 +7,30 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ## makes it a bit of a chase. After a miss the letter is said again; when
 ## Doel points at the right butterfly, it stops still so it is easy to catch.
 
-const Critter = preload("res://scripts/world/critter.gd")
-const TINTS: Array[Color] = [Color("FFB070"), Color("FF9CC4"), Color("8CCBFF"), Color("CBA2FF"), Color("A8E878")]
+const TINTS: Array[Color] = [Color("FF9238"), Color("FF6FAE"), Color("4FB0FF"), Color("A878FF"), Color("78D048")]
+## The model (tools/blender/games/butterfly.py) has pale wings: `tint` gives them their colour, the flap is slow and soft.
+const FLY_SHADER := """
+shader_type spatial;
+render_mode cull_disabled, fog_disabled;
+uniform float own = 0.0;
+uniform vec3 tint : source_color = vec3(1.0);
+void vertex() {
+	float a = step(COLOR.a, 0.999) * (0.30 + 0.34 * sin(TIME * 7.0 + own));
+	VERTEX.z -= abs(VERTEX.x) * sin(a);
+	VERTEX.x *= cos(a);
+}
+void fragment() {
+	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	if (OUTPUT_IS_SRGB) { c = COLOR.rgb; }
+	float wing = step(COLOR.a, 0.999);
+	vec3 paint = mix(vec3(1.0), OUTPUT_IS_SRGB ? pow(tint, vec3(1.0 / 2.2)) : tint, wing * smoothstep(1.0, 0.80, COLOR.a));
+	ALBEDO = c * paint;
+	EMISSION = c * paint * 0.38;
+	ROUGHNESS = 0.7;
+}
+"""
 const FLY_SIZE := Vector2(196.0, 196.0)
-const PLAY_AREA := Rect2(170.0, 410.0, 1260.0, 170.0)
+const PLAY_AREA := Rect2(170.0, 450.0, 1260.0, 130.0)
 const AWAY := 6.5
 const FLOWER_Y: float = 760.0
 
@@ -70,9 +90,9 @@ func _start_round(question: Dictionary) -> void:
 			fly.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		var art := GameFrame.Medal.new()
 		art.size = FLY_SIZE
-		art.radius = 78.0
+		art.radius = 72.0
 		fly.add_child(art)
-		fly.add_child(make_letter(letter_text(letter_id), FLY_SIZE * 0.5, Vector2(108, 100)))
+		fly.add_child(make_letter(letter_text(letter_id), FLY_SIZE * 0.5, Vector2(102, 94)))
 
 		var home := Vector2(PLAY_AREA.position.x + slot_width * (float(i) + 0.5), PLAY_AREA.position.y + randf_range(30, PLAY_AREA.size.y - 30))
 		# Fly in from the side of the screen it is nearest to.
@@ -81,12 +101,15 @@ func _start_round(question: Dictionary) -> void:
 		fly.pivot_offset = FLY_SIZE * 0.5
 		fly.pressed.connect(_on_fly_pressed.bind(i))
 		_root.add_child(fly)
-		var body: MultiMeshInstance3D = Critter.new()
-		body.setup("butterfly", ["fly"])
+		var body := MeshInstance3D.new()
+		body.mesh = load("res://scripts/learning/activities/place_stage.gd").call("model", "butterfly", "res://assets/premium/games/")
+		var look: ShaderMaterial = load("res://scripts/learning/activities/place_stage.gd").call("made", FLY_SHADER)
+		look.set_shader_parameter("own", float(i) * 1.7)
+		look.set_shader_parameter("tint", TINTS[(i + _round) % TINTS.size()])
+		body.material_override = look
 		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_stage.world.add_child(body)
-		body.multimesh.set_instance_color(0, TINTS[(i + _round) % TINTS.size()])
-		_bring_along(fly, body, AWAY + 0.2 * float(i), 1180.0, FLY_SIZE * 0.5 + Vector2(0, -8), Basis(Vector3.RIGHT, 1.15))
+		_bring_along(fly, body, AWAY + 0.2 * float(i), 148.0, FLY_SIZE * 0.5)
 		_flies.append(fly)
 		_fly_ids.append(letter_id)
 

@@ -220,6 +220,15 @@ func _bubble_lift(_index: int) -> Vector3:
 	return Vector3(0.0, 0.04, 0.0)
 
 
+## A little smaller than elsewhere, so that the fish itself is seen (its whole body can be tapped).
+func _item_size() -> Vector2:
+	return Vector2(160, 160)
+
+
+func _letter_spot() -> Vector2:
+	return Vector2(80, 79)
+
+
 ## (It lies on the fish: no little bubbles lead to it.)
 func _bubble_root(index: int) -> Vector3:
 	return _bubble_lift(index)

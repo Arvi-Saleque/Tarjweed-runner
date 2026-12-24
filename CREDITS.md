@@ -9,8 +9,8 @@ not in this children's game any more (the plane models are).
 
 ## P3 scene 06, the learning games (art/p3-games)
 
-No outside files. The bamboo deck (`tools/blender/village/props.py`) and the firefly (`tools/blender/games/firefly.py`) are our
-own. The fish are made anew (`tools/blender/fishing/fish.py`) from the models credited under P2-B.2 below.
+No outside files. The bamboo deck (`tools/blender/village/props.py`), the firefly and the
+butterfly (`tools/blender/games/`) are our own. The fish are made anew (`tools/blender/fishing/fish.py`) from the models credited under P2-B.2 below.
 
 ## P3 scene 05, the maktab lesson (art/p3-lesson)
 

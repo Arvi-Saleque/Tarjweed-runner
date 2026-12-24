@@ -17,8 +17,6 @@ var _held_letter: int = -1           # the bubble that is shown beside the prize
 var _held_at: Callable               # where that is: () -> Vector3
 var _held_top: float = 300.0         # not higher than this (px): under what hangs at the top
 
-static var _been_in: Dictionary = {}
-
 
 func _ready() -> void:
 	super._ready()
@@ -77,12 +75,12 @@ func _come_in() -> void:
 	_way_in.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 			place.call("skip_enter"))
-	place.call("enter", 1.2 if _been_in.has(activity_id) else 2.6, func() -> void:
+	place.call("enter", 1.2 if MaktabStage.been_in.has(activity_id) else 2.6, func() -> void:
 		_way_in.queue_free()
 		_way_in = null
 		gesture.visible = true
 		create_tween().tween_property(self, "_shown", 1.0, 0.25))
-	_been_in[activity_id] = true
+	MaktabStage.been_in[activity_id] = true
 
 
 # =============================================================================

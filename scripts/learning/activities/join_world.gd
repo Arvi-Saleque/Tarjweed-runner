@@ -630,14 +630,11 @@ func _draw_backdrop(ci: Control, t: float) -> void:
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(x0 - 104.0, y), Vector2(x0 - 86.0, y - 10.0), Vector2(x0 - 86.0, y + 10.0)]), Color(0.6, 0.45, 0.25, 0.8))
 
 
-static var _sprites: Dictionary = {}
-
-
 ## Kept while the game runs: a picture nobody holds is gone before it is drawn.
 static func sprite(what: String) -> Texture2D:
-	if not _sprites.has(what):
-		_sprites[what] = load("res://assets/premium/games/S_%s.png" % what)
-	return _sprites[what]
+	if not MaktabStage.sprites.has(what):
+		MaktabStage.sprites[what] = load("res://assets/premium/games/S_%s.png" % what)
+	return MaktabStage.sprites[what]
 
 
 ## A little picture of one of the game's models on the sign, standing at foot.
