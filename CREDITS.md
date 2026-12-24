@@ -7,6 +7,11 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## P3 scene 03, শেখার জগৎ (art/p3-worlds)
+
+No outside files. The seven islands, the library, the lighthouse, the tea hill, the waterfall and the windmill are our own
+(`tools/blender/village/places.py`), painted with the village's strips; everything else on the islands was already in the game.
+
 ## P3 scene 02, আমার হিরো (art/p3-hero)
 
 No outside files. The veranda, the round stand, the clay pot and the cane stool are our own

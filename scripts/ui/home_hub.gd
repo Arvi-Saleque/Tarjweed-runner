@@ -7,7 +7,7 @@ extends Control
 ##   - bottom middle: ▶ খেলি starts the next mission straight away (or Doel's
 ##     revision when old letters are due), its letters on a pill under it;
 ##   - three round pictures float over places in the village:
-##       মক্তব (book) -> আমার কায়দা, মানচিত্র (map) -> হরফের রাজ্য,
+##       মক্তব (book) -> আমার কায়দা, মানচিত্র (map) -> শেখার জগৎ (WorldSelect),
 ##       খেলাঘর (kite) -> the mini-games. The camera walks to the place
 ##       before its page opens, and back when the page closes;
 ##   - bottom left: the chosen ride as a small 3D picture; a tap opens
@@ -47,6 +47,7 @@ const Festival = preload("res://scripts/family/festival.gd")
 const GarageScreenScript = preload("res://scripts/ui/garage_screen.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
+const WorldSelectScript = preload("res://scripts/ui/world_select.gd")
 const JourneyMapScript = preload("res://scripts/learning/journey_map.gd")
 const MissionScreenScript = preload("res://scripts/learning/mission_screen.gd")
 const CollectionScreenScript = preload("res://scripts/learning/collection_screen.gd")
@@ -102,8 +103,8 @@ var _ride_button: Button
 
 ## Pages that hide the whole home, and pages that hide its buttons (the
 ## village stays, still, at the edges of a wide phone).
-const PAGES_OVER_ALL: Array[String] = ["Mission", "HeroCreator"]
-const PAGES_OVER_BUTTONS: Array[String] = ["Mission", "HeroCreator", "JourneyMap", "MyVillage", "MyQaida", "Collection"]
+const PAGES_OVER_ALL: Array[String] = ["Mission", "HeroCreator", "Worlds"]
+const PAGES_OVER_BUTTONS: Array[String] = ["Mission", "HeroCreator", "Worlds", "JourneyMap", "MyVillage", "MyQaida", "Collection"]
 
 
 ## What lies under a page is not drawn again and again: before this the
@@ -445,7 +446,7 @@ func _open_place(place: String) -> void:
 		"field":
 			_open_play_corner()
 		"road":
-			_open_map(true)
+			_open_worlds()
 
 
 ## The page is closed: back to where the camera always stands.
@@ -647,7 +648,20 @@ func _on_play_pressed() -> void:
 
 
 ## "পথ": the map of the Learning World (হরফের রাজ্য).
-func _open_map(with_sound: bool = true) -> void:
+## শেখার জগৎ: the seven Worlds as islands; the chosen one opens its map.
+func _open_worlds() -> void:
+	if has_node("Worlds"):
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	var page := WorldSelectScript.new()
+	page.name = "Worlds"
+	page.closed.connect(_refresh)
+	page.world_requested.connect(func(world: String) -> void: _open_map(true, world))
+	add_child(page)
+
+
+## The mission map of one World ("" = the one the child is in).
+func _open_map(with_sound: bool = true, world: String = "") -> void:
 	if has_node("JourneyMap"):
 		return
 	if with_sound:
@@ -655,6 +669,7 @@ func _open_map(with_sound: bool = true) -> void:
 	var map := Control.new()
 	map.name = "JourneyMap"
 	map.set_script(JourneyMapScript)
+	map.set("world_id", world)
 	map.connect("closed", _refresh)
 	map.connect("mission_requested", _open_mission)
 	map.connect("stage_map_requested", _open_stage_map.bind(true))

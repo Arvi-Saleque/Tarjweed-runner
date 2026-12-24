@@ -36,5 +36,5 @@ def main():
                 os.makedirs(K.WORK, exist_ok=True); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(K.WORK, m.name + ".blend"), compress=True)
 
 
-LOWS = {"mosque", "maktab", "station", "ferris_stand", "ferris_wheel", "shop_tea", "shop_grocery", "house_tin_a", "house_tin_b", "house_tin_c", "house_tin_d", "house_mud_a", "house_mud_b", "fair_tent", "stall", "stall_b", "stall_c", "bridge_bamboo", "nouka", "sail_boat"}
+LOWS = {"isle_1", "isle_2", "isle_3", "isle_4", "isle_5", "isle_6", "isle_7", "library", "lighthouse", "tea_mound", "windmill", "mosque", "maktab", "station", "ferris_stand", "ferris_wheel", "shop_tea", "shop_grocery", "house_tin_a", "house_tin_b", "house_tin_c", "house_tin_d", "house_mud_a", "house_mud_b", "fair_tent", "stall", "stall_b", "stall_c", "bridge_bamboo", "nouka", "sail_boat"}
 main()
