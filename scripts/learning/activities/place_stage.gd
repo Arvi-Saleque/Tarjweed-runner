@@ -155,6 +155,87 @@ func put(kind: String, at: Vector3, size: float = 1.0, turn: float = 0.0, parent
 	return node
 
 
+## The game's own view of a shared place; Doel stands at the lower left of it.
+func set_view(from: Vector3, at: Vector3, fov: float) -> void:
+	view = [from, at, fov]
+	view_in = [from + Vector3(-1.4, -0.9, -1.8), at + Vector3(-1.0, -0.1, -0.8), fov]
+	stage.call("look", from, at, fov)
+	doel_home = (stage.call("ground_point", Vector2(112, 680), surface) as Vector3) + Vector3(0.0, 0.02, 0.0)
+
+
+## A tree or plant that comes after the still things were joined.
+func late(kind: String, at: Vector3, size: float, turn: float = 0.0) -> Node3D:
+	var node := stage.call("add_nature", kind, at, size, turn, self) as MeshInstance3D
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shade(node, 3.6 / maxf(0.1, size))
+	return node
+
+
+## A soft dark spot under something that stands or moves here (there are no sun shadows).
+func shade(under: Node3D, wide: float) -> void:
+	var spot := MeshInstance3D.new()
+	spot.mesh = NatureMeshes.shadow_mesh()
+	spot.scale = Vector3(wide, 1.0, wide * 0.8)
+	spot.position = Vector3(wide * 0.06, 0.03, -wide * 0.04)
+	spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	under.add_child(spot)
+
+
+## A little animal that a game moves itself; it looks along +x as the old friends did.
+func critter(kind: String, at: Vector3, size: float, parent: Node3D) -> Node3D:
+	var friend := Node3D.new()
+	var one := preload("res://scripts/world/critter.gd").new()
+	one.setup(kind, {"kid": ["idle", "jump", "idle"], "cat": ["idle", "sit", "idle"], "hen": ["idle", "eat", "flap"]}.get(kind, ["idle"]))
+	one.rotation.y = PI * 0.5
+	friend.add_child(one)
+	friend.position = at
+	friend.rotation.y = -PI * 0.5 + 0.4
+	friend.scale = Vector3.ONE * size
+	parent.add_child(friend)
+	return friend
+
+
+## A soft cloud (tools/blender/games/things.py), lit from above.
+func cloud(at: Vector3, size: float, color: Color, parent: Node3D = null) -> Node3D:
+	var look := made("""
+shader_type spatial;
+render_mode unshaded, shadows_disabled, fog_disabled;
+uniform vec4 color : source_color = vec4(1.0);
+varying float up;
+void vertex() {
+	up = NORMAL.y;
+	VERTEX += NORMAL * 0.02 * sin(TIME * 0.9 + VERTEX.x * 3.0 + MODEL_MATRIX[3].x);
+}
+void fragment() {
+	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	vec3 low = color.rgb * vec3(0.70, 0.78, 0.92);
+	ALBEDO = mix(low, color.rgb, smoothstep(-0.7, 0.6, up)) + vec3(0.10) * rim * rim;
+}
+""")
+	look.set_shader_parameter("color", color)
+	var node := part("soft_cloud", look, at, parent if parent else stage.world, "res://assets/premium/games/")
+	node.scale = Vector3.ONE * size
+	return node
+
+
+## Late golden light, for a place that is by day otherwise.
+func golden() -> void:
+	stage.call("set_mood", "evening")
+	stage.env.fog_density = 0.0010
+	stage.env.ambient_light_color = Color(0.80, 0.76, 0.76)
+	stage.sun.light_color = Color("FFE0B8")
+
+
+## A warm star's own light.
+func golden_look() -> StandardMaterial3D:
+	var look := StandardMaterial3D.new()
+	look.albedo_color = Color("FFD95A")
+	look.emission_enabled = true
+	look.emission = Color("FFC23A")
+	look.emission_energy_multiplier = 0.55
+	return look
+
+
 ## Tufts and flowers: in front (z from..to) and at the back.
 func add_grass(count: int, front: Vector2, back: Vector2, wide: float = 9.0) -> void:
 	var rng := RandomNumberGenerator.new()

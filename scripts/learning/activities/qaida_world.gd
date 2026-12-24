@@ -321,9 +321,21 @@ func _on_right(index: int) -> void:
 			tween.tween_callback(func() -> void:
 				if mode in ["factory", "missingh"]:
 					ListenManager.play_letter_sound(str(_current.get("correct", ""))))
-	sparkle(Vector3(0, 2.2, 1.0))
+	if place:
+		_thing_joy(index)
+	else:
+		sparkle(Vector3(0, 2.2, 1.0))
 	tween.tween_interval(0.9)
 	tween.tween_callback(_round_done)
+
+
+## door: the answer's own door swings open.
+func _thing_joy(index: int) -> void:
+	super._thing_joy(index)
+	if mode == "door" and index < _things.size():
+		var door := _things[index].get_node_or_null("Door") as Node3D
+		if door:
+			create_tween().tween_property(door, "rotation:y", -1.9, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _on_wrong(index: int) -> void:
@@ -342,18 +354,32 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	var thing: Node3D
 	match mode:
 		"door":
-			thing = stage.call("add_mesh", Props3D.door_frame(Color("8A6BB8")), Vector3(x, 0.0, 1.2), 0.9) as Node3D
-		"path", "road", "stars":
-			thing = stage.call("add_mesh", Props3D.puff(Color("FFE08A") if mode != "road" else Color("9AA4AE")), Vector3(x, 0.0, 2.4), 0.9) as Node3D
+			thing = Node3D.new()
+			thing.position = Vector3(x, 0.0, 1.7)
+			stage.world.add_child(thing)
+			place.call("put", "secret_door", Vector3.ZERO, 0.95, 0.0, thing)
+			var hinge := place.call("put", ["leaf_violet", "leaf_teal", "leaf_gold", "leaf_blue"][(index + _round) % 4], Vector3(-0.46, 0.06, 0.12), 0.92, 0.0, thing) as Node3D
+			hinge.name = "Door"
+		"path":
+			thing = place.call("put", "step_stone", Vector3(x, 0.0, 2.4), 1.05, float(index))
+		"road":
+			thing = place.call("put", "lantern_post", Vector3(x - 0.5, 0.0, 1.9), 0.75)
+		"stars":
+			thing = place.call("part", "star", place.call("golden_look"), Vector3(x, 0.55, 2.3), stage.world, "res://assets/premium/places/")
+			thing.scale = Vector3.ONE * 1.7
 		"mqtrain":
-			thing = stage.call("add_mesh", Props3D.train_car(BUBBLE_COLORS[index % BUBBLE_COLORS.size()]), Vector3(x * 0.8 - 1.0, 0.0, 2.6), 1.0, PI * 0.5) as Node3D
-		"mqseparate":
-			thing = stage.call("add_mesh", Props3D.board(), Vector3(x, 0.1, 1.4), 1.0) as Node3D
+			thing = _carriage(index, Vector3(x, TRACK_Y, 4.2))
+		"mqseparate", "compare", "pair":
+			thing = place.call("put", "card_stand", Vector3(x, 0.0, 1.4), 1.35)
+		"factory":
+			thing = place.call("put", "paint_tray", Vector3(x, 0.0, 1.95), 1.4)
 		"selfread":
-			thing = stage.call("add_mesh", Props3D.board(), Vector3(0, 0.1, 1.4), 1.0) as Node3D
+			thing = stage.call("add_village", "card_stand", Vector3(0, 0.0, 1.4), 1.3) as Node3D
 		_:
-			thing = stage.call("add_mesh", Props3D.basket(), Vector3(x, 0.0, 1.4), 1.3) as Node3D
-	if thing:
+			thing = place.call("put", "clay_pots", Vector3(x, 0.0, 1.4), 1.0)
+	if thing and mode not in ["mqtrain", "door", "road"]:
+		if place and mode != "stars":
+			place.call("shade", thing, 1.9)
 		stage.call("bob", thing, 0.05, 1.2 + 0.2 * float(index), float(index))
 	return thing
 
@@ -372,14 +398,7 @@ func _cell_rect(i: int) -> Rect2:
 func _draw_backdrop(ci: Control, t: float) -> void:
 	if _current.is_empty():
 		return
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(1, 0.99, 0.93, 0.95) if mode not in ["path", "stars"] else Color(0.11, 0.13, 0.27, 0.92)
-	box.border_color = Color("9B7445")
-	box.set_border_width_all(6)
-	box.set_corner_radius_all(30)
-	box.shadow_color = Color(0, 0, 0, 0.22)
-	box.shadow_size = 10
-	ci.draw_style_box(box, BOARD)
+	draw_sign(ci, BOARD, mode in ["path", "stars"])
 	var c := _word_center()
 	var correct := str(_current.get("correct", ""))
 	match mode:
@@ -439,15 +458,17 @@ func _draw_listen(ci: Control, t: float, correct: String) -> void:
 	match mode:
 		"door":
 			# A closed door with a keyhole; it swings open on the right answer.
-			var door := Rect2(c - Vector2(110, 115), Vector2(220, 230))
-			ci.draw_rect(door, Color("6A4C9C"))
-			ci.draw_rect(Rect2(door.position, Vector2(door.size.x * (1.0 - _opened), door.size.y)), Color("8A6BB8"))
-			ci.draw_circle(c + Vector2(60 - 140 * _opened, 0), 12.0, Color("E3B23C"))
+			draw_sprite(ci, "Door", Vector2(c.x - 330.0, BOARD.end.y - 24.0), 158.0)
+			var leaf := sprite("DoorLeaf")
+			ci.draw_texture_rect(leaf, Rect2(Vector2(c.x - 374.0, BOARD.end.y - 192.0), Vector2(96.0 * maxf(0.12, 1.0 - 0.88 * _opened), 160.0)), false, Color.WHITE.darkened(0.25 * _opened))
+			if _opened <= 0.0:
+				_text(ci, "?", c + Vector2(60, 0), 110, Color(0.6, 0.45, 0.25, 0.55))
 			if _opened > 0.0:
-				_text(ci, letter_text_full(correct), c, 110, Color(INK, _opened), 420.0)
+				_text(ci, letter_text_full(correct), c + Vector2(60, 0), 130, Color(INK, _opened), 520.0)
 		"path":
 			for k in 5:
 				var p := Vector2(BOARD.position.x + 120.0 + 170.0 * float(k), BOARD.end.y - 70.0 - 20.0 * sin(float(k)))
+				draw_sprite(ci, "Stone", p + Vector2(0, 26), 96.0, Color(0.72, 0.74, 0.95) if float(k) >= _opened * 5.0 or _opened <= 0.0 else Color(1.25, 1.12, 0.72))
 				ci.draw_circle(p, 34.0, Color(1, 0.9, 0.5, 0.25 + 0.6 * _opened * float(k <= int(_opened * 5.0))))
 			if _opened > 0.0:
 				_text(ci, letter_text_full(correct), c + Vector2(0, -30), 110, Color("FFE27A", _opened), 520.0)
@@ -460,9 +481,7 @@ func _draw_listen(ci: Control, t: float, correct: String) -> void:
 				ci.draw_line(Vector2(BOARD.position.x + 40.0, y + 35.0), Vector2(BOARD.end.x - 40.0, y + 35.0), Color(0.6, 0.6, 0.6, 0.5), 3.0)
 			var car_x := lerpf(BOARD.end.x - 120.0, BOARD.position.x + 120.0, _opened)
 			var car_y := BOARD.position.y + 80.0 + 70.0 * float(maxi(0, _lane) if _lane >= 0 else 1)
-			ci.draw_rect(Rect2(Vector2(car_x - 50.0, car_y - 22.0), Vector2(100, 44)), Color("D9483B"))
-			ci.draw_circle(Vector2(car_x - 28.0, car_y + 24.0), 12.0, Color("333333"))
-			ci.draw_circle(Vector2(car_x + 28.0, car_y + 24.0), 12.0, Color("333333"))
+			draw_sprite(ci, "Rider", Vector2(car_x, car_y + 38.0), 112.0, Color(1.0, 0.50, 0.38))
 			if _opened >= 1.0:
 				_text(ci, letter_text_full(correct), c, 120, INK)
 
@@ -489,12 +508,14 @@ func _draw_stars(ci: Control, t: float) -> void:
 func _draw_mq_train(ci: Control, _t: float) -> void:
 	_text(ci, letter_text_full(_mq), Vector2(BOARD.position.x + 160.0, BOARD.position.y + 70.0), 64, Color(INK, 0.85), 260.0)
 	var x := BOARD.end.x - 75.0
-	ci.draw_rect(Rect2(Vector2(x - 40.0, BOARD.position.y + 150.0), Vector2(90, 70)), Color("C2553A"))
+	var rail := BOARD.position.y + 236.0
+	for y: float in [rail - 4.0, rail + 3.0]:
+		ci.draw_line(Vector2(BOARD.position.x + 60.0, y), Vector2(BOARD.end.x - 14.0, y), Color(0.55, 0.45, 0.36, 0.55), 3.0)
+	draw_sprite(ci, "Engine", Vector2(x + 2.0, rail), 118.0)
 	for i in _mq_done:
 		var cx := BOARD.end.x - 200.0 - 130.0 * float(i)
-		var car := Rect2(Vector2(cx - 56.0, BOARD.position.y + 160.0), Vector2(112, 58))
-		ci.draw_rect(car, BUBBLE_COLORS[i % BUBBLE_COLORS.size()])
-		_text(ci, str(ListenManager.get_letter(_mq_letters[i]).get("letter", "")), Vector2(cx, BOARD.position.y + 112.0), 80, INK, 120.0)
+		draw_sprite(ci, "Car%d" % (i % 6), Vector2(cx, rail), 116.0)
+		_text(ci, str(ListenManager.get_letter(_mq_letters[i]).get("letter", "")), Vector2(cx, BOARD.position.y + 76.0), 80, INK, 120.0)
 
 
 func _draw_mq_separate(ci: Control) -> void:

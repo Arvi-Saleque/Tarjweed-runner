@@ -1,4 +1,4 @@
-extends "res://scripts/learning/activities/stage_activity.gd"
+extends "res://scripts/learning/activities/place_activity.gd"
 ## ফলের বাগান (fruit garden) - a mango and jackfruit garden in the morning.
 ## Ripe fruit hang on the big tree, each with a letter bubble. A letter
 ## plays; the child picks the right fruit (tap its letter) and it drops into
@@ -28,8 +28,9 @@ func _ready() -> void:
 
 
 func _setup_stage() -> void:
-	StagePresets.build(stage, "orchard")
-	stage.call("add_village", "mango", Vector3(0.6, 0, -2.2), 1.15, 0.2)
+	place = StagePresets.build(stage, "orchard")
+	place.call("late", "mango", Vector3(0.6, 0, -2.6), 1.55, 0.2)
+	add_watcher(HAND + Vector3(0.95, -1.6, -0.5), 1.2, -0.35)
 	# Three baskets, each marked with its fruit.
 	var order := FRUITS.duplicate()
 	order.shuffle()
@@ -37,17 +38,12 @@ func _setup_stage() -> void:
 		var b := Node3D.new()
 		b.position = BASKETS[k]
 		stage.world.add_child(b)
-		stage.call("add_mesh", Props3D.basket(), Vector3.ZERO, 1.2, 0.0, b)
-		stage.call("add_mesh", Props3D.fruit(str(order[k])), Vector3(0.0, 0.75, 0.0), 2.0, 0.0, b)
-		# A little sign post with the fruit on it, so the basket's fruit is clear.
-		var post := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.08, 1.3, 0.08)
-		post.mesh = box
-		post.position = Vector3(0.75, 0.65, -0.2)
-		post.material_override = stage.call("plain", Color("8A5E36"))
-		b.add_child(post)
-		stage.call("add_mesh", Props3D.fruit(str(order[k])), Vector3(0.75, 1.45, -0.2), 2.2, 0.0, b)
+		stage.call("add_village", "fruit_basket", Vector3.ZERO, 1.25, 0.0, b)
+		for i in 3:
+			stage.call("add_village", "fruit_" + str(order[k]), Vector3(0.24 * cos(2.1 * float(i)), 0.42, 0.24 * sin(2.1 * float(i))), 1.35, float(i), b)
+		# A little sign with the fruit on it, so the basket's fruit is clear.
+		stage.call("add_village", "fruit_sign", Vector3(0.95, 0, -0.35), 1.0, 0.0, b)
+		stage.call("add_village", "fruit_" + str(order[k]), Vector3(0.95, 1.42, -0.27), 1.05, 0.0, b)
 		_baskets[str(order[k])] = b
 
 
@@ -56,7 +52,7 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	var x := -2.4 + spread * float(index)
 	var y := 2.6 + 0.7 * float((index + 1) % 2)
 	var kind := FRUITS[randi() % FRUITS.size()]
-	var fruit := stage.call("add_mesh", Props3D.fruit(kind), Vector3(x + 0.6, y, 0.6), 3.2) as Node3D
+	var fruit := stage.call("add_village", "fruit_" + kind, Vector3(x + 0.6, y, 0.6), 2.5) as Node3D
 	fruit.set_meta("hang", fruit.position)
 	fruit.set_meta("kind", kind)
 	stage.call("bob", fruit, 0.05, 1.5, float(index))
@@ -64,7 +60,7 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 
 
 func _bubble_lift(_index: int) -> Vector3:
-	return Vector3(0, 1.0, 0.6)
+	return Vector3(0, 1.18, 0.3)
 
 
 func _on_right(index: int) -> void:
@@ -96,7 +92,7 @@ func _sorted(fruit: Node3D, basket: Node3D) -> void:
 	var tween := create_tween()
 	tween.tween_property(fruit, "position", land, 0.3).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(func() -> void:
-		sparkle(land + Vector3(0, 0.3, 0))
+		cheer(land + Vector3(0, 0.3, 0))
 		AudioManager.play_coin_sound()
 		var hop := create_tween()
 		hop.tween_property(basket, "scale", Vector3.ONE * 1.12, 0.1)

@@ -19,6 +19,14 @@ const BOARD_SIZE := Vector2(190.0, 170.0)
 const TRACK_RECT := Rect2(250.0, 820.0, 1100.0, 26.0)
 
 var _boat: Control
+var _stage: Control
+var _place: Node3D
+var _dingi: Node3D
+var _hero: Node3D
+var _flag: Node3D
+var _ghats: Array[Node3D] = []
+var _wake: float = 0.0
+var _t: float = 0.0
 var _boards: Array[Button] = []
 var _board_ids: Array[String] = []
 var _track_boat: Control
@@ -33,44 +41,31 @@ func _ready() -> void:
 
 
 func _build_scene() -> void:
-	_add_rect(Vector2.ZERO, Vector2(BASE_SIZE.x, 260), COL_SKY)
-	_add_rect(Vector2(0, 200), Vector2(BASE_SIZE.x, 120), COL_FIELD)
-	_add_rect(Vector2(0, 300), Vector2(BASE_SIZE.x, 200), COL_BANK)
-	_add_rect(Vector2(0, 480), Vector2(BASE_SIZE.x, 300), COL_RIVER)
-	_add_rect(Vector2(0, 760), Vector2(BASE_SIZE.x, 140), COL_FIELD)
-
-	# A sun and a few palm-like trees on the far bank.
-	var sun := Panel.new()
-	sun.position = Vector2(1360, 110)
-	sun.size = Vector2(90, 90)
-	sun.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sun.add_theme_stylebox_override("panel", make_style(Color("FFD75E"), Color(0, 0, 0, 0), 0, 45))
-	_root.add_child(sun)
-	for i in 6:
-		var x: float = 80.0 + 280.0 * float(i)
-		_add_rect(Vector2(x, 160), Vector2(14, 90), Color("7A5230"))
-		var crown := Panel.new()
-		crown.position = Vector2(x - 40, 130)
-		crown.size = Vector2(94, 50)
-		crown.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		crown.add_theme_stylebox_override("panel", make_style(Color("3C8D3F"), Color(0, 0, 0, 0), 0, 25))
-		_root.add_child(crown)
-
-	# Gentle ripples on the water.
-	for i in 14:
-		var wave := ColorRect.new()
-		wave.size = Vector2(randf_range(60, 120), 5)
-		wave.position = Vector2(randf_range(0, BASE_SIZE.x), randf_range(500, 750))
-		wave.color = COL_RIVER_LIGHT
-		wave.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_root.add_child(wave)
-		_waves.append(wave)
-		var drift := create_tween().set_loops()
-		drift.tween_property(wave, "position:x", wave.position.x + 40.0, randf_range(1.6, 2.6)).set_trans(Tween.TRANS_SINE)
-		drift.tween_property(wave, "position:x", wave.position.x, randf_range(1.6, 2.6)).set_trans(Tween.TRANS_SINE)
+	# The river of the village in 3D; the child rows its own dingi.
+	_stage = load("res://scripts/learning/stage/stage3d.gd").new()
+	_stage.size = BASE_SIZE
+	_root.add_child(_stage)
+	_place = load("res://scripts/learning/stage/stage_presets.gd").build(_stage, "riverbank")
+	_dingi = Node3D.new()
+	_stage.world.add_child(_dingi)
+	var hull: Node3D = load("res://scripts/adventure/vehicle_model.gd").build(Node3D.new(), "dingi", Color("F4B63C"), Color("D9442F"))
+	hull.rotation.y = -PI * 0.5
+	hull.scale = Vector3.ONE * 0.95
+	hull.position.y = 0.10
+	_dingi.add_child(hull)
+	for found: Node in hull.find_children("*", "GeometryInstance3D", true, false):
+		(found as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hero = load("res://scripts/learning/stage/maktab_stage.gd").make_hero("Rowing")
+	if _hero:
+		_hero.position = Vector3(-0.1, 0.22, 0.0)
+		_hero.rotation.y = 0.6
+		_hero.scale = Vector3.ONE * 1.25
+		_dingi.add_child(_hero)
+	_flag = _place.call("put", "race_flag", Vector3(6.6, 0.4, 1.0), 1.0, 0.0, _place)
 
 	_boat = _make_boat(1.0)
 	_boat.position = BOAT_HOME - BOAT_SIZE * 0.5
+	_boat.modulate.a = 0.0   # only where the dingi is
 	_root.add_child(_boat)
 	var bob := create_tween().set_loops()
 	bob.tween_property(_boat, "rotation", 0.03, 0.9).set_trans(Tween.TRANS_SINE)
@@ -101,7 +96,28 @@ func _build_scene() -> void:
 	var tip := make_bangla_label("শোনো, তারপর সেই অক্ষরের ঘাটে নৌকা নিয়ে যাও", 28, COL_DARK_GREEN)
 	tip.position = Vector2(300, 112)
 	tip.size = Vector2(1000, 50)
+	tip.add_theme_constant_override("outline_size", 14)
+	tip.add_theme_color_override("font_outline_color", Color("FFFBEA"))
 	_root.add_child(tip)
+
+
+## The dingi goes where the old flat boat goes; a wake behind it.
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _dingi == null:
+		return
+	_t += delta
+	var at: Vector3 = _stage.call("ground_point", _boat.position + BOAT_SIZE * 0.5 + Vector2(0, 20), 0.05)
+	var before := _dingi.position
+	_dingi.position = _dingi.position.lerp(at, minf(1.0, delta * 9.0))
+	var speed := (_dingi.position - before) / maxf(delta, 0.001)
+	_dingi.rotation.y = lerp_angle(_dingi.rotation.y, clampf(-speed.x * 0.02, -0.25, 0.25) + (0.0 if speed.x >= -0.2 else 0.12), minf(1.0, delta * 4.0))
+	_dingi.rotation.z = 0.03 * sin(_t * 1.7)
+	_dingi.position.y = 0.05 + 0.02 * sin(_t * 1.3)
+	_wake -= delta
+	if _wake <= 0.0 and speed.length() > 0.8:
+		_wake = 0.16
+		_place.call("ring", _dingi.position - speed.normalized() * 1.2, 1.1, 1.2)
 
 
 func _add_rect(pos: Vector2, size_value: Vector2, color: Color) -> ColorRect:
@@ -167,21 +183,10 @@ func _start_round(question: Dictionary) -> void:
 		var center_x: float = 200.0 + gap * (float(i) + 0.5)
 		board.position = Vector2(center_x - BOARD_SIZE.x * 0.5, GHAT_Y - BOARD_SIZE.y * 0.5)
 		board.pressed.connect(_on_board_pressed.bind(i))
-		# Two posts under each signboard, standing on the ghat steps.
-		var steps := ColorRect.new()
-		steps.position = Vector2(center_x - 80, 455)
-		steps.size = Vector2(160, 34)
-		steps.color = Color("B5654A")
-		steps.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		board.set_meta("steps", steps)
-		_root.add_child(steps)
-		var post := ColorRect.new()
-		post.position = Vector2(center_x - 5, GHAT_Y + BOARD_SIZE.y * 0.5)
-		post.size = Vector2(10, 455 - GHAT_Y - BOARD_SIZE.y * 0.5)
-		post.color = COL_POST
-		post.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		board.set_meta("post", post)
-		_root.add_child(post)
+		# The landing place under the board (it is only drawn; the button is the board).
+		var foot: Vector3 = _stage.call("ground_point", Vector2(center_x, 480.0), 0.0)
+		var ghat: Node3D = _place.call("put", "ghat_board", Vector3(foot.x, 0.0, foot.z), 1.0, 0.0, _place)
+		_ghats.append(ghat)
 		_root.add_child(board)
 		board.scale = Vector2(0.3, 0.3)
 		var appear := create_tween()
@@ -206,6 +211,7 @@ func _on_board_pressed(index: int) -> void:
 		tween.tween_property(board, "scale", Vector2(1.15, 1.15), 0.15)
 		tween.tween_property(board, "scale", Vector2.ONE, 0.15)
 		tween.tween_callback(_advance_track)
+		tween.tween_callback(_joy)
 		tween.tween_interval(0.6)
 		tween.tween_callback(_round_done)
 		return
@@ -215,6 +221,14 @@ func _on_board_pressed(index: int) -> void:
 	var bump := create_tween()
 	bump.tween_property(_boat, "position", halfway, 0.35).set_trans(Tween.TRANS_SINE)
 	bump.tween_property(_boat, "position", BOAT_HOME - BOAT_SIZE * 0.5, 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+func _joy() -> void:
+	_place.call("sparkle", _dingi.position + Vector3(0.0, 1.6, 0.2), 24)
+	_place.call("splash", _dingi.position + Vector3(0.9, 0.0, 0.3), 0.7)
+	if _hero and _hero.has_method("set_face"):
+		_hero.call("set_face", "happy")
+	AudioManager.play_sfx(load("res://assets/Audio/Gameplay/pond/splash_small.ogg"), 0.05)
 
 
 func _choice_control(letter_id: String) -> Control:
@@ -232,12 +246,11 @@ func _advance_track() -> void:
 func _clear_boards() -> void:
 	for board in _boards:
 		if is_instance_valid(board):
-			for key in ["steps", "post"]:
-				if board.has_meta(key):
-					var part: Node = board.get_meta(key)
-					if is_instance_valid(part):
-						part.queue_free()
 			board.queue_free()
+	for ghat in _ghats:
+		if is_instance_valid(ghat):
+			ghat.queue_free()
+	_ghats.clear()
 	_boards.clear()
 	_board_ids.clear()
 

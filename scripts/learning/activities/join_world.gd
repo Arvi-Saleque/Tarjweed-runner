@@ -1,4 +1,4 @@
-extends "res://scripts/learning/activities/stage_activity.gd"
+extends "res://scripts/learning/activities/place_activity.gd"
 ## World 2 workshop (হরফের বন্ধুত্ব): six hands-on games about letters that
 ## join, one script with a mode per game (activity_id picks it):
 ##
@@ -27,6 +27,7 @@ extends "res://scripts/learning/activities/stage_activity.gd"
 
 const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
+const TRACK_Y := 0.22
 const INK := Color("1E5128")
 const BOARD := Rect2(330, 128, 940, 270)
 const PRESETS := {"join": "yard", "morph": "lane", "jtrain": "station", "missing": "night",
@@ -113,7 +114,19 @@ func _pool_to_shapes() -> void:
 
 
 func _setup_stage() -> void:
-	StagePresets.build(stage, str(_presets().get(mode, "yard")))
+	place = StagePresets.build(stage, str(_presets().get(mode, "yard")))
+	_dress()
+
+
+## The child looks on from the right; a train waits where one is needed.
+func _dress() -> void:
+	if place == null:
+		return   # the maktab has the hero already
+	add_watcher((stage.call("ground_point", Vector2(1420, 760)) as Vector3), 1.2, -0.45)
+	if mode in ["jtrain", "mqtrain"]:
+		place.call("part", "engine", place.call("plain"), Vector3(5.6, 0.22, 0.0), place, "res://assets/premium/train/")
+		for one: Array in [["wheel_big", -0.051, 0.194], ["wheel_big", -0.467, 0.194], ["wheel_big", -0.883, 0.194], ["wheel_small", 0.716, 0.134], ["wheel_small", 0.294, 0.134]]:
+			place.call("part", one[0], place.call("plain"), Vector3(5.6 + float(one[1]), 0.22 + float(one[2]), 0.0), place, "res://assets/premium/train/")
 
 
 # =============================================================================
@@ -434,7 +447,7 @@ func _on_right(index: int) -> void:
 			tween.tween_callback(func() -> void: _doel.call("say", "join_done", "", 1.6))
 		_:
 			tween.tween_interval(0.4)
-	sparkle(Vector3(0, 2.2, 1.0))
+	_thing_joy(index)
 	tween.tween_interval(0.9 if mode != "jtrain" or _train_done.size() >= _word.size() else 0.3)
 	tween.tween_callback(_round_done)
 
@@ -465,22 +478,51 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	var thing: Node3D
 	match mode:
 		"jtrain":
-			thing = stage.call("add_mesh", Props3D.train_car(BUBBLE_COLORS[index % BUBBLE_COLORS.size()]), Vector3(x * 0.8 - 1.0, 0.0, 2.6), 1.0, PI * 0.5) as Node3D
+			thing = _carriage(index, Vector3(x, TRACK_Y, 4.2))
 		"missing":
-			thing = stage.call("add_mesh", Props3D.jar(), at, 1.4) as Node3D
+			thing = place.call("put", "letter_jar", at, 1.55)
 		"separate":
-			thing = stage.call("add_mesh", Props3D.board(), at + Vector3(0, 0.1, 0), 1.0) as Node3D
+			thing = place.call("put", "card_stand", at, 1.35)
 		"bridge":
-			thing = stage.call("add_mesh", Props3D.puff(Color("A9A59A")), Vector3(x, 0.0, 2.6), 0.9) as Node3D
+			thing = place.call("put", "step_stone", Vector3(x, 0.0, 2.6), 1.0, float(index))
 		_:
-			thing = stage.call("add_mesh", Props3D.basket(), at, 1.3) as Node3D
-	if thing:
+			thing = place.call("put", "fruit_basket", at, 1.3)
+	if thing and mode != "jtrain":
+		place.call("shade", thing, 1.9)
 		stage.call("bob", thing, 0.05, 1.2 + 0.2 * float(index), float(index))
 	return thing
 
 
+## A carriage on the side track; which one brings which letter changes every round.
+func _carriage(index: int, at: Vector3) -> Node3D:
+	var car := Node3D.new()
+	car.position = at
+	stage.world.add_child(car)
+	place.call("put", ["car_coach_red", "car_mango", "car_coach_blue", "car_flowers", "car_summer", "car_pots"][(index + _round * 2) % 6], Vector3.ZERO, 1.0, 0.0, car)
+	for x: float in [-0.42, 0.42]:
+		place.call("part", "wheel_small", place.call("plain"), Vector3(x, 0.134, 0.0), car, "res://assets/premium/train/")
+	return car
+
+
 func _bubble_lift(_index: int) -> Vector3:
-	return Vector3(0, 1.6, 0) if mode != "jtrain" else Vector3(0, 1.8, 0)
+	return Vector3(0, 1.6, 0) if mode != "jtrain" else Vector3(0, 1.72, 0)
+
+
+func _bubble_root(_index: int) -> Vector3:
+	return Vector3(0.0, 0.6, 0.0)
+
+
+## What the answer's thing does: it hops, its lid or door opens (see the subclass).
+func _thing_joy(index: int) -> void:
+	var thing := _things[index] if index < _things.size() else null
+	if thing == null or not is_instance_valid(thing):
+		return
+	stage.call("unbob", thing)
+	var y := thing.position.y
+	var hop := create_tween()
+	hop.tween_property(thing, "position:y", y + 0.45, 0.18).set_ease(Tween.EASE_OUT)
+	hop.tween_property(thing, "position:y", y, 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	cheer(thing.position + Vector3(0.0, 0.8, 0.3), 20)
 
 
 # =============================================================================
@@ -505,14 +547,7 @@ func _hook_rect() -> Rect2:
 func _draw_backdrop(ci: Control, t: float) -> void:
 	if _current.is_empty() or _word.is_empty():
 		return
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(1, 0.99, 0.93, 0.95)
-	box.border_color = Color("9B7445")
-	box.set_border_width_all(6)
-	box.set_corner_radius_all(30)
-	box.shadow_color = Color(0, 0, 0, 0.22)
-	box.shadow_size = 10
-	ci.draw_style_box(box, BOARD)
+	draw_sign(ci, BOARD, false)
 	match mode:
 		"join":
 			_draw_join(ci, t)
@@ -529,6 +564,28 @@ func _draw_backdrop(ci: Control, t: float) -> void:
 	var x0 := BOARD.end.x - 60.0
 	ci.draw_line(Vector2(x0, y), Vector2(x0 - 90.0, y), Color(0.6, 0.45, 0.25, 0.8), 5.0)
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(x0 - 104.0, y), Vector2(x0 - 86.0, y - 10.0), Vector2(x0 - 86.0, y + 10.0)]), Color(0.6, 0.45, 0.25, 0.8))
+
+
+static var _sprites: Dictionary = {}
+
+
+## Kept while the game runs: a picture nobody holds is gone before it is drawn.
+static func sprite(what: String) -> Texture2D:
+	if not _sprites.has(what):
+		_sprites[what] = load("res://assets/premium/games/S_%s.png" % what)
+	return _sprites[what]
+
+
+## A little picture of one of the game's models on the sign, standing at foot.
+static func draw_sprite(ci: CanvasItem, what: String, foot: Vector2, wide: float, tint: Color = Color.WHITE) -> void:
+	var picture := sprite(what)
+	var tall := wide * picture.get_height() / picture.get_width()
+	ci.draw_texture_rect(picture, Rect2(foot - Vector2(wide * 0.5, tall), Vector2(wide, tall)), false, tint)
+
+
+## The painted wooden sign all these games are played on (tools/blender/games/sign.py).
+static func draw_sign(ci: CanvasItem, r: Rect2, dark: bool) -> void:
+	ci.draw_texture_rect(preload("res://assets/premium/games/T_SignNight.png") if dark else preload("res://assets/premium/games/T_Sign.png"), Rect2(r.position - Vector2(34, 42), r.size + Vector2(68, 72)), false)
 
 
 func _font() -> Font:
@@ -613,24 +670,15 @@ func _draw_train(ci: Control, t: float) -> void:
 	_text(ci, ListenManager.joined_text(_word), Vector2(BOARD.position.x + 140.0, BOARD.position.y + 70.0), 70, Color(INK, 0.85), 220.0)
 	# Hitched so far, from the engine on the right.
 	var x := BOARD.end.x - 75.0
-	ci.draw_rect(Rect2(Vector2(x - 40.0, BOARD.position.y + 150.0), Vector2(90, 70)), Color("C2553A"))
-	ci.draw_circle(Vector2(x - 20.0, BOARD.position.y + 225.0), 12.0, Color("333333"))
-	ci.draw_circle(Vector2(x + 30.0, BOARD.position.y + 225.0), 12.0, Color("333333"))
+	var rail := BOARD.position.y + 236.0
+	for y: float in [rail - 4.0, rail + 3.0]:
+		ci.draw_line(Vector2(BOARD.position.x + 60.0, y), Vector2(BOARD.end.x - 14.0, y), Color(0.55, 0.45, 0.36, 0.55), 3.0)
+	draw_sprite(ci, "Engine", Vector2(x + 2.0, rail), 118.0)
 	for i in _train_done.size():
 		var cx := BOARD.end.x - 225.0 - 150.0 * float(i)
-		var car := Rect2(Vector2(cx - 64.0, BOARD.position.y + 160.0), Vector2(128, 58))
-		var body := StyleBoxFlat.new()
-		body.bg_color = BUBBLE_COLORS[i % BUBBLE_COLORS.size()]
-		body.border_color = body.bg_color.darkened(0.35)
-		body.set_border_width_all(4)
-		body.set_corner_radius_all(12)
-		ci.draw_style_box(body, car)
-		ci.draw_line(Vector2(car.end.x, car.get_center().y), Vector2(car.end.x + 22.0, car.get_center().y), Color("555555"), 6.0)
-		for wx in [car.position.x + 26.0, car.end.x - 26.0]:
-			ci.draw_circle(Vector2(wx, car.end.y + 4.0), 12.0, Color("333333"))
-			ci.draw_circle(Vector2(wx, car.end.y + 4.0), 5.0, Color("BBBBBB"))
+		draw_sprite(ci, "Car%d" % (i % 6), Vector2(cx, rail), 132.0)
 		var shaped := str(ListenManager.get_letter(ListenManager.form_item(_word[i], forms[i])).get("letter", ""))
-		_text(ci, shaped, Vector2(cx, BOARD.position.y + 112.0), 90, INK, 140.0)
+		_text(ci, shaped, Vector2(cx, BOARD.position.y + 70.0), 90, INK, 140.0)
 	if _train_done.size() < _word.size() and not _round_locked:
 		_dash_rect(ci, _hook_rect(), Color(0.9, 0.62, 0.15, 0.5 + 0.35 * sin(t * 4.0)))
 
@@ -659,9 +707,7 @@ func _draw_bridge(ci: Control, t: float) -> void:
 	var next_glyph := str(ListenManager.get_letter(_bridge_next).get("letter", ""))
 	var bank := Vector2(BOARD.position.x + 190.0, _word_center().y)
 	var plank_y := _word_center().y + 50.0 + 8.0 * sin(t * 30.0) * _wobble
-	ci.draw_rect(Rect2(Vector2(BOARD.position.x + 300.0, plank_y), Vector2(340, 16)), Color("8B5A2B"))
-	for k in 6:
-		ci.draw_line(Vector2(BOARD.position.x + 320.0 + 60.0 * float(k), plank_y), Vector2(BOARD.position.x + 320.0 + 60.0 * float(k), plank_y + 40.0), Color("6E4A2A"), 6.0)
+	draw_sprite(ci, "Bridge", Vector2(BOARD.position.x + 470.0, plank_y + 52.0), 360.0)
 	if _crossed >= 1.0:
 		_text(ci, ListenManager.joined_text(_word), bank + Vector2(60, 0), 130, INK, 380.0)
 	else:

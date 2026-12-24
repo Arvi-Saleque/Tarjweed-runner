@@ -571,3 +571,125 @@ def tea_row():
     m = Model("tea_row")
     for i, x in enumerate((-.62, 0, .62)): m.lathe((x, .06 * (i % 2), 0), [(.20, 0), (.36, .16), (.38, .36), (.30, .47), (0, .52)], 10, "plaster", [(.16, .36, .16), (.20, .46, .20), (.30, .58, .24), (.44, .72, .30)]); [ball(m, x + math.cos(k * 2.4) * .21 * (k > 0), .06 * (i % 2) + math.sin(k * 2.4) * .21 * (k > 0), .50, .05, (.66, .88, .40), 5) for k in range(6)]
     return m
+
+
+# =============================================================================
+# The other learning games: nest, fruit, hiding places, doors, hedges, jars, stones
+# =============================================================================
+ALL += ["bench"] + ["nest_%d" % i for i in range(7)] + ["nest_branch", "twigs", "straw", "cotton", "fruit_basket", "fruit_mango", "fruit_jackfruit", "fruit_lichi", "fruit_sign", "big_jar",
+        "front_mud", "front_blue", "front_pink", "front_green", "leaf_blue", "leaf_red", "leaf_green", "leaf_violet", "leaf_gold", "leaf_teal", "maze_gate", "maze_leaf", "path_tile", "letter_jar", "step_stone", "sky_isle", "paint_tray", "race_flag", "ghat_board"]
+
+
+def bench():
+    """The station's bench by itself, 1.5 m."""
+    m = Model("bench"); m.box((0, 0, .44), (1.5, .44, .06), "wood", WOOD, .015); m.box((0, .20, .74), (1.5, .05, .34), "wood", WOOD, .015); [m.box((s * .6, .03, .21), (.07, .40, .42), "wood", WOOD_D) for s in (-1, 1)]; return m
+
+
+def _nest(k):
+    """Doel's nest after k of 6 steps: twigs, then a woven bowl, leaves, a soft lining, three blue eggs."""
+    m = Model("nest_%d" % k); rd = random.Random(77)
+    for i in range(7 + k * 6):
+        a, h = rd.uniform(0, 6.28), .015 + .040 * min(3.4, i / 11); r = .34 + .05 * h * 10 + rd.uniform(-.03, .03); p = Vector((math.cos(a) * r, math.sin(a) * r, h)); q = Vector((math.cos(a + 1.15) * r, math.sin(a + 1.15) * r, h + .03)); c = (p + q) / 2 * Vector((1.16, 1.16, 1)); c.z = h + .02; t = mix((.52, .33, .18), (.86, .62, .36), rd.random()); m.pole(p, c, .020, .018, strip="wood", tint=t, n=4); m.pole(c, q, .018, .012, strip="wood", tint=t, n=4)
+    if k >= 2: m.lathe((0, 0, 0), [(.20, .01), (.34, .05), (.40, .06 + .016 * k), (.33, .06 + .014 * k), (.20, .05), (0, .045)], 14, "thatch", [(.60, .40, .22), (.80, .56, .30), (.92, .70, .40), (.72, .50, .28), (.60, .42, .24)], u_rep=2)
+    if k >= 3:
+        for i in range(8): t = 6.2832 * i / 8; g = mix((.34, .62, .24), (.58, .82, .34), (i % 3) / 2); q = [(math.cos(t) * .38, math.sin(t) * .38, .12), (math.cos(t + .22) * .52, math.sin(t + .22) * .52, .20), (math.cos(t + .1) * .66, math.sin(t + .1) * .66, .19), (math.cos(t - .08) * .52, math.sin(t - .08) * .52, .14)]; m.face(q, [(0, .5)] * 4, "white", g); m.face(q[::-1], [(0, .5)] * 4, "white", mul(g, .75))
+    if k >= 5: [ball(m, math.cos(i * 2.4) * .17 * (i > 0), math.sin(i * 2.4) * .17 * (i > 0), .09, .10, (.99, .95, .86), 7) for i in range(6)]
+    if k >= 6: [m.lathe((x, y, .13), [(0, 0), (.055, .04), (.058, .09), (.03, .14), (0, .15)], 9, "white", [(.56, .84, .86), (.66, .92, .92), (.72, .95, .95), (.80, .97, .97)]) for x, y in ((-.10, 0), (.07, -.08), (.06, .09))]
+    return m
+
+
+for _k in range(7): globals()["nest_%d" % _k] = (lambda k: lambda: _nest(k))(_k)
+
+
+def nest_branch():
+    """The mango bough that carries the nest: from the trunk (3.3, 1.9) out to the left."""
+    m = Model("nest_branch"); P = [Vector(p) for p in ((3.5, 3.4, 1.7), (2.2, 2.2, 2.14), (.8, .8, 2.36), (-.5, 0, 2.42), (-2.0, -.25, 2.62))]; R = (.19, .16, .13, .10, .05)
+    for a, b, r0, r1 in zip(P, P[1:], R, R[1:]): m.pole(a, b, r0, r1, strip="wood", tint=(.66, .46, .30), n=8, u_m=1.4)
+    for a, b, r in ((P[2], (.5, .2, 3.1), .06), (P[3], (-1.3, .5, 3.05), .05), (P[3], (-.9, -.7, 2.2), .035)): m.pole(a, b, r, r * .4, strip="wood", tint=(.66, .46, .30), n=6)
+    rd = random.Random(4)
+    for c, n, s in (((.5, .2, 3.15), 9, .42), ((-1.35, .5, 3.1), 8, .38), ((-2.1, -.3, 2.66), 7, .34), ((-.95, -.75, 2.2), 5, .24)):
+        for i in range(n): t, u = rd.uniform(0, 6.28), rd.uniform(-.4, .8); d = Vector((math.cos(t), math.sin(t), u)).normalized(); sd = d.cross(Vector((0, 0, 1))).normalized() * .055; b = Vector(c) + d * .05; g = mix((.20, .48, .18), (.50, .76, .28), rd.random()); q = [b, b + d * s * .5 + sd, b + d * s, b + d * s * .5 - sd]; m.face(q, [(0, .5)] * 4, "white", g); m.face(q[::-1], [(0, .5)] * 4, "white", mul(g, .8))
+    [m.lathe((x, y, z), [(0, -.22), (.07, -.16), (.085, -.07), (.04, 0), (0, .01)], 8, "white", [(.98, .70, .18), (.98, .80, .24), (.80, .82, .30), (.50, .66, .24)]) for x, y, z in ((-1.35, .35, 2.95), (.55, .1, 2.95))]; return m
+
+
+def twigs(): m = Model("twigs"); rd = random.Random(1); [m.pole((-.42 + rd.uniform(-.04, .04), -.12 + .06 * i, .04 + .035 * (i % 2)), (.40 + rd.uniform(-.05, .05), .14 - .07 * i, .07 + .03 * (i % 3)), .034, .022, strip="wood", tint=mix((.56, .36, .20), (.86, .62, .38), (i % 3) / 2), n=5) for i in range(6)]; m.pole((.1, 0, .09), (.28, -.16, .22), .018, .010, strip="wood", tint=(.70, .48, .28), n=4); [m.face([(.28, -.16, .22), (.36, -.24, .26), (.44, -.20, .34), (.34, -.13, .28)][::d], [(0, .5)] * 4, "white", (.46, .72, .28)) for d in (1, -1)]; return m
+def straw(): m = Model("straw"); m.pole((-.40, 0, .13), (.40, 0, .13), .13, strip="thatch", tint=(1, .88, .54), n=9, u_m=.8); m.pole((-.04, 0, .13), (.04, 0, .13), .142, strip="white", tint=(.62, .40, .22), n=9); rd = random.Random(2); [m.pole((s * .38, rd.uniform(-.1, .1), .13 + rd.uniform(-.09, .1)), (s * .56, rd.uniform(-.16, .16), .13 + rd.uniform(-.12, .15)), .012, .006, strip="white", tint=(.98, .84, .46), n=3) for s in (-1, 1) for _ in range(6)]; return m
+def cotton(): m = Model("cotton"); [ball(m, x, y, z, r, (1, .99, .95), 9) for x, y, z, r in ((0, 0, .16, .20), (-.20, .04, .13, .15), (.20, -.02, .13, .16), (.05, -.15, .12, .13), (-.04, .05, .30, .13))]; [m.pole((math.cos(t) * .10, math.sin(t) * .08, .01), (math.cos(t) * .34, math.sin(t) * .28, .06), .022, .008, strip="wood", tint=(.60, .42, .26), n=4) for t in (.4, 2.0, 3.6, 5.2)]; return m
+
+
+def fruit_basket(): m = Model("fruit_basket"); m.lathe((0, 0, 0), [(.36, 0), (.44, .08), (.55, .38), (.60, .42), (.55, .46), (.49, .40), (.40, .09), (0, .08)], 16, "thatch", [(.74, .52, .30), (.90, .66, .38), (.66, .42, .24), (.80, .54, .30), (.60, .44, .28), (.54, .38, .24), (.50, .36, .22)], u_rep=3); m.lathe((0, 0, .20), [(.492, 0), (.522, .11)], 16, "border", (1, .92, .74), u_rep=.7); return m
+def _stalk(m, z): m.pole((0, 0, z), (.03, 0, z + .13), .014, .010, strip="wood", tint=(.50, .34, .18), n=4); [m.face([(.02, 0, z + .08), (.10, -.05, z + .13), (.24, 0, z + .12), (.11, .05, z + .10)][::d], [(0, .5)] * 4, "white", (.40, .68, .26)) for d in (1, -1)]
+def fruit_mango(): m = Model("fruit_mango"); m.lathe((0, 0, -.20), [(0, 0), (.09, .03), (.155, .13), (.165, .22), (.12, .33), (0, .37)], 12, "white", [(.98, .50, .16), (.99, .66, .18), (.99, .76, .22), (.98, .78, .24), (.90, .78, .26)], squash=.86); _stalk(m, .15); return m
+
+
+def fruit_jackfruit():
+    m = Model("fruit_jackfruit"); prof = [(0, 0), (.12, .04), (.19, .16), (.20, .30), (.15, .44), (0, .50)]; m.lathe((0, 0, -.27), prof, 12, "white", [(.60, .66, .22), (.68, .74, .26), (.74, .80, .30), (.70, .78, .30), (.58, .70, .28)])
+    for k in range(6):
+        for i in range(9): t = 6.2832 * (i + .5 * (k % 2)) / 9; z = .06 + .072 * k; r = .19 * math.sin(math.pi * min(1, (z + .06) / .60)) ** .6; p = Vector((math.cos(t) * r, math.sin(t) * r, z - .27)); m.lathe((p.x, p.y, p.z), [(0, -.022), (.024, 0), (0, .022)], 4, "white", (.84, .88, .42))
+    _stalk(m, .22); return m
+
+
+def fruit_lichi():
+    m = Model("fruit_lichi")
+    for x, y, z in ((0, 0, 0), (-.13, .03, .04), (.12, .04, .05), (.0, -.09, .10)): m.lathe((x, y, z - .10), [(0, 0), (.075, .03), (.10, .10), (.07, .17), (0, .20)], 9, "white", [(.80, .20, .26), (.90, .28, .32), (.94, .38, .40), (.90, .40, .40)]); m.pole((x, y, z + .09), (.0, .02, .27), .008, strip="wood", tint=(.50, .34, .18), n=3)
+    _stalk(m, .22); return m
+
+
+def fruit_sign(): m = Model("fruit_sign"); m.pole((0, 0, 0), (0, 0, 1.12), .035, strip="bamboo", tint=BAMBOO, n=6); m.box((0, 0, 1.44), (.70, .05, .66), "wood", WOOD, .03, u_m=2.0); m.box((0, -.025, 1.44), (.58, .03, .54), "white", (1, .98, .90), .01); return m
+
+
+def big_jar():
+    """A motka, big enough to hide behind."""
+    m = Model("big_jar"); red = (.88, .50, .34); m.lathe((0, 0, 0), [(.28, 0), (.56, .22), (.70, .56), (.62, .90), (.38, 1.10), (.36, 1.18), (.46, 1.26), (.34, 1.25), (0, 1.0)], 16, "plaster", [red, red, red, mul(red, .94), mul(red, .88), mul(red, 1.08), mul(red, .8), (.26, .15, .10)]); m.lathe((0, 0, .60), [(.698, 0), (.655, .22)], 16, "border", (1, .92, .80), u_rep=.9); return m
+
+
+def front(name, wall, dado):
+    """A small home seen from the lane: thick clay wall, a doorway 1.0 x 1.8 m (its leaf is a model of its own), thatch, a step, a painted dado."""
+    m = Model(name); W, H = 2.5, 2.05; h = arch(0, 1.04, .02, 1.84, 8, .03); m.wall((-W / 2, -.10), (W / 2, -.10), 0, H, .26, "plaster", wall, [[(x + W / 2, z) for x, z in h]], 3.0, 1.2); m.box((0, .75, 1.0), (W - .1, 1.3, 2.0), "plaster", mul(wall, .9)); m.panel((0, .085, 0), (1, 0, 0), (0, 0, 1), [(-.6, 0), (.6, 0), (.6, 1.95), (-.6, 1.95)], [], "plaster", (.24, .16, .13)); m.frame((-W / 2, -.10), (W / 2, -.10), [(x + W / 2, z) for x, z in h], .09, .06, (1, .97, .90))
+    for s in (-1, 1): m.box((s * .90, -.125, .30), (.58, .04, .50), "plaster", dado, .01); m.box((s * .90, -.15, .30), (.50, .01, .20), "border", (1, .94, .80), u_m=um("border", .20)); m.box((s * .92, -.13, 1.30), (.34, .05, .42), "white", (1, .97, .90), .01); m.box((s * .92, -.16, 1.30), (.26, .02, .34), "lattice", (.60, .40, .24), u_m=.8)
+    m.gable(0, .45, W + .7, 2.3, 2.02, 2.95, "thatch", (1, .92, .72), .13, ridge=.10, u_m=2.4); m.box((0, -.52, .05), (1.5, .60, .10), "brick", mul(BRICK, 1.0), .02, u_m=um("brick", .4)); m.push((1.02, -.52, 0), 0, .46); urn(m); m.pop(); return m
+def front_mud(): return front("front_mud", (.98, .80, .58), (.80, .44, .30))
+def front_blue(): return front("front_blue", (.70, .88, .94), (.22, .48, .66))
+def front_pink(): return front("front_pink", (.98, .78, .74), (.76, .32, .36))
+def front_green(): return front("front_green", (.80, .92, .72), (.30, .56, .34))
+
+
+def leaf(name, c):
+    """A door's leaf, 1.0 x 1.82, hinge at x = 0, seen from -y."""
+    m = Model(name); o = arch(.5, 1.0, .03, 1.80, 8, .03)
+    for y, s in ((-.035, 1), (.035, -1)): m.panel((0, y, 0), (s, 0, 0), (0, 0, 1), o if s > 0 else [(-a, b) for a, b in o][::-1], [], "wood", c, 2.0)
+    for z in (.42, 1.10): m.box((.5, -.05, z), (.82, .03, .11), "wood", mul(c, .72), .008); m.box((.5, -.068, z), (.30, .008, .09), "border", (1, .94, .78), u_m=um("border", .09))
+    m.lathe((.84, -.09, .86), [(0, -.05), (.05, 0), (0, .05)], 8, "white", BRASS); return m
+def leaf_blue(): return leaf("leaf_blue", (.26, .56, .74))
+def leaf_red(): return leaf("leaf_red", (.84, .36, .26))
+def leaf_green(): return leaf("leaf_green", (.32, .62, .34))
+def leaf_violet(): return leaf("leaf_violet", (.60, .40, .76))
+def leaf_gold(): return leaf("leaf_gold", (.94, .66, .22))
+def leaf_teal(): return leaf("leaf_teal", (.22, .72, .66))
+
+
+def maze_gate(): m = Model("maze_gate"); [(m.box((s * .74, 0, .72), (.26, .26, 1.44), "brick", OLD, .02, u_m=um("brick", .6), skip="bottom"), m.box((s * .74, 0, 1.49), (.34, .34, .10), "stone", (.90, .84, .76), .02, u_m=1.6), ball(m, s * .74, 0, 1.64, .12, BRASS, 9)) for s in (-1, 1)]; P = [(-.74, 1.50), (-.52, 1.86), (0, 2.02), (.52, 1.86), (.74, 1.50)]; [m.pole((a, 0, b), (c, 0, d), .035, strip="bamboo", tint=BAMBOO, n=6) for (a, b), (c, d) in zip(P, P[1:])]; [ball(m, x, -.03, z, .10, mix((.34, .62, .26), (.60, .84, .36), (i % 3) / 2), 6) for i, (x, z) in enumerate(((-.66, 1.68), (-.42, 1.92), (-.16, 2.02), (.16, 2.02), (.42, 1.92), (.66, 1.68)))]; [bloom(m, x, -.12, z, .08, GAY[7], 5) for x, z in ((-.54, 1.82), (0, 2.04), (.54, 1.82))]; return m
+def maze_leaf(): m = Model("maze_leaf"); [m.box((x, 0, .56), (.17, .05, 1.0 + .10 * math.cos(x * 2.4)), "wood", (.98, .74, .42), .015) for x in (-.5, -.3, -.1, .1, .3, .5)]; [m.box((0, .045, z), (1.18, .04, .09), "wood", WOOD, .01) for z in (.30, .84)]; return m
+def path_tile(): m = Model("path_tile"); m.face([(-.87, -.87, .012), (.87, -.87, .012), (.87, .87, .012), (-.87, .87, .012)], [(0, 0), (.55, 0), (.55, 1), (0, 1)], "plaster", (.93, .74, .50)); rd = random.Random(3); [m.lathe((x + rd.uniform(-.06, .06), y + rd.uniform(-.06, .06), .012), [(.21 + rd.uniform(-.03, .03), 0), (.17, .028), (0, .03)], 7, "stone", mix((.94, .86, .74), (.82, .76, .68), rd.random()), u_rep=.6) for x, y in ((-.46, -.44), (.40, -.40), (-.02, .02), (-.42, .46), (.46, .44))]; return m
+
+
+def letter_jar(): m = Model("letter_jar"); m.lathe((0, 0, 0), [(.22, 0), (.30, .05), (.31, .42), (.22, .54), (.22, .60)], 14, "white", [(.72, .90, .94), (.80, .95, .98), (.86, .98, 1), (.78, .93, .97)]); m.lathe((0, 0, .60), [(.245, 0), (.245, .10), (0, .11)], 14, "wood", WOOD, u_rep=1); m.lathe((0, 0, .53), [(.24, 0), (.255, .03), (.24, .06)], 14, "white", GAY[0]); m.lathe((0, 0, .14), [(.312, 0), (.314, .12)], 14, "border", (1, .94, .78), u_rep=.6); return m
+def step_stone(): m = Model("step_stone"); m.lathe((0, 0, -.05), [(.80, 0), (.78, .14), (.66, .20), (0, .21)], 11, "stone", [(.70, .64, .58), (.90, .84, .74), (.98, .92, .82)], u_rep=2); [bloom(m, math.cos(t) * .84, math.sin(t) * .84, .06, .08, GAY[c], 5) for t, c in ((.7, 7), (2.5, 1), (4.2, 3))]; return m
+
+
+def sky_isle():
+    """A little floating green island: grass on top, earth and roots below. 2.6 m across, top at 0."""
+    m = Model("sky_isle"); n = 14; prof = [(0, 0), (.9, -.02), (1.30, -.10), (1.22, -.26), (.92, -.62), (.52, -1.02), (.16, -1.30), (0, -1.34)]; col = [(.62, .84, .36), (.60, .82, .34), (.54, .76, .30), (.62, .44, .27), (.52, .36, .22), (.44, .30, .19), (.38, .26, .17), (.38, .26, .17)]
+    for k in range(len(prof) - 1):
+        for i in range(n):
+            f = lambda i, k: (math.cos(6.2832 * i / n) * prof[k][0] * (1 + .07 * math.sin(3 * i + k)), math.sin(6.2832 * i / n) * prof[k][0] * (1 + .06 * math.cos(2 * i + k)), prof[k][1]); q = [f(i, k), f(i, k + 1), f(i + 1, k + 1), f(i + 1, k)]; c = [col[k], col[k + 1], col[k + 1], col[k]]; uv = [(i / 4, k / 4), (i / 4, (k + 1) / 4), ((i + 1) / 4, (k + 1) / 4), ((i + 1) / 4, k / 4)]; q, c, uv = (q[1:], c[1:], uv[1:]) if k == 0 else (q[:3], c[:3], uv[:3]) if k == len(prof) - 2 else (q, c, uv); m.face(q, uv, "plaster", c, True)
+    [bloom(m, math.cos(t) * 1.0, math.sin(t) * 1.0, .0, .10, GAY[c], 5) for t, c in ((3.9, 7), (4.6, 1), (5.4, 3), (.4, 0))]; return m
+
+
+def paint_tray(): m = Model("paint_tray"); m.lathe((0, 0, 0), [(.30, 0), (.42, .10), (.44, .30), (.40, .30), (.36, .14), (0, .13)], 12, "plaster", [SKIN, SKIN, mul(SKIN, 1.1), mul(SKIN, .8), mul(SKIN, .6)]); m.lathe((0, 0, .27), [(.40, 0), (0, .005)], 12, "white", (.99, .80, .26)); return m
+def race_flag(): m = Model("race_flag"); bam(m, (0, 0, -.5), (0, 0, 2.6), .045); [m.face([(.02 + .26 * i, 0, 2.0 + .26 * j), (.28 + .26 * i, -.03 * (i + 1), 2.0 + .26 * j), (.28 + .26 * i, -.03 * (i + 1), 2.26 + .26 * j), (.02 + .26 * i, 0, 2.26 + .26 * j)][::d], [(0, .5)] * 4, "white", GAY[0] if (i + j) % 2 else (1, .97, .90)) for i in range(3) for j in range(2) for d in (1, -1)]; return m
+
+
+def ghat_board():
+    """A landing place on the river: three brick steps, two posts and an empty board for the letter (its middle at 2.0)."""
+    m = Model("ghat_board"); [m.box((0, -.3 - .42 * i, .34 - .17 * i), (2.3, .46, .20), "brick", mix(BRICK, OLD, .4), .02, u_m=um("brick", .5)) for i in range(3)]; [m.pole((s * .92, .1, .2), (s * .92, .1, 2.9), .06, tint=WOOD_D, n=7) for s in (-1, 1)]; m.box((0, .05, 2.02), (1.94, .09, 1.50), "wood", WOOD, .03, u_m=2.0); m.box((0, .0, 2.02), (1.72, .05, 1.28), "white", (1, .98, .90), .01); m.gable(0, .08, 2.3, .62, 2.82, 3.14, "thatch", (1, .92, .7), .07, u_m=2.0); return m

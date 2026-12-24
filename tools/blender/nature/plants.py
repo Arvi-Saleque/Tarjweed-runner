@@ -246,6 +246,19 @@ def vine(low=False):
     return p
 
 
+def hedge(low=False):
+    """A clipped hedge, 2 m along x, .9 high: leaves on a dark core, a few flowers."""
+    p = Plant("hedge", low); d, l = (.20, .46, .16), (.62, .88, .36); c = [(-1.02, -.17, 0), (1.02, -.17, 0), (1.02, .17, 0), (-1.02, .17, 0), (-1.02, -.14, .78), (1.02, -.14, .78), (1.02, .14, .78), (-1.02, .14, .78)]
+    for f, n in (((0, 1, 5, 4), (0, -1, .3)), ((2, 3, 7, 6), (0, 1, .3)), ((4, 5, 6, 7), (0, 0, 1)), ((3, 0, 4, 7), (-1, 0, .3)), ((1, 2, 6, 5), (1, 0, .3))): p.face([c[i] for i in f], [(0, 0), (1, 0), (1, 1), (0, 1)], "core", [mul(d, .55 if c[i][2] < .1 else .9) for i in f], 0, V(n))
+    nx = 5 if low else 8
+    for i in range(nx):
+        x = -1.0 + 2.0 * (i + .5) / nx; s = 2.0 / nx * 1.55
+        for y, z, n in ((-.20, .22, V((0, -1, .2))), (-.20, .56, V((0, -1, .5))), (.20, .30, V((0, 1, .3))), (0, .80, V((0, -.25, 1)))): t = z / .85; p.card(V((x + p.rd.uniform(-.04, .04), y, z + p.rd.uniform(-.03, .03))), n, s * 1.05, "bush", mix(d, l, .25 + .75 * t), .05 + .06 * t, n + UP * .5)
+        if not low and i % 3 == 1: p.card(V((x, -.29, .48 + .12 * (i % 2))), V((0, -1, .3)), .20, "pink", (1, 1, 1), .05, V((0, -1, .5)))
+    for e in (-1, 1): [p.card(V((e * 1.03, 0, z)), V((e, 0, .3)), .42, "bush", mix(d, l, .3 + .6 * z), .05, V((e, 0, .5))) for z in (.25, .62)]
+    return p
+
+
 def lily(low=False):
     """Shapla: pads on the water and two open flowers."""
     p = Plant("lily", low)
@@ -478,4 +491,4 @@ def mustard(low=False):
 
 
 ALL = [mango, jackfruit, krishnachura, tree_round, tree_tall, coconut, coconut_b, taal, banana, bamboo, bush, bush_hibiscus, bush_pink, taro, fern, grass_a, grass_b, flower_red, flower_yellow, flower_purple, flower_pink, reed, kash, lily, rice_a, rice_b, treeline, rock_a, rock_b, rock_c,
-       tea_terrace_a, tea_terrace_b, tea_hill, shade_tree, guava_tree, guava_bed, hyacinth, hijol, kanda, blue_hill, sundari, keora, golpata, garan, roots, jhau, pandan, forest_hill, lily_pad, mustard, vine]
+       tea_terrace_a, tea_terrace_b, tea_hill, shade_tree, guava_tree, guava_bed, hyacinth, hijol, kanda, blue_hill, sundari, keora, golpata, garan, roots, jhau, pandan, forest_hill, lily_pad, mustard, vine, hedge]

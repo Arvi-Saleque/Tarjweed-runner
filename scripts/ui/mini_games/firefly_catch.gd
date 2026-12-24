@@ -80,6 +80,8 @@ func _build_scene() -> void:
 	var tip := make_bangla_label("শোনো, তারপর সেই অক্ষরের জোনাকি ধরো", 28, Color("F6E7C8"))
 	tip.position = Vector2(300, 120)
 	tip.size = Vector2(1000, 50)
+	tip.add_theme_constant_override("outline_size", 14)
+	tip.add_theme_color_override("font_outline_color", Color("16243F"))
 	_root.add_child(tip)
 
 

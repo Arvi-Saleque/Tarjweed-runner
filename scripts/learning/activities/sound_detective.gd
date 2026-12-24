@@ -1,4 +1,4 @@
-extends "res://scripts/learning/activities/stage_activity.gd"
+extends "res://scripts/learning/activities/place_activity.gd"
 ## শব্দ গোয়েন্দা (sound detective) - a 3D village lane with a row of huts,
 ## a letter bubble over every door. Doel plays a sound: which house is it?
 ## The child knocks (taps): the door shakes with a knock-knock; the right
@@ -9,8 +9,9 @@ extends "res://scripts/learning/activities/stage_activity.gd"
 ## has to listen.
 
 const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
-const WALLS: Array[Color] = [Color("F4E2B8"), Color("E9D3A6"), Color("F1D9C0"), Color("E6E0C8"), Color("F0DDB0")]
-const DOORS: Array[Color] = [Color("2E86AB"), Color("C2553A"), Color("3E8E41"), Color("8E5BB5"), Color("D98E1F"), Color("2EC4B6")]
+const FRONTS: Array[String] = ["front_mud", "front_blue", "front_pink", "front_green"]
+const DOORS: Array[String] = ["leaf_blue", "leaf_red", "leaf_green", "leaf_violet", "leaf_gold", "leaf_teal"]
+
 
 var _clues: int = 0
 var _notebook: Notebook
@@ -34,7 +35,8 @@ func _ready() -> void:
 
 
 func _setup_stage() -> void:
-	StagePresets.build(stage, "lane")
+	place = StagePresets.build(stage, "lane")
+	add_watcher(stage.call("ground_point", Vector2(1450, 790)), 1.0, -0.6)
 
 
 func _build_scene() -> void:
@@ -54,13 +56,14 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	stage.world.add_child(house)
 	var palette := DOORS.duplicate()
 	palette.shuffle()
-	stage.call("add_mesh", Props3D.door_frame(WALLS[(index + _round) % WALLS.size()]), Vector3.ZERO, 1.0, 0.0, house)
+	stage.call("add_village", FRONTS[(index + _round) % FRONTS.size()], Vector3.ZERO, 1.0, 0.0, house)
+	place.call("shade", house, 3.6)
 	var hinge := Node3D.new()
 	hinge.name = "Door"
-	hinge.position = Vector3(-0.5, 0, 0.0)
+	hinge.position = Vector3(-0.5, 0.02, 0.06)
 	house.add_child(hinge)
-	stage.call("add_mesh", Props3D.door_leaf(palette[index % palette.size()]), Vector3.ZERO, 1.0, 0.0, hinge)
-	stage.call("add_kit", ["kit_flower_red", "kit_flower_yellow", "kit_flower_purple"][index % 3], Vector3(1.1, 0, 0.4), 0.6, 0.0, house)
+	stage.call("add_village", palette[index % palette.size()], Vector3.ZERO, 1.0, 0.0, hinge)
+	stage.call("add_nature", ["flower_red", "flower_yellow", "flower_purple"][index % 3], Vector3(-1.05, 0, 0.55), 1.0, 0.0, house)
 	house.scale = Vector3.ONE * 0.05
 	create_tween().tween_property(house, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.06 * float(index))
 	return house
@@ -70,10 +73,6 @@ func _bubble_lift(_index: int) -> Vector3:
 	return Vector3(0, 3.35, 0)
 
 
-func _item_size() -> Vector2:
-	return Vector2(140, 140)
-
-
 func _knock(index: int) -> void:
 	var house := _things[index]
 	var door := house.get_node_or_null("Door") as Node3D
@@ -81,8 +80,8 @@ func _knock(index: int) -> void:
 		return
 	var tween := create_tween()
 	for k in 2:
-		tween.tween_property(door, "position:z", 0.06, 0.06)
-		tween.tween_property(door, "position:z", 0.0, 0.08)
+		tween.tween_property(door, "position:z", 0.12, 0.06)
+		tween.tween_property(door, "position:z", 0.06, 0.08)
 		tween.tween_callback(AudioManager.play_ui_sound.bind(AudioManager.ui_click))
 
 
@@ -141,12 +140,12 @@ func _on_right(index: int) -> void:
 func _friend_hops_out(house: Node3D) -> void:
 	if not is_instance_valid(house):
 		return
-	var friend := stage.call("add_friend", randi() % 3, Vector3(0, 0.05, -0.1), 1.6, 0.0, house) as Node3D
+	var friend := place.call("critter", ["kid", "cat", "hen", "duckling"][randi() % 4], Vector3(0, 0.05, -0.1), 1.6, house) as Node3D
 	var hop := create_tween()
 	hop.tween_property(friend, "position", Vector3(0.1, 0.9, 1.1), 0.25).set_ease(Tween.EASE_OUT)
 	hop.tween_property(friend, "position", Vector3(0.2, 0.0, 1.6), 0.25).set_ease(Tween.EASE_IN)
 	hop.tween_property(friend, "rotation:y", TAU, 0.5)
-	sparkle(house.global_position + Vector3(0, 1.0, 0.8))
+	cheer(house.global_position + Vector3(0, 1.0, 0.8))
 	AudioManager.play_coin_sound()
 
 

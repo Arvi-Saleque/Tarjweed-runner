@@ -7,6 +7,12 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## Added in the P2-B.7 learning games batch (art/p2b7-learning-games)
+
+No outside files. The nests, fruit, homes, doors, hedges, jars, stones, clouds, the wooden sign, the woven mat and the small
+pictures on the sign (made from this project's own models) are our own (`tools/blender/village/places.py`,
+`tools/blender/games/`). The jeep on the sign is the P2-A vehicle, see its credit below.
+
 ## Added in the P2-B.6 my village batch (art/p2b6-my-village)
 
 No outside files. All new things of the child's village are our own (`tools/blender/village/places.py`); the little train

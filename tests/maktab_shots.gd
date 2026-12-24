@@ -18,9 +18,17 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const LETTERS: Array[String] = ["02_ba", "03_ta", "24_mim", "23_lam", "05_jim"]
 const MARKED: Array[String] = ["02_ba^fatha", "02_ba^kasra", "02_ba^damma", "03_ta^fatha"]
 ## screen -> mission (an intro) or pool (a game)
+const JOINED: Array[String] = ["02_ba@initial", "24_mim@initial", "23_lam@initial", "03_ta@initial"]
+const OPENINGS: Array[String] = ["mq_01", "mq_03", "mq_08", "mq_11"]
+const TWICE: Array[String] = ["02_ba^fatha", "02_ba^fathatan", "03_ta^fatha", "03_ta^fathatan"]
 const SCREENS := {"intro": 0, "intro_many": 3, "intro_joined": "w2_m01", "intro_marks": "w4_m01",
 	"dots": LETTERS, "puzzle": LETTERS, "teacher": LETTERS, "wrongjoin": LETTERS, "wrongmark": MARKED, "selfread": MARKED,
-	"fishing": LETTERS, "treasure": LETTERS, "train": LETTERS, "balloon": LETTERS, "shop": LETTERS, "fishing_joined": ["02_ba@initial", "24_mim@initial", "23_lam@initial", "03_ta@initial"]}
+	"fishing": LETTERS, "treasure": LETTERS, "train": LETTERS, "balloon": LETTERS, "shop": LETTERS, "fishing_joined": JOINED,
+	"nest": LETTERS, "fruit": LETTERS, "rainbow": LETTERS, "hideseek": LETTERS, "cloud": LETTERS, "detective": LETTERS, "home": LETTERS,
+	"firefly": LETTERS, "boat-race": LETTERS, "butterfly": LETTERS, "trace": LETTERS, "memory": LETTERS, "family": JOINED,
+	"join": JOINED, "morph": JOINED, "jtrain": JOINED, "missing": JOINED, "separate": JOINED, "bridge": JOINED,
+	"door": OPENINGS, "path": OPENINGS, "stars": OPENINGS, "mqtrain": OPENINGS, "mqseparate": OPENINGS,
+	"factory": MARKED, "compare": MARKED, "road": MARKED, "missingh": MARKED, "pair": TWICE, "check": LETTERS}
 
 
 func _arg(name: String, fallback: String) -> String:
@@ -102,6 +110,9 @@ func _play(page: Control) -> void:
 		if task is Control and bool(task.get("active")) and str(task.get("kind")) == "rub":
 			await _rub(task)
 			continue
+		if task is Control and bool(task.get("active")) and str(task.get("kind")) == "trace":
+			task.call("tap_finish")   # the line draws itself
+			continue
 		var correct := str((page.get("_current") as Dictionary).get("correct", ""))
 		var pick := correct
 		if _arg("SHOT_PLAY", "") == "wrong" and int(page.get("_round_misses")) == 0:
@@ -145,8 +156,9 @@ func open(name: String) -> Control:
 	else:
 		var pool: Array[String] = []
 		pool.assign(what)
-		page.set_script(load(str(MissionScreen.ACTIVITIES[name.get_slice("_", 0)])))
-		for pair in [["pool_override", pool], ["mission_mode", true], ["rounds_total", 3], ["activity_id", name.get_slice("_", 0)], ["intro_line", "act_%s" % name.get_slice("_", 0)]]:
+		var game := name.get_slice("_", 0).replace("-", "_")
+		page.set_script(load(str(MissionScreen.ACTIVITIES.get(game, "res://scripts/learning/activities/learning_check.gd"))))
+		for pair in [["pool_override", pool], ["mission_mode", true], ["rounds_total", 3], ["activity_id", game], ["intro_line", "act_%s" % game]]:
 			page.set(pair[0], pair[1])
 	get_tree().root.add_child(page)
 	return page
