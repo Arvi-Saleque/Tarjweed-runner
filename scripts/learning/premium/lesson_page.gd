@@ -21,6 +21,8 @@ const AgePreset = preload("res://scripts/learning/age_preset.gd")
 const TABLE := Rect2(352, 206, 896, 520)
 const SHAPE := 0.86           # a card is so much wider than tall
 const WIDEST := 336.0
+## Where a pair lies (see setup_pair): under its one line of words.
+const PAIR_TABLE := Rect2(352, 312, 896, 392)
 
 var cards: Array[Control] = []
 var go_button: Button
@@ -38,15 +40,43 @@ var _wait: float = -1.0       # seconds until the letters introduce themselves (
 var _t: float = 0.0
 
 
-func setup(items: Array[String], doel: Control, room: Node3D) -> Control:
+## Two that were mixed up in the check, side by side on one panel: the missed one on the
+## right, the one touched instead on the left, each with its name and its own speaker.
+func setup_pair(pair: Array, doel: Control, room: Node3D) -> Control:
+	var items: Array[String] = [str(pair[0]), str(pair[1])]
+	var places := layout(2, _shape_of(items[0]), PAIR_TABLE)
+	var all := places[1].merge(places[0]).grow(30.0)
+	add_child(Kit.patch("panel", all.size + Vector2(30, 34), all.position - Vector2(15, 12)))
+	setup(items, doel, room, places)
+	var disc := Kit.pic("disc_green", Vector2(96, 96), all.get_center() - Vector2(48, 48))
+	disc.z_index = 2
+	add_child(disc)
+	var word := Kit.label("আর", 34, Color.WHITE)
+	word.size = Vector2(96, 90)
+	disc.add_child(word)
+	add_child(Kit.patch("pill_cream", Vector2(600, 88), Vector2(500, 193)))
+	var line := Kit.label("এ দুটো আলাদা, ছুঁয়ে শোনো", 40)
+	line.name = "PairLine"
+	line.position = Vector2(500, 192)
+	line.size = Vector2(600, 78)
+	add_child(line)
+	return self
+
+
+static func _shape_of(id: String) -> float:
+	return {"word": 1.14, "muqattaat": 0.98}.get(ListenManager.item_kind(id), SHAPE)
+
+
+## places: where the cards lie, if not as layout() says.
+func setup(items: Array[String], doel: Control, room: Node3D, places: Array[Rect2] = []) -> Control:
 	name = "Lesson"
 	size = KidUI.BASE_SIZE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_items = items
 	_doel = doel
 	_room = room
-	var kind := ListenManager.item_kind(items[0]) if not items.is_empty() else ""
-	var places := layout(items.size(), 1.14 if kind == "word" else (0.98 if kind == "muqattaat" else SHAPE))
+	if places.is_empty() and not items.is_empty():
+		places = layout(items.size(), _shape_of(items[0]))
 	for i in items.size():
 		var card: Button = LessonCard.new().setup(items[i], places[i].size)
 		card.position = places[i].position
@@ -65,19 +95,19 @@ func setup(items: Array[String], doel: Control, room: Node3D) -> Control:
 
 ## Rows and sizes for any number of cards: as large as the table allows. The
 ## first one lies at the right end of the upper row.
-static func layout(count: int, shape: float = SHAPE) -> Array[Rect2]:
+static func layout(count: int, shape: float = SHAPE, table: Rect2 = TABLE) -> Array[Rect2]:
 	var best := Vector2i(count, 1)
 	var wide := 0.0
 	for rows in range(1, 4):
 		var line := ceili(float(count) / float(rows))
 		var gap := _gap(line)
-		var w := minf(WIDEST, minf((TABLE.size.x - gap * float(line - 1)) / float(line), (TABLE.size.y - gap * float(rows - 1)) / float(rows) * shape))
+		var w := minf(WIDEST, minf((table.size.x - gap * float(line - 1)) / float(line), (table.size.y - gap * float(rows - 1)) / float(rows) * shape))
 		if w > wide + 1.0:
 			wide = w
 			best = Vector2i(line, rows)
 	var gap := _gap(best.x)
 	var box := Vector2(floorf(wide), floorf(wide / shape))
-	var top := TABLE.position.y + (TABLE.size.y - box.y * float(best.y) - gap * float(best.y - 1)) * 0.5
+	var top := table.position.y + (table.size.y - box.y * float(best.y) - gap * float(best.y - 1)) * 0.5
 	var out: Array[Rect2] = []
 	for i in count:
 		var row := i / best.x
@@ -126,9 +156,9 @@ func arrive() -> void:
 # =============================================================================
 
 ## The story is being told; after it the new letters introduce themselves.
-func introduce() -> void:
+func introduce(wait: float = -1.0) -> void:
 	_queue.assign(range(cards.size()))
-	_wait = 4.8 if not AgePreset.short_intro() else 2.0
+	_wait = wait if wait >= 0.0 else (4.8 if not AgePreset.short_intro() else 2.0)
 
 
 ## "আবার শুনি": all cards, one after the other, from the first.

@@ -1,6 +1,6 @@
 extends Node
 ## Pictures, films and checks of the run with its five rides (P3 scene 07).
-##   RUN_WANT=pages|film|road|bumps|rules|cost   RUN_RIDES=runner,car@village_road,bike,boat@haor,plane,runner:sundarbans
+##   RUN_WANT=pages|film|road|bumps|moves|rules|cost   RUN_RIDES=runner,car@village_road,bike,boat@haor,plane,runner:sundarbans
 ##   RUN_LEVEL=low|medium|high  RUN_DIFF=easy|medium|hard  RUN_WEATHER=sun|rain|storm   (20:9: --resolution 1900x855, 4:3: 1400x1050)
 ##   RUN_DIR, RUN_TAG: where pictures go. film: RUN_ANSWERS=right,wrong,right plays the gates like that,
 ##   jumps the bumps and slides once between two gates; RUN_EVERY=0.4 also saves pictures.
@@ -55,6 +55,8 @@ func _go() -> void:
 					await _cost(ride)
 				"road":
 					await _road(ride)
+				"moves":
+					await _moves(ride)
 				"bumps":
 					await _bumps(ride)
 				"rules":
@@ -230,6 +232,47 @@ func _road(ride: String) -> void:
 			ListenManager.request_lane((int(_asked["correct_lane"]) + 1) % 3)   # so that the first run's hand shows
 		await _shot("%s_r%02d" % [ride, k])
 		await _wait(float(_env("RUN_EVERY", "1.0")))
+
+
+## A jump and a slide in the middle lane while the letters hang there: the hero's head never comes
+## before a letter, and a slide is low. RUN_EVERY saves pictures that often.
+func _moves(ride: String) -> void:
+	await _until_gate(34.0)
+	ListenManager.request_lane(1)
+	await _wait(0.5)
+	var player := _player()
+	var skeleton := player.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var head := skeleton.find_bone("Head")
+	var every := float(_env("RUN_EVERY", "0"))
+	for move: String in ["jump", "slide"]:
+		var stood := (skeleton.global_transform * skeleton.get_bone_global_pose(head)).origin.y - player.global_position.y
+		player.call("_jump" if move == "jump" else "_start_slide")
+		var clock := 0.0
+		var clear := true
+		var low := 9.0
+		var high := 0.0
+		var next := 0.0
+		var n := 0
+		while clock < 1.0:
+			await get_tree().process_frame
+			clock += get_process_delta_time()
+			var at := (skeleton.global_transform * skeleton.get_bone_global_pose(head)).origin
+			high = maxf(high, player.global_position.y)
+			low = minf(low, at.y - player.global_position.y)
+			# (The crown of the hood is about 0.35 m over the joint.)
+			var crown := get_viewport().get_camera_3d().unproject_position(at + Vector3(0.0, 0.35, 0.0))
+			for card: Control in _hud().get("_cards"):
+				if card.is_visible_in_tree():
+					var way := card.get_global_transform_with_canvas()
+					clear = clear and not Rect2(way * Vector2.ZERO, card.size * way.get_scale()).grow(-6.0).has_point(crown)
+			if every > 0.0 and clock >= next:
+				next += every
+				await _shot("%s_%s_%02d" % [ride, move, n])
+				n += 1
+		print("MOVE %s: up %.2f m, head %.2f -> %.2f m over the feet" % [move, high, stood, low])
+		_check("%s: the head stays clear of the letters in a %s" % [ride, move], clear)
+		if move == "slide":
+			_check("%s: a slide lies low" % ride, low < stood * 0.62, "%.2f of %.2f" % [low, stood])
 
 
 ## The soft bumps side by side on the road, then jumped over or run into.

@@ -18,6 +18,11 @@ versions of our own models (`tools/blender/games/`).
 No outside files. The bamboo deck (`tools/blender/village/props.py`), the firefly and the
 butterfly (`tools/blender/games/`) are our own. The fish are made anew (`tools/blender/fishing/fish.py`) from the models credited under P2-B.2 below.
 
+## P3 scene 08, the learning check (art/p3-assessment)
+
+No outside file was added. The imam's praise and the child's joy are our own moves
+(`tools/blender/people/maktab_moves.py`).
+
 ## P3 scene 05, the maktab lesson (art/p3-lesson)
 
 No outside files. The hall is the one of P2-B.1 (its furniture is credited there), set and lit anew for lessons

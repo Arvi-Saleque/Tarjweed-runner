@@ -2,7 +2,7 @@
 # blender -b --python build_maktab_kids.py -- <outfit>|all|clips
 # <outfit>: assets/premium/characters/models/kid_<outfit>_sit.gltf - the same clothes and textures,
 #   sewn as they lie when their wearer sits cross-legged (people/maktab_moves.py).
-# clips: assets/premium/characters/kid_maktab.glb - reading, reading aloud, listening.
+# clips: assets/premium/characters/kid_maktab.glb - reading, reading aloud, listening, joy.
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, "..", "people"), os.path.join(HERE, "..", "animals")]
 import bpy
@@ -25,7 +25,7 @@ def clips():
             o = f((i / n) % 1.0); q = {b: o[b].to_3x3().normalized().to_quaternion() for b in moves.BONES}; pose = {}
             for b in moves.BONES: u = m.up[b]; pose[b] = q[u].inverted() @ q[b] if u else q[b]
             keys.append((i * 2, {**(one if name == "maktab_read" else fingers), **pose})); hips.append((i * 2, S.down(m)[2]))
-        out.append(A.keyed_action(arm, {"maktab_read": "MaktabRead", "maktab_say": "MaktabSay", "maktab_listen": "MaktabListen"}[name], keys, pelvis_z=hips))
+        out.append(A.keyed_action(arm, {"maktab_read": "MaktabRead", "maktab_say": "MaktabSay", "maktab_listen": "MaktabListen", "maktab_joy": "MaktabJoy"}[name], keys, pelvis_z=hips))
     print("GLB", K.export_anim_library(os.path.join(K.GAME_OUT, "kid_maktab.glb"), arm, out))
 
 

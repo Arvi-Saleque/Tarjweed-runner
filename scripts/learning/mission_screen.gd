@@ -7,6 +7,7 @@ extends Control
 ##               boat or plane): the story goal fills with every right letter
 ##   4 special   a special challenge (some missions)
 ##   5 check     the learning check: alone, no help, no clock
+##               (what was mixed up is then shown once more, side by side)
 ##   6 celebrate stars, Doel's story ending and the rewards
 ## Every step starts from a card with one big ▶, so the child is never
 ## rushed. The run leaves this screen for the 3D game; MissionSession keeps
@@ -40,7 +41,6 @@ const LearningCheckScript = preload("res://scripts/learning/activities/learning_
 const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
 const MaktabStage = preload("res://scripts/learning/stage/maktab_stage.gd")
-const SoftUI = preload("res://scripts/ui/premium/soft_ui.gd")
 const LessonPage = preload("res://scripts/learning/premium/lesson_page.gd")
 const GameFrame = preload("res://scripts/learning/premium/game_frame.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
@@ -663,6 +663,7 @@ func _launch_check() -> void:
 	check.set("mission_mode", true)
 	check.set("rounds_total", AgePreset.check_questions(int(mission.get("check", 5))))
 	check.connect("finished", func(result: Dictionary) -> void:
+		result["mixed"] = check.get("mixed")
 		MissionSession.results["check"] = result
 		_activity = null
 		_next_step())
@@ -702,15 +703,51 @@ static func stars_for(results: Dictionary) -> int:
 	return clampi(int((results.get("run", {}) as Dictionary).get("stars", 1)), 1, 3)
 
 
+## The mission is saved first: whoever leaves from the look back loses nothing.
 func _show_celebrate() -> void:
 	_stars = stars_for(MissionSession.results)
 	_new_rewards = Journey.complete(mission, _stars, MissionSession.weak_before)
+	var mixed: Array = (MissionSession.results.get("check", {}) as Dictionary).get("mixed", [])
+	if mixed.is_empty():
+		_show_party()
+	else:
+		_show_review(mixed.slice(0, 3))
+
+
+## What was mixed up in the check, one pair after the other, side by side and to
+## hear: no question, nothing is counted. "চলো" leads on, at last to the celebration.
+func _show_review(pairs: Array) -> void:
+	_update_dots("check")
+	_open_classroom()
+	var page: Control = LessonPage.new().setup_pair(pairs[0], _doel, MaktabStage.of(_classroom))
+	page.name = "Review"
+	page.connect("go", func() -> void:
+		if pairs.size() > 1:
+			page.queue_free()   # (the maktab stays)
+			_show_review(pairs.slice(1))
+			return
+		_clear()
+		_update_dots("celebrate")
+		_show_party())
+	_content.add_child(page)
+	_lesson = page
+	_doel.set("avoid_source", func() -> Array[Rect2]:
+		var out: Array[Rect2] = [Rect2(400, 740, 800, 140), Rect2(500, 192, 600, 80)]
+		for card: Control in page.get("cards"):
+			out.append(Rect2(card.position, card.size))
+		return out)
+	_doel.call("say", "try_again_1", "", 2.0)
+	page.call("arrive")
+	page.call("introduce", 1.2)
+
+
+func _show_party() -> void:
 	var id := str(mission.get("id", ""))
 	var revision := bool(mission.get("revision", false))
-	# Doel moves to the right corner, out of the way of the buttons.
-	_doel.set("home", Vector2(1490, 815))
-	_doel.set("bubble_offset", Vector2(-430, -190))
-	_doel.call("go_home")
+	# Doel stands at the left; her words are over her, away from the new piece and the buttons.
+	_doel.call("set_home", Vector2(180, 760))
+	_doel.set("bubble_offset", Vector2(-156, -270))
+	_doel.call("set_bubble_width", 340.0)
 	var passed := revision or Journey.is_passed(id)
 	var done_line := ("revision_done" if revision else "%s_done" % id) if passed else "practice_again"
 	if passed and not revision and MissionSession.results.has("check"):
@@ -722,85 +759,47 @@ func _show_celebrate() -> void:
 	# The child's village in 3D: the hero cheers, Doel hops, and what this
 	# mission built pops up on its own glowing spot.
 	var pieces: Array[String] = []
+	var story := ""
 	for reward in _new_rewards:
 		if Rewards.kind_of(reward) == "village":
 			pieces.append(reward)
 		elif Rewards.kind_of(reward) == "milestone":
 			pieces.append(Rewards.look_of(reward))
+		if story.is_empty() and not VillageStory.entry(reward).is_empty():
+			story = "গ্রামে: %s" % str(VillageStory.entry(reward)[3])
 	_open_party(pieces)
 	KidUI.add_confetti(_content, 90)
-	# Three stars fly in one after the other.
-	var stars := StarRow.new()
-	stars.name = "Stars"
-	stars.earned = _stars
-	stars.position = Vector2(500, 176)
-	stars.size = Vector2(600, 180)
-	_content.add_child(stars)
-	# Collectibles: round cards that flip in on the right.
+	_content.add_child(_make_star_panel(story if not story.is_empty() else ("দারুণ হয়েছে!" if passed else "দারুণ চেষ্টা!")))
+	# Collectibles: cards that turn round on the right.
 	var shown := 0
 	for reward in _new_rewards:
 		if Rewards.kind_of(reward) in ["village", "milestone"] or shown >= 3:
 			continue
-		var card := RewardCard.new()
-		card.reward = reward
-		card.title = Rewards.name_of(reward)
-		card.position = Vector2(1300, 250 + 175.0 * float(shown))
-		card.size = Vector2(200, 160)
-		card.delay = 1.6 + 0.35 * float(shown)
-		_content.add_child(card)
+		_content.add_child(_make_reward_card(reward, shown))
 		shown += 1
-	# What it did for the village, in a few words, over the new piece.
-	for reward in _new_rewards:
-		var step := VillageStory.entry(reward)
-		if not step.is_empty():
-			var line := KidUI.make_label("গ্রামে: %s" % str(step[3]), 26, Color("1E3A2A"))
-			line.name = "StoryLine"
-			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			line.custom_minimum_size = Vector2(420, 0)
-			var pill := PanelContainer.new()
-			pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var pill_style := KidUI.make_style(Color(1, 1, 1, 0.92), Color("F2B84B"), 3, 26, 12)
-			pill_style.shadow_color = Color(0, 0, 0, 0.15)
-			pill_style.shadow_size = 8
-			pill.add_theme_stylebox_override("panel", pill_style)
-			pill.add_child(line)
-			pill.position = Vector2(590, 372)
-			_content.add_child(pill)
-			pill.resized.connect(func() -> void: pill.position.x = 800.0 - pill.size.x * 0.5)
-			pill.modulate.a = 0.0
-			pill.create_tween().tween_property(pill, "modulate:a", 1.0, 0.4).set_delay(2.4)
-			break
 	var has_village := not pieces.is_empty()
-	for reward in _new_rewards:
-		if Rewards.kind_of(reward) in ["village", "milestone"]:
-			has_village = true
-	# The next thing to do: one big round button in the middle; the village
-	# and the map as smaller round pictures beside it.
-	var next: Button
-	if passed:
-		next = SoftUI.PlayOrb.new()
-		next.size = Vector2(190, 190)
-		next.position = Vector2(705, 690)
-	else:
-		# Not passed yet: the same letters again, never a step back.
-		next = SoftUI.OrbButton.new().setup("replay", Color("E8892B"), 170.0)
-		next.position = Vector2(715, 705)
+	# The next thing to do: one big button in the middle; the village and the
+	# map as round pictures beside it. Not passed yet: the same letters again,
+	# never a step back.
+	var next: Button = Kit.PillButton.new().setup("চলো" if passed else "আবার খেলি", "green", Vector2(380, 124), 64 if passed else 54, "s_arrow" if passed else "s_play", true)
 	next.name = "Next"
+	next.position = Vector2(610, 742)
 	next.pressed.connect(func() -> void:
 		_finish_session()
 		next_requested.emit())
 	_content.add_child(next)
+	KidUI.breathe(next, 0.03, 1.6)
 	if has_village:
-		var village: Button = SoftUI.OrbButton.new().setup("my_village", Color("4C9A3F"), 116.0)
+		var village: Button = Kit.RoundButton.new().setup("cream", 124.0, "i_home", 0.70)
 		village.name = "Village"
-		village.position = Vector2(540, 760)
+		village.position = Vector2(446, 742)
 		village.pressed.connect(func() -> void:
 			_finish_session()
 			village_requested.emit())
 		_content.add_child(village)
-	var map: Button = SoftUI.OrbButton.new().setup("map", Color("B9783A"), 116.0)
+	var map: Button = Kit.RoundButton.new().setup("cream", 124.0, "i_map", 0.70)
 	map.name = "Map"
-	map.position = Vector2(944, 760)
+	map.position = Vector2(1030, 742)
 	map.pressed.connect(_close)
 	_content.add_child(map)
 	if not _new_rewards.is_empty():
@@ -811,6 +810,67 @@ func _show_celebrate() -> void:
 		var reward_line := "village_new_area" if new_area else ("reward_village" if has_village else "reward_collection")
 		get_tree().create_timer(2.0).timeout.connect(_say_reward_line.bind(reward_line))
 	AudioManager.play_coin_sound()
+
+
+## Three stars that spring in one after the other on a cream panel, and one line under them.
+func _make_star_panel(text: String) -> Control:
+	var box := Vector2(660, 310)
+	var panel := Control.new()
+	panel.name = "Stars"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.position = Vector2(800.0 - box.x * 0.5, 204)
+	panel.size = box
+	panel.add_child(Kit.patch("panel", box + Vector2(30, 34), Vector2(-15, -12)))
+	for i in 3:
+		var wide := 168.0 if i == 1 else 140.0
+		var at := Vector2(box.x * (0.5 + 0.27 * float(i - 1)), 100.0 if i == 1 else 112.0)
+		var socket := KidUI.make_star(wide, false)
+		var star := KidUI.make_star(wide, true)
+		for one: Control in [socket, star]:
+			one.position = at - Vector2(wide, wide) * 0.5
+			one.size = Vector2(wide, wide)
+			panel.add_child(one)
+		star.visible = i < _stars
+		if star.visible:
+			star.call("pop", 0.3 + 0.45 * float(i))
+			get_tree().create_timer(0.45 + 0.45 * float(i)).timeout.connect(AudioManager.play_coin_sound)
+	var line := Kit.label(text, 34)
+	line.name = "StoryLine"
+	line.position = Vector2(30, 177)
+	line.custom_minimum_size = Vector2(box.x - 60.0, 96)
+	line.set_deferred("size", line.custom_minimum_size)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.add_theme_constant_override("line_spacing", -24)
+	panel.add_child(line)
+	return panel
+
+
+## A collectible on a card that turns round to the child.
+func _make_reward_card(reward: String, index: int) -> Control:
+	var box := Vector2(196, 184)
+	var card := Control.new()
+	card.name = "Reward%d" % index
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.position = Vector2(1316, 152.0 + 200.0 * float(index))
+	card.size = box
+	card.pivot_offset = box * 0.5
+	card.add_child(Kit.patch("card", box + Vector2(24, 24), Vector2(-12, -8)))
+	var art := PieceArt.new()
+	art.reward = reward
+	art.position = Vector2(box.x * 0.5 - 72.0, -4)
+	art.size = Vector2(144, 144)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(art)
+	var label := Kit.label(Rewards.name_of(reward), 26)
+	var wide := Kit.font().get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	if wide > box.x - 24.0:
+		label.add_theme_font_size_override("font_size", maxi(17, int(26.0 * (box.x - 24.0) / wide)))
+	label.position = Vector2(8, 130)
+	label.size = Vector2(box.x - 16.0, 42)
+	card.add_child(label)
+	card.scale = Vector2(0.0, 1.0)
+	card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.45).set_delay(1.6 + 0.35 * float(index)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return card
 
 
 ## The little village party behind the celebration (only while it shows).
@@ -829,7 +889,9 @@ func _open_party(pieces: Array[String]) -> void:
 	add_child(_classroom)
 	move_child(_classroom, 1)
 	var st := _classroom
-	st.call("look", Vector3(0.0, 3.8, 11.0), Vector3(0.8, 2.4, -0.5), 44.0)
+	# (A squarer screen sees as much from side to side, or Doel would be cut off.)
+	var tall := maxf(1.0, 16.0 / 9.0 * size.y / maxf(1.0, size.x))
+	st.call("look", Vector3(0.0, 3.8, 11.0), Vector3(0.8, 2.4, -0.5), rad_to_deg(2.0 * atan(tan(deg_to_rad(22.0)) * tall)))
 	st.call("set_mood", "morning")
 	st.call("add_ground", Color("7CBF50"))
 	st.call("add_patch", Vector3(0.5, 0, 0.6), Vector2(13.0, 6.0))
@@ -895,87 +957,6 @@ func _open_party(pieces: Array[String]) -> void:
 		pop.tween_callback(func() -> void: AudioManager.play_coin_sound())
 		pop.tween_property(piece, "scale", target * 1.15, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		pop.tween_property(piece, "scale", target, 0.2)
-
-
-## Three big stars that fly in one by one (the earned ones gold).
-class StarRow extends Control:
-	var earned: int = 0
-	var t: float = 0.0
-	var _rang: int = 0
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _process(delta: float) -> void:
-		t += delta
-		var arrived := int(clampf((t - 0.3) / 0.45, 0.0, 3.0))
-		if arrived > _rang and _rang < earned:
-			AudioManager.play_coin_sound()
-		_rang = maxi(_rang, arrived)
-		queue_redraw()
-	func _draw() -> void:
-		for i in 3:
-			var f := clampf((t - 0.3 - 0.45 * float(i)) / 0.5, 0.0, 1.0)
-			if f <= 0.0:
-				continue
-			var e := 1.0 + 2.70158 * pow(f - 1.0, 3) + 1.70158 * pow(f - 1.0, 2)
-			var lift := 26.0 if i == 1 else 0.0
-			var c := Vector2(size.x * (0.2 + 0.3 * float(i)), size.y * 0.55 - lift)
-			var r := (78.0 if i == 1 else 64.0) * e
-			var gold := i < earned
-			if gold:
-				for k in 3:
-					draw_circle(c, r * (1.35 - 0.12 * float(k)), Color(1, 0.9, 0.4, 0.12 * (0.6 + 0.4 * sin(t * 3.0 + float(i)))), true, -1.0, true)
-				# A little burst of rays when it lands.
-				var burst := clampf((t - 0.3 - 0.45 * float(i) - 0.4) / 0.6, 0.0, 1.0)
-				if burst > 0.0 and burst < 1.0:
-					for k in 10:
-						var a := TAU * float(k) / 10.0
-						draw_line(c + Vector2(cos(a), sin(a)) * r * (1.1 + burst * 0.6), c + Vector2(cos(a), sin(a)) * r * (1.3 + burst * 0.9), Color(1, 0.85, 0.3, 1.0 - burst), 5.0, true)
-			_star(c + Vector2(0, 6), r, Color(0, 0, 0, 0.18))
-			_star(c, r, Color("FFC531") if gold else Color(1, 1, 1, 0.7))
-			_star(c + Vector2(-r * 0.06, -r * 0.08), r * 0.62, Color("FFE07A") if gold else Color(1, 1, 1, 0.5))
-			if gold:
-				draw_circle(c + Vector2(-r * 0.25, -r * 0.3), r * 0.09, Color(1, 1, 1, 0.85), true, -1.0, true)
-	func _star(c: Vector2, r: float, color: Color) -> void:
-		var pts := PackedVector2Array()
-		for k in 10:
-			var a := -PI * 0.5 + TAU * float(k) / 10.0
-			pts.append(c + Vector2(cos(a), sin(a)) * (r if k % 2 == 0 else r * 0.48))
-		draw_colored_polygon(pts, color)
-
-
-## A reward (a collectible) as a round card that flips in.
-class RewardCard extends Control:
-	const D = preload("res://scripts/ui/premium/soft_draw.gd")
-	var reward: String = ""
-	var title: String = ""
-	var delay: float = 1.5
-	var t: float = 0.0
-	var _art: Control
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_art = PieceArt.new()
-		_art.set("reward", reward)
-		_art.position = Vector2(size.x * 0.5 - 55, 6)
-		_art.size = Vector2(110, 110)
-		_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_art)
-		var label := KidUI.make_label(title, 20, Color("1E3A2A"))
-		label.position = Vector2(0, 118)
-		label.size = Vector2(size.x, 36)
-		add_child(label)
-		pivot_offset = Vector2(size.x * 0.5, 60)
-		scale = Vector2(0.0, 1.0)
-	func _process(delta: float) -> void:
-		t += delta
-		var f := clampf((t - delay) / 0.45, 0.0, 1.0)
-		scale = Vector2(sin(f * PI * 0.5), 1.0) if f < 1.0 else Vector2.ONE
-		queue_redraw()
-	func _draw() -> void:
-		var c := Vector2(size.x * 0.5, 61)
-		D.soft_shadow(self, c + Vector2(0, 58), 50.0, 0.3)
-		draw_circle(c, 64.0, Color.WHITE, true, -1.0, true)
-		draw_circle(c, 58.0, Color("FFF4D6"), true, -1.0, true)
-		draw_arc(c, 61.0, 0.0, TAU, 40, Color("F2B84B"), 4.0, true)
 
 
 func _say_reward_line(line: String) -> void:

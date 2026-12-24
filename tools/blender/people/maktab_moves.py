@@ -4,6 +4,7 @@ reading aloud, teaching. The legs are crossed and the hands laid on the book by 
 Used for the villagers (moves.py) and for the child's own hero (characters/build_maktab_anims.py)."""
 import math
 from mathutils import Vector as V, Matrix as M
+from rig import turn
 
 TAU = 2 * math.pi
 sin = lambda f: math.sin(TAU * f)
@@ -97,7 +98,26 @@ def clips(m):
     def listen(t):
         nod = 9 * max(0, math.sin(TAU * 3 * t)) * (.35 < t < .70); y = key(t, (0, 0), (.15, 14), (.80, 14), (1, 0)); return {"spine_01": (5, 0, 0), "spine_02": (2 + 1.2 * sin(t), 0, y * .2), "neck_01": (-2, 0, y * .4), "Head": (-3 + nod, 0, y)}
     c["maktab_listen"] = make(75, listen, lambda t: lap)
-    if not m.grown: return c
+    if not m.grown:
+        def joy(t):   # a right answer: both arms up, then two claps over the book
+            up_ = key(t, (0, 0), (.14, 1), (.42, 1), (.58, 0), (1, 0)); hop = max(0, math.sin(TAU * 2 * t)) * up_; return {"spine_01": (4 - 5 * up_, 0, 0), "spine_02": (2 - 3 * up_, 0, 5 * sin(2 * t)), "neck_01": (-2, 0, 0), "Head": (-4 - 5 * hop, 7 * sin(2 * t), 0), "talk": .5 * up_}
+
+        def cheer(t):
+            up_ = key(t, (0, 0), (.14, 1), (.42, 1), (.58, 0), (1, 0)); part = .055 * abs(math.cos(TAU * 1.25 * (t - .6))) if t > .6 else .055
+            return {s: (V((x * part, y0 - .235, .335)).lerp(V((x * .235, y0 - .075, .620 + .030 * sin(4 * t))), up_), V((-x * .15, -.75, .65)).lerp(V((x * .30, -.12, 1)), up_)) for s, x in (("l", 1), ("r", -1))}
+        c["maktab_joy"] = make(45, joy, cheer); return c
+
+    def praise(t):   # a right answer: the hand goes to the heart, two slow nods and a wide smile
+        k_ = key(t, (0, 0), (.18, 1), (.80, 1), (1, 0)); return {"spine_01": (5 + 3 * k_, 0, 0), "spine_02": (2, 0, 0), "neck_01": (0, 0, 0), "Head": (-3 + 13 * max(0, math.sin(TAU * 2.5 * (t - .15))) * (.15 < t < .75), 4 * k_, 4 * k_)}
+
+    def heart(t):
+        k_ = key(t, (0, 0), (.18, 1), (.80, 1), (1, 0)); return {"l": rest_l, "r": ((B + V((-.115, .075, -.005)) * k).lerp(V((.010, y0 / k - .128, .372)) * k, k_), V((.45, -.75, -.25)).lerp(V((1, -.05, .12)), k_))}
+
+    def smiling(n, f):
+        def g(t):
+            o = f(t); k_ = key(t, (0, 0), (.15, 1), (.85, 1), (1, 0)); o["mouth"] = o["Head"] @ turn((0, 0, m.mouth_z), size=(1 + .32 * k_, 1, 1 + .45 * k_)); o["eyes"] = o["Head"] @ turn((0, 0, m.eye_z), size=(1, 1, 1 - .45 * k_)); return o
+        return n, g
+    c["maktab_praise"] = smiling(*make(48, praise, heart))
 
     def teach(t):
         y = 20 * sin(t); return {"spine_01": (7, 0, 0), "spine_02": (3 + 1.5 * sin(2 * t), 0, y * .2), "neck_01": (2, 0, y * .3), "Head": (2 + 6 * max(0, sin(2 * t)), 0, y * .7), "talk": .9 * max(0, math.sin(TAU * 8 * t)) * abs(math.sin(TAU * 1.5 * t))}

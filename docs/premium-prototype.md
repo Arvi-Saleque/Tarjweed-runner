@@ -16,7 +16,7 @@ The owner reviews this direction before it is applied to the whole game.
 | Completion | Beige panel, stars, buttons | The child's village in 3D: the hero cheers, Doel hops, three stars fly in one by one with bursts, collectibles flip in as round cards, the new village piece rises on a glowing ring, one big ▶ with village and map as round pictures. |
 | Every mini-game header | "আবার শোনো" text button, beige title, "১/৩" | Round sound button, soft title pill, round progress dots. |
 
-Shared drawn controls: `scripts/ui/premium/soft_ui.gd` (PlayOrb, OrbButton, PlaceBadge, Glow) and `soft_draw.gd`.
+Shared drawn controls (SoftUI) are gone since P3 scene 08; every screen uses `scripts/ui/kit/kit.gd`.
 
 ## Learning safety
 

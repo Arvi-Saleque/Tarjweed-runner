@@ -65,6 +65,12 @@ func _ready() -> void:
 	if GameManager.is_adventure_world():
 		offset = AdventureMode.camera_offset()
 		look_ahead = AdventureMode.camera_look()
+	if GameManager.is_listen_mode():
+		# The letters hang over the road: the view goes up with a jump, so that the
+		# hero's head never comes before them.
+		jump_follow = 0.9
+		look_follow = 0.9
+		follow_sharpness_y = 9.0
 	if AdventureMode.is_plane():
 		jump_follow = 0.85
 		look_follow = 0.85

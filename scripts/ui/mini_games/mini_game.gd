@@ -225,11 +225,16 @@ func _answer(letter_id: String) -> bool:
 		if _child3d and _scene3d:
 			_scene3d.call("act", _child3d, "Think", 1.6)
 		# Slow down: a short pause, then the right sound again.
-		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.8)
+		_doel.call("say", _miss_line(), "", 1.8)
 		get_tree().create_timer(0.7).timeout.connect(_say_again_after_miss.bind(_round))
 		if _round_misses >= 2 and not assessment and not _round_hinted:
 			_give_hint()
 	return is_right
+
+
+## What Doel says after a miss.
+func _miss_line() -> String:
+	return VoiceLinesScript.pick_try_again()
 
 
 ## True while the round's letter waits for Doel's line to end (a praise line
