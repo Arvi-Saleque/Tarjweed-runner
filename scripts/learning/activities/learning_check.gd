@@ -3,17 +3,29 @@ extends "res://scripts/learning/activities/tap_activity.gd"
 ## the child alone: no help from Doel, no clock. Two kinds of question,
 ## mixed:
 ##   listen - a letter is said; find it (Mastery skill "audio")
-##   look   - a letter is shown on the card; find the same shape among
+##   look   - a letter is shown on top; find the same shape among
 ##            look-alikes, without a sound (skill "visual")
 ## A miss is still gentle (the letter is said again, the child tries again),
 ## but only the first try counts.
+##
+## The place is the lesson's own: large cards between the imam and the child, who
+## both take part in what happens and never look at one card more than another.
 
 const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
+const MaktabStage = preload("res://scripts/learning/stage/maktab_stage.gd")
+const LessonPage = preload("res://scripts/learning/premium/lesson_page.gd")
+## Where the answers lie, and the shape to look for.
+const HEAR_TABLE := Rect2(352, 326, 896, 410)
+const LOOK_TABLE := Rect2(352, 552, 896, 270)
+const TARGET := Rect2(672, 322, 256, 200)
 
+## What was mixed up here, each pair once: [the letter asked for, the one touched].
+var mixed: Array = []
 var _kind_now: String = "listen"
 var _right_first: int = 0
 var _target_card: Control
 var _target_label: Label
+var _places: Array[Rect2] = []
 
 
 func _ready() -> void:
@@ -24,20 +36,38 @@ func _ready() -> void:
 
 
 func _build_scene() -> void:
-	# In the maktab, calm: here the child shows alone what it can.
-	var card := Rect2(660, 330, 280, 216)
 	super._build_scene()
-	_stand_board(_place_stage("maktab")[0], "letter_board", card.grow(8.0))
+	_place_stage("maktab_near")
 	_target_card = Control.new()
-	_target_card.position = card.position
-	_target_card.size = card.size
+	_target_card.name = "Target"
+	_target_card.position = TARGET.position
+	_target_card.size = TARGET.size
 	_target_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_target_card.add_child(Kit.patch("panel", TARGET.size + Vector2(30, 34), Vector2(-15, -12)))
 	_root.add_child(_target_card)
 
 
 func _build_header() -> void:
 	super._build_header()
-	_seat_doel.call_deferred(_scene3d, Vector2(150, 790), 3.2)
+	_name_hint.position.y = 752.0
+	var room := MaktabStage.of(_scene3d)
+	room.call("seat_doel")
+	_doel3d = room.get("doel")
+
+
+func _layout() -> void:
+	super._layout()
+	_place_words.call_deferred()
+
+
+## Doel's words stand over her, at the free wall (as in the lesson).
+func _place_words() -> void:
+	if not is_inside_tree():
+		return
+	var at: Vector2 = MaktabStage.of(_scene3d).call("doel_spot")
+	_doel.call("set_home", at)
+	_doel.set("bubble_offset", Vector2(22.0 - spare.x, 222.0) - at)
+	_doel.call("set_bubble_width", 270.0)
 
 
 func _make_question(count: int) -> Dictionary:
@@ -65,16 +95,36 @@ func _make_question(count: int) -> Dictionary:
 
 
 func _start_round(question: Dictionary) -> void:
+	var looks := _kind_now == "look"
+	var correct := str(question.get("correct", ""))
+	var choices: Array = question.get("choices", [])
+	var shape: float = {"word": 1.30, "muqattaat": 1.10}.get(ListenManager.item_kind(correct), LessonPage.SHAPE)
+	_places = LessonPage.layout(choices.size(), shape, LOOK_TABLE if looks else HEAR_TABLE)
 	super._start_round(question)
+	for i in _items.size():
+		_arts[i].set_process(false)   # nothing on a card moves
+		_dress(i, "card")
 	if _target_label:
 		_target_label.queue_free()
-	if _kind_now == "look":
-		_target_label = make_letter(letter_text(str(question.get("correct", ""))), _target_card.size * 0.5, _target_card.size * Vector2(0.72, 0.80))
-	else:
-		_target_label = make_bangla_label("?", 130, Color(Kit.INK, 0.45))
-		_target_label.size = _target_card.size
-	_target_card.add_child(_target_label)
-	_retask("শুনে ঠিকটা ছোঁও" if _kind_now == "listen" else "এমনটা আর কোথায়?")
+		_target_label = null
+	_target_card.visible = looks
+	if looks:
+		_target_label = make_letter(letter_text(correct), TARGET.size * 0.5, TARGET.size * Vector2(0.72, 0.76))
+		_target_card.add_child(_target_label)
+	_retask("এমনটা আর কোথায়?" if looks else "শুনে ঠিকটা ছোঁও")
+	_again.call("mute", looks)
+
+
+## The card under a letter: "card", or the mint one.
+func _dress(index: int, look: String) -> void:
+	var item := _items[index]
+	var old := item.get_node_or_null("Card")
+	if old:
+		old.free()
+	var card := Kit.patch(look, item.size + Vector2(24, 24), Vector2(-12, -8))
+	card.name = "Card"
+	item.add_child(card)
+	item.move_child(card, 0)
 
 
 func _say_current() -> void:
@@ -84,21 +134,24 @@ func _say_current() -> void:
 	super._say_current()
 
 
+## ("আরেকবার শোনো" makes no sense where nothing was said.)
+func _miss_line() -> String:
+	return "try_again_2" if _kind_now == "look" else super._miss_line()
+
+
 func _item_size() -> Vector2:
-	return Vector2(212, 212)
+	return _places[0].size
 
 
-func _item_positions(count: int) -> Array[Vector2]:
+func _item_positions(_count: int) -> Array[Vector2]:
 	var out: Array[Vector2] = []
-	var w := _item_size().x
-	var gap := (BASE_SIZE.x - float(count) * w) / float(count + 1)
-	for i in count:
-		out.append(Vector2(gap + (w + gap) * float(i), 606.0))
+	for place in _places:
+		out.append(place.position)
 	return out
 
 
-func _draw_item(ci: Control, _index: int, _letter_id: String, open: float, t: float) -> void:
-	GameFrame.medallion(ci, ci.size * 0.5, 97.0, t, open * 0.4)
+func _letter_room() -> Vector2:
+	return _item_size() * Vector2(0.76, 0.70)
 
 
 ## A first tap before the sound could finish proves nothing: it is not
@@ -110,12 +163,15 @@ var _extra: int = 0
 func _answer(letter_id: String) -> bool:
 	var first := not _round_missed
 	var quick := first and _kind_now == "listen" and _clock - _sound_at < QUICK_TAP
+	var correct := str(_current.get("correct", ""))
 	var right := super._answer(letter_id)
 	if right and first and not quick:
 		_right_first += 1
 	elif right and quick and _extra < 2:
 		_extra += 1
 		rounds_total += 1
+	elif not right and not mixed.has([correct, letter_id]) and not mixed.has([letter_id, correct]):
+		mixed.append([correct, letter_id])
 	return right
 
 
@@ -129,6 +185,34 @@ func accuracy() -> float:
 	return float(_right_first) / float(maxi(1, rounds_total))
 
 
+## The card turns mint with a tick, small golden stars fly, and everybody is glad.
 func _on_right(index: int) -> void:
-	_joy_at(_items[index].position + _items[index].size * 0.5)
-	super._on_right(index)
+	var item := _items[index]
+	_dress(index, "card_on")
+	var tick: Control = Kit.RoundButton.new().setup("green", 66.0, "s_check", 0.74)
+	tick.name = "Tick"
+	tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tick.position = Vector2(item.size.x - 52.0, -14.0)
+	item.add_child(tick)
+	KidUI.pop_in(tick)
+	item.z_index = 1
+	var tween := create_tween()
+	tween.tween_property(item, "scale", Vector2.ONE * 1.08, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for other in _items:
+		if other != item:
+			tween.parallel().tween_property(other, "modulate", Color(0.87, 0.88, 0.85), 0.30)
+	tween.tween_interval(1.5)
+	tween.tween_callback(_round_done)
+	_joy_at(item.position + item.size * 0.5)
+	MaktabStage.of(_scene3d).call("cheer")
+
+
+## The card steps back for a moment, no more; the imam shows the cards again.
+func _on_wrong(index: int) -> void:
+	super._on_wrong(index)
+	var card := _items[index].get_node("Card") as Control
+	var rest := card.create_tween()
+	rest.tween_property(card, "modulate", Color(0.80, 0.81, 0.78), 0.15)
+	rest.tween_interval(0.7)
+	rest.tween_property(card, "modulate", Color.WHITE, 0.35)
+	MaktabStage.of(_scene3d).call("invite")

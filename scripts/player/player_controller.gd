@@ -511,9 +511,6 @@ func _start_slide() -> void:
 	hit_shape.shape = _slide_shape.duplicate()
 	hit_shape.position = Vector3(0.0, SLIDE_HEIGHT / 2.0, HIT_AREA_FORWARD_BIAS)
 
-	# Tilt model forward
-	player_model.rotation.x = deg_to_rad(-60)
-
 	started_slide.emit()
 
 
@@ -630,7 +627,7 @@ func _update_runner_presentation(delta: float) -> void:
 	var target_visual_pos := Vector3.ZERO
 
 	if current_state == PlayerState.SLIDING:
-		target_pitch = deg_to_rad(-60.0)
+		target_pitch = 0.0   # the clip lies back by itself: a tilt forward would stand it up again
 	elif current_state == PlayerState.JUMPING:
 		target_pitch = deg_to_rad(-12.0 if vertical_velocity > 0.0 else 10.0)
 	elif _land_impact_timer > 0.0:

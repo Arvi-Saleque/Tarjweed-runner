@@ -432,9 +432,10 @@ func _highlight(button: Button, on: bool) -> void:
 
 
 func _exit_tree() -> void:
+	# The player has left the tree before this and is silent already: whoever still waits
+	# for its sound to end would wait for ever, and keep the recording in memory.
 	_play_id += 1
-	if _player and _player.playing:
-		_player.stop()
+	if _player:
 		_player.finished.emit()
 
 

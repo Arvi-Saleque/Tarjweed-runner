@@ -288,6 +288,45 @@ func rest_card() -> void:
 	create_tween().tween_property(self, "_imam_turn", deg_to_rad(LESSON_IMAM[2]), 0.6).set_trans(Tween.TRANS_SINE)
 
 
+## A right answer: the imam smiles, nods and lays his hand on his heart, the
+## child throws up its arms and claps. (Doel is the game's own.)
+func cheer() -> void:
+	_react("maktab_praise", 1.45, "MaktabJoy", 1.35, 2.1)
+
+
+## A miss: he holds his open hand towards all the cards (never one of them), the
+## child looks up again.
+func invite() -> void:
+	_react("maktab_show", 1.0, "MaktabListen", 1.0, 2.4)
+
+
+var _reaction: int = 0
+
+
+func _react(imam_clip: String, imam_speed: float, hero_clip: String, hero_speed: float, seconds: float) -> void:
+	if not _lesson:
+		return
+	_shown = true
+	_reaction += 1
+	_imam["clips"] = [imam_clip]
+	_imam["speed"] = imam_speed
+	life.call("play", _imam, imam_clip)
+	_imam["wait"] = seconds + 1.0
+	if _player and _player.has_animation(hero_clip):
+		_player.play(hero_clip, 0.2, hero_speed)
+		_hero_wait = 2.0
+	get_tree().create_timer(seconds).timeout.connect(_calm_again.bind(_reaction))
+
+
+func _calm_again(reaction: int) -> void:
+	if reaction != _reaction:
+		return
+	_imam["speed"] = 1.0
+	rest_card()
+	if _player:
+		_player.play("MaktabListen", 0.4)
+
+
 var _imam_turn: float = 0.0:
 	set(value):
 		_imam_turn = value

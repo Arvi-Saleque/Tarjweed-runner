@@ -18,6 +18,11 @@ static func build(stage: Control, kind: String) -> Node3D:
 			MaktabStage.build(stage)
 			stage.call("join_still")
 			return null
+		"maktab_near":   # as a lesson begins: the imam and the child in front
+			var room := MaktabStage.build(stage, true)
+			stage.call("join_still")
+			room.call("settle")
+			return null
 		"station":
 			return TrainStage.build(stage)
 		"market":

@@ -40,6 +40,7 @@ static func ribbon(text: String) -> Control:
 ## are gold, the step now is big and green, later ones pale.
 static func fill_steps(row: HBoxContainer, steps: Array, current: String) -> void:
 	for child in row.get_children():
+		child.hide()   # (gone from the row's width at once)
 		child.queue_free()
 	var reached := true
 	for step: String in steps:
@@ -115,6 +116,13 @@ class TaskPill extends Kit.PressButton:
 	const TALL := 84.0
 	var beads: Control
 	var _word: Label
+	var _sound: Array[Control] = []
+
+	## A question for the eyes: there is nothing to hear again, so no speaker either.
+	func mute(on: bool) -> void:
+		for part in _sound:
+			part.visible = not on
+		_word.position.x = 64.0 if on else 98.0
 
 	## Other words in the same room.
 	func say(text: String) -> void:
@@ -132,8 +140,9 @@ class TaskPill extends Kit.PressButton:
 		var art := get("face") as Control
 		add_child(art)
 		art.add_child(KitRef.patch("pill_cream", size + Vector2(20, 20), Vector2(-10, -7)))
-		art.add_child(KitRef.pic("disc_blue", Vector2(80, 80), Vector2(9, 0)))
-		art.add_child(KitRef.pic("s_sound_white", Vector2(48, 48), Vector2(25, 15)))
+		_sound = [KitRef.pic("disc_blue", Vector2(80, 80), Vector2(9, 0)), KitRef.pic("s_sound_white", Vector2(48, 48), Vector2(25, 15))]
+		for part in _sound:
+			art.add_child(part)
 		var word := KitRef.label(text, 40)
 		word.name = "Task"
 		word.position = Vector2(98, -3)
