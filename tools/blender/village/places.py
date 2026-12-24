@@ -860,14 +860,14 @@ def isle(k, low=False):
 
 def isle_rim(k):
     """Round an island on the water, for foam and golden light. The colour tells the shader where it is:
-    R = 0 at the shore .. 1 out on the river, G = up the glowing wall, B = 1 on that wall."""
+    R = 0 at the shore .. 1.6 out on the river (stored / 1.6), G = up the glowing wall, B = 1 on that wall."""
     m = Model("isle_rim_%d" % k)
     for l in ISLES[k][0]:
         n = 44; c = Vector((l[0], l[1], 0)); E = [shore(l, 6.2832 * i / n) for i in range(n)]
         N = [(E[(i + 1) % n] - E[i - 1]).cross(Vector((0, 0, 1))).normalized() for i in range(n)]; O = lambda i, w, z: E[i] + N[i] * w + Vector((0, 0, z))
         for i in range(n):
             j = (i + 1) % n
-            for a, b in ((-.6, .3), (.3, 1.5), (1.5, 3.2)): m.face([O(i, a, .03), O(i, b, .03), O(j, b, .03), O(j, a, .03)], [(0, 0)] * 4, "white", [((v + .6) / 3.8, 0, 0) for v in (a, b, b, a)])
+            for a, b in ((-.6, .3), (.3, 1.5), (1.5, 3.2), (3.2, 5.5)): m.face([O(i, a, .03), O(i, b, .03), O(j, b, .03), O(j, a, .03)], [(0, 0)] * 4, "white", [((v + .6) / 6.08, 0, 0) for v in (a, b, b, a)])
             m.face([O(i, .10, -.05), O(j, .10, -.05), O(j, .20, 1.7), O(i, .20, 1.7)], [(0, 0)] * 4, "white", [(0, 0, 1), (0, 0, 1), (0, 1, 1), (0, 1, 1)])
     m.baked = True; return m
 
@@ -927,16 +927,42 @@ def lighthouse(low=False):
 
 
 def tea_mound(low=False):
-    """A round hill of tea in curved terraces, with a cliff on its right for the waterfall. 13 m wide, 5.4 m high."""
-    m = Model("tea_mound" + "_low" * low, low); n = 32 if low else 60; T = 10; O = Vector((-1.6, .9, 0)); A = [(.20, .42, .15), (.34, .64, .22), (.56, .82, .30), (.76, .95, .42)]
-    def P(t, f, z, i): w = 1 + .05 * math.sin(3 * t + 1) + .035 * math.sin(5 * t); return Vector((O.x + math.cos(t) * 6.1 * f * w + .9 * (1 - f), O.y + math.sin(t) * 4.5 * f * w + .5 * (1 - f), z * (1 + .05 * math.sin(2 * t + z))))
-    rows = []; dome = lambda i: (math.cos(1.46 * i / T) ** .86, 4.95 * math.sin(1.46 * i / T) ** 1.12)
-    for i in range(T):
-        (f, z), (g, y) = dome(i), dome(i + 1); d, h = f - g, y - z; rows += [(f, z, A[0]), (f + .008, z + h * .45 + .05, A[1]), (f - d * .22, z + h * .72 + .16, A[3]), (f - d * .62, z + h * .86 + .16, A[2]), (f - d * .90, z + h * .92 + .02, A[0])]
-    rows.append((0, 4.95 + .15, A[3])); R = [[P(6.2832 * i / n, f * (1 + (.012 * math.sin(i * 2.6 + k) if k % 5 in (1, 2) else 0)), z, k) for i in range(n)] for k, (f, z, _) in enumerate(rows)]
-    for k in range(len(rows) - 1):
-        for i in range(n):
-            j = (i + 1) % n; q = [R[k][i], R[k][j], R[k + 1][j], R[k + 1][i]]; c = [rows[k][2]] * 2 + [rows[k + 1][2]] * 2; e = .90 + .16 * ((i * 7 + k // 5 * 3) % 4) / 3; q, c = (q[:3], c[:3]) if k == len(rows) - 2 else (q, c); m.face(q, [(p.x / 1.4, .5 + .45 * math.sin(p.z * 3 + p.y)) for p in q], "plaster", [mul(x, e) for x in c], True)
+    """A natural hill of tea: uneven slopes, hedges that wind across them with two footpaths, and a cliff on the right for the waterfall. 13 m wide, 5.3 m high."""
+    m = Model("tea_mound" + "_low" * low, low); O = Vector((-1.5, 1.0, 0)); rd = random.Random(12); A = [(.17, .38, .14), (.30, .60, .20), (.50, .78, .28), (.72, .92, .40)]; TURFS = [(.42, .60, .24), (.56, .72, .32), (.66, .62, .36)]
+    def H(x, y):
+        t = math.atan2((y - O.y) / 4.7, (x - O.x) / 6.4); r = math.hypot((x - O.x) / 6.4, (y - O.y) / 4.7) / (1 + .07 * math.sin(3 * t + 1) + .05 * math.sin(5 * t + 2)); h = 5.0 * max(0, 1 - r ** 1.9) ** 1.12
+        return h + .75 * math.exp(-((x + 5.0) ** 2 + (y + .9) ** 2) / 2.6) - .22 * math.exp(-((x + 2.9 - .25 * y) / .75) ** 2) * min(1, h / 1.5) + .16 * math.sin(x * 1.3 + y) * min(1, h)
+    n, k = (26, 14) if low else (44, 24); X = [-8.2 + 13.4 * i / n for i in range(n + 1)]; Y = [-4.2 + 9.8 * (j / k) ** 1.25 for j in range(k + 1)]
+    for i in range(n):                                                                                                    # the slope itself
+        for j in range(k):
+            q = [(X[a], Y[b]) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]; h = [H(*p) for p in q]
+            if max(h) < .03: continue
+            m.face([(p[0], p[1], z - .06 * (z < .04)) for p, z in zip(q, h)], [(p[0] / 2.4, .5 + .45 * math.sin(p[1] * .9 + p[0] * .3)) for p in q], "plaster", [mix(TURFS[0], TURFS[1], .5 + .5 * math.sin(p[0] * 1.1 + p[1] * 1.7)) for p in q], True)
+    paths = (lambda y: -3.0 + .55 * math.sin(y * 1.1), lambda y: .55 + .5 * math.sin(y * 1.3 + 1)); G_ = lambda x, y: H(x, y) + .13 * x + .22 * math.sin(x * .85 + .6) + .10 * math.sin(x * 2.1)
+    level, row = .30, 0
+    while level < 5.4:                                                                                                    # the hedges: lines of (nearly) one height
+        line = []; x = -8.0; step = .42 if low else .27
+        while x < 4.6:
+            y = -4.1; hit = None
+            while y < 2.2:
+                if G_(x, y) >= level and H(x, y) > .16: hit = y; break
+                y += .05
+            line.append((x, hit) if hit is not None and all(abs(x - p(hit)) > .20 for p in paths) and not (row % 3 == 1 and rd.random() < .05) else None); x += step
+        run = []
+        for p in line + [None]:
+            if p and (not run or abs(p[1] - run[-1][1]) < 1.3): run.append(p); continue
+            if len(run) > 2:
+                rings = []
+                for i, (x, y) in enumerate(run):
+                    e = max(.55, min(1, i / 1.2 + .55, (len(run) - 1 - i) / 1.2 + .55)); w = (.215 + rd.uniform(-.03, .04)) * e; h = (.40 + rd.uniform(-.05, .07)) * e; z = H(x, y); prof = [(-w * 1.15, -.10, 0), (-w * 1.2, h * .50, 1), (-w * .45, h * .96, 3), (w * .5, h * .98, 3), (w * 1.1, h * .55, 1)]
+                    rings.append([(Vector((x, y + a, max(z, H(x, y + a)) * .5 + z * .5 + b)), c) for a, b, c in prof])
+                for i in range(len(rings) - 1):
+                    v = rd.uniform(.88, 1.10)
+                    for j in range(4):
+                        q = [rings[i][j], rings[i + 1][j], rings[i + 1][j + 1], rings[i][j + 1]]; m.face([p[0] for p in q], [(p[0].x / 1.2, .5 + .45 * math.sin(p[0].z * 4 + p[0].x)) for p in q], "plaster", [mul(A[p[1]], v) for p in q], True)
+                for ring, flip in ((rings[0], False), (rings[-1], True)): q = [p[0] for p in ring]; m.face(q if flip else q[::-1], [(.1, .5)] * 5, "plaster", A[1])
+            run = [p] if p else []
+        level += (.45 if low else .36) + .04 * math.sin(row * 2.3); row += 1
     G = (.70, .68, .68)
     for i, (x, y, z, r) in enumerate([(3.3, .8, 2.9, 1.25), (5.5, .8, 2.7, 1.35), (4.4, 1.5, 3.4, 1.35), (2.9, -.5, 1.0, 1.25), (6.1, -.6, .9, 1.4), (4.4, .3, 1.1, 1.5), (4.4, .5, 2.4, 1.3), (6.7, .8, 1.1, 1.2), (2.7, .2, 2.0, 1.0), (6.2, .2, 1.9, 1.0), (2.9, -1.9, .1, .75), (6.2, -2.2, .1, .85), (3.4, -2.8, .0, .5), (5.9, -3.3, .0, .55)]): rock(m, x, y, z, r, 300 + i, G, 1.0)
     return m

@@ -77,11 +77,14 @@ void vertex() {
 	VERTEX *= 1.0 - step(0.5, COLOR.b);
 }
 void fragment() {
-	float r = COLOR.r;
+	float r = COLOR.r * 1.6;
 	float wash = 0.036 * sin(TIME * 0.9 + wp.x * 1.3 + wp.z * 0.9) + 0.02 * sin(TIME * 1.7 + wp.x * 3.1 - wp.z * 2.3);
 	float line = smoothstep(0.07, 0.015, abs(r - 0.28 - wash)) * 0.75 + smoothstep(0.05, 0.0, abs(r - 0.46 + wash * 1.4)) * 0.30;
-	ALBEDO = vec3(0.93, 0.99, 0.98);
-	ALPHA = clamp(line + smoothstep(0.30, 0.10, r) * 0.35, 0.0, 0.85);
+	float foam = clamp(line + smoothstep(0.30, 0.10, r) * 0.35, 0.0, 0.85);
+	// Shallow water round the island: turquoise, melting into the river's blue.
+	float shallow = 0.80 * smoothstep(1.55, 0.15, r + wash * 1.5);
+	ALPHA = foam + shallow * (1.0 - foam);
+	ALBEDO = mix(vec3(0.16, 0.74, 0.62), vec3(0.93, 0.99, 0.98), foam / max(ALPHA, 0.001));
 }
 """
 ## Golden light: `glow` for the chosen island, `run` for sparks along the
@@ -96,12 +99,13 @@ void vertex() {
 }
 void fragment() {
 	float wall = step(0.5, COLOR.b);
-	float water = pow(max(0.0, 1.0 - abs(COLOR.r - 0.16) / 0.84), 1.7);
+	float r = COLOR.r * 1.6;
+	float water = pow(max(0.0, 1.0 - abs(r - 0.16) / 0.84), 1.7);
 	float up = COLOR.g;
 	// (Seen from the side the wall fades: no hard ends left and right.)
 	float front = mix(1.0, smoothstep(0.05, 0.75, abs(dot(NORMAL, VIEW))), wall);
 	float light = mix(water, pow(1.0 - up, 1.4) * 0.95, wall);
-	float line = mix(smoothstep(0.09, 0.0, abs(COLOR.r - 0.18)), smoothstep(0.20, 0.0, up), wall);
+	float line = mix(smoothstep(0.09, 0.0, abs(r - 0.18)), smoothstep(0.20, 0.0, up), wall);
 	float spark = pow(0.5 + 0.5 * sin(way * 3.0 - TIME * 1.6), 4.0);
 	float a = glow * (light * (0.86 + 0.14 * sin(TIME * 2.2)) + line * 0.8) + run * line * (0.42 + 0.9 * spark);
 	ALBEDO = mix(vec3(1.0, 0.56, 0.03), vec3(1.0, 0.90, 0.42), clamp(line, 0.0, 1.0)) * 1.8;
@@ -208,9 +212,9 @@ func _water() -> void:
 	# Low has no light nets on its water: a little paler instead.
 	var plain := 0.10 if _low else 0.0
 	water.set_shader_parameter("shallow", Color("35B5AE").lightened(plain))
-	water.set_shader_parameter("middle", Color("12899A").lightened(plain))
-	water.set_shader_parameter("deep", Color("086A86").lightened(plain))
-	water.set_shader_parameter("sky", Color("86CFE0"))
+	water.set_shader_parameter("middle", Color("117FA0").lightened(plain))
+	water.set_shader_parameter("deep", Color("075A90").lightened(plain))
+	water.set_shader_parameter("sky", Color("6FB2E6"))
 	water.set_shader_parameter("mirror", 0.45)
 	node.material_override = water
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

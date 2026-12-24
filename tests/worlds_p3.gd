@@ -1,6 +1,8 @@
 extends Node
 ## Pictures, a film and checks of "শেখার জগৎ" (P3 scene 03).
 ##   WORLDS_DIR=<folder> WORLDS_WANT=pages,use,film,cost WORLDS_LEVEL=low|medium|high
+##   WORLDS_BOX=2400x1080: the page on a canvas of just that size (a window never gets
+##   larger than the PC's screen, whatever --resolution says)
 ##   godot --path . --resolution 1920x1080 res://tests/worlds_p3.tscn
 
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
@@ -12,6 +14,7 @@ const Curriculum = preload("res://scripts/learning/curriculum.gd")
 var _dir: String
 var _page: Control
 var _hub: Control
+var _frame: SubViewport
 var _passed: int = 0
 var _failed: int = 0
 
@@ -31,6 +34,8 @@ func _run() -> void:
 				await _pages()
 			"use":
 				await _use()
+			"release":
+				await _release()
 			"film":
 				await _film()
 			"cost":
@@ -43,8 +48,21 @@ func _open() -> void:
 	if is_instance_valid(_page):
 		_page.free()
 	_page = WorldSelect.new()
-	add_child(_page)
+	_canvas().add_child(_page)
 	await _wait(0.8)
+
+
+## Where a page is drawn: the window, or a canvas of WORLDS_BOX pixels.
+func _canvas() -> Node:
+	var box := OS.get_environment("WORLDS_BOX")
+	if box.is_empty():
+		return self
+	if _frame == null:
+		_frame = SubViewport.new()
+		_frame.size = Vector2i(int(box.get_slice("x", 0)), int(box.get_slice("x", 1)))
+		_frame.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(_frame)
+	return _frame
 
 
 func _finish(world: String, count: int = 99, stars: int = 3) -> void:
@@ -230,6 +248,31 @@ func _use() -> void:
 		await _wait(0.1)
 
 
+## What children get: the release rules for the Worlds whose recordings wait
+## for the owner's word. Run it with the release engine (no debug features);
+## WORLDS_FORCE=1 asks for the same rules in the editor's engine.
+func _release() -> void:
+	if OS.get_environment("WORLDS_FORCE") == "1":
+		preload("res://scripts/learning/qaida_book.gd").force_preview = 0
+	print("RELEASE debug engine: %s" % OS.is_debug_build())
+	for id in ["letters", "joined"]:
+		_finish(id)
+	for all in [false, true]:
+		ListenManager.set_all_unlocked(all)
+		await _open()
+		var states: Array = range(7).map(func(i: int) -> String: return _page.call("state_of", i))
+		_check("release, all open %s: only Worlds 1 and 2" % all, states == ["done", "done", "locked", "locked", "locked", "locked", "locked"])
+		for i in range(2, 7):
+			_page.call("_choose", i)
+			_check("release, all open %s: World %d says it is coming" % [all, i + 1], _node("Hint").visible and (_node("Hint") as Label).text == "এই জগৎ শিগগিরই আসছে" and _node("tab_off").visible)
+			(_node("Go") as Button).pressed.emit()
+			_check("release, all open %s: World %d does not open" % [all, i + 1], is_instance_valid(_page) and not bool(_page.get("_leaving")))
+	ListenManager.set_all_unlocked(false)
+	_page.call("_choose", 2)
+	await _wait(2.0)
+	await _shot("coming_soon")
+
+
 func _tap(button: Control, after: float) -> void:
 	await _touch(button.get_global_rect().get_center(), after, button)
 
@@ -328,7 +371,7 @@ func _wait(seconds: float) -> void:
 
 func _shot(shot_name: String) -> void:
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/%s%s.png" % [_dir, OS.get_environment("WORLDS_TAG"), shot_name])
+	(_frame if _frame else get_viewport()).get_texture().get_image().save_png("%s/%s%s.png" % [_dir, OS.get_environment("WORLDS_TAG"), shot_name])
 	print("SHOT %s draw_calls=%d" % [shot_name, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 
 
