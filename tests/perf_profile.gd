@@ -19,10 +19,11 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
-const SCENES: Array[String] = ["home", "map", "my_village", "fishing", "treasure", "train", "run", "bike", "car", "boat", "plane",
+const SCENES: Array[String] = ["home", "map", "my_village", "lesson", "teacher", "dots", "fishing", "treasure", "train", "run", "bike", "car", "boat", "plane", "ghat", "sundarbans", "fair", "guava",
 	"home_map", "home_mission", "home_fishing"]
 ## ride -> [mode, place]
-const RIDES := {"run": ["runner", ""], "bike": ["bike", "tea_garden"], "car": ["car", "marine_drive"], "boat": ["boat", "haor"], "plane": ["plane", ""]}
+const RIDES := {"run": ["runner", ""], "bike": ["bike", "tea_garden"], "car": ["car", "marine_drive"], "boat": ["boat", "haor"], "plane": ["plane", ""],
+	"ghat": ["runner", ""], "sundarbans": ["runner", ""], "fair": ["runner", ""], "guava": ["boat", "guava_canal"]}
 const SEED := 20261223
 
 var _args: Dictionary = {}
@@ -113,8 +114,14 @@ func _screen(name: String) -> void:
 	var node := Control.new()
 	var paths := {"home": "res://scripts/ui/main_menu_screen.gd", "map": "res://scripts/learning/journey_map.gd", "my_village": "res://scripts/ui/my_village.gd"}
 	var t0 := Time.get_ticks_usec()
+	if name == "lesson":   # the start of the first mission, in the maktab
+		paths["lesson"] = "res://scripts/learning/mission_screen.gd"
+		MissionSession.clear()
+		MissionSession.start(Curriculum.MISSIONS[0], [])
 	node.set_script(load(paths[name] if paths.has(name) else str(MissionScreen.ACTIVITIES[name])))
-	if name == "map":
+	if name == "lesson":
+		node.set("mission", Curriculum.MISSIONS[0])
+	elif name == "map":
 		node.set("world_id", "letters")
 	elif not paths.has(name):
 		var pool: Array[String] = ["01_alif", "02_ba", "24_mim", "23_lam", "03_ta"]
@@ -130,6 +137,7 @@ func _screen(name: String) -> void:
 				found.call("set_time", "day")
 	await _measure(name, load_ms, longest)
 	node.queue_free()
+	MissionSession.clear()
 	await _frames(5)
 
 
@@ -165,7 +173,8 @@ func _ride(name: String) -> void:
 	AdventureMode.override_place = RIDES[name][1]
 	GameManager.current_mode = "listen"
 	GameManager.current_visual_theme = "nature"
-	GameManager.current_listen_stage = 1
+	# Each stage of the Letters map is a place of its own (ScenePlace).
+	GameManager.current_listen_stage = {"ghat": 2, "sundarbans": 4, "fair": 5}.get(name, 1)
 	GameManager.current_listen_level = 2
 	var t0 := Time.get_ticks_usec()
 	get_tree().change_scene_to_file("res://scenes/game.tscn")

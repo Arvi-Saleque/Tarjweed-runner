@@ -24,6 +24,10 @@ const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
 const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const VillageStory = preload("res://scripts/learning/village/village_story.gd")
+const Animals = preload("res://scripts/world/animals.gd")
+const Critter = preload("res://scripts/world/critter.gd")
+const StageLife = preload("res://scripts/learning/stage/stage_life.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const CANAL_X := -7.2
 const RAIL_Z := 5.6
 ## The bamboo bridge over the canal: 3.5 m, its deck where the walkers step.
@@ -52,15 +56,15 @@ var hero: Node3D
 var _hero_target: Vector3 = Vector3.ZERO
 var _hero_wait: float = 1.0
 var _hero_walking: bool = false
-var _ducks: Array = []        # [node, center, radius, speed, phase]
-var _walkers: Array = []      # [node, home, kind, phase]
+## The families, the farmer, the cattle and the birds of the village.
+var life: Node3D
+var _keeper: MultiMeshInstance3D
 var _birds: Array = []        # [node, phase, perch, mode]
 var _clouds: Array[Node3D] = []
 var _glows: Array[MeshInstance3D] = []
 var _fireflies: Array[MeshInstance3D] = []
 var _swings: Array[Node3D] = []
 var _rain: CPUParticles3D
-var _butterflies: Array = []
 var t: float = 0.0
 var time_of_day: String = "day"
 ## Story areas the child can tap: [reward id, node, anchor, radius px].
@@ -124,6 +128,7 @@ func setup(target_stage: Control) -> void:
 	_build_rain()
 	set_time(clock_time())
 	stage.call("join_still", self)
+	_build_life()
 
 
 # =============================================================================
@@ -229,10 +234,13 @@ func _build_milestones() -> void:
 	bridge.scale = BRIDGE_SCALE
 	if has.call("m_bridge"):
 		_area("m_bridge", bridge, bridge.position + Vector3(0, 0.6, 0), 110.0)
-		var walker := stage.call("add_hero", Vector3(-11.0, 0, -7.6), PI * 0.5, ["Walk", "Run"] as Array[String], 0.8) as Node3D
-		_crossers.append([walker, 0.0, 0.22])
-		var hen := stage.call("add_mesh", Props3D.hen(), Vector3(-3.0, 0, -7.4), 1.4) as Node3D
-		_crossers.append([hen, 2.4, 0.16])
+		# A mother with her child by the hand, and a farmer coming the other way.
+		var mother := _critter("mother", ["hand"], Vector3(-11.0, 0, -7.6))
+		var child := Critter.new().setup("visitor_child", ["hand"])
+		child.position = Vector3(-0.62, 0.0, 0.0)
+		mother.add_child(child)
+		_crossers.append([mother, 0.0, 0.10])
+		_crossers.append([_critter("farmer", ["carry"], Vector3(-3.0, 0, -7.4)), 2.4, 0.10])
 	else:
 		bridge.scale = BRIDGE_SCALE * Vector3(0.35, 0.6, 1.0)
 		bridge.position.x = CANAL_X - 1.2
@@ -247,9 +255,6 @@ func _build_milestones() -> void:
 		_area("m_nest", tree, nest_at, 100.0)
 	# 3. Fish and ducks in the pond.
 	if has.call("m_pond"):
-		for k in 3:
-			var duck := stage.call("add_mesh", Props3D.duck(), POND_CENTER, 1.6) as Node3D
-			_ducks.append([duck, POND_CENTER, Vector2(POND_SIZE.x * 0.28, POND_SIZE.y * 0.25), 0.35 + 0.08 * float(k), TAU * float(k) / 3.0])
 		for k in 4:
 			var a := TAU * float(k) / 4.0
 			stage.call("add_kit", "kit_lily_small", POND_CENTER + Vector3(cos(a) * 2.2, 0.03, sin(a) * 1.1), 1.0)
@@ -282,11 +287,9 @@ func _build_milestones() -> void:
 		_area("m_house", house, Vector3(8.5, 1.4, -5.0), 120.0)
 	# 6. The village shop on the lane.
 	if has.call("m_shop"):
-		var stall := stage.call("add_village", "shop_grocery", Vector3(2.4, 0, -10.2), 0.6, 0.0) as Node3D
-		var keeper := stage.call("add_mesh", Props3D.hen(), Vector3(2.4, 0, -8.5), 1.6, 0.0) as Node3D
-		_area("m_shop", keeper, Vector3(2.4, 1.0, -9.0), 110.0)
-		if stall:
-			stall.set_meta("keeper", keeper)
+		stage.call("add_village", "shop_grocery", Vector3(2.4, 0, -10.2), 0.6, 0.0)
+		_keeper = _critter("shopkeeper", ["give", "talk", "look", "idle"], Vector3(3.2, 0, -8.9), 0.85)
+		_area("m_shop", _keeper, Vector3(2.4, 1.0, -9.0), 110.0)
 	# 7. The ghat and the boat.
 	if has.call("m_ghat"):
 		stage.call("add_place", "ghat_steps", POND_CENTER + Vector3(0.6, 0, -POND_SIZE.y * 0.5 - 0.3), 0.35, PI * 0.5)
@@ -380,8 +383,6 @@ func _build_milestones() -> void:
 		for k in 22:
 			var p := Vector3(-2.0 + 0.55 * float(k % 8), 0, -5.6 + 0.5 * float(k / 8))
 			stage.call("add_kit", ["kit_flower_red", "kit_flower_yellow", "kit_flower_purple", "kit_flower_a"][k % 4], p, 0.75, float(k))
-		for k in 3:
-			_butterflies.append([_make_butterfly([Color("F2B233"), Color("E85A71"), Color("8E5BB5")][k]), Vector3(0.0, 0.9, -4.8), float(k) * 2.1])
 		_area("m_garden", null, Vector3(0.0, 0.5, -5.1), 120.0)
 	# 15. The fair is coming: stalls and flags.
 	if has.call("m_fair"):
@@ -885,6 +886,8 @@ func poke(id: String) -> void:
 					glow.material_override = stage.call("plain", Color("FFD27A"), 2.5)
 			_burst(Vector3(8.5, 3.2, -5.4), Color("DDDDDD"), 8)
 		"m_shop":
+			if _keeper:
+				_keeper.call("play", "salam")
 			_burst(Vector3(2.4, 1.6, -8.6), Color("FF7F50"), 10)
 		"m_ghat":
 			if _boat:
@@ -927,17 +930,9 @@ func poke(id: String) -> void:
 
 
 func _fish_jump() -> void:
-	var fish := stage.call("add_model", "res://assets/Kit/fish/fish1.glb", POND_CENTER, 0.8) as Node3D
-	if fish == null:
-		return
-	var start := POND_CENTER + Vector3(randf_range(-1.5, 1.5), 0.0, randf_range(-0.6, 0.6))
-	var jump := create_tween()
-	jump.tween_method(func(f: float) -> void:
-		if is_instance_valid(fish):
-			fish.position = start + Vector3(f * 1.2, sin(f * PI) * 1.4, 0)
-			fish.rotation.z = -PI * f, 0.0, 1.0, 0.8)
-	jump.tween_callback(fish.queue_free)
-	_burst(start, Color(0.8, 0.95, 1.0), 6)
+	for one: Dictionary in life.get("list"):
+		if one["kind"] == "fish":
+			life.call("jump", one)
 
 
 ## A little burst of bright bits (a tap's answer).
@@ -977,7 +972,6 @@ static func next_milestone(done: int, world: String = "letters") -> Array:
 func clear_pieces() -> void:
 	for child in pieces_root.get_children():
 		child.queue_free()
-	_walkers.clear()
 	for i in range(_swings.size() - 1, -1, -1):
 		if not is_instance_valid(_swings[i]) or pieces_root.is_ancestor_of(_swings[i]):
 			_swings.remove_at(i)
@@ -994,8 +988,6 @@ func add_piece(id: String, x: float, y: float, pop: bool = false) -> Node3D:
 		var target := node.scale
 		node.scale = target * 0.2
 		create_tween().tween_property(node, "scale", target, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if id in ["duck", "hen", "cow"]:
-		_walkers.append([node, node.position, id, randf() * TAU])
 	if id == "hero":
 		hero = node.get_child(0) as Node3D if node.get_child_count() > 0 else null
 		_hero_target = Vector3.ZERO
@@ -1046,9 +1038,9 @@ func build_piece(id: String) -> Node3D:
 		"boat":
 			stage.call("add_village", "boat", Vector3.ZERO, 0.6, 0.0, root)
 		"duck":
-			stage.call("add_mesh", Props3D.duck(), Vector3.ZERO, 1.8, 0.0, root)
+			root.add_child(Critter.new().setup("duck", ["idle", "eat", "flap", "idle"], 1.7, 0.6))
 		"hen":
-			stage.call("add_mesh", Props3D.hen(), Vector3.ZERO, 1.8, 0.0, root)
+			root.add_child(Critter.new().setup("hen", ["eat", "idle", "eat", "flap"], 1.9, 0.6))
 		"flower_bush":
 			stage.call("add_bush", Vector3.ZERO, 0.7, Color("3E8E41"), root)
 			for k in 5:
@@ -1105,11 +1097,7 @@ func build_piece(id: String) -> Node3D:
 		"fence":
 			stage.call("add_village", "fence", Vector3.ZERO, 1.0, 0.0, root)
 		"cow":
-			var cow := stage.call("add_model", "res://assets/Environment/animals/Cow/Cow.fbx", Vector3.ZERO, 0.35, 0.0, root) as Node3D
-			if cow:
-				stage.call("play_anim", cow, ["Eating", "Idle", "Walk"] as Array[String], 0.6)
-			else:
-				stage.call("add_mesh", Props3D.hen(), Vector3.ZERO, 2.4, 0.0, root)
+			root.add_child(Critter.new().setup("cow", ["eat", "eat", "idle", "look"], 0.95, 0.35))
 		"tiger_cub":
 			stage.call("add_mesh", _cub_mesh(), Vector3.ZERO, 1.0, 0.0, root)
 		"hero":
@@ -1190,25 +1178,6 @@ func _mesh_node(mesh: Mesh) -> MeshInstance3D:
 	return node
 
 
-func _make_butterfly(color: Color) -> Node3D:
-	var root := Node3D.new()
-	for side: float in [-1.0, 1.0]:
-		var wing := MeshInstance3D.new()
-		var quad := QuadMesh.new()
-		quad.size = Vector2(0.22, 0.16)
-		wing.mesh = quad
-		var material := StandardMaterial3D.new()
-		material.albedo_color = color
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		wing.material_override = material
-		wing.position = Vector3(side * 0.11, 0, 0)
-		wing.rotation.x = -PI * 0.5
-		wing.name = "WingL" if side < 0.0 else "WingR"
-		root.add_child(wing)
-	stage.world.add_child(root)
-	return root
-
-
 # --- Small built meshes ------------------------------------------------------
 
 static func _st() -> SurfaceTool:
@@ -1266,6 +1235,74 @@ static func _cub_mesh() -> ArrayMesh:
 # =============================================================================
 # Birds, rain, time of day
 # =============================================================================
+
+func _critter(kind: String, clips: Array, at: Vector3, size: float = 1.0, yaw: float = 0.0) -> MultiMeshInstance3D:
+	var one := Critter.new().setup(kind, clips, size)
+	one.position = at
+	one.rotation.y = yaw
+	stage.world.add_child(one)
+	return one
+
+
+## Who lives here from the first day, and who comes with each step of the
+## story. Low has about half of them. The middle stays free for the child's
+## own pieces.
+func _build_life() -> void:
+	var low: bool = GraphicsSettings.get_level() == "low"
+	var has := func(id: String) -> bool: return Rewards.has(id)
+	life = Animals.new()
+	life.name = "Life"
+	stage.world.add_child(life)
+	var folk: Array = [
+		# At work in the rice, on the way to the mosque, at the old houses.
+		["farmer", Vector3(-1.6, 0, -13.9), "stay", {"face": 40, "clips": ["harvest", "harvest", "harvest", "look"]}, true],
+		["farmer", Vector3(0.6, 0, -14.2), "stay", {"face": -60, "clips": ["plant", "plant", "look"]}, false],
+		["mother", Vector3(5.6, 0, -12.2), "stay", {"face": -20, "clips": ["fold", "fold", "look"]}, true],
+		["elder", Vector3(-9.6, 0, -9.7), "stay", {"face": 30, "clips": ["sit_talk", "sit", "sit"]}, true],
+		["imam", Vector3(-10.7, 0, -9.6), "stay", {"face": -10, "clips": ["talk", "salam", "look", "idle"]}, false],
+		# Cattle at the edge of the grass.
+		["cow", Vector3(14.2, 0, -7.4), "roam", {"size": 0.95, "round": 0.7, "hungry": 0.9, "clips": ["look"]}, true],
+		["calf", Vector3(15.6, 0, -6.2), "roam", {"round": 0.6, "clips": ["look"]}, false],
+		["goat", Vector3(-14.2, 0, -6.6), "roam", {"size": 1.2, "round": 0.8, "hungry": 0.9}, true],
+		["kid", Vector3(-13.4, 0, -7.2), "roam", {"size": 1.2, "round": 0.7, "clips": ["jump", "eat"]}, false],
+		["egret", Vector3(-3.4, 0, 0.0), "perch", {"size": 1.2, "spots": [Vector3(-3.4, 0, 0.0), Vector3(2.6, 0, -13.2), Vector3(-11.2, 0, 2.4)], "rest": [9.0, 18.0], "glides": 0.6, "beat": 0.6, "pace": 2.8, "clips": ["idle", "eat"]}, true],
+		# A family out for a walk along the lane.
+		["visitor_man", Vector3(14.0, 0, -7.3), "route", {"path": [Vector3(15.0, 0, -7.3), Vector3(-2.0, 0, -7.3)], "walk": "hand", "back": "look", "pause": [6.0, 6.0], "tempo": 0.87}, true],
+		["visitor_child", Vector3(14.0, 0, -7.92), "route", {"path": [Vector3(15.0, 0, -7.92), Vector3(-2.0, 0, -7.92)], "walk": "hand", "back": "look", "pause": [6.0, 6.0], "tempo": 1.63}, true],
+		# Another one nearer, on the free grass; a farmer comes past the pond with his load.
+		["mother", Vector3(2.4, 0, 3.0), "route", {"path": [Vector3(2.4, 0, 3.0), Vector3(7.8, 0, 2.7)], "walk": "hand", "back": "talk", "pause": [5.0, 5.0], "tempo": 0.82}, true],
+		["student_girl", Vector3(2.4, 0, 3.62), "route", {"path": [Vector3(2.4, 0, 3.62), Vector3(7.8, 0, 3.32)], "walk": "hand", "back": "look", "pause": [5.0, 5.0], "tempo": 1.29}, true],
+		["farmer", Vector3(-11.8, 0, 4.3), "route", {"path": [Vector3(-11.8, 0, 4.3), Vector3(-5.4, 0, 4.4)], "walk": "carry", "back": "look", "pause": [4.0, 8.0]}, true],
+		# Children at play in front.
+		["student_boy", Vector3(-4.4, 0, 5.0), "route", {"path": [Vector3(-4.6, 0, 5.0), Vector3(-1.0, 0, 4.7), Vector3(1.4, 0, 5.0)], "back": "wave", "pause": [2.0, 4.0], "tempo": 2.1}, false],
+		["student_girl", Vector3(1.9, 0, 4.7), "stay", {"face": -80, "clips": ["wave", "look", "talk", "wave"]}, true],
+	]
+	if has.call("m_station"):
+		folk.append(["station_master", Vector3(9.7, 0.14, 4.75), "stay", {"size": 0.75, "face": 20, "clips": ["signal", "look", "idle", "look"]}, true])
+		folk.append(["visitor_woman", Vector3(11.4, 0.14, 4.8), "stay", {"size": 0.75, "face": -20, "clips": ["look", "idle", "talk"]}, false])
+	if has.call("m_ghat"):
+		folk.append(["visitor_woman", Vector3(-6.0, 0, -1.4), "stay", {"face": 160, "clips": ["look", "idle"]}, false])
+	if has.call("m_fair"):
+		folk.append(["fruit_seller", Vector3(9.4, 0, -8.7), "stay", {"face": -10, "clips": ["give", "talk", "look"]}, true])
+		folk.append(["visitor_child", Vector3(8.0, 0, -8.6), "stay", {"face": 170, "clips": ["look", "wave"]}, false])
+	if has.call("m2_maktab"):
+		folk.append(["student_boy", Vector3(9.4, 0, 1.8), "stay", {"face": 60, "clips": ["read", "sit", "read"]}, false])
+	for entry: Array in folk:
+		if not low or entry[4]:
+			StageLife.add(life, entry)
+	if has.call("m_pond"):
+		# Between the island, the boats and the ghat.
+		StageLife.ducks(life, POND_CENTER + Vector3(1.1, 0, -0.75), 1.2, 0.38, 2 if low else 3, 1.4)
+		life.call("add", "fish", POND_CENTER, "leap", {"size": 1.1, "high": 1.0, "every": [7.0, 15.0], "wait": 5.0, "splash": func(at: Vector3) -> void: _burst(at, Color(0.8, 0.95, 1.0), 5),
+			"spots": [[POND_CENTER + Vector3(1.2, 0, -0.8), POND_CENTER + Vector3(2.3, 0, 0.1)], [POND_CENTER + Vector3(-1.0, 0, 1.0), POND_CENTER + Vector3(0.3, 0, 1.2)]]})
+	if has.call("m_garden"):
+		var flowers: Array = []
+		for k in 22:
+			flowers.append(Vector3(-2.0 + 0.55 * float(k % 8), 0.36, -5.6 + 0.5 * float(k / 8)))
+		for k in 2 if low else 4:
+			life.call("add", "butterfly", flowers[k * 5], "flit", {"size": 1.5, "flowers": flowers, "tint": [Color("FF9A1F"), Color("F2609A"), Color("4FB6F2"), Color("FFE03A")][k]})
+	life.call("ready_up")
+
 
 func _build_birds() -> void:
 	for k in 3:
@@ -1348,45 +1385,11 @@ func _process(delta: float) -> void:
 		cloud.position.x += float(cloud.get_meta("speed", 0.5)) * delta
 		if cloud.position.x > 40.0:
 			cloud.position.x = -40.0
-	for entry in _ducks:
-		var duck: Node3D = entry[0]
-		var a := t * float(entry[3]) + float(entry[4])
-		var r: Vector2 = entry[2]
-		duck.position = (entry[1] as Vector3) + Vector3(cos(a) * r.x, 0.02 + sin(t * 3.0 + a) * 0.015, sin(a) * r.y)
-		duck.rotation.y = -a - PI * 0.5 + PI * 0.5
-		duck.rotation.y = atan2(-sin(a) * r.x, cos(a) * r.y) - PI * 0.5
-	for i in range(_walkers.size() - 1, -1, -1):
-		var w: Array = _walkers[i]
-		if not is_instance_valid(w[0]):
-			_walkers.remove_at(i)
-			continue
-		var node: Node3D = w[0]
-		if node.has_meta("dragging"):
-			continue
-		var phase := t * 0.4 + float(w[3])
-		match str(w[2]):
-			"hen":
-				var peck := maxf(0.0, sin(t * 5.0 + float(w[3])))
-				node.rotation.z = -peck * 0.35
-				node.position = (w[1] as Vector3) + Vector3(cos(phase) * 0.5, 0, sin(phase * 1.3) * 0.4)
-			"duck":
-				node.position = (w[1] as Vector3) + Vector3(cos(phase) * 0.6, 0, sin(phase) * 0.35)
-				node.rotation.y = atan2(-sin(phase) * 0.6, cos(phase) * 0.35) - PI * 0.5
-				node.rotation.z = sin(t * 9.0) * 0.08
-			"cow":
-				node.rotation.y = sin(t * 0.2 + float(w[3])) * 0.4
 	_swing_boost = maxf(0.0, _swing_boost - delta)
 	for seat in _swings:
 		if is_instance_valid(seat):
 			seat.rotation.x = sin(t * 1.6) * (0.45 + 0.35 * minf(1.0, _swing_boost))
 	_tick_story(delta)
-	for entry in _butterflies:
-		var fly_node: Node3D = entry[0]
-		var ph := t * 0.8 + float(entry[2])
-		fly_node.position = (entry[1] as Vector3) + Vector3(sin(ph) * 2.2, 0.4 + 0.3 * sin(ph * 2.3), cos(ph * 0.7) * 0.8)
-		var flap := sin(t * 18.0 + float(entry[2])) * 0.9
-		(fly_node.get_node("WingL") as Node3D).rotation.z = flap
-		(fly_node.get_node("WingR") as Node3D).rotation.z = -flap
 	for entry in _birds:
 		_tick_bird(entry, delta)
 	if time_of_day == "night" or time_of_day == "evening":
@@ -1427,13 +1430,13 @@ func _tick_story(delta: float) -> void:
 		if not is_instance_valid(node):
 			continue
 		c[1] = float(c[1]) + delta * float(c[2])
-		c[2] = move_toward(float(c[2]), 0.2, delta * 0.2)
+		c[2] = move_toward(float(c[2]), 0.10, delta * 0.1)
 		var f := 0.5 + 0.5 * sin(float(c[1]))
 		var x := lerpf(-11.0, -3.2, f)
 		var going := cos(float(c[1])) > 0.0
 		var on_bridge := clampf(1.0 - absf(x - CANAL_X) / 1.7, 0.0, 1.0)
 		node.position = Vector3(x, 0.45 * sin(on_bridge * PI * 0.5), -7.6)
-		node.rotation.y = PI * 0.5 if going else -PI * 0.5
+		node.rotation.y = lerp_angle(node.rotation.y, PI * 0.5 if going else -PI * 0.5, 1.0 - exp(-4.0 * delta))
 	# The little train runs along the front, back and forth.
 	if _train:
 		_train_boost = maxf(0.0, _train_boost - delta)

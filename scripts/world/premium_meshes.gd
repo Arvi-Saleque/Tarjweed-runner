@@ -72,6 +72,26 @@ void fragment() {
 }
 """
 
+## Paper flags in the wind: the vertex alpha says how loosely a corner hangs
+## (1 = tied fast). Each corner of the village has its own gusts.
+const BREEZE_SHADER := """
+shader_type spatial;
+uniform sampler2D atlas : source_color, filter_linear_mipmap;
+void vertex() {
+	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float gust = 0.65 + 0.35 * sin(TIME * 0.7 + at.x * 0.13 + at.z * 0.09);
+	VERTEX += (1.0 - COLOR.a) * gust * (vec3(0.13, 0.05, 0.05) * vec3(sin(TIME * 2.3 + at.z * 1.9 + at.x * 1.7), sin(TIME * 3.1 + at.z * 2.7 + at.x), sin(TIME * 1.9 + at.x * 2.1)));
+}
+void fragment() {
+	// The Compatibility renderer paints in sRGB numbers already.
+	vec3 tint = OUTPUT_IS_SRGB ? COLOR.rgb : mix(pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), COLOR.rgb / 12.92, lessThan(COLOR.rgb, vec3(0.04045)));
+	ALBEDO = texture(atlas, UV).rgb * tint;
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.2;
+}
+"""
+
+static var _breeze_material: ShaderMaterial
 static var _meshes: Dictionary = {}   # path -> mesh
 static var _material: StandardMaterial3D
 static var _wheel_material: ShaderMaterial
@@ -96,6 +116,8 @@ static func get_mesh(kind: String) -> ArrayMesh:
 		for node: Node in root.find_children("*", "MeshInstance3D", true, false):
 			mesh = (node as MeshInstance3D).mesh as ArrayMesh
 		root.free()
+	if mesh and file == "bunting":
+		mesh = _loosened(mesh)
 	if mesh:
 		mesh.surface_set_material(0, get_material(kind))
 	else:
@@ -118,7 +140,26 @@ static func get_material(kind: String = "") -> Material:
 		_wheel_material = ShaderMaterial.new()
 		_wheel_material.shader = shader
 		_wheel_material.set_shader_parameter("atlas", atlas)
-	return _wheel_material if kind == "wheel" else _material
+		var wind := Shader.new()
+		wind.code = BREEZE_SHADER
+		_breeze_material = ShaderMaterial.new()
+		_breeze_material.shader = wind
+		_breeze_material.set_shader_parameter("atlas", atlas)
+	return {"wheel": _wheel_material, "flags": _breeze_material, "bunting": _breeze_material}.get(kind, _material)
+
+
+## The flags between the two poles (at z 0 and -8) hang loose, most in the middle.
+static func _loosened(mesh: ArrayMesh) -> ArrayMesh:
+	var arrays := mesh.surface_get_arrays(0)
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in verts.size():
+		var along := clampf(-verts[i].z / 8.0, 0.0, 1.0)
+		colors[i].a = 1.0 - smoothstep(0.02, 0.35, sin(PI * along))
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var loose := ArrayMesh.new()
+	loose.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return loose
 
 
 ## Which house stands at `pos`: the same one every time, no dice (the runs'

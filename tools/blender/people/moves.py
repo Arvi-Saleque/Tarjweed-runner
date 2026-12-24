@@ -7,6 +7,7 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 import bpy
 from mathutils import Vector as V, Matrix as M, Quaternion
 import kidlib as K, kidanim as A
+import maktab_moves
 from rig import keys, smooth, sin, cos, turn, TAU
 
 BONES = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
@@ -134,6 +135,7 @@ def clips(m):
     c["walk_book"] = L("Walk_Loop", over={"upperarm_l": (0, 66, -24), "lowerarm_l": (0, 0, -112), "hand_l": (-10, 0, 0)})
     # Child on the left hand of a grown-up.
     c["hand"] = L("Walk_Loop", over=lambda f: {"upperarm_r": A.side_r((0, 58 + 3 * sin(f), -10))} | {"lowerarm_r": A.side_r((0, 0, -12)), "hand_r": (0, 0, 0)} if m.grown else {"upperarm_l": (0, -18 + 3 * sin(f), -8), "lowerarm_l": (0, -14, 0), "hand_l": (0, 0, 0)})
+    c.update(maktab_moves.clips(m))
     if not m.grown: return c
 
     c["fold"] = L("Idle_FoldArms_Loop", close=6); c["carry"] = L("Walk_Carry_Loop"); c["harvest"] = L("Farm_Harvest"); c["plant"] = L("Farm_PlantSeed")

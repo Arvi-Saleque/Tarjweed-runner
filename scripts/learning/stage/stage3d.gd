@@ -20,6 +20,7 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const PlayerOutfits = preload("res://scripts/player/player_outfits.gd")
 const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const Props3D = preload("res://scripts/learning/stage/props3d.gd")
+const Critter = preload("res://scripts/world/critter.gd")
 const StaticBatch = preload("res://scripts/world/static_batch.gd")
 const DOEL_SCENE := "res://assets/premium/characters/doel.tscn"
 
@@ -44,6 +45,7 @@ var _sky_material: ProceduralSkyMaterial
 var _plain_cache: Dictionary = {}
 var _spinners: Array = []   # [node, axis, speed]
 var _bobbers: Array = []    # [node, base_y, amp, speed, phase]
+var _drifters: Array = []     # [cloud, metres a second]
 var _still: Array = []      # nodes to join on the next frame (see join_still)
 var _still_owner: Object
 var _ground: ShaderMaterial
@@ -90,6 +92,8 @@ func _process(delta: float) -> void:
 			_bobbers.remove_at(i)
 			continue
 		(entry[0] as Node3D).position.y = float(entry[1]) + sin(t * float(entry[3]) + float(entry[4])) * float(entry[2])
+	for entry: Array in _drifters:
+		(entry[0] as Node3D).position.x = wrapf((entry[0] as Node3D).position.x + float(entry[1]) * delta, -48.0, 48.0)
 	for i in range(_blobs.size() - 1, -1, -1):
 		var who: Node3D = _blobs[i][0] if is_instance_valid(_blobs[i][0]) else null
 		var blob: MeshInstance3D = _blobs[i][1]
@@ -124,7 +128,7 @@ func join_still(owner: Object = null) -> void:
 
 func _join_now() -> void:
 	var keep: Array = StaticBatch.held_by(_still_owner) if is_instance_valid(_still_owner) else []
-	for entry: Array in _spinners + _bobbers:
+	for entry: Array in _spinners + _bobbers + _drifters:
 		keep.append(entry[0])
 	StaticBatch.bake(world, _still, keep)
 	_still.clear()
@@ -429,12 +433,16 @@ func add_doel(pos: Vector3, s: float = 1.0, rot_y: float = 0.0, parent: Node3D =
 
 ## Duck, hen or doel (kind 0, 1, 2) for the little visitor games.
 func add_friend(kind: int, pos: Vector3, s: float = 1.0, rot_y: float = 0.0, parent: Node3D = null) -> Node3D:
-	match kind % 3:
-		0:
-			return add_mesh(Props3D.duck(), pos, s, rot_y, parent)
-		1:
-			return add_mesh(Props3D.hen(), pos, s, rot_y, parent)
-	return add_doel(pos, s, rot_y, parent)
+	if kind % 3 == 2:
+		return add_doel(pos, s, rot_y, parent)
+	# Doel looks along +X, so a friend does too.
+	var friend := Node3D.new()
+	var critter := Critter.new()
+	critter.setup("duck" if kind % 3 == 0 else "hen", ["idle", "idle", "eat", "flap"] if kind % 3 == 0 else ["idle", "eat", "idle", "flap"])
+	critter.rotation.y = PI * 0.5
+	friend.add_child(critter)
+	_place(friend, pos, s, rot_y, parent)
+	return friend
 
 
 func _place(node: Node3D, pos: Vector3, s: float, rot_y: float, parent: Node3D) -> void:
@@ -514,3 +522,5 @@ func add_clouds(count: int = 4, height: float = 14.0, depth: float = -40.0) -> v
 		var node := add_kit(kinds[i % kinds.size()], Vector3(-30.0 + 60.0 * float(i) / maxf(1.0, float(count - 1)), height + 3.0 * float(i % 2), depth - 6.0 * float(i % 3)), 2.4 + 0.6 * float(i % 2))
 		if node:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# They drift: so slowly that nobody looks up from a letter.
+			_drifters.append([node, 0.25 + 0.12 * float(i % 3)])

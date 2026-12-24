@@ -79,8 +79,6 @@ const TREE_KINDS: Array[String] = ["mango", "jackfruit", "bamboo", "taal", "kris
 ## Props flat on the ground or water, which never cast shadows.
 const NO_SHADOW_KINDS: Array[String] = ["yard", "pond", "shapla", "egret", "roots", "crocodile"]
 
-const COW_PATH: String = "res://assets/Environment/animals/Cow/Cow.fbx"
-const COW_HEIGHT: float = 1.35
 
 ## range: props are hidden beyond this distance (0 = no limit).
 ## Vector2i values are (min, max) counts.
@@ -99,13 +97,10 @@ const PROFILES: Dictionary = {
 		"second_house_chance": 0.0,
 		"homestead_bananas": Vector2i(0, 1),
 		"homestead_palms": 1,
-		"cow": false,
-		"cow_animated": false,
 		"river_extent": 16.0,
 		"river_shader": false,
 		"bank_palms": Vector2i(0, 1),
 		"boats": 1,
-		"boat_bob": false,
 		"tree_line": Vector2i(2, 3),
 		"tree_range": 80.0,
 		"krishnachura_chance": 0.12,
@@ -128,13 +123,10 @@ const PROFILES: Dictionary = {
 		"second_house_chance": 0.5,
 		"homestead_bananas": Vector2i(1, 2),
 		"homestead_palms": 2,
-		"cow": true,
-		"cow_animated": false,
 		"river_extent": 22.0,
 		"river_shader": true,
 		"bank_palms": Vector2i(1, 2),
 		"boats": 1,
-		"boat_bob": true,
 		"tree_line": Vector2i(3, 5),
 		"tree_range": 0.0,
 		"krishnachura_chance": 0.22,
@@ -157,13 +149,10 @@ const PROFILES: Dictionary = {
 		"second_house_chance": 0.65,
 		"homestead_bananas": Vector2i(2, 3),
 		"homestead_palms": 2,
-		"cow": true,
-		"cow_animated": true,
 		"river_extent": 30.0,
 		"river_shader": true,
 		"bank_palms": Vector2i(1, 3),
 		"boats": 2,
-		"boat_bob": true,
 		"tree_line": Vector2i(5, 7),
 		"tree_range": 0.0,
 		"krishnachura_chance": 0.3,
@@ -179,9 +168,6 @@ static var _river_bed_material: StandardMaterial3D = null
 static var _bank_material: StandardMaterial3D = null
 static var _plane_meshes: Dictionary = {}
 static var _bank_meshes: Dictionary = {}
-static var _animal_scenes: Dictionary = {}
-static var _animal_failed: Dictionary = {}
-static var _animal_fits: Dictionary = {}
 
 
 # =============================================================================
@@ -225,7 +211,7 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 
 	# occupied: spots taken by houses, ponds, rivers and trees, so the trees
 	# planned later don't stand inside them.
-	# boats and animals are filled by the Sundarbans planner.
+	# boats ([position, yaw]) and animals ([kind, position, yaw]) go to RunLife.
 	var plan: Dictionary = {"items": {}, "clear": [], "occupied": [], "boats": [], "animals": []}
 	var river_zs: Array = get_river_zs(chunk)
 	var place: String = ScenePlace.current_place()
@@ -269,7 +255,7 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 			_add_river_extension(chunk, root, float(river_z), profile)
 			for side: float in [-1.0, 1.0]:
 				_plan_riverbank(plan, side, float(river_z), chunk_length, profile)
-			_spawn_boats(root, float(river_z), profile)
+			_plan_boats(plan, float(river_z), profile)
 		for side: float in [-1.0, 1.0]:
 			_plan_tree_line(plan, side, 9.0, chunk_length, profile)
 	else:
@@ -288,12 +274,9 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 		PlaceScenery.add_sign(root, place, float(profile["range"]))
 
 	_plan_verge(plan, "sundarbans" if SundarbansZone.is_zone(chunk_index) else place, chunk, chunk_index, chunk_length, level)
+	# People, animals and boats live in RunLife; the rest stands still.
+	(chunk.get("_generator") as Node3D).get("life").call("fill", chunk, plan, chunk_index, chunk_length)
 	_build_instances(root, plan, profile)
-	for boat_info: Array in plan["boats"]:
-		_add_boat(root, boat_info[0], float(boat_info[1]), profile)
-	for animal: Array in plan["animals"]:
-		if bool(profile["cow"]):
-			_spawn_animal(root, String(animal[0]), float(animal[1]), animal[2], float(animal[3]), profile)
 	_clear_decorations(chunk, plan["clear"])
 	DecorationSpawnerScript.hand_over(chunk)
 
@@ -389,8 +372,7 @@ static func _plan_homestead(plan: Dictionary, root: Node3D, side: float, cx: flo
 	if randf() < float(profile["homestead_bamboo_chance"]):
 		_add(plan, "bamboo", Vector3(side * (cx + randf_range(6.0, 7.0)), 0.0, cz - house_side * randf_range(1.5, 3.5)), randf() * TAU, randf_range(0.9, 1.1), randf_range(0.88, 1.0))
 
-	if bool(profile["cow"]):
-		_spawn_cow(root, Vector3(side * (cx - 2.6), 0.0, cz - house_side * 1.6), randf() * TAU, profile)
+	plan["animals"].append(["cow", Vector3(side * (cx - 2.6), 0.0, cz - house_side * 1.6), randf() * TAU])
 
 	plan["clear"].append(_rect(side * (cx - 4.6), side * (cx + 7.2), cz - 7.6, cz + 7.6))
 	plan["occupied"].append(_rect(side * (cx - 4.6), side * (cx + 8.5), cz - 7.6, cz + 7.6))
@@ -713,47 +695,14 @@ static func _find_road_water_material(chunk: Node3D, river_z: float) -> Material
 	return null
 
 
-static func _spawn_boats(root: Node3D, river_z: float, profile: Dictionary) -> void:
+static func _plan_boats(plan: Dictionary, river_z: float, profile: Dictionary) -> void:
 	var count: int = int(profile["boats"])
 	var extent: float = float(profile["river_extent"])
 	var first_side: float = 1.0 if randf() < 0.5 else -1.0
 	for i in count:
 		var side: float = first_side if i % 2 == 0 else -first_side
 		var pos := Vector3(side * randf_range(8.5, maxf(8.6, extent - 3.5)), WATER_Y - 0.06, river_z + randf_range(-0.5, 0.5))
-		_add_boat(root, pos, randf_range(-0.2, 0.2) + (PI if randf() < 0.5 else 0.0), profile)
-
-
-static func _add_boat(root: Node3D, pos: Vector3, yaw: float, profile: Dictionary) -> void:
-	var view_range: float = float(profile["range"])
-	var boat := MeshInstance3D.new()
-	boat.name = "Nouka"
-	boat.mesh = VillageMeshes.get_mesh("boat")
-	var fx_material: Material = NatureFX.get_prop_material("boat")
-	if fx_material != null:
-		boat.material_override = fx_material
-	boat.position = pos
-	boat.rotation.y = yaw
-	if bool(profile["shadows"]) and not OS.has_feature("mobile"):
-		boat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	else:
-		boat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if view_range > 0.0:
-		boat.visibility_range_end = view_range
-	root.add_child(boat)
-	if bool(profile["boat_bob"]):
-		_bob(boat)
-
-
-## Gentle rocking on the water.
-static func _bob(boat: Node3D) -> void:
-	var base_y: float = boat.position.y
-	var period: float = randf_range(1.4, 1.9)
-	var lift := boat.create_tween().set_loops()
-	lift.tween_property(boat, "position:y", base_y + 0.035, period).set_trans(Tween.TRANS_SINE)
-	lift.tween_property(boat, "position:y", base_y - 0.02, period).set_trans(Tween.TRANS_SINE)
-	var roll := boat.create_tween().set_loops()
-	roll.tween_property(boat, "rotation:x", 0.025, period * 1.3).set_trans(Tween.TRANS_SINE)
-	roll.tween_property(boat, "rotation:x", -0.025, period * 1.3).set_trans(Tween.TRANS_SINE)
+		plan["boats"].append([pos, randf_range(-0.2, 0.2) + (PI if randf() < 0.5 else 0.0)])
 
 
 static func _get_plane_mesh(width: float, depth: float, material: Material, tag: String) -> PlaneMesh:
@@ -803,97 +752,3 @@ static func _get_river_bed_material() -> StandardMaterial3D:
 		_river_bed_material.albedo_color = RIVER_BED_COLOR
 		_river_bed_material.roughness = 0.9
 	return _river_bed_material
-
-
-# =============================================================================
-# ANIMALS
-# =============================================================================
-
-## Places the existing cow model (Quaternius animal, CC0), sized to about
-## 1.35 m tall.
-static func _spawn_cow(root: Node3D, pos: Vector3, yaw: float, profile: Dictionary) -> void:
-	_spawn_animal(root, COW_PATH, COW_HEIGHT, pos, yaw, profile)
-
-
-## Places one of the Quaternius animal models (CC0), sized to the given
-## height. Medium shows it frozen mid-graze; High plays the grazing loop.
-static func _spawn_animal(root: Node3D, path: String, height: float, pos: Vector3, yaw: float, profile: Dictionary) -> void:
-	if not _animal_scenes.has(path) and not _animal_failed.has(path):
-		var scene: PackedScene = null
-		if ResourceLoader.exists(path):
-			scene = load(path) as PackedScene
-		if scene == null:
-			_animal_failed[path] = true
-		else:
-			_animal_scenes[path] = scene
-	if not _animal_scenes.has(path):
-		return
-
-	var animal := (_animal_scenes[path] as PackedScene).instantiate() as Node3D
-	if animal == null:
-		return
-	animal.name = path.get_file().get_basename()
-	root.add_child(animal)
-
-	if not _animal_fits.has(path):
-		_animal_fits[path] = _measure_animal(animal, height)
-	var fit: Dictionary = _animal_fits[path]
-	var fit_scale: float = float(fit["scale"])
-	animal.scale = animal.scale * fit_scale
-	animal.position = pos - Vector3(0.0, float(fit["bottom"]) * fit_scale, 0.0)
-	animal.rotation.y = yaw
-
-	var view_range: float = float(profile["range"])
-	for node in animal.find_children("*", "GeometryInstance3D", true, false):
-		var geometry := node as GeometryInstance3D
-		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if view_range > 0.0:
-			geometry.visibility_range_end = view_range
-
-	_pose_animal(animal, bool(profile["cow_animated"]))
-
-
-static func _measure_animal(animal: Node3D, height: float) -> Dictionary:
-	var to_local: Transform3D = animal.global_transform.affine_inverse()
-	var box := AABB()
-	var found: bool = false
-	for node in animal.find_children("*", "MeshInstance3D", true, false):
-		var mesh_instance := node as MeshInstance3D
-		if mesh_instance.mesh == null:
-			continue
-		var part: AABB = (to_local * mesh_instance.global_transform) * mesh_instance.mesh.get_aabb()
-		box = part if not found else box.merge(part)
-		found = true
-	if not found or box.size.y < 0.001:
-		return {"scale": 1.0, "bottom": 0.0}
-	return {"scale": height / box.size.y, "bottom": box.position.y}
-
-
-static func _pose_animal(animal: Node3D, animated: bool) -> void:
-	var players: Array[Node] = animal.find_children("*", "AnimationPlayer", true, false)
-	if players.is_empty():
-		return
-	var player := players[0] as AnimationPlayer
-	var chosen: String = ""
-	for wanted: String in ["eating", "idle_headlow", "idle"]:
-		for anim_name in player.get_animation_list():
-			# Imported names can carry the armature, e.g. "AnimalArmature|Eating".
-			if String(anim_name).get_slice("|", String(anim_name).get_slice_count("|") - 1).to_lower() == wanted:
-				chosen = String(anim_name)
-				break
-		if chosen != "":
-			break
-	if chosen == "":
-		return
-	var animation: Animation = player.get_animation(chosen)
-	if animation == null:
-		return
-	if animated:
-		animation.loop_mode = Animation.LOOP_LINEAR
-		player.play(chosen)
-		player.seek(randf() * animation.length, true)
-	else:
-		# One pose, then the player stops: no cost per frame.
-		player.play(chosen)
-		player.seek(randf() * animation.length, true)
-		player.pause()

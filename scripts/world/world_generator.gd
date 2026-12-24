@@ -11,6 +11,7 @@ const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const CoinBatchScript = preload("res://scripts/collectibles/coin_batch.gd")
 const CoinScript = preload("res://scripts/collectibles/coin.gd")
 const WorldBatchScript = preload("res://scripts/world/world_batch.gd")
+const RunLifeScript = preload("res://scripts/world/run_life.gd")
 const ShaderWarmupScript = preload("res://scripts/vfx/shader_warmup.gd")
 
 const CHUNK_LENGTH: float = 20.0
@@ -28,6 +29,8 @@ var _next_chunk_z: float = 0.0
 var _chunk_container: Node3D
 ## One draw call for all the copies of a thing along the road.
 var batch: Node3D
+## The people and animals beside the road.
+var life: Node3D
 var _coin_batch: MultiMeshInstance3D
 var _is_generating: bool = false
 var _chunk_index: int = 0
@@ -61,6 +64,9 @@ func _ready() -> void:
 	batch = WorldBatchScript.new()
 	batch.name = "WorldBatch"
 	_chunk_container.add_child(batch)
+	life = RunLifeScript.new()
+	life.name = "RunLife"
+	_chunk_container.add_child(life)
 
 	theme_id = GameManager.current_visual_theme
 	theme_profile = ThemeRegistryScript.get_profile(theme_id)
@@ -143,6 +149,7 @@ func _cleanup_behind_chunks() -> void:
 	for chunk in to_remove:
 		_chunks.erase(chunk)
 		batch.call("remove_chunk", chunk)
+		life.call("forget", chunk)
 		chunk.queue_free()
 
 
@@ -164,6 +171,7 @@ func _clear_all_chunks() -> void:
 			chunk.queue_free()
 	_chunks.clear()
 	batch.call("clear")
+	life.call("clear")
 	_chunk_container.position = Vector3.ZERO
 	_next_chunk_z = 0.0
 
@@ -258,6 +266,8 @@ func _preload_coins() -> void:
 
 func _warm_up_runtime_resources() -> void:
 	_warm_resources.clear()
+	if GameManager.is_nature_theme():
+		life.call("warm")
 	for path in WARMUP_RESOURCE_PATHS:
 		if ResourceLoader.exists(path):
 			var res: Resource = load(path)

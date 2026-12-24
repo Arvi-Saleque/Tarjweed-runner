@@ -12,6 +12,7 @@ extends "res://scripts/learning/activities/stage_activity.gd"
 ## just rolls back too (a hand slip, not a mistake).
 
 const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
+const StageLife = preload("res://scripts/learning/stage/stage_life.gd")
 const CAR_COLORS: Array[Color] = [Color("E2373E"), Color("2F8FD9"), Color("3FB36B"), Color("F2B233"), Color("A657D0"), Color("FF7F50")]
 const CAR_LEN := 1.45
 
@@ -123,6 +124,8 @@ func _home_x() -> float:
 ## the left and stop at the platform again.
 func _run_lap() -> void:
 	AudioManager.play_coin_sound()
+	StageLife.act(stage, "station_master", "signal")
+	StageLife.act(stage, "visitor_child", "wave")
 	_smoking = true
 	var stop_x := _home_x()
 	var lap := create_tween()
@@ -185,6 +188,7 @@ func _finish() -> void:
 
 func _depart() -> void:
 	AudioManager.play_coin_sound()
+	StageLife.act(stage, "station_master", "signal")
 	var go := create_tween()
 	go.tween_property(_train, "position:x", _train.position.x + 30.0, 2.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	go.tween_callback(_finish_now)

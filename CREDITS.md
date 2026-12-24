@@ -7,6 +7,52 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## Added in the P2-B.1 maktab batch (art/p2b1-maktab)
+
+The maktab's room (`assets/premium/maktab/`) is built in Blender with this project's
+village workshop. The furniture comes from these downloaded models, all changed (size,
+colours, fewer triangles). CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+Each license was read on the model's own page on 2026-12-24. The makers of the CC BY
+models are also named in the game (Settings > ছবি).
+
+| Model | Maker | Source | License | Used for |
+|---|---|---|---|---|
+| "Bookcase with Books" | Quaternius | https://poly.pizza/m/tACDGJ4CGW | CC0 1.0 | bookcases |
+| "Book Open" | Quaternius | https://poly.pizza/m/JO0bV6osMQ | CC0 1.0 | the open books on the rehals |
+| "Curtains Double" | Quaternius | https://poly.pizza/m/kkeII96j9N | CC0 1.0 | curtains |
+| "Books" | CreativeTrio | https://poly.pizza/m/dxt7dETAy9 | CC0 1.0 | books on a chest |
+| "Globe" | CreativeTrio | https://poly.pizza/m/Y4Dof9b2p5 | CC0 1.0 | globe |
+| "Mug With Office Tool" | CreativeTrio | https://poly.pizza/m/4jSgnM5WWk | CC0 1.0 | pencils |
+| "Potted Plant" | CreativeTrio | https://poly.pizza/m/GJ3Bm5FDE4 | CC0 1.0 | plants |
+| "Clay Jug" | reyshapes | https://poly.pizza/m/FfvhIuFaLu | CC0 1.0 | water jug |
+| "Ceiling fan" | Poly by Google | https://poly.pizza/m/evjKlG1pgr- | CC-BY 3.0 | ceiling fans |
+| "Book Stack" | Danni Bittman | https://poly.pizza/m/1WggoIFq8tx | CC-BY 3.0 | Doel's seat, books on a chest |
+
+The Islamic patterns in `T_Maktab.png` (star and cross, arches, coloured glass, carving)
+are drawn by `tools/blender/maktab/atlas.py`, its wood, plaster and book strips come from
+`T_Village.png` (see the P1-B batch). It holds patterns only, no writing. `L_Maktab.png` is
+our own light bake. The seated people are this project's own villagers and heroes.
+
+## Added in the P2-A vehicles batch (art/p2a-vehicles)
+
+The first four premium vehicles (`assets/premium/vehicles/learning/`) are built in
+Blender from these downloaded models, all changed (taken apart, reshaped, new
+colours, new parts). CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+Each license was read on the model's own page on 2026-12-23. The makers' names
+also stand in the game (Settings > ছবি).
+
+| Model | Maker | Source | License | Used for |
+|---|---|---|---|---|
+| "Truck" | Poly by Google | https://poly.pizza/m/fv2QPJ3DJOY | CC-BY 3.0 | jeep: body, cage, bumpers, lamps |
+| "Tire" | Poly by Google | https://poly.pizza/m/1Jr3nTJEMOu | CC-BY 3.0 | jeep: wheels |
+| "Steering wheel" | Poly by Google | https://poly.pizza/m/bIYbhKwE4L0 | CC-BY 3.0 | jeep: steering wheel |
+| "Bicycle" | Poly by Google | https://poly.pizza/m/5pBoRkAPQk6 | CC-BY 3.0 | bicycle: frame, fork, bars, saddle, mudguards |
+| "Canoe" | Poly by Google | https://poly.pizza/m/4zCCrGlIqw3 | CC-BY 3.0 | dingi: hull |
+| "Paddle" | Poly by Google | https://poly.pizza/m/cJ__sUf4Dry | CC-BY 3.0 | dingi: paddle |
+| "Airplane" | Poly by Google | https://poly.pizza/m/6D4MwQoxK-K | CC-BY 3.0 | small plane: body, wing, tail, legs, propeller |
+
+The surface picture is the village's `T_Village.png` (see the P1-B batch).
+
 ## Added in the P1-D people batch (art/p1d2-people)
 
 The villagers (`assets/premium/people/`) are made with this project's own P0.5

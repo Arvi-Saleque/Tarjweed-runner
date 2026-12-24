@@ -46,7 +46,7 @@ const PROFILES: Dictionary = {
 		"kash": Vector2i(1, 2), "hyacinth": Vector2i(1, 2), "sail_boats": Vector2i(0, 1), "boats": Vector2i(0, 1),
 		"far_bank": Vector2i(2, 3), "shade_trees": Vector2i(0, 1), "hills": 1,
 		"jhau": Vector2i(2, 3), "umbrellas": Vector2i(0, 1), "crabs": Vector2i(1, 2), "shells": Vector2i(1, 2),
-		"fair_trees": Vector2i(1, 2), "balloons": 0.2, "wheel_every": 4, "wheel_spin": false,
+		"fair_trees": Vector2i(1, 2), "balloons": 0.2, "wheel_every": 4, "wheel_spin": true,
 	},
 	"medium": {
 		"kash": Vector2i(2, 4), "hyacinth": Vector2i(2, 3), "sail_boats": Vector2i(0, 1), "boats": Vector2i(1, 1),

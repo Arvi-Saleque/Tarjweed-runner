@@ -19,7 +19,7 @@ const LOOPING: Array[String] = [
 	"Idle", "Walk", "Run", "Sprint", "Jump_Idle", "Slide_Loop", "Sit", "Driving",
 	"Talk", "Swim", "Push", "Carry", "Dance", "Wave", "Clap", "Think",
 	"LookAround", "Fishing", "Cycling", "Rowing", "Reading", "Celebrate", "Victory",
-	"Digging", "RideDrive",
+	"Digging", "RideDrive", "MaktabRead", "MaktabSay", "MaktabListen",
 	# Doel
 	"Fly", "Hover", "HeadTilt", "HappyJump", "WingCelebrate", "Sleep",
 ]
@@ -44,7 +44,7 @@ const FACE_FOR_ANIM: Dictionary = {
 	"Jump_Idle": "smile", "Run": "smile", "Sprint": "smile", "Think": "think",
 	"Hit_Knockback": "ouch", "Death": "ouch", "Talk": "talk", "Reading": "focus",
 	"Fishing": "focus", "Digging": "focus", "PickUp": "focus", "Point": "smile",
-	"LookAround": "smile",
+	"LookAround": "smile", "MaktabRead": "smile", "MaktabSay": "talk", "MaktabListen": "smile",
 	"HappyJump": "happy", "WingCelebrate": "happy", "Surprise": "surprised",
 	"Sleep": "sleep",
 }
