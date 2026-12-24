@@ -1,19 +1,18 @@
-extends Control
-## GrownUpCorner - "বড়দের কোণা": every grown-up thing behind one small sum.
-##
-## After the right answer: শব্দ আর ছবি (sound, picture, place, weather and,
-## on a computer, the keyboard keys), শেখার হিসাব (the learning report),
-## পরিবারের সাথে (play together, the child teaches, home hunts,
-## certificates), খেলার সময় (the play-time limit), সব স্টেজ (open every
-## stage or lock them again) and, on a computer, বের হও (quit). Blue means
-## grown-ups everywhere in the game.
+extends "res://scripts/ui/kit/popup.gd"
+## GrownUpCorner - "অভিভাবক কর্নার": every grown-up thing behind one small
+## sum (ParentGate). Nine cards: what the child has learned, how long and how
+## fast it plays, the learning help, every stage open or step by step, the
+## family, the whole game at a glance, more settings (sounds, place, weather,
+## a computer's keys) and progress that was wiped. Wiping asks the sum again
+## and then once more.
 
-signal closed
 ## Something that changes the home screen (family mode, stages opened).
 signal changed
 
-const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const ParentGateScript = preload("res://scripts/ui/parent_gate.gd")
+const ChoicePopup = preload("res://scripts/ui/choice_popup.gd")
+const ConfirmPopup = preload("res://scripts/ui/confirm_popup.gd")
+const ProgressStore = preload("res://scripts/settings/progress_store.gd")
 const SettingsScript = preload("res://scripts/ui/settings.gd")
 const ParentReportScript = preload("res://scripts/ui/parent_report.gd")
 const FamilyCornerScript = preload("res://scripts/ui/family_corner.gd")
@@ -21,27 +20,27 @@ const PlayTime = preload("res://scripts/story/play_time.gd")
 const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
 const LearningSettingsScript = preload("res://scripts/learning/learning_settings.gd")
 const GameJourneyScript = preload("res://scripts/ui/game_journey_screen.gd")
-const TILE := Vector2(320, 200)
+const TILE := Vector2(412, 170)
 const DIFFICULTY_NOTES := {
-	"easy": "সহজ: ধীরে দৌড়, পথে কোনো বাধা নেই",
-	"medium": "মাঝারি: একটু জোরে, মাঝে মাঝে লাফ দিতে হয়",
-	"hard": "কঠিন: আরো জোরে, অনেক বাধা আর লাফ",
+	"easy": "ধীরে দৌড়, পথে কোনো বাধা নেই",
+	"medium": "একটু জোরে, মাঝে মাঝে লাফ দিতে হয়",
+	"hard": "আরো জোরে, অনেক বাধা আর লাফ",
 }
 
-var _root: Control
-var _content: Control
-var _time_tile: Button
-var _unlock_tile: Button
-var _difficulty_chips: Dictionary = {}
-var _difficulty_note: Label
+var _tiles: Dictionary = {}
+
+
+func _init() -> void:
+	box = Vector2(1360, 768)
+	title = "অভিভাবক কর্নার"
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var gate := Control.new()
+	gate.name = "Gate"
 	gate.set_script(ParentGateScript)
-	gate.set("subtitle", "বড়দের কোণা")
 	gate.connect("passed", _build)
 	gate.connect("cancelled", func() -> void:
 		closed.emit()
@@ -50,184 +49,146 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	_root = KidUI.make_screen(self, Color(0.04, 0.09, 0.14, 0.9))
-	resized.connect(func() -> void: KidUI.fit_root(self, _root))
+	_open_panel()
 
-	# A calm blue board: blue means grown-ups everywhere in the game.
-	var board := Panel.new()
-	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board.position = Vector2(90, 120)
-	board.size = Vector2(1420, 730)
-	var board_style := KidUI.make_style(Color("E9F2FA"), Color("2F5F8F"), 10, 40, 0)
-	board_style.shadow_color = Color(0, 0, 0, 0.35)
-	board_style.shadow_size = 16
-	board_style.shadow_offset = Vector2(0, 8)
-	board.add_theme_stylebox_override("panel", board_style)
-	_root.add_child(board)
 
-	var ribbon := KidUI.make_ribbon("বড়দের কোণা", 640, KidUI.COL_GROWN_UP, 46)
-	ribbon.position = Vector2(480, 44)
-	_root.add_child(ribbon)
-	var icon := Control.new()
-	icon.set_script(load("res://scripts/ui/map_icon.gd"))
-	icon.set("kind", "grownups")
-	icon.position = Vector2(110, 40)
-	icon.size = Vector2(120, 120)
-	_root.add_child(icon)
-	var close := KidUI.make_close_button(84.0)
-	close.position = Vector2(1480, 30)
-	close.pressed.connect(_close)
-	_root.add_child(close)
-
-	# How fast and busy the run is. It used to sit on the child's home
-	# screen; a grown-up sets it once here.
-	var speed_title := KidUI.make_label("খেলার গতি", 34, Color("1F3F60"))
-	speed_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	speed_title.position = Vector2(150, 200)
-	speed_title.size = Vector2(260, 60)
-	_root.add_child(speed_title)
-	_difficulty_chips.clear()
-	for i in PlayDifficulty.IDS.size():
-		var id: String = PlayDifficulty.IDS[i]
-		var chip := KidUI.make_button(PlayDifficulty.get_label(id), 32, Vector2(230, 84), PlayDifficulty.get_color(id))
-		KidUI.apply_candy_style(chip, PlayDifficulty.get_color(id), 42)
-		KidUI.add_shine(chip, 42)
-		chip.position = Vector2(420.0 + 260.0 * float(i), 188)
-		chip.pressed.connect(_on_difficulty_pressed.bind(id))
-		_root.add_child(chip)
-		_difficulty_chips[id] = chip
-	_difficulty_note = KidUI.make_label("", 24, Color("40566B"))
-	_difficulty_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_difficulty_note.position = Vector2(420, 280)
-	_difficulty_note.size = Vector2(1000, 40)
-	_root.add_child(_difficulty_note)
-
-	var tiles: Array = [
-		["settings", "শব্দ আর ছবি", _open_settings],
-		["report", "শেখার হিসাব", _open_report],
-		["story", "শেখার ধরন (বয়স)", _open_learning_settings],
-		["family", "পরিবারের সাথে", _open_family],
-		["world", "গেমের যাত্রা", _open_game_journey],
-		["clock", "", _cycle_time],
-		["unlock", "", _toggle_all_stages],
+func _fill() -> void:
+	var cards: Array = [
+		["report", "i_chart", "শেখার অগ্রগতি", _open_report],
+		["time", "i_clock", "খেলার সময়", _open_time],
+		["speed", "i_gauge", "খেলার গতি", _open_speed],
+		["learning", "i_book2", "শেখার সেটিংস", _open_learning_settings],
+		["stages", "i_key", "সব ধাপ খুলুন", _toggle_all_stages],
+		["family", "i_family", "পরিবারের সাথে", _open_family],
+		["journey", "i_map", "গেমের যাত্রা", _open_game_journey],
+		["more", "i_sliders", "আরও সেটিংস", _open_settings],
+		["restore", "i_restore", "অগ্রগতি ফেরান", _ask_restore],
 	]
-	if OS.has_feature("pc") and not OS.has_feature("web"):
-		tiles.append(["exit", "খেলা বন্ধ করো", _quit])
-	var per_row: int = 3 if tiles.size() <= 6 else 4
-	for i in tiles.size():
-		var info: Array = tiles[i]
-		var row: int = i / per_row
-		var col: int = i % per_row
-		var in_row: int = mini(per_row, tiles.size() - row * per_row)
-		var start_x: float = (KidUI.BASE_SIZE.x - (TILE.x * in_row + 40.0 * (in_row - 1))) * 0.5
-		var tile := KidUI.make_picture_button(str(info[0]), str(info[1]), TILE, KidUI.COL_GROWN_UP, 26)
-		KidUI.apply_candy_style(tile, KidUI.COL_GROWN_UP, 30)
-		KidUI.add_shine(tile, 30)
-		tile.position = Vector2(start_x + col * (TILE.x + 40.0), 344 + row * (TILE.y + 30.0))
-		tile.pressed.connect(info[2])
-		_root.add_child(tile)
-		if str(info[0]) == "clock":
-			_time_tile = tile
-		elif str(info[0]) == "unlock":
-			_unlock_tile = tile
-
-	var note := KidUI.make_label("খেলার মাঝে থামাও (⏸) চাপলেও শব্দ আর ছবি বদলানো যায়।", 22, Color("CFE3F5"))
-	note.position = Vector2(100, 856)
-	note.size = Vector2(1400, 40)
-	_root.add_child(note)
+	for i in cards.size():
+		var card: Array = cards[i]
+		var tile: Button = Kit.Tile.new().setup(TILE, str(card[1]), str(card[2]))
+		tile.name = "Tile_%s" % card[0]
+		tile.position = Vector2(42.0 + (TILE.x + 20.0) * float(i % 3), 64.0 + (TILE.y + 18.0) * float(i / 3))
+		tile.pressed.connect(func() -> void:
+			AudioManager.play_ui_sound(AudioManager.ui_click)
+			(card[3] as Callable).call())
+		panel.add_child(tile)
+		_tiles[card[0]] = tile
+	var wipe: Button = Kit.PillButton.new().setup("অগ্রগতি মুছুন", "red", Vector2(380, 88), 38)
+	wipe.name = "Wipe"
+	wipe.position = Vector2((box.x - 380.0) * 0.5, 636)
+	wipe.pressed.connect(_ask_wipe)
+	panel.add_child(wipe)
 	_refresh()
-	KidUI.open_screen(self, _root)
-
-
-func _on_difficulty_pressed(id: String) -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_switch)
-	PlayDifficulty.set_id(id)
-	SaveManager.save_now()
-	_refresh()
-	changed.emit()
 
 
 func _refresh() -> void:
-	var chosen := PlayDifficulty.get_id()
-	for id in _difficulty_chips:
-		var chip: Button = _difficulty_chips[id]
-		var on: bool = id == chosen
-		chip.text = ("✓ " if on else "") + PlayDifficulty.get_label(id)
-		chip.modulate = Color.WHITE if on else Color(1, 1, 1, 0.55)
-	_difficulty_note.text = DIFFICULTY_NOTES.get(chosen, "")
-	(_time_tile.get_node("Title") as Label).text = "খেলার সময়: %s" % PlayTime.get_option_label(PlayTime.get_limit_minutes())
-	var all_open := ListenManager.is_all_unlocked()
-	(_unlock_tile.get_node("Title") as Label).text = "সব স্টেজ বন্ধ করো" if all_open else "সব স্টেজ খোলো"
-	var unlock_icon := _unlock_tile.get_node("Icon") as Control
-	unlock_icon.set("kind", "lock" if all_open else "unlock")
-	unlock_icon.queue_redraw()
+	_tiles["time"].call("set_note", PlayTime.get_option_label(PlayTime.get_limit_minutes()))
+	_tiles["speed"].call("set_note", PlayDifficulty.get_label(PlayDifficulty.get_id()))
+	_tiles["stages"].call("set_note", "এখন সব খোলা" if ListenManager.is_all_unlocked() else "এখন ধাপে ধাপে")
+	(_tiles["stages"].get("title") as Label).text = "সব ধাপ বন্ধ করুন" if ListenManager.is_all_unlocked() else "সব ধাপ খুলুন"
+	var kept := ProgressStore.has_backup()
+	_tiles["restore"].call("set_note", "" if kept else "রাখা কিছু নেই")
+	_tiles["restore"].set("disabled", not kept)
+	(_tiles["restore"].get("face") as Control).modulate = Color.WHITE if kept else Color(1, 1, 1, 0.55)
+
+
+## A page whose answers count at once; the cards show them when it closes.
+func _choose(page_title: String, groups: Array) -> void:
+	var page: Control = ChoicePopup.new(page_title, groups)
+	page.name = "Choice"
+	page.connect("closed", func() -> void:
+		_refresh()
+		changed.emit())
+	over(page)
+
+
+func _open_time() -> void:
+	var names: Array = []
+	for minutes in PlayTime.OPTIONS:
+		names.append(PlayTime.get_option_label(minutes))
+	_choose("খেলার সময়", [{"title": "একবারে কতক্ষণ খেলবে?", "ids": PlayTime.OPTIONS.map(func(m: int) -> String: return str(m)), "names": names,
+		"chosen": str(PlayTime.get_limit_minutes()), "set": func(id: String) -> void: PlayTime.set_limit_minutes(int(id))}])
+
+
+func _open_speed() -> void:
+	_choose("খেলার গতি", [{"title": "দৌড় কত জোরে হবে?", "ids": PlayDifficulty.IDS, "names": PlayDifficulty.IDS.map(func(id: String) -> String: return PlayDifficulty.get_label(id)),
+		"notes": DIFFICULTY_NOTES, "chosen": PlayDifficulty.get_id(), "set": PlayDifficulty.set_id}])
 
 
 func _open_settings() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-	var settings := Control.new()
-	settings.set_script(SettingsScript)
-	add_child(settings)
+	over(SettingsScript.new())
 
 
 func _open_report() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
 	var report := Control.new()
 	report.set_script(ParentReportScript)
 	report.set("skip_gate", true)
-	add_child(report)
+	over(report)
 
 
-## Learning help (age, Arabic level), apart from the ride's speed above.
+## Learning help (age, Arabic level), apart from the ride's speed.
 func _open_learning_settings() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-	var screen := Control.new()
-	screen.set_script(LearningSettingsScript)
-	add_child(screen)
+	over(LearningSettingsScript.new())
 
 
 func _open_family() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
 	var corner := Control.new()
 	corner.set_script(FamilyCornerScript)
 	corner.connect("mode_changed", func() -> void: changed.emit())
-	add_child(corner)
+	over(corner)
 
 
 ## "গেমের যাত্রা": the whole game at a glance for a parent.
 func _open_game_journey() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
 	var screen := Control.new()
 	screen.name = "GameJourney"
 	screen.set_script(GameJourneyScript)
-	add_child(screen)
-
-
-func _cycle_time() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-	PlayTime.cycle_limit()
-	_refresh()
+	over(screen)
 
 
 func _toggle_all_stages() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
 	ListenManager.set_all_unlocked(not ListenManager.is_all_unlocked())
 	_refresh()
 	changed.emit()
 
 
-func _quit() -> void:
+func _ask_wipe() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
-	get_tree().quit()
+	var gate := Control.new()
+	gate.name = "Gate"
+	gate.set_script(ParentGateScript)
+	gate.set("subtitle", "অগ্রগতি মোছার আগে")
+	gate.connect("passed", func() -> void:
+		var sure: Control = ConfirmPopup.new("সব অগ্রগতি মুছে যাবে?",
+			"যা শেখা হয়েছে, তারা, পুরস্কার আর তাতে খোলা জিনিস মুছে যাবে। নাম, চরিত্র আর সেটিংস থাকবে। পরে \"অগ্রগতি ফেরান\" দিয়ে ফেরানো যাবে।", "মুছুন")
+		sure.connect("agreed", _wipe)
+		over(sure))
+	over(gate)
 
 
-func _close() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-	closed.emit()
-	queue_free()
+func _ask_restore() -> void:
+	var sure: Control = ConfirmPopup.new("আগের অগ্রগতি ফেরাবেন?",
+		"মোছার আগে যা ছিল সব ফিরে আসবে। এখনকার অগ্রগতি তার জায়গায় রাখা থাকবে।", "ফেরান")
+	sure.connect("agreed", _restore)
+	over(sure)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if _root and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_close()
+func _wipe() -> void:
+	_start_again(ProgressStore.wipe())
+
+
+func _restore() -> void:
+	_start_again(ProgressStore.restore())
+
+
+## The home screen opens anew with the progress there is now.
+func _start_again(done: bool) -> void:
+	if not done:
+		over(ConfirmPopup.new("হলো না", "ফোনে কপি রাখা যায়নি, তাই কিছু বদলানো হয়নি। একটু জায়গা খালি করে আবার চেষ্টা করুন।", "আচ্ছা"))
+		return
+	changed.emit()
+	if get_tree().current_scene and get_tree().current_scene.scene_file_path == "res://scenes/main_menu.tscn":
+		SceneManager.change_scene("res://scenes/main_menu.tscn")
+	else:
+		_refresh()

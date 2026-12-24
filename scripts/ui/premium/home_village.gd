@@ -37,7 +37,7 @@ const HERO_YAW := -0.12
 ## Where the tappable places stand (their picture floats above).
 const ANCHORS := {
 	"maktab": Vector3(-6.1, 4.1, -3.0),
-	"field": Vector3(8.9, 2.25, -7.0),
+	"field": Vector3(9.05, 1.80, -7.0),
 	"road": Vector3(-1.4, 3.1, -14.6),
 }
 ## Where the camera stands, looks and how wide it sees: at home, and in front

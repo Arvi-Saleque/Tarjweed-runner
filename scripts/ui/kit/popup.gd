@@ -12,12 +12,20 @@ const DIM := Color(0.02, 0.09, 0.07, 0.55)
 
 ## The panel's size on the 1600x900 board.
 var box: Vector2 = Vector2(900, 560)
+## On the ribbon over the panel; empty: no ribbon.
+var title: String = ""
 var panel: Control
 var _root: Control
 var _closing: bool = false
 
 
 func _ready() -> void:
+	_open_panel()
+
+
+func _open_panel() -> void:
+	# (Also over the pause menu.)
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_root = KidUI.make_screen(self, DIM)
 	resized.connect(func() -> void: KidUI.fit_root(self, _root))
 	panel = Control.new()
@@ -28,6 +36,14 @@ func _ready() -> void:
 	_root.add_child(panel)
 	# The picture is 22 (sides), 14 (top) and 30 (bottom) larger: its shadow.
 	panel.add_child(Kit.patch("panel", box + Vector2(44, 44), Vector2(-22, -14)))
+	if not title.is_empty():
+		panel.position.y += 26.0
+		var text_wide := Kit.font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+		var wide := clampf(text_wide + 270.0, 520.0, box.x - 170.0)
+		var ribbon := Kit.ribbon(title, wide, int(minf(56.0, 56.0 * (wide - 190.0) / text_wide)))
+		ribbon.name = "Ribbon"
+		ribbon.position = Vector2((box.x - wide) * 0.5, -62)
+		panel.add_child(ribbon)
 	_fill()
 	var cross: Button = Kit.RoundButton.new().setup("red", 96.0, "s_cross", 0.72)
 	cross.name = "Close"
@@ -39,6 +55,12 @@ func _ready() -> void:
 
 func _fill() -> void:
 	pass
+
+
+## Another popup or page on top of this one.
+func over(page: Control) -> Control:
+	add_child(page)
+	return page
 
 
 func close() -> void:

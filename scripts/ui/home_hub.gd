@@ -10,13 +10,13 @@ extends Control
 ##       মক্তব (book) -> আমার কায়দা, মানচিত্র (map) -> হরফের রাজ্য,
 ##       খেলাঘর (kite) -> the mini-games. The camera walks to the place
 ##       before its page opens, and back when the page closes;
-##   - bottom left: the chosen ride as a small 3D picture; a tap opens the
-##     rides and the garage;
+##   - bottom left: the chosen ride as a small 3D picture; a tap opens
+##     "কীভাবে যাবে?" (RidePopup) with the rides and the garage;
 ##   - top left: the child's hero (আমার ঝুলি), the hanger (dress the hero)
-##     and the stars (আমার সংগ্রহ);
-##   - top right: Doel's help, sound, settings (behind the grown-ups' sum)
-##     and the red ✕, which asks before the game closes. The phone's Back
-##     asks the same.
+##     and the stars (আমার পুরস্কার);
+##   - top right: help, sound, settings (the parent corner is in there,
+##     behind a sum) and the red ✕, which asks before the game closes. The
+##     phone's Back asks the same.
 ## On a phone wider than 16:9 the corner buttons move out to its edges.
 ## Tapping the hero, Doel or the pond makes them react (a jump, a flight, a
 ## duck that dives). The first time, the hero maker opens by itself; coming
@@ -25,16 +25,16 @@ extends Control
 signal start_requested(stage: int, level: int)
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
-const GameFeatures = preload("res://scripts/game_features.gd")
-const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
 const HomeVillageScript = preload("res://scripts/ui/premium/home_village.gd")
-const SoftUI = preload("res://scripts/ui/premium/soft_ui.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
 const ExitPopupScript = preload("res://scripts/ui/exit_popup.gd")
 const WorldMapScript = preload("res://scripts/ui/world_map.gd")
 const MyBagScript = preload("res://scripts/ui/my_bag.gd")
-const GrownUpCornerScript = preload("res://scripts/ui/grown_up_corner.gd")
+const SettingsPopup = preload("res://scripts/ui/settings_popup.gd")
+const HelpPopup = preload("res://scripts/ui/help_popup.gd")
+const RewardsPopup = preload("res://scripts/ui/rewards_popup.gd")
+const RidePopup = preload("res://scripts/ui/ride_popup.gd")
 const PlayCornerScript = preload("res://scripts/ui/mini_games/play_corner.gd")
 const HeroCreatorScript = preload("res://scripts/ui/hero_creator.gd")
 const StorySceneScript = preload("res://scripts/ui/story_scene.gd")
@@ -44,7 +44,6 @@ const LetterPictures = preload("res://scripts/story/letter_pictures.gd")
 const DoelNest = preload("res://scripts/story/doel_nest.gd")
 const FamilyPlay = preload("res://scripts/family/family_play.gd")
 const Festival = preload("res://scripts/family/festival.gd")
-const ModeIconScript = preload("res://scripts/ui/mode_icon.gd")
 const GarageScreenScript = preload("res://scripts/ui/garage_screen.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
@@ -53,7 +52,6 @@ const MissionScreenScript = preload("res://scripts/learning/mission_screen.gd")
 const CollectionScreenScript = preload("res://scripts/learning/collection_screen.gd")
 const MyVillageScript = preload("res://scripts/ui/my_village.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
-const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
@@ -96,12 +94,10 @@ var _toast: PanelContainer
 var _toast_tween: Tween
 var _next_stage: int = 1
 var _next_level: int = 1
-var _mode_chips: Dictionary = {}
 var _stage: Control
 var _village: Node
 var _badges: Dictionary = {}   # place -> PlaceBadge
 var _ride_button: Button
-var _ride_tray: Control
 
 
 ## Pages that hide the whole home, and pages that hide its buttons (the
@@ -289,9 +285,7 @@ func _build_top_bar() -> void:
 	plate.position = Vector2(176, 38)
 	plate.size = Vector2(150, 80)
 	plate.add_child(plate.face)
-	plate.pressed.connect(func() -> void:
-		AudioManager.play_ui_sound(AudioManager.ui_open)
-		_open_collection())
+	plate.pressed.connect(_open_rewards)
 	var pill := Kit.patch("pill_cream", plate.size + Vector2(12, 16), Vector2(-6, -4))
 	pill.name = "Pill"
 	plate.face.add_child(pill)
@@ -337,16 +331,16 @@ func _build_top_bar() -> void:
 	_festival_badge.size = Vector2(480, 80)
 	_root.add_child(_festival_badge)
 
-	# Doel's ?: plays the home tour again ("how do I play?").
-	_help_button = _corner("Help", "s_help", start_home_tour)
+	# How do I play? (Doel's tour of the village is on its last page.)
+	_help_button = _corner("Help", "s_help", _open_help)
 	_sound_button = _corner("Sound", "s_sound_on", _toggle_sound)
-	_corner("Settings", "s_gear", _open_grown_up_corner)
+	_corner("Settings", "s_gear", _open_settings)
 	# A page in the browser is closed by the browser.
 	if not OS.has_feature("web"):
 		_corner("Exit", "s_cross", _ask_exit, "red")
 	var row := _right.get_children()
 	for i in row.size():
-		(row[i] as Control).position = Vector2(1572.0 - 112.0 * float(row.size() - i) + 12.0, 22)
+		(row[i] as Control).position = Vector2(1572.0 - 112.0 * float(row.size() - i) + 12.0, 14)
 
 
 func _corner(button_name: String, sign_name: String, action: Callable, color: String = "cream") -> Button:
@@ -369,9 +363,7 @@ func _ask_exit() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if _ride_tray.visible:
-			_toggle_rides()
-		elif not _going and not _has_page() and not OS.has_feature("web"):
+		if not _going and not _has_page() and not OS.has_feature("web"):
 			_ask_exit()
 
 
@@ -442,7 +434,6 @@ func _open_place(place: String) -> void:
 	_going = true
 	_away = true
 	_shield.visible = true
-	_ride_tray.visible = false
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	_village.call("react", place)
 	_fade_buttons(0.0, 0.22)
@@ -507,47 +498,24 @@ func _build_play() -> void:
 	_letters_pill.add_child(_play_letters)
 
 
-## The ride: one round picture (bottom left). A tap opens the rides and
-## the garage as a row of pictures; a tap on one picks it.
+## The ride: one round picture (bottom left).
 func _build_modes() -> void:
 	_ride_button = Kit.RoundButton.new().setup("green", 146.0)
 	_ride_button.name = "Ride"
 	_ride_button.position = Vector2(34, 728)
 	_ride_button.pressed.connect(_toggle_rides)
 	_low_left.add_child(_ride_button)
-	_ride_tray = Control.new()
-	_ride_tray.name = "RideTray"
-	_ride_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ride_tray.visible = false
-	_low_left.add_child(_ride_tray)
-	var keys: Array[String] = AdventureMode.MODES.duplicate()
-	keys.append("garage")
-	for i in keys.size():
-		var key := keys[i]
-		var color: Color = AdventureMode.MODE_COLORS.get(key, Color("7E57C2"))
-		var chip: Button = SoftUI.OrbButton.new().setup(key, color, 112.0, true)
-		chip.name = "Mode_%s" % key
-		chip.position = Vector2(54 + 8, 600 - 124.0 * float(i))
-		if key == "garage":
-			chip.pressed.connect(_open_garage)
-		else:
-			chip.pressed.connect(_pick_mode.bind(key))
-			_mode_chips[key] = chip
-		_ride_tray.add_child(chip)
 
 
+## "কীভাবে যাবে?": the rides and the garage.
 func _toggle_rides() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-	_ride_tray.visible = not _ride_tray.visible
-	if _ride_tray.visible:
-		var i := 0
-		for chip: Control in _ride_tray.get_children():
-			chip.scale = Vector2(0.2, 0.2)
-			chip.modulate.a = 0.0
-			var tween := chip.create_tween().set_parallel(true)
-			tween.tween_property(chip, "scale", Vector2.ONE, 0.25).set_delay(0.04 * float(i)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tween.tween_property(chip, "modulate:a", 1.0, 0.15).set_delay(0.04 * float(i))
-			i += 1
+	if has_node("RidePopup"):
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	var rides := RidePopup.new()
+	rides.picked.connect(_pick_mode)
+	rides.garage_wanted.connect(_open_garage)
+	add_child(rides)
 
 
 # =============================================================================
@@ -585,9 +553,6 @@ func _refresh() -> void:
 	_fit_letters(hint.size())
 	# The ride picture shows the chosen ride; the chosen one glows in the row.
 	_picture(_ride_button, "%s %s %s" % [mode, VehicleCatalog.current(), HeroProfile.get_outfit() if mode == AdventureMode.RUNNER else ""], mode)
-	for key: String in _mode_chips:
-		var chip := _mode_chips[key] as Control
-		chip.set("ring", key == mode)
 
 	# Sound picture.
 	var sound_on := AudioManager.is_music_enabled() or AudioManager.is_sfx_enabled()
@@ -638,10 +603,10 @@ func _picture(button: Button, what: String, mode: String = "") -> void:
 	view.position = (button.size - view.size) * 0.5
 	face.add_child(view)
 	if mode.is_empty():
-		view.call("hero", ["Idle"] as Array[String], 0.1)
+		view.call("hero", ["Wave", "Idle"] as Array[String], 0.1)
 		var stage := view.get("stage") as Control
 		stage.call("add_ground", Color("7CC24F"))
-		stage.call("look", Vector3(0.0, 1.33, 4.0), Vector3(0.0, 1.17, 0.0), 20.5)
+		stage.call("look", Vector3(0.0, 1.42, 4.0), Vector3(0.0, 1.34, 0.0), 14.0)
 		face.move_child(view, 0)
 	else:
 		view.call("ride", mode)
@@ -804,7 +769,7 @@ func _open_bag() -> void:
 func _pick_mode(mode: String) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	AdventureMode.set_mode(mode)
-	_ride_tray.visible = false
+	SaveManager.save_now()
 	_refresh()
 	if mode == AdventureMode.PLANE:
 		_show_toast("ছোট বিমানে গ্রামের আকাশে উড়ি!")
@@ -824,7 +789,6 @@ func _open_garage() -> void:
 	var mode := AdventureMode.get_mode()
 	garage.set("start_mode", mode if mode != AdventureMode.RUNNER and mode != AdventureMode.PLANE else AdventureMode.CAR)
 	garage.connect("closed", _refresh)
-	_ride_tray.visible = false
 	garage.connect("play_requested", _on_play_pressed)
 	add_child(garage)
 
@@ -837,13 +801,32 @@ func _open_play_corner() -> void:
 	add_child(corner)
 
 
-func _open_grown_up_corner() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-	var corner := Control.new()
-	corner.set_script(GrownUpCornerScript)
-	corner.connect("closed", _refresh)
-	corner.connect("changed", _refresh)
-	add_child(corner)
+func _open_settings() -> void:
+	var page := SettingsPopup.new()
+	page.name = "SettingsPopup"
+	page.closed.connect(_refresh)
+	page.changed.connect(_refresh)
+	page.help_wanted.connect(func() -> void:
+		page.close()
+		_open_help())
+	add_child(page)
+
+
+func _open_help() -> void:
+	if has_node("HelpPopup"):
+		return
+	var page := HelpPopup.new()
+	page.tour_wanted.connect(start_home_tour)
+	add_child(page)
+
+
+func _open_rewards() -> void:
+	if has_node("RewardsPopup"):
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	var page := RewardsPopup.new()
+	page.all_wanted.connect(_open_collection)
+	add_child(page)
 
 
 ## Once per festival per year: a short story from the doel and a gift

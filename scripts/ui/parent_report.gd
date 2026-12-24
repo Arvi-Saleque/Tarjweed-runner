@@ -66,50 +66,12 @@ func _ready() -> void:
 # =============================================================================
 
 func _build_gate() -> void:
-	var a := randi_range(6, 9)
-	var b := randi_range(6, 9)
-	var answer := a * b
-	var choices: Array[int] = [answer]
-	for offset: int in [a, -b, 10, -10, b + 1]:
-		var wrong: int = answer + offset
-		if wrong > 0 and not choices.has(wrong) and choices.size() < 3:
-			choices.append(wrong)
-	choices.shuffle()
-
-	_gate = Panel.new()
-	_gate.position = Vector2(500, 250)
-	_gate.size = Vector2(600, 380)
-	_gate.add_theme_stylebox_override("panel", _make_style(COL_CREAM, COL_PANEL_LINE, 5, 30))
-	_root.add_child(_gate)
-
-	var heading := _make_bangla_label("বড়দের জন্য", 34, COL_DARK_GREEN)
-	heading.position = Vector2(0, 26)
-	heading.size = Vector2(600, 50)
-	_gate.add_child(heading)
-	var question := _make_bangla_label("%s × %s = কত?" % [_bn(a), _bn(b)], 44, COL_DARK_GREEN)
-	question.position = Vector2(0, 92)
-	question.size = Vector2(600, 64)
-	_gate.add_child(question)
-	for i in choices.size():
-		var choice: int = choices[i]
-		var btn := _make_button(_bn(choice), 36, Vector2(150, 80))
-		btn.position = Vector2(55 + 170 * i, 184)
-		btn.pressed.connect(_on_gate_choice.bind(choice == answer))
-		_gate.add_child(btn)
-	var cancel := _make_button("বাতিল", 26, Vector2(180, 60))
-	cancel.position = Vector2(210, 294)
-	cancel.pressed.connect(_close)
-	_gate.add_child(cancel)
-
-
-func _on_gate_choice(is_right: bool) -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-	if not is_right:
-		_close()
-		return
-	_gate.queue_free()
-	_gate = null
-	_build_report()
+	var gate := Control.new()
+	gate.set_script(load("res://scripts/ui/parent_gate.gd"))
+	gate.set("subtitle", "শেখার অগ্রগতি")
+	gate.connect("passed", _build_report)
+	gate.connect("cancelled", _close)
+	add_child(gate)
 
 
 # =============================================================================

@@ -1,109 +1,140 @@
-extends Control
-## ParentGate - "বড়দের জন্য": a small multiplication question that keeps
-## young children out of grown-up pages. One right answer emits `passed`;
-## a wrong answer or "বাতিল" emits `cancelled`. Either way the gate frees
-## itself. The question is new every time.
+extends "res://scripts/ui/kit/popup.gd"
+## ParentGate - "শুধু অভিভাবকদের জন্য": a small multiplication that keeps
+## young children out of grown-up pages. The answer is typed on the page's
+## own keys (nothing to guess from). Right: `passed`. Wrong: the page shakes
+## softly and asks another one. ✕, a tap outside and Back: `cancelled`;
+## nothing opens. Either way the gate frees itself.
 
 signal passed
 signal cancelled
 
-const KidUI = preload("res://scripts/ui/kid_ui.gd")
-const MapIconScript = preload("res://scripts/ui/map_icon.gd")
+## What the grown-up is about to open, shown under the question.
+var subtitle: String = "অভিভাবক কর্নার"
 
-## What the grown-up is about to open, shown under the heading.
-var subtitle: String = "বড়দের কোণা"
-
-var _root: Control
-var _answered: bool = false
-
-
-func _ready() -> void:
-	_root = KidUI.make_screen(self, Color(0.04, 0.08, 0.05, 0.72))
-	resized.connect(func() -> void: KidUI.fit_root(self, _root))
-	_build()
+var _answer: int = 0
+var _typed: String = ""
+var _question: Label
+var _boxes: Array[Label] = []
+var _note: Label
 
 
-func _build() -> void:
+func _init() -> void:
+	box = Vector2(860, 730)
+	title = "শুধু অভিভাবকদের জন্য"
+	closed.connect(func() -> void: cancelled.emit())
+
+
+func _fill() -> void:
+	panel.add_child(Kit.pic("i_lock", Vector2(92, 92), Vector2(92, -46)))
+	_question = Kit.label("", 72)
+	_question.name = "Question"
+	_question.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_question.position = Vector2(60, 62)
+	_question.size = Vector2(382, 110)
+	panel.add_child(_question)
+	for i in 2:
+		var well := Kit.patch("well", Vector2(104, 112), Vector2(466.0 + 114.0 * float(i), 64))
+		panel.add_child(well)
+		var digit := Kit.label("", 70)
+		digit.position = Vector2(466.0 + 114.0 * float(i), 60)
+		digit.size = Vector2(104, 112)
+		panel.add_child(digit)
+		_boxes.append(digit)
+	_note = Kit.label("উত্তরটা লিখুন", 34, Color("4C6A5E"))
+	_note.position = Vector2(60, 178)
+	_note.size = Vector2(box.x - 120, 52)
+	panel.add_child(_note)
+	for i in 10:
+		var digit := (i + 1) % 10
+		var key := _key("key", Vector2(132, 124), Vector2(70.0 + 147.0 * float(i % 5), 240.0 + 138.0 * float(i / 5)))
+		key.name = "Key_%d" % digit
+		var word := Kit.label(KidUI.bn(digit), 66, Color.WHITE, Color(0, 0, 0, 0.35))
+		word.size = Vector2(132, 114)
+		(key.get("face") as Control).add_child(word)
+		key.pressed.connect(_type.bind(str(digit)))
+	var back := _key("key_cream", Vector2(206, 116), Vector2(70, 530))
+	back.name = "Erase"
+	(back.get("face") as Control).add_child(Kit.pic("s_back", Vector2(92, 92), Vector2(57, 6)))
+	back.pressed.connect(func() -> void:
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		_typed = _typed.left(-1)
+		_show())
+	var sure: Button = Kit.PillButton.new().setup("নিশ্চিত করুন", "green", Vector2(498, 120), 52)
+	sure.name = "Sure"
+	sure.position = Vector2(292, 528)
+	sure.pressed.connect(_check)
+	panel.add_child(sure)
+	var what := Kit.label(subtitle, 32, Color("8A5A10"))
+	what.position = Vector2(60, 648)
+	what.size = Vector2(box.x - 120, 50)
+	panel.add_child(what)
+	_ask()
+
+
+func _key(art: String, key_size: Vector2, at: Vector2) -> Button:
+	var key: Button = Kit.PressButton.new()
+	key.size = key_size
+	key.position = at
+	key.set("depth", 5.0)
+	var face := key.get("face") as Control
+	face.add_child(Kit.patch(art, key_size + Vector2(20, 28), Vector2(-10, -5)))
+	key.add_child(face)
+	panel.add_child(key)
+	return key
+
+
+func _ask() -> void:
 	var a := randi_range(6, 9)
 	var b := randi_range(6, 9)
-	var answer := a * b
-	var choices: Array[int] = [answer]
-	for offset: int in [a, -b, 10, -10, b + 1]:
-		var wrong: int = answer + offset
-		if wrong > 0 and not choices.has(wrong) and choices.size() < 3:
-			choices.append(wrong)
-	choices.shuffle()
-
-	var panel := Panel.new()
-	panel.position = Vector2(490, 210)
-	panel.size = Vector2(620, 470)
-	var style := KidUI.make_style(KidUI.COL_CREAM, Color("3F7FA8"), 6, 34)
-	style.shadow_color = Color(0, 0, 0, 0.3)
-	style.shadow_size = 18
-	panel.add_theme_stylebox_override("panel", style)
-	_root.add_child(panel)
-
-	var icon := Control.new()
-	icon.set_script(MapIconScript)
-	icon.set("kind", "grownups")
-	icon.position = Vector2(30, 24)
-	icon.size = Vector2(96, 96)
-	panel.add_child(icon)
-
-	var heading := KidUI.make_label("বড়দের জন্য", 38, KidUI.COL_DARK_GREEN)
-	heading.position = Vector2(130, 26)
-	heading.size = Vector2(360, 54)
-	panel.add_child(heading)
-	var sub := KidUI.make_label(subtitle, 24, KidUI.COL_SOFT)
-	sub.position = Vector2(130, 78)
-	sub.size = Vector2(360, 36)
-	panel.add_child(sub)
-
-	var close := KidUI.make_close_button()
-	close.position = Vector2(530, 18)
-	close.pressed.connect(_cancel)
-	panel.add_child(close)
-
-	var question := KidUI.make_label("%s × %s = কত?" % [KidUI.bn(a), KidUI.bn(b)], 50, KidUI.COL_DARK_GREEN)
-	question.position = Vector2(0, 140)
-	question.size = Vector2(620, 70)
-	panel.add_child(question)
-	for i in choices.size():
-		var choice: int = choices[i]
-		var btn := KidUI.make_button(KidUI.bn(choice), 40, Vector2(160, 96), Color("3F7FA8"))
-		btn.position = Vector2(50 + 180 * i, 240)
-		btn.pressed.connect(_on_choice.bind(choice == answer))
-		panel.add_child(btn)
-	var note := KidUI.make_label("ঠিক উত্তর দিলে বড়দের সব জিনিস খুলবে।", 22, KidUI.COL_SOFT)
-	note.position = Vector2(0, 370)
-	note.size = Vector2(620, 40)
-	panel.add_child(note)
-	KidUI.pop_in(panel)
+	_answer = a * b
+	_question.text = "%s × %s =" % [KidUI.bn(a), KidUI.bn(b)]
+	_typed = ""
+	_show()
 
 
-func _on_choice(is_right: bool) -> void:
-	if _answered:
-		return
-	_answered = true
+func _show() -> void:
+	for i in 2:
+		_boxes[i].text = KidUI.bn(int(_typed[i])) if i < _typed.length() else ""
+
+
+func _type(digit: String) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
-	if is_right:
+	if _typed.length() < 2:
+		_typed += digit
+		_note.text = "উত্তরটা লিখুন"
+		_show()
+
+
+func _check() -> void:
+	if _closing or _typed.is_empty():
+		return
+	if int(_typed) == _answer:
+		_closing = true
+		AudioManager.play_ui_sound(AudioManager.ui_click)
 		passed.emit()
-	else:
-		cancelled.emit()
-	queue_free()
-
-
-func _cancel() -> void:
-	if _answered:
+		queue_free()
 		return
-	_answered = true
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-	cancelled.emit()
-	queue_free()
+	AudioManager.play_ui_sound(AudioManager.ui_release)
+	_note.text = "মিলল না, আরেকবার দেখুন"
+	var x := panel.position.x
+	var shake := create_tween()
+	for step in [14.0, -12.0, 8.0, 0.0]:
+		shake.tween_property(panel, "position:x", x + step, 0.06)
+	_ask()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_cancel()
-
+## A keyboard types too.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.unicode >= 48 and key.unicode <= 57:
+		_type(char(key.unicode))
+	elif key.keycode == KEY_BACKSPACE:
+		_typed = _typed.left(-1)
+		_show()
+	elif key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER:
+		_check()
+	else:
+		return
+	get_viewport().set_input_as_handled()

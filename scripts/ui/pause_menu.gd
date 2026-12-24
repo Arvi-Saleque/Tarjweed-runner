@@ -4,6 +4,8 @@ extends CanvasLayer
 ## settings and home as small round buttons beside it.
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const SettingsPopup = preload("res://scripts/ui/settings_popup.gd")
+const HelpPopup = preload("res://scripts/ui/help_popup.gd")
 
 var _overlay: ColorRect
 var _panel: PanelContainer
@@ -130,7 +132,8 @@ func _connect_signals() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	# (Settings over this menu close first, by themselves.)
+	if not visible or is_instance_valid(_settings_popup):
 		return
 	if event.is_action_pressed("pause"):
 		_on_resume_pressed()
@@ -176,11 +179,13 @@ func _on_settings_pressed() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	if _settings_popup and is_instance_valid(_settings_popup):
 		return
-	var SettingsScript: GDScript = load("res://scripts/ui/settings.gd") as GDScript
-	if SettingsScript:
-		_settings_popup = Control.new()
-		_settings_popup.set_script(SettingsScript)
-		add_child(_settings_popup)
+	_settings_popup = SettingsPopup.new()
+	_settings_popup.set("in_run", true)
+	_settings_popup.connect("help_wanted", func() -> void:
+		var help := HelpPopup.new()
+		help.with_tour = false
+		_settings_popup.call("over", help))
+	add_child(_settings_popup)
 
 
 func _on_menu_pressed() -> void:

@@ -125,6 +125,11 @@ func set_setting(key: String, value: Variant) -> void:
 	_mark_dirty()
 
 
+func clear_setting(key: String) -> void:
+	(_data.get("settings", {}) as Dictionary).erase(key)
+	_mark_dirty()
+
+
 func get_pronun_server_ip() -> String:
 	return str(get_setting("pronun_server_ip", ""))
 

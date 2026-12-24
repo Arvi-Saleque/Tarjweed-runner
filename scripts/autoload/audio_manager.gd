@@ -9,6 +9,9 @@ const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
 const BUS_SFX: StringName = &"SFX"
 const BUS_UI: StringName = &"UI"
+const BUS_VOICE: StringName = &"Voice"   # the letters and Doel
+## The voices never go quite silent: a lesson needs them.
+const VOICE_LEAST: float = 0.15
 ## Background nature sound levels. Kept well under the letter audio so the
 ## child hears the letter clearly (lowered again after a play test: it was
 ## still too loud). The Music slider in Settings scales these further.
@@ -22,11 +25,6 @@ const BACKGROUND_MIXED := "mixed"   # birds in the menu, pond during play
 const BACKGROUND_BIRDS := "birds"
 const BACKGROUND_POND := "pond"
 const BACKGROUND_CHOICES: Array[String] = [BACKGROUND_MIXED, BACKGROUND_BIRDS, BACKGROUND_POND]
-const BACKGROUND_NAMES := {
-	BACKGROUND_MIXED: "Mixed",
-	BACKGROUND_BIRDS: "Birds",
-	BACKGROUND_POND: "Pond",
-}
 const AMBIENCE_BIRDS_PATH := "res://assets/Audio/ambience/morning_birds.ogg"
 const AMBIENCE_POND_PATH := "res://assets/Audio/ambience/pond_frogs_birds.ogg"
 const LEVEL_COMPLETE_PATH := "res://assets/Audio/ambience/level_complete_birds.ogg"
@@ -391,21 +389,6 @@ func get_background_sound() -> String:
 	return _background_choice
 
 
-func get_background_sound_name(choice: String = "") -> String:
-	if choice.is_empty():
-		choice = _background_choice
-	return BACKGROUND_NAMES.get(choice, BACKGROUND_NAMES[BACKGROUND_MIXED])
-
-
-## Moves to the next choice (Mixed -> Birds -> Pond -> Mixed), saves it and
-## switches the track that is playing now. Returns the new choice.
-func cycle_background_sound() -> String:
-	var index: int = BACKGROUND_CHOICES.find(_background_choice)
-	var next_choice: String = BACKGROUND_CHOICES[(index + 1) % BACKGROUND_CHOICES.size()]
-	set_background_sound(next_choice)
-	return next_choice
-
-
 func set_background_sound(choice: String) -> void:
 	if not BACKGROUND_CHOICES.has(choice):
 		choice = BACKGROUND_MIXED
@@ -502,6 +485,18 @@ func set_sfx_volume(linear: float) -> void:
 	SaveManager.set_setting("sfx_volume", clamped)
 
 
+## Letters and Doel have a bus of their own, so a grown-up can make the
+## voices louder or softer than the rest; switching the sound off leaves them.
+func set_voice_volume(linear: float) -> void:
+	var clamped := clampf(linear, VOICE_LEAST, 1.0)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_VOICE), linear_to_db(clamped))
+	SaveManager.set_setting("voice_volume", clamped)
+
+
+func get_voice_volume() -> float:
+	return clampf(db_to_linear(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(BUS_VOICE))), VOICE_LEAST, 1.0)
+
+
 func get_music_volume() -> float:
 	var bus_idx: int = AudioServer.get_bus_index(BUS_MUSIC)
 	if bus_idx >= 0:
@@ -519,7 +514,7 @@ func get_sfx_volume() -> float:
 # --- Private: Setup ---
 
 func _ensure_audio_buses() -> void:
-	for bus_name: StringName in [BUS_MUSIC, BUS_SFX, BUS_UI]:
+	for bus_name: StringName in [BUS_MUSIC, BUS_SFX, BUS_UI, BUS_VOICE]:
 		if AudioServer.get_bus_index(bus_name) == -1:
 			var idx: int = AudioServer.bus_count
 			AudioServer.add_bus(idx)
@@ -628,6 +623,7 @@ func _apply_saved_settings() -> void:
 	_background_choice = saved_choice if BACKGROUND_CHOICES.has(saved_choice) else BACKGROUND_MIXED
 	set_music_volume(SaveManager.get_setting("music_volume", 0.8))
 	set_sfx_volume(SaveManager.get_setting("sfx_volume", 1.0))
+	set_voice_volume(float(SaveManager.get_setting("voice_volume", 1.0)))
 	set_music_enabled(_music_enabled)
 	set_sfx_enabled(_sfx_enabled)
 

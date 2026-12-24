@@ -308,6 +308,126 @@ m = binary_fill_holes(m > 0.5).astype(float)
 P["star"] = over(shadow(m, 3, 2.5, 0.35), layer(m, rgb("B8700C")), gold(grow(m, -2.2), 11))
 
 
+# --- pages: cards, switches, bars (steps 3-6) --------------------------------
+
+ORANGE, MINT, GREY, SKIN = "F08A24", "CFF5D3", "A9ADA6", "DDA878"
+
+
+def hexed(c, f):
+    return "%02X%02X%02X" % tuple(int(v) for v in np.clip(rgb(c) * f, 0, 1) * 255)
+
+
+nine("card_on", 160, 160, [12, 8, 148, 144], 34, lambda m: over(shadow(m, 4, 5, 0.34), gold(m, 5.5), fade(layer(grow(m, -6.4), rgb("7A4A06")), 0.5), matte(grow(m, -7.6), MINT, 9, 0.16)), (60, 56, 60, 64))
+nine("row", 90, 84, [7, 4, 83, 76], 24, lambda m: over(shadow(m, 2.5, 2.5, 0.22), layer(m, rgb("E8D3A2")), matte(grow(m, -1.8), "FFFAEE", 6, 0.12)), (34, 32, 34, 36))
+nine("well", 80, 72, [6, 4, 74, 68], 30, lambda m: over(layer(m, rgb("D9C08A")), layer(grow(m, -2), rgb("F3E4C0")), fade(shadow(m - grow(m, -7), 2, 3, 0.35), m)), (36, 34, 36, 34))
+nine("groove", 64, 40, [4, 4, 60, 36], 16, lambda m: over(gold(m, 2.4), layer(grow(m, -3.4), rgb("C9C2B0")), fade(shadow(m - grow(m, -6), 2, 2.5, 0.4), grow(m, -3.4))), (22, 19, 22, 19))
+nine("fill", 52, 30, [2, 1, 50, 29], 14, lambda m: gloss(m, "12B04A", 7, 0.40), (20, 14, 20, 14))
+nine("key", 124, 118, [10, 5, 114, 95], 24, lambda m: over(lip(m, 6, hexed(GREEN, 0.46), 0.32), gloss(m, GREEN, 11, 0.24)), (42, 36, 42, 54))
+nine("key_cream", 124, 118, [10, 5, 114, 95], 24, lambda m: over(lip(m, 6, "A98A4C", 0.30), layer(m, rgb("D8BC80")), matte(grow(m, -2), "FFF9EA", 9, 0.12)), (42, 36, 42, 54))
+for name, color in (("switch_on", "12B04A"), ("switch_off", "B9B5A8")):
+    m = rounded(124, 72, [6, 5, 118, 65], 30)
+    P[name] = over(shadow(m, 2, 2, 0.3), layer(m, rgb(hexed(color, 0.62))), gloss(grow(m, -2.4), color, 8, 0.22))
+m = rounded(72, 74, [8, 6, 64, 62], 28)
+P["knob"] = over(shadow(m, 3, 3, 0.42), framed(m, 4, lambda i: matte(i, "FFFDF4", 10, 0.2), 4))
+m = rounded(40, 40, [5, 4, 35, 34], 15)
+P["dot_on"] = framed(m, 3.6, lambda i: gloss(i, "12B04A", 6, 0.3), 3)
+P["dot_off"] = over(layer(m, rgb("CDB98C")), matte(grow(m, -2.2), "F4E7C8", 5, 0.2))
+for name, rim, core, tail in (("medal", None, GREEN, "0A7C52"), ("medal_off", GREY, "8D918B", "8D918B")):
+    im, d = canvas(150, 178)
+    for side in (-1, 1):
+        d.polygon([((75 + side * x) * K, y * K) for x, y in ((8, 100), (44, 92), (56, 168), (36, 156), (20, 170))], fill=255)
+    tails = mask(im)
+    im, d = canvas(150, 178)
+    for i in range(18):
+        x, y = 75 + 56 * math.cos(math.tau * i / 18), 70 + 56 * math.sin(math.tau * i / 18)
+        d.ellipse([(x - 11) * K, (y - 11) * K, (x + 11) * K, (y + 11) * K], fill=255)
+    d.ellipse([17 * K, 12 * K, 133 * K, 128 * K], fill=255)
+    m = mask(im)
+    body = gold(m, 6) if rim is None else matte(m, rim, 7, 0.45)
+    im, d = canvas(150, 178)
+    d.ellipse([27 * K, 22 * K, 123 * K, 118 * K], fill=255)
+    core_m = mask(im)
+    P[name] = over(shadow(np.maximum(m, tails), 4, 4, 0.32), matte(tails, tail, 5, 0.4), shadow(m, 3, 3, 0.35), body,
+                   fade(layer(grow(core_m, 1.6), rgb("6B4206" if rim is None else "6A6E69")), 0.7), gloss(core_m, core, 12, 0.24))
+
+
+# Pictures of several parts: [how to draw, "gold" | "gloss" | "matte", colour, edge]
+def picture(name, parts, w=96, h=96, dark=0.32):
+    lays, union = [], np.zeros((round(h * K), round(w * K)))
+    for draw, look, color, edge in parts:
+        im, d = canvas(w, h)
+        draw(d)
+        m = mask(im)
+        union = np.maximum(union, m)
+        lays.append(gold(m, edge) if look == "gold" else gloss(m, color, edge, 0.28) if look == "gloss" else layer(m, rgb(color)) if look == "flat" else matte(m, color, edge, 0.38))
+    P[name] = over(shadow(union, 3, 2.6, dark), *lays)
+
+
+def box(x0, y0, x1, y1, r=3):
+    return lambda d: d.rounded_rectangle([x0 * K, y0 * K, x1 * K, y1 * K], r * K, fill=255)
+
+
+def ball(x, y, r, ry=None):
+    return lambda d: d.ellipse([(x - r) * K, (y - (ry or r)) * K, (x + r) * K, (y + (ry or r)) * K], fill=255)
+
+
+def poly(*pts):
+    return lambda d: d.polygon([(x * K, y * K) for x, y in pts], fill=255)
+
+
+def line(pts, width):
+    return lambda d: stroke(d, pts, width)
+
+
+def both(*draws):
+    return lambda d: [f(d) for f in draws]
+
+
+def cut(draw, hole):
+    def run(d):
+        draw(d)
+        x, y, r = hole
+        d.ellipse([(x - r) * K, (y - r) * K, (x + r) * K, (y + r) * K], fill=0)
+    return run
+
+
+picture("i_sound", [(both(box(8, 34, 30, 62, 5), poly((24, 35), (48, 14), (52, 17), (52, 79), (48, 82), (24, 61))), "gloss", GREEN, 7),
+                    (both(line(arc(48, 48, 18, -40, 40), 6), line(arc(48, 48, 30, -40, 40), 6)), "gold", "", 3)])
+picture("i_mic", [(both(line(arc(48, 42, 26, 0, 180), 6), line([(48, 68), (48, 82)], 6), line([(34, 84), (62, 84)], 7)), "gold", "", 3),
+                  (box(32, 8, 64, 62, 16), "gloss", GREEN, 9)])
+picture("i_photo", [(box(8, 16, 88, 80, 10), "gold", "", 4), (box(14, 22, 82, 74, 6), "flat", "7CCBF2", 2), (ball(66, 36, 8), "matte", GOLD, 3),
+                    (poly((14, 74), (14, 62), (36, 42), (58, 64), (66, 74)), "matte", "3FA34D", 5), (poly((40, 74), (62, 52), (82, 66), (82, 74)), "matte", "76C64C", 5)])
+picture("i_chart", [(box(8, 62, 26, 84, 4), "gloss", BLUE, 4), (box(29, 52, 47, 84, 4), "gloss", GOLD, 4), (box(50, 42, 68, 84, 4), "gloss", ORANGE, 4), (box(71, 30, 89, 84, 4), "gloss", GREEN, 4),
+                    (both(line([(8, 48), (32, 38), (48, 34), (72, 14)], 6), poly((62, 8), (86, 4), (80, 28))), "matte", "12A04A", 3)])
+picture("i_clock", [(both(line([(28, 78), (20, 88)], 7), line([(68, 78), (76, 88)], 7)), "gold", "", 3), (both(ball(26, 20, 15), ball(70, 20, 15)), "gloss", GREEN, 7), (ball(48, 52, 36), "gold", "", 5),
+                    (ball(48, 52, 28), "matte", "FFFDF4", 5), (both(line([(48, 52), (48, 33)], 5), line([(48, 52), (62, 58)], 5), ball(48, 52, 4)), "flat", INK, 2)])
+picture("i_gauge", [(line(arc(48, 62, 32, 180, 232), 17), "gloss", "3FB34A", 6), (line(arc(48, 62, 32, 308, 360), 17), "gloss", RED, 6), (line(arc(48, 62, 32, 240, 300), 17), "gloss", GOLD, 6),
+                    (both(line([(48, 64), (68, 38)], 7), ball(48, 64, 10)), "matte", INK, 4)])
+picture("i_book2", [(box(16, 12, 82, 88, 8), "gloss", "0A7C52", 6), (box(24, 70, 82, 84, 4), "matte", "FFF4D6", 3), (box(16, 12, 82, 72, 8), "gloss", GREEN, 6),
+                    (both(ball(40, 38, 13, 8), ball(60, 32, 13, 8), line([(50, 60), (50, 38)], 4)), "gold", "", 3), (poly((30, 72), (42, 72), (42, 94), (36, 88), (30, 94)), "matte", RED, 2)])
+picture("i_key", [(cut(both(ball(30, 30, 23), line([(44, 44), (82, 82)], 12), line([(66, 66), (78, 54)], 11), line([(80, 80), (90, 70)], 11)), (28, 28, 10)), "gold", "", 6)])
+picture("i_lock", [(line([(28, 48), (28, 34)] + arc(48, 34, 20, 180, 360) + [(68, 34), (68, 48)], 10), "gold", "", 4), (box(14, 42, 82, 90, 11), "gold", "", 8),
+                   (both(ball(48, 61, 7.5), poly((44, 62), (52, 62), (55, 78), (41, 78))), "flat", "4A3208", 2)])
+picture("i_family", [(box(8, 44, 42, 88, 14), "gloss", BLUE, 7), (box(54, 44, 88, 88, 14), "gloss", PURPLE, 7), (ball(25, 28, 14), "matte", SKIN, 6), (ball(71, 27, 18), "gloss", PURPLE, 6), (ball(71, 29, 11, 12), "matte", SKIN, 5),
+                     (poly((10, 24), (14, 12), (36, 12), (40, 24)), "matte", "FFFDF4", 4), (box(33, 62, 63, 90, 12), "gloss", GOLD, 6), (ball(48, 53, 12), "matte", SKIN, 5)])
+picture("i_sliders", [(both(line([(12, 24), (84, 24)], 7), line([(12, 49), (84, 49)], 7), line([(12, 74), (84, 74)], 7)), "matte", "C2A86C", 3), (ball(32, 24, 12), "gloss", GREEN, 6), (ball(64, 49, 12), "gloss", GOLD, 6), (ball(42, 74, 12), "gloss", CORAL, 6)])
+picture("i_restore", [(both(line(arc(50, 50, 31, -40, 200), 12), poly((4, 46), (36, 46), (18, 20))), "gloss", GREEN, 5),
+                      (poly(*[(50 + (18 if i % 2 == 0 else 8) * math.sin(math.pi * i / 5), 51 - (18 if i % 2 == 0 else 8) * math.cos(math.pi * i / 5)) for i in range(10)]), "gold", "", 5)])
+picture("i_waves", [(both(line(arc(-6, 60, 34, -42, 42), 9), line(arc(-6, 60, 60, -42, 42), 9), line(arc(-6, 60, 86, -42, 42), 9)), "gold", "", 4)], 96, 120)
+picture("i_speaker", [(box(14, 6, 106, 150, 16), "gold", "", 6), (box(20, 12, 100, 144, 11), "gloss", "0A7C52", 9), (ball(60, 40, 15), "gold", "", 4), (ball(60, 40, 10), "matte", "2C3330", 4),
+                      (ball(60, 96, 35), "gold", "", 5), (ball(60, 96, 28), "matte", "2C3330", 11), (ball(60, 96, 11), "gloss", "59645F", 5)], 120, 160)
+picture("i_garage", [(box(24, 58, 176, 146, 4), "matte", ORANGE, 6), (box(42, 74, 158, 146, 3), "flat", "4A3B30", 2), (box(46, 78, 154, 142, 2), "flat", "C9A27A", 2), (box(46, 132, 154, 146, 1), "flat", "8E7560", 1),
+                     (box(50, 104, 80, 140, 3), "gloss", RED, 4), (both(line([(54, 114), (76, 114)], 2.5), line([(54, 126), (76, 126)], 2.5)), "flat", "FFE27A", 1),
+                     (both(box(118, 104, 150, 115, 5), box(118, 116, 150, 127, 5), box(118, 128, 150, 140, 5)), "matte", "2F3335", 4), (both(line([(100, 78), (100, 88)], 2), poly((90, 96), (110, 96), (104, 87), (96, 87))), "gold", "", 2),
+                     (poly((6, 68), (100, 8), (194, 68), (188, 80), (100, 26), (12, 80)), "matte", "F6702C", 5), (poly((36, 64), (100, 24), (164, 64)), "matte", ORANGE, 5),
+                     (both(line([(82, 62), (112, 34)], 6), ball(114, 33, 7)), "matte", "C3CACC", 3), (line([(118, 62), (92, 38)], 6), "gold", "", 3), (line([(84, 42), (98, 30)], 10), "matte", "8F999C", 4)], 200, 152)
+picture("s_heart", [(both(ball(30, 34, 18), ball(54, 34, 18), poly((14, 42), (70, 42), (42, 72))), "matte", "FFFFFF", 6)], 84, 84, 0.3)
+picture("s_back", [(both(line([(8, 42), (28, 18), (74, 18), (74, 66), (28, 66), (8, 42)], 6), line([(38, 32), (58, 52)], 6), line([(58, 32), (38, 52)], 6)), "matte", INK, 3)], 84, 84, 0.2)
+picture("s_arrow", [(both(line([(16, 42), (62, 42)], 10), line([(46, 24), (66, 42), (46, 60)], 10)), "matte", "FFFFFF", 4)], 84, 84, 0.3)
+picture("s_ask", [(font_sign("?", 78), "matte", "FFFFFF", 4)], 84, 84, 0.3)
+picture("s_lock", [(line([(28, 40), (28, 30)] + arc(42, 30, 14, 180, 360) + [(56, 30), (56, 40)], 8), "matte", "E9ECE8", 3), (box(17, 37, 67, 74, 8), "matte", "F4F6F2", 6), (both(ball(42, 52, 5.5), poly((39.5, 53), (44.5, 53), (46.5, 65), (37.5, 65))), "flat", "6A6E69", 1)], 84, 84, 0.25)
+
+
 def pack(pics):
     pad, width = 8, 2048
     spots, x, y, row = {}, pad, pad, 0
@@ -317,7 +437,7 @@ def pack(pics):
             x, y, row = pad, y + row + pad, 0
         spots[name] = (x, y, w, h)
         x, row = x + w + pad, max(row, h)
-    height = y + row + pad
+    height = (y + row + pad + 3) // 4 * 4   # (whole blocks, for the phone's compressed form)
     sheet = Image.new("RGBA", (width, height), (255, 255, 255, 0))
     for name, (x, y, w, h) in spots.items():
         sheet.paste(pics[name], (x, y))
