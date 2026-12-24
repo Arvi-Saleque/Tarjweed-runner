@@ -198,6 +198,11 @@ func _use() -> void:
 					print("TILE ", id, " ", i + 1, " ", box)
 				clear = clear and box.position.x > 334.0 and box.end.x < 592.0 and (letter == null or letter.get_theme_font_size("font_size") >= 30)
 			clear = clear and _node("Letters").get_child_count() > 0
+		var worst := 0.0
+		var road := _page.get("_map") as Node
+		for i in road.count():
+			worst = maxf(worst, maxf(road.covered(road.call("_stand", i)[0], i), road.covered(road.call("_stand", i)[1], i, true)))
+		_check("%s: no number hides the hero or Doel (at most %.0f%%)" % [id, worst * 100.0], worst < 0.08)
 		_check("%s: the letters of every mission are large and stay in their place" % id, clear)
 	await _open("letters", 0.6)
 	var map := _page.get("_map") as Node
@@ -234,6 +239,13 @@ func _use() -> void:
 	await _wait(0.8)
 	_check("the road ends at the last mission", map.sees(16) and not map.sees(3))
 	_check("only near sections stand", (map.get("_sections") as Dictionary).size() <= 8 and not (map.get("_sections") as Dictionary).has(-1))
+	var arrow := _node("WayBack") as Button
+	_check("far from the chosen mission an arrow shows the way back", arrow.visible and arrow.position.x < 200.0 and (arrow.get_node("Tag") as Label).text == "৪")
+	arrow.pressed.emit()
+	await _wait(1.0)
+	_check("the arrow goes back there, and is gone", map.sees(3) and not arrow.visible)
+	map.look_at_x(999.0)
+	await _wait(0.4)
 	await _finger(_middle(16))
 	_check("locked: it says what opens it", int(_page.get("_selected")) == 16 and _node("Hint").visible and (_node("Hint") as Label).text == "আগে অভিযান ১৬ শেষ করো" and _node("tab_off").visible)
 	_check("locked: the hero stays where he is", not map.is_walking() and absf(hero.position.x - map.node_point(3).x) < 1.6)

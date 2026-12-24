@@ -35,6 +35,7 @@ const DOEL_SIZE := 2.6
 const WALK := 3.4             # metres a second
 const LONGEST_WALK := 2.4     # seconds
 const TRACK_Z := -7.9
+const NODE_RADIUS := 0.80     # of a number on the road, metres (JourneyMap.MapNode)
 const TRAIN := "res://assets/premium/train/"
 
 ## What is different from World to World: the grass (dark, light), the water
@@ -67,7 +68,7 @@ var _speed: float = 0.0            # of a fling, metres a second
 var _reach: float = 30.0
 var _half: float = 11.0            # metres of road seen left and right of the eye
 var _glide: Tween
-var _walk: Array = []              # [from x, to x, seconds so far, seconds]
+var _walk: Array = []              # [from x, to x, seconds so far, seconds, beside the road at first]
 var _fly: Array = []               # Doel: [from, to, seconds so far, seconds]
 var _at: int = 0
 var _bored: float = 5.0
@@ -215,6 +216,19 @@ func fling(pixels_per_second: float) -> void:
 	_speed = clampf(-pixels_per_second * _half * 2.0 / stage.size.x, -34.0, 34.0)
 
 
+## Metres of road between the eye and the edge of the picture.
+func half_view() -> float:
+	return _half
+
+
+## The hero on the screen.
+func hero_rect() -> Rect2:
+	var foot := spot(hero.position)
+	var head := spot(hero.position + Vector3(0, 1.95, 0))
+	var wide := pixels(hero.position) * 0.42
+	return Rect2(foot.x - wide, head.y, wide * 2.0, foot.y - head.y)
+
+
 ## Is the mission's place well inside the picture?
 func sees(i: int) -> bool:
 	return absf(node_point(i).x - eye_x) < _half * 0.80
@@ -224,29 +238,79 @@ func sees(i: int) -> bool:
 # The hero and Doel
 # =============================================================================
 
-## On which side of the number they stand (never on a bridge).
-func _side(i: int) -> float:
-	var x := node_point(i).x
-	for bridge: Array in _data["bridges"]:
-		var gap := float(bridge[0]) - x
-		if gap > 0.0 and gap < 3.6:
-			return -1.0
-	return 1.0
+## Where they stand by mission i: on the side, and as far from the number, that
+## leaves both of them free of every number (seen by the eye that looks at i).
+func _stand(i: int) -> Array:
+	if _stands.has(i):
+		return _stands[i]
+	var best: Array = []
+	var least := INF
+	var foot := node_point(i)
+	for side: float in [1.0, -1.0]:
+		var x := foot.x + 1.36 * side
+		for bridge: Array in _data["bridges"]:
+			if absf(float(bridge[0]) - x) < 3.2 * BRIDGE + 0.2:
+				x = INF
+		if x == INF:
+			continue
+		for far: float in [0.0, 0.10, 0.20, 0.30]:
+			for near: float in [0.0, 0.5, 0.9]:
+				var h := way(x + far * side) + Vector3(0, 0, near)
+				for beside: Vector3 in [Vector3(0.66 * side, 0.02, 0.95), Vector3(0.35 * side, 0.02, 1.35), Vector3(-0.55 * side, 0.02, 1.55), Vector3(0.0, 0.02, 1.7)]:
+					var d := Vector3(h.x, 0.0, h.z) + beside
+					var cost := covered(h, i) * 3.0 + covered(d, i, true) * 2.0 + far * 0.02 + near * 0.02 + (0.004 if side < 0.0 else 0.0) + absf(beside.x - 0.66 * side) * 0.01
+					if cost < least:
+						least = cost
+						best = [h, d, side]
+	_stands[i] = best
+	return best
+
+
+var _stands: Dictionary = {}
+
+
+## How much of the hero (or Doel) at p the numbers hide while the eye looks at
+## mission i: 0 nothing .. 1 all.
+func covered(p: Vector3, i: int, bird: bool = false) -> float:
+	var eye := Vector3(_limit(node_point(i).x), EYE.y, EYE.z)
+	var look := Basis(Vector3.RIGHT, -TILT).transposed()
+	var see := func(q: Vector3) -> Vector2:
+		var v: Vector3 = look * (q - eye)
+		return Vector2(v.x, v.y) / -v.z
+	var tall := 0.56 if bird else 1.95
+	var half := 0.30 if bird else 0.42
+	var low: Vector2 = see.call(p)
+	var high: Vector2 = see.call(p + Vector3(0, tall, 0))
+	var wide: float = (see.call(p + Vector3(half, 0, 0)) as Vector2).x - low.x
+	var body := Rect2(low.x - wide, low.y, wide * 2.0, high.y - low.y)
+	var hidden := 0.0
+	for j in range(maxi(0, i - 2), mini(count(), i + 3)):
+		var foot := node_point(j)
+		var mid: Vector2 = see.call(foot + Vector3(0, 0.95, 0))
+		var r := NODE_RADIUS / (EYE.z - foot.z)
+		# The round button, and its plate of stars below.
+		for box in [Rect2(mid - Vector2(r, r) * 0.94, Vector2(r, r) * 1.88), Rect2(mid + Vector2(-0.86 * r, -1.45 * r), Vector2(1.72 * r, 0.55 * r))]:
+			hidden += body.intersection(box).get_area()
+	return minf(1.0, hidden / body.get_area())
 
 
 func _hero_x(i: int) -> float:
-	return node_point(i).x + 1.42 * _side(i)
+	return (_stand(i)[0] as Vector3).x
+
+
+func _side(i: int) -> float:
+	return _stand(i)[2]
 
 
 func _doel_place(i: int) -> Vector3:
-	return way(node_point(i).x + 2.15 * _side(i)) + Vector3(0, 0.02, 0.62)
+	return _stand(i)[1]
 
 
 func stand_at(i: int) -> void:
 	_at = i
 	_walk.clear()
 	_fly.clear()
-	hero.position = way(_hero_x(i))
+	hero.position = _stand(i)[0]
 	hero.rotation.y = -0.30 * _side(i)
 	doel.position = _doel_place(i)
 	doel.rotation.y = PI + 0.5 if _side(i) > 0.0 else -0.5
@@ -268,7 +332,7 @@ func walk_to(i: int) -> void:
 	var quick := absf(to - from) / seconds > WALK * 1.15
 	var steps: Array[String] = ["Run" if quick else "Walk"]
 	Stage3D.play_anim(hero, steps)
-	_walk = [from, to, 0.0, seconds]
+	_walk = [from, to, 0.0, seconds, hero.position.z - way(hero.position.x).z]
 	var start := doel.position
 	if far > WALK * LONGEST_WALK * 1.6:
 		start = way(from) + Vector3(0, 1.6, 0.4)
@@ -292,8 +356,10 @@ func _tick_friends(delta: float) -> void:
 		var u := clampf(float(_walk[2]) / float(_walk[3]), 0.0, 1.0)
 		var x := lerpf(_walk[0], _walk[1], u)
 		var ahead := signf(float(_walk[1]) - float(_walk[0]))
+		# From where he stood beside the road, along it, to his new place.
 		var p := way(x)
-		var to := way(x + 0.35 * ahead) - p
+		p.z += float(_walk[4]) * smoothstep(0.3, 0.0, u) + ((_stand(_at)[0] as Vector3).z - way(_walk[1]).z) * smoothstep(0.7, 1.0, u)
+		var to := way(x + 0.35 * ahead) - way(x)
 		hero.position = p
 		hero.rotation.y = lerp_angle(hero.rotation.y, atan2(to.x, to.z), minf(1.0, delta * 12.0))
 		if u >= 1.0:
@@ -559,7 +625,7 @@ func _folk(section: Node3D, mine: Callable) -> void:
 			life = Animals.new()
 			section.add_child(life)
 		if kind == "ducks":
-			StageLife.ducks(life, at + Vector3(0, 0.32, 0), 2.6, 0.7, 1 if _low else 3, 1.15)
+			StageLife.ducks(life, at, 2.6, 0.7, 1 if _low else 3, 1.15)
 			continue
 		if kind == "butterfly":
 			var flowers: Array = []

@@ -488,7 +488,7 @@ def pack(pics):
 
 if __name__ == "__main__":
     pics = {n: small(p) for n, p in P.items()}
-    for n in ("book", "map", "kite"):
+    for n in ("book", "map", "kite", "chest", "home", "field"):
         path = ROOT + "/tools/ui/icons/%s.png" % n
         if os.path.exists(path):
             pics["i_" + n] = Image.open(path).convert("RGBA").resize((round(124 * S),) * 2, Image.LANCZOS)

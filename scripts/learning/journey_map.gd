@@ -20,7 +20,6 @@ signal collection_requested
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
-const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const MapWorld = preload("res://scripts/learning/premium/map_world.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
@@ -58,6 +57,7 @@ var _current: int = -1        # the next mission (-1: the World is finished)
 var _selected: int = 0
 var _doel: Control            # Doel's words (the bird itself is in the 3D)
 var _close_button: Control
+var _way_back: Button
 var _left: Control
 var _right: Control
 var _low: Control
@@ -154,7 +154,7 @@ func _build() -> void:
 	_doel = Control.new()
 	_doel.set_script(DoelHelperScript)
 	_doel.set("show_bird", false)
-	_doel.set("bubble_offset", Vector2(-240, -330))
+	_doel.set("bubble_offset", Vector2(-240, -385))
 	_doel.set("bubble_width", 440.0)
 	_root.add_child(_doel)
 
@@ -184,6 +184,7 @@ func _build() -> void:
 	_close_button = close
 	_build_panel()
 	_build_doors()
+	_build_way_back()
 
 
 func _edge() -> Control:
@@ -251,23 +252,47 @@ func _build_panel() -> void:
 	KidUI.breathe(_go, 0.02, 2.2)
 
 
+## A small arrow at the edge where the chosen mission is, when the road was moved
+## away from it: back there with one tap.
+func _build_way_back() -> void:
+	_way_back = Kit.RoundButton.new().setup("green", 88.0, "s_arrow", 0.66)
+	_way_back.name = "WayBack"
+	(_way_back.get("mark") as Control).pivot_offset = Vector2.ONE * 88.0 * 0.33
+	_way_back.visible = false
+	_way_back.pressed.connect(func() -> void:
+		_finish_show()
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		_map.glide(_map.node_point(_selected).x, 0.7))
+	var tag := Kit.label("", 34)
+	tag.name = "Tag"
+	tag.position = Vector2(12, 78)
+	tag.size = Vector2(64, 40)
+	_way_back.add_child(Kit.patch("pill_cream", Vector2(100, 88), Vector2(-6, 58)))
+	_way_back.add_child(tag)
+	_root.add_child(_way_back)
+
+
+func _place_way_back() -> void:
+	var far: float = _map.node_point(_selected).x - _map.eye_x
+	var gone: bool = absf(far) > _map.half_view() + 0.4 and not _show_running()
+	if gone and not _way_back.visible:
+		(_way_back.get_node("Tag") as Label).text = KidUI.bn(_selected + 1)
+		KidUI.pop_in(_way_back)
+	_way_back.visible = gone
+	if gone:
+		(_way_back.get("mark") as Control).rotation = 0.0 if far > 0.0 else PI
+		_way_back.position = Vector2(1486.0 + spare_x() if far > 0.0 else 26.0 - spare_x(), 226)
+
+
 ## Four small doors at the bottom left, and Doel's revision when it is time.
 func _build_doors() -> void:
-	var doors := [["collection", "treasure", "আমার সংগ্রহ"], ["village", "my_village", "আমার গ্রাম"], ["stages", "map", "দৌড়ের মাঠ"], ["qaida", "story", "আমার কায়দা"]]
+	var doors := [["collection", "i_chest", "আমার সংগ্রহ"], ["village", "i_home", "আমার গ্রাম"], ["stages", "i_field", "দৌড়ের মাঠ"], ["qaida", "i_book", "আমার কায়দা"]]
 	for i in doors.size():
 		var info: Array = doors[i]
-		var door: Button = Kit.RoundButton.new().setup("cream", 78.0)
+		var door: Button = Kit.RoundButton.new().setup("cream", 98.0, str(info[1]), 0.80)
 		door.name = "Bottom_%s" % info[0]
 		door.tooltip_text = str(info[2])
-		door.position = Vector2(26.0 + 90.0 * float(i % 2), 706.0 + 90.0 * float(i / 2))
-		var icon := Control.new()
-		icon.set_script(MapIconScript)
-		icon.set("kind", str(info[1]))
-		icon.set("draw_badge", false)
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.position = Vector2(11, 9)
-		icon.size = Vector2(56, 56)
-		(door.get("face") as Control).add_child(icon)
+		door.position = Vector2(24.0 + 112.0 * float(i % 2), 668.0 + 110.0 * float(i / 2))
 		door.pressed.connect(_on_bottom.bind(str(info[0])))
 		_low_left.add_child(door)
 		if info[0] == "collection" and Rewards.has_new("collect"):
@@ -293,7 +318,7 @@ func _new_tag(door: Control) -> void:
 	var small := Control.new()
 	small.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	small.scale = Vector2.ONE * 0.62
-	small.position = Vector2(34, -10)
+	small.position = Vector2(46, -12)
 	door.add_child(small)
 	KidUI.add_new_tag(small, Vector2.ZERO)
 
@@ -314,8 +339,10 @@ func _fit() -> void:
 	_map.frame(size)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_place_nodes()
+	_place_way_back()
+	_step_aside(delta)
 
 
 func _place_nodes() -> void:
@@ -333,6 +360,15 @@ func _place_nodes() -> void:
 	_doel.call("set_home", bird)
 	# (Nobody talks from outside the picture.)
 	_doel.modulate.a = 1.0 if bird.x > -spare_x() and bird.x < 1600.0 + spare_x() else 0.0
+
+
+## A number the hero is walking behind turns to glass for that moment.
+func _step_aside(delta: float) -> void:
+	var walks: bool = _map.is_walking()
+	var body: Rect2 = _map.hero_rect() if walks else Rect2()
+	for node in _order:
+		var glass := walks and node.visible and body.intersects(Rect2(node.global_position + node.size * node.get_global_transform().get_scale() * 0.08, node.size * node.get_global_transform().get_scale() * 0.84))
+		node.modulate.a = move_toward(node.modulate.a, 0.30 if glass else 1.0, delta * 6.0)
 
 
 func spare_x() -> float:
@@ -709,7 +745,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Green with stars (done), gold and glowing (the next one), cream (open),
 ## grey stone with a lock (still closed). The road's finger presses it.
 class MapNode extends Button:
-	const D := 122.0
+	const D := 114.0
 	const LOOK := {"done": "disc_green", "current": "disc_gold", "open": "disc_cream", "locked": "disc_stone"}
 	var index: int = 0
 	var state: String = ""
