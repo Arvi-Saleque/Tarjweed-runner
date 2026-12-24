@@ -20,7 +20,7 @@ const MARKED: Array[String] = ["02_ba^fatha", "02_ba^kasra", "02_ba^damma", "03_
 ## screen -> mission (an intro) or pool (a game)
 const SCREENS := {"intro": 0, "intro_many": 3, "intro_joined": "w2_m01", "intro_marks": "w4_m01",
 	"dots": LETTERS, "puzzle": LETTERS, "teacher": LETTERS, "wrongjoin": LETTERS, "wrongmark": MARKED, "selfread": MARKED,
-	"fishing": LETTERS, "treasure": LETTERS, "train": LETTERS, "fishing_joined": ["02_ba@initial", "24_mim@initial", "23_lam@initial", "03_ta@initial"]}
+	"fishing": LETTERS, "treasure": LETTERS, "train": LETTERS, "balloon": LETTERS, "shop": LETTERS, "fishing_joined": ["02_ba@initial", "24_mim@initial", "23_lam@initial", "03_ta@initial"]}
 
 
 func _arg(name: String, fallback: String) -> String:

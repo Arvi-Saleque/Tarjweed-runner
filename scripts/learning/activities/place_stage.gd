@@ -148,6 +148,13 @@ func add_hero(pos: Vector3, turn: float, size: float, clip: String = "Idle") -> 
 	return hero
 
 
+## One thing of the village kit, without a sun shadow.
+func put(kind: String, at: Vector3, size: float = 1.0, turn: float = 0.0, parent: Node3D = null) -> Node3D:
+	var node := stage.call("add_village", kind, at, size, turn, parent) as MeshInstance3D
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
 ## Tufts and flowers: in front (z from..to) and at the back.
 func add_grass(count: int, front: Vector2, back: Vector2, wide: float = 9.0) -> void:
 	var rng := RandomNumberGenerator.new()

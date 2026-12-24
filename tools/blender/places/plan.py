@@ -16,11 +16,15 @@ def table(text, name):
     t = "\n".join(l.split("#")[0] for l in m.group(1).split("\n")); return ast.literal_eval(re.sub(r"\bVector2\(", "(", t).replace("true", "True").replace("false", "False"))
 
 
+FILES = {"myvillage": "scripts/learning/village/village_land.gd"}
+OUT = {"shop": "fair/T_Shop.png"}   # else <name>/T_Land.png
+
+
 def paint(name, n=1024):
     import numpy as np
     from PIL import Image, ImageFilter
     sys.path.insert(0, os.path.join(HERE, "..", "nature")); import paint as nature
-    text = open(os.path.join(ROOT, STAGES % name), encoding="utf-8").read(); places, paths, yards = (table(text, t) for t in ("PLACES", "PATHS", "YARDS"))
+    text = open(os.path.join(ROOT, FILES.get(name, STAGES % name)), encoding="utf-8").read(); places, paths, yards = (table(text, t) for t in ("PLACES", "PATHS", "YARDS"))
     X, Z, L = BOX; rag = (nature.fbm(n, 24, 3, 4) - .5) * .9 + (nature.fbm(n, 9, 5, 3) - .5) * .8; x, z = np.meshgrid(X + (np.arange(n) + .5) / n * L, Z + (np.arange(n) + .5) / n * L); S = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
     earth = np.zeros_like(x); light = np.ones_like(x)
     for p, w in paths:
@@ -31,8 +35,8 @@ def paint(name, n=1024):
     for one in places:   # the morning sun stands on the left behind the camera: shadows fall to the right and back
         px, pz, size, shade = one[2], one[3], one[4], one[6]
         if shade: w = shade * size; qx, qz = x - px - w * .38, z - pz + w * .22; light = np.minimum(light, .56 + .44 * S(w * .35, w * 1.15, np.hypot(qx * .86 + qz * .3, qz * 1.25) + rag * w * .22))
-    im = Image.fromarray((np.clip(np.stack([earth, earth * 0, light], 2), 0, 1) * 255).astype(np.uint8)); a = im.split(); Image.merge("RGB", (a[0], a[1], a[2].filter(ImageFilter.GaussianBlur(5)))).save(os.path.join(ROOT, "assets/premium/%s/T_Land.png" % name)); print("map", name, len(places), "things")
+    im = Image.fromarray((np.clip(np.stack([earth, earth * 0, light], 2), 0, 1) * 255).astype(np.uint8)); a = im.split(); Image.merge("RGB", (a[0], a[1], a[2].filter(ImageFilter.GaussianBlur(5)))).save(os.path.join(ROOT, "assets/premium", OUT.get(name, name + "/T_Land.png"))); print("map", name, len(places), "things")
 
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or [f[:-9] for f in sorted(os.listdir(os.path.join(ROOT, "scripts/learning/activities"))) if f.endswith("_stage.gd") and f not in ("pond_stage.gd", "place_stage.gd")]: paint(name)
+    for name in sys.argv[1:] or ["myvillage"] + [f[:-9] for f in sorted(os.listdir(os.path.join(ROOT, "scripts/learning/activities"))) if f.endswith("_stage.gd") and f not in ("pond_stage.gd", "place_stage.gd")]: paint(name)
