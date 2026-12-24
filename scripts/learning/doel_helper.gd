@@ -131,6 +131,13 @@ func perch_at(spot: Vector2, aim: Vector2 = Vector2.INF) -> void:
 	say("hint_point", "", 2.4)
 
 
+## Room for her words (they are as wide as this, or wrap).
+func set_bubble_width(wide: float) -> void:
+	bubble_width = wide
+	_bubble_label.custom_minimum_size = Vector2(wide, 0)
+	_bubble.reset_size()
+
+
 ## Small screens: Doel's words and the help button grow (see MiniGame).
 func set_text_boost(boost: float) -> void:
 	_bubble_label.add_theme_font_size_override("font_size", int(30.0 * boost))

@@ -833,6 +833,17 @@ func play_letter_sound(letter_id: String) -> bool:
 	return true
 
 
+## True while a letter's recording is heard (or waits for Doel to end).
+func is_letter_playing() -> bool:
+	return _voice_player != null and _voice_player.playing
+
+
+## Silence at once; a letter that was still waiting is forgotten too.
+func hush_letter() -> void:
+	_letter_ticket += 1
+	_stop_voice()
+
+
 ## A letter that waited for Doel: not played when a newer one came meanwhile.
 func _play_waiting_letter(letter_id: String, ticket: int) -> void:
 	if ticket == _letter_ticket:

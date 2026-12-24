@@ -16,6 +16,7 @@ signal closed
 signal run_requested(stage: int, level: int)
 signal village_requested
 signal next_requested
+signal home_requested      # ✕ (← and the phone's Back: closed, back to where it was begun)
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const StoryArt = preload("res://scripts/story/story_art.gd")
@@ -40,10 +41,10 @@ const ActivityArt = preload("res://scripts/learning/activities/activity_art.gd")
 const LearningCheckScript = preload("res://scripts/learning/activities/learning_check.gd")
 const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
-const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
 const MaktabStage = preload("res://scripts/learning/stage/maktab_stage.gd")
 const SoftUI = preload("res://scripts/ui/premium/soft_ui.gd")
-const LetterCardScript = preload("res://scripts/learning/premium/letter_card.gd")
+const LessonPage = preload("res://scripts/learning/premium/lesson_page.gd")
+const Kit = preload("res://scripts/ui/kit/kit.gd")
 const VillageWorldScript = preload("res://scripts/learning/village/village_world.gd")
 
 const ACTIVITIES := {
@@ -108,9 +109,8 @@ const STEP_NAMES := {"intro": "পরিচয়", "practice": "খেলা", 
 	"check": "নিজে নিজে", "celebrate": "উৎসব"}
 const SCENES := {"field": "paddy", "bridge": "village_calm", "market": "fair", "river": "ghat",
 	"tea": "tea", "hills": "tea", "forest": "forest", "fair": "fair"}
-const STEP_ICONS := {"intro": "story", "practice": "playhouse", "run": "map", "special": "flame", "check": "certificate", "celebrate": "treasure"}
-## Where Doel's words come from: her perch in the maktab, else her corner.
-const DOEL_SEAT := Vector2(115, 795)
+const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", "special": "i_flame", "check": "medal", "celebrate": "i_chest"}
+## Doel's corner (in the maktab her words come from where she sits).
 const DOEL_CORNER := Vector2(110, 800)
 const RUN_NEEDED := {"4-5": 5, "6-7": 6, "8-10": 7}
 
@@ -127,6 +127,10 @@ var _stars: int = 0
 var _classroom: Control
 var _way_in: Control        # takes the tap that skips the way into the maktab
 var _scene_back: Control
+var _lesson: Control        # the letters' page (LessonPage), while it shows
+var _goal: Control
+var _left: Control          # the buttons of the two edges (see _fit)
+var _right: Control
 
 
 ## The mission's place behind the cards: drawn plainly (no letters, no
@@ -227,34 +231,74 @@ func _ready() -> void:
 	add_child(back)
 	_scene_back = back
 	_root = KidUI.make_screen(self, Color(0.04, 0.1, 0.05, 0.12))
-	resized.connect(func() -> void: KidUI.fit_root(self, _root))
 	_build_frame()
+	resized.connect(_fit)
+	_fit()
 	_show_step(MissionSession.step if not MissionSession.step.is_empty() else "intro")
 	KidUI.open_screen(self, _root)
+
+
+## The board of 1600x900 in the middle; the round buttons go out to the edges.
+func _fit() -> void:
+	KidUI.fit_root(self, _root)
+	if _root.scale.x <= 0.0:
+		return
+	var spare := _root.position / _root.scale.x
+	_left.position = -spare
+	_right.position = Vector2(spare.x, -spare.y)
+	_root.get_node("Ribbon").position.y = 8.0 - spare.y
+	if _classroom and is_instance_valid(_classroom) and MaktabStage.of(_classroom) and _way_in == null:
+		MaktabStage.of(_classroom).call("settle")
 
 
 ## A game covers the lesson's own cards: they are not drawn meanwhile (the
 ## mission's place stays, still, at the edges of a wide phone).
 func _process(_delta: float) -> void:
+	if _classroom and is_instance_valid(_classroom):
+		_place_doel()
 	var covered := _activity != null and is_instance_valid(_activity) and _activity.is_inside_tree()
 	_root.visible = not covered
 	_scene_back.set_process(not covered)
 
 
+## Doel sits on the carpet; her words stand over her, at the free wall.
+func _place_doel() -> void:
+	var room := MaktabStage.of(_classroom)
+	if room == null or _root.scale.x <= 0.0:
+		return
+	var at: Vector2 = (room.call("doel_spot") - _root.position) / _root.scale.x
+	_doel.call("set_home", at)
+	_doel.set("bubble_offset", Vector2(22.0 - _root.position.x / _root.scale.x, 222.0) - at)
+
+
 func _build_frame() -> void:
-	var title := str(mission.get("title", ""))
-	var index := Curriculum.mission_index(str(mission.get("id", "")))
-	if index >= 0:
-		title = "%s. %s" % [KidUI.bn(index + 1), title]
-	var ribbon := KidUI.make_ribbon(title, 760, KidUI.COL_RIBBON, 40)
-	ribbon.position = Vector2(420, 14)
+	_left = Control.new()
+	_right = Control.new()
+	var ribbon := Kit.ribbon(str(mission.get("title", "")), 760, 54)
+	ribbon.name = "Ribbon"
+	var title := ribbon.get_node("Title") as Label
+	title.position.y = 1.0
+	var big := 54
+	while big > 28 and Kit.font().get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 570.0:
+		big -= 2
+	title.add_theme_font_size_override("font_size", big)
+	ribbon.position = Vector2(420, 8)
 	_root.add_child(ribbon)
-	var close := KidUI.make_close_button(80.0)
-	close.position = Vector2(1490, 24)
-	close.pressed.connect(_close)
-	_root.add_child(close)
+	for edge: Control in [_left, _right]:
+		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(edge)
+	var back: Button = Kit.RoundButton.new().setup("cream", 100.0, "s_leave", 0.72)
+	back.name = "Back"
+	back.position = Vector2(22, 18)
+	back.pressed.connect(_close)
+	_left.add_child(back)
+	var close: Button = Kit.RoundButton.new().setup("red", 100.0, "s_cross", 0.72)
+	close.name = "Close"
+	close.position = Vector2(1478, 18)
+	close.pressed.connect(_go_home)
+	_right.add_child(close)
 	_dots = HBoxContainer.new()
-	_dots.position = Vector2(470, 118)
+	_dots.position = Vector2(470, 122)
 	_dots.add_theme_constant_override("separation", 14)
 	_root.add_child(_dots)
 	_content = Control.new()
@@ -277,9 +321,9 @@ func _update_dots(current: String) -> void:
 		var step := _steps[i]
 		var here := step == current
 		var dot := StepDot.new()
-		dot.kind = str(STEP_ICONS.get(step, "story"))
+		dot.kind = str(STEP_ICONS.get(step, "i_book"))
 		dot.state = "here" if here else ("done" if reached else "later")
-		dot.custom_minimum_size = Vector2(64, 64) if here else Vector2(46, 46)
+		dot.custom_minimum_size = Vector2(76, 76) if here else Vector2(58, 58)
 		dot.tooltip_text = str(STEP_NAMES.get(step, step))
 		_dots.add_child(dot)
 		if here:
@@ -288,34 +332,27 @@ func _update_dots(current: String) -> void:
 
 
 class StepDot extends Control:
-	const MapIconRef = preload("res://scripts/ui/map_icon.gd")
-	const D = preload("res://scripts/ui/premium/soft_draw.gd")
+	const KitRef = preload("res://scripts/ui/kit/kit.gd")
 	var kind: String = "story"
 	var state: String = "later"
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var icon := Control.new()
-		icon.set_script(MapIconRef)
-		icon.set("kind", kind)
-		icon.set("draw_badge", false)
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var s := custom_minimum_size.x
-		icon.position = Vector2(s * 0.2, s * 0.18)
-		icon.size = Vector2(s * 0.6, s * 0.6)
-		icon.modulate = Color(1, 1, 1, 0.55) if state == "later" else Color.WHITE
+		var box := custom_minimum_size
+		var art := box * 176.0 / 148.0
+		add_child(KitRef.pic({"here": "disc_green", "done": "disc_gold"}.get(state, "disc_cream"), art, (box - art) * 0.5))
+		var icon := KitRef.pic(kind, box * 0.66, box * 0.17)
+		icon.name = "Icon"
 		add_child(icon)
-	func _draw() -> void:
-		var c := custom_minimum_size * 0.5
-		var r := c.x
-		draw_circle(c + Vector2(0, 3), r, Color(0, 0, 0, 0.14), true, -1.0, true)
-		draw_circle(c, r, Color.WHITE, true, -1.0, true)
-		var color := Color("2FA35A") if state == "here" else (Color("F2B84B") if state == "done" else Color("D9D3C2"))
-		D.glossy_disc(self, c, r * 0.86, color)
+		if state == "later":
+			modulate = Color(1, 1, 1, 0.86)
 
 
 func _clear() -> void:
 	_close_classroom()
+	if _goal and is_instance_valid(_goal):
+		_goal.queue_free()
+	_goal = null
 	for child in _content.get_children():
 		child.queue_free()
 	_doel.call("go_home")
@@ -363,130 +400,74 @@ func _letters_new() -> Array[String]:
 
 func _show_intro() -> void:
 	var id := str(mission.get("id", ""))
+	var world := Curriculum.world_of(mission)
+	var joined := world == Curriculum.WORLD_JOINED
 	var story_line := "journey_revision" if bool(mission.get("revision", false)) else "%s_intro" % id
 	var shown := _letters_new()
 	var is_new := not shown.is_empty()
 	if not is_new:
-		var review := Curriculum.mission_letters(mission)
-		for letter_id in review:
-			if shown.size() >= 7:
+		for letter_id in Curriculum.mission_letters(mission):
+			if shown.size() >= (9 if joined else 7):
 				break
 			shown.append(letter_id)
-	var joined := Curriculum.world_of(mission) == Curriculum.WORLD_JOINED
-	if joined:
-		_open_classroom()
-		var panel := PanelContainer.new()
-		panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(1, 0.98, 0.91, 0.94), KidUI.COL_PANEL_LINE, 5, 40, 20))
-		panel.position = Vector2(330, 200)
-		panel.size = Vector2(940, 470)
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_content.add_child(panel)
-		var box := VBoxContainer.new()
-		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		box.add_theme_constant_override("separation", 14)
-		panel.add_child(box)
-		_walk_in(func() -> void:
-			_doel.call("say", story_line, "", 4.5)
-			_show_forms_intro(box, shown, is_new))
-		return
-	# Premium intro: the maktab in 3D behind, the new letters as thick
-	# paper cards in front of its board. Few words: Doel speaks, the cards
-	# show and sound the letters, and the round ▶ goes on.
 	_open_classroom()
-	var count := shown.size()
-	var gap := 40.0 if is_new else 18.0
-	var card_w := minf(300.0 if is_new else 150.0, (1240.0 - gap * float(maxi(0, count - 1))) / float(maxi(1, count)))
-	var card_h := card_w * 1.18
-	var total := card_w * float(count) + gap * float(count - 1)
-	# Right to left, as the Qaida reads: the first letter stands on the right.
-	var x0 := 800.0 + total * 0.5 - card_w
-	var top := 250.0 if is_new else 300.0
-	var tiles: Array[Control] = []
-	var arrive_all: Array[Callable] = []
-	var rims: Array[Color] = [Color("2FA35A"), Color("3B8FD9"), Color("E8892B"), Color("B05FC8"), Color("E8506A"), Color("2EAFA0"), Color("D9A21E")]
-	for i in count:
-		var letter_id := shown[i]
-		var glyphs := str(ListenManager.get_letter(letter_id).get("letter", ""))
-		var button := Button.new()
-		button.flat = true
-		button.focus_mode = Control.FOCUS_NONE
-		button.name = "Letter_%s" % letter_id
-		for style_name in ["normal", "hover", "pressed", "focus"]:
-			button.add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
-		button.position = Vector2(x0 - (card_w + gap) * float(i), top)
-		button.size = Vector2(card_w, card_h)
-		button.pivot_offset = button.size * 0.5
-		var card := Control.new()
-		card.set_script(LetterCardScript)
-		card.name = "Card"
-		card.set("glyph", glyphs)
-		card.set("rim", rims[i % rims.size()])
-		card.set("font_size", int(card_w * (0.6 if glyphs.length() <= 2 else 0.42)))
-		card.size = button.size
-		button.add_child(card)
-		card.call("fit_font")
-		button.pressed.connect(_present_letter.bind(letter_id, button))
-		_content.add_child(button)
-		# The name, small, on a soft pill under the card (for the grown-up
-		# reading along; the child hears it from Doel).
-		var name_pill := PanelContainer.new()
-		name_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var pill_style := KidUI.make_style(Color(1, 1, 1, 0.88), Color(0, 0, 0, 0), 0, 22, 6)
-		pill_style.content_margin_left = 18
-		pill_style.content_margin_right = 18
-		name_pill.add_theme_stylebox_override("panel", pill_style)
-		name_pill.add_child(KidUI.make_label(str(ListenManager.get_letter(letter_id).get("bangla", "")), 28 if is_new else 20, Color("1E3A2A")))
-		_content.add_child(name_pill)
-		var under := button.position + Vector2(card_w * 0.5, card_h + 14)
-		name_pill.position = under - Vector2(60, 0)
-		name_pill.resized.connect(func() -> void: name_pill.position.x = under.x - name_pill.size.x * 0.5)
-		# Cards arrive one by one, like they are put on the table.
-		button.modulate.a = 0.0
-		button.scale = Vector2(0.8, 0.8)
-		arrive_all.append(func() -> void:
-			var arrive := button.create_tween().set_parallel(true)
-			arrive.tween_property(button, "modulate:a", 1.0, 0.3).set_delay(0.25 + 0.18 * float(i))
-			arrive.tween_property(button, "scale", Vector2.ONE, 0.45).set_delay(0.25 + 0.18 * float(i)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
-		tiles.append(button)
-	# The village story: what this mission will build at home (a picture
-	# and a few words, small, at the bottom left).
-	if not bool(mission.get("revision", false)) and not Journey.is_passed(id):
-		var world := Curriculum.world_of(mission)
-		var step := VillageStory.step_for(int(Journey.done_count(world)) + 1, world)
-		if not step.is_empty():
-			var story := KidUI.make_label("এবার গ্রামে আসবে: %s" % str(step[2]), 24, Color("1E3A2A"))
-			story.name = "StoryGoal"
-			var story_pill := PanelContainer.new()
-			story_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var story_style := KidUI.make_style(Color(1, 0.97, 0.86, 0.92), Color("F2B84B"), 3, 24, 8)
-			story_style.content_margin_left = 20
-			story_style.content_margin_right = 20
-			story_pill.add_theme_stylebox_override("panel", story_style)
-			story_pill.add_child(story)
-			story_pill.position = Vector2(1080, 820)
-			_content.add_child(story_pill)
-			story_pill.resized.connect(func() -> void: story_pill.position.x = 1560.0 - story_pill.size.x)
-	var go: Button = SoftUI.PlayOrb.new()
-	go.name = "Go"
-	go.size = Vector2(170, 170)
-	go.position = Vector2(715, 712)
-	go.pressed.connect(_next_step)
-	_content.add_child(go)
+	var room := MaktabStage.of(_classroom)
+	var page: Control = LessonPage.new().setup(shown, _doel, room)
+	page.connect("go", _next_step)
+	_content.add_child(page)
+	_lesson = page
+	_doel.set("avoid_source", func() -> Array[Rect2]:
+		var out: Array[Rect2] = [Rect2(400, 740, 800, 140)]
+		for card: Control in page.get("cards"):
+			out.append(Rect2(card.position, card.size))
+		return out)
+	_add_story_goal(id, world)
 	# New letters introduce themselves one after the other (after Doel's
 	# tour of a mission's steps, the very first time).
 	var begin := func() -> void:
 		if not is_inside_tree() or MissionSession.step != "intro":
 			return
 		_doel.call("say", story_line, "", 4.5)
-		if is_new:
-			_start_auto_present(shown, tiles)
+		if joined:
+			_doel.call("say_next", "intro_forms" if is_new else "intro_review", "", 4.0)
+		if not is_new:
+			return
+		if not Journey.is_done(id):
+			if world == Curriculum.WORLD_MUQ:
+				_doel.call("say_next", "intro_mq", "", 4.0)
+			elif world == Curriculum.WORLD_LETTERS:
+				_doel.call("say_next", "intro_new_letters", "", 4.0)
+		page.call("introduce")
+	var tiles: Array[Control] = page.get("cards")
 	_walk_in(func() -> void:
-		for arrive: Callable in arrive_all:
-			arrive.call()
+		page.call("arrive")
 		if Tutorial.due("mission"):
-			_start_mission_tour.call_deferred(tiles, go, begin)
+			_start_mission_tour.call_deferred(tiles, page.get("go_button"), begin)
 		else:
 			begin.call())
+
+
+## The village story: what this mission will build at home (small, at the top right).
+func _add_story_goal(id: String, world: String) -> void:
+	if bool(mission.get("revision", false)) or Journey.is_passed(id):
+		return
+	var step := VillageStory.step_for(int(Journey.done_count(world)) + 1, world)
+	if step.is_empty():
+		return
+	var pill := PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := KidUI.make_style(Kit.CREAM, Kit.GOLD, 3, 24, 8)
+	style.content_margin_left = 20
+	style.content_margin_right = 20
+	pill.add_theme_stylebox_override("panel", style)
+	var story := Kit.label("এবার গ্রামে আসবে:\n%s" % str(step[2]), 24)
+	story.name = "StoryGoal"
+	story.add_theme_constant_override("line_spacing", -8)
+	pill.add_child(story)
+	_right.add_child(pill)
+	_goal = pill
+	pill.reset_size()
+	pill.position = Vector2(1578.0 - pill.size.x, 142)
 
 
 ## Doel's first-mission tour: the six steps on the trail at the top, the
@@ -520,14 +501,16 @@ func _open_classroom() -> void:
 	_classroom.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_classroom)
 	move_child(_classroom, 1)
-	StagePresets.build(_classroom, "maktab")
+	MaktabStage.build(_classroom, true)
+	_classroom.call("join_still")
 	var room := MaktabStage.of(_classroom)
 	room.call("settle")
 	if _doel:
 		# One Doel on the screen: she sits in the class, on her own perch.
 		room.call("seat_doel", _doel)
 		_doel.set("show_bird", false)
-		_doel.call("set_home", DOEL_SEAT)
+		_doel.call("set_bubble_width", 270.0)
+		_place_doel()
 	if _scene_back:
 		_scene_back.visible = false
 
@@ -564,172 +547,15 @@ func _close_classroom() -> void:
 	if _doel and _classroom and is_instance_valid(_classroom) and MaktabStage.of(_classroom):
 		_doel.set("show_bird", true)
 		_doel.call("set_home", DOEL_CORNER)
+		_doel.set("bubble_offset", Vector2(64, -64))
+		_doel.call("set_bubble_width", 380.0)
+		_doel.set("avoid_source", Callable())
+		_lesson = null
 	if _classroom and is_instance_valid(_classroom):
 		_classroom.queue_free()
 	_classroom = null
 	if _scene_back:
 		_scene_back.visible = true
-
-
-## World 2: each new shape grows out of its plain letter (the plain letter
-## slides over and turns into its start, middle or end shape), with a
-## little bar that shows where in a word it sits. Tap to see it again.
-func _show_forms_intro(box: VBoxContainer, shown: Array[String], is_new: bool) -> void:
-	_doel.call("say_next", "intro_forms" if is_new else "intro_review", "", 4.0)
-	box.add_child(KidUI.make_label("নতুন রূপ" if is_new else "আগের রূপগুলো", 38, KidUI.COL_DARK_GREEN))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14 if is_new else 8)
-	box.add_child(row)
-	var count := mini(shown.size(), 8 if is_new else 9)
-	var tile_w := clampf(860.0 / float(maxi(1, count)) - 14.0, 92.0, 210.0)
-	var tiles: Array[Control] = []
-	for i in count:
-		var item_id := shown[i]
-		var morph := MorphTile.new()
-		morph.item_id = item_id
-		morph.custom_minimum_size = Vector2(tile_w, tile_w * 1.25)
-		morph.name = "Letter_%s" % item_id.replace("@", "_")
-		morph.delay = 0.6 + 0.5 * float(i)
-		morph.gui_input.connect(func(event: InputEvent) -> void:
-			if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-				morph.call("replay")
-				_present_letter(item_id, morph))
-		row.add_child(morph)
-		tiles.append(morph)
-	box.add_child(KidUI.make_label("রূপটা ছুঁয়ে দাও, আবার দেখবে আর শুনবে", 24, KidUI.COL_SOFT))
-	if not bool(mission.get("revision", false)) and not Journey.is_passed(str(mission.get("id", ""))):
-		var step := VillageStory.step_for(int(Journey.done_count(Curriculum.WORLD_JOINED)) + 1, Curriculum.WORLD_JOINED)
-		if not step.is_empty():
-			var story := KidUI.make_label("গ্রামের গল্প: এবার তৈরি হবে %s" % str(step[2]), 28, KidUI.COL_FUN)
-			story.name = "StoryGoal"
-			box.add_child(story)
-	var go := KidUI.make_glossy_button("▶ চলো খেলি", 40, Vector2(340, 100), KidUI.COL_BUTTON)
-	go.name = "Go"
-	go.position = Vector2(630, 720)
-	go.pressed.connect(_next_step)
-	_content.add_child(go)
-	KidUI.breathe(go, 0.04, 1.8)
-	if is_new:
-		_start_auto_present(shown, tiles)
-
-
-## A plain letter turning into one of its shapes, and where it sits.
-class MorphTile extends Control:
-	const KidUIRef = preload("res://scripts/ui/kid_ui.gd")
-	var item_id: String = ""
-	var delay: float = 0.6
-	var t: float = 0.0
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_STOP
-	func replay() -> void:
-		t = 0.0
-		delay = 0.2
-	func _process(d: float) -> void:
-		t += d
-		queue_redraw()
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		var box := StyleBoxFlat.new()
-		box.bg_color = Color("FFFDF4")
-		box.border_color = KidUIRef.COL_PANEL_LINE
-		box.set_border_width_all(4)
-		box.border_width_bottom = 8
-		box.set_corner_radius_all(int(size.x * 0.18))
-		draw_style_box(box, r)
-		var entry: Dictionary = ListenManager.get_letter(item_id)
-		var plain := str(ListenManager.get_letter(ListenManager.base_id(item_id)).get("letter", ""))
-		var shaped := str(entry.get("letter", plain))
-		var f := clampf((t - delay) / 0.9, 0.0, 1.0)
-		f = f * f * (3.0 - 2.0 * f)
-		var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
-		var c := Vector2(size.x * 0.5, size.y * 0.42)
-		var big := size.x * 0.52
-		# The plain letter fades and shrinks away while the shape grows in.
-		if f < 1.0:
-			_glyph(font, plain, c, big, Color(0.12, 0.32, 0.16, 1.0 - f))
-		if f > 0.0:
-			_glyph(font, shaped, c, big, Color(0.12, 0.32, 0.16, f))
-		# Where it sits: a word bar read right to left, its place lit.
-		var form := ListenManager.form_of(item_id)
-		var slot := {"initial": 0, "medial": 1, "final": 2}.get(form, -1) as int
-		var bar_y := size.y * 0.80
-		for k in 3:
-			var x := size.x * (0.78 - 0.28 * float(k))
-			var lit := k == slot and f > 0.5
-			draw_rect(Rect2(x - size.x * 0.11, bar_y, size.x * 0.22, 10), Color("E3A41E") if lit else Color(0.6, 0.55, 0.45, 0.45))
-		var label := "%s · %s" % [str(entry.get("bangla", "")), str(entry.get("form_bn", ""))]
-		var bn: Font = UITheme.font_bangla if UITheme.font_bangla else ThemeDB.fallback_font
-		var fs := int(clampf(size.x * 0.13, 16.0, 26.0))
-		var w := bn.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(bn, Vector2((size.x - w) * 0.5, size.y - 12.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, KidUIRef.COL_INK)
-	func _glyph(font: Font, text: String, c: Vector2, s: float, color: Color) -> void:
-		var fs := int(s)
-		var ts := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		if ts.x > size.x * 0.84:
-			fs = int(float(fs) * size.x * 0.84 / ts.x)
-			ts = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		draw_string(font, c + Vector2(-ts.x * 0.5, font.get_ascent(fs) - ts.y * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
-
-
-## New letters introduce themselves one after the other, each after
-## Doel's last line has ended (recorded lines never cut each other off).
-func _start_auto_present(shown: Array[String], tiles: Array[Control]) -> void:
-	var world := Curriculum.world_of(mission)
-	var first_time := not Journey.is_done(str(mission.get("id", "")))
-	if first_time and world == Curriculum.WORLD_MUQ:
-		_doel.call("say_next", "intro_mq", "", 4.0)
-	elif first_time and world == Curriculum.WORLD_LETTERS:
-		_doel.call("say_next", "intro_new_letters", "", 4.0)
-	var refs: Array = []
-	for tile in tiles:
-		refs.append(weakref(tile))
-	var delay := 4.8 if not AgePreset.short_intro() else 2.0
-	get_tree().create_timer(delay).timeout.connect(_auto_present.bind(shown, refs, 0))
-
-
-func _auto_present(shown: Array[String], refs: Array, index: int) -> void:
-	if index >= refs.size() or index >= shown.size() or not is_inside_tree():
-		return
-	if MissionSession.step != "intro" or _activity != null:
-		return
-	# Doel is still speaking (the story line, or the line before): wait.
-	if bool(_doel.call("is_busy")):
-		get_tree().create_timer(0.3).timeout.connect(_auto_present.bind(shown, refs, index))
-		return
-	var tile := (refs[index] as WeakRef).get_ref() as Control
-	if tile and tile.is_inside_tree():
-		_present_letter(shown[index], tile)
-	get_tree().create_timer(3.4).timeout.connect(_auto_present.bind(shown, refs, index + 1))
-
-
-func _present_letter(letter_id: String, tile: Control) -> void:
-	var form := ListenManager.form_of(letter_id)
-	match ListenManager.item_kind(letter_id):
-		"harakat":
-			_doel.call("say", "mark_%s" % ListenManager.mark_of(letter_id), "", 2.4)
-		"muqattaat":
-			_doel.call("say", "intro_mq_tap", "", 2.4)
-		"word":
-			_doel.call("say", "intro_word_tap", "", 2.4)
-		_:
-			_doel.call("say", "letter_%s" % ListenManager.base_id(letter_id) if form == "isolated" else "form_%s" % form, "", 2.4)
-	var card := tile.get_node_or_null("Card")
-	if card:
-		card.call("present")
-	else:
-		var pulse := create_tween()
-		pulse.tween_property(tile, "scale", Vector2(1.12, 1.12), 0.18)
-		pulse.tween_property(tile, "scale", Vector2.ONE, 0.25)
-	# The Arabic sound comes after Doel's Bangla line (or at once, when the
-	# line has no recording yet and only shows as text).
-	var wait := 1.2 if VoiceLines.has_audio("letter_%s" % ListenManager.base_id(letter_id)) else 0.25
-	get_tree().create_timer(wait).timeout.connect(_play_letter_later.bind(letter_id))
-
-
-func _play_letter_later(letter_id: String) -> void:
-	if is_inside_tree():
-		ListenManager.play_letter_sound(letter_id)
 
 
 # =============================================================================
@@ -748,8 +574,8 @@ func _show_activity_card(step: String) -> void:
 func _make_step_card(icon_kind: String, title: String, line: String) -> Control:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(1, 0.98, 0.91, 0.95), KidUI.COL_PANEL_LINE, 5, 40, 24))
-	panel.position = Vector2(460, 175)
-	panel.custom_minimum_size = Vector2(680, 530)
+	panel.position = Vector2(460, 204)
+	panel.custom_minimum_size = Vector2(680, 510)
 	_content.add_child(panel)
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -818,8 +644,8 @@ func _show_run_card() -> void:
 		_doel.call("say", "run_%s" % kind, "", 4.0)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(1, 0.98, 0.91, 0.95), KidUI.COL_PANEL_LINE, 5, 40, 22))
-	panel.position = Vector2(250, 170)
-	panel.custom_minimum_size = Vector2(1100, 540)
+	panel.position = Vector2(250, 204)
+	panel.custom_minimum_size = Vector2(1100, 510)
 	_content.add_child(panel)
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1289,9 +1115,15 @@ func _finish_session() -> void:
 	MissionSession.clear()
 
 
+func _go_home() -> void:
+	home_requested.emit()
+	_close()
+
+
 func _close() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	VoiceLines.stop()
+	ListenManager.hush_letter()
 	if MissionSession.step == "celebrate":
 		_finish_session()
 	else:

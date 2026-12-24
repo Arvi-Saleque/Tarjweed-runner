@@ -7,6 +7,11 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## P3 scene 05, the maktab lesson (art/p3-lesson)
+
+No outside files. The hall is the one of P2-B.1 (its furniture is credited there), set and lit anew for lessons
+(`tools/blender/maktab/room.py -- lesson`); the imam's gesture is our own (`tools/blender/people/maktab_moves.py`).
+
 ## P3 scene 04, the mission maps (art/p3-map)
 
 No outside files. The ground and the water of the seven maps are our own (`tools/blender/nature/map_plan.py`, `map_land.py`);
