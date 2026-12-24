@@ -23,6 +23,7 @@ const ParentGateScript = preload("res://scripts/ui/parent_gate.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
 const CoachOverlayScript = preload("res://scripts/ui/coach_overlay.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
+const LessonCard = preload("res://scripts/learning/premium/lesson_card.gd")
 
 const KEY := "my_qaida"
 const PAGE := Rect2(40, 110, 1230, 770)
@@ -272,6 +273,16 @@ func _show_lesson(num: int) -> void:
 		note_label.custom_minimum_size = Vector2(_scroll.size.x - 40.0, 0)
 		_rows_box.add_child(note_label)
 	var rows := QaidaBook.rows_of(num)
+	# Every cell is as tall as the lesson's tallest letter with its marks: a mark
+	# below a letter would otherwise lie under the next row.
+	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
+	var ink := Rect2()
+	for row: Dictionary in rows:
+		for cell: Dictionary in row["cells"]:
+			var one := LessonCard.ink_of(font, str(cell["text"]), 100)
+			ink = one if ink.size == Vector2.ZERO else ink.merge(one)
+	var top := 9.0 - ink.position.y * font_size / 100.0
+	var tall := maxf(font_size + 30.0, ink.size.y * font_size / 100.0 + 18.0)
 	var k := 0
 	for r in rows.size():
 		var row: Dictionary = rows[r]
@@ -285,12 +296,12 @@ func _show_lesson(num: int) -> void:
 		var cell_data: Array = row["cells"]
 		# Right to left: the first cell sits at the right end, next to the
 		# row's speaker.
-		var speaker := KidUI.make_button("▶", 24, Vector2(58, font_size + 30), KidUI.COL_BUTTON)
+		var speaker := KidUI.make_button("▶", 24, Vector2(58, tall), KidUI.COL_BUTTON)
 		speaker.name = "PlayRow"
 		speaker.pressed.connect(_play_row.bind(r))
 		for c in range(cell_data.size() - 1, -1, -1):
 			var cell: Dictionary = cell_data[c]
-			var button := _make_cell(str(cell["text"]), font_size, CELL_COLORS[k % CELL_COLORS.size()] if colour else Color("111111"), bool(cell.get("ready", false)))
+			var button := _make_cell(str(cell["text"]), font_size, CELL_COLORS[k % CELL_COLORS.size()] if colour else Color("111111"), bool(cell.get("ready", false)), tall, top)
 			button.name = "Cell_%d" % c
 			button.pressed.connect(_play_cell.bind(r, c))
 			line.add_child(button)
@@ -309,23 +320,26 @@ func _show_lesson(num: int) -> void:
 		_scroll_to_row.call_deferred(int(last.get("row", 0)))
 
 
-func _make_cell(text: String, font_size: int, color: Color, ready: bool) -> Button:
+## top: where the text's line begins, so that all letters of a row stand on one line.
+func _make_cell(text: String, font_size: int, color: Color, ready: bool, tall: float, top: float) -> Button:
 	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
 	var width := maxf(float(font_size) * 1.3, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 36.0)
-	var button := KidUI.make_button("", 10, Vector2(width, font_size + 30), Color("FFF8E6"))
+	var button := KidUI.make_button("", 10, Vector2(width, tall), Color("FFF8E6"))
 	for state in ["normal", "hover", "pressed"]:
 		button.add_theme_stylebox_override(state, KidUI.make_style(Color("FFF8E6") if state != "hover" else Color("FFF0C8"), Color("D8C29A"), 2, 14, 4))
 	var label := Label.new()
 	label.text = text
 	label.text_direction = Control.TEXT_DIRECTION_RTL
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.name = "Text"
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if UITheme.font_arabic:
 		label.add_theme_font_override("font", UITheme.font_arabic)
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color if ready or QaidaBook.preview_enabled() else color)
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.offset_top = top
 	button.add_child(label)
 	if not ready:
 		# A small dot: this cell's recording is not in the game yet.

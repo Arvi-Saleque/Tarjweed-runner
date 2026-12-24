@@ -127,6 +127,7 @@ func _cards() -> void:
 		var order := true
 		var whole := true
 		var free := true
+		var named := true
 		var small := 999.0
 		for entry in Curriculum.missions_of(world):
 			await _open(str(entry["id"]), "intro", 0.0)
@@ -149,6 +150,11 @@ func _cards() -> void:
 				ink.position += room.position
 				whole = whole and Rect2(Vector2(4, 4), card.size - Vector2(8, 8)).encloses(ink) and ink.size.y > 8.0
 				small = minf(small, maxf(ink.size.x, ink.size.y))
+				var said := card.get("_name") as Label
+				var print_size := said.get_theme_font_size("font_size")
+				if not said.visible or ink.end.y > said.position.y + 10.0 or print_size < (13 if ListenManager.item_kind(str(want[i])) == "word" else 18):
+					named = false
+					print("NAME ", entry["id"], " ", i, " ", said.text, " size ", print_size, " ink to ", ink.end.y, " name from ", said.position.y)
 				var speaker := card.get("speaker") as Control
 				var touch := ink.intersection(Rect2(speaker.position, speaker.size).grow(-2.0)).get_area()
 				if touch > 0.0:
@@ -162,6 +168,7 @@ func _cards() -> void:
 		_check("%s: from right to left, row by row" % world, order)
 		_check("%s: the whole letter with its marks is on the card, off the speaker" % world, whole)
 		_check("%s: no card lies over another, the steps or the buttons" % world, free)
+		_check("%s: every card has its Bangla name, readable and clear of the letter" % world, named)
 		_check("%s: the smallest letter is large enough (%d)" % [world, int(small)], small > 48.0)
 
 
@@ -210,6 +217,9 @@ func _sound() -> void:
 		_check("%s: আবার শুনি plays every card once, from the first" % id, _heard == Array(want, TYPE_STRING, "", null) and lit == Array(range(want.size()), TYPE_INT, "", null))
 	_check("never two voices at the same time", _both == 0)
 	_ears = false
+	# The old limiter raised everything by some 6 dB and let it clip.
+	var guard := AudioServer.get_bus_effect(0, 0) as AudioEffectHardLimiter
+	_check("the mix is held under -1 dB and not made louder", guard != null and AudioServer.is_bus_effect_enabled(0, 0) and guard.ceiling_db <= -1.0 and guard.pre_gain_db <= 0.0)
 
 
 func _taps() -> void:

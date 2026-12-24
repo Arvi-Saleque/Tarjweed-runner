@@ -169,8 +169,9 @@ func _fill() -> void:
 	stage.call("set_mood", "morning")
 	# The shadows are in the light map already; the sun only gives the faces their shape.
 	stage.sun.shadow_enabled = false
-	stage.sun.look_at_from_position(Vector3.ZERO, Vector3(0.8, -0.75, -0.35))
-	stage.sun.light_energy *= 0.80
+	# (In a lesson it comes from the front: the imam and the child turn to the cards, away from the window.)
+	stage.sun.look_at_from_position(Vector3.ZERO, Vector3(-0.15, -0.55, -0.80) if _lesson else Vector3(0.8, -0.75, -0.35))
+	stage.sun.light_energy *= 1.25 if _lesson else 0.80
 	stage.env.ambient_light_color = Color(0.86, 0.82, 0.76)
 	stage.env.ambient_light_energy = 0.92
 	stage.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR   # the light map has its own shoulder

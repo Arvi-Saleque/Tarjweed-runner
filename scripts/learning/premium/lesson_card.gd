@@ -64,13 +64,14 @@ func setup(id: String, box: Vector2) -> Button:
 	var entry: Dictionary = ListenManager.get_letter(id)
 	var joined := ListenManager.form_of(id) != "isolated" and id.contains("@")
 	var round_wide := clampf(box.x * 0.25, 50.0, 82.0)
-	var name_high := clampf(box.y * 0.11, 26.0, 44.0)
+	# (On the small cards of a full table the name takes a larger share, or nobody could read it.)
+	var name_high := maxf(clampf(box.y * 0.11, 26.0, 44.0), minf(box.y * 0.17, 38.0))
 	# A whole word is as wide as the card: it starts under the speaker.
 	var wordy := ListenManager.item_kind(id) in ["word", "muqattaat"]
 	if wordy:
 		round_wide = clampf(box.x * 0.19, 44.0, 64.0)
-		name_high = clampf(box.y * 0.17, 32.0, 50.0)
-	var from := round_wide * (0.95 if wordy else 0.55)
+		name_high = maxf(clampf(box.y * 0.17, 32.0, 50.0), minf(box.y * 0.30, 62.0))
+	var from := round_wide * (0.35 if wordy else 0.55)
 	_room = Rect2(box.x * 0.07, from, box.x * 0.86, box.y - from - name_high - (34.0 if joined else 14.0))
 	_corner = Rect2(box.x - round_wide - box.x * 0.05, box.x * 0.05, round_wide, round_wide)
 	_clip = Control.new()
@@ -106,14 +107,14 @@ func setup(id: String, box: Vector2) -> Button:
 		# small lines. On a small card only the word itself.
 		var small := int(name_high * 0.42)
 		var lines := 1
-		while small >= 15:
+		while small >= 13:
 			lines = ceili(Kit.font().get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x * 1.12 / (box.x - 22.0))
-			if (float(lines) * 1.22 + 0.45) * float(small) <= name_high + 2.0 and (lines == 1 or small <= 17):
+			if (float(lines) * 1.22 + 0.45) * float(small) <= name_high + 2.0:
 				break
 			small -= 1
-		_name.visible = small >= 15
+		_name.visible = small >= 13
 		_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_name.add_theme_font_size_override("font_size", maxi(15, small))
+		_name.add_theme_font_size_override("font_size", maxi(13, small))
 		_name.add_theme_constant_override("line_spacing", -int(small * 0.42))
 		_name.set_deferred("size", Vector2(box.x - 16.0, name_high))
 		if lines > 1:

@@ -51,6 +51,7 @@ func _ready() -> void:
 	add_child(_bubble)
 	_bubble_label = KidUI.make_label("", 30, KidUI.COL_INK)
 	_bubble_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tighten(30)
 	_bubble_label.custom_minimum_size = Vector2(bubble_width, 0)
 	_bubble.add_child(_bubble_label)
 	_help = KidUI.make_button("দেখিয়ে দাও?", 26, Vector2(210, 70), Color("E8892B"))
@@ -138,9 +139,15 @@ func set_bubble_width(wide: float) -> void:
 	_bubble.reset_size()
 
 
+## The Bangla font's own lines stand far apart: two lines of a sentence belong together.
+func _tighten(font_size: int) -> void:
+	_bubble_label.add_theme_constant_override("line_spacing", -int(font_size * 0.55))
+
+
 ## Small screens: Doel's words and the help button grow (see MiniGame).
 func set_text_boost(boost: float) -> void:
 	_bubble_label.add_theme_font_size_override("font_size", int(30.0 * boost))
+	_tighten(int(30.0 * boost))
 	_bubble_label.custom_minimum_size = Vector2(bubble_width * minf(boost, 1.25), 0)
 	_help.add_theme_font_size_override("font_size", int(26.0 * boost))
 	_help.custom_minimum_size = Vector2(210, 70) * minf(boost, 1.25)
