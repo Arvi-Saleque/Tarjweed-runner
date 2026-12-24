@@ -179,6 +179,30 @@ func _back() -> void:
 	(_hub.get_node("ExitPopup").find_child("Stay", true, false) as Button).pressed.emit()
 	await _wait(0.4)
 	_check("খেলতে থাকি stays", not _hub.has_node("ExitPopup"))
+	# In a run Back pauses, and Back again goes on; never out of the game.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	GameManager.current_mode = "listen"
+	GameManager.current_listen_stage = 1
+	GameManager.current_listen_level = 1
+	var game: Node = (load("res://scenes/game.tscn") as PackedScene).instantiate()
+	add_child(game)
+	# The new-letters card holds the run at first: put it away.
+	for i in 3:
+		await _wait(0.8)
+		for card in game.find_children("*", "Control", true, false):
+			if card.has_signal("finished"):
+				card.emit_signal("finished")
+				card.queue_free()
+		if GameManager.is_playing():
+			get_tree().paused = false
+	await _wait(1.0)
+	_back_key()
+	await _wait(0.4)
+	_check("Back pauses a run", GameManager.current_state == GameManager.GameState.PAUSED and get_tree().paused)
+	_back_key()
+	await _wait(0.6)
+	_check("Back again goes on with the run", GameManager.is_playing())
+	game.queue_free()
 
 
 func _check(what: String, ok: bool) -> void:
