@@ -4,7 +4,7 @@ from kit import *
 from buildings import bush, pot_plant, awning, goods, bananas, posts, lamp, crescent, jar, alpona
 
 ALL = ["bridge_bamboo", "bridge_wood", "dock", "ghat", "fence", "gate", "swing_frame", "swing_seat", "slide", "seesaw", "ferris_stand", "ferris_wheel",
-       "fair_tent", "stall", "stall_b", "stall_c", "pinwheel_pot", "pinwheel", "nouka", "sail_boat", "cave_hill", "rocks_a", "rocks_b", "haystack", "well", "track", "bunting", "jetty", "sanko", "market_boat", "moon_boat", "beach_umbrella"]
+       "fair_tent", "stall", "stall_b", "stall_c", "pinwheel_pot", "pinwheel", "nouka", "sail_boat", "cave_hill", "rocks_a", "rocks_b", "haystack", "well", "track", "bunting", "jetty", "sanko", "market_boat", "moon_boat", "beach_umbrella", "fishing_macha", "lift_net", "fish_trap", "fish_basket", "perch_post"]
 BU = um("bamboo", 0.16)
 
 
@@ -374,3 +374,60 @@ def beach_umbrella():
         x = s * .72; m.box((x, -.45, .34), (.56, 1.25, .06), "wood", WOOD, along='y'); m.box((x, -.45, .40), (.50, 1.20, .07), "white", BLUE if s < 0 else RED, .02); m.box((x, .38, .66), (.50, .08, .78), "white", BLUE if s < 0 else RED, .02, tilt=(-.55, 0))
         for y in (-.95, .05): [m.pole((x + e * .24, y, 0), (x + e * .24, y, .34), .025, tint=WOOD_D, n=5) for e in (-1, 1)]
     return m
+
+
+# =====================================================================
+# Round the fishing pond
+# =====================================================================
+
+def fishing_macha():
+    """A bamboo platform to fish from, half over the water, under a little thatched roof. Its front looks to -y."""
+    m = Model("fishing_macha"); hw, hd, z = 1.15, 1.25, .62; n = 13
+    for x in (-hw, hw):
+        for y in (-hd, 0, hd): bam(m, (x, y, -1.2), (x, y, 2.35 if y else z), .062); tie(m, (x, y, z - .06), .092)
+        bam(m, (x, -hd - .12, z - .08), (x, hd + .12, z - .08), .055, mul(BAMBOO, .9)); bam(m, (x, -hd - .15, 2.18), (x, hd + .15, 2.18), .045); bam(m, (x, -hd, z - .55), (x, hd, z - .15), .035, mul(BAMBOO, .85))
+        bam(m, (x, -hd * .2, z + .62), (x, hd, z + .62), .038)
+    for y in (-hd, hd): bam(m, (-hw - .1, y, 2.24), (hw + .1, y, 2.24), .045)
+    for i in range(n): y = -hd - .10 + (2 * hd + .20) * (i + .5) / n; bam(m, (-hw - .14, y, z), (hw + .14, y, z), .085, mul((.98, .82, .52), .90 + .05 * ((i * 5) % 3)), 6)
+    m.gable(0, 0, 2 * hw + .9, 2 * hd + .8, 2.18, 3.05, "thatch", THATCH, .10, .04, 4, .09)
+    for k in range(5): y = hd + .25 + .26 * k; m.box((0, y, z - .10 - .10 * k), (.95, .15, .06), "bamboo", mul(BAMBOO, .95), 0, along='x', u_m=BU)   # a gangway to the bank
+    for x in (-.42, .42): bam(m, (x, hd, z - .06), (x, hd + 1.5, z - .62), .045, mul(BAMBOO, .85))
+    m.lathe((-.62, .70, z + .08), [(.16, 0), (.21, .10), (.19, .24), (.13, .30)], 9, "bamboo", (.86, .66, .38)); lamp(m, .95, -1.05, 2.12, 1.05); return m
+
+
+def lift_net():
+    """The lift net of the rivers (bhesal): two long bamboos swing a net over the water, a man's weight lifts it. It reaches out to -y."""
+    m = Model("lift_net"); foot = (0, .3, .25)
+    for s in (-1, 1): bam(m, (0, .5, .15), (s * 2.0, -4.3, 2.05), .055); bam(m, (s * .85, .9, -.2), (0, .1, 1.75), .060); bam(m, (s * .55, 1.9, -.1), (0, .1, 1.70), .045)
+    bam(m, (0, 2.3, 1.0), (0, -.2, 1.62), .05); tie(m, (0, .1, 1.68), .11); bam(m, (-2.0, -4.3, 2.05), (2.0, -4.3, 2.05), .040); bam(m, (-1.05, -2.0, 1.12), (1.05, -2.0, 1.12), .040)
+    line = (.93, .95, .90); g = 8; P = lambda u, v: ((-1 + 2 * u) * (1.00 + .95 * v), -1.95 - 2.30 * v, 1.12 + .93 * v - 1.55 * math.sin(math.pi * u) ** .8 * math.sin(math.pi * v) ** .8)
+    for i in range(g + 1):
+        for j in range(g):
+            for a, b in ((P(i / g, j / g), P(i / g, (j + 1) / g)), (P(j / g, i / g), P((j + 1) / g, i / g))): m.pole(a, b, .011, strip="white", tint=line, n=3, caps=False)
+    return m
+
+
+def fish_trap():
+    """A polo: the bell of split bamboo that is set over a fish in shallow water."""
+    m = Model("fish_trap"); ring = lambda z, r, w=.022: m.lathe((0, 0, z), [(r + w, 0), (r + w, .035), (r - w, .035), (r - w, 0)], 14, "bamboo", (.72, .50, .26)); prof = [(.46, 0), (.45, .14), (.40, .32), (.29, .50), (.17, .62), (.13, .74)]
+    for i in range(18):
+        t = 2 * math.pi * i / 18; q = [(math.cos(t) * r, math.sin(t) * r, z) for r, z in prof]
+        for a, b in zip(q, q[1:]): m.pole(a, b, .014, strip="bamboo", tint=mul(BAMBOO, .92 + .08 * (i % 2)), n=4, caps=False, u_m=BU)
+    for z, r in ((0, .46), (.16, .445), (.34, .39), (.50, .29), (.70, .14)): ring(z, r)
+    return m
+
+
+def fish_basket():
+    """A khalui, the round-bellied basket for the catch, two silver tails looking out."""
+    m = Model("fish_basket"); m.lathe((0, 0, 0), [(.20, 0), (.30, .10), (.33, .24), (.27, .38), (.19, .47), (.22, .54), (.17, .54), (.0, .44)], 14, "bamboo", [(.80, .58, .32), (.88, .66, .38), (.80, .58, .32), (.90, .68, .40), (.74, .52, .28), (.66, .44, .24), (.40, .28, .18), (.30, .22, .16)], u_rep=3)
+    for a, b in (((-.21, 0, .50), (0, 0, .82)), ((0, 0, .82), (.21, 0, .50))): m.pole(a, b, .018, strip="white", tint=(.62, .40, .22), n=5)
+    for x, r in ((-.05, .4), (.07, -.5)):
+        m.push((x, .02, .50), r)
+        for s in (-1, 1): m.face([(0, .008, 0), (s * .13, .008, .19), (s * .03, .008, .12)][::s], [(0, .5)] * 3, "white", (.72, .84, .90)); m.face([(0, -.008, 0), (s * .13, -.008, .19), (s * .03, -.008, .12)][::-s], [(0, .5)] * 3, "white", (.80, .90, .94))
+        m.pop()
+    return m
+
+
+def perch_post():
+    """Doel's own seat: a thick bamboo with a short bar tied across it, 1.28 high."""
+    m = Model("perch_post"); bam(m, (0, 0, -.5), (0, 0, 1.18), .085, n=10); m.lathe((0, 0, 1.14), [(.10, 0), (.115, .03), (.10, .07), (0, .08)], 10, "bamboo", mul(BAMBOO, .85)); bam(m, (-.42, 0, 1.20), (.42, 0, 1.20), .050, mul(BAMBOO, 1.0)); tie(m, (0, 0, 1.13), .115, (.76, .28, .22)); tie(m, (0, 0, .62), .098); bam(m, (.02, 0, .30), (.30, .10, -.20), .035, mul(BAMBOO, .8)); return m

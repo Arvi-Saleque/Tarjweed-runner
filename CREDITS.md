@@ -7,6 +7,26 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## Added in the P2-B.2 fishing batch (art/p2b2-fishing)
+
+The fish, lotus and dragonfly of the pond (`assets/premium/fishing/`) are built in Blender
+from these downloaded models, all changed (rounder, new eyes, new colours, fewer or more
+triangles). CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+Each license was read on the model's own page on 2026-12-24.
+
+| Model | Maker | Source | License | Used for |
+|---|---|---|---|---|
+| "Goldfish" | Poly by Google | https://poly.pizza/m/3GPUntjwqCa | CC-BY 3.0 | rui, katla |
+| "Piranha" | Poly by Google | https://poly.pizza/m/c307K4BlGr2 | CC-BY 3.0 | tilapia |
+| "Trout" | Poly by Google | https://poly.pizza/m/2W2sKWYvk8k | CC-BY 3.0 | shing |
+| "Fish" | Quaternius | https://poly.pizza/m/XWl86YFtpF | CC0 1.0 | koi |
+| "Lotus" | Nadja Haldimann | https://poly.pizza/m/bunaVqCTDSZ | CC-BY 3.0 | lotus |
+| "Red Dragonfly" | AssetQuest | https://poly.pizza/m/UIxtFAD1ve | CC0 1.0 | dragonflies |
+
+Rod, float, land, water and the bamboo things (platform, lift net, fish trap, basket, perch)
+are our own (`tools/blender/fishing`, `tools/blender/village/props.py`); the boat is the
+P2-A dingi. The splash sounds are made by `tools/audio/pond_sounds.py`, not recorded.
+
 ## Added in the P2-B.1 maktab batch (art/p2b1-maktab)
 
 The maktab's room (`assets/premium/maktab/`) is built in Blender with this project's
@@ -26,7 +46,7 @@ models are also named in the game (Settings > ছবি).
 | "Potted Plant" | CreativeTrio | https://poly.pizza/m/GJ3Bm5FDE4 | CC0 1.0 | plants |
 | "Clay Jug" | reyshapes | https://poly.pizza/m/FfvhIuFaLu | CC0 1.0 | water jug |
 | "Ceiling fan" | Poly by Google | https://poly.pizza/m/evjKlG1pgr- | CC-BY 3.0 | ceiling fans |
-| "Book Stack" | Danni Bittman | https://poly.pizza/m/1WggoIFq8tx | CC-BY 3.0 | Doel's seat, books on a chest |
+| "Book Stack" | Danni Bittman | https://poly.pizza/m/1WggoIFq8tx | CC-BY 3.0 | books on a chest |
 
 The Islamic patterns in `T_Maktab.png` (star and cross, arches, coloured glass, carving)
 are drawn by `tools/blender/maktab/atlas.py`, its wood, plaster and book strips come from

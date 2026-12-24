@@ -24,10 +24,11 @@ wait for the owner's review.
   village (homes, mango, bananas, palms) lies outside.
 - **The class:** the imam teaches with his hands; four pupils read with a finger on the line, say it aloud, look up and nod.
   The child's **own hero** sits in front in the chosen clothes and colour, reads and turns a page.
-- **Doel** sits on her own pile of books and speaks from there. When it is quiet she flies to the window or to the hero's book.
+- **Doel** sits on her own wooden perch, never on a book, and speaks from there. When it is quiet she flies to the window or to the carpet beside the hero.
   Only one Doel is ever on the screen.
 - **The way in:** the camera comes from the hero's open book back to the whole class (2.8 s the first time, 1.3 s after that).
   A tap skips it. During the lesson the camera stands still.
+- **The carpet steps back** while a child answers: its pattern is about half as strong behind the games' buttons.
 - **No writing** in the patterns and books: no made-up Arabic. The only letters are the lesson's own cards.
 
 Where it shows: the start of every mission (World 2's start used to have a flat drawing behind it) and the games

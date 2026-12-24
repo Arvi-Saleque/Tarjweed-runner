@@ -238,7 +238,7 @@ def room():
         if n not in ("imam",): px, py, _, _ = SEATS[n]; cushion(m, px, py, .035, 1.22, a, {"l": TEAL, "r": CORAL, "h": GOLD}[n[0]], WHITE, .10)
     for side in SIDES:
         for x in loops(side)[:2 if side == "left" else 9]: curtains(m, side, x)
-    m.prop("1WggoIFq8tx", (-6.55, -1.2, .05), .74, .5, pretty)   # Doel's seat
+    perch(m, -6.55, -1.2, .05)   # Doel's place: never on a book
     # brass lanterns between the beams
     for x in (-4.15, 4.15): lantern(m, x, BACK - .75, H - 1.25, 1.0)
     return m
@@ -255,6 +255,12 @@ def cushion(m, x, y, z, wide, rot, tint, edge, high=.15):
     """A round seat with a piped edge."""
     m.push((x, y, z), rot, 1)
     m.lathe((0, 0, 0), [(wide * .47, 0), (wide * .52, high * .30), (wide * .52, high * .62), (wide * .46, high * .92), (wide * .25, high), (0, high * 1.02)], 18, "white", [mul(tint, .8), edge, tint, mix(tint, (1, 1, 1), .10), mix(tint, (1, 1, 1), .16), tint]); m.pop()
+
+
+def perch(m, x, y, z):
+    """A turned wooden stand with a round bar on top, .74 high."""
+    m.lathe((x, y, z), [(.34, 0), (.36, .04), (.33, .09), (.14, .13), (.07, .20), (.055, .34), (.085, .40), (.055, .46), (.050, .64), (.09, .68), (.07, .72), (0, .73)], 14, "wood", OAK); m.pole((x - .42, y - .10, z + .70), (x + .42, y + .10, z + .70), .055, tint=WALNUT, n=9)
+    for t in (-1, 1): m.lathe((x + .43 * t, y + .10 * t, z + .615), [(0, 0), (.06, .025), (.085, .085), (.06, .145), (0, .17)], 9, "white", GOLD)
 
 
 def lantern(m, x, y, z, s):

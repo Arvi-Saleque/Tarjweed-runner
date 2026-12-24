@@ -1,7 +1,7 @@
 extends RefCounted
 ## StageLife - who is at work behind the little learning games (StagePresets):
 ## passengers at the station, keepers in the market (the class in the maktab: see
-## MaktabStage), a family at the fair. All in the background or at the edges,
+## MaktabStage, the people at the pond: PondStage), a family at the fair. All in the background or at the edges,
 ## busy with small quiet things, never between the child and an answer; nobody
 ## walks through the middle of the picture. Low has about half of them.
 
@@ -52,14 +52,6 @@ const FOLK := {
 		["visitor_man", Vector3(10.6, 0, -6.3), "stay", {"face": 150, "clips": ["look", "talk", "idle"]}, true],
 		["visitor_child", Vector3(11.4, 0, -6.2), "stay", {"face": 120, "clips": ["look", "wave"]}, false],
 	],
-	"pond": [
-		["fisherman", Vector3(3.4, 0, -5.5), "stay", {"face": -15, "clips": ["cast", "cast", "look"]}, true],
-		["fisherman", Vector3(-3.4, 0, -5.7), "stay", {"face": 25, "clips": ["look", "cast", "cast"]}, false],
-		["elder", Vector3(-7.8, 0, -4.4), "stay", {"face": 50, "clips": ["sit", "sit_talk", "sit"]}, true],
-		["visitor_child", Vector3(-7.0, 0, -4.9), "stay", {"face": 40, "clips": ["look", "wave", "look"]}, false],
-		["mother", Vector3(-5.2, 0, -9.4), "stay", {"face": 20, "clips": ["fold", "fold", "look"]}, false],
-		["egret", Vector3(6.6, 0, -4.4), "perch", {"size": 1.3, "spots": [Vector3(6.6, 0, -4.4), Vector3(1.0, 0, -5.4), Vector3(9.0, 0, 1.6)], "rest": [8.0, 16.0], "glides": 0.6, "beat": 0.6, "pace": 2.6, "clips": ["eat", "idle", "eat"]}, true],
-	],
 	"valley": [
 		["farmer", Vector3(-7.6, 0, -6.4), "stay", {"face": 40, "clips": ["harvest", "harvest", "look"]}, true],
 		["cow", Vector3(10.6, 0, -9.4), "roam", {"round": 0.7, "hungry": 0.9, "clips": ["look"], "face": -60}, true],
@@ -107,9 +99,6 @@ static func build(stage: Control, kind: String) -> Node3D:
 	match kind:
 		"riverbank":
 			ducks(life, Vector3(-8.0, 0.03, -2.2), 3.4, 0.9, 1 if low else 3)
-		"pond":
-			ducks(life, Vector3(-5.3, 0.04, -2.9), 1.3, 0.7, 1 if low else 3)
-			life.add("fish", Vector3(5.6, 0.0, -3.2), "leap", {"size": 1.1, "high": 0.9, "every": [8.0, 16.0], "wait": 5.0, "spots": [[Vector3(4.6, 0, -3.6), Vector3(6.0, 0, -2.9)], [Vector3(-2.2, 0, -4.0), Vector3(-0.8, 0, -4.1)]]})
 		"valley":
 			ducks(life, Vector3(0.0, 0.03, -7.0), 1.2, 2.0, 1 if low else 2)
 		"sky":
