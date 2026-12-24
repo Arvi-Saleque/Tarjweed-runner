@@ -597,8 +597,8 @@ func _update_invincibility(delta: float) -> void:
 		return
 	_invincible_timer -= delta
 
-	# Flash effect: toggle model visibility
-	if player_model:
+	# Flash effect: toggle model visibility (not for the children: a soft bump only wobbles)
+	if player_model and not GameManager.is_adventure_world():
 		player_model.visible = int(_invincible_timer * 10.0) % 2 == 0
 
 	if _invincible_timer <= 0.0:
@@ -832,6 +832,22 @@ func _setup_runner_fx() -> void:
 		_runner_shadow_material.no_depth_test = false
 		shadow_mesh.material = _runner_shadow_material
 		_runner_shadow.mesh = shadow_mesh
+		if not GameManager.is_cyberprank_theme():
+			# A soft round shadow that fades out at its edge.
+			var fade := Gradient.new()
+			fade.set_color(0, Color(1, 1, 1, 1))
+			fade.set_color(1, Color(1, 1, 1, 0))
+			fade.add_point(0.35, Color(1, 1, 1, 0.8))
+			var round_dot := GradientTexture2D.new()
+			round_dot.gradient = fade
+			round_dot.fill = GradientTexture2D.FILL_RADIAL
+			round_dot.fill_from = Vector2(0.5, 0.5)
+			round_dot.fill_to = Vector2(1.0, 0.5)
+			var flat := PlaneMesh.new()
+			flat.size = Vector2(1.3, 1.3)
+			_runner_shadow_material.albedo_texture = round_dot
+			flat.material = _runner_shadow_material
+			_runner_shadow.mesh = flat
 		_runner_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_runner_shadow)
 
@@ -920,7 +936,7 @@ func _update_runner_shadow() -> void:
 	var shadow_scale: float = lerpf(1.0, 0.62, height_ratio)
 	_runner_shadow.scale = Vector3(shadow_scale, 1.0, shadow_scale)
 	if _runner_shadow_material:
-		var base_alpha: float = 0.34 if GameManager.is_cyberprank_theme() else 0.22
+		var base_alpha: float = 0.34 if GameManager.is_cyberprank_theme() else 0.42
 		_runner_shadow_material.albedo_color.a = lerpf(base_alpha, 0.07, height_ratio)
 
 

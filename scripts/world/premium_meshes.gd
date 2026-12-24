@@ -44,6 +44,7 @@ const MODELS: Array[String] = [
 	"race_flag", "ghat_board", "veranda", "hero_stand", "hero_stand_gold", "big_pot", "mora",
 	"isle_1", "isle_2", "isle_3", "isle_4", "isle_5", "isle_6", "isle_7",
 	"isle_rim_1", "isle_rim_2", "isle_rim_3", "isle_rim_4", "isle_rim_5", "isle_rim_6", "isle_rim_7",
+	"letter_gate", "letter_gate_water", "letter_gate_sky", "letter_badge", "star_coin", "road_bridge", "bump_hay", "bump_pots", "bump_basket", "bump_branch", "bump_puddle", "bump_log", "bump_float",
 	"library", "lighthouse", "tea_mound", "tea_fall", "windmill", "windmill_sails",
 ]
 ## Houses that take turns, so a village does not repeat one house.

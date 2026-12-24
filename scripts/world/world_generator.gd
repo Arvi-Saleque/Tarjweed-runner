@@ -9,7 +9,7 @@ const CoinVFXScript = preload("res://scripts/vfx/coin_vfx.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const CoinBatchScript = preload("res://scripts/collectibles/coin_batch.gd")
-const CoinScript = preload("res://scripts/collectibles/coin.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const WorldBatchScript = preload("res://scripts/world/world_batch.gd")
 const RunLifeScript = preload("res://scripts/world/run_life.gd")
 const ShaderWarmupScript = preload("res://scripts/vfx/shader_warmup.gd")
@@ -287,11 +287,9 @@ func _warm_up_runtime_resources() -> void:
 ## The one list every coin on the road is drawn from.
 func get_coin_batch() -> MultiMeshInstance3D:
 	if _coin_batch == null and coin_scenes.has("gold"):
-		var pieces: Array = WorldBatchScript._pieces_of(coin_scenes["gold"])
-		if pieces.size() == 1:
-			_coin_batch = CoinBatchScript.new()
-			_coin_batch.call("setup", pieces[0][0], pieces[0][1], CoinScript.coin_material("gold"))
-			_chunk_container.add_child(_coin_batch)
+		_coin_batch = CoinBatchScript.new()
+		_coin_batch.call("setup", PremiumMeshes.get_mesh("star_coin"), Transform3D.IDENTITY, PremiumMeshes.get_material())
+		_chunk_container.add_child(_coin_batch)
 	return _coin_batch
 
 

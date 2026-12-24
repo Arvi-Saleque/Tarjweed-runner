@@ -62,7 +62,7 @@ var _look: Vector2 = Vector2.ZERO
 func _ready() -> void:
 	add_to_group("camera_rig")
 	# Adventure modes: a vehicle wants the camera a little higher and back.
-	if AdventureMode.is_vehicle():
+	if GameManager.is_adventure_world():
 		offset = AdventureMode.camera_offset()
 		look_ahead = AdventureMode.camera_look()
 	if AdventureMode.is_plane():

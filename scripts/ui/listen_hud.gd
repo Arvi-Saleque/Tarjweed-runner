@@ -1,8 +1,10 @@
 extends Control
 ## ListenHUD — HUD for the "Listen & Pick" letter stage.
-## - Top: speaker button (plays the letter again), short prompt, level progress
-## - Bottom: three big letter cards matching the three lanes (tap = go there)
-## - After a miss: a big card with the right letter, "এটা ছিল ..." (that was ...)
+## - Top: a cream pill with the task; tapped, it says the letter again. Beads
+##   under it: the right answers so far. Top left (hud.gd): the stars.
+## - The three letters hang large over their gates (tap one = go there): far
+##   away they float above the bows, near they lie on the gates' medallions
+## - After a miss: the right letter, big, "এটা ছিল ..." (that was ...)
 ## - Level-complete panel: big stars, small reward chips (fireflies, new
 ##   album pictures, the nest), one big "▶ পরের লেভেল" and small "আবার খেলি"
 ##   and "⌂ বাড়ি"
@@ -26,7 +28,13 @@ const COL_QUIET := Color("B9B2A4")
 const COL_BUTTON := Color("2D7A3D")
 const COL_BUTTON_HOVER := Color("37904A")
 const LANE_COLORS: Array[Color] = [Color("2F80ED"), Color("F2994A"), Color("9B51E0")]
-const CARD_SIZE := Vector2(232, 212)
+const CARD_SIZE := Vector2(190, 190)
+## The letters are never drawn smaller than this, however far the gates are.
+const CARD_FAR := 148.0
+const GameFrame = preload("res://scripts/learning/premium/game_frame.gd")
+const Kit = preload("res://scripts/ui/kit/kit.gd")
+const LessonCard = preload("res://scripts/learning/premium/lesson_card.gd")
+const ListenGate = preload("res://scripts/world/listen_gate.gd")
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 const LevelIntroScript = preload("res://scripts/ui/level_intro.gd")
 const StorySceneScript = preload("res://scripts/ui/story_scene.gd")
@@ -66,17 +74,15 @@ const MAGIC_PER_LEVEL := 2
 ## Example letters on the forms stage's "খাতায় লেখো" card.
 const COPYBOOK_FORM_LETTERS: Array[String] = ["02_ba", "05_jim", "18_ain"]
 
-var _prompt_label: Label
 var _name_label: Label
-var _progress_label: Label
 var _speaker_btn: Button
-var _progress_pips: HBoxContainer
-var _cards_row: HBoxContainer
+var rounds_total: int = 0          # for the beads under the pill
+var _right: int = 0
+var _cards_row: Control
 var _cards: Array[Button] = []
 var _card_labels: Array[Label] = []
-var _card_styles: Array[StyleBoxFlat] = []
 var _feedback_label: Label
-var _hint_panel: PanelContainer
+var _hint_panel: Control
 var _hint_letter: Label
 var _hint_name: Label
 var _hint_tween: Tween
@@ -91,20 +97,20 @@ var _magic: Control
 var _magic_streak: int = 0
 var _magic_count: int = 0
 var _last_letter_id: String = ""
-var _jar: PanelContainer
+var _told: Tween                   # runs while a caught letter is shown
+var _jar: Control
 var _jar_count: Label
 var _jar_icon: Control
 var _banner: Label
 var _banner_tween: Tween
-var _jump_btn: Button
+var _jump_btn: Control
 var _juice: Node
 ## First letter run: a golden arrow shows the right card if the child has
 ## not moved there after a moment (see ListenManager.is_tutorial()).
 const TUTORIAL_HINT_DELAY: float = 1.6
 var _tutorial_lane: int = -1
 var _tutorial_wait: float = 0.0
-var _tutorial_arrow: Label
-var _tutorial_tween: Tween
+var _tutorial_arrow: Control
 
 
 ## The little glowing bug drawn on the firefly jar.
@@ -275,6 +281,7 @@ func _process(delta: float) -> void:
 	if lane_value == null:
 		return
 	var lane: int = int(lane_value)
+	_place_cards()
 	if lane != _shown_lane:
 		_shown_lane = lane
 		_refresh_card_styles()
@@ -290,43 +297,33 @@ func _update_tutorial_hint(delta: float, lane: int) -> void:
 		_tutorial_lane = -1
 		return
 	if _tutorial_arrow != null and _tutorial_arrow.visible:
+		_hold_hand()
 		return
 	_tutorial_wait += delta
 	if _tutorial_wait < TUTORIAL_HINT_DELAY or _tutorial_lane >= _cards.size():
 		return
 	if _tutorial_arrow == null:
-		_tutorial_arrow = Label.new()
-		_tutorial_arrow.text = "▼"
-		_tutorial_arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_tutorial_arrow.add_theme_font_size_override("font_size", 40)
-		_tutorial_arrow.add_theme_color_override("font_color", Color("FFD54A"))
-		_tutorial_arrow.add_theme_color_override("font_outline_color", Color("6B3E12"))
-		_tutorial_arrow.add_theme_constant_override("outline_size", 12)
+		# A hand (no words to read) points up at the letter to go for.
+		_tutorial_arrow = Control.new()
 		_tutorial_arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_tutorial_arrow.size = Vector2(200, 110)
 		add_child(_tutorial_arrow)
-		# A hand (no words to read) points down at the card to go for.
 		var hand := DownHand.new()
 		hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hand.position = Vector2(100, 40)
+		hand.rotation = PI
 		_tutorial_arrow.add_child(hand)
 		VoiceLinesScript.play("tut_run_hand")
-	var card := _cards[_tutorial_lane]
-	var rect := card.get_global_rect()
-	var base := Vector2(rect.get_center().x - 100.0, rect.position.y - 132.0) - get_global_rect().position
-	_tutorial_arrow.position = base
 	_tutorial_arrow.visible = true
-	if _tutorial_tween and _tutorial_tween.is_valid():
-		_tutorial_tween.kill()
-	_tutorial_tween = create_tween().set_loops()
-	_tutorial_tween.tween_property(_tutorial_arrow, "position:y", base.y + 12.0, 0.35).set_trans(Tween.TRANS_SINE)
-	_tutorial_tween.tween_property(_tutorial_arrow, "position:y", base.y, 0.35).set_trans(Tween.TRANS_SINE)
-	_pulse(card)
+	_hold_hand()
+	_pulse_letter(_tutorial_lane)
+
+
+## The hand stays under its letter, which moves with the gate.
+func _hold_hand() -> void:
+	var card := _cards[_tutorial_lane]
+	_tutorial_arrow.position = card.position + CARD_SIZE * 0.5 + Vector2(0.0, CARD_SIZE.y * 0.5 * card.scale.y + 66.0 + 10.0 * sin(Time.get_ticks_msec() * 0.009))
 
 
 func _hide_tutorial_hint() -> void:
-	if _tutorial_tween and _tutorial_tween.is_valid():
-		_tutorial_tween.kill()
 	if _tutorial_arrow:
 		_tutorial_arrow.visible = false
 
@@ -336,163 +333,163 @@ func _hide_tutorial_hint() -> void:
 # =============================================================================
 
 func _create_top_panel() -> void:
-	var top := CenterContainer.new()
-	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.offset_top = 12.0
-	top.offset_bottom = 172.0
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(top)
-
-	# A cream pill with a big round blue "listen again" button on its left.
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(620, 128)
-	var panel_style := _make_style(Color(1.0, 0.98, 0.91, 0.96), Color("C99A5B"), 5, 64)
-	panel_style.border_width_bottom = 10
-	panel_style.shadow_color = Color(0, 0, 0, 0.22)
-	panel_style.shadow_size = 10
-	panel_style.shadow_offset = Vector2(0, 5)
-	panel_style.content_margin_left = 12
-	panel_style.content_margin_right = 30
-	panel.add_theme_stylebox_override("panel", panel_style)
-	panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	top.add_child(panel)
-
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 20)
-	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	panel.add_child(hbox)
-
-	_speaker_btn = Button.new()
-	_speaker_btn.custom_minimum_size = Vector2(108, 108)
-	_speaker_btn.focus_mode = Control.FOCUS_NONE
-	_speaker_btn.icon = UITheme.icon_audio_on
-	_speaker_btn.expand_icon = true
-	_speaker_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_speaker_btn.add_theme_constant_override("icon_max_width", 58)
-	KidUI.apply_candy_style(_speaker_btn, KidUI.COL_SKY, 54)
-	_speaker_btn.add_theme_stylebox_override("disabled", KidUI.make_candy_style(Color(0.62, 0.64, 0.66), 54, false))
-	KidUI.add_shine(_speaker_btn, 54)
+	_speaker_btn = GameFrame.TaskPill.new().setup("শুনে পথ বাছো ঠিক করে", self)
+	_speaker_btn.call("say", "শুনে পথ বাছো")
+	_speaker_btn.name = "Again"
+	_speaker_btn.anchor_left = 0.5
+	_speaker_btn.anchor_right = 0.5
+	_speaker_btn.offset_left = -_speaker_btn.size.x * 0.5
+	_speaker_btn.offset_right = _speaker_btn.size.x * 0.5
+	_speaker_btn.offset_top = 16.0
+	_speaker_btn.offset_bottom = 100.0
 	_speaker_btn.pressed.connect(func():
 		ListenManager.replay_current_letter()
 		_pulse(_speaker_btn)
 	)
-	hbox.add_child(_speaker_btn)
+	add_child(_speaker_btn)
 
-	var vbox := VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 6)
-	vbox.custom_minimum_size = Vector2(430, 0)
-	hbox.add_child(vbox)
-
-	_name_label = _make_bangla_label("", 46, KidUI.COL_INK)
+	# The letter's name, when there is no recording or a grown-up says it.
+	_name_label = Kit.label("", 46, Kit.INK)
+	_name_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_name_label.offset_left = -400.0
+	_name_label.offset_right = 400.0
+	_name_label.offset_top = 112.0
+	_name_label.offset_bottom = 168.0
+	_name_label.add_theme_color_override("font_outline_color", Kit.CREAM)
+	_name_label.add_theme_constant_override("outline_size", 14)
 	_name_label.visible = false
-	vbox.add_child(_name_label)
+	add_child(_name_label)
 
-	_prompt_label = _make_bangla_label("শোনো, তারপর সেই অক্ষরের পথে যাও", 27, KidUI.COL_INK)
-	vbox.add_child(_prompt_label)
 
-	# Progress as a row of little dots that fill green, so a child who
-	# can't read numbers yet still sees how far the level has come.
-	var progress_row := HBoxContainer.new()
-	progress_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	progress_row.add_theme_constant_override("separation", 14)
-	progress_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(progress_row)
-	_progress_label = _make_bangla_label("", 22, Color("7A6A52"))
-	progress_row.add_child(_progress_label)
-	_progress_pips = HBoxContainer.new()
-	_progress_pips.add_theme_constant_override("separation", 6)
-	_progress_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_progress_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	progress_row.add_child(_progress_pips)
+## The beads: how many right answers there are.
+func rounds_played() -> int:
+	return _right
+
+
+func _prompt(text: String) -> void:
+	_speaker_btn.call("say", text)
 
 
 func _create_cards() -> void:
-	var bottom := CenterContainer.new()
-	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_top = -250.0
-	bottom.offset_bottom = -22.0
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bottom)
-
-	_cards_row = HBoxContainer.new()
-	_cards_row.add_theme_constant_override("separation", 80)
+	_cards_row = Control.new()
+	_cards_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_cards_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_child(_cards_row)
-
+	add_child(_cards_row)
 	for lane in GameManager.LANE_COUNT:
 		var card := Button.new()
+		card.name = "Letter%d" % lane
+		card.flat = true
 		card.custom_minimum_size = CARD_SIZE
+		card.size = CARD_SIZE
+		card.pivot_offset = CARD_SIZE * 0.5
 		card.focus_mode = Control.FOCUS_NONE
-		var style := _make_style(COL_CREAM, LANE_COLORS[lane], 8, 34)
-		style.shadow_color = Color(0, 0, 0, 0.25)
-		style.shadow_size = 8
-		style.shadow_offset = Vector2(0, 5)
 		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-			card.add_theme_stylebox_override(state, style)
+			card.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		card.pressed.connect(_on_card_pressed.bind(lane))
+		var medal := GameFrame.Medal.new()
+		medal.name = "Medal"
+		medal.size = CARD_SIZE
+		medal.radius = CARD_SIZE.x * 0.47
+		card.add_child(medal)
 		_cards_row.add_child(card)
 		_cards.append(card)
-		_card_styles.append(style)
-
 		var label := Label.new()
-		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		label.offset_bottom = -8.0
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.text_direction = Control.TEXT_DIRECTION_RTL
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if UITheme.font_arabic:
 			label.add_theme_font_override("font", UITheme.font_arabic)
-		label.add_theme_font_size_override("font_size", 116)
-		label.add_theme_color_override("font_color", KidUI.COL_INK)
+		label.add_theme_color_override("font_color", Kit.INK)
 		card.add_child(label)
 		_card_labels.append(label)
 
 
+## A letter by its ink: whole inside its room, dots and marks too.
+static func _write_letter(label: Label, text: String, spot: Vector2, room: Vector2) -> void:
+	var ink := LessonCard.ink_of(UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font, text, 100)
+	var big := clampf(floorf(100.0 * minf(room.x / maxf(1.0, ink.size.x), room.y / maxf(1.0, ink.size.y)) / 6.0) * 6.0, 24.0, room.y * 1.12)
+	label.text = text
+	label.add_theme_font_size_override("font_size", int(big))
+	label.reset_size()
+	label.position = spot - ink.get_center() * floorf(big) / 100.0
+
+
+## Every frame: the letters over the gates of the row that is asked. Far away they
+## stand in a line above the bows, all three equally large; as the gates come
+## near they settle on the medallions and grow with them.
+func _place_cards() -> void:
+	var row: Node3D = ListenManager.get("_current_row") if is_instance_valid(ListenManager.get("_current_row")) else null
+	var camera := get_viewport().get_camera_3d()
+	if row == null or camera == null or not row.is_inside_tree() or _cards_row.modulate.a <= 0.0:
+		return
+	var to_here := get_global_transform_with_canvas().affine_inverse()
+	var high := float(row.get("_lift"))
+	var middle := row.to_global(Vector3(0.0, ListenGate.BOARD_CENTER_Y + high, 0.0))
+	if camera.is_position_behind(middle):
+		return
+	var at := to_here * camera.unproject_position(middle)
+	var edge := to_here * camera.unproject_position(middle + camera.global_basis.x * ListenGate.BADGE_RADIUS)
+	var bow := to_here * camera.unproject_position(row.to_global(Vector3(0.0, 3.75 + high, 0.0)))
+	row.call("leave_letters_to_hud", true)
+	var wide := absf(edge.x - at.x) * 2.0 / 0.94
+	var beside := (to_here * camera.unproject_position(row.to_global(Vector3(GameManager.LANE_POSITIONS[2], ListenGate.BOARD_CENTER_Y + high, 0.0)))).x - at.x
+	# As soon as there is room for a readable letter in each gate, they hang there.
+	var near := smoothstep(72.0, 118.0, beside)
+	var hung_size := maxf(wide, minf(CARD_FAR, beside * 0.95))
+	var top := 184.0 + CARD_FAR * 0.5   # under the words that can stand below the pill
+	for lane in _cards.size():
+		var hung: Node3D = (row.get("_cards") as Array)[lane]
+		var spot := to_here * camera.unproject_position(hung.global_position if hung else row.to_global(Vector3(GameManager.LANE_POSITIONS[lane], ListenGate.BOARD_CENTER_Y + high, 0.0)))
+		var far := Vector2(at.x + (float(lane) - 1.0) * CARD_FAR * 1.14, maxf(top, bow.y - CARD_FAR * 0.5 - 6.0))
+		var here := far.lerp(spot, near)
+		var card := _cards[lane]
+		card.position = here - CARD_SIZE * 0.5
+		card.scale = Vector2.ONE * lerpf(CARD_FAR, hung_size, near) / CARD_SIZE.x * float(card.get_meta("swell", 1.0))
+
+
 ## The "that was ..." card shown after a miss: the right letter big, its name under it.
 func _create_hint_panel() -> void:
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.offset_bottom = -120.0
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
-
-	_hint_panel = PanelContainer.new()
-	_hint_panel.custom_minimum_size = Vector2(420, 300)
+	_hint_panel = Control.new()
+	# At the left, beside the road: the next letters may already hang over it.
+	_hint_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_hint_panel.offset_left = 44.0
+	_hint_panel.offset_right = 424.0
+	_hint_panel.offset_top = 196.0
+	_hint_panel.offset_bottom = 516.0
 	_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint_panel.add_theme_stylebox_override("panel", _make_style(COL_CREAM, COL_CORRECT, 10, 36))
 	_hint_panel.modulate.a = 0.0
-	center.add_child(_hint_panel)
-
-	var vbox := VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 0)
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint_panel.add_child(vbox)
-
+	add_child(_hint_panel)
+	_hint_panel.add_child(Kit.patch("panel", Vector2(410, 350), Vector2(-15, -12)))
+	var medal := GameFrame.Medal.new()
+	medal.position = Vector2(90, 20)
+	medal.size = Vector2(200, 200)
+	medal.radius = 94.0
+	medal.glow = Color(1.0, 0.86, 0.32, 0.30)
+	_hint_panel.add_child(medal)
 	_hint_letter = Label.new()
-	_hint_letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hint_letter.text_direction = Control.TEXT_DIRECTION_RTL
 	_hint_letter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if UITheme.font_arabic:
 		_hint_letter.add_theme_font_override("font", UITheme.font_arabic)
-	_hint_letter.add_theme_font_size_override("font_size", 150)
-	_hint_letter.add_theme_color_override("font_color", COL_DARK_GREEN)
-	vbox.add_child(_hint_letter)
-
-	_hint_name = _make_bangla_label("", 44, COL_DARK_GREEN)
-	vbox.add_child(_hint_name)
+	_hint_letter.add_theme_color_override("font_color", Kit.INK)
+	_hint_panel.add_child(_hint_letter)
+	_hint_name = Kit.label("", 42, Kit.INK)
+	_hint_name.position = Vector2(16, 214)
+	_hint_name.size = Vector2(348, 60)
+	_hint_panel.add_child(_hint_name)
 
 
 func _create_feedback_label() -> void:
-	_feedback_label = _make_bangla_label("", 64, COL_CORRECT)
+	_feedback_label = Kit.label("", 58, Kit.GREEN)
 	_feedback_label.set_anchors_preset(Control.PRESET_CENTER)
 	_feedback_label.offset_left = -500.0
 	_feedback_label.offset_right = 500.0
-	_feedback_label.offset_top = -170.0
-	_feedback_label.offset_bottom = -70.0
-	_feedback_label.add_theme_color_override("font_outline_color", Color.WHITE)
-	_feedback_label.add_theme_constant_override("outline_size", 14)
+	_feedback_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_feedback_label.offset_left = -500.0
+	_feedback_label.offset_right = 500.0
+	_feedback_label.offset_top = 108.0
+	_feedback_label.offset_bottom = 184.0
+	_feedback_label.add_theme_color_override("font_outline_color", Kit.CREAM)
+	_feedback_label.add_theme_constant_override("outline_size", 18)
 	_feedback_label.modulate.a = 0.0
 	add_child(_feedback_label)
 
@@ -519,11 +516,12 @@ func _on_question_changed(question: Dictionary) -> void:
 			text = str(entry.get("letter", ""))
 			if bool(entry.get("flower", false)):
 				_flower_lanes[lane] = true
-		_card_labels[lane].text = text
-		# Letter shapes with a joining stroke are wider than a single letter.
-		_card_labels[lane].add_theme_font_size_override("font_size", 116 if text.length() <= 1 else 92)
+		_cards[lane].modulate = Color.WHITE
+		_cards[lane].rotation = 0.0
+		_write_letter(_card_labels[lane], text, CARD_SIZE * 0.5 - Vector2(0, 2), CARD_SIZE * Vector2(0.62, 0.58))
 	_refresh_card_styles()
-	_set_cards_visible(true)
+	# (The letter just caught is shown first; the new ones come when it has gone.)
+	_set_cards_visible(true, false, 0.9 - _told.get_total_elapsed_time() if _told and _told.is_valid() and _told.is_running() else 0.0)
 	_hide_tutorial_hint()
 	_tutorial_lane = int(question.get("correct_lane", -1)) if ListenManager.is_tutorial() else -1
 	_tutorial_wait = 0.0
@@ -539,25 +537,23 @@ func _on_question_changed(question: Dictionary) -> void:
 		if not form_bn.is_empty():
 			_name_label.text += " (শব্দের %s)" % form_bn
 		_name_label.visible = true
-		_prompt_label.text = "বড়রা নাম বলবে, তুমি সেই পথে যাও"
+		_prompt("বড়রা নাম বলবে, তুমি সেই পথে যাও")
 		_pulse(_name_label)
 		return
+	var task := "শুনে পথ বাছো"
+	_name_label.visible = not has_audio
 	if has_audio:
-		_name_label.visible = false
-		_prompt_label.text = "শোনো, তারপর সেই অক্ষরের পথে যাও"
 		if not form_bn.is_empty():
-			_prompt_label.text = "শোনো, অক্ষরটা শব্দের %s কেমন দেখায়? সেই পথে যাও" % form_bn
+			task = "শব্দের %s কেমন দেখায়?" % form_bn
 	else:
 		# No recording yet for this letter: show its Bangla name instead.
-		var correct_letter: Dictionary = question.get("correct_letter", {})
-		_name_label.text = str(correct_letter.get("bangla", ""))
-		_name_label.visible = true
-		_prompt_label.text = "এই অক্ষরের পথে যাও"
+		_name_label.text = str(correct_entry.get("bangla", ""))
+		task = "এই অক্ষরের পথে যাও"
 	if FamilyPlay.mode == FamilyPlay.TURNS:
 		# Only the child's own turns go into the learning report.
 		ListenManager.record_letter_stats = not FamilyPlay.partner_turn
-		_prompt_label.text = "এবার পালা: %s · %s" % [
-			FamilyPlay.get_turn_name(HeroProfile.get_call_name()), _prompt_label.text]
+		task = "এবার পালা: %s" % FamilyPlay.get_turn_name(HeroProfile.get_call_name())
+	_prompt(task)
 	_pulse(_speaker_btn if has_audio else _name_label)
 
 
@@ -585,7 +581,7 @@ func _on_answer_result(correct: bool, chosen_lane: int, correct_lane: int) -> vo
 			praise = "সাবাশ, %s!" % FamilyPlay.get_turn_name(HeroProfile.get_call_name())
 		_show_feedback(praise, COL_CORRECT)
 	FamilyPlay.next_turn()
-	_set_cards_visible(false, false, 1.4 if not correct else 0.9)
+	_set_cards_visible(false, true)
 
 
 ## After a miss: show the right letter big with "এটা ছিল <name>" (that was ...).
@@ -595,7 +591,7 @@ func _on_wrong_answer_letter(letter: Dictionary) -> void:
 		return
 	_hide_message(_banner, _banner_tween)
 	_hide_message(_feedback_label, _feedback_tween)
-	_hint_letter.text = str(letter.get("letter", ""))
+	_write_letter(_hint_letter, str(letter.get("letter", "")), Vector2(190, 118), Vector2(124, 116))
 	_hint_name.text = "এটা ছিল %s" % str(letter.get("bangla", ""))
 	var form_bn: String = str(letter.get("form_bn", ""))
 	if not form_bn.is_empty() and str(letter.get("form", "")) != ListenManager.FORM_ISOLATED:
@@ -612,32 +608,8 @@ func _on_wrong_answer_letter(letter: Dictionary) -> void:
 
 
 func _on_progress_changed(correct_count: int, target: int) -> void:
-	var right_word := "দুজনে মিলে ঠিক" if FamilyPlay.mode == FamilyPlay.TURNS else "ঠিক"
-	_progress_label.text = "লেভেল %s  ·  %s %s/%s" % [
-		_bn(GameManager.current_listen_level), right_word, _bn(correct_count), _bn(target)
-	]
-	_progress_label.tooltip_text = "স্টেজ %s" % _bn(GameManager.current_listen_stage)
-	if _progress_pips == null:
-		return
-	while _progress_pips.get_child_count() < target:
-		var pip := Panel.new()
-		pip.custom_minimum_size = Vector2(22, 22)
-		pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_progress_pips.add_child(pip)
-	while _progress_pips.get_child_count() > target:
-		var extra := _progress_pips.get_child(_progress_pips.get_child_count() - 1)
-		_progress_pips.remove_child(extra)
-		extra.queue_free()
-	for i in _progress_pips.get_child_count():
-		var pip := _progress_pips.get_child(i) as Panel
-		var done := i < correct_count
-		var pip_style := _make_style(COL_CORRECT if done else Color("EADFC8"), COL_CORRECT.darkened(0.3) if done else Color("C9B894"), 3, 11)
-		pip.add_theme_stylebox_override("panel", pip_style)
-		if done and i == correct_count - 1:
-			pip.pivot_offset = Vector2(11, 11)
-			pip.scale = Vector2(1.6, 1.6)
-			pip.create_tween().tween_property(pip, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	rounds_total = target
+	_right = correct_count
 
 
 func _on_card_pressed(lane: int) -> void:
@@ -722,26 +694,13 @@ func _go_to_menu_for_today() -> void:
 
 func _refresh_card_styles() -> void:
 	for lane in _cards.size():
-		var style := _card_styles[lane]
-		_cards[lane].modulate.a = 0.35 if _flower_lanes.has(lane) else 1.0
-		if _result_lanes.has(lane):
-			var result_color: Color = _result_lanes[lane]
-			style.bg_color = result_color.lightened(0.6)
-			style.border_color = result_color
-			_set_border(style, 12)
-			style.border_width_bottom = 20
-		elif lane == _shown_lane:
-			style.bg_color = COL_HIGHLIGHT
-			style.border_color = LANE_COLORS[lane]
-			_set_border(style, 14)
-			style.border_width_bottom = 22
-		else:
-			style.bg_color = COL_CREAM
-			style.border_color = LANE_COLORS[lane]
-			_set_border(style, 8)
-			style.border_width_bottom = 18
-		_cards[lane].pivot_offset = _cards[lane].custom_minimum_size * 0.5
-		_cards[lane].scale = Vector2(1.08, 1.08) if (lane == _shown_lane and _result_lanes.is_empty()) else Vector2.ONE
+		var card := _cards[lane]
+		var medal := card.get_node("Medal")
+		card.visible = not _flower_lanes.has(lane)
+		var here := lane == _shown_lane and _result_lanes.is_empty()
+		# A soft light round the letter whose lane the child is in (whichever it is).
+		medal.set("glow", Color(1.0, 0.97, 0.80, 0.34) if here else Color.TRANSPARENT)
+		card.set_meta("swell", 1.07 if here else 1.0)
 
 
 func _set_cards_visible(should_show: bool, instant: bool = false, delay: float = 0.0) -> void:
@@ -754,6 +713,7 @@ func _set_cards_visible(should_show: bool, instant: bool = false, delay: float =
 		return
 	_cards_tween = create_tween()
 	if delay > 0.0:
+		_cards_row.modulate.a = 0.0 if should_show else 1.0
 		_cards_tween.tween_interval(delay)
 	_cards_tween.tween_property(_cards_row, "modulate:a", 1.0 if should_show else 0.0, 0.25)
 
@@ -794,14 +754,60 @@ func _show_feedback(text: String, color: Color) -> void:
 func _celebrate_card(lane: int) -> void:
 	if lane < 0 or lane >= _cards.size():
 		return
-	var card := _cards[lane]
-	_pulse(card)
-	var burst := StarBurstScript.new()
-	add_child(burst)
-	burst.burst(card.get_global_rect().get_center() - get_global_rect().position)
+	var from := _cards[lane].position + CARD_SIZE * 0.5
+	var hud := get_tree().get_first_node_in_group("run_hud")
+	var goal: Vector2 = get_global_transform_with_canvas().affine_inverse() * (hud.call("star_spot") as Vector2) if hud else Vector2(60, 60)
+	# The letter itself, golden, for a moment: this was it.
+	var told := Control.new()
+	told.position = from
+	told.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	told.z_index = 1   # the stars come out from behind it
+	var medal := GameFrame.Medal.new()
+	medal.size = CARD_SIZE
+	medal.position = -CARD_SIZE * 0.5
+	medal.radius = CARD_SIZE.x * 0.47
+	medal.glow = Color(1.0, 0.84, 0.26, 0.55)
+	told.add_child(medal)
+	var letter := _card_labels[lane].duplicate() as Label
+	letter.position -= CARD_SIZE * 0.5
+	told.add_child(letter)
+	add_child(told)
+	var show := told.create_tween()
+	_told = show
+	show.tween_property(told, "scale", Vector2.ONE * 1.12, 0.16).from(_cards[lane].scale).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	show.parallel().tween_property(told, "position", Vector2(size.x * 0.5, 316.0), 0.30).set_trans(Tween.TRANS_SINE)
+	show.tween_interval(0.35)
+	show.tween_property(told, "modulate:a", 0.0, 0.25)
+	show.parallel().tween_property(told, "scale", Vector2.ONE * 0.7, 0.25)
+	show.tween_callback(told.queue_free)
+	# One big star flies to the counter, a few small ones after it.
+	for k in 5:
+		var big := 92.0 if k == 0 else 40.0
+		var star := Kit.pic("star", Vector2(big, big), from - Vector2(big, big) * 0.5)
+		star.pivot_offset = Vector2(big, big) * 0.5
+		star.scale = Vector2.ONE * 0.2
+		add_child(star)
+		var bend := from.lerp(goal, 0.45) + Vector2(randf_range(-60.0, 120.0), -60.0 - 26.0 * float(k))
+		var way := func(f: float) -> void: star.position = from.lerp(bend, f).lerp(bend.lerp(goal, f), f) - star.pivot_offset
+		var fly := star.create_tween()
+		fly.tween_property(star, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		fly.tween_interval(0.05 * float(k))
+		fly.tween_method(way, 0.0, 1.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		fly.parallel().tween_property(star, "rotation", TAU, 0.55)
+		if k == 0 and hud:
+			fly.tween_callback(hud.call.bind("count_star"))
+		fly.tween_property(star, "scale", Vector2.ZERO, 0.10)
+		fly.tween_callback(star.queue_free)
 	get_tree().create_timer(0.12).timeout.connect(func():
 		AudioManager.play_ui_sound(AudioManager.ui_sparkle)
 	)
+
+
+func _pulse_letter(lane: int) -> void:
+	var card := _cards[lane]
+	var tween := card.create_tween()
+	tween.tween_method(func(k: float) -> void: card.set_meta("swell", k), 1.0, 1.16, 0.14)
+	tween.tween_method(func(k: float) -> void: card.set_meta("swell", k), 1.16, 1.0, 0.18)
 
 
 func _pulse(control: Control) -> void:
@@ -818,62 +824,57 @@ func _pulse(control: Control) -> void:
 # =============================================================================
 
 func _create_fun_layer() -> void:
-	# The firefly jar: top left, counts the bugs caught this run.
-	_jar = PanelContainer.new()
-	_jar.position = Vector2(24, 176)
+	# The fireflies caught this run: a small pill under the stars.
+	_jar = Control.new()
+	_jar.position = Vector2(22, 110)
+	_jar.size = Vector2(122, 52)
 	_jar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_jar.add_theme_stylebox_override("panel", _make_style(Color(0.12, 0.2, 0.14, 0.72), Color("E3A41E"), 4, 26))
 	add_child(_jar)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_jar.add_child(row)
+	_jar.add_child(Kit.patch("pill_cream", _jar.size + Vector2(14, 14), Vector2(-7, -5)))
 	_jar_icon = JarIcon.new()
-	_jar_icon.custom_minimum_size = Vector2(64, 64)
+	_jar_icon.position = Vector2(8, -2)
+	_jar_icon.size = Vector2(50, 50)
 	_jar_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_jar_icon)
-	_jar_count = _make_bangla_label("০", 40, Color("FFE9A8"))
-	_jar_count.custom_minimum_size = Vector2(56, 0)
-	row.add_child(_jar_count)
+	_jar.add_child(_jar_icon)
+	_jar_count = Kit.label("০", 32, Kit.INK)
+	_jar_count.position = Vector2(56, -2)
+	_jar_count.size = Vector2(54, 48)
+	_jar.add_child(_jar_count)
 
 	# Banners ("সুপার দৌড়!", "জোনাকির ঝাঁক!", "লাফ দাও!", the weather).
-	_banner = _make_bangla_label("", 58, Color("FFF4C2"))
+	_banner = Kit.label("", 48, Color("FFF4C2"))
 	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_banner.offset_left = -520.0
 	_banner.offset_right = 520.0
-	_banner.offset_top = 182.0
-	_banner.offset_bottom = 262.0
+	_banner.offset_top = 110.0
+	_banner.offset_bottom = 180.0
 	_banner.add_theme_color_override("font_outline_color", Color("5A3A12"))
 	_banner.add_theme_constant_override("outline_size", 14)
 	_banner.modulate.a = 0.0
 	add_child(_banner)
 
-	# A big round "লাফ" button on মাঝারি / কঠিন, where bumps lie on the path.
+	# A round "লাফ" button on মাঝারি / কঠিন, where bumps lie on the path.
 	# The boat can't jump: it gets a "বৈঠা" (paddle push) button instead,
 	# on every level, just for the fun of paddling harder.
 	var in_boat: bool = AdventureMode.is_boat()
-	if PlayDifficulty.has_bumps() or in_boat:
-		_jump_btn = Button.new()
-		_jump_btn.text = "≋\nবৈঠা" if in_boat else "▲\nলাফ"
-		_jump_btn.focus_mode = Control.FOCUS_NONE
-		_jump_btn.custom_minimum_size = Vector2(170, 170)
-		_jump_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		_jump_btn.offset_left = -206.0
-		_jump_btn.offset_top = -420.0
-		_jump_btn.offset_right = -36.0
-		_jump_btn.offset_bottom = -250.0
-		if UITheme.font_bangla:
-			_jump_btn.add_theme_font_override("font", UITheme.font_bangla)
-		_jump_btn.add_theme_font_size_override("font_size", 40)
-		_jump_btn.add_theme_color_override("font_color", Color.WHITE)
-		_jump_btn.add_theme_color_override("font_pressed_color", Color.WHITE)
-		_jump_btn.add_theme_color_override("font_hover_color", Color.WHITE)
-		var jump_col: Color = Color("2E8FB8") if in_boat else PlayDifficulty.get_color()
-		_jump_btn.add_theme_stylebox_override("normal", _make_style(jump_col, Color.WHITE, 6, 85))
-		_jump_btn.add_theme_stylebox_override("hover", _make_style(jump_col.lightened(0.12), Color.WHITE, 6, 85))
-		_jump_btn.add_theme_stylebox_override("pressed", _make_style(jump_col.darkened(0.2), Color.WHITE, 6, 85))
+	if (PlayDifficulty.has_bumps() and AdventureMode.can_jump()) or in_boat:
+		var push := Kit.RoundButton.new().setup("blue" if in_boat else "green", 148.0, "i_waves" if in_boat else "s_arrow", 0.62)
+		push.name = "Jump"
+		if not in_boat:
+			push.mark.pivot_offset = push.mark.size * 0.5
+			push.mark.rotation = -PI * 0.5
+		push.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		push.offset_left = -188.0
+		push.offset_top = -224.0
+		push.offset_right = -40.0
+		push.offset_bottom = -76.0
+		var word := Kit.label("বৈঠা" if in_boat else "লাফ", 40, Color.WHITE, Color(0, 0, 0, 0.55))
+		word.position = Vector2(0, 138)
+		word.size = Vector2(148, 48)
+		push.add_child(word)
+		_jump_btn = push
 		# button_down, not pressed: the jump should come the moment a finger lands.
-		_jump_btn.button_down.connect(func():
+		push.button_down.connect(func():
 			var player := get_tree().get_first_node_in_group("player")
 			if in_boat:
 				var rig: Node = player.get("vehicle_rig") if player else null
@@ -883,7 +884,7 @@ func _create_fun_layer() -> void:
 				player.call("listen_jump")
 			_pulse(_jump_btn)
 		)
-		add_child(_jump_btn)
+		add_child(push)
 
 	_juice = Node.new()
 	_juice.name = "RunJuice"
@@ -968,8 +969,10 @@ func _add_mission_tracker() -> void:
 	tracker.anchor_right = 1.0
 	tracker.offset_left = -350.0
 	tracker.offset_right = -20.0
-	tracker.offset_top = 92.0
-	tracker.offset_bottom = 242.0
+	tracker.offset_top = 122.0
+	tracker.offset_bottom = 272.0
+	tracker.pivot_offset = Vector2(330.0, 0.0)
+	tracker.scale = Vector2.ONE * 0.74
 
 
 func _on_surprise(kind: String) -> void:
@@ -982,36 +985,40 @@ func _on_surprise(kind: String) -> void:
 
 ## The mission's run is done: a short happy card, then back to the mission.
 func _show_mission_run_end(stars: int) -> void:
-	var panel := PanelContainer.new()
+	var panel := Control.new()
 	panel.name = "MissionRunEnd"
-	panel.add_theme_stylebox_override("panel", _make_style(Color(1.0, 0.98, 0.91, 0.97), Color("2D7A3D"), 8, 40))
-	panel.custom_minimum_size = Vector2(620, 380)
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -330.0
+	panel.offset_right = 330.0
+	panel.offset_top = -210.0
+	panel.offset_bottom = 210.0
+	panel.pivot_offset = Vector2(330, 210)
 	add_child(panel)
-	panel.anchor_left = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_top = 0.5
-	panel.anchor_bottom = 0.5
-	panel.offset_left = -310.0
-	panel.offset_right = 310.0
-	panel.offset_top = -190.0
-	panel.offset_bottom = 190.0
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 18)
-	panel.add_child(box)
+	panel.add_child(Kit.patch("panel", Vector2(690, 450), Vector2(-15, -12)))
 	var kind := str(ListenManager.mission_run.get("kind", "bridge"))
 	var done_text := {"bridge": "সাঁকো তৈরি!", "delivery": "সব পৌঁছে গেছে!", "treasure": "গুপ্তধন পেয়েছ!",
 		"fireflies": "পথ আলো হলো!", "plane": "দারুণ উড়াল!", "festival": "উৎসব জমে গেছে!"}
-	box.add_child(_make_bangla_label(str(done_text.get(kind, "দারুণ!")), 56, KidUI.COL_DARK_GREEN))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
-	box.add_child(row)
+	var ribbon := GameFrame.ribbon(str(done_text.get(kind, "দারুণ!")))
+	ribbon.scale = Vector2.ONE * 0.86
+	ribbon.position = Vector2(330.0 - ribbon.size.x * 0.43, -44.0)
+	panel.add_child(ribbon)
 	for i in 3:
-		row.add_child(KidUI.make_star(70, i < stars))
-	var go := _make_panel_button("▶ চলো এগোই", _back_to_mission)
+		var big := 150.0 if i == 1 else 122.0
+		var star := Kit.pic("star", Vector2(big, big), Vector2(330.0 + (float(i) - 1.0) * 150.0 - big * 0.5, (150.0 if i == 1 else 166.0) - big * 0.5 + 6.0))
+		star.pivot_offset = Vector2(big, big) * 0.5
+		if i >= stars:
+			star.modulate = Color(0.55, 0.52, 0.46, 0.35)
+		else:
+			star.scale = Vector2.ZERO
+			var pop := star.create_tween()
+			pop.tween_interval(0.35 + 0.22 * float(i))
+			pop.tween_property(star, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		panel.add_child(star)
+	var go := Kit.PillButton.new().setup("চলো এগোই", "green", Vector2(390, 104), 50, "s_play")
 	go.name = "MissionContinue"
-	box.add_child(go)
+	go.position = Vector2(135, 276)
+	go.pressed.connect(_back_to_mission)
+	panel.add_child(go)
 	KidUI.pop_in(panel)
 
 

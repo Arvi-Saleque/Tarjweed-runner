@@ -50,7 +50,6 @@ const RIVER_DEPTH: float = 4.0            # same as ObstacleSpawner.RIVER_DEPTH
 const ROAD_WATER_HALF_WIDTH: float = 5.0  # the river over the road is 10 m wide
 const WATER_Y: float = 0.11
 const BANK_COLOR: Color = Color(0.30, 0.25, 0.17)
-const PLAIN_WATER_COLOR: Color = Color(0.30, 0.50, 0.46)
 const RIVER_BED_COLOR: Color = Color(0.04, 0.12, 0.11)
 
 const POND_WATER_Y: float = 0.035
@@ -97,14 +96,13 @@ const PROFILES: Dictionary = {
 		"second_house_chance": 0.0,
 		"homestead_bananas": Vector2i(0, 1),
 		"homestead_palms": 1,
-		"river_extent": 16.0,
-		"river_shader": false,
+		"river_extent": 30.0,
 		"bank_palms": Vector2i(0, 1),
 		"boats": 1,
 		"tree_line": Vector2i(2, 3),
 		"tree_range": 80.0,
 		"krishnachura_chance": 0.12,
-		"pond_chance": 0.25,
+		"pond_chance": 0.40,
 		"shapla": Vector2i(1, 2),
 		"egrets": Vector2i(0, 1),
 		"homestead_bamboo_chance": 0.0,
@@ -123,14 +121,13 @@ const PROFILES: Dictionary = {
 		"second_house_chance": 0.5,
 		"homestead_bananas": Vector2i(1, 2),
 		"homestead_palms": 2,
-		"river_extent": 22.0,
-		"river_shader": true,
+		"river_extent": 30.0,
 		"bank_palms": Vector2i(1, 2),
 		"boats": 1,
 		"tree_line": Vector2i(3, 5),
 		"tree_range": 0.0,
 		"krishnachura_chance": 0.22,
-		"pond_chance": 0.4,
+		"pond_chance": 0.55,
 		"shapla": Vector2i(2, 4),
 		"egrets": Vector2i(1, 2),
 		"homestead_bamboo_chance": 0.5,
@@ -150,20 +147,18 @@ const PROFILES: Dictionary = {
 		"homestead_bananas": Vector2i(2, 3),
 		"homestead_palms": 2,
 		"river_extent": 30.0,
-		"river_shader": true,
 		"bank_palms": Vector2i(1, 3),
 		"boats": 2,
 		"tree_line": Vector2i(5, 7),
 		"tree_range": 0.0,
 		"krishnachura_chance": 0.3,
-		"pond_chance": 0.45,
+		"pond_chance": 0.60,
 		"shapla": Vector2i(3, 5),
 		"egrets": Vector2i(1, 3),
 		"homestead_bamboo_chance": 0.7,
 	},
 }
 
-static var _plain_water_material: StandardMaterial3D = null
 static var _river_bed_material: StandardMaterial3D = null
 static var _bank_material: StandardMaterial3D = null
 static var _plane_meshes: Dictionary = {}
@@ -182,6 +177,10 @@ static func mark_rivers(chunk: Node3D) -> void:
 		for child in chunk.get_children():
 			if child is Node3D and child.is_in_group("river_crossings"):
 				river_zs.append((child as Node3D).position.z)
+		# Every seventh piece of the village road crosses a little canal on a bamboo bridge.
+		var index: int = int(chunk.get("chunk_index"))
+		if ScenePlace.has_paddy() and not SundarbansZone.is_zone(index) and posmod(index, 7) == 4:
+			river_zs.append(-float(chunk.get("chunk_length")) * 0.5)
 	chunk.set_meta(RIVER_META, river_zs)
 
 
@@ -256,6 +255,7 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 			for side: float in [-1.0, 1.0]:
 				_plan_riverbank(plan, side, float(river_z), chunk_length, profile)
 			_plan_boats(plan, float(river_z), profile)
+			_add(plan, "road_bridge", Vector3(0.0, 0.0, float(river_z)), 0.0, 1.0, 1.0)
 		for side: float in [-1.0, 1.0]:
 			_plan_tree_line(plan, side, 9.0, chunk_length, profile)
 	else:
@@ -418,6 +418,9 @@ static func _plan_pond(plan: Dictionary, root: Node3D, side: float, cx: float, c
 		var offset := Vector3(cos(a) * rx * r * side, 0.0, sin(a) * rz * r)
 		_add(plan, "shapla", center + offset + Vector3(0.0, POND_WATER_Y, 0.0), randf() * TAU, randf_range(0.8, 1.2), randf_range(0.92, 1.0))
 
+	# A lift net (bhesal) hangs over the far side, its foot on the bank.
+	if randf() < 0.6 and GraphicsSettings.get_level() != "low":
+		_add(plan, "lift_net", center + Vector3(side * (rx + 0.4), 0.0, 1.8), -side * PI * 0.5, 0.75, 1.0)
 	# A coconut palm on the far bank leans out over the water.
 	var lean_yaw: float = PI if side > 0.0 else 0.0
 	_add_palm(plan, center + Vector3(side * (rx + 0.7), 0.0, randf_range(-rz * 0.5, rz * 0.5)), lean_yaw + randf_range(-0.3, 0.3))
@@ -460,6 +463,12 @@ static func _plan_verge(plan: Dictionary, place: String, chunk: Node3D, chunk_in
 				var shade: float = rng.randf_range(0.84, 1.0)
 				_add(plan, entry[0], Vector3(side * x, 0.0, -rng.randf() * chunk_length), rng.randf() * TAU, float(entry[4]) * rng.randf_range(0.75, 1.25), shade)
 	match place:
+		ScenePlace.PLACE_VILLAGE:
+			# A bamboo fence along a field here and there, never on both sides.
+			var side: float = 1.0 if posmod(chunk_index, 5) == 1 else -1.0
+			if posmod(chunk_index, 5) in [1, 3] and PaddyFieldScript.has_field_for(chunk, side):
+				for k in 8:
+					_add(plan, "fence", Vector3(side * 5.0, 0.0, -1.6 - 2.4 * float(k)), PI * 0.5, 1.0, rng.randf_range(0.92, 1.0))
 		ScenePlace.PLACE_FAIR:
 			# Bamboo rails between the stalls, and a big tent now and then.
 			for side: float in [-1.0, 1.0]:
@@ -648,37 +657,24 @@ static func _add_river_extension(chunk: Node3D, root: Node3D, river_z: float, pr
 	if length <= 0.0:
 		return
 
-	var shader_material: Material = null
-	if bool(profile["river_shader"]):
-		shader_material = _find_road_water_material(chunk, river_z)
+	var shader_material: Material = _find_road_water_material(chunk, river_z)
+	if shader_material == null:
+		shader_material = NatureMeshes.run_water("cross")
 
+	# Drawn with every other piece of the road's water and banks (WorldBatch).
+	var batch := (chunk.get("_generator") as Node3D).get("batch") as Node3D
+	var water: Array = []
+	var bed: Array = []
+	var banks: Array = []
 	for side: float in [-1.0, 1.0]:
 		var cx: float = side * (ROAD_WATER_HALF_WIDTH + length * 0.5)
-
-		var water := MeshInstance3D.new()
-		water.name = "RiverWater"
-		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if shader_material != null:
-			water.mesh = _get_plane_mesh(length, RIVER_DEPTH, shader_material, "shader")
-			water.position = Vector3(cx, WATER_Y, river_z)
-			var bed := MeshInstance3D.new()
-			bed.name = "RiverBed"
-			bed.mesh = _get_plane_mesh(length + 0.2, RIVER_DEPTH + 0.5, _get_river_bed_material(), "bed")
-			bed.position = Vector3(cx, 0.05, river_z)
-			bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(bed)
-		else:
-			water.mesh = _get_plane_mesh(length, RIVER_DEPTH, _get_plain_water_material(), "plain")
-			water.position = Vector3(cx, WATER_Y - 0.01, river_z)
-		root.add_child(water)
-
+		water.append(Transform3D(Basis.IDENTITY, Vector3(cx, WATER_Y, river_z)))
+		bed.append(Transform3D(Basis.IDENTITY, Vector3(cx, 0.05, river_z)))
 		for bank_side: float in [-1.0, 1.0]:
-			var bank := MeshInstance3D.new()
-			bank.name = "RiverBank"
-			bank.mesh = _get_bank_mesh(length)
-			bank.position = Vector3(cx, 0.06, river_z + bank_side * (RIVER_DEPTH * 0.5 + 0.35))
-			bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(bank)
+			banks.append(Transform3D(Basis.IDENTITY, Vector3(cx, 0.06, river_z + bank_side * (RIVER_DEPTH * 0.5 + 0.35))))
+	batch.call("add", chunk, _get_plane_mesh(length, RIVER_DEPTH, shader_material, "shader"), null, false, water)
+	batch.call("add", chunk, _get_plane_mesh(length + 0.2, RIVER_DEPTH + 0.5, _get_river_bed_material(), "bed"), null, false, bed)
+	batch.call("add", chunk, _get_bank_mesh(length), null, false, banks)
 
 
 static func _find_road_water_material(chunk: Node3D, river_z: float) -> Material:
@@ -736,14 +732,6 @@ static func _add_pond_water(root: Node3D, center: Vector3) -> void:
 	var chunk := root.get_parent() as Node3D
 	((chunk.get("_generator") as Node3D).get("batch") as Node3D).call("add", chunk, _get_plane_mesh(7.6, 9.6, NatureMeshes.run_water("pond"), "pond"), null, false,
 		[Transform3D(Basis.IDENTITY, center + Vector3(0.0, POND_WATER_Y, 0.0))])
-
-
-static func _get_plain_water_material() -> StandardMaterial3D:
-	if _plain_water_material == null:
-		_plain_water_material = StandardMaterial3D.new()
-		_plain_water_material.albedo_color = PLAIN_WATER_COLOR
-		_plain_water_material.roughness = 0.12
-	return _plain_water_material
 
 
 static func _get_river_bed_material() -> StandardMaterial3D:
