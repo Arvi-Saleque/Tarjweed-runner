@@ -1,7 +1,7 @@
 extends "res://scripts/learning/activities/place_activity.gd"
 ## লুকোচুরি (letter hide and seek) - a courtyard in the golden evening.
 ## Friends hide behind a bush, the haystack, a basket... each hiding place
-## shows only a leafy "?". Doel calls a letter; the child explores: a tap on
+## shows only a "?". Doel calls a letter; the child explores: a tap on
 ## a hiding place makes it rustle and the friend peeks out holding a letter
 ## (looking is free, never a mistake). When the child finds the friend with
 ## the right letter, a tap on that letter catches them: they jump out
@@ -72,11 +72,10 @@ func _start_round(question: Dictionary) -> void:
 
 func _draw_item(ci: Control, index: int, letter_id: String, open: float, t: float) -> void:
 	if index < _revealed.size() and not _revealed[index]:
-		# A leafy "?" until the child looks there.
-		var c := ci.size * 0.5
-		ci.draw_circle(c, ci.size.x * 0.40, Color(0.25, 0.55, 0.25, 0.85))
-		ci.draw_arc(c, ci.size.x * 0.40, 0.0, TAU, 28, Color(1, 1, 1, 0.8), 4.0)
-		StoryArt.draw_text(ci, "?", c + Vector2(-15, 22 + 3.0 * sin(t * 3.0 + float(index))), 64.0, Color.WHITE)
+		# A "?" until the child looks there.
+		GameFrame.medallion(ci, ci.size * 0.5, ci.size.x * 0.42, t + float(index))
+		var font := Kit.font()
+		ci.draw_string(font, ci.size * 0.5 + Vector2(-60, 34 + 3.0 * sin(t * 3.0 + float(index))), "?", HORIZONTAL_ALIGNMENT_CENTER, 120, 92, Kit.GREEN)
 		return
 	super._draw_item(ci, index, letter_id, open, t)
 

@@ -1,0 +1,171 @@
+extends RefCounted
+## GameFrame - what stands at the top of a lesson and of every learning game, in
+## one look: the mission's ribbon, its steps as round pictures, and (in a game)
+## a cream pill that says in three words what to do and plays the sound again.
+
+const Kit = preload("res://scripts/ui/kit/kit.gd")
+
+const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", "special": "i_flame", "check": "medal", "celebrate": "i_chest"}
+## What the child does in each game, for the pill (Doel says the long line).
+const TASKS := {
+	"firefly": "শুনে জোনাকি ধরো", "boat_race": "শুনে ঘাটে নৌকা নাও", "butterfly": "শুনে প্রজাপতি ধরো", "trace": "শুনে হরফটা আঁকো",
+	"dots": "শুনে নুকতা বসাও", "detective": "শুনে দরজা খোলো", "memory": "জোড়া মেলাও", "puzzle": "শুনে হরফ জোড়া দাও",
+	"fishing": "শুনে মাছ ধরো", "treasure": "শুনে গুপ্তধন খোঁজো", "nest": "শুনে খড়কুটো আনো", "train": "শুনে বগি জোড়ো",
+	"fruit": "শুনে ফল পাড়ো", "balloon": "শুনে বেলুন ধরো", "rainbow": "শুনে মেঘ ছোঁও", "hideseek": "শুনে বন্ধু খোঁজো",
+	"cloud": "শুনে মেঘ সরাও", "shop": "শুনে কার্ড দাও", "home": "শুনে পথ দেখাও", "teacher": "ঠিক, না ভুল?",
+	"join": "দুই হরফ জোড়ো", "morph": "ঠিক রূপটা বসাও", "jtrain": "ডান থেকে বগি জোড়ো", "missing": "শুনে হরফ বসাও",
+	"separate": "আলাদা করে খোঁজো", "bridge": "কে হাত ধরতে পারে?", "family": "দুই রূপ মেলাও", "wrongjoin": "ঠিক, না ভুল?",
+	"door": "শুনে দরজা খোলো", "path": "শুনে পাথরে পা দাও", "stars": "ডান থেকে তারা জোড়ো", "mqtrain": "ডান থেকে বগি জোড়ো",
+	"mqseparate": "আলাদা করে খোঁজো", "factory": "শুনে হরকত বসাও", "compare": "শুনে ঠিকটা ছোঁও", "road": "শুনে রাস্তা বাছো",
+	"missingh": "শুনে হরকত বসাও", "selfread": "নিজে পড়ো, তারপর শোনো", "pair": "শুনে ঠিকটা ছোঁও", "wrongmark": "ঠিক, না ভুল?",
+	"learning_check": "শুনে বা দেখে বলো",
+}
+
+
+## The green ribbon with a name that always fits.
+static func ribbon(text: String) -> Control:
+	var made := Kit.ribbon(text, 760, 54)
+	made.name = "Ribbon"
+	var title := made.get_node("Title") as Label
+	title.position.y = 1.0
+	var big := 54
+	while big > 28 and Kit.font().get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 570.0:
+		big -= 2
+	title.add_theme_font_size_override("font_size", big)
+	made.position = Vector2(420, 8)
+	return made
+
+
+## The mission's steps as a small trail of round pictures (no words): done steps
+## are gold, the step now is big and green, later ones pale.
+static func fill_steps(row: HBoxContainer, steps: Array, current: String) -> void:
+	for child in row.get_children():
+		child.queue_free()
+	var reached := true
+	for step: String in steps:
+		var here := step == current
+		var dot := StepDot.new()
+		dot.kind = str(STEP_ICONS.get(step, "i_book"))
+		dot.state = "here" if here else ("done" if reached else "later")
+		dot.custom_minimum_size = Vector2(76, 76) if here else Vector2(58, 58)
+		row.add_child(dot)
+		if here:
+			reached = false
+	row.position.x = 800.0 - row.get_combined_minimum_size().x * 0.5
+
+
+static func steps_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "Steps"
+	row.position = Vector2(470, 122)
+	row.add_theme_constant_override("separation", 14)
+	return row
+
+
+class StepDot extends Control:
+	const KitRef = preload("res://scripts/ui/kit/kit.gd")
+	var kind: String = "i_book"
+	var state: String = "later"
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var box := custom_minimum_size
+		var art := box * 176.0 / 148.0
+		add_child(KitRef.pic({"here": "disc_green", "done": "disc_gold"}.get(state, "disc_cream"), art, (box - art) * 0.5))
+		var icon := KitRef.pic(kind, box * 0.66, box * 0.17)
+		icon.name = "Icon"
+		add_child(icon)
+		if state == "later":
+			modulate = Color(1, 1, 1, 0.86)
+
+
+## A letter's medallion: cream with a golden rim, the same for every letter (so
+## that nothing but the letter tells them apart). open: 0 .. 1 shines and grows.
+static func medallion(ci: CanvasItem, c: Vector2, r: float, t: float = 0.0, open: float = 0.0) -> void:
+	var rr := r * (1.0 + 0.02 * sin(t * 2.6)) * (1.0 + 0.25 * open)
+	var art := Vector2.ONE * rr * 2.0 * 176.0 / 148.0
+	ci.draw_texture_rect(Kit.piece("disc_cream"), Rect2(c - art * 0.5, art), false)
+	if open > 0.01:
+		for k in 8:
+			var a := TAU * float(k) / 8.0 + t
+			ci.draw_circle(c + Vector2(cos(a), sin(a)) * rr * (1.1 + 0.4 * open), rr * 0.07 * (1.0 - open * 0.5), Color(1, 0.92, 0.45, 1.0 - open * 0.6))
+
+
+## The medallion as a node, for games that keep their own buttons.
+class Medal extends Control:
+	const FrameRef = preload("res://scripts/learning/premium/game_frame.gd")
+	var radius: float = 86.0
+	var glow: Color = Color.TRANSPARENT
+	var t: float = randf() * 9.0
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(delta: float) -> void:
+		t += delta
+		queue_redraw()
+	func _draw() -> void:
+		if glow.a > 0.0:
+			for k in 4:
+				draw_circle(size * 0.5, radius * (1.12 + 0.16 * float(k) + 0.03 * sin(t * 3.0)), Color(glow, glow.a / float(k + 1.5)), true, -1.0, true)
+		FrameRef.medallion(self, size * 0.5, radius, t)
+
+
+## "শুনে মাছ ধরো": touched, the sound plays again. The rounds are beads on its lower edge.
+class TaskPill extends Kit.PressButton:
+	const KitRef = preload("res://scripts/ui/kit/kit.gd")
+	const TALL := 84.0
+	var beads: Control
+	var _word: Label
+
+	## Other words in the same room.
+	func say(text: String) -> void:
+		var big := 40
+		while big > 22 and KitRef.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > size.x - 128.0:
+			big -= 1
+		_word.text = text
+		_word.add_theme_font_size_override("font_size", big)
+
+	func setup(text: String, game: Object) -> Button:
+		var wide := maxf(300.0, KitRef.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 176.0)
+		size = Vector2(wide, TALL)
+		custom_minimum_size = size
+		pivot_offset = size * 0.5
+		var art := get("face") as Control
+		add_child(art)
+		art.add_child(KitRef.patch("pill_cream", size + Vector2(20, 20), Vector2(-10, -7)))
+		art.add_child(KitRef.pic("disc_blue", Vector2(80, 80), Vector2(9, 0)))
+		art.add_child(KitRef.pic("s_sound_white", Vector2(48, 48), Vector2(25, 15)))
+		var word := KitRef.label(text, 40)
+		word.name = "Task"
+		word.position = Vector2(98, -3)
+		word.size = Vector2(wide - 128.0, TALL - 8.0)
+		art.add_child(word)
+		_word = word
+		beads = Beads.new()
+		beads.game = game
+		beads.position = Vector2(0, TALL - 8.0)
+		beads.size = Vector2(wide, 20)
+		art.add_child(beads)
+		return self
+
+
+## The rounds: gold ones are played, the green one is now.
+class Beads extends Control:
+	var game: Object
+	var _seen: Vector2i = Vector2i(-1, -1)
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(_delta: float) -> void:
+		var now := Vector2i(int(game.get("rounds_total")), int(game.call("rounds_played")))
+		if now != _seen:
+			_seen = now
+			queue_redraw()
+
+	func _draw() -> void:
+		var total := maxi(1, _seen.x)
+		var gap := minf(30.0, (size.x - 80.0) / float(total))
+		for i in total:
+			var at := Vector2(size.x * 0.5 + gap * (float(i) - float(total - 1) * 0.5), size.y * 0.5)
+			draw_circle(at, 11.0, Color("B9780A"), true, -1.0, true)
+			draw_circle(at, 8.5, Color("FFC533") if i < _seen.y else (Color("0E9A60") if i == _seen.y else Color("FFF8E4")), true, -1.0, true)

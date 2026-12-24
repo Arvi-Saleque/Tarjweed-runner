@@ -4,7 +4,7 @@ from kit import *
 from buildings import bush, pot_plant, awning, goods, bananas, posts, lamp, crescent, jar, alpona
 
 ALL = ["bridge_bamboo", "bridge_wood", "dock", "ghat", "fence", "gate", "swing_frame", "swing_seat", "slide", "seesaw", "ferris_stand", "ferris_wheel",
-       "fair_tent", "stall", "stall_b", "stall_c", "pinwheel_pot", "pinwheel", "nouka", "sail_boat", "cave_hill", "rocks_a", "rocks_b", "haystack", "well", "track", "bunting", "jetty", "sanko", "market_boat", "moon_boat", "beach_umbrella", "fishing_macha", "lift_net", "fish_trap", "fish_basket", "perch_post"]
+       "fair_tent", "stall", "stall_b", "stall_c", "pinwheel_pot", "pinwheel", "nouka", "sail_boat", "cave_hill", "rocks_a", "rocks_b", "haystack", "well", "track", "bunting", "jetty", "sanko", "market_boat", "moon_boat", "beach_umbrella", "fishing_macha", "bamboo_deck", "lift_net", "fish_trap", "fish_basket", "perch_post"]
 BU = um("bamboo", 0.16)
 
 
@@ -393,6 +393,22 @@ def fishing_macha():
     for k in range(5): y = hd + .25 + .26 * k; m.box((0, y, z - .10 - .10 * k), (.95, .15, .06), "bamboo", mul(BAMBOO, .95), 0, along='x', u_m=BU)   # a gangway to the bank
     for x in (-.42, .42): bam(m, (x, hd, z - .06), (x, hd + 1.5, z - .62), .045, mul(BAMBOO, .85))
     m.lathe((-.62, .70, z + .08), [(.16, 0), (.21, .10), (.19, .24), (.13, .30)], 9, "bamboo", (.86, .66, .38)); lamp(m, .95, -1.05, 2.12, 1.05); return m
+
+
+def bamboo_deck():
+    """A low deck of thick bamboos out into the water, its posts wound with rope. Along x 4.4 m, 2.9 m deep; its front looks to -y."""
+    m = Model("bamboo_deck"); hw, hd, z = 2.2, 1.45, .52; n = 15
+    for x in (-hw + .15, 0, hd * 0 + hw - .15):
+        for y in (-hd + .05, hd - .05):
+            top = z + (.62 if y < 0 or x != 0 else .30); m.pole((x, y, -1.4), (x, y, top), .150, strip="bamboo", tint=mul(BAMBOO, .96), n=10, u_m=BU); m.lathe((x, y, top - .02), [(.150, 0), (.166, .025), (.150, .055), (.02, .060)], 10, "bamboo", mul((.98, .84, .56), .98))
+            for k in range(4): m.lathe((x, y, z - .06 + .062 * k), [(.158, 0), (.186, .030), (.158, .060)], 10, "white", mul((.80, .62, .38), 1.0 if k % 2 else .90))   # rope
+        bam(m, (x, -hd - .10, z - .22), (x, hd + .10, z - .22), .095, mul(BAMBOO, .82), 8); bam(m, (x, -hd, z - .95), (x, hd, z - .35), .055, mul(BAMBOO, .78), 7)
+    for y in (-hd - .02, hd + .02): bam(m, (-hw - .10, y, z - .12), (hw + .10, y, z - .12), .085, mul(BAMBOO, .86), 8)
+    for i in range(n):
+        y = -hd - .02 + (2 * hd + .04) * (i + .5) / n; bam(m, (-hw - .22 - .05 * (i % 3), y, z), (hw + .20 + .06 * ((i * 2) % 3), y, z), .098, mul((1.0, .85, .54), .90 + .05 * ((i * 5) % 3)), 8)
+    for x in (-1.1, 1.1):
+        for i in range(0, n, 2): y = -hd - .02 + (2 * hd + .04) * (i + .5) / n; m.lathe((x, y, z - .03), [(.106, 0), (.114, .06), (.106, .12)], 6, "white", (.78, .60, .36))
+    return m
 
 
 def lift_net():

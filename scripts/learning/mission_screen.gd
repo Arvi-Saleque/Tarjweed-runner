@@ -19,7 +19,6 @@ signal next_requested
 signal home_requested      # ✕ (← and the phone's Back: closed, back to where it was begun)
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
-const StoryArt = preload("res://scripts/story/story_art.gd")
 const MapIconScript = preload("res://scripts/ui/map_icon.gd")
 const ModeIconScript = preload("res://scripts/ui/mode_icon.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
@@ -37,13 +36,13 @@ const CoachOverlayScript = preload("res://scripts/ui/coach_overlay.gd")
 const STEP_LINES := {"intro": "tut_step_intro", "practice": "tut_step_practice", "run": "tut_step_run",
 	"special": "tut_step_special", "check": "tut_step_check", "celebrate": "tut_step_celebrate"}
 const CollectibleArt = preload("res://scripts/learning/collectible_art.gd")
-const ActivityArt = preload("res://scripts/learning/activities/activity_art.gd")
 const LearningCheckScript = preload("res://scripts/learning/activities/learning_check.gd")
 const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
 const MaktabStage = preload("res://scripts/learning/stage/maktab_stage.gd")
 const SoftUI = preload("res://scripts/ui/premium/soft_ui.gd")
 const LessonPage = preload("res://scripts/learning/premium/lesson_page.gd")
+const GameFrame = preload("res://scripts/learning/premium/game_frame.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
 const VillageWorldScript = preload("res://scripts/learning/village/village_world.gd")
 
@@ -107,9 +106,6 @@ const ACTIVITY_ICONS := {
 }
 const STEP_NAMES := {"intro": "পরিচয়", "practice": "খেলা", "run": "অভিযান", "special": "চ্যালেঞ্জ",
 	"check": "নিজে নিজে", "celebrate": "উৎসব"}
-const SCENES := {"field": "paddy", "bridge": "village_calm", "market": "fair", "river": "ghat",
-	"tea": "tea", "hills": "tea", "forest": "forest", "fair": "fair"}
-const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", "special": "i_flame", "check": "medal", "celebrate": "i_chest"}
 ## Doel's corner (in the maktab her words come from where she sits).
 const DOEL_CORNER := Vector2(110, 800)
 const RUN_NEEDED := {"4-5": 5, "6-7": 6, "8-10": 7}
@@ -120,74 +116,15 @@ var _content: Control
 var _doel: Control
 var _dots: HBoxContainer
 var _steps: Array[String] = []
-var _scene_kind: String = "paddy"
 var _activity: Control
 var _new_rewards: Array[String] = []
 var _stars: int = 0
 var _classroom: Control
 var _way_in: Control        # takes the tap that skips the way into the maktab
-var _scene_back: Control
 var _lesson: Control        # the letters' page (LessonPage), while it shows
 var _goal: Control
 var _left: Control          # the buttons of the two edges (see _fit)
 var _right: Control
-
-
-## The mission's place behind the cards: drawn plainly (no letters, no
-## second bird), so nothing in the picture competes with the lesson.
-class SceneBack extends Control:
-	var kind: String = "paddy"
-	var t: float = 0.0
-	func _process(d: float) -> void:
-		t += d
-		queue_redraw()
-	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		var sky_top := StoryArt.SKY_DAY_TOP
-		var sky_low := StoryArt.SKY_DAY_LOW
-		if kind == "forest":
-			sky_top = Color("9ED9C9")
-			sky_low = Color("E3F5EA")
-		elif kind == "fair":
-			sky_top = StoryArt.SKY_EVENING_TOP
-			sky_low = StoryArt.SKY_EVENING_LOW
-		draw_rect(Rect2(0, 0, w, h * 0.62), sky_top)
-		draw_rect(Rect2(0, h * 0.3, w, h * 0.32), sky_low)
-		StoryArt.sun(self, Vector2(w * 0.84, h * 0.17), h * 0.08)
-		StoryArt.cloud(self, Vector2(w * 0.2 + 20.0 * sin(t * 0.2), h * 0.16), h / 700.0)
-		StoryArt.cloud(self, Vector2(w * 0.55, h * 0.1), h / 900.0)
-		var ground := Color("8CC063")
-		match kind:
-			"ghat":
-				draw_rect(Rect2(0, h * 0.62, w, h * 0.38), StoryArt.WATER)
-				for k in 6:
-					var y := h * 0.66 + 26.0 * float(k)
-					draw_line(Vector2(0, y + 4.0 * sin(t + k)), Vector2(w, y + 4.0 * sin(t * 1.2 + k)), StoryArt.WATER_LIGHT, 3.0)
-				StoryArt.boat(self, Vector2(w * 0.18, h * 0.78 + 4.0 * sin(t)), h / 900.0, true)
-			"tea":
-				var hill := PackedVector2Array([Vector2(0, h)])
-				for k in 25:
-					var x := w * float(k) / 24.0
-					hill.append(Vector2(x, h * 0.55 + 30.0 * sin(x * 0.006)))
-				hill.append(Vector2(w, h))
-				draw_colored_polygon(hill, Color("5FA548"))
-				for row in 5:
-					for k in 12:
-						StoryArt.ellipse(self, Vector2(w * float(k) / 11.0 + 30.0 * float(row % 2), h * 0.64 + 44.0 * float(row)), 46, 18, Color("2E8B45"))
-			"forest":
-				draw_rect(Rect2(0, h * 0.62, w, h * 0.38), Color("6E9B5A"))
-				for k in 9:
-					StoryArt.mangrove(self, Vector2(w * (0.04 + 0.12 * float(k)), h * 0.66), h / 700.0)
-			_:
-				draw_rect(Rect2(0, h * 0.62, w, h * 0.38), ground)
-				if kind == "paddy":
-					StoryArt.paddy_rows(self, Rect2(0, 0, w, h), 0.7)
-				if kind == "fair":
-					for k in 7:
-						StoryArt.kite(self, Vector2(w * (0.1 + 0.13 * float(k)), h * (0.2 + 0.05 * sin(t + k))), h / 1400.0, ActivityArt.GEM_COLORS[k % 5], t)
-		StoryArt.tree(self, Vector2(w * 0.12, h * 0.64), h / 650.0)
-		StoryArt.tree(self, Vector2(w * 0.93, h * 0.66), h / 700.0)
 
 
 class PieceArt extends Control:
@@ -222,14 +159,7 @@ func _ready() -> void:
 	if not str(mission.get("special", "")).is_empty():
 		_steps.append("special")
 	_steps.append_array(["check", "celebrate"])
-	_scene_kind = str(SCENES.get(str(mission.get("scene", "field")), "paddy"))
 
-	var back := SceneBack.new()
-	back.kind = _scene_kind
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(back)
-	_scene_back = back
 	_root = KidUI.make_screen(self, Color(0.04, 0.1, 0.05, 0.12))
 	_build_frame()
 	resized.connect(_fit)
@@ -251,14 +181,15 @@ func _fit() -> void:
 		MaktabStage.of(_classroom).call("settle")
 
 
-## A game covers the lesson's own cards: they are not drawn meanwhile (the
-## mission's place stays, still, at the edges of a wide phone).
+## A game covers the cards and the maktab behind them: they are not drawn meanwhile.
 func _process(_delta: float) -> void:
 	if _classroom and is_instance_valid(_classroom):
 		_place_doel()
 	var covered := _activity != null and is_instance_valid(_activity) and _activity.is_inside_tree()
 	_root.visible = not covered
-	_scene_back.set_process(not covered)
+	if _classroom and is_instance_valid(_classroom):
+		_classroom.visible = not covered
+		_classroom.call("freeze", covered)
 
 
 ## Doel sits on the carpet; her words stand over her, at the free wall.
@@ -274,16 +205,7 @@ func _place_doel() -> void:
 func _build_frame() -> void:
 	_left = Control.new()
 	_right = Control.new()
-	var ribbon := Kit.ribbon(str(mission.get("title", "")), 760, 54)
-	ribbon.name = "Ribbon"
-	var title := ribbon.get_node("Title") as Label
-	title.position.y = 1.0
-	var big := 54
-	while big > 28 and Kit.font().get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 570.0:
-		big -= 2
-	title.add_theme_font_size_override("font_size", big)
-	ribbon.position = Vector2(420, 8)
-	_root.add_child(ribbon)
+	_root.add_child(GameFrame.ribbon(str(mission.get("title", ""))))
 	for edge: Control in [_left, _right]:
 		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(edge)
@@ -297,9 +219,7 @@ func _build_frame() -> void:
 	close.position = Vector2(1478, 18)
 	close.pressed.connect(_go_home)
 	_right.add_child(close)
-	_dots = HBoxContainer.new()
-	_dots.position = Vector2(470, 122)
-	_dots.add_theme_constant_override("separation", 14)
+	_dots = GameFrame.steps_row()
 	_root.add_child(_dots)
 	_content = Control.new()
 	_content.size = KidUI.BASE_SIZE
@@ -311,41 +231,10 @@ func _build_frame() -> void:
 	_root.add_child(_doel)
 
 
-## The mission's steps as a small trail of round pictures (no words):
-## done steps are gold, the step now is big and green, later ones pale.
 func _update_dots(current: String) -> void:
-	for child in _dots.get_children():
-		child.queue_free()
-	var reached := true
+	GameFrame.fill_steps(_dots, _steps, current)
 	for i in _steps.size():
-		var step := _steps[i]
-		var here := step == current
-		var dot := StepDot.new()
-		dot.kind = str(STEP_ICONS.get(step, "i_book"))
-		dot.state = "here" if here else ("done" if reached else "later")
-		dot.custom_minimum_size = Vector2(76, 76) if here else Vector2(58, 58)
-		dot.tooltip_text = str(STEP_NAMES.get(step, step))
-		_dots.add_child(dot)
-		if here:
-			reached = false
-	_dots.position.x = 800.0 - _dots.get_combined_minimum_size().x * 0.5
-
-
-class StepDot extends Control:
-	const KitRef = preload("res://scripts/ui/kit/kit.gd")
-	var kind: String = "story"
-	var state: String = "later"
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var box := custom_minimum_size
-		var art := box * 176.0 / 148.0
-		add_child(KitRef.pic({"here": "disc_green", "done": "disc_gold"}.get(state, "disc_cream"), art, (box - art) * 0.5))
-		var icon := KitRef.pic(kind, box * 0.66, box * 0.17)
-		icon.name = "Icon"
-		add_child(icon)
-		if state == "later":
-			modulate = Color(1, 1, 1, 0.86)
+		(_dots.get_child(_dots.get_child_count() - _steps.size() + i) as Control).tooltip_text = str(STEP_NAMES.get(_steps[i], _steps[i]))
 
 
 func _clear() -> void:
@@ -511,8 +400,6 @@ func _open_classroom() -> void:
 		_doel.set("show_bird", false)
 		_doel.call("set_bubble_width", 270.0)
 		_place_doel()
-	if _scene_back:
-		_scene_back.visible = false
 
 
 ## The camera comes from the hero's open book back to the whole class while the
@@ -554,8 +441,6 @@ func _close_classroom() -> void:
 	if _classroom and is_instance_valid(_classroom):
 		_classroom.queue_free()
 	_classroom = null
-	if _scene_back:
-		_scene_back.visible = true
 
 
 # =============================================================================
@@ -572,31 +457,45 @@ func _show_activity_card(step: String) -> void:
 
 
 func _make_step_card(icon_kind: String, title: String, line: String) -> Control:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(1, 0.98, 0.91, 0.95), KidUI.COL_PANEL_LINE, 5, 40, 24))
-	panel.position = Vector2(460, 204)
-	panel.custom_minimum_size = Vector2(680, 510)
-	_content.add_child(panel)
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 16)
-	panel.add_child(box)
+	_open_classroom()
+	var panel := _make_panel(Rect2(480, 214, 640, 646))
+	var disc := Kit.pic("disc_cream", Vector2(238, 238), Vector2(201, 26))
+	panel.add_child(disc)
 	var icon := Control.new()
 	icon.set_script(MapIconScript)
 	icon.set("kind", icon_kind)
-	icon.custom_minimum_size = Vector2(200, 200)
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(icon)
-	box.add_child(KidUI.make_label(title, 48, KidUI.COL_DARK_GREEN))
-	var line_label := KidUI.make_label(line, 28, KidUI.COL_INK)
+	icon.size = Vector2(150, 150)
+	icon.position = Vector2(245, 66)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(icon)
+	var name_label := Kit.label(title, 56)
+	name_label.position = Vector2(20, 262)
+	name_label.size = Vector2(600, 74)
+	panel.add_child(name_label)
+	var line_label := Kit.label(line, 34, Color("4A5B4E"))
 	line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line_label.custom_minimum_size = Vector2(600, 0)
-	box.add_child(line_label)
-	var go := KidUI.make_glossy_button("▶", 64, Vector2(220, 130), KidUI.COL_BUTTON, 60)
+	line_label.add_theme_constant_override("line_spacing", -14)
+	line_label.position = Vector2(52, 340)
+	line_label.custom_minimum_size = Vector2(536, 150)
+	line_label.set_deferred("size", Vector2(536, 150))
+	panel.add_child(line_label)
+	var go: Button = Kit.PillButton.new().setup("চলো", "green", Vector2(320, 116), 60, "s_arrow", true)
 	go.name = "Go"
-	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(go)
-	KidUI.breathe(go, 0.05, 1.6)
+	go.position = Vector2(160, 500)
+	panel.add_child(go)
+	KidUI.breathe(go, 0.03, 1.6)
+	return panel
+
+
+## A cream panel with a golden rim between the imam and the child.
+func _make_panel(box: Rect2) -> Control:
+	var panel := Control.new()
+	panel.position = box.position
+	panel.size = box.size
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(Kit.patch("panel", box.size + Vector2(30, 34), Vector2(-15, -12)))
+	_content.add_child(panel)
+	_doel.set("avoid_source", func() -> Array[Rect2]: return [box] as Array[Rect2])
 	return panel
 
 
@@ -629,8 +528,7 @@ func _launch_activity(step: String, activity: String) -> void:
 	game.connect("closed", func() -> void:
 		_activity = null
 		_show_step(step))
-	_activity = game
-	add_child(game)
+	_frame_game(game, step)
 
 
 # =============================================================================
@@ -642,64 +540,54 @@ func _show_run_card() -> void:
 	var touring := Tutorial.due("run")
 	if not touring:
 		_doel.call("say", "run_%s" % kind, "", 4.0)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(1, 0.98, 0.91, 0.95), KidUI.COL_PANEL_LINE, 5, 40, 22))
-	panel.position = Vector2(250, 204)
-	panel.custom_minimum_size = Vector2(1100, 510)
-	_content.add_child(panel)
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 18)
-	panel.add_child(box)
-	box.add_child(KidUI.make_label("অভিযান: %s" % str(Curriculum.KIND_NAMES.get(kind, "")), 46, KidUI.COL_DARK_GREEN))
-	box.add_child(KidUI.make_label("কীসে চড়ে যাবে?", 30, KidUI.COL_SOFT))
+	_open_classroom()
+	var panel := _make_panel(Rect2(330, 214, 940, 646))
+	var title := Kit.label("অভিযান: %s" % str(Curriculum.KIND_NAMES.get(kind, "")), 54)
+	title.position = Vector2(20, 26)
+	title.size = Vector2(900, 72)
+	panel.add_child(title)
+	var ask := Kit.label("কীসে চড়ে যাবে?", 36, Color("4A5B4E"))
+	ask.position = Vector2(20, 104)
+	ask.size = Vector2(900, 50)
+	panel.add_child(ask)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 18)
-	box.add_child(row)
+	row.position = Vector2(20, 214)
+	row.size = Vector2(900, 220)
+	panel.add_child(row)
 	if MissionSession.ride.is_empty():
 		var suggested := str(mission.get("ride", ""))
 		MissionSession.ride = suggested if AdventureMode.MODES.has(suggested) else AdventureMode.get_mode()
 	for ride in AdventureMode.MODES:
-		var color: Color = AdventureMode.MODE_COLORS.get(ride, KidUI.COL_BUTTON)
-		var chip := KidUI.make_button("", 24, Vector2(160, 170), color)
+		var chosen: bool = ride == MissionSession.ride
+		var chip: Button = Kit.CardButton.new().setup(Vector2(156, 212), chosen)
 		chip.name = "Ride_%s" % ride
-		KidUI.add_shine(chip, 22)
+		var art := chip.get("face") as Control
 		var icon := Control.new()
 		icon.set_script(ModeIconScript)
 		icon.set("kind", ride)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.position = Vector2(30, 10)
-		icon.size = Vector2(100, 96)
-		chip.add_child(icon)
-		var label := KidUI.make_label(AdventureMode.get_mode_name(ride), 28, Color.WHITE)
-		label.add_theme_color_override("font_outline_color", color.darkened(0.45))
-		label.add_theme_constant_override("outline_size", 6)
-		label.position = Vector2(0, 112)
-		label.size = Vector2(160, 44)
-		chip.add_child(label)
+		icon.position = Vector2(20, 26)
+		icon.size = Vector2(116, 110)
+		art.add_child(icon)
+		var label := Kit.label(AdventureMode.get_mode_name(ride), 32)
+		label.position = Vector2(0, 146)
+		label.size = Vector2(156, 48)
+		art.add_child(label)
 		if ride == str(mission.get("ride", "")):
-			KidUI.add_new_tag(chip, Vector2(70, -18), "দোয়েল বলে")
-		if ride == MissionSession.ride:
-			var ring := Panel.new()
-			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			ring.position = Vector2(-8, -8)
-			ring.size = Vector2(176, 186)
-			var style := KidUI.make_style(Color(0, 0, 0, 0), Color("FFD54A"), 8, 28, 0)
-			style.draw_center = false
-			ring.add_theme_stylebox_override("panel", style)
-			chip.add_child(ring)
+			KidUI.add_new_tag(chip, Vector2(-14, -22), "দোয়েল বলে")
 		chip.pressed.connect(func() -> void:
 			AudioManager.play_ui_sound(AudioManager.ui_click)
 			MissionSession.ride = ride
 			_show_step("run"))
 		row.add_child(chip)
-	var go := KidUI.make_glossy_button("▶ চলো যাই", 44, Vector2(340, 110), KidUI.COL_BUTTON)
+	var go: Button = Kit.PillButton.new().setup("চলো যাই", "green", Vector2(400, 116), 56, "s_arrow", true)
 	go.name = "Go"
-	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go.position = Vector2(270, 500)
 	go.pressed.connect(_launch_run)
-	box.add_child(go)
-	KidUI.breathe(go, 0.04, 1.8)
+	panel.add_child(go)
+	KidUI.breathe(go, 0.03, 1.8)
 	if touring:
 		# The first run: Doel shows how to steer (swipe, or tap a card).
 		var tour := CoachOverlayScript.new()
@@ -781,8 +669,20 @@ func _launch_check() -> void:
 	check.connect("closed", func() -> void:
 		_activity = null
 		_show_step("check"))
-	_activity = check
-	add_child(check)
+	_frame_game(check, "check")
+
+
+## A game stands in the same frame as the lesson: the mission's name and steps on
+## top, back to this step's card, and home.
+func _frame_game(game: Control, step: String) -> void:
+	game.set("frame_title", str(mission.get("title", "")))
+	game.set("frame_steps", _steps)
+	game.set("frame_step", step)
+	game.connect("home_requested", func() -> void:
+		_activity = null
+		_go_home())
+	_activity = game
+	add_child(game)
 
 
 # =============================================================================
@@ -928,8 +828,6 @@ func _open_party(pieces: Array[String]) -> void:
 	_classroom.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_classroom)
 	move_child(_classroom, 1)
-	if _scene_back:
-		_scene_back.visible = false
 	var st := _classroom
 	st.call("look", Vector3(0.0, 3.8, 11.0), Vector3(0.8, 2.4, -0.5), 44.0)
 	st.call("set_mood", "morning")

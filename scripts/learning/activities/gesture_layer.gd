@@ -430,10 +430,10 @@ func _draw() -> void:
 			if _idle > hint_after and not _holding:
 				_ghost_hand(handle_pos + axis * 60.0 * sin(_idle * 2.0))
 		"rub":
-			draw_rect(area.grow(6.0), Color(1, 1, 1, 0.12 + 0.1 * pulse), false, 4.0)
-			var bar := Rect2(area.position + Vector2(0, area.size.y + 14.0), Vector2(area.size.x, 14.0))
-			draw_rect(bar, Color(0, 0, 0, 0.25))
-			draw_rect(Rect2(bar.position, Vector2(bar.size.x * progress, bar.size.y)), Color("8DC63F"))
+			if progress > 0.0:   # a small cream and green bar, once the finger has begun
+				var bar := Rect2(area.get_center().x - 170.0, area.end.y - 14.0, 340.0, 24.0)
+				_pill(bar, Color("FFF7E3"), Color("D9A441"))
+				_pill(Rect2(bar.position + Vector2(4, 4), Vector2(maxf(16.0, (bar.size.x - 8.0) * progress), 16.0)), Color("2E9E4F"), Color("2E9E4F"))
 			if _idle > minf(1.6, hint_after):
 				_ghost_hand(area.get_center() + Vector2(60.0 * sin(_idle * 6.0), 18.0 * cos(_idle * 3.0)))
 		"trace":
@@ -451,6 +451,15 @@ func _draw() -> void:
 				if _idle > minf(1.6, hint_after) and not _pressed:
 					var k := int(fmod(_idle * 8.0, float(path.size())))
 					_ghost_hand(path[maxi(upto, k) % path.size()])
+
+
+func _pill(rect: Rect2, fill: Color, edge: Color) -> void:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = edge
+	box.set_border_width_all(3)
+	box.set_corner_radius_all(int(rect.size.y * 0.5))
+	draw_style_box(box, rect)
 
 
 func _ring(c: Vector2, r: float) -> void:

@@ -15,7 +15,7 @@ var _way_in: Control
 var _watcher: Node3D                 # the hero, where a game has no part for the child: looks on, claps, thinks
 var _held_letter: int = -1           # the bubble that is shown beside the prize
 var _held_at: Callable               # where that is: () -> Vector3
-var _held_top: float = 126.0         # not higher than this (px): under what hangs at the top
+var _held_top: float = 300.0         # not higher than this (px): under what hangs at the top
 
 static var _been_in: Dictionary = {}
 
@@ -26,8 +26,17 @@ func _ready() -> void:
 		return
 	if _has_doel():
 		place.call("seat_doel", _doel)
+	else:
+		_doel.set("show_bird", false)
 	if MaktabStage.ways_in:
 		_come_in()
+
+
+## The whole place lies so many pixels lower, clear of the pill at the top.
+func _lower(px: float) -> void:
+	place.set("view", lowered(place.get("view"), px))
+	place.set("view_in", lowered(place.get("view_in"), px))
+	stage.callv("look", place.get("view"))
 
 
 ## A game in which Doel herself plays has no second one on a perch.
@@ -81,15 +90,11 @@ func _come_in() -> void:
 # =============================================================================
 
 func _item_size() -> Vector2:
-	return Vector2(166, 166)
+	return Vector2(186, 186)
 
 
 func _letter_spot() -> Vector2:
-	return Vector2(83, 80)
-
-
-func _letter_size() -> int:
-	return 78
+	return Vector2(93, 92)
 
 
 ## Where the little bubbles come from (seen from the thing's origin).
@@ -103,10 +108,10 @@ func _draw_item(ci: Control, index: int, letter_id: String, open: float, t: floa
 		var c := ci.size * 0.5
 		var way := from - c
 		var far := way.length()
-		if far > 92.0:
-			var color: Color = _bubble_colors[index]
+		if far > 104.0:
+			var color := Color("E8A41C")
 			for k in 3:
-				var p := c + way.normalized() * lerpf(84.0, far, (float(k) + 0.6 + 0.12 * sin(t * 2.0 + float(k))) / 3.4)
+				var p := c + way.normalized() * lerpf(96.0, far, (float(k) + 0.6 + 0.12 * sin(t * 2.0 + float(k))) / 3.4)
 				var r := 11.0 - 2.6 * float(k)
 				ci.draw_circle(p, r, color)
 				ci.draw_circle(p, r * 0.68, Color("FFFDF4"))
@@ -146,13 +151,15 @@ func _start_round(question: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	if not _has_doel():
+		_doel.set("show_bird", bool(_doel.get("_pointing")))   # she comes only to point
 	if _shown < 1.0:
 		for item in _items:
 			if is_instance_valid(item):
 				item.modulate.a = _shown
 	if _held_letter >= 0 and _held_letter < _items.size() and is_instance_valid(_items[_held_letter]) and _held_at.is_valid():
-		var at: Vector2 = screen_at(_held_at.call()) - Vector2(83, 150)
-		_items[_held_letter].position = Vector2(clampf(at.x, 20.0, BASE_SIZE.x - 190.0), clampf(at.y, _held_top, BASE_SIZE.y - 190.0))
+		var at: Vector2 = screen_at(_held_at.call()) - Vector2(93, 170)
+		_items[_held_letter].position = Vector2(clampf(at.x, 20.0, BASE_SIZE.x - 206.0), clampf(at.y, _held_top, BASE_SIZE.y - 206.0))
 
 
 ## The camera leans in to look at something for a moment, and back.
@@ -176,3 +183,12 @@ func sparkle(at: Vector3, color: Color = Color("FFD54A"), count: int = 12) -> vo
 		place.call("sparkle", at, count)
 	else:
 		super.sparkle(at, color, count)
+
+
+## Doel's words also keep off the thing under a letter (the star, the pot, the door).
+func _word_rects() -> Array[Rect2]:
+	var out := super._word_rects()
+	for item in _items:
+		if is_instance_valid(item) and item.visible:
+			out.append(Rect2(item.position + Vector2(0, item.size.y), Vector2(item.size.x, 110.0)))
+	return out

@@ -50,6 +50,8 @@ var _still_owner: Object
 var _ground: ShaderMaterial
 var _spots: Array = []
 var _spot_kinds: Array = []
+var _fov: float = 40.0
+var _board: Vector2 = Vector2.ZERO   # a stage behind a board (see fill_board)
 var _blobs: Array = []      # [who, shadow, radius]: soft shadows on Low
 
 
@@ -156,8 +158,26 @@ func put_away(on: bool) -> void:
 ## Puts the camera at `from` looking at `at`.
 func look(from: Vector3, at: Vector3, fov: float = 40.0) -> void:
 	camera.position = from
-	camera.fov = fov
+	_fov = fov
+	_aim()
 	camera.look_at(at, Vector3.UP)
+
+
+## Behind a board of 1600x900 on a screen of any shape: the stage reaches `spare`
+## beyond the board on each side, and the board shows just what it always showed.
+func fill_board(spare: Vector2) -> void:
+	_board = size if _board == Vector2.ZERO else _board
+	position = -spare
+	size = _board + spare * 2.0
+	_aim()
+
+
+## The angle of a look belongs to the board's height; on a taller screen (4:3) the
+## board's width decides, or its sides would be lost.
+func _aim() -> void:
+	var tall := _board != Vector2.ZERO and size.x / size.y < _board.x / _board.y - 0.001
+	camera.keep_aspect = Camera3D.KEEP_WIDTH if tall else Camera3D.KEEP_HEIGHT
+	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(_fov) * 0.5) * _board.x / _board.y)) if tall else _fov
 
 
 ## A point in the 3D world -> a point in this control's own coordinates
@@ -167,7 +187,7 @@ func project(pos: Vector3) -> Vector2:
 	if vp_size.x <= 0.0:
 		return Vector2.ZERO
 	var p := camera.unproject_position(pos)
-	return p * (size / vp_size)
+	return p * (size / vp_size) + (position if _board != Vector2.ZERO else Vector2.ZERO)
 
 
 func is_behind(pos: Vector3) -> bool:
@@ -177,6 +197,8 @@ func is_behind(pos: Vector3) -> bool:
 ## A point on this control -> where it meets the flat ground at height y.
 func ground_point(local: Vector2, y: float = 0.0) -> Vector3:
 	var vp_size := Vector2(viewport.size)
+	if _board != Vector2.ZERO:
+		local -= position
 	var p := local * (vp_size / size) if size.x > 0.0 else local
 	var origin := camera.project_ray_origin(p)
 	var dir := camera.project_ray_normal(p)
@@ -184,6 +206,20 @@ func ground_point(local: Vector2, y: float = 0.0) -> Vector3:
 		return origin
 	var k := (y - origin.y) / dir.y
 	return origin + dir * maxf(k, 0.0)
+
+
+## A point on this control -> the place so many metres before the camera there.
+func before(local: Vector2, metres: float) -> Vector3:
+	if _board != Vector2.ZERO:
+		local -= position
+	var p := local * (Vector2(viewport.size) / size)
+	var way := camera.project_ray_normal(p)
+	return camera.project_ray_origin(p) + way * metres / maxf(0.01, way.dot(-camera.global_basis.z))
+
+
+## How many metres a length on this control is, so far before the camera.
+func metres_of(length: float, metres: float) -> float:
+	return before(Vector2(800.0 + length, 450.0), metres).distance_to(before(Vector2(800.0, 450.0), metres))
 
 
 # =============================================================================
