@@ -735,6 +735,7 @@ func _open_village() -> void:
 	village.name = "MyVillage"
 	village.set_script(MyVillageScript)
 	village.connect("closed", _refresh)
+	village.connect("map_requested", func() -> void: _open_map.call_deferred())
 	add_child(village)
 	Rewards.mark_seen("village")
 

@@ -297,7 +297,7 @@ func _build_doors() -> void:
 		_low_left.add_child(door)
 		if info[0] == "collection" and Rewards.has_new("collect"):
 			_new_tag(door)
-		if info[0] == "village" and Rewards.has_new("village"):
+		if info[0] == "village" and (Rewards.has_new("village") or Rewards.has_new("milestone")):
 			_new_tag(door)
 	var advice := Journey.recommended(world_id)
 	if bool(advice.get("revision", false)):

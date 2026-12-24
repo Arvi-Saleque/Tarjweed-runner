@@ -2,22 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhutm5sp0yftl"
-path.s3tc="res://.godot/imported/T_Land.png-0c7da7c960b1124a452e449b737e58f8.s3tc.ctex"
-path.etc2="res://.godot/imported/T_Land.png-0c7da7c960b1124a452e449b737e58f8.etc2.ctex"
+uid="uid://bylvvxfdjvvv0"
+path="res://.godot/imported/T_Walk.png-34cca3bbcb09e71a7070da6d4875abfc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/premium/myvillage/T_Land.png"
-dest_files=["res://.godot/imported/T_Land.png-0c7da7c960b1124a452e449b737e58f8.s3tc.ctex", "res://.godot/imported/T_Land.png-0c7da7c960b1124a452e449b737e58f8.etc2.ctex"]
+source_file="res://assets/premium/myvillage/T_Walk.png"
+dest_files=["res://.godot/imported/T_Walk.png-34cca3bbcb09e71a7070da6d4875abfc.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -25,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

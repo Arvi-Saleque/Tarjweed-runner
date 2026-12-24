@@ -105,7 +105,7 @@
 আসল টাচ (জানালা লাগে, তাই সার্ভারে xvfb):
 `xvfb-run -a godot --rendering-method gl_compatibility --path . --resolution 1600x900 res://tests/learning_input_check.tscn`
 ১২টা খেলায় আসল চাপ-টানা-ছাড়া দিয়ে: হাতের ভুল, ভুল উত্তর, আবার চেষ্টা, ঠিক উত্তর, তারপর শুধু ছোঁয়া দিয়ে। তিন মাপের পর্দায় (2400x1080, 1440x1080, 960x540) সব বোতাম পর্দায় আছে কি না, যথেষ্ট বড় কি না, দোয়েলের বুদবুদ উত্তর ঢাকে কি না। `INPUT_ONLY=fishing,home` কিছু খেলা বাছে, `INPUT_SHOTS=<folder>` ছবি রাখে, `INPUT_DEMO=1` ধীরে খেলে (ভিডিওর জন্য)।
-`tests/village_shots.tscn`: সব গল্পসহ গ্রামের দিন/বিকেল/রাতের ছবি।
+`tests/village_p3.tscn`: আমার গ্রামের নিয়ম, হাঁটা, ক্যামেরা, ছোঁয়া আর সাজানোর পরীক্ষা; ছবি আর ভিডিও (`VIL_WANT=rules|walk|sight|poke|fit|arrange|views|spots|times|film`)।
 `tests/world2_check.tscn`: আরবি রেন্ডারিং (প্রতিটা রূপ font-এ আলাদা glyph, না-জোড়া হরফ, ZWNJ, লাম-আলিফ), World 2 পাঠ্যক্রম, যাত্রা আর দক্ষতা, আর World 2-এর খেলাগুলো বট দিয়ে। জানালায় (xvfb) `W2_SHOTS=<folder>` দিলে ছবি, `W2_PARTS=screens` মানচিত্র, পরিচয় আর গ্রাম। পুরো World 2 মিশন রানসহ: `LEARN_PARTS=missions LEARN_RIDES="car@w2_m01,boat@w2_m15"`।
 `tests/qaida567_check.tscn`: পাঠ ৫–৭-এর ডেটা (বইয়ের ক্রম, ছাপা রূপ, হিজ্জে, রেকর্ডিং তালিকা), রেন্ডারিং, release-এ বন্ধ থাকা, যাত্রা, World 5–7-এর খেলা বট দিয়ে, আমার কায়দা পাঠ ৫–৭। `Q567_PARTS=book,...`, জানালায় `W2_SHOTS=<folder>` ছবি রাখে।
 `tests/qaida_check.tscn`: বইয়ের ডেটা, আরবি রেন্ডারিং (প্রতিটা ঘর, হরকত আর মুকাত্তাআত), শব্দের নিয়ম, যাত্রা, পুরনো save, World 3/4-এর খেলা আর আমার কায়দা। `QAIDA_PARTS=book,...`, `QAIDA_MANIFEST=<file>` রেকর্ডিং তালিকা লেখে, `VOICE_DOCS=1` ভয়েস তালিকা নতুন করে লেখে।

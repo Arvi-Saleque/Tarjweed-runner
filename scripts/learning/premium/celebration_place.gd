@@ -134,6 +134,7 @@ var _sizes: Array[Vector3] = []
 var _comers: Array[Dictionary] = []   # who comes with it
 var _own: Array[Callable] = []    # what moves on every frame
 var _evening: bool = false
+var _balls: Array = []            # what shines: [node, colour]
 var _spin: float = 0.0
 
 
@@ -197,6 +198,20 @@ func _fill() -> void:
 	life.name = "Life"
 	add_child(life)
 	_neighbours(land)
+	_things(one)
+	life.call("ready_up")
+	hero = stage.call("add_hero", HERO_AT, 0.30, ["Idle"] as Array[String], HERO_SIZE)
+	if hero:
+		hero.name = "PartyHero"
+	doel_home = DOEL_AT
+	doel_turn = -0.55
+	doel_size = 2.7
+	seat_doel(null)
+	doel.name = "PartyDoel"
+
+
+## The new thing itself and who lives by it (also used by "আমার গ্রাম", see VillageSpot).
+func _things(one: Dictionary) -> void:
 	for thing: Array in one.get("things", []):
 		_thing(thing)
 	var known: int = life.list.size()
@@ -210,15 +225,6 @@ func _fill() -> void:
 				StageLife.add(life, who)
 	for k in range(known, life.list.size()):
 		_comers.append(life.list[k])
-	life.call("ready_up")
-	hero = stage.call("add_hero", HERO_AT, 0.30, ["Idle"] as Array[String], HERO_SIZE)
-	if hero:
-		hero.name = "PartyHero"
-	doel_home = DOEL_AT
-	doel_turn = -0.55
-	doel_size = 2.7
-	seat_doel(null)
-	doel.name = "PartyDoel"
 
 
 ## A clear morning, or the evening when lamps and stars are to be seen. The sun stands in front at the left.
@@ -290,7 +296,10 @@ func _thing(row: Array) -> Node3D:
 	var node := stage.call("add_nature" if more.has("nature") else "add_village", row[0], row[1], row[2], row[3], self) as Node3D
 	fresh.append(node)
 	_sizes.append(node.scale)
-	if (row[1] as Vector3).y < 0.02 and surface == 0.0 and _low and not more.has("nature"):
+	for key in ["spin", "bob", "swing", "seat", "glow", "text"]:
+		if more.has(key):
+			node.add_to_group("live")   # (never joined with what stands still)
+	if (row[1] as Vector3).y < 0.02 and surface == 0.0 and _low and hero == null and not more.has("nature") and not has_meta("in_village"):
 		shade(node, 2.6)
 	if more.has("spin"):
 		stage.call("spin", node, Vector3(0, 0, 1), more["spin"])
@@ -334,9 +343,27 @@ func _board(which: String, on: Node3D) -> void:
 	on.add_child(label)
 
 
+## A round light, one mesh for all of them.
+static func _round_mesh() -> SphereMesh:
+	if not _cache.has("round"):
+		var mesh := SphereMesh.new()
+		mesh.radial_segments = 12
+		mesh.rings = 6
+		mesh.radius = 1.0
+		mesh.height = 2.0
+		_cache["round"] = mesh
+	return _cache["round"]
+
+
 func _ball(at: Vector3, radius: float, color: Color, shine: float, parent: Node3D = self) -> MeshInstance3D:
-	var node := part("drop", stage.call("plain", color, shine), at, parent, "res://assets/premium/fishing/")
+	var node := MeshInstance3D.new()
+	node.mesh = _round_mesh()
+	node.material_override = stage.call("plain", color, shine)
+	node.position = at
 	node.scale = Vector3.ONE * radius
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	_balls.append([node, color])
 	return node
 
 
@@ -489,6 +516,7 @@ func _star_string() -> void:
 	_garland(Vector3(2.0, 3.6, -1.0), Vector3(8.4, 3.7, -1.4), 7, 0.6, func(line: Node3D, at: Vector3, k: int) -> void:
 		var star := part("star", stage.call("plain", Color("FFE27A"), 0.45), at - Vector3(0, 0.15, 0), line, "res://assets/premium/places/")
 		star.scale = Vector3.ONE * 1.5
+		star.add_to_group("live")
 		_own.append(func() -> void: star.rotation.y = 0.5 * sin(_t * 1.4 + float(k))))
 
 
@@ -498,6 +526,7 @@ func _kites() -> void:
 	for k in 4:
 		var at := Vector3(3.0 + 1.55 * float(k), 3.5 + 0.35 * sin(float(k) * 1.9), -1.3)
 		var kite := stage.call("add_village", ["kite_red", "kite_gold", "kite_blue", "kite_green"][k], at, 1.5, 0.0, line) as Node3D
+		kite.add_to_group("live")
 		_string(from if k == 0 else Vector3(3.0 + 1.55 * float(k - 1), 3.5 + 0.35 * sin(float(k - 1) * 1.9), -1.3), at, 0.014, Color("FFF6E0"), line)
 		_own.append(func() -> void:
 			kite.rotation = Vector3(0.0, 0.3 * sin(_t * 1.1 + float(k)), 0.12 * sin(_t * 1.7 + float(k))))
@@ -508,6 +537,7 @@ func _long_kite() -> void:
 	var hand := Vector3(4.35, 1.15, 0.75)
 	var at := Vector3(6.2, 4.3, -2.0)
 	var kite := stage.call("add_village", "kite_gold", at, 2.1, -0.1, line) as Node3D
+	kite.add_to_group("live")
 	_string(hand, at, 0.016, Color("FFF6E0"), line)
 	_own.append(func() -> void: kite.rotation.z = 0.14 * sin(_t * 1.5))
 

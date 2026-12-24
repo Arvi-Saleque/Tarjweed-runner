@@ -18,6 +18,12 @@ versions of our own models (`tools/blender/games/`).
 No outside files. The bamboo deck (`tools/blender/village/props.py`), the firefly and the
 butterfly (`tools/blender/games/`) are our own. The fish are made anew (`tools/blender/fishing/fish.py`) from the models credited under P2-B.2 below.
 
+## P3 scene 10, my village (art/p3-village)
+
+No outside file was added. The land, the river and the map of where one walks are made by `tools/blender/places/village_plan.py`
+and `village_ground.py`, the new pictures of things and weather by `tools/ui/rewards.py`. Models, sounds and people are the
+ones this project already has (credited below).
+
 ## P3 scene 09, the celebration (art/p3-rewards)
 
 No outside file was added. The pictures of the prizes (`assets/premium/ui/rewards/`) are taken by
