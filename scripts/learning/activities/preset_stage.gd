@@ -56,11 +56,11 @@ const VALLEY := {
 	"view": [Vector3(0.0, 4.0, 12.0), Vector3(0.0, 3.4, -4.0), 52.0], "mood": "rain", "grass": [100, 1.6, 7.6],
 	"water": [Vector3(0.0, 0.03, -8.4), Vector2(9.0, 3.6), true],
 	"places": [
-		["village", "house_tin_a", -9.4, -10.6, 1.05, 0.45, 3.0], ["village", "house_mud_a", -15.4, -12.4, 1.1, 0.55, 3.0], ["village", "haystack", 9.6, -8.6, 1.1, 0.0, 1.5], ["village", "fence", 6.8, -6.0, 1.0, 0.1, 0.7], ["village", "fence", 9.3, -5.8, 1.0, 0.1, 0.7],
+		["village", "house_tin_a", -9.4, -10.6, 1.05, 0.45, 3.0], ["village", "house_mud_a", -15.4, -12.4, 1.1, 0.55, 3.0], ["village", "haystack", 8.2, -10.2, 1.1, 0.0, 1.5], ["village", "fence", 6.8, -6.0, 1.0, 0.1, 0.7], ["village", "fence", 9.3, -5.8, 1.0, 0.1, 0.7],
 		["village", "boat", 1.6, -8.0, 0.8, 0.25, 0.0], ["village", "bench", -5.6, -5.4, 1.0, 0.3, 0.6],
-		["nature", "mango", 13.6, -11.4, 1.5, 0.4, 2.7], ["nature", "krishnachura", -5.4, -14.4, 1.5, 2.4, 2.7], ["nature", "coconut", 6.6, -11.6, 1.25, 2.6, 1.5], ["nature", "coconut_b", -12.6, -7.0, 1.2, 0.2, 1.5], ["nature", "taal", 9.4, -15.8, 1.3, 0.9, 1.5],
+		["nature", "mango", 13.6, -11.4, 1.5, 0.4, 2.7], ["nature", "krishnachura", -5.4, -14.4, 1.5, 2.4, 2.7], ["nature", "coconut", 5.6, -12.6, 1.25, 2.6, 1.5], ["nature", "coconut_b", -12.6, -7.0, 1.2, 0.2, 1.5], ["nature", "taal", 9.4, -15.8, 1.3, 0.9, 1.5],
 		["nature", "banana", -13.0, -4.6, 1.2, 0.3, 1.4], ["nature", "bamboo", 17.6, -8.6, 1.4, 0.5, 2.0], ["nature", "kash", -4.9, -8.8, 1.0, 0.0, 0.0], ["nature", "kash", 4.9, -7.6, 1.0, 1.0, 0.0], ["nature", "reed", -4.6, -7.0, 0.8, 0.4, 0.0],
-		["nature", "reed", 4.2, -10.2, 0.8, 1.4, 0.0], ["nature", "lily", -1.8, -8.6, 1.0, 0.4, 0.0], ["nature", "lily", 2.9, -9.4, 0.9, 1.4, 0.0], ["nature", "bush_hibiscus", -7.4, -6.2, 1.0, 1.2, 1.0], ["nature", "bush_pink", 11.8, -5.2, 1.0, 0.7, 1.0],
+		["nature", "reed", 4.2, -10.2, 0.8, 1.4, 0.0], ["nature", "lily", -1.8, -8.6, 1.0, 0.4, 0.0], ["nature", "lily", 2.9, -9.4, 0.9, 1.4, 0.0], ["nature", "bush_hibiscus", -10.4, -5.4, 1.0, 1.2, 1.0], ["nature", "bush_pink", 11.8, -5.2, 1.0, 0.7, 1.0],
 	],
 	"paths": [[[[-16.0, -2.4], [-6.0, -3.6], [2.0, -3.4], [16.0, -2.2]], 0.8], [[[-6.6, -3.6], [-9.0, -8.0]], 0.6]],
 	"yards": [[-8.8, -8.4, 2.4]],
@@ -80,10 +80,10 @@ const RIVERBANK := {
 }
 const SKY := {
 	"view": [Vector3(0.0, 9.0, 12.0), Vector3(0.0, 7.0, -4.0), 52.0], "mood": "clear", "base": -6.0, "grass": [0, 0.0, 0.0],
-	"water": [Vector3(-4.0, -5.94, -17.0), Vector2(17.0, 5.6), true],
+	"water": [Vector3(-3.4, -5.94, -8.6), Vector2(11.0, 3.8), true],
 	"places": [
 		["village", "house_mud_a", -14.0, -21.0, 1.4, 0.5, 3.0], ["village", "house_tin_b", 9.0, -20.0, 1.4, -0.3, 3.0], ["village", "house_tin_a", 16.0, -23.5, 1.4, -0.4, 3.0], ["village", "mosque", -4.6, -25.0, 1.2, 0.1, 4.0], ["village", "haystack", 13.0, -16.6, 1.4, 0.0, 1.5],
-		["village", "boat", -5.4, -16.6, 1.3, 0.3, 0.0], ["nature", "mango", -9.0, -23.0, 1.8, 0.4, 2.7], ["nature", "krishnachura", 3.4, -22.4, 1.8, 2.4, 2.7], ["nature", "jackfruit", 19.0, -18.0, 1.8, 1.0, 2.4], ["nature", "coconut", 6.0, -15.2, 1.6, 2.6, 1.5],
+		["village", "boat", -5.2, -8.4, 0.9, 0.2, 0.0], ["nature", "mango", -9.0, -23.0, 1.8, 0.4, 2.7], ["nature", "krishnachura", 3.4, -22.4, 1.8, 2.4, 2.7], ["nature", "jackfruit", 19.0, -18.0, 1.8, 1.0, 2.4], ["nature", "coconut", 6.0, -15.2, 1.6, 2.6, 1.5],
 		["nature", "coconut_b", -15.4, -15.4, 1.6, 0.2, 1.5], ["nature", "bamboo", -19.5, -20.0, 1.7, 0.5, 2.0], ["nature", "taal", 0.4, -19.4, 1.6, 0.9, 1.5], ["nature", "bush", 9.6, -14.6, 1.5, 0.2, 1.1],
 	],
 	"paths": [[[[-20.0, -13.0], [-6.0, -12.4], [6.0, -13.4], [20.0, -14.0]], 0.9], [[[8.0, -13.4], [9.0, -18.0]], 0.7]],
@@ -221,13 +221,13 @@ func _field() -> void:
 		var p := Vector3(-14.4 + 2.4 * float(k % 13) + 0.5 * float(k / 13 % 2), 0.0, -3.6 - 1.55 * float(k / 13))
 		if absf(p.x + 0.1) < 1.0:
 			continue
-		(stage.call("add_nature", "mustard" if k % 5 != 3 else "rice_a", Vector3(p.x, ground(p.x, p.z), p.z), 1.15, float(k % 4) * 0.4) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(stage.call("add_nature", "mustard" if k % 5 != 3 else "rice_a", Vector3(p.x, ground(p.x, p.z) - 0.10, p.z), 1.15, PI * float(k % 2)) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _valley() -> void:
 	for k in 6:
 		var side := -1.0 if k % 2 == 0 else 1.0
-		(stage.call("add_nature", "forest_hill", Vector3(side * (19.0 + 4.5 * float(k / 2)), -0.6, -22.0 - 7.0 * float(k / 2)), 0.62 + 0.14 * float(k % 3)) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(stage.call("add_nature", "forest_hill", Vector3(side * (20.0 + 4.5 * float(k / 2)), -1.9, -24.0 - 7.0 * float(k / 2)), 0.62 + 0.14 * float(k % 3)) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for k in 16:
 		(stage.call("add_nature", "rice_a", Vector3(10.8 + 1.5 * float(k % 4), ground(0.0, -12.6 - 1.1 * float(k / 4)), -12.6 - 1.1 * float(k / 4)), 1.2, float(k)) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

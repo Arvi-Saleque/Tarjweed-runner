@@ -64,12 +64,12 @@ func _prepare_pool() -> void:
 func _ready() -> void:
 	super._ready()
 	# Without a recording yet (development preview) the item's Bangla name
-	# shows instead: under the board, never over the Arabic.
-	_name_hint.position = Vector2(600, 404)
-	if mode == "door":
-		# The doors stand right under the board: the name goes on the
-		# board's empty left side instead.
-		_name_hint.position = Vector2(290, 230)
+	# shows instead: a small plate on the sign's lower edge, never over the
+	# Arabic nor over a letter bubble.
+	_name_hint.add_theme_font_size_override("font_size", 29)
+	_name_hint.position = Vector2(610, 374)
+	_name_hint.size = Vector2(380, 50)
+	_name_hint.add_theme_stylebox_override("normal", make_style(Color("FFF8E2"), Color("9B7445"), 3, 18))
 
 
 # =============================================================================
@@ -355,7 +355,7 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	match mode:
 		"door":
 			thing = Node3D.new()
-			thing.position = Vector3(x, 0.0, 1.7)
+			thing.position = Vector3(x, 0.0, 2.5)
 			stage.world.add_child(thing)
 			place.call("put", "secret_door", Vector3.ZERO, 0.95, 0.0, thing)
 			var hinge := place.call("put", ["leaf_violet", "leaf_teal", "leaf_gold", "leaf_blue"][(index + _round) % 4], Vector3(-0.46, 0.06, 0.12), 0.92, 0.0, thing) as Node3D
@@ -363,7 +363,7 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 		"path":
 			thing = place.call("put", "step_stone", Vector3(x, 0.0, 2.4), 1.05, float(index))
 		"road":
-			thing = place.call("put", "lantern_post", Vector3(x - 0.5, 0.0, 1.9), 0.75)
+			thing = place.call("put", "lantern_post", Vector3(x - 0.5, 0.0, 2.3), 0.75)
 		"stars":
 			thing = place.call("part", "star", place.call("golden_look"), Vector3(x, 0.55, 2.3), stage.world, "res://assets/premium/places/")
 			thing.scale = Vector3.ONE * 1.7

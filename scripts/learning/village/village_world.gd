@@ -16,7 +16,6 @@ extends Node
 ## evening, night (windows and lanterns glow, fireflies), and rain.
 
 const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
-const Props3D = preload("res://scripts/learning/stage/props3d.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const VillagePieces = preload("res://scripts/story/village_pieces.gd")
 const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
@@ -293,7 +292,7 @@ func _build_milestones() -> void:
 	if has.call("m_nest"):
 		var tree := stage.call("add_village", "mango", Vector3(-3.6, 0, -9.8), 0.75, 0.3) as Node3D
 		var nest_at := Vector3(-2.9, 2.6, -9.2)
-		stage.call("add_mesh", Props3D.nest(6), nest_at, 1.0)
+		_thing("nest_6", nest_at, 1.0)
 		for k in 2:
 			var chick := stage.call("add_doel", nest_at + Vector3(-0.15 + 0.3 * float(k), 0.2, 0.1), 1.1, 0.4) as Node3D
 			_chicks.append(chick)
@@ -334,7 +333,7 @@ func _build_milestones() -> void:
 			stage.call("add_village", "mango" if k % 2 == 0 else "jackfruit", tree_pos, 0.42, float(k))
 			for f in 4:
 				var a := TAU * float(f) / 4.0
-				stage.call("add_mesh", Props3D.fruit("mango" if k % 2 == 0 else "jackfruit"), tree_pos + Vector3(cos(a) * 1.05, 1.35 + 0.25 * float(f % 2), sin(a) * 1.05), 1.2)
+				_thing("fruit_mango" if k % 2 == 0 else "fruit_jackfruit", tree_pos + Vector3(cos(a) * 1.05, 1.35 + 0.25 * float(f % 2), sin(a) * 1.05), 1.2)
 		_area("m_orchard", null, Vector3(11.7, 1.6, -4.2), 140.0)
 	# 9. The little railway along the front and its train.
 	if has.call("m_station"):
@@ -693,8 +692,7 @@ func poke(id: String) -> void:
 			for k in _w3_stars.size():
 				var tw := create_tween()
 				tw.tween_interval(0.12 * float(k))
-				tw.tween_property(_w3_stars[k], "scale", Vector3(1.8, 1.8, 1.8), 0.15)
-				tw.tween_property(_w3_stars[k], "scale", Vector3.ONE, 0.3)
+				_pulse(tw, _w3_stars[k], Vector3.ONE * 1.8, 0.15, 0.3)
 		"m3_door":
 			if _w3_door:
 				var tw := create_tween()
@@ -728,21 +726,19 @@ func poke(id: String) -> void:
 			for k in _w5_drums.size():
 				var tw := create_tween()
 				tw.tween_interval(0.2 * float(k))
-				tw.tween_property(_w5_drums[k], "scale", Vector3(1.15, 0.85, 1.15), 0.08)
-				tw.tween_property(_w5_drums[k], "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BOUNCE)
+				_pulse(tw, _w5_drums[k], Vector3(1.15, 0.85, 1.15), 0.08, 0.2)
 		"m5_hill":
 			for lamp in _w5_lamps:
 				var tw := create_tween()
-				tw.tween_property(lamp, "scale", Vector3(1.8, 1.8, 1.8), 0.2)
-				tw.tween_property(lamp, "scale", Vector3.ONE, 0.4)
+				_pulse(tw, lamp, Vector3.ONE * 1.8, 0.2, 0.4)
 		"m6_sign", "m6_stall":
 			_burst(Vector3(2.0, 1.6, -5.4) if id == "m6_sign" else Vector3(8.8, 1.0, 6.4), Color("F2B233"))
 		"m7_poles":
 			for k in _w7_tops.size():
 				var tw := create_tween()
 				tw.tween_interval(0.15 * float(k))
-				tw.tween_property(_w7_tops[k], "position:y", 2.9, 0.3).set_trans(Tween.TRANS_SINE)
-				tw.tween_property(_w7_tops[k], "position:y", 2.3, 0.4).set_trans(Tween.TRANS_BOUNCE)
+				tw.tween_property(_w7_tops[k], "position:y", 2.96, 0.3).set_trans(Tween.TRANS_SINE)
+				tw.tween_property(_w7_tops[k], "position:y", 2.36, 0.4).set_trans(Tween.TRANS_BOUNCE)
 		"m7_kite":
 			if _w7_kite:
 				var tw := create_tween()
@@ -774,8 +770,7 @@ func poke(id: String) -> void:
 				var lantern := _w2_lanterns[k]
 				var glow := create_tween()
 				glow.tween_interval(0.08 * float(k))
-				glow.tween_property(lantern, "scale", Vector3.ONE * 1.5, 0.15)
-				glow.tween_property(lantern, "scale", Vector3.ONE, 0.3)
+				_pulse(glow, lantern, Vector3.ONE * 1.5, 0.15, 0.3)
 		"m2_boatrace":
 			_race_boost = 3.0
 		"m2_gate":
@@ -810,7 +805,7 @@ func poke(id: String) -> void:
 				row.tween_property(_boat, "position:x", _boat.position.x - 2.0, 1.2).set_trans(Tween.TRANS_SINE)
 				row.tween_property(_boat, "position:x", _boat.position.x, 1.2).set_trans(Tween.TRANS_SINE)
 		"m_orchard":
-			var mango := stage.call("add_mesh", Props3D.fruit("mango"), Vector3(10.6, 2.0, -4.4), 1.4) as Node3D
+			var mango := _thing("fruit_mango", Vector3(10.6, 2.0, -4.4), 1.3)
 			var fall := create_tween()
 			fall.tween_property(mango, "position:y", 0.12, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 			fall.tween_interval(2.0)
@@ -842,6 +837,15 @@ func poke(id: String) -> void:
 		"m_festival":
 			_wheel_boost = 3.0
 			_burst(Vector3(-12.5, 3.0, -4.5), Color("FF5C5C"), 18)
+
+
+## Swells by a factor and comes back to its own size, however often it is tapped.
+func _pulse(tween: Tween, node: Node3D, by: Vector3, up: float, down: float) -> void:
+	if not node.has_meta("own_size"):
+		node.set_meta("own_size", node.scale)
+	var own: Vector3 = node.get_meta("own_size")
+	tween.tween_property(node, "scale", own * by, up)
+	tween.tween_property(node, "scale", own, down).set_trans(Tween.TRANS_SINE)
 
 
 func _fish_jump() -> void:

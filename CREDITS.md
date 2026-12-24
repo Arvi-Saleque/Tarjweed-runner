@@ -7,6 +7,10 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## P2-B.8 polish batch (art/p2b8-polish)
+
+No outside files.
+
 ## Added in the P2-B.7 learning games batch (art/p2b7-learning-games)
 
 No outside files. The nests, fruit, homes, doors, hedges, jars, stones, clouds, the wooden sign, the woven mat and the small
