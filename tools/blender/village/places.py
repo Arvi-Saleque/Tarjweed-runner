@@ -348,3 +348,226 @@ def gift_boxes():
     m = Model("gift_boxes")
     for x, y, z, s, a, c, e in ((-.3, 0, 0, .62, .2, 2, 3), (.38, .05, 0, .50, -.3, 5, 1), (-.22, .02, .56, .40, .5, 7, 3)): m.push((x, y, z), a, s); m.box((0, 0, .45), (1, 1, .9), "white", GAY[c], .02); m.box((0, 0, .45), (.16, 1.02, .92), "white", GAY[e]); m.box((0, 0, .45), (1.02, .16, .92), "white", GAY[e]); [m.lathe((s2 * .16, 0, .90), [(0, 0), (.14, .06), (.10, .18), (0, .20)], 7, "white", GAY[e]) for s2 in (-1, 1)]; m.pop()
     return m
+
+
+# =============================================================================
+# My Village: what the child earns and puts there
+# =============================================================================
+ALL += ["treasure_pot", "secret_door", "secret_leaf", "light_tower", "tall_flowers", "swing_triple", "bell_frame", "bell_red", "bell_blue", "bell_green", "board_stand", "word_sign", "dhol_red", "dhol_blue",
+        "little_hill", "flag_violet", "flag_gold", "flag_pole", "bamboo_tall", "pole_top_red", "pole_top_blue", "pole_top_green", "kite_red", "kite_gold", "kite_blue", "kite_green", "gate_board", "book_table",
+        "tubewell", "bird_house", "tiger_cub", "firefly_jar", "letter_board", "flower_bed", "veg_bed", "islet", "tea_row", "lamp_glass"]
+SKIN = (.88, .50, .33)
+
+
+def urn(m, s=1.0, c=SKIN):
+    m.push((0, 0, 0), 0, s); m.lathe((0, 0, 0), [(.16, 0), (.34, .12), (.42, .32), (.36, .52), (.19, .64), (.18, .70), (.25, .76), (.17, .75), (0, .62)], 14, "plaster", [c, c, c, c, mul(c, .9), mul(c, 1.1), mul(c, .8), (.98, .78, .26)]); m.lathe((0, 0, .34), [(.424, 0), (.405, .10)], 14, "border", (1, .92, .80), u_rep=.7); m.pop()
+
+
+def treasure_pot():
+    """The pot of the lost treasure: jewels and stars, no money."""
+    m = Model("treasure_pot"); urn(m, 1.25)
+    for i, (x, y, z, c) in enumerate(((-.08, -.04, .96, 0), (.10, .04, .97, 2), (.0, .10, 1.02, 4), (.03, -.10, 1.05, 1))): m.lathe((x, y, z - .07), [(0, -.02), (.085, .07), (.06, .13), (0, .135)], 6, "white", mix(GAY[c], (1, 1, 1), .15))
+    for x, y, c in ((.52, -.20, 7), (-.50, -.30, 2), (.36, -.46, 1)): m.lathe((x, y, .06), [(0, -.06), (.08, .02), (.055, .08), (0, .085)], 6, "white", mix(GAY[c], (1, 1, 1), .15))
+    return m
+
+
+def secret_door():
+    """A garden arch of old brick with a creeper; its leaf is its own model."""
+    m = Model("secret_door"); h = arch(0, 1.0, 0, 1.95, 8, .04); ruin(m, [(-.86, 0), (.86, 0), (.86, 2.10), (.62, 2.34), (.28, 2.50), (-.28, 2.50), (-.62, 2.34), (-.86, 2.10)], [h], -.17, .17, .5); m.frame((-.86, -.17), (.86, -.17), [(x + .86, z) for x, z in h], .10, .06, (.98, .90, .76)); m.box((0, 0, .04), (1.5, .5, .08), "stone", (.86, .80, .72), .02, u_m=1.6)
+    for i in range(9): t = i / 8; ball(m, -.84 + .34 * t ** 2 + .05 * math.sin(i * 3), -.20, 1.0 + 1.35 * t, .13, mix((.30, .58, .22), (.52, .78, .30), (i * 5 % 9) / 9), 6)
+    for i in range(4): ball(m, -.80 + .16 * i, -.31, 1.4 + .30 * i, .045, GAY[7], 5)
+    return m
+
+
+def secret_leaf():
+    """The painted leaf, hinge at x = 0."""
+    m = Model("secret_leaf"); o = arch(.48, .94, .06, 1.84, 8, .04)
+    for y, s in ((-.035, 1), (.035, -1)): m.panel((0, y, 0), (s, 0, 0), (0, 0, 1), o if s > 0 else [(-a, b) for a, b in o][::-1], [], "wood", (.56, .38, .78), 2.0)
+    for z in (.45, 1.15): m.box((.48, -.045, z), (.84, .02, .10), "border", (1, .92, .76), u_m=um("border", .10))
+    m.lathe((.80, -.09, .85), [(0, -.05), (.05, 0), (0, .05)], 8, "white", BRASS); return m
+
+
+def light_tower():
+    """A small white and red tower of light, 3.6 m; its lamp is the game's."""
+    m = Model("light_tower"); m.lathe((0, 0, 0), [(.62, 0), (.60, .22)], 14, "stone", (.86, .80, .72), u_rep=1.5)
+    for i in range(5): z = .22 + .50 * i; r = lambda q: .50 - .085 * (q - .22); m.lathe((0, 0, 0), [(r(z), z), (r(z + .5), z + .5)], 14, "white", GAY[0] if i % 2 else (.99, .96, .90))
+    m.lathe((0, 0, 2.72), [(.30, 0), (.46, .06), (.46, .12), (.28, .13)], 14, "white", (.99, .96, .90)); [m.pole(P3(6.2832 * i / 6, .27, 2.84), P3(6.2832 * i / 6, .25, 3.34), .02, strip="white", tint=IRON, n=5) for i in range(6)]; m.lathe((0, 0, 3.34), [(.38, 0), (.05, .30), (.05, .36), (0, .46)], 12, "white", [GAY[0], BRASS, BRASS])
+    h = arch(0, .34, .22, .72, 6); m.panel((0, -.505, 0), (1, 0, 0), (0, 0, 1), h, [], "wood", (.24, .52, .60), 1.5); m.frame((-.4, -.50), (.4, -.50), [(x + .4, z) for x, z in h], .05, .04, (1, .97, .9)); return m
+
+
+def bloom(m, x, y, z, r, c, n=6, mid=(1, .82, .24)):
+    for i in range(n): t = 6.2832 * i / n; m.face([(x, y, z), (x + math.cos(t - .42) * r * .7, y + math.sin(t - .42) * r * .7, z + r * .30), (x + math.cos(t) * r, y + math.sin(t) * r, z + r * .18), (x + math.cos(t + .42) * r * .7, y + math.sin(t + .42) * r * .7, z + r * .30)], [(0, .5)] * 4, "white", [mul(c, .7), c, mix(c, (1, 1, 1), .25), c])
+    m.lathe((x, y, z + .02), [(0, 0), (r * .30, r * .08), (r * .2, r * .26), (0, r * .32)], 7, "white", mid)
+
+
+def stem(m, x, y, h, lean=0.0):
+    m.pole((x, y, 0), (x + lean, y, h), .018, .012, strip="white", tint=(.36, .60, .24), n=4, caps=False)
+    for s, z in ((-1, .35), (1, .5)): g = (.40, .68, .28); q = [(x, y, h * z), (x + s * .13, y - .04, h * z + .10), (x + s * .24, y, h * z + .06), (x + s * .12, y + .05, h * z + .03)]; m.face(q, [(0, .5)] * 4, "white", g); m.face(q[::-1], [(0, .5)] * 4, "white", mul(g, .8))
+
+
+def tall_flowers():
+    """Three flowers that hold their heads high."""
+    m = Model("tall_flowers")
+    for x, y, h, c in ((-.38, 0, .72, 0), (0, -.10, .92, 1), (.38, .02, .74, 7)): stem(m, x, y, h, .03); bloom(m, x + .03, y, h, .20, GAY[c], 7)
+    return m
+
+
+def swing_triple():
+    """The frame of three swings, 5 m wide, bar at 2.36."""
+    m = Model("swing_triple"); m.pole((-2.6, 0, 2.36), (2.6, 0, 2.36), .07, strip="white", tint=GAY[1], n=8)
+    for x, c in ((-2.45, 0), (-.80, 2), (.80, 0), (2.45, 2)):
+        for s in (-1, 1): m.pole((x, s * .62, 0), (x, 0, 2.36), .055, strip="white", tint=GAY[c], n=7)
+        m.lathe((x, 0, 2.36), [(0, -.12), (.10, -.06), (.10, .06), (0, .12)], 7, "white", GAY[c])
+    return m
+
+
+def bell_frame():
+    m = Model("bell_frame"); [bam(m, (x, 0, 0), (x, 0, 2.6), .07) for x in (-1.25, 1.25)]; bam(m, (-1.45, 0, 2.52), (1.45, 0, 2.52), .06); [tie(m, (x, 0, 2.48), .10) for x in (-1.25, 1.25)]; [m.pole((x, 0, 2.30), (x, 0, 2.50), .015, strip="white", tint=(.62, .40, .22), n=4) for x in (-.8, 0, .8)]
+    m.gable(0, 0, 3.0, .8, 2.62, 2.92, "thatch", (1, .92, .7), .05, u_m=2.0); return m
+
+
+def bell(name, c): m = Model(name); m.lathe((0, 0, -.42), [(0, .04), (.26, .04), (.30, 0), (.25, .06), (.19, .16), (.15, .30), (.08, .38), (0, .40)], 12, "white", [mul(c, .5), mul(c, .5), BRASS, c, c, c, mix(c, (1, 1, 1), .2)]); m.lathe((0, 0, -.52), [(0, 0), (.055, .05), (0, .11)], 7, "white", BRASS); return m
+def bell_red(): return bell("bell_red", GAY[0])
+def bell_blue(): return bell("bell_blue", GAY[2])
+def bell_green(): return bell("bell_green", GAY[4])
+
+
+def board_stand():
+    """The green school board on its stand, 2 m wide; the game writes on it."""
+    m = Model("board_stand"); [m.pole((x, .05, 0), (x * .92, 0, 1.9), .045, tint=WOOD_D, n=6) for x in (-.86, .86)]; m.box((0, 0, 1.22), (2.05, .07, 1.12), "wood", WOOD, .02); m.box((0, -.03, 1.22), (1.88, .04, .95), "white", (.15, .38, .30)); m.box((0, -.09, .68), (1.7, .12, .04), "wood", WOOD, .01); [m.box((x, -.11, .72), (.14, .035, .035), "white", c) for x, c in ((-.3, (1, 1, 1)), (0, GAY[1]), (.25, GAY[7]))]; return m
+
+
+def word_sign(): m = Model("word_sign"); [m.pole((x, .04, 0), (x, .04, 1.72), .05, tint=WOOD_D, n=6) for x in (-.55, .55)]; m.box((0, 0, 1.35), (1.42, .07, .66), "wood", (.98, .82, .56), .025, u_m=2.0); m.gable(0, .02, 1.7, .42, 1.74, 1.96, "thatch", (1, .92, .7), .05, u_m=2.0); return m
+def gate_board(): m = Model("gate_board"); m.box((0, 0, 0), (3.9, .16, .86), "wood", WOOD, .03, u_m=2.4); m.box((0, -.07, 0), (3.66, .06, .66), "white", (.98, .92, .76)); [m.box((s * 1.72, -.105, 0), (.20, .01, .60), "border", (1, .94, .8), u_m=um("border", .20)) for s in (-1, 1)]; return m
+
+
+def dhol(name, c):
+    """A dhol on a little stand, about .75 m high."""
+    m = Model(name); m.box((0, 0, .06), (.62, .40, .10), "wood", WOOD_D, .02); m.push((0, 0, .42), 0, 1, 0, math.pi / 2); m.lathe((0, 0, -.42), [(.25, 0), (.31, .16), (.34, .42), (.31, .68), (.25, .84)], 14, "white", [c, mix(c, (1, 1, 1), .12), mix(c, (1, 1, 1), .12), c])
+    for z, s in ((-.42, -1), (.42, 1)): m.lathe((0, 0, z), [(0, .005 * s), (.12, .006 * s), (.24, .004 * s), (.27, 0)][::s], 14, "white", [(.24, .16, .12), (.98, .92, .80), (.98, .92, .80)][::s]); m.lathe((0, 0, z - .03), [(.27, 0), (.28, .03), (.27, .06)], 14, "white", BRASS)
+    for i in range(8): t = 6.2832 * i / 8; a = Vector((math.cos(t) * .27, math.sin(t) * .27, -.40)); b = Vector((math.cos(t + .39) * .35, math.sin(t + .39) * .35, 0)); d = Vector((math.cos(t + .78) * .27, math.sin(t + .78) * .27, .40)); m.pole(a, b, .012, strip="white", tint=(1, .95, .84), n=3); m.pole(b, d, .012, strip="white", tint=(1, .95, .84), n=3)
+    m.pop(); return m
+def dhol_red(): return dhol("dhol_red", (.84, .30, .20))
+def dhol_blue(): return dhol("dhol_blue", (.18, .50, .78))
+
+
+def little_hill():
+    """The hill of tanween: grassy, a winding path of steps, two lamp posts on top."""
+    m = Model("little_hill"); n = 16; prof = [(1.75, -.05), (1.55, .22), (1.18, .52), (.72, .74), (.30, .80), (0, .81)]
+    for k in range(5):
+        for i in range(n):
+            f = lambda i, k: Vector((math.cos(6.2832 * i / n) * prof[k][0] * (1 + .06 * math.sin(3 * i + k)), math.sin(6.2832 * i / n) * prof[k][0] * .86, prof[k][1])); q = [f(i, k), f(i + 1, k), f(i + 1, k + 1), f(i, k + 1)]; c = [mix((.38, .60, .24), (.60, .80, .34), a) for a in (k / 5, k / 5, (k + 1) / 5, (k + 1) / 5)]; q, c = (q[:3], c[:3]) if k == 4 else (q, c); m.face(q, [(i / 5, k / 5), ((i + 1) / 5, k / 5), ((i + 1) / 5, (k + 1) / 5), (i / 5, (k + 1) / 5)][:len(q)], "plaster", c, True)
+    for i in range(7): t = i / 6; m.box((-.62 + .70 * t + .22 * math.sin(t * 5), -1.32 + 1.2 * t, .20 + .62 * math.sin(t * 1.5)), (.36, .22, .07), "stone", (.92, .86, .76), .02, .4 * math.sin(t * 5), u_m=1.4)
+    for x in (-.34, .34): m.pole((x, .12, .74), (x, .12, 1.42), .035, strip="bamboo", tint=BAMBOO, n=6); m.lathe((x, .12, 1.66), [(.16, 0), (.02, .16), (0, .20)], 8, "white", GAY[0])
+    for x, y, z, c in ((-1.1, -.55, .42, 7), (1.0, -.62, .40, 1), (.62, -.92, .34, 0), (-.15, -1.16, .28, 3)): bloom(m, x, y, z, .11, GAY[c], 5)
+    return m
+
+
+def cloth(name, c, w=.62, h=.36):
+    """A flag, its pole side at x = 0."""
+    m = Model(name); P = [(w * i / 4, .05 * math.sin(i * 1.7)) for i in range(5)]
+    for (x0, y0), (x1, y1) in zip(P, P[1:]): q = [(x0, y0, -h / 2), (x1, y1, -h / 2 + .02), (x1, y1, h / 2 - .02), (x0, y0, h / 2)]; m.face(q, [(0, .5)] * 4, "white", c); m.face(q[::-1], [(0, .5)] * 4, "white", mul(c, .82))
+    return m
+def flag_violet(): return cloth("flag_violet", GAY[6])
+def flag_gold(): return cloth("flag_gold", GAY[1])
+def flag_pole(): m = Model("flag_pole"); bam(m, (0, 0, 0), (0, 0, 2.15), .04); m.lathe((0, 0, 2.14), [(.05, 0), (.08, .06), (0, .16)], 7, "white", BRASS); [rock(m, math.cos(i * 1.3) * .13, math.sin(i * 1.3) * .13, .02, .08, 40 + i, (.76, .70, .62), .9) for i in range(4)]; return m
+def bamboo_tall(): m = Model("bamboo_tall"); bam(m, (0, 0, 0), (.03, 0, 2.9), .06); [rock(m, math.cos(i * 1.3) * .16, math.sin(i * 1.3) * .16, .02, .09, 50 + i, (.76, .70, .62), .9) for i in range(5)]; tie(m, (0, 0, 2.6), .09); return m
+
+
+def pole_top(name, c):
+    m = Model(name)
+    for i in range(6): t = 6.2832 * i / 6; m.face([(0, -.04, 0), (math.cos(t) * .30, -.02, math.sin(t) * .30), (math.cos(t + .62) * .22, .05, math.sin(t + .62) * .22)], [(0, .5)] * 3, "white", c if i % 2 else (1, .95, .84)); m.face([(0, -.03, 0), (math.cos(t + .62) * .22, .06, math.sin(t + .62) * .22), (math.cos(t) * .30, -.01, math.sin(t) * .30)], [(0, .5)] * 3, "white", mul(c, .8))
+    m.lathe((0, -.05, -.04), [(0, 0), (.05, .04), (0, .08)], 7, "white", BRASS); return m
+def pole_top_red(): return pole_top("pole_top_red", GAY[0])
+def pole_top_blue(): return pole_top("pole_top_blue", GAY[2])
+def pole_top_green(): return pole_top("pole_top_green", GAY[4])
+
+
+def kite(name, c, e):
+    """A paper kite with a tail of bows, .9 m."""
+    m = Model(name); k = [(0, 0, -.44), (.36, 0, .04), (0, 0, .42), (-.36, 0, .04)]
+    for f, t in (((k[0], k[1], (0, -.03, .04)), c), ((k[1], k[2], (0, -.03, .04)), e), ((k[2], k[3], (0, -.03, .04)), c), ((k[3], k[0], (0, -.03, .04)), e)): m.face(f, [(0, .5)] * 3, "white", t); m.face(f[::-1], [(0, .5)] * 3, "white", mul(t, .8))
+    for a, b in ((k[0], k[2]), (k[1], k[3])): m.pole(a, b, .010, strip="bamboo", tint=BAMBOO, n=4)
+    for i in range(4): x, z = .06 * math.sin(i * 1.9), -.58 - .17 * i; m.face([(x - .08, 0, z - .05), (x, 0, z), (x - .08, 0, z + .05)], [(0, .5)] * 3, "white", e); m.face([(x + .08, 0, z + .05), (x, 0, z), (x + .08, 0, z - .05)], [(0, .5)] * 3, "white", c); m.face([(x - .08, 0, z + .05), (x, 0, z), (x - .08, 0, z - .05)], [(0, .5)] * 3, "white", e); m.face([(x + .08, 0, z - .05), (x, 0, z), (x + .08, 0, z + .05)], [(0, .5)] * 3, "white", c)
+    m.pole((0, 0, -.44), (.05, 0, -1.12), .006, strip="white", tint=(1, .96, .88), n=3); return m
+def kite_red(): return kite("kite_red", GAY[0], GAY[3])
+def kite_gold(): return kite("kite_gold", GAY[1], GAY[5])
+def kite_blue(): return kite("kite_blue", GAY[2], GAY[3])
+def kite_green(): return kite("kite_green", GAY[4], GAY[1])
+
+
+def book_table():
+    """A low table with standing books, plain covers."""
+    m = Model("book_table"); m.box((0, 0, .42), (1.5, .55, .06), "wood", WOOD, .015); [m.box((x, y, .20), (.07, .07, .40), "wood", WOOD_D) for x in (-.66, .66) for y in (-.2, .2)]; x = -.62
+    for i in range(9): w = .07 + .02 * (i % 3); h = .32 + .05 * ((i * 5) % 3); m.box((x + w / 2, .05, .45 + h / 2), (w, .26, h), "white", GAY[(i * 3) % 8], .008); m.box((x + w / 2, .05, .45 + h * .8), (w + .004, .264, .03), "white", BRASS); x += w + .012
+    m.box((.42, -.02, .48), (.34, .26, .05), "white", GAY[2], .01, .3); m.box((.43, -.02, .53), (.30, .23, .05), "white", GAY[0], .01, -.1); return m
+
+
+def tubewell():
+    """The green hand pump on its cement place, with a pitcher under the spout."""
+    m = Model("tubewell"); g = (.16, .50, .36); m.box((0, 0, .07), (1.25, 1.1, .14), "plaster", (.80, .78, .72), .03, skip="bottom"); m.box((0, 0, .15), (1.02, .88, .02), "plaster", (.66, .72, .72)); m.lathe((0, 0, .14), [(.17, 0), (.15, .05), (.075, .10), (.07, .70), (.12, .74), (.125, 1.0), (.10, 1.04), (.05, 1.08)], 12, "white", g)
+    m.pole((0, 0, .98), (.34, 0, .96), .045, .04, strip="white", tint=g, n=7); m.pole((.34, 0, .97), (.36, 0, .84), .04, strip="white", tint=mul(g, .85), n=7); m.pole((.02, 0, 1.12), (-.20, 0, 1.24), .028, strip="white", tint=mul(g, .8), n=6); m.pole((-.18, 0, 1.23), (-.62, 0, .78), .030, .024, strip="white", tint=mul(g, .9), n=6); m.push((.40, 0, .15), 0, .42); urn(m); m.pop(); return m
+
+
+def bird_house():
+    """Doel's house on a bamboo: thatch roof, a round door; a perch at 2.05 in front."""
+    m = Model("bird_house"); bam(m, (0, 0, 0), (0, 0, 1.78), .055); [rock(m, math.cos(i * 1.3) * .15, math.sin(i * 1.3) * .15, .02, .09, 60 + i, (.76, .70, .62), .9) for i in range(5)]; m.box((0, 0, 2.02), (.56, .48, .48), "wood", (.94, .52, .34), .02, u_m=1.6); m.gable(0, 0, .84, .74, 2.24, 2.60, "thatch", (1, .92, .7), .06, u_m=2.0)
+    m.push((0, -.245, 2.06), 0, 1, math.pi / 2); m.lathe((0, 0, -.006), [(0, .012), (.105, .012)], 12, "white", (.20, .12, .10)); m.lathe((0, 0, -.01), [(.105, .02), (.14, .02)], 12, "white", (1, .94, .80)); m.pop(); m.pole((0, -.24, 1.88), (0, -.46, 1.88), .018, strip="bamboo", tint=BAMBOO, n=5); return m
+
+
+def tiger_cub():
+    """A plump sitting tiger cub, .8 m; a friend, not a hunter. Looks to -y."""
+    m = Model("tiger_cub"); o, w, k = (.98, .60, .20), (1, .95, .86), (.24, .15, .12)
+    m.lathe((0, .06, 0), [(.20, 0), (.30, .10), (.29, .26), (.20, .44), (.14, .50)], 12, "white", [o, o, o, o]); m.push((0, -.14, .20), 0, 1, .15); m.lathe((0, -.02, -.12), [(0, 0), (.13, .06), (.13, .22), (0, .32)], 9, "white", w); m.pop()
+    m.push((0, -.04, .62), 0, 1); m.lathe((0, 0, -.22), [(0, 0), (.16, .03), (.265, .14), (.27, .27), (.19, .38), (0, .43)], 14, "white", o)
+    for s in (-1, 1):
+        m.lathe((s * .19, .02, .13), [(0, -.02), (.085, .02), (.075, .10), (0, .13)], 8, "white", o); m.lathe((s * .19, -.045, .15), [(0, 0), (.045, .02), (0, .07)], 6, "white", w); ball(m, s * .115, -.222, -.005, .058, k, 9); ball(m, s * .100, -.274, .018, .016, (1, 1, 1), 6); m.lathe((s * .05, -.245, -.115), [(0, -.05), (.07, 0), (0, .05)], 8, "white", w)
+        for z in (-.02, .06): m.box((s * .255, -.05, z), (.03, .12, .022), "white", k, 0, 0)
+        m.pole((s * .13, -.17, -.62 + .06), (s * .13, -.09, -.34), .075, .06, strip="white", tint=o, n=8); m.lathe((s * .13, -.21, -.62), [(0, 0), (.085, .02), (.08, .08), (0, .11)], 8, "white", w); m.lathe((s * .27, -.04, -.62), [(0, 0), (.12, .03), (.10, .13), (0, .17)], 8, "white", o)
+    m.lathe((0, -.292, -.075), [(0, -.022), (.030, 0), (0, .022)], 6, "white", (.92, .46, .44)); [m.box((0, -.10 + .09 * i, .195 - .012 * i * i), (.17 - .03 * i, .03, .03), "white", k) for i in range(3)]; m.pop()
+    for z, r in ((.18, .305), (.30, .285), (.40, .235)):
+        for a in (.5, 2.64): [m.box((math.cos(a + d) * r, .06 + math.sin(a + d) * r, z), (.13, .03, .035), "white", k, 0, a + d + math.pi / 2) for d in (0,)]
+    P = [(.10, .30, .08), (.34, .40, .10), (.50, .28, .20), (.52, .16, .36)]; [m.pole(a, b, .045, .042, strip="white", tint=o if i < 2 else k, n=7) for i, (a, b) in enumerate(zip(P, P[1:]))]; return m
+
+
+def firefly_jar(): m = Model("firefly_jar"); m.lathe((0, 0, 0), [(.20, 0), (.26, .04), (.26, .40), (.19, .50), (.19, .54)], 12, "white", [(.92, 1, .72), (.94, 1, .66), (.86, .96, .78), (.90, .98, .86)]); m.lathe((0, 0, .54), [(.21, 0), (.21, .09), (0, .10)], 12, "wood", WOOD); m.lathe((0, 0, .50), [(.215, 0), (.225, .02), (.215, .05)], 12, "white", GAY[5]); [ball(m, math.cos(i * 2.4) * .262, math.sin(i * 2.4) * .262, .12 + .07 * (i % 4), .022, (1, .92, .30), 5) for i in range(8)]; return m
+def lamp_glass(): m = Model("lamp_glass"); m.lathe((0, 0, -.16), [(.05, 0), (.13, .08), (.135, .18), (.07, .30), (0, .31)], 10, "white", (1, .90, .56)); return m
+
+
+def letter_board():
+    """The child's own letter on a painted board, 1.5 m; the game writes the letter at 1.12."""
+    m = Model("letter_board"); [m.pole((x, .05, 0), (x, .03, 1.55), .045, tint=WOOD_D, n=6) for x in (-.46, .46)]; m.box((0, 0, 1.10), (1.14, .08, .92), "wood", WOOD, .025, u_m=2.0); m.box((0, -.035, 1.10), (.98, .05, .76), "white", (1, .98, .90), .01); [m.lathe((x, -.03, 1.56), [(0, 0), (.06, .04), (0, .10)], 7, "white", BRASS) for x in (-.46, .46)]; m.box((0, -.05, .60), (.96, .01, .10), "border", (1, .94, .80), u_m=um("border", .10)); m.box((0, 0, .60), (1.0, .06, .12), "wood", WOOD); return m
+
+
+def bed(m, w, d):
+    """A raised garden bed framed with bamboo."""
+    m.box((0, 0, .07), (w, d, .14), "plaster", SOIL_D, .02); [bam(m, (-w / 2 - .05, s * d / 2, .10), (w / 2 + .05, s * d / 2, .10), .055) for s in (-1, 1)]; [bam(m, (s * w / 2, -d / 2 - .05, .13), (s * w / 2, d / 2 + .05, .13), .055) for s in (-1, 1)]
+
+
+def flower_bed():
+    m = Model("flower_bed"); bed(m, 2.3, 1.5); rd = random.Random(2)
+    for j in range(3):
+        for i in range(5): x, y, h = -.92 + .46 * i + rd.uniform(-.06, .06), -.48 + .48 * j + rd.uniform(-.05, .05), .34 + .10 * j + rd.uniform(-.04, .06); m.push((0, 0, .12)); stem(m, x, y, h); bloom(m, x, y, h, .135, GAY[[0, 1, 7, 3, 6][(i + j * 2) % 5]], 6); m.pop()
+    return m
+
+
+def veg_bed():
+    """Cabbages, brinjals, tomatoes and a bean frame."""
+    m = Model("veg_bed"); bed(m, 2.5, 1.7); rd = random.Random(5)
+    for i in range(4):
+        x, y = -.90 + .60 * i, -.55; [m.face([(x, y, .16), (x + math.cos(t - .5) * .20, y + math.sin(t - .5) * .20, .24), (x + math.cos(t) * .27, y + math.sin(t) * .27, .36), (x + math.cos(t + .5) * .20, y + math.sin(t + .5) * .20, .24)], [(0, .5)] * 4, "white", [(.36, .60, .28), (.52, .78, .40), (.72, .90, .56), (.52, .78, .40)], False) for t in [6.2832 * k / 7 for k in range(7)]]; ball(m, x, y, .30, .13, (.70, .90, .52), 8)
+    for i in range(4): x, y = -.90 + .60 * i, .02; stem(m, x, y, .62); stem(m, x, y, .48, .08); ball(m, x + .10, y - .08, .40, .065, (.86, .20, .16) if i % 2 else (.44, .22, .52), 7, 1.1); ball(m, x - .10, y - .05, .32, .06, (.96, .46, .20) if i % 2 else (.44, .22, .52), 7, 1.1)
+    for i in range(5): x = -1.0 + .5 * i; bam(m, (x, .45, .1), (x, .68, 1.12), .022)
+    for z in (.45, .80, 1.10): bam(m, (-1.1, .45 + .23 * (z - .1), z), (1.1, .45 + .23 * (z - .1), z), .018)
+    for i in range(20): x, t = rd.uniform(-1.05, 1.05), rd.uniform(.15, 1); ball(m, x, .42 + .22 * t, .12 + t * .98, rd.uniform(.05, .09), mix((.34, .62, .26), (.60, .84, .36), rd.random()), 5)
+    return m
+
+
+def islet(): m = Model("islet"); m.lathe((0, 0, -.12), [(1.02, 0), (.98, .10), (.84, .20)], 16, "plaster", (.92, .78, .52)); m.lathe((0, 0, .06), [(.86, 0), (.66, .12), (.30, .18), (0, .19)], 16, "plaster", [(.42, .66, .26), (.52, .76, .32), (.60, .82, .36)]); [rock(m, math.cos(t) * .86, math.sin(t) * .8, .04, .13, 30 + i, (.78, .72, .64), .8) for i, t in enumerate((.6, 2.2, 3.6, 5.0))]; [bloom(m, x, y, .20, .09, GAY[c], 5) for x, y, c in ((-.4, -.45, 7), (.35, -.5, 1))]; return m
+
+
+def tea_row():
+    """Three clipped tea bushes with young leaves."""
+    m = Model("tea_row")
+    for i, x in enumerate((-.62, 0, .62)): m.lathe((x, .06 * (i % 2), 0), [(.20, 0), (.36, .16), (.38, .36), (.30, .47), (0, .52)], 10, "plaster", [(.16, .36, .16), (.20, .46, .20), (.30, .58, .24), (.44, .72, .30)]); [ball(m, x + math.cos(k * 2.4) * .21 * (k > 0), .06 * (i % 2) + math.sin(k * 2.4) * .21 * (k > 0), .50, .05, (.66, .88, .40), 5) for k in range(6)]
+    return m

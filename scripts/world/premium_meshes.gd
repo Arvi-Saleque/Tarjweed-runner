@@ -32,6 +32,11 @@ const MODELS: Array[String] = [
 	"car_coach_red", "car_coach_blue", "car_summer", "car_mango", "car_flowers", "car_pots", "track_switch", "signal_post", "signal_arm",
 	"points_post", "points_handle", "station_clock", "luggage", "water_tower",
 	"hot_balloon", "balloon_basket", "merry_top", "merry_base", "shop_frame", "shop_counter", "jute_bag", "card_stand", "toy_rack", "balloon_bunch", "gift_boxes",
+	"treasure_pot", "secret_door", "secret_leaf", "light_tower", "tall_flowers", "swing_triple", "bell_frame", "bell_red", "bell_blue",
+	"bell_green", "board_stand", "word_sign", "dhol_red", "dhol_blue", "little_hill", "flag_violet", "flag_gold", "flag_pole",
+	"bamboo_tall", "pole_top_red", "pole_top_blue", "pole_top_green", "kite_red", "kite_gold", "kite_blue", "kite_green", "gate_board",
+	"book_table", "tubewell", "bird_house", "tiger_cub", "firefly_jar", "letter_board", "flower_bed", "veg_bed", "islet",
+	"tea_row", "lamp_glass",
 ]
 ## Houses that take turns, so a village does not repeat one house.
 const VARIANTS := {
