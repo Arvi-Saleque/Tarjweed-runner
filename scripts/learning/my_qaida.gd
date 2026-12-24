@@ -431,10 +431,19 @@ func _highlight(button: Button, on: bool) -> void:
 		button.modulate = Color(1.0, 0.92, 0.55) if on else Color.WHITE
 
 
+func _exit_tree() -> void:
+	_play_id += 1
+	if _player and _player.playing:
+		_player.stop()
+		_player.finished.emit()
+
+
 func _stop() -> void:
 	_play_id += 1
 	if _player and _player.playing:
 		_player.stop()
+		# Whoever waits for the end of this sound goes on (and sees that it is over).
+		_player.finished.emit()
 	for row: Array in _cells:
 		for b in row:
 			_highlight(b, false)

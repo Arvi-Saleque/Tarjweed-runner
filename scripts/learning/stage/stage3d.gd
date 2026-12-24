@@ -37,6 +37,7 @@ var viewport: SubViewport
 var world: Node3D
 var camera: Camera3D
 var sun: DirectionalLight3D
+const FIGURES := 1 << 10        # the layer of whoever stands in the night light
 var env: Environment
 var mood: String = "day"
 var t: float = 0.0
@@ -460,6 +461,7 @@ func add_doel(pos: Vector3, s: float = 1.0, rot_y: float = 0.0, parent: Node3D =
 	var node := packed.instantiate() as Node3D
 	_place(node, pos, s, rot_y, parent)
 	add_blob_shadow(node, 0.085 * s)
+	_night_light(node, 1.1)
 	return node
 
 
@@ -501,7 +503,25 @@ func add_hero(pos: Vector3, rot_y: float = 0.0, anims: Array[String] = ["Idle"],
 	_place(hero, pos, float(player_profile.get("visual_scale", 0.44)) * s, rot_y, null)
 	play_anim(hero, anims)
 	add_blob_shadow(hero, 0.42 * s)
+	_night_light(hero, 1.9)
 	return hero
+
+
+## At night the hero and Doel stand in a soft warm light of their own (their layer only: nothing else is lit twice).
+func _night_light(node: Node3D, up: float) -> void:
+	if mood != "night":
+		return
+	for part: Node in node.find_children("*", "GeometryInstance3D", true, false):
+		(part as GeometryInstance3D).layers |= FIGURES
+	var lamp := OmniLight3D.new()
+	lamp.name = "NightLight"
+	lamp.light_color = Color("FFE2B4")
+	lamp.light_energy = 1.5
+	lamp.light_specular = 0.0
+	lamp.omni_range = 4.2
+	lamp.light_cull_mask = FIGURES
+	node.add_child(lamp)
+	lamp.global_position = node.global_position + Vector3(0.0, up, 0.0) + Vector3(-0.5, 0.0, 1.7)
 
 
 ## A short gesture on a premium kid (Wave, Clap, Think...), then back to

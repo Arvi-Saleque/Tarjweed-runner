@@ -85,6 +85,10 @@ const LESSON_VIEW_IN := [Vector3(2.3, 1.9, 6.6), Vector3(4.2, 1.1, 2.6), 40.0]
 ## The way in is shown (not in a test scene, unless a test asks for it). The first one after the start is longer.
 static var ways_in: bool = Tutorial.active()
 static var _been_here: bool = false
+## The places whose way in has been seen. It lives here, not in PlaceActivity: a game's script is held
+## by nobody, and Godot 4.6 ends its clean-up at exit too early when such a script has a static Dictionary.
+static var been_in: Dictionary = {}
+static var sprites: Dictionary = {}     # and the small pictures of the letter workshops (JoinWorld)
 
 static var _materials: Dictionary = {}
 static var _meshes: Dictionary = {}
