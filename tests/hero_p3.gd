@@ -124,6 +124,7 @@ func _use() -> void:
 	# A festival gift not given yet: to try on, not to keep.
 	await _press("Dye_6", 0.2)
 	_check("gift: it can be tried on, and says when it comes", int(_page.get("_color")) == 6 and (_page.find_child("Note", true, false) as Label).text.contains("বৈশাখ"))
+	_check("gift: the button is grey", _page.find_child("tab_off", true, false).visible and not _page.find_child("tab_on", true, false).visible)
 	await _press("Ok", 0.3)
 	_check("gift: it cannot be kept", is_instance_valid(_page) and int(_page.get("_color")) == 1 and HeroProfile.get_color_index() == 2)
 

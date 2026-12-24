@@ -431,6 +431,7 @@ picture("s_lock", [(line([(28, 40), (28, 30)] + arc(42, 30, 14, 180, 360) + [(56
 # --- the hero's page (scene 02) ----------------------------------------------
 
 nine("tab_on", 170, 150, [10, 7, 160, 137], 40, lambda m: over(shadow(m, 5, 5, 0.36), gold(m, 5.5), fade(layer(grow(m, -6.6), rgb("7A4A06")), 0.55), gloss(grow(m, -7.8), GREEN, 14, 0.24)), (56, 49, 56, 56))
+nine("tab_off", 170, 150, [10, 7, 160, 137], 40, lambda m: over(shadow(m, 5, 5, 0.26), matte(m, "C9C4B4", 5, 0.4), fade(layer(grow(m, -6.6), rgb("6E7A72")), 0.5), gloss(grow(m, -7.8), "9DB3A7", 14, 0.16)), (56, 49, 56, 56))
 # A colour to pick: a white disc that the game tints, and its rim and shine.
 m = disc(96, 37)
 P["dye"] = layer(m, np.ones(3))

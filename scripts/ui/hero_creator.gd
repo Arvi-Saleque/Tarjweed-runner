@@ -156,7 +156,10 @@ func _build_page(hero_name: String) -> void:
 	_ok.size = Vector2(440, 108)
 	_ok.position = Vector2((PANEL.size.x - 440.0) * 0.5, 607)
 	_ok.add_child(_ok.get("face"))
-	(_ok.get("face") as Control).add_child(Kit.patch("tab_on", _ok.size + Vector2(20, 20), Vector2(-10, -7)))
+	for art in ["tab_on", "tab_off"]:
+		var back := Kit.patch(art, _ok.size + Vector2(20, 20), Vector2(-10, -7))
+		back.name = art
+		(_ok.get("face") as Control).add_child(back)
 	var tick := Kit.pic("s_check", Vector2(96, 96), Vector2(50, 4))
 	tick.name = "Tick"
 	(_ok.get("face") as Control).add_child(tick)
@@ -314,6 +317,9 @@ func _refresh() -> void:
 	var open := _is_open(_color)
 	_note.text = "" if open else _gift_line(_color)
 	(_ok.get("face").get_node("Tick") as TextureRect).texture = Kit.piece("s_check" if open else "s_lock")
+	# Not to be kept: the button is grey (a tap on it still says why).
+	(_ok.get("face").get_node("tab_on") as Control).visible = open
+	(_ok.get("face").get_node("tab_off") as Control).visible = not open
 
 
 func _gift_line(index: int) -> String:

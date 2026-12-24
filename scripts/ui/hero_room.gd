@@ -78,10 +78,10 @@ func setup(box: Vector2, at: float) -> void:
 	front.call("set_mood", "clear")
 	front.env.ambient_light_color = Color(0.80, 0.77, 0.74)
 	# (Low has the lighter models with plainer cloth: a little more light.)
-	front.env.ambient_light_energy = 1.02 if _low else 0.74
+	front.env.ambient_light_energy = 1.0 if _low else 0.68
 	front.sun.rotation_degrees = Vector3(-32.0, 24.0, 0.0)
 	front.sun.light_color = Color("FFF1DE")
-	front.sun.light_energy *= 0.66 if _low else 0.52
+	front.sun.light_energy *= 0.62 if _low else 0.38
 	front.sun.shadow_opacity = 0.5
 	add_child(front)
 	_frame_front(at, stand_at.x)

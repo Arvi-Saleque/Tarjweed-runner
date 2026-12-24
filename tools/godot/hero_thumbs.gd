@@ -19,8 +19,8 @@ func _ready() -> void:
 		var view: Control = Kit.Portrait.new().setup(Vector2(place.size), false, true)
 		view.stage.size = Vector2(place.size) * 2.0
 		add_child(view)
-		view.stage.env.ambient_light_energy = 0.76
-		view.stage.sun.light_energy *= 0.9
+		view.stage.env.ambient_light_energy = 0.66
+		view.stage.sun.light_energy *= 0.72
 		var hero: Node3D = view.hero(["Idle"] as Array[String], 0.0, id.trim_prefix("face_"))
 		hero.call("set_face", "smile")
 		if face:
