@@ -128,7 +128,7 @@ func _add_fireflies(count: int) -> void:
 	])
 	particles.color_ramp = ramp
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.06, 0.06)
+	quad.size = Vector2(0.11, 0.11)
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -136,6 +136,7 @@ func _add_fireflies(count: int) -> void:
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.vertex_color_use_as_albedo = true
 	material.albedo_color = Color(0.80, 1.0, 0.30)
+	material.albedo_texture = preload("res://scripts/world/firefly_pickups.gd")._glow_texture()   # soft and round
 	quad.material = material
 	particles.mesh = quad
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

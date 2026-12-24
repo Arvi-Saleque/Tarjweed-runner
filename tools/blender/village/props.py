@@ -4,7 +4,7 @@ from kit import *
 from buildings import bush, pot_plant, awning, goods, bananas, posts, lamp, crescent, jar, alpona
 
 ALL = ["bridge_bamboo", "bridge_wood", "dock", "ghat", "fence", "gate", "swing_frame", "swing_seat", "slide", "seesaw", "ferris_stand", "ferris_wheel",
-       "fair_tent", "stall", "stall_b", "stall_c", "pinwheel_pot", "pinwheel", "nouka", "sail_boat", "cave_hill", "rocks_a", "rocks_b", "haystack", "well", "track", "bunting", "jetty", "sanko", "market_boat", "moon_boat", "beach_umbrella", "fishing_macha", "bamboo_deck", "lift_net", "fish_trap", "fish_basket", "perch_post"]
+       "fair_tent", "stall", "stall_b", "stall_c", "pinwheel_pot", "pinwheel", "nouka", "sail_boat", "cave_hill", "rocks_a", "rocks_b", "haystack", "well", "track", "bunting", "jetty", "sanko", "market_boat", "moon_boat", "beach_umbrella", "fishing_macha", "bamboo_deck", "letter_gate", "letter_gate_water", "letter_gate_sky", "letter_badge", "star_coin", "road_bridge", "bump_hay", "bump_pots", "bump_basket", "bump_branch", "bump_puddle", "bump_log", "bump_float", "lift_net", "fish_trap", "fish_basket", "perch_post"]
 BU = um("bamboo", 0.16)
 
 
@@ -409,6 +409,172 @@ def bamboo_deck():
     for x in (-1.1, 1.1):
         for i in range(0, n, 2): y = -hd - .02 + (2 * hd + .04) * (i + .5) / n; m.lathe((x, y, z - .03), [(.106, 0), (.114, .06), (.106, .12)], 6, "white", (.78, .60, .36))
     return m
+
+
+# -- the letter gates of the run (one lane each: 2 m, 1.7 m free between the posts) --
+ROPE = (.88, .70, .42)
+
+
+def _arch(m, x, z0, rise, strip, tint, r, k, y=0.0):
+    """A round bow from post to post."""
+    f = lambda i: (x * -math.cos(math.pi * i / k), y, z0 + rise * math.sin(math.pi * i / k))
+    for i in range(k): m.pole(f(i), f(i + 1), r, strip=strip, tint=mul(tint, .94 + .06 * (i % 2)), n=8, u_m=1.0, caps=i in (0, k - 1))
+
+
+def _coil(m, x, z, r, n=3):
+    if m.low: m.lathe((x, 0, z), [(r + .02, 0), (r + .028, .09), (r + .02, .18)], 8, "white", ROPE); return
+    for i in range(n): m.lathe((x, 0, z + .052 * i), [(r, 0), (r + .030, .026), (r, .052)], 9, "white", mul(ROPE, 1.0 if i % 2 else .90))
+
+
+def _gate(m, strip, tint, r, foot, top=3.02):
+    x = .90; k = 7 if m.low else 12
+    for s in (-1, 1):
+        m.pole((s * x, 0, foot), (s * x, 0, top + .16), r, r * .94, strip=strip, tint=tint, n=10, u_m=1.4, segs=6); m.lathe((s * x, 0, top + .14), [(r, 0), (r + .025, .03), (r + .01, .08), (0, .12)], 9, strip, mul(tint, .92))
+        _coil(m, s * x, top - .20, r); _coil(m, s * x, .46, r)
+        if foot > -.5: m.lathe((s * x, 0, -.04), [(r + .085, 0), (r + .095, .16), (r + .05, .23), (r, .235)], 9, "stone", STONE)
+    _arch(m, x, top - .06, .62, strip, tint, r * .82, k); _arch(m, x * .86, top - .10, .46, strip, mul(tint, .90), r * .62, k)
+    for i in ([2, 5] if m.low else [2, 4, 8, 10]):
+        a = math.pi * i / k; m.pole((x * .84 * -math.cos(a), 0, top - .10 + .44 * math.sin(a)), (x * -math.cos(a), 0, top - .06 + .62 * math.sin(a)), .042, strip="white", tint=ROPE, n=6)
+
+
+def letter_gate(low=False):
+    """A wooden gate over one lane of the road: two posts on stone feet, a double bow, rope."""
+    m = Model("letter_gate" + ("_low" if low else ""), low); _gate(m, "wood", (.96, .63, .36), .096, -.10); return m
+
+
+def letter_gate_water(low=False):
+    """The same gate of thick bamboo, standing in the water."""
+    m = Model("letter_gate_water" + ("_low" if low else ""), low); _gate(m, "bamboo", mul(BAMBOO, .98), .098, -1.10); return m
+
+
+def letter_gate_sky(low=False):
+    """The bow alone, carried by two striped balloons: the plane flies under it."""
+    m = Model("letter_gate_sky" + ("_low" if low else ""), low); k = 7 if low else 12; x = .90; top = 3.02
+    _arch(m, x, top - .06, .62, "bamboo", BAMBOO, .062, k); _arch(m, x * .86, top - .10, .46, "bamboo", mul(BAMBOO, .90), .048, k); n = 8 if low else 14
+    for s, c in ((-1, (.93, .30, .26)), (1, (.98, .74, .22))):
+        _coil(m, s * x, top - .22, .05); m.pole((s * x, 0, top - .30), (s * x, 0, top + .30), .055, strip="bamboo", tint=BAMBOO, n=8); m.pole((s * x, 0, top + .28), (s * x * .98, 0, top + .86), .012, strip="white", tint=ROPE, n=5, caps=False)
+        prof = [(0, 0), (.07, .03), (.20, .18), (.36, .42), (.43, .66), (.41, .88), (.28, 1.08), (.10, 1.17), (0, 1.18)]
+        for i in range(n):                                                 # gores in two colours
+            for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+                f = lambda j, r: (s * x * .98 + r * math.cos(2 * math.pi * j / n), r * math.sin(2 * math.pi * j / n)); q = [(*f(i, r0), top + .84 + z0), (*f(i + 1, r0), top + .84 + z0), (*f(i + 1, r1), top + .84 + z1), (*f(i, r1), top + .84 + z1)]
+                if r0 == 0: q = [q[0]] + q[2:]
+                elif r1 == 0: q = q[:3]
+                m.face(q, [(0, .5)] * len(q), "white", c if i % 2 else (.99, .95, .86), True)
+        for j, t in enumerate((RED, YELLOW, GREEN_L)): m.face([(s * x, .0, top - .34 - .16 * j), (s * x + .20 * s, .0, top - .40 - .16 * j), (s * x, .0, top - .48 - .16 * j)][::s], [(0, .5)] * 3, "white", t); m.face([(s * x, .0, top - .34 - .16 * j), (s * x + .20 * s, .0, top - .40 - .16 * j), (s * x, .0, top - .48 - .16 * j)][::-s], [(0, .5)] * 3, "white", t)
+        m.pole((s * x, 0, top - .28), (s * x, 0, top - .84), .012, strip="white", tint=ROPE, n=5)
+    return m
+
+
+def letter_badge(low=False):
+    """The cream medallion with its golden rim, .58 m from middle to edge, on two ropes; it looks to -y."""
+    m = Model("letter_badge" + ("_low" if low else ""), low); n = 18 if low else 36; gold = (1.0, .76, .24)
+    m.push((0, 0, 0), rx=math.pi / 2)
+    m.lathe((0, 0, -.045), [(0, 0), (.50, .0), (.575, .015), (.585, .045), (.575, .085), (.545, .105), (.515, .098), (.500, .075)], n, "white", gold); m.lathe((0, 0, .024), [(.505, 0), (.49, .012), (0, .016)], n, "white", (1.0, .97, .88)); m.pop()
+    for s in (-1, 1): m.pole((s * .24, 0, .52), (s * .24, 0, .98), .020, strip="white", tint=ROPE, n=6, caps=False); m.lathe((s * .24, 0, .50), [(.05, 0), (.055, .04), (.03, .08)], 7, "white", gold)
+    return m
+
+
+# -- soft bumps on the run's path: low (under .56 m), one lane wide ------
+def _ring(m, x, y, z, r, tube, tint, n=14, squash=1.0): [m.pole((x + r * math.cos(2 * math.pi * i / n), y + r * squash * math.sin(2 * math.pi * i / n), z), (x + r * math.cos(2 * math.pi * (i + 1) / n), y + r * squash * math.sin(2 * math.pi * (i + 1) / n), z), tube, strip="bamboo", tint=tint, n=5, caps=False) for i in range(n)]
+
+
+def bump_hay():
+    """Three round bundles of straw, tied with rope, one lying on the others."""
+    m = Model("bump_hay")
+    for y, z, r, k in ((-.20, .19, .20, 0), (.21, .19, .19, 1), (.0, .40, .15, 2)):
+        f = lambda t, r=r, y=y, z=z: ((-.66 + 1.32 * t), y, z)
+        for i, (a, b, ra, rb) in enumerate(((0, .10, r * 1.18, r * .98), (.10, .28, r * .98, r * .90), (.28, .5, r * .90, r), (.5, .72, r, r * .90), (.72, .90, r * .90, r * .98), (.90, 1, r * .98, r * 1.18))): m.pole(f(a), f(b), ra, rb, strip="thatch", tint=mul((1.0, .90, .58), .92 + .05 * ((i + k) % 3)), n=11, u_m=.7, caps=i in (0, 5))
+        for t in (.28, .72): m.pole(f(t - .025), f(t + .025), r * .965, strip="white", tint=(.70, .46, .24), n=11, caps=False)
+    for i in range(9): t = i * 1.9; m.pole((math.cos(t) * .5, math.sin(t) * .22, .02), (math.cos(t) * .62 + .14 * math.sin(i), math.sin(t) * .46, .04), .012, strip="thatch", tint=(1, .90, .56), n=4)
+    return m
+
+
+def bump_pots():
+    """Two painted water pots (kolshi), a small one before them."""
+    m = Model("bump_pots"); red = (.88, .46, .28)
+    for x, y, s, c in ((-.36, .04, .92, red), (.34, .10, .86, mul(red, .90)), (.02, -.26, .56, (.94, .56, .34))):
+        m.lathe((x, y, 0), [(.13 * s, 0), (.25 * s, .08 * s), (.305 * s, .21 * s), (.27 * s, .35 * s), (.14 * s, .45 * s), (.115 * s, .50 * s), (.18 * s, .565 * s), (.15 * s, .575 * s), (.09 * s, .50 * s), (0, .49 * s)], 16, "plaster", [mul(c, .72), mul(c, .92), c, mul(c, 1.04), c, mul(c, .86), mul(c, 1.10), mul(c, .8), mul(c, .4), mul(c, .3)])
+        for i in range(12): t = 6.2832 * i / 12; m.lathe((x + math.cos(t) * .300 * s, y + math.sin(t) * .300 * s, .225 * s), [(0, -.022), (.020, 0), (0, .022)], 5, "white", (.98, .93, .80))
+        _ring(m, x, y, .285 * s, .296 * s, .010, (1.0, .95, .82), 14); _ring(m, x, y, .165 * s, .296 * s, .010, (1.0, .95, .82), 14)
+    return m
+
+
+def bump_basket():
+    """An upturned bamboo basket (dala), its bands woven one over the other."""
+    m = Model("bump_basket"); prof = [(.62, 0), (.63, .05), (.59, .16), (.55, .28), (.49, .38), (.36, .45), (.16, .485), (0, .49)]
+    m.lathe((0, 0, 0), prof, 20, "bamboo", [(.72, .50, .26), (.92, .70, .38), (.98, .78, .46), (.90, .68, .36), (.98, .78, .46), (.90, .68, .36), (.96, .76, .44), (.90, .68, .36)], ribs=.14)
+    for z, r in ((.03, .635), (.165, .595), (.285, .552), (.385, .490)): _ring(m, 0, 0, z, r, .020, (.70, .46, .22), 18)
+    for i in range(6): t = 6.2832 * i / 6; m.pole((math.cos(t) * .63, math.sin(t) * .63, .02), (math.cos(t) * .38, math.sin(t) * .38, .45), .016, strip="bamboo", tint=(.80, .56, .28), n=5)
+    return m
+
+
+def _spray(m, p, d, size, c):
+    """A few leaves at the end of a twig."""
+    p = Vector(p); d = Vector(d).normalized(); side = d.cross(Vector((0, 0, 1))).normalized()
+    for k in range(5):
+        a = -1.1 + .55 * k; w = (d * math.cos(a) + side * math.sin(a) + Vector((0, 0, .32 - .10 * abs(k - 2)))).normalized(); q = w.cross(Vector((0, 0, 1))).normalized(); tip = p + w * size; mid = p + w * size * .5 + Vector((0, 0, size * .10))
+        col = mul(c, .86 + .10 * (k % 3)); f = [p, mid + q * size * .20, tip, mid - q * size * .20]; m.face(f, [(0, .5)] * 4, "white", [mul(col, .7), col, mul(col, 1.15), col], True); m.face(f[::-1], [(0, .5)] * 4, "white", [mul(col, .7), col, mul(col, 1.15), col], True)
+
+
+def bump_branch():
+    """A branch the storm has broken off, with its leaves."""
+    m = Model("bump_branch"); bark = (.62, .42, .26); P = [(-.78, .10, .10), (-.36, .02, .17), (.05, -.05, .20), (.46, .02, .17), (.80, .12, .12)]
+    for i in range(4): m.pole(P[i], P[i + 1], .115 - .018 * i, .115 - .018 * (i + 1), strip="wood", tint=mul(bark, 1 + .06 * (i % 2)), n=9, u_m=.8, caps=i in (0, 3))
+    m.lathe((-.785, .10, .10), [(0, -.005), (.09, 0), (0, .01)], 9, "white", (.92, .74, .50))
+    for a, b in (((-.30, .02, .20), (-.46, -.30, .40)), ((.10, -.05, .24), (.26, .28, .46)), ((.40, .02, .20), (.58, -.26, .40)), ((-.05, -.04, .22), (-.12, .30, .42)), ((.62, .06, .16), (.94, .30, .30)), ((-.55, .06, .16), (-.72, .32, .34))):
+        m.pole(a, b, .030, .014, strip="wood", tint=bark, n=6); d = Vector(b) - Vector(a); _spray(m, b, d, .34, (.36, .66, .24)); _spray(m, Vector(a).lerp(Vector(b), .55), d + Vector((.2, .1, 0)), .26, (.46, .74, .28))
+    return m
+
+
+def bump_puddle():
+    """Muddy rain water in a hollow of the road."""
+    m = Model("bump_puddle"); n = 18; P = lambda i, r, z: ((r * (1 + .07 * math.sin(3 * i * 6.2832 / n + 1) + .04 * math.sin(5 * i * 6.2832 / n)) * math.cos(6.2832 * i / n)), r * .72 * (1 + .06 * math.cos(2 * i * 6.2832 / n)) * math.sin(6.2832 * i / n), z)
+    R = [(.92, .004, (.60, .42, .26)), (.80, .060, (.50, .33, .19)), (.70, .035, (.40, .26, .15)), (.66, .030, (.42, .50, .52)), (.40, .032, (.56, .70, .76)), (0, .034, (.70, .84, .90))]
+    for (r0, z0, c0), (r1, z1, c1) in zip(R, R[1:]):
+        for i in range(n): q = [P(i, r0, z0), P(i + 1, r0, z0), P(i + 1, r1, z1), P(i, r1, z1)]; c = [c0, c0, c1, c1]; m.face(q[:3] if r1 == 0 else q, [(0, .5)] * (3 if r1 == 0 else 4), "white", c[:3] if r1 == 0 else c, True)
+    for i in range(7): t = i * 1.7; m.lathe((math.cos(t) * .84, math.sin(t) * .62, .0), [(.07, 0), (.06, .04), (0, .06)], 6, "plaster", (.62, .46, .32))
+    return m
+
+
+def bump_log():
+    """A floating trunk with a broken branch, moss and two leaves."""
+    m = Model("bump_log"); bark = (.66, .46, .30)
+    for i, (a, b) in enumerate(((-.82, -.28), (-.28, .28), (.28, .82))): m.pole((a, .02 * i, .05), (b, .02 * (i + 1), .05), .205 - .010 * i, .205 - .010 * (i + 1), strip="wood", tint=mul(bark, 1 + .05 * (i % 2)), n=11, u_m=.9, caps=i != 1)
+    for x, s in ((-.825, -1), (.825, 1)): m.push((x, .02 if s < 0 else .06, .05), ry=s * math.pi / 2); m.lathe((0, 0, 0), [(.175, 0), (.120, .006), (.06, .010), (0, .012)], 11, "white", [(.72, .52, .32), (.94, .76, .52), (.80, .60, .38), (.96, .80, .56)]); m.pop()
+    m.pole((.32, .0, .18), (.44, -.10, .46), .062, .042, strip="wood", tint=bark, n=7); _spray(m, (.44, -.10, .46), (.3, -.3, .3), .22, (.42, .72, .28))
+    for x, y, r in ((-.42, .0, .17), (-.12, .05, .13), (.60, .03, .12)): m.lathe((x, y, .17), [(r, 0), (r * .86, .055), (r * .4, .085), (0, .09)], 8, "white", [(.30, .52, .20), (.42, .66, .26), (.52, .76, .32), (.56, .80, .36)])
+    return m
+
+
+def bump_float():
+    """An empty bamboo basket afloat, mouth up."""
+    m = Model("bump_float"); m.lathe((0, 0, -.10), [(.0, 0), (.34, .0), (.46, .12), (.55, .30), (.58, .38), (.52, .37), (.44, .16), (.32, .05), (0, .05)], 18, "bamboo", [(.70, .48, .24), (.80, .58, .30), (.94, .72, .40), (.98, .78, .46), (.80, .56, .28), (.80, .58, .32), (.66, .46, .24), (.56, .38, .20), (.52, .36, .18)], ribs=.12)
+    for z, r in ((.03, .475), (.14, .520), (.27, .585)): _ring(m, 0, 0, z, r, .020, (.70, .46, .22), 18)
+    return m
+
+
+def road_bridge(low=False):
+    """The road over a little canal: a floor of thick bamboos across the whole road (8.6 m), rails with rope on both sides. The road runs along y."""
+    m = Model("road_bridge" + ("_low" if low else ""), low); hw, hl = 4.3, 2.75; n = 14 if low else 24
+    for i in range(n): y = -hl + 2 * hl * (i + .5) / n; r = hl / n * 1.02; bam(m, (-hw - .05 * (i % 3), y, .045 - r), (hw + .06 * ((i * 2) % 3), y, .045 - r), r, mul((1.0, .85, .54), .88 + .06 * ((i * 5) % 3)), 6)
+    if low: m.box((0, 0, .0), (hw * 2, hl * 2, .05), "bamboo", mul((1.0, .85, .54), .80), 0.0, u_m=BU)   # no road shows between the fewer bamboos
+    for s in (-1, 1):
+        x = s * (hw - .08); ys = (-hl - .15, -hl / 3, hl / 3, hl + .15)
+        for y in ys: bam(m, (x, y, -.5), (x, y, 1.02), .075, mul(BAMBOO, .96), 8); m.lathe((x, y, 1.0), [(.075, 0), (.095, .03), (.085, .08), (0, .11)], 8, "bamboo", BAMBOO); _coil(m, x, .80, .072) if False else tie(m, (x, y, .86), .10, ROPE); tie(m, (x, y, .46), .10, ROPE)
+        for z in (.46, .86): bam(m, (x, -hl - .45, z), (x, hl + .45, z), .055, mul(BAMBOO, .90), 7)
+        for a, b in zip(ys, ys[1:]): bam(m, (x, a, .10), (x, b, .84), .035, mul(BAMBOO, .84), 5)
+    return m
+
+
+def star_coin():
+    """A thick golden coin with a star on both sides, .29 m from middle to edge; it stands on edge."""
+    m = Model("star_coin"); m.push((0, 0, 0), rx=math.pi / 2); gold = (1.0, .78, .20); n = 20
+    m.lathe((0, 0, -.045), [(0, .012), (.215, .012), (.225, .0), (.275, .0), (.290, .018), (.290, .072), (.275, .090), (.225, .090), (.215, .078), (0, .078)], n, "white", [mul(gold, .88), mul(gold, .80), (1.0, .86, .34), gold, mul(gold, .90), gold, (1.0, .86, .34), mul(gold, .80), mul(gold, .88)])
+    for s in (-1, 1):
+        P = [((.165 if i % 2 == 0 else .072) * math.sin(math.pi * i / 5), (.165 if i % 2 == 0 else .072) * math.cos(math.pi * i / 5)) for i in range(10)]
+        for i in range(10):
+            a, b = P[i], P[(i + 1) % 10]; q = [(0, 0, s * .058), (a[0], a[1], s * .034), (b[0], b[1], s * .034)]; m.face(q if s < 0 else q[::-1], [(0, .5)] * 3, "white", (1.0, .95, .62) if i % 2 else (1.0, .90, .48))
+    m.pop(); return m
 
 
 def lift_net():

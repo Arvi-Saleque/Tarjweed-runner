@@ -7,6 +7,12 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## P3 scene 07, the adventure run (art/p3-run)
+
+No outside files. The letter gates, the medallion, the bamboo road bridge, the star coin and the soft obstacles are our own
+(`tools/blender/village/props.py`), painted with the village's strips; the road's fireflies and butterflies are light
+versions of our own models (`tools/blender/games/`).
+
 ## P3 scene 06, the learning games (art/p3-games)
 
 No outside files. The bamboo deck (`tools/blender/village/props.py`), the firefly and the

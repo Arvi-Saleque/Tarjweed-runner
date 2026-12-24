@@ -11,13 +11,16 @@ extends Node3D
 
 const VM = preload("res://scripts/world/village_meshes.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
+const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
-const REST_OFFSET := Vector3(0.78, 1.95, 0.55)
+## At the child's left, low enough to leave the letters and the road free.
+const REST_OFFSET := Vector3(-1.15, 1.15, -0.35)
+const RIDE_OFFSET := Vector3(-1.75, 1.75, -0.35)
 const FOLLOW_SPEED: float = 7.0
 const BIRD_SCALE: float = 1.6
 const DOEL_SCENE := "res://assets/premium/characters/doel.tscn"
 ## The model at this scale is as big as the code-built bird.
-const DOEL_MODEL_SCALE: float = 0.6
+const DOEL_MODEL_SCALE: float = 0.72
 const GATE_HOVER_Y: float = 4.05
 const COLOR_BLACK := Color(0.10, 0.11, 0.14)
 const COLOR_BLACK_SHINE := Color(0.16, 0.18, 0.26)
@@ -53,6 +56,9 @@ func _ready() -> void:
 		var doel := packed.instantiate() as Node3D
 		doel.rotation.y = PI * 0.5  # the model faces +X, the run goes to -Z
 		doel.scale = Vector3.ONE * DOEL_MODEL_SCALE
+		# Always on the wing here (the road slides, so she never seems to move).
+		doel.set("autoplay", "Fly")
+		doel.set("auto_fly", false)
 		_body.add_child(doel)
 		for found in doel.find_children("*", "MeshInstance3D", true, false):
 			(found as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -69,7 +75,7 @@ func _ready() -> void:
 	ListenManager.answer_result.connect(_on_answer_result)
 	_find_player()
 	if _player:
-		global_position = _player.global_position + REST_OFFSET
+		global_position = _player.global_position + (RIDE_OFFSET if AdventureMode.is_vehicle() else REST_OFFSET)
 
 
 ## The old bird made in code (used when the model is missing).
@@ -99,12 +105,17 @@ func _process(delta: float) -> void:
 			return
 	_time += delta
 
-	var target: Vector3 = _player.global_position + REST_OFFSET
+	var target: Vector3 = _player.global_position + (RIDE_OFFSET if AdventureMode.is_vehicle() else REST_OFFSET)
 	var speed: float = FOLLOW_SPEED
 	if _visit_left > 0.0:
 		_visit_left -= delta
 		target = Vector3(_visit_target.x, GATE_HOVER_Y, _player.global_position.z + _visit_target.z)
 		speed = 9.0
+	if _spin > 0.0:
+		# Joy: once round the child, wings beating, and back to her place.
+		var way := (1.0 - _spin) * TAU + PI
+		target = _player.global_position + Vector3(cos(way) * 1.35, target.y - _player.global_position.y + 0.55 * sin(PI * (1.0 - _spin)), sin(way) * 0.9)
+		speed = 12.0
 	global_position = global_position.lerp(target, clampf(delta * speed, 0.0, 1.0))
 
 	# Gentle bob, a hop on a new letter, and a happy spin on a right answer.
@@ -112,8 +123,8 @@ func _process(delta: float) -> void:
 	var hop_y: float = sin((1.0 - _hop) * PI) * 0.25 if _hop > 0.0 else 0.0
 	_body.position.y = sin(_time * 3.2) * 0.06 + hop_y
 	if _spin > 0.0:
-		_spin = maxf(_spin - delta * 1.6, 0.0)
-	_body.rotation.y = (1.0 - _spin) * TAU if _spin > 0.0 else 0.0
+		_spin = maxf(_spin - delta * 0.95, 0.0)
+	_body.rotation.y = -(1.0 - _spin) * TAU if _spin > 0.0 else 0.0
 	_body.scale = Vector3.ONE * BIRD_SCALE
 	_body.rotation.x = -0.15 if _visit_left > 0.0 else 0.0
 

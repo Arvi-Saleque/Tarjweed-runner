@@ -1,6 +1,6 @@
 """The firefly that carries a letter (its lamp is where the letter's medallion lies): it looks at the child, head up.
 Vertex alpha: 1 = body, less = wing, the looser the smaller (PlaceStage's WING_SHADER).
-  blender -b --python tools/blender/games/firefly.py"""
+  blender -b --python tools/blender/games/firefly.py [-- low]   (low: the small ones along the road)"""
 import math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, "..", "fishing")]
 import bpy
@@ -8,10 +8,11 @@ from mathutils import Vector as V, Quaternion as Q
 import fish as F
 
 F.OUT = os.path.join(F.ROOT, "assets", "premium", "games"); bpy.ops.wm.read_factory_settings(use_empty=True); rgb, mix = F.rgb, F.mix
-vs, fs, cs = [], [], []
+vs, fs, cs = [], [], []; LOW = "low" in sys.argv; NAME = "firefly" + ("_road" if LOW else "")
 
 
 def ball(c, r, col, n=16, m=10, squash=(1, 1, 1), low=None):
+    if LOW: n, m = max(5, n // 2), max(4, m // 2)
     b = len(vs)
     for i in range(m + 1):
         for j in range(n):
@@ -21,6 +22,7 @@ def ball(c, r, col, n=16, m=10, squash=(1, 1, 1), low=None):
 
 
 def tube(pts, r, col, n=6):
+    if LOW: n = 3
     b = len(vs)
     for i, p in enumerate(pts):
         d = (V(pts[min(i + 1, len(pts) - 1)]) - V(pts[max(i - 1, 0)])).normalized(); s = d.cross(V((0, 1, 0))).normalized(); u = s.cross(d)
@@ -31,7 +33,7 @@ def tube(pts, r, col, n=6):
 
 def wing(side, root, tip, wide, lift):
     """A leaf-shaped glassy wing with a golden edge."""
-    b = len(vs); n = 10; r, t = V(root), V(tip); up = V((0, 0, 1))
+    b = len(vs); n = 5 if LOW else 10; r, t = V(root), V(tip); up = V((0, 0, 1))
     for i in range(n + 1):
         k = i / n; w = wide * math.sin(math.pi * min(1, k * .92 + .06)) ** .75; c = r.lerp(t, k) + up * lift * math.sin(math.pi * k)
         for j, s in enumerate((-1, 0, 1)): p = c + V((-(t - r).normalized().z * side, 0, abs((t - r).normalized().x))) * w * s; vs.append((p.x * 1, p.y + .03 * (1 - s * s), p.z)); cs.append((*(mix(rgb("E8F6FF"), rgb("FFD98A"), abs(s) ** 2 * .85)), 1 - .9 * k))
@@ -49,9 +51,9 @@ for s in (1, -1):
     ball((s * .150, -.175, .755), .040, rgb("F08A6A"), 8, 6, (1, .5, .7))
     tube([(s * .07, -.06, .96), (s * .13, -.08, 1.10), (s * .24, -.10, 1.18)], .020, rgb("3E2418")); ball((s * .25, -.10, 1.19), .040, rgb("FFC21E"), 8, 6)
 tube([(-.055, -.232, .745), (-.02, -.246, .725), (.02, -.246, .725), (.055, -.232, .745)], .012, (.12, .05, .04))
-me = bpy.data.meshes.new("firefly"); me.from_pydata(vs, [], fs); ca = me.color_attributes.new("Color", 'FLOAT_COLOR', 'POINT')
+me = bpy.data.meshes.new(NAME); me.from_pydata(vs, [], fs); ca = me.color_attributes.new("Color", 'FLOAT_COLOR', 'POINT')
 for i, c in enumerate(cs): ca.data[i].color = c
 for p in me.polygons: p.use_smooth = True
-o = bpy.data.objects.new("firefly", me); bpy.context.scene.collection.objects.link(o)
+o = bpy.data.objects.new(NAME, me); bpy.context.scene.collection.objects.link(o)
 bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
 F.export(o, F.OUT); print("THING firefly", sum(len(p.vertices) - 2 for p in me.polygons), "tris")
