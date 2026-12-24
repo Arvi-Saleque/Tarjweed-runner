@@ -1,4 +1,4 @@
-extends "res://scripts/learning/activities/stage_activity.gd"
+extends "res://scripts/learning/activities/place_activity.gd"
 ## দোয়েলের বাসা বানাও (build Doel's nest) - under the big mango tree, twigs,
 ## leaves and soft feathers lie on the grass, each with a letter bubble.
 ## Doel waits on a branch beside an empty nest. A letter plays; the child
@@ -9,6 +9,7 @@ extends "res://scripts/learning/activities/stage_activity.gd"
 ## let go away from the nest falls back too (a hand slip, not a mistake).
 
 const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const NEST_AT := Vector3(-0.9, 2.5, 0.2)
 
 var _built: int = 0
@@ -25,19 +26,17 @@ func _ready() -> void:
 
 
 func _setup_stage() -> void:
-	StagePresets.build(stage, "yard")
-	stage.call("look", Vector3(0.0, 3.6, 10.5), Vector3(0.0, 1.8, -1.0), 46.0)
-	stage.call("add_village", "mango", Vector3(3.4, 0, -3.5), 0.85, 0.4)
-	# A branch for the nest.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	Props3D.VM._stick(st, Vector3(3.2, 1.9, -3.2), Vector3(-0.2, 2.45, 0.1), 0.13, Color("6E4A2A"))
-	Props3D.VM._stick(st, Vector3(-0.2, 2.45, 0.1), Vector3(-1.9, 2.55, 0.3), 0.08, Color("6E4A2A"))
-	st.generate_normals()
-	stage.call("add_mesh", st.commit(), Vector3.ZERO, 1.0)
-	_nest = stage.call("add_mesh", Props3D.nest(0), NEST_AT, 1.6) as MeshInstance3D
-	_bird = stage.call("add_mesh", Props3D.doel(), NEST_AT + Vector3(-1.0, 0.1, 0.1), 3.2, 0.3) as Node3D
+	place = StagePresets.build(stage, "yard")
+	place.call("set_view", Vector3(0.0, 3.6, 10.5), Vector3(0.0, 1.8, -1.0), 46.0)
+	add_watcher(Vector3(4.9, 0.0, 3.4), 1.15, -0.6)
+	place.call("late", "mango", Vector3(3.9, 0, -3.8), 1.25, 0.4)
+	place.call("put", "nest_branch", Vector3(0.0, 0.0, 0.0))
+	_nest = stage.call("add_village", "nest_0", NEST_AT, 1.6) as MeshInstance3D
+	_bird = stage.call("add_doel", NEST_AT + Vector3(-1.0, 0.1, 0.1), 3.2, 0.3) as Node3D
+
+
+func _has_doel() -> bool:
+	return false   # she builds
 
 
 func _start_round(question: Dictionary) -> void:
@@ -77,20 +76,7 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	root.scale = Vector3.ONE * 1.8
 	root.set_meta("home", root.position)
 	stage.world.add_child(root)
-	match (index + _round) % 3:
-		0:
-			for k in 4:
-				var st := SurfaceTool.new()
-				st.begin(Mesh.PRIMITIVE_TRIANGLES)
-				st.set_smooth_group(-1)
-				Props3D.VM._stick(st, Vector3(-0.4, 0.06, -0.1 + 0.07 * float(k)), Vector3(0.4, 0.08, 0.1 - 0.05 * float(k)), 0.035, Color("8A5E36").lightened(0.08 * float(k)))
-				st.generate_normals()
-				stage.call("add_mesh", st.commit(), Vector3.ZERO, 1.0, float(k) * 0.4, root)
-		1:
-			stage.call("add_kit", "kit_grass", Vector3.ZERO, 0.8, 0.0, root)
-			stage.call("add_bush", Vector3(0.2, 0, 0), 0.35, Color("4E9A3A"), root)
-		_:
-			stage.call("add_mesh", Props3D.round_bush(Color("F4E6C8"), 2), Vector3.ZERO, 0.35, 0.0, root)
+	stage.call("add_village", ["twigs", "straw", "cotton"][(index + _round) % 3], Vector3.ZERO, 0.95, 0.3 * float(index), root)
 	return root
 
 
@@ -123,7 +109,7 @@ func _weaving(f: float) -> void:
 	if _nest:
 		_nest.rotation.y = 0.15 * sin(f * 12.0)
 	if randf() < 0.4:
-		sparkle(NEST_AT + Vector3(randf_range(-0.4, 0.4), 0.3, 0.3), Color("C9A066"), 2)
+		place.call("_drop", NEST_AT + Vector3(randf_range(-0.4, 0.4), 0.3, 0.3), Vector3(randf_range(-1.0, 1.0), 1.6, 0.6), 0.9, 0.05, Color("D9B070"))
 
 
 func _woven(thing: Node3D) -> void:
@@ -137,8 +123,11 @@ func _add_to_nest(thing: Node3D) -> void:
 		thing.visible = false
 	_built += 1
 	var stage_n := clampi(int(round(6.0 * float(_built) / float(maxi(1, rounds_total)))), 1, 6)
-	_nest.mesh = Props3D.nest(stage_n)
-	sparkle(NEST_AT + Vector3(0, 0.3, 0), Color("FFE27A"), 10)
+	_nest.mesh = PremiumMeshes.get_mesh("nest_%d" % stage_n)
+	var give := create_tween()
+	give.tween_property(_nest, "scale", Vector3(1.75, 1.35, 1.75), 0.10)
+	give.tween_property(_nest, "scale", Vector3.ONE * 1.6, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	cheer(NEST_AT + Vector3(0, 0.3, 0.2), 16)
 	AudioManager.play_coin_sound()
 	if _bird:
 		var hop := create_tween()
@@ -148,5 +137,5 @@ func _add_to_nest(thing: Node3D) -> void:
 
 func _restart() -> void:
 	_built = 0
-	_nest.mesh = Props3D.nest(0)
+	_nest.mesh = PremiumMeshes.get_mesh("nest_0")
 	super._restart()

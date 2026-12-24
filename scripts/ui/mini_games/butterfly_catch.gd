@@ -46,6 +46,10 @@ class WingArt extends Control:
 		draw_circle(c, size.x * 0.25, Color("FFFAE8"))
 
 
+var _stage: Control
+var _place: Node3D
+
+
 func _ready() -> void:
 	game_title = "প্রজাপতি ধরো"
 	if not mission_mode:
@@ -54,83 +58,25 @@ func _ready() -> void:
 
 
 func _build_scene() -> void:
-	var sky := ColorRect.new()
-	sky.size = BASE_SIZE
-	sky.color = COL_SKY
-	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(sky)
-	var haze := ColorRect.new()
-	haze.position = Vector2(0, 360)
-	haze.size = Vector2(BASE_SIZE.x, 260)
-	haze.color = COL_SKY_LOW
-	haze.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(haze)
-
-	# The sun and two lazy clouds.
-	var sun := Panel.new()
-	sun.position = Vector2(1300, 110)
-	sun.size = Vector2(150, 150)
-	sun.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sun.add_theme_stylebox_override("panel", make_style(Color("FFE36A"), Color("FFC93C"), 6, 75))
-	_root.add_child(sun)
-	for i in 2:
-		var cloud := Panel.new()
-		cloud.position = Vector2(220.0 + 620.0 * float(i), 130.0 + 40.0 * float(i))
-		cloud.size = Vector2(230, 70)
-		cloud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cloud.add_theme_stylebox_override("panel", make_style(Color(1, 1, 1, 0.9), Color(0, 0, 0, 0), 0, 35))
-		_root.add_child(cloud)
-		var drift := create_tween().set_loops()
-		drift.tween_property(cloud, "position:x", cloud.position.x + 80.0, 6.0).set_trans(Tween.TRANS_SINE)
-		drift.tween_property(cloud, "position:x", cloud.position.x, 6.0).set_trans(Tween.TRANS_SINE)
-
-	# A far line of village trees, then the yellow mustard field.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	for i in 12:
-		var tree := Panel.new()
-		var w: float = rng.randf_range(120, 200)
-		tree.position = Vector2(-40.0 + 140.0 * float(i), 560.0 - w * 0.4)
-		tree.size = Vector2(w, w * 0.55)
-		tree.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tree.add_theme_stylebox_override("panel", make_style(Color("4E8A3A").darkened(rng.randf_range(0.0, 0.2)), Color(0, 0, 0, 0), 0, int(w * 0.3)))
-		_root.add_child(tree)
-	var field := ColorRect.new()
-	field.position = Vector2(0, 600)
-	field.size = Vector2(BASE_SIZE.x, 300)
-	field.color = COL_FIELD
-	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(field)
-	for i in 70:
-		var dot := ColorRect.new()
-		var d: float = rng.randf_range(6, 14)
-		dot.size = Vector2(d, d)
-		dot.position = Vector2(rng.randf_range(0, BASE_SIZE.x), rng.randf_range(610, 890))
-		dot.color = COL_FIELD_DARK if i % 3 else COL_GRASS
-		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_root.add_child(dot)
+	# The mustard field of the village in 3D.
+	_stage = load("res://scripts/learning/stage/stage3d.gd").new()
+	_stage.size = BASE_SIZE
+	_root.add_child(_stage)
+	_place = load("res://scripts/learning/stage/stage_presets.gd").build(_stage, "field")
 
 	# A row of flowers where the caught butterflies land.
 	_flowers.clear()
 	for i in rounds_total:
 		var x: float = 260.0 + (1080.0 / float(rounds_total - 1)) * float(i)
-		var stem := ColorRect.new()
-		stem.position = Vector2(x - 4.0, FLOWER_Y)
-		stem.size = Vector2(8, 110)
-		stem.color = COL_GRASS
-		stem.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_root.add_child(stem)
-		var bloom := Panel.new()
-		bloom.position = Vector2(x - 34.0, FLOWER_Y - 30.0)
-		bloom.size = Vector2(68, 60)
-		bloom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bloom.add_theme_stylebox_override("panel", make_style(Color("FF7AA8") if i % 2 else Color("FFFFFF"), Color("F2A0BE"), 3, 30))
-		_root.add_child(bloom)
+		var foot: Vector3 = _stage.call("ground_point", Vector2(x, FLOWER_Y + 92.0), 0.0)
+		_place.call("put", "tall_flowers", foot, 1.0, 0.4 * float(i % 3) - 0.4, _place)
 		_flowers.append(Vector2(x, FLOWER_Y - 40.0))
 
 	var tip := make_bangla_label("শোনো, তারপর সেই অক্ষরের প্রজাপতি ধরো", 28, Color("1E5128"))
 	tip.position = Vector2(300, 118)
 	tip.size = Vector2(1000, 50)
+	tip.add_theme_constant_override("outline_size", 14)
+	tip.add_theme_color_override("font_outline_color", Color("FFFBEA"))
 	_root.add_child(tip)
 
 
@@ -198,6 +144,8 @@ func _stop(fly: Button) -> void:
 
 func _on_fly_pressed(index: int) -> void:
 	if _round_locked or index < 0 or index >= _flies.size():
+		return
+	if _too_early():
 		return
 	var fly: Button = _flies[index]
 	if _answer(_fly_ids[index]):

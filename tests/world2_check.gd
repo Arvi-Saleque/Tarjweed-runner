@@ -312,6 +312,8 @@ func _play_game(id: String) -> void:
 		var current: Dictionary = game.get("_current")
 		if current.is_empty() or bool(game.get("_round_locked")):
 			continue
+		if bool(game.call("_waiting_for_sound")):
+			continue  # Doel still talks: the letter has not sounded yet
 		var correct := str(current.get("correct", ""))
 		if id == "wrongjoin" or id == "wrongmark":
 			if bool(game.get("_fixing")):

@@ -7,7 +7,6 @@ extends RefCounted
 ## item, so it is drawn with one MultiMesh per kind per chunk.
 
 const PlaceScenery = preload("res://scripts/world/place_scenery.gd")
-const JumpingFish = preload("res://scripts/world/jumping_fish.gd")
 
 ## Marine Drive keeps the sea on the right, the hills on the left.
 const KERB_X: float = 3.95
@@ -80,15 +79,6 @@ static func add_clouds(plan: Dictionary, chunk_index: int, chunk_length: float) 
 ## hijal trees on the little islands, the Meghalaya hills far behind.
 static func plan_haor(plan: Dictionary, root: Node3D, chunk_index: int, chunk_length: float, level: String) -> void:
 	var rich: bool = level != "low"
-	# A fish or two leaping out of the water beside the boat.
-	for i in (randi_range(1, 2) if rich else randi_range(0, 1)):
-		var fish := Node3D.new()
-		fish.name = "JumpingFish"
-		fish.set_script(JumpingFish)
-		var side: float = -1.0 if randf() < 0.5 else 1.0
-		fish.position = Vector3(side * randf_range(4.2, 10.0), 0.0, -randf() * chunk_length)
-		fish.rotation.y = randf_range(-0.6, 0.6) + (PI if randf() < 0.5 else 0.0)
-		root.add_child(fish)
 	# Lily pads on both sides of the boat lanes, in loose clusters.
 	for side: float in [-1.0, 1.0]:
 		for c in (3 if rich else 2):

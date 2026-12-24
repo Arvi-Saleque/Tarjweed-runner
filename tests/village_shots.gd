@@ -1,68 +1,98 @@
 extends Node
-## Saves pictures of My Village with every story milestone built
-## (day, evening, night) and with only the first three. Env VILLAGE_SHOTS=<dir>.
+## Test only: pictures of "my village" with everything earned and a laid out garden of the child's own pieces.
+##   SHOT_DIR=<folder> SHOT_TAG=<tag> SHOT_LEVEL=low|medium|high SHOT_TIMES=day,evening,night,rain,morning
+##   SHOT_VIEW=ui (the page as the child sees it) | world (the 3D alone, large) | pieces (every piece in rows)
+##   SHOT_GROW=0..17 missions done (all by default)  SHOT_LIVE=1 places a few things one after another (with --write-movie)
 
-const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
+const VillageStory = preload("res://scripts/learning/village/village_story.gd")
+const VillagePieces = preload("res://scripts/story/village_pieces.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const HeroProfile = preload("res://scripts/story/hero_profile.gd")
+const LAYOUT := [["hut", 480.0, 330.0], ["mango_tree", 300.0, 300.0], ["hero", 760.0, 470.0], ["flower_garden", 640.0, 420.0], ["tubewell", 560.0, 380.0], ["hen", 700.0, 390.0],
+	["fence", 360.0, 380.0], ["pot", 520.0, 420.0], ["cow", 880.0, 360.0], ["lantern_post", 960.0, 420.0], ["letter:02_ba", 840.0, 500.0], ["nagordola", 1060.0, 330.0], ["lotus_pond", 1100.0, 460.0],
+	["haystack", 1220.0, 350.0], ["village_house", 700.0, 290.0], ["swing", 1000.0, 520.0]]
 
-var _dir := "/tmp/vshots"
+
+func _arg(name: String, fallback: String) -> String:
+	var value := OS.get_environment(name)
+	return fallback if value.is_empty() else value
 
 
 func _ready() -> void:
-	if OS.get_environment("VILLAGE_SHOTS") != "":
-		_dir = OS.get_environment("VILLAGE_SHOTS")
-	await _run()
-	get_tree().quit()
-
-
-func _seconds(s: float) -> void:
-	await get_tree().create_timer(s).timeout
-
-
-func _shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
-	var image := get_viewport().get_texture().get_image()
-	image.save_png("%s/%s.png" % [_dir, name])
-	print("VSHOT ", name)
-
-
-func _open() -> Control:
-	var village := Control.new()
-	village.set_anchors_preset(Control.PRESET_FULL_RECT)
-	village.set_script(load("res://scripts/ui/my_village.gd"))
-	add_child(village)
-	await _seconds(2.0)
-	return village
+	_run.call_deferred()
 
 
 func _run() -> void:
-	var saved: Variant = SaveManager.get_setting("my_village", null)
-	SaveManager.set_setting("my_village", {"pieces": [["hut", 1150.0, 380.0], ["hero", 860.0, 450.0], ["letter:02_ba", 760.0, 380.0]]})
-	for entry: Array in VillageStory.STORY + VillageStory.STORY2 + VillageStory.STORY3 + VillageStory.STORY4 + VillageStory.STORY5 + VillageStory.STORY6 + VillageStory.STORY7:
-		Rewards.grant(entry[0])
-	var village := await _open()
-	var view: Node = village.find_child("VillageView", true, false)
-	for kind in ["day", "evening", "night"]:
-		view.call("set_time", kind)
-		await _seconds(2.5)
-		await _shot("village_all_" + kind)
-	# Tap the bridge and the pond: the hint names them.
-	view.call("set_time", "day")
-	await _seconds(1.0)
-	var world: Node = view.get("world")
-	var stage: Control = view.get("stage")
-	var areas: Array = world.get("_areas")
-	print("VAREAS ", areas.size())
-	for entry: Array in areas:
-		if str(entry[0]) in ["m_pond", "m_bridge", "m2_maktab", "m3_tower", "m4_school", "m5_hill", "m6_stall", "m7_minaret"]:
-			var at: Vector2 = stage.call("project", entry[2])
-			for pressed in [true, false]:
-				var tap := InputEventMouseButton.new()
-				tap.button_index = MOUSE_BUTTON_LEFT
-				tap.pressed = pressed
-				tap.position = at
-				view.call("_gui_input", tap)
-			await _seconds(0.5)
-			await _shot("village_tap_" + str(entry[0]))
-	village.queue_free()
-	SaveManager.set_setting("my_village", saved)
+	seed(20261224)
+	GraphicsSettings.set_level(_arg("SHOT_LEVEL", "high"))
+	GraphicsSettings.apply_rendering(get_tree().root)
+	HeroProfile.save_profile("bd_salwar", 1, "আয়েশা")
+	var got := {}
+	var grow := int(_arg("SHOT_GROW", "17"))
+	for story: Array in [VillageStory.STORY, VillageStory.STORY2, VillageStory.STORY3, VillageStory.STORY4, VillageStory.STORY5, VillageStory.STORY6, VillageStory.STORY7] if grow >= 17 else [VillageStory.STORY]:
+		for step: Array in story:
+			if int(step[1]) <= grow:
+				Rewards.grant(str(step[0]))
+	for id: String in VillagePieces.PIECES:
+		if int(VillagePieces.PIECES[id][1]) < 0:
+			Rewards.grant(id)
+	var what := _arg("SHOT_VIEW", "ui")
+	var live := not _arg("SHOT_LIVE", "").is_empty()
+	SaveManager.set_setting("my_village", {"pieces": [] if what == "pieces" else (LAYOUT.slice(0, 4) if live else LAYOUT.duplicate(true))})
+	var page: Control = load("res://scripts/ui/my_village.gd").new()
+	get_tree().root.add_child(page)
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var view: Control = page.find_child("VillageView", true, false)
+	if what != "ui":
+		view.get_parent().remove_child(view)
+		get_tree().root.add_child(view)
+		view.position = Vector2.ZERO
+		view.size = Vector2(1920, 1080) if what == "pieces" else Vector2(1920, 726)
+		page.hide()
+	if what == "pieces":
+		var n := 0
+		for id: String in VillagePieces.ORDER + ["letter:02_ba"]:
+			view.call("_place_for_test", id, n) if view.has_method("_place_for_test") else _row(view, id, n)
+			n += 1
+	await get_tree().create_timer(2.5).timeout
+	for time: String in _arg("SHOT_TIMES", "day").split(","):
+		view.call("set_time", time)
+		await get_tree().create_timer(float(_arg("SHOT_WAIT", "2.0"))).timeout
+		await RenderingServer.frame_post_draw
+		DirAccess.make_dir_recursive_absolute(_arg("SHOT_DIR", "user://shots"))
+		get_viewport().get_texture().get_image().save_png("%s/%s_village_%s_%s_%s.png" % [_arg("SHOT_DIR", "user://shots"), _arg("SHOT_TAG", "now"), what, time, _arg("SHOT_LEVEL", "high")])
+	if live:
+		await _live(page, view)
+	print("village_shots: done")
+	get_tree().quit()
+
+
+func _row(view: Control, id: String, n: int) -> void:
+	var node: Node3D = view.get("world").call("add_piece", id, 0.0, 0.0)
+	node.position = Vector3(-10.0 + 2.6 * float(n % 9), 0.0, -5.0 + 3.4 * float(n / 9))
+	node.rotation.y = 0.3
+
+
+## A child's visit: choose a thing, look, put it down, move it, send the hero for a walk, let it get dark.
+func _live(page: Control, view: Control) -> void:
+	for item: Array in LAYOUT.slice(4):
+		page.call("_on_tile_pressed", item[0])
+		await get_tree().create_timer(0.35).timeout
+		var at: Vector2 = view.get("stage").call("project", view.get("world").call("to_world", item[1], item[2]))
+		_tap(view, at, true)
+		await get_tree().create_timer(0.05).timeout
+		_tap(view, at, false)
+		await get_tree().create_timer(0.75).timeout
+		page.call("_on_tile_pressed", item[0])
+	for time: String in ["evening", "night", "rain", "day"]:
+		page.call("_set_time", time)
+		await get_tree().create_timer(3.0).timeout
+
+
+func _tap(view: Control, at: Vector2, down: bool) -> void:
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = down
+	tap.position = at
+	view.call("_gui_input", tap)

@@ -175,6 +175,11 @@ func _run() -> void:
 	for game in ["firefly_catch", "butterfly_catch"]:
 		await _show("res://scripts/ui/mini_games/%s.gd" % game, {}, 40)
 	await _check_run_pieces()
+	_check_village_models()
+	_check_animals()
+	await _check_run_life()
+	await _check_riders()
+	await _check_maktab()
 
 	# Polish batch: Bangla settings (every tab), the living village behind
 	# the menu, and the star burst after a right answer.
@@ -249,6 +254,203 @@ func _check_run_pieces() -> void:
 	world.queue_free()
 	PlayDifficulty.call("set_id", "easy")
 	await _frames(2)
+
+
+## Every animal has its models, its clips and paint, and lives two minutes of
+## every way of life without leaving its place or its picture rows.
+func _check_animals() -> void:
+	var Animals: Script = load("res://scripts/world/animals.gd")
+	var herd := Animals.new() as Node3D
+	add_child(herd)
+	var way: Array[Vector3] = [Vector3(-2, 0, -2), Vector3(2, 0, -2), Vector3(2, 0, 2), Vector3(-2, 0, 2)]
+	for kind: String in Animals.get("KINDS"):
+		var low := load("res://assets/premium/animals/%s_low.glb" % kind)
+		var model: Dictionary = Animals.call("model", kind)
+		var arrays := (model["mesh"] as ArrayMesh).surface_get_arrays(0)
+		if low == null or (model["clips"] as Dictionary).is_empty() or arrays[Mesh.ARRAY_TEX_UV2] == null or (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 > 2000:
+			_failed.append("animal " + kind)
+	for kind: String in Animals.get("PEOPLE"):
+		var light: ArrayMesh = Animals.call("model", kind, true)["mesh"]
+		var model: Dictionary = Animals.call("model", kind)
+		if (model["clips"] as Dictionary).size() < 10 or light.get_faces().size() / 3 > 2400 or (model["mesh"] as ArrayMesh).get_faces().size() / 3 > 5200:
+			_failed.append("person " + kind)
+	var boat := Node3D.new()
+	add_child(boat)
+	herd.call("add", "boatman", Vector3.ZERO, "ride", {"on": boat, "at": Vector3(1, 0, 0), "clips": ["row"]})
+	herd.call("add", "student_girl", way[0], "route", {"path": way, "walk": "walk_book", "pause": [1.0, 2.0], "far": true})
+	herd.call("add", "farmer", way[3], "stay", {"clips": ["harvest", "idle"]})
+	var duck: Dictionary = herd.call("add", "duck", way[0], "swim", {"path": way})
+	herd.call("add", "duckling", way[1], "follow", {"who": duck, "gap": 0.8, "wet": true, "first": "swim", "leads": true})
+	var hen: Dictionary = herd.call("add", "hen", Vector3.ZERO, "roam", {"round": 1.5, "clips": ["flap"]})
+	herd.call("add", "chick", way[2], "follow", {"who": hen, "gap": 0.6, "leads": true})
+	herd.call("add", "cat", way[2], "stay", {"clips": ["sit", "stretch"]})
+	herd.call("add", "egret", way[0], "perch", {"spots": way, "glides": 0.7, "rest": [1.0, 2.0]})
+	herd.call("add", "butterfly", way[3], "flit", {"flowers": way})
+	herd.call("add", "fish", way[1], "leap", {"spots": [[way[0], way[1]]], "every": [1.0, 2.0]})
+	herd.call("ready_up")
+	for i in 1200:
+		herd.call("_step", 0.1)
+		for one: Dictionary in herd.get("list"):
+			if one["do"] == "route" and not one["going"]:
+				continue   # out of sight between two walks
+			var clip: Array = Animals.call("model", one["kind"])["clips"][one["clip"]]
+			var row: int = herd.call("_row", one)
+			var pos: Vector3 = one["pos"]
+			if not pos.is_finite() or pos.length() > 9.0 or row < int(clip[0]) or row >= int(clip[0]) + int(clip[1]):
+				_failed.append("animal life %s at %s" % [one["kind"], pos])
+				herd.queue_free()
+				return
+	herd.queue_free()
+	boat.queue_free()
+	print("script_check: %d animals and %d people checked" % [(Animals.get("KINDS") as Array).size(), (Animals.get("PEOPLE") as Dictionary).size()])
+
+
+## The maktab: everybody has a seat, the hero sits there in all six outfits, and the
+## camera's way in ends in the lesson's view, whether it is watched or skipped, once.
+func _check_maktab() -> void:
+	var Maktab: Script = load("res://scripts/learning/stage/maktab_stage.gd")
+	var Profile: Script = load("res://scripts/story/hero_profile.gd")
+	var keep := [Profile.call("get_outfit"), Profile.call("get_color_index"), Profile.call("get_hero_name")]
+	for outfit in OUTFITS:
+		Profile.call("save_profile", outfit, 1, "আয়েশা")
+		var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
+		add_child(stage)
+		load("res://scripts/learning/stage/stage_presets.gd").call("build", stage, "maktab")
+		await _frames(2)
+		var room: Node3D = Maktab.call("of", stage)
+		var hero: Node3D = room.get("hero")
+		var player: AnimationPlayer = room.get("_player")
+		if hero == null or player == null or player.current_animation != "MaktabRead" or not player.has_animation("MaktabSay") or not player.has_animation("MaktabListen"):
+			_failed.append("maktab: %s does not sit and read" % outfit)
+		if (room.get("life").get("list") as Array).size() != 5:
+			_failed.append("maktab: the class is not complete")
+		if outfit == OUTFITS[0]:
+			var ends := [0]
+			room.call("enter", func() -> void: ends[0] += 1)
+			await _frames(2)
+			room.call("skip_enter")
+			room.call("skip_enter")
+			await _frames(3)
+			if ends[0] != 1 or stage.get("camera").position.distance_to(Maktab.get("VIEW")[0]) > 0.01:
+				_failed.append("maktab: the way in does not end well (%d)" % ends[0])
+			room.call("seat_doel")
+			room.call("_fly_to", 1)
+			await _frames(2)
+		stage.queue_free()
+		await _frames(1)
+	Profile.call("save_profile", keep[0], keep[1], keep[2])
+	print("script_check: the maktab stands, six outfits read in it")
+
+
+## All six outfits in every premium vehicle: the hands reach the wheel, the
+## bars, both ends of the paddle's stroke, the feet every turn of the pedals.
+func _check_riders() -> void:
+	var VehicleRig: Script = load("res://scripts/adventure/vehicle_rig.gd")
+	var PlaneRig: Script = load("res://scripts/adventure/plane_rig.gd")
+	var Themes: Script = load("res://scripts/theme/theme_registry.gd")
+	var worst := 0.0
+	for outfit in OUTFITS:
+		for ride: Array in [["car", "jeep"], ["bike", "bicycle"], ["boat", "dingi"], ["plane", "small"]]:
+			var profile: Dictionary = Themes.get("NATURE_PLAYER_VARIANTS")[outfit]
+			var holder := Node3D.new()
+			add_child(holder)
+			var hero := (load(str(profile["base_scene_path"])) as PackedScene).instantiate() as Node3D
+			hero.name = "VisualRig"
+			hero.scale = Vector3.ONE * float(Themes.call("get_profile")["player"].get("visual_scale", 0.58))
+			hero.rotation.y = PI
+			holder.add_child(hero)
+			var rig: Node3D = PlaneRig.new() if ride[0] == "plane" else VehicleRig.new()
+			if ride[0] == "plane":
+				rig.call("setup", null, holder, ride[1], "sky")
+			else:
+				rig.call("setup", null, holder, {"mode": ride[0], "id": ride[1], "kind": ride[1], "color": Color.RED})
+			rig.set_process(false)
+			var player := hero.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+			player.play({"pedal": "Cycling", "row": "Rowing"}.get(str((rig.get("vehicle") as Node).get_meta("pose")), "RideDrive"))
+			var hold: SkeletonModifier3D = rig.get("_hold")
+			if hold == null:
+				_failed.append("rider: %s has no hold on the %s" % [outfit, ride[1]])
+				continue
+			for step in 24:
+				rig.call("_process", 0.11)
+				await _frames(1)
+				worst = maxf(worst, float(hold.get("short")) * hero.scale.x * 3.0)
+				if float(hold.get("short")) * hero.scale.x * 3.0 > 0.05:
+					_failed.append("rider: a hand or foot of %s stays %.2f m short on the %s" % [outfit, float(hold.get("short")) * hero.scale.x * 3.0, ride[1]])
+					break
+			holder.queue_free()
+			await _frames(1)
+	print("script_check: six outfits hold on in four vehicles, at most %.3f m short" % worst)
+
+
+## Every place has its company beside the road, and nobody ever comes between
+## the child and a letter card: the lanes and the cards lie within 3 m of the
+## middle, so whoever stays beyond 4.3 m (or flies above 9 m) hides nothing.
+func _check_run_life() -> void:
+	var AdventureMode: Script = load("res://scripts/adventure/adventure_mode.gd")
+	var keep: Variant = SaveManager.get_setting("scene_place", "stage")
+	var mode: String = GameManager.current_mode
+	GameManager.current_mode = "listen"
+	var total := 0
+	for place in ["village", "ghat", "tea", "sundarbans", "fair", "beach", "guava", "haor"]:
+		AdventureMode.set("override_mode", "boat" if place in ["guava", "haor"] else "runner")
+		AdventureMode.set("override_place", {"guava": "guava_canal", "haor": "haor"}.get(place, ""))
+		SaveManager.set_setting("scene_place", place if not place in ["guava", "haor"] else "stage")
+		GameManager.set_meta(ListenManager.NEXT_TRACK_Z_KEY, -40.0)
+		var road := Node3D.new()
+		road.set_script(load("res://scripts/world/world_generator.gd"))
+		add_child(road)
+		road.call("_on_game_started")
+		road.set_process(false)
+		var life: Node3D = (road.get("life") as Node3D).get("animals")
+		var folk: Array = life.get("list")
+		var people: Dictionary = life.get("PEOPLE")
+		var alive := 0
+		for one: Dictionary in folk:
+			alive += 1 if people.has(one["kind"]) else 0
+		if folk.size() < 12 or alive < 3:
+			_failed.append("run life: only %d living things (%d people) in %s" % [folk.size(), alive, place])
+		total += folk.size()
+		for step in 500:
+			life.set("eye", Vector3(0.0, 0.0, -0.25 * float(step)))
+			life.call("_step", 0.05)
+			for one: Dictionary in folk:
+				var at: Vector3 = one["pos"]
+				if absf(at.x) < 4.3 and at.y < 9.0 and at.y > -2.0:
+					_failed.append("run life: %s in %s comes onto the road, x %.2f y %.2f" % [one["kind"], place, at.x, at.y])
+					one["pos"] = Vector3(99, 0, 0)
+		life.call("forget")
+		if not (life.get("list") as Array).is_empty():
+			_failed.append("run life: somebody stays when the road is gone (%s)" % place)
+		road.queue_free()
+		await _frames(1)
+	AdventureMode.set("override_mode", "")
+	AdventureMode.set("override_place", "")
+	SaveManager.set_setting("scene_place", keep)
+	GameManager.current_mode = mode
+	print("script_check: %d living things beside eight roads, none of them on it" % total)
+
+
+## Every village model is there, light enough, and ready to be joined with the
+## others: one surface, with UVs and vertex colours.
+func _check_village_models() -> void:
+	var Premium: Script = load("res://scripts/world/premium_meshes.gd")
+	var kinds: Array = (Premium.get("KINDS") as Dictionary).keys() + (Premium.get("MODELS") as Array)
+	for list: Array in (Premium.get("VARIANTS") as Dictionary).values():
+		kinds.append_array(list)
+	var Nature: Script = load("res://scripts/world/nature_meshes.gd")
+	var village := kinds.size()
+	kinds.append_array(Nature.get("KINDS"))
+	for i in kinds.size():
+		var kind: String = kinds[i]
+		var mesh := (Premium if i < village else Nature).call("get_mesh", kind) as ArrayMesh
+		var ok := mesh != null and mesh.get_surface_count() == 1
+		if ok:
+			var arrays := mesh.surface_get_arrays(0)
+			ok = arrays[Mesh.ARRAY_TEX_UV] != null and arrays[Mesh.ARRAY_COLOR] != null and (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 <= 10000
+		if not ok:
+			_failed.append("model " + kind)
+	print("script_check: %d village and nature models checked" % kinds.size())
 
 
 func _show(path: String, values: Dictionary, frames: int) -> void:

@@ -7,7 +7,8 @@ const DecorationSpawnerScript = preload("res://scripts/world/decoration_spawner.
 const CoinPatternScript = preload("res://scripts/world/coin_pattern.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const VillageSceneryScript = preload("res://scripts/world/village_scenery.gd")
-const NatureFX = preload("res://scripts/world/nature_fx.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
+const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
 const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const WaterPlaces = preload("res://scripts/world/water_places.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
@@ -18,9 +19,12 @@ const ASPHALT_COLOR: Color = Color(0.30, 0.31, 0.33)
 const ROAD_LINE_WHITE: Color = Color(0.95, 0.95, 0.92)
 const ROAD_LINE_YELLOW: Color = Color(0.98, 0.80, 0.22)
 static var _road_materials: Dictionary = {}
+static var _shared_meshes: Dictionary = {}
 
 var chunk_index: int = 0
 var chunk_length: float = 20.0
+## Where the grass takes over from the earth road (|x|, metres).
+const ROAD_EDGE: float = 3.9
 var path_width: float = 8.0
 var is_safe: bool = false
 var _generator: Node3D = null  # Reference to WorldGenerator for shared resources
@@ -66,33 +70,23 @@ func _create_ground() -> void:
 	ground.add_child(col_shape)
 
 	# Visual mesh
-	var mesh_inst := MeshInstance3D.new()
-	var box_mesh := BoxMesh.new()
-	box_mesh.size = Vector3(path_width, 0.2, chunk_length)
-	var ground_material: StandardMaterial3D = _get_chunk_ground_material()
-	if ground_material:
-		box_mesh.material = ground_material
-	mesh_inst.mesh = box_mesh
-	# Medium/High nature: a hand-painted earth village road (NatureFX).
-	var road_fx: Material = NatureFX.get_road_material()
-	if road_fx != null:
-		mesh_inst.material_override = road_fx
-	mesh_inst.position = Vector3(0, -0.1, -chunk_length / 2.0)
-	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ground.add_child(mesh_inst)
+	var road := _get_box(Vector3(path_width, 0.2, chunk_length))
+	var road_at := Vector3(0, -0.1, -chunk_length / 2.0)
+	# The earth road of this place; it melts into the land beside it.
+	var road_material: Material = NatureMeshes.land_material(_land(), ROAD_EDGE) if not _is_cyber_theme() else _get_chunk_ground_material()
 
 	# Adventure modes: the boat floats on a canal or the haor, the car
 	# drives Marine Drive's paved road (AdventureMode).
 	if ScenePlace.is_water_place():
-		mesh_inst.material_override = WaterPlaces.water_material(ScenePlace.current_place())
-		mesh_inst.position.y = -0.12
+		_put(road, WaterPlaces.water_material(ScenePlace.current_place()), [road_at + Vector3(0, -0.02, 0)])
 		return
 	if AdventureMode.paved_road():
-		mesh_inst.material_override = RoadFX.asphalt()
+		_put(road, RoadFX.asphalt(), [road_at])
 		_create_paved_lines()
 		_create_kerbs_and_verge()
 		return
 
+	_put(road, road_material, [road_at])
 	# Add layered visual details so the road reads as a custom authored runner track.
 	_create_road_surface_details()
 	_create_lane_markers()
@@ -104,51 +98,46 @@ func _create_ground() -> void:
 func _create_paved_lines() -> void:
 	var white := _road_material("white", ROAD_LINE_WHITE)
 	var yellow := _road_material("yellow", ROAD_LINE_YELLOW)
-	var dash := BoxMesh.new()
-	dash.size = Vector3(0.12, 0.01, 2.0)
-	dash.material = white
+	var dashes: Array = []
 	for x: float in [-1.0, 1.0]:
 		var z := -1.5
 		while z > -chunk_length:
-			var piece := MeshInstance3D.new()
-			piece.mesh = dash
-			piece.position = Vector3(x, 0.006, z)
-			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(piece)
+			dashes.append(Vector3(x, 0.006, z))
 			z -= 5.0
-	var edge := BoxMesh.new()
-	edge.size = Vector3(0.14, 0.01, chunk_length)
-	edge.material = yellow
-	for x: float in [-3.55, 3.55]:
-		var line := MeshInstance3D.new()
-		line.mesh = edge
-		line.position = Vector3(x, 0.006, -chunk_length / 2.0)
-		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(line)
+	_put(_get_box(Vector3(0.12, 0.01, 2.0)), white, dashes)
+	_put(_get_box(Vector3(0.14, 0.01, chunk_length)), yellow,
+		[Vector3(-3.55, 0.006, -chunk_length / 2.0), Vector3(3.55, 0.006, -chunk_length / 2.0)])
 
 
 ## Marine Drive: red-and-white kerbs on both edges and a grass verge with
 ## flower beds on the hill side (BenchmarkScenery dresses it).
 func _create_kerbs_and_verge() -> void:
-	var kerb_mesh := BoxMesh.new()
-	kerb_mesh.size = Vector3(0.32, 0.18, chunk_length)
-	kerb_mesh.material = RoadFX.kerb()
-	for x: float in [-path_width * 0.5 - 0.12, path_width * 0.5 + 0.12]:
-		var kerb := MeshInstance3D.new()
-		kerb.name = "Kerb"
-		kerb.mesh = kerb_mesh
-		kerb.position = Vector3(x, 0.0, -chunk_length / 2.0)
-		kerb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(kerb)
-	var verge_mesh := PlaneMesh.new()
-	verge_mesh.size = Vector2(11.0, chunk_length)
-	verge_mesh.material = RoadFX.verge()
-	var verge := MeshInstance3D.new()
-	verge.name = "Verge"
-	verge.mesh = verge_mesh
-	verge.position = Vector3(-(path_width * 0.5 + 0.28 + 5.5), 0.012, -chunk_length / 2.0)
-	verge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(verge)
+	var kerb_x := path_width * 0.5 + 0.12
+	_put(_get_box(Vector3(0.32, 0.18, chunk_length)), RoadFX.kerb(),
+		[Vector3(-kerb_x, 0.0, -chunk_length / 2.0), Vector3(kerb_x, 0.0, -chunk_length / 2.0)])
+	if not _shared_meshes.has("verge"):
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(11.0, chunk_length)
+		_shared_meshes["verge"] = plane
+	_put(_shared_meshes["verge"], RoadFX.verge(), [Vector3(-(path_width * 0.5 + 0.28 + 5.5), 0.012, -chunk_length / 2.0)])
+
+
+## Copies of a road piece at `spots`, drawn together with every other
+## chunk's (WorldBatch).
+func _put(mesh: Mesh, material: Material, spots: Array) -> void:
+	var places: Array = []
+	for spot: Vector3 in spots:
+		places.append(Transform3D(Basis.IDENTITY, spot))
+	(_generator.get("batch") as Node3D).call("add", self, mesh, material, false, places)
+
+
+## One box mesh per size, shared by every chunk.
+static func _get_box(box_size: Vector3) -> BoxMesh:
+	if not _shared_meshes.has(box_size):
+		var box := BoxMesh.new()
+		box.size = box_size
+		_shared_meshes[box_size] = box
+	return _shared_meshes[box_size]
 
 
 static func _road_material(key: String, color: Color) -> StandardMaterial3D:
@@ -166,16 +155,10 @@ func _create_lane_markers() -> void:
 	if _generator and _generator.get("lane_marker_material"):
 		marker_material = _generator.lane_marker_material
 
+	var spots: Array = []
 	for lane_x: float in GameManager.LANE_POSITIONS:
-		var marker := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(0.06, 0.01, chunk_length)
-		if marker_material:
-			mesh.material = marker_material
-		marker.mesh = mesh
-		marker.position = Vector3(lane_x, 0.005, -chunk_length / 2.0)
-		marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(marker)
+		spots.append(Vector3(lane_x, 0.005, -chunk_length / 2.0))
+	_put(_get_box(Vector3(0.06, 0.01, chunk_length)), marker_material, spots)
 
 
 func _create_road_surface_details() -> void:
@@ -343,47 +326,35 @@ func _create_cyber_track_accents() -> void:
 				add_child(node)
 
 
+## Whose earth this chunk has (NatureMeshes.LANDS).
+func _land() -> String:
+	if SundarbansZone.is_zone(chunk_index):
+		return "sundarbans"
+	var place: String = ScenePlace.current_place()
+	return place if NatureMeshes.LANDS.has(place) else "village"
+
+
 func _create_side_terrain() -> void:
 	if not _generator:
 		return
 	var terrain_width: float = 40.0
-	for side in [-1.0, 1.0]:
-		var terrain := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(terrain_width, 0.18, chunk_length)
-		if _generator.get("grass_material"):
-			mesh.material = _generator.grass_material
-		terrain.mesh = mesh
-		# Medium/High nature: hand-painted grass (NatureFX).
-		var grass_fx: Material = NatureFX.get_grass_material()
-		# Letters places: sand at the beach, earth at the fair (ScenePlace).
-		var place_ground: Material = NatureFX.get_place_ground_material(ScenePlace.current_place())
-		if place_ground != null:
-			grass_fx = place_ground
-		if ScenePlace.current_place() == ScenePlace.PLACE_HAOR:
-			grass_fx = WaterPlaces.water_material(ScenePlace.PLACE_HAOR)
-		if grass_fx != null:
-			terrain.material_override = grass_fx
-		terrain.position = Vector3(side * (path_width / 2.0 + terrain_width / 2.0), -0.11, -chunk_length / 2.0)
-		terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(terrain)
+	var material: Material = NatureMeshes.land_material(_land(), 0.0 if AdventureMode.paved_road() else ROAD_EDGE)
+	if ScenePlace.is_water_place():
+		material = NatureMeshes.land_material(_land())
+	if ScenePlace.current_place() == ScenePlace.PLACE_HAOR:
+		material = WaterPlaces.water_material(ScenePlace.PLACE_HAOR)
+	var x := path_width / 2.0 + terrain_width / 2.0
+	_put(_get_box(Vector3(terrain_width, 0.18, chunk_length)), material,
+		[Vector3(-x, -0.11, -chunk_length / 2.0), Vector3(x, -0.11, -chunk_length / 2.0)])
 
 
 func _create_path_edges() -> void:
 	if not _generator:
 		return
-	if ScenePlace.is_water_place():
-		return
-	for side in [-1.0, 1.0]:
-		var edge := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(0.15, 0.24, chunk_length)
-		if _generator.get("path_edge_material"):
-			mesh.material = _generator.path_edge_material
-		edge.mesh = mesh
-		edge.position = Vector3(side * path_width / 2.0, -0.08, -chunk_length / 2.0)
-		edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(edge)
+	if not _is_cyber_theme() and not AdventureMode.paved_road():
+		return   # no hard line: the road ends in ragged grass
+	_put(_get_box(Vector3(0.15, 0.24, chunk_length)), _generator.get("path_edge_material"),
+		[Vector3(-path_width / 2.0, -0.08, -chunk_length / 2.0), Vector3(path_width / 2.0, -0.08, -chunk_length / 2.0)])
 
 
 func _is_cyber_theme() -> bool:

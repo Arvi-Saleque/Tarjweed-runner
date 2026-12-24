@@ -183,6 +183,11 @@ func _build_picture_page() -> Control:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(980, 0)
 	page.add_child(note)
+	# Their license (CC BY 3.0) asks for the makers' names inside the app; the full list is in CREDITS.md.
+	var credit := KidUI.make_label("প্রাণী, জিনিস আর বাহনের মডেল (বদলে নেওয়া): Duck, Duckling, Hen, Rooster, Baby chick, Goat, Cat, Great egret, Sparrow, Seagull, Flying gull, Mule Deer, Squirrel monkey, Crab, Butterfly, Fish, Basket, Walking stick, Truck, Tire, Steering wheel, Bicycle, Canoe, Paddle, Airplane, Ceiling fan, Goldfish, Piranha, Trout: Poly by Google, poly.pizza, CC BY 3.0 (creativecommons.org/licenses/by/3.0)। Book Stack: Danni Bittman, Lotus: Nadja Haldimann, Jewel: Zsky, poly.pizza, CC BY 3.0। Cow: Quaternius, CC0।", 17, KidUI.COL_SOFT)
+	credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	credit.custom_minimum_size = Vector2(980, 0)
+	page.add_child(credit)
 	return page
 
 

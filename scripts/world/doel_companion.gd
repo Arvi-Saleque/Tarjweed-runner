@@ -5,8 +5,9 @@ extends Node3D
 ## It bobs at the runner's shoulder and flaps its wings, hops when a new
 ## letter is called, sings a short chirp on a right answer, and on a miss
 ## flies over to the right gate for a moment so the child sees which one it
-## was, then comes back. Built in code (no model or sound files): the chirp
-## is synthesised once into an AudioStreamWAV and played on the SFX bus.
+## was, then comes back. The bird is the premium Doel model (it flaps by
+## itself while it moves); the code-built bird below is the fallback. The
+## chirp is synthesised once into an AudioStreamWAV and played on the SFX bus.
 
 const VM = preload("res://scripts/world/village_meshes.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
@@ -14,6 +15,9 @@ const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const REST_OFFSET := Vector3(0.78, 1.95, 0.55)
 const FOLLOW_SPEED: float = 7.0
 const BIRD_SCALE: float = 1.6
+const DOEL_SCENE := "res://assets/premium/characters/doel.tscn"
+## The model at this scale is as big as the code-built bird.
+const DOEL_MODEL_SCALE: float = 0.6
 const GATE_HOVER_Y: float = 4.05
 const COLOR_BLACK := Color(0.10, 0.11, 0.14)
 const COLOR_BLACK_SHINE := Color(0.16, 0.18, 0.26)
@@ -44,18 +48,16 @@ func _ready() -> void:
 	_body.scale = Vector3.ONE * BIRD_SCALE
 	add_child(_body)
 
-	var body := MeshInstance3D.new()
-	body.mesh = _get_body_mesh()
-	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_body.add_child(body)
-	for side: float in [-1.0, 1.0]:
-		var wing := MeshInstance3D.new()
-		wing.mesh = _get_wing_mesh()
-		wing.position = Vector3(0.055 * side, 0.03, 0.0)
-		wing.scale = Vector3(side, 1.0, 1.0)
-		wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_body.add_child(wing)
-		_wings.append(wing)
+	var packed := load(DOEL_SCENE) as PackedScene if ResourceLoader.exists(DOEL_SCENE) else null
+	if packed != null:
+		var doel := packed.instantiate() as Node3D
+		doel.rotation.y = PI * 0.5  # the model faces +X, the run goes to -Z
+		doel.scale = Vector3.ONE * DOEL_MODEL_SCALE
+		_body.add_child(doel)
+		for found in doel.find_children("*", "MeshInstance3D", true, false):
+			(found as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		_build_code_bird()
 
 	_audio = AudioStreamPlayer.new()
 	_audio.bus = AudioManager.BUS_SFX
@@ -68,6 +70,22 @@ func _ready() -> void:
 	_find_player()
 	if _player:
 		global_position = _player.global_position + REST_OFFSET
+
+
+## The old bird made in code (used when the model is missing).
+func _build_code_bird() -> void:
+	var body := MeshInstance3D.new()
+	body.mesh = _get_body_mesh()
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_body.add_child(body)
+	for side: float in [-1.0, 1.0]:
+		var wing := MeshInstance3D.new()
+		wing.mesh = _get_wing_mesh()
+		wing.position = Vector3(0.055 * side, 0.03, 0.0)
+		wing.scale = Vector3(side, 1.0, 1.0)
+		wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_body.add_child(wing)
+		_wings.append(wing)
 
 
 func _find_player() -> void:

@@ -1,4 +1,4 @@
-extends "res://scripts/learning/activities/stage_activity.gd"
+extends "res://scripts/learning/activities/place_activity.gd"
 ## রংধনু তৈরি (build a rainbow) - a green hill valley just after the rain,
 ## a river winding through it. Rain clouds hang low, each with a letter
 ## bubble. A letter plays; the right cloud lets out its colour, and then the
@@ -28,7 +28,12 @@ class RainbowArc extends Control:
 			var r := 560.0 - 26.0 * float(i)
 			var col: Color = BANDS[i]
 			col.a = 0.82
-			draw_arc(c, r, PI, PI + PI * amount, 64, col, 26.0)
+			draw_arc(c, r, PI, PI + PI * amount, 64, col, 26.5, true)
+			draw_arc(c, r + 7.0, PI, PI + PI * amount, 64, Color(1.0, 1.0, 1.0, 0.16), 6.0, true)
+		if shown > 0:
+			# Its light on the mist: a soft edge outside and inside.
+			draw_arc(c, 580.0, PI, PI + PI * (1.0 if shown > 1 else grow), 64, Color(1.0, 0.92, 0.86, 0.14), 26.0, true)
+			draw_arc(c, 560.0 - 26.0 * float(shown), PI, PI + PI * grow, 64, Color(1.0, 1.0, 1.0, 0.14), 24.0, true)
 
 
 func _ready() -> void:
@@ -40,7 +45,8 @@ func _ready() -> void:
 
 
 func _setup_stage() -> void:
-	StagePresets.build(stage, "valley")
+	place = StagePresets.build(stage, "valley")
+	add_watcher(stage.call("ground_point", Vector2(1440, 770)), 1.2, -0.5)
 
 
 func _build_scene() -> void:
@@ -54,7 +60,7 @@ func _build_scene() -> void:
 
 func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	var x := (float(index) - float(count - 1) * 0.5) * 3.6
-	var cloud := stage.call("add_mesh", Props3D.puff(Color("E4E9EF")), Vector3(x, 3.9 + 0.5 * float(index % 2), 0.5), 1.2) as Node3D
+	var cloud := place.call("cloud", Vector3(x, 3.9 + 0.5 * float(index % 2), 0.5), 1.25, Color("D6DEE8")) as Node3D
 	cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.call("bob", cloud, 0.12, 0.9, float(index))
 	return cloud
@@ -67,7 +73,10 @@ func _bubble_lift(_index: int) -> Vector3:
 func _on_right(index: int) -> void:
 	var cloud := _things[index]
 	_release_bubble(index, _items[index].position + Vector2(0, -60), 0.4)
-	sparkle(cloud.position + Vector3(0, 0.5, 0), BANDS[mini(_bands, 6)], 16)
+	# The cloud gives its rain and is gone.
+	for k in 26:
+		place.call("_drop", cloud.position + Vector3(randf_range(-1.1, 1.1), -0.3, randf_range(-0.2, 0.4)), Vector3(randf_range(-0.3, 0.3), -0.6 - randf(), 0.0), 1.2, randf_range(0.035, 0.06), Color(0.72, 0.90, 1.0))
+	cheer(cloud.position + Vector3(0, 0.3, 0), 12)
 	var tween := create_tween()
 	tween.tween_property(cloud, "scale", Vector3.ONE * 1.4, 0.2)
 	tween.tween_property(cloud, "scale", Vector3.ONE * 0.01, 0.3)
@@ -101,9 +110,16 @@ func _painted() -> void:
 func _brighten() -> void:
 	var f := float(_bands) / float(maxi(1, rounds_total))
 	if f >= 0.99:
-		stage.call("set_mood", "day")
+		_weather("clear", 1.0)
 	elif f >= 0.5:
-		stage.call("set_mood", "morning", 0.6)
+		_weather("morning", 0.6)
+
+
+## The weather clears; the light of the premium places stays without sun shadows.
+func _weather(mood: String, blend: float) -> void:
+	stage.call("set_mood", mood, blend)
+	stage.env.fog_density = 0.0010
+	stage.sun.light_energy *= 0.92
 
 
 func _on_wrong(index: int) -> void:
@@ -117,5 +133,5 @@ func _on_wrong(index: int) -> void:
 func _restart() -> void:
 	_bands = 0
 	_arc.bands = 0
-	stage.call("set_mood", "rain")
+	_weather("rain", 1.0)
 	super._restart()

@@ -41,10 +41,10 @@ const LearningCheckScript = preload("res://scripts/learning/activities/learning_
 const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
 const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
+const MaktabStage = preload("res://scripts/learning/stage/maktab_stage.gd")
 const SoftUI = preload("res://scripts/ui/premium/soft_ui.gd")
 const LetterCardScript = preload("res://scripts/learning/premium/letter_card.gd")
 const VillageWorldScript = preload("res://scripts/learning/village/village_world.gd")
-const Props3D = preload("res://scripts/learning/stage/props3d.gd")
 
 const ACTIVITIES := {
 	"firefly": "res://scripts/ui/mini_games/firefly_catch.gd",
@@ -109,6 +109,9 @@ const STEP_NAMES := {"intro": "পরিচয়", "practice": "খেলা", 
 const SCENES := {"field": "paddy", "bridge": "village_calm", "market": "fair", "river": "ghat",
 	"tea": "tea", "hills": "tea", "forest": "forest", "fair": "fair"}
 const STEP_ICONS := {"intro": "story", "practice": "playhouse", "run": "map", "special": "flame", "check": "certificate", "celebrate": "treasure"}
+## Where Doel's words come from: her perch in the maktab, else her corner.
+const DOEL_SEAT := Vector2(115, 795)
+const DOEL_CORNER := Vector2(110, 800)
 const RUN_NEEDED := {"4-5": 5, "6-7": 6, "8-10": 7}
 
 var mission: Dictionary = {}
@@ -122,6 +125,7 @@ var _activity: Control
 var _new_rewards: Array[String] = []
 var _stars: int = 0
 var _classroom: Control
+var _way_in: Control        # takes the tap that skips the way into the maktab
 var _scene_back: Control
 
 
@@ -227,6 +231,14 @@ func _ready() -> void:
 	_build_frame()
 	_show_step(MissionSession.step if not MissionSession.step.is_empty() else "intro")
 	KidUI.open_screen(self, _root)
+
+
+## A game covers the lesson's own cards: they are not drawn meanwhile (the
+## mission's place stays, still, at the edges of a wide phone).
+func _process(_delta: float) -> void:
+	var covered := _activity != null and is_instance_valid(_activity) and _activity.is_inside_tree()
+	_root.visible = not covered
+	_scene_back.set_process(not covered)
 
 
 func _build_frame() -> void:
@@ -362,6 +374,7 @@ func _show_intro() -> void:
 			shown.append(letter_id)
 	var joined := Curriculum.world_of(mission) == Curriculum.WORLD_JOINED
 	if joined:
+		_open_classroom()
 		var panel := PanelContainer.new()
 		panel.add_theme_stylebox_override("panel", KidUI.make_style(Color(1, 0.98, 0.91, 0.94), KidUI.COL_PANEL_LINE, 5, 40, 20))
 		panel.position = Vector2(330, 200)
@@ -372,8 +385,9 @@ func _show_intro() -> void:
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_theme_constant_override("separation", 14)
 		panel.add_child(box)
-		_doel.call("say", story_line, "", 4.5)
-		_show_forms_intro(box, shown, is_new)
+		_walk_in(func() -> void:
+			_doel.call("say", story_line, "", 4.5)
+			_show_forms_intro(box, shown, is_new))
 		return
 	# Premium intro: the maktab in 3D behind, the new letters as thick
 	# paper cards in front of its board. Few words: Doel speaks, the cards
@@ -388,6 +402,7 @@ func _show_intro() -> void:
 	var x0 := 800.0 + total * 0.5 - card_w
 	var top := 250.0 if is_new else 300.0
 	var tiles: Array[Control] = []
+	var arrive_all: Array[Callable] = []
 	var rims: Array[Color] = [Color("2FA35A"), Color("3B8FD9"), Color("E8892B"), Color("B05FC8"), Color("E8506A"), Color("2EAFA0"), Color("D9A21E")]
 	for i in count:
 		var letter_id := shown[i]
@@ -428,9 +443,10 @@ func _show_intro() -> void:
 		# Cards arrive one by one, like they are put on the table.
 		button.modulate.a = 0.0
 		button.scale = Vector2(0.8, 0.8)
-		var arrive := button.create_tween().set_parallel(true)
-		arrive.tween_property(button, "modulate:a", 1.0, 0.3).set_delay(0.25 + 0.18 * float(i))
-		arrive.tween_property(button, "scale", Vector2.ONE, 0.45).set_delay(0.25 + 0.18 * float(i)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		arrive_all.append(func() -> void:
+			var arrive := button.create_tween().set_parallel(true)
+			arrive.tween_property(button, "modulate:a", 1.0, 0.3).set_delay(0.25 + 0.18 * float(i))
+			arrive.tween_property(button, "scale", Vector2.ONE, 0.45).set_delay(0.25 + 0.18 * float(i)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 		tiles.append(button)
 	# The village story: what this mission will build at home (a picture
 	# and a few words, small, at the bottom left).
@@ -464,10 +480,13 @@ func _show_intro() -> void:
 		_doel.call("say", story_line, "", 4.5)
 		if is_new:
 			_start_auto_present(shown, tiles)
-	if Tutorial.due("mission"):
-		_start_mission_tour.call_deferred(tiles, go, begin)
-	else:
-		begin.call()
+	_walk_in(func() -> void:
+		for arrive: Callable in arrive_all:
+			arrive.call()
+		if Tutorial.due("mission"):
+			_start_mission_tour.call_deferred(tiles, go, begin)
+		else:
+			begin.call())
 
 
 ## Doel's first-mission tour: the six steps on the trail at the top, the
@@ -502,20 +521,49 @@ func _open_classroom() -> void:
 	add_child(_classroom)
 	move_child(_classroom, 1)
 	StagePresets.build(_classroom, "maktab")
-	_classroom.call("look", Vector3(0.0, 4.6, 9.6), Vector3(0.0, 3.6, -3.0), 52.0)
-	# Softer, fresher walls for the reading room (mint, not beige).
-	for pair in [[Color("F4E6C8"), Color("DCEFE0")], [Color("EAD7B0"), Color("CBE6D3")]]:
-		var wall := _classroom.call("plain", pair[0]) as StandardMaterial3D
-		if wall:
-			wall.albedo_color = pair[1]
-	var hero := _classroom.call("add_hero", Vector3(7.4, 0.0, -1.2), -0.5, ["Idle"] as Array[String], 1.3) as Node3D
-	if hero:
-		hero.set_meta("home", true)
+	var room := MaktabStage.of(_classroom)
+	room.call("settle")
+	if _doel:
+		# One Doel on the screen: she sits in the class, on her own perch.
+		room.call("seat_doel", _doel)
+		_doel.set("show_bird", false)
+		_doel.call("set_home", DOEL_SEAT)
 	if _scene_back:
 		_scene_back.visible = false
 
 
+## The camera comes from the hero's open book back to the whole class while the
+## cards wait; a tap skips it. then: the lesson begins.
+func _walk_in(then: Callable) -> void:
+	if not MaktabStage.ways_in:
+		then.call()
+		return
+	_content.modulate.a = 0.0
+	_way_in = Control.new()
+	_way_in.name = "WayIn"
+	_way_in.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_way_in.offset_top = 130.0   # the close button stays in reach
+	_root.add_child(_way_in)
+	var room := MaktabStage.of(_classroom)
+	_way_in.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+			room.call("skip_enter"))
+	_root.move_child(_way_in, _content.get_index() + 1)
+	room.call("enter", func() -> void:
+		_way_in.queue_free()
+		_way_in = null
+		create_tween().tween_property(_content, "modulate:a", 1.0, 0.25)
+		then.call())
+
+
 func _close_classroom() -> void:
+	if _way_in:
+		_way_in.queue_free()
+		_way_in = null
+		_content.modulate.a = 1.0
+	if _doel and _classroom and is_instance_valid(_classroom) and MaktabStage.of(_classroom):
+		_doel.set("show_bird", true)
+		_doel.call("set_home", DOEL_CORNER)
 	if _classroom and is_instance_valid(_classroom):
 		_classroom.queue_free()
 	_classroom = null
@@ -1040,6 +1088,13 @@ func _show_celebrate() -> void:
 
 
 ## The little village party behind the celebration (only while it shows).
+## The party hero claps once (a method, not a lambda: the connection goes
+## away by itself if the screen closes first).
+func _party_clap(hero) -> void:
+	if is_instance_valid(hero):
+		Stage3DScript.act(hero, "Clap", 2.2)
+
+
 func _open_party(pieces: Array[String]) -> void:
 	_close_classroom()
 	_classroom = Stage3DScript.new()
@@ -1053,17 +1108,7 @@ func _open_party(pieces: Array[String]) -> void:
 	st.call("look", Vector3(0.0, 3.8, 11.0), Vector3(0.8, 2.4, -0.5), 44.0)
 	st.call("set_mood", "morning")
 	st.call("add_ground", Color("7CBF50"))
-	var yard := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 0.5
-	disc.bottom_radius = 0.5
-	disc.height = 0.02
-	disc.radial_segments = 28
-	yard.mesh = disc
-	yard.scale = Vector3(13.0, 1.0, 6.0)
-	yard.position = Vector3(0.5, 0.005, 0.6)
-	yard.material_override = st.call("plain", Color("E0C895"))
-	st.world.add_child(yard)
+	st.call("add_patch", Vector3(0.5, 0, 0.6), Vector2(13.0, 6.0))
 	st.call("add_village", "house_tin", Vector3(-6.5, 0, -6.0), 0.95, 0.4)
 	st.call("add_village", "house_mud", Vector3(6.8, 0, -7.0), 0.9, -0.3)
 	st.call("add_village", "mango", Vector3(-10.0, 0, -2.5), 1.0)
@@ -1079,9 +1124,13 @@ func _open_party(pieces: Array[String]) -> void:
 	var hero := st.call("add_hero", Vector3(-2.2, 0.0, 1.4), 0.35, ["Victory", "Jump"] as Array[String], 1.25) as Node3D
 	if hero:
 		hero.name = "PartyHero"
-	var doel := st.call("add_mesh", Props3D.doel(), Vector3(-4.0, 0.0, 2.6), 2.1, 0.6) as Node3D
+		# cheers, then claps (premium kids), then cheers again
+		get_tree().create_timer(2.6).timeout.connect(_party_clap.bind(hero))
+	var doel := st.call("add_doel", Vector3(-4.0, 0.0, 2.6), 2.1, 0.6) as Node3D
 	if doel:
 		doel.name = "PartyDoel"
+		Stage3DScript.play_anim(doel, ["WingCelebrate"] as Array[String])
+		_doel.set("show_bird", false)  # one Doel on screen: the one at the party
 		var hop := doel.create_tween().set_loops()
 		hop.tween_property(doel, "position:y", 0.55, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		hop.tween_property(doel, "position:y", 0.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)

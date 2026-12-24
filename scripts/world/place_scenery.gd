@@ -20,7 +20,6 @@ const RIVER_SIDE: float = -1.0
 const RIVER_BANK_X: float = 9.6
 const RIVER_FAR_X: float = 112.0
 const RIVER_Y: float = 0.05
-const RIVER_COLOR: Color = Color(0.22, 0.42, 0.46)
 const BANK_MUD_COLOR: Color = Color(0.42, 0.34, 0.24)
 
 ## Sea beach: the sea is on the right (x > 0).
@@ -28,7 +27,6 @@ const SEA_SIDE: float = 1.0
 const SEA_X: float = 21.0
 const SEA_FAR_X: float = 190.0
 const SEA_Y: float = 0.03
-const SEA_COLOR: Color = Color(0.14, 0.40, 0.54)
 const WET_SAND_COLOR: Color = Color(0.70, 0.60, 0.44)
 
 const TERRACE_X: float = 5.2
@@ -48,7 +46,7 @@ const PROFILES: Dictionary = {
 		"kash": Vector2i(1, 2), "hyacinth": Vector2i(1, 2), "sail_boats": Vector2i(0, 1), "boats": Vector2i(0, 1),
 		"far_bank": Vector2i(2, 3), "shade_trees": Vector2i(0, 1), "hills": 1,
 		"jhau": Vector2i(2, 3), "umbrellas": Vector2i(0, 1), "crabs": Vector2i(1, 2), "shells": Vector2i(1, 2),
-		"fair_trees": Vector2i(1, 2), "balloons": 0.2, "wheel_every": 4, "wheel_spin": false,
+		"fair_trees": Vector2i(1, 2), "balloons": 0.2, "wheel_every": 4, "wheel_spin": true,
 	},
 	"medium": {
 		"kash": Vector2i(2, 4), "hyacinth": Vector2i(2, 3), "sail_boats": Vector2i(0, 1), "boats": Vector2i(1, 1),
@@ -86,8 +84,6 @@ static func plan_ghat(plan: Dictionary, root: Node3D, chunk_index: int, chunk_le
 
 	_add_plane(root, "RiverBank", side * (RIVER_BANK_X - 0.6), side * (RIVER_BANK_X + 1.2), chunk_length, 0.012, _plain_material("bank", BANK_MUD_COLOR, 0.8))
 	var water_mat: Material = NatureFX.get_water_material("river")
-	if water_mat == null:
-		water_mat = _plain_material("river", RIVER_COLOR, 0.55)
 	_add_plane(root, "River", side * (RIVER_BANK_X + 0.6), side * RIVER_FAR_X, chunk_length, RIVER_Y, water_mat)
 	plan["clear"].append(_rect(side * (RIVER_BANK_X - 1.5), side * 60.0, 0.0, -chunk_length))
 
@@ -183,13 +179,7 @@ static func plan_beach(plan: Dictionary, root: Node3D, chunk_index: int, chunk_l
 
 	_add_plane(root, "WetSand", sea * (SEA_X - 4.0), sea * (SEA_X + 0.6), chunk_length, 0.012, _plain_material("wet_sand", WET_SAND_COLOR, 0.35))
 	var sea_mat: Material = NatureFX.get_water_material("sea")
-	if sea_mat == null:
-		sea_mat = _plain_material("sea", SEA_COLOR, 0.55)
 	_add_plane(root, "Sea", sea * SEA_X, sea * SEA_FAR_X, chunk_length, SEA_Y, sea_mat)
-
-	# Surf: white foam lines along the shore and a little out at sea.
-	for x: float in [SEA_X + 0.6, SEA_X + 4.0, SEA_X + 8.5]:
-		_add(plan, "surf", Vector3(sea * (x + randf_range(-0.4, 0.4)), SEA_Y + 0.015, 0.0), 0.0, 1.0)
 
 	# A painted fishing boat drawn up on the sand, now and then.
 	if posmod(chunk_index, 3) == 1:
@@ -372,7 +362,7 @@ static func _rect(x_a: float, x_b: float, z_a: float, z_b: float) -> Rect2:
 
 
 ## A flat plane between x_a and x_b over the whole chunk.
-static func _add_plane(root: Node3D, node_name: String, x_a: float, x_b: float, chunk_length: float, y: float, material: Material) -> void:
+static func _add_plane(root: Node3D, _what: String, x_a: float, x_b: float, chunk_length: float, y: float, material: Material) -> void:
 	var width: float = absf(x_b - x_a)
 	var key: String = "%.2f_%.2f" % [width, chunk_length]
 	var plane: PlaneMesh = _planes.get(key)
@@ -380,13 +370,9 @@ static func _add_plane(root: Node3D, node_name: String, x_a: float, x_b: float, 
 		plane = PlaneMesh.new()
 		plane.size = Vector2(width, chunk_length)
 		_planes[key] = plane
-	var mesh := MeshInstance3D.new()
-	mesh.name = node_name
-	mesh.mesh = plane
-	mesh.material_override = material
-	mesh.position = Vector3((x_a + x_b) * 0.5, y, -chunk_length * 0.5)
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mesh)
+	var chunk := root.get_parent() as Node3D
+	((chunk.get("_generator") as Node3D).get("batch") as Node3D).call("add", chunk, plane, material, false,
+		[Transform3D(Basis.IDENTITY, Vector3((x_a + x_b) * 0.5, y, -chunk_length * 0.5))])
 
 
 static func _plain_material(key: String, color: Color, roughness: float) -> StandardMaterial3D:

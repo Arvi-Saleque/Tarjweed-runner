@@ -28,6 +28,10 @@ func _ready() -> void:
 	if not OS.get_environment("PREMIUM_TAG").is_empty():
 		_tag = OS.get_environment("PREMIUM_TAG")
 	_only = OS.get_environment("PREMIUM_ONLY")
+	# PREMIUM_NOVSYNC=1: frames are not held to the screen's 60 Hz, so
+	# frame_ms is the real time of a frame (to compare two builds).
+	if OS.get_environment("PREMIUM_NOVSYNC") == "1":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	_run.call_deferred()
 
 
@@ -47,7 +51,12 @@ func _run() -> void:
 	for key in [Journey.KEY, Rewards.KEY, Mastery.KEY]:
 		keep[key] = SaveManager.get_setting(key, {})
 	var HeroProfile: Script = load("res://scripts/story/hero_profile.gd")
-	HeroProfile.call("save_profile", "bd_salwar", 1, "আয়েশা")
+	# PREMIUM_HERO=<outfit>[:colour] shoots another hero (default: the girl).
+	var hero := OS.get_environment("PREMIUM_HERO").split(":")
+	if hero[0].is_empty():
+		HeroProfile.call("save_profile", "bd_salwar", 1, "আয়েশা")
+	else:
+		HeroProfile.call("save_profile", hero[0], int(hero[1]) if hero.size() > 1 else 0, "আরিফ")
 	SaveManager.set_setting(Journey.KEY, {})
 	SaveManager.set_setting(Rewards.KEY, {})
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
@@ -121,10 +130,15 @@ func _shot(name: String) -> void:
 	for i in 60:
 		await RenderingServer.frame_post_draw
 	var ms := float(Time.get_ticks_usec() - t0) / 60000.0
-	var line := "%s %s level=%s draw_calls=%d primitives=%d objects=%d frame_ms=%.1f" % [_tag, name, load("res://scripts/settings/graphics_settings.gd").call("get_level"),
+	var mb := 1024.0 * 1024.0
+	var line := "%s %s level=%s draw_calls=%d primitives=%d objects=%d frame_ms=%.2f process_ms=%.2f tex_mb=%.1f buffer_mb=%.1f static_mb=%.1f" % [_tag, name, load("res://scripts/settings/graphics_settings.gd").call("get_level"),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
-		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), ms]
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), ms,
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / mb,
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / mb,
+		Performance.get_monitor(Performance.MEMORY_STATIC) / mb]
 	print("PERF ", line)
 	_perf.append(line)
 	var image := get_viewport().get_texture().get_image()

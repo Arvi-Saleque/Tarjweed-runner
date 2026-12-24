@@ -263,6 +263,9 @@ func _on_piece(index: int) -> void:
 		return
 	var info := _piece_info[index]
 	var piece := _pieces[index]
+	if _too_early():
+		create_tween().tween_property(piece, "position", info["home"], 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		return
 	var correct_id := str(_current.get("correct", ""))
 	if str(info["letter"]) != correct_id:
 		_answer(str(info["letter"]))

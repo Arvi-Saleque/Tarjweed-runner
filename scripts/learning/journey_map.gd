@@ -594,32 +594,38 @@ class StoryNode extends Button:
 	func _draw() -> void:
 		var c := size * 0.5
 		var r := size.x * 0.5
-		D.soft_shadow(self, c + Vector2(0, r * 0.8), r * 0.85, 0.3)
+		var ink := D.Paint.new()
+		ink.soft_shadow(c + Vector2(0, r * 0.8), r * 0.85, 0.3)
 		var font: Font = UITheme.font_bangla if UITheme.font_bangla else ThemeDB.fallback_font
 		match state:
 			"here":
 				for k in 2:
 					var f := fmod(t * 0.7 + 0.5 * float(k), 1.0)
 					draw_arc(c, r * (0.8 + 0.5 * f), 0.0, TAU, 40, Color(1, 1, 1, 0.7 * (1.0 - f)), 6.0, true)
-				draw_circle(c, r * 0.8, Color("FFC94A"), true, -1.0, true)
-				D.glossy_disc(self, c, r * 0.7, Color("2FA35A"))
-				D.rounded_triangle(self, c + Vector2(r * 0.06, 0), r * 0.62, Color.WHITE)
+				ink.disc(c, r * 0.8, Color("FFC94A"))
+				ink.glossy_disc(c, r * 0.7, Color("2FA35A"))
+				ink.rounded_triangle(c + Vector2(r * 0.06, 0), r * 0.62, Color.WHITE)
+				ink.put(self)
 			"done":
-				draw_circle(c, r * 0.8, Color.WHITE, true, -1.0, true)
-				D.glossy_disc(self, c, r * 0.7, Color("F2B84B"))
+				ink.disc(c, r * 0.8, Color.WHITE)
+				ink.glossy_disc(c, r * 0.7, Color("F2B84B"))
+				ink.put(self)
 				_num(font, c, r * 0.62, Color.WHITE, Color("A86A10"))
 				for k in 3:
 					var a := PI * 0.5 + (float(k) - 1.0) * 0.55
 					var p := c + Vector2(cos(a), sin(a)) * r * 0.86
-					_star(p, r * 0.2, k < stars)
+					_star(ink, p, r * 0.2, k < stars)
+				ink.put(self)
 			"open":
-				draw_circle(c, r * 0.72, Color.WHITE, true, -1.0, true)
-				D.glossy_disc(self, c, r * 0.64, color)
+				ink.disc(c, r * 0.72, Color.WHITE)
+				ink.glossy_disc(c, r * 0.64, color)
+				ink.put(self)
 				_num(font, c, r * 0.6, Color.WHITE, color.darkened(0.45))
 			_:
-				draw_circle(c, r * 0.7, Color("E9E2CF"), true, -1.0, true)
-				draw_circle(c + Vector2(0, -r * 0.08), r * 0.6, Color("F7F2E4"), true, -1.0, true)
-				draw_circle(c + Vector2(-r * 0.22, -r * 0.25), r * 0.12, Color(1, 1, 1, 0.8), true, -1.0, true)
+				ink.disc(c, r * 0.7, Color("E9E2CF"))
+				ink.disc(c + Vector2(0, -r * 0.08), r * 0.6, Color("F7F2E4"))
+				ink.disc(c + Vector2(-r * 0.22, -r * 0.25), r * 0.12, Color(1, 1, 1, 0.8))
+				ink.put(self)
 	func _num(font: Font, c: Vector2, s: float, fill: Color, outline: Color) -> void:
 		var text := KidUIRef.bn(number)
 		var fs := int(s)
@@ -627,12 +633,15 @@ class StoryNode extends Button:
 		var p := c + Vector2(-w * 0.5, fs * 0.36)
 		draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, outline)
 		draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fill)
-	func _star(p: Vector2, r: float, filled: bool) -> void:
+	func _star(ink: D.Paint, p: Vector2, r: float, filled: bool) -> void:
 		var pts := PackedVector2Array()
 		for i in 10:
 			var a := -PI * 0.5 + TAU * float(i) / 10.0
 			pts.append(p + Vector2(cos(a), sin(a)) * (r if i % 2 == 0 else r * 0.45))
-		draw_colored_polygon(pts, Color("FFD54A") if filled else Color(1, 1, 1, 0.6))
-		var line := pts.duplicate()
-		line.append(pts[0])
-		draw_polyline(line, Color("B8740F") if filled else Color(0.5, 0.45, 0.35, 0.6), 2.0, true)
+		# A fan from the middle: the star has dents.
+		var fan := PackedVector2Array([p])
+		fan.append_array(pts)
+		fan.append(pts[0])
+		ink.shape(fan, Color("FFD54A") if filled else Color(1, 1, 1, 0.6))
+		for i in 10:
+			ink.bar(pts[i], pts[(i + 1) % 10], 2.0, Color("B8740F") if filled else Color(0.5, 0.45, 0.35, 0.6))

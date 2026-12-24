@@ -18,10 +18,10 @@ extends RefCounted
 const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
 const VillageMeshes = preload("res://scripts/world/village_meshes.gd")
 const UiThemeAssets = preload("res://scripts/ui/ui_theme_assets.gd")
-const NatureFX = preload("res://scripts/world/nature_fx.gd")
+const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
+## Wet tidal mud (NatureMeshes.LANDS order).
+const MUD_LOOK := [Color(0.13, 0.17, 0.14), Color(0.25, 0.30, 0.23), Color(0.22, 0.38, 0.15), Color(0.13, 0.17, 0.14), Color(0.25, 0.30, 0.23), 0.9]
 
-const MUD_COLOR: Color = Color(0.32, 0.27, 0.20)
-const CREEK_COLOR: Color = Color(0.25, 0.34, 0.27)
 const MUD_X_MIN: float = 4.15
 const MUD_X_MAX: float = 44.0
 const MUD_Y: float = 0.006
@@ -32,8 +32,6 @@ const FOREST_X_MIN: float = 21.5
 const FOREST_X_MAX: float = 34.0
 ## How far a road river carries on in the forest: just into the creek.
 const RIVER_EXTENT: float = CREEK_X_MIN + 0.6
-const DEER_PATH: String = "res://assets/Environment/animals/Stag.glb"
-const DEER_HEIGHT: float = 1.45
 const SIGN_TEXT: String = "সুন্দরবন"
 
 ## Vector2i values are (min, max) counts per side of a chunk.
@@ -85,15 +83,13 @@ const TREE_RADIUS: Dictionary = {
 	"keora": 2.0,
 }
 
-static var _mud_material: StandardMaterial3D = null
-static var _creek_material: StandardMaterial3D = null
 static var _planes: Dictionary = {}
 static var _sign_font: Font = null
 
 
 ## Plans the forest for one chunk. plan is VillageScenery's plan: its items,
 ## clear and occupied lists, plus "boats" ([position, yaw]) and "animals"
-## ([path, height, position, yaw]) for VillageScenery to place.
+## ([kind, position, yaw]) for RunLife to place.
 static func plan_chunk(plan: Dictionary, root: Node3D, chunk_index: int, chunk_length: float, level: String, river_zs: Array, view_range: float) -> void:
 	var profile: Dictionary = PROFILES.get(level, PROFILES["medium"])
 
@@ -178,7 +174,7 @@ static func _plan_far_bank(plan: Dictionary, side: float, chunk_length: float, p
 	# A spotted deer at the edge of the forest.
 	if randf() < float(profile["deer_chance"]):
 		var pos := Vector3(side * randf_range(CREEK_X_MAX + 1.0, FOREST_X_MIN + 1.0), 0.0, _z(chunk_length))
-		plan["animals"].append([DEER_PATH, DEER_HEIGHT, pos, randf() * TAU])
+		plan["animals"].append(["deer", pos, randf() * TAU])
 
 
 ## Adds a prop unless its spot is taken (a river, another bank prop), and
@@ -221,24 +217,16 @@ static func _rect(x_a: float, x_b: float, z_a: float, z_b: float) -> Rect2:
 static func _add_ground(root: Node3D, side: float, chunk_length: float) -> void:
 	var mud := MeshInstance3D.new()
 	mud.name = "Mud"
-	mud.mesh = _get_plane(MUD_X_MAX - MUD_X_MIN, chunk_length, _get_mud_material(), "mud")
+	mud.mesh = _get_plane(MUD_X_MAX - MUD_X_MIN, chunk_length, NatureMeshes.make_land(MUD_LOOK), "mud")
 	mud.position = Vector3(side * (MUD_X_MIN + MUD_X_MAX) * 0.5, MUD_Y, -chunk_length * 0.5)
 	mud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Medium/High: painted wet mud with shiny puddles (NatureFX).
-	var mud_fx: Material = NatureFX.get_mud_material()
-	if mud_fx != null:
-		mud.material_override = mud_fx
 	root.add_child(mud)
 
 	var creek := MeshInstance3D.new()
 	creek.name = "Creek"
-	creek.mesh = _get_plane(CREEK_X_MAX - CREEK_X_MIN, chunk_length, _get_creek_material(), "creek")
+	creek.mesh = _get_plane(CREEK_X_MAX - CREEK_X_MIN, chunk_length, NatureMeshes.run_water("creek"), "creek")
 	creek.position = Vector3(side * (CREEK_X_MIN + CREEK_X_MAX) * 0.5, CREEK_Y, -chunk_length * 0.5)
 	creek.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Medium/High: slowly flowing, rippling creek water (NatureFX).
-	var creek_fx: Material = NatureFX.get_water_material("creek")
-	if creek_fx != null:
-		creek.material_override = creek_fx
 	root.add_child(creek)
 
 
@@ -292,18 +280,3 @@ static func _get_plane(width: float, depth: float, material: Material, tag: Stri
 	return plane
 
 
-static func _get_mud_material() -> StandardMaterial3D:
-	if _mud_material == null:
-		_mud_material = StandardMaterial3D.new()
-		_mud_material.albedo_color = MUD_COLOR
-		_mud_material.roughness = 0.55
-	return _mud_material
-
-
-static func _get_creek_material() -> StandardMaterial3D:
-	if _creek_material == null:
-		_creek_material = StandardMaterial3D.new()
-		_creek_material.albedo_color = CREEK_COLOR
-		_creek_material.roughness = 0.08
-		_creek_material.metallic_specular = 0.7
-	return _creek_material

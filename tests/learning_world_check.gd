@@ -14,7 +14,9 @@ extends Node
 ## Prints one "CHECK" line per item and "learning_world_check: N passed, M failed".
 ## Run: godot --headless --rendering-method gl_compatibility --path . res://tests/learning_world_check.tscn
 ## Env LEARN_RIDES="runner,plane" picks the rides (default all five);
-## LEARN_PARTS="unit,activities,missions" picks the parts;
+##   - early taps: a pick while Doel still talks is never a mistake
+## LEARN_PARTS="unit,early,activities,missions" picks the parts;
+## LEARN_ONLY="fishing,home" picks the activities (default all, for a split run);
 ## LEARN_SHOTS=<dir> saves screenshots (needs a window, not --headless).
 
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
@@ -82,7 +84,7 @@ func _run() -> void:
 		DirAccess.make_dir_recursive_absolute(_shots_dir)
 	var parts := OS.get_environment("LEARN_PARTS")
 	if parts.is_empty():
-		parts = "unit,activities,missions"
+		parts = "unit,early,activities,missions"
 	SaveManager.set_setting("weather_choice", "sun")
 	SaveManager.set_setting("letters_tutorial_done", true)
 	PlayDifficulty.set_id("easy")
@@ -102,6 +104,9 @@ func _run() -> void:
 		_check_verification()
 		await _check_village()
 		_check_parent_summary()
+		await _check_cover()
+	if "early" in parts:
+		await _check_early_taps()
 	if "activities" in parts:
 		await _check_activities()
 	if "missions" in parts:
@@ -316,10 +321,104 @@ func _check_rewards_and_age() -> void:
 # Activities
 # =============================================================================
 
+## A child who taps before the letter sounds (Doel still talks): Doel stops,
+## the letter plays at once, nothing counts as a mistake or in Mastery. After
+## that a wrong pick counts as always, and Doel's "try again" line never
+## holds up the right one.
+func _check_early_taps() -> void:
+	var ms := load("res://scripts/learning/mission_screen.gd")
+	var pool: Array[String] = ["02_ba", "03_ta", "04_tha", "05_jim", "07_kha", "10_ra", "11_zay"]
+	var ids: Array[String] = ["firefly", "boat_race", "butterfly", "dots", "detective", "puzzle", "fishing", "treasure", "nest", "train",
+		"fruit", "balloon", "rainbow", "hideseek", "cloud", "shop", "home", "teacher", "check"]
+	for id in ids:
+		var game := Control.new()
+		game.set_script(load("res://scripts/learning/activities/learning_check.gd" if id == "check" else str(ms.ACTIVITIES[id])))
+		game.set("pool_override", pool)
+		game.set("mission_mode", true)
+		game.set("rounds_total", 3)
+		game.set("activity_id", id)
+		game.set("intro_line", "try_again_2")  # 2.4 s, longer than the setup
+		add_child(game)
+		# The game's own clock (it runs slower than real time while a game loads).
+		await _until(func() -> bool: return float(game.get("_clock")) > 0.3)
+		var before := _mastery_text(pool)
+		var waiting := bool(game.call("_waiting_for_sound"))
+		for k in 3:
+			_pick(game, id, false)
+		var letter_player := ListenManager.get("_voice_player") as AudioStreamPlayer
+		var heard := await _until(func() -> bool: return not VoiceLines.is_playing() and letter_player.playing, 0.3)
+		_check("early tap %s: Doel stops and the letter plays at once" % id, waiting and heard, "waiting=%s heard=%s" % [waiting, heard])
+		var opened := await _until(func() -> bool: return not bool(game.call("_waiting_for_sound")), 1.5)
+		await _seconds(0.2)
+		_check("early tap %s: no mistake, nothing recorded" % id, opened and int(game.get("_mistakes")) == 0 and int(game.get("_round_misses")) == 0
+			and _mastery_text(pool) == before and not bool(game.get("_round_locked")))
+		_pick(game, id, false)
+		await _until(func() -> bool: return int(game.get("_mistakes")) > 0)
+		_check("early tap %s: a wrong pick after the sound still counts" % id, int(game.get("_mistakes")) == 1 and _mastery_text(pool) != before, "mistakes=%d record=%s" % [int(game.get("_mistakes")), _mastery_text(pool) != before])
+		if id == "fishing":
+			await _seconds(1.0)  # the line comes back up first
+		_pick(game, id, true)
+		_check("early tap %s: the right pick is taken while Doel says try again" % id, await _until(_picked_right.bind(game)))
+		game.queue_free()
+		VoiceLines.stop()
+		await _seconds(0.2)
+
+
+func _until(done: Callable, seconds: float = 4.0) -> bool:
+	var waited := 0.0
+	while not done.call() and waited < seconds:
+		await _seconds(0.05)
+		waited += 0.05
+	return bool(done.call())
+
+
+func _picked_right(game: Node) -> bool:
+	return bool(game.get("_round_locked")) or game.get("_fixing") == true
+
+
+func _mastery_text(ids: Array[String]) -> String:
+	var out := ""
+	for id in ids:
+		out += var_to_str(Mastery.get_record(id))
+	return out
+
+
+## One pick, right or wrong, through the handler a real touch ends in.
+func _pick(game: Node, id: String, right: bool) -> void:
+	var correct := str((game.get("_current") as Dictionary).get("correct", ""))
+	match id:
+		"teacher":
+			game.call("_judge", (str(game.get("_shown_id")) == correct) == right)
+			return
+		"puzzle":
+			var info: Array = game.get("_piece_info")
+			for k in info.size():
+				if (str(info[k]["letter"]) == correct) == right:
+					game.call("_on_piece", k)
+					if not right:
+						return
+			return
+	var names := {"firefly": ["_fly_ids", "_on_fly_pressed"], "butterfly": ["_fly_ids", "_on_fly_pressed"], "boat_race": ["_board_ids", "_on_board_pressed"],
+		"fishing": ["_item_ids", "_on_row_release"], "balloon": ["_item_ids", "_fly_to"], "home": ["_item_ids", "_bot_gate"]}
+	var entry: Array = names.get(id, ["_item_ids", "_on_item_pressed"])
+	var shown: Array = game.get(entry[0])
+	var index := shown.find(correct)
+	if not right:
+		index = (index + 1) % shown.size()
+	if id == "hideseek":
+		for k in shown.size():
+			if not bool((game.get("_revealed") as Array)[k]):
+				game.call(entry[1], k)
+	game.call(entry[1], index)
+
+
 func _check_activities() -> void:
 	var ms := load("res://scripts/learning/mission_screen.gd")
 	var pool: Array[String] = ["02_ba", "03_ta", "04_tha", "05_jim", "07_kha", "10_ra", "11_zay"]
+	var only := OS.get_environment("LEARN_ONLY")
 	for id in ms.ACTIVITIES.keys():
+		if not only.is_empty() and not (id in only.split(",")):
+			continue
 		# World 3/4 games need Qaida items: tests/qaida_check.tscn plays them.
 		if str(ms.ACTIVITIES[id]).ends_with("qaida_world.gd") or id == "wrongmark":
 			continue
@@ -500,6 +599,44 @@ func _check_village() -> void:
 	SaveManager.set_setting("my_village", save_v)
 
 
+## Nothing under a page is drawn again and again, and it all comes back.
+func _check_cover() -> void:
+	var home := Control.new()
+	home.set_script(load("res://scripts/ui/main_menu_screen.gd"))
+	add_child(home)
+	await _seconds(0.6)
+	var hub := home.get_node("HomeHub")
+	var stage: Control = hub.get("_stage")
+	var buttons: Control = hub.get("_root")
+	var view: SubViewport = stage.get("viewport")
+	var drawing := func() -> bool: return stage.visible and buttons.visible and view.render_target_update_mode != SubViewport.UPDATE_DISABLED
+	_check("cover: the home draws while it shows", drawing.call())
+	var joined: Array = (stage.get("world") as Node3D).find_children("Joined*", "MeshInstance3D", false, false)
+	_check("cover: still scenery is joined, the hero is not", joined.size() >= 2 and joined.size() <= 8 and is_instance_valid((hub.get("_village") as Node).get("hero")), "joined=%d" % joined.size())
+	hub.call("_open_map", false)
+	await _seconds(0.6)
+	var map: Control = hub.get_node("JourneyMap")
+	_check("cover: under the map the village stands still", not buttons.visible and view.render_target_update_mode == SubViewport.UPDATE_DISABLED and map.visible)
+	var mission: Control = hub.call("_open_mission", Curriculum.MISSIONS[1])
+	await _seconds(0.6)
+	_check("cover: under a mission neither home nor map is drawn", not stage.visible and not buttons.visible and not map.visible)
+	mission.call("_launch_activity", "practice", "firefly")
+	await _seconds(0.3)
+	_check("cover: a game hides the lesson's cards", not (mission.get("_root") as Control).visible)
+	(mission.get("_activity") as Control).queue_free()
+	await _seconds(0.3)
+	_check("cover: the cards come back after the game", (mission.get("_root") as Control).visible)
+	MissionSession.clear()
+	mission.queue_free()
+	await _seconds(0.3)
+	_check("cover: the map comes back after the mission", map.visible and not buttons.visible)
+	map.queue_free()
+	await _seconds(0.3)
+	_check("cover: the home comes back after the map", drawing.call() and view.size.x > 200, str(view.size))
+	home.queue_free()
+	await _seconds(0.2)
+
+
 func _check_parent_summary() -> void:
 	var ParentReport = load("res://scripts/ui/parent_report.gd")
 	var lines: Array = ParentReport.summary_lines()
@@ -536,6 +673,10 @@ func _bot_play(game: Node, id: String, test_misses: bool) -> bool:
 		# Like a child: listen to the sound first (quick taps earn nothing).
 		await _seconds(0.45)
 		if not is_instance_valid(game) or bool(game.get("_round_locked")):
+			continue
+		# The letter waits for Doel's line: it has not sounded yet
+		# (picks before that are tested in _check_early_taps).
+		if bool(game.call("_waiting_for_sound")):
 			continue
 		var correct := str(current.get("correct", ""))
 		match id:

@@ -292,10 +292,10 @@ func _play(id: String, size: Vector2i) -> void:
 	await _wait_ready(id)
 	await _choose(id, _wrong_index() if id != "teacher" else -1, true, false)
 	await _seconds(1.0)
-	# A ride that flies to its answer (the balloon) counts it on landing;
-	# on a slow machine the flight can take longer than the second above.
+	# A ride that travels to its answer (the balloon, the fishing boat)
+	# counts it on arrival; that can take longer than the second above.
 	var fly_wait := 0.0
-	while is_instance_valid(_game) and _game.get("_flying") == true and fly_wait < 4.0:
+	while is_instance_valid(_game) and (_game.get("_flying") == true or _game.get("_rowing") == true) and fly_wait < 4.0:
 		await _seconds(0.2)
 		fly_wait += 0.2
 	_check("%s: a wrong answer counts once" % tag, int(_game.get("_mistakes")) == 1, "mistakes=%d" % int(_game.get("_mistakes")))
@@ -323,8 +323,8 @@ func _play(id: String, size: Vector2i) -> void:
 ## Waits until the round's choice can be made (and the letter has played).
 func _wait_ready(id: String) -> void:
 	var waited := 0.0
-	while waited < 5.0 and is_instance_valid(_game):
-		var locked := bool(_game.get("_round_locked"))
+	while waited < 9.0 and is_instance_valid(_game):
+		var locked := bool(_game.get("_round_locked")) or bool(_game.call("_waiting_for_sound"))
 		var current: Dictionary = _game.get("_current")
 		var g := _gesture()
 		var busy: bool = g != null and bool(g.get("active")) and str(g.get("kind")) in ["drag", "rub", "trace"] and not (id == "cloud" and not bool(_game.get("_revealed")))
@@ -382,7 +382,10 @@ func _choose(id: String, index: int, real: bool, right: bool = true) -> void:
 			await _wait_kind(["steer"])
 			if real:
 				var from: Vector2 = _gesture().get("handle_pos")
-				await drag(from, Vector2(from.x, _bubble_center(index).y))
+				# Down a little first: a letter at the balloon's own height would
+				# otherwise need no move at all, and that is only a touch.
+				var to := Vector2(from.x, _bubble_center(index).y)
+				await trace(PackedVector2Array([from, from + Vector2(0, 40), from + Vector2(0, 80), from.lerp(to, 0.5), to, to]))
 			else:
 				await tap(_bubble_center(index))
 		"train", "nest", "shop":

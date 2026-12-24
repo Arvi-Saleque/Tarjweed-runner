@@ -65,6 +65,7 @@ class VillageView extends Control:
 	var _press_pos := Vector2.ZERO
 	var _moved: bool = false
 	var _over_bin: bool = false
+	var _fresh: bool = false    # the thing under the finger was put down just now
 	var t: float = 0.0
 
 	func _ready() -> void:
@@ -119,6 +120,12 @@ class VillageView extends Control:
 			else:
 				_on_release(button.position)
 			accept_event()
+		elif event is InputEventMouseMotion and _drag_index < 0:
+			# A mouse shows beforehand where the chosen thing would stand.
+			if not selected_id.is_empty() and pieces.size() < max_pieces and _hit((event as InputEventMouseMotion).position) < 0:
+				world.call("mark", world.call("clamp_ground", stage.call("ground_point", (event as InputEventMouseMotion).position)), world.call("piece_width", selected_id), "ok")
+			else:
+				world.call("unmark")
 		elif event is InputEventMouseMotion and _drag_index >= 0:
 			var motion := event as InputEventMouseMotion
 			if motion.position.distance_to(_press_pos) > TAP_DISTANCE:
@@ -133,6 +140,11 @@ class VillageView extends Control:
 				pieces[_drag_index][1] = saved.x
 				pieces[_drag_index][2] = saved.y
 				_over_bin = BIN_RECT.grow(20.0).has_point(motion.position)
+				world.call("mark", p, world.call("piece_width", str(pieces[_drag_index][0])), "away" if _over_bin else "ok")
+				var full: Vector3 = node.get_meta("full", Vector3.ONE)
+				node.scale = node.scale.lerp(full * (0.55 if _over_bin else 1.05), 0.35)
+				# It swings a little behind the finger.
+				node.rotation.z = lerpf(node.rotation.z, clampf(-motion.relative.x * 0.012, -0.16, 0.16), 0.3)
 			accept_event()
 
 	func _on_press(pos: Vector2) -> void:
@@ -145,6 +157,7 @@ class VillageView extends Control:
 			var ground: Vector3 = stage.call("ground_point", pos)
 			_drag_offset = _nodes[index].position - ground
 			_drag_offset.y = 0.0
+			world.call("mark", _nodes[index].position, world.call("piece_width", str(pieces[index][0])), "chosen")
 			return
 		_drag_index = -1
 		var ground_at: Vector3 = stage.call("ground_point", pos)
@@ -165,6 +178,12 @@ class VillageView extends Control:
 		pieces.append([selected_id, saved.x, saved.y])
 		_nodes.append(world.call("add_piece", selected_id, saved.x, saved.y, true))
 		AudioManager.play_ui_sound(AudioManager.ui_click)
+		# It stays under the finger until that lets go: it can still be moved.
+		_fresh = true
+		_drag_index = _nodes.size() - 1
+		_drag_offset = _nodes[_drag_index].position - ground_at
+		_drag_offset.y = 0.0
+		world.call("mark", _nodes[_drag_index].position, world.call("piece_width", selected_id), "ok")
 		changed.emit()
 
 	func _on_release(_pos: Vector2) -> void:
@@ -172,9 +191,18 @@ class VillageView extends Control:
 			return
 		var index := _drag_index
 		_drag_index = -1
+		world.call("unmark")
+		var fresh := _fresh
+		_fresh = false
+		if index >= _nodes.size() or not is_instance_valid(_nodes[index]):
+			return
 		var node := _nodes[index]
 		if node.has_meta("dragging"):
 			node.remove_meta("dragging")
+		node.rotation.z = 0.0
+		if fresh and not _moved:
+			world.call("land", node, str(pieces[index][0]), true)
+			return
 		if not _moved:
 			var wiggle := create_tween()
 			wiggle.tween_property(node, "rotation:z", 0.12, 0.08)
@@ -185,16 +213,16 @@ class VillageView extends Control:
 				tapped_letter.emit(Pieces.letter_id_of(id))
 			return
 		if _over_bin:
-			node.queue_free()
+			# Into the basket: it shrinks away.
+			var away := create_tween()
+			away.tween_property(node, "scale", Vector3.ONE * 0.02, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+			away.tween_callback(node.queue_free)
 			_nodes.remove_at(index)
 			pieces.remove_at(index)
 			_over_bin = false
 			AudioManager.play_ui_sound(AudioManager.ui_click)
 		else:
-			node.position.y = 0.0
-			var land := create_tween()
-			land.tween_property(node, "scale", node.scale * Vector3(1.1, 0.9, 1.1), 0.08)
-			land.tween_property(node, "scale", node.scale, 0.12)
+			world.call("land", node, str(pieces[index][0]), fresh)
 		changed.emit()
 
 	func set_time(kind: String) -> void:
@@ -211,9 +239,6 @@ class VillageView extends Control:
 			var y := bin.position.y + 30.0 + 16.0 * float(k)
 			draw_line(Vector2(bin.position.x + 6.0, y), Vector2(bin.end.x - 6.0, y), Color("8A5E36"), 3.0)
 		draw_arc(bin.position + Vector2(bin.size.x * 0.5, 18), bin.size.x * 0.42, PI, TAU, 14, Color("8A5E36"), 5.0)
-		if _drag_index >= 0 and _moved:
-			var r := _piece_rect(_drag_index)
-			draw_arc(Vector2(r.get_center().x, r.end.y - 8.0), r.size.x * 0.45, 0, TAU, 24, Color(1, 1, 1, 0.7), 3.0)
 
 
 ## One palette tile's picture.

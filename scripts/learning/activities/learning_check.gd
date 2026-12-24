@@ -8,6 +8,8 @@ extends "res://scripts/learning/activities/tap_activity.gd"
 ## A miss is still gentle (the letter is said again, the child tries again),
 ## but only the first try counts.
 
+const StagePresets = preload("res://scripts/learning/stage/stage_presets.gd")
+
 var _kind_now: String = "listen"
 var _tint_seed: int = randi() % 97
 var _right_first: int = 0
@@ -23,6 +25,8 @@ func _ready() -> void:
 
 
 func _build_scene() -> void:
+	# In the maktab, calm: here the child shows alone what it can.
+	_add_stage(func(stage: Control) -> void: StagePresets.build(stage, "maktab"))
 	super._build_scene()
 	_target_card = PanelContainer.new()
 	_target_card.position = Vector2(640, 150)
@@ -34,14 +38,14 @@ func _build_scene() -> void:
 	_target_card.add_child(_target_label)
 
 
-func _draw_backdrop(ci: Control, t: float) -> void:
-	ci.draw_rect(Rect2(Vector2.ZERO, BASE_SIZE), Color("EAF4DD"))
-	ci.draw_rect(Rect2(0, 700, BASE_SIZE.x, 200), Color("BFD99A"))
-	StoryArt.cloud(ci, Vector2(260 + 14 * sin(t * 0.3), 220), 0.8)
-	StoryArt.cloud(ci, Vector2(1340, 260), 0.7)
+func _draw_backdrop(ci: Control, _t: float) -> void:
+	var strip := StyleBoxFlat.new()
+	strip.bg_color = Color(1.0, 0.99, 0.94, 0.72)
+	strip.set_corner_radius_all(24)
+	ci.draw_style_box(strip, Rect2(800.0 - 22.0 * float(rounds_total) - 22.0, 836.0, 44.0 * float(rounds_total) + 44.0, 48.0))
 	for i in rounds_total:
 		var c := Vector2(800.0 - float(rounds_total - 1) * 22.0 + 44.0 * float(i), 860.0)
-		ci.draw_circle(c, 13.0, Color("E3A41E") if i < _round - 1 else Color(1, 1, 1, 0.6))
+		ci.draw_circle(c, 13.0, Color("E3A41E") if i < _round - 1 else Color(0.62, 0.56, 0.46, 0.45))
 
 
 func _make_question(count: int) -> Dictionary:

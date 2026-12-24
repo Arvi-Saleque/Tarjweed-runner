@@ -7,6 +7,209 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## P2-B.8 polish batch (art/p2b8-polish)
+
+No outside files.
+
+## Added in the P2-B.7 learning games batch (art/p2b7-learning-games)
+
+No outside files. The nests, fruit, homes, doors, hedges, jars, stones, clouds, the wooden sign, the woven mat and the small
+pictures on the sign (made from this project's own models) are our own (`tools/blender/village/places.py`,
+`tools/blender/games/`). The jeep on the sign is the P2-A vehicle, see its credit below.
+
+## Added in the P2-B.6 my village batch (art/p2b6-my-village)
+
+No outside files. All new things of the child's village are our own (`tools/blender/village/places.py`); the little train
+is the one of P2-B.4, the lotus the one of P2-B.2.
+
+## Added in the P2-B.5 fair batch (art/p2b5-fair)
+
+No outside files. Hot-air balloon, basket, letter balloons, merry-go-round, toy stall, counter, jute bag, card
+stands, toy rack and presents are our own (`tools/blender/village/places.py`, `tools/blender/fair/things.py`).
+
+## Added in the P2-B.4 train batch (art/p2b4-train)
+
+The steam engine, its wheels and the carriages' wheels (`assets/premium/train/`) are built in Blender from this
+downloaded model, changed (shorter, higher, new colours, loose wheels, fewer triangles).
+The license was read on the model's own page on 2026-12-24.
+
+| Model | Maker | Source | License | Used for |
+|---|---|---|---|---|
+| "Locomotive Front" | Quaternius | https://poly.pizza/m/WY84FHug9s | CC0 1.0 | steam engine, wheels |
+
+The carriages, rods and the halt's things (points, signal, clock, luggage, water tower) are our own
+(`tools/blender/village/places.py`). Whistle, chuff, clank and steam are made by
+`tools/audio/train_sounds.py`, not recorded.
+
+## Added in the P2-B.3 treasure batch (art/p2b3-treasure)
+
+The chest, key, spade and jewels of the treasure garden (`assets/premium/treasure/`) are built in
+Blender from these downloaded models, all changed (size, new colours, the chest's lid made to open,
+fewer triangles). CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+Each license was read on the model's own page on 2026-12-24.
+
+| Model | Maker | Source | License | Used for |
+|---|---|---|---|---|
+| "Chest" | Quaternius | https://poly.pizza/m/O72u4Drp8k | CC0 1.0 | treasure chest |
+| "Key" | Quaternius | https://poly.pizza/m/bg6e1lfNsO | CC0 1.0 | key |
+| "Shovel" | Quaternius | https://poly.pizza/m/oNBQSf87ZJ | CC0 1.0 | spade |
+| "Gem Green" | Quaternius | https://poly.pizza/m/kbgiCMzdxg | CC0 1.0 | jewels |
+| "Jewel" | Zsky | https://poly.pizza/m/fvsPsdeT7T | CC-BY 3.0 | jewels |
+| "Jewel" | Zsky | https://poly.pizza/m/fOScYcI2Oh | CC-BY 3.0 | jewels |
+
+The brick ruins, plank path, lantern, clay pots, digging places (`tools/blender/village/places.py`),
+the creeper (`tools/blender/nature/plants.py`) and the land (`tools/blender/places`) are our own.
+The sounds of digging and of the lid are the Kenney impact sounds listed below.
+
+## Added in the P2-B.2 fishing batch (art/p2b2-fishing)
+
+The fish, lotus and dragonfly of the pond (`assets/premium/fishing/`) are built in Blender
+from these downloaded models, all changed (rounder, new eyes, new colours, fewer or more
+triangles). CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+Each license was read on the model's own page on 2026-12-24.
+
+| Model | Maker | Source | License | Used for |
+|---|---|---|---|---|
+| "Goldfish" | Poly by Google | https://poly.pizza/m/3GPUntjwqCa | CC-BY 3.0 | rui, katla |
+| "Piranha" | Poly by Google | https://poly.pizza/m/c307K4BlGr2 | CC-BY 3.0 | tilapia |
+| "Trout" | Poly by Google | https://poly.pizza/m/2W2sKWYvk8k | CC-BY 3.0 | shing |
+| "Fish" | Quaternius | https://poly.pizza/m/XWl86YFtpF | CC0 1.0 | koi |
+| "Lotus" | Nadja Haldimann | https://poly.pizza/m/bunaVqCTDSZ | CC-BY 3.0 | lotus |
+| "Red Dragonfly" | AssetQuest | https://poly.pizza/m/UIxtFAD1ve | CC0 1.0 | dragonflies |
+
+Rod, float, land, water and the bamboo things (platform, lift net, fish trap, basket, perch)
+are our own (`tools/blender/fishing`, `tools/blender/village/props.py`); the boat is the
+P2-A dingi. The splash sounds are made by `tools/audio/pond_sounds.py`, not recorded.
+
+## Added in the P2-B.1 maktab batch (art/p2b1-maktab)
+
+The maktab's room (`assets/premium/maktab/`) is built in Blender with this project's
+village workshop. The furniture comes from these downloaded models, all changed (size,
+colours, fewer triangles). CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+Each license was read on the model's own page on 2026-12-24. The makers of the CC BY
+models are also named in the game (Settings > ছবি).
+
+| Model | Maker | Source | License | Used for |
+|---|---|---|---|---|
+| "Bookcase with Books" | Quaternius | https://poly.pizza/m/tACDGJ4CGW | CC0 1.0 | bookcases |
+| "Book Open" | Quaternius | https://poly.pizza/m/JO0bV6osMQ | CC0 1.0 | the open books on the rehals |
+| "Curtains Double" | Quaternius | https://poly.pizza/m/kkeII96j9N | CC0 1.0 | curtains |
+| "Books" | CreativeTrio | https://poly.pizza/m/dxt7dETAy9 | CC0 1.0 | books on a chest |
+| "Globe" | CreativeTrio | https://poly.pizza/m/Y4Dof9b2p5 | CC0 1.0 | globe |
+| "Mug With Office Tool" | CreativeTrio | https://poly.pizza/m/4jSgnM5WWk | CC0 1.0 | pencils |
+| "Potted Plant" | CreativeTrio | https://poly.pizza/m/GJ3Bm5FDE4 | CC0 1.0 | plants |
+| "Clay Jug" | reyshapes | https://poly.pizza/m/FfvhIuFaLu | CC0 1.0 | water jug |
+| "Ceiling fan" | Poly by Google | https://poly.pizza/m/evjKlG1pgr- | CC-BY 3.0 | ceiling fans |
+| "Book Stack" | Danni Bittman | https://poly.pizza/m/1WggoIFq8tx | CC-BY 3.0 | books on a chest |
+
+The Islamic patterns in `T_Maktab.png` (star and cross, arches, coloured glass, carving)
+are drawn by `tools/blender/maktab/atlas.py`, its wood, plaster and book strips come from
+`T_Village.png` (see the P1-B batch). It holds patterns only, no writing. `L_Maktab.png` is
+our own light bake. The seated people are this project's own villagers and heroes.
+
+## Added in the P2-A vehicles batch (art/p2a-vehicles)
+
+The first four premium vehicles (`assets/premium/vehicles/learning/`) are built in
+Blender from these downloaded models, all changed (taken apart, reshaped, new
+colours, new parts). CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+Each license was read on the model's own page on 2026-12-23. The makers' names
+also stand in the game (Settings > ছবি).
+
+| Model | Maker | Source | License | Used for |
+|---|---|---|---|---|
+| "Truck" | Poly by Google | https://poly.pizza/m/fv2QPJ3DJOY | CC-BY 3.0 | jeep: body, cage, bumpers, lamps |
+| "Tire" | Poly by Google | https://poly.pizza/m/1Jr3nTJEMOu | CC-BY 3.0 | jeep: wheels |
+| "Steering wheel" | Poly by Google | https://poly.pizza/m/bIYbhKwE4L0 | CC-BY 3.0 | jeep: steering wheel |
+| "Bicycle" | Poly by Google | https://poly.pizza/m/5pBoRkAPQk6 | CC-BY 3.0 | bicycle: frame, fork, bars, saddle, mudguards |
+| "Canoe" | Poly by Google | https://poly.pizza/m/4zCCrGlIqw3 | CC-BY 3.0 | dingi: hull |
+| "Paddle" | Poly by Google | https://poly.pizza/m/cJ__sUf4Dry | CC-BY 3.0 | dingi: paddle |
+| "Airplane" | Poly by Google | https://poly.pizza/m/6D4MwQoxK-K | CC-BY 3.0 | small plane: body, wing, tail, legs, propeller |
+
+The surface picture is the village's `T_Village.png` (see the P1-B batch).
+
+## Added in the P1-D people batch (art/p1d2-people)
+
+The villagers (`assets/premium/people/`) are made with this project's own P0.5
+character kit on the skeleton and clips of Quaternius' Universal Animation
+Library 1 and 2 (CC0 1.0, https://quaternius.com). What they hold was downloaded
+and changed (size, colours, fewer triangles). CC BY 3.0:
+https://creativecommons.org/licenses/by/3.0/
+
+| Model | Maker | Source | License | Held by |
+|---|---|---|---|---|
+| "Kettle" | Isa Lousberg | https://poly.pizza/m/vhYEWaQZvT | CC0 1.0 | tea seller |
+| "Sickle" | Pichuliru | https://poly.pizza/m/tQOrJKM3pz | CC0 1.0 | farmer |
+| "Open Book" | Quaternius | https://poly.pizza/m/FsCIGEfTEs | CC0 1.0 | imam |
+| "Book" | Quaternius | https://poly.pizza/m/LC0w7VI75u | CC0 1.0 | pupils |
+| "Raft Paddle" | Quaternius | https://poly.pizza/m/XLwljDJQZ7 | CC0 1.0 | boatman's oar |
+| "Cup Tea" | Kenney | https://poly.pizza/m/M2sVC8jbmi | CC0 1.0 | tea seller |
+| "Flag" | Quaternius | https://poly.pizza/m/FuOkF3WBrx | CC0 1.0 | station master |
+| "Basket" | Poly by Google | https://poly.pizza/m/a0umk-CRRwo | CC-BY 3.0 | tea worker, fruit seller |
+| "Walking stick" | Poly by Google | https://poly.pizza/m/91iXx7Bqnrq | CC-BY 3.0 | elder |
+
+## Added in the P1-D animals batch (art/p1d-living-world)
+
+CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/) asks for the maker's
+name, the source and a note that the work was changed. These models were
+changed: re-shaped, recoloured, eyes and wings added, rigged and animated. The
+names also stand inside the app (Settings, ছবি).
+
+| Model | Maker | Source | License | Used in `assets/premium/animals/` for |
+|---|---|---|---|---|
+| "Duck" | Poly by Google | https://poly.pizza/m/6HpauUCfIAb | CC-BY 3.0 | duck |
+| "Duckling" | Poly by Google | https://poly.pizza/m/cGH2xtNdS4i | CC-BY 3.0 | duckling |
+| "Hen" | Poly by Google | https://poly.pizza/m/8Unya0rw9tR | CC-BY 3.0 | hen |
+| "Rooster" | Poly by Google | https://poly.pizza/m/6NTegstc5Jy | CC-BY 3.0 | rooster |
+| "Baby chick" | Poly by Google | https://poly.pizza/m/fozJTmMX5yv | CC-BY 3.0 | chick |
+| "Goat" | Poly by Google | https://poly.pizza/m/d7dImmjtF8E | CC-BY 3.0 | goat, kid |
+| "Cat" | Poly by Google | https://poly.pizza/m/6dM1J6f6pm9 | CC-BY 3.0 | cat |
+| "Great egret" | Poly by Google | https://poly.pizza/m/4GacWAa1lit | CC-BY 3.0 | egret |
+| "Sparrow" | Poly by Google | https://poly.pizza/m/eVTHotZ9Bc_ | CC-BY 3.0 | sparrow |
+| "Seagull" | Poly by Google | https://poly.pizza/m/0WRzrtCIIRp | CC-BY 3.0 | seagull |
+| "Flying gull" | Poly by Google | https://poly.pizza/m/eMNhHDZakYp | CC-BY 3.0 | the opening wings of duck, hen, rooster, egret, sparrow and seagull |
+| "Mule Deer" | Poly by Google | https://poly.pizza/m/a4srWJqGtdR | CC-BY 3.0 | deer |
+| "Squirrel monkey" | Poly by Google | https://poly.pizza/m/8J_6QDW6au1 | CC-BY 3.0 | monkey |
+| "Crab" | Poly by Google | https://poly.pizza/m/2DgM36qZW2u | CC-BY 3.0 | crab |
+| "Butterfly" | Poly by Google | https://poly.pizza/m/814CINpG3H1 | CC-BY 3.0 | butterfly |
+| "Fish" | Poly by Google | https://poly.pizza/m/aEyLrUMMoUK | CC-BY 3.0 | fish |
+| "Cow" | Quaternius | https://poly.pizza/m/26zM1outCr | CC0 1.0 | cow, calf (with its own skeleton and clips) |
+
+## Added in the P1-C nature batch (art/p1c-nature)
+
+| What | Where in the repo | Source | License |
+|---|---|---|---|
+| Leaves, fern, flowers, bark and rock pictures inside the plant texture; the three rock shapes | `assets/premium/nature/T_Nature.png`, `rock_*.glb` | Quaternius, "Stylized Nature MegaKit" (Standard, free), https://quaternius.itch.io/stylized-nature-megakit . Cut out, recoloured and laid together again (`tools/blender/nature/paint.py`); rocks made lighter | CC0 1.0 (the pack's `License_Standard.txt`) |
+| Trodden earth in the ground texture (green channel) | `assets/premium/nature/T_Ground.png` | ambientCG, "Ground054" https://ambientcg.com/a/Ground054 and "Ground103" https://ambientcg.com/a/Ground103 | CC0 1.0 |
+| All plant models (village trees, tea terraces, guava, hijol, sundari, keora, golpata, casuarina, screw pine, reeds, rice ...), hills, clouds, fronds, and the map of Home; the crescent fishing boat and the beach parasol (`assets/premium/village/`) | `assets/premium/nature/` | Made in Blender and Python for this game by script (`tools/blender/nature/`, `tools/blender/village/`) | The game's own |
+
+## Added in the P1-B village batch (art/p1b-village)
+
+| What | Where in the repo | Source | License |
+|---|---|---|---|
+| Mosque, maktab, minaret, four tin-roof houses, two mud and bamboo houses, tea shop, grocery, railway station and track, bamboo bridge, high bamboo sanko, ghat, bamboo fence and gate, playground (swing, slide, seesaw), ferris wheel, striped tent, three market stalls, bunting, pinwheels, country boat, sail boat, market boat, cave hill, rocks, haystack, bookcase | `assets/premium/village/*.glb` | Made in Blender for this game by script (`tools/blender/village/`). No real building or other game was copied | The game's own |
+| Brick, plaster, roof tile, wood and stone strips inside the shared texture | `assets/premium/village/T_Village.png` | Quaternius, "Medieval Village MegaKit" (Standard, free), https://quaternius.itch.io/medieval-village-megakit. Cut, recoloured and repainted (`atlas.py`); the tin, thatch, bamboo, books, lattice and border strips are painted by the same script | CC0 1.0 (the pack's `License_Standard.txt`); the painted strips are the game's own |
+| Crate by the station house | inside `station.glb` | Quaternius, "Medieval Village MegaKit" (Standard), same page | CC0 1.0 |
+| Wooden bridge | `bridge_wood.glb` | Quaternius, "Small Bridge", https://poly.pizza/m/j4KsIuJYnq. Lighter and repainted | CC0 1.0 |
+| Pond dock and river jetty | `dock.glb`, `jetty.glb` | Quaternius, "Dock Wide", https://poly.pizza/m/XndOrGa7rN. Resized, lighter, repainted; the lantern is ours | CC0 1.0 |
+| Village well | `well.glb` | Quaternius, "Well", https://poly.pizza/m/QlqncKYxXb. Lighter, tin roof and new colours | CC0 1.0 |
+| Open book on the rehal (book stand) | inside `maktab.glb`, `rehal_stand.glb` | Quaternius, "Open Book", https://poly.pizza/m/FsCIGEfTEs. Lighter and repainted | CC0 1.0 |
+
+Looked at and not used: twenty more CC0 models from Poly Pizza (list with
+links and licenses in `docs/visual-overhaul/village/README.md`), and the free
+mosque models on Poly Pizza and Sketchfab: they are CC-BY or have no clear
+license, which this game does not take.
+
+## Added in the P0 character batch (art/p0-characters)
+
+| What | Where in the repo | Source | License |
+|---|---|---|---|
+| Skeleton (65 bones) of the premium boy and girl, and their clips Idle, Walk, Run (jog), Sprint, Jump_Start / Jump / Jump_Idle / Jump_Land, Slide_Loop, Hit_Knockback, Death, PickUp, Digging (kneeling work), Sit / SitDown / StandUp, Driving, Talk, Happy (nod), Swim, Push, Carry, Dance | inside `assets/premium/characters/kid_boy.glb` and `kid_girl.glb` | Quaternius, "Universal Animation Library" and "Universal Animation Library 2", Standard (free) versions, https://quaternius.itch.io/universal-animation-library and https://quaternius.itch.io/universal-animation-library-2. The rig is shrunk to child proportions and the clips are scaled and re-posed for it (`tools/blender/characters/`) | CC0 1.0 (the packs' `License.txt`) |
+| Boy and girl models in six outfits (panjabi, lungi, school, salwar-kameez, frock, school girl) with lighter versions for low-end phones, faces, clothes and textures; the clips Wave, Clap, Think, Point, Celebrate, Victory, LookAround, Fishing, Cycling, Rowing, Reading, RideDrive | `assets/premium/characters/` | Made in Blender for this game by script (`tools/blender/characters/build_kid.py`, `outfits.py`, `build_anims.py`) | The game's own |
+| Doel (magpie robin) model, rig, textures and its 14 clips | `assets/premium/characters/doel.glb` | Made in Blender for this game by script (`tools/blender/characters/build_doel.py`) | The game's own |
+| 2D pictures of Doel and the kids for the drawn screens | `assets/premium/characters/sprites/` | Rendered from the models above | The game's own |
+
+Looked at and not used: Quaternius "Universal Base Characters" (CC0; the free version has only adult "superhero" bodies, too far from a 5 to 7 year old), Mixamo (needs an Adobe sign-in and its own license), KayKit characters (adult proportions).
+
 ## Added in Extreme Phase 4b, garage, no riders and sound (adventure/phase4)
 
 | What | Where in the repo | Source | License |

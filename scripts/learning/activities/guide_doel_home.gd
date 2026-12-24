@@ -1,4 +1,4 @@
-extends "res://scripts/learning/activities/stage_activity.gd"
+extends "res://scripts/learning/activities/place_activity.gd"
 ## দোয়েলকে বাড়ি পৌঁছে দাও (guide Doel home) - a real little hedge maze in
 ## a garden, seen from above. Doel starts at the bottom; at the top of the
 ## maze stand garden gates, each with a letter. A letter plays; the child
@@ -50,16 +50,20 @@ func _ready() -> void:
 
 
 func _setup_stage() -> void:
-	StagePresets.build(stage, "maze")
-	stage.call("look", Vector3(0.0, 13.5, 9.6), Vector3(0.0, 0.0, 0.9), 50.0)
+	place = StagePresets.build(stage, "maze")
+	place.call("set_view", Vector3(0.0, 13.5, 9.6), Vector3(0.0, 0.0, 0.9), 50.0)
 	_maze_root = Node3D.new()
 	stage.world.add_child(_maze_root)
-	_bird = stage.call("add_mesh", Props3D.doel(), _world(_cell), 3.6, PI) as Node3D
+	_bird = stage.call("add_doel", _world(_cell), 3.6, PI) as Node3D
 	_home = Node3D.new()
 	_home.position = Vector3(0, 0, Z0 - CELL * float(ROWS) - 2.6)
 	stage.world.add_child(_home)
-	stage.call("add_village", "mango", Vector3.ZERO, 0.6, 0.0, _home)
-	stage.call("add_mesh", Props3D.nest(6), Vector3(0, 2.4, 0.4), 1.2, 0.0, _home)
+	stage.call("add_village", "mango", Vector3.ZERO, 0.8, 0.0, _home)
+	stage.call("add_village", "nest_6", Vector3(0, 2.4, 0.9), 1.3, 0.0, _home)
+
+
+func _has_doel() -> bool:
+	return false   # it is she who walks home
 
 
 func _build_scene() -> void:
@@ -134,48 +138,27 @@ func _is_cell(c: Vector2i) -> bool:
 
 
 func _build_hedges() -> void:
-	var hedge_mat: Material = stage.call("plain", Color("2F7D3B"))
-	var top_mat: Material = stage.call("plain", Color("3E9A48"))
 	for y in range(-1, ROWS + 1):
 		for x in range(-1, COLS + 1):
 			var c := Vector2i(x, y)
 			if _is_cell(c):
 				# A soft path square.
-				var tile := MeshInstance3D.new()
-				var plane := PlaneMesh.new()
-				plane.size = Vector2(CELL * 0.98, CELL * 0.98)
-				tile.mesh = plane
-				tile.position = _world(c) + Vector3(0, 0.015, 0)
-				tile.material_override = stage.call("plain", Color("D9C08E") if not _gates.has(c) else Color("F2D58A"))
-				_maze_root.add_child(tile)
+				stage.call("add_village", "path_tile", _world(c) + Vector3(0, 0.0, 0), 1.0, PI * 0.5 * float((c.x * 3 + c.y) % 4), _maze_root)
 				# A hedge on each closed side.
 				for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
 					var n: Vector2i = c + d
 					if _is_cell(n) and is_open(c, n):
 						continue
-					_hedge(_world(c).lerp(_world(n), 0.5), d.x == 0, hedge_mat, top_mat)
+					_hedge(_world(c).lerp(_world(n), 0.5), d.x == 0)
 			else:
 				for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
 					var n: Vector2i = c + d
 					if _is_cell(n):
-						_hedge(_world(c).lerp(_world(n), 0.5), d.x == 0, hedge_mat, top_mat)
+						_hedge(_world(c).lerp(_world(n), 0.5), d.x == 0)
 
 
-func _hedge(at: Vector3, along_x: bool, mat: Material, top_mat: Material) -> void:
-	var wall := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(CELL + 0.3, 0.9, 0.34) if along_x else Vector3(0.34, 0.9, CELL + 0.3)
-	wall.mesh = box
-	wall.position = at + Vector3(0, 0.45, 0)
-	wall.material_override = mat
-	_maze_root.add_child(wall)
-	var top := MeshInstance3D.new()
-	var cap := BoxMesh.new()
-	cap.size = box.size + Vector3(0.06, -0.7, 0.06)
-	top.mesh = cap
-	top.position = Vector3(0, 0.5, 0)
-	top.material_override = top_mat
-	wall.add_child(top)
+func _hedge(at: Vector3, along_x: bool) -> void:
+	(stage.call("add_nature", "hedge", at, 1.0, 0.0 if along_x else PI * 0.5, _maze_root) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _start_round(question: Dictionary) -> void:
@@ -193,22 +176,9 @@ func _spawn_thing(index: int, _count: int, _letter_id: String) -> Node3D:
 	var gate := Node3D.new()
 	gate.position = _world(_gates[index]) + Vector3(0, 0, -0.3)
 	_maze_root.add_child(gate)
-	for side: float in [-1.0, 1.0]:
-		var post := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.22, 1.6, 0.22)
-		post.mesh = box
-		post.position = Vector3(side * CELL * 0.42, 0.8, 0)
-		post.material_override = stage.call("plain", Color("8A5E36"))
-		gate.add_child(post)
-	var door := MeshInstance3D.new()
-	var leaf := BoxMesh.new()
-	leaf.size = Vector3(CELL * 0.8, 1.0, 0.1)
-	door.mesh = leaf
-	door.position = Vector3(0, 0.6, 0)
-	door.material_override = stage.call("plain", Color("C98E52"))
+	stage.call("add_village", "maze_gate", Vector3.ZERO, 0.98, 0.0, gate)
+	var door := stage.call("add_village", "maze_leaf", Vector3.ZERO, 1.0, 0.0, gate) as Node3D
 	door.name = "Door"
-	gate.add_child(door)
 	return gate
 
 
@@ -228,6 +198,7 @@ func step(dir: Vector2i) -> void:
 		if _queue.size() < 2:
 			_queue.append(dir)
 		return
+	_too_early()  # a first step stops Doel's line; walking itself is free
 	var to := _cell + dir
 	if not _is_cell(to) or not is_open(_cell, to):
 		_bump(dir)
@@ -262,6 +233,8 @@ func _landed() -> void:
 	var gate := _gates.find(_cell)
 	if gate >= 0:
 		_queue.clear()
+		if _waiting_for_sound():
+			_step_back()
 		super._on_item_pressed(gate)
 		return
 	if not _queue.is_empty():
@@ -354,9 +327,9 @@ func _on_right(index: int) -> void:
 	var door := gate.get_node_or_null("Door") as Node3D if gate else null
 	var tween := create_tween()
 	if door:
-		tween.tween_property(door, "position:y", 2.2, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.tween_property(door, "rotation:y", -1.9, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(func() -> void:
-		sparkle(_world(_cell) + Vector3(0, 0.8, 0), Color("FFE27A"), 10)
+		sparkle(_world(_cell) + Vector3(0, 0.8, 0), Color("FFE27A"), 18)
 		AudioManager.play_coin_sound())
 	tween.tween_property(_bird, "position", _world(_cell) + Vector3(0, 1.2, -CELL), 0.4).set_trans(Tween.TRANS_SINE)
 	tween.tween_interval(0.3)
@@ -365,7 +338,11 @@ func _on_right(index: int) -> void:
 
 func _on_wrong(index: int) -> void:
 	super._on_wrong(index)
-	# The gate stays shut: Doel hops back a square.
+	_step_back()
+
+
+## The gate stays shut: Doel hops back a square.
+func _step_back() -> void:
 	get_tree().create_timer(0.35).timeout.connect(func() -> void:
 		if not _round_locked and _gates.has(_cell):
 			_hop(_cell + Vector2i(0, -1)))

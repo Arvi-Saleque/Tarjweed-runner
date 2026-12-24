@@ -1,4 +1,4 @@
-extends "res://scripts/learning/activities/stage_activity.gd"
+extends "res://scripts/learning/activities/place_activity.gd"
 ## বিমান দিয়ে মেঘ সরাও (cloud adventure) - the child's little plane flies
 ## over the land, but thick clouds hide everything, the letters too. First
 ## the child swipes the clouds away with a finger (or taps them a few
@@ -13,7 +13,7 @@ const SIGHTS: Array[String] = ["house_tin", "boat", "coconut", "mango", "haystac
 
 var _plane: Node3D
 var _plane_home := Vector3(-7.0, 5.6, 1.0)
-var _shown: int = 0
+var _seen: int = 0
 var _revealed: bool = false
 
 
@@ -26,13 +26,15 @@ func _ready() -> void:
 
 
 func _setup_stage() -> void:
-	StagePresets.build(stage, "sky")
+	place = StagePresets.build(stage, "sky")
 	_plane = PlaneRigScript.build_model(PlaneRigScript.get_plane(), PlaneRigScript.get_paint())
 	if _plane:
 		stage.world.add_child(_plane)
 		_plane.position = _plane_home
 		_plane.rotation.y = -PI * 0.5
 		_plane.scale = Vector3.ONE * 0.8
+		for found: Node in _plane.find_children("*", "GeometryInstance3D", true, false):
+			(found as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		stage.call("bob", _plane, 0.2, 1.2)
 
 
@@ -41,18 +43,11 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(x, 3.6 + 0.6 * float(index % 2), -1.0)
 	stage.world.add_child(root)
-	# What the cloud hides, sitting on a little green hill below it.
-	var hill := MeshInstance3D.new()
-	var dome := SphereMesh.new()
-	dome.radius = 1.2
-	dome.height = 1.2
-	dome.is_hemisphere = true
-	hill.mesh = dome
-	hill.material_override = stage.call("plain", Color("6DB34A"))
-	hill.position = Vector3(0, -1.4, 0)
-	root.add_child(hill)
-	stage.call("add_village", SIGHTS[(index + _round * 2) % SIGHTS.size()], Vector3(0, -0.95, -0.2), 0.25, 0.0, root)
-	var cloud := stage.call("add_mesh", Props3D.puff(), Vector3(0, -0.55, 0.6), 1.9, 0.0, root) as Node3D
+	# What the cloud hides: a little green island in the air.
+	stage.call("add_village", "sky_isle", Vector3(0, -0.95, -0.2), 1.0, float(index), root)
+	stage.call("add_village", SIGHTS[(index + _round * 2) % SIGHTS.size()], Vector3(0, -0.97, -0.2), 0.27, 0.3, root)
+	stage.call("bob", root, 0.06, 0.8 + 0.1 * float(index), float(index) * 1.7)
+	var cloud: Node3D = place.call("cloud", Vector3(0, -0.45, 0.9), 1.75, Color.WHITE, root)
 	cloud.name = "Cloud"
 	return root
 
@@ -84,7 +79,7 @@ func _clearing(f: float) -> void:
 	for i in _things.size():
 		var cloud := _things[i].get_node_or_null("Cloud") as Node3D if _things[i] else null
 		if cloud:
-			cloud.scale = Vector3.ONE * 1.9 * maxf(0.05, 1.0 - f)
+			cloud.scale = Vector3.ONE * 1.75 * maxf(0.05, 1.0 - f)
 			cloud.position.x = 1.6 * f * (1.0 if i % 2 == 0 else -1.0)
 		if i < _items.size():
 			_items[i].modulate.a = clampf((f - 0.5) * 2.0, 0.0, 1.0)
@@ -119,10 +114,13 @@ func _on_right(index: int) -> void:
 	tween.tween_callback(func() -> void:
 		if cloud:
 			cloud.visible = false
-		sparkle(target, Color("FFFFFF"), 14)
+		cheer(target, 22)
+		_clear_others(index)
+		_show_letter(index, func() -> Vector3: return root.position + Vector3(0.0, 1.0, 0.4) if is_instance_valid(root) else target)
 		AudioManager.play_coin_sound()
-		_shown += 1)
+		_seen += 1)
 	if _plane:
+		tween.tween_callback(func() -> void: stage.call("unbob", root))
 		tween.tween_property(_plane, "position", target + Vector3(4.0, 1.2, -1.0), 0.6).set_trans(Tween.TRANS_SINE)
 		tween.tween_property(_plane, "position", _plane_home, 0.9).set_trans(Tween.TRANS_SINE)
 		tween.tween_callback(func() -> void: stage.call("bob", _plane, 0.2, 1.2))
@@ -131,5 +129,5 @@ func _on_right(index: int) -> void:
 
 
 func _restart() -> void:
-	_shown = 0
+	_seen = 0
 	super._restart()

@@ -92,6 +92,36 @@ var _ride_button: Button
 var _ride_tray: Control
 
 
+## Pages that hide the whole home, and pages that hide its buttons (the
+## village stays, still, at the edges of a wide phone).
+const PAGES_OVER_ALL: Array[String] = ["Mission"]
+const PAGES_OVER_BUTTONS: Array[String] = ["Mission", "JourneyMap", "MyVillage", "MyQaida", "Collection"]
+
+
+## What lies under a page is not drawn again and again: before this the
+## village, the buttons and the map all kept drawing behind a lesson (a
+## 3D game cost 1,180 draw calls instead of 130).
+func _update_cover() -> void:
+	var all := false
+	var buttons := false
+	var any := false
+	for i in range(_root.get_index() + 1, get_child_count()):
+		var page := get_child(i) as Control
+		# Not while a page fades in or out: the home shows through it then.
+		if page == null or not page.visible or page.is_queued_for_deletion() or page.name == &"CoachOverlay" or page.modulate.a < 0.999:
+			continue
+		any = true
+		all = all or PAGES_OVER_ALL.has(str(page.name))
+		buttons = buttons or PAGES_OVER_BUTTONS.has(str(page.name))
+	_root.visible = not buttons
+	_stage.call("put_away", all)
+	_stage.call("freeze", any)
+	_village.process_mode = Node.PROCESS_MODE_DISABLED if any else Node.PROCESS_MODE_INHERIT
+	var map := get_node_or_null("JourneyMap") as Control
+	if map:
+		map.visible = not all
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# The living village (3D), filling the screen behind everything.
@@ -226,7 +256,7 @@ func _build_top_bar() -> void:
 	_root.add_child(bubble)
 	_hello = bubble
 	var at: Vector2 = _village.call("hero_screen")
-	bubble.position = at + Vector2(40, -170)
+	bubble.position = Vector2(minf(at.x + 40.0, KidUI.BASE_SIZE.x - 420.0), at.y - 275.0)
 	KidUI.pop_in(bubble, false)
 	var fade := bubble.create_tween()
 	fade.tween_interval(4.5)
@@ -309,7 +339,9 @@ func _build_places() -> void:
 
 
 func _process(_delta: float) -> void:
-	_place_badges()
+	_update_cover()
+	if _root.visible:
+		_place_badges()
 
 
 func _place_badges() -> void:

@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/kid_character.gd" id="1_kid"]
+
+[node name="Kid" type="Node3D"]
+script = ExtResource("1_kid")
+model = "res://assets/premium/characters/models/kid_school_girl.gltf"
+model_low = "res://assets/premium/characters/models/kid_school_girl_low.gltf"
+clips_scene = "res://assets/premium/characters/kid_anims.glb"
+model_scale = 3.0
