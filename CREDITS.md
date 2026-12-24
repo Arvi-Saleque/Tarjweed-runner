@@ -7,6 +7,22 @@ The "Extreme" sections below describe files of Extreme Adventure, which is now
 a separate game on the git branch `extreme/full-game`; most of those files are
 not in this children's game any more (the plane models are).
 
+## P3 scene 07, the adventure run (art/p3-run)
+
+No outside files. The letter gates, the medallion, the bamboo road bridge, the star coin and the soft obstacles are our own
+(`tools/blender/village/props.py`), painted with the village's strips; the road's fireflies and butterflies are light
+versions of our own models (`tools/blender/games/`).
+
+## P3 scene 06, the learning games (art/p3-games)
+
+No outside files. The bamboo deck (`tools/blender/village/props.py`), the firefly and the
+butterfly (`tools/blender/games/`) are our own. The fish are made anew (`tools/blender/fishing/fish.py`) from the models credited under P2-B.2 below.
+
+## P3 scene 05, the maktab lesson (art/p3-lesson)
+
+No outside files. The hall is the one of P2-B.1 (its furniture is credited there), set and lit anew for lessons
+(`tools/blender/maktab/room.py -- lesson`); the imam's gesture is our own (`tools/blender/people/maktab_moves.py`).
+
 ## P3 scene 04, the mission maps (art/p3-map)
 
 No outside files. The ground and the water of the seven maps are our own (`tools/blender/nature/map_plan.py`, `map_land.py`);
@@ -95,9 +111,9 @@ Each license was read on the model's own page on 2026-12-24.
 
 | Model | Maker | Source | License | Used for |
 |---|---|---|---|---|
-| "Goldfish" | Poly by Google | https://poly.pizza/m/3GPUntjwqCa | CC-BY 3.0 | rui, katla |
+| "Goldfish" | Poly by Google | https://poly.pizza/m/3GPUntjwqCa | CC-BY 3.0 | rui, katla, lal (since P3 scene 06) |
 | "Piranha" | Poly by Google | https://poly.pizza/m/c307K4BlGr2 | CC-BY 3.0 | tilapia |
-| "Trout" | Poly by Google | https://poly.pizza/m/2W2sKWYvk8k | CC-BY 3.0 | shing |
+| "Trout" | Poly by Google | https://poly.pizza/m/2W2sKWYvk8k | CC-BY 3.0 | shing, no longer in the pond since P3 scene 06 |
 | "Fish" | Quaternius | https://poly.pizza/m/XWl86YFtpF | CC0 1.0 | koi |
 | "Lotus" | Nadja Haldimann | https://poly.pizza/m/bunaVqCTDSZ | CC-BY 3.0 | lotus |
 | "Red Dragonfly" | AssetQuest | https://poly.pizza/m/UIxtFAD1ve | CC0 1.0 | dragonflies |

@@ -412,7 +412,8 @@ func _check_run_life() -> void:
 		var alive := 0
 		for one: Dictionary in folk:
 			alive += 1 if people.has(one["kind"]) else 0
-		if folk.size() < 12 or alive < 3:
+		# The Sundarbans is a forest: people pass there only by chance, the animals are its company.
+		if folk.size() < 12 or (alive < 3 and place != "sundarbans"):
 			_failed.append("run life: only %d living things (%d people) in %s" % [folk.size(), alive, place])
 		total += folk.size()
 		for step in 500:

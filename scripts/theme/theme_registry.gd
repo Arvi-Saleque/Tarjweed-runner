@@ -181,7 +181,7 @@ const NATURE_PROFILE: Dictionary = {
 		"side_roughness": 0.95,
 		"edge": Color(0.42, 0.31, 0.19, 1.0),
 		"edge_roughness": 0.90,
-		"lane_marker": Color(0.73, 0.67, 0.50, 0.58),
+		"lane_marker": Color(1.0, 0.95, 0.78, 0.50),
 		"lane_marker_emission": Color(0.0, 0.0, 0.0, 1.0),
 		"lane_marker_emission_energy": 0.0,
 		"patch_emission": Color(0.0, 0.0, 0.0, 1.0),

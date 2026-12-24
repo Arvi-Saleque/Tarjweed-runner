@@ -157,7 +157,7 @@ def skin_parts(arm, tone, legs="full"):
 def person(who, arm):
     """All parts of one person, and the head."""
     d = PEOPLE[who]; tone = SKIN[d.get("skin", "wheat")]; skin = ("body", tone); face = d["face"]; head = head_of(face); woman = face == "woman"; parts = []; grey = d.get("hair", W)
-    hp = P.head_parts(arm, head, skin, ("body", W), lashes=woman or d.get("girl", False)); f = hp[1]; sm, bs = f.shape_keys["Smile"], f.verts; k = d.get("smile", .35); bu, sad = f.shape_keys["BrowUp"], f.shape_keys["BrowSad"]; soft = 0 if face == "child" else .42; f.verts = [a.lerp(b, k) + (u - a) * soft * .5 + (w - a) * soft for a, b, u, w in zip(bs, sm, bu, sad)]; f.shape_keys = {}; f.brow = d.get("brow"); parts += hp; parts += d["wear"](arm, head, tone)
+    hp = P.head_parts(arm, head, skin, ("body", W), lashes=woman or d.get("girl", False)); f = hp[1]; sm, bs = f.shape_keys["Smile"], f.verts; k = d.get("smile", .35); bu, sad = f.shape_keys["BrowUp"], f.shape_keys["BrowSad"]; soft = d.get("soft", 0 if face == "child" else .42); f.verts = [a.lerp(b, k) + (u - a) * soft * .5 + (w - a) * soft for a, b, u, w in zip(bs, sm, bu, sad)]; f.shape_keys = {}; f.brow = d.get("brow"); parts += hp; parts += d["wear"](arm, head, tone)
     return parts, head
 
 
@@ -264,7 +264,7 @@ PEOPLE = {
     "student_girl": dict(face="child", skin="fair", wear=student_girl, hold=[("book", "tool_l")], size=.98, girl=True, smile=.4),
     "visitor_child": dict(face="child", skin="wheat", wear=visitor_child, hold=[("balloon", "hang_r")], size=.88, girl=True, smile=.6),
     # Always on the carpet of the maktab: their clothes lie in the lap (maktab_moves.lap).
-    "maktab_imam": dict(face="man", skin="wheat", wear=imam, hold=[], girth=(1.34, 1.36, 1.30), size=1.03, smile=.5, sits=True),
+    "maktab_imam": dict(face="man", skin="fair", wear=imam, hold=[], girth=(1.34, 1.36, 1.30), size=1.03, smile=.95, soft=.12, sits=True),
     "maktab_boy": dict(face="child", skin="wheat", wear=student_boy, hold=[], size=1.0, smile=.4, sits=True),
     "maktab_boy_b": dict(face="child", skin="brown", wear=lambda a, h, t: student_boy(a, h, t, (.62, .80, .92)), hold=[], size=.97, smile=.5, sits=True),
     "maktab_girl": dict(face="child", skin="fair", wear=student_girl, hold=[], size=.98, girl=True, smile=.4, sits=True),

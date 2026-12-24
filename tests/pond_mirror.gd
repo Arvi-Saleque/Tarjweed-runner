@@ -11,8 +11,12 @@ const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 func _ready() -> void:
 	GraphicsSettings.set_level("high")
 	var stage: Control = load("res://scripts/learning/stage/stage3d.gd").new()
-	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(stage)
+	var canvas := SubViewport.new()
+	canvas.size = Vector2i(roundi(1000.0 * PondStage.MIRROR_SHAPE), 1000)
+	canvas.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(canvas)
+	stage.size = canvas.size
+	canvas.add_child(stage)
 	var pond := PondStage.build(stage)
 	for part: String in ["Land", "Water", "Life"]:
 		pond.get_node(part).visible = false
@@ -26,7 +30,7 @@ func _ready() -> void:
 	await RenderingServer.frame_post_draw
 	var picture: Image = stage.viewport.get_texture().get_image()
 	picture.convert(Image.FORMAT_RGB8)
-	picture.resize(512, 288, Image.INTERPOLATE_LANCZOS)
+	picture.resize(768, 320, Image.INTERPOLATE_LANCZOS)
 	picture.flip_y()
 	picture.save_png(ProjectSettings.globalize_path(PondStage.DIR + "T_PondMirror.png"))
 	print("pond_mirror: done")

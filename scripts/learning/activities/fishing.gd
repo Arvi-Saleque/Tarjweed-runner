@@ -1,50 +1,48 @@
 extends "res://scripts/learning/activities/place_activity.gd"
-## মাছ ধরা (fishing) - a village pond in 3D (see PondStage): the child's own
-## hero sits in a little dingi with a bamboo rod. Fish of the village (rui,
-## katla, koi, tilapia, shing) swim slow loops under the clear water, each with
-## a letter bubble floating above it (the letter is never painted on the fish,
-## and a letter never keeps a kind of fish). A letter plays, then:
-##   1. Row: the child takes the boat (and the rod with it) over to the fish
-##      they think it is, and lets go; the float drops beside that fish. A tap
-##      on a fish or its bubble rows the boat there by itself.
-##   2. Bite: the right fish nibbles, takes the hook, the float goes under and
-##      the rod bends. A wrong fish sniffs, shakes its head and swims off for
-##      a while; the line comes back up (a mistake, never a punishment).
-##   3. Pull: the child pulls the rod up (or taps it); the fish leaps out of
-##      the water into the child's hands, is held up high with its letter
-##      while Doel flies round for joy, and goes into the basket.
-## Letting the boat go over empty water is a hand slip, not a mistake: the
-## float plops in and comes back. Nothing is lost and nothing is timed.
+## মাছ ধরা (fishing) - a village pond in 3D (see PondStage): the child's own hero
+## sits on a bamboo deck with a rod, Doel beside. Big bright fish swim by, each
+## with a letter on a golden medallion on its side. The medallion always faces the
+## child and stands upright, whichever way the fish turns, and nothing is ever
+## drawn over it; a letter never keeps a colour or a kind of fish. A letter plays:
+##   1. Cast: the child touches the fish they think it is (or draws the float over
+##      to it); the rod swings that way and the float drops beside its mouth.
+##   2. Bite: the right fish nibbles, takes the hook, the float goes under and the
+##      rod bends. A wrong fish sniffs, shakes its head and swims off for a while;
+##      the line comes back up (a mistake, never a punishment).
+##   3. Out: the fish leaps from the water into the child's hands, is held up high
+##      with its letter while Doel flies round for joy, and goes into the basket.
+## Letting the float go over empty water is a hand slip, not a mistake: it plops in
+## and comes back. Nothing is lost and nothing is timed.
 
 const PondStage = preload("res://scripts/learning/activities/pond_stage.gd")
-const VehicleModel = preload("res://scripts/adventure/vehicle_model.gd")
 const RiderHold = preload("res://scripts/adventure/rider_hold.gd")
-const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const SOUNDS := "res://assets/Audio/Gameplay/pond/%s.ogg"
-const LANES_X: Array[float] = [-4.4, -1.6, 1.4, 4.4, 0.0]
-const LANES_Z: Array[float] = [-1.2, 0.4, -0.9, 0.5, -2.4]
-const POND_C := Vector3(0, 0.02, -0.6)
-const POND_R := Vector2(7.4, 3.9)
-const BOAT_HOME := Vector3(-4.9, 0.0, 2.0)
 const WATER := PondStage.WATER_Y
-## How deep the backs of the fish are.
-const DEEP := WATER - 0.36
-const BOAT_SIZE := 0.82
+## Where the fish swim: [x, z] for two, three, four and five of them, and their size.
+const LANES := {2: [[0.7, 0.5], [3.9, 0.2]], 3: [[-0.25, 0.8], [2.3, -0.9], [4.25, 0.75]], 4: [[-0.5, 0.7], [1.45, -1.9], [3.0, 0.75], [5.1, -1.5]], 5: [[-0.9, 0.7], [0.7, -2.1], [2.2, 0.8], [3.9, -2.0], [5.4, 0.5]]}
+const FISH_SIZE := {2: 1.32, 3: 1.26, 4: 1.02, 5: 0.92}
+## Half in the water: the backs shine in the sun.
+const FLOAT_UP := 0.12
+## The bamboo deck, and the child on it (the seat carries hero, rod and catch).
+const DECK := Vector3(-4.55, WATER, 1.45)
+const DECK_TOP := 0.60
+const SEAT := Vector3(-3.72, WATER + DECK_TOP - 0.02, 1.20)
+const SEAT_SIZE := 1.52
 const HERO_SIZE := 1.32
-const HERO_AT := Vector3(-0.30, 0.20, 0.0)
+const HERO_AT := Vector3(0.0, 0.0, 0.0)
 ## The hero looks along the rod, a little toward the camera; with a catch, at the camera.
-const HERO_TURN := PI * 0.5 - 0.55
+const HERO_TURN := PI * 0.5 - 0.62
 const HERO_PROUD := 0.18
-const ROD_AT := Vector3(-0.16, 0.56, 0.16)
-const ROD_LONG := 2.55
-const ROD_LEAN := -0.98
-## Where a catch is held up (boat space).
-const PRIDE := Vector3(-0.22, 1.45, 0.10)
+const ROD_AT := Vector3(0.14, 0.36, 0.16)
+const ROD_LONG := 1.72
+const ROD_LEAN := -1.0
+## Where a catch is held up (on the seat).
+const PRIDE := Vector3(0.10, 1.36, 0.12)
 
 var _caught: int = 0
 var _swim: Array[Dictionary] = []
 var _pond: Node3D
-var _boat: Node3D
+var _seat: Node3D
 var _hero: Node3D
 var _hold: SkeletonModifier3D
 var _hands: Array[Node3D] = []       # they follow _grips
@@ -57,17 +55,19 @@ var _rod_tip: Node3D
 var _bend: float = 0.05
 var _bend_to: float = 0.05
 var _basket: Node3D
-var _boat_shade: MeshInstance3D
 var _line_mesh: ImmediateMesh
 var _float: Node3D
 var _float_dip: float = 0.0          # how far the float is pulled under
 var _hook: Vector3 = Vector3.ZERO    # where the hook hangs
 var _hook_down: float = 0.0          # 0 up at the tip, 1 in the water
-var _boat_target: Vector3 = BOAT_HOME
-var _wake_wait: float = 0.0
+var _yaw: float = 0.0                # the rod swings to the fish that was picked
+var _yaw_to: float = 0.0
+var _reach: float = 0.0              # and leans out for a far one
+var _reach_to: float = 0.0
+var _float_home: Vector3 = Vector3.ZERO   # where the float hangs in the water while it waits
 var _basket_fish: Array[Node3D] = []
 var _hooked: Node3D
-var _rowing: bool = false
+var _casting: bool = false
 
 
 func _ready() -> void:
@@ -75,6 +75,7 @@ func _ready() -> void:
 		game_title = "মাছ ধরা"
 	if not mission_mode:
 		rounds_total = 6
+	_held_top = 128.0   # over the child, beside the ribbon
 	super._ready()
 
 
@@ -83,7 +84,7 @@ func _sound(name: String, pitch: float = 0.06) -> void:
 
 
 # =============================================================================
-# The place and the boat
+# The place and the deck
 # =============================================================================
 
 func _setup_stage() -> void:
@@ -95,34 +96,23 @@ func _setup_stage() -> void:
 	for one: Dictionary in life.get("list"):
 		if one["kind"] == "fish":
 			one["splash"] = func(at: Vector3) -> void: _pond.call("splash", at, 0.45)
-	# The boat: one node that carries the hero, the rod and the basket, so
-	# the child really moves the rod by moving the boat.
-	_boat = Node3D.new()
-	_boat.name = "Boat"
-	_boat.position = BOAT_HOME
-	stage.world.add_child(_boat)
-	var hull := VehicleModel.build(Node3D.new(), "dingi", Color("F4B63C"), Color("D9442F"))
-	hull.rotation.y = -PI * 0.5
-	hull.scale = Vector3.ONE * BOAT_SIZE
-	hull.position.y = WATER + 0.10
-	_boat.add_child(hull)
-	for found: Node in hull.find_children("*", "GeometryInstance3D", true, false):
-		(found as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_boat_shade = MeshInstance3D.new()
-	_boat_shade.mesh = NatureMeshes.shadow_mesh()
-	_boat_shade.scale = Vector3(3.5, 1.0, 1.6)
-	stage.world.add_child(_boat_shade)
-	_basket = stage.call("add_village", "fish_basket", Vector3(-1.02, WATER + 0.22, 0.02), 0.62, 0.4, _boat) as Node3D
-	(_basket as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pond.call("put", "bamboo_deck", DECK, 1.0, 0.10)
+	_seat = Node3D.new()
+	_seat.name = "Seat"
+	_seat.position = SEAT
+	_seat.scale = Vector3.ONE * SEAT_SIZE
+	stage.world.add_child(_seat)
+	_basket = _pond.call("put", "fish_basket", Vector3(-5.35, WATER + DECK_TOP, 0.75), 0.95, 0.4) as Node3D
 	_make_rod()
 	_seat_hero()
+	_float_home = Vector3(-1.75, WATER, 0.75)
 
 
 func _make_rod() -> void:
 	_rod = Node3D.new()
 	_rod.position = ROD_AT
 	_rod.rotation.z = ROD_LEAN
-	_boat.add_child(_rod)
+	_seat.add_child(_rod)
 	var cane := MeshInstance3D.new()
 	cane.mesh = PondStage.model("rod", PondStage.DIR)
 	cane.scale = Vector3.ONE * ROD_LONG
@@ -175,14 +165,14 @@ func _seat_hero() -> void:
 	_hero.position = HERO_AT
 	_hero.rotation.y = HERO_TURN
 	_hero.scale = Vector3.ONE * HERO_SIZE
-	_boat.add_child(_hero)
+	_seat.add_child(_hero)
 	for x: float in [1.0, -1.0]:
 		var palm := Node3D.new()
 		palm.position = PRIDE + Vector3(0.25 * x, -0.13, 0.13)
-		_boat.add_child(palm)
+		_seat.add_child(palm)
 		_palms.append(palm)
 		var hand := Node3D.new()
-		_boat.add_child(hand)
+		_seat.add_child(hand)
 		_hands.append(hand)
 	for found: Node in _hero.find_children("*", "Skeleton3D", true, false):
 		_hold = RiderHold.new()
@@ -198,17 +188,21 @@ func _fish_model(pick: int, parent: Node3D, s: float) -> Node3D:
 
 
 func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
-	var lane := _lane_for(index, count)
+	var lanes: Array = LANES[clampi(count, 2, 5)]
+	var lane := Vector2(lanes[index % lanes.size()][0], lanes[index % lanes.size()][1])
+	var big: float = FISH_SIZE[clampi(count, 2, 5)]
 	var holder := Node3D.new()
 	stage.world.add_child(holder)
 	# Which fish carries which letter changes every round.
 	var pick := index + _round * 2 + _shift
 	holder.set_meta("pick", pick)
-	holder.set_meta("body", _fish_model(pick, holder, 1.0))
-	_swim.append({"x": lane.x, "z": lane.y, "rx": 0.8 + 0.2 * float(index % 2), "rz": 0.34,
-		"speed": 0.40 + 0.06 * float(index), "phase": randf() * TAU, "caught": false, "dip": 0.0, "hold": false,
-		"beat": randf() * TAU, "sway": 1.0, "away": 0.0, "away_to": 0.0, "ring": randf_range(1.0, 4.0)})
-	holder.position = Vector3(lane.x, DEEP - 0.5, lane.y)
+	holder.set_meta("body", _fish_model(pick, holder, big))
+	holder.set_meta("long", big * float(PondStage.LONG))
+	_swim.append({"x": lane.x, "z": lane.y, "rx": 0.34, "rz": 0.12,
+		"speed": 0.46 + 0.07 * float(index), "phase": randf() * TAU, "caught": false, "dip": 0.0, "hold": false,
+		"beat": randf() * TAU, "sway": 1.0, "away": 0.0, "away_to": 0.0, "ring": randf_range(0.6, 2.0), "way": 1.0 if randf() < 0.5 else -1.0})
+	holder.position = Vector3(lane.x, WATER - 0.8, lane.y)
+	holder.rotation.y = PI * 0.5 * float(_swim[-1]["way"])
 	holder.scale = Vector3.ONE * 0.2
 	create_tween().tween_property(holder, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	splash(Vector3(lane.x, WATER, lane.y), 0.5)
@@ -218,53 +212,61 @@ func _spawn_thing(index: int, count: int, _letter_id: String) -> Node3D:
 var _shift: int = randi() % 5
 
 
-func _lane_for(index: int, count: int) -> Vector2:
-	if count <= 3:
-		var xs := [-2.6, 1.4, 5.0]
-		return Vector2(xs[index], [-1.2, 0.2, -1.6][index])
-	return Vector2(LANES_X[index % LANES_X.size()] + 0.6, LANES_Z[index % LANES_Z.size()])
-
-
 # =============================================================================
-# The letter bubbles
+# The letters: medallions on the fish
 # =============================================================================
 
 func _bubble_lift(_index: int) -> Vector3:
-	return Vector3(0, 1.65, 0)
+	return Vector3(0.0, 0.04, 0.0)
+
+
+## A little smaller than elsewhere, so that the fish itself is seen (its whole body can be tapped).
+func _item_size() -> Vector2:
+	return Vector2(160, 160)
+
+
+func _letter_spot() -> Vector2:
+	return Vector2(80, 79)
+
+
+## (It lies on the fish: no little bubbles lead to it.)
+func _bubble_root(index: int) -> Vector3:
+	return _bubble_lift(index)
 
 
 func _start_round(question: Dictionary) -> void:
 	_swim.clear()
 	_hooked = null
+	_casting = false
+	_hook = _float_home
 	_hook_down = 0.0
 	_float_dip = 0.0
 	_bend_to = 0.05
-	# Back to its place, so that no letter hangs over the child.
-	_boat_target = BOAT_HOME
+	_yaw_to = 0.0
+	_reach_to = 0.0
 	super._start_round(question)
-	_arm_row.call_deferred()
+	_arm_cast.call_deferred()
 
 
 # =============================================================================
-# 1 Row the boat to a fish
+# 1 Cast to a fish
 # =============================================================================
 
-func _arm_row() -> void:
+func _arm_cast() -> void:
 	if _round_locked or not is_inside_tree() or gesture == null:
 		return
-	_hook_down = 0.0
-	gesture.call("start_aim", _boat_screen, _fish_goals, _on_row_release, _on_row_move, "grab", Color("FFC94A"))
+	_yaw_to = 0.0
+	_reach_to = 0.0
+	_hook = _float_home
+	create_tween().tween_property(self, "_hook_down", 1.0, 0.35)
+	gesture.call("start_aim", _float_screen, _fish_goals, _on_row_release, _on_row_move, "grab", Color("FFC94A"))
 
 
-func _boat_screen() -> Vector2:
-	if _boat == null or not is_instance_valid(_boat):
-		return Vector2(330, 600)
-	# Where the boat is heading (it glides there), so the grab point is
-	# steady under the finger.
-	return screen_at(_boat_target + Vector3(0, 0.5, 0))
+func _float_screen() -> Vector2:
+	return screen_at(_float_home + Vector3(0.0, 0.1, 0.0))
 
 
-## Each fish can be chosen at its body or at its bubble.
+## Each fish can be chosen at its body or at its letter.
 func _fish_goals() -> Array[Rect2]:
 	var bubbles := bubble_rects()
 	var out: Array[Rect2] = []
@@ -272,68 +274,90 @@ func _fish_goals() -> Array[Rect2]:
 		if i >= _things.size() or not is_instance_valid(_things[i]) or bubbles[i].position.x < -9000.0:
 			out.append(Rect2(-9999, -9999, 1, 1))
 			continue
-		out.append(bubbles[i].merge(rect_at(_things[i].position + Vector3(0, 0.3, 0), 170.0)))
+		out.append(bubbles[i].merge(rect_at(_things[i].position, 200.0)))
 	return out
 
 
 func _on_row_move(pos: Vector2) -> void:
-	var p: Vector3 = stage.call("ground_point", pos, 0.0)
-	_boat_target = _clamp_to_pond(p)
+	_hook = _on_the_water(stage.call("ground_point", pos, WATER))
+	_turn_to(_hook)
 
 
-func _clamp_to_pond(p: Vector3) -> Vector3:
-	var d := Vector2((p.x - POND_C.x) / POND_R.x, (p.z - POND_C.z) / POND_R.y)
-	if d.length() > 0.86:
-		d = d.normalized() * 0.86
-	return Vector3(POND_C.x + d.x * POND_R.x, 0.0, POND_C.z + d.y * POND_R.y)
+func _on_the_water(p: Vector3) -> Vector3:
+	return Vector3(clampf(p.x, -2.1, 6.4), WATER, clampf(p.z, -3.6, 2.2))
 
 
+## The rod (and the child with it) turns to a place on the water.
+func _turn_to(at: Vector3) -> void:
+	var way := at - _seat.position
+	_yaw_to = clampf(atan2(-way.z, way.x), -0.6, 0.8)
+	_reach_to = clampf((Vector2(way.x, way.z).length() - 3.0) / 6.0, 0.0, 1.0)
+
+
+## The float was let go: over a fish (index), or over empty water (-1).
 func _on_row_release(index: int) -> void:
-	if _rowing:
+	if _casting:
 		return
 	if index < 0:
 		# Empty water: the float plops in and comes back. A hand slip.
-		# (The rowing task stays on, so the child can simply row again.)
-		_drop_hook(_boat_target + _rod_offset())
+		# (The task stays on, so the child can simply try again.)
+		splash(_hook, 0.4)
+		_sound("plop")
 		var back := create_tween()
-		back.tween_interval(0.9)
-		back.tween_property(self, "_hook_down", 0.0, 0.3)
+		back.tween_interval(0.7)
+		back.tween_callback(func() -> void:
+			if not _casting and not _round_locked:
+				_yaw_to = 0.0
+				_reach_to = 0.0)
+		back.tween_method(func(f: float) -> void:
+			if not _casting and not _round_locked:
+				_hook = _hook.lerp(_float_home, f), 0.0, 1.0, 0.4)
 		return
 	if index >= _things.size() or not is_instance_valid(_things[index]):
-		_arm_row()
+		_arm_cast()
 		return
 	if _too_early():
-		return  # before the trip: the child can simply row again
-	# Row over beside the fish (it waits), drop the float, then the fish decides.
+		return  # before the letter was heard: the child can simply touch it again
+	# The fish waits, the rod swings over, the float flies out; then the fish decides.
 	gesture.call("stop")
+	_casting = true
 	_swim[index]["hold"] = true
 	var fish := _things[index]
-	var stand := _clamp_to_pond(fish.position - _rod_offset())
-	_boat_target = stand
-	_rowing = true
-	var wait := clampf(_boat.position.distance_to(stand) / 6.0, 0.25, 0.8)
-	get_tree().create_timer(wait).timeout.connect(func() -> void:
-		if not is_instance_valid(fish):
-			_rowing = false
-			return
-		_drop_hook(fish.position + Vector3(0, 0, 0.42))
-		get_tree().create_timer(0.45).timeout.connect(func() -> void:
-			_rowing = false
-			_on_item_pressed(index)))
-
-
-func _rod_offset() -> Vector3:
-	return Vector3(2.15, 0, -0.1)
-
-
-func _drop_hook(at: Vector3) -> void:
-	_hook = Vector3(at.x, WATER, at.z)
-	_bend = -0.10   # a flick of the rod
-	var drop := create_tween()
-	drop.tween_property(self, "_hook_down", 1.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	drop.tween_callback(func() -> void:
-		splash(_hook, 0.4)
+	var at := _mouth(index) + Vector3(0.30 * float(_swim[index]["way"]), 0.0, 0.10)
+	at.y = WATER
+	_turn_to(at)
+	_bend_to = -0.16   # the rod goes back ...
+	var from := _hook
+	var cast := create_tween()
+	cast.tween_property(self, "_hook_down", 0.0, 0.16)
+	cast.tween_callback(func() -> void:
+		_bend = 0.18       # ... and forward
+		_bend_to = 0.05
+		_sound("nibble"))
+	cast.tween_method(_fly_out.bind(from, at), 0.0, 1.0, 0.42)
+	cast.tween_callback(func() -> void:
+		_hook = at
+		splash(at, 0.4)
 		_sound("plop"))
+	cast.tween_interval(0.22)
+	cast.tween_callback(func() -> void:
+		_casting = false
+		if is_instance_valid(fish):
+			_on_item_pressed(index)
+		else:
+			_arm_cast())
+
+
+## The float on its way: a bow through the air from the rod's tip.
+func _fly_out(f: float, _from: Vector3, to: Vector3) -> void:
+	_hook = _rod_tip.global_position.lerp(to, f) + Vector3(0.0, 1.1 * sin(PI * f), 0.0)
+	_hook_down = 1.0
+
+
+## Where a fish's mouth is, at the surface.
+func _mouth(index: int) -> Vector3:
+	var fish := _things[index]
+	return fish.position + Vector3(float(_swim[index]["way"]) * float(fish.get_meta("long")) * 0.5, 0.0, 0.0)
 
 
 # =============================================================================
@@ -343,25 +367,19 @@ func _drop_hook(at: Vector3) -> void:
 func _on_right(index: int) -> void:
 	_swim[index]["caught"] = true
 	var fish := _things[index]
-	var item := _items[index]
-	_bubble_free[index] = true
-	var bubble := create_tween()
-	bubble.tween_property(item, "position:y", item.position.y - 90.0, 0.35).set_ease(Tween.EASE_OUT)
-	bubble.tween_property(_arts[index], "open", 1.0, 0.25)
-	bubble.parallel().tween_property(item, "modulate:a", 0.0, 0.3)
+	create_tween().tween_property(_arts[index], "open", 0.5, 0.25)
 	# The others make room for the catch.
 	_clear_others(index)
 	for k in _swim.size():
 		if k != index:
 			_swim[k]["away_to"] = 1.0
-	# It turns to the hook, nibbles twice, then the float goes under.
+	# It nibbles twice, then the float goes under.
 	_hooked = fish
 	_swim[index]["sway"] = 1.5
-	var to_hook := _hook - fish.position
-	create_tween().tween_property(fish, "rotation:y", fish.rotation.y + angle_difference(fish.rotation.y, atan2(to_hook.x, to_hook.z)), 0.2)
-	var mouth := Vector3(_hook.x, DEEP + 0.05, _hook.z) - Vector3(to_hook.x, 0.0, to_hook.z).normalized() * 0.72
+	var way := float(_swim[index]["way"])
+	var near := Vector3(_hook.x - way * float(fish.get_meta("long")) * 0.52, fish.position.y, _hook.z - 0.06)
 	var bite := create_tween()
-	bite.tween_property(fish, "position", mouth, 0.32).set_trans(Tween.TRANS_SINE)
+	bite.tween_property(fish, "position", near, 0.25).set_trans(Tween.TRANS_SINE)
 	for k in 2:
 		bite.tween_callback(func() -> void:
 			splash(_hook, 0.22)
@@ -372,10 +390,16 @@ func _on_right(index: int) -> void:
 		splash(_hook, 0.85)
 		_sound("splash_small")
 		AudioManager.play_coin_sound()
-		_bend_to = 0.30
+		_bend_to = 0.34
 		_face("surprised", 1.0))
 	bite.tween_property(self, "_float_dip", 0.42, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	bite.tween_callback(_arm_pull.bind(fish))
+	# It pulls, the rod bends, the child leans back ...
+	bite.tween_method(func(f: float) -> void:
+		_reach_to = -0.55 * f
+		_bend_to = 0.34 + 0.14 * f
+		if is_instance_valid(fish):
+			fish.rotation.z = 0.16 * sin(_clock * 22.0) * f, 0.0, 1.0, 0.5)
+	bite.tween_callback(_pulled.bind(fish))
 
 
 func _on_wrong(index: int) -> void:
@@ -392,7 +416,7 @@ func _on_wrong(index: int) -> void:
 				no.tween_property(fish, "rotation:y", turn + side, 0.10).set_trans(Tween.TRANS_SINE)
 			no.tween_callback(func() -> void:
 				if is_instance_valid(fish):
-					splash(fish.position, 0.5)
+					splash(Vector3(fish.position.x, WATER, fish.position.z), 0.5)
 					_sound("splash_small")
 				one["hold"] = false
 				one["dip"] = 0.35
@@ -402,7 +426,7 @@ func _on_wrong(index: int) -> void:
 	var up := create_tween()
 	up.tween_interval(0.5)
 	up.tween_property(self, "_hook_down", 0.0, 0.35)
-	up.tween_callback(_arm_row)
+	up.tween_callback(_arm_cast)
 
 
 func _face(face: String, seconds: float) -> void:
@@ -415,44 +439,28 @@ func _face(face: String, seconds: float) -> void:
 
 
 # =============================================================================
-# 3 Pull the rod up: the fish leaps into the child's hands
+# 3 Out: the fish leaps into the child's hands
 # =============================================================================
-
-func _arm_pull(fish: Node3D) -> void:
-	if not is_instance_valid(fish):
-		_round_done()
-		return
-	var tip := func() -> Vector2: return screen_at(_rod_tip.global_position)
-	var goal := func() -> Rect2:
-		var c: Vector2 = screen_at(_rod_tip.global_position) + Vector2(-40, -210)
-		return Rect2(c - Vector2(90, 70), Vector2(180, 140))
-	gesture.call("start_drag", tip, goal, _pulled.bind(fish), _pulling.bind(fish), "grab", Color("FFC94A"))
-
-
-func _pulling(pos: Vector2, fish: Node3D) -> void:
-	# The rod bends more as the finger pulls; the fish struggles.
-	var f := clampf((screen_at(_rod_tip.global_position).y - pos.y) / 200.0, 0.0, 1.0)
-	_rod.rotation.z = lerpf(ROD_LEAN, ROD_LEAN + 0.35, f)
-	_bend_to = lerpf(0.30, 0.48, f)
-	if is_instance_valid(fish):
-		fish.rotation.z = 0.3 * sin(_clock * 20.0)
-
 
 func _pulled(fish: Node3D) -> void:
 	_bend_to = 0.05
 	_bend = -0.22   # it springs back
 	_float_dip = 0.0
-	create_tween().tween_property(_rod, "rotation:z", ROD_LEAN, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_reach_to = 0.0
+	_yaw_to = 0.0
 	if not is_instance_valid(fish):
 		_round_done()
 		return
 	_face("happy", 4.0)
-	splash(fish.position, 1.5)
+	splash(Vector3(fish.position.x, WATER, fish.position.z), 1.7)
+	sparkle(fish.position + Vector3(0.0, 0.5, 0.3), Color.WHITE, 14)
 	_sound("splash")
 	var start := fish.position
 	var index := _things.find(fish)
 	if index >= 0:
 		_swim[index]["sway"] = 2.4
+		_bubble_free[index] = true
+		create_tween().tween_property(_items[index], "modulate:a", 0.0, 0.16)
 	var leap := create_tween()
 	leap.tween_method(_leap_step.bind(fish, start), 0.0, 1.0, 0.95)
 	leap.tween_callback(_in_the_hands.bind(fish, index))
@@ -467,7 +475,7 @@ func _pulled(fish: Node3D) -> void:
 
 
 func _pride() -> Vector3:
-	return _boat.global_transform * (PRIDE + Vector3(0.0, 0.07 * absf(sin(_clock * 7.0)), 0.0))
+	return _seat.global_transform * (PRIDE + Vector3(0.0, 0.07 * absf(sin(_clock * 7.0)), 0.0))
 
 
 func _leap_step(f: float, fish: Node3D, start: Vector3) -> void:
@@ -476,12 +484,12 @@ func _leap_step(f: float, fish: Node3D, start: Vector3) -> void:
 	# Up out of the water, a turn in the air, and down into two small hands.
 	var to := _pride()
 	var p := start.lerp(to, f * f * (3.0 - 2.0 * f))
-	p.y = lerpf(start.y, to.y, f) + sin(f * PI) * 2.3
+	p.y = lerpf(start.y, to.y, f) + sin(f * PI) * 1.5
 	fish.position = p
 	fish.rotation.x = -TAU * smoothstep(0.05, 0.95, f)
 	fish.rotation.z = 0.0
 	fish.rotation.y = lerp_angle(fish.rotation.y, PI * 0.5, 0.12)
-	fish.scale = Vector3.ONE * lerpf(1.0, 0.72, smoothstep(0.5, 1.0, f))
+	fish.scale = Vector3.ONE * lerpf(1.0, 0.62, smoothstep(0.4, 1.0, f))
 	_proud = smoothstep(0.35, 0.95, f)
 	if f < 0.4:
 		_hook = Vector3(p.x, p.y, p.z)
@@ -498,14 +506,9 @@ func _in_the_hands(fish: Node3D, index: int) -> void:
 	AudioManager.play_coin_sound()
 	if is_instance_valid(fish):
 		fish.rotation = Vector3(0.0, PI * 0.5, 0.0)
-	_show_letter(index, func() -> Vector3: return _pride() + Vector3(0.0, 0.62, 0.0))
+	_show_letter(index, func() -> Vector3: return _pride() + Vector3(0.0, 1.15, 0.0))
 	_pond.call("sparkle", _pride() + Vector3(0.0, 0.3, 0.0), 26)
-	_pond.call("ring", _boat.position, 2.4, 1.6)
-	_pond.call("rejoice", _boat.position)
-	var dip := create_tween()
-	dip.tween_property(_boat, "position:y", -0.09, 0.12)
-	dip.tween_property(_boat, "position:y", 0.0, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	_lean_in(_boat.position)
+	_pond.call("rejoice", _seat.position + Vector3(0.4, 0.4, 0.2))
 
 
 func _to_basket(f: float, fish: Node3D) -> void:
@@ -518,7 +521,7 @@ func _to_basket(f: float, fish: Node3D) -> void:
 	var to := _basket.global_position + Vector3(0.0, 0.35, 0.0)
 	fish.position = from.lerp(to, f) + Vector3(0.0, 0.55 * sin(PI * f), 0.0)
 	fish.rotation.x = 1.3 * f
-	fish.scale = Vector3.ONE * lerpf(0.72, 0.30, f)
+	fish.scale = Vector3.ONE * lerpf(0.62, 0.20, f)
 
 
 func _land_in_basket(fish: Node3D) -> void:
@@ -530,49 +533,23 @@ func _land_in_basket(fish: Node3D) -> void:
 		return
 	fish.visible = false
 	var keep := Node3D.new()
-	_boat.add_child(keep)
-	_fish_model(int(fish.get_meta("pick", 0)), keep, 0.26)
+	stage.world.add_child(keep)
+	_fish_model(int(fish.get_meta("pick", 0)), keep, 0.24)
 	var n := _basket_fish.size()
-	keep.position = _basket.position + Vector3(0.09 * cos(float(n) * 2.4), 0.30 + 0.02 * float(n % 3), 0.09 * sin(float(n) * 2.4))
+	keep.position = _basket.position + Vector3(0.13 * cos(float(n) * 2.4), 0.42 + 0.03 * float(n % 3), 0.13 * sin(float(n) * 2.4))
 	keep.rotation = Vector3(-PI * 0.5 + 0.35 * sin(float(n) * 1.7), float(n) * 1.3, 0.0)
 	_basket_fish.append(keep)
 
 
 # =============================================================================
-# Every frame: fish swim, the boat glides with a wake, the line hangs
+# Every frame: fish swim, the rod turns, the line hangs
 # =============================================================================
 
 func _process(delta: float) -> void:
 	_swim_fish(delta)
-	_move_boat(delta)
 	_tick_rod(delta)
 	super._process(delta)
 	_draw_line()
-
-
-func _move_boat(delta: float) -> void:
-	if _boat == null:
-		return
-	var before := _boat.position
-	_boat.position = _boat.position.lerp(Vector3(_boat_target.x, _boat.position.y, _boat_target.z), minf(1.0, delta * (4.0 if _rowing else 6.0)))
-	var moved := Vector2(_boat.position.x - before.x, _boat.position.z - before.z)
-	var speed := moved.length() / maxf(delta, 0.001)
-	_boat.rotation.z = 0.035 * sin(_clock * 1.6) + 0.05 * _proud * sin(_clock * 7.0)
-	_boat.rotation.x = 0.03 * sin(_clock * 1.15 + 0.6)
-	if speed > 0.4:
-		_boat.rotation.y = lerp_angle(_boat.rotation.y, atan2(-moved.y, moved.x) * 0.25, delta * 3.0)
-		_wake_wait -= delta
-		if _wake_wait <= 0.0:
-			_wake_wait = 0.16
-			_pond.call("ring", Vector3(before.x - moved.normalized().x * 1.1, 0.0, before.z - moved.normalized().y * 1.1), 0.75, 1.1)
-	_boat_shade.position = Vector3(_boat.position.x + 0.1, WATER + 0.006, _boat.position.z - 0.12)
-	_boat_shade.rotation.y = _boat.rotation.y
-	# Lily pads rock when the boat comes close.
-	for pad: Node3D in _pond.get("lilies"):
-		var home: Vector3 = pad.get_meta("home")
-		var near := clampf(1.0 - Vector2(home.x - _boat.position.x, home.z - _boat.position.z).length() / 2.8, 0.0, 1.0)
-		pad.position.y = home.y + near * 0.05 * sin(_clock * 6.0) + 0.008 * sin(_clock * 1.3 + home.x)
-		pad.rotation.z = near * 0.12 * sin(_clock * 5.0)
 
 
 func _swim_fish(delta: float) -> void:
@@ -587,23 +564,21 @@ func _swim_fish(delta: float) -> void:
 			entry["away"] = move_toward(float(entry["away"]), float(entry["away_to"]), delta * (1.6 if float(entry["away_to"]) > 0.5 else 0.7))
 			var gone := smoothstep(0.0, 1.0, float(entry["away"]))
 			var phase: float = _clock * float(entry["speed"]) + float(entry["phase"])
-			var side := signf(float(entry["x"]) - _boat.position.x + 0.01)
-			var pos := Vector3(float(entry["x"]) + cos(phase) * float(entry["rx"]) + gone * side * 0.9, DEEP + 0.04 * sin(phase * 2.3), float(entry["z"]) + sin(phase) * float(entry["rz"]) - gone * 0.9)
-			entry["dip"] = move_toward(float(entry["dip"]), 0.30 * gone, delta * 0.5)
+			var pos := Vector3(float(entry["x"]) + cos(phase) * float(entry["rx"]) + gone * 0.7 * signf(float(entry["x"]) - 1.5), WATER + FLOAT_UP + 0.045 * sin(_clock * 1.7 + float(entry["phase"])), float(entry["z"]) + sin(phase * 2.0) * float(entry["rz"]) - gone * 0.7)
+			entry["dip"] = move_toward(float(entry["dip"]), 0.34 * gone, delta * 0.5)
 			pos.y -= float(entry["dip"])
-			var way := pos - thing.position
-			thing.position = thing.position.lerp(pos, minf(1.0, delta * 6.0))
-			var ahead := Vector2(-sin(phase) * float(entry["rx"]), cos(phase) * float(entry["rz"]))
-			if Vector2(way.x, way.z).length() > 0.25:
-				ahead = Vector2(way.x, way.z)
+			thing.position = thing.position.lerp(pos, minf(1.0, delta * 5.0))
+			# To and fro, its side to the child; it turns round quickly at the ends.
+			entry["way"] = -signf(sin(phase) + 0.0001)
 			var before := thing.rotation.y
-			thing.rotation.y = lerp_angle(before, atan2(ahead.x, ahead.y), minf(1.0, delta * 4.0))
+			thing.rotation.y = lerp_angle(before, PI * 0.5 * float(entry["way"]) - 0.20 * cos(phase * 2.0) * float(entry["way"]), minf(1.0, delta * 5.0))
+			thing.rotation.z = 0.05 * sin(_clock * 1.3 + float(entry["phase"]))
 			turning = angle_difference(before, thing.rotation.y) / maxf(delta, 0.001)
-			# Now and then a back stirs the surface.
+			# A soft ring where it parts the water.
 			entry["ring"] = float(entry["ring"]) - delta
 			if float(entry["ring"]) <= 0.0:
-				entry["ring"] = randf_range(2.6, 6.0)
-				_pond.call("ring", thing.position, 0.55, 1.6)
+				entry["ring"] = randf_range(1.1, 2.0)
+				_pond.call("ring", Vector3(thing.position.x, WATER, thing.position.z), 1.25, 1.8)
 		entry["beat"] = float(entry["beat"]) + delta * (5.5 + 5.0 * float(entry["sway"]) * float(entry["sway"]) + 6.0 * absf(float(entry["away_to"]) - float(entry["away"])))
 		look.set_shader_parameter("beat", entry["beat"])
 		look.set_shader_parameter("sway", entry["sway"])
@@ -612,6 +587,9 @@ func _swim_fish(delta: float) -> void:
 
 ## The rod springs to its bend; hands go from the rod to the catch and back.
 func _tick_rod(delta: float) -> void:
+	_yaw = lerp_angle(_yaw, _yaw_to, 1.0 - exp(-7.0 * delta))
+	_reach = lerpf(_reach, _reach_to, 1.0 - exp(-6.0 * delta))
+	_rod.rotation = Vector3(0.0, _yaw, ROD_LEAN - 0.20 * _reach)
 	var pull := _bend_to + (0.05 * sin(_clock * 17.0) if _bend_to > 0.2 else 0.0)
 	_bend = lerpf(_bend, pull, 1.0 - exp(-9.0 * delta))
 	_rod_look.set_shader_parameter("bend", _bend)
@@ -619,7 +597,7 @@ func _tick_rod(delta: float) -> void:
 	if _bend_to > 0.2 and randf() < delta * 5.0:
 		_pond.call("ring", _hook, 0.6, 0.9)
 	if _hero:
-		_hero.rotation.y = lerp_angle(HERO_TURN, HERO_PROUD, _proud)
+		_hero.rotation.y = lerp_angle(HERO_TURN + 0.35 * _yaw, HERO_PROUD, _proud)
 		_hero.position.y = HERO_AT.y + 0.05 * _proud * absf(sin(_clock * 7.0))
 		for i in _hands.size():
 			_hands[i].global_position = _grips[i].global_position.lerp(_palms[i].global_position + Vector3(0.0, 0.07 * absf(sin(_clock * 7.0)), 0.0), _proud)
@@ -637,7 +615,7 @@ func _draw_line() -> void:
 	if _rod_tip == null or not is_instance_valid(_rod_tip) or not _rod_tip.is_inside_tree():
 		return
 	var tip := _rod_tip.global_position
-	var rest := tip + Vector3(0.05 * sin(_clock * 1.7), -0.85, 0.04 * sin(_clock * 1.3))
+	var rest := tip + Vector3(0.05 * sin(_clock * 1.7), -0.95, 0.04 * sin(_clock * 1.3))
 	var down := clampf(_hook_down, 0.0, 1.0)
 	var on_water := Vector3(_hook.x, maxf(_hook.y, WATER + 0.02 * sin(_clock * 2.4)) - _float_dip, _hook.z)
 	var end := rest.lerp(on_water, down)
@@ -652,7 +630,7 @@ func _draw_line() -> void:
 		var p := tip.lerp(top, minf(f, 1.0)) - Vector3(0.0, sin(minf(f, 1.0) * PI) * slack, 0.0)
 		if k == 14:
 			p = end + Vector3(0.0, -0.40, 0.0)
-		var side := (top - tip).cross(eye - p).normalized() * 0.0085
+		var side := (top - tip).cross(eye - p).normalized() * 0.0105
 		_line_mesh.surface_add_vertex(p + side)
 		_line_mesh.surface_add_vertex(p - side)
 	_line_mesh.surface_end()
@@ -664,5 +642,4 @@ func _restart() -> void:
 		if is_instance_valid(fish):
 			fish.queue_free()
 	_basket_fish.clear()
-	_boat_target = BOAT_HOME
 	super._restart()

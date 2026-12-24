@@ -693,6 +693,13 @@ func _open_mission(entry: Dictionary) -> Control:
 	screen.set_script(MissionScreenScript)
 	screen.set("mission", entry)
 	screen.connect("closed", _on_mission_closed)
+	# ✕: home, whichever way the child came.
+	screen.connect("home_requested", func() -> void:
+		JourneyMapScript.return_to = ""
+		var map := get_node_or_null("JourneyMap")
+		if map:
+			remove_child(map)
+			map.queue_free())
 	screen.connect("run_requested", func(stage: int, level: int) -> void: start_requested.emit(stage, level))
 	screen.connect("village_requested", func() -> void:
 		screen.queue_free()

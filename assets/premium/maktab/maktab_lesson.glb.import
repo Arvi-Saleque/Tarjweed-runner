@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dkhq6gcj3vffu"
-path="res://.godot/imported/shing_low.glb-d7608e57a51915ca6bd5ab15f2064a21.scn"
+uid="uid://bl23c43pxfd4v"
+path="res://.godot/imported/maktab_lesson.glb-0071ccaee2bba0507d65fc2b2b6bffee.scn"
 
 [deps]
 
-source_file="res://assets/premium/fishing/shing_low.glb"
-dest_files=["res://.godot/imported/shing_low.glb-d7608e57a51915ca6bd5ab15f2064a21.scn"]
+source_file="res://assets/premium/maktab/maktab_lesson.glb"
+dest_files=["res://.godot/imported/maktab_lesson.glb-0071ccaee2bba0507d65fc2b2b6bffee.scn"]
 
 [params]
 

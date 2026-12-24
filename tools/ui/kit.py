@@ -313,6 +313,7 @@ def triangle(d):
 
 sign("s_help", font_sign("?", 86), INK)
 sign("s_sound_on", lambda d: speaker(d, True), INK)
+sign("s_sound_white", lambda d: speaker(d, True), "FFFFFF")
 sign("s_sound_off", lambda d: speaker(d, False), INK)
 sign("s_gear", gear, INK)
 sign("s_hanger", hanger, INK)
@@ -453,6 +454,8 @@ picture("s_lock", [(line([(28, 40), (28, 30)] + arc(42, 30, 14, 180, 360) + [(56
 
 nine("tab_on", 170, 150, [10, 7, 160, 137], 40, lambda m: over(shadow(m, 5, 5, 0.36), gold(m, 5.5), fade(layer(grow(m, -6.6), rgb("7A4A06")), 0.55), gloss(grow(m, -7.8), GREEN, 14, 0.24)), (56, 49, 56, 56))
 nine("tab_off", 170, 150, [10, 7, 160, 137], 40, lambda m: over(shadow(m, 5, 5, 0.26), matte(m, "C9C4B4", 5, 0.4), fade(layer(grow(m, -6.6), rgb("6E7A72")), 0.5), gloss(grow(m, -7.8), "9DB3A7", 14, 0.16)), (56, 49, 56, 56))
+nine("tab_blue", 170, 150, [10, 7, 160, 137], 40, lambda m: over(shadow(m, 5, 5, 0.36), gold(m, 5.5), fade(layer(grow(m, -6.6), rgb("7A4A06")), 0.55), gloss(grow(m, -7.8), "1576C8", 14, 0.24)), (56, 49, 56, 56))
+picture("i_flame", [(both(ball(48, 60, 27), poly((22, 52), (30, 34), (46, 6), (56, 26), (64, 34), (74, 54))), "gloss", "F6702C", 9), (both(ball(48, 67, 15), poly((34, 62), (47, 36), (62, 62))), "matte", "FFD25A", 6)])
 # A colour to pick: a white disc that the game tints, and its rim and shine.
 m = disc(96, 37)
 P["dye"] = layer(m, np.ones(3))
