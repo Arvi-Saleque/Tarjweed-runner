@@ -313,6 +313,7 @@ func _check_journey_screen() -> void:
 	get_tree().root.add_child(corner)
 	await _seconds(0.3)
 	corner.call("_build")
+	corner.call("_open_tools")
 	await _seconds(0.5)
 	var tile_found := false
 	for node in corner.find_children("*", "Button", true, false):

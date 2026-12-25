@@ -9,6 +9,8 @@ extends Control
 ##   5 check     the learning check: alone, no help, no clock
 ##               (what was mixed up is then shown once more, side by side)
 ##   6 celebrate stars, Doel's story ending and the rewards
+## "আজকের অনুশীলন" of the grown-ups' corner (`home_practice`) is only 1, 2 and 5 and then a word of
+## thanks: it earns no star and no prize and moves nothing on the map.
 ## Every step starts from a card with one big ▶, so the child is never
 ## rushed. The run leaves this screen for the 3D game; MissionSession keeps
 ## the place and the home screen opens the mission again afterwards.
@@ -43,6 +45,7 @@ const CelebrationPage = preload("res://scripts/learning/premium/celebration_page
 const LessonPage = preload("res://scripts/learning/premium/lesson_page.gd")
 const GameFrame = preload("res://scripts/learning/premium/game_frame.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
+const PlayClock = preload("res://scripts/learning/play_clock.gd")
 
 const ACTIVITIES := {
 	"firefly": "res://scripts/ui/mini_games/firefly_catch.gd",
@@ -132,7 +135,10 @@ func _ready() -> void:
 		mission = MissionSession.active
 	if MissionSession.active.get("id", "") != mission.get("id", "") or not MissionSession.is_active():
 		MissionSession.start(mission, Mastery.weak_letters(10, Curriculum.world_of(mission)))
-	_steps = ["intro", "practice", "run"]
+	add_child(PlayClock.new())
+	_steps = ["intro", "practice"]
+	if not _at_home():
+		_steps.append("run")
 	if not str(mission.get("special", "")).is_empty():
 		_steps.append("special")
 	_steps.append_array(["check", "celebrate"])
@@ -143,6 +149,11 @@ func _ready() -> void:
 	_fit()
 	_show_step(MissionSession.step if not MissionSession.step.is_empty() else "intro")
 	KidUI.open_screen(self, _root)
+
+
+## A practice for home (see the top).
+func _at_home() -> bool:
+	return bool(mission.get("home_practice", false))
 
 
 ## The board of 1600x900 in the middle; the round buttons go out to the edges.
@@ -265,6 +276,13 @@ func _letters_new() -> Array[String]:
 
 
 func _show_intro() -> void:
+	# At home two that get mixed up are looked at side by side first.
+	var pair: Array = mission.get("pair", [])
+	if _at_home() and pair.size() == 2:
+		_show_review([pair], func() -> void:
+			mission.erase("pair")
+			_show_step("intro"))
+		return
 	var id := str(mission.get("id", ""))
 	var world := Curriculum.world_of(mission)
 	var joined := world == Curriculum.WORLD_JOINED
@@ -682,6 +700,9 @@ static func stars_for(results: Dictionary) -> int:
 
 ## The mission is saved first: whoever leaves from the look back loses nothing.
 func _show_celebrate() -> void:
+	if _at_home():
+		_thank_at_home()
+		return
 	_stars = stars_for(MissionSession.results)
 	var id := str(mission.get("id", ""))
 	_before = {"was_passed": Journey.is_done(id) and Journey.is_passed(id), "best_before": Journey.stars(id)}
@@ -693,17 +714,62 @@ func _show_celebrate() -> void:
 		_show_review(mixed.slice(0, 3))
 
 
+## The practice is over: kind words, again or home. (What was answered is kept by Mastery.)
+func _thank_at_home() -> void:
+	var mixed: Array = (MissionSession.results.get("check", {}) as Dictionary).get("mixed", [])
+	var done := func() -> void:
+		_clear()
+		_update_dots("celebrate")
+		_open_classroom()
+		var panel := _make_panel(Rect2(480, 230, 640, 560))
+		panel.name = "Thanks"
+		panel.add_child(Kit.pic("star", Vector2(150, 150), Vector2(245, 34)))
+		var great := Kit.label("শাবাশ!", 76)
+		great.position = Vector2(20, 184)
+		great.size = Vector2(600, 100)
+		panel.add_child(great)
+		var line := Kit.label("আজকের অনুশীলন শেষ", 42, Color("4A5B4E"))
+		line.position = Vector2(20, 284)
+		line.size = Vector2(600, 60)
+		panel.add_child(line)
+		var again: Button = Kit.PillButton.new().setup("আবার", "green", Vector2(250, 106), 48, "s_turn_left")
+		again.name = "Again"
+		again.position = Vector2(56, 396)
+		again.pressed.connect(func() -> void:
+			AudioManager.play_ui_sound(AudioManager.ui_click)
+			MissionSession.start(mission, [] as Array[String])
+			_show_step("practice"))
+		panel.add_child(again)
+		var home: Button = Kit.PillButton.new().setup("শেষ", "green", Vector2(250, 106), 48, "s_check")
+		home.name = "Done"
+		home.position = Vector2(334, 396)
+		home.pressed.connect(_go_home)
+		panel.add_child(home)
+		KidUI.pop_in(panel)
+		_doel.call("say", "revision_done", "", 5.0)
+		var room := MaktabStage.of(_classroom)
+		if room:
+			room.call("cheer")
+	if mixed.is_empty():
+		done.call()
+	else:
+		_show_review(mixed.slice(0, 2), done)
+
+
 ## What was mixed up in the check, one pair after the other, side by side and to
 ## hear: no question, nothing is counted. "চলো" leads on, at last to the celebration.
-func _show_review(pairs: Array) -> void:
-	_update_dots("check")
+func _show_review(pairs: Array, then: Callable = Callable()) -> void:
+	_update_dots(MissionSession.step if MissionSession.step == "intro" else "check")
 	_open_classroom()
 	var page: Control = LessonPage.new().setup_pair(pairs[0], _doel, MaktabStage.of(_classroom))
 	page.name = "Review"
 	page.connect("go", func() -> void:
 		if pairs.size() > 1:
 			page.queue_free()   # (the maktab stays)
-			_show_review(pairs.slice(1))
+			_show_review(pairs.slice(1), then)
+			return
+		if then.is_valid():
+			then.call()
 			return
 		_clear()
 		_update_dots("celebrate")
@@ -715,7 +781,8 @@ func _show_review(pairs: Array) -> void:
 		for card: Control in page.get("cards"):
 			out.append(Rect2(card.position, card.size))
 		return out)
-	_doel.call("say", "try_again_1", "", 2.0)
+	if MissionSession.step != "intro":
+		_doel.call("say", "try_again_1", "", 2.0)
 	page.call("arrive")
 	page.call("introduce", 1.2)
 

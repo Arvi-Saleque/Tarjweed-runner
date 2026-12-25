@@ -155,11 +155,9 @@ func _dots_drag() -> void:
 
 func _parents() -> void:
 	var report := Control.new()
-	report.set_script(load("res://scripts/ui/parent_report.gd"))
+	report.set_script(load("res://scripts/ui/parents/trouble_page.gd"))
 	add_child(report)
 	await _seconds(0.6)
-	if report.has_method("_on_gate_choice"):
-		report.call("_on_gate_choice", true)
 	await _seconds(2.0)
 	await shot("parents_summary")
 	await _seconds(2.0)

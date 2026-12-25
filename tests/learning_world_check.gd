@@ -645,9 +645,9 @@ func _check_cover() -> void:
 
 
 func _check_parent_summary() -> void:
-	var ParentReport = load("res://scripts/ui/parent_report.gd")
-	var lines: Array = ParentReport.summary_lines()
-	_check("parents: simple summary has its lines", lines.size() >= 5 and str(lines[0]).begins_with("২৮টির মধ্যে"), str(lines))
+	var Report = load("res://scripts/learning/learning_report.gd")
+	var tips: Array = Report.advice()
+	_check("parents: advice from the child's own answers", tips.size() >= 1 and not str(tips[0]["text"]).is_empty(), str(tips))
 
 
 ## Plays an activity like a child: (optionally) two misses on the first

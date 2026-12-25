@@ -845,6 +845,12 @@ func _open_settings() -> void:
 	page.help_wanted.connect(func() -> void:
 		page.close()
 		_open_help())
+	# (A grown-up handed the phone back: no page stays open over the practice.)
+	page.practice_requested.connect(func(entry: Dictionary) -> void:
+		page.queue_free()
+		JourneyMapScript.return_to = ""
+		_refresh()
+		_open_mission.call_deferred(entry))
 	add_child(page)
 
 

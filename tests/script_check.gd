@@ -107,7 +107,8 @@ func _run() -> void:
 		corner.call("_build")
 	await _frames(3)
 	corner.queue_free()
-	await _show("res://scripts/ui/parent_report.gd", {"skip_gate": true}, 4)
+	for page in ["all_lessons", "trouble_page", "history_page"]:
+		await _show("res://scripts/ui/parents/%s.gd" % page, {}, 4)
 	var PlayDifficulty: Script = load("res://scripts/settings/play_difficulty.gd")
 	for id in ["medium", "hard", "easy"]:
 		PlayDifficulty.call("set_id", id)
@@ -163,16 +164,6 @@ func _run() -> void:
 	magic.queue_free()
 	await _show("res://scripts/ui/home_hub.gd", {}, 6)
 	ListenManager.set_all_unlocked(false)
-	await _show("res://scripts/ui/parent_report.gd", {}, 4)
-	var report: Script = load("res://scripts/ui/parent_report.gd")
-	var page := Control.new()
-	page.set_script(report)
-	add_child(page)
-	await _frames(2)
-	if page.has_method("_build_report"):
-		page.call("_build_report")
-	await _frames(4)
-	page.queue_free()
 
 	# Fun on the path and in the play corner.
 	await _show("res://scripts/ui/mini_games/play_corner.gd", {}, 4)
