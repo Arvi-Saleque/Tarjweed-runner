@@ -2,9 +2,8 @@ extends Node3D
 ## Chunk — A single segment of the endless runner world.
 ## Creates its own ground, obstacles, decorations, and coins.
 
-const ObstacleSpawnerScript = preload("res://scripts/world/obstacle_spawner.gd")
+const ExtremeSpawner = preload("res://scripts/extreme/extreme_spawner.gd")
 const DecorationSpawnerScript = preload("res://scripts/world/decoration_spawner.gd")
-const CoinPatternScript = preload("res://scripts/world/coin_pattern.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
 const VillageSceneryScript = preload("res://scripts/world/village_scenery.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
@@ -37,7 +36,7 @@ func setup(p_index: int, p_length: float, p_width: float, p_safe: bool, generato
 
 	# Extreme's own maps (padma, sajek...) dress themselves (ExtremeMapDress).
 	var place: String = ScenePlace.current_place()
-	if GameManager.is_extreme_mode() and ExtremeMapDress.handles(place):
+	if ExtremeMapDress.handles(place):
 		if not ExtremeMapDress.is_sky(place):
 			_create_ground()
 			_create_path_edges()
@@ -58,7 +57,6 @@ func setup(p_index: int, p_length: float, p_width: float, p_safe: bool, generato
 	PaddyFieldScript.spawn_for_chunk(self, chunk_length)
 	_spawn_decorations()
 	VillageSceneryScript.spawn_for_chunk(self, chunk_length)
-	_spawn_coins()
 
 
 # --- Ground ---
@@ -415,10 +413,9 @@ func _get_chunk_ground_material() -> StandardMaterial3D:
 
 # --- Obstacles ---
 
+## Fair rows of hazards, power-ups and coins (the coins come with the rows).
 func _spawn_obstacles() -> void:
-	var ObstacleSpawner: GDScript = ObstacleSpawnerScript
-	if ObstacleSpawner:
-		ObstacleSpawner.call("spawn_obstacles", self, chunk_length, _generator)
+	ExtremeSpawner.spawn_for_chunk(self, chunk_length, _generator)
 
 
 # --- Decorations ---
@@ -430,124 +427,6 @@ func _spawn_decorations() -> void:
 
 
 # --- Coins ---
-
-func _spawn_coins() -> void:
-	if is_safe and chunk_index == 0:
-		return  # No coins on the very first chunk
-
-	if GameManager.is_pronunciation_mode():
-		_spawn_pronunciation_ground_coins()
-		return
-
-	# Extreme places its own coins in the free lanes, clear of the hazards.
-	if GameManager.is_extreme_mode():
-		return
-
-	# No coins on chunks with a giant rock
-	if _has_giant_rock():
-		return
-
-	# No coins on chunks with a river
-	if _has_river():
-		return
-
-	# 45% chance this chunk gets coins
-	if randf() > 0.45:
-		return
-
-	var CoinPattern: GDScript = CoinPatternScript
-	if not CoinPattern:
-		return
-
-	# Gather obstacle Z positions on this chunk (local space)
-	var obstacle_zs: Array[float] = _get_obstacle_z_positions()
-
-	# Pick a random lane for the coin pattern
-	var lane_idx: int = randi() % GameManager.LANE_COUNT
-
-	# Pick a pattern based on difficulty
-	var pattern: int = CoinPattern.call("pick_random_pattern", GameManager.difficulty_multiplier)
-
-	# Start position within chunk — must be at least 20m from any obstacle
-	var start_z: float = randf_range(-3.0, -(chunk_length - 6.0))
-
-	# Check if start_z is within 20m of any obstacle on this chunk
-	for obs_z: float in obstacle_zs:
-		if absf(start_z - obs_z) < 20.0:
-			return  # Too close to an obstacle, skip coins entirely
-
-	var start_pos := Vector3(0, 0, start_z)
-	CoinPattern.call("spawn_pattern", self, pattern, start_pos, lane_idx, _generator)
-
-
-func _spawn_pronunciation_ground_coins() -> void:
-	if randf() > 0.85:
-		return
-
-	var CoinPattern: GDScript = CoinPatternScript
-	if not CoinPattern:
-		return
-
-	var obstacle_zs: Array[float] = _get_obstacle_z_positions()
-	var used_zs: Array[float] = []
-	var line_count: int = 2 if randf() < 0.45 else 1
-
-	for line_idx in line_count:
-		var coin_count: int = randi_range(5, 6)
-		var spacing: float = 2.0
-		var latest_start_z: float = -3.0
-		var earliest_start_z: float = -(chunk_length - 2.0 - float(coin_count - 1) * spacing)
-		var placed := false
-
-		for attempt in 8:
-			var start_z: float = randf_range(earliest_start_z, latest_start_z)
-			if not _is_coin_line_clear(start_z, coin_count, spacing, obstacle_zs, 8.0):
-				continue
-			if not _is_coin_line_clear(start_z, coin_count, spacing, used_zs, 4.0):
-				continue
-
-			var lane_idx: int = randi() % GameManager.LANE_COUNT
-			CoinPattern.call(
-				"spawn_ground_line",
-				self,
-				Vector3(0.0, 0.0, start_z),
-				lane_idx,
-				_generator,
-				coin_count,
-				spacing
-			)
-			used_zs.append(start_z)
-			placed = true
-			break
-
-		if not placed:
-			continue
-
-
-func _is_coin_line_clear(start_z: float, count: int, spacing: float, blocked_zs: Array[float], clearance: float) -> bool:
-	for i in count:
-		var coin_z := start_z - float(i) * spacing
-		for blocked_z: float in blocked_zs:
-			if absf(coin_z - blocked_z) < clearance:
-				return false
-	return true
-
-
-func _get_obstacle_z_positions() -> Array[float]:
-	## Collect the local Z positions of all obstacles and quiz obstacles on this chunk.
-	var positions: Array[float] = []
-	for child in get_children():
-		if child.is_in_group("obstacles") or child.is_in_group("quiz_obstacles") or child.is_in_group("pronunciation_target_rows") or child.is_in_group("giant_rocks") or child.is_in_group("river_crossings") or child.is_in_group("listen_gate_rows"):
-			positions.append(child.position.z)
-	return positions
-
-
-func _has_giant_rock() -> bool:
-	for child in get_children():
-		if child.is_in_group("giant_rocks"):
-			return true
-	return false
-
 
 func _has_river() -> bool:
 	for child in get_children():

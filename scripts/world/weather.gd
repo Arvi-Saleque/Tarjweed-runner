@@ -1,7 +1,7 @@
 extends Node3D
-## Weather - the sky of a letter run: রোদ (sun), বৃষ্টি (rain) or ঝড় (storm).
-## ListenManager picks the run's weather when it starts (WeatherChoice:
-## Settings can fix one, otherwise the difficulty decides how wild it gets).
+## Weather - what falls from the sky of a run: nothing (sun), rain or a
+## storm. ExtremeDirector says when it changes (set_weather) and makes the
+## lightning.
 ##
 ## Rain: falling drops around the runner, little splashes on the path, a grey
 ## sky, more mist and a soft rain sound. Storm: heavier slanted rain, leaves
@@ -23,28 +23,15 @@ var _rain: CPUParticles3D
 var _splash: CPUParticles3D
 var _leaves: CPUParticles3D
 var _sound: AudioStreamPlayer
-var _flash_timer: float = 0.0
 var _player: Node3D
-## Extreme Adventure drives the weather itself (set_weather), with its own
-## lightning; this node then ignores the letters game's weather choice.
-var extreme_driven: bool = false
 
 
 func _ready() -> void:
 	add_to_group("weather")
-	GameManager.game_started.connect(_on_game_started)
 	GameManager.game_over_triggered.connect(_on_game_over)
-	if GameManager.is_playing() and not extreme_driven:
-		_apply(ListenManager.run_weather)
 
 
-func _on_game_started() -> void:
-	if extreme_driven:
-		return
-	_apply.call_deferred(ListenManager.run_weather)
-
-
-## Extreme: change the weather (sun, rain or storm) right now.
+## Change the weather (sun, rain or storm) right now.
 func set_weather(weather: String) -> void:
 	_apply(weather)
 
@@ -84,7 +71,6 @@ func _apply(weather: String) -> void:
 		WeatherChoice.STORM:
 			_build_rain(true)
 			_build_leaves()
-			_flash_timer = randf_range(5.0, 8.0)
 			if env_fx:
 				env_fx.call("set_weather", 0.7, 1.45)
 		_:
@@ -144,31 +130,9 @@ func _process(delta: float) -> void:
 	if _player != null:
 		# Follow the runner across the lanes (gently, so the rain doesn't jump).
 		global_position.x = lerpf(global_position.x, _player.global_position.x, clampf(delta * 3.0, 0.0, 1.0))
-		if extreme_driven:
-			# Extreme's plane flies high: the rain starts over the plane, not
-			# over the ground far below it.
-			global_position.y = lerpf(global_position.y, maxf(_player.global_position.y, 0.0), clampf(delta * 3.0, 0.0, 1.0))
-	if _weather != WeatherChoice.STORM or not GameManager.is_playing() or extreme_driven:
-		return
-	_flash_timer -= delta
-	if _flash_timer <= 0.0:
-		# Never over a letter being said: wait a moment and try again.
-		if AudioManager.is_voice_ducked():
-			_flash_timer = 1.0
-			return
-		_flash_timer = randf_range(12.0, 20.0)
-		_lightning()
-
-
-func _lightning() -> void:
-	var env_fx := get_tree().get_first_node_in_group("environment_effects")
-	if env_fx:
-		# One soft glow, no flicker (calmer for young eyes).
-		env_fx.call("weather_flash", 0.45)
-	# The rumble comes a moment later, far away and quiet.
-	get_tree().create_timer(0.9, false).timeout.connect(func():
-		if is_inside_tree() and AudioManager.is_sfx_enabled():
-			AudioManager.play_sfx(Chime.rumble(), 0.1))
+		# The plane flies high: the rain starts over the plane, not over the
+		# ground far below it.
+		global_position.y = lerpf(global_position.y, maxf(_player.global_position.y, 0.0), clampf(delta * 3.0, 0.0, 1.0))
 
 
 # =============================================================================

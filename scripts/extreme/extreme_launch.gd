@@ -1,18 +1,12 @@
 extends Control
-## ExtremeLaunch - the Extreme Adventure start screen, opened from the
-## flame button on the home screen. It looks like a game's start screen, not
+## ExtremeLaunch - the start screen, the first thing the game opens
+## (scenes/main_menu.tscn). It looks like a game's start screen, not
 ## a settings page: the chosen ride stands in 3D on a wet road with its
 ## headlights on (ExtremeStage), the sky follows the chosen level, and the
 ## few choices sit around it: rides on the left, place and records on the
 ## right, the level and one big START button at the bottom. Sound and
 ## effects sit behind the gear.
 ##
-## It is a different world from the children's screens on purpose (dark
-## ember colours instead of green wood), so nobody mistakes it for a
-## letters level, and it says who it is for. A grown-up can hide the whole
-## mode in the grown-ups' corner.
-
-signal closed
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const KenneySkin = preload("res://scripts/ui/kenney_skin.gd")
@@ -68,6 +62,8 @@ var _shown_ride: String = ""
 
 
 func _ready() -> void:
+	theme = preload("res://ui/theme/nature_theme.tres")
+	AudioManager.fade_in_music(2.0)
 	if not READY_RIDES.has(ExtremeMode.get_ride()):
 		ExtremeMode.set_ride(READY_RIDES[0])
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -186,16 +182,11 @@ func _build() -> void:
 	sub.size = Vector2(900, 38)
 	_root.add_child(sub)
 
-	# Gear and close, top right.
+	# Gear, top right.
 	var gear := KidUI.make_round_button("settings", 84, Color(0.3, 0.26, 0.32))
-	gear.position = Vector2(1384, 22)
+	gear.position = Vector2(1488, 22)
 	gear.pressed.connect(_open_settings)
 	_root.add_child(gear)
-	var close := KidUI.make_close_button(84)
-	close.position = Vector2(1488, 22)
-	close.pressed.connect(_close)
-	_root.add_child(close)
-
 	# Rides, a tall column on the left.
 	var y := 150.0
 	for ride in ExtremeMode.RIDES:
@@ -732,16 +723,8 @@ func _change_volume(step: float) -> void:
 func _start() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	SaveManager.save_now()
-	GameManager.current_mode = ExtremeMode.MODE
 	GameManager.current_visual_theme = "nature"
 	SceneManager.change_scene(GAME_SCENE)
-
-
-func _close() -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-	SaveManager.save_now()
-	closed.emit()
-	KidUI.close_screen(self, queue_free)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -752,4 +735,5 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif _garage_layer.visible:
 			_close_garage()
 		else:
-			_close()
+			SaveManager.save_now()
+			get_tree().quit()

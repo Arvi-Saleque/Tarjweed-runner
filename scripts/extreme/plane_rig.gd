@@ -307,7 +307,7 @@ func _process(delta: float) -> void:
 	if _player and _player.has_method("plane_target_y"):
 		alt_diff = float(_player.call("plane_target_y")) - _player.position.y
 	var storm := 0.0
-	if playing and ListenManager.run_weather == "rain":
+	if playing and GameManager.run_weather == "rain":
 		storm = 0.35
 	_shake = maxf(0.0, _shake - delta * 1.6)
 	var wob: float = storm + _shake

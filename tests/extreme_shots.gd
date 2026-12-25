@@ -69,8 +69,6 @@ func _move_to_root() -> void:
 		_bend.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "arcade":
 		_arcade.call_deferred()
-	elif OS.get_environment("EXTREME_SHOTS") == "home":
-		_home_shots.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "launcher":
 		_launcher_shots.call_deferred()
 	elif OS.get_environment("EXTREME_SHOTS") == "look":
@@ -109,8 +107,6 @@ func _shot(name: String) -> void:
 
 
 func _settings() -> void:
-	SaveManager.set_setting("weather_choice", "sun")
-	ExtremeMode.set_enabled(true)
 	ExtremeMode.set_ride("car")
 	ExtremeMode.set_place("car", "marine_drive")
 	ExtremeMode.set_sound(ExtremeMode.SOUND_CINEMATIC)
@@ -122,13 +118,16 @@ func _settings() -> void:
 
 func _home() -> Control:
 	var home := Control.new()
-	home.set_script(load("res://scripts/ui/home_hub.gd"))
+	home.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var launch := Control.new()
+	launch.name = "ExtremeLaunch"
+	launch.set_script(load("res://scripts/extreme/extreme_launch.gd"))
+	home.add_child(launch)
 	get_tree().root.add_child(home)
 	return home
 
 
 func _start_run() -> Node:
-	GameManager.current_mode = ExtremeMode.MODE
 	GameManager.current_visual_theme = "nature"
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 	await _seconds(1.5)
@@ -182,7 +181,6 @@ func _pictures() -> void:
 	var home := _home()
 	await _seconds(2.5)
 	await _shot("01_home_extreme_button")
-	home.call("_open_extreme")
 	await _seconds(1.2)
 	await _shot("02_extreme_launcher")
 	home.queue_free()
@@ -213,22 +211,6 @@ func _pictures() -> void:
 	get_tree().quit(0)
 
 
-## The home screen without the festival story, and the garage
-## (EXTREME_SHOTS=home).
-func _home_shots() -> void:
-	_settings()
-	var festival: GDScript = load("res://scripts/family/festival.gd")
-	festival.mark_story_seen(festival.get_today())
-	await _frames(5)
-	var home := _home()
-	await _seconds(2.5)
-	await _shot("40_home")
-	home.call("_open_garage")
-	await _seconds(2.0)
-	await _shot("41_garage")
-	get_tree().quit(0)
-
-
 ## The start screen with each ride and level, and its settings window
 ## (EXTREME_SHOTS=launcher).
 func _launcher_shots() -> void:
@@ -238,7 +220,6 @@ func _launcher_shots() -> void:
 	await _seconds(1.0)
 	ExtremeMode.set_ride("car")
 	ExtremeMode.set_difficulty("extreme")
-	home.call("_open_extreme")
 	await _seconds(2.0)
 	var launch: Node = home.get_node("ExtremeLaunch")
 	var list := [["car", "extreme"], ["car", "hard"], ["runner", "nightmare"], ["bike", "hard"], ["boat", "extreme"]]
@@ -260,7 +241,6 @@ func _rides() -> void:
 	var home := _home()
 	await _seconds(1.0)
 	ExtremeMode.set_ride("runner")
-	home.call("_open_extreme")
 	await _seconds(1.2)
 	await _shot("10_launcher_all_rides")
 	home.queue_free()
@@ -366,7 +346,6 @@ func _arcade() -> void:
 	if only.is_empty() or only.contains("launcher"):
 		var home := _home()
 		await _seconds(2.0)
-		home.call("_open_extreme")
 		await _seconds(1.2)
 		await _shot("a01_launcher_levels")
 		home.queue_free()
@@ -441,12 +420,9 @@ func kids_get(d: Dictionary, k: String) -> int:
 
 func _video() -> void:
 	_settings()
-	var festival: GDScript = load("res://scripts/family/festival.gd")
-	festival.mark_story_seen(festival.get_today())
 	await _frames(3)
 	var home := _home()
 	await _seconds(3.0)
-	home.call("_open_extreme")
 	await _seconds(3.0)
 	# A short look at the start screen: each ride and level.
 	var launch: Node = home.get_node_or_null("ExtremeLaunch")
@@ -639,7 +615,6 @@ func _phase2_shots() -> void:
 	var home := _home()
 	await _seconds(1.0)
 	ExtremeMode.set_difficulty("extreme")
-	home.call("_open_extreme")
 	await _seconds(2.0)
 	var launch: Node = home.get_node("ExtremeLaunch")
 	for entry: Array in [["runner", "mustard"], ["car", "padma_bridge"], ["bike", "kaptai"], ["boat", "st_martin"], ["plane", "sajek_sky"]]:
@@ -670,7 +645,6 @@ func _phase2b_shots() -> void:
 	var home := _home()
 	await _seconds(1.0)
 	ExtremeMode.set_difficulty("extreme")
-	home.call("_open_extreme")
 	await _seconds(2.0)
 	var launch: Node = home.get_node("ExtremeLaunch")
 	for entry: Array in [["runner", "madhabkunda"], ["bike", "nilgiri"]]:
@@ -685,12 +659,9 @@ func _phase2b_shots() -> void:
 ## and the bike's map cards, then a few seconds of each new map.
 func _phase2b_video() -> void:
 	_settings()
-	var festival: GDScript = load("res://scripts/family/festival.gd")
-	festival.mark_story_seen(festival.get_today())
 	await _frames(3)
 	var home := _home()
 	await _seconds(1.5)
-	home.call("_open_extreme")
 	await _seconds(2.0)
 	var launch: Node = home.get_node_or_null("ExtremeLaunch")
 	if launch:
@@ -719,12 +690,9 @@ func _phase2b_video() -> void:
 ## seconds of each new map.
 func _phase2_video() -> void:
 	_settings()
-	var festival: GDScript = load("res://scripts/family/festival.gd")
-	festival.mark_story_seen(festival.get_today())
 	await _frames(3)
 	var home := _home()
 	await _seconds(1.5)
-	home.call("_open_extreme")
 	await _seconds(2.0)
 	var launch: Node = home.get_node_or_null("ExtremeLaunch")
 	if launch:
@@ -776,7 +744,6 @@ func _phase3_shots() -> void:
 	var home := _home()
 	await _seconds(1.0)
 	ExtremeMode.set_difficulty("extreme")
-	home.call("_open_extreme")
 	await _seconds(2.0)
 	var launch: Node = home.get_node("ExtremeLaunch")
 	for entry: Array in [["car", "dhaka_city"], ["boat", "guava_canal"]]:
@@ -791,12 +758,9 @@ func _phase3_shots() -> void:
 ## the boat's map cards, then a few seconds of each new map.
 func _phase3_video() -> void:
 	_settings()
-	var festival: GDScript = load("res://scripts/family/festival.gd")
-	festival.mark_story_seen(festival.get_today())
 	await _frames(3)
 	var home := _home()
 	await _seconds(1.5)
-	home.call("_open_extreme")
 	await _seconds(2.0)
 	var launch: Node = home.get_node_or_null("ExtremeLaunch")
 	if launch:
@@ -828,7 +792,6 @@ func _phase4_shots() -> void:
 	var home := _home()
 	await _seconds(1.0)
 	ExtremeMode.set_difficulty("extreme")
-	home.call("_open_extreme")
 	await _seconds(2.0)
 	var launch: Node = home.get_node("ExtremeLaunch")
 	launch.call("_pick_ride", "plane")
@@ -890,12 +853,9 @@ func _theme_shots() -> void:
 ## stunt plane's roll and two festival themes.
 func _phase4_video() -> void:
 	_settings()
-	var festival: GDScript = load("res://scripts/family/festival.gd")
-	festival.mark_story_seen(festival.get_today())
 	await _frames(3)
 	var home := _home()
 	await _seconds(1.5)
-	home.call("_open_extreme")
 	await _seconds(2.0)
 	var launch: Node = home.get_node_or_null("ExtremeLaunch")
 	if launch:
@@ -936,13 +896,10 @@ func _phase4_video() -> void:
 ## start screen, then a run on each chosen ride (nobody riding on it).
 func _phase5_shots() -> void:
 	_settings()
-	var festival: GDScript = load("res://scripts/family/festival.gd")
-	festival.mark_story_seen(festival.get_today())
 	await _frames(5)
 	var home := _home()
 	await _seconds(1.0)
 	ExtremeMode.set_difficulty("extreme")
-	home.call("_open_extreme")
 	await _seconds(2.0)
 	var launch: Node = home.get_node("ExtremeLaunch")
 	var picks: Array = [] if OS.get_environment("EXTREME_P5_RUNS_ONLY") == "1" else [
@@ -988,12 +945,9 @@ func _phase5_shots() -> void:
 ## ride, to hear the new sounds.
 func _phase5_video() -> void:
 	_settings()
-	var festival: GDScript = load("res://scripts/family/festival.gd")
-	festival.mark_story_seen(festival.get_today())
 	await _frames(3)
 	var home := _home()
 	await _seconds(1.5)
-	home.call("_open_extreme")
 	await _seconds(1.5)
 	var launch: Node = home.get_node_or_null("ExtremeLaunch")
 	if launch:
@@ -1151,14 +1105,11 @@ func _print_heavy_meshes() -> void:
 ## graphics level, and runs with the speed numbers on.
 func _phase6_shots() -> void:
 	_settings()
-	var festival: GDScript = load("res://scripts/family/festival.gd")
-	festival.mark_story_seen(festival.get_today())
 	ExtremeMode.set_fps(true)
 	SaveManager.set_setting("graphics_quality", "high")
 	await _frames(5)
 	var home := _home()
 	await _seconds(1.0)
-	home.call("_open_extreme")
 	await _seconds(2.0)
 	var launch: Node = home.get_node("ExtremeLaunch")
 	launch.call("_open_settings")

@@ -235,11 +235,7 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 			_add_river_extension(chunk, root, float(river_z), profile, SundarbansScript.RIVER_EXTENT)
 		SundarbansScript.plan_chunk(plan, root, chunk_index, chunk_length, level, river_zs, float(profile["range"]))
 	elif place == ScenePlace.PLACE_GUAVA:
-		var gate_zs: Array = []
-		for child in chunk.get_children():
-			if child is Node3D and child.is_in_group("listen_gate_rows"):
-				gate_zs.append((child as Node3D).position.z)
-		WaterPlaces.plan_guava(plan, root, chunk_index, chunk_length, level, gate_zs)
+		WaterPlaces.plan_guava(plan, root, chunk_index, chunk_length, level, [])
 	elif place == ScenePlace.PLACE_HAOR:
 		WaterPlaces.plan_haor(plan, root, chunk_index, chunk_length, level)
 		BenchmarkScenery.plan_haor(plan, root, chunk_index, chunk_length, level)

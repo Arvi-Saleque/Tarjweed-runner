@@ -27,9 +27,6 @@ const TEA_DARK := Color("1F7550")
 const FOREST := Color("2F5D2A")
 const PINK := Color("D9577A")
 const INK := Color("1E5128")
-const BugArt = preload("res://scripts/ui/bug_art.gd")
-const StoryArt = preload("res://scripts/story/story_art.gd")
-const ActivityArtScript = preload("res://scripts/learning/activities/activity_art.gd")
 
 
 func _ready() -> void:
@@ -57,50 +54,22 @@ func _draw() -> void:
 			_fair(c, r)
 		"beach":
 			_beach(c, r)
-		"firefly":
-			_firefly(c, r)
 		"boat_race":
 			_boat_race(c, r)
-		"trace":
-			_trace(c, r)
 		"flower":
 			_flower(c, r)
-		"nest":
-			_nest(c, r)
-		"my_village":
-			_my_village(c, r)
-		"butterfly":
-			_butterfly_icon(c, r)
-		"bag":
-			_bag(c, r)
-		"playhouse":
-			_playhouse(c, r)
-		"grownups":
-			_grownups(c, r)
 		"sound_on", "sound_off":
 			_speaker(c, r, kind == "sound_on")
 		"lock":
 			_lock(c, r, false)
 		"unlock":
 			_lock(c, r, true)
-		"story":
-			_story(c, r)
-		"album":
-			_album(c, r)
-		"certificate":
-			_certificate(c, r)
 		"settings":
 			_settings(c, r)
-		"report":
-			_report(c, r)
 		"clock":
 			_clock(c, r)
-		"family":
-			_family(c, r)
 		"exit":
 			_exit(c, r)
-		"hero":
-			_hero(c, r)
 		"play":
 			_play_glyph(c, r)
 		"replay":
@@ -111,16 +80,6 @@ func _draw() -> void:
 			_map_scroll(c, r)
 		"flame":
 			_flame(c, r)
-		"treasure":
-			ActivityArtScript.chest(self, _p(c, r, 0, 0.55), r / 125.0, 0.0, 0.0, Color("E2373E"))
-		"world":
-			# A rolled-up storybook world: green hills, a path and a flag.
-			draw_circle(_p(c, r, 0, 0.35), r * 0.62, GRASS)
-			draw_circle(_p(c, r, -0.35, 0.45), r * 0.4, GRASS_DARK)
-			draw_line(_p(c, r, -0.5, 0.65), _p(c, r, 0.3, 0.05), MUD, r * 0.12)
-			draw_line(_p(c, r, 0.3, 0.05), _p(c, r, 0.3, -0.6), WOOD, r * 0.07)
-			_poly(c, r, [Vector2(0.3, -0.6), Vector2(0.75, -0.45), Vector2(0.3, -0.3)], Color("E2373E"))
-			StoryArt.letter_glyph(self, "ب", _p(c, r, -0.25, -0.2), r * 0.7, INK)
 	if locked and draw_badge:
 		draw_circle(c, r - 3.0, Color(0.55, 0.55, 0.5, 0.55))
 
@@ -221,14 +180,6 @@ func _beach(c: Vector2, r: float) -> void:
 	_poly(c, r, [Vector2(-0.6, 0.08), Vector2(-0.05, 0.08), Vector2(-0.15, 0.2), Vector2(-0.5, 0.2)], Color("C0643F"))
 
 
-func _firefly(c: Vector2, r: float) -> void:
-	if draw_badge:
-		draw_circle(c, r - 3.0, Color("1B2A4A"))
-	_ground(c, r, Color("24452A"))
-	for q: Vector3 in [Vector3(-0.45, -0.3, 0.55), Vector3(0.35, -0.42, 0.45), Vector3(0.1, 0.15, 0.8)]:
-		BugArt.firefly(self, _p(c, r, q.x, q.y), r * q.z, 0.0, q.x * 5.0)
-
-
 func _boat_race(c: Vector2, r: float) -> void:
 	_poly(c, r, [Vector2(-0.95, -0.1), Vector2(0.95, -0.1), Vector2(0.8, 0.6), Vector2(0.4, 0.86), Vector2(-0.4, 0.86), Vector2(-0.8, 0.6)], WATER)
 	for row in 2:
@@ -237,26 +188,6 @@ func _boat_race(c: Vector2, r: float) -> void:
 		_poly(c, r, [Vector2(x0, y), Vector2(x0 + 1.3, y), Vector2(x0 + 1.15, y + 0.14), Vector2(x0 + 0.12, y + 0.14)], Color("C0643F") if row == 0 else WOOD)
 		for k in 4:
 			draw_circle(_p(c, r, x0 + 0.25 + 0.25 * float(k), y - 0.06), r * 0.06, Color("F6E7C8"))
-
-
-func _trace(c: Vector2, r: float) -> void:
-	if draw_badge:
-		draw_circle(c, r - 3.0, CREAM)
-	# Lined copybook page.
-	_poly(c, r, [Vector2(-0.6, -0.65), Vector2(0.6, -0.65), Vector2(0.6, 0.7), Vector2(-0.6, 0.7)], Color.WHITE)
-	for i in 4:
-		var y: float = -0.4 + 0.3 * float(i)
-		draw_line(_p(c, r, -0.55, y), _p(c, r, 0.55, y), Color("BFD4EE"), maxf(1.0, r * 0.02))
-	# A dotted ب-like curve with its dot, and a pencil.
-	var points: Array[Vector2] = []
-	for k in 9:
-		var t: float = float(k) / 8.0
-		points.append(_p(c, r, 0.4 - 0.8 * t, 0.05 + 0.25 * sin(t * PI)))
-	for i in points.size():
-		draw_circle(points[i], r * 0.045, Color("1E5128"))
-	draw_circle(_p(c, r, 0.0, 0.5), r * 0.07, Color("1E5128"))
-	draw_line(_p(c, r, 0.35, -0.55), _p(c, r, 0.75, -0.15), Color("F2C94C"), maxf(3.0, r * 0.12))
-	draw_line(_p(c, r, 0.35, -0.55), _p(c, r, 0.28, -0.62), Color("8A5A35"), maxf(3.0, r * 0.12))
 
 
 func _flower(c: Vector2, r: float) -> void:
@@ -286,115 +217,9 @@ func _flower(c: Vector2, r: float) -> void:
 	draw_circle(head, r * 0.15, Color("FFD166"))
 
 
-func _nest(c: Vector2, r: float) -> void:
-	# A branch with leaves, the nest on it and the doel beside it.
-	draw_line(_p(c, r, -0.95, 0.42), _p(c, r, 0.95, 0.3), WOOD, maxf(3.0, r * 0.12))
-	for x in [-0.7, -0.2, 0.55]:
-		_poly(c, r, [Vector2(x, 0.36), Vector2(x + 0.12, 0.52), Vector2(x + 0.26, 0.36), Vector2(x + 0.12, 0.28)], GRASS_DARK)
-	var bowl: Array = []
-	for i in 9:
-		var a := PI * float(i) / 8.0
-		bowl.append(Vector2(-0.18 + cos(a) * 0.48, 0.2 + sin(a) * 0.22))
-	_poly(c, r, bowl, Color("8A5E36"))
-	draw_line(_p(c, r, -0.62, 0.22), _p(c, r, 0.28, 0.22), Color("C79A5E"), maxf(2.0, r * 0.06))
-	draw_line(_p(c, r, -0.56, 0.32), _p(c, r, 0.2, 0.3), Color("6E4A2A"), maxf(1.5, r * 0.04))
-	# Doel: black body, white belly bar, tail up.
-	_poly(c, r, [Vector2(0.38, -0.02), Vector2(0.24, -0.42), Vector2(0.32, -0.44), Vector2(0.46, -0.08)], Color("1D2230"))
-	draw_circle(_p(c, r, 0.52, 0.0), r * 0.17, Color("1D2230"))
-	draw_circle(_p(c, r, 0.68, -0.16), r * 0.1, Color("1D2230"))
-	draw_line(_p(c, r, 0.44, 0.06), _p(c, r, 0.62, 0.06), Color("F7F7F2"), maxf(2.0, r * 0.06))
-	draw_circle(_p(c, r, 0.7, -0.18), maxf(1.0, r * 0.025), Color("F7F7F2"))
-	_poly(c, r, [Vector2(0.77, -0.18), Vector2(0.88, -0.15), Vector2(0.77, -0.12)], Color("2B2B2B"))
-
-
-func _my_village(c: Vector2, r: float) -> void:
-	_ground(c, r, GRASS)
-	for hut in [[-0.42, 0.0, 0.7], [0.3, 0.1, 0.85]]:
-		var x: float = hut[0]
-		var y: float = hut[1]
-		var k: float = hut[2]
-		_poly(c, r, [Vector2(x - 0.3 * k, y), Vector2(x + 0.3 * k, y), Vector2(x + 0.3 * k, y + 0.36 * k), Vector2(x - 0.3 * k, y + 0.36 * k)], MUD)
-		_poly(c, r, [Vector2(x - 0.42 * k, y + 0.03), Vector2(x, y - 0.42 * k), Vector2(x + 0.42 * k, y + 0.03)], THATCH)
-		_poly(c, r, [Vector2(x - 0.07 * k, y + 0.14 * k), Vector2(x + 0.07 * k, y + 0.14 * k), Vector2(x + 0.07 * k, y + 0.36 * k), Vector2(x - 0.07 * k, y + 0.36 * k)], WOOD)
-	for i in 6:
-		var fx := -0.75 + 0.3 * float(i)
-		draw_line(_p(c, r, fx, 0.72), _p(c, r, fx, 0.5), Color("C9A867"), maxf(2.0, r * 0.05))
-	draw_line(_p(c, r, -0.8, 0.6), _p(c, r, 0.8, 0.6), Color("A9834C"), maxf(1.5, r * 0.04))
-	draw_circle(_p(c, r, -0.05, 0.55), r * 0.07, PINK)
-	draw_circle(_p(c, r, 0.72, 0.42), r * 0.06, Color("F2C94C"))
-
-
 # =============================================================================
 # Menu pictures (home screen, my bag, grown-ups' corner)
 # =============================================================================
-
-func _butterfly_icon(c: Vector2, r: float) -> void:
-	_ground(c, r, GRASS)
-	for x in [-0.55, 0.0, 0.55]:
-		draw_circle(_p(c, r, x, 0.45), r * 0.12, PINK if x != 0.0 else Color("FFD166"))
-	BugArt.butterfly(self, _p(c, r, 0.0, -0.12), r * 1.15, 0.0, 0.0, Color("F28DB2"), Color("FFD166"))
-
-
-## A jute bag (ঝোলা) with a letter tile and a picture peeking out.
-func _bag(c: Vector2, r: float) -> void:
-	if draw_badge:
-		draw_circle(c, r - 3.0, Color("FFE9C2"))
-	# Handle.
-	var handle := PackedVector2Array()
-	for i in 13:
-		var a: float = PI + PI * float(i) / 12.0
-		handle.append(_p(c, r, cos(a) * 0.36, -0.2 + sin(a) * 0.5))
-	draw_polyline(handle, Color("8A5A35"), maxf(3.0, r * 0.09), true)
-	# Things peeking out: a flower, a letter tile.
-	_poly(c, r, [Vector2(-0.38, -0.45), Vector2(-0.02, -0.45), Vector2(-0.02, -0.05), Vector2(-0.38, -0.05)], Color.WHITE)
-	StoryArt.letter_glyph(self, "ب", _p(c, r, -0.2, -0.27), r * 0.36, INK)
-	draw_line(_p(c, r, 0.25, -0.05), _p(c, r, 0.25, -0.5), GRASS_DARK, maxf(2.0, r * 0.05))
-	for k in 5:
-		var a: float = TAU * float(k) / 5.0
-		draw_circle(_p(c, r, 0.25, -0.55) + Vector2(cos(a), sin(a)) * r * 0.1, r * 0.08, PINK)
-	draw_circle(_p(c, r, 0.25, -0.55), r * 0.06, Color("FFD166"))
-	# The bag body.
-	_poly(c, r, [Vector2(-0.6, -0.12), Vector2(0.6, -0.12), Vector2(0.52, 0.72), Vector2(-0.52, 0.72)], Color("C9A060"))
-	for i in 5:
-		var y: float = -0.02 + 0.15 * float(i)
-		draw_line(_p(c, r, -0.57, y), _p(c, r, 0.57, y), Color("B08A4E"), maxf(1.0, r * 0.025))
-	_poly(c, r, [Vector2(-0.6, -0.12), Vector2(0.6, -0.12), Vector2(0.58, 0.02), Vector2(-0.58, 0.02)], Color("D9577A"))
-	draw_circle(_p(c, r, 0.0, 0.36), r * 0.12, Color("FFD166"))
-
-
-## খেলাঘর: a ball, a top and a little toy boat.
-func _playhouse(c: Vector2, r: float) -> void:
-	_ground(c, r, GRASS)
-	# Ball.
-	draw_circle(_p(c, r, -0.38, 0.1), r * 0.3, Color("E5534B"))
-	draw_arc(_p(c, r, -0.38, 0.1), r * 0.3, -0.6, 1.4, 16, Color.WHITE, maxf(2.0, r * 0.06))
-	draw_line(_p(c, r, -0.68, 0.1), _p(c, r, -0.08, 0.1), Color("FFD166"), maxf(2.0, r * 0.06))
-	# Spinning top (লাটিম).
-	_poly(c, r, [Vector2(0.15, -0.35), Vector2(0.65, -0.35), Vector2(0.4, 0.3)], Color("2F80ED"))
-	_poly(c, r, [Vector2(0.15, -0.35), Vector2(0.65, -0.35), Vector2(0.56, -0.2), Vector2(0.24, -0.2)], Color("FFD166"))
-	draw_line(_p(c, r, 0.4, -0.35), _p(c, r, 0.4, -0.55), WOOD, maxf(2.0, r * 0.07))
-	# Paper boat.
-	_poly(c, r, [Vector2(-0.1, 0.48), Vector2(0.62, 0.48), Vector2(0.5, 0.66), Vector2(0.02, 0.66)], Color.WHITE)
-	_poly(c, r, [Vector2(0.14, 0.48), Vector2(0.28, 0.25), Vector2(0.42, 0.48)], Color("F6E7C8"))
-
-
-## বড়দের কোণা: a grown-up's cup of tea and an open notebook.
-func _grownups(c: Vector2, r: float) -> void:
-	if draw_badge:
-		draw_circle(c, r - 3.0, Color("DCEBFA"))
-	# Notebook.
-	_poly(c, r, [Vector2(-0.7, -0.4), Vector2(0.05, -0.32), Vector2(0.05, 0.5), Vector2(-0.7, 0.42)], Color.WHITE)
-	for i in 4:
-		var y: float = -0.18 + 0.16 * float(i)
-		draw_line(_p(c, r, -0.6, y), _p(c, r, -0.05, y + 0.05), Color("7FA7D6"), maxf(1.0, r * 0.03))
-	draw_line(_p(c, r, -0.7, -0.4), _p(c, r, -0.7, 0.42), Color("3F7FA8"), maxf(2.0, r * 0.06))
-	# Cup of tea.
-	_poly(c, r, [Vector2(0.18, 0.0), Vector2(0.68, 0.0), Vector2(0.6, 0.52), Vector2(0.26, 0.52)], Color("3F7FA8"))
-	draw_arc(_p(c, r, 0.7, 0.22), r * 0.14, -1.4, 1.4, 12, Color("3F7FA8"), maxf(2.0, r * 0.07))
-	_poly(c, r, [Vector2(0.2, 0.02), Vector2(0.66, 0.02), Vector2(0.65, 0.1), Vector2(0.21, 0.1)], Color("B5793D"))
-	for x in [0.32, 0.48]:
-		draw_arc(_p(c, r, x, -0.2), r * 0.08, PI * 0.5, PI * 1.5, 8, Color(1, 1, 1, 0.9), maxf(1.5, r * 0.04))
-
 
 func _speaker(c: Vector2, r: float, on: bool) -> void:
 	if draw_badge:
@@ -419,40 +244,6 @@ func _lock(c: Vector2, r: float, open: bool) -> void:
 	_poly(c, r, [Vector2(-0.04, 0.28), Vector2(0.04, 0.28), Vector2(0.06, 0.45), Vector2(-0.06, 0.45)], Color("5A3A20"))
 
 
-## An open storybook with a little hut picture.
-func _story(c: Vector2, r: float) -> void:
-	for side: float in [-1.0, 1.0]:
-		_poly(c, r, [Vector2(0.0, -0.4), Vector2(0.72 * side, -0.5), Vector2(0.72 * side, 0.45), Vector2(0.0, 0.55)], Color.WHITE)
-	draw_line(_p(c, r, 0.0, -0.4), _p(c, r, 0.0, 0.55), EDGE, maxf(2.0, r * 0.05))
-	_poly(c, r, [Vector2(-0.62, 0.1), Vector2(-0.12, 0.1), Vector2(-0.12, 0.38), Vector2(-0.62, 0.38)], GRASS)
-	_poly(c, r, [Vector2(-0.52, 0.1), Vector2(-0.37, -0.18), Vector2(-0.22, 0.1)], THATCH)
-	for i in 4:
-		var y: float = -0.25 + 0.17 * float(i)
-		draw_line(_p(c, r, 0.12, y), _p(c, r, 0.6, y - 0.03), Color("A9A28E"), maxf(1.0, r * 0.03))
-
-
-## A photo with a corner fold: the letter picture album.
-func _album(c: Vector2, r: float) -> void:
-	_poly(c, r, [Vector2(-0.62, -0.5), Vector2(0.5, -0.62), Vector2(0.62, 0.48), Vector2(-0.5, 0.6)], Color("F6E7C8"))
-	_poly(c, r, [Vector2(-0.48, -0.36), Vector2(0.4, -0.46), Vector2(0.49, 0.25), Vector2(-0.39, 0.34)], SKY)
-	_poly(c, r, [Vector2(-0.39, 0.34), Vector2(-0.2, 0.0), Vector2(0.05, 0.3)], GRASS_DARK)
-	_poly(c, r, [Vector2(-0.05, 0.3), Vector2(0.2, -0.05), Vector2(0.49, 0.25)], GRASS)
-	draw_circle(_p(c, r, 0.25, -0.25), r * 0.1, Color("FFD166"))
-	StoryArt.letter_glyph(self, "ا", _p(c, r, 0.0, 0.47), r * 0.2, INK)
-
-
-## A rolled certificate with a red ribbon seal.
-func _certificate(c: Vector2, r: float) -> void:
-	_poly(c, r, [Vector2(-0.65, -0.45), Vector2(0.65, -0.45), Vector2(0.65, 0.35), Vector2(-0.65, 0.35)], Color("FFF6D8"))
-	draw_rect(Rect2(_p(c, r, -0.58, -0.38), Vector2(r * 1.16, r * 0.66)), Color("E3A41E"), false, maxf(2.0, r * 0.05))
-	for i in 3:
-		var y: float = -0.22 + 0.15 * float(i)
-		draw_line(_p(c, r, -0.45, y), _p(c, r, 0.3 - 0.15 * float(i), y), Color("A9A28E"), maxf(1.0, r * 0.03))
-	_poly(c, r, [Vector2(0.3, 0.2), Vector2(0.42, 0.7), Vector2(0.5, 0.55), Vector2(0.58, 0.7), Vector2(0.62, 0.2)], Color("D9534F"))
-	draw_circle(_p(c, r, 0.46, 0.18), r * 0.17, Color("D9534F"))
-	draw_circle(_p(c, r, 0.46, 0.18), r * 0.09, Color("FFD166"))
-
-
 ## Three sliders: sound and picture settings.
 func _settings(c: Vector2, r: float) -> void:
 	if draw_badge:
@@ -462,18 +253,6 @@ func _settings(c: Vector2, r: float) -> void:
 		draw_line(_p(c, r, -0.6, y), _p(c, r, 0.6, y), Color("A9A28E"), maxf(3.0, r * 0.08))
 		var knob: float = [-0.25, 0.35, -0.05][i]
 		draw_circle(_p(c, r, knob, y), r * 0.14, [Color("2F80ED"), Color("F2994A"), Color("6FB24A")][i])
-
-
-## Bar chart going up: the learning report.
-func _report(c: Vector2, r: float) -> void:
-	if draw_badge:
-		draw_circle(c, r - 3.0, Color.WHITE)
-	var heights: Array[float] = [0.3, 0.55, 0.8]
-	var colors: Array[Color] = [Color("D9534F"), Color("E3A41E"), Color("3CA55C")]
-	for i in 3:
-		var x: float = -0.5 + 0.38 * float(i)
-		_poly(c, r, [Vector2(x, 0.55 - heights[i]), Vector2(x + 0.26, 0.55 - heights[i]), Vector2(x + 0.26, 0.55), Vector2(x, 0.55)], colors[i])
-	draw_line(_p(c, r, -0.6, 0.57), _p(c, r, 0.62, 0.57), INK, maxf(2.0, r * 0.05))
 
 
 func _clock(c: Vector2, r: float) -> void:
@@ -487,32 +266,12 @@ func _clock(c: Vector2, r: float) -> void:
 	draw_circle(c, r * 0.06, Color("E5534B"))
 
 
-## A grown-up and a child holding hands.
-func _family(c: Vector2, r: float) -> void:
-	_ground(c, r, GRASS)
-	# Grown-up.
-	draw_circle(_p(c, r, -0.28, -0.42), r * 0.16, Color("C68B59"))
-	_poly(c, r, [Vector2(-0.5, -0.22), Vector2(-0.06, -0.22), Vector2(0.0, 0.5), Vector2(-0.56, 0.5)], Color("3F7FA8"))
-	# Child.
-	draw_circle(_p(c, r, 0.36, -0.08), r * 0.13, Color("C68B59"))
-	_poly(c, r, [Vector2(0.2, 0.08), Vector2(0.52, 0.08), Vector2(0.56, 0.55), Vector2(0.16, 0.55)], Color("E5534B"))
-	draw_line(_p(c, r, -0.03, 0.1), _p(c, r, 0.2, 0.18), Color("C68B59"), maxf(2.0, r * 0.07))
-
-
 ## A door with an arrow going out.
 func _exit(c: Vector2, r: float) -> void:
 	_poly(c, r, [Vector2(-0.5, -0.6), Vector2(0.1, -0.6), Vector2(0.1, 0.6), Vector2(-0.5, 0.6)], WOOD)
 	draw_circle(_p(c, r, 0.0, 0.05), r * 0.05, Color("FFD166"))
 	draw_line(_p(c, r, 0.0, 0.0), _p(c, r, 0.62, 0.0), Color("E5534B"), maxf(3.0, r * 0.1))
 	_poly(c, r, [Vector2(0.48, -0.16), Vector2(0.72, 0.0), Vector2(0.48, 0.16)], Color("E5534B"))
-
-
-## The child's own hero, waist up.
-func _hero(c: Vector2, r: float) -> void:
-	if draw_badge:
-		draw_circle(c, r - 3.0, Color("FFE9C2"))
-	_ground(c, r, GRASS)
-	StoryArt.hero(self, _p(c, r, 0.0, 0.82), r * 0.0075, 0.0, false)
 
 
 ## White button glyphs (drawn with a soft shadow, for coloured buttons).

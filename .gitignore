@@ -91,3 +91,6 @@ art_source/*
 assets/premium/sky/hdri_local/*
 !assets/premium/sky/hdri_local/README.txt
 voice_samples/
+
+# Android build template (Project > Install Android Build Template)
+android/

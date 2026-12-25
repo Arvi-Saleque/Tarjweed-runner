@@ -619,61 +619,6 @@ func _load_audio_resources() -> void:
 	ambience_pond = _make_looping_stream(_try_load(AMBIENCE_POND_PATH))
 	music_menu = ambience_birds
 	music_gameplay = ambience_pond
-	_load_cyber_audio_resources()
-
-
-func _load_cyber_audio_resources() -> void:
-	cyber_sfx_jump = _try_load("res://assets/Audio/cyberprank/gameplay/laserSmall_001.ogg")
-	cyber_sfx_slide = _try_load("res://assets/Audio/cyberprank/gameplay/laserSmall_001.ogg")
-	cyber_sfx_lane_swoosh = _try_load("res://assets/Audio/cyberprank/ui/tick_002.ogg")
-	cyber_sfx_landing = _try_load("res://assets/Audio/cyberprank/gameplay/impactMetal_002.ogg")
-	cyber_sfx_collision = _try_load("res://assets/Audio/cyberprank/gameplay/impactMetal_004.ogg")
-	cyber_sfx_fail = _try_load("res://assets/Audio/cyberprank/gameplay/lowFrequency_explosion_000.ogg")
-	cyber_sfx_coin_collect = _try_load("res://assets/Audio/cyberprank/ui/tick_002.ogg")
-	cyber_sfx_coin_collect_alt = _try_load("res://assets/Audio/cyberprank/ui/select_006.ogg")
-	cyber_sfx_bridge = _try_load("res://assets/Audio/cyberprank/gameplay/forceField_001.ogg")
-	cyber_sfx_blast_fire = _try_load("res://assets/Audio/cyberprank/gameplay/laserLarge_001.ogg")
-	cyber_sfx_blast_impact = _try_load("res://assets/Audio/cyberprank/gameplay/explosionCrunch_003.ogg")
-	cyber_ambient_loop = _make_looping_stream(_try_load("res://assets/Audio/cyberprank/gameplay/spaceEngineLow_001.ogg"))
-
-	for path in [
-		"res://assets/Audio/cyberprank/gameplay/impactMetal_000.ogg",
-		"res://assets/Audio/cyberprank/gameplay/impactMetal_001.ogg",
-		"res://assets/Audio/cyberprank/gameplay/impactMetal_002.ogg",
-		"res://assets/Audio/cyberprank/gameplay/impactMetal_003.ogg",
-		"res://assets/Audio/cyberprank/gameplay/impactMetal_004.ogg",
-	]:
-		var impact_stream: AudioStream = _try_load(path)
-		if impact_stream:
-			cyber_sfx_impacts.append(impact_stream)
-
-	for path in [
-		"res://assets/Audio/Gameplay/impact_sounds/footstep_concrete_000.ogg",
-		"res://assets/Audio/Gameplay/impact_sounds/footstep_concrete_001.ogg",
-		"res://assets/Audio/Gameplay/impact_sounds/footstep_concrete_002.ogg",
-		"res://assets/Audio/Gameplay/impact_sounds/footstep_concrete_003.ogg",
-		"res://assets/Audio/Gameplay/impact_sounds/footstep_concrete_004.ogg",
-	]:
-		var concrete_stream: AudioStream = _try_load(path)
-		if concrete_stream:
-			cyber_sfx_footsteps.append(concrete_stream)
-
-	for path in [
-		"res://assets/Audio/Gameplay/impact_sounds/impactMetal_light_000.ogg",
-		"res://assets/Audio/Gameplay/impact_sounds/impactMetal_light_001.ogg",
-		"res://assets/Audio/Gameplay/impact_sounds/impactMetal_light_002.ogg",
-		"res://assets/Audio/Gameplay/impact_sounds/impactMetal_light_003.ogg",
-		"res://assets/Audio/Gameplay/impact_sounds/impactMetal_light_004.ogg",
-	]:
-		var metal_stream: AudioStream = _try_load(path)
-		if metal_stream:
-			cyber_sfx_footsteps.append(metal_stream)
-
-	cyber_ui_click = _try_load("res://assets/Audio/cyberprank/ui/click_004.ogg")
-	cyber_ui_hover = _try_load("res://assets/Audio/cyberprank/ui/switch_004.ogg")
-	cyber_ui_switch = _try_load("res://assets/Audio/cyberprank/ui/select_005.ogg")
-	cyber_ui_release = _try_load("res://assets/Audio/cyberprank/ui/back_002.ogg")
-	cyber_ui_notice = _try_load("res://assets/Audio/cyberprank/ui/glitch_003.ogg")
 
 
 func _apply_saved_settings() -> void:
@@ -811,14 +756,10 @@ func _connect_game_signals() -> void:
 
 func _on_game_started() -> void:
 	_speed_milestone_last = 0
-	if GameManager.is_extreme_mode():
-		# Extreme has its own sound (ExtremeAudio: the ride, the place, the
-		# weather), so the letters game's birds / pond track and wind stay off.
-		_in_gameplay_music = true
-		fade_out_music(0.6)
-		return
-	start_gameplay_music()
-	start_wind_ambient()
+	# A run has its own sound (ExtremeAudio: the ride, the place, the
+	# weather), so the menu's birds and the wind stay off.
+	_in_gameplay_music = true
+	fade_out_music(0.6)
 
 
 func _on_game_over() -> void:
