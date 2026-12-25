@@ -337,21 +337,37 @@ func _check_journey_screen() -> void:
 	_check("journey: World 1 shows open for children", first_status != null and first_status.text.contains("খোলা"), first_status.text if first_status else "")
 	var last_status := (rows[rows.size() - 1] as Node).find_child("Status", true, false) as Label if not rows.is_empty() else null
 	_check("journey: a World not made yet says so", last_status != null and last_status.text.contains("তৈরি হচ্ছে"))
-	var text_all := ""
-	for label in screen.find_children("*", "Label", true, false):
-		text_all += (label as Label).text + "\n"
-	for want in ["একটা অভিযান কীভাবে চলে", "শেখার নিয়ম", "আপনি কীভাবে সাহায্য করবেন", "কায়দা: সবক ১", "আমার কায়দা"]:
+	await _shot("journey_path")
+	(rows[0] as Button).pressed.emit()
+	await _seconds(0.4)
+	var world_popup := screen.get_node_or_null("WorldPopup")
+	_check("journey: a World tells its lesson", world_popup != null)
+	var text_all := _text_of(world_popup) if world_popup else ""
+	if world_popup:
+		await _shot("journey_world")
+		world_popup.free()
+	for tab in ["steps", "tips"]:
+		(screen.find_child("Tab_" + tab, true, false) as Button).pressed.emit()
+		await _seconds(0.3)
+		text_all += _text_of(screen)
+		await _shot("journey_" + tab)
+	for i in 6:
+		screen.set("_open_tip", i)
+		screen.call("show_tab", "tips")
+		await _seconds(0.1)
+		text_all += _text_of(screen)
+	for want in ["১. পরিচয়", "৬. উৎসব", "শেখার নিয়ম", "বড়দের করণীয়", "ভুল করলে কীভাবে সাহায্য করবেন", "সবক ১", "আমার কায়দা", "১, ৩, ৭, ১৪ আর ৩০ দিন"]:
 		_check("journey: has \"%s\"" % want, text_all.contains(want))
-	await _shot("journey_top")
-	var scroll := screen.find_child("Scroll", true, false) as ScrollContainer
-	for k in [1, 2, 3, 4]:
-		if scroll:
-			scroll.scroll_vertical = int(620 * k)
-		await _seconds(0.25)
-		await _shot("journey_%d" % k)
 	Tutorial.mark("home")
 	var again := screen.find_child("ShowToursAgain", true, false) as Button
 	again.pressed.emit()
 	_check("journey: the button shows Doel's tours again", Tutorial.seen_count() == 0)
 	corner.queue_free()
 	await _seconds(0.3)
+
+
+func _text_of(node: Node) -> String:
+	var out := ""
+	for label in node.find_children("*", "Label", true, false):
+		out += (label as Label).text + "\n"
+	return out

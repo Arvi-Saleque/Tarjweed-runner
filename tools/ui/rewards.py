@@ -400,7 +400,12 @@ def bag_jhuli():
     ball((.30, -.61, .05), (.10, .06, .10), paint("mid", (1, .80, .20)), 18)
 
 
-BAG = {"bag_album": bag_album, "bag_garden": bag_garden, "bag_nest": bag_nest, "bag_village": bag_village, "bag_book": bag_book, "bag_certificate": bag_certificate, "bag_jhuli": bag_jhuli}
+def bag_diploma():
+    """The certificate with its bird, for পরিবারের সাথে."""
+    bag_certificate(); w = paint("table", (.62, .36, .18), .6); plate([(-1.55, -1.75), (1.55, -1.75), (1.55, -1.22), (-1.55, -1.22)], 1.7, w, T(0, .1, 0), .04); bird(T(.72, -.66, -1.20, 0, 0, .35, 3.4))
+
+
+BAG = {"bag_diploma": bag_diploma, "bag_album": bag_album, "bag_garden": bag_garden, "bag_nest": bag_nest, "bag_village": bag_village, "bag_book": bag_book, "bag_certificate": bag_certificate, "bag_jhuli": bag_jhuli}
 NAMES.update(BAG)
 
 
@@ -426,7 +431,7 @@ def shoot(name, tilt):
         e = o.evaluated_get(dg); d = e.to_mesh(); w = o.matrix_world
         for v in d.vertices: q = w @ v.co; xs.append(q.x); ys.append(q.dot(up))
         e.to_mesh_clear()
-    c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.type = 'ORTHO'; big = max(max(xs) - min(xs), max(ys) - min(ys)); wide = (512, 400) if name in BAG and name != "bag_jhuli" else (384, 384); big = big if wide[0] == wide[1] else max(max(xs) - min(xs), (max(ys) - min(ys)) * wide[0] / wide[1]); c.data.ortho_scale = big * (1.10 if wide[0] == wide[1] else 1.04); mid = V(((max(xs) + min(xs)) / 2, 0, 0)) + up * (max(ys) + min(ys)) / 2; c.location = mid - fwd * 40; c.data.clip_end = 100; c.rotation_euler = (math.pi / 2 - tilt, 0, 0)
+    c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.type = 'ORTHO'; big = max(max(xs) - min(xs), max(ys) - min(ys)); wide = (400, 520) if name == "bag_diploma" else (512, 400) if name in BAG and name != "bag_jhuli" else (384, 384); big = big if wide[0] == wide[1] else max(max(xs) - min(xs), (max(ys) - min(ys)) * wide[0] / wide[1]); c.data.ortho_scale = big * (1.10 if wide[0] == wide[1] else 1.04); mid = V(((max(xs) + min(xs)) / 2, 0, 0)) + up * (max(ys) + min(ys)) / 2; c.location = mid - fwd * 40; c.data.clip_end = 100; c.rotation_euler = (math.pi / 2 - tilt, 0, 0)
     for e, r, col in ((3.4, (.75, -.40, -.35), (1, .97, .90)), (1.1, (1.0, .75, .5), (.75, .87, 1)), (1.6, (-1.0, .2, 0), (1, 1, 1))): l = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); l.data.energy = e; l.data.color = col; l.data.angle = .3; l.rotation_euler = r; sc.collection.objects.link(l)
     wo = bpy.data.worlds.new('w'); sc.world = wo; wo.use_nodes = True; bg = wo.node_tree.nodes['Background']; bg.inputs[0].default_value = (.80, .88, 1, 1); bg.inputs[1].default_value = .62
     sc.render.engine = 'BLENDER_EEVEE'; sc.view_settings.view_transform = 'Standard'; sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'; sc.render.resolution_x, sc.render.resolution_y = wide; sc.eevee.taa_render_samples = 32; sc.render.filepath = os.path.join(OUT, "R_%s.png" % name); bpy.ops.render.render(write_still=True)
