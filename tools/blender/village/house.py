@@ -5,7 +5,7 @@ from kit import *
 from places import TEAK, TEAK_D, TEAK_L, GOLD_L
 from garage import planks, beam, basket, RED_, STEEL, IRON
 
-ALL = ["house_room"]
+ALL = ["house_room", "play_table", "magnifier", "letter_easel"]
 WALL = (1.0, .88, .70); INDIGO = (.18, .36, .50); ROSE = (.74, .30, .33); SAND = (.95, .82, .60); MOSS = (.30, .52, .40)
 
 
@@ -79,4 +79,35 @@ def house_room():
     m.slope((X1, Y1 + .2, H + .42), (X0, Y1 + .2, H + .42), (X0, Y0, H + 2.4), (X1, Y0, H + 2.4), "wood", TEAK, .06, u_m=3.0, under=mul(TEAK, .90))
     for i in range(11): u = X0 + 1.0 + 2.3 * i; beam(m, (u, Y1, H + .30), (u, Y0, H + 2.24), .22, TEAK_D)
     beam(m, (X0, -1.2, H + .75), (X1, -1.2, H + .75), .30)
+    return m
+
+
+def play_table():
+    """A low table with a wooden race track for two toy cars: start and finish in black and white. 2.0 x .9, top at .60."""
+    m = Model("play_table"); H = .60; m.box((0, 0, H - .04), (2.06, .94, .08), "wood", TEAK_L, .02, u_m=2.0); m.box((0, 0, H - .12), (1.86, .76, .10), "wood", TEAK, .01)
+    for x in (-.88, .88):
+        for y in (-.34, .34): m.box((x, y, (H - .08) / 2), (.11, .11, H - .08), "wood", TEAK_D, .015, along='z')
+    m.box((0, 0, H + .02), (1.80, .60, .04), "wood", (.98, .84, .60), .008, u_m=2.0)
+    for y in (-.31, 0, .31): m.box((0, y, H + .06), (1.80, .035, .08 if y else .05), "wood", (.88, .62, .36), .008)
+    for x0 in (-.86, .70):
+        for i in range(2):
+            for j in range(8): m.box((x0 + .08 * i + .04, -.255 + .073 * j, H + .044), (.078, .071, .008), "white", (.14, .14, .16) if (i + j) % 2 else (1, .99, .95), 0, skip="bottom")
+    # The gate at the finish.
+    for y in (-.34, .34): m.pole((.78, y, H), (.78, y, H + .44), .022, strip="wood", tint=RED_, n=8)
+    m.box((.78, 0, H + .40), (.03, .70, .13), "white", (1, .98, .92), .006)
+    for j in range(9): m.box((.762, -.30 + .075 * j, H + .40 + (.032 if j % 2 else -.032)), (.006, .073, .06), "white", (.14, .14, .16), 0)
+    return m
+
+
+def magnifier():
+    """A looking glass, its handle down along -z; the ring's middle at 0."""
+    m = Model("magnifier"); m.push((0, 0, 0), 0, 1, math.pi / 2); m.lathe((0, 0, -.022), [(.150, 0), (.182, .004), (.186, .022), (.182, .040), (.150, .044), (.146, .022), (.150, 0)], 28, "white", (.93, .66, .18)); m.pop()
+    m.pole((0, 0, -.18), (0, 0, -.23), .026, strip="white", tint=(.93, .66, .18), n=12); m.lathe((0, 0, -.52), [(0, 0), (.030, .01), (.036, .06), (.030, .20), (.034, .29), (.026, .30)], 12, "wood", (.62, .30, .18)); return m
+
+
+def letter_easel():
+    """A small green board on three legs for a child to teach at: the board's middle at 1.02."""
+    m = Model("letter_easel"); m.box((0, 0, 1.02), (.98, .05, .80), "white", (.13, .34, .27), .008); [m.box((x, -.005, 1.02), (.07, .08, .92), "wood", TEAK_L, .012, along='z') for x in (-.50, .50)]; [m.box((0, -.005, z), (1.07, .08, .07), "wood", TEAK_L, .012) for z in (.60, 1.44)]
+    for x in (-.46, .46): m.pole((x, .02, 1.58), (x * 1.12, -.06, 0), .032, strip="wood", tint=TEAK, n=8)
+    m.pole((0, .05, 1.52), (0, .62, 0), .030, strip="wood", tint=TEAK_D, n=8); m.box((0, -.07, .57), (.90, .10, .03), "wood", TEAK, .006); [m.pole((-.2 + .16 * k, -.085, .60), (-.12 + .16 * k, -.085, .60), .013, strip="white", tint=c, n=6) for k, c in enumerate(((1, 1, 1), (1, .8, .3), (.95, .5, .5)))]
     return m

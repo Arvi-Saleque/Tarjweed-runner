@@ -136,6 +136,25 @@ static func badge(text: String = "নতুন!", font_size: int = 30) -> Contro
 	return node
 
 
+## A rounded rim over a square picture of `box`: it reaches far enough out to cover the picture's
+## corners, and `inner` over its edge.
+static func rim(box: Rect2, radius: float, color: Color, inner: float = 5.0) -> Panel:
+	var out := ceilf(radius * 0.32)
+	var node := Panel.new()
+	node.name = "Rim"
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.position = box.position - Vector2.ONE * out
+	node.size = box.size + Vector2.ONE * out * 2.0
+	var line := StyleBoxFlat.new()
+	line.draw_center = false
+	line.border_color = color
+	line.set_border_width_all(int(out + inner))
+	line.set_corner_radius_all(int(radius))
+	line.anti_aliasing = true
+	node.add_theme_stylebox_override("panel", line)
+	return node
+
+
 ## A line of a page: a cream strip with a picture and a name on the left.
 static func row(box: Vector2, picture: String, text: String, font_size: int = 44) -> Control:
 	var node := Control.new()

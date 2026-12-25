@@ -1,136 +1,116 @@
 extends Control
-## FamilyCorner - "পরিবারের সাথে": the things a child does with a grown-up.
-##
-##   দুজনে খেলি       - choose how the next runs are played (scripts/family/
-##                      family_play.gd): alone, taking turns, or the grown-up
-##                      says the letter and the child picks the path
+## FamilyCorner - "পরিবারের সাথে": the things a child does with a grown-up, on four large cards in
+## the room of the house. The pictures show the child's own hero with somebody of the family.
+##   দুজনে খেলি       - how the next runs are played (FamilyModePopup, scripts/family/family_play.gd)
 ##   আজ তুমি শিক্ষক   - the child names letters, the grown-up checks
 ##   ঘরে খুঁজে দেখো   - a letter hunt at home, away from the screen
 ##   হাতেখড়ি সনদ     - the certificates of finished stages
-## Opened from the stage map. Everything is drawn in code.
+## Opened from অভিভাবক কর্নার, behind its lock.
 
 signal closed
 signal mode_changed
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
-const StoryArt = preload("res://scripts/story/story_art.gd")
-const HeroProfile = preload("res://scripts/story/hero_profile.gd")
+const Kit = preload("res://scripts/ui/kit/kit.gd")
+const HouseRoom = preload("res://scripts/ui/house_room.gd")
+const FamilyScene = preload("res://scripts/ui/family_scene.gd")
+const FamilyModePopup = preload("res://scripts/ui/family_mode_popup.gd")
+const CollectibleArt = preload("res://scripts/learning/collectible_art.gd")
 const FamilyPlay = preload("res://scripts/family/family_play.gd")
 const Certificates = preload("res://scripts/family/certificates.gd")
 const TeacherModeScript = preload("res://scripts/ui/teacher_mode.gd")
 const HomeHuntScript = preload("res://scripts/ui/home_hunt_card.gd")
 const CertificateScript = preload("res://scripts/ui/certificate_card.gd")
+const CARD := Vector2(360, 580)
 
 const CARDS: Array = [
-	["together", "দুজনে খেলি", "বড়দের সাথে পালা করে দৌড়াও"],
-	["teacher", "আজ তুমি শিক্ষক", "তুমি অক্ষর বলবে, বড়রা শিখবে"],
-	["hunt", "ঘরে খুঁজে দেখো", "ঘরে অক্ষরের মতো জিনিস খোঁজো"],
+	["together", "দুজনে খেলি", "পালা করে দৌড়াও"],
+	["teacher", "আজ তুমি শিক্ষক", "তুমি বলবে, বড়রা শিখবে"],
+	["hunt", "ঘরে খুঁজে দেখো", "ঘরে হরফের মতো জিনিস"],
 	["certificate", "হাতেখড়ি সনদ", "শেষ করা স্টেজের সনদ"],
 ]
 
 var _root: Control
+var _right: Control
 var _sub: Control
-var _time: float = 0.0
-var _canvases: Array[Control] = []
-
-
-class CardPicture extends Control:
-	const Art = preload("res://scripts/story/story_art.gd")
-	var kind: String = ""
-	var time: float = 0.0
-
-	func _draw() -> void:
-		var rect := Rect2(Vector2.ZERO, size)
-		var s := size.y / 520.0
-		match kind:
-			"together":
-				Art.draw_scene(self, "_", rect, time)
-				Art.hero(self, rect.position + Vector2(size.x * 0.34, size.y * 0.95), 1.3 * s, time, true)
-				Art.grown_up(self, rect.position + Vector2(size.x * 0.70, size.y * 0.95), 1.2 * s, time)
-			"teacher":
-				Art.draw_scene(self, "teacher", rect, time)
-			"hunt":
-				Art.draw_scene(self, "_", rect, time)
-				Art.hero(self, rect.position + Vector2(size.x * 0.32, size.y * 0.95), 1.3 * s, time)
-				var lens := rect.position + Vector2(size.x * 0.66, size.y * 0.42)
-				Art.letter_glyph(self, "ه", lens, 90.0 * s, Color("1E5128"), 0.0, true)
-				draw_arc(lens, 90.0 * s, 0.0, TAU, 32, Color("5E3B1A"), 12.0 * s)
-				draw_line(lens + Vector2(64, 64) * s, lens + Vector2(130, 140) * s, Color("5E3B1A"), 20.0 * s)
-			"certificate":
-				Art.draw_scene(self, "_", rect, time)
-				var paper := Rect2(rect.position + Vector2(size.x * 0.18, size.y * 0.14), Vector2(size.x * 0.64, size.y * 0.62))
-				draw_rect(paper, Color("FFF8E1"))
-				draw_rect(paper, Color("C9A227"), false, 10.0 * s)
-				Art.letter_glyph(self, "ا ب م", paper.get_center() + Vector2(0, -10 * s), 80.0 * s, Color("1E5128"))
-				draw_circle(paper.position + paper.size - Vector2(30, 30) * s, 34.0 * s, Color("E45A5A"))
-				Art.doel(self, rect.position + Vector2(size.x * 0.82, size.y * 0.84), 0.8 * s, "happy", time)
 
 
 func _ready() -> void:
-	_root = KidUI.make_screen(self, Color(0.05, 0.12, 0.06, 0.82))
-	resized.connect(func(): KidUI.fit_root(self, _root))
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(HouseRoom.new())
+	_root = KidUI.make_screen(self, Color(0.20, 0.10, 0.02, 0.10))
+	resized.connect(_fit)
 	_build()
+	_fit()
+	KidUI.open_screen(self, _root)
+
+
+func _fit() -> void:
+	KidUI.fit_root(self, _root)
+	if _root.scale.x > 0.0:
+		var spare := _root.position / _root.scale.x
+		_right.position = Vector2(spare.x, -spare.y)
 
 
 func _build() -> void:
-	var title := KidUI.make_label("পরিবারের সাথে", 48, KidUI.COL_CREAM)
-	title.position = Vector2(400, 30)
-	title.size = Vector2(800, 70)
-	_root.add_child(title)
-
-	var back := KidUI.make_close_button()
-	back.position = Vector2(1490, 30)
-	back.pressed.connect(_close)
-	_root.add_child(back)
-
+	var ribbon := Kit.ribbon("পরিবারের সাথে", 800.0, 62)
+	ribbon.name = "Ribbon"
+	ribbon.position = Vector2(400, 20)
+	_root.add_child(ribbon)
+	_right = Control.new()
+	_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_right)
+	var cross: Button = Kit.RoundButton.new().setup("red", 100.0, "s_cross", 0.72)
+	cross.name = "Close"
+	cross.position = Vector2(1478, 18)
+	cross.pressed.connect(_close)
+	_right.add_child(cross)
 	for i in CARDS.size():
 		var info: Array = CARDS[i]
-		var card := Button.new()
-		card.position = Vector2(60 + 380 * i, 140)
-		card.size = Vector2(340, 560)
-		card.focus_mode = Control.FOCUS_NONE
-		for state in ["normal", "hover", "pressed", "focus"]:
-			var bg := KidUI.COL_CREAM if state != "hover" else Color("FFF1BF")
-			card.add_theme_stylebox_override(state, KidUI.make_style(bg, KidUI.COL_PANEL_LINE, 5, 30))
+		var card: Button = Kit.PressButton.new()
+		card.name = "Card_%s" % info[0]
+		card.size = CARD
+		card.pivot_offset = CARD * 0.5
+		card.position = Vector2(44.0 + (CARD.x + 24.0) * float(i), 186)
+		var face := card.get("face") as Control
+		card.add_child(face)
+		face.add_child(Kit.patch("panel", CARD + Vector2(36, 40), Vector2(-18, -13)))
+		var frame := Rect2(22, 24, CARD.x - 44.0, 416)
+		if str(info[0]) == "certificate":
+			var back := Panel.new()
+			back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			back.position = frame.position
+			back.size = frame.size
+			back.add_theme_stylebox_override("panel", KidUI.make_style(Color("E9D3A6"), Color("E9D3A6"), 0, 0))
+			face.add_child(back)
+			var paper := TextureRect.new()
+			paper.name = "Picture"
+			paper.texture = CollectibleArt.picture("bag_diploma")
+			paper.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			paper.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			paper.position = frame.position + Vector2(2, 6)
+			paper.size = Vector2(frame.size.x - 4.0, frame.size.y - 12.0)
+			face.add_child(paper)
+		else:
+			var scene: Control = FamilyScene.new().setup(str(info[0]), frame.size)
+			scene.position = frame.position
+			face.add_child(scene)
+		face.add_child(Kit.rim(frame, 26.0, Color("FFF6DF"), 4.0))
+		var title := Kit.label(str(info[1]), 42)
+		title.name = "Title"
+		title.position = Vector2(8, 450)
+		title.size = Vector2(CARD.x - 16.0, 64)
+		face.add_child(title)
+		var now := str(info[0]) == "together" and FamilyPlay.is_together()
+		var under := Kit.label("এখন: %s" % FamilyPlay.get_mode_label() if now else str(info[2]), 27, Kit.GREEN if now else Color("8A5A10"))
+		under.name = "Under"
+		under.position = Vector2(8, 508)
+		under.size = Vector2(CARD.x - 16.0, 44)
+		face.add_child(under)
 		card.pressed.connect(_on_card.bind(str(info[0])))
 		_root.add_child(card)
-
-		var picture := CardPicture.new()
-		picture.kind = str(info[0])
-		picture.position = Vector2(16, 16)
-		picture.size = Vector2(308, 300)
-		picture.clip_contents = true
-		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.add_child(picture)
-		_canvases.append(picture)
-
-		var name_label := KidUI.make_label(str(info[1]), 34, KidUI.COL_DARK_GREEN)
-		name_label.position = Vector2(0, 330)
-		name_label.size = Vector2(340, 60)
-		card.add_child(name_label)
-		var sub := KidUI.make_label(str(info[2]), 22, KidUI.COL_SOFT)
-		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sub.position = Vector2(20, 392)
-		sub.size = Vector2(300, 80)
-		card.add_child(sub)
-		if str(info[0]) == "together" and FamilyPlay.is_together():
-			var now := KidUI.make_label("এখন: %s" % FamilyPlay.get_mode_label(), 22, Color("2F5D8A"))
-			now.position = Vector2(0, 480)
-			now.size = Vector2(340, 50)
-			card.add_child(now)
-
-	var note := KidUI.make_label("বড়রা পাশে বসে খেললে শেখা আরও মজার হয়।", 26, Color("FFF1BF"))
-	note.position = Vector2(200, 740)
-	note.size = Vector2(1200, 60)
-	_root.add_child(note)
-
-
-func _process(delta: float) -> void:
-	_time += delta
-	for canvas in _canvases:
-		if is_instance_valid(canvas):
-			canvas.set("time", _time)
-			canvas.queue_redraw()
 
 
 func _on_card(kind: String) -> void:
@@ -154,48 +134,13 @@ func _open_child(script: Script, values: Dictionary = {}) -> void:
 	add_child(screen)
 
 
-# =============================================================================
-# দুজনে খেলি: how to play the next runs
-# =============================================================================
-
 func _open_mode_chooser() -> void:
-	_close_sub()
-	_sub = _make_sub_panel("কীভাবে খেলবে?", Vector2(1100, 700))
-
-	var solo := KidUI.make_button("একা খেলি", 30, Vector2(960, 84))
-	solo.position = Vector2(70, 110)
-	solo.pressed.connect(_pick_mode.bind(FamilyPlay.SOLO, ""))
-	_sub.add_child(solo)
-
-	var turns_label := KidUI.make_label("পালা করে খেলি: একটা অক্ষর তুমি, পরেরটা কে?", 28, KidUI.COL_DARK_GREEN)
-	turns_label.position = Vector2(40, 220)
-	turns_label.size = Vector2(1020, 50)
-	_sub.add_child(turns_label)
-	for i in FamilyPlay.PARTNERS.size():
-		var name_text: String = FamilyPlay.PARTNERS[i]
-		var button := KidUI.make_button(name_text, 28, Vector2(150, 80), Color("3E8ED0"))
-		button.position = Vector2(70 + 162 * i, 284)
-		button.pressed.connect(_pick_mode.bind(FamilyPlay.TURNS, name_text))
-		_sub.add_child(button)
-
-	var says_label := KidUI.make_label("বড়রা অক্ষরের নাম জোরে বলবে, তুমি সেই পথে যাবে", 28, KidUI.COL_DARK_GREEN)
-	says_label.position = Vector2(40, 400)
-	says_label.size = Vector2(1020, 50)
-	_sub.add_child(says_label)
-	var says := KidUI.make_button("বড়রা বলবে, আমি দেখাব", 30, Vector2(960, 84), Color("9B51E0"))
-	says.position = Vector2(70, 462)
-	says.pressed.connect(_pick_mode.bind(FamilyPlay.GROWNUP_SAYS, ""))
-	_sub.add_child(says)
-
-	var tip := KidUI.make_label("এরপর ম্যাপে \"খেলো\" চাপলেই এভাবে খেলা হবে। অ্যাপ বন্ধ করলে আবার একা খেলা।", 22, KidUI.COL_SOFT)
-	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip.position = Vector2(40, 580)
-	tip.size = Vector2(1020, 70)
-	_sub.add_child(tip)
+	var page := FamilyModePopup.new()
+	page.chosen.connect(_pick_mode)
+	add_child(page)
 
 
 func _pick_mode(new_mode: String, partner: String) -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
 	FamilyPlay.set_mode(new_mode, partner)
 	mode_changed.emit()
 	_close()
