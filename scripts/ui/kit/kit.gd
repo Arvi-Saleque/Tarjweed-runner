@@ -171,6 +171,18 @@ static func row(box: Vector2, picture: String, text: String, font_size: int = 44
 	return node
 
 
+## A page's scroll bar: a slim green one in a pale groove.
+static func slim_bar(scroll: ScrollContainer) -> void:
+	var bar := scroll.get_v_scroll_bar()
+	for part: Array in [["scroll", Color(0.55, 0.45, 0.25, 0.22)], ["grabber", GREEN], ["grabber_highlight", GREEN], ["grabber_pressed", Color("007A4C")]]:
+		var look := StyleBoxFlat.new()
+		look.bg_color = part[1]
+		look.set_corner_radius_all(6)
+		look.content_margin_left = 6
+		look.content_margin_right = 6
+		bar.add_theme_stylebox_override(part[0], look)
+
+
 ## The same slow up and down for everything that floats.
 static func float_y(t: float, phase: float) -> float:
 	return 5.0 * sin(t * 1.7 + phase)

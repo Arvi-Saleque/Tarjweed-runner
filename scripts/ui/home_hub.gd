@@ -103,8 +103,8 @@ var _ride_button: Button
 
 ## Pages that hide the whole home, and pages that hide its buttons (the
 ## village stays, still, at the edges of a wide phone).
-const PAGES_OVER_ALL: Array[String] = ["Mission", "HeroCreator", "Worlds", "SettingsPopup", "MyBag", "Collection"]
-const PAGES_OVER_BUTTONS: Array[String] = ["Mission", "HeroCreator", "Worlds", "SettingsPopup", "MyBag", "JourneyMap", "MyVillage", "MyQaida", "Collection"]
+const PAGES_OVER_ALL: Array[String] = ["Mission", "HeroCreator", "Worlds", "SettingsPopup", "MyBag", "Collection", "MyQaida", "PlayCorner"]
+const PAGES_OVER_BUTTONS: Array[String] = ["Mission", "HeroCreator", "Worlds", "SettingsPopup", "MyBag", "JourneyMap", "MyVillage", "MyQaida", "Collection", "PlayCorner"]
 
 
 ## What lies under a page is not drawn again and again: before this the
@@ -843,6 +843,7 @@ func _open_garage() -> void:
 func _open_play_corner() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	var corner := Control.new()
+	corner.name = "PlayCorner"
 	corner.set_script(PlayCornerScript)
 	corner.connect("closed", _refresh)
 	add_child(corner)

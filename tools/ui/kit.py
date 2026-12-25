@@ -319,6 +319,21 @@ sign("s_gear", gear, INK)
 sign("s_hanger", hanger, INK)
 sign("s_cross", cross, "FFFFFF")
 sign("s_play", triangle, "FFFFFF")
+sign("s_pause", lambda d: (stroke(d, [(28, 24), (28, 60)], 15), stroke(d, [(56, 24), (56, 60)], 15)), "FFFFFF")
+sign("s_stop", lambda d: d.rounded_rectangle([20 * K, 20 * K, 64 * K, 64 * K], 9 * K, fill=255), "FFFFFF")
+
+
+def again(d):
+    """Two arrows in a ring: once more."""
+    for turn in (0, 180):
+        stroke(d, arc(42, 42, 25, turn + 25, turn + 160), 7.5)
+        a = math.radians(turn + 14)
+        c, n = (42 + 25 * math.cos(a), 42 + 25 * math.sin(a)), (math.cos(a), math.sin(a))
+        t = (n[1], -n[0])
+        d.polygon([((c[0] + x * n[0] + y * t[0]) * K, (c[1] + x * n[1] + y * t[1]) * K) for x, y in ((-13, -5), (13, -5), (0, 14))], fill=255)
+
+
+sign("s_again", again, INK)
 sign("s_check", lambda d: stroke(d, [(20, 44), (36, 60), (65, 25)], 13), "FFFFFF")
 
 im, d = canvas(84, 84)
