@@ -128,6 +128,7 @@ class JarIcon extends Control:
 
 
 func _ready() -> void:
+	add_child(preload("res://scripts/learning/play_clock.gd").new())
 	if not GameManager.is_listen_mode():
 		visible = false
 		set_process(false)

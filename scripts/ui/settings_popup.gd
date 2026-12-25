@@ -8,6 +8,8 @@ extends "res://scripts/ui/kit/popup.gd"
 signal help_wanted
 ## The sound, the stages or the family mode changed: Home shows it.
 signal changed
+## A grown-up starts the child's practice (GrownUpCorner).
+signal practice_requested(entry: Dictionary)
 
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const GrownUpCornerScript = preload("res://scripts/ui/grown_up_corner.gd")
@@ -105,4 +107,5 @@ func _open_last() -> void:
 	var corner: Control = GrownUpCornerScript.new()
 	corner.name = "GrownUpCorner"
 	corner.connect("changed", func() -> void: changed.emit())
+	corner.connect("practice_requested", func(entry: Dictionary) -> void: practice_requested.emit(entry))
 	over(corner)

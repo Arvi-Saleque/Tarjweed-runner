@@ -24,6 +24,7 @@ extends RefCounted
 ## (ListenManager letter stats), and never changes those.
 
 const QaidaBook = preload("res://scripts/learning/qaida_book.gd")
+const PlayLog = preload("res://scripts/learning/play_log.gd")
 const KEY := "learning_mastery"
 const SKILL_AUDIO := "audio"
 const SKILL_VISUAL := "visual"
@@ -49,11 +50,7 @@ static var _loaded: bool = false
 
 
 static func today() -> int:
-	var d := Time.get_date_dict_from_system()
-	# Days since 1970 for the local date (the child's own calendar).
-	var unix := Time.get_unix_time_from_datetime_dict({"year": d["year"], "month": d["month"], "day": d["day"],
-		"hour": 12, "minute": 0, "second": 0})
-	return int(floor(unix / 86400.0)) + day_offset
+	return PlayLog.today() + day_offset
 
 
 static func _data() -> Dictionary:
@@ -189,6 +186,7 @@ static func record(letter_id: String, skill: String, correct: bool, hinted: bool
 			while recent.size() > RECENT_KEEP:
 				recent.pop_front()
 			rec["recent"] = recent
+			PlayLog.answer(correct, day)
 		_move_box(rec, correct, hinted, day)
 	letters[letter_id] = rec
 	data["letters"] = letters

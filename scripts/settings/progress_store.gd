@@ -9,7 +9,7 @@ const BACKUP := "user://progress_backup.json"
 const TMP := "user://progress_backup.tmp.json"
 ## Every setting that is progress. (A new one that a child earns goes here.)
 const KEYS: Array[String] = ["letters_progress", "listen_stage_progress", "letters_tutorial_done",
-	"learning_journey", "learning_mastery", "learning_rewards", "tutorials_seen", "my_qaida",
+	"learning_journey", "learning_mastery", "play_log", "learning_rewards", "tutorials_seen", "my_qaida",
 	"certificate_dates", "teacher_mode_stats", "home_hunts_found", "doel_nest", "album_seen",
 	"story_seen", "my_village", "garage_car", "garage_bike", "garage_boat"]
 

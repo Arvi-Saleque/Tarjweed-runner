@@ -14,7 +14,7 @@ var _pages: Array = [
 	["family", UI + "family_corner.gd", {}, []], ["family_together", UI + "family_corner.gd", {}, ["_on_card", ["together"]]],
 	["journey", UI + "game_journey_screen.gd", {}, []], ["journey_worlds", UI + "game_journey_screen.gd", {}, 620], ["journey_steps", UI + "game_journey_screen.gd", {}, 4300], ["journey_help", UI + "game_journey_screen.gd", {}, 99999],
 	["album", UI + "letter_album.gd", {}, []], ["garden", UI + "letter_garden.gd", {}, []], ["nest", UI + "doel_nest_screen.gd", {}, []], ["certificate", UI + "certificate_card.gd", {"stage": 1}, []], ["teacher", UI + "teacher_mode.gd", {}, []], ["hunt", UI + "home_hunt_card.gd", {}, []],
-	["playhouse", UI + "mini_games/play_corner.gd", {}, []], ["letter_map", UI + "world_map.gd", {}, []], ["stage_sheet", UI + "stage_sheet.gd", {"stage": 1}, []], ["qaida", "res://scripts/learning/my_qaida.gd", {}, []], ["garage", UI + "garage_screen.gd", {}, []], ["report", UI + "parent_report.gd", {"skip_gate": true}, []], ["report_down", UI + "parent_report.gd", {"skip_gate": true}, 900],
+	["playhouse", UI + "mini_games/play_corner.gd", {}, []], ["letter_map", UI + "world_map.gd", {}, []], ["stage_sheet", UI + "stage_sheet.gd", {"stage": 1}, []], ["qaida", "res://scripts/learning/my_qaida.gd", {}, []], ["garage", UI + "garage_screen.gd", {}, []],
 	["pause", UI + "pause_menu.gd", {}, ["_on_game_paused", []]], ["game_over", UI + "game_over.gd", {}, ["_on_game_over", []]], ["level_intro", UI + "level_intro.gd", {"intro": {}}, []],
 	["bridge", UI + "bridge_finale.gd", {"stage": 1}, []], ["goodbye", UI + "goodbye_card.gd", {}, []], ["story", UI + "story_scene.gd", {}, []],
 ]

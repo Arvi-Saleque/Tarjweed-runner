@@ -30,6 +30,7 @@ const AgePreset = preload("res://scripts/learning/age_preset.gd")
 const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const VoiceLinesScript = preload("res://scripts/learning/voice_lines.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
+const PlayClock = preload("res://scripts/learning/play_clock.gd")
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
@@ -106,6 +107,7 @@ var _end_panel: Control
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(PlayClock.new())
 	_pool = pool_override.duplicate() if not pool_override.is_empty() else ListenManager.get_reached_letter_ids()
 	if activity_id.is_empty():
 		activity_id = str(get_script().resource_path.get_file().get_basename())

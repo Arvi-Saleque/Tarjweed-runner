@@ -4,12 +4,22 @@ extends "res://scripts/ui/kit/popup.gd"
 ## own keys (nothing to guess from). Right: `passed`. Wrong: the page shakes
 ## softly and asks another one. ✕, a tap outside and Back: `cancelled`;
 ## nothing opens. Either way the gate frees itself.
+## After three wrong answers it rests for half a minute, also when it is closed and
+## opened again: trying keys at random leads nowhere.
 
 signal passed
 signal cancelled
 
 ## What the grown-up is about to open, shown under the question.
 var subtitle: String = "অভিভাবক কর্নার"
+
+const TRIES := 3
+const REST := 30.0
+
+## Wrong answers so far and when the rest ends. The engine keeps them: a script that comes and
+## goes must not have static variables (Godot 4.6 then ends its clean-up at exit too early).
+const COUNT := &"gate_wrong"
+const REST_UNTIL := &"gate_rest_until"
 
 var _answer: int = 0
 var _typed: String = ""
@@ -98,6 +108,8 @@ func _show() -> void:
 
 
 func _type(digit: String) -> void:
+	if resting():
+		return
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	if _typed.length() < 2:
 		_typed += digit
@@ -106,9 +118,10 @@ func _type(digit: String) -> void:
 
 
 func _check() -> void:
-	if _closing or _typed.is_empty():
+	if _closing or _typed.is_empty() or resting():
 		return
 	if int(_typed) == _answer:
+		Engine.set_meta(COUNT, 0)
 		_closing = true
 		AudioManager.play_ui_sound(AudioManager.ui_click)
 		passed.emit()
@@ -116,11 +129,33 @@ func _check() -> void:
 		return
 	AudioManager.play_ui_sound(AudioManager.ui_release)
 	_note.text = "মিলল না, আরেকবার দেখুন"
+	var wrong := int(Engine.get_meta(COUNT, 0)) + 1
+	Engine.set_meta(COUNT, wrong % TRIES)
+	if wrong >= TRIES:
+		Engine.set_meta(REST_UNTIL, _now() + REST)
 	var x := panel.position.x
 	var shake := create_tween()
 	for step in [14.0, -12.0, 8.0, 0.0]:
 		shake.tween_property(panel, "position:x", x + step, 0.06)
 	_ask()
+
+
+static func _now() -> float:
+	return float(Time.get_ticks_msec()) / 1000.0
+
+
+static func resting() -> bool:
+	return _now() < float(Engine.get_meta(REST_UNTIL, 0.0))
+
+
+func _process(_delta: float) -> void:
+	var left := float(Engine.get_meta(REST_UNTIL, 0.0)) - _now()
+	if left > 0.0:
+		_question.modulate.a = 0.35
+		_note.text = "একটু পরে আবার চেষ্টা করুন: %s" % KidUI.bn(ceili(left))
+	elif _question.modulate.a < 1.0:
+		_question.modulate.a = 1.0
+		_note.text = "উত্তরটা লিখুন"
 
 
 ## A keyboard types too.

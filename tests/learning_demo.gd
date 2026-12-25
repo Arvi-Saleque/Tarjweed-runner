@@ -135,11 +135,8 @@ func _run() -> void:
 	if coll:
 		coll.queue_free()
 	var report := Control.new()
-	report.set_script(load("res://scripts/ui/parent_report.gd"))
-	report.set("skip_gate", true)
+	report.set_script(load("res://scripts/ui/parents/trouble_page.gd"))
 	hub.add_child(report)
-	await _seconds(1.2)
-	report.call("_open_mastery")
 	await _seconds(1.4)
 	await shot("parent_mastery")
 	report.queue_free()

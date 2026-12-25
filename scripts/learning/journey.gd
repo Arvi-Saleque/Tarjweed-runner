@@ -39,6 +39,12 @@ static func is_done(id: String) -> bool:
 const PASS_STARS := 2
 
 
+## The day a mission was last finished (day number, see Mastery.today), -1: never.
+static func day_of(id: String) -> int:
+	var entry: Variant = (_data()["missions"] as Dictionary).get(id, null)
+	return int((entry as Dictionary).get("day", -1)) if entry is Dictionary else -1
+
+
 ## Done well enough to go on. Missions saved before this rule (no "v")
 ## keep counting as passed, so nobody loses progress.
 static func is_passed(id: String) -> bool:
@@ -160,7 +166,12 @@ static func build_revision(world: String = "letters") -> Dictionary:
 			if not letters.has(id):
 				letters.append(id)
 	entry["review"] = letters
-	# Bring the letters back in a game where they were not found before.
+	entry["practice"] = fresh_activity(letters, world)
+	return entry
+
+
+## A game for a revision: one where these letters were not found before.
+static func fresh_activity(letters: Array[String], world: String) -> String:
 	var seen := {}
 	for id in letters:
 		for act in Mastery.activities_of(id):
@@ -168,8 +179,7 @@ static func build_revision(world: String = "letters") -> Dictionary:
 	var options: Array[String] = Curriculum.revision_activities(world).duplicate()
 	options.shuffle()
 	options.sort_custom(func(a: String, b: String) -> bool: return int(seen.get(a, 0)) < int(seen.get(b, 0)))
-	entry["practice"] = options[0]
-	return entry
+	return options[0]
 
 
 ## What Doel suggests on the map: a revision when it is due, else the next

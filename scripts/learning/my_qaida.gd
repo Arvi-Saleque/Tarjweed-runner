@@ -88,6 +88,7 @@ func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	_player.bus = AudioManager.BUS_VOICE
 	add_child(_player)
+	add_child(preload("res://scripts/learning/play_clock.gd").new())
 	var last: Dictionary = setting("last", {}) as Dictionary if setting("last", {}) is Dictionary else {}
 	lesson = clampi(int(last.get("lesson", 1)), 1, 17)
 	if lesson_status(lesson) in ["soon", "waiting"]:

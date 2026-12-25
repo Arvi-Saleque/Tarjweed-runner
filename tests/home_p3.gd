@@ -204,6 +204,7 @@ func _film() -> void:
 		await _tap(gate.find_child("Key_%s" % digit, true, false), 0.25)
 	await _tap(gate.find_child("Sure", true, false), 1.5)
 	# The parent corner.
+	await _tap(corner.find_child("ToolsButton", true, false), 1.0)
 	await _tap(corner.find_child("Tile_speed", true, false), 1.0)
 	await _tap(corner.get_node("Choice").find_child("Pick_medium", true, false), 0.9)
 	await _tap(corner.get_node("Choice").find_child("Done", true, false), 0.8)
@@ -443,10 +444,12 @@ func _use() -> void:
 	gate.set("_typed", "11")
 	(gate.find_child("Sure", true, false) as Button).pressed.emit()
 	await _wait(0.4)
-	_check("lock: a wrong answer opens nothing", is_instance_valid(gate) and corner.get_node_or_null("Tile_report") == null and str(gate.get("_typed")).is_empty())
+	_check("lock: a wrong answer opens nothing", is_instance_valid(gate) and corner.get_node_or_null("Hall") == null and str(gate.get("_typed")).is_empty())
 	_check("lock: the answer is typed, not picked", gate.find_children("Key_*", "Button", true, false).size() == 10)
 	_pass_gate(corner)
 	await _wait(0.5)
+	corner.call("_open_tools")
+	await _wait(0.3)
 	_check("corner: nine cards", corner.find_children("Tile_*", "Button", true, false).size() == 9)
 	_check("corner: nothing to bring back yet", (corner.find_child("Tile_restore", true, false) as Button).disabled)
 
@@ -462,7 +465,7 @@ func _use() -> void:
 	corner.get_node("Choice").call("close")
 	await _wait(0.4)
 	_check("corner: play time and speed are set", PlayTime.get_limit_minutes() == 20 and PlayDifficulty.get_id() == "medium")
-	for page: Array in [["_open_report", ""], ["_open_family", ""], ["_open_game_journey", ""], ["_open_learning_settings", ""], ["_open_settings", ""]]:
+	for page: Array in [["_open_lessons", ""], ["_open_trouble", ""], ["_open_history", ""], ["_open_family", ""], ["_open_game_journey", ""], ["_open_learning_settings", ""], ["_open_settings", ""]]:
 		var before := corner.get_child_count()
 		corner.call(page[0])
 		await _wait(0.5)
