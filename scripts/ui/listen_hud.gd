@@ -241,6 +241,7 @@ func _on_game_started() -> void:
 		var story := Control.new()
 		story.set_script(StorySceneScript)
 		story.set("pages", StoryData.get_pages(stage, "start"))
+		story.set("number", stage)
 		story.connect("finished", _on_start_story_finished.bind(stage))
 		add_child(story)
 		return
@@ -654,6 +655,7 @@ func _show_end_story(stage: int, after: Callable) -> void:
 	var story := Control.new()
 	story.set_script(StorySceneScript)
 	story.set("pages", StoryData.get_pages(stage, "end"))
+	story.set("number", stage)
 	story.set("last_button_text", "ঠিক আছে")
 	story.connect("finished", func():
 		StoryData.mark_seen(stage, "end")

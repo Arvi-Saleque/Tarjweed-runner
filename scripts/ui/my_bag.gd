@@ -15,16 +15,11 @@ const LetterAlbumScript = preload("res://scripts/ui/letter_album.gd")
 const LetterGardenScript = preload("res://scripts/ui/letter_garden.gd")
 const DoelNestScreenScript = preload("res://scripts/ui/doel_nest_screen.gd")
 const MyVillageScript = preload("res://scripts/ui/my_village.gd")
-const StorySceneScript = preload("res://scripts/ui/story_scene.gd")
-const CertificateScript = preload("res://scripts/ui/certificate_card.gd")
-const StoryData = preload("res://scripts/story/story_data.gd")
+const ShelfPage = preload("res://scripts/ui/shelf_page.gd")
 const LetterPictures = preload("res://scripts/story/letter_pictures.gd")
 const DoelNest = preload("res://scripts/story/doel_nest.gd")
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
-const Certificates = preload("res://scripts/family/certificates.gd")
 
-## Stop pictures, the same as on the home path.
-const STOP_ICONS: Array[String] = ["village", "ghat", "tea", "forest", "fair", "beach"]
 const CARD := Vector2(330, 300)
 
 ## [id, picture, name]
@@ -41,7 +36,6 @@ const TILES: Array = [
 var _root: Control
 var _right: Control
 var _tiles: Dictionary = {}
-var _sub: Control
 var _hero_look: String = ""
 
 
@@ -175,9 +169,9 @@ func _on_tile(id: String) -> void:
 		"village":
 			_open(MyVillageScript).connect("closed", _refresh)
 		"stories":
-			_open_story_list()
+			add_child(ShelfPage.stories())
 		"certificates":
-			_open_certificate_list()
+			add_child(ShelfPage.certificates())
 
 
 func _open(script: Script) -> Control:
@@ -185,105 +179,6 @@ func _open(script: Script) -> Control:
 	screen.set_script(script)
 	add_child(screen)
 	return screen
-
-
-## গল্পের বই: one picture button per stop that is open; tap to hear its story.
-func _open_story_list() -> void:
-	_sub = _make_sub_panel("গল্পের বই", Vector2(1100, 560))
-	var x := 60.0
-	var y := 120.0
-	for stage in range(1, ListenManager.get_stage_count() + 1):
-		if not ListenManager.is_stage_unlocked(stage):
-			continue
-		var pages := _story_pages(stage)
-		if pages.is_empty():
-			continue
-		var place := str(ListenManager.get_stage_info(stage).get("place", ""))
-		var button := KidUI.make_picture_button(STOP_ICONS[(stage - 1) % STOP_ICONS.size()], place, Vector2(300, 190), KidUI.COL_FUN, 26)
-		button.position = Vector2(x, y)
-		button.pressed.connect(_play_story.bind(pages))
-		_sub.add_child(button)
-		x += 340.0
-		if x > 800.0:
-			x = 60.0
-			y += 210.0
-
-
-func _story_pages(stage: int) -> Array:
-	var pages: Array = StoryData.get_pages(stage, "start").duplicate()
-	if ListenManager.is_stage_complete(stage):
-		pages.append_array(StoryData.get_pages(stage, "end"))
-	return pages
-
-
-func _play_story(pages: Array) -> void:
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-	var story := Control.new()
-	story.set_script(StorySceneScript)
-	story.set("pages", pages)
-	story.set("last_button_text", "ঠিক আছে")
-	add_child(story)
-
-
-## হাতেখড়ি সনদ: one button per finished stage.
-func _open_certificate_list() -> void:
-	_sub = _make_sub_panel("হাতেখড়ি সনদ", Vector2(900, 700))
-	var stages := Certificates.get_finished_stages()
-	if stages.is_empty():
-		var none := KidUI.make_label("প্রথম স্টেজের সাঁকো পার হলে প্রথম সনদ আসবে।", 30, KidUI.COL_DARK_GREEN)
-		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		none.position = Vector2(60, 250)
-		none.size = Vector2(780, 120)
-		_sub.add_child(none)
-		return
-	for i in stages.size():
-		var stage: int = stages[i]
-		var text := "স্টেজ %s · %s" % [KidUI.bn(stage), ListenManager.get_stage_name(stage)]
-		var button := KidUI.make_button(text, 28, Vector2(760, 76), Color("C9A227"))
-		button.position = Vector2(70, 110 + 88 * i)
-		button.pressed.connect(func() -> void:
-			AudioManager.play_ui_sound(AudioManager.ui_click)
-			var card := Control.new()
-			card.set_script(CertificateScript)
-			card.set("stage", stage)
-			add_child(card))
-		_sub.add_child(button)
-
-
-func _make_sub_panel(heading: String, panel_size: Vector2) -> Control:
-	_close_sub()
-	var holder := Control.new()
-	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	holder.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.add_child(holder)
-	var dim := ColorRect.new()
-	dim.position = Vector2(-2000, -2000)
-	dim.size = Vector2(6000, 6000)
-	dim.color = Color(0, 0, 0, 0.45)
-	holder.add_child(dim)
-	var panel := Panel.new()
-	panel.position = (KidUI.BASE_SIZE - panel_size) * 0.5
-	panel.size = panel_size
-	panel.add_theme_stylebox_override("panel", KidUI.make_style(KidUI.COL_CREAM, KidUI.COL_PANEL_LINE, 6, 32))
-	holder.add_child(panel)
-	var title := KidUI.make_label(heading, 40, KidUI.COL_DARK_GREEN)
-	title.position = Vector2(0, 24)
-	title.size = Vector2(panel_size.x, 60)
-	panel.add_child(title)
-	var close := KidUI.make_close_button(68.0)
-	close.position = Vector2(panel_size.x - 88, 18)
-	close.pressed.connect(func() -> void:
-		AudioManager.play_ui_sound(AudioManager.ui_click)
-		_close_sub())
-	panel.add_child(close)
-	KidUI.pop_in(panel)
-	return panel
-
-
-func _close_sub() -> void:
-	if _sub and is_instance_valid(_sub):
-		_sub.get_parent().queue_free()
-	_sub = null
 
 
 func _close() -> void:
@@ -295,7 +190,4 @@ func _close() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if _sub and is_instance_valid(_sub):
-			_close_sub()
-		else:
-			_close()
+		_close()

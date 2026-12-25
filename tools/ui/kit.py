@@ -224,7 +224,7 @@ def nine(name, w, h, box, r, make, margin):
     PATCH[name] = [round(v * S) for v in margin]
 
 
-for name, color in [("pill_green", GREEN), ("pill_red", RED)]:
+for name, color in [("pill_green", GREEN), ("pill_red", RED), ("pill_blue", "1E84D2")]:
     nine(name, 150, 116, [8, 6, 142, 94], 40, lambda m, c=color: over(lip(m, 7, "%02X%02X%02X" % tuple((rgb(c) * 118).astype(int)), 0.34),
         gloss(m, c, 15, 0.26)), (60, 50, 60, 52))
 nine("pill_cream", 130, 92, [6, 4, 124, 80], 36, lambda m: over(shadow(m, 4, 4, 0.34), framed(m, 4.2, lambda i: matte(i, CREAM, 7, 0.16), 4)), (50, 42, 50, 46))
@@ -334,6 +334,7 @@ def again(d):
 
 
 sign("s_again", again, INK)
+sign("s_again_white", again, "FFFFFF")
 sign("s_check", lambda d: stroke(d, [(20, 44), (36, 60), (65, 25)], 13), "FFFFFF")
 
 im, d = canvas(84, 84)

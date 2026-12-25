@@ -233,6 +233,7 @@ func _open_story() -> void:
 	var story := Control.new()
 	story.set_script(StorySceneScript)
 	story.set("pages", _story_pages())
+	story.set("number", stage)
 	story.set("last_button_text", "ঠিক আছে")
 	add_child(story)
 

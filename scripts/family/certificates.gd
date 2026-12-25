@@ -4,6 +4,8 @@ extends RefCounted
 
 const KEY := "certificate_dates"
 const TEACHER_KEY := "teacher_mode_stats"   # {"sessions": n, "letters": n}
+## The certificates the child has seen already (the first time they are given with a little feast).
+const SHOWN_KEY := "certificates_shown"
 const BN_MONTHS := ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
 	"জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"]
 
@@ -22,6 +24,20 @@ static func remember_stage(stage: int) -> void:
 static func is_remembered(stage: int) -> bool:
 	var raw = SaveManager.get_setting(KEY, {})
 	return raw is Dictionary and (raw as Dictionary).has(str(stage))
+
+
+static func was_shown(stage: int) -> bool:
+	var raw = SaveManager.get_setting(SHOWN_KEY, [])
+	return raw is Array and ((raw as Array).has(stage) or (raw as Array).has(float(stage)))
+
+
+static func mark_shown(stage: int) -> void:
+	var raw = SaveManager.get_setting(SHOWN_KEY, [])
+	var out: Array = (raw as Array).duplicate() if raw is Array else []
+	if not was_shown(stage):
+		out.append(stage)
+		SaveManager.set_setting(SHOWN_KEY, out)
+		SaveManager.save_now()
 
 
 ## "১৩ ডিসেম্বর ২০২৬" for the day the stage was finished (today if unknown).
