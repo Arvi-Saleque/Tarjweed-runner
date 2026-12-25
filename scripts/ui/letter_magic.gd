@@ -92,7 +92,7 @@ func _draw() -> void:
 	if morph > 0.0:
 		var bob := 8.0 * sin(_t * 3.2) * morph
 		var rect := Rect2(center - Vector2(PICTURE_SIZE, PICTURE_SIZE) * 0.5 + Vector2(0, bob), Vector2(PICTURE_SIZE, PICTURE_SIZE))
-		LetterPictures.draw_picture(self, _letter_id, rect, true, _t)
+		LetterPictures.draw_picture(self, _letter_id, rect)
 		draw_rect(rect, Color(KidUI.COL_CREAM, 1.0 - morph))
 	var glyph_alpha := 1.0 - morph
 	if glyph_alpha > 0.0:
