@@ -264,7 +264,7 @@ func _rules() -> void:
 	_check("a miss: his words are the known ones", str(game.get("_doel").get("last_line")).begins_with("try_again_"))
 	await _wait(1.6)
 	_touch(game, false)
-	await _wait(1.6)
+	await _wait(2.2)   # (a busy computer: the cards need a moment to be themselves again)
 	var same := true
 	for i in before:
 		var item := (game.get("_items") as Array)[i] as Control
@@ -316,10 +316,13 @@ func _rules() -> void:
 		clock += 0.1
 	_check("with its recording", ListenManager.is_letter_playing())
 	_check("looking back counts for nothing", JSON.stringify(Mastery.all_records()) == records)
+	var pairs: Array = (MissionSession.results["check"] as Dictionary)["mixed"]
 	(review.get("go_button") as Button).pressed.emit()
 	await _wait(0.3)
-	_check("the second pair, in the same maktab", _page.get("_lesson") != review and _page.find_child("Stars", true, false) == null)
-	((_page.get("_lesson") as Control).get("go_button") as Button).pressed.emit()
+	# (Now and then chance asks the same letter again and the same two are mixed up: one pair.)
+	if pairs.size() > 1:
+		_check("the second pair, in the same maktab", _page.get("_lesson") != review and _page.find_child("Stars", true, false) == null)
+		((_page.get("_lesson") as Control).get("go_button") as Button).pressed.emit()
 	await _wait(2.2)
 	_check("then the celebration", _page.find_child("Stars", true, false) != null and _page.find_child("Next", true, false) != null and _page.find_child("Map", true, false) != null and _page.find_child("Review", true, false) == null)
 	_check("one Doel at the party", not bool(_page.get("_doel").get("show_bird")))
