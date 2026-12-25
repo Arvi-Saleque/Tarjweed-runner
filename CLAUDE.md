@@ -1,28 +1,35 @@
-# Tajweed Runner: notes for Claude Code
+# Tajweed Extreme: notes for Claude Code
 
-Godot 4.6.3 game: a 3D runner for 5-7 year olds learning Arabic letters
-(Learning Adventure) plus a separate Extreme Adventure Mode for teens and
-adults. Owner talks in Bangla (English tech words are fine).
+Godot 4.6.3 game for teens and adults: an endless survival run through 33
+real places of Bangladesh, on foot or by car, bike, boat and plane. No
+letters, no lessons. Owner talks in Bangla (English tech words are fine).
 
-## Current phase: visual overhaul (feature freeze)
+The children's game (Tajweed Runner, letters and the Noorani Qaida) is a
+different game: it lives on `main`. Nothing of it belongs here, and nothing
+of this game goes to `main`. `tests/script_check.tscn` fails if its folders
+come back. An asset both games need is copied, never shared.
 
-- No new gameplay features. Keep all gameplay, controls, learning systems,
-  difficulty settings and saved progress exactly as they are.
-- Do not make new primitive or code-built models. Code only places,
-  colours and animates real models from `assets/premium/`.
-- Plan and asset list: `docs/visual-overhaul/` (asset-manifest.md,
-  art-direction.md, ui-redesign.md, blender-claude-code-workflow.md).
-- Raw downloads go in `art_source/` (not in git, not imported by Godot).
-- Every outside file gets a line in `CREDITS.md` (source link + license).
-  Only CC0, MIT/OFL or a royalty-free license that allows commercial games.
+## Where things are
+
+- `scenes/main_menu.tscn`: the start screen (`scripts/extreme/extreme_launch.gd`).
+- `scenes/game.tscn`: a run; `scripts/extreme/extreme_stack.gd` adds the
+  director, bending world, sound, HUD and end screen.
+- `scripts/extreme/`: rules, maps, hazards, garage, sky, sound.
+- `scripts/world/`, `scripts/player/`, `scripts/adventure/`: the scenery,
+  the player and the rides.
 
 ## Rules
 
-- Work on a new branch and open a pull request; the owner merges.
-- Phones and the web use the Compatibility renderer: no SSR, no
-  volumetric fog. Fake reflections and beams in shaders.
+- This game's base branch is `extreme/own-app`, not `main`. Work on a new
+  branch and open a pull request into it; the owner merges.
+- Phones use the Compatibility renderer: no SSR, no volumetric fog. Fake
+  reflections and beams in shaders.
 - Keep collision sizes and lane width (2 m) when swapping a model.
-- Before a PR run: `tests/script_check.tscn` (headless),
-  `tests/adventure_check.tscn`, `tests/game_feel_check.tscn`,
-  `tests/extreme_check.tscn`.
-- Do not change `project.godot` unless the change is needed and explained.
+- No code-built models: place and animate real models from `assets/`.
+- Every outside file gets a line in `CREDITS.md` (source link + license).
+  Only CC0, MIT/OFL or a royalty-free license that allows commercial games.
+- Before a PR run `tests/script_check.tscn` (headless) and
+  `tests/extreme_check.tscn` for each of EXTREME_RIDES=runner, car, bike, boat
+  (the plane is checked in all of them).
+- Package `com.effytech.tajweedextreme`. Own saves (`Tajweed Extreme`).
+- Keep `docs/PROGRESS.md` (Bangla) up to date in every PR.

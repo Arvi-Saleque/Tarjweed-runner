@@ -1,6 +1,6 @@
 extends Node
 ## SceneManager - Handles scene transitions with a professional fade effect.
-## Call SceneManager.change_scene("res://scenes/some_scene.tscn") from anywhere.
+## Call SceneManager.change_scene("res://scenes/game.tscn") from anywhere.
 
 signal transition_started
 signal transition_midpoint   # Emitted at the darkest point (old scene gone, new loading)

@@ -80,9 +80,6 @@ var _fps_worst: float = 0.0
 
 
 func _ready() -> void:
-	if not GameManager.is_extreme_mode():
-		queue_free()
-		return
 	layer = 11
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	var holder := Control.new()

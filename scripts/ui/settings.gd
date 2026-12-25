@@ -4,19 +4,14 @@ extends Control
 ## Short tabs, so no page is crowded:
 ##   শব্দ     music and game sounds (on/off and how loud), and the nature
 ##            sound behind the game (birds, pond or both);
-##   ছবি      picture quality, the place the run goes through and the
-##            weather (by itself, sun, rain or storm);
+##   ছবি      picture quality;
 ##   কিবোর্ড   keyboard keys (only on a computer; a phone has two tabs).
-## Opening every stage lives in the grown-ups' corner on the home screen.
-## Opened from the grown-ups' corner and from the pause menu; closes itself
+## Opened from the pause menu; closes itself
 ## and saves on "ঠিক আছে" or the round red close button.
 
 const ControlsManager = preload("res://scripts/input/controls_manager.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
-const GameFeatures = preload("res://scripts/game_features.gd")
-const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
-const WeatherChoice = preload("res://scripts/settings/weather_choice.gd")
 
 const COL_TAB := Color("E9DDBE")
 const COL_ROW := Color("F6EED8")
@@ -39,8 +34,6 @@ const ACTION_NAMES_BN := {
 	"move_right": ["ডানে যাও", "এক লেন ডানে"],
 	"jump": ["লাফ দাও", "বাধার ওপর দিয়ে"],
 	"slide": ["নিচু হও", "বাধার নিচ দিয়ে"],
-	"blast": ["ছোড়ো", "দুবার চাপো"],
-	"bridge": ["সাঁকো বানাও", "চেপে ধরে রাখো"],
 	"pause": ["থামাও", "খেলা থামাও বা চালাও"],
 }
 
@@ -55,8 +48,6 @@ var _music_slider: HSlider
 var _sfx_slider: HSlider
 var _graphics_btn: Button
 var _background_btn: Button
-var _scene_btn: Button
-var _weather_btn: Button
 var _binding_buttons: Dictionary = {}
 var _listening_action: String = ""
 var _hint: Label
@@ -176,10 +167,7 @@ func _build_sound_page() -> Control:
 func _build_picture_page() -> Control:
 	var page := _make_page()
 	_graphics_btn = _add_choice_row(page, "☀", "ছবির মান", _graphics_text(GraphicsSettings.get_level()), _on_graphics_pressed)
-	if GameFeatures.LETTERS_ONLY:
-		_scene_btn = _add_choice_row(page, "⛰", "খেলার জায়গা", ScenePlace.get_choice_name(), _on_scene_pressed)
-		_weather_btn = _add_choice_row(page, "✦", "আবহাওয়া", WeatherChoice.get_choice_name(), _on_weather_pressed)
-	var note := KidUI.make_label("ফোন ধীরে চললে \"হালকা\" বেছে নাও। জায়গা বা আবহাওয়া বদলালে পরের খেলা থেকে দেখা যাবে।", 24, KidUI.COL_SOFT)
+	var note := KidUI.make_label("ফোন ধীরে চললে \"হালকা\" বেছে নাও।", 24, KidUI.COL_SOFT)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(980, 0)
 	page.add_child(note)
@@ -434,20 +422,6 @@ func _on_graphics_pressed() -> void:
 	GraphicsSettings.apply_rendering(get_viewport(), level)
 	_graphics_btn.text = _graphics_text(level)
 	_set_hint("পুরো বদল পরের খেলা থেকে দেখা যাবে।")
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-
-
-func _on_weather_pressed() -> void:
-	WeatherChoice.cycle_choice()
-	_weather_btn.text = WeatherChoice.get_choice_name()
-	_set_hint("নতুন আবহাওয়া পরের খেলা থেকে দেখা যাবে।")
-	AudioManager.play_ui_sound(AudioManager.ui_click)
-
-
-func _on_scene_pressed() -> void:
-	ScenePlace.cycle_choice()
-	_scene_btn.text = ScenePlace.get_choice_name()
-	_set_hint("নতুন জায়গা পরের খেলা থেকে দেখা যাবে।")
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 
 

@@ -71,9 +71,6 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	if not GameManager.is_extreme_mode():
-		queue_free()
-		return
 	add_to_group("extreme_audio")
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_rng.randomize()

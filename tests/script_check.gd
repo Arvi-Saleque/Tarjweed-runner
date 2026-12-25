@@ -1,40 +1,16 @@
 extends Node
-## Script check for CI (not part of the game; left out of every export).
+## Script check (not part of the game; left out of every export).
 ##
 ## 1) Loads every .gd under res://scripts and fails if one does not compile.
-## 2) Opens the new kid screens one after another for a few frames (hero
-##    maker, picture album, every story picture, bridge game, goodbye card,
-##    home screen and its cards, grown-ups' report, doel's nest, my village, letter magic,
-##    the play-corner games) so their _ready/_draw code runs once.
-## 3) Builds the run's new 3D pieces off screen once: fireflies, butterflies,
-##    soft bumps, rain and storm, the run juice, and the planner that puts
-##    them between the letter gates.
+## 2) Every "res://..." file named in the scripts, scenes and project settings
+##    must exist, so nothing the game asks for was left out of the project.
+## 3) Nothing of the children's letters game may be here: it is another game.
 ## Run: godot --headless --path . res://tests/script_check.tscn
-## CI also fails when the output has "SCRIPT ERROR".
 
-const STORY_KINDS := [
-	"village_calm", "storm", "letters_gone", "doel_meets_hero", "paddy",
-	"ghat", "tea", "forest", "fair", "beach", "letters_home", "night_sleep",
-	"doel_yawn", "celebrate", "ramadan_moon", "iftar", "eid_morning",
-	"eid_gift_gold", "eid_gift_emerald", "eid_adha", "boishakh_morning",
-	"boishakh_mela", "boishakh_gift", "bijoy_sunrise", "bijoy_flag",
-	"bijoy_gift", "teacher",
-]
-## Gregorian date -> festival expected from the tabular Hijri calendar with
-## Bangladesh's one-day lag (scripts/family/festival.gd).
-const FESTIVAL_DATES := [
-	[{"year": 2027, "month": 2, "day": 20}, "ramadan"],
-	[{"year": 2027, "month": 3, "day": 11}, "eid_fitr"],
-	[{"year": 2027, "month": 5, "day": 18}, "eid_adha"],
-	[{"year": 2026, "month": 12, "day": 13}, ""],
-	[{"year": 2026, "month": 12, "day": 16}, "bijoy"],
-	[{"year": 2026, "month": 12, "day": 17}, ""],
-	[{"year": 2027, "month": 4, "day": 14}, "boishakh"],
-	[{"year": 2024, "month": 4, "day": 14}, "boishakh"],   # Shawwal 4, after Eid
-	[{"year": 2023, "month": 4, "day": 14}, "ramadan"],    # Ramadan comes first
-	[{"year": 2031, "month": 12, "day": 16}, "bijoy"],     # Bijoy before Ramadan
-]
-const OUTFITS := ["bd_panjabi", "bd_lungi", "bd_school", "bd_salwar", "bd_frock", "bd_school_girl"]
+const OTHER_GAME := ["res://scripts/learning", "res://scripts/story", "res://scripts/family",
+	"res://assets/Audio/letters", "res://assets/Audio/voice_bn"]
+## Files the game only uses when they are there (it looks before it loads).
+const OPTIONAL := []
 
 var _failed: Array[String] = []
 
@@ -45,246 +21,35 @@ func _ready() -> void:
 
 func _run() -> void:
 	var paths: Array[String] = []
-	_collect("res://scripts", paths)
+	_collect("res://scripts", ".gd", paths)
 	for path in paths:
 		var script := load(path) as Script
 		if script == null or not script.can_instantiate():
-			_failed.append(path)
-	print("script_check: %d scripts loaded, %d failed" % [paths.size(), _failed.size()])
-
-	var Festival: Script = load("res://scripts/family/festival.gd")
-	for item in FESTIVAL_DATES:
-		var got := str(Festival.call("festival_for_date", item[0]))
-		print("script_check: festival %s -> '%s'" % [item[0], got])
-		if got != str(item[1]):
-			_failed.append("festival date %s gave '%s', expected '%s'" % [item[0], got, item[1]])
-	# Online leaderboard: entries are cleaned to what the Firebase rules accept.
-	var Leaderboard: Script = load("res://scripts/autoload/leaderboard_service.gd")
-	var clean: Dictionary = Leaderboard.call("clean_entry", {"name": "  আয়েশা\n খান এর নামটা অনেক লম্বা  ", "distance": 120, "coins": 4, "mode": "Listen!", "difficulty": "easy", "runner_id": ""})
-	if str(clean.get("name", "")).length() > 16 or str(clean.get("name", "")).contains("\n") or str(clean.get("mode", "")) != "listen" or str(clean.get("runner_id", "")) != "none":
-		_failed.append("leaderboard clean_entry gave %s" % clean)
-	if not (Leaderboard.call("clean_entry", {"name": "x", "distance": 999999}) as Dictionary).is_empty():
-		_failed.append("leaderboard clean_entry kept an impossible distance")
-	Festival.call("give_gift", "eid_gold")
-	Festival.call("give_gift", "eid_emerald")
-	Festival.call("give_gift", "ramadan_lantern")
-	Festival.call("give_gift", "boishakh_red")
-	Festival.call("give_gift", "bijoy_flag")
-
-	var HeroProfile: Script = load("res://scripts/story/hero_profile.gd")
-	for outfit in OUTFITS:
-		HeroProfile.call("save_profile", outfit, 2, "আয়েশা")
-		await _show("res://scripts/ui/hero_creator.gd", {}, 6)
-	for kind in STORY_KINDS:
-		await _show("res://scripts/ui/story_scene.gd", {"pages": [[kind, "পরীক্ষা"]]}, 3)
-	for album_page in [1, 2, 3, 4]:
-		await _show("res://scripts/ui/letter_album.gd", {"page": album_page}, 3)
-	for stage in [1, 2]:
-		await _show("res://scripts/ui/bridge_finale.gd", {"stage": stage}, 10)
-	await _show("res://scripts/ui/goodbye_card.gd", {}, 6)
-	await _show("res://scripts/ui/home_hub.gd", {}, 8)
-	for mode in ["car", "bike", "boat"]:
-		await _show("res://scripts/ui/garage_screen.gd", {"start_mode": mode}, 6)
-
-	# Home flow: the stop card, my bag, the grown-ups' corner and its gate.
-	for stage in [1, 6]:
-		await _show("res://scripts/ui/stage_sheet.gd", {"stage": stage, "level": 1}, 4)
-	# The village path map, and a stop's card opened from it.
-	var map := Control.new()
-	map.set_script(load("res://scripts/ui/world_map.gd"))
-	get_tree().root.add_child(map)
-	await _frames(4)
-	map.call("open_stage", 1)
-	await _frames(4)
-	map.queue_free()
-	await _frames(1)
-	await _show("res://scripts/ui/mini_games/play_corner.gd", {}, 4)
-	await _show("res://scripts/ui/my_bag.gd", {}, 4)
-	await _show("res://scripts/ui/parent_gate.gd", {}, 3)
-	await _show("res://scripts/ui/grown_up_corner.gd", {}, 3)
-	var corner := Control.new()
-	corner.set_script(load("res://scripts/ui/grown_up_corner.gd"))
-	add_child(corner)
-	await _frames(2)
-	if corner.has_method("_build"):
-		corner.call("_build")
-	await _frames(3)
-	corner.queue_free()
-	await _show("res://scripts/ui/parent_report.gd", {"skip_gate": true}, 4)
-	var PlayDifficulty: Script = load("res://scripts/settings/play_difficulty.gd")
-	for id in ["medium", "hard", "easy"]:
-		PlayDifficulty.call("set_id", id)
-		await _show("res://scripts/ui/home_hub.gd", {}, 4)
-
-	# Batch 5: family corner screens, festival map and road decor.
-	await _show("res://scripts/ui/family_corner.gd", {}, 4)
-	await _show("res://scripts/ui/teacher_mode.gd", {}, 4)
-	await _show("res://scripts/ui/home_hunt_card.gd", {}, 4)
-	for stage in [1, 5, 6]:
-		await _show("res://scripts/ui/certificate_card.gd", {"stage": stage}, 4)
-	var FamilyPlay: Script = load("res://scripts/family/family_play.gd")
-	for override in ["ramadan", "eid_fitr", "eid_adha", "boishakh", "bijoy", "off", "auto"]:
-		SaveManager.set_setting("festival_override", override)
-		FamilyPlay.call("set_mode", "turns" if override == "eid_fitr" else "grownup_says", "আব্বু")
-		await _show("res://scripts/ui/home_hub.gd", {}, 6)
-		if override != "off" and override != "auto":
-			var decor := Node3D.new()
-			decor.set_script(load("res://scripts/world/festival_decor.gd"))
-			decor.set("kind", override)
-			get_tree().root.add_child(decor)
-			await _frames(4)
-			decor.queue_free()
-	FamilyPlay.call("set_mode", "solo")
-
-	# Batch 6: the doel's nest, "আমার গ্রাম" and the letter magic.
-	ListenManager.set_all_unlocked(true)
-	var DoelNest: Script = load("res://scripts/story/doel_nest.gd")
-	await _show("res://scripts/ui/doel_nest_screen.gd", {}, 4)
-	var nest_items: Array = []
-	for kind in ["straw", "feather", "kash", "leaf", "cotton", "twig", "joba", "bokul"]:
-		nest_items.append([kind, -150.0 + 40.0 * float(nest_items.size()), -20.0, 0.3])
-	SaveManager.set_setting("doel_nest", {"placed": nest_items})
-	print("script_check: nest earned %s, placed %s" % [DoelNest.call("get_earned_count"), DoelNest.call("get_placed").size()])
-	await _show("res://scripts/ui/doel_nest_screen.gd", {}, 6)
-	var all_pieces: Array = []
-	var VillagePieces: Script = load("res://scripts/story/village_pieces.gd")
-	for id in VillagePieces.get_script_constant_map()["ORDER"]:
-		all_pieces.append([id, 200.0 + 70.0 * float(all_pieces.size()), 300.0 + 12.0 * float(all_pieces.size())])
-	for letter_id in ["02_ba", "18_ain", "28_ya"]:
-		all_pieces.append(["letter:" + letter_id, 400.0, 500.0])
-	SaveManager.set_setting("my_village", {"pieces": all_pieces})
-	await _show("res://scripts/ui/my_village.gd", {}, 6)
-	SaveManager.set_setting("my_village", null)
-	await _show("res://scripts/ui/my_village.gd", {}, 4)
-	var magic := Control.new()
-	magic.set_script(load("res://scripts/ui/letter_magic.gd"))
-	get_tree().root.add_child(magic)
-	await _frames(2)
-	for letter_id in ["02_ba", "24_mim", "27_ha"]:
-		magic.call("play", letter_id)
-		await _frames(6)
-	magic.queue_free()
-	await _show("res://scripts/ui/home_hub.gd", {}, 6)
-	ListenManager.set_all_unlocked(false)
-	await _show("res://scripts/ui/parent_report.gd", {}, 4)
-	var report: Script = load("res://scripts/ui/parent_report.gd")
-	var page := Control.new()
-	page.set_script(report)
-	add_child(page)
-	await _frames(2)
-	if page.has_method("_build_report"):
-		page.call("_build_report")
-	await _frames(4)
-	page.queue_free()
-
-	# Fun on the path and in the play corner.
-	await _show("res://scripts/ui/mini_games/play_corner.gd", {}, 4)
-	for game in ["firefly_catch", "butterfly_catch"]:
-		await _show("res://scripts/ui/mini_games/%s.gd" % game, {}, 40)
-	await _check_run_pieces()
-
-	# Polish batch: Bangla settings (every tab), the living village behind
-	# the menu, and the star burst after a right answer.
-	var settings := Control.new()
-	settings.set_script(load("res://scripts/ui/settings.gd"))
-	add_child(settings)
-	await _frames(3)
-	for tab in [1, 2, 0]:
-		settings.call("_show_tab", tab)
-		await _frames(2)
-	settings.call("_on_close_pressed")
-	await _frames(20)
-	await _show("res://scripts/ui/village_backdrop.gd", {}, 6)
-	var burst := Control.new()
-	burst.set_script(load("res://scripts/ui/star_burst.gd"))
-	add_child(burst)
-	burst.call("burst", Vector2(400, 300))
-	await _frames(6)
-	await _show("res://scripts/ui/main_menu_screen.gd", {}, 6)
-
-	for path in _failed:
-		printerr("script_check: FAILED ", path)
+			_failed.append("does not compile: " + path)
+	print("script_check: %d scripts loaded" % paths.size())
+	_collect("res://scenes", ".tscn", paths)
+	paths.append("res://project.godot")
+	var regex := RegEx.create_from_string("res://[A-Za-z0-9_\\-./ ]+\\.[a-z0-9]+")
+	var named := {}
+	for path in paths:
+		for found in regex.search_all(FileAccess.get_file_as_string(path)):
+			named[found.get_string()] = path
+	for file: String in named:
+		if not FileAccess.file_exists(file) and not ResourceLoader.exists(file) and not OPTIONAL.has(file):
+			_failed.append("missing file: %s (named in %s)" % [file, named[file]])
+	print("script_check: %d named files looked up" % named.size())
+	for dir: String in OTHER_GAME:
+		if DirAccess.dir_exists_absolute(dir):
+			_failed.append("belongs to the letters game: " + dir)
+	for line in _failed:
+		printerr("script_check: FAILED ", line)
+	print("script_check: %d failed" % _failed.size())
 	get_tree().quit(1 if not _failed.is_empty() else 0)
 
 
-## The 3D pieces of a letter run, built once in a small test world.
-func _check_run_pieces() -> void:
-	var world := Node3D.new()
-	world.name = "TestWorld"
-	get_tree().root.add_child(world)
-	var bug_script: Script = load("res://scripts/world/firefly_pickups.gd")
-	for kind in ["firefly", "golden", "butterfly"]:
-		for high in [false, true]:
-			var bug := Node3D.new()
-			bug.set_script(bug_script)
-			bug.set("kind", kind)
-			bug.set("high", high)
-			world.add_child(bug)
-	var bump_script: Script = load("res://scripts/world/path_bump.gd")
-	for kind in ["hay", "puddle", "branch"]:
-		var bump := Node3D.new()
-		bump.set_script(bump_script)
-		bump.set("kind", kind)
-		world.add_child(bump)
-	var weather := Node3D.new()
-	weather.set_script(load("res://scripts/world/weather.gd"))
-	world.add_child(weather)
-	await _frames(2)
-	for sky in ["rain", "storm", "sun"]:
-		weather.call("_apply", sky)
-		await _frames(4)
-	weather.call("_lightning")
-	var extras: Script = load("res://scripts/world/listen_extras.gd")
-	var PlayDifficulty: Script = load("res://scripts/settings/play_difficulty.gd")
-	for id in ["easy", "medium", "hard"]:
-		PlayDifficulty.call("set_id", id)
-		extras.call("reset")
-		for i in 12:
-			var chunk := Node3D.new()
-			chunk.position = Vector3(0.0, 0.0, 20.0 - 20.0 * float(i))
-			world.add_child(chunk)
-			extras.call("spawn_for_chunk", chunk, 20.0, ["sun", "rain", "storm"][i % 3])
-		await _frames(2)
-	var juice := Node.new()
-	juice.set_script(load("res://scripts/world/run_juice.gd"))
-	world.add_child(juice)
-	await _frames(1)
-	juice.call("_dash")
-	juice.call("_super_run")
-	await _frames(4)
-	print("script_check: run pieces built (%d nodes)" % world.get_child_count())
-	world.queue_free()
-	PlayDifficulty.call("set_id", "easy")
-	await _frames(2)
-
-
-func _show(path: String, values: Dictionary, frames: int) -> void:
-	var script := load(path) as Script
-	if script == null:
-		_failed.append(path)
-		return
-	var node := Control.new()
-	node.set_script(script)
-	for key in values.keys():
-		node.set(key, values[key])
-	get_tree().root.add_child(node)
-	await _frames(frames)
-	if is_instance_valid(node):
-		node.queue_free()
-	await _frames(1)
-
-
-func _frames(count: int) -> void:
-	for i in count:
-		await get_tree().process_frame
-
-
-func _collect(dir_path: String, out: Array[String]) -> void:
-	var dir := DirAccess.open(dir_path)
-	if dir == null:
-		return
-	for file in dir.get_files():
-		if file.ends_with(".gd"):
+func _collect(dir_path: String, ending: String, out: Array[String]) -> void:
+	for file in DirAccess.get_files_at(dir_path):
+		if file.ends_with(ending):
 			out.append(dir_path.path_join(file))
-	for sub in dir.get_directories():
-		_collect(dir_path.path_join(sub), out)
+	for sub in DirAccess.get_directories_at(dir_path):
+		_collect(dir_path.path_join(sub), ending, out)

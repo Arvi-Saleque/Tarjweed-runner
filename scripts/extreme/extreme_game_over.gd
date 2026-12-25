@@ -22,9 +22,6 @@ var _restart: Button
 
 
 func _ready() -> void:
-	if not GameManager.is_extreme_mode():
-		queue_free()
-		return
 	layer = 25
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
@@ -169,15 +166,9 @@ func _build(result: Dictionary) -> void:
 	_root.add_child(hint)
 
 	var other := KidUI.make_button("অন্য রাইড", 30, Vector2(240, 76), Color(0.25, 0.22, 0.3))
-	other.position = Vector2(560, 742)
-	other.pressed.connect(func() -> void:
-		GameManager.open_extreme_on_menu = true
-		_to_menu())
+	other.position = Vector2(680, 742)
+	other.pressed.connect(_to_menu)
 	_root.add_child(other)
-	var home := KidUI.make_button("হোম", 30, Vector2(200, 76), Color(0.25, 0.22, 0.3))
-	home.position = Vector2(840, 742)
-	home.pressed.connect(_to_menu)
-	_root.add_child(home)
 	KidUI.open_screen(_holder, _root)
 
 

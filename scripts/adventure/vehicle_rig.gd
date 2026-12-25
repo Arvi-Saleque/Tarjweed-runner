@@ -58,7 +58,7 @@ func setup(player: Node3D, player_model: Node3D, preview_info: Dictionary = {}) 
 	info = preview_info
 	if info.is_empty():
 		# Extreme has its own garage (every ride open, nobody riding on it).
-		if GameManager.is_extreme_mode() and ExtremeGarage.has_garage(AdventureMode.get_mode()):
+		if ExtremeGarage.has_garage(AdventureMode.get_mode()):
 			info = ExtremeGarage.current(AdventureMode.get_mode())
 		if info.is_empty():
 			info = VehicleCatalog.current()

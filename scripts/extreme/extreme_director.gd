@@ -6,7 +6,7 @@ extends Node
 ## It checks every hazard against the player with exact boxes each frame
 ## (see ExtremeHazard), so the result is the same at any speed and frame
 ## rate. Nothing here touches the letters game (ListenManager's learning
-## data, stars, stages) - only ListenManager.run_weather, the run's weather
+## data, stars, stages) - only GameManager.run_weather, the run's weather
 ## that the player's steering already reads, and it is put back afterwards.
 
 signal popup(text: String, color: Color)
@@ -99,9 +99,6 @@ var _theme_fx: Node3D
 
 
 func _ready() -> void:
-	if not GameManager.is_extreme_mode():
-		queue_free()
-		return
 	add_to_group("extreme_director")
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	ride = ExtremeMode.get_ride()
@@ -112,9 +109,8 @@ func _ready() -> void:
 	_weather = Node3D.new()
 	_weather.name = "ExtremeWeather"
 	_weather.set_script(WeatherScript)
-	_weather.set("extreme_driven", true)
 	get_parent().add_child.call_deferred(_weather)
-	ListenManager.run_weather = "sun"
+	GameManager.run_weather = "sun"
 	# Phones: a lower 3D resolution while a heavy scene drops under 50 FPS.
 	var auto_scale := Node.new()
 	auto_scale.set_script(AutoScaleScript)
@@ -123,7 +119,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	ListenManager.run_weather = "sun"
+	GameManager.run_weather = "sun"
 	GameManager.extreme_speed_scale = 1.0
 
 
@@ -817,7 +813,7 @@ func _update_sky(force: bool) -> void:
 	var weather := ExtremeMode.weather_for_time(t)
 	if weather != _weather_now or force:
 		_weather_now = weather
-		ListenManager.run_weather = weather
+		GameManager.run_weather = weather
 		if _weather and _weather.is_inside_tree():
 			_weather.call("set_weather", weather)
 		elif _weather:

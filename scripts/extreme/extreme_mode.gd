@@ -1,16 +1,8 @@
 extends RefCounted
-## ExtremeMode - settings, records and the difficulty curve of the Extreme
-## Adventure: an endless survival run for teenagers and grown-ups.
-##
-## Extreme is a game of its own beside the letters game. It has no letters,
-## no lessons, no voice prompts, no stars and no stage progress; it never
-## reads or writes ListenManager's learning data, and nothing in it unlocks
-## or changes a learning reward. It reuses the run itself (WorldGenerator,
-## PlayerController, the car/bike/boat rigs, the Bangladeshi places, the
-## weather and the garage looks) and keeps its own records per ride.
+## ExtremeMode - settings, records and the difficulty curve: an endless
+## survival run for teenagers and grown-ups. Records are kept per ride.
 ##
 ## Everything is kept in SaveManager settings under "extreme_*" keys:
-##   extreme_enabled   bool   a grown-up can hide Extreme (behind the maths gate)
 ##   extreme_ride      runner | car | bike | boat | plane
 ##   extreme_place_%s  the map of a ride (ExtremeMaps ids; the old ids kept)
 ##   extreme_theme_%s  the theme of a map (ExtremeMaps.THEMES)
@@ -29,7 +21,6 @@ const MODE := "extreme"
 const ExtremeEvents = preload("res://scripts/extreme/extreme_events.gd")
 const ExtremeMaps = preload("res://scripts/extreme/extreme_maps.gd")
 
-const KEY_ENABLED := "extreme_enabled"
 const KEY_RIDE := "extreme_ride"
 const KEY_PLACE := "extreme_place_%s"
 const KEY_SOUND := "extreme_sound"
@@ -233,14 +224,6 @@ static func display_speed(game_speed: float, ride: String = "") -> Array:
 		ride = current_ride()
 	var unit: Array = SPEED_UNITS.get(ride, SPEED_UNITS["car"])
 	return [int(round(game_speed * float(unit[1]))), str(unit[0])]
-
-
-static func is_enabled() -> bool:
-	return bool(SaveManager.get_setting(KEY_ENABLED, true))
-
-
-static func set_enabled(on: bool) -> void:
-	SaveManager.set_setting(KEY_ENABLED, on)
 
 
 static func get_ride() -> String:

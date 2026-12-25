@@ -8,8 +8,6 @@ const ACTION_ORDER: Array[String] = [
 	"move_right",
 	"jump",
 	"slide",
-	"blast",
-	"bridge",
 	"pause",
 ]
 
@@ -33,16 +31,6 @@ static var ACTION_CONFIG: Dictionary = {
 		"label": "SLIDE",
 		"hint": "Duck under obstacles",
 		"defaults": [83, 4194322],
-	},
-	"blast": {
-		"label": "BLAST",
-		"hint": "Double tap to fire",
-		"defaults": [70],
-	},
-	"bridge": {
-		"label": "BRIDGE",
-		"hint": "Hold to build",
-		"defaults": [69],
 	},
 	"pause": {
 		"label": "PAUSE",

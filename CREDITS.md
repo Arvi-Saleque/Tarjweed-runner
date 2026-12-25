@@ -66,10 +66,8 @@ The Extreme app icon (`assets/premium/ui/app_icon/`) is drawn for this game.
 | Clouds | `assets/Kit/sky/` | Quaternius, "Cloud Pack" (same mirror) | CC0 1.0 |
 | Three fish with a swim animation | `assets/Kit/fish/` | Quaternius, "Fish Pack Animated" (same mirror) | CC0 1.0 |
 
-The road, kerbs and verge (`scripts/world/road_fx.gd`), the water crests
-(`scripts/world/nature_fx.gd`), the letter tiles (`scripts/world/listen_gate.gd`),
-the 3D home picture (`scripts/ui/showcase_world.gd`) and the garage showroom
-(`scripts/ui/showroom_world.gd`) are made in code, so they need no credit.
+The road, kerbs and verge (`scripts/world/road_fx.gd`) and the water crests
+(`scripts/world/nature_fx.gd`) are made in code, so they need no credit.
 
 ## Added in the polish batch (feat/polish-ui-ux)
 
@@ -80,34 +78,14 @@ the 3D home picture (`scripts/ui/showcase_world.gd`) and the garage showroom
 | Noto Sans Symbols, small subset (✓ ✗ ✕ ★ ☆ ⚙ ♪ ☀ ⌂ and a few more) | `fonts/Noto_Sans_Symbols/` | https://github.com/google/fonts/tree/main/ofl/notosanssymbols , cut down with fontTools `pyftsubset` (wght 600) | SIL Open Font License 1.1, see `OFL.txt` |
 | Noto Sans Symbols 2, small subset (▶ ◀ ● ○ ♥ ❀ ⛰ ✦ ⏸ and a few more) | `fonts/Noto_Sans_Symbols_2/` | https://github.com/google/fonts/tree/main/ofl/notosanssymbols2 , cut down with fontTools `pyftsubset` | SIL Open Font License 1.1, see `OFL.txt` |
 
-The village backdrop on the main menu and map, the star burst after a right
-answer, the slider knob and the candy buttons are drawn in code
-(`scripts/ui/village_backdrop.gd`, `scripts/ui/star_burst.gd`,
-`scripts/ui/kid_ui.gd`), so they need no credit.
-
-## Added in the kid-flow batch (feat/kid-flow-weather)
-
-No new outside files. The fireflies, butterflies, bumps, rain, storm,
-leaves and lightning are built in code (`scripts/ui/bug_art.gd`,
-`scripts/world/firefly_pickups.gd`, `scripts/world/path_bump.gd`,
-`scripts/world/weather.gd`), and the catch chimes, whoosh, rain and far
-rumble sounds are made in code too (`scripts/world/chime.gd`), so they need
-no credit.
-
-## Added in the festivals and leaderboard batch (feat/festivals-leaderboard-security)
-
-No new outside files. The Pohela Boishakh and Bijoy Dibosh pictures (fair,
-fair wheel, kites, alpona, sunrise, flowers), the road decorations and the
-flags are drawn in code (`scripts/story/story_art.gd`,
-`scripts/ui/festival_badge.gd`, `scripts/world/festival_decor.gd`). The flag
-follows the Bangladesh flag's own proportions (10:6, red disc of radius one
-fifth of the length, set a little toward the pole), so it needs no credit.
+Rain, storm and leaves (`scripts/world/weather.gd`) and the chime, whoosh and
+rumble sounds (`scripts/world/chime.gd`) are made in code.
 
 ## Added in Extreme Phase 5, photographed skies (adventure/phase5)
 
 | What | Where | Source | License |
 |---|---|---|---|
-| Noon sky, 2K and 1K (made smaller from the 4K file already in `assets/Environment/Sky/`) | `assets/premium/sky/hdri/qwantani_noon_puresky_*.exr` | Poly Haven, "Qwantani Noon (Pure Sky)" by Greg Zaal and Jarod Guest, https://polyhaven.com/a/qwantani_noon_puresky | CC0 1.0 |
+| Noon sky, 2K and 1K (made smaller from the 4K file) | `assets/premium/sky/hdri/qwantani_noon_puresky_*.exr` | Poly Haven, "Qwantani Noon (Pure Sky)" by Greg Zaal and Jarod Guest, https://polyhaven.com/a/qwantani_noon_puresky | CC0 1.0 |
 
 | Partly cloudy day sky, 1K (saved again as half-float EXR) | `assets/premium/sky/hdri/kloofendal_48d_partly_cloudy_puresky_1k.exr` | Poly Haven, "Kloofendal 48d Partly Cloudy (Pure Sky)", https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 1.0 |
 | Sunset sky, 1K | `assets/premium/sky/hdri/qwantani_sunset_puresky_1k.exr` | Poly Haven, "Qwantani Sunset (Pure Sky)", https://polyhaven.com/a/qwantani_sunset_puresky | CC0 1.0 |
@@ -122,18 +100,17 @@ fifth of the length, set a little toward the pole), so it needs no credit.
 
 | What | Where | Source | License |
 |---|---|---|---|
-| Letter sounds (28 letters) | `assets/Audio/letters/` | see `LICENSE-audio.txt` there | MIT |
 | Morning birds, pond, level-complete birds | `assets/Audio/ambience/` | Yellowstone National Park Sound Library (NPS), see `README.md` there | Public domain (US government work) |
 | Atkinson Hyperlegible | `fonts/Atkinson_Hyperlegible/` | Google Fonts | SIL OFL 1.1 |
 | Fredoka | `fonts/Fredoka/` | Google Fonts | SIL OFL 1.1 |
 | Noto Naskh Arabic | `fonts/Noto_Naskh_Arabic/` | Google Fonts | SIL OFL 1.1 |
 | Noto Sans Bengali | `fonts/Noto_Sans_Bengali/` | Google Fonts | SIL OFL 1.1 |
-| Kenney UI packs (adventure, input prompts, icons, Kenney Future font), older UI clicks | `assets/UI/kenney_*`, `assets/UI/Icons`, `assets/UI/Fonts`, `assets/Audio/UI/*.ogg` | Kenney (kenney.nl) | CC0 1.0 (Kenney's usual license; the pack files in the repo don't carry their own license text) |
+| Kenney UI packs (adventure, icons, Kenney Future font), older UI clicks | `assets/UI/kenney_*`, `assets/UI/Icons`, `assets/UI/Fonts`, `assets/Audio/UI/*.ogg` | Kenney (kenney.nl) | CC0 1.0 (Kenney's usual license; the pack files in the repo don't carry their own license text) |
 
 ## Still to check before the Play Store
 
 The repo has no source note yet for the 3D models and textures in
-`assets/Characters`, `assets/Environment`, `assets/Obstacles`,
-`assets/Collectibles`, `assets/world`, the gameplay sounds in
-`assets/Audio/Gameplay`, and the old music files. Their sources should be
+`assets/Characters`, `assets/Environment`, `assets/Collectibles`,
+`assets/ground`, `assets/road`, and the sounds in `assets/Audio/Gameplay`
+and directly in `assets/Audio`. Their sources should be
 found and added here before the game is published.

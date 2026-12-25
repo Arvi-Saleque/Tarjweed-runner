@@ -273,7 +273,6 @@ func _check_rules() -> void:
 
 	# Settings and records (on a copy of the save, put back afterwards).
 	var keep_records: Variant = SaveManager.get_setting(ExtremeMode.KEY_RECORDS, {})
-	var keep_enabled: Variant = SaveManager.get_setting(ExtremeMode.KEY_ENABLED, true)
 	SaveManager.set_setting(ExtremeMode.KEY_RECORDS, {})
 	var first := ExtremeMode.submit_run("car", 1200, 800, 61.0, "extreme")
 	var lower := ExtremeMode.submit_run("car", 900, 950, 50.0, "extreme")
@@ -288,9 +287,6 @@ func _check_rules() -> void:
 		and int(ExtremeMode.get_record("car", "extreme").get("score", 0)) == 1200 and int(ExtremeMode.get_record("car", "hard").get("runs", 0)) == 0)
 	var saved: Dictionary = SaveManager.get_setting(ExtremeMode.KEY_RECORDS, {})
 	_check("records: written to the save", saved.has("car") and saved.has("car:nightmare"))
-	ExtremeMode.set_enabled(false)
-	_check("grown-up switch: Extreme can be turned off", not ExtremeMode.is_enabled())
-	SaveManager.set_setting(ExtremeMode.KEY_ENABLED, keep_enabled)
 	SaveManager.set_setting(ExtremeMode.KEY_RECORDS, keep_records)
 	ExtremeMode.set_difficulty(keep_diff)
 
@@ -678,9 +674,6 @@ func _check_maps() -> void:
 			if ExtremeAudio.layer_stream(key, ExtremeMaps.ride_of(map_id)) == null:
 				places_ok = false
 	_check("sound: every map's layers load", places_ok)
-	# Learning is not touched by any of this.
-	_check("learning: the plane is Extreme only", not AdventureMode.is_plane())
-	_check("learning: the new maps are Extreme only", not GameManager.is_extreme_mode())
 
 
 ## Builds plane runs and walks them cell by cell (3 lanes x 3 heights): from
@@ -760,7 +753,6 @@ func _check_live_plane() -> void:
 	ExtremeMode.set_ride("plane")
 	ExtremeMode.set_difficulty("extreme")
 	ExtremeMode.time_offset = 0.0
-	GameManager.current_mode = ExtremeMode.MODE
 	GameManager.current_visual_theme = "nature"
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 	for i in 40:
@@ -826,7 +818,7 @@ func _check_live_plane() -> void:
 	await _seconds(1.0)
 	GameManager.go_to_menu()
 	ExtremeMode.set_ride("car")
-	_check("plane live: menu hands back to the letters game", not GameManager.is_extreme_mode() and not AdventureMode.is_plane())
+	_check("plane live: back at the menu", not GameManager.is_playing() and not AdventureMode.is_plane())
 
 
 func _build_track(ride: String, seed_value: int, metres: float) -> Array:
@@ -1141,12 +1133,8 @@ func _check_live_run(ride: String) -> void:
 	# keeps a golden evening, so its storm comes later than 90 s).
 	var keep_theme := ExtremeMaps.override_theme
 	ExtremeMaps.override_theme = "auto"
-	var stars_before: Array = []
-	for i in ListenManager.get_stage_count():
-		stars_before.append(ListenManager.get_stage_stars(i + 1))
 	ExtremeMode.set_ride(ride)
 	ExtremeMode.time_offset = 0.0
-	GameManager.current_mode = ExtremeMode.MODE
 	GameManager.current_visual_theme = "nature"
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 	# Loading the scene is one long frame: wait in small steps after it.
@@ -1160,7 +1148,8 @@ func _check_live_run(ride: String) -> void:
 	_check("live: run starts", GameManager.is_playing() and player != null)
 	_check("live: director, HUD and sound are there", director != null and scene.get_node_or_null("ExtremeHUD") != null
 		and get_tree().get_first_node_in_group("extreme_audio") != null)
-	_check("live: the letters HUD and normal end screen are gone", scene.get_node_or_null("HUD") == null and scene.get_node_or_null("GameOver") == null)
+	_check("live: no HUD or end screen of another game", scene.get_node_or_null("HUD") == null and scene.get_node_or_null("GameOver") == null
+		and scene.get_node_or_null("ListenHUD") == null)
 	_check("live: %s ride is built" % ride, ride == "runner" or player.get("vehicle_rig") != null)
 	if ride != "runner":
 		var rig: Node = player.get("vehicle_rig")
@@ -1206,7 +1195,7 @@ func _check_live_run(ride: String) -> void:
 	_check("live: speed climbs with time", GameManager.current_speed > v0 + 5.0, "%.1f -> %.1f" % [v0, GameManager.current_speed])
 	var weather := get_tree().get_root().find_child("ExtremeWeather", true, false)
 	_check("live: storm after 90 s", weather != null and str(weather.call("get_weather")) == "storm"
-		and ListenManager.run_weather == "storm")
+		and GameManager.run_weather == "storm")
 	var audio := get_tree().get_first_node_in_group("extreme_audio")
 	_check("live: sound grows louder with the phase", audio != null and float(audio.call("current_level")) > 0.5,
 		"level %.2f" % (float(audio.call("current_level")) if audio else -1.0))
@@ -1289,11 +1278,6 @@ func _check_live_run(ride: String) -> void:
 	var saved_res: Dictionary = director.get("result")
 	_check("live: result has level, events and top speed", str(saved_res.get("difficulty", "")) == "extreme"
 		and saved_res.has("events") and (saved_res.get("top_speed", []) as Array).size() == 2, str(saved_res.get("top_speed", [])))
-	var stars_after: Array = []
-	for i in ListenManager.get_stage_count():
-		stars_after.append(ListenManager.get_stage_stars(i + 1))
-	_check("live: learning stars untouched", stars_before == stars_after)
-	_check("live: letters high score untouched", GameManager.previous_high_score == 0)
 	# Restart from the end screen: a fresh run, score back to zero.
 	ExtremeMode.time_offset = 0.0
 	over.call("_restart_run")
@@ -1308,7 +1292,7 @@ func _check_live_run(ride: String) -> void:
 	var over2 := get_tree().current_scene.get_node_or_null("ExtremeGameOver") as CanvasLayer
 	_check("live: no end screen left over after restart", over2 == null or not over2.visible)
 	GameManager.go_to_menu()
-	_check("live: menu hands back to the letters game", not GameManager.is_extreme_mode())
+	_check("live: back at the menu", not GameManager.is_playing())
 	ExtremeMaps.override_theme = keep_theme
 
 
@@ -1319,7 +1303,6 @@ func _check_long_run(ride: String, game_seconds: float) -> void:
 	ExtremeMode.set_ride(ride)
 	ExtremeMode.set_difficulty("nightmare")
 	ExtremeMode.time_offset = 0.0
-	GameManager.current_mode = ExtremeMode.MODE
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 	for i in 40:
 		await _seconds(0.1)

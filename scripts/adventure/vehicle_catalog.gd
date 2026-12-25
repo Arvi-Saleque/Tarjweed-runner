@@ -1,20 +1,12 @@
 extends RefCounted
-## VehicleCatalog - the vehicles of "আমার গ্যারেজ", per adventure mode.
-##
-## Every vehicle drives exactly the same way (same speed, same lanes, same
-## help with the letters): a new vehicle is a new look, never an easier
-## level. A vehicle opens with stars earned by learning letters (the stars
-## of the letter map), never with money or coins, and never with a timer.
-## Each one can take a colour, a trim (wheels, or a sail pattern) and a
-## sticker; the choice is saved per mode.
+## VehicleCatalog - the plain vehicles, used where ExtremeGarage has none of
+## its own for a ride. Every vehicle drives exactly the same way.
 ##
 ## Vehicles are built in code (VehicleBuilder). If the Kenney Car Kit or
 ## Watercraft Kit (CC0) is copied into the repo, the "kenney" model named
 ## here is used instead (see docs/adventure-modes.md for the exact files).
 
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
-const JourneyScript = preload("res://scripts/learning/journey.gd")
-const RewardsScript = preload("res://scripts/learning/rewards.gd")
 
 const SAVE_KEY := "garage_%s"
 
@@ -25,39 +17,38 @@ const COLORS: Array[Color] = [
 	Color("4C9A3F"),  # green
 	Color("8E5BB5"),  # purple
 	Color("F2F0E6"),  # white
-	Color("E3A41E"),  # gold: opened by learning (Rewards "gold_paint")
+	Color("E3A41E"),  # gold
 ]
 const COLOR_NAMES: Array[String] = ["লাল", "নীল", "হলুদ", "সবুজ", "বেগুনি", "সাদা", "সোনালি"]
-const GOLD_INDEX: int = 6
 
 ## Stickers painted on the side (or the sail).
 const STICKERS: Array[String] = ["none", "star", "moon", "flower", "alif"]
 const STICKER_NAMES := {"none": "কিছু না", "star": "তারা", "moon": "চাঁদ", "flower": "ফুল", "alif": "আলিফ"}
 
-## kind: the builder's shape. stars: stars of the letter map needed.
+## kind: the builder's shape.
 ## trims: names of the trim choices (wheels for cars and bikes, sail or
 ## canopy patterns for boats). kenney: model file in the Kenney kit.
 ## car_kit: the Kenney Car Kit model used in Extreme Adventure (closed
 ## cars with the driver inside; the Letters game keeps the open toy cars).
 const VEHICLES := {
 	AdventureMode.CAR: [
-		{"id": "jeep", "name": "জিপ", "kind": "jeep", "stars": 0, "color": 3, "kenney": "suv", "car_kit": "suv"},
-		{"id": "mini", "name": "ছোট্ট গাড়ি", "kind": "mini", "stars": 0, "color": 2, "kenney": "speedster", "car_kit": "hatchback-sports"},
-		{"id": "cng", "name": "সিএনজি", "kind": "cng", "stars": 4, "color": 3, "kenney": ""},
-		{"id": "pickup", "name": "পিকআপ", "kind": "pickup", "stars": 10, "color": 0, "kenney": "", "car_kit": "truck"},
-		{"id": "sports", "name": "স্পোর্টস কার", "kind": "sports", "stars": 18, "color": 0, "kenney": "racer", "car_kit": "sedan-sports"},
+		{"id": "jeep", "name": "জিপ", "kind": "jeep", "color": 3, "kenney": "suv", "car_kit": "suv"},
+		{"id": "mini", "name": "ছোট্ট গাড়ি", "kind": "mini", "color": 2, "kenney": "speedster", "car_kit": "hatchback-sports"},
+		{"id": "cng", "name": "সিএনজি", "kind": "cng", "color": 3, "kenney": ""},
+		{"id": "pickup", "name": "পিকআপ", "kind": "pickup", "color": 0, "kenney": "", "car_kit": "truck"},
+		{"id": "sports", "name": "স্পোর্টস কার", "kind": "sports", "color": 0, "kenney": "racer", "car_kit": "sedan-sports"},
 	],
 	AdventureMode.BIKE: [
-		{"id": "bicycle", "name": "সাইকেল", "kind": "bicycle", "stars": 0, "color": 1, "kenney": ""},
-		{"id": "scooter", "name": "স্কুটার", "kind": "scooter", "stars": 0, "color": 0, "kenney": ""},
-		{"id": "rickshaw", "name": "রিকশা", "kind": "rickshaw", "stars": 4, "color": 2, "kenney": ""},
-		{"id": "motorbike", "name": "মোটরবাইক", "kind": "motorbike", "stars": 10, "color": 4, "kenney": ""},
+		{"id": "bicycle", "name": "সাইকেল", "kind": "bicycle", "color": 1, "kenney": ""},
+		{"id": "scooter", "name": "স্কুটার", "kind": "scooter", "color": 0, "kenney": ""},
+		{"id": "rickshaw", "name": "রিকশা", "kind": "rickshaw", "color": 2, "kenney": ""},
+		{"id": "motorbike", "name": "মোটরবাইক", "kind": "motorbike", "color": 4, "kenney": ""},
 	],
 	AdventureMode.BOAT: [
-		{"id": "dingi", "name": "ডিঙি নৌকা", "kind": "dingi", "stars": 0, "color": 0, "kenney": "boat-row-small"},
-		{"id": "painted", "name": "রঙিন নৌকা", "kind": "painted", "stars": 0, "color": 2, "kenney": ""},
-		{"id": "sail", "name": "পালতোলা নৌকা", "kind": "sail", "stars": 4, "color": 0, "kenney": "boat-sail-a"},
-		{"id": "fishing", "name": "মাছ ধরার নৌকা", "kind": "fishing", "stars": 10, "color": 1, "kenney": "boat-fishing-small"},
+		{"id": "dingi", "name": "ডিঙি নৌকা", "kind": "dingi", "color": 0, "kenney": "boat-row-small"},
+		{"id": "painted", "name": "রঙিন নৌকা", "kind": "painted", "color": 2, "kenney": ""},
+		{"id": "sail", "name": "পালতোলা নৌকা", "kind": "sail", "color": 0, "kenney": "boat-sail-a"},
+		{"id": "fishing", "name": "মাছ ধরার নৌকা", "kind": "fishing", "color": 1, "kenney": "boat-fishing-small"},
 	],
 }
 
@@ -84,27 +75,6 @@ static func get_info(mode: String, id: String) -> Dictionary:
 	return all[0] if not all.is_empty() else {}
 
 
-## Stars earned only by learning: the letter map's and the missions'.
-static func total_stars() -> int:
-	var total := 0
-	for i in ListenManager.get_stage_count():
-		total += ListenManager.get_stage_stars(i + 1)
-	return total + JourneyScript.total_stars()
-
-
-## The golden paint opens when a whole area's letters are known well.
-static func is_color_open(index: int) -> bool:
-	return index != GOLD_INDEX or RewardsScript.has("gold_paint")
-
-
-static func is_unlocked(mode: String, id: String) -> bool:
-	return total_stars() >= int(get_info(mode, id).get("stars", 0))
-
-
-static func stars_needed(mode: String, id: String) -> int:
-	return maxi(0, int(get_info(mode, id).get("stars", 0)) - total_stars())
-
-
 static func _load(mode: String) -> Dictionary:
 	var data: Variant = SaveManager.get_setting(SAVE_KEY % mode, {})
 	return (data as Dictionary).duplicate(true) if data is Dictionary else {}
@@ -123,14 +93,10 @@ static func get_selected(mode: String) -> String:
 			if str(info["id"]) == override_vehicle:
 				return override_vehicle
 	var id := str(_load(mode).get("vehicle", all[0]["id"]))
-	if not is_unlocked(mode, id):
-		id = str(all[0]["id"])
 	return str(get_info(mode, id)["id"])
 
 
 static func select(mode: String, id: String) -> void:
-	if not is_unlocked(mode, id):
-		return
 	var data := _load(mode)
 	data["vehicle"] = id
 	_save(mode, data)
