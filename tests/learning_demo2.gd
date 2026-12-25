@@ -91,6 +91,8 @@ func _village() -> void:
 	# Drag the haystack somewhere else.
 	var nodes: Array = view.get("_nodes")
 	var hay: Node3D = nodes[5]
+	view.call("arrange", true)
+	await _seconds(1.5)
 	var from: Vector2 = stage.call("project", hay.global_position + Vector3(0, 0.8, 0))
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT

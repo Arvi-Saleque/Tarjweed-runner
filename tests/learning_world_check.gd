@@ -572,7 +572,9 @@ func _check_village() -> void:
 		view.call("set_time", kind)
 	_check("village: time of day and rain switch", str(world.get("time_of_day")) == "day")
 	await shot("village_3d")
-	# Drag the hut a little to the left and drop it.
+	# Drag the hut a little to the left and drop it (things are moved while arranging).
+	view.call("arrange", true)
+	await _seconds(1.5)
 	var nodes: Array = view.get("_nodes")
 	var hut: Node3D = nodes[0]
 	var stage: Control = view.get("stage")

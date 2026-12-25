@@ -18,7 +18,9 @@ static func picture(look: String) -> Texture2D:
 
 ## Draws `look` centred on c, about 2*r across. letter_text: for "star".
 static func draw(ci: CanvasItem, look: String, c: Vector2, r: float, _t: float = 0.0, letter_text: String = "") -> void:
-	ci.draw_texture_rect(picture(look), Rect2(c - Vector2(r, r) * 1.08, Vector2(r, r) * 2.16), false)
+	var art := picture(look)
+	ci.set_meta("art_" + look.validate_node_name().replace(".", "_"), art)   # (a picture nobody holds is gone before it is drawn)
+	ci.draw_texture_rect(art, Rect2(c - Vector2(r, r) * 1.08, Vector2(r, r) * 2.16), false)
 	if letter_text.is_empty():
 		return
 	# The letter that is strong now, on its star, in the game's Arabic font and with its ink in the middle.

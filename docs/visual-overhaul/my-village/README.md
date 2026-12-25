@@ -1,5 +1,8 @@
 # P2-B.6 My Village
 
+> Replaced by the village one walks through: [village-walk](../village-walk/README.md). The models below are still used; the
+> meadow, `village_land.gd`, `village_shots` and `village_poke_check` are gone.
+
 The child's own village as a small living world. **What was earned, what was placed and where, the rewards of the
 missions and every control are as before; no save is changed** (the setting `my_village` keeps its form, and the
 old 2D coordinates map to the same places on the ground).

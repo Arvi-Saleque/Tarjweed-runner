@@ -16,7 +16,6 @@ def table(text, name):
     t = "\n".join(l.split("#")[0] for l in m.group(1).split("\n")); return ast.literal_eval(re.sub(r"\bVector2\(", "(", t).replace("true", "True").replace("false", "False"))
 
 
-FILES = {"myvillage": "scripts/learning/village/village_land.gd"}
 OUT = {"shop": "fair/T_Shop.png"}   # else <name>/T_Land.png
 
 
@@ -34,7 +33,7 @@ def paint(name, n=1024, given=None):
     from PIL import Image, ImageFilter
     sys.path.insert(0, os.path.join(HERE, "..", "nature")); import paint as nature
     if given: places, paths, yards = given
-    else: text = open(os.path.join(ROOT, FILES.get(name, STAGES % name)), encoding="utf-8").read(); places, paths, yards = (table(text, t) for t in ("PLACES", "PATHS", "YARDS"))
+    else: text = open(os.path.join(ROOT, STAGES % name), encoding="utf-8").read(); places, paths, yards = (table(text, t) for t in ("PLACES", "PATHS", "YARDS"))
     X, Z, L = BOX; rag = (nature.fbm(n, 24, 3, 4) - .5) * .9 + (nature.fbm(n, 9, 5, 3) - .5) * .8; x, z = np.meshgrid(X + (np.arange(n) + .5) / n * L, Z + (np.arange(n) + .5) / n * L); S = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
     earth = np.zeros_like(x); light = np.ones_like(x)
     for p, w in paths:
@@ -49,6 +48,6 @@ def paint(name, n=1024, given=None):
 
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["myvillage"] + [f[:-9] for f in sorted(os.listdir(os.path.join(ROOT, "scripts/learning/activities"))) if f.endswith("_stage.gd") and f not in ("pond_stage.gd", "place_stage.gd", "preset_stage.gd")] + ["games"]:
+    for name in sys.argv[1:] or [f[:-9] for f in sorted(os.listdir(os.path.join(ROOT, "scripts/learning/activities"))) if f.endswith("_stage.gd") and f not in ("pond_stage.gd", "place_stage.gd", "preset_stage.gd")] + ["games"]:
         if name != "games": paint(name); continue
         for k, v in sets(open(os.path.join(ROOT, STAGES % "preset"), encoding="utf-8").read()).items(): paint(k, 1024, v)

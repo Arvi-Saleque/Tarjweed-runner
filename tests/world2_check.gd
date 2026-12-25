@@ -446,8 +446,8 @@ func _check_screens() -> void:
 	var view: Node = village.find_child("VillageView", true, false)
 	var world: Node = view.get("world")
 	var ids: Array[String] = []
-	for entry: Array in world.get("_areas"):
-		ids.append(str(entry[0]))
+	for id: String in world.get("spots"):
+		ids.append(id)
 	_check("screens: the village shows World 2's story", ids.has("m2_boats") and ids.has("m2_kites") and ids.has("m2_maktab"), str(ids))
 	for id in ["m2_boats", "m2_kites", "m2_maktab"]:
 		world.call("poke", id)

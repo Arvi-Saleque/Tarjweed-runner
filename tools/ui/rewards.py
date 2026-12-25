@@ -265,8 +265,8 @@ def key(): model("treasure/key", (1, .72, .28), T(0, 0, 0, 0, .7, 0), rough=.15)
 def drop(): drops([(0, 0, 0, .62, 0)], (.22, .66, 1)); ball((-.24, -.50, .02), (.09, .05, .17), paint("shine", (1, 1, 1), .1, 0, .8)); drops([(.62, 0, -.5, .17, .3), (-.60, 0, -.42, .13, -.3)], (.40, .78, 1))
 
 
-def cloud():
-    c = paint("cloud", (.96, .98, 1), .8, 0, .12, 0)
+def cloud(c=(.96, .98, 1)):
+    c = paint("cloud", c, .8, 0, .12, 0)
     for x, y, z, r in ((-.72, 0, -.16, .40), (-.28, -.05, .16, .54), (.32, 0, .22, .60), (.78, .02, -.14, .42), (0, -.12, -.20, .50), (.38, -.14, -.22, .44), (-.42, -.10, -.24, .40)): ball((x, y, z), (r, r * .9, r * .86), c, 36)
 
 
@@ -286,7 +286,37 @@ W = "village/"; N = "nature/"; NAT = ("nature", "T_Nature.png")
 # What the child sets in the village: its own models.
 OWN = {"flower_garden": [(W + "flower_bed", T(rz=.30), True), (N + "bush_hibiscus", T(-.95, .75, 0, s=.55), NAT), (N + "bush_pink", T(.95, .75, 0, s=.55), NAT)], "jackfruit_tree": [(N + "jackfruit", T(), NAT)], "lotus_pond": [(N + "lily", T(s=1), NAT), (N + "lily", T(.55, .75, 0, 0, 0, 2.0, .8), NAT)], "swing": [(W + "swing_frame", T(rz=.45), True), (W + "swing_seat", T(rz=.45) @ T(0, 0, 2.36), True)], "palm_tree": [(N + "taal", T(), NAT)],
        "bamboo_bridge": [(W + "bridge_bamboo", T(rz=.40), True)], "village_house": [(W + "house_tin_b", T(rz=.42), True)], "bunting": [(W + "kite_red", T(-.5, 0, .1, 0, -.25, 0), True), (W + "kite_gold", T(.45, .1, .2, 0, .2, 0), True)], "lantern_post": [(W + "lantern_post", T(rz=.2), True), (W + "lamp_glass", T(rz=.2) @ T(.53, 0, 1.79, s=.8), True)],
-       "bird_house": [(W + "bird_house", T(rz=.35), True)], "firefly_jar": [(W + "firefly_jar", T(rz=.2), True)]}
+       "bird_house": [(W + "bird_house", T(rz=.35), True)], "firefly_jar": [(W + "firefly_jar", T(rz=.2), True)],
+       "hut": [(W + "house_mud_a", T(rz=.42), True)], "mango_tree": [(N + "mango", T(), NAT)], "pot": [(W + "clay_pots", T(rz=.2), True)], "haystack": [(W + "haystack", T(), True)], "banana": [(N + "banana", T(), NAT)], "flower_bush": [(N + "bush_hibiscus", T(), NAT)],
+       "tubewell": [(W + "tubewell", T(rz=.5), True)], "fence": [(W + "fence", T(rz=.3), True)], "boat": [(W + "nouka", T(rz=.35), True)], "tea_bush": [(W + "tea_row", T(rz=.3), True)], "tiger_cub": [(W + "tiger_cub", T(rz=.3), True)], "coconut": [(N + "coconut", T(), NAT)],
+       "nagordola": [(W + "ferris_stand", T(rz=.25), True), (W + "ferris_wheel", T(rz=.25) @ T(0, 0, 7.2), True)], "duck": [("animals/duck", T(rz=.9), None)], "hen": [("animals/hen", T(rz=.9), None)], "cow": [("animals/cow", T(rz=.95), None)]}
+
+
+# -- signs of the village page: the sky's faces, a basket, a camera -----------------
+
+def sky_sun(at=(0, 0, 0), r=.62, c=(1, .72, .08)):
+    g = paint("sun", c, .3, 0, .35, 1); ball(at, r, g, 40)
+    for k in range(12): a = TAU * k / 12; lathe([(.13, 0), (.001, .34)], g, 4, False, T(*at) @ M.Rotation(a, 4, 'Y') @ T(0, 0, r + .10))
+
+
+def sky_day(): sky_sun()
+def sky_morning(): sky_sun((0, .4, .1), .58, (1, .60, .25)); h = paint("hill", (.20, .62, .30), .6); ball((-.55, 0, -1.0), (.95, .5, .62), h, 32); ball((.60, -.1, -1.05), (.90, .5, .55), paint("hill2", (.30, .74, .34), .6), 32)
+def sky_evening(): sky_sun((0, .4, .05), .58, (1, .38, .12)); w = paint("sea", (.10, .42, .66), .2, 0, .1, 1); [ball((x, 0, -.62 - .26 * k), (.95 - .12 * k, .3, .10), w, 24) for k, x in enumerate((0, .12, -.10))]
+def sky_night():
+    m = paint("moon", (.36, .42, .95), .3, 0, .25, 1); o = []; n = 28
+    o = [(.95 * cos(a), .95 * sin(a)) for a in [.814 + (TAU - 1.628) * k / n for k in range(n + 1)]] + [(.45 + .72 * cos(a), .72 * sin(a)) for a in [-1.286 - (TAU - 2.572) * k / n for k in range(1, n)]]
+    V2 = lambda x, z, y: T(ry=.35) @ V((x, y, z)); k = n + 1; q = len(o); inner = lambda i: o[0] if i == 0 else o[n] if i == n else o[q - i]
+    vs = [V2(*p, y) for i in range(k) for y in (-.16, .16) for p in (o[i], inner(i))]; mesh(vs, [f for i in range(n) for b in [4 * i] for f in ((b, b + 1, b + 5, b + 4), (b + 2, b + 6, b + 7, b + 3), (b, b + 4, b + 6, b + 2), (b + 1, b + 3, b + 7, b + 5))], m, True, bevel=.05)
+    for x, z, r in ((.55, .35, .22), (.85, -.25, .15), (.35, -.12, .12)): star(r, paint("st", (1, .82, .25), .2, 0, .4), T(x, -.1, z))
+def sky_cloudy(): sky_sun((.45, .7, .42), .42); cloud((.56, .72, .92))
+def sky_rain(): cloud((.34, .48, .70)); drops([(x, -.2, z, .11, .25) for x, z in ((-.55, -.92), (0, -1.02), (.55, -.92), (-.28, -1.34), (.30, -1.38))], (.20, .60, 1))
+def basket(): model("village/fruit_basket", None, T(rz=.2), True)
+def camera():
+    b = paint("body", (.12, .20, .22), .3); plate([(-.9, -.55), (.9, -.55), (.9, .45), (.45, .45), (.32, .68), (-.32, .68), (-.45, .45), (-.9, .45)], .5, b, None, .10, True); lathe([(.44, 0), (.46, .10), (.42, .22), (.36, .22)], paint("rim", (.85, .88, .92), .2, .4), 48, True, T(0, -.24, -.05, math.pi / 2)); ball((0, -.40, -.05), (.33, .10, .33), paint("lens", (.10, .45, .85), .05, 0, .2, 1), 36); ball((-.12, -.50, .08), (.08, .03, .08), paint("w", (1, 1, 1), .1, 0, .8)); plate([(.58, .18), (.78, .18), (.78, .32), (.58, .32)], .54, paint("fl", GOLD), None, .03)
+
+
+SIGNS = {"sky_day": sky_day, "sky_morning": sky_morning, "sky_evening": sky_evening, "sky_night": sky_night, "sky_cloudy": sky_cloudy, "sky_rain": sky_rain, "basket": basket, "camera": camera}
+NAMES.update(SIGNS)
 
 
 def flags():
