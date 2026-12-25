@@ -18,6 +18,10 @@ versions of our own models (`tools/blender/games/`).
 No outside files. The bamboo deck (`tools/blender/village/props.py`), the firefly and the
 butterfly (`tools/blender/games/`) are our own. The fish are made anew (`tools/blender/fishing/fish.py`) from the models credited under P2-B.2 below.
 
+## P3 scene 13f (art/p3-last)
+
+No outside files. The elephant calf, the bamboo bridge, the finish line and the feast lantern are made in Blender by script (`tools/blender/village/keepsakes.py`); the pictures of the games, rides and small goals are taken of the game's own models.
+
 ## P3 scene 13e (art/p3-stories)
 
 No outside file was added. The certificate and its seal are drawn by `tools/ui/certificate.py`; the flag, the moon, the alpona, the meal mat and the teacher's stick are made by `tools/blender/village/keepsakes.py`.

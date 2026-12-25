@@ -1,46 +1,8 @@
 extends RefCounted
-## ActivityArt - flat pictures for the learning activities, drawn in code
-## like StoryArt (no image files): treasure chests, fish, village doors,
-## gems, dot cards and puzzle frames.
+## ActivityArt - small flat pieces of the learning activities, drawn in code: gems on the treasure map,
+## dots of the letters, puzzle frames, a letter in the middle of its ink.
 
 const StoryArt = preload("res://scripts/story/story_art.gd")
-
-const GEM_COLORS: Array[Color] = [Color("E2373E"), Color("2F8FD9"), Color("3FB36B"), Color("F2B233"), Color("A657D0")]
-const FISH_COLORS: Array[Color] = [Color("F28C28"), Color("E85A71"), Color("3BA7D8"), Color("F2C94C"), Color("8DC63F"), Color("B07CD8")]
-const DOOR_COLORS: Array[Color] = [Color("2E86AB"), Color("C2553A"), Color("3E8E41"), Color("8E5BB5"), Color("D98E1F")]
-
-
-## A backdrop scene (StoryArt) under a soft light layer so letters read well.
-static func backdrop(ci: CanvasItem, kind: String, rect: Rect2, t: float) -> void:
-	StoryArt.draw_scene(ci, kind, rect, t)
-	ci.draw_rect(rect, Color(1, 1, 0.95, 0.12))
-
-
-static func chest(ci: CanvasItem, base: Vector2, s: float, open: float, t: float, gem: Color) -> void:
-	var w := 150.0 * s
-	var h := 96.0 * s
-	StoryArt.ellipse(ci, base + Vector2(0, 4 * s), w * 0.62, 14.0 * s, Color(0, 0, 0, 0.18))
-	ci.draw_rect(Rect2(base + Vector2(-w * 0.5, -h), Vector2(w, h)), Color("9A5B2C"))
-	ci.draw_rect(Rect2(base + Vector2(-w * 0.5, -h), Vector2(w, 14 * s)), Color("7A4320"))
-	for x in [-0.32, 0.32]:
-		ci.draw_rect(Rect2(base + Vector2(w * x - 8 * s, -h), Vector2(16 * s, h)), Color("E0B04A"))
-	if open > 0.01:
-		# Light and a gem rising out of the open chest.
-		var glow_c := base + Vector2(0, -h - 20 * s)
-		ci.draw_circle(glow_c, (40.0 + 16.0 * sin(t * 4.0)) * s * open, Color(1, 0.95, 0.6, 0.45 * open))
-		gem_shape(ci, glow_c + Vector2(0, -36 * s * open), 26.0 * s, gem, t)
-		ci.draw_colored_polygon(PackedVector2Array([
-			base + Vector2(-w * 0.5, -h), base + Vector2(w * 0.5, -h),
-			base + Vector2(w * 0.42, -h - 70 * s), base + Vector2(-w * 0.42, -h - 70 * s),
-		]), Color("B36A33"))
-	else:
-		var lid := PackedVector2Array()
-		for i in 13:
-			var a := PI + PI * float(i) / 12.0
-			lid.append(base + Vector2(cos(a) * w * 0.5, -h + sin(a) * 34.0 * s))
-		ci.draw_colored_polygon(lid, Color("B36A33"))
-		ci.draw_rect(Rect2(base + Vector2(-12 * s, -h - 8 * s), Vector2(24 * s, 26 * s)), Color("F2C94C"))
-		ci.draw_circle(base + Vector2(0, -h + 6 * s), 4.0 * s, Color("5E3B1A"))
 
 
 static func gem_shape(ci: CanvasItem, c: Vector2, r: float, color: Color, t: float = 0.0) -> void:
@@ -52,51 +14,6 @@ static func gem_shape(ci: CanvasItem, c: Vector2, r: float, color: Color, t: flo
 	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.5, -r * 0.9), c + Vector2(0, -r * 0.3), c + Vector2(-r, -r * 0.3)]), color.lightened(0.35))
 	var tw := 0.5 + 0.5 * sin(t * 5.0)
 	ci.draw_circle(c + Vector2(r * 0.3, -r * 0.5), r * 0.12 * (0.6 + tw), Color(1, 1, 1, 0.9))
-
-
-static func fish(ci: CanvasItem, c: Vector2, s: float, color: Color, facing: float, t: float) -> void:
-	var dir := 1.0 if facing >= 0.0 else -1.0
-	var wag := sin(t * 8.0) * 10.0 * s
-	var tail := PackedVector2Array([
-		c + Vector2(-dir * 70 * s, 0), c + Vector2(-dir * 108 * s, -30 * s + wag), c + Vector2(-dir * 108 * s, 30 * s + wag),
-	])
-	ci.draw_colored_polygon(tail, color.darkened(0.15))
-	StoryArt.ellipse(ci, c, 80.0 * s, 48.0 * s, color, 24)
-	StoryArt.ellipse(ci, c + Vector2(dir * 6 * s, 14 * s), 60.0 * s, 22.0 * s, color.lightened(0.3), 20)
-	ci.draw_colored_polygon(PackedVector2Array([
-		c + Vector2(-dir * 10 * s, -44 * s), c + Vector2(dir * 26 * s, -64 * s), c + Vector2(dir * 34 * s, -40 * s),
-	]), color.darkened(0.1))
-	var eye := c + Vector2(dir * 52 * s, -12 * s)
-	ci.draw_circle(eye, 9.0 * s, Color.WHITE)
-	ci.draw_circle(eye + Vector2(dir * 2 * s, 0), 4.5 * s, Color("1D2230"))
-	# A round white patch for the letter.
-	ci.draw_circle(c + Vector2(-dir * 4 * s, 0), 36.0 * s, Color(1, 1, 0.97, 0.95))
-
-
-static func door_house(ci: CanvasItem, base: Vector2, s: float, color: Color, open: float, t: float) -> void:
-	var w := 230.0 * s
-	var h := 220.0 * s
-	ci.draw_rect(Rect2(base + Vector2(-w * 0.5, -h), Vector2(w, h)), StoryArt.WALL)
-	ci.draw_colored_polygon(PackedVector2Array([
-		base + Vector2(-w * 0.62, -h), base + Vector2(w * 0.62, -h), base + Vector2(0, -h - 120 * s),
-	]), StoryArt.ROOF)
-	var door := Rect2(base + Vector2(-60 * s, -150 * s), Vector2(120 * s, 150 * s))
-	ci.draw_rect(door, Color("3A2412"))
-	if open > 0.01:
-		# A smiling friend waves from inside.
-		ci.draw_circle(door.get_center() + Vector2(0, 10 * s), 30.0 * s, Color("F2C94C"))
-		ci.draw_circle(door.get_center() + Vector2(-10 * s, 2 * s), 4.0 * s, Color("1D2230"))
-		ci.draw_circle(door.get_center() + Vector2(10 * s, 2 * s), 4.0 * s, Color("1D2230"))
-		ci.draw_arc(door.get_center() + Vector2(0, 14 * s), 12.0 * s, 0.2, PI - 0.2, 8, Color("1D2230"), 3.0 * s)
-		var leaf_w := door.size.x * (1.0 - open * 0.8)
-		ci.draw_rect(Rect2(door.position, Vector2(leaf_w, door.size.y)), color)
-	else:
-		ci.draw_rect(door, color)
-		ci.draw_rect(door.grow(-12 * s), color.lightened(0.12), false, 4.0 * s)
-		ci.draw_circle(door.position + Vector2(door.size.x - 20 * s, door.size.y * 0.55), 6.0 * s, Color("F2C94C"))
-	# Little window with a flower pot.
-	ci.draw_rect(Rect2(base + Vector2(70 * s, -170 * s), Vector2(40 * s, 40 * s)), Color("9ED8F5"))
-	ci.draw_circle(base + Vector2(-90 * s, -20 * s), 12.0 * s + sin(t * 2.0) * s, Color("F28DB2"))
 
 
 ## A dot pattern card: a short grey stroke with dots above or below it.
@@ -137,11 +54,6 @@ static func dashed_rect(ci: CanvasItem, rect: Rect2, color: Color, width: float 
 		while d < length:
 			ci.draw_line(a.lerp(b, d / length), a.lerp(b, minf(d + dash * 0.6, length) / length), color, width)
 			d += dash
-
-
-static func bush(ci: CanvasItem, base: Vector2, s: float, color: Color) -> void:
-	for k in 3:
-		StoryArt.ellipse(ci, base + Vector2(-44 + 44 * k, -34 - 10 * (k % 2)) * s, 46.0 * s, 38.0 * s, color.lightened(0.05 * float(k)))
 
 
 ## The ink box of `text` drawn with draw_string at (0, 0) (the baseline's

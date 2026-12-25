@@ -25,8 +25,6 @@ const COL_HIGHLIGHT := Color("FFF1BF")
 const COL_CORRECT := Color("3CC25B")
 const COL_WRONG := Color("E5534B")
 const COL_QUIET := Color("B9B2A4")
-const COL_BUTTON := Color("2D7A3D")
-const COL_BUTTON_HOVER := Color("37904A")
 const LANE_COLORS: Array[Color] = [Color("2F80ED"), Color("F2994A"), Color("9B51E0")]
 const CARD_SIZE := Vector2(190, 190)
 ## The letters are never drawn smaller than this, however far the gates are.
@@ -36,6 +34,7 @@ const Kit = preload("res://scripts/ui/kit/kit.gd")
 const LessonCard = preload("res://scripts/learning/premium/lesson_card.gd")
 const ListenGate = preload("res://scripts/world/listen_gate.gd")
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
+const RunResult = preload("res://scripts/ui/run_result.gd")
 const LevelIntroScript = preload("res://scripts/ui/level_intro.gd")
 const StorySceneScript = preload("res://scripts/ui/story_scene.gd")
 const BridgeFinaleScript = preload("res://scripts/ui/bridge_finale.gd")
@@ -62,7 +61,6 @@ const LetterMagicScript = preload("res://scripts/ui/letter_magic.gd")
 const DoelNest = preload("res://scripts/story/doel_nest.gd")
 const StarBurstScript = preload("res://scripts/ui/star_burst.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
-const SunRaysScript = preload("res://scripts/ui/kit/sun_rays.gd")
 const FireflyPickups = preload("res://scripts/world/firefly_pickups.gd")
 const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
 const WeatherChoice = preload("res://scripts/settings/weather_choice.gd")
@@ -1057,98 +1055,20 @@ func _go_mission_home() -> void:
 # =============================================================================
 
 func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
-	_overlay = Control.new()
-	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_overlay)
-
-	var dim := ColorRect.new()
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.05, 0.12, 0.06, 0.62)
-	_overlay.add_child(dim)
-
-	# Warm rays turning slowly behind the board.
-	var rays := Control.new()
-	rays.set_script(SunRaysScript)
-	rays.set("color", Color(1.0, 0.86, 0.45, 0.42))
-	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rays.set_anchors_preset(Control.PRESET_CENTER)
-	rays.offset_left = -620.0
-	rays.offset_right = 620.0
-	rays.offset_top = -720.0
-	rays.offset_bottom = 520.0
-	_overlay.add_child(rays)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.offset_top = 40.0
-	_overlay.add_child(center)
-
-	# A storybook board: a wooden frame around a parchment page.
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(840, 440)
-	var panel_style := _make_style(KidUI.COL_PARCHMENT, KidUI.COL_WOOD, 18, 46)
-	panel_style.border_width_bottom = 26
-	panel_style.shadow_color = Color(0, 0, 0, 0.4)
-	panel_style.shadow_size = 18
-	panel_style.shadow_offset = Vector2(0, 10)
-	panel_style.content_margin_top = 64
-	panel_style.content_margin_bottom = 30
-	panel_style.content_margin_left = 34
-	panel_style.content_margin_right = 34
-	panel.add_theme_stylebox_override("panel", panel_style)
-	center.add_child(panel)
-
-	var vbox := VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 18)
-	panel.add_child(vbox)
-
 	var stage: int = GameManager.current_listen_stage
 	var is_last_stage: bool = stage >= ListenManager.get_stage_count()
-	var title_text := "লেভেল %s শেষ!" % _bn(level)
+	var info := {"title": "লেভেল %s শেষ!" % _bn(level), "stars": stars, "praise": HeroProfile.get_praise()}
 	if is_stage_complete:
-		title_text = "অভিনন্দন! সব স্টেজ শেষ!" if is_last_stage else "অভিনন্দন! স্টেজ %s শেষ!" % _bn(stage)
-	# The title rides on a green ribbon across the top of the frame.
-	var ribbon_holder := Control.new()
-	ribbon_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(ribbon_holder)
-	var ribbon := KidUI.make_ribbon(title_text, 680.0 if is_stage_complete else 560.0, KidUI.COL_RIBBON, 44)
-	ribbon.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	ribbon.offset_left = -ribbon.size.x * 0.5
-	ribbon.offset_right = ribbon.size.x * 0.5
-	ribbon.offset_top = -166.0
-	ribbon.offset_bottom = -166.0 + ribbon.size.y
-	ribbon_holder.add_child(ribbon)
+		info["title"] = "অভিনন্দন! সব স্টেজ শেষ!" if is_last_stage else "অভিনন্দন! স্টেজ %s শেষ!" % _bn(stage)
+		# A natural place to stop for today; no pressure to keep going.
+		info["praise"] = "আজকের মতো দারুণ খেলেছ!"
+		info["write"] = _copybook(stage)
+	elif level == 3:
+		# A small thing to find at home ("ঘরে খুঁজে দেখো").
+		info["note"] = "ঘরে খুঁজে দেখো: %s" % str(HomeHunt.pick().get("text", ""))
 
-	# Three big glossy stars; the earned ones spin in one after another,
-	# the middle one a little bigger and higher.
-	var stars_row := HBoxContainer.new()
-	stars_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	stars_row.add_theme_constant_override("separation", 18)
-	stars_row.custom_minimum_size = Vector2(0, 150)
-	vbox.add_child(stars_row)
-	for i in 3:
-		var big := i == 1
-		var star := KidUI.make_star(150.0 if big else 118.0, i < stars)
-		star.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if big else Control.SIZE_SHRINK_END
-		stars_row.add_child(star)
-		if i < stars:
-			var delay := 0.3 + 0.28 * float(i)
-			star.call_deferred("pop", delay)
-			var ding := create_tween()
-			ding.tween_interval(delay + 0.2)
-			ding.tween_callback(func(): AudioManager.play_ui_sound(AudioManager.ui_sparkle))
-	if stars > 0:
-		KidUI.add_confetti(_overlay, 70 + 30 * stars)
-
-	# What this level brought, as small chips in one row.
-	var chips := HFlowContainer.new()
-	chips.alignment = FlowContainer.ALIGNMENT_CENTER
-	chips.add_theme_constant_override("h_separation", 12)
-	chips.add_theme_constant_override("v_separation", 10)
-	chips.custom_minimum_size = Vector2(740, 0)
-	vbox.add_child(chips)
+	# What this level brought.
+	var chips: Array = []
 	var caught: int = FireflyPickups.caught_this_run
 	if caught > 0:
 		var butterflies: int = FireflyPickups.butterflies_this_run
@@ -1157,104 +1077,43 @@ func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 			firefly_text += " · সোনালি %s" % _bn(FireflyPickups.golden_this_run)
 		if butterflies > 0:
 			firefly_text += " · প্রজাপতি %s" % _bn(butterflies)
-		chips.add_child(_make_reward_chip(firefly_text, Color("E3A41E")))
+		chips.append([firefly_text, Color("E3A41E")])
 	var new_pictures := LetterPictures.get_new_unlocked()
 	if not new_pictures.is_empty():
-		var glyphs: PackedStringArray = []
-		for letter_id in new_pictures:
-			glyphs.append(str(ListenManager.get_letter(letter_id).get("letter", "")))
-		var album_chip := _make_reward_chip("নতুন ছবি:", Color("2F5D8A"))
-		var album_letters := Label.new()
-		album_letters.text = " ".join(glyphs)
-		album_letters.text_direction = Control.TEXT_DIRECTION_RTL
-		album_letters.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if UITheme.font_arabic:
-			album_letters.add_theme_font_override("font", UITheme.font_arabic)
-		album_letters.add_theme_font_size_override("font_size", 34)
-		album_letters.add_theme_color_override("font_color", Color("2F5D8A"))
-		album_chip.get_child(0).add_child(album_letters)
-		chips.add_child(album_chip)
+		chips.append(["অ্যালবামে %sটা নতুন ছবি!" % _bn(new_pictures.size()), Color("2F5D8A")])
 	# A first-time finished level brings something for the doel's nest.
 	if DoelNest.get_pending_count() > 0:
-		chips.add_child(_make_reward_chip("বাসার জন্য %s! ঝুলিতে আছে" % DoelNest.item_name(DoelNest.get_next_kind()), Color("8A5A2B")))
+		chips.append(["বাসার জন্য %s! ঝুলিতে আছে" % DoelNest.item_name(DoelNest.get_next_kind()), Color("8A5A2B")])
+	info["chips"] = chips
 
-	if is_stage_complete:
-		# A natural place to stop for today; no pressure to keep going.
-		vbox.add_child(_make_bangla_label("আজকের মতো দারুণ খেলেছ!", 30, Color("5F604F")))
-		vbox.add_child(_make_copybook_card(stage))
-	elif level == 3:
-		# A small thing to find at home ("ঘরে খুঁজে দেখো").
-		var hunt := HomeHunt.pick()
-		var hunt_label := _make_bangla_label("ঘরে খুঁজে দেখো: %s" % str(hunt.get("text", "")), 24, Color("2F5D8A"))
-		hunt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		hunt_label.custom_minimum_size = Vector2(700, 0)
-		vbox.add_child(hunt_label)
+	# The letters missed in this run, to hear them once more.
+	var revise: Array = []
+	var right := 0
+	for letter_id: String in ListenManager.last_run_results:
+		var entry: Dictionary = ListenManager.last_run_results[letter_id]
+		if int(entry.get("wrong", 0)) > 0:
+			revise.append(letter_id)
+		elif int(entry.get("right", 0)) > 0:
+			right += 1
+	info["revise"] = revise
+	info["learned"] = right
 
-	# One big green "next" button; "again" and "home" small beside it.
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 18)
-	vbox.add_child(buttons)
-	buttons.add_theme_constant_override("separation", 26)
-	# Round "again" and "home" buttons sit either side of the big ▶.
-	buttons.add_child(_make_round_panel_button("replay", Color("E8892B"), "আবার", func(): _start_level(stage, level)))
-	var main_button: Button
+	info["again"] = _start_level.bind(stage, level)
+	info["home"] = _go_to_map
 	if not is_stage_complete:
-		main_button = _make_panel_button("▶  পরের লেভেল", func(): _start_level(stage, level + 1), true)
+		info["main"] = ["পরের লেভেল", _start_level.bind(stage, level + 1)]
 	elif not is_last_stage:
-		main_button = _make_panel_button("▶  পরের জায়গা", func(): _start_level(stage + 1, 1), true)
+		info["main"] = ["পরের জায়গা", _start_level.bind(stage + 1, 1)]
 	else:
-		main_button = _make_panel_button("⌂  বাড়ি", _go_to_map, true)
-	var main_holder := Control.new()
-	main_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	main_holder.custom_minimum_size = main_button.custom_minimum_size
-	main_holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	main_holder.add_child(main_button)
-	buttons.add_child(main_holder)
-	if main_button.text.find("বাড়ি") < 0:
-		buttons.add_child(_make_round_panel_button("home", KidUI.COL_WOOD, "বাড়ি", _go_to_map))
-	main_holder.size = main_holder.custom_minimum_size
-	KidUI.breathe(main_holder, 0.05, 1.6)
-
-	panel.pivot_offset = panel.custom_minimum_size * 0.5
-	panel.scale = Vector2(0.7, 0.7)
-	panel.modulate.a = 0.0
-	var tween := create_tween().set_parallel(true)
-	tween.tween_property(panel, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(panel, "modulate:a", 1.0, 0.2)
+		info["main"] = ["বাড়ি", _go_to_map, "s_check"]
+		info.erase("home")
+	_overlay = RunResult.new().setup(info)
+	add_child(_overlay)
 
 
-## A small rounded chip for one thing the level brought.
-func _make_reward_chip(text: String, color: Color) -> PanelContainer:
-	var chip := PanelContainer.new()
-	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := _make_style(Color.WHITE, color, 3, 22)
-	style.content_margin_left = 16
-	style.content_margin_right = 16
-	chip.add_theme_stylebox_override("panel", style)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
-	chip.add_child(row)
-	row.add_child(_make_bangla_label(text, 24, color.darkened(0.15)))
-	return chip
-
-
-## "খাতায় লেখো": at the end of a stage, the stage's letters on a lined
-## card, so the child writes them in a notebook and shows a grown-up.
-func _make_copybook_card(stage: int) -> Control:
-	var card := PanelContainer.new()
-	var style := _make_style(Color("FFFDF5"), Color("7DA7D9"), 3, 18)
-	style.content_margin_left = 22
-	style.content_margin_right = 22
-	style.content_margin_top = 10
-	style.content_margin_bottom = 12
-	card.add_theme_stylebox_override("panel", style)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	card.add_child(box)
-	box.add_child(_make_bangla_label("খাতায় লেখো: এই অক্ষরগুলো লিখে বড়দের দেখাও", 26, Color("2F5D8A")))
-
+## "খাতায় লেখো": at the end of a stage, the stage's letters, so the child writes them in a notebook and
+## shows a grown-up.
+func _copybook(stage: int) -> Dictionary:
 	var glyphs: PackedStringArray = []
 	if ListenManager.is_forms_stage(stage):
 		# Forms stage: a few letters in their start, middle and end shapes.
@@ -1266,17 +1125,7 @@ func _make_copybook_card(stage: int) -> Control:
 			var text := str(letter.get("letter", ""))
 			if not glyphs.has(text):
 				glyphs.append(text)
-	var letters := Label.new()
-	letters.text = "   ".join(glyphs)
-	letters.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	letters.text_direction = Control.TEXT_DIRECTION_RTL
-	letters.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if UITheme.font_arabic:
-		letters.add_theme_font_override("font", UITheme.font_arabic)
-	letters.add_theme_font_size_override("font_size", 50 if glyphs.size() <= 7 else 34)
-	letters.add_theme_color_override("font_color", COL_DARK_GREEN)
-	box.add_child(letters)
-	return card
+	return {"text": "খাতায় লেখো: এই অক্ষরগুলো লিখে বড়দের দেখাও", "letters": "   ".join(glyphs)}
 
 
 func _start_level(stage: int, level: int) -> void:
@@ -1300,90 +1149,6 @@ func _go_to_map() -> void:
 # =============================================================================
 # Helpers
 # =============================================================================
-
-func _make_bangla_label(text: String, size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if UITheme.font_bangla:
-		label.add_theme_font_override("font", UITheme.font_bangla)
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
-	return label
-
-
-## big: the one main green button; otherwise a smaller tan one.
-func _make_panel_button(text: String, on_pressed: Callable, big: bool = true) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(380, 150) if big else Vector2(230, 70)
-	if UITheme.font_bangla:
-		button.add_theme_font_override("font", UITheme.font_bangla)
-	button.add_theme_font_size_override("font_size", 46 if big else 28)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		button.add_theme_color_override(state, Color.WHITE)
-	var bg := COL_BUTTON if big else Color("B9783A")
-	KidUI.apply_candy_style(button, bg, 36 if big else 24)
-	if big:
-		button.custom_minimum_size = Vector2(420, 140)
-		button.size = button.custom_minimum_size
-		button.add_theme_color_override("font_outline_color", bg.darkened(0.5))
-		button.add_theme_constant_override("outline_size", 8)
-		KidUI.add_shine(button, 36)
-	button.pressed.connect(func():
-		var holder: Node = _overlay if _overlay and is_instance_valid(_overlay) else button.get_parent()
-		for other in holder.find_children("*", "Button", true, false):
-			(other as Button).disabled = true
-		on_pressed.call()
-	)
-	return button
-
-
-## A round picture button (again / home) with a one-word label under it.
-## Like the big button, a press locks every button on the panel.
-func _make_round_panel_button(kind: String, color: Color, caption: String, on_pressed: Callable) -> Control:
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 2)
-	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var button := KidUI.make_round_button(kind, 112.0, color)
-	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	button.pressed.connect(func():
-		var holder: Node = _overlay if _overlay and is_instance_valid(_overlay) else box
-		for other in holder.find_children("*", "Button", true, false):
-			(other as Button).disabled = true
-		on_pressed.call()
-	)
-	box.add_child(button)
-	box.add_child(_make_bangla_label(caption, 26, color.darkened(0.35)))
-	return box
-
-
-func _make_style(bg: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = bg
-	style.border_color = border
-	_set_border(style, border_width)
-	style.corner_radius_top_left = radius
-	style.corner_radius_top_right = radius
-	style.corner_radius_bottom_left = radius
-	style.corner_radius_bottom_right = radius
-	style.content_margin_left = 18
-	style.content_margin_right = 18
-	style.content_margin_top = 12
-	style.content_margin_bottom = 12
-	return style
-
-
-func _set_border(style: StyleBoxFlat, width: int) -> void:
-	style.border_width_left = width
-	style.border_width_top = width
-	style.border_width_right = width
-	style.border_width_bottom = width
-
 
 func _bn(value: int) -> String:
 	var digits := str(value)

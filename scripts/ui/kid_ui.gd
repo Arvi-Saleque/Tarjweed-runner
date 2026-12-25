@@ -1,14 +1,7 @@
 extends RefCounted
-## KidUI - small shared helpers for the code-built kids' screens
-## (hero maker, story pages, letter album, bridge, goodbye card), and the
-## design kit every screen shares (see docs/ui-guidelines.md):
-##   - glossy candy buttons with a light shine (make_glossy_button) and round
-##     picture buttons (make_round_button);
-##   - the wooden storybook board (make_board), the cloth ribbon title
-##     (make_ribbon), big gold stars (make_star) and confetti (add_confetti);
-##   - letter tiles: dark ink on cream, the clearest way to show an Arabic
-##     letter to a young child (make_letter_tile);
-##   - one way to open and close every screen (open_screen / close_screen).
+## KidUI - small shared helpers of every screen: the 1600x900 root that fits any phone, the one way to open
+## and close a page, letter tiles (dark ink on cream), confetti, tags, Bangla digits. The green and golden
+## look itself (panels, ribbons, buttons) is Kit (scripts/ui/kit/kit.gd).
 
 const COL_DARK_GREEN := Color("1E5128")
 const COL_CREAM := Color("FFFAE8")
@@ -18,19 +11,8 @@ const COL_BUTTON_HOVER := Color("37904A")
 const COL_GOLD := Color("E3A41E")
 const COL_SOFT := Color("5F604F")
 const COL_LOCKED := Color("9A9A8E")
-## Colours with one meaning everywhere: green = play / go on, orange = fun
-## extras, blue = grown-ups, red round ✕ = close.
-const COL_FUN := Color("E8892B")
-const COL_GROWN_UP := Color("3F7FA8")
-const COL_CLOSE := Color("D9534F")
-## The storybook board, its page and the dark ink for Arabic letters.
-const COL_WOOD := Color("8A5A35")
-const COL_PARCHMENT := Color("FBEFCF")
+## The dark ink for Arabic letters.
 const COL_INK := Color("2A1A0E")
-const COL_RIBBON := Color("2E8B45")
-const COL_SKY := Color("4FA3E0")
-const WoodBoardScript = preload("res://scripts/ui/kit/wood_board.gd")
-const RibbonScript = preload("res://scripts/ui/kit/ribbon_banner.gd")
 const StarScript = preload("res://scripts/ui/kit/star_shape.gd")
 const ConfettiScript = preload("res://scripts/ui/kit/confetti.gd")
 const BN_DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
@@ -84,37 +66,6 @@ static func make_button(text: String, size: int, min_size: Vector2, bg: Color = 
 		button.add_theme_color_override(color_name, Color.WHITE)
 	button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.7))
 	apply_candy_style(button, bg)
-	return button
-
-
-## The round red ✕ that closes every kids' screen, always in the top right.
-static func make_close_button(diameter: float = 76.0) -> Button:
-	var close := make_button("✕", int(diameter * 0.47), Vector2(diameter, diameter), COL_CLOSE)
-	apply_candy_style(close, COL_CLOSE, int(diameter * 0.5))
-	return close
-
-
-## A big picture button: a MapIcon picture on top and a short name under it.
-## `bg` follows the colour meanings above.
-static func make_picture_button(kind: String, title: String, tile_size: Vector2, bg: Color, font_size: int = 28) -> Button:
-	var button := make_button("", font_size, tile_size, bg)
-	var icon := Control.new()
-	icon.set_script(load("res://scripts/ui/map_icon.gd"))
-	icon.set("kind", kind)
-	if kind == "flower":
-		icon.set("growth", 3)
-	icon.name = "Icon"
-	var icon_size: float = minf(tile_size.x - 30.0, tile_size.y - font_size * 1.7 - 26.0)
-	icon.position = Vector2((tile_size.x - icon_size) * 0.5, 12)
-	icon.size = Vector2(icon_size, icon_size)
-	button.add_child(icon)
-	var label := make_label(title, font_size, Color.WHITE)
-	label.name = "Title"
-	label.add_theme_color_override("font_outline_color", bg.darkened(0.45))
-	label.add_theme_constant_override("outline_size", 6)
-	label.position = Vector2(4, tile_size.y - font_size * 1.6 - 12)
-	label.size = Vector2(tile_size.x - 8, font_size * 1.6)
-	button.add_child(label)
 	return button
 
 
@@ -221,74 +172,6 @@ static func pop_in(control: Control, pause_safe: bool = true) -> void:
 # Design kit
 # =============================================================================
 
-## A soft white shine across the top of a button, so it looks glossy.
-static func add_shine(button: Control, radius: int) -> void:
-	var shine := Panel.new()
-	shine.name = "Shine"
-	shine.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(1, 1, 1, 0.2)
-	var r := maxi(4, radius - 6)
-	style.corner_radius_top_left = r
-	style.corner_radius_top_right = r
-	style.corner_radius_bottom_left = int(r * 0.6)
-	style.corner_radius_bottom_right = int(r * 0.6)
-	style.anti_aliasing = true
-	shine.add_theme_stylebox_override("panel", style)
-	shine.anchor_right = 1.0
-	shine.anchor_bottom = 0.42
-	shine.offset_left = 8.0
-	shine.offset_right = -8.0
-	shine.offset_top = 6.0
-	button.add_child(shine)
-	button.move_child(shine, 0)
-
-
-## A big glossy candy button (green = play / go on).
-static func make_glossy_button(text: String, font_size: int, min_size: Vector2, bg: Color = COL_BUTTON, radius: int = -1) -> Button:
-	var button := make_button(text, font_size, min_size, bg)
-	var r := radius if radius >= 0 else int(minf(min_size.y * 0.5, 44.0))
-	apply_candy_style(button, bg, r)
-	button.add_theme_color_override("font_outline_color", bg.darkened(0.5))
-	button.add_theme_constant_override("outline_size", maxi(4, font_size / 8))
-	add_shine(button, r)
-	return button
-
-
-## A round glossy button with a drawn picture (MapIcon kind) in it.
-static func make_round_button(kind: String, diameter: float, bg: Color, badge: bool = false) -> Button:
-	var button := make_button("", 20, Vector2(diameter, diameter), bg)
-	apply_candy_style(button, bg, int(diameter * 0.5))
-	add_shine(button, int(diameter * 0.5))
-	var icon := Control.new()
-	icon.set_script(load("res://scripts/ui/map_icon.gd"))
-	icon.set("kind", kind)
-	icon.set("draw_badge", badge)
-	icon.name = "Icon"
-	var inner := diameter * (0.74 if badge else 0.66)
-	icon.position = Vector2((diameter - inner) * 0.5, (diameter - inner) * 0.5 - 3.0)
-	icon.size = Vector2(inner, inner)
-	button.add_child(icon)
-	return button
-
-
-static func make_board(board_size: Vector2) -> Control:
-	var board := Control.new()
-	board.set_script(WoodBoardScript)
-	board.size = board_size
-	return board
-
-
-static func make_ribbon(text: String, width: float, color: Color = COL_RIBBON, font_size: int = 46) -> Control:
-	var ribbon := Control.new()
-	ribbon.set_script(RibbonScript)
-	ribbon.set("text", text)
-	ribbon.set("color", color)
-	ribbon.set("font_size", font_size)
-	ribbon.size = Vector2(width, font_size * 2.3)
-	return ribbon
-
-
 static func make_star(star_size: float, filled: bool = true) -> Control:
 	var star := Control.new()
 	star.set_script(StarScript)
@@ -322,6 +205,19 @@ static func make_letter_tile(text: String, tile_size: Vector2, font_size: int, r
 	label.name = "Letter"
 	tile.add_child(label)
 	return tile
+
+
+static var _world_covers: int = 0
+
+## The 3D world is not drawn while `page` covers it. Pages may lie over each other and leave in any
+## order: the world comes back with the last one.
+static func hide_world(page: Node) -> void:
+	var window := page.get_tree().root
+	_world_covers += 1
+	window.disable_3d = true
+	page.tree_exiting.connect(func() -> void:
+		_world_covers -= 1
+		window.disable_3d = _world_covers > 0, CONNECT_ONE_SHOT)
 
 
 ## The one way every screen opens: the dim fades in and the content grows

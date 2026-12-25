@@ -450,3 +450,69 @@ def meal_mat():
 def pointer():
     """A teacher's stick, .9 long, along z; held at 0."""
     m = Model("pointer"); m.pole((0, 0, -.12), (0, 0, .78), .022, .012, "wood", (.66, .36, .20), 8); ball(m, (0, 0, .79), .02, (.98, .86, .50), 8, 5); return m
+
+
+# -- for the last screens (P3 scene 13F) ----------------------------------------------
+
+ALL += ["elephant_calf", "sanko_frame", "sanko_plank", "finish_arch", "feast_lantern"]
+
+
+def elephant_calf():
+    """A small round elephant, 1.25 high, a friend; it looks along -y (turned in the game)."""
+    m = Model("elephant_calf"); g, d, l, pink, k = (.60, .64, .72), (.48, .52, .61), (.72, .76, .83), (.98, .70, .74), (.12, .11, .14)
+    def egg(at, r, c, n=18, q=10, rx=0.0): m.push(at, 0, r, rx); m.lathe((0, 0, 0), [(sin(pi * i / q), -cos(pi * i / q)) for i in range(q + 1)], n, "white", [mix(d, c, min(1, i / (q * .55))) for i in range(q)] if c == g else c, blend=False); m.pop()
+    for x in (-.21, .21):
+        for y in (-.26, .30): m.lathe((x, y, 0), [(.145, 0), (.150, .05), (.128, .14), (.135, .38)], 14, "white", [d, d, g]); [m.lathe((x + .055 * (i - 1), y - .135, .03), [(0, -.03), (.030, 0), (0, .045)], 8, "white", (.95, .92, .86)) for i in range(3)]
+    egg((0, .04, .60), (.40, .52, .37), g); egg((0, -.50, .90), (.33, .31, .32), g, 20); egg((0, -.50, 1.14), (.15, .14, .09), l, 12, 6)
+    for s in (-1, 1):                                                                                                        # large ears, rosy inside
+        n = 14; c = Vector((s * .26, -.44, .98)); e = [Vector((s * (.30 + .33 * (cos(a) * .5 + .5)), -.44 - .10 * (cos(a) * .5 + .5) + .10, .93 + .36 * sin(a) - .05 * (1 - cos(a)))) for a in [-pi * .62 + pi * 1.24 * i / n for i in range(n + 1)]]
+        for a, b in zip(e, e[1:]): f = [c, a, b]; f = f if s > 0 else f[::-1]; ia, ib = c.lerp(a, .82) + Vector((0, -.022, 0)), c.lerp(b, .82) + Vector((0, -.022, 0)); m.face(f, [(0, .5)] * 3, "white", g, True); m.face([p + Vector((0, .02, 0)) for p in f[::-1]], [(0, .5)] * 3, "white", d, True); q = [c + Vector((0, -.022, 0)), ia, ib]; m.face(q if s > 0 else q[::-1], [(0, .5)] * 3, "white", pink, True)
+        ball(m, (s * .150, -.775, .96), .066, (1, 1, 1), 14, 8); ball(m, (s * .142, -.812, .96), .046, k, 12, 7); ball(m, (s * .128, -.850, .982), .015, (1, 1, 1), 7, 4); m.push((s * .150, -.775, 1.055), 0, 1, .5); m.box((0, 0, 0), (.10, .02, .018), "white", d, .004, 0, 2.0, None, (0, s * -.35)); m.pop(); ball(m, (s * .225, -.70, .82), .045, (.94, .62, .66), 10, 6)
+        m.pole((s * .10, -.74, .74), (s * .13, -.86, .68), .026, .016, "white", (1, .98, .92), 8)
+    T = [(0, -.76, .86), (0, -.90, .76), (0, -.98, .62), (0, -1.02, .50), (0, -1.10, .42), (0, -1.21, .42), (0, -1.27, .50)]; R = (.115, .100, .085, .074, .066, .060, .058)
+    for i, (a, b) in enumerate(zip(T, T[1:])): m.pole(a, b, R[i], R[i + 1], "white", g if i % 2 else mul(g, 1.04), 12, caps=False)
+    [ball(m, T[i], R[i], g, 12, 6) for i in range(1, 7)]; m.push(T[-1], 0, 1, .5); m.lathe((0, 0, .035), [(.050, 0), (0, .004)], 10, "white", pink); m.pop()
+    m.pole((0, .55, .66), (.03, .72, .46), .022, .016, "white", g, 7); ball(m, (.03, .73, .43), .035, k, 7, 4); m.pole((-.09, -.86, .735), (.09, -.86, .735), .010, .010, "white", (.70, .34, .38), 6)
+    m.bake(24, .45, .30); m.baked = True; return m
+
+
+def sanko_frame():
+    """What stands of the bridge at first: posts in the water, two long bamboos to lay the planks on, rails. Along x, 7.0 m, deck at .62."""
+    m = Model("sanko_frame"); L, W = 7.0, .80
+    for i in range(6):
+        x = -L / 2 + L * i / 5
+        for y in (-W, W): h = 1.40; m.pole((x, y, -1.2), (x, y, h), .085, .075, "bamboo", BAMBOO, 9); m.lathe((x, y, h), [(.075, 0), (.05, .05), (0, .06)], 9, "white", mul(BAMBOO, .9)); m.lathe((x, y, .50), [(.090, 0), (.115, .03), (.115, .09), (.090, .12)], 10, "white", (.70, .48, .28))
+        m.pole((x, -W, .50), (x, W, .50), .055, .055, "bamboo", mul(BAMBOO, .92), 8)
+    for y in (-W * .62, W * .62): m.pole((-L / 2 - .3, y, .57), (L / 2 + .3, y, .57), .050, .050, "bamboo", mul(BAMBOO, .86), 8, segs=3)
+    for y in (-W, W): m.pole((-L / 2 - .1, y, 1.24), (L / 2 + .1, y, 1.24), .050, .045, "bamboo", BAMBOO, 8, segs=5); m.pole((-L / 2, y, .94), (L / 2, y, .94), .032, .032, "bamboo", mul(BAMBOO, .94), 7, segs=5)
+    return m
+
+
+def sanko_plank():
+    """One piece of the deck: 1.36 along x, 1.7 wide, its top at .06."""
+    m = Model("sanko_plank"); rd = random.Random(3); [m.box((-.68 + .17 + .34 * i, 0, .03), (.315, 1.72 + rd.uniform(-.06, .06), .062), "wood", mul(TEAK_L, rd.uniform(.94, 1.06)), .012, 0, 1.6, 'y') for i in range(4)]; [m.box((0, y, -.02), (1.30, .09, .05), "wood", TEAK, .008) for y in (-.52, .52)]; return m
+
+
+def finish_arch():
+    """The end of a run: two red and white poles 6.4 m apart, a black and white cloth between them, a flag on each."""
+    m = Model("finish_arch"); W, H = 3.2, 3.5
+    for s in (-1, 1):
+        for i in range(8): m.pole((s * W, 0, H * i / 8), (s * W, 0, H * (i + 1) / 8), .10, .10, "white", RED if i % 2 else (1, .98, .93), 12, caps=False)
+        ball(m, (s * W, 0, H + .08), .15, GOLD_L, 14, 8); m.lathe((s * W, 0, 0), [(.30, 0), (.26, .10), (.12, .14)], 14, "white", (.50, .34, .22))
+    n, q = 22, 3; z = lambda x, j: H - .16 - .78 * j / q - .20 * (1 - (x / W) ** 2)
+    for i in range(n):
+        x0, x1 = -W + 2 * W * i / n, -W + 2 * W * (i + 1) / n
+        for j in range(q): f = [(x0, .04 * sin(x0 * 3), z(x0, j + 1)), (x1, .04 * sin(x1 * 3), z(x1, j + 1)), (x1, .04 * sin(x1 * 3), z(x1, j)), (x0, .04 * sin(x0 * 3), z(x0, j))]; c = (.12, .13, .15) if (i + j) % 2 else (1, .99, .95); m.face(f, [(0, .5)] * 4, "white", c); m.face(f[::-1], [(0, .5)] * 4, "white", mul(c, .8))
+    return m
+
+
+def feast_lantern():
+    """A six-sided golden lantern with coloured glass, for the feast days (1.5 high)."""
+    m = Model("feast_lantern"); g, r, y = GOLD_L, (.93, .26, .24), (1, .86, .42)
+    m.lathe((0, 0, 0), [(.0, 0), (.20, .02), (.34, .08), (.34, .14), (.26, .18)], 6, "white", g)
+    m.lathe((0, 0, .18), [(.24, 0), (.40, .30), (.40, .34)], 6, "white", r); m.lathe((0, 0, .52), [(.40, 0), (.40, .20), (.27, .42)], 6, "white", y)
+    for i in range(6):
+        a = TAU * i / 6; P = lambda q, z: (q * cos(a), q * sin(a), z)
+        for p, q in ((P(.25, .18), P(.41, .48)), (P(.41, .48), P(.41, .72)), (P(.41, .72), P(.28, .94))): m.pole(p, q, .025, .025, "white", g, 6)
+    m.lathe((0, 0, .47), [(.40, 0), (.44, .03), (.40, .06)], 6, "white", g); m.lathe((0, 0, .93), [(.30, 0), (.33, .04), (.20, .20), (.05, .34), (.03, .42)], 6, "white", g); ball(m, (0, 0, 1.38), .06, g, 10, 6)
+    m.baked = True; return m
