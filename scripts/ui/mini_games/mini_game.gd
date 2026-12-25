@@ -31,6 +31,8 @@ const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const VoiceLinesScript = preload("res://scripts/learning/voice_lines.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
 const PlayClock = preload("res://scripts/learning/play_clock.gd")
+const FirstTime = preload("res://scripts/ui/first_time.gd")
+const LessonSound = preload("res://scripts/ui/lesson_sound.gd")
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
@@ -102,6 +104,65 @@ var _again: Button
 var text_boost: float = 1.0
 var _name_hint: Label
 var _end_panel: Control
+var _first_hand: Control         # the hand of the first time (FirstTime)
+var _sound_pill: Control    # "পাঠের আওয়াজ চালু করি", while the lessons are silent
+
+
+## Games that are played the same way teach it once, not each time anew.
+const SAME_WAY := {
+	"firefly": "touch", "firefly_catch": "touch", "butterfly": "touch", "butterfly_catch": "touch", "detective": "touch", "sound_detective": "touch",
+	"hideseek": "touch", "hide_seek": "touch", "door": "touch", "path": "touch", "stars": "touch", "compare": "touch", "road": "touch", "pair": "touch", "bridge": "touch",
+	"memory": "pairs", "memory_match": "pairs", "family": "pairs", "teacher": "teacher", "wrongjoin": "teacher", "wrongmark": "teacher",
+	"train": "train", "jtrain": "train", "mqtrain": "train", "missing": "place", "missingh": "place", "factory": "place", "separate": "part", "mqseparate": "part",
+}
+
+
+func way() -> String:
+	return "way_" + str(SAME_WAY.get(activity_id, activity_id))
+
+
+## The first time: a hand shows where to listen, then that a thing is touched or moved. It
+## goes to every choice in turn (or shows the move, see GestureLayer), never to the answer.
+func _show_first_time() -> void:
+	if assessment or Tutorial.seen("game_" + activity_id):
+		return
+	var parts := [{"at": _listen_place, "seconds": 3.2}, {"at": _first_places}]
+	_first_hand = FirstTime.offer(_root, way(), parts, Vector2(1372, 134))
+	if _first_hand == null:
+		return
+	_first_time_hand()
+	_first_hand.finished.connect(func() -> void: Tutorial.mark("game_" + activity_id))
+	_doel.call("say_next", "tut_watch_hand", "", 3.0)
+
+
+## The speaker at the left end of the pill.
+func _listen_place() -> Array[Rect2]:
+	var pill := _on_board(_again)
+	return [Rect2(pill.position + Vector2(pill.size.y * 0.14, pill.size.y * 0.06), Vector2.ONE * pill.size.y * 0.88)]
+
+
+## Everything that can be chosen now, on the board. (While a move is to be made with the
+## finger the game shows that itself, see GestureLayer.)
+func _first_places() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var moving: Variant = get("gesture")
+	if moving is Control and bool((moving as Control).get("active")):
+		return out
+	var things: Array = []
+	for list: String in ["_items", "_flies"]:
+		if things.is_empty() and get(list) is Array:
+			things = get(list)
+	for one: Variant in (things if not things.is_empty() else _avoid_controls()):
+		if is_instance_valid(one) and one is Control and (one as Control).is_visible_in_tree():
+			out.append(_on_board(one))
+	return out
+
+
+func _on_board(control: Control) -> Rect2:
+	var area := control.get_global_rect()
+	var from := _to_board(area.position)
+	return Rect2(from, _to_board(area.end) - from)
+
 
 
 func _ready() -> void:
@@ -127,14 +188,11 @@ func _ready() -> void:
 	_doel.set("avoid_source", _word_rects)
 	if not intro_line.is_empty():
 		_doel.call("say", intro_line)
-	# The first time a child meets this game: the hand shows the move at once.
-	if Tutorial.due("game_" + activity_id):
-		Tutorial.mark("game_" + activity_id)
-		if _first_time_hand():
-			_doel.call("say_next", "tut_watch_hand", "", 3.0)
+	_show_first_time()
 	_layout()
 	resized.connect(_layout)
 	_next_round.call_deferred()
+	_sound_pill = LessonSound.offer(_root, Vector2(800, 262), _say_current)
 
 
 func _layout() -> void:
@@ -148,6 +206,8 @@ func _layout() -> void:
 	_edge_left.position = -spare
 	_edge_right.position = Vector2(spare.x, -spare.y)
 	_edge_top.position.y = -spare.y
+	if is_instance_valid(_first_hand):
+		_first_hand.skip.position = Vector2(1372.0 + spare.x, 134.0 - spare.y)
 	for child in _root.get_children():
 		if child.has_method("fill_board"):
 			child.call("fill_board", spare)
@@ -170,7 +230,7 @@ func _apply_text_boost() -> void:
 # =============================================================================
 
 ## Builds the backdrop and the game's pieces inside _root.
-## A game with a hands-on move shows it at once the first time (true).
+## A game with a hands-on move shows it soon the first time (true).
 func _first_time_hand() -> bool:
 	return false
 
@@ -203,6 +263,8 @@ func _choice_control(_letter_id: String) -> Control:
 func _answer(letter_id: String) -> bool:
 	if _round_locked or _current.is_empty():
 		return false
+	if is_instance_valid(_first_hand):
+		_first_hand.done()
 	var correct_id: String = str(_current.get("correct", ""))
 	var is_right: bool = letter_id == correct_id
 	var quick: bool = not _round_missed and _clock - _sound_at < QUICK_TAP
@@ -534,6 +596,8 @@ func _build_header() -> void:
 	_again.position = _pill_place(_again.size)
 	_again.pressed.connect(func() -> void:
 		VoiceLinesScript.stop()
+		if is_instance_valid(_first_hand) and _first_hand.part() == 0:
+			_first_hand.go_on()
 		_say_current())
 	_again.scale = Vector2.ONE * _pill_size()
 	(_root if _pill_hangs() else _edge_top).add_child(_again)

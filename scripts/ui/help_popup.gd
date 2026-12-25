@@ -7,6 +7,7 @@ extends "res://scripts/ui/kit/popup.gd"
 signal tour_wanted
 
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
+const Tutorial = preload("res://scripts/learning/tutorial.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
 const SCENE := Vector2(1010, 400)
 const FLOOR := 372.0
@@ -77,11 +78,13 @@ func _fill() -> void:
 	_done.position = _next.position
 	_done.pressed.connect(close)
 	panel.add_child(_done)
-	_tour = Kit.PillButton.new().setup("গ্রাম ঘুরে দেখাও", "green", Vector2(390, 104), 40)
+	_tour = Kit.PillButton.new().setup("সব আবার দেখাও", "green", Vector2(390, 104), 42, "s_turn_left")
 	_tour.name = "Tour"
 	_tour.position = Vector2(56, 566)
 	_tour.pressed.connect(func() -> void:
 		if not _closing:
+			# Doel goes round the village now, and every game shows its way once more.
+			Tutorial.reset_all()
 			close()
 			tour_wanted.emit())
 	panel.add_child(_tour)

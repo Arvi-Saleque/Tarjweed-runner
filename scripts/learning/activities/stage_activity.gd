@@ -76,7 +76,7 @@ func _add_gesture_layer() -> void:
 func _first_time_hand() -> bool:
 	if gesture == null:
 		return false
-	gesture.set("hint_after", 0.6)
+	gesture.set("hint_after", 3.0)   # after the hand has shown where to listen
 	return true
 
 

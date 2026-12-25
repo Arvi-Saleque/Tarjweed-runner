@@ -43,6 +43,8 @@ const GoodbyeCardScript = preload("res://scripts/ui/goodbye_card.gd")
 const PathSurprisesScript = preload("res://scripts/world/path_surprises.gd")
 const MissionTrackerScript = preload("res://scripts/learning/mission_tracker.gd")
 const MissionSessionScript = preload("res://scripts/learning/mission_session.gd")
+const FirstTime = preload("res://scripts/ui/first_time.gd")
+const LessonSound = preload("res://scripts/ui/lesson_sound.gd")
 const VoiceLinesScript = preload("res://scripts/learning/voice_lines.gd")
 const SURPRISE_LINES := {"rainbow": "surprise_rainbow", "butterflies": "surprise_butterflies",
 	"flowers": "surprise_flowers", "fireflies": "surprise_fireflies", "kite": "surprise_kites"}
@@ -105,12 +107,13 @@ var _banner: Label
 var _banner_tween: Tween
 var _jump_btn: Control
 var _juice: Node
-## First letter run: a golden arrow shows the right card if the child has
-## not moved there after a moment (see ListenManager.is_tutorial()).
+## First letter run (ListenManager.is_tutorial()): while the child has not steered yet, a
+## hand goes to and fro under the three letters. It shows how to steer, not where to.
 const TUTORIAL_HINT_DELAY: float = 1.6
-var _tutorial_lane: int = -1
+var _steered: bool = false
 var _tutorial_wait: float = 0.0
-var _tutorial_arrow: Control
+var _steer_hint: Control
+var _jump_hint: Control
 
 
 ## The little glowing bug drawn on the firefly jar.
@@ -286,47 +289,48 @@ func _process(delta: float) -> void:
 	if lane != _shown_lane:
 		_shown_lane = lane
 		_refresh_card_styles()
-	_update_tutorial_hint(delta, lane)
+	_update_steer_hint(delta, lane)
 
 
-## Shows (or hides) the golden "this way" arrow over the right card.
-func _update_tutorial_hint(delta: float, lane: int) -> void:
-	if _tutorial_lane < 0:
+## The hand that swipes, until the child has changed the path once by itself.
+func _update_steer_hint(delta: float, lane: int) -> void:
+	if _steered or not ListenManager.is_tutorial():
 		return
-	if lane == _tutorial_lane:
-		_hide_tutorial_hint()
-		_tutorial_lane = -1
+	if lane != 1:
+		_steered = true
+		if is_instance_valid(_steer_hint):
+			_steer_hint.done()
 		return
-	if _tutorial_arrow != null and _tutorial_arrow.visible:
-		_hold_hand()
+	if is_instance_valid(_steer_hint) or _card_places().size() < 2:
 		return
 	_tutorial_wait += delta
-	if _tutorial_wait < TUTORIAL_HINT_DELAY or _tutorial_lane >= _cards.size():
+	if _tutorial_wait < TUTORIAL_HINT_DELAY:
 		return
-	if _tutorial_arrow == null:
-		# A hand (no words to read) points up at the letter to go for.
-		_tutorial_arrow = Control.new()
-		_tutorial_arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_tutorial_arrow)
-		var hand := DownHand.new()
-		hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hand.rotation = PI
-		_tutorial_arrow.add_child(hand)
-		VoiceLinesScript.play("tut_run_hand")
-	_tutorial_arrow.visible = true
-	_hold_hand()
-	_pulse_letter(_tutorial_lane)
+	_steer_hint = _hand_over([{"at": _card_places, "move": "swipe"}], "way_steer")
+	if _steer_hint == null:
+		_steered = true   # (skipped before)
+		return
+	VoiceLinesScript.play("tut_watch_hand")
 
 
-## The hand stays under its letter, which moves with the gate.
-func _hold_hand() -> void:
-	var card := _cards[_tutorial_lane]
-	_tutorial_arrow.position = card.position + CARD_SIZE * 0.5 + Vector2(0.0, CARD_SIZE.y * 0.5 * card.scale.y + 66.0 + 10.0 * sin(Time.get_ticks_msec() * 0.009))
+## Where the three letters are now (they come nearer with the gate).
+func _card_places() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _cards_row.modulate.a < 0.5:
+		return out
+	for card in _cards:
+		if card.is_visible_in_tree() and card.modulate.a > 0.3:
+			var tall := CARD_SIZE.y * card.scale.y
+			out.append(Rect2(card.position + CARD_SIZE * 0.5 + Vector2(-tall * 0.5, tall * 0.5 + 24.0), Vector2(tall, 60.0)))
+	return out
 
 
-func _hide_tutorial_hint() -> void:
-	if _tutorial_arrow:
-		_tutorial_arrow.visible = false
+## A hand of the first time in the run; "এড়িয়ে যাই" stands under the pause button.
+func _hand_over(parts: Array, id: String) -> Control:
+	var hint := FirstTime.offer(self, id, parts, Vector2(size.x - 226.0, 248.0))
+	if hint:
+		hint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return hint
 
 
 # =============================================================================
@@ -523,8 +527,6 @@ func _on_question_changed(question: Dictionary) -> void:
 	_refresh_card_styles()
 	# (The letter just caught is shown first; the new ones come when it has gone.)
 	_set_cards_visible(true, false, 0.9 - _told.get_total_elapsed_time() if _told and _told.is_valid() and _told.is_running() else 0.0)
-	_hide_tutorial_hint()
-	_tutorial_lane = int(question.get("correct_lane", -1)) if ListenManager.is_tutorial() else -1
 	_tutorial_wait = 0.0
 
 	var has_audio: bool = bool(question.get("has_audio", false))
@@ -556,11 +558,11 @@ func _on_question_changed(question: Dictionary) -> void:
 		task = "এবার পালা: %s" % FamilyPlay.get_turn_name(HeroProfile.get_call_name())
 	_prompt(task)
 	_pulse(_speaker_btn if has_audio else _name_label)
+	if has_audio and get_node_or_null("SoundOn") == null:
+		LessonSound.offer(self, Vector2(size.x * 0.5, 172.0), ListenManager.replay_current_letter)
 
 
 func _on_answer_result(correct: bool, chosen_lane: int, correct_lane: int) -> void:
-	_tutorial_lane = -1
-	_hide_tutorial_hint()
 	_result_lanes.clear()
 	_result_lanes[correct_lane] = COL_CORRECT
 	if not correct:
@@ -804,13 +806,6 @@ func _celebrate_card(lane: int) -> void:
 	)
 
 
-func _pulse_letter(lane: int) -> void:
-	var card := _cards[lane]
-	var tween := card.create_tween()
-	tween.tween_method(func(k: float) -> void: card.set_meta("swell", k), 1.0, 1.16, 0.14)
-	tween.tween_method(func(k: float) -> void: card.set_meta("swell", k), 1.16, 1.0, 0.18)
-
-
 func _pulse(control: Control) -> void:
 	if control == null:
 		return
@@ -884,6 +879,8 @@ func _create_fun_layer() -> void:
 			elif player and player.has_method("listen_jump"):
 				player.call("listen_jump")
 			_pulse(_jump_btn)
+			if is_instance_valid(_jump_hint):
+				_jump_hint.done()
 		)
 		add_child(push)
 
@@ -903,7 +900,11 @@ func _create_fun_layer() -> void:
 			return
 		_show_banner("সামনে বাধা: লাফ দাও! ▲", Color("FFB46A"))
 		if _jump_btn:
-			_pulse(_jump_btn))
+			_pulse(_jump_btn)
+			if not is_instance_valid(_jump_hint):
+				_jump_hint = _hand_over([{"at": func() -> Array[Rect2]: return [Rect2(_jump_btn.position, _jump_btn.size)] as Array[Rect2]}], "way_jump")
+				if _jump_hint:
+					get_tree().create_timer(4.0, false).timeout.connect(_jump_hint.done))
 
 
 func _on_firefly_caught(_kind: String) -> void:
@@ -1389,13 +1390,3 @@ func _bn(value: int) -> String:
 		var idx := "0123456789".find(ch)
 		result += BN_DIGITS[idx] if idx >= 0 else ch
 	return result
-
-
-## The tour's hand, turned to point down (its fingertip at this control's
-## origin).
-class DownHand extends Control:
-	const HandArtRef = preload("res://scripts/ui/hand_art.gd")
-	func _draw() -> void:
-		draw_set_transform(Vector2.ZERO, PI, Vector2.ONE)
-		HandArtRef.draw(self, Vector2.ZERO, 0.62, 1.0, 0.0)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

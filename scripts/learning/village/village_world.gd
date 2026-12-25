@@ -340,18 +340,17 @@ func awake() -> int:
 ## `finger` is on the stage's own board, `unit` how large a metre one metre away is there.
 func touched(finger: Vector2) -> Dictionary:
 	var camera: Camera3D = stage.camera
-	var best := {}
-	var best_d := 1.0
+	var near := {"d": 1.0, "what": {}}   # (a dictionary: a lambda cannot change plain variables outside it)
 	var try := func(at: Vector3, wide: float, found: Dictionary) -> void:
 		if camera.is_position_behind(at):
 			return
 		var middle: Vector2 = stage.call("project", at)
 		var reach := maxf(42.0, middle.distance_to(stage.call("project", at + camera.global_basis.x * wide)))
 		var d := middle.distance_to(finger) / reach
-		if d < best_d:
-			best_d = d
-			best = found
-			best["at"] = at
+		if d < near["d"]:
+			near["d"] = d
+			near["what"] = found
+			found["at"] = at
 	if hero.doel and is_instance_valid(hero.doel):
 		try.call(hero.doel.global_position + Vector3(0, 0.3, 0), 0.5, {"kind": "doel"})
 	try.call(hero.position + Vector3(0, 0.8, 0), 0.5, {"kind": "hero"})
@@ -362,8 +361,8 @@ func touched(finger: Vector2) -> Dictionary:
 			if float(creature.get("grown", 1.0)) > 0.5 and creature["kind"] != "boat" and creature["kind"] != "butterfly" and creature["kind"] != "fish":
 				var person: bool = one.life.PEOPLE.has(creature["kind"])
 				try.call(one.transform * ((creature["pos"] as Vector3) + Vector3(0, 0.8 if person else 0.4, 0)), 0.6 if person else 0.7, {"kind": "creature", "spot": one, "one": creature})
-	if not best.is_empty() and best_d < 0.75:
-		return best
+	if not (near["what"] as Dictionary).is_empty() and near["d"] < 0.75:
+		return near["what"]
 	for id: String in spots:
 		var one: Node3D = spots[id]
 		if one.awake and id != "m_lamps":
@@ -371,8 +370,8 @@ func touched(finger: Vector2) -> Dictionary:
 	for tree: Array in _trees:
 		if (tree[0] as Vector3).distance_to(hero.position) < 30.0:
 			try.call((tree[0] as Vector3) + Vector3(0, 3.2, 0), 1.9, {"kind": "tree", "id": tree[1], "foot": tree[0]})
-	if not best.is_empty():
-		return best
+	if not (near["what"] as Dictionary).is_empty():
+		return near["what"]
 	var ground: Vector3 = stage.call("ground_point", finger)
 	if ground.distance_to(hero.position) > 70.0:
 		return {}

@@ -345,7 +345,7 @@ static func play_stream(stream: AudioStream) -> void:
 		_player = AudioStreamPlayer.new()
 		_player.name = "DoelVoice"
 		_player.process_mode = Node.PROCESS_MODE_ALWAYS
-		_player.bus = AudioManager.BUS_VOICE
+		_player.bus = AudioManager.BUS_DOEL
 		(Engine.get_main_loop() as SceneTree).root.add_child(_player)
 	_player.stream = stream
 	_player.play()

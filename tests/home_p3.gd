@@ -107,10 +107,10 @@ func _pages() -> void:
 	await _wait(0.8)
 	await _shot("01c_settings")
 	var settings := _hub.get_node("SettingsPopup")
-	(settings.find_child("Thanks", true, false) as Button).pressed.emit()
+	(settings.find_child("About", true, false) as Button).pressed.emit()
 	await _wait(0.7)
-	await _shot("01c_credits")
-	settings.get_node("Credits").call("close")
+	await _shot("01c_about")
+	settings.get_node("About").call("close")
 	await _wait(0.4)
 	(settings.find_child("Last", true, false) as Button).pressed.emit()
 	await _wait(0.6)
@@ -182,15 +182,13 @@ func _film() -> void:
 	# Settings.
 	await _tap(root.get_node("Right/Settings"), 1.2)
 	var settings := _hub.get_node("SettingsPopup")
-	await _tap(settings.find_child("Sound", true, false), 0.6)
-	await _tap(settings.find_child("Sound", true, false), 0.6)
 	var voice := settings.find_child("Voice", true, false) as Control
 	for i in 24:
 		voice.call("_show", 1.0 - 0.45 * sin(PI * float(i + 1) / 24.0))
 		await _wait(0.04)
 	await _tap(settings.find_child("Pick_medium", true, false), 0.7)
 	await _tap(settings.find_child("Pick_high", true, false), 0.7)
-	await _tap(settings.find_child("Thanks", true, false), 1.4)
+	await _tap(settings.find_child("About", true, false), 1.4)
 	_back_key()
 	await _wait(0.6)
 	# The lock: one wrong answer, then the right one.
@@ -358,7 +356,7 @@ func _back() -> void:
 			menu = node
 	menu.call("_on_settings_pressed")
 	await _wait(0.5)
-	var page := menu.get("_settings_popup") as Control
+	var page := menu.get("_over") as Control
 	if not _dir.is_empty():
 		await _shot("run_settings")
 	(page.find_child("Last", true, false) as Button).pressed.emit()
@@ -417,18 +415,18 @@ func _use() -> void:
 	_hub.call("_open_settings")
 	await _wait(0.4)
 	var settings := _hub.get_node("SettingsPopup")
-	(settings.find_child("Sound", true, false) as Button).pressed.emit()
+	(settings.find_child("Game", true, false) as Control).emit_signal("changed", 0.0)
 	_check("settings: sound off", not AudioManager.is_music_enabled() and not AudioManager.is_sfx_enabled())
 	_check("settings: letters and Doel are still heard", not AudioServer.is_bus_mute(AudioServer.get_bus_index("Voice")) and (ListenManager.get("_voice_player") as AudioStreamPlayer).bus == &"Voice")
-	(settings.find_child("Sound", true, false) as Button).pressed.emit()
+	(settings.find_child("Game", true, false) as Control).emit_signal("changed", 1.0)
 	_check("settings: sound on", AudioManager.is_music_enabled() and AudioManager.is_sfx_enabled())
 	var voice := settings.find_child("Voice", true, false) as Control
 	voice.call("_show", 0.0)
 	voice.emit_signal("changed", voice.get("value"))
-	_check("settings: the voices never go silent", AudioManager.get_voice_volume() > 0.1 and float(SaveManager.get_setting("voice_volume")) < 0.2)
+	_check("settings: the lessons can be switched off (and are offered again where one listens)", AudioManager.get_voice_volume() == 0.0 and float(SaveManager.get_setting("voice_volume")) == 0.0)
 	AudioManager.set_voice_volume(1.0)
 	VoiceLines.play("right_1")
-	_check("settings: Doel speaks on the voices' channel", (get_tree().root.get_node("DoelVoice") as AudioStreamPlayer).bus == &"Voice")
+	_check("settings: Doel speaks on a channel of her own", (get_tree().root.get_node("DoelVoice") as AudioStreamPlayer).bus == &"Doel")
 	VoiceLines.stop()
 	var level_before := GraphicsSettings.get_level()
 	(settings.find_child("Pick_low", true, false) as Button).pressed.emit()

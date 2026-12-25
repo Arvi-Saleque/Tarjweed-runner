@@ -9,9 +9,10 @@ const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
 const BUS_SFX: StringName = &"SFX"
 const BUS_UI: StringName = &"UI"
-const BUS_VOICE: StringName = &"Voice"   # the letters and Doel
-## The voices never go quite silent: a lesson needs them.
-const VOICE_LEAST: float = 0.15
+const BUS_VOICE: StringName = &"Voice"   # the lessons: letters and words
+const BUS_DOEL: StringName = &"Doel"     # Doel's Bangla
+## Nature stays a little under the taps and prizes when one slider moves both.
+const NATURE_SHARE: float = 0.8
 ## Background nature sound levels. Kept well under the letter audio so the
 ## child hears the letter clearly (lowered again after a play test: it was
 ## still too loud). The Music slider in Settings scales these further.
@@ -485,16 +486,56 @@ func set_sfx_volume(linear: float) -> void:
 	SaveManager.set_setting("sfx_volume", clamped)
 
 
-## Letters and Doel have a bus of their own, so a grown-up can make the
-## voices louder or softer than the rest; switching the sound off leaves them.
+## The lessons and Doel have a bus each, so either can be louder or softer than the
+## rest; switching the game's sound off leaves them. 0 is silent: a listening game then
+## offers to switch the lessons on again (see LessonSound).
 func set_voice_volume(linear: float) -> void:
-	var clamped := clampf(linear, VOICE_LEAST, 1.0)
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_VOICE), linear_to_db(clamped))
-	SaveManager.set_setting("voice_volume", clamped)
+	_set_loud(BUS_VOICE, linear)
+	SaveManager.set_setting("voice_volume", clampf(linear, 0.0, 1.0))
 
 
 func get_voice_volume() -> float:
-	return clampf(db_to_linear(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(BUS_VOICE))), VOICE_LEAST, 1.0)
+	return _loud(BUS_VOICE)
+
+
+func set_doel_volume(linear: float) -> void:
+	_set_loud(BUS_DOEL, linear)
+	SaveManager.set_setting("doel_volume", clampf(linear, 0.0, 1.0))
+
+
+func get_doel_volume() -> float:
+	return _loud(BUS_DOEL)
+
+
+func _set_loud(bus: StringName, linear: float) -> void:
+	var index := AudioServer.get_bus_index(bus)
+	AudioServer.set_bus_mute(index, linear <= 0.001)
+	AudioServer.set_bus_volume_db(index, linear_to_db(clampf(linear, 0.001, 1.0)))
+
+
+func _loud(bus: StringName) -> float:
+	var index := AudioServer.get_bus_index(bus)
+	return 0.0 if AudioServer.is_bus_mute(index) else clampf(db_to_linear(AudioServer.get_bus_volume_db(index)), 0.0, 1.0)
+
+
+## Everything that is not a voice: taps, steps, prizes and the sounds of nature together.
+## (A grown-up can set nature apart in "আরও সেটিংস".) 0 switches them off.
+## menu: nature may start at once (not while a run stands still).
+func set_game_volume(linear: float, menu: bool = true) -> void:
+	var on := linear > 0.001
+	if on:
+		set_sfx_volume(linear)
+		set_music_volume(linear * NATURE_SHARE)
+	if on != _sfx_enabled:
+		set_sfx_enabled(on)
+	if on != _music_enabled:
+		set_music_enabled(on)
+		if on and menu:
+			start_menu_music(0.8)
+
+
+func get_game_volume() -> float:
+	return get_sfx_volume() if _sfx_enabled else (minf(1.0, get_music_volume() / NATURE_SHARE) if _music_enabled else 0.0)
 
 
 func get_music_volume() -> float:
@@ -514,7 +555,7 @@ func get_sfx_volume() -> float:
 # --- Private: Setup ---
 
 func _ensure_audio_buses() -> void:
-	for bus_name: StringName in [BUS_MUSIC, BUS_SFX, BUS_UI, BUS_VOICE]:
+	for bus_name: StringName in [BUS_MUSIC, BUS_SFX, BUS_UI, BUS_VOICE, BUS_DOEL]:
 		if AudioServer.get_bus_index(bus_name) == -1:
 			var idx: int = AudioServer.bus_count
 			AudioServer.add_bus(idx)
@@ -623,7 +664,10 @@ func _apply_saved_settings() -> void:
 	_background_choice = saved_choice if BACKGROUND_CHOICES.has(saved_choice) else BACKGROUND_MIXED
 	set_music_volume(SaveManager.get_setting("music_volume", 0.8))
 	set_sfx_volume(SaveManager.get_setting("sfx_volume", 1.0))
-	set_voice_volume(float(SaveManager.get_setting("voice_volume", 1.0)))
+	var voices := float(SaveManager.get_setting("voice_volume", 1.0))
+	set_voice_volume(voices)
+	# (Before Doel had a slider of her own she was as loud as the letters.)
+	set_doel_volume(float(SaveManager.get_setting("doel_volume", voices)))
 	set_music_enabled(_music_enabled)
 	set_sfx_enabled(_sfx_enabled)
 
