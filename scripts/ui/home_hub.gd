@@ -103,8 +103,8 @@ var _ride_button: Button
 
 ## Pages that hide the whole home, and pages that hide its buttons (the
 ## village stays, still, at the edges of a wide phone).
-const PAGES_OVER_ALL: Array[String] = ["Mission", "HeroCreator", "Worlds"]
-const PAGES_OVER_BUTTONS: Array[String] = ["Mission", "HeroCreator", "Worlds", "JourneyMap", "MyVillage", "MyQaida", "Collection"]
+const PAGES_OVER_ALL: Array[String] = ["Mission", "HeroCreator", "Worlds", "SettingsPopup"]
+const PAGES_OVER_BUTTONS: Array[String] = ["Mission", "HeroCreator", "Worlds", "SettingsPopup", "JourneyMap", "MyVillage", "MyQaida", "Collection"]
 
 
 ## What lies under a page is not drawn again and again: before this the
@@ -171,12 +171,16 @@ func _ready() -> void:
 			_resume_mission.call_deferred()
 		else:
 			MissionSession.clear()
+	elif not GameManager.open_journey_map_on_menu.is_empty():
+		# "মানচিত্র" of the pause menu.
+		_open_map.call_deferred(false, GameManager.open_journey_map_on_menu)
+		GameManager.open_journey_map_on_menu = ""
 	elif GameManager.open_stage_map_on_menu:
 		# Back from a level: show where the child is on the map.
 		_open_stage_map.call_deferred(false)
 	elif Tutorial.due("home") and Journey.done_count() == 0:
 		# A child who has not played yet: Doel shows the village first.
-		start_home_tour.call_deferred()
+		start_home_tour.call_deferred(true)
 	else:
 		_maybe_show_festival_story.call_deferred()
 
@@ -187,13 +191,19 @@ func _ready() -> void:
 
 ## One thing at a time, with a light and a hand; the child ends it with
 ## their own tap on Play (which starts the first mission).
-func start_home_tour() -> Control:
+func start_home_tour(first: bool = false) -> Control:
 	if has_node("CoachOverlay"):
 		return get_node("CoachOverlay")
 	var tour := CoachOverlayScript.new()
 	tour.name = "CoachOverlay"
 	tour.tour_id = "home"
+	# The first time only a welcome and where to press: the rest is learnt on the way. The
+	# whole round is there for whoever asks ("কীভাবে খেলব").
 	tour.steps = [
+		{"line": "journey_hello", "gesture": "look"},
+		{"target": _star_plate, "line": "tut_home_stars", "gesture": "look"},
+		{"target": _play, "line": "tut_home_go", "go": true, "action": _on_play_pressed},
+	] if first else [
 		{"line": "tut_home_hello", "gesture": "look"},
 		{"target": _play, "line": "tut_home_play"},
 		{"target": _badges.get("road"), "line": "tut_home_map"},

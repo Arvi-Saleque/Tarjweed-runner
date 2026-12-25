@@ -174,7 +174,7 @@ func _check_home_tour() -> void:
 			var skip := again.find_child("Skip", true, false) as Button
 			skip.pressed.emit()
 			await _seconds(0.3)
-			_check("home: বাদ দাও ends the tour", not is_instance_valid(again))
+			_check("home: এড়িয়ে যাই ends the tour", not is_instance_valid(again))
 	menu.queue_free()
 	await _seconds(0.4)
 
@@ -200,7 +200,7 @@ func _check_mission_tour() -> void:
 	_check("mission: the first mission shows its steps first", tour != null)
 	if tour:
 		var steps: Array = tour.get("steps")
-		_check("mission: Doel names all six steps", steps.size() >= 9, str(steps.size()))
+		_check("mission: three things, no lecture", steps.size() == 3, str(steps.size()))
 		_check("mission: the letters wait for the tour", str(screen.get("_doel").get("last_line")) != "%s_intro" % str(m["id"]), str(screen.get("_doel").get("last_line")))
 		await _walk(tour, "mission", false)
 		tour.call("advance")
@@ -225,10 +225,12 @@ func _check_game_first_time() -> void:
 	get_tree().root.add_child(game)
 	await _seconds(2.6)
 	var gesture := game.find_child("Gesture", true, false)
-	_check("game: the first time, the hand shows the move at once", gesture != null and float(gesture.get("hint_after")) < 1.0)
+	_check("game: the first time, the hand shows the move at once", gesture != null and float(gesture.get("hint_after")) < 3.1 and is_instance_valid(game.get("_first_hand")))
 	_check("game: Doel says to do it like the hand", str(game.get("_doel").get("last_line")) in ["tut_watch_hand", "act_fishing"], str(game.get("_doel").get("last_line")))
 	await _seconds(1.6)
 	await _shot("game_first_fishing")
+	_check("game: not seen before the child has tried", not Tutorial.seen("game_fishing"))
+	(game.find_child("Skip", true, false) as Button).pressed.emit()
 	_check("game: it is seen after the first time", Tutorial.seen("game_fishing"))
 	game.queue_free()
 	VoiceLines.stop()

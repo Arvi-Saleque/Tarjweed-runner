@@ -35,8 +35,6 @@ const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
 const CoachOverlayScript = preload("res://scripts/ui/coach_overlay.gd")
-const STEP_LINES := {"intro": "tut_step_intro", "practice": "tut_step_practice", "run": "tut_step_run",
-	"special": "tut_step_special", "check": "tut_step_check", "celebrate": "tut_step_celebrate"}
 const LearningCheckScript = preload("res://scripts/learning/activities/learning_check.gd")
 const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
@@ -46,6 +44,8 @@ const LessonPage = preload("res://scripts/learning/premium/lesson_page.gd")
 const GameFrame = preload("res://scripts/learning/premium/game_frame.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
 const PlayClock = preload("res://scripts/learning/play_clock.gd")
+const ConfirmPopup = preload("res://scripts/ui/confirm_popup.gd")
+const LessonSound = preload("res://scripts/ui/lesson_sound.gd")
 
 const ACTIVITIES := {
 	"firefly": "res://scripts/ui/mini_games/firefly_catch.gd",
@@ -300,6 +300,7 @@ func _show_intro() -> void:
 	page.connect("go", _next_step)
 	_content.add_child(page)
 	_lesson = page
+	LessonSound.offer(_content, Vector2(800, 240), func() -> void: page.call("hear_all"))
 	_doel.set("avoid_source", func() -> Array[Rect2]:
 		var out: Array[Rect2] = [Rect2(400, 740, 800, 140)]
 		for card: Control in page.get("cards"):
@@ -354,15 +355,10 @@ func _add_story_goal(id: String, world: String) -> void:
 	pill.position = Vector2(1578.0 - pill.size.x, 142)
 
 
-## Doel's first-mission tour: the six steps on the trail at the top, the
-## letter cards and the round ▶ (once; then the letters come in).
+## Doel's first-mission tour: the trail at the top, the letter cards and "চলো" (once;
+## then the letters come in). Each step explains itself when the child gets there.
 func _start_mission_tour(tiles: Array[Control], go: Control, then: Callable) -> Control:
 	var steps: Array = [{"target": _dots, "line": "tut_mission_steps", "gesture": "look"}]
-	var dots := _dots.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
-	for i in mini(dots.size(), _steps.size()):
-		var line := str(STEP_LINES.get(_steps[i], ""))
-		if not line.is_empty():
-			steps.append({"target": dots[i], "line": line, "gesture": "look"})
 	if not tiles.is_empty():
 		steps.append({"target": tiles[0], "line": "tut_card_tap"})
 	steps.append({"target": go, "line": "tut_mission_play"})
@@ -676,6 +672,7 @@ func _frame_game(game: Control, step: String) -> void:
 	game.set("frame_step", step)
 	game.connect("home_requested", func() -> void:
 		_activity = null
+		_show_step(step)   # (whoever stays finds the step's card)
 		_go_home())
 	_activity = game
 	add_child(game)
@@ -868,12 +865,31 @@ func _finish_session() -> void:
 	MissionSession.clear()
 
 
+## Half-way through, leaving asks first: by a slip of the finger the adventure would
+## have to begin anew.
+func _sure(then: Callable) -> void:
+	if _at_home() or MissionSession.step in ["intro", "celebrate"] or not MissionSession.is_active():
+		then.call()
+		return
+	if has_node("ConfirmPopup"):
+		return
+	var ask := ConfirmPopup.new("এখন চলে যাব?", "অভিযানটা এখনো শেষ হয়নি। পরে এলে আবার প্রথম থেকে শুরু হবে। যা শেখা হয়েছে তা থাকবে।", "চলে যাই")
+	ask.no = "খেলতে থাকি"
+	ask.agreed.connect(then)
+	add_child(ask)
+
+
 func _go_home() -> void:
-	home_requested.emit()
-	_close()
+	_sure(func() -> void:
+		home_requested.emit()
+		_leave())
 
 
 func _close() -> void:
+	_sure(_leave)
+
+
+func _leave() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	VoiceLines.stop()
 	ListenManager.hush_letter()
@@ -888,7 +904,7 @@ func _close() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and _activity == null:
+	if event.is_action_pressed("ui_cancel") and _activity == null and not has_node("ConfirmPopup"):
 		get_viewport().set_input_as_handled()
 		_close()
 

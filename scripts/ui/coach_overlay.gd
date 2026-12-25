@@ -5,7 +5,7 @@ extends Control
 ## Apple's game onboarding, NN/g on children's gestures): one thing at a
 ## time, said aloud by Doel and shown with a light on the thing and a hand
 ## that does the move; the last step is done by the child (learn by doing);
-## nothing to read is needed, and a grown-up can skip it (বাদ দাও).
+## nothing to read is needed, and it can be left at any time (এড়িয়ে যাই).
 ##
 ## steps: Array of Dictionaries
 ##   "target"  Control, or Rect2 in board space (1600x900), or a Callable
@@ -23,6 +23,7 @@ extends Control
 signal finished(skipped: bool)
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const Kit = preload("res://scripts/ui/kit/kit.gd")
 const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
@@ -75,9 +76,16 @@ func _ready() -> void:
 	_doel.set("bubble_width", 460.0)
 	_doel.set("avoid_source", _avoid_rects)
 	_root.add_child(_doel)
-	_skip = KidUI.make_button("বাদ দাও  ⏭", 26, Vector2(190, 66), Color("6E7B86"))
+	_skip = Kit.PressButton.new()
 	_skip.name = "Skip"
-	_skip.position = Vector2(1386, 812)
+	_skip.size = Vector2(230, 80)
+	_skip.position = Vector2(1346, 804)
+	var face: Control = _skip.get("face")
+	_skip.add_child(face)
+	face.add_child(Kit.patch("pill_cream", Vector2(246, 98), Vector2(-8, -6)))
+	var word := Kit.label("এড়িয়ে যাই", 38)
+	word.size = Vector2(230, 72)
+	face.add_child(word)
 	_skip.pressed.connect(func() -> void: _end(true))
 	_root.add_child(_skip)
 	if host_doel and is_instance_valid(host_doel):

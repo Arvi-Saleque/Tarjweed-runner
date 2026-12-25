@@ -1,14 +1,16 @@
 extends Node
-## SceneManager - Handles scene transitions with a professional fade effect.
+## SceneManager - from one scene to the next: a green curtain with Doel on it, while the
+## next scene is made. Nothing can be tapped or typed meanwhile.
 ## Call SceneManager.change_scene("res://scenes/some_scene.tscn") from anywhere.
 
 signal transition_started
 signal transition_midpoint   # Emitted at the darkest point (old scene gone, new loading)
 signal transition_finished
 
-const FADE_DURATION: float = 0.3
+const FADE_DURATION: float = 0.25
+const CURTAIN := Color("0B5B43")
 
-var _overlay: ColorRect
+var _overlay: Control
 var _tween: Tween
 var _is_transitioning: bool = false
 
@@ -32,6 +34,11 @@ func _notification(what: int) -> void:
 			Input.parse_input_event(key)
 
 
+func _input(event: InputEvent) -> void:
+	if _is_transitioning and not event is InputEventMouseMotion:
+		get_viewport().set_input_as_handled()
+
+
 # --- Public API ---
 
 func change_scene(scene_path: String) -> void:
@@ -40,7 +47,7 @@ func change_scene(scene_path: String) -> void:
 	_is_transitioning = true
 	transition_started.emit()
 
-	# Fade OUT (to black)
+	# The curtain comes down
 	_overlay.visible = true
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP  # Block input during transition
 
@@ -48,7 +55,7 @@ func change_scene(scene_path: String) -> void:
 		_tween.kill()
 	_tween = create_tween()
 	_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)  # Run even when tree is paused
-	_tween.tween_property(_overlay, "color:a", 1.0, FADE_DURATION).set_ease(Tween.EASE_IN)
+	_tween.tween_property(_overlay, "modulate:a", 1.0, FADE_DURATION).set_ease(Tween.EASE_IN)
 	await _tween.finished
 
 	transition_midpoint.emit()
@@ -64,12 +71,12 @@ func change_scene(scene_path: String) -> void:
 	# Wait one frame for the new scene to initialize
 	await get_tree().process_frame
 
-	# Fade IN (from black)
+	# and goes up again
 	if _tween and _tween.is_valid():
 		_tween.kill()
 	_tween = create_tween()
 	_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_tween.tween_property(_overlay, "color:a", 0.0, FADE_DURATION).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(_overlay, "modulate:a", 0.0, FADE_DURATION).set_ease(Tween.EASE_OUT)
 	await _tween.finished
 
 	_overlay.visible = false
@@ -91,7 +98,7 @@ func change_scene_to_packed(scene: PackedScene) -> void:
 		_tween.kill()
 	_tween = create_tween()
 	_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_tween.tween_property(_overlay, "color:a", 1.0, FADE_DURATION).set_ease(Tween.EASE_IN)
+	_tween.tween_property(_overlay, "modulate:a", 1.0, FADE_DURATION).set_ease(Tween.EASE_IN)
 	await _tween.finished
 
 	transition_midpoint.emit()
@@ -103,7 +110,7 @@ func change_scene_to_packed(scene: PackedScene) -> void:
 		_tween.kill()
 	_tween = create_tween()
 	_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_tween.tween_property(_overlay, "color:a", 0.0, FADE_DURATION).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(_overlay, "modulate:a", 0.0, FADE_DURATION).set_ease(Tween.EASE_OUT)
 	await _tween.finished
 
 	_overlay.visible = false
@@ -124,9 +131,23 @@ func _create_overlay() -> void:
 	canvas.name = "TransitionLayer"
 	add_child(canvas)
 
-	_overlay = ColorRect.new()
-	_overlay.color = Color(0, 0, 0, 0)
-	_overlay.anchors_preset = Control.PRESET_FULL_RECT
+	_overlay = Control.new()
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.modulate.a = 0.0
+	var cloth := ColorRect.new()
+	cloth.color = CURTAIN
+	cloth.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cloth.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.add_child(cloth)
+	var doel := TextureRect.new()
+	doel.texture = load("res://assets/premium/characters/sprites/doel_happy.png")
+	doel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	doel.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	doel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	doel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	doel.anchor_top = 0.34
+	doel.anchor_bottom = 0.66
+	_overlay.add_child(doel)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.visible = false
 	canvas.add_child(_overlay)

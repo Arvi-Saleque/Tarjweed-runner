@@ -96,6 +96,8 @@ var current_listen_stage: int = 1   # 1..5 on the letters stage map
 var current_listen_level: int = 1   # 1..5 inside that stage
 ## Set before going back to the main menu to open the stage map right away.
 var open_stage_map_on_menu: bool = false
+## The same for the map of a Learning World (its id, "" = no).
+var open_journey_map_on_menu: String = ""
 var current_visual_theme: String = "nature"
 var current_player_variant: String = "nature_default"
 var current_player_name: String = MenuFlowCatalog.DEFAULT_PLAYER_NAME
@@ -281,6 +283,22 @@ func get_max_lives() -> int:
 func go_to_menu() -> void:
 	current_state = GameState.MENU
 	get_tree().paused = false
+
+
+## Out of a paused run: it stays still until the next scene is there.
+func leave_run() -> void:
+	current_state = GameState.MENU
+	SceneManager.transition_midpoint.connect(func() -> void: get_tree().paused = false, CONNECT_ONE_SHOT)
+
+
+## The phone took the screen away (another app, the lock, a call): the run waits at the
+## pause menu, what was said is not said into the pocket, and everything is saved.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_APPLICATION_FOCUS_OUT and OS.has_feature("mobile")):
+		if is_node_ready() and not get_tree().paused:
+			pause_game()
+		preload("res://scripts/learning/play_log.gd").flush()
+		SaveManager.save_now()
 
 
 func get_speed_ratio() -> float:

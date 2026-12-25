@@ -17,6 +17,7 @@ signal map_requested
 const VillagePieces = preload("res://scripts/story/village_pieces.gd")
 const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 const VillageWorldScript = preload("res://scripts/learning/village/village_world.gd")
+const FirstTime = preload("res://scripts/ui/first_time.gd")
 const VillageMap = preload("res://scripts/learning/village/village_map.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
@@ -46,6 +47,7 @@ var _tray: Control            # the row of things, while arranging
 var _sky: Control             # the choice of the hour
 var _reset: Button
 var _line: Control            # what comes next, for a moment
+var _teaching: Control   # the hand of the first visit (FirstTime)
 var _palette: Array[String] = []
 var _page: int = 0
 var _selected: String = ""
@@ -71,6 +73,8 @@ class VillageView extends Control:
 	signal tapped_letter(letter_id: String)
 	signal tapped_empty
 	signal tapped_area(id: String)
+	## Anything touched while walking about ("ground", "spot", "doel", "tree" ...).
+	signal touched_thing(kind: String)
 
 	var pieces: Array = []      # [[id, x, y], ...]
 	var selected_id: String = ""
@@ -408,6 +412,7 @@ class VillageView extends Control:
 		if found.is_empty():
 			return
 		var to: Vector3 = world.call("answer", found)
+		touched_thing.emit(str(found["kind"]))
 		if found["kind"] == "spot":
 			tapped_area.emit(str(found["id"]))
 		if found["kind"] == "ground":
@@ -960,14 +965,54 @@ func _visit_new() -> void:
 	if Rewards.has_new("milestone"):
 		Rewards.mark_seen("milestone")
 	if fresh.is_empty():
+		_teach()
 		return
 	var id := str(fresh[-1])
 	if is_instance_valid(_line):
 		_line.visible = false
 	_view.visit(id, func() -> void:
 		_view.world.hero.call("guide_to", id)
-		_say(str(VillageStory.entry(id)[2])))
+		_say(str(VillageStory.entry(id)[2]))
+		_teach())
 	VoiceLines.play("village_new_area")
+
+
+## The first visit: walk, touch, look round. Each is shown until the child has done it.
+func _teach() -> void:
+	const WORDS := ["মাটিতে চাপ দাও, হেঁটে যাব", "যা ভালো লাগে, ছুঁয়ে দেখো", "আঙুল টেনে চারপাশ দেখো"]
+	var on_board := func(at: Vector3, wide: float) -> Array[Rect2]:
+		var p: Vector2 = (_view.global_position + (_view.stage.call("project", at) as Vector2) - _root.global_position) / _root.scale.x
+		return [Rect2(p - Vector2(wide, wide) * 0.5, Vector2(wide, wide))] as Array[Rect2]
+	var hero: Node3D = _view.world.hero
+	var goal := hero.position
+	for way: Vector3 in [Vector3(2.4, 0, 1.0), Vector3(-2.4, 0, 1.0), Vector3(0, 0, 2.6)]:
+		if _view.world.walk.call("is_land", hero.position + way):
+			goal = hero.position + way
+			break
+	var never := 1.0e9
+	var first := FirstTime.offer(_root, "way_village", [
+		{"at": func() -> Array[Rect2]: return on_board.call(goal, 130.0), "seconds": never},
+		{"at": func() -> Array[Rect2]: return on_board.call(hero.doel.global_position + Vector3(0, 0.3, 0), 110.0), "seconds": never},
+		{"at": func() -> Array[Rect2]: return [Rect2(500, 430, 600, 120)] as Array[Rect2], "move": "swipe"}], Vector2(1372, 134))
+	if first == null:
+		return
+	var told := func(part: int) -> void:
+		if is_instance_valid(_line):
+			_line.queue_free()
+		_line = _pill("Told", WORDS[part], 38, 128.0)
+		KidUI.pop_in(_line)
+	told.call(0)
+	_view.touched_thing.connect(func(kind: String) -> void:
+		if not is_instance_valid(first) or first.is_queued_for_deletion() or first.part() > 1:
+			return
+		if first.part() == 0 or kind != "ground":
+			var next: int = first.part() + 1
+			first.go_on()
+			told.call(next))
+	first.finished.connect(func() -> void:
+		if is_instance_valid(_line):
+			_line.queue_free())
+	_teaching = first
 
 
 # =============================================================================
@@ -1011,6 +1056,8 @@ func _process(_delta: float) -> void:
 	_root.visible = not covered
 	_view.process_mode = Node.PROCESS_MODE_DISABLED if covered else Node.PROCESS_MODE_INHERIT
 	_reset.visible = _view.is_turned() and not _view.arranging
+	if is_instance_valid(_teaching) and (_view.arranging or (_teaching.part() == 2 and _view.is_turned())):
+		_teaching.done()
 
 
 func _unhandled_input(event: InputEvent) -> void:
