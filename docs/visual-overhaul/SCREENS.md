@@ -19,7 +19,7 @@
 | ০২ | আমার হিরো | <img src="screens/07_girl.jpg" width="320"> | Redesigned |  |
 | ০৩ | শেখার জগৎ (সাত দ্বীপ) | <img src="screens/08_normal.jpg" width="320"> | Redesigned | World ৮ থেকে ১৭-এর পাঠ এখনো বানানো হয়নি |
 | ০৪ | অভিযানের মানচিত্র | <img src="screens/09_w1_a.jpg" width="320"> | Redesigned | World ৩ থেকে ৭ বাচ্চাদের জন্য খুলতে মালিকের অনুমোদন লাগবে |
-| ০৫ | মক্তবের পাঠ | <img src="screens/10_w1_m04.jpg" width="320"> | Redesigned | ২৮ হরফের আওয়াজ মালিকের কণ্ঠে বদলানো বাকি (#78) |
+| ০৫ | মক্তবের পাঠ | <img src="screens/10_w1_m04.jpg" width="320"> | Redesigned | ২৮ হরফের আওয়াজ মালিকের নিজের কণ্ঠে (#78) |
 | ০৫ | খেলার ধাপের কার্ড | <img src="screens/11_step_practice.jpg" width="320"> | Redesigned | 13F-এ: পুরোনো সমতল ছবির বদলে খেলার আসল জায়গা |
 | ০৫ | কীসে চড়ে যাবে? | <img src="screens/12_step_run.jpg" width="320"> | Redesigned | 13F-এ: পুরোনো সমতল ছবির বদলে নিজের বাহন |
 | ০৬ | শেখার ছোট খেলা (৪০টা, এক চেহারা) | <img src="screens/13_fishing.jpg" width="320"> | Redesigned |  |
