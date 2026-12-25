@@ -1,7 +1,7 @@
 extends RefCounted
 ## CollectibleArt - the pictures of what can be won: the little things of "আমার
 ## সংগ্রহ", the golden paint and the village pieces. They are photographs of small
-## models (tools/ui/rewards.py), 256 dots wide, and each is loaded when it is first shown.
+## models (tools/ui/rewards.py), 384 dots wide, and each is loaded when it is first shown.
 
 const Kit = preload("res://scripts/ui/kit/kit.gd")
 const LessonCard = preload("res://scripts/learning/premium/lesson_card.gd")
