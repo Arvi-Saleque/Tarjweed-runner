@@ -18,6 +18,10 @@ versions of our own models (`tools/blender/games/`).
 No outside files. The bamboo deck (`tools/blender/village/props.py`), the firefly and the
 butterfly (`tools/blender/games/`) are our own. The fish are made anew (`tools/blender/fishing/fish.py`) from the models credited under P2-B.2 below.
 
+## P3 scene 13a (art/p3-bag)
+
+No outside file was added. The room (`tools/blender/village/house.py`) and the pictures (`tools/ui/rewards.py`) are our own.
+
 ## P3 scene 13, settings and the first time (art/p3-settings)
 
 No outside file was added.

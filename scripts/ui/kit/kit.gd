@@ -20,6 +20,7 @@ const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
 const VehicleBuilder = preload("res://scripts/adventure/vehicle_builder.gd")
 const PlaneRig = preload("res://scripts/adventure/plane_rig.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 
 const GREEN := Color("00965E")
 const GOLD := Color("FFBE32")
@@ -113,6 +114,25 @@ static func ribbon(text: String, width: float, size: int = 52) -> Control:
 	title.position = Vector2(80, 8)
 	title.size = Vector2(width - 160, 92)
 	node.add_child(title)
+	return node
+
+
+## "নতুন!": a small red flag that breathes, for the corner of a card.
+static func badge(text: String = "নতুন!", font_size: int = 30) -> Control:
+	var node := PanelContainer.new()
+	node.name = "NewTag"
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var look := KidUI.make_style(Color("E8413A"), Color("FFF6DF"), 4, 26, 18)
+	look.content_margin_top = -4
+	look.content_margin_bottom = 2
+	look.shadow_color = Color(0.2, 0.05, 0.0, 0.35)
+	look.shadow_size = 5
+	look.shadow_offset = Vector2(0, 3)
+	node.add_theme_stylebox_override("panel", look)
+	node.add_child(label(text, font_size, Color.WHITE))
+	node.custom_minimum_size = Vector2(font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 44.0, font_size * 1.7)
+	node.size = node.custom_minimum_size
+	KidUI.breathe(node, 0.07, 1.1)
 	return node
 
 
@@ -531,9 +551,11 @@ class Portrait extends Control:
 		# Close to the eye: a soft warm light from the front, and light shadows,
 		# as on a cloudy morning, not the village's noon sun.
 		stage.env.ambient_light_color = Color(0.80, 0.77, 0.74) if not sky else Color(0.78, 0.79, 0.82)
-		stage.env.ambient_light_energy = 0.92
+		# (The plainer cloth of Low takes the light less well.)
+		var plain := GraphicsSettings.get_level() == "low" and not sky
+		stage.env.ambient_light_energy = 1.5 if plain else 0.92
 		stage.sun.light_color = Color("FFF1DE")
-		stage.sun.light_energy *= 0.80 if sky else 0.50
+		stage.sun.light_energy *= 0.80 if sky else (0.85 if plain else 0.50)
 		stage.sun.shadow_opacity = 0.45
 		stage.sun.rotation_degrees = Vector3(-30.0, -22.0, 0.0)
 		return self

@@ -3,7 +3,7 @@ some are the game's own models, the rest is shaped here.
 
     blender -b --python-exit-code 1 --python tools/ui/rewards.py -- [names|all]
 
-Writes assets/premium/ui/rewards/R_<name>.png, 256 x 256, transparent."""
+Writes assets/premium/ui/rewards/R_<name>.png, 384 x 384, transparent."""
 import math, os, sys
 import bpy, bmesh
 from mathutils import Vector as V, Matrix as M
@@ -319,6 +319,91 @@ SIGNS = {"sky_day": sky_day, "sky_morning": sky_morning, "sky_evening": sky_even
 NAMES.update(SIGNS)
 
 
+# -- the cards of "আমার ঝুলি" (P3 scene 13A), larger: 512 x 400 --------------------------
+
+def bird(at, clip=None):
+    """Doel, as she stands in the game."""
+    old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(P, "characters", "doel.glb")); new = [o for o in bpy.data.objects if o not in old]
+    m = bpy.data.materials.new("doel"); m.use_nodes = True; t = m.node_tree; b = t.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = .45; b.inputs["Coat Weight"].default_value = .3; i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(os.path.join(P, "characters", "doel_T_Doel.png"), check_existing=True); t.links.new(i.outputs[0], b.inputs["Base Color"])
+    for o in new:
+        if o.type == 'MESH': o.data.materials.clear(); o.data.materials.append(m)
+        if o.type == 'ARMATURE': o.animation_data_clear() if o.animation_data else None
+        if o.parent is None: o.matrix_world = at @ o.matrix_world
+        if o.type == 'MESH' and "Icosphere" in o.name: bpy.data.objects.remove(o)
+
+
+def bag_album():
+    m = T(0, 0, 0, -.55, 0, 0) @ T(ry=-.10); blue = paint("cover", (.10, .36, .66), .45); deep = paint("back", (.07, .26, .50), .5); g = paint("gold", GOLD, .2, .3, .1, 1)
+    plate([(-1.25, -.92), (1.25, -.92), (1.25, .92), (-1.25, .92)], .10, deep, m @ T(.03, .30, -.03), .05); plate([(-1.18, -.86), (1.20, -.86), (1.20, .86), (-1.18, .86)], .26, paint("leaves", (1, .96, .86), .7), m @ T(0, .13, 0), .02); plate([(-1.25, -.92), (1.25, -.92), (1.25, .92), (-1.25, .92)], .10, blue, m, .06)
+    for sx, sz in ((1, 1), (1, -1)): plate([(sx * 1.27, sz * .94), (sx * .92, sz * .94), (sx * 1.27, sz * .59)], .14, g, m, .03)
+    for k in range(5): z = -.68 + .34 * k; tube([(-1.16 + .17 * cos(a), .12 + .24 * sin(a), z) for a in [TAU * q / 24 for q in range(24)]], .038, g, 10, True); bpy.context.scene.collection.objects[-1].matrix_world = m
+    # The photograph: a field, a tree, a river and the sun, in a white frame.
+    f = m @ T(.14, -.07, 0); plate([(-.86, -.62), (.86, -.62), (.86, .62), (-.86, .62)], .05, paint("frame", (1, .99, .95), .5), f, .03); q = f @ T(0, -.035, 0); plate([(-.76, -.52), (.76, -.52), (.76, .52), (-.76, .52)], .03, paint("sky", (.40, .78, 1), .4), q, 0)
+    plate([(-.76, -.52), (.76, -.52), (.76, -.06)] + [(.76 - 1.52 * k / 14, -.08 + .10 * sin(1 + 3.4 * k / 14)) for k in range(15)], .04, paint("hill", (.42, .78, .26), .6), q, 0); plate([(-.76, -.52), (.76, -.52), (.76, -.30)] + [(.76 - 1.52 * k / 14, -.28 + .06 * sin(4 * k / 14)) for k in range(15)], .05, paint("water", (.16, .60, .86), .15, 0, .1, 1), q, 0)
+    lathe([(.001, -.03), (.12, -.03), (.12, .03), (.001, .03)], paint("sun", (1, .78, .16), .3, 0, .3), 28, True, q @ T(.46, -.02, .30, math.pi / 2)); tr = paint("tree", (.10, .52, .20), .7); [ball(q @ V((x, -.04, z)), (r, .05, r), tr, 20) for x, z, r in ((-.42, .10, .20), (-.56, -.02, .15), (-.28, -.02, .15), (.12, .02, .10))]; plate([(-.45, -.22), (-.39, -.22), (-.39, .0), (-.45, .0)], .05, paint("trunk", (.45, .27, .14)), q, 0)
+
+
+def bag_garden():
+    model("village/flower_bed", None, T(rz=.10), True); [model("nature/" + n, None, T(x, y, 0, rz=r, s=s), NAT, leaves=True) for n, x, y, r, s in (("bush_hibiscus", -.62, .62, .4, .62), ("bush_pink", .66, .60, 1.2, .62), ("flower_yellow", -.35, -.15, 0, 1.7), ("flower_pink", .10, -.25, 1, 1.8), ("flower_red", .52, -.12, 2, 1.7), ("flower_purple", -.75, -.22, 1.4, 1.6), ("flower_yellow", .85, -.28, .6, 1.5))]
+    b = paint("bamboo", (.95, .76, .36), .45); d = paint("node", (.80, .56, .22), .5)
+    for k in range(9): x = -1.30 + .325 * k; lathe([(.055, 0), (.055, .52), (.03, .56)], b, 14, True, T(x, -.78, 0)); lathe([(.062, .30), (.066, .32), (.062, .34)], d, 14, True, T(x, -.78, 0))
+    for z in (.16, .40): tube([(-1.38, -.78, z), (1.38, -.78, z)], .036, b, 10)
+
+
+def bag_nest():
+    w = paint("branch", (.46, .29, .16), .7); tube([(-1.75 + .35 * k, .10 * sin(k), -.42 + .10 * sin(.9 * k + .4)) for k in range(11)], lambda f: .16 - .07 * f, w, 14); tube([(.35, 0, -.40), (.85, -.05, -.05), (1.25, 0, .38)], lambda f: .10 - .06 * f, w, 12); tube([(-1.0, 0, -.42), (-1.35, 0, -.05), (-1.55, 0, .45)], lambda f: .09 - .06 * f, w, 12)
+    import random; r = random.Random(3); cs = [paint("straw%d" % k, c, .7) for k, c in enumerate(((.78, .55, .28), (.62, .41, .20), (.90, .68, .36), (.70, .48, .24)))]
+    for k in range(150): a0 = r.uniform(0, TAU); h = r.uniform(0, 1); R = .62 + .30 * h + r.uniform(-.04, .04); L = r.uniform(.7, 1.7); tube([(R * cos(a0 + L * q / 9), R * .86 * sin(a0 + L * q / 9), -.34 + .52 * h + .05 * sin(5 * q / 9 + k)) for q in range(10)], .020, cs[k % 4], 6)
+    lathe([(.001, -.28), (.55, -.22), (.72, .08)], cs[1], 32, True, T(s=(1, .86, 1)), False); bird(T(-.05, .0, .02, 0, 0, .80, 4.4)); g = paint("leaf", (.28, .66, .22), .4)
+    for x, z, a, l in ((-1.55, .50, -.5, .50), (-1.62, .30, -1.3, .42), (-1.30, .10, .3, .44), (1.28, .42, .5, .50), (1.18, .28, 1.4, .44), (1.02, .12, -.2, .40), (1.60, -.30, 1.9, .42), (-1.72, -.36, -1.9, .40)): sheet(lambda u, v, x=x, z=z, a=a, l=l: (x + sin(a) * l * u + cos(a) * .32 * l * sin(math.pi * u) * (v - .5) * 2, -.10 - .10 * sin(math.pi * u) + .10 * abs(v - .5), z + cos(a) * l * u - sin(a) * .32 * l * sin(math.pi * u) * (v - .5) * 2), 14, 6, g, None, .02)
+
+
+def bag_village():
+    g = paint("grass", (.46, .74, .24), .8); lathe([(.001, -.34), (3.4, -.34), (3.9, -.16), (3.95, 0), (.001, .02)], g, 56, True, T(.35, .2, 0, s=(1.12, .78, 1))); model("village/house_tin_b", None, T(-.9, .3, 0, rz=.38, s=.88), True); model("nature/coconut", None, T(2.55, .9, 0, s=.82), NAT, leaves=True); model("village/haystack", None, T(2.75, -.75, 0, s=.72), True); model("nature/bush_hibiscus", None, T(-3.2, -.5, 0, s=.6), NAT, leaves=True); [model("village/fence", None, T(x, y, 0, rz=r, s=.62), True) for x, y, r in ((.9, -2.35, .02), (-1.2, -2.3, -.08))]; model("animals/hen", None, T(1.45, -1.5, 0, rz=2.4, s=1.1), None)
+
+
+def bag_book():
+    m = T(0, 0, 0, -.95, 0, 0); c = paint("cover", (.82, .12, .36), .4); p = paint("paper", (1, .97, .88), .7)
+    plate([(-1.62, -1.02), (1.62, -1.02), (1.62, 1.02), (-1.62, 1.02)], .08, c, m @ T(0, .12, 0), .05)
+    for s in (-1, 1):
+        for k in range(3): sheet(lambda u, v, s=s, k=k: (s * 1.50 * u, .05 - (.20 - .035 * k) * sin(math.pi * min(1, u * 1.05)) ** .8 * (1 - .35 * u), -.93 + 1.86 * v), 24, 6, p, m, .02)
+    page_ = lambda s, u, z: m @ V((s * 1.50 * u, .02 - .20 * sin(math.pi * min(1, u * 1.05)) ** .8 * (1 - .35 * u), z))
+    def spread(s, z0, z1, mat, lift, wavy=0.0): sheet(lambda u, v: (s * 1.50 * (.09 + .82 * u), -lift + .02 - .20 * sin(math.pi * min(1, (.09 + .82 * u) * 1.05)) ** .8 * (1 - .35 * (.09 + .82 * u)), z0 + (z1 + wavy * sin(9 * u + s) - z0) * v), 24, 4, mat, m, .008)
+    for s in (-1, 1): spread(s, -.78, .80, paint("sky", (.52, .84, 1), .6), .012); spread(s, -.78, -.02 if s < 0 else .02, paint("grass", (.46, .78, .26), .7) if s < 0 else paint("sea", (.18, .62, .88), .2, 0, .1, .8), .024, .05)
+    # What the story tells stands up from the pages: the little tiger under a palm, a boat on the river.
+    a = page_(-1, .52, -.30); model("village/tiger_cub", None, M.Translation(a + V((0, 0, .02))) @ T(rz=.35, s=.86), True); b = page_(-1, .84, .20); model("nature/banana", None, M.Translation(b) @ T(s=.34), NAT, leaves=True)
+    d = page_(1, .52, -.18); model("village/sail_boat", None, M.Translation(d + V((0, 0, .05))) @ T(rz=.45, s=.27), True); e = page_(1, .84, .42); ball(e + V((0, -.02, .10)), (.16, .10, .16), paint("sun", (1, .78, .18), .3, 0, .35), 28)
+    plate([(-.09, -1.0), (.09, -1.0), (.09, -1.42), (0, -1.32), (-.09, -1.42)], .03, paint("mark", (1, .62, .10), .4), m @ T(.32, .10, 0), .01)
+
+
+def bag_certificate():
+    m = T(0, 0, 0, -.16, .06, 0); c = paint("parchment", (1, .90, .66), .6); g = paint("gold", (.93, .66, .16), .3, .2, .1, .8); line = paint("line", (.72, .54, .26), .6)
+    sheet(lambda u, v: (-1.02 + 2.04 * u, -.10 * sin(math.pi * v), -.92 + 1.84 * v), 12, 30, c, m, .03)
+    for z in (.98, -.98): tube([(-1.22 + 2.44 * k / 12, .05, z) for k in range(13)], .17, paint("roll", (.98, .84, .56), .6), 28); bpy.context.scene.collection.objects[-1].matrix_world = m; [lathe([(.10, -.03), (.125, 0), (.10, .03)], g, 24, True, m @ T(s * 1.23, .05, z, 0, math.pi / 2, 0)) for s in (-1, 1)]
+    q = m @ T(0, -.115, 0)
+    for z, w in ((.40, .52), (.12, .74), (-.12, .74), (-.36, .60)): plate([(-w, z - .028), (w, z - .028), (w, z + .028), (-w, z + .028)], .02, line, q @ T(0, .10 - .10 * sin(math.pi * (z + .92) / 1.84), 0), .006)
+    for sx in (-1, 1):
+        for sz in (-1, 1): plate([(sx * .92, sz * .74), (sx * .62, sz * .74), (sx * .62, sz * .70), (sx * .88, sz * .70), (sx * .88, sz * .46), (sx * .92, sz * .46)], .02, g, q @ T(0, .04, 0), .004)
+    star(.17, g, q @ T(0, .0, .60)); r = paint("wax", (.86, .10, .14), .25); s = q @ T(.60, -.05, -.62)
+    for a in (-.28, .28): plate([(-.12, 0), (.12, 0), (.12, -.62), (0, -.50), (-.12, -.62)], .03, paint("band", (.74, .06, .12), .4), s @ T(0, .02, -.06, 0, a, 0), .01)
+    lathe([(.30 + .025 * (k % 2), 0) for k in range(1)] + [(.33, .05), (.30, .10), (.20, .11), (.18, .08), (.001, .08)], r, 28, True, s @ T(0, 0, 0, math.pi / 2)); star(.14, g, s @ T(0, -.12, 0))
+
+
+def bag_jhuli():
+    """The woven bag itself, with a flower."""
+    a, b = paint("cane", (.93, .72, .38), .6), paint("cane2", (.80, .56, .26), .6); N_ = 28
+    for k in range(13): z = -.80 + .115 * k; R = .82 + .16 * sin(math.pi * k / 13); tube([((R + .025 * (-1) ** (j + k)) * cos(TAU * j / N_), (R * .52 + .025 * (-1) ** (j + k)) * sin(TAU * j / N_), z) for j in range(N_)], .066, a if k % 2 else b, 8, True)
+    lathe([(.001, -.86), (.78, -.86), (.84, -.80)], b, 32, True, T(s=(1, .52, 1)), False); lathe([(.80, .66), (.88, .70), (.88, .80), (.80, .84)], paint("rim", (.72, .24, .20), .5), 40, True, T(s=(1.02, .56, 1)), False); lathe([(.001, .60), (.80, .62)], paint("dark", (.35, .22, .12), .8), 32, True, T(s=(1, .54, 1)), False)
+    for y in (-.36, .36): tube([(-.50 * cos(math.pi * t) * (1 + .1 * sin(math.pi * t)), y * (1 - .25 * sin(math.pi * t)), .72 + .78 * sin(math.pi * t)) for t in [k / 18 for k in range(19)]], .062, paint("strap", (.72, .24, .20), .5), 12)
+    p = paint("petal", (.96, .30, .52), .4)
+    for k in range(6): t = TAU * k / 6; ball((.30 + .17 * cos(t), -.57, .05 + .17 * sin(t)), (.13, .05, .13), p, 18)
+    ball((.30, -.61, .05), (.10, .06, .10), paint("mid", (1, .80, .20)), 18)
+
+
+BAG = {"bag_album": bag_album, "bag_garden": bag_garden, "bag_nest": bag_nest, "bag_village": bag_village, "bag_book": bag_book, "bag_certificate": bag_certificate, "bag_jhuli": bag_jhuli}
+NAMES.update(BAG)
+
+
 def flags():
     """Little flags on a string, in the colours of the village's own."""
     tube([(-1.1 + 2.2 * t, 0, .42 - .30 * sin(math.pi * t)) for t in [k / 24 for k in range(25)]], .03, paint("line", (.55, .36, .18)))
@@ -341,10 +426,10 @@ def shoot(name, tilt):
         e = o.evaluated_get(dg); d = e.to_mesh(); w = o.matrix_world
         for v in d.vertices: q = w @ v.co; xs.append(q.x); ys.append(q.dot(up))
         e.to_mesh_clear()
-    c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.type = 'ORTHO'; big = max(max(xs) - min(xs), max(ys) - min(ys)); c.data.ortho_scale = big * 1.10; mid = V(((max(xs) + min(xs)) / 2, 0, 0)) + up * (max(ys) + min(ys)) / 2; c.location = mid - fwd * 40; c.data.clip_end = 100; c.rotation_euler = (math.pi / 2 - tilt, 0, 0)
+    c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.type = 'ORTHO'; big = max(max(xs) - min(xs), max(ys) - min(ys)); wide = (512, 400) if name in BAG and name != "bag_jhuli" else (384, 384); big = big if wide[0] == wide[1] else max(max(xs) - min(xs), (max(ys) - min(ys)) * wide[0] / wide[1]); c.data.ortho_scale = big * (1.10 if wide[0] == wide[1] else 1.04); mid = V(((max(xs) + min(xs)) / 2, 0, 0)) + up * (max(ys) + min(ys)) / 2; c.location = mid - fwd * 40; c.data.clip_end = 100; c.rotation_euler = (math.pi / 2 - tilt, 0, 0)
     for e, r, col in ((3.4, (.75, -.40, -.35), (1, .97, .90)), (1.1, (1.0, .75, .5), (.75, .87, 1)), (1.6, (-1.0, .2, 0), (1, 1, 1))): l = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); l.data.energy = e; l.data.color = col; l.data.angle = .3; l.rotation_euler = r; sc.collection.objects.link(l)
     wo = bpy.data.worlds.new('w'); sc.world = wo; wo.use_nodes = True; bg = wo.node_tree.nodes['Background']; bg.inputs[0].default_value = (.80, .88, 1, 1); bg.inputs[1].default_value = .62
-    sc.render.engine = 'BLENDER_EEVEE'; sc.view_settings.view_transform = 'Standard'; sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'; sc.render.resolution_x = sc.render.resolution_y = 256; sc.eevee.taa_render_samples = 32; sc.render.filepath = os.path.join(OUT, "R_%s.png" % name); bpy.ops.render.render(write_still=True)
+    sc.render.engine = 'BLENDER_EEVEE'; sc.view_settings.view_transform = 'Standard'; sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'; sc.render.resolution_x, sc.render.resolution_y = wide; sc.eevee.taa_render_samples = 32; sc.render.filepath = os.path.join(OUT, "R_%s.png" % name); bpy.ops.render.render(write_still=True)
 
 
 want = [a for a in sys.argv[sys.argv.index("--") + 1:]]; os.makedirs(OUT, exist_ok=True)
@@ -354,4 +439,4 @@ for n in list(NAMES) + list(OWN):
     if n == "bunting": flags()
     elif n in NAMES: NAMES[n]()
     else: [model(f, None, at, atlas, leaves=atlas is NAT) for f, at, atlas in OWN[n]]
-    shoot(n, {"crown": .30, "paint": .42, "sprout": .22, "lotus_pond": .60, "flower_garden": .34, "ticket": .1, "firefly": .15, "wheel": .02}.get(n, .20)); print("SHOT", n, flush=True)
+    shoot(n, {"crown": .30, "paint": .42, "sprout": .22, "lotus_pond": .60, "flower_garden": .34, "ticket": .1, "firefly": .15, "wheel": .02, "bag_garden": .42, "bag_village": .36, "bag_nest": .20, "bag_jhuli": .25, "bag_book": .10, "bag_album": .10}.get(n, .20)); print("SHOT", n, flush=True)

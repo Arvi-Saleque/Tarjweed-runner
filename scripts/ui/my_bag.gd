@@ -1,13 +1,15 @@
 extends Control
-## MyBag - "আমার ঝুলি": everything the child has made or collected, in one
-## place, as big picture tiles: আমার হিরো, ছবির অ্যালবাম, অক্ষরের বাগান,
-## দোয়েলের বাসা, আমার গ্রাম, গল্পের বই and হাতেখড়ি সনদ. A tile with
-## something new in it wears a bobbing "নতুন!" tag. The round red ✕ closes.
+## MyBag - "আমার ঝুলি": everything the child has made or collected, in one place, in a room
+## of a village home. Seven cards: the child's own hero, ছবির অ্যালবাম, অক্ষরের বাগান,
+## দোয়েলের বাসা, আমার গ্রাম, গল্পের বই and হাতেখড়ি সনদ. One with something new in it wears a
+## breathing "নতুন!". The red ✕ and the phone's Back close it.
 
 signal closed
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
-const MapIconScript = preload("res://scripts/ui/map_icon.gd")
+const Kit = preload("res://scripts/ui/kit/kit.gd")
+const HouseRoom = preload("res://scripts/ui/house_room.gd")
+const CollectibleArt = preload("res://scripts/learning/collectible_art.gd")
 const HeroCreatorScript = preload("res://scripts/ui/hero_creator.gd")
 const LetterAlbumScript = preload("res://scripts/ui/letter_album.gd")
 const LetterGardenScript = preload("res://scripts/ui/letter_garden.gd")
@@ -23,79 +25,139 @@ const Certificates = preload("res://scripts/family/certificates.gd")
 
 ## Stop pictures, the same as on the home path.
 const STOP_ICONS: Array[String] = ["village", "ghat", "tea", "forest", "fair", "beach"]
-const TILE := Vector2(300, 250)
+const CARD := Vector2(330, 300)
 
 ## [id, picture, name]
 const TILES: Array = [
-	["hero", "hero", "আমার হিরো"],
-	["album", "album", "ছবির অ্যালবাম"],
-	["garden", "flower", "অক্ষরের বাগান"],
-	["nest", "nest", "দোয়েলের বাসা"],
-	["village", "my_village", "আমার গ্রাম"],
-	["stories", "story", "গল্পের বই"],
-	["certificates", "certificate", "হাতেখড়ি সনদ"],
+	["hero", "", "আমার হিরো"],
+	["album", "bag_album", "ছবির অ্যালবাম"],
+	["garden", "bag_garden", "অক্ষরের বাগান"],
+	["nest", "bag_nest", "দোয়েলের বাসা"],
+	["village", "bag_village", "আমার গ্রাম"],
+	["stories", "bag_book", "গল্পের বই"],
+	["certificates", "bag_certificate", "হাতেখড়ি সনদ"],
 ]
 
 var _root: Control
+var _right: Control
 var _tiles: Dictionary = {}
 var _sub: Control
+var _hero_look: String = ""
 
 
 func _ready() -> void:
-	_root = KidUI.make_screen(self, Color(0.05, 0.12, 0.06, 0.82))
-	resized.connect(func() -> void: KidUI.fit_root(self, _root))
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(HouseRoom.new())
+	_root = KidUI.make_screen(self, Color(0.20, 0.10, 0.02, 0.10))
+	resized.connect(_fit)
 	_build()
+	_fit()
 	_refresh()
 	KidUI.open_screen(self, _root)
 
 
+func _fit() -> void:
+	KidUI.fit_root(self, _root)
+	if _root.scale.x > 0.0:
+		var spare := _root.position / _root.scale.x
+		_right.position = Vector2(spare.x, -spare.y)
+
+
 func _build() -> void:
-	var ribbon := KidUI.make_ribbon("আমার ঝুলি", 600, KidUI.COL_FUN.darkened(0.08), 48)
-	ribbon.position = Vector2(500, 26)
+	var ribbon := Kit.ribbon("আমার ঝুলি", 740.0, 64)
+	ribbon.name = "Ribbon"
+	ribbon.position = Vector2(430, 22)
 	_root.add_child(ribbon)
-	var bag := Control.new()
-	bag.set_script(MapIconScript)
-	bag.set("kind", "bag")
-	bag.position = Vector2(380, 14)
-	bag.size = Vector2(124, 124)
-	_root.add_child(bag)
+	_root.add_child(picture("bag_jhuli", Vector2(170, 170), Vector2(372, 4)))
+	_right = Control.new()
+	_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_right)
+	var cross: Button = Kit.RoundButton.new().setup("red", 100.0, "s_cross", 0.72)
+	cross.name = "Close"
+	cross.position = Vector2(1478, 18)
+	cross.pressed.connect(_close)
+	_right.add_child(cross)
 
-	var close := KidUI.make_close_button(84.0)
-	close.position = Vector2(1480, 30)
-	close.pressed.connect(_close)
-	_root.add_child(close)
-
-	# Four tiles on top, three under them, centred.
+	# Four cards on top, three under them, centred.
 	for i in TILES.size():
 		var info: Array = TILES[i]
 		var row: int = 0 if i < 4 else 1
-		var in_row: int = 4 if row == 0 else 3
+		var many: int = 4 if row == 0 else 3
 		var col: int = i if row == 0 else i - 4
-		var start_x: float = (KidUI.BASE_SIZE.x - (TILE.x * in_row + 40.0 * (in_row - 1))) * 0.5
-		var tile := KidUI.make_picture_button(str(info[1]), str(info[2]), TILE, KidUI.COL_FUN, 30)
-		KidUI.apply_candy_style(tile, KidUI.COL_FUN, 32)
-		KidUI.add_shine(tile, 32)
-		tile.position = Vector2(start_x + col * (TILE.x + 40.0), 160 + row * (TILE.y + 44.0))
-		tile.pressed.connect(_on_tile.bind(str(info[0])))
-		_root.add_child(tile)
-		_tiles[str(info[0])] = tile
+		var from := (KidUI.BASE_SIZE.x - CARD.x * float(many) - 34.0 * float(many - 1)) * 0.5
+		var card: Button = Kit.PressButton.new()
+		card.name = "Card_%s" % info[0]
+		card.size = CARD
+		card.pivot_offset = CARD * 0.5
+		card.position = Vector2(from + (CARD.x + 34.0) * float(col), 190.0 + (CARD.y + 34.0) * float(row))
+		var face := card.get("face") as Control
+		card.add_child(face)
+		face.add_child(Kit.patch("card", CARD + Vector2(28, 28), Vector2(-14, -10)))
+		if not str(info[1]).is_empty():
+			face.add_child(picture(str(info[1]), Vector2(CARD.x - 30.0, 214), Vector2(15, 14)))
+		var title := Kit.label(str(info[2]), 42)
+		title.name = "Title"
+		title.position = Vector2(8, 226)
+		title.size = Vector2(CARD.x - 16.0, 62)
+		face.add_child(title)
+		card.pressed.connect(_on_tile.bind(str(info[0])))
+		_root.add_child(card)
+		_tiles[str(info[0])] = card
+		# They are laid out one after the other.
+		card.scale = Vector2.ONE * 0.86
+		card.modulate.a = 0.0
+		var come := card.create_tween().set_parallel()
+		come.tween_property(card, "scale", Vector2.ONE, 0.34).set_delay(0.05 * float(i)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		come.tween_property(card, "modulate:a", 1.0, 0.18).set_delay(0.05 * float(i))
+
+
+## One of the pictures of tools/ui/rewards.py.
+static func picture(look: String, box: Vector2, at: Vector2) -> TextureRect:
+	var node := TextureRect.new()
+	node.name = "Picture"
+	node.texture = CollectibleArt.picture(look)
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.position = at
+	node.size = box
+	return node
 
 
 func _refresh() -> void:
 	_set_new(_tiles["album"], not LetterPictures.get_new_unlocked().is_empty(), "নতুন ছবি!")
 	_set_new(_tiles["nest"], DoelNest.get_pending_count() > 0, "নতুন!")
 	var hero_name := HeroProfile.get_hero_name()
-	var hero_title := _tiles["hero"].get_node("Title") as Label
-	hero_title.text = hero_name if not hero_name.is_empty() else "আমার হিরো"
-	(_tiles["hero"].get_node("Icon") as Control).queue_redraw()
+	var title := _tiles["hero"].find_child("Title", true, false) as Label
+	title.text = hero_name if not hero_name.is_empty() else "আমার হিরো"
+	title.add_theme_font_size_override("font_size", int(minf(42.0, 42.0 * (CARD.x - 30.0) / maxf(1.0, Kit.font().get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 42).x))))
+	# The hero as it is dressed now (taken once).
+	var look := "%s %d" % [HeroProfile.get_outfit(), HeroProfile.get_color_index()]
+	if look == _hero_look:
+		return
+	_hero_look = look
+	var face := (_tiles["hero"] as Button).get("face") as Control
+	var old := face.get_node_or_null("Portrait")
+	if old:
+		old.free()
+	var view: Control = Kit.Portrait.new().setup(Vector2(CARD.x - 30.0, 222), false)
+	view.name = "Portrait"
+	view.position = Vector2(15, 8)
+	face.add_child(view)
+	view.call("hero", ["Wave", "Idle"] as Array[String], 0.16)
+	view.get("stage").call("look", Vector3(0.0, 1.50, 4.0), Vector3(0.0, 1.36, 0.0), 15.5)
 
 
-func _set_new(tile: Button, show: bool, text: String) -> void:
-	var old := tile.get_node_or_null("NewTag")
+func _set_new(card: Button, show: bool, text: String) -> void:
+	var face := card.get("face") as Control
+	var old := face.get_node_or_null("NewTag")
 	if old:
 		old.free()
 	if show:
-		KidUI.add_new_tag(tile, Vector2(TILE.x - 120, -14), text)
+		var tag := Kit.badge(text)
+		tag.position = Vector2(CARD.x - tag.get_combined_minimum_size().x + 12.0, -16.0)
+		face.add_child(tag)
 
 
 func _on_tile(id: String) -> void:
