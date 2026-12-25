@@ -322,7 +322,9 @@ func _check_567_qaida() -> void:
 		await _seconds(0.4)
 		var rows: Array = screen.get("_cells")
 		_check("qaida: lesson %d shows %d rows of %d" % pair, rows.size() == int(pair[1]) and (rows[0] as Array).size() == int(pair[2]), "%d" % rows.size())
-		_check("qaida: lesson %d shows the book's note" % pair[0], screen.find_child("BookNote", true, false) != null)
+		screen.call("_open_guide")
+		_check("qaida: the teacher's guide shows the book's note of lesson %d" % pair[0], screen.find_child("BookNote", true, false) != null)
+		screen.get_node("QaidaGuide").free()
 		if rows.size() >= 1 and (rows[0] as Array).size() >= 2:
 			_check("qaida: lesson %d reads right to left" % pair[0], (rows[0][0] as Button).global_position.x > (rows[0][1] as Button).global_position.x)
 		await shot("qaida_lesson%d" % pair[0])

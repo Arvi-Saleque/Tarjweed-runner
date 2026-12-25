@@ -340,19 +340,19 @@ func _check_my_qaida() -> void:
 	await _seconds(0.3)
 	var player: AudioStreamPlayer = screen.get("_player")
 	_check("qaida: touching ا plays its recording", player.playing)
-	(screen.find_child("Repeat3", true, false) as Button).emit_signal("pressed")
+	(screen.find_child("Pick_3", true, false) as Button).emit_signal("pressed")
 	_check("qaida: repeat 3 times is kept", int(MyQaida.setting("repeat", 1)) == 3)
-	var size_before := ((cells[0][0] as Button).get_child(0) as Label).get_theme_font_size("font_size")
+	var size_before := ((cells[0][0] as Button).find_child("Text", true, false) as Label).get_theme_font_size("font_size")
 	(screen.find_child("FontUp", true, false) as Button).emit_signal("pressed")
 	await _seconds(0.2)
 	var cells_after: Array = screen.get("_cells")
-	var size_after := ((cells_after[0][0] as Button).get_child(0) as Label).get_theme_font_size("font_size")
+	var size_after := ((cells_after[0][0] as Button).find_child("Text", true, false) as Label).get_theme_font_size("font_size")
 	_check("qaida: A+ makes the Arabic bigger", size_after > size_before, "%d -> %d" % [size_before, size_after])
-	var colour_before := ((cells_after[0][0] as Button).get_child(0) as Label).get_theme_color("font_color")
+	var colour_before := ((cells_after[0][0] as Button).find_child("Text", true, false) as Label).get_theme_color("font_color")
 	(screen.find_child("Colour", true, false) as Button).emit_signal("pressed")
 	await _seconds(0.2)
 	var cells_plain: Array = screen.get("_cells")
-	var colour_after := ((cells_plain[0][1] as Button).get_child(0) as Label).get_theme_color("font_color")
+	var colour_after := ((cells_plain[0][1] as Button).find_child("Text", true, false) as Label).get_theme_color("font_color")
 	_check("qaida: plain black reading mode", colour_after == Color("111111") and colour_before != colour_after)
 	await shot("qaida_lesson1_plain")
 	(screen.find_child("Colour", true, false) as Button).emit_signal("pressed")
@@ -366,7 +366,7 @@ func _check_my_qaida() -> void:
 			await _seconds(0.05)
 			for line: Array in screen.get("_cells"):
 				for cell: Button in line:
-					var text := cell.get_node("Text") as Label
+					var text := cell.find_child("Text", true, false) as Label
 					var ink: Rect2 = LessonCard.call("ink_of", text.get_theme_font("font"), text.text, text.get_theme_font_size("font_size"))
 					if text.position.y + ink.position.y < -1.0 or text.position.y + ink.end.y > cell.size.y + 1.0:
 						hidden += 1
@@ -381,7 +381,7 @@ func _check_my_qaida() -> void:
 	await shot("qaida_lesson4")
 	screen.call("_play_row", 5)
 	await _seconds(0.2)
-	_check("qaida: the row being heard is lit cell by cell", (rows4[5][0] as Button).modulate != Color.WHITE)
+	_check("qaida: the row being heard is lit cell by cell", screen.get("_lit") == rows4[5][0] and (screen.get("_glow") as Control).visible)
 	await _seconds(0.3)
 	screen.call("_stop")
 	screen.call("_show_lesson", 3)
