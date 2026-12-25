@@ -141,10 +141,13 @@ const MAPS := {"cave": "doors"}
 
 var kind: String = ""
 var _base: float = 0.0
+var _bare: bool = false
 
 
-static func build(into: Control, what: String) -> Node3D:
+## bare: only its land, water and plants, no homes and nobody there.
+static func build(into: Control, what: String, bare: bool = false) -> Node3D:
 	var here := new() as Node3D
+	here.set("_bare", bare)
 	here.name = "Place"
 	here.set("stage", into)
 	here.set("kind", what)
@@ -172,7 +175,7 @@ func _fill() -> void:
 	if one.has("water"):
 		var water: Array = one["water"]
 		stage.call("add_water", water[0], water[1], water[2])
-	add_places(one["places"])
+	add_places(one["places"] if not _bare else (one["places"] as Array).filter(func(thing: Array) -> bool: return thing[0] != "village"))
 	var grass: Array = one["grass"]
 	if int(grass[0]) > 0:
 		add_grass(grass[0], Vector2(grass[1], grass[2]), Vector2(-9.0, -4.0), 10.0)
@@ -188,7 +191,10 @@ func _fill() -> void:
 	if kind == "sky":
 		cloud(doel_home + Vector3(0.0, -0.36, 0.0), 0.62, Color.WHITE, self)
 	add_folk([])
-	_people()
+	if _bare:
+		life.call("ready_up")
+	else:
+		_people()
 	add_effects()
 
 

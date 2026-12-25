@@ -18,6 +18,10 @@ versions of our own models (`tools/blender/games/`).
 No outside files. The bamboo deck (`tools/blender/village/props.py`), the firefly and the
 butterfly (`tools/blender/games/`) are our own. The fish are made anew (`tools/blender/fishing/fish.py`) from the models credited under P2-B.2 below.
 
+## P3 scene 13e (art/p3-stories)
+
+No outside file was added. The certificate and its seal are drawn by `tools/ui/certificate.py`; the flag, the moon, the alpona, the meal mat and the teacher's stick are made by `tools/blender/village/keepsakes.py`.
+
 ## P3 scene 13d (art/p3-keepsakes)
 
 No outside file was added. The album, the plants, the nest and the small things are made by `tools/blender/village/keepsakes.py`; the 28 photographs are taken of the game's own places and models (`tools/godot/album_pictures.tscn`).

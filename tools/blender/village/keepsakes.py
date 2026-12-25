@@ -393,3 +393,60 @@ def mango_spray():
     for x, y, z, s, t in ((-.34, -.30, -.70, 1.0, .12), (.30, -.34, -1.02, 1.12, -.10)):
         m.pole((0, 0, .05), (x, y, z + .42 * s), .018, .016, "white", (.46, .60, .26), 6); m.push((x, y, z), 0, s, 0, t); prof = [(0, -.42), (.16, -.38), (.27, -.24), (.32, -.04), (.30, .14), (.22, .30), (.10, .41), (0, .43)]; m.lathe((0, 0, 0), prof, 18, "white", [(.98, .52, .16), (.99, .60, .20), (.98, .74, .28), (.86, .78, .32), (.62, .72, .30), (.46, .64, .26), (.40, .56, .22)], squash=.88, blend=True); m.pop()
     m.bake(20, .5, .30, False); m.baked = True; return m
+
+
+# -- for the storybook (P3 scene 13E) -----------------------------------------------
+
+ALL += ["bd_flag", "crescent", "alpona", "meal_mat", "pointer"]
+
+
+def bd_flag():
+    """The flag of Bangladesh on a bamboo pole, 10 : 6, the red disc a fifth of the length wide and a little towards the pole."""
+    m = Model("bd_flag"); m.pole((0, 0, 0), (0, 0, 4.6), .05, .035, "bamboo", BAMBOO, 8); ball(m, (0, 0, 4.64), .07, GOLD_L, 10, 6)
+    L, H, X0, Z0 = 2.0, 1.2, .05, 3.30; cx, cz, r = X0 + L * .45, Z0 + H / 2, L / 5; g, red = (0, .40, .29), (.90, .10, .17); n = 64; w = lambda x, z: (x, .10 * sin((x - X0) * 4.2) * (x - X0) / L + .03 * sin(z * 3), z - .05 * ((x - X0) / L) ** 2)
+    def edge(a):
+        c, s = cos(a), sin(a); t = min((X0 + L - cx) / c if c > 1e-6 else 9, (X0 - cx) / c if c < -1e-6 else 9, (H / 2) / abs(s) if abs(s) > 1e-6 else 9); return cx + c * t, cz + s * t
+    ang = sorted([TAU * i / n for i in range(n)] + [math.atan2(sz * H / 2, xx - cx) % TAU for xx in (X0, X0 + L) for sz in (-1, 1)])
+    for a, b in zip(ang, ang[1:] + [ang[0] + TAU]):
+        p, q = edge(a), edge(b)
+        for k in range(3):
+            f0, f1 = k / 3, (k + 1) / 3; P = lambda ang_, e, f: w(cx + r * cos(ang_) + (e[0] - cx - r * cos(ang_)) * f, cz + r * sin(ang_) + (e[1] - cz - r * sin(ang_)) * f); f = [P(a, p, f0), P(a, p, f1), P(b, q, f1), P(b, q, f0)]; m.face(f, [(0, .5)] * 4, "white", g, True); m.face(f[::-1], [(0, .5)] * 4, "white", g, True)
+        for k in range(2):
+            r0, r1 = r * k / 2, r * (k + 1) / 2; P = lambda ang_, rr: w(cx + rr * cos(ang_), cz + rr * sin(ang_)); f = [P(a, r0), P(a, r1), P(b, r1), P(b, r0)]; f = f[1:] + f[:1] if k else [P(a, 0), P(a, r1), P(b, r1)]; m.face(f, [(0, .5)] * len(f), "white", red, True); m.face(f[::-1], [(0, .5)] * len(f), "white", red, True)
+    m.baked = True; return m
+
+
+def crescent():
+    """A thin new moon, 2 high, facing the front."""
+    m = Model("crescent"); n = 28; a0 = 1.05; out = [(-cos(t), sin(t)) for t in [-pi + a0 + (TAU - 2 * a0) * k / n for k in range(n + 1)]]; c = (.42, 0.0); R = math.hypot(out[0][0] - c[0], out[0][1])
+    t0 = math.atan2(out[0][1], out[0][0] - c[0]); t1 = math.atan2(out[-1][1], out[-1][0] - c[0]); t1 = t1 if t1 < t0 else t1 - TAU; inn = [(c[0] + R * cos(t0 + (t1 - t0) * k / n), R * sin(t0 + (t1 - t0) * k / n)) for k in range(n + 1)]
+    for k in range(n):
+        q = [(out[k][0], 0, out[k][1]), (inn[k][0], 0, inn[k][1]), (inn[k + 1][0], 0, inn[k + 1][1]), (out[k + 1][0], 0, out[k + 1][1])]
+        for f in (q, q[::-1]): m.face(f, [(0, .5)] * 4, "white", (1, .96, .78))
+    m.baked = True; return m
+
+
+def alpona():
+    """White patterns painted on the ground, 3.4 wide."""
+    m = Model("alpona"); W_, R_ = (1, .98, .94), (.88, .22, .18)
+    for r0, r1, c in ((1.62, 1.70, W_), (1.14, 1.20, W_), (.40, .46, R_)): m.lathe((0, 0, .02), [(r1, 0), (r0, .002)], 48, "white", c)
+    for q, r, L, w, c in ((16, 1.22, .36, .12, W_), (12, .50, .60, .15, W_), (8, .02, .36, .11, R_), (16, 1.72, .16, .05, R_)):
+        for i in range(q): a = TAU * i / q; m.push((-sin(a) * r, cos(a) * r, .022), a); petal(m, L, w, c, c, curl=0, fold=0, n=3); m.pop()
+    m.baked = True; return m
+
+
+def meal_mat():
+    """A long woven mat with plates of dates, sweets, fruit and a jug, for sitting around."""
+    m = Model("meal_mat"); m.box((0, 0, .015), (3.6, 1.7, .03), "thatch", (.96, .84, .58), 0, u_m=1.2); [m.box((0, y, .032), (3.5, .10, .006), "white", RED, 0) for y in (-.72, .72)]; [m.box((x, 0, .032), (.10, 1.5, .006), "white", (.20, .52, .42), 0) for x in (-1.66, 1.66)]
+    def plate(x, y, r, c): m.lathe((x, y, .04), [(r * .5, 0), (r, .06), (r * .94, .07), (r * .5, .02), (0, .02)], 18, "white", [c, (.20, .56, .42), c, c])
+    c = (1, .98, .92); plate(-1.05, 0, .34, c); [ball(m, (-1.05 + .16 * cos(k * 1.05), .16 * sin(k * 1.05), .12), .07, (.42, .20, .10), 7, 4) for k in range(6)]; ball(m, (-1.05, 0, .16), .08, (.48, .24, .12), 7, 4)
+    plate(-.15, .22, .34, c); [ball(m, (-.15 + x, .22 + y, .18), .11, (1, .98, .92), 10, 6) for x, y in ((-.10, 0), (.12, .06), (.02, -.12))]
+    plate(.72, -.12, .38, c); [ball(m, (.72 + x, -.12 + y, .18), .12, k, 10, 6) for x, y, k in ((-.12, 0, (.98, .60, .16)), (.13, .06, (.86, .22, .20)), (.02, -.13, (.60, .76, .26)))]
+    m.lathe((1.36, .18, .03), [(.11, 0), (.18, .12), (.16, .28), (.09, .38), (.12, .46)], 14, "white", [BRASS, mul(BRASS, 1.08), BRASS, mul(BRASS, .9)])
+    for x, y in ((-.62, -.42), (.22, -.44), (1.1, -.44), (-.60, .50), (.36, .52)): m.lathe((x, y, .03), [(.06, 0), (.085, .16), (.075, .15), (0, .12)], 10, "white", [(.86, .94, .96), (.86, .94, .96), (.94, .46, .42)])
+    return m
+
+
+def pointer():
+    """A teacher's stick, .9 long, along z; held at 0."""
+    m = Model("pointer"); m.pole((0, 0, -.12), (0, 0, .78), .022, .012, "wood", (.66, .36, .20), 8); ball(m, (0, 0, .79), .02, (.98, .86, .50), 8, 5); return m
