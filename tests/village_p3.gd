@@ -58,6 +58,8 @@ func _run() -> void:
 				await _fit()
 			"times":
 				await _times()
+			"touch":
+				await _fingers()
 			"arrange":
 				await _arranging()
 			"film":
@@ -543,6 +545,57 @@ func _pokes() -> void:
 	_check("a fruit falls from the mango tree (%d trees), a fish leaps" % trees, trees > 15 and get_tree().get_nodes_in_group("village_fish").size() == 1)
 	await _wait(1.4)
 	_check("the fish is gone again", get_tree().get_nodes_in_group("village_fish").is_empty())
+
+
+## With a finger, as a child does it: what lies under it answers, and nothing else is taken for it.
+func _fingers() -> void:
+	await _open("full")
+	await _wait(1.2)
+	var world := _world()
+	var hero: Node3D = world.hero
+	var told: Array = []
+	_view().tapped_area.connect(func(id: String) -> void: told.append(id))
+	var kind := func(at: Vector2) -> String: return str((world.call("touched", at) as Dictionary).get("kind", ""))
+	_check("a finger on Doel is on Doel", kind.call(_on_view(hero.doel.global_position + Vector3(0, 0.3, 0))) == "doel")
+	_check("a finger on the hero is on the hero", kind.call(_on_view(hero.position + Vector3(0, 0.8, 0))) == "hero")
+	_check("a finger on the grass is on the ground", kind.call(_on_view(hero.position + Vector3(2.6, 0, 1.2))) == "ground")
+	_event(_on_view(hero.doel.global_position + Vector3(0, 0.3, 0)), true)
+	_event(_on_view(hero.doel.global_position + Vector3(0, 0.3, 0)), false)
+	await get_tree().process_frame
+	_check("Doel dances, the hero does not walk off", float(hero.get("_dance")) > 1.5 and not hero.call("is_walking"))
+	var own := 0
+	var other: Array[String] = []
+	for id: String in Map.SPOTS:
+		if id == "m_lamps":
+			continue
+		hero.call("stand", (Map.SPOTS[id][0] as Vector3) + Vector3(0, 0, 3.4))
+		_view().call("reset_view")
+		await _wait(0.9)
+		var at := _on_view((world.call("spot", id).call("centre") as Vector3) + Vector3(0, 1.3 if id != "m_festival" else 2.6, 0))
+		if not Rect2(Vector2.ZERO, _view().size).grow(-20.0).has_point(at) or not world.call("spot", id).awake:
+			continue
+		var found := world.call("touched", at) as Dictionary
+		var got := str(found.get("kind", ""))
+		if got == "spot" and found["id"] == id:
+			own += 1
+		else:
+			other.append("%s: %s %s" % [id, got, found.get("id", "")])
+		_event(at, true)
+		_event(at, false)
+	_check("a finger on a thing of the story finds it (%d), or somebody who stands there" % own, own >= 20 and other.all(func(o: String) -> bool: return not o.ends_with("ground ") and not o.ends_with("water ")), str(other))
+	_check("and it says what it is", told.size() >= own, "%d of %d" % [told.size(), own])
+	# A tree lets something fall.
+	var trees: Array = world.get("_trees")
+	var tried := false
+	for tree: Array in trees:
+		if str(tree[1]) == "mango":
+			hero.call("stand", (tree[0] as Vector3) + Vector3(0, 0, 5.0))
+			await _wait(0.9)
+			var got := world.call("touched", _on_view((tree[0] as Vector3) + Vector3(0, 3.2, 0))) as Dictionary
+			if str(got.get("kind", "")) == "tree":
+				tried = true
+				break
+	_check("a finger on a tree is on the tree", tried)
 
 
 func _on_screen(node: Control) -> Rect2:
