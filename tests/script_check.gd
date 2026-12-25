@@ -187,7 +187,6 @@ func _run() -> void:
 		await _frames(2)
 	settings.call("_on_close_pressed")
 	await _frames(20)
-	await _show("res://scripts/ui/village_backdrop.gd", {}, 6)
 	var burst := Control.new()
 	burst.set_script(load("res://scripts/ui/star_burst.gd"))
 	add_child(burst)

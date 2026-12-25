@@ -10,7 +10,7 @@ const TMP := "user://progress_backup.tmp.json"
 ## Every setting that is progress. (A new one that a child earns goes here.)
 const KEYS: Array[String] = ["letters_progress", "listen_stage_progress", "letters_tutorial_done",
 	"learning_journey", "learning_mastery", "play_log", "learning_rewards", "tutorials_seen", "my_qaida",
-	"certificate_dates", "certificates_shown", "teacher_mode_stats", "home_hunts_found", "doel_nest", "album_seen", "garden_seen",
+	"certificate_dates", "certificates_shown", "teacher_mode_stats", "home_hunts_found", "doel_nest", "album_seen", "garden_seen", "path_seen",
 	"story_seen", "my_village", "garage_car", "garage_bike", "garage_boat"]
 
 const Mastery = preload("res://scripts/learning/mastery.gd")

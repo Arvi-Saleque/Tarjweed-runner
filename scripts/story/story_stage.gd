@@ -58,7 +58,7 @@ const SCENES := {
 	"fair": {"place": "fair", "from": [Vector3(-2.0, 2.8, 5.0), Vector3(0.0, 2.3, -4.0), 48.0], "to": [Vector3(-0.8, 2.6, 4.2), Vector3(0.6, 2.4, -4.0), 48.0],
 		"hero": [Vector3(-0.7, 0.0, 0.2), 0.4, "LookAround", 1.2], "doel": [Vector3(0.75, 0.02, 0.8), -0.3, "Talk", 2.8]},
 	"beach": {"place": "beach", "from": [Vector3(-1.8, 2.3, 7.0), Vector3(0.2, 1.1, -3.0), 46.0], "to": [Vector3(-0.4, 2.2, 5.8), Vector3(0.6, 1.0, -3.0), 44.0],
-		"things": [["village", "beach_umbrella", Vector3(-4.2, 0.0, -0.9), 1.0, 0.4], ["village", "sail_boat", Vector3(5.6, 0.0, -11.0), 1.0, 0.5], ["village", "moon_boat", Vector3(4.6, 0.02, -1.6), 0.7, -0.4], ["nature", "coconut", Vector3(-6.8, 0.0, -2.0), 1.3, 0.6], ["nature", "jhau", Vector3(-9.0, 0.0, -3.4), 1.3, 0.0], ["nature", "jhau", Vector3(9.4, 0.0, -2.6), 1.3, 1.0]],
+		"things": [["village", "umbrella", Vector3(-4.2, 0.0, -0.9), 1.0, 0.4], ["village", "sail_boat", Vector3(5.6, 0.0, -11.0), 1.0, 0.5], ["village", "moon_boat", Vector3(4.6, 0.02, -1.6), 0.7, -0.4], ["nature", "coconut", Vector3(-6.8, 0.0, -2.0), 1.3, 0.6], ["nature", "jhau", Vector3(-9.0, 0.0, -3.4), 1.3, 0.0], ["nature", "jhau", Vector3(9.4, 0.0, -2.6), 1.3, 1.0]],
 		"folk": [["crab", Vector3(3.9, 0.02, 0.0), -30.0, ["idle"], 1.4], ["seagull", Vector3(1.6, 0.02, -0.6), -60.0, ["idle"], 1.4]],
 		"hero": [Vector3(-1.2, 0.02, 1.3), 0.7, "Point", 1.15], "doel": [Vector3(-0.75, 0.02, 2.3), 0.6, "HeadTilt", 2.5], "letters": "sand"},
 	"night_sleep": {"place": "night", "from": [Vector3(3.4, 2.8, 5.6), Vector3(2.6, 2.5, -5.0), 44.0], "to": [Vector3(3.0, 2.7, 4.8), Vector3(2.4, 2.5, -5.0), 43.0],
@@ -76,6 +76,15 @@ const SCENES := {
 		"things": [["village", "mosque", Vector3(4.0, 0.0, -9.0), 1.0, -0.35], ["village", "bunting", Vector3(-3.2, 0.0, -2.2), 1.2, 0.2], ["village", "house_tin_a", Vector3(-6.4, 0.0, -7.4), 1.05, 0.4], ["nature", "krishnachura", Vector3(-2.0, 0.0, -12.0), 1.4, 0.0], ["nature", "coconut", Vector3(-9.0, 0.0, -5.0), 1.2, 0.0]],
 		"folk": [["visitor_man", Vector3(1.7, 0.0, -1.0), 215.0, ["salam", "talk"], 1.12], ["elder", Vector3(2.6, 0.0, -1.7), -40.0, ["salam", "talk"], 1.12], ["student_boy", Vector3(-1.9, 0.0, -0.5), 30.0, ["wave"], 1.1]],
 		"hero": [Vector3(-0.4, 0.0, 1.0), 0.25, "Celebrate", 1.2], "doel": [Vector3(0.6, 0.02, 2.0), 0.3, "WingCelebrate", 2.6]},
+	"new_letters": {"place": "field", "from": [Vector3(0.0, 2.3, 8.4), Vector3(0.0, 2.0, -3.0), 46.0], "to": [Vector3(0.0, 2.2, 7.8), Vector3(0.0, 2.0, -3.0), 45.0],
+		"things": [["village", "maktab", Vector3(-4.6, 0.0, -5.6), 1.05, 0.35], ["village", "mora", Vector3(-4.1, 0.0, 1.9), 1.7, 0.0], ["village", "rehal_stand", Vector3(4.2, 0.0, 1.9), 1.6, -0.4], ["nature", "flower_red", Vector3(5.6, 0.0, 0.6), 1.4, 0.0], ["nature", "flower_yellow", Vector3(-6.0, 0.0, 0.8), 1.4, 0.0]],
+		"doel": [Vector3(-4.1, 0.74, 1.9), 0.55, "Talk", 3.4]},
+	"finish": {"place": "lane", "from": [Vector3(-0.6, 2.5, 8.6), Vector3(0.2, 1.9, -2.0), 44.0], "to": [Vector3(0.0, 2.3, 7.4), Vector3(0.2, 1.8, -2.0), 43.0],
+		"things": [["village", "finish_arch", Vector3(0.0, 0.0, -1.6), 1.05, 0.0], ["village", "race_flag", Vector3(-4.4, 0.4, -0.8), 1.0, 0.0]],
+		"folk": [["student_boy", Vector3(-2.6, 0.0, -1.0), 25.0, ["wave"], 1.1], ["student_girl", Vector3(2.4, 0.0, -1.2), -25.0, ["wave"], 1.1], ["visitor_man", Vector3(3.6, 0.0, -1.8), -30.0, ["wave", "look"], 1.12]],
+		"hero": [Vector3(-0.45, 0.0, 0.9), 0.25, "Celebrate", 1.25], "doel": [Vector3(0.95, 0.02, 1.5), -0.25, "WingCelebrate", 2.9]},
+	"try_again": {"place": "lane", "from": [Vector3(-0.6, 2.4, 8.2), Vector3(0.2, 1.7, -2.0), 43.0], "to": [Vector3(0.0, 2.2, 7.0), Vector3(0.2, 1.65, -2.0), 42.0],
+		"hero": [Vector3(-0.45, 0.0, 0.9), 0.35, "Wave", 1.25], "doel": [Vector3(0.95, 0.02, 1.5), -0.35, "HappyJump", 2.9]},
 	"eid_gift_gold": {"gift": 1}, "eid_gift_emerald": {"gift": 2}, "boishakh_gift": {"gift": 3}, "bijoy_gift": {"gift": 0},
 	"eid_adha": {"place": "yard", "from": [Vector3(-1.2, 2.4, 6.8), Vector3(0.3, 1.2, 0.0), 42.0], "to": [Vector3(0.2, 2.2, 5.8), Vector3(0.4, 1.15, 0.0), 41.0],
 		"things": [["village", "bunting", Vector3(-3.2, 0.0, -2.4), 1.2, 0.2], ["village", "low_table", Vector3(1.0, 0.0, 0.1), 1.0, 0.0], ["village", "fruit_basket", Vector3(0.65, 0.81, 0.05), 0.55, 0.0], ["village", "sweet_plate", Vector3(1.4, 0.81, 0.1), 0.34, 0.0]],
@@ -106,6 +115,12 @@ var stage: Control
 var kind: String = ""
 ## How much of the picture's lower edge is covered (0: nothing).
 var low_part: float = 0.10
+## How far the picture is moved to the left, for a page on its right side (a part of its width).
+var aside: float = 0.0
+## The letters that belong to the story (a page with its own letters leaves them out).
+var with_letters: bool = true
+## For a card that covers the right side: the eye rests, the hero and Doel stand large at the left.
+var together: bool = false
 var _one: Dictionary = {}
 var _letters: Array[String] = []
 var _flying: Array = []          # [Label3D, start, speed, turn]
@@ -151,6 +166,8 @@ func _ready() -> void:
 		life.call("ready_up")
 	if _one.has("hero"):
 		var hero: Array = _one["hero"]
+		if together:
+			hero = [hero[0], 0.3, "Wave" if hero[2] == "LookAround" else hero[2], hero[3]]
 		var dye := int(_one.get("dye", 0))
 		var wear := ""
 		var colour := 0
@@ -168,11 +185,13 @@ func _ready() -> void:
 			_hero = stage.call("add_hero", hero[0], hero[1], [hero[2], "Idle"] as Array[String], hero[3], wear, colour)
 	if _one.has("doel"):
 		var doel: Array = _one["doel"]
+		if together:
+			doel = [doel[0], 0.6, "Idle" if doel[2] == "Hover" else doel[2], doel[3]]
 		_doel = stage.call("add_doel", doel[0], doel[3], doel[1])
 		stage.call("play_anim", _doel, [doel[2], "Idle"] as Array[String])
 		if doel[2] == "Hover":
 			stage.call("bob", _doel, 0.10, 1.6)
-	if _one.has("letters"):
+	if with_letters and _one.has("letters"):
 		_scatter(str(_one["letters"]))
 	if _one.has("rain"):
 		_rain = Rain.new()
@@ -214,7 +233,7 @@ func _build_place() -> void:
 		for node: Node in place.get_children():
 			if node is MeshInstance3D and (node as MeshInstance3D).mesh is QuadMesh and (node as Node3D).position.y > 6.0:
 				(node as Node3D).visible = _one.has("moon")
-				(node as Node3D).position = Vector3(6.5, 12.6, -40.0)
+				(node as Node3D).position = Vector3(18.5, 12.4, -40.0)
 	if _one.has("crescent"):
 		var moon := stage.call("add_village", "crescent", _one["crescent"], 0.62, 0.0) as MeshInstance3D
 		var shine := StandardMaterial3D.new()
@@ -281,12 +300,21 @@ func _scatter(how: String) -> void:
 func _aim(f: float) -> void:
 	var a: Array = _one["from"]
 	var b: Array = _one["to"]
-	var k := smoothstep(0.0, 1.0, f)
+	var k := 1.0 if together else smoothstep(0.0, 1.0, f)
 	# On a squarer screen the eye opens wider.
 	var wide := maxf(1.0, 16.0 / 9.0 * size.y / maxf(size.x, 1.0)) if size.x > 1.0 else 1.0
 	stage.call("look", (a[0] as Vector3).lerp(b[0], k), (a[1] as Vector3).lerp(b[1], k), rad_to_deg(2.0 * atan(tan(deg_to_rad(lerpf(a[2], b[2], k) * 0.5)) * wide)))
 	# (The words lie over the lowest part of the picture: what matters stands above them.)
 	(stage.get("camera") as Camera3D).rotate_object_local(Vector3.RIGHT, -deg_to_rad(lerpf(a[2], b[2], k)) * low_part)
+	if aside != 0.0:
+		(stage.get("camera") as Camera3D).rotate_y(-deg_to_rad(lerpf(a[2], b[2], k)) * 1.7 * aside)
+	if together and _hero and _doel:
+		var part := minf(size.x / 1600.0, size.y / 900.0)   # (the card's own scale, in the middle of the screen)
+		var place := func(node: Node3D, x: float, y: float, big: float) -> void:
+			node.position = stage.call("ground_point", size * 0.5 + Vector2(x - 800.0, y - 450.0) * part)
+			node.scale = Vector3.ONE * big * (stage.get("camera") as Camera3D).position.distance_to(node.position) / 6.0 * part * 900.0 / size.y * wide
+		place.call(_hero, 385.0, 770.0, 0.74)
+		place.call(_doel, 165.0, 830.0, 2.15)
 
 
 func _process(delta: float) -> void:
@@ -317,3 +345,17 @@ class Rain extends Control:
 			var x := fposmod(float(i) * 197.3 + t * 420.0, size.x + 200.0) - 100.0
 			var y := fposmod(float(i) * 331.7 + t * 1500.0, size.y + 160.0) - 80.0
 			draw_line(Vector2(x, y), Vector2(x + 13.0, y + 46.0), Color(0.86, 0.92, 1.0, 0.34), 2.0)
+
+
+## Doel is glad for a moment.
+func cheer() -> void:
+	if _doel == null:
+		return
+	if _low:
+		stage.call("freeze", false)
+		_t = minf(_t, MOVE - 1.2)
+		set_process(true)
+	stage.call("play_anim", _doel, ["HappyJump", "Idle"] as Array[String])
+	get_tree().create_timer(0.9).timeout.connect(func() -> void:
+		if is_instance_valid(_doel):
+			stage.call("play_anim", _doel, ["Talk", "Idle"] as Array[String]))

@@ -3,7 +3,7 @@ extends Control
 ##
 ## After three right answers in a row, the last letter grows in a soft glow
 ## and turns into its memory picture from the album (ب becomes the boat with
-## a fish under it), which bobs for a moment with a short caption, then
+## a fish under it) for a moment with a short caption, then
 ## fades. It sits at the right edge, away from the lanes, takes no taps, and
 ## goes away at once when the next letter is called, so it never competes
 ## with listening.
@@ -11,6 +11,7 @@ extends Control
 const LetterPictures = preload("res://scripts/story/letter_pictures.gd")
 const StoryArt = preload("res://scripts/story/story_art.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const Kit = preload("res://scripts/ui/kit/kit.gd")
 
 const CARD_SIZE := Vector2(330, 400)
 const PICTURE_SIZE := 250.0
@@ -29,11 +30,18 @@ func _ready() -> void:
 	offset_right = -28.0
 	offset_top = -CARD_SIZE.y * 0.5 - 40.0
 	offset_bottom = CARD_SIZE.y * 0.5 - 40.0
-	_caption = KidUI.make_label("", 26, KidUI.COL_DARK_GREEN)
+	# The panel under what is drawn here, a picture's golden rim over it.
+	var panel := Kit.patch("panel", CARD_SIZE + Vector2(36, 40), Vector2(-18, -13))
+	panel.show_behind_parent = true
+	add_child(panel)
+	add_child(Kit.rim(Rect2(Vector2((CARD_SIZE.x - PICTURE_SIZE) * 0.5, 30.0), Vector2(PICTURE_SIZE, PICTURE_SIZE)), 28.0, Color("E0A62B"), 4.0))
+	_caption = Kit.label("", 28)
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_caption.position = Vector2(14, CARD_SIZE.y - 96)
-	_caption.size = Vector2(CARD_SIZE.x - 28, 84)
+	_caption.add_theme_constant_override("line_spacing", -16)
+	_caption.position = Vector2(20, CARD_SIZE.y - 112)
+	_caption.size = Vector2(CARD_SIZE.x - 40, 96)
 	add_child(_caption)
+	pivot_offset = CARD_SIZE * 0.5
 	visible = false
 	set_process(false)
 
@@ -70,6 +78,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	modulate.a = clampf((TOTAL_TIME - _t) / 0.35, 0.0, 1.0)
+	scale = Vector2.ONE * (0.9 + 0.1 * smoothstep(0.0, 0.3, _t))
 	_caption.modulate.a = clampf((_t - 0.9) / 0.3, 0.0, 1.0)
 	queue_redraw()
 
@@ -77,10 +86,6 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if _t < 0.0:
 		return
-	var card := Rect2(Vector2.ZERO, CARD_SIZE)
-	var grow := clampf(_t / 0.3, 0.0, 1.0)
-	var style := KidUI.make_style(KidUI.COL_CREAM, KidUI.COL_GOLD, 6, 30)
-	draw_style_box(style, card.grow(-14.0 * (1.0 - grow)))
 	var center := Vector2(CARD_SIZE.x * 0.5, 30.0 + PICTURE_SIZE * 0.5)
 	# Sparkles circling while the letter changes.
 	for k in 8:
@@ -90,8 +95,7 @@ func _draw() -> void:
 		_sparkle(center + Vector2(cos(a), sin(a)) * r, 10.0, Color(1.0, 0.85, 0.3, sparkle_alpha))
 	var morph := clampf((_t - 0.45) / 0.5, 0.0, 1.0)
 	if morph > 0.0:
-		var bob := 8.0 * sin(_t * 3.2) * morph
-		var rect := Rect2(center - Vector2(PICTURE_SIZE, PICTURE_SIZE) * 0.5 + Vector2(0, bob), Vector2(PICTURE_SIZE, PICTURE_SIZE))
+		var rect := Rect2(center - Vector2(PICTURE_SIZE, PICTURE_SIZE) * 0.5, Vector2(PICTURE_SIZE, PICTURE_SIZE))
 		LetterPictures.draw_picture(self, _letter_id, rect)
 		draw_rect(rect, Color(KidUI.COL_CREAM, 1.0 - morph))
 	var glyph_alpha := 1.0 - morph

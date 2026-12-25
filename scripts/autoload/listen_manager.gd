@@ -278,6 +278,8 @@ var _hold_announce_until_ms: int = 0
 var _tutorial: bool = false
 var _tutorial_right: int = 0
 var _letter_results: Dictionary = {}   # id -> {"right", "wrong"} for this run
+## The same of the run that has just ended, for its result page.
+var last_run_results: Dictionary = {}
 var _row_form_bag: Array[String] = []   # forms stage: shapes still to show this cycle
 var _resolved_rows: Dictionary = {}   # row instance id -> true
 var _next_row_id: int = 1
@@ -987,6 +989,7 @@ func _on_game_started() -> void:
 
 func _on_game_over() -> void:
 	_active = false
+	last_run_results = _letter_results.duplicate(true)
 	_stop_voice()
 
 
@@ -1157,6 +1160,7 @@ func _complete_level_after_delay() -> void:
 		stars = 1
 	elif _mistakes > 1:
 		stars = 2
+	last_run_results = _letter_results.duplicate(true)
 	if mission_run.is_empty():
 		_save_level_result(_stage, _level, stars)
 	else:

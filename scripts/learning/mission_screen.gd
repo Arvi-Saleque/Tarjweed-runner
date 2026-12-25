@@ -22,8 +22,7 @@ signal next_requested
 signal home_requested      # ✕ (← and the phone's Back: closed, back to where it was begun)
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
-const MapIconScript = preload("res://scripts/ui/map_icon.gd")
-const ModeIconScript = preload("res://scripts/ui/mode_icon.gd")
+const RidePopup = preload("res://scripts/ui/ride_popup.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
@@ -93,18 +92,10 @@ const ACTIVITIES := {
 	"pair": "res://scripts/learning/activities/qaida_world.gd",
 	"wrongmark": "res://scripts/learning/activities/teacher.gd",
 }
-const ACTIVITY_ICONS := {
-	"firefly": "firefly", "boat_race": "boat_race", "butterfly": "butterfly", "trace": "trace",
-	"dots": "trace", "detective": "story", "memory": "album", "puzzle": "certificate",
-	"fishing": "ghat", "treasure": "treasure", "nest": "nest", "train": "village", "fruit": "flower",
-	"balloon": "butterfly", "rainbow": "fair", "hideseek": "village", "cloud": "beach", "shop": "fair",
-	"home": "home", "teacher": "certificate",
-	"join": "story", "morph": "trace", "jtrain": "village", "missing": "treasure", "separate": "ghat",
-	"bridge": "village", "family": "album", "wrongjoin": "certificate",
-	"door": "home", "path": "firefly", "stars": "fair", "mqtrain": "village", "mqseparate": "ghat",
-	"factory": "trace", "compare": "story", "road": "village", "missingh": "treasure",
-	"wrongmark": "certificate", "selfread": "story", "pair": "fair",
-}
+## A picture of every game's own place, in the order of ACTIVITIES (tools/godot/game_cards.tscn).
+const GAME_CARDS := "res://assets/premium/ui/play/T_GameCards.webp"
+const GAME_CARD := Vector2i(400, 240)
+const GAME_CARDS_WIDE := 6
 const STEP_NAMES := {"intro": "পরিচয়", "practice": "খেলা", "run": "অভিযান", "special": "চ্যালেঞ্জ",
 	"check": "নিজে নিজে", "celebrate": "উৎসব"}
 ## Doel's corner (in the maktab her words come from where she sits).
@@ -441,24 +432,32 @@ func _close_classroom() -> void:
 func _show_activity_card(step: String) -> void:
 	var activity := str(mission.get(step, "firefly"))
 	_doel.call("say", "practice_start" if step == "practice" else "special_start")
-	var card := _make_step_card(str(ACTIVITY_ICONS.get(activity, "firefly")),
+	var card := _make_step_card(_game_picture(activity),
 		str(Curriculum.ACTIVITY_NAMES.get(activity, "")), VoiceLines.text(_act_line(activity)))
 	var go := card.find_child("Go", true, false) as Button
 	go.pressed.connect(_launch_activity.bind(step, activity))
 
 
-func _make_step_card(icon_kind: String, title: String, line: String) -> Control:
+func _game_picture(activity: String) -> Control:
+	var i := maxi(ACTIVITIES.keys().find(activity), 0)
+	var part := AtlasTexture.new()
+	part.atlas = load(GAME_CARDS)
+	part.region = Rect2(Vector2(i % GAME_CARDS_WIDE, i / GAME_CARDS_WIDE) * Vector2(GAME_CARD), GAME_CARD)
+	var picture := TextureRect.new()
+	picture.name = "Picture"
+	picture.texture = part
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.size = GAME_CARD
+	picture.position = Vector2(120, 24)
+	return picture
+
+
+func _make_step_card(picture: Control, title: String, line: String) -> Control:
 	_open_classroom()
 	var panel := _make_panel(Rect2(480, 214, 640, 646))
-	var disc := Kit.pic("disc_cream", Vector2(238, 238), Vector2(201, 26))
-	panel.add_child(disc)
-	var icon := Control.new()
-	icon.set_script(MapIconScript)
-	icon.set("kind", icon_kind)
-	icon.size = Vector2(150, 150)
-	icon.position = Vector2(245, 66)
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(icon)
+	panel.add_child(picture)
+	if picture.name == "Picture":
+		panel.add_child(Kit.rim(Rect2(picture.position, picture.size), 26.0, Color("E0A62B"), 4.0))
 	var name_label := Kit.label(title, 56)
 	name_label.position = Vector2(20, 262)
 	name_label.size = Vector2(600, 74)
@@ -555,14 +554,11 @@ func _show_run_card() -> void:
 		var chip: Button = Kit.CardButton.new().setup(Vector2(156, 212), chosen)
 		chip.name = "Ride_%s" % ride
 		var art := chip.get("face") as Control
-		var icon := Control.new()
-		icon.set_script(ModeIconScript)
-		icon.set("kind", ride)
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.position = Vector2(20, 26)
-		icon.size = Vector2(116, 110)
-		art.add_child(icon)
-		var label := Kit.label(AdventureMode.get_mode_name(ride), 32)
+		# (The child's own ride, as on the page "কীভাবে যাবে?".)
+		var view: Control = Kit.Portrait.new().setup(Vector2(148, 126), false)
+		view.position = Vector2(4, 20)
+		art.add_child(view)
+		var label := Kit.label(RidePopup.ride_name(ride), 32)
 		label.position = Vector2(0, 146)
 		label.size = Vector2(156, 48)
 		art.add_child(label)
@@ -573,6 +569,7 @@ func _show_run_card() -> void:
 			MissionSession.ride = ride
 			_show_step("run"))
 		row.add_child(chip)
+		view.call("ride", ride)
 	var go: Button = Kit.PillButton.new().setup("চলো যাই", "green", Vector2(400, 116), 56, "s_arrow", true)
 	go.name = "Go"
 	go.position = Vector2(270, 500)
@@ -642,7 +639,7 @@ func on_run_returned() -> void:
 
 func _show_check_card() -> void:
 	_doel.call("say", "check_start", "", 4.0)
-	var card := _make_step_card("report", "নিজে নিজে", "এবার দোয়েল চুপ করে দেখবে। যত সময় লাগে নাও।")
+	var card := _make_step_card(Kit.pic("medal", Vector2(202, 240), Vector2(219, 22)), "নিজে নিজে", "এবার দোয়েল চুপ করে দেখবে। যত সময় লাগে নাও।")
 	(card.find_child("Go", true, false) as Button).pressed.connect(_launch_check)
 
 

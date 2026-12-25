@@ -86,6 +86,9 @@ static func mark_all_seen() -> void:
 	SaveManager.save_now()
 
 
+static var _kept: Dictionary = {}   # letter id -> its picture, the last ones drawn
+
+
 static func texture(letter_id: String) -> Texture2D:
 	return load(DIR + "A_%s.webp" % letter_id.left(2)) as Texture2D
 
@@ -94,7 +97,12 @@ static func texture(letter_id: String) -> Texture2D:
 static func draw_picture(ci: CanvasItem, letter_id: String, rect: Rect2) -> void:
 	var from := Vector2(PICTURE)
 	var part := Vector2(minf(from.x, from.y * rect.size.x / rect.size.y), minf(from.y, from.x * rect.size.y / rect.size.x))
-	ci.draw_texture_rect_region(texture(letter_id), rect, Rect2((from - part) * 0.5, part))
+	# (What is drawn does not hold its texture: without this it would be gone before it shows.)
+	_kept.erase(letter_id)
+	_kept[letter_id] = texture(letter_id)
+	if _kept.size() > 4:
+		_kept.erase(_kept.keys()[0])
+	ci.draw_texture_rect_region(_kept[letter_id], rect, Rect2((from - part) * 0.5, part))
 	var s := rect.size.y / 200.0
 	var at := Vector2(rect.end.x - 42.0 * s, rect.end.y - 40.0 * s)
 	ci.draw_circle(at, 36.0 * s, Color("E3A41E"), true, -1.0, true)

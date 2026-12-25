@@ -10,6 +10,7 @@ signal help_requested
 const StoryArt = preload("res://scripts/story/story_art.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const Kit = preload("res://scripts/ui/kit/kit.gd")
 
 var home: Vector2 = Vector2(110, 800)
 var bird_scale: float = 1.1
@@ -54,7 +55,7 @@ func _ready() -> void:
 	_tighten(30)
 	_bubble_label.custom_minimum_size = Vector2(bubble_width, 0)
 	_bubble.add_child(_bubble_label)
-	_help = KidUI.make_button("দেখিয়ে দাও?", 26, Vector2(210, 70), Color("E8892B"))
+	_help = Kit.PillButton.new().setup("দেখিয়ে দাও?", "blue", Vector2(272, 88), 34)
 	_help.visible = false
 	_help.pressed.connect(func() -> void:
 		_help.visible = false
@@ -111,7 +112,7 @@ func offer_help() -> void:
 		go_home()  # offer help from Doel's own corner, never over an answer
 	say("hint_offer")
 	_help.visible = true
-	_help.position = _target + Vector2(-20, -200)
+	_help.position = _target + Vector2(-20, -214)
 
 
 func hide_help() -> void:
@@ -149,8 +150,7 @@ func set_text_boost(boost: float) -> void:
 	_bubble_label.add_theme_font_size_override("font_size", int(30.0 * boost))
 	_tighten(int(30.0 * boost))
 	_bubble_label.custom_minimum_size = Vector2(bubble_width * minf(boost, 1.25), 0)
-	_help.add_theme_font_size_override("font_size", int(26.0 * boost))
-	_help.custom_minimum_size = Vector2(210, 70) * minf(boost, 1.25)
+	_help.scale = Vector2.ONE * minf(boost, 1.25)
 
 
 ## Moves Doel's resting place (a game where Doel is part of the scene,
@@ -235,7 +235,7 @@ func _process(delta: float) -> void:
 			if _pointing and _t > _talk_until + 0.6:
 				go_home()
 	if _help.visible:
-		_help.position = _target + Vector2(-20, -200)
+		_help.position = _target + Vector2(-20, -214)
 	queue_redraw()
 
 

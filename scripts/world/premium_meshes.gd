@@ -46,7 +46,7 @@ const MODELS: Array[String] = [
 	"isle_rim_1", "isle_rim_2", "isle_rim_3", "isle_rim_4", "isle_rim_5", "isle_rim_6", "isle_rim_7",
 	"letter_gate", "letter_gate_water", "letter_gate_sky", "letter_badge", "star_coin", "road_bridge", "bump_hay", "bump_pots", "bump_basket", "bump_branch", "bump_puddle", "bump_log", "bump_float",
 	"library", "lighthouse", "tea_mound", "tea_fall", "windmill", "windmill_sails",
-	"garage_shed", "garage_stand", "garage_dock", "garage_hangar", "house_room", "play_table", "magnifier", "letter_easel", "bd_flag", "crescent", "alpona", "meal_mat", "pointer",
+	"garage_shed", "garage_stand", "garage_dock", "garage_hangar", "house_room", "play_table", "magnifier", "letter_easel", "bd_flag", "crescent", "alpona", "meal_mat", "pointer", "elephant_calf", "sanko_frame", "sanko_plank", "finish_arch", "feast_lantern",
 	"album_table", "garden_bed", "garden_sign", "plant_seed", "plant_sprout", "plant_big", "plant_bud", "bloom_joba", "bloom_golap", "bloom_gada", "bloom_surjo", "bloom_rongon", "bloom_chondro", "bloom_shiuli",
 	"big_hook", "play_ball", "tea_cup", "tea_bowl", "little_chair", "hand_umbrella", "marble_bowl", "snail", "sweet_plate", "two_eggs", "water_drop", "low_table", "thing_feather", "thing_kash", "thing_bokul", "thing_joba", "thing_leaf", "great_nest_0", "great_nest_1", "great_nest_2", "great_nest_3", "great_bough", "mango_spray",
 ]

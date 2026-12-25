@@ -34,18 +34,16 @@ var _dots: Control
 var _index: int = 0
 var _turning: bool = false
 var _done: bool = false
-var _under_was_off: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_under_was_off = get_tree().root.disable_3d
 	if pages.is_empty():
 		_finish.call_deferred()
 		return
-	get_tree().root.disable_3d = true
+	KidUI.hide_world(self)
 	_cover = ColorRect.new()
 	_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_cover.color = Color("FFF6DF")
@@ -173,13 +171,8 @@ func _finish() -> void:
 	if _done:
 		return
 	_done = true
-	get_tree().root.disable_3d = _under_was_off
 	finished.emit()
 	queue_free()
-
-
-func _exit_tree() -> void:
-	get_tree().root.disable_3d = _under_was_off
 
 
 ## The phone's Back (see SceneManager).
