@@ -8,9 +8,7 @@ extends RefCounted
 ## Each one can take a colour, a trim (wheels, or a sail pattern) and a
 ## sticker; the choice is saved per mode.
 ##
-## Vehicles are built in code (VehicleBuilder). If the Kenney Car Kit or
-## Watercraft Kit (CC0) is copied into the repo, the "kenney" model named
-## here is used instead (see docs/adventure-modes.md for the exact files).
+## The models are in assets/premium/vehicles/learning (VehicleModel).
 
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const JourneyScript = preload("res://scripts/learning/journey.gd")
@@ -36,28 +34,26 @@ const STICKER_NAMES := {"none": "কিছু না", "star": "তারা", "
 
 ## kind: the builder's shape. stars: stars of the letter map needed.
 ## trims: names of the trim choices (wheels for cars and bikes, sail or
-## canopy patterns for boats). kenney: model file in the Kenney kit.
-## car_kit: the Kenney Car Kit model used in Extreme Adventure (closed
-## cars with the driver inside; the Letters game keeps the open toy cars).
+## canopy patterns for boats).
 const VEHICLES := {
 	AdventureMode.CAR: [
-		{"id": "jeep", "name": "জিপ", "kind": "jeep", "stars": 0, "color": 3, "kenney": "suv", "car_kit": "suv"},
-		{"id": "mini", "name": "ছোট্ট গাড়ি", "kind": "mini", "stars": 0, "color": 2, "kenney": "speedster", "car_kit": "hatchback-sports"},
-		{"id": "cng", "name": "সিএনজি", "kind": "cng", "stars": 4, "color": 3, "kenney": ""},
-		{"id": "pickup", "name": "পিকআপ", "kind": "pickup", "stars": 10, "color": 0, "kenney": "", "car_kit": "truck"},
-		{"id": "sports", "name": "স্পোর্টস কার", "kind": "sports", "stars": 18, "color": 0, "kenney": "racer", "car_kit": "sedan-sports"},
+		{"id": "jeep", "name": "জিপ", "kind": "jeep", "stars": 0, "color": 3},
+		{"id": "mini", "name": "ছোট্ট গাড়ি", "kind": "mini", "stars": 0, "color": 2},
+		{"id": "cng", "name": "সিএনজি", "kind": "cng", "stars": 4, "color": 3},
+		{"id": "pickup", "name": "পিকআপ", "kind": "pickup", "stars": 10, "color": 0},
+		{"id": "sports", "name": "স্পোর্টস কার", "kind": "sports", "stars": 18, "color": 0},
 	],
 	AdventureMode.BIKE: [
-		{"id": "bicycle", "name": "সাইকেল", "kind": "bicycle", "stars": 0, "color": 1, "kenney": ""},
-		{"id": "scooter", "name": "স্কুটার", "kind": "scooter", "stars": 0, "color": 0, "kenney": ""},
-		{"id": "rickshaw", "name": "রিকশা", "kind": "rickshaw", "stars": 4, "color": 2, "kenney": ""},
-		{"id": "motorbike", "name": "মোটরবাইক", "kind": "motorbike", "stars": 10, "color": 4, "kenney": ""},
+		{"id": "bicycle", "name": "সাইকেল", "kind": "bicycle", "stars": 0, "color": 1},
+		{"id": "scooter", "name": "স্কুটার", "kind": "scooter", "stars": 0, "color": 0},
+		{"id": "rickshaw", "name": "রিকশা", "kind": "rickshaw", "stars": 4, "color": 2},
+		{"id": "motorbike", "name": "মোটরবাইক", "kind": "motorbike", "stars": 10, "color": 4},
 	],
 	AdventureMode.BOAT: [
-		{"id": "dingi", "name": "ডিঙি নৌকা", "kind": "dingi", "stars": 0, "color": 0, "kenney": "boat-row-small"},
-		{"id": "painted", "name": "রঙিন নৌকা", "kind": "painted", "stars": 0, "color": 2, "kenney": ""},
-		{"id": "sail", "name": "পালতোলা নৌকা", "kind": "sail", "stars": 4, "color": 0, "kenney": "boat-sail-a"},
-		{"id": "fishing", "name": "মাছ ধরার নৌকা", "kind": "fishing", "stars": 10, "color": 1, "kenney": "boat-fishing-small"},
+		{"id": "dingi", "name": "ডিঙি নৌকা", "kind": "dingi", "stars": 0, "color": 0},
+		{"id": "painted", "name": "রঙিন নৌকা", "kind": "painted", "stars": 0, "color": 2},
+		{"id": "sail", "name": "পালতোলা নৌকা", "kind": "sail", "stars": 4, "color": 0},
+		{"id": "fishing", "name": "মাছ ধরার নৌকা", "kind": "fishing", "stars": 10, "color": 1},
 	],
 }
 

@@ -231,6 +231,13 @@ func _film() -> void:
 		_page.call("_on_turn_input", drag)
 		await get_tree().process_frame
 	await _wait(0.6)
+	# A tap on her, then one on Doel: they answer.
+	await _wait(2.2)
+	for k in 2:
+		_page._room.touch(_page._room.spot(0.0, 0.9))
+		await _wait(2.9)
+	_page._room.touch(_page._room.spot(-0.84, 0.3))
+	await _wait(1.6)
 	await _tap(_page.find_child("TurnRight", true, false), 0.5)
 	await _tap(_page.find_child("TurnLeft", true, false), 0.6)
 	await _tap(_page.find_child("Outfit_bd_frock", true, false), 1.4)

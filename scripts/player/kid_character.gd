@@ -84,6 +84,7 @@ var _forced_face: String = ""
 var _last_pos: Vector3 = Vector3.INF
 var _speed: float = 0.0
 var _idle_time: float = 0.0
+var _smile_wait: float = 1.5   # a child that only stands there smiles now and then
 
 
 func _notification(what: int) -> void:
@@ -254,6 +255,12 @@ func _process(delta: float) -> void:
 		_auto_fly(delta)
 	if _face == null:
 		return
+	if _forced_face == "" and _current_anim() == "Idle":
+		_smile_wait -= delta
+		if _smile_wait <= 0.0:
+			var smiling := _target.is_empty()
+			_apply_face("smile" if smiling else "calm")
+			_smile_wait = randf_range(1.8, 3.6) if smiling else randf_range(2.5, 6.0)
 	# blink: close and open in ~0.16 s
 	_blink_wait -= delta
 	if _blink_wait <= 0.0 and _blink_t < 0.0:

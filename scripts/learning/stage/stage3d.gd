@@ -502,6 +502,8 @@ func add_hero(pos: Vector3, rot_y: float = 0.0, anims: Array[String] = ["Idle"],
 	var player_profile: Dictionary = ThemeRegistryScript.get_profile().get("player", {})
 	_place(hero, pos, float(player_profile.get("visual_scale", 0.44)) * s, rot_y, null)
 	play_anim(hero, anims)
+	for player: AnimationPlayer in hero.find_children("*", "AnimationPlayer", true, false):
+		player.advance(0.0)   # (never a moment with the arms stretched out)
 	add_blob_shadow(hero, 0.42 * s)
 	_night_light(hero, 1.9)
 	return hero

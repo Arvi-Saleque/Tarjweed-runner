@@ -46,6 +46,7 @@ const MODELS: Array[String] = [
 	"isle_rim_1", "isle_rim_2", "isle_rim_3", "isle_rim_4", "isle_rim_5", "isle_rim_6", "isle_rim_7",
 	"letter_gate", "letter_gate_water", "letter_gate_sky", "letter_badge", "star_coin", "road_bridge", "bump_hay", "bump_pots", "bump_basket", "bump_branch", "bump_puddle", "bump_log", "bump_float",
 	"library", "lighthouse", "tea_mound", "tea_fall", "windmill", "windmill_sails",
+	"garage_shed", "garage_stand", "garage_dock", "garage_hangar",
 ]
 ## Houses that take turns, so a village does not repeat one house.
 const VARIANTS := {

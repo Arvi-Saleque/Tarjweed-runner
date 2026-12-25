@@ -16,7 +16,11 @@ const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const DIR := "res://assets/premium/vehicles/learning/"
 const ATLAS := "res://assets/premium/village/T_Village.png"
 ## Garage kind (or plane id) -> [riding pose, how far the steering column leans back].
-const KINDS := {"jeep": ["drive", 62.0], "bicycle": ["pedal", 29.8], "dingi": ["row", 0.0], "small": ["fly", 0.0]}
+const KINDS := {"jeep": ["drive", 62.0], "bicycle": ["pedal", 29.8], "dingi": ["row", 0.0], "small": ["fly", 0.0],
+	"mini": ["drive", 58.0], "sports": ["drive", 62.0], "pickup": ["drive", 55.0], "cng": ["scooter", 26.0], "scooter": ["scooter", 14.0], "motorbike": ["scooter", 24.0], "rickshaw": ["pedal", 22.0],
+	"painted": ["row", 0.0], "sail": ["row", 0.0], "fishing": ["row", 0.0]}
+const WHEELS := {"jeep": 0.36, "mini": 0.315, "sports": 0.30, "pickup": 0.335, "cng": 0.285, "bicycle": 0.33, "rickshaw": 0.335, "scooter": 0.235, "motorbike": 0.325}
+const BOATS := {"dingi": 3.5, "painted": 3.6, "sail": 3.7, "fishing": 3.8}
 
 const SHADER := """
 shader_type spatial;
@@ -103,8 +107,9 @@ static func build(root: Node3D, kind: String, paint: Color, second: Color = Colo
 	for spot: String in ["grip_l", "grip_r", "foot_l", "foot_r"]:
 		spots[spot] = model.get_node_or_null("at_" + spot)
 	var lean := deg_to_rad(float(KINDS[kind][1]))
+	root.set_meta("wheel_radius", float(WHEELS.get(kind, 0.34)))
 	match kind:
-		"jeep":
+		"jeep", "mini", "sports", "pickup":
 			var wheels: Array = []
 			for wheel: String in ["fl", "fr", "bl", "br"]:
 				var node := model.get_node("wheel_" + wheel) as Node3D
@@ -112,35 +117,27 @@ static func build(root: Node3D, kind: String, paint: Color, second: Color = Colo
 				if wheel.begins_with("f"):
 					(root.get_meta("steer") as Array).append(_hinge(node, 0.0))
 			root.set_meta("wheels", wheels)
-			root.set_meta("wheel_radius", 0.36)
 			var column := _hinge(model.get_node("steering") as Node3D, lean)
 			root.set_meta("steering", column)
 			for spot: String in ["grip_l", "grip_r"]:
 				_move_to(spots[spot], column)
-		"bicycle":
+		"bicycle", "rickshaw", "cng", "scooter", "motorbike":
 			var fork := _hinge(model.get_node("fork") as Node3D, lean)
 			(root.get_meta("steer") as Array).append(fork)
 			for node: Node in [model.get_node("wheel_f"), spots["grip_l"], spots["grip_r"]]:
 				_move_to(node, fork)
-			root.set_meta("wheels", [fork.get_node("wheel_f"), model.get_node("wheel_r")])
-			root.set_meta("wheel_radius", 0.33)
-			var crank := model.get_node("crank") as Node3D
-			root.set_meta("pedals", crank)
-			var level: Array = []
-			for side: String in ["l", "r"]:
-				var pedal := model.get_node("pedal_" + side) as Node3D
-				_move_to(pedal, crank)
-				level.append(pedal)
-				var foot := Node3D.new()
-				# The ball of the foot rests on the pedal.
-				foot.position = Vector3(0.0, 0.015, 0.0)
-				pedal.add_child(foot)
-				spots["foot_" + side] = foot
-			root.set_meta("level", level)
-		"dingi":
+			var turning: Array = [fork.get_node("wheel_f")]
+			for wheel: String in ["wheel_r", "wheel_bl", "wheel_br"]:
+				if model.has_node(wheel):
+					turning.append(model.get_node(wheel))
+			root.set_meta("wheels", turning)
+			if model.has_node("crank"):
+				_pedals(root, model, spots)
+		"dingi", "painted", "sail", "fishing":
 			var paddle := model.get_node("paddle") as Node3D
 			root.set_meta("paddle", paddle)
-			root.set_meta("boat_length", 3.5)
+			root.set_meta("boat_length", float(BOATS[kind]))
+			root.set_meta("mast", _at(model, "mast"))
 			# Nobody rows yet: it lies over the two seats.
 			paddle.transform = Transform3D(Basis(Vector3.UP, 0.10) * Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.24, 0.335, -0.12))
 			for spot: String in ["grip_top", "grip_low", "blade"]:
@@ -154,6 +151,22 @@ static func build(root: Node3D, kind: String, paint: Color, second: Color = Colo
 	root.set_meta("grips", [spots["grip_l"], spots["grip_r"]])
 	root.set_meta("feet", [spots["foot_l"], spots["foot_r"]])
 	return root
+
+
+static func _pedals(root: Node3D, model: Node3D, spots: Dictionary) -> void:
+	var crank := model.get_node("crank") as Node3D
+	root.set_meta("pedals", crank)
+	var level: Array = []
+	for side: String in ["l", "r"]:
+		var pedal := model.get_node("pedal_" + side) as Node3D
+		_move_to(pedal, crank)
+		level.append(pedal)
+		var foot := Node3D.new()
+		# The ball of the foot rests on the pedal.
+		foot.position = Vector3(0.0, 0.015, 0.0)
+		pedal.add_child(foot)
+		spots["foot_" + side] = foot
+	root.set_meta("level", level)
 
 
 static func _at(model: Node3D, spot: String) -> Vector3:

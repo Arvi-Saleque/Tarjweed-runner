@@ -4,10 +4,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils import Vector
 import kit as K
-import buildings, props, places
+import buildings, props, places, garage
 
 MODELS = {}
-for mod in (buildings, props, places):
+for mod in (buildings, props, places, garage):
     for n in getattr(mod, "ALL", [k for k in vars(mod) if callable(vars(mod)[k]) and getattr(vars(mod)[k], "__module__", "") == mod.__name__]):
         MODELS[n] = getattr(mod, n)
 

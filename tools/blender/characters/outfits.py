@@ -22,6 +22,10 @@ TEX = B.TEX
 CL_BODY = B.CL_KURTA          # (0, 0, 0.6, 1): tunic, trousers, skirt
 CL_SLEEVE = B.CL_SLEEVE       # (0.6, 0, 0.4, 1): sleeves, tie, ribbons
 TR_SHOE = (0.12, 0.40, 0.08, 0.20)
+# plain colours for sewn-on flowers (girls wear no cap: its place in the atlas is free)
+SW_PETAL = (0.22, 0.42, 0.10, 0.10)
+SW_HEART = (0.36, 0.42, 0.10, 0.10)
+SW_LEAF = (0.50, 0.42, 0.10, 0.10)
 
 BOY = ("panjabi", "lungi", "school")
 GIRL = ("salwar", "frock", "school_girl")
@@ -119,12 +123,16 @@ def sleeves(arm, name, prof, mat, rect, turn=False):
     for side, sx in (("l", 1), ("r", -1)):
         sl = K.Part(f"{name}_{side}", mat, sleeve_weights(arm, side))
         sh = K.joint(arm, "upperarm_" + side)
-        pr = list(prof)
+        # Closed at the shoulder: a round cap that goes into the tunic.
+        x0, r0 = prof[0]
+        pr = ([(x0 - 0.040, r0 * 0.40), (x0 - 0.024, r0 * 0.80)] if x0 < 0.1 else []) + list(prof)
         if turn:
             x, r = pr[-1]
             pr.append((x - 0.006, r - 0.008))
         rr = [K.ring(Vector((sx * x, sh.y, sh.z - 0.002)), v(0, 1, 0), v(0, 0, 1), r, r * 0.97, 14) for x, r in pr]
-        K.loft(sl, rr, rect)
+        if sx < 0:   # (so that both sleeves look outwards)
+            rr = [r[::-1] for r in rr]
+        K.loft(sl, rr, rect, cap_start=x0 < 0.1)
         out.append(sl)
     return out
 
@@ -192,11 +200,20 @@ def boy_hair_full(head, mat):
     K.shell(hair, head, hairline, lambda t, lon: lerp(0.026, 0.005, t) + 0.004 * (1 - t) * (0.5 + 0.5 * math.cos(lon * 11))
             + 0.004 * t * (0.5 + 0.5 * math.cos(lon * 16)),
             n_lon=48, rows=8, rim=0.0005, rect=P.HAIR_UV, lat_top=math.pi / 2 - 0.08)
-    # a few soft locks over the forehead and a tuft at the crown
-    for lon, lat, ln in ((-0.45, 0.62, 0.050), (-0.15, 0.66, 0.056), (0.15, 0.64, 0.054), (0.42, 0.60, 0.046)):
-        a = head.point(K.sphere_dir(lon, lat), 0.020)
-        b = head.point(K.sphere_dir(lon * 1.1 + 0.12, lat - 0.30), 0.012)
-        K.loft(hair, K.capsule_rings(a, b, 0.016, 0.006, n=8, rings=3), P.HAIR_UV, cap_start=True, cap_end=True)
+    # a swept fringe of broad flat locks over the forehead, and a tuft at the crown
+    for k, (lon, lat, down, swing, w) in enumerate(((-0.66, 0.84, 0.56, -0.12, 0.040), (-0.38, 0.92, 0.60, 0.04, 0.044), (-0.08, 0.95, 0.60, 0.16, 0.046), (0.22, 0.95, 0.62, 0.26, 0.044), (0.50, 0.90, 0.60, 0.30, 0.040), (0.74, 0.80, 0.54, 0.24, 0.034))):
+        rows_ = []
+        for i in range(6):
+            t = i / 5
+            wide = w * (0.75 + 0.45 * math.sin(math.pi * min(1.0, t * 1.15))) * (1 - t ** 3 * 0.88)
+            up = 0.017 + 0.007 * math.sin(math.pi * t) - 0.011 * t + 0.0012 * (k % 2)
+            line = []
+            for j in range(5):
+                s = -1 + j / 2
+                d = K.sphere_dir(lon + swing * t + s * wide / 0.178, lat - down * t)
+                line.append(head.point(d, up + 0.005 * (1 - s * s) - (0.010 if abs(s) == 1 else 0)))
+            rows_.append(line)
+        K.loft(hair, rows_[::-1], P.HAIR_UV, u_wrap=False)
     a = head.point(K.sphere_dir(3.0, 1.2), 0.018)
     K.loft(hair, K.capsule_rings(a, a + Vector((0.004, 0.022, 0.026)), 0.012, 0.003, n=8, rings=3), P.HAIR_UV, cap_start=True, cap_end=True)
     return hair
@@ -227,6 +244,21 @@ def girl_hair(arm, head, mat, ribbon_mat, ribbon_rect):
             K.loft(ribbons, K.capsule_rings(knot, c + Vector((0.012 * side, 0.020 * wing, 0.010)), 0.011, 0.008, n=6, rings=3),
                    ribbon_rect, cap_start=True, cap_end=True)
     return [hair, ribbons]
+
+
+def blooms(part, place, spots, out):
+    """Sewn-on flowers. place(u, v): the cloth at u metres to the side and v up; spots: (u, v, size, turn);
+    out(p): which way the cloth looks there."""
+    def leaf(c, ang, long, wide, rect, lift):
+        q = [(0, 0), (long * .35, wide), (long * .75, wide * .8), (long, 0), (long * .75, -wide * .8), (long * .35, -wide)]
+        ps = [place(c[0] + x * math.cos(ang) - y * math.sin(ang), c[1] + x * math.sin(ang) + y * math.cos(ang)) for x, y in q]
+        n = out(ps[0]); ids = [part.add_vert(p + n * lift) for p in ps]
+        nn = (ps[1] - ps[0]).cross(ps[3] - ps[0]) + (ps[3] - ps[0]).cross(ps[5] - ps[0])
+        part.faces.append(tuple(ids if nn.dot(n) > 0 else ids[::-1])); part.uvs.append([K.uv_rect(rect, .5, .5)] * 6)
+    for u, v_, r, turn in spots:
+        for k in (0, 1): leaf((u, v_), turn + 0.9 + k * 2.1, r * 1.55, r * .30, SW_LEAF, 0.0010)
+        for k in range(5): leaf((u, v_), turn + 2 * math.pi * k / 5, r, r * .42, SW_PETAL, 0.0020)
+        for k in range(1): leaf((u - r * .24, v_), 0.0, r * .48, r * .24, SW_HEART, 0.0030)
 
 
 def hijab(arm, head, mat, trim_mat):
@@ -287,11 +319,11 @@ def collar_band(name, mat, rect, weights, low_front=0.016, r0=0.056):
     return p
 
 
-def placket(name, rows, mat, rect, weights, z_top=0.772, length=0.17, n_buttons=3, btn_rect=None):
+def placket(name, rows, mat, rect, weights, z_top=0.772, length=0.17, n_buttons=3, btn_rect=None, wide=0.017):
     out = []
     pl = K.Part(name, mat, weights)
     zs = [z_top - length * k / 8 for k in range(9)]
-    xs = [-0.017 + 0.034 * i / 4 for i in range(5)]
+    xs = [-wide + 2 * wide * i / 4 for i in range(5)]
     grid_ = [[Vector((x, front_at(rows, x, z) - 0.0018, z)) for x in xs] for z in reversed(zs)]
     K.loft(pl, grid_, rect, u_wrap=False)
     out.append(pl)
@@ -321,9 +353,9 @@ DRESS = DRESS[:9] + [(z, rx * 1.04, rf * 1.16, rb * 1.02) for z, rx, rf, rb in D
 LUNGI = [(0.525, 0.141, 0.112, 0.092), (0.470, 0.147, 0.111, 0.096), (0.400, 0.151, 0.113, 0.100),
          (0.320, 0.154, 0.116, 0.104), (0.240, 0.156, 0.118, 0.107), (0.175, 0.157, 0.119, 0.108)]
 
-LONG_SLEEVE = ((0.085, 0.040), (0.11, 0.047), (0.16, 0.048), (0.21, 0.046), (0.26, 0.044), (0.31, 0.044), (0.338, 0.046), (0.340, 0.040))
-GIRL_SLEEVE = ((0.085, 0.042), (0.115, 0.053), (0.15, 0.054), (0.20, 0.047), (0.26, 0.044), (0.31, 0.045), (0.338, 0.047), (0.340, 0.040))
-SHORT_SLEEVE = ((0.085, 0.040), (0.11, 0.047), (0.15, 0.048), (0.19, 0.047), (0.205, 0.046))
+LONG_SLEEVE = ((0.080, 0.047), (0.11, 0.050), (0.16, 0.048), (0.21, 0.046), (0.26, 0.044), (0.31, 0.044), (0.338, 0.046), (0.340, 0.040))
+GIRL_SLEEVE = ((0.080, 0.048), (0.115, 0.054), (0.15, 0.054), (0.20, 0.047), (0.26, 0.044), (0.31, 0.045), (0.338, 0.047), (0.340, 0.040))
+SHORT_SLEEVE = ((0.080, 0.047), (0.11, 0.050), (0.15, 0.048), (0.19, 0.047), (0.205, 0.046))
 PUFF_SLEEVE = ((0.085, 0.044), (0.115, 0.058), (0.15, 0.061), (0.175, 0.054), (0.188, 0.044))
 INNER_SLEEVE = ((0.15, 0.040), (0.21, 0.040), (0.26, 0.039), (0.31, 0.040), (0.338, 0.042), (0.340, 0.036))
 CUFF = ((0.318, 0.0475), (0.326, 0.049), (0.344, 0.049), (0.350, 0.046), (0.345, 0.041))
@@ -383,6 +415,9 @@ def paint_outfit_trim(outfit, size=1024):
     shoe = {"school": srgb(0.10, 0.09, 0.09), "school_girl": srgb(0.10, 0.09, 0.09),
             "salwar": srgb(0.60, 0.20, 0.28), "frock": srgb(0.72, 0.24, 0.34)}.get(outfit, srgb(0.38, 0.21, 0.12))
     put(TR_SHOE, lambda U, V: shoe * (0.90 + 0.15 * smoothstep_np(0.2, 1.0, V))[..., None])
+    if outfit in ("salwar", "frock"):
+        for rect, c in ((SW_PETAL, srgb(0.98, 0.95, 0.90)), (SW_HEART, srgb(0.93, 0.68, 0.24)), (SW_LEAF, srgb(0.62, 0.74, 0.52) if outfit == "salwar" else srgb(0.95, 0.86, 0.72))):
+            put(rect, lambda U, V, c=c: np.zeros(U.shape + (3,), np.float32) + c)
     if outfit == "panjabi":
         put(B.TR_CAP, lambda U, V: _crochet(U, V))
     if outfit == "lungi":
@@ -536,6 +571,17 @@ def build(arm, outfit, head):
         parts += hijab(arm, head, M["hijab"], trim)
         parts.append(tunic("Kameez", DRESS, cloth, CL_BODY, dw))
         parts.append(band("HemBand", DRESS, DRESS[-1][0] + 0.036, DRESS[-1][0], trim, B.TR_HEM, dw, turn=True))
+        # A worked strip down the front, a row of flowers over the hem, three on the hijab.
+        parts += placket("Yoke", DRESS, trim, B.TR_PLACKET, dw, z_top=0.700, length=0.230, n_buttons=0, wide=0.021)
+        sewn = K.Part("Sewn", trim, dw)
+        on = lambda u, w: Vector((u, front_at(DRESS, u, w) - 0.0062, w))
+        z0 = DRESS[-1][0] + 0.066
+        blooms(sewn, on, [(x, z0 + (0.010 if i % 2 else 0.0), 0.0165 if i % 2 == 0 else 0.0125, 0.3 * i) for i, x in enumerate((-0.135, -0.090, -0.045, 0.0, 0.045, 0.090, 0.135))], lambda p: Vector((p.x * 2.0, -0.2, 0)).normalized())
+        parts.append(sewn)
+        pins = K.Part("Pins", trim, K.const("Head"))
+        for lon, lat, r, t in ((0.86, 0.46, 0.0190, 0.2), (0.98, 0.24, 0.0150, 0.9), (0.70, 0.66, 0.0140, 1.5)):
+            blooms(pins, lambda u, w, lon=lon, lat=lat: head.point(K.sphere_dir(lon + u / 0.18, lat + w / 0.18), 0.0265), [(0, 0, r, t)], lambda p: (p - Vector(head.c)).normalized())
+        parts.append(pins)
         parts += sleeves(arm, "Sleeve", GIRL_SLEEVE, cloth, CL_SLEEVE)
         parts += sleeves(arm, "Cuff", CUFF, trim, B.TR_CUFF)
         parts += legs(arm, "Salwar", SALWAR, trim, B.TR_PAJAMA)
@@ -546,6 +592,9 @@ def build(arm, outfit, head):
         parts += girl_hair(arm, head, body, cloth, CL_SLEEVE)
         parts.append(tunic("Frock", FROCK, cloth, CL_BODY, fw))
         parts.append(band("Lace", FROCK, FROCK[-1][0] + 0.030, FROCK[-1][0] - 0.004, trim, B.TR_COLLAR, fw, grow=0.003, turn=True))
+        sewn = K.Part("Sewn", trim, fw)
+        blooms(sewn, lambda u, w: Vector((u, front_at(FROCK, u, w) - 0.0062, w)), [(x, FROCK[-1][0] + 0.062 + (0.010 if i % 2 else 0.0), 0.0165 if i % 2 == 0 else 0.0125, 0.3 * i) for i, x in enumerate((-0.144, -0.096, -0.048, 0.0, 0.048, 0.096, 0.144))], lambda p: Vector((p.x * 2.0, -0.2, 0)).normalized())
+        parts.append(sewn)
         parts += sleeves(arm, "Puff", PUFF_SLEEVE, cloth, CL_SLEEVE, turn=True)
         parts += sleeves(arm, "Inner", INNER_SLEEVE, trim, B.TR_PAJAMA)
         parts += sleeves(arm, "Cuff", CUFF, trim, B.TR_CUFF)

@@ -138,3 +138,7 @@ Videos on the owner's PC: `art_source/p2a_flagships.mp4`, `art_source/p2a_before
 A little more life where the owner asked for it, on Medium and High only: children waiting for the waves and
 fish in the surf at the beach, a buyer on the middle boat of the floating market, a child
 hurrying to the wheel and an old man resting at the fair.
+
+## The other ten
+
+Made in P3 scene 11 the same way, with their numbers there: [the garage](../garage/README.md).
