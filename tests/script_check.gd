@@ -354,7 +354,10 @@ func _check_riders() -> void:
 	var Themes: Script = load("res://scripts/theme/theme_registry.gd")
 	var worst := 0.0
 	for outfit in OUTFITS:
-		for ride: Array in [["car", "jeep"], ["bike", "bicycle"], ["boat", "dingi"], ["plane", "small"]]:
+		var rides := [["car", "jeep"], ["bike", "bicycle"], ["boat", "dingi"], ["plane", "small"]]
+		if outfit in ["bd_salwar", "bd_panjabi"]:   # (the other ten with one girl's and one boy's dress)
+			rides.append_array([["car", "mini"], ["car", "cng"], ["car", "pickup"], ["car", "sports"], ["bike", "scooter"], ["bike", "rickshaw"], ["bike", "motorbike"], ["boat", "painted"], ["boat", "sail"], ["boat", "fishing"]])
+		for ride: Array in rides:
 			var profile: Dictionary = Themes.get("NATURE_PLAYER_VARIANTS")[outfit]
 			var holder := Node3D.new()
 			add_child(holder)
@@ -384,7 +387,7 @@ func _check_riders() -> void:
 					break
 			holder.queue_free()
 			await _frames(1)
-	print("script_check: six outfits hold on in four vehicles, at most %.3f m short" % worst)
+	print("script_check: the children hold on in all fourteen rides, at most %.3f m short" % worst)
 
 
 ## Every place has its company beside the road, and nobody ever comes between

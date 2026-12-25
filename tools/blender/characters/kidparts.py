@@ -118,11 +118,11 @@ def kid_head(center):
 
 
 EYE_DIR = (0.34, -0.93, -0.13)
-EYE_W, EYE_H = 0.062, 0.076
+EYE_W, EYE_H = 0.071, 0.081
 BROW_DIR = (0.33, -0.89, 0.12)
 BROW_W, BROW_H = 0.049, 0.011
 MOUTH_DIR = (0.0, -0.84, -0.54)
-MOUTH_W, MOUTH_H = 0.049, 0.032
+MOUTH_W, MOUTH_H = 0.053, 0.034
 
 
 class Feature:
@@ -145,13 +145,14 @@ class Feature:
         return self.head.point(d, self.off)
 
 
-def disc_patch(part, feat, rect, rings=4, segs=16):
+def disc_patch(part, feat, rect, rings=5, segs=22):
     """Round patch: centre + rings. UV is planar (s, t) in the rect."""
     c = part.add_vert(feat.place(0, 0))
     feat.idx.append((c, 0.0, 0.0))
     first = len(part.verts)
-    for k in range(1, rings + 1):
-        r = k / rings
+    # (The last ring is only the dark line of the lids: a closed eye shows nothing else.)
+    radii = [0.92 * k / (rings - 1) for k in range(1, rings)] + [1.0]
+    for r in radii:
         for j in range(segs):
             a = 2 * math.pi * j / segs
             s, t = r * math.cos(a), r * math.sin(a)
@@ -189,21 +190,19 @@ def grid_patch(part, feat, rect, nu, nv):
 
 
 def lash_patch(part, feat, side, rect):
-    """Two little lash flicks at the outer top corner of an eye; they keep
+    """Three curved lashes at the outer top corner of an eye; they keep
     eye (s, t) coordinates so blinking takes them along."""
-    rim = [(0.98 * math.cos(math.radians(a)), 0.98 * math.sin(math.radians(a))) for a in (62, 38, 14)]
-    tip = [(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for r, a in ((1.10, 58), (1.32, 34), (1.22, 6))]
-    ids = []
-    for s, t in rim + tip:
-        s *= side
-        i = part.add_vert(feat.place(s, t))
-        feat.idx.append((i, s, t))
-        ids.append(i)
-    for k in range(2):
-        a, b, c, d = ids[k], ids[k + 1], ids[3 + k + 1], ids[3 + k]
-        part.faces.append((a, b, c, d) if side > 0 else (d, c, b, a))
-        uv = [K.uv_rect(rect, 0, 0), K.uv_rect(rect, 1, 0), K.uv_rect(rect, 1, 1), K.uv_rect(rect, 0, 1)]
-        part.uvs.append(uv)
+    for a, long, bend in ((56, 0.20, -6), (37, 0.27, -9), (18, 0.24, -12)):
+        ids = []
+        for r, b in ((0.93, a + 8.5), (0.93, a - 8.5), (1.0 + long * 0.55, a - 3.5 + bend * 0.5), (1.0 + long, a + bend), (1.0 + long * 0.55, a + 4.0 + bend * 0.5)):
+            s, t = side * r * math.cos(math.radians(b)), r * math.sin(math.radians(b))
+            i = part.add_vert(feat.place(s, t))
+            feat.idx.append((i, s, t))
+            ids.append(i)
+        for f in ((0, 1, 2, 4), (4, 2, 3)):
+            q = [ids[k] for k in (f if side < 0 else f[::-1])]
+            part.faces.append(tuple(q))
+            part.uvs.append([K.uv_rect(rect, 0.5, 0.5)] * len(q))
 
 
 def head_parts(arm, head, skin_mat, face_mat, lashes=False):
@@ -252,8 +251,9 @@ def head_parts(arm, head, skin_mat, face_mat, lashes=False):
                 pts[i] = f.place(s, y)
         return pts
 
+    rim = lambda s, t: 1.0 if s * s + t * t > 0.94 else 0.0
     smile_up = lambda s: -0.20 + 0.62 * s * s
-    smile_lo = lambda s: smile_up(s) - 0.30 * (1 - s * s) - 0.06
+    smile_lo = lambda s: smile_up(s) - 0.34 * (1 - s * s) - 0.10
     neutral = mouth_key(smile_up, smile_lo)
     nb = brow_key(0, 0)
     for f in brows:
@@ -261,8 +261,8 @@ def head_parts(arm, head, skin_mat, face_mat, lashes=False):
             neutral[i] = nb[i]
     face.verts = neutral
     face.shape_keys = {
-        "Blink": eye_key(lambda s, t: (s, -0.30 + 0.16 * (1 - s * s) + 0.07 * t)),
-        "Happy": eye_key(lambda s, t: (s * 1.05, -0.28 + 0.52 * max(0.0, 1 - s * s) ** 0.8 + 0.10 * t)),
+        "Blink": eye_key(lambda s, t: (s, -0.30 + 0.16 * (1 - s * s) + 0.09 * t * rim(s, t))),
+        "Happy": eye_key(lambda s, t: (s * 1.05, -0.28 + 0.52 * max(0.0, 1 - s * s) ** 0.8 + 0.13 * t * rim(s, t))),
         "Wide": eye_key(lambda s, t: (s * 1.08, t * 1.10)),
         "Talk": mouth_key(lambda s: -0.10 + 0.40 * s * s, lambda s: -0.10 + 0.40 * s * s - 1.45 * max(0.0, 1 - s * s) ** 0.7 - 0.05, 0.92),
         "Smile": mouth_key(lambda s: -0.30 + 0.70 * s * s, lambda s: -0.30 + 0.70 * s * s - 1.25 * (1 - s * s) - 0.06, 1.18),
@@ -434,7 +434,7 @@ def _paint_head(reg_shape):
     reg = blend(reg, srgb(0.86, 0.64, 0.50), 0.35 * np.exp(-(dx ** 2 + (dy + 0.85) ** 2 + (dz - 0.35) ** 2) / 0.12))
     for side in (1, -1):
         d2 = (dx - 0.50 * side) ** 2 + (dy + 0.78) ** 2 + (dz + 0.32) ** 2
-        reg = blend(reg, BLUSH, 0.55 * np.exp(-d2 / 0.022))
+        reg = blend(reg, BLUSH, 0.70 * np.exp(-d2 / 0.026))
     # nose: warm tip, a soft shadow under it
     reg = blend(reg, srgb(0.88, 0.58, 0.46), 0.40 * np.exp(-(dx ** 2 + (dy + 1.0) ** 2 + (dz + 0.17) ** 2) / 0.004))
     reg = blend(reg, SKIN_SHADE, 0.35 * np.exp(-((dx / 1.6) ** 2 + (dy + 0.98) ** 2 + (dz + 0.27) ** 2) / 0.0025))
@@ -446,14 +446,22 @@ def _paint_eye(U, V):
     sd = 2 * U - 1
     td = 2 * V - 1
     r = np.sqrt(sd * sd + td * td)
+    # The white, a little shaded under the lid; a big brown iris that almost fills it.
     col = np.zeros(U.shape + (3,), np.float32)
-    col[:] = EYE_BROWN
-    col = blend(col, EYE_DARK, np.clip((td + 0.15) / 0.9, 0, 1) ** 1.2)
-    ring_a = soft(np.abs(np.sqrt(sd ** 2 + (td + 0.12) ** 2) - 0.62) - 0.16, 0.06) * np.clip(-td * 1.4 + 0.2, 0, 1)
-    col = blend(col, EYE_AMBER, 0.75 * ring_a)
-    col = blend(col, EYE_DARK, soft(np.sqrt(sd ** 2 + (td + 0.05) ** 2) - 0.36, 0.05))
-    lash = 0.88 - 0.16 * np.clip(td, 0, 1) ** 1.5
-    col = blend(col, EYE_DARK, soft(lash - r, 0.04))
+    col[:] = srgb(0.97, 0.96, 0.95)
+    col = blend(col, srgb(0.74, 0.70, 0.72), 0.55 * np.clip((td - 0.10) / 0.7, 0, 1))
+    ir = np.sqrt((sd / 0.79) ** 2 + ((td + 0.03) / 1.04) ** 2)
+    iris = np.zeros(U.shape + (3,), np.float32)
+    iris[:] = EYE_BROWN
+    iris = blend(iris, EYE_DARK, 0.92 * np.clip((td + 0.10) / 0.85, 0, 1) ** 1.2)
+    ring_a = soft(np.abs(np.sqrt(sd ** 2 + (td + 0.12) ** 2) - 0.54) - 0.16, 0.06) * np.clip(-td * 1.4 + 0.2, 0, 1)
+    iris = blend(iris, EYE_AMBER, 0.85 * ring_a)
+    iris = blend(iris, EYE_DARK, soft(np.sqrt(sd ** 2 + (td + 0.05) ** 2) - 0.33, 0.05))
+    iris = blend(iris, EYE_DARK, 0.85 * soft(0.90 - ir, 0.05))
+    col = blend(col, iris, soft(ir - 1.0, 0.035))
+    # The dark line of the lid: strong above, thin below.
+    lash = 0.925 - 0.17 * np.clip(td + 0.10, 0, 1) ** 1.3
+    col = blend(col, EYE_DARK, soft(lash - r, 0.035))
     col = blend(col, srgb(1, 1, 1), soft(np.sqrt((sd + 0.30) ** 2 + (td - 0.30) ** 2) - 0.24, 0.035))
     col = blend(col, srgb(1, 1, 1), 0.9 * soft(np.sqrt((sd - 0.30) ** 2 + (td + 0.38) ** 2) - 0.10, 0.03))
     return col
@@ -462,7 +470,7 @@ def _paint_eye(U, V):
 def _paint_mouth(U, V):
     col = np.zeros(U.shape + (3,), np.float32)
     col[:] = MOUTH
-    col = blend(col, TONGUE, soft(V - 0.30, 0.08) * soft(np.abs(U - 0.5) - 0.32, 0.08))
+    col = blend(col, TONGUE, soft(V - 0.34, 0.08) * soft(np.abs(U - 0.5) - 0.32, 0.08))
     edge = np.minimum(np.minimum(U, 1 - U) * 3.0, np.minimum(V, 1 - V))
     return blend(col, MOUTH_LINE, soft(edge - 0.10, 0.06))
 

@@ -130,10 +130,6 @@ func _seat_hero(player_model: Node3D) -> void:
 				break
 	if _hero == null:
 		return
-	if bool(vehicle.get_meta("closed", false)):
-		# A closed car (Car Kit model): the driver is inside.
-		_hero.visible = false
-		return
 	var seat: Vector3 = vehicle.get_meta("seat", Vector3(0, 0.8, 0)) * vehicle.scale.x
 	var hip := _hip_height()
 	_hero.position = Vector3(seat.x, seat.y - hip, seat.z)

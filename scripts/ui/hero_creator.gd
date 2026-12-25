@@ -48,6 +48,7 @@ var _last_open: int = 0          # the colour to go back to from a locked one
 var _first_time: bool = true
 var _leaving: bool = false
 var _held: float = 0.0
+var _moved: float = 0.0
 
 
 func _ready() -> void:
@@ -371,9 +372,13 @@ func _pick_color(index: int) -> void:
 
 func _on_turn_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_moved += absf((event as InputEventMouseMotion).relative.x)
 		_room.turn((event as InputEventMouseMotion).relative.x * 0.011)
 	elif event is InputEventMouseButton and event.pressed:
 		_name_edit.release_focus()
+		_moved = 0.0
+	elif event is InputEventMouseButton and _moved < 12.0:   # only a tap: the hero (or Doel) answers
+		_room.touch(get_local_mouse_position())
 
 
 func _process(delta: float) -> void:

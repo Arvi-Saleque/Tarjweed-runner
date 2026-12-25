@@ -542,7 +542,8 @@ class Portrait extends Control:
 		return stage.call("add_hero", Vector3.ZERO, yaw, anims, 1.0, wear) as Node3D
 
 	## The ride the child has chosen; on foot, the running hero.
-	func ride(mode: String) -> void:
+	## look: another one than the chosen one ({"id", "color" ...}).
+	func ride(mode: String, look: Dictionary = {}) -> void:
 		if mode == AdventureMode.RUNNER:
 			var runner := hero(["Run", "Jog_Fwd", "Sprint"], 0.9)
 			if runner:
@@ -552,11 +553,12 @@ class Portrait extends Control:
 			return
 		var node: Node3D
 		if mode == AdventureMode.PLANE:
-			node = PlaneRig.build_model(PlaneRig.get_plane(), PlaneRig.get_paint())
+			node = PlaneRig.build_model(str(look.get("plane", PlaneRig.get_plane())), str(look.get("paint", PlaneRig.get_paint())))
 		else:
 			var id := VehicleCatalog.get_selected(mode)
-			var info := VehicleCatalog.get_info(mode, id).duplicate()
-			info.merge(VehicleCatalog.get_look(mode, id), true)
+			var info := look if not look.is_empty() else VehicleCatalog.get_info(mode, id).duplicate()
+			if look.is_empty():
+				info.merge(VehicleCatalog.get_look(mode, id), true)
 			info["mode"] = mode
 			node = VehicleBuilder.build(info)
 		node.rotation.y = 0.75 + PI

@@ -9,7 +9,7 @@ extends Node
 ## in every mode (no vehicle makes learning easier), and the saved garage.
 ## Prints one "CHECK" line per item and "adventure_check: N passed, M failed".
 ## Run: godot --rendering-method gl_compatibility --path . res://tests/adventure_check.tscn
-## Env ADV_MODES="car:marine_drive,boat:haor" picks the modes (default: all).
+## Env ADV_MODES="car:marine_drive,boat:haor" picks the modes (default: all), ADV_RIDE=pickup the ride.
 
 const PathBumpScript = preload("res://scripts/world/path_bump.gd")
 const PlayDifficulty = preload("res://scripts/settings/play_difficulty.gd")
@@ -146,7 +146,9 @@ func _run() -> void:
 	_check_garage_save()
 	for item in list.split(","):
 		var parts := item.split(":")
+		VehicleCatalog.override_vehicle = OS.get_environment("ADV_RIDE")   # (one of the garage's rides)
 		await _play_mode(parts[0], parts[1] if parts.size() > 1 else "")
+		VehicleCatalog.override_vehicle = ""
 	_check_same_speed()
 	AdventureMode.set_mode(AdventureMode.RUNNER)
 	print("adventure_check: %d passed, %d failed" % [_passed, _failed])
