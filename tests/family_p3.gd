@@ -179,7 +179,7 @@ func _rules() -> void:
 		await _wait(0.12)
 		var page := _page.get_node_or_null("WorldPopup")
 		var text := _text(page) if page else ""
-		_check("journey: %s tells its topic and lesson" % id, page != null and text.contains(str(info["topic"])) and text.contains("সবক %s" % KidUI.bn(int(info["num"]))), text)
+		_check("journey: %s tells its topic and lesson" % id, page != null and text.contains(str(info["topic"])) and text.contains("সবক %s" % KidUI.bn(int(preload("res://scripts/learning/qaida_book.gd").LESSONS.filter(func(l: Dictionary) -> bool: return str(l["world"]) == id)[0]["num"]))), text)
 		if Curriculum.MISSION_WORLDS.has(id):   # (the others have none yet)
 			_check("journey: %s: its missions" % id, text.contains("%sটার মধ্যে" % KidUI.bn(Curriculum.missions_of(id).size())))
 		else:

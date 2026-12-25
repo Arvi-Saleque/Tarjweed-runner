@@ -210,13 +210,21 @@ func _check_567_sound() -> void:
 	_check("sound: بَ, بًا and بٰ are three different sounds", ListenManager.sound_id("02_ba^fatha") != ListenManager.sound_id("02_ba^fathatan") and ListenManager.sound_id("02_ba^fatha") != ListenManager.sound_id("02_ba^khari_fatha"))
 	_check("sound: recording keys name their lesson", QaidaBook.audio_key("02_ba^fathatan") == "l05_02_ba_fathatan" and QaidaBook.audio_key("wd_07") == "l06_w07" and QaidaBook.audio_key("02_ba^ulta_pesh") == "l07_02_ba_ulta_pesh" and QaidaBook.audio_key("02_ba^fatha") == "l04_02_ba_fatha")
 	QaidaBook.force_preview = 0
-	var shut := true
+	var open := true
 	for w in ["tanween", "mashq_harakat", "khari"]:
-		shut = shut and not Curriculum.is_world_available(w) and not Journey.world_unlocked(w)
-	_check("sound: release build keeps Worlds 5-7 shut", shut)
-	_check("sound: release build keeps My Qaida lessons 5-7 shut", MyQaida.lesson_status(5) == "waiting" and MyQaida.lesson_status(6) == "waiting" and MyQaida.lesson_status(7) == "waiting")
+		open = open and Curriculum.is_world_open(w) and not Journey.world_unlocked(w)
+	_check("sound: release build has lessons 5-7's Worlds, each shut until its turn", open)
+	_check("sound: release build opens My Qaida lessons 5-7", MyQaida.lesson_status(5) == "open" and MyQaida.lesson_status(6) == "open" and MyQaida.lesson_status(7) == "open")
+	# A child's whole way in a release build: World after World, never stuck.
+	_clean_record()
+	var way: Array[String] = []
+	for w in Curriculum.MISSION_WORLDS.slice(0, 6):
+		if Journey.world_unlocked(w) and Journey.current_world() == w:
+			way.append(w)
+		_pass_world(w)
+	_check("journey: in a release build six Worlds open one after another, the muqatta'at stay shut", way.size() == 6 and not Journey.world_unlocked("muqattaat") and Journey.current_world() == "khari", str(way))
+	_clean_record()
 	QaidaBook.force_preview = 1
-	_check("sound: development preview opens Worlds 5-7 as previews", Curriculum.is_world_preview("tanween") and Curriculum.is_world_preview("mashq_harakat") and Curriculum.is_world_preview("khari"))
 	_check("sound: lessons 8-17 are not built yet", MyQaida.lesson_status(8) == "soon" and not Curriculum.is_world_available("madd_leen"))
 	QaidaBook.force_preview = -1
 
@@ -269,7 +277,6 @@ func _check_567_journey() -> void:
 	_check("journey: W7 compares standing marks with lesson 4's, as the book asks", str(pair_m["practice"]) == "pair" and has_short)
 	_pass_world("letters")
 	_pass_world("joined")
-	_pass_world("muqattaat")
 	_check("journey: W5 shut until W4 is done", not Journey.world_unlocked("tanween"))
 	_pass_world("harakat")
 	_check("journey: W5 opens after W4", Journey.world_unlocked("tanween") and Journey.current_world() == "tanween")

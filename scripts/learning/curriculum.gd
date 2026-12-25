@@ -40,22 +40,25 @@ const SHADDAH := "\u0651"
 const WORLD_MUQ := "muqattaat"
 const WORLD_HARAKAT := "harakat"
 ## One World per lesson of the family's Noorani Qaida (QaidaBook.LESSONS),
-## in the book's order. 1-7 are built; 8-17 are laid out for later.
+## in the book's order but for the muqatta'at (lesson 3): their long madd is
+## not needed to read, so they stand last of the built Worlds and stay shut
+## (owner, 2026-12-26). A World's "num" is what the child sees; mission ids
+## keep the lesson's number (w4_ = harakat), so saves stay right.
 const WORLDS: Array[Dictionary] = [
 	{"id": "letters", "num": 1, "name": "হরফের রাজ্য", "topic": "২৮টি আরবি হরফ চেনা",
 		"type": "letter", "status": STATUS_PLAYABLE, "color": Color("4C9A3F")},
 	{"id": "joined", "num": 2, "name": "হরফের বন্ধুত্ব", "topic": "হরফ জোড়া: শুরু, মাঝ ও শেষের রূপ",
 		"type": "joined", "status": STATUS_PLAYABLE, "color": Color("2E86AB")},
-	{"id": "muqattaat", "num": 3, "name": "হরফের রহস্য", "topic": "হুরূফে মুকাত্তাআত",
-		"type": "muqattaat", "status": STATUS_PLAYABLE, "color": Color("6A4C9C")},
-	{"id": "harakat", "num": 4, "name": "হরকতের জাদু", "topic": "যবর, যের, পেশ",
+	{"id": "harakat", "num": 3, "name": "হরকতের জাদু", "topic": "যবর, যের, পেশ",
 		"type": "harakat", "status": STATUS_PLAYABLE, "color": Color("D98E1F")},
-	{"id": "tanween", "num": 5, "name": "তানবীনের পাহাড়", "topic": "দুই যবর, দুই যের, দুই পেশ",
+	{"id": "tanween", "num": 4, "name": "তানবীনের পাহাড়", "topic": "দুই যবর, দুই যের, দুই পেশ",
 		"type": "tanween", "status": STATUS_PLAYABLE, "color": Color("8E5BB5")},
-	{"id": "mashq_harakat", "num": 6, "name": "শব্দের মাঠ", "topic": "হারাকাত আর তানবীনের শব্দ",
+	{"id": "mashq_harakat", "num": 5, "name": "শব্দের মাঠ", "topic": "হারাকাত আর তানবীনের শব্দ",
 		"type": "reading", "status": STATUS_PLAYABLE, "color": Color("3E7CB1")},
-	{"id": "khari", "num": 7, "name": "খাড়া হরকতের মিনার", "topic": "খাড়া যবর, খাড়া যের, উল্টা পেশ",
+	{"id": "khari", "num": 6, "name": "খাড়া হরকতের মিনার", "topic": "খাড়া যবর, খাড়া যের, উল্টা পেশ",
 		"type": "madd", "status": STATUS_PLAYABLE, "color": Color("C9772B")},
+	{"id": "muqattaat", "num": 7, "name": "হরফের রহস্য", "topic": "হুরূফে মুকাত্তাআত",
+		"type": "muqattaat", "status": STATUS_PLAYABLE, "color": Color("6A4C9C")},
 	{"id": "madd_leen", "num": 8, "name": "মাদ্দের লম্বা নদী", "topic": "মাদ্দ আর লীন",
 		"type": "madd", "status": STATUS_PLANNED, "color": Color("2F8F83")},
 	{"id": "mashq_madd", "num": 9, "name": "টেনে পড়ার মেলা", "topic": "খাড়া হরকত, মাদ্দ, লীনের শব্দ",
@@ -657,12 +660,12 @@ static func chapters_of(world_id: String) -> Array[Dictionary]:
 
 
 ## The Worlds that have missions, in order.
-const MISSION_WORLDS: Array[String] = ["letters", "joined", "muqattaat", "harakat", "tanween", "mashq_harakat", "khari"]
+const MISSION_WORLDS: Array[String] = ["letters", "joined", "harakat", "tanween", "mashq_harakat", "khari", "muqattaat"]
 
 
 ## Every World's missions, World 1 first.
 static func all_mission_lists() -> Array:
-	return [MISSIONS, W2_MISSIONS, W3_MISSIONS, W4_MISSIONS, W5_MISSIONS, W6_MISSIONS, W7_MISSIONS]
+	return [MISSIONS, W2_MISSIONS, W4_MISSIONS, W5_MISSIONS, W6_MISSIONS, W7_MISSIONS, W3_MISSIONS]
 
 
 static func revision_template(world_id: String) -> Dictionary:

@@ -267,14 +267,18 @@ func _release() -> void:
 		ListenManager.set_all_unlocked(all)
 		await _open()
 		var states: Array = range(7).map(func(i: int) -> String: return _page.call("state_of", i))
-		_check("release, all open %s: only Worlds 1 and 2" % all, states == ["done", "done", "locked", "locked", "locked", "locked", "locked"])
-		for i in range(2, 7):
+		var rest := "open" if all else "locked"
+		_check("release, all open %s: the harakat are next, the muqatta'at shut" % all, states == ["done", "done", "current", rest, rest, rest, "locked"])
+		for i in [6]:
 			_page.call("_choose", i)
 			_check("release, all open %s: World %d says it is coming" % [all, i + 1], _node("Hint").visible and (_node("Hint") as Label).text == "এই জগৎ শিগগিরই আসছে" and _node("tab_off").visible)
 			(_node("Go") as Button).pressed.emit()
 			_check("release, all open %s: World %d does not open" % [all, i + 1], is_instance_valid(_page) and not bool(_page.get("_leaving")))
 	ListenManager.set_all_unlocked(false)
 	_page.call("_choose", 2)
+	await _wait(2.0)
+	await _shot("next_world")
+	_page.call("_choose", 6)
 	await _wait(2.0)
 	await _shot("coming_soon")
 
