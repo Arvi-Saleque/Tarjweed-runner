@@ -309,7 +309,7 @@ static func _letter_board(ci: CanvasItem, letter_id: String, base: Vector2, s: f
 	ci.draw_line(base, base + Vector2(0, -50) * s, Color("8A5A35"), 8.0 * s)
 	var rect := Rect2(base + Vector2(-50, -146) * s, Vector2(100, 100) * s)
 	ci.draw_rect(rect.grow(6.0 * s), Color("8A5A35"))
-	LetterPictures.draw_picture(ci, letter_id, rect, true, t)
+	LetterPictures.draw_picture(ci, letter_id, rect)
 
 
 # =============================================================================

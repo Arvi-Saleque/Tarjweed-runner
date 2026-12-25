@@ -18,6 +18,10 @@ versions of our own models (`tools/blender/games/`).
 No outside files. The bamboo deck (`tools/blender/village/props.py`), the firefly and the
 butterfly (`tools/blender/games/`) are our own. The fish are made anew (`tools/blender/fishing/fish.py`) from the models credited under P2-B.2 below.
 
+## P3 scene 13d (art/p3-keepsakes)
+
+No outside file was added. The album, the plants, the nest and the small things are made by `tools/blender/village/keepsakes.py`; the 28 photographs are taken of the game's own places and models (`tools/godot/album_pictures.tscn`).
+
 ## P3 scene 13c (art/p3-qaida)
 
 No outside file was added. The four game pictures are taken of the games' own places and models (`tools/godot/play_thumbs.tscn`); the pause, stop and again signs are drawn by `tools/ui/kit.py`.

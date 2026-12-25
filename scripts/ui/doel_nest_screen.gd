@@ -1,203 +1,360 @@
 extends Control
-## DoelNestScreen - "দোয়েলের বাসা", opened from the nest on the stage map.
-##
-## A big branch with the doel's nest. Each level finished for the first time
-## brings one thing (scripts/story/doel_nest.gd); it waits in the tray at the
-## bottom, and the child taps anywhere on the nest to put it there. The doel
-## hops and sings. Tapping the doel makes it sing too. Nothing to win or lose.
+## DoelNestScreen - "দোয়েলের বাসা": Doel's nest on the bough of the old mango tree, over the pond of
+## the village. Each level finished for the first time brings one thing (scripts/story/doel_nest.gd);
+## they wait on the tray, and the child puts them in: a touch on the nest puts the next one just
+## there, a touch on the tray lets it fly in by itself. The nest grows with them, from a few twigs to
+## a full bowl with leaves. Doel hops and sings; touched, she sings too. She is never hungry, and
+## nothing is ever lost.
 
 signal closed
 
 const DoelNest = preload("res://scripts/story/doel_nest.gd")
-const StoryArt = preload("res://scripts/story/story_art.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const Kit = preload("res://scripts/ui/kit/kit.gd")
+const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
+const PresetStage = preload("res://scripts/learning/activities/preset_stage.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const StarBurst = preload("res://scripts/ui/star_burst.gd")
 
-const VIEW_POS := Vector2(80, 112)
-const VIEW_SIZE := Vector2(1440, 740)
+const NEST := Vector3(0.15, 5.0, 6.0)
+const EYE := Vector3(0.0, 7.0, 10.9)
+const LOOK := Vector3(0.0, 5.06, 5.4)
+const FOV := 40.0
+## Doel stands on the rim, as high as the nest is by now (at first on the bough beside it).
+const RIM: Array[Vector3] = [Vector3(1.42, 0.18, 0.05), Vector3(1.02, 0.36, 0.08), Vector3(1.02, 0.60, 0.08), Vector3(1.02, 0.64, 0.08)]
+const DOEL_SIZE := 2.7
+## A place in the nest is saved as it always was, on a nest 250 to each side (DoelNest).
+const SAVED := 250.0
+const REACH := Vector2(210.0, 60.0)
+const TRAY := Rect2(330, 716, 940, 150)
+const SLOTS := 5
 
 var _root: Control
-var _view: NestView
-var _info: Label
-var _count: Label
-
-
-class NestView extends Control:
-	const Nest = preload("res://scripts/story/doel_nest.gd")
-	const Art = preload("res://scripts/story/story_art.gd")
-	signal tapped(pos: Vector2)
-	const NEST_CENTER := Vector2(620, 330)
-	const DOEL_POS := Vector2(1100, 262)
-	const TRAY_CENTER := Vector2(720, 612)
-	var t: float = 0.0
-	var sing_until: float = -1.0
-	var hop_t: float = -10.0
-	var drop_index: int = -1
-	var drop_t: float = -10.0
-	var placed: Array = []
-	var next_kind: String = ""
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_STOP
-
-	func _process(delta: float) -> void:
-		t += delta
-		queue_redraw()
-
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton:
-			var button := event as InputEventMouseButton
-			if button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-				tapped.emit(button.position)
-				accept_event()
-
-	func _draw() -> void:
-		var rect := Rect2(Vector2.ZERO, size)
-		# Soft sky with a little sun and clouds.
-		draw_rect(rect, Color("DFF3F8"))
-		draw_rect(Rect2(0, 0, size.x, size.y * 0.45), Color("BFE6F5"))
-		Art.sun(self, Vector2(1290, 90), 42.0)
-		Art.cloud(self, Vector2(260 + 18.0 * sin(t * 0.2), 90), 0.9)
-		Art.cloud(self, Vector2(820 - 14.0 * sin(t * 0.17), 70), 0.7)
-		# Leaves in the background.
-		for k in 6:
-			var p := Vector2(120.0 + 240.0 * float(k), 520.0 + 30.0 * float(k % 2))
-			draw_circle(p, 90.0, Color("A7D58A"))
-		# The branch the nest sits on.
-		draw_line(Vector2(-10, 420), Vector2(size.x + 10, 372), Color("7A5232"), 30.0)
-		draw_line(Vector2(940, 392), Vector2(1180, 270), Color("7A5232"), 16.0)
-		for k in 7:
-			var leaf_at := Vector2(150.0 + 200.0 * float(k), 412.0 - 7.0 * float(k))
-			Art.ellipse(self, leaf_at + Vector2(0, -22), 34.0, 14.0, Color("5FA548"))
-		# Nest: back half, the things, then the woven front.
-		Nest.draw_nest(self, NEST_CENTER, 1.0, false)
-		for i in placed.size():
-			var item: Array = placed[i]
-			var pos := NEST_CENTER + Vector2(float(item[1]), float(item[2]))
-			if i == drop_index:
-				var f := clampf((t - drop_t) / 0.35, 0.0, 1.0)
-				pos.y -= (1.0 - f * f) * 160.0
-			Nest.draw_item(self, str(item[0]), pos, 1.0, float(item[3]))
-		Nest.draw_nest(self, NEST_CENTER, 1.0, true)
-		# The doel on its branch: hops when something lands, sings on a tap.
-		var hop := 0.0
-		var since_hop := t - hop_t
-		if since_hop < 0.8:
-			hop = absf(sin(since_hop * TAU * 1.25)) * 26.0 * (1.0 - since_hop / 0.8)
-		var singing := t < sing_until
-		Art.doel(self, DOEL_POS - Vector2(0, hop), 1.25, "happy" if singing or since_hop < 0.8 else "", t)
-		if singing:
-			for k in 3:
-				var phase := fmod(t * 0.9 + float(k) / 3.0, 1.0)
-				var note_at := DOEL_POS + Vector2(70.0 + 30.0 * float(k), -70.0 - phase * 120.0)
-				var col := Color(0.16, 0.36, 0.2, 1.0 - phase)
-				draw_circle(note_at, 8.0, col)
-				draw_line(note_at + Vector2(7, 0), note_at + Vector2(7, -26), col, 3.0)
-		# Tray with the next thing, bobbing.
-		draw_rect(Rect2(TRAY_CENTER - Vector2(600, 70), Vector2(1200, 140)), Color(1, 0.98, 0.9, 0.85))
-		if not next_kind.is_empty():
-			var bob := 6.0 * sin(t * 3.0)
-			draw_circle(TRAY_CENTER + Vector2(-470, 0), 58.0, Color("FFF1BF"))
-			draw_arc(TRAY_CENTER + Vector2(-470, 0), 58.0, 0.0, TAU, 32, Color("E3A41E"), 5.0)
-			Nest.draw_item(self, next_kind, TRAY_CENTER + Vector2(-470, bob), 1.1, -0.4)
-			# A small arrow from the tray up toward the nest.
-			var arrow_base := TRAY_CENTER + Vector2(-380, -40)
-			var arrow_tip := arrow_base + Vector2(60, -60 - bob)
-			draw_line(arrow_base, arrow_tip, Color("E3A41E"), 6.0)
-			draw_colored_polygon(PackedVector2Array([
-				arrow_tip + Vector2(-14, 2), arrow_tip + Vector2(10, -12), arrow_tip + Vector2(4, 16),
-			]), Color("E3A41E"))
+var _left_edge: Control
+var _right_edge: Control
+var _stage: Control
+var _low: bool = false
+var _sleep: float = 0.0
+var _nest: MeshInstance3D
+var _things: Array[Node3D] = []
+var _doel: Node3D
+var _hop: Tween
+var _perch: Vector3 = NEST + RIM[0]
+var _hint: Label
+var _slots: Control
+var _flying: bool = false
+var _size_now: int = -1
 
 
 func _ready() -> void:
-	_root = KidUI.make_screen(self, Color(0.06, 0.12, 0.05, 0.75))
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_low = GraphicsSettings.get_level() == "low"
+	_build_tree()
+	_root = KidUI.make_screen(self, Color(0.0, 0.1, 0.0, 0.0))
 	_build()
+	resized.connect(_fit)
+	_fit()
+	_fill_nest()
 	_refresh()
-	resized.connect(func(): KidUI.fit_root(self, _root))
+	KidUI.open_screen(self, _root)
 
+
+# =============================================================================
+# The tree
+# =============================================================================
+
+func _build_tree() -> void:
+	_stage = Stage3D.new()
+	_stage.name = "Tree"
+	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_stage)
+	PresetStage.build(_stage, "riverbank")
+	_stage.sun.rotation_degrees = Vector3(-40.0, 26.0, 0.0)
+	_stage.env.ambient_light_energy = 0.95
+	for one: Array in [["great_bough", NEST, 1.0, 0.0], ["mango_spray", Vector3(-2.55, 6.55, 7.4), 0.66, 0.3], ["mango_spray", Vector3(-1.75, 7.15, 6.8), 0.55, 2.1], ["mango_spray", Vector3(2.55, 7.0, 7.0), 0.55, 1.2], ["mango_spray", Vector3(3.4, 7.0, 6.2), 0.60, 4.0]]:
+		(_stage.call("add_village", one[0], one[1], one[2], one[3]) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_nest = _stage.call("add_village", "great_nest_0", NEST, 1.0, 0.0)
+	_nest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_doel = _stage.call("add_doel", NEST + RIM[0], DOEL_SIZE, -0.75)
+
+
+## How far the nest is: a few twigs, half a bowl, a bowl, a bowl with leaves.
+static func size_for(placed: int) -> int:
+	var all := float(ListenManager.get_stage_count() * ListenManager.get_level_count())
+	return 0 if placed == 0 else (1 if float(placed) < all * 0.30 else (2 if float(placed) < all * 0.65 else 3))
+
+
+func _fill_nest() -> void:
+	for node in _things:
+		node.queue_free()
+	_things.clear()
+	var placed := DoelNest.get_placed()
+	for i in placed.size():
+		_things.append(_thing(str(placed[i][0]), Vector2(float(placed[i][1]), float(placed[i][2])), float(placed[i][3]), i))
+	_grow_nest(false)
+
+
+func _grow_nest(show: bool) -> void:
+	var now := size_for(DoelNest.get_placed().size())
+	if now == _size_now:
+		return
+	_size_now = now
+	_perch = NEST + RIM[now]
+	_doel.position = _perch
+	_nest.mesh = PremiumMeshes.get_mesh("great_nest_%d" % now)
+	if show:
+		var give := create_tween()
+		give.tween_property(_nest, "scale", Vector3(1.10, 0.82, 1.10), 0.10)
+		give.tween_property(_nest, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		_sparkle(NEST + Vector3(0.0, 0.5, 0.6), 18)
+
+
+## Where a saved place is in the nest: low in the middle, higher towards the rim, and what came
+## later lies on what was there.
+func _in_nest(at: Vector2, i: int) -> Vector3:
+	var x := at.x / SAVED * 0.80
+	var z := (at.y + 18.0) / 42.0 * 0.46
+	var rim: float = [0.06, 0.34, 0.60, 0.62][size_for(maxi(i + 1, DoelNest.get_placed().size()))]
+	return NEST + Vector3(x, rim * 0.62 + rim * 0.42 * smoothstep(0.30, 0.92, Vector2(x, z * 1.2).length()) + 0.010 * float(mini(i, 14)), z)
+
+
+func _thing(kind: String, at: Vector2, turn: float, i: int) -> Node3D:
+	var node := _stage.call("add_village", DoelNest.MODELS.get(kind, "straw"), _in_nest(at, i), 0.60, turn + 0.9 * float(i % 3)) as MeshInstance3D
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.rotation.z = 0.18 * signf(-at.x)
+	return node
+
+
+# =============================================================================
+# The page
+# =============================================================================
 
 func _build() -> void:
-	var panel := Panel.new()
-	panel.position = Vector2(60, 30)
-	panel.size = Vector2(1480, 840)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", KidUI.make_style(KidUI.COL_CREAM, KidUI.COL_PANEL_LINE, 6, 36))
-	_root.add_child(panel)
-
-	var title := KidUI.make_label("দোয়েলের বাসা", 44, KidUI.COL_DARK_GREEN)
-	title.position = Vector2(500, 42)
-	title.size = Vector2(600, 60)
-	_root.add_child(title)
-
-	var back := KidUI.make_close_button()
-	back.position = Vector2(1490, 30)
+	_left_edge = Control.new()
+	_right_edge = Control.new()
+	for edge: Control in [_left_edge, _right_edge]:
+		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(edge)
+	# The nest and Doel are touched where they are in the picture.
+	var field := Control.new()
+	field.name = "Field"
+	field.position = Vector2(-800, 120)
+	field.size = Vector2(3200, 560)
+	field.gui_input.connect(_on_field)
+	_root.add_child(field)
+	var ribbon := Kit.ribbon("দোয়েলের বাসা", 700.0, 58)
+	ribbon.name = "Ribbon"
+	ribbon.position = Vector2(450, 2)
+	_root.add_child(ribbon)
+	var back: Button = Kit.RoundButton.new().setup("cream", 96.0, "s_leave", 0.72)
+	back.name = "Back"
+	back.position = Vector2(20, 16)
 	back.pressed.connect(_close)
-	_root.add_child(back)
+	_left_edge.add_child(back)
+	var cross: Button = Kit.RoundButton.new().setup("red", 96.0, "s_cross", 0.72)
+	cross.name = "Close"
+	cross.position = Vector2(1484, 16)
+	cross.pressed.connect(_close)
+	_right_edge.add_child(cross)
+	var song: Button = Kit.RoundButton.new().setup("gold", 96.0, "s_sound_on", 0.72)
+	song.name = "Sing"
+	song.position = Vector2(1484, 134)
+	song.pressed.connect(_sing)
+	_right_edge.add_child(song)
+	_root.add_child(Kit.patch("panel", TRAY.size + Vector2(44, 44), TRAY.position - Vector2(22, 14)))
+	_slots = Control.new()
+	_slots.name = "Tray"
+	_slots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slots.position = TRAY.position
+	_root.add_child(_slots)
+	_root.add_child(Kit.patch("pill_cream", Vector2(900, 76), Vector2(350, 622)))
+	_hint = Kit.label("", 32)
+	_hint.name = "Hint"
+	_hint.position = Vector2(370, 621)
+	_hint.size = Vector2(860, 62)
+	_root.add_child(_hint)
 
-	_count = KidUI.make_label("", 24, KidUI.COL_SOFT)
-	_count.position = Vector2(80, 48)
-	_count.size = Vector2(360, 50)
-	_root.add_child(_count)
 
-	_view = NestView.new()
-	_view.position = VIEW_POS
-	_view.size = VIEW_SIZE
-	_view.clip_contents = true
-	_view.tapped.connect(_on_view_tapped)
-	_root.add_child(_view)
+func _fit() -> void:
+	KidUI.fit_root(self, _root)
+	if _root.scale.x <= 0.0:
+		return
+	var spare := _root.position / _root.scale.x
+	_left_edge.position = -spare
+	_right_edge.position = Vector2(spare.x, -spare.y)
+	_stage.call("look", EYE, LOOK, rad_to_deg(2.0 * atan(tan(deg_to_rad(FOV * 0.5)) * maxf(1.0, 16.0 / 9.0 * size.y / maxf(size.x, 1.0)))))
+	_wake(1.0)
 
-	_info = KidUI.make_label("", 30, KidUI.COL_DARK_GREEN)
-	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_info.position = VIEW_POS + NestView.TRAY_CENTER + Vector2(-340, -60)
-	_info.size = Vector2(960, 120)
-	_root.add_child(_info)
+
+func _on_board(at: Vector3) -> Vector2:
+	return ((_stage.call("project", at) as Vector2) - _root.position) / _root.scale.x
 
 
 func _refresh() -> void:
-	var placed := DoelNest.get_placed()
+	for child in _slots.get_children():
+		_slots.remove_child(child)   # (its name is free again)
+		child.queue_free()
 	var pending := DoelNest.get_pending_count()
-	_view.placed = placed
-	_view.next_kind = DoelNest.get_next_kind() if pending > 0 else ""
-	_count.text = "বাসায় আছে %sটা জিনিস" % KidUI.bn(placed.size())
+	var placed := DoelNest.get_placed().size()
+	var done := placed >= ListenManager.get_stage_count() * ListenManager.get_level_count()
+	var wide := (TRAY.size.x - 24.0 * 2.0 - 16.0 * float(SLOTS - 1)) / float(SLOTS)
+	for i in SLOTS:
+		var here := Rect2(24.0 + (wide + 16.0) * float(i), 8, wide, 134)
+		if pending == 0 and done:   # (nothing waits any more: what came last)
+			var last := Kit.patch("card", here.size + Vector2(24, 24), here.position - Vector2(12, 8))
+			_slots.add_child(last)
+			_slots.add_child(_picture(DoelNest.KINDS[(placed - SLOTS + i) % DoelNest.KINDS.size()], here.position + Vector2((wide - 150.0) * 0.5, -10)))
+			continue
+		if i >= pending:
+			var shut := Control.new()
+			shut.name = "Locked_%d" % i
+			shut.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			shut.position = here.position
+			shut.add_child(Kit.patch("well", here.size + Vector2(12, 8), Vector2(-6, -4)))
+			shut.add_child(Kit.pic("i_lock", Vector2(84, 84), Vector2((wide - 84.0) * 0.5, 22)))
+			shut.modulate = Color(1, 1, 1, 0.75)
+			_slots.add_child(shut)
+			continue
+		var kind := DoelNest.KINDS[(placed + i) % DoelNest.KINDS.size()]
+		var card: Button = Kit.PressButton.new()
+		card.name = "Thing_%d" % i
+		card.size = here.size
+		card.pivot_offset = here.size * 0.5
+		card.position = here.position
+		var face := card.get("face") as Control
+		card.add_child(face)
+		face.add_child(Kit.patch("card_on" if i == 0 else "card", here.size + Vector2(24, 24), Vector2(-12, -8)))
+		face.add_child(_picture(kind, Vector2((wide - 150.0) * 0.5, -10)))
+		card.pressed.connect(_on_tray)
+		_slots.add_child(card)
+		if i == 0:
+			KidUI.breathe(card, 0.04, 1.3)
 	if pending > 0:
-		var text := "নতুন: %s! বাসার যেখানে খুশি ছুঁয়ে বসাও" % DoelNest.item_name(DoelNest.get_next_kind())
-		if pending > 1:
-			text += "\n(আরও %sটা অপেক্ষা করছে)" % KidUI.bn(pending - 1)
-		_info.text = text
-	elif DoelNest.get_earned_count() >= ListenManager.get_stage_count() * ListenManager.get_level_count():
-		_info.text = "বাসা পুরো তৈরি! দোয়েল খুব খুশি। দোয়েলকে ছুঁয়ে গান শোনো"
+		var more := " (আরো %sটা আছে)" % KidUI.bn(pending - 1) if pending > 1 else ""
+		say("নতুন %s! বাসার যেখানে খুশি ছুঁয়ে বসাও%s" % [DoelNest.item_name(DoelNest.get_next_kind()), more])
+	elif done:
+		say("বাসা পুরো তৈরি! দোয়েল খুব খুশি")
+	elif placed == 0:
+		say("লেভেল শেষ করলে বাসার জন্য খড়, পাতা, পালক আসবে")
 	else:
-		_info.text = "নতুন লেভেল শেষ করলে দোয়েল বাসার জন্য আরেকটা জিনিস পাবে।\nদোয়েলকে ছুঁয়ে গান শোনো"
+		say("বাসায় %sটা জিনিস · নতুন লেভেল শেষ করলে আরো আসবে" % KidUI.bn(placed))
 
 
-func _on_view_tapped(pos: Vector2) -> void:
-	if pos.distance_to(NestView.DOEL_POS) < 80.0:
+func _picture(kind: String, at: Vector2) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.name = "Picture"
+	picture.texture = DoelNest.icon(kind)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.position = at
+	picture.size = Vector2(150, 150)
+	return picture
+
+
+func say(text: String) -> void:
+	_hint.text = text
+	var wide := Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+	_hint.add_theme_font_size_override("font_size", int(minf(32.0, 32.0 * 850.0 / maxf(wide, 1.0))))
+
+
+## On Low the tree is a still picture; it moves only while something happens in it.
+func _wake(seconds: float) -> void:
+	_sleep = maxf(_sleep, seconds)
+	_stage.call("freeze", false)
+
+
+func _process(delta: float) -> void:
+	if _low and _sleep > 0.0:
+		_sleep -= delta
+		if _sleep <= 0.0:
+			_stage.call("freeze", true)
+
+
+# =============================================================================
+# Putting things in
+# =============================================================================
+
+func _on_field(event: InputEvent) -> void:
+	if not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var at: Vector2 = event.position + Vector2(-800, 120)
+	var bird := _on_board(_perch + Vector3(0.0, 0.42, 0.0))
+	if at.distance_to(bird) < 120.0:
 		_sing()
 		return
-	var rel := pos - NestView.NEST_CENTER
-	var inside := pow(rel.x / 300.0, 2.0) + pow(rel.y / 170.0, 2.0) <= 1.0
-	if not inside or DoelNest.get_pending_count() <= 0:
+	var middle := _on_board(NEST + Vector3(0.0, 0.45, 0.0))
+	var one := (_on_board(NEST + Vector3(1.0, 0.45, 0.0)).x - middle.x) / SAVED
+	var rel := (at - middle) / one
+	if pow(rel.x / 300.0, 2.0) + pow(rel.y / 190.0, 2.0) <= 1.0:
+		_put(rel)
+
+
+func _on_tray() -> void:
+	_put(Vector2(randf_range(-150.0, 150.0), randf_range(-46.0, 14.0)))
+
+
+## The next waiting thing flies from the tray to `at` (a place of the nest, as it is saved).
+func _put(at: Vector2) -> void:
+	if _flying or DoelNest.get_pending_count() <= 0:
 		return
-	# Keep things on the rim and in the bowl, so they never float in the air.
-	var spot := Vector2(clampf(rel.x, -210.0, 210.0), clampf(rel.y, -60.0, 24.0))
-	var rot := randf_range(-0.7, 0.7)
-	if DoelNest.place_next(spot, rot):
-		AudioManager.play_ui_sound(AudioManager.ui_click)
-		_view.drop_index = DoelNest.get_placed().size() - 1
-		_view.drop_t = _view.t
-		_view.hop_t = _view.t + 0.3
-		_refresh()
-		_sing.call_deferred()
+	# Kept on the rim and in the bowl, so nothing ever floats in the air.
+	var place := Vector2(clampf(at.x, -REACH.x, REACH.x), clampf(at.y, -REACH.y, 24.0))
+	var kind := DoelNest.get_next_kind()
+	var turn := randf_range(-0.7, 0.7)
+	if not DoelNest.place_next(place, turn):
+		return
+	_flying = true
+	_wake(3.4)
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	_refresh()
+	var index := _things.size()
+	var node := _thing(kind, place, turn, index)
+	_things.append(node)
+	var to := node.position
+	var from := NEST + Vector3(-1.5, -1.5, 2.6)
+	var way := create_tween()
+	way.tween_method(func(f: float) -> void:
+		node.position = from.lerp(to, f) + Vector3(0.0, sin(f * PI) * 1.5, 0.0)
+		node.scale = Vector3.ONE * lerpf(0.80, 0.60, f), 0.0, 1.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	way.tween_callback(func() -> void:
+		_flying = false
+		AudioManager.play_coin_sound()
+		_sparkle(to, 10)
+		_grow_nest(true)
+		_sing())
 
 
+func _sparkle(at: Vector3, count: int) -> void:
+	var stars := StarBurst.new()
+	_root.add_child(stars)
+	stars.burst(_on_board(at), count)
+
+
+## Doel hops, spreads her wings and sings.
 func _sing() -> void:
-	_view.sing_until = _view.t + 2.4
+	_wake(3.0)
 	AudioManager.play_sfx(AudioManager.sfx_level_complete)
+	_stage.call("play_anim", _doel, ["WingCelebrate", "HappyJump"] as Array[String])
+	if _hop:
+		_hop.kill()
+	_doel.position = _perch
+	_hop = create_tween()
+	_hop.tween_property(_doel, "position:y", _perch.y + 0.30, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_hop.tween_property(_doel, "position:y", _perch.y, 0.22).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	_hop.tween_interval(1.0)
+	_hop.tween_callback(func() -> void: _stage.call("play_anim", _doel, ["Talk"] as Array[String]))
+	_hop.tween_interval(1.2)
+	_hop.tween_callback(func() -> void: _stage.call("play_anim", _doel, ["Idle"] as Array[String]))
 
 
 func _close() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	closed.emit()
-	queue_free()
+	KidUI.close_screen(self, queue_free)
 
 
 func _unhandled_input(event: InputEvent) -> void:
