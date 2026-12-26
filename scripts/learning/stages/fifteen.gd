@@ -24,11 +24,13 @@ func _build() -> void:
 
 
 func _play() -> void:
-	_doel.call("set_home", Vector2(160, 760))
-	_doel.set("bubble_offset", Vector2(-80, -400))
+	_doel.call("set_home", Vector2(190, 760))
+	_doel.call("set_bubble_width", 350.0)
+	_doel.set("bubble_offset", Vector2(-170, -390))
 	_look(_canal_stage, [Vector3(-12.2, 3.4, 1.0), Vector3(-1.4, 1.4, -1.6), 42.0], [Vector3(-10.4, 3.0, 2.4), Vector3(-1.4, 1.6, -1.6), 42.0], 20.0)
 	var page := Control.new()
 	page.size = KidUI.BASE_SIZE
+	page.position.x = 150.0   # (at the left Doel speaks)
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(page)
 	_root.move_child(page, _doel.get_index())
