@@ -67,6 +67,8 @@ func _process(delta: float) -> void:
 	if not _shots.is_empty() and t >= _shots[0]:
 		var at: float = _shots.pop_front()
 		_picture("%s_%03d" % [want, int(at * 10)])
+		if _shots.is_empty() and OS.has_environment("S1_QUICK"):   # only the pictures are wanted
+			get_tree().create_timer(0.4).timeout.connect(get_tree().quit)
 	if t > 170.0 and not _done:
 		print("STUCK %s" % want)
 		get_tree().quit(1)

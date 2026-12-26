@@ -3,6 +3,7 @@ extends Node
 ##   godot --path . res://tests/stage1_play.tscn -- --stage1
 ## S1_BOT=1: a bot plays them all (S1_FROM=s1_l02 begins there, S1_ONLY=1 stops after that one), without the runs
 ## (S1_HOME=1: from the home screen, with the real runs and "চলো" between the levels), and prints what was won.
+## S1_OPEN=1 (without the bot): every level is open from the start.
 ## S1_OUT=<folder>: a picture every S1_EVERY seconds.
 
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
@@ -18,6 +19,9 @@ func _ready() -> void:
 	if not HeroProfile.is_created():
 		HeroProfile.save_profile("bd_salwar", 0, "")
 	if not OS.has_environment("S1_BOT"):
+		if OS.has_environment("S1_OPEN") and not Journey.is_unlocked("s1_l17"):
+			for level: Dictionary in Curriculum.STAGE1.slice(0, -1):
+				Journey.complete(Curriculum.mission(str(level["id"])), 3)
 		get_tree().change_scene_to_file.call_deferred(ProjectSettings.get_setting("application/run/main_scene"))
 		return
 	Tutorial.mark("home")

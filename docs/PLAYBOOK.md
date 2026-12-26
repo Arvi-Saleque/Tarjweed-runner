@@ -205,6 +205,26 @@ of boxes in game code. A new animal starts from `tools/blender/animals`.
 - A small child leaves half-way: keep the step (`Journey.keep_place`).
 - A tap before the sound has ended is a guess and earns nothing; bots must wait.
 
+**Learned with levels 1.5 to 1.17 (2026-12-27):**
+
+- Most new games are `medals.gd` (letters in golden frames) with a new place,
+  a new carrier and a new thing that happens when it is right: 40 to 80 lines.
+- One place, many times of day. The canal is seen by day, at sunset, by night
+  and at dawn, so five levels have one land and a story that moves on.
+- Every level writes in something else (sand, water, clay, light, paint, ink,
+  mango juice, cloud, mist, sugar) with the same strokes. The bed is one
+  picture; a shader digs the finger's way into it.
+- What the child makes must stay: the bridge of 1.8 is crossed in 1.9 and by the
+  cart in 1.17, the signs of 1.15 stand in 1.17, the ant of 1.1 comes home.
+- `bare` (a static of `place_stage.gd`) keeps grass out of where a game stands.
+  Clear it again after `build`.
+- Put a camera look into a picture before going on: heads, palm leaves and
+  oxen stand in front of it more often than one thinks.
+- Animals may be `ready_up` more than once (scene on top of a place).
+- The 29th letter: `ListenManager.HAMZA`. `get_all_letters()` still gives 28,
+  for the album and the garden.
+- Revision asks what this level has not asked yet, weakest first (`weak_first`).
+
 ## 9. Finished means
 
 - [ ] A child who can't read knows what to do from voice and picture alone.
