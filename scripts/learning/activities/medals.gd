@@ -217,7 +217,7 @@ func _hear(i: int) -> void:
 	_doel.call("hush")
 	var node: Node3D = one["node"]
 	var rest: Transform3D = one["rest"]
-	var near := rest.translated((stage.camera.position - rest.origin).normalized() * 1.1)
+	var near := rest.translated((stage.camera.position - rest.origin).normalized() * 1.1 - stage.camera.global_basis.y * 0.42)   # (down: clear of the task)
 	near.basis = near.basis.scaled(Vector3.ONE * 1.14)
 	var up := create_tween()
 	up.tween_property(node, "transform", near, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

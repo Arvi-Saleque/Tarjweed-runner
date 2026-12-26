@@ -79,3 +79,8 @@ func _seat_doel(stage: Control, _at: Vector2 = Vector2.ZERO, _size: float = 0.0)
 	_doel.call("set_home", Vector2(1330, 600))
 	_doel.set("bubble_offset", Vector2(-80, -255))
 	return _doel3d
+
+
+func _build_header() -> void:
+	super._build_header()
+	(func() -> void: _done_label.position.y = 424.0).call_deferred()   # (Doel sits higher here)

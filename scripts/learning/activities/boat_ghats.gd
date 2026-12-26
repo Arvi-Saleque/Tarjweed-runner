@@ -11,7 +11,7 @@ const Letters3D = preload("res://scripts/learning/stages/letters3d.gd")
 const HOME := Vector3(0.0, 0.0, 1.2)
 const GHAT_Z := -5.7
 const SIDE := 3.35
-const VIEW := [Vector3(0.0, 2.55, 6.3), Vector3(0.0, 1.35, -3.4), 42.0]
+const VIEW := [Vector3(0.0, 2.75, 6.5), Vector3(0.0, 1.95, -3.4), 45.0]
 
 var only: Array = []
 var dusk: float = 0.2

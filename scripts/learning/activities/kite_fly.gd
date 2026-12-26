@@ -74,7 +74,7 @@ func _medal_size() -> float:
 
 func _spot(i: int, _n: int) -> Transform3D:
 	var side := 1.0 if i == 0 else -1.0
-	return Transform3D(Basis.from_euler(Vector3(0.12, 0.0, 0.0)), Vector3(0.4 + side * (3.4 + 0.5 * sin(_round * 2.0)), 4.3 + 1.0 * sin(_round * 1.7 + i * 2.4), DEEP - 0.25))
+	return Transform3D(Basis.from_euler(Vector3(0.12, 0.0, 0.0)), Vector3(0.4 + side * (3.4 + 0.5 * sin(_round * 2.0)), 3.75 + 0.8 * sin(_round * 1.7 + i * 2.4), DEEP - 0.25))
 
 
 func _carry(node: Node3D, _i: int, _id: String) -> Node3D:

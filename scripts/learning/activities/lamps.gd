@@ -4,7 +4,7 @@ extends "res://scripts/learning/activities/medals.gd"
 ## the far one (letters from before). Then their light lies on the water.
 
 const Canal = preload("res://scripts/learning/activities/canal_stage.gd")
-const VIEW := [Vector3(-0.2, 3.0, 11.4), Vector3(0.1, 1.45, -1.0), 41.0]
+const VIEW := [Vector3(-0.2, 2.85, 11.4), Vector3(0.1, 1.15, -1.0), 42.0]
 const NEAR := Vector3(-3.7, 0.2, 3.1)
 const FAR := Vector3(3.4, 0.2, -6.9)
 

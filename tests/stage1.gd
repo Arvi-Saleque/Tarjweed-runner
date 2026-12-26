@@ -47,6 +47,10 @@ func _ready() -> void:
 		game.set("mission_mode", true)
 		game.set("activity_id", want)
 		game.set("finale", OS.has_environment("S1_FINALE"))
+		var steps: Array[String] = []   # (the row of steps moves the task down, as in the whole level)
+		steps.assign(["story", "signs", "trace", "check", "celebrate"])
+		game.set("frame_steps", steps)
+		game.set("frame_step", "signs")
 		if OS.has_environment("S1_WHERE"):
 			game.set("where", OS.get_environment("S1_WHERE"))
 		game.set("frame_title", "রহস্যময় চিনির দানা")

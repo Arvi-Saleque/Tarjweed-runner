@@ -138,7 +138,7 @@ func _good(i: int) -> void:
 	stage.call("act", _doel3d, "WingCelebrate", 1.0)
 	var on := create_tween()
 	on.tween_interval(0.6)
-	on.tween_property(node, "position", TOP + Vector3(0.0, 0.45, 0.0), 0.5).set_trans(Tween.TRANS_SINE)
+	on.tween_property(node, "position", TOP + Vector3(0.0, 0.45, 0.45), 0.5).set_trans(Tween.TRANS_SINE)
 	on.parallel().tween_property(node, "scale", Vector3.ONE * 0.8, 0.5)
 	on.tween_interval(0.9)
 	on.tween_callback(_round_done)

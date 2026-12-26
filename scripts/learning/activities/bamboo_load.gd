@@ -8,7 +8,7 @@ const Canal = preload("res://scripts/learning/activities/canal_stage.gd")
 const RowBoat = preload("res://scripts/learning/stage/row_boat.gd")
 const Letters3D = preload("res://scripts/learning/stages/letters3d.gd")
 const HandArt = preload("res://scripts/ui/hand_art.gd")
-const VIEW := [Vector3(0.0, 5.3, 4.0), Vector3(0.0, 0.95, -2.7), 43.0]
+const VIEW := [Vector3(0.0, 5.95, 4.2), Vector3(0.0, 1.68, -2.7), 47.0]
 const DECK_Z := -3.9
 const GAP := 2.15
 
