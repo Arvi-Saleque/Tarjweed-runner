@@ -234,7 +234,22 @@ not installed. To read one: `skills/disciplines/<name>/SKILL.md` or
 
 Godot questions: look in the 4.6 docs first (context7, `/websites/godotengine_en`).
 
-## 13. Sources
+## 13. Godot or Unity (looked at 2026-12-27, the owner decides)
+
+Advice: stay with Godot.
+- A Godot project cannot run in Unity and no tool turns a whole one over. Code
+  (66,000 lines of GDScript in 254 files, 17,000 lines of tests), 70 scenes,
+  shaders and pages would be written again. Models (679), sounds (760),
+  pictures and Blender scripts would come along.
+- Unity gives more on strong phones (depth of field, decals, more ready-made
+  tools). On 2 GB phones both must do without those, so the look comes from
+  models, colour and light painted in beforehand.
+- The present look is good but not the most Godot can give. Best gains, in
+  order: light and soft shade baked for outdoor places, as the maktab has;
+  softer trees and leaves; livelier grass; a softer far edge of the land; finer
+  faces of the villagers. Do them in each new place, not all at once.
+
+## 14. Sources
 
 - [S] https://joanganzcooneycenter.org/wp-content/uploads/2020/02/SesameWorkshop-2012.pdf
 - [N1] https://www.nngroup.com/articles/children-ux-physical-development/
