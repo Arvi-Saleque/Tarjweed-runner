@@ -77,5 +77,5 @@ func _seat_doel(stage: Control, _at: Vector2 = Vector2.ZERO, _size: float = 0.0)
 	_doel3d = null
 	_doel.set("show_bird", true)
 	_doel.call("set_home", Vector2(1330, 600))
-	_doel.set("bubble_offset", Vector2(-80, -340))
+	_doel.set("bubble_offset", Vector2(-80, -255))
 	return _doel3d

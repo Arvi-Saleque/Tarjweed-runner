@@ -164,7 +164,7 @@ const COL_SAND := Color(0.42, 0.27, 0.13, 0.30)
 func _seat_doel(stage: Control, _at: Vector2 = Vector2.ZERO, _size: float = 0.0) -> Node3D:
 	_doel3d = stage.call("add_doel", Vector3(3.6, 0.12, 6.2), 2.7, 2.75)
 	_doel.call("set_home", Vector2(1330, 560))
-	_doel.set("bubble_offset", Vector2(-60, -300))
+	_doel.set("bubble_offset", Vector2(-60, -215))
 	return _doel3d
 
 

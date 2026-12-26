@@ -46,8 +46,8 @@ func _build() -> void:
 	_place = Garden.build(_my, false, true)
 	Garden.bare = Rect2()
 	_make_cart(Vector3(0.0, 0.0, 14.4), 0.80)
-	_hero = _place.call("add_hero", Vector3(4.1 if part == "choose" else 2.75, 0.0, 12.9), 0.5, 1.15)
-	_my.call("add_doel", Vector3(3.2 if part == "choose" else 2.0, 0.0, 13.7), 1.8, 0.6)
+	_hero = _place.call("add_hero", Vector3(4.1 if part == "choose" else 3.7, 0.0, 13.0), 0.5, 1.15)
+	_my.call("add_doel", Vector3(3.2 if part == "choose" else 2.75, 0.0, 13.9), 1.8, 0.6)
 	if part != "lost":
 		for i in 3:
 			_place.call("put", "sign_pole", SIGNS[i][1], 1.15, SIGNS[i][2], _place)
@@ -158,7 +158,7 @@ func _go_button() -> void:
 
 
 func _part_wait(told: String, said: String) -> void:
-	_look(_my, [Vector3(4.6, 3.0, 19.6), Vector3(0.0, 1.2, 11.0), 42.0], [Vector3(3.4, 2.2, 17.6), Vector3(-0.2, 1.2, 12.6), 42.0], 3.4)
+	_look(_my, [Vector3(4.6, 3.0, 19.6), Vector3(0.0, 1.2, 11.0), 42.0], [Vector3(2.4, 2.4, 18.8), Vector3(0.7, 1.2, 12.0), 42.0], 3.4)
 	await _wait(1.8)
 	await _tell("মিস্ত্রি", told, 5.6)
 	_hush_teller()

@@ -31,5 +31,5 @@ func _place_stage_of_pond() -> Control:
 func _seat_doel(stage: Control, _at: Vector2 = Vector2.ZERO, _size: float = 0.0) -> Node3D:
 	_doel3d = stage.call("add_doel", Vector3(3.5, 0.0, 12.8), 2.5, 2.75)
 	_doel.call("set_home", Vector2(1330, 560))
-	_doel.set("bubble_offset", Vector2(-60, -300))
+	_doel.set("bubble_offset", Vector2(-60, -215))
 	return _doel3d
