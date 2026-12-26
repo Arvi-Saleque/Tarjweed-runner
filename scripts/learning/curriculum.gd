@@ -159,7 +159,7 @@ const MISSIONS: Array[Dictionary] = [
 ## "celebrate". set: what a step is told besides the letters. They take the place of World 1's missions
 ## when stage1_on() (a preview until all 17 are made); the ids are new, so nothing saved is touched.
 const STAGE1: Array[Dictionary] = [
-	{"id": "s1_l01", "chapter": 1, "title": "রহস্যময় চিনির দানা", "kind": "bridge",
+	{"id": "s1_l01", "chapter": 1, "title": "রহস্যময় চিনির দানা", "kind": "treasure",
 		"new": ["01_alif", "02_ba"], "review": [], "steps": ["opening", "signs", "sand_trace", "run", "check", "celebrate"],
 		"ride": "runner", "check": 4, "scene": "field", "set": {"signs": {"feather": true}}},
 	{"id": "s1_l02", "chapter": 1, "title": "নুকতার রহস্য", "kind": "delivery",
@@ -222,7 +222,7 @@ const STAGE1: Array[Dictionary] = [
 		"steps": ["sweet_open", "sweet_letters", "shop", "sack_close", "sugar_trace", "memory", "check", "sweet_end", "celebrate"],
 		"ride": "runner", "check": 7, "scene": "fair", "set": {"sweet_letters": {"only": ["24_mim", "25_nun", "26_waw"]}, "shop": {"rounds_total": 4},
 			"sugar_trace": {"only": ["24_mim", "25_nun", "26_waw"]}, "sweet_end": {"done": true}}},
-	{"id": "s1_l15", "chapter": 1, "title": "তিন পথের নিশান", "kind": "bridge",
+	{"id": "s1_l15", "chapter": 1, "title": "তিন পথের নিশান", "kind": "festival",
 		"new": ["27_ha", "29_hamza", "28_ya"], "review": ["24_mim", "25_nun", "26_waw", "22_kaf"],
 		"steps": ["cart_lost", "flag_letters", "wood_trace", "way_flags", "run", "check", "cart_wait", "celebrate"],
 		"ride": "runner", "check": 7, "scene": "field", "set": {"cart_lost": {"part": "lost"}, "flag_letters": {"only": ["27_ha", "29_hamza", "28_ya"]},

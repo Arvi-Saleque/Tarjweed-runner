@@ -4,6 +4,7 @@ extends Control
 ## What a level is made of, the order in which levels open, the place kept inside a level, prizes once
 ## only, where the dots of every letter go, and help: none after one miss, Doel points after two.
 
+const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
@@ -107,6 +108,10 @@ func _prizes_once() -> void:
 	check(Journey.place("s1_l01").is_empty(), "a finished level is played again from its beginning")
 	var won := Journey.complete(level, 3)
 	check(not won.is_empty() and Journey.is_unlocked("s1_l02"), "three stars: prizes, and the next opens")
+	var steps: Array = VillageStory.story_of("letters")
+	var things := steps.map(func(step: Array) -> String: return str(step[0]))
+	check(steps.size() == Curriculum.STAGE1.size() and VillageStory.STORY.all(func(step: Array) -> bool: return things.has(str(step[0]))), "every level brings one thing to the village, none twice")
+	check(things.find("m_bridge") == 7 and int(steps[7][1]) == 8, "the bridge stands when level 1.8 has built it")
 	check(Journey.complete(level, 3).is_empty(), "played once more: no prize twice")
 	Journey.complete(level, 1)
 	check(Journey.stars("s1_l01") == 3, "a weaker day takes no star away")
