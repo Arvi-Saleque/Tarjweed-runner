@@ -18,8 +18,8 @@ static func look(color: Color = GREEN) -> StandardMaterial3D:
 	if not _cache.has(key):
 		var material := StandardMaterial3D.new()
 		material.albedo_color = color
-		material.roughness = 0.38
-		material.metallic_specular = 0.4
+		material.roughness = 0.8
+		material.metallic_specular = 0.0   # (a gleam made one letter paler than its twin)
 		_cache[key] = material
 	return _cache[key]
 

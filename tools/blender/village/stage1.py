@@ -195,7 +195,7 @@ def bamboo_stack():
 
 
 def lotus_leaf():
-    """A large round leaf on the water, 2.3 m wide, its rim curled up a little, with dew."""
+    """A large round leaf on the water, 2.3 m wide, its rim curled up a little."""
     m = Model("lotus_leaf"); n = 72; R = [0, .15, .35, .55, .75, .90, 1.0]
     def at(j, k):
         a = .07 + (math.tau - .14) * k / n; r = R[j]; w = 1.15 * r * (1 + .028 * math.sin(5 * a + .6) * r); up = .02 + .085 * r ** 7 + (.022 * math.sin(6 * a) + .010 * math.sin(13 * a + 1)) * r ** 5 - .012 * r
@@ -208,8 +208,6 @@ def lotus_leaf():
             m.face(q, [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", c, True)
     for k in range(n):   # the pale underside of the curled rim
         q = [at(5, k + 1), at(6, k + 1), at(6, k), at(5, k)]; m.face([(x, y, z - .006) for x, y, z in q], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [(.62, .74, .40)] * 4, True)
-    for a, r, s in ((.5, .86, .055), (1.1, .80, .04), (2.1, .88, .06), (2.6, .76, .035), (3.6, .84, .05), (4.3, .90, .04), (5.0, .82, .06), (5.6, .88, .045)):
-        m.lathe((1.15 * r * math.cos(a), 1.15 * r * math.sin(a), .045), [(s, 0), (s * .92, s * .35), (s * .55, s * .66), (0, s * .76)], 10, "white", (.86, .97, 1.0))
     m.bake(ground=False); m.baked = True; return m
 
 

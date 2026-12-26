@@ -15,7 +15,7 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 
 const SEVEN: Array[String] = ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha"]
 ## How many dots, above (a) or below / inside (b): from the Qaida.
-const DOTS := {"02_ba": [1, "b"], "03_ta": [2, "a"], "04_tha": [3, "a"], "05_jim": [1, "b"], "06_hha": [0, ""], "07_kha": [1, "a"]}
+const DOTS := {"08_dal": [0, ""], "09_dhal": [1, "a"], "02_ba": [1, "b"], "03_ta": [2, "a"], "04_tha": [3, "a"], "05_jim": [1, "b"], "06_hha": [0, ""], "07_kha": [1, "a"]}
 
 var _passed := 0
 var _failed := 0
@@ -30,7 +30,7 @@ func _ready() -> void:
 	await _places_kept()
 	_prizes_once()
 	await _dots()
-	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board"]:
+	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs"]:
 		await _misses(id)
 	print("stage1_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(mini(_failed, 1))
@@ -47,7 +47,7 @@ func _wait(seconds: float) -> void:
 
 
 func _levels() -> void:
-	check(Curriculum.stage1_on() and Curriculum.missions_of("letters").size() == 4, "the four levels stand in World 1's place")
+	check(Curriculum.stage1_on() and Curriculum.missions_of("letters").size() == Curriculum.STAGE1.size(), "the levels stand in World 1's place")
 	var met: Array[String] = []
 	var known_steps := MissionScreen.ACTIVITIES.keys() + MissionScreen.SCENES.keys() + ["run", "check", "celebrate"]
 	for entry: Dictionary in Curriculum.STAGE1:
@@ -58,8 +58,9 @@ func _levels() -> void:
 		for l: String in entry["new"]:
 			check(not met.has(l), "%s: %s is new" % [id, l])
 			met.append(l)
-	check(met == SEVEN, "the seven letters, in the Qaida's order")
-	for id in SEVEN:
+	var book: Array = ListenManager.get_all_letters().map(func(l: Dictionary) -> String: return str(l["id"]))
+	check(met == book.slice(0, met.size()), "%d letters, in the Qaida's order" % met.size())
+	for id in met:
 		check(ListenManager.has_letter_audio(id), "%s has a voice" % id)
 
 
@@ -116,6 +117,8 @@ func _game(id: String, letters: Array[String]) -> Control:
 	game.set("pool_override", letters)
 	game.set("mission_mode", true)
 	game.set("activity_id", id)
+	if id == "lost_signs":
+		game.set("extra", ["05_jim", "07_kha"])
 	Tutorial.mark("game_" + id)
 	add_child(game)
 	await _wait(0.4)
@@ -124,8 +127,8 @@ func _game(id: String, letters: Array[String]) -> Control:
 
 func _dots() -> void:
 	var letters := SEVEN.slice(1)
-	var board := await _game("dot_board", letters)
-	for id: String in letters:   # (alif has no family of dots)
+	var board := await _game("dot_board", letters)   # (its _pool only says what is asked)
+	for id: String in DOTS:   # (alif has no family of dots)
 		var want: Array = DOTS[id]
 		board.set("_current", {"correct": id})
 		var right: Array[String] = []
@@ -147,11 +150,13 @@ func _misses(id: String) -> void:
 	var letters: Array[String] = ["05_jim", "06_hha", "07_kha"]
 	if id == "signs":
 		letters = ["02_ba", "03_ta", "04_tha"]
+	elif id in ["water_leaves", "lost_signs"]:
+		letters = ["08_dal", "09_dhal"]
 	var game := await _game(id, letters)
 	var waited := 0.0
 	while waited < 60.0 and (bool(game.get("_round_locked")) or (game.get("_current") as Dictionary).is_empty() or bool(game.call("_waiting_for_sound"))
-			or (id == "signs" and game.get("_part") == "meet") or (id == "three_fish" and bool(game.get("_meeting")))):
-		if id in ["signs", "three_fish", "ant_food"]:
+			or (id == "signs" and game.get("_part") == "meet") or (id == "water_leaves" and game.get("_part") != "pick") or (id == "three_fish" and bool(game.get("_meeting")))):
+		if id in ["signs", "three_fish", "ant_food", "water_leaves"]:
 			_bot.play(id, game)
 		await _wait(0.3)
 		waited += 0.3

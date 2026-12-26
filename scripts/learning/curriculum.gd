@@ -172,6 +172,12 @@ const STAGE1: Array[Dictionary] = [
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha"],
 		"steps": ["story_book", "ant_path", "ant_food", "memory", "dot_board", "check", "ending", "celebrate"],
 		"ride": "runner", "check": 7, "scene": "field"},
+	{"id": "s1_l05", "chapter": 1, "title": "খালের ধারে নতুন পথ", "kind": "bridge",
+		"new": ["08_dal", "09_dhal"], "review": ["05_jim", "07_kha"],
+		"steps": ["canal_open", "water_leaves", "dot_board", "water_trace", "lost_signs", "check", "canal_end", "celebrate"],
+		"ride": "boat", "check": 6, "scene": "river", "set": {"water_leaves": {"only": ["08_dal", "09_dhal"]},
+			"dot_board": {"where": "canal", "only": ["08_dal", "09_dhal"]}, "water_trace": {"only": ["08_dal", "09_dhal"]},
+			"lost_signs": {"only": ["08_dal", "09_dhal"], "extra": ["05_jim", "07_kha"]}}},
 ]
 static var _stage1 := -1
 
@@ -790,6 +796,7 @@ const ACTIVITY_NAMES := {
 	"pair": "দুই ধ্বনির তফাত",
 	"signs": "পথের ফলক", "dot_board": "নুকতা বসাও", "sand_trace": "বালিতে লিখি", "three_fish": "পুকুরের তিন মাছ", "three_ghats": "তিন ঘাট",
 	"ant_path": "পাথরের পথ", "ant_food": "খাবার পৌঁছে দাও",
+	"water_leaves": "ভাসমান হরফ", "water_trace": "পানিতে লিখি", "lost_signs": "হারানো ফলক",
 }
 ## Activities a revision can use (a letter comes back in a game where it
 ## was not found before: recall across activities).
