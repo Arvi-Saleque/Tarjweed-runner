@@ -119,6 +119,7 @@ jobs:
           ~/godot/godot --headless --export-release "Web" build/web/index.html
           test -s build/web/index.pck
           test -s build/web/index.wasm
+          python3 .github/scripts/web_page.py build/web
           ls -la build/web
           du -sh build/web
 

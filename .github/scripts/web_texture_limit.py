@@ -2,8 +2,9 @@
 
 The game's 3D textures are 2048-4096 px, which made the web download about
 300 MB. This sets Godot's import option process/size_limit on every texture
-outside assets/UI, so the CI machine re-imports them smaller before the Web
-export. UI images keep their full size. Nothing here is committed back: it
+outside the UI folders, so the CI machine re-imports them smaller before the
+Web export. UI images keep their full size: many are sheets whose pieces are
+cut out by pixel (Kit.piece), so a smaller sheet breaks every button. Nothing here is committed back: it
 only changes the CI machine's copy, so the PC and Android builds are untouched.
 
 Usage: python3 web_texture_limit.py <project_dir> <max_px>
@@ -12,13 +13,15 @@ import os
 import re
 import sys
 
+UI = ("assets/UI/", "assets/premium/ui/")
+
 
 def main() -> None:
     root, limit = sys.argv[1], int(sys.argv[2])
     changed = 0
     for folder, _dirs, files in os.walk(os.path.join(root, "assets")):
         rel = os.path.relpath(folder, root).replace(os.sep, "/")
-        if rel == "assets/UI" or rel.startswith("assets/UI/"):
+        if (rel + "/").startswith(UI):
             continue
         for name in files:
             if not name.endswith(".import"):

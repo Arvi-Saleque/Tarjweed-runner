@@ -65,6 +65,13 @@
 ৬. জযম আর তাশদীদের পাঠ।
 ৭. Scene 14: শেষ অপ্টিমাইজেশন, লাইসেন্স মেলানো, phone-এ মাপা (`art_source/p3_refs/14_spec.md`)।
 
+## Web version (শিক্ষক আর বাবা-মায়ের পরীক্ষার জন্য)
+
+https://arvi-saleque.github.io/Tarjweed-runner/ , `main`-এ merge হলে নিজে নিজে বসে (`.github/workflows/web-pages.yml`)। মালিক এটা শিক্ষক আর বাবা-মাকে পাঠাতে চান, তাই `main` সবসময় দেখানোর মতো অবস্থায় রাখতে হবে।
+- `.github/scripts/web_texture_limit.py` শুধু 3D ছবি ছোট করে। `assets/premium/ui/` কখনো না: বোতামের ছবি pixel মেপে কাটা, ছোট করলে সব ভেঙে যায় (২৫ ডিসেম্বর পর্যন্ত link-এ এটাই ভাঙা ছিল)।
+- `.github/scripts/web_page.py` পাতার বাংলা নাম, নামার লেখা, "ফোনটা কাত করে ধরুন" আর link-এর ছবি বসায়।
+- Web-এ যারা খেলবেন তারা Play-র ১২ জন tester-এর হিসাবে পড়েন না।
+
 ## যা কখনো করা যাবে না
 
 - বাচ্চাদের গেমে Meta/Facebook SDK বা বিজ্ঞাপন: Google-এর Families নিয়ম আর Play-তে দেওয়া উত্তরের বিরুদ্ধে।
