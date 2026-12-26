@@ -1,0 +1,250 @@
+# Playbook: how we design and build this game
+
+For any Claude session that works on the game, alone or beside another one.
+Written 2026-12-27. Add to it whenever something is learned; correct what
+turns out wrong. The repo is public: nothing private here.
+
+## 1. Read in this order
+
+1. `CLAUDE.md`: the rules.
+2. `docs/HANDOFF.md`: where the work stands today and what is next.
+3. This file: how we work and what we have learned.
+4. `docs/stages/STAGE-01.md`: the plan of the stage being built.
+5. Only when needed: `docs/IDEAS.md` (all ideas, who said what),
+   `docs/learning-world.md` (how the learning code works),
+   `docs/visual-overhaul/` (look, models, speed), `docs/IMPROVEMENTS.md`.
+
+Who does what: the owner is a hafez and decides Arabic, religion and taste.
+Claude is the designer and builder. GPT's plans are ideas to take from, not
+orders. The owner plays each part and says yes before the next one.
+
+## 2. The game in ten lines
+
+- For children of 5 to 7. Aim: after this game a child needs one or two
+  months with a teacher and can start Ampara.
+- Book: Noorani Qaida, Nadiyatul Quran edition. Version 1 goes up to PDF page
+  16 (printed 15), just before tashdid. Every letter, mark and word up to there.
+- 15 stages. A stage has levels, a level has activities, an activity has rounds.
+- Every stage carries two stories: a true one (Quran or sound hadith), told in
+  the maktab, and an invented one in the child's own village, where the child
+  does something that shows the same lesson. They are never mixed.
+- The run and the rides stay: this is a runner.
+- What the child does must change the village where the child can see it.
+- Quality target: a game that can stand beside the best children's apps in the
+  world, on a cheap Android phone.
+
+## 3. What we learned about children and touch
+
+Sources: [S] Sesame Workshop, *Best Practices: Designing Touch Tablet
+Experiences for Preschoolers* (2012, 50+ touch studies, read in full);
+[N1] and [N2] Nielsen Norman Group (children 3 to 12). Mostly younger children
+than ours or a wide age range, so treat them as good defaults, then watch real children.
+
+| Rule | From |
+|---|---|
+| Tap first. Tracing and dragging work too, but accept a lifted finger and go on from there. Never pinch, tilt, double-tap or two hands at once | S, N1 |
+| Everything that can be dragged can also be done by tapping | S, N1 |
+| Big targets, far apart: 2 cm is advised for young children. On a 6.5 inch 20:9 phone a page 900 units high gives about 13 units per mm, so 150 units is only 11 mm. Aim for 200 or more for answers | N1, own sum |
+| Nothing important along the bottom edge: wrists rest there | S |
+| React when the finger goes down, not when it lifts, with a sound at once | S |
+| A child can't read: every instruction is spoken AND shown. Say the action last ("to open the gate, touch the letter") | S |
+| Short lines; the child may skip them on a replay. Story lines are the exception: no buttons until the line ends | S |
+| Silent child: help after 6 to 8 s in a game, 3 to 5 s in a story | S |
+| Wrong 1: "try again". Wrong 2: say the goal again and give a hint. Wrong 3: hint and light up the right one | S |
+| Praise names what was learned ("you found Ba!"), with sound and movement | S |
+| Only what can be touched looks touchable (it moves or glows a little) | S |
+| All that matters fits on one screen. No scrolling down | S, N2 |
+| Always offer the next thing; don't send the child back to a menu | N1 |
+| Doel greets, guides and says goodbye: one friend all the way | S |
+| Fast loading: attention is short | S |
+
+Right to left: the sources say left to right, for English. Our Arabic goes from
+right to left, always; paths and trains with letters too.
+
+## 4. What we learned about teaching letters
+
+| Rule | Strength of the proof |
+|---|---|
+| The learning must BE the play (you mend the bridge by knowing the letter), not a quiz between plays. A 2011 study (Habgood and Ainsworth, 58 children of 7 to 11, maths) found more learning and far more free play; a later repeat did not find the motivation part | Medium. Read from summaries |
+| Noise, movement and side games that have nothing to do with the goal make children drift away. While a letter is asked, the scene is calm | Medium [A] |
+| Tapping is not thinking. Ask something the child has to decide | Medium [A] |
+| A story helps when it carries the learning goal | Medium [A] |
+| Look-alike letters: a well-known expert says to teach one well before its twin comes [R]. The Qaida puts ب ت ث side by side. **Our answer:** keep the book's order, but inside a level bring one letter at a time, first beside a letter that looks different, and only at the end the twins together | Expert opinion, no trial on Arabic letters |
+| Most Arabic letters share a shape and differ only by dots, and children mix them up in spelling too (27 % of errors were about the look of letters, Yassin and others 2020). So dots deserve their own game | Good, but older children |
+| Writing by hand helps letter learning in several studies with 3 to 5 year olds; copying or tracing beat typing (2025, 5-year-olds). Another study saw a gain only from free writing, not from tracing, and only from about 4 and a half. So: trace when new, write alone later | Medium. Read from summaries |
+| Come back to a letter later the same day, then after 1, 3, 7 and 14 days | Already in `mastery.gd` |
+| Of 124 "educational" children's apps most scored low; rewards and effects unrelated to learning were named as a fault | Read from summaries |
+
+Not proven anywhere we looked: the best length of a session, the best number of
+answers, how long a spoken line may be. Decide by watching children.
+
+## 5. Story rules (owner's, not to be broken)
+
+- No picture, shadow, shape, model or voice of any prophet, angel or anything
+  unseen. Not even "a smile" in a picture. Say it in words only.
+- Nobody plays a prophet or companion. No invented words in their mouths.
+- Source: the ayah or sound hadith is written down beside the text. A scholar
+  reads it before it goes out.
+- The village story is openly invented. Animals of the village don't speak;
+  only Doel does. Doel is never the hudhud, and never sits on a Quran or Qaida.
+- Arabic is only the owner's own voice. Doel's Bangla may be an AI voice.
+- No musical instruments. No fake decorative Arabic.
+- Stories are for hearing; only reading is tested.
+
+## 6. The look
+
+Base: `.claude/skills/game-art-director/SKILL.md` and
+`docs/visual-overhaul/art-direction.md`. On top of that:
+
+- **Letters are the stars.** 3D plates: cream face, gold edge, dark green
+  letter, real thickness, soft shadow. The letter itself is never bent, tilted
+  or decorated; dots stay in their true place. All answers get the same light.
+- **One picture, one job.** The brightest colour and the only movement belong
+  to what the child should touch next.
+- **Small worlds (the ant).** What others learned: build a huge world, don't
+  shrink the hero (Grounded, Obsidian); put the camera low; use things everybody
+  knows (a leaf, a spoon, a sugar grain) so the size is felt.
+  Compatibility has no depth of field, so fake it: a soft painted background,
+  light mist, big dark grass blades close to the camera.
+- **Camera:** ease with `1 - exp(-rate * delta)`, rate 5 to 12, never a fixed
+  lerp per frame. It stands still before a question comes. No shake.
+- **Feel:** things get ready, act, and settle (small squash, 0.1 to 0.3 s).
+  Vary a sound's pitch by at most one semitone. Never a flash more than three
+  times a second.
+- **Sound level:** aim for about -18 LUFS on phones, peaks under -1 dB. The
+  village goes quiet while a letter is heard.
+
+## 7. Godot 4.6 on cheap phones
+
+Compatibility renderer. From the 4.6 docs unless marked *ours*.
+
+- Not there: depth of field, decals, volumetric fog, screen reflections, TAA,
+  FXAA, automatic instancing (use MultiMesh). There: MSAA 3D, simple glow,
+  simple SSAO, depth and height fog, baked lightmaps (baked on a PC).
+- See-through things are the most expensive: few, small, not in layers.
+  Use alpha scissor for leaves. `ALPHA` in a shader makes it all see-through.
+- First use stutters: show every effect and material once, in view, while
+  loading. The pre-compile tricks of other renderers don't work here.
+- No shadows on small things; ambient light as a plain colour on Low.
+- *Ours:* draw calls are the cost, not triangles. Measured on Low (desktop):
+  fishing 80, home 151, runs 168 to 222. **A new scene stays under 150 on Low.**
+- *Ours:* join still scenery with `stage.join_still(self)` or `WorldBatch`.
+  Pages hide what is under them with `KidUI.hide_world(self)`.
+- *Ours:* no phone has been measured yet. Never claim phone speed before
+  measuring. A phone also slows down when warm: play for 15 minutes.
+
+GDScript traps that cost us time:
+- A texture loaded inside `_draw` and not kept shows as white.
+- Lambdas copy local variables; use a Dictionary to count.
+- `queue_free`d nodes keep their name until the frame ends.
+- Bangla text that starts with an Arabic letter needs `text_direction = LTR`.
+- Dots and dashes drawn one by one are one draw call each: `draw_multiline`.
+- `await` on something that was freed never comes back; check
+  `is_inside_tree()` after waiting. `animation_finished` never comes from a loop.
+- `look_at()` does nothing when the target is straight above or at the same point.
+- JSON turns every number into a float: `int()` when reading a save.
+
+## 8. How a stage is built
+
+1. **Plan** in `docs/stages/STAGE-NN.md`. The owner says yes.
+2. **Lists first:** every letter, word, spoken line, recording and model. All
+   Arabic to record in one go, never drop by drop.
+3. **Slice:** the first two levels, finished in look and sound. The owner plays
+   it. Fix until it feels right. Measure it.
+4. **The rest** of the levels at the same quality.
+5. **Tests**, pictures, one short film, draft PR. The owner merges.
+
+A level, about 5 to 7 minutes (our own aim, to be checked with children):
+
+| Step | What | Code today |
+|---|---|---|
+| Story | 10 to 20 s in the place itself | new |
+| Meet | one letter at a time: hear, see, trace once | `lesson_page.gd`, `letter_trace.gd` |
+| Work | the job of the story, done by knowing the letters | `activities/` |
+| Ride | 45 to 60 s with letter gates, on the way to the next place | runs, `listen_manager.gd` |
+| Alone | 4 to 5 questions without help | `learning_check.gd` |
+| Change | the map or village shows what the child has done | `village_story.gd`, `map_world.gd` |
+
+These are the steps `mission_screen.gd` already has, so a level is mostly data
+in `curriculum.gd` plus its own place and story. Reuse before you write.
+
+A new place: tables in a `*_stage.gd` or `preset_stage.gd`, then
+`python tools/blender/places/plan.py <name>`. Models are made by Blender 5.1
+scripts under `tools/blender/` (children, animals, village, maktab); never out
+of boxes in game code. A new animal starts from `tools/blender/animals`.
+
+## 9. Finished means
+
+- [ ] A child who can't read knows what to do from voice and picture alone.
+- [ ] The letter is the clearest thing on the screen; dots are easy to see.
+- [ ] Right, wrong 1, 2 and 3, silence, and leaving half-way all work.
+- [ ] Dragging can also be done by tapping; answers are 200 units or more.
+- [ ] Nothing breaks an old save; learned letters stay learned.
+- [ ] Every spoken line has an id in `voice_lines.gd`; no words painted into a
+      picture (so that English can come later).
+- [ ] Draw calls on Low: places under 150, rides no worse than today (168 to 222);
+      no stutter at first use.
+- [ ] Story rules of section 5 kept; source written down.
+- [ ] Outside files are in `CREDITS.md`.
+- [ ] Looked at in pictures and in a film by Claude, then played by the owner.
+- [ ] The six tests of `CLAUDE.md` pass, each with its own `APPDATA` and
+      `LOCALAPPDATA` folder (else they write into the owner's real save).
+- [ ] `HANDOFF.md`, `PROGRESS.md` and this file are up to date.
+
+## 10. Several sessions at once
+
+- One session, one job, one branch, one `git worktree`. Say in `HANDOFF.md`
+  which files you hold: "in work: <job>, <branch>, <files>".
+- Only one session at a time touches `curriculum.gd`, `voice_lines.gd`,
+  `mission_screen.gd`, `CREDITS.md` and the docs that everybody writes.
+- Safe side by side: models in Blender, a new place, a new activity in its own
+  file, tests, recordings.
+- A new worktree lacks the git-ignored `.import` files: copy them, or models
+  are missing and measurements are wrong.
+- Never two Blender exports into the same texture folder at once.
+- Never commit the owner's own changes (list in `HANDOFF.md`). No `git add -A`.
+
+## 11. International
+
+- Google Play's "Teacher Approved" badge: its help page does not support
+  language-learning apps, apps for classrooms or apps to be used with an adult,
+  and Bangla is not among its languages (Arabic and English are). So we may not
+  get the badge; judge ourselves by what it scores: design, appeal, enrichment,
+  fit for the age, no ads. A second language opens more doors.
+- Families policy: honest answers in Play Console, no advertising ids, no
+  location, only SDKs allowed for children. We use none.
+- English comes after stage 1 is good in Bangla. Until then: ids for every
+  line, no words in pictures.
+
+## 12. Skills and guides
+
+| Skill | Where | Use |
+|---|---|---|
+| game-art-director, blender-asset-pipeline, visual-quality-reviewer | `.claude/skills/` | every visual job |
+| stage-builder | `.claude/skills/` | starts from this file |
+| awesome-gamedev-agent-skills (Apache-2.0, 82 skills) | [GitHub](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | not installed |
+| Randroids-Dojo Godot skill (MIT) | [GitHub](https://github.com/Randroids-Dojo/Godot-Claude-Skills) | not installed; needs a changed Godot |
+
+From the awesome-gamedev skills thirteen were read on 2026-12-27 (Godot 3D, GDScript,
+animation, shaders, camera, level design, game feel, UI, audio, visuals,
+assets, saves, performance); what fits us is written above. They are written
+for Godot 4.7 and 4.8 and carry scripts nobody here has checked, so they were
+not installed. To read one: `skills/disciplines/<name>/SKILL.md` or
+`skills/godot/<name>/SKILL.md` in that repo.
+
+Godot questions: look in the 4.6 docs first (context7, `/websites/godotengine_en`).
+
+## 13. Sources
+
+- [S] https://joanganzcooneycenter.org/wp-content/uploads/2020/02/SesameWorkshop-2012.pdf
+- [N1] https://www.nngroup.com/articles/children-ux-physical-development/
+- [N2] https://www.nngroup.com/articles/childrens-websites-usability-issues/
+- [A] https://www.psychologicalscience.org/publications/educational-apps.html
+- [R] https://www.readingrockets.org/blogs/shanahan-on-literacy/why-instructional-sequence-doesnt-always-matter
+- 124 apps: https://pubmed.ncbi.nlm.nih.gov/35282402/ (summaries only)
+- Learning inside the play: https://nottingham-repository.worktribe.com/output/23577510 (summaries only)
+- Writing by hand: https://pmc.ncbi.nlm.nih.gov/articles/PMC4710970 , https://www.uv.es/mperea/HandwritingJECP.pdf , https://can.lab.indiana.edu/publications/pub-files/2018-zemlock-vinci-booher-and-james-read-writ.pdf (summaries only)
+- Arabic spelling errors: https://pmc.ncbi.nlm.nih.gov/articles/PMC7497809 (summary only)
+- Grounded: https://www.gamesradar.com/behind-the-tiny-biomes-and-giant-bugs-of-obsidians-grounded
+- Play: https://support.google.com/googleplay/android-developer/answer/10075896 , https://support.google.com/googleplay/android-developer/answer/9893335
+- Godot 4.6: https://docs.godotengine.org/en/4.6/tutorials/performance/optimizing_3d_performance.html , .../gpu_optimization.html , .../pipeline_compilations.html , https://docs.godotengine.org/en/4.6/tutorials/rendering/renderers.html

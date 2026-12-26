@@ -9,12 +9,17 @@ branch `extreme/full-game` and is not part of this game. Keep it out of
 `main`. Target: smooth on low-end Android phones, AAB under 200 MB.
 
 Start here: `docs/HANDOFF.md` says where the work stands and what comes next.
-Update it at the end of every task.
+Update it at the end of every task. Then `docs/PLAYBOOK.md`: how we design and
+build, all that was learned, and how several sessions work side by side. Write
+new lessons there. The plan of each stage is in `docs/stages/`.
 
-## Current phase: visual overhaul (feature freeze)
+## Current phase: the big rebuild, stage by stage
 
-- No new gameplay features. Keep all gameplay, controls, learning systems,
-  difficulty settings and saved progress exactly as they are.
+- The owner decided on 2026-12-27: the whole game changes, 3D map included,
+  15 stages by the Nadiyatul Quran Noorani Qaida, starting with stage 1. The
+  old "feature freeze" is over for work that is in a stage plan.
+- One step at a time from the stage plan; the owner plays it and says yes
+  before the next step. Learned letters, stars and saves are never lost.
 - Do not make new primitive or code-built models. Code only places,
   colours and animates real models from `assets/premium/`.
 - Plan and asset list: `docs/visual-overhaul/` (asset-manifest.md,
