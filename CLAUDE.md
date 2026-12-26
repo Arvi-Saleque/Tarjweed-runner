@@ -18,8 +18,9 @@ new lessons there. The plan of each stage is in `docs/stages/`.
 - The owner decided on 2026-12-27: the whole game changes, 3D map included,
   15 stages by the Nadiyatul Quran Noorani Qaida, starting with stage 1. The
   old "feature freeze" is over for work that is in a stage plan.
-- One step at a time from the stage plan; the owner plays it and says yes
-  before the next step. Learned letters, stars and saves are never lost.
+- Go on from step to step of the stage plan without waiting (owner, 2026-12-27):
+  show each finished level in a film, start the next one, change what the owner
+  then asks for. Learned letters, stars and saves are never lost.
 - Do not make new primitive or code-built models. Code only places,
   colours and animates real models from `assets/premium/`.
 - Plan and asset list: `docs/visual-overhaul/` (asset-manifest.md,

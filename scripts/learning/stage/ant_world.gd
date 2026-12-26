@@ -128,7 +128,11 @@ func _light(stage: Control) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 
 
-func _paint(code: String, more: Dictionary) -> ShaderMaterial:
+static func sugar_look(sun: Vector3) -> ShaderMaterial:
+	return _paint(SUGAR, {"sun": sun})
+
+
+static func _paint(code: String, more: Dictionary) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = Shader.new()
 	material.shader.code = code
@@ -265,7 +269,7 @@ func _ants(count: int) -> void:
 	# A few grains lie on the path, where the bag of the fair's cart has dropped them.
 	for spot: Array in [[-3.6, 0.55, 0.42, 0.4], [-2.6, 2.6, 0.34, 1.3], [-6.4, 0.2, 0.46, 2.0], [3.9, 1.1, 0.36, 0.9]]:
 		none.append(Transform3D(Basis.from_euler(Vector3(0.2, spot[3], 0.1)).scaled(Vector3.ONE * float(spot[2])), Vector3(spot[0], height(spot[0], spot[1]) + float(spot[2]) * 0.34, spot[1])))
-	_sugar = _many(_grain_of_sugar(), _paint(SUGAR, {"sun": _sun}), none)
+	_sugar = _many(_grain_of_sugar(), sugar_look(_sun), none)
 
 
 ## How high the ground is there: asked of the land's own triangles once.
