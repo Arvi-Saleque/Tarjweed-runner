@@ -186,6 +186,13 @@ func _folk() -> void:
 	add_dragonflies(1 if _low else 3)
 
 
+## For an eye that looks along the water: it bends away behind trees.
+func bend() -> void:
+	for side: float in [-1.0, 1.0]:
+		for k in 4:
+			late(["bamboo", "mango", "coconut", "bamboo"][k], Vector3(side * (23.0 + k), 0.0, 4.0 - 4.2 * k), 1.7, 0.7 * k)
+
+
 ## 0 the afternoon .. 1 the sun is going down.
 func dusk(k: float) -> void:
 	_dusk = clampf(k, 0.0, 1.0)

@@ -189,6 +189,11 @@ const STAGE1: Array[Dictionary] = [
 		"steps": ["night_open", "glow_find", "dot_board", "garden_walk", "light_trace", "lamps", "check", "night_end", "celebrate"],
 		"ride": "runner", "check": 7, "scene": "river", "set": {"glow_find": {"only": ["12_sin", "13_shin"]}, "dot_board": {"where": "canal", "only": ["12_sin", "13_shin"], "night": 1.0},
 			"garden_walk": {"only": ["12_sin", "13_shin"], "by_night": true}, "light_trace": {"only": ["12_sin", "13_shin"]}, "lamps": {"fresh": ["12_sin", "13_shin"]}}},
+	{"id": "s1_l08", "chapter": 1, "title": "স্বপ্নের বাঁশের সাঁকো", "kind": "bridge",
+		"new": ["14_sad", "15_dad"], "review": ["12_sin", "13_shin", "10_ra", "11_zay"],
+		"steps": ["bridge_open", "deck_find", "dot_board", "rope_bind", "bridge_build", "wood_trace", "teacher", "check", "bridge_end", "celebrate"],
+		"ride": "car", "check": 7, "scene": "river", "set": {"deck_find": {"only": ["14_sad", "15_dad"]}, "dot_board": {"where": "canal", "only": ["14_sad", "15_dad"]},
+			"wood_trace": {"only": ["14_sad", "15_dad"]}, "teacher": {"rounds_total": 4}}},
 ]
 static var _stage1 := -1
 
@@ -808,6 +813,7 @@ const ACTIVITY_NAMES := {
 	"signs": "পথের ফলক", "dot_board": "নুকতা বসাও", "sand_trace": "বালিতে লিখি", "three_fish": "পুকুরের তিন মাছ", "three_ghats": "তিন ঘাট",
 	"ant_path": "পাথরের পথ", "ant_food": "খাবার পৌঁছে দাও",
 	"glow_find": "জোনাকির হরফ", "garden_walk": "বাগানের পথ", "light_trace": "আলো দিয়ে লিখি", "lamps": "আলো জ্বালাও",
+	"deck_find": "বাঁশের দুই বন্ধু", "rope_bind": "দড়ি দিয়ে বাঁধি", "bridge_build": "সাঁকো বানাই", "wood_trace": "কাঠে রং করি",
 	"boat_ghats": "সঠিক ঘাট", "boat_row": "নিজে নৌকা চালাই", "bamboo_load": "বাঁশ তুলি নৌকায়", "clay_trace": "কাদামাটিতে লিখি",
 	"water_leaves": "ভাসমান হরফ", "water_trace": "পানিতে লিখি", "lost_signs": "হারানো ফলক",
 }

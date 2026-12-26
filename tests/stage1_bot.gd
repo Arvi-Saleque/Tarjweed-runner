@@ -305,7 +305,7 @@ func medals(game: Control) -> void:
 ## One move in the scene or game `want`, as a child that knows everything would make it.
 func play(want: String, game: Control) -> void:
 	match want:
-		"story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end":
+		"story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end":
 			var go := game.find_child("Go", true, false) as Button
 			if go:
 				_tap_control(go)
@@ -355,7 +355,7 @@ func play(want: String, game: Control) -> void:
 			var k: int = (game.get("_board_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
 			if not bool(game.get("_round_locked")) and k >= 0:
 				_tap_control(game.get("_boards")[k])
-		"sand_trace", "water_trace", "clay_trace", "light_trace":
+		"sand_trace", "water_trace", "clay_trace", "light_trace", "wood_trace":
 			if bool(game.get("_round_locked")) or float(game.get("_showing")) >= 0.0 or not bool(game.get("_mask_ready")):
 				return
 			var from: Vector2 = game.get("_root").position + (game.SLATE_RECT.position) * game.get("_root").scale.x
@@ -387,7 +387,20 @@ func play(want: String, game: Control) -> void:
 				if str(gem["zone"]) == "":
 					_tap_control(gem["button"])
 					return
-		"glow_find", "garden_walk", "lamps":
+		"rope_bind":
+			if bool(game.get("_binding")):
+				game.get("gesture").call("tap_finish")
+			else:
+				medals(game)
+		"teacher":
+			if bool(game.get("_round_locked")) or float(game.get("_clock")) < float(game.get("_open_at")):
+				return
+			var right := str((game.get("_current") as Dictionary).get("correct", ""))
+			if bool(game.get("_fixing")):
+				game.call("_place_card", (game.get("_card_ids") as Array).find(right))
+			else:
+				game.call("_judge", str(game.get("_shown_id")) == right)
+		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build":
 			medals(game)
 		"boat_ghats", "bamboo_load", "boat_row":
 			if want == "boat_row" and not bool(game.get("_waiting")):

@@ -68,8 +68,7 @@ func _build_scene() -> void:
 		var pad := stage.call("add_nature", "lily" if k % 2 == 0 else "lily_pad", Vector3(x, Canal.WATER_Y + 0.02, MIDDLE + [0.9, -1.0, 0.3, -0.6, 1.2][k % 5]), 1.0, 1.3 * k, place) as Node3D
 		pad.set_meta("own", pad.position)
 		_leaves.append(pad)
-	for k in 4:   # the canal bends away behind trees
-		place.call("late", ["bamboo", "mango", "coconut", "bamboo"][k], Vector3(23.0 + k, 0.0, 4.0 - 4.2 * k), 1.7, 0.7 * k)
+	place.call("bend")
 	_boat = RowBoat.build(stage, place, Vector3(FROM, 0.0, MIDDLE), -PI * 0.5, 1.12)
 	_water = Control.new()
 	_water.size = BASE_SIZE
