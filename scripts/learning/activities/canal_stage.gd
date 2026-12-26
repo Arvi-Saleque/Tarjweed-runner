@@ -217,42 +217,7 @@ func night(k: float) -> void:
 			(glow.material_override as ShaderMaterial).set_shader_parameter("strong", float(glow.get_meta("strong")) * k)
 
 
-const GLOW_SHADER := """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_disabled, fog_disabled;
-uniform vec4 color : source_color = vec4(1.0);
-uniform float strong = 1.0;
-uniform float disc = 0.0;
-void fragment() {
-	vec2 p = UV * 2.0 - 1.0;
-	float r = length(p);
-	float halo = pow(clamp(1.0 - r, 0.0, 1.0), 2.0);
-	float bow = smoothstep(0.34, 0.31, r) * smoothstep(0.30, 0.33, length(p - vec2(-0.14, -0.07)));   // the crescent
-	ALBEDO = color.rgb;
-	ALPHA = clamp((halo * color.a + disc * bow) * strong, 0.0, 1.0);
-}
-"""
 var _lights: Node3D
-
-
-## A warm (or pale) light that needs no lamp. flat: it lies on the ground or the water.
-func add_glow(at: Vector3, size: Vector2, color: Color, flat: bool = false, parent: Node3D = null, strong: float = 1.0) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = size
-	node.mesh = quad
-	node.position = at
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if flat:
-		node.rotation.x = -PI * 0.5
-	var look := made(GLOW_SHADER)
-	look.set_shader_parameter("color", color)
-	look.set_shader_parameter("strong", strong)
-	look.render_priority = 3
-	node.material_override = look
-	node.set_meta("strong", strong)
-	(parent if parent else self).add_child(node)
-	return node
 
 
 func _light_up() -> void:
@@ -270,79 +235,7 @@ func _light_up() -> void:
 			add_glow(hut * (PremiumMeshes.WINDOWS[name_] as Vector3) + Vector3(0.0, 0.0, 0.2), Vector2(1.8, 1.8), warm, false, _lights)
 		add_glow(hut * Vector3(0.0, 1.5, 2.2), Vector2(5.2, 3.6), Color(1.0, 0.62, 0.25, 0.34), false, _lights)
 		add_glow(Vector3(one[2], WATER_Y + 0.03, -4.4), Vector2(1.0, 4.4), Color(1.0, 0.66, 0.28, 0.55), true, _lights)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = model("star", "res://assets/premium/places/")
-	mm.instance_count = 70
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 9
-	for k in 70:
-		mm.set_instance_transform(k, Transform3D(Basis(Vector3.BACK, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.2, 0.5)), Vector3(rng.randf_range(-40, 40), rng.randf_range(9, 25), -42.0)))
-	var stars := MultiMeshInstance3D.new()
-	stars.multimesh = mm
-	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	stars.set_meta("strong", 1.0)
-	stars.material_override = made("""
-shader_type spatial;
-render_mode unshaded, shadows_disabled, fog_disabled, blend_add, depth_draw_never;
-uniform float strong = 1.0;
-varying flat float own;
-void vertex() { own = float(INSTANCE_ID); }
-void fragment() { ALBEDO = vec3(1.0, 0.97, 0.80) * (0.72 + 0.28 * sin(TIME * 1.3 + own * 2.4)); ALPHA = strong; }
-""")
-	_lights.add_child(stars)
-
-
-## Fireflies that hang in the air and glow, all one draw. Move them by moving the node or `spots`.
-func add_glows(spots: Array, size: float = 0.55) -> MultiMeshInstance3D:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * size
-	mm.mesh = quad
-	mm.instance_count = spots.size()
-	for i in spots.size():
-		mm.set_instance_transform(i, Transform3D(Basis(), spots[i]))
-		mm.set_instance_custom_data(i, Color(randf(), randf(), randf(), 1.0))
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = mm
-	node.custom_aabb = AABB(Vector3(-20, -3, -20), Vector3(40, 12, 40))
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var look := made("""
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_disabled, fog_disabled;
-varying flat vec4 own;
-void vertex() {
-	own = INSTANCE_CUSTOM;
-	vec3 to = MODEL_MATRIX[3].xyz + vec3(0.16 * sin(TIME * (0.5 + own.x) + own.y * 6.28), 0.12 * sin(TIME * (0.8 + own.y) + own.z * 6.28), 0.10 * cos(TIME * (0.6 + own.z)));
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], vec4(to, 1.0));
-}
-void fragment() {
-	float r = length(UV * 2.0 - 1.0);
-	float beat = 0.62 + 0.38 * sin(TIME * (1.6 + own.x) + own.y * 6.28);
-	ALBEDO = mix(vec3(1.0, 0.80, 0.25), vec3(1.0, 1.0, 0.85), smoothstep(0.22, 0.05, r));
-	ALPHA = clamp(pow(max(0.0, 1.0 - r), 2.4) * 0.9 * beat + smoothstep(0.16, 0.08, r), 0.0, 1.0);
-}
-""")
-	look.render_priority = 4
-	node.material_override = look
-	add_child(node)
-	return node
-
-
-func send_away(kind: String) -> void:
-	for one: Dictionary in life.get("list"):
-		if one["kind"] == kind:
-			one["pos"] = Vector3(0.0, -60.0, 0.0)
-			one["live"] = func(_one: Dictionary, _delta: float) -> void: pass
-
-
-## The bamboo maker of the village (gamcha and lungi). face: degrees.
-func add_maker(at: Vector3, face: float, clips: Array = ["talk", "idle", "wave"]) -> Dictionary:
-	life.call("add", "boatman", at, "stay", {"face": face, "size": 1.12, "clips": clips})
-	life.call("ready_up")
-	return (life.get("list") as Array)[-1]
+	add_stars(_lights)
 
 
 func _process(delta: float) -> void:

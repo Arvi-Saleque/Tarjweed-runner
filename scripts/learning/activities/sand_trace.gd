@@ -13,10 +13,26 @@ const FURROW := 40.0
 const ALIF := [[0.5, 0.0], [0.5, 0.35], [0.5, 0.7], [0.5, 1.0]]
 const BA := [[0.93, 0.06], [0.955, 0.35], [0.93, 0.62], [0.82, 0.80], [0.62, 0.88], [0.40, 0.87], [0.20, 0.76], [0.075, 0.55], [0.045, 0.28]]
 const HHA := [[0.10, 0.16], [0.26, 0.055], [0.50, 0.075], [0.72, 0.105], [0.90, 0.06], [0.66, 0.19], [0.42, 0.31], [0.22, 0.47], [0.085, 0.66], [0.10, 0.83], [0.29, 0.945], [0.56, 0.96], [0.80, 0.91], [0.97, 0.82]]
-const DAL := [[0.30, 0.02], [0.52, 0.20], [0.74, 0.44], [0.90, 0.68], [0.88, 0.85], [0.66, 0.93], [0.36, 0.95], [0.05, 0.88]]
-const RA := [[0.80, 0.03], [0.90, 0.22], [0.93, 0.42], [0.86, 0.62], [0.68, 0.79], [0.42, 0.90], [0.05, 0.95]]
+const DAL := [[0.64, 0.08], [0.80, 0.36], [0.91, 0.62], [0.90, 0.80], [0.69, 0.87], [0.36, 0.88], [0.07, 0.82]]
+const RA := [[0.80, 0.08], [0.88, 0.28], [0.88, 0.50], [0.78, 0.70], [0.60, 0.84], [0.33, 0.90], [0.07, 0.84]]
+const SIN := [[0.93, 0.08], [0.95, 0.36], [0.94, 0.52], [0.82, 0.53], [0.72, 0.42], [0.745, 0.20], [0.70, 0.50], [0.56, 0.58], [0.47, 0.50], [0.43, 0.26], [0.47, 0.58], [0.42, 0.80], [0.28, 0.94], [0.12, 0.91], [0.04, 0.72], [0.055, 0.49]]
+const SAD := [[0.50, 0.44], [0.64, 0.20], [0.79, 0.08], [0.92, 0.18], [0.955, 0.38], [0.84, 0.52], [0.64, 0.54], [0.48, 0.46], [0.40, 0.28], [0.44, 0.58], [0.39, 0.80], [0.25, 0.93], [0.10, 0.89], [0.033, 0.72], [0.045, 0.49]]
+## A letter of two strokes: LIFT stands where the hand is lifted.
+const LIFT := []
+const TAA := [[0.37, 0.76], [0.52, 0.56], [0.72, 0.46], [0.89, 0.55], [0.95, 0.74], [0.80, 0.88], [0.52, 0.92], [0.26, 0.90], [0.05, 0.82], LIFT, [0.30, 0.05], [0.31, 0.35], [0.36, 0.74]]
+const AIN := [[0.57, 0.14], [0.33, 0.04], [0.11, 0.13], [0.07, 0.27], [0.24, 0.39], [0.52, 0.37], [0.73, 0.29], [0.44, 0.43], [0.17, 0.56], [0.095, 0.73], [0.24, 0.90], [0.53, 0.935], [0.96, 0.835]]
+const FA := [[0.92, 0.42], [0.86, 0.17], [0.75, 0.07], [0.63, 0.17], [0.60, 0.38], [0.69, 0.55], [0.86, 0.53], [0.95, 0.52], [0.96, 0.76], [0.78, 0.87], [0.50, 0.91], [0.24, 0.90], [0.09, 0.78], [0.045, 0.58], [0.05, 0.40]]
+const QAF := [[0.90, 0.38], [0.81, 0.15], [0.64, 0.07], [0.47, 0.22], [0.45, 0.42], [0.58, 0.55], [0.76, 0.55], [0.91, 0.49], [0.90, 0.67], [0.71, 0.83], [0.45, 0.92], [0.19, 0.88], [0.06, 0.69], [0.08, 0.46]]
+const KAF := [[0.86, 0.05], [0.89, 0.42], [0.94, 0.78], [0.90, 0.89], [0.55, 0.91], [0.05, 0.90]]
+const LAM := [[0.84, 0.05], [0.89, 0.40], [0.93, 0.74], [0.77, 0.91], [0.44, 0.95], [0.13, 0.88], [0.045, 0.75], [0.09, 0.64]]
+const MIM := [[0.18, 0.22], [0.33, 0.09], [0.52, 0.06], [0.70, 0.18], [0.92, 0.35], [0.72, 0.41], [0.22, 0.43], [0.08, 0.54], [0.12, 0.78], [0.17, 0.96]]
+const NUN := [[0.86, 0.08], [0.93, 0.38], [0.88, 0.70], [0.62, 0.90], [0.35, 0.945], [0.13, 0.86], [0.05, 0.64], [0.085, 0.36]]
+const WAW := [[0.90, 0.46], [0.81, 0.17], [0.56, 0.06], [0.33, 0.22], [0.31, 0.45], [0.48, 0.60], [0.72, 0.58], [0.90, 0.50], [0.86, 0.74], [0.57, 0.92], [0.30, 0.92], [0.05, 0.83]]
+const HA := [[0.49, 0.05], [0.72, 0.24], [0.92, 0.58], [0.95, 0.90], [0.76, 0.80], [0.67, 0.52], [0.52, 0.30], [0.36, 0.42], [0.33, 0.64], [0.50, 0.80], [0.66, 0.64], [0.62, 0.42], [0.48, 0.30], [0.34, 0.46], [0.34, 0.70], [0.24, 0.86], [0.04, 0.80]]
+const YA := [[0.96, 0.15], [0.80, 0.05], [0.62, 0.18], [0.49, 0.38], [0.66, 0.49], [0.90, 0.56], [0.90, 0.72], [0.64, 0.87], [0.33, 0.94], [0.11, 0.82], [0.055, 0.64], [0.09, 0.47]]
 const STROKES := {"01_alif": ALIF, "02_ba": BA, "03_ta": BA, "04_tha": BA, "05_jim": HHA, "06_hha": HHA, "07_kha": HHA,
-	"08_dal": DAL, "09_dhal": DAL, "10_ra": RA, "11_zay": RA}
+	"08_dal": DAL, "09_dhal": DAL, "10_ra": RA, "11_zay": RA, "12_sin": SIN, "13_shin": SIN, "14_sad": SAD, "15_dad": SAD, "16_taa": TAA, "17_zaa": TAA,
+	"18_ain": AIN, "19_ghain": AIN, "20_fa": FA, "21_qaf": QAF, "22_kaf": KAF, "23_lam": LAM, "24_mim": MIM, "25_nun": NUN, "26_waw": WAW, "27_ha": HA, "28_ya": YA}
 
 const SAND := """
 shader_type canvas_item;
@@ -48,6 +64,7 @@ var _dig: SubViewport          # white where the finger has been
 var _shell: Control
 var _showing: float = -1.0     # 0..1 while the shell shows the way
 var _way := PackedVector2Array()
+var _lifts: Array[int] = []    # where in _way the hand is lifted
 var _dots_at: Array[Vector2] = []
 var _box := Rect2()
 
@@ -194,18 +211,32 @@ func _find_way(id: String, ink: Rect2) -> void:
 	var body: AABB = part["box"]
 	var at := func(p: Vector3) -> Vector2: return ink.position + Vector2((p.x - all.position.x) / all.size.x, (all.end.y - p.y) / all.size.y) * ink.size
 	_box = Rect2(at.call(Vector3(body.position.x, body.end.y, 0.0)), Vector2.ZERO).expand(at.call(Vector3(body.end.x, body.position.y, 0.0)))
-	var points := PackedVector2Array()
-	for p: Array in STROKES[id]:
-		points.append(_box.position + Vector2(p[0], p[1]) * _box.size)
-	# Soft through the points.
-	for i in points.size() - 1:
-		var a := points[maxi(i - 1, 0)]
-		var d := points[mini(i + 2, points.size() - 1)]
-		for k in 8:
-			_way.append(points[i].cubic_interpolate(points[i + 1], a, d, k / 8.0))
-	_way.append(points[-1])
+	_lifts.clear()
+	for stroke: PackedVector2Array in strokes_of(id):
+		if not _way.is_empty():
+			_lifts.append(_way.size())
+		for p in stroke:
+			_way.append(_box.position + p * _box.size)
 	for dot: Array in part["dots"]:
 		_dots_at.append(at.call(dot[0]))
+
+
+## The way of the hand in the letter's own box (0..1), soft through its points; one line for every stroke.
+static func strokes_of(id: String) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	var points := PackedVector2Array()
+	for p: Array in (STROKES[id] as Array) + [LIFT]:
+		if not p.is_empty():
+			points.append(Vector2(p[0], p[1]))
+			continue
+		var line := PackedVector2Array()
+		for i in points.size() - 1:
+			for k in 8:
+				line.append(points[i].cubic_interpolate(points[i + 1], points[maxi(i - 1, 0)], points[mini(i + 2, points.size() - 1)], k / 8.0))
+		line.append(points[-1])
+		out.append(line)
+		points = PackedVector2Array()
+	return out
 
 
 static func _long(way: PackedVector2Array) -> float:
@@ -221,9 +252,13 @@ func _draw_shell(ci: Control) -> void:
 	var body := 1.0 if _dots_at.is_empty() else 0.78
 	var f := clampf(_showing / body, 0.0, 1.0)
 	var upto := clampi(int(f * float(_way.size() - 1)), 0, _way.size() - 1)
-	if upto >= 1:
-		ci.draw_polyline(_way.slice(0, upto + 1), Color(0.45, 0.28, 0.12, 0.75), 30.0, true)
-		ci.draw_polyline(_way.slice(0, upto + 1), Color(1.0, 0.93, 0.70, 0.9), 7.0, true)
+	var from := 0
+	for end: int in _lifts + [_way.size()]:
+		var line := _way.slice(from, mini(end, upto + 1))
+		if line.size() >= 2:
+			ci.draw_polyline(line, Color(0.45, 0.28, 0.12, 0.75), 30.0, true)
+			ci.draw_polyline(line, Color(1.0, 0.93, 0.70, 0.9), 7.0, true)
+		from = end
 	var tip := _way[upto]
 	if _showing > body and not _dots_at.is_empty():
 		var k := clampi(int((_showing - body) / (1.0 - body) * _dots_at.size()), 0, _dots_at.size() - 1)

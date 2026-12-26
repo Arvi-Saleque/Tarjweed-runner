@@ -8,7 +8,8 @@ const Kit = preload("res://scripts/ui/kit/kit.gd")
 const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", "special": "i_flame", "check": "medal", "celebrate": "i_chest",
 	"story": "i_book", "signs": "i_map", "trace": "i_pencil", "dot_board": "i_flame", "sand_trace": "i_pencil", "three_fish": "i_waves", "three_ghats": "i_flame", "ant_path": "i_map", "ant_food": "i_garage", "memory": "i_photo", "story_book": "i_book", "ending": "i_chest",
 	"canal_open": "i_map", "water_leaves": "i_waves", "water_trace": "i_pencil", "lost_signs": "i_map", "canal_end": "i_chest",
-	"boat_open": "i_map", "boat_ghats": "i_flame", "boat_row": "i_waves", "bamboo_load": "i_garage", "clay_trace": "i_pencil", "boat_end": "i_chest"}
+	"boat_open": "i_map", "boat_ghats": "i_flame", "boat_row": "i_waves", "bamboo_load": "i_garage", "clay_trace": "i_pencil", "boat_end": "i_chest",
+	"night_open": "i_map", "glow_find": "i_flame", "garden_walk": "i_map", "light_trace": "i_pencil", "lamps": "i_flame", "night_end": "i_chest"}
 ## What the child does in each game, for the pill (Doel says the long line).
 const TASKS := {
 	"firefly": "শুনে জোনাকি ধরো", "boat_race": "শুনে ঘাটে নৌকা নাও", "butterfly": "শুনে প্রজাপতি ধরো", "trace": "শুনে হরফটা আঁকো",
@@ -22,6 +23,7 @@ const TASKS := {
 	"mqseparate": "আলাদা করে খোঁজো", "factory": "শুনে হরকত বসাও", "compare": "শুনে ঠিকটা ছোঁও", "road": "শুনে রাস্তা বাছো",
 	"missingh": "শুনে হরকত বসাও", "selfread": "নিজে পড়ো, তারপর শোনো", "pair": "শুনে ঠিকটা ছোঁও", "wrongmark": "ঠিক, না ভুল?",
 	"learning_check": "শুনে বা দেখে বলো", "signs": "ফলক ছুঁয়ে শোনো", "dot_board": "শুনে নুকতা বসাও", "sand_trace": "বালিতে হরফ লেখো", "three_fish": "শুনে মাছ ধরো", "three_ghats": "শুনে ঘাটে নৌকা নাও", "ant_path": "শুনে পাথর বাছো", "ant_food": "খাবার বাড়ি নিয়ে যাই",
+	"glow_find": "শুনে জোনাকি ছোঁও", "garden_walk": "শুনে পথ বাছো", "light_trace": "আলো দিয়ে হরফ লেখো", "lamps": "শুনে বাতি জ্বালাও",
 	"boat_ghats": "শুনে ঘাটে নৌকা নাও", "boat_row": "বৈঠা টেনে এগোও", "bamboo_load": "শুনে বাঁশ তোলো", "clay_trace": "মাটিতে হরফ লেখো",
 	"water_leaves": "শুনে পাতা ছোঁও", "water_trace": "পানিতে হরফ লেখো", "lost_signs": "শুনে খুঁটিতে বসাও",
 }

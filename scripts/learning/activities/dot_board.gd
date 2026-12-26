@@ -27,6 +27,7 @@ var where: String = "yard"
 var finale: bool = false
 var only: Array = []            # only these letters of the level
 var dusk: float = 0.0           # (by the canal: 1 the sun goes down)
+var night: float = 0.0
 var stage: Control
 var place: Node3D
 var _hero: Node3D
@@ -88,6 +89,9 @@ func _build_scene() -> void:
 		Pond.bare = Rect2()
 		if dusk > 0.0:
 			place.call("dusk", dusk)
+		if night > 0.0:
+			place.call("night", night)
+			place.call("send_away", "butterfly")
 		at = Vector3(0.45, 0.20, 5.2)
 		place.set("view", [Vector3(0.0, 2.55, 13.2), Vector3(0.0, 2.00, 4.0), 39.0])
 	else:
@@ -108,6 +112,7 @@ func _build_scene() -> void:
 	_tray.rotation.x = 0.16
 	_tray.position.y += 0.12
 	place.call("shade", _tray, 2.2)
+	_shine([easel, _tray, _body])
 	_hero = place.call("add_hero", at + Vector3(-3.35, 0.0, 1.15), 0.62, 1.42)
 	_press = Button.new()
 	_press.flat = true
@@ -126,6 +131,13 @@ func _build_scene() -> void:
 	_hand.size = BASE_SIZE
 	_hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hand)
+
+
+## At night the board can be read by its own light.
+func _shine(things: Array) -> void:
+	if night > 0.0:
+		for one: Node3D in things:
+			place.call("bright", one, 0.92)
 
 
 func _build_header() -> void:
@@ -179,6 +191,7 @@ func _start_round(question: Dictionary) -> void:
 		many = maxi(many, (Letters3D.parts(_text(other))["dots"] as Array).size())
 	for i in many:
 		var node := place.call("put", "dot_gem", Vector3.ZERO, GEM * SIZE / 0.37, 0.0, place) as Node3D
+		_shine([node])
 		var home := _tray.transform * Vector3((float(i) - 0.5 * float(many - 1)) * 0.56, 0.16, 0.0)
 		node.position = home
 		node.rotation.x = -0.55
@@ -327,6 +340,7 @@ func _complete() -> void:
 		var full := MeshInstance3D.new()
 		full.mesh = Letters3D.mesh(_text(id))
 		full.material_override = Letters3D.look()
+		_shine([full])
 		full.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		full.scale = _body.scale
 		full.position = _body.position
