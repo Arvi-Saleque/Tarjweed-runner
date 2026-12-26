@@ -251,6 +251,10 @@ const SOUND_ALIKE_GROUPS: Array = [
 ]
 
 var _letter_by_id: Dictionary = {}
+## The 29th letter of the printed Qaida, between ha and ya. It is asked only in stage 1 (level 1.15 on);
+## lists of "all letters" (album, garden, runs) keep the 28. Heard in the owner's own recording for the Qaida.
+const HAMZA := {"id": "29_hamza", "letter": "ء", "bangla": "হামযা"}
+const HAMZA_KEY := "l01_hamza"
 
 ## A Learning World mission's run (scripts/learning/mission_screen.gd):
 ## {"focus": [ids], "earlier": [ids], "config": {level config}, "kind": ...}.
@@ -306,6 +310,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for entry in LETTERS:
 		_letter_by_id[entry["id"]] = entry
+	_letter_by_id[HAMZA["id"]] = HAMZA
 
 	_voice_player = AudioStreamPlayer.new()
 	_voice_player.bus = AudioManager.BUS_VOICE
@@ -1388,7 +1393,7 @@ func _get_letter_stream(letter_id: String) -> AudioStream:
 	if _audio_cache.has(letter_id):
 		return _audio_cache[letter_id]
 	var stream: AudioStream = null
-	var qaida_key := QaidaBookScript.audio_key(letter_id)
+	var qaida_key := QaidaBookScript.audio_key(letter_id) if letter_id != HAMZA["id"] else HAMZA_KEY
 	if not qaida_key.is_empty():
 		# A teacher recording: for children only once signed off.
 		var path := QaidaBookScript.audio_path(qaida_key)

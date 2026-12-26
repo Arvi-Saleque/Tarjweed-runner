@@ -213,6 +213,10 @@ const STAGE1: Array[Dictionary] = [
 		"steps": ["kite_make", "kite_letters", "dot_board", "kite_fly", "sky_trace", "cloud", "check", "sky_view", "celebrate"],
 		"ride": "plane", "check": 7, "scene": "field", "set": {"kite_letters": {"only": ["20_fa", "21_qaf"]}, "dot_board": {"where": "garden", "only": ["20_fa", "21_qaf"]},
 			"sky_trace": {"only": ["20_fa", "21_qaf"]}, "cloud": {"rounds_total": 4}}},
+	{"id": "s1_l13", "chapter": 1, "title": "মেলার রেলগাড়ি", "kind": "delivery",
+		"new": ["22_kaf", "23_lam"], "review": ["20_fa", "21_qaf", "01_alif", "18_ain"],
+		"steps": ["station_open", "coach_letters", "train", "window_trace", "run", "check", "train_end", "celebrate"],
+		"ride": "car", "check": 7, "scene": "field", "set": {"coach_letters": {"only": ["22_kaf", "23_lam"]}, "train": {"rounds_total": 4}, "window_trace": {"only": ["22_kaf", "23_lam"]}}},
 ]
 static var _stage1 := -1
 
@@ -837,6 +841,7 @@ const ACTIVITY_NAMES := {
 	"map_draw": "নকশার পথ আঁকি", "ink_trace": "তুলির টানে হরফ",
 	"mango_tags": "আমের ডালে হরফ", "basket_sort": "আমের ঝুড়ি", "leaf_trace": "পাতায় লিখি",
 	"kite_letters": "আকাশের দুই হরফ", "kite_fly": "ঘুড়ি ওড়াই", "sky_trace": "আকাশে লিখি",
+	"coach_letters": "ট্রেনের বগিতে হরফ", "window_trace": "কুয়াশার জানালায় লিখি",
 	"boat_ghats": "সঠিক ঘাট", "boat_row": "নিজে নৌকা চালাই", "bamboo_load": "বাঁশ তুলি নৌকায়", "clay_trace": "কাদামাটিতে লিখি",
 	"water_leaves": "ভাসমান হরফ", "water_trace": "পানিতে লিখি", "lost_signs": "হারানো ফলক",
 }

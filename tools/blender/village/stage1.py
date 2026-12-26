@@ -2,7 +2,7 @@
 import math, random
 from kit import *
 
-ALL = ["sign_pole", "sign_plate", "dot_board", "dot_tray", "dot_gem", "fair_cart", "cart_wheel", "doel_feather", "story_book", "pop_mound", "book_rest", "pop_pond", "letter_stone", "wood_stick", "big_leaf", "bamboo_stack", "lotus_leaf", "leaf_medal", "bamboo_bundle", "life_vest", "water_can", "kid_book", "paper_map"]
+ALL = ["sign_pole", "sign_plate", "dot_board", "dot_tray", "dot_gem", "fair_cart", "cart_wheel", "doel_feather", "story_book", "pop_mound", "book_rest", "pop_pond", "letter_stone", "wood_stick", "big_leaf", "bamboo_stack", "lotus_leaf", "leaf_medal", "bamboo_bundle", "life_vest", "water_can", "kid_book", "paper_map", "sugar_sack", "sack_cloth", "sweet_jar"]
 FACE = (1.0, .97, .87); RIM = (1.0, .74, .20); RIM_D = (.80, .50, .10); OAK = (.78, .52, .30)
 
 
@@ -292,3 +292,29 @@ def paper_map():
             uv = [(i / nx - .5, j / ny - .5), ((i + 1) / nx - .5, j / ny - .5), ((i + 1) / nx - .5, (j + 1) / ny - .5), (i / nx - .5, (j + 1) / ny - .5)]; rag = lambda u, v: (1.5 * u * (1 + .02 * math.sin(v * 31)), 1.05 * v * (1 + .02 * math.sin(u * 27)), z(u, v)); q = [rag(*a) for a in uv]; c = [tint(*a) for a in uv]
             m.face(q, [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", c, True); m.face([(x, y, w - .008) for x, y, w in q][::-1], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [mul(P, .9)] * 4, True)
     m.bake(ground=False); m.baked = True; return m
+
+
+def sugar_sack():
+    """An open sack of white sugar, 0.95 m high, a little hole at its front (Godot: +z)."""
+    m = Model("sugar_sack"); J, D = (.86, .68, .42), (.70, .52, .30)
+    m.lathe((0, 0, 0), [(.0, .0), (.36, .0), (.44, .06), (.47, .24), (.45, .46), (.40, .66), (.42, .74), (.46, .80), (.47, .86), (.43, .88), (.39, .82), (.37, .74)], 26, "wood", J); m.lathe((0, 0, 0), [(.395, .68), (.425, .70), (.395, .73)], 26, "wood", D)
+    for k in range(40): a = math.tau * k * .618; r = .36 * math.sqrt((k + .5) / 40); s = .055 + .02 * math.sin(k * 2.3); m.lathe((r * math.cos(a), r * math.sin(a), .72 + .22 * (1 - (r / .37) ** 2)), [(0, 0), (s, s * .5), (s * .6, s * 1.1), (0, s * 1.2)], 5, "white", (1, 1, 1), )
+    m.lathe((0, 0, .70), [(.375, 0), (.30, .10), (.16, .19), (0, .22)], 20, "white", (.99, .99, 1.0)); m.push((0, -.462, .30), 0, 1, math.pi / 2); m.lathe((0, 0, -.01), [(.0, .012), (.062, .010), (.075, .0)], 10, "white", (.36, .24, .13)); m.pop()
+    return m
+
+
+def sack_cloth():
+    """A round red cloth with a rope that closes a sack; its middle at the sack's mouth."""
+    m = Model("sack_cloth"); R = (.90, .22, .20); m.lathe((0, 0, 0), [(0, .30), (.18, .27), (.34, .17), (.45, .02), (.50, -.10), (.47, -.11), (.44, -.02)], 26, "white", R); m.lathe((0, 0, 0), [(.455, .02), (.49, .0), (.49, -.045), (.455, -.05)], 26, "wood", (.93, .82, .58))
+    for k in range(7): a = math.tau * k / 7; m.lathe((.24 * math.cos(a), .24 * math.sin(a), .225), [(0, 0), (.045, .008), (.045, .022), (0, .03)], 8, "white", (1, .95, .84))
+    m.lathe((0, 0, .29), [(0, 0), (.05, .01), (.06, .05), (.03, .10), (0, .11)], 10, "white", RIM); return m
+
+
+def sweet_jar():
+    """A tall glass jar of round sweets with a golden lid, 0.8 m."""
+    m = Model("sweet_jar"); C = ((1, .62, .16), (.96, .30, .38), (1, .92, .74), (.42, .76, .40), (.95, .50, .72)); k = 0
+    for ring_, z in ((6, .09), (6, .22), (6, .35), (6, .48)):
+        for i in range(ring_): a = math.tau * (i + .5 * (k // 6 % 2)) / ring_; m.lathe((.165 * math.cos(a), .165 * math.sin(a), z - .07), [(0, 0), (.066, .03), (.078, .07), (.066, .11), (0, .14)], 9, "white", C[(k * 3 + i) % 5]); k += 1
+        m.lathe((0, 0, z - .07), [(0, 0), (.066, .03), (.078, .07), (.066, .11), (0, .14)], 9, "white", C[(k * 2) % 5])
+    m.lathe((0, 0, 0), [(0, 0), (.27, .0), (.275, .015), (.0, .02)], 24, "white", (.72, .88, .92)); m.lathe((0, 0, .60), [(.20, 0), (.24, .02), (.25, .10), (.22, .14), (.0, .16)], 22, "white", RIM); m.lathe((0, 0, .75), [(0, 0), (.05, .01), (.06, .05), (0, .09)], 10, "white", RIM_D)
+    return m

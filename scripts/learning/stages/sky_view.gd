@@ -4,6 +4,7 @@ extends "res://scripts/learning/stages/scene.gd"
 
 const Preset = preload("res://scripts/learning/activities/preset_stage.gd")
 const Train = preload("res://scripts/learning/activities/train_stage.gd")
+const TrainSet = preload("res://scripts/learning/stage/train_set.gd")
 const Kite = preload("res://scripts/learning/stage/kite.gd")
 const EYE := Vector3(0.0, 9.6, 9.0)
 
@@ -21,27 +22,13 @@ var _engine: Node3D
 func _build() -> void:
 	_rail_stage = _stage()
 	_rail = Train.build(_rail_stage)
-	_engine = _train(_rail)
+	_engine = TrainSet.build(_rail, Vector3(-17.0, 0.0, 0.0), ["car_coach_red", "car_coach_blue", "car_coach_red", "car_flowers"])
 	_sky_stage = _stage()
 	_sky = Preset.build(_sky_stage, "sky")
 	_sky.call("add_effects")
 	for one: Array in [["fair_tent", Vector3(-9.0, -5.95, -15.0), 1.1], ["fair_tent", Vector3(-11.8, -5.95, -17.0), 0.9], ["station", Vector3(6.4, -5.95, -13.0), 0.85]]:
 		_sky.call("put", one[0], one[1], one[2], 0.0, _sky)
 	_kite = Kite.build(_sky, 1.7)
-
-
-## The engine and three coaches, one node that moves.
-func _train(on: Node3D) -> Node3D:
-	var train := Node3D.new()
-	on.add_child(train)
-	var engine := MeshInstance3D.new()
-	engine.mesh = on.call("model", "engine", "res://assets/premium/train/")
-	engine.material_override = on.call("plain")
-	engine.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	train.add_child(engine)
-	for k in 3:
-		on.call("put", ["car_coach_red", "car_coach_blue", "car_flowers"][k], Vector3(-3.7 - 3.3 * k, 0.0, 0.0), 1.0, 0.0, train)
-	return train
 
 
 func _more() -> void:
