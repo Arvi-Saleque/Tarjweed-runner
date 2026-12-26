@@ -90,9 +90,12 @@ func _check_book() -> void:
 	_check("book: 17 lessons, numbered in order", QaidaBook.LESSONS.size() == 17 and int(QaidaBook.LESSONS[16]["num"]) == 17)
 	var worlds_ok := true
 	for entry in QaidaBook.LESSONS:
-		if Curriculum.world(str(entry["world"])).is_empty() or int(Curriculum.world(str(entry["world"]))["num"]) != int(entry["num"]):
-			worlds_ok = false
-	_check("book: one World per lesson, same number", worlds_ok and Curriculum.WORLDS.size() == 17)
+		worlds_ok = worlds_ok and not Curriculum.world(str(entry["world"])).is_empty()
+	for i in Curriculum.WORLDS.size():
+		worlds_ok = worlds_ok and int(Curriculum.WORLDS[i]["num"]) == i + 1
+	_check("book: one World per lesson, numbered in the order the child meets them", worlds_ok and Curriculum.WORLDS.size() == 17)
+	_check("book: harakat come right after the joined letters, the muqatta'at last", Curriculum.MISSION_WORLDS == (["letters", "joined", "harakat", "tanween", "mashq_harakat", "khari", "muqattaat"] as Array[String])
+		and Curriculum.WORLDS.slice(0, 7).map(func(w: Dictionary) -> String: return str(w["id"])) == Array(Curriculum.MISSION_WORLDS))
 	var l1 := QaidaBook.rows_of(1)
 	var l1_cells := 0
 	for row: Dictionary in l1:
@@ -206,14 +209,18 @@ func _check_sound() -> void:
 	_check("sound: an opening or a marked letter never plays a letter recording", letter_paths.is_empty(), str(letter_paths))
 	_check("sound: marked letters of one letter count as different sounds", ListenManager.sound_id("02_ba^fatha") != ListenManager.sound_id("02_ba^kasra"))
 	_check("sound: shapes of one letter count as one sound", ListenManager.sound_id("02_ba@initial") == ListenManager.sound_id("02_ba@final"))
-	_check("sound: every recording key is waiting for the teacher (none signed off yet)", QaidaBook.approved_keys().is_empty())
+	var wrong: Array[String] = []
+	for key: String in QaidaBook.approved_keys():
+		if key.begins_with("l03_") or not QaidaBook.is_ready(key):
+			wrong.append(key)
+	_check("sound: 315 recordings signed off, each in the game, none of lesson 3", QaidaBook.approved_keys().size() == 315 and wrong.is_empty(), str(wrong))
 	QaidaBook.force_preview = 0
-	_check("sound: release build keeps World 3 shut", not Curriculum.is_world_available("muqattaat") and not Journey.world_unlocked("muqattaat"))
-	_check("sound: release build keeps World 4 shut", not Curriculum.is_world_available("harakat") and not Journey.world_unlocked("harakat"))
-	_check("sound: release build keeps My Qaida lessons 3-4 shut, 1-2 open", MyQaida.lesson_status(3) == "waiting" and MyQaida.lesson_status(4) == "waiting" and MyQaida.lesson_status(1) == "open" and MyQaida.lesson_status(2) == "open")
+	_check("sound: release build keeps the muqatta'at shut", not Curriculum.is_world_available("muqattaat") and not Journey.world_unlocked("muqattaat"))
+	_check("sound: release build has the harakat, shut until World 2 is done", Curriculum.is_world_open("harakat") and not Journey.world_unlocked("harakat"))
+	_check("sound: release build keeps My Qaida lesson 3 shut, 1, 2 and 4 open", MyQaida.lesson_status(3) == "waiting" and MyQaida.lesson_status(4) == "open" and MyQaida.lesson_status(1) == "open" and MyQaida.lesson_status(2) == "open")
 	_check("sound: World 2 stays open in a release build", Curriculum.is_world_available("joined"))
 	QaidaBook.force_preview = 1
-	_check("sound: development preview opens Worlds 3-4 as previews", Curriculum.is_world_preview("muqattaat") and Curriculum.is_world_preview("harakat"))
+	_check("sound: development preview opens the muqatta'at as a preview", Curriculum.is_world_preview("muqattaat") and not Curriculum.is_world_preview("harakat"))
 	_check("sound: lessons 8-17 are not built yet", MyQaida.lesson_status(8) == "soon" and not Curriculum.is_world_available("madd_leen"))
 	QaidaBook.force_preview = -1
 
@@ -265,16 +272,15 @@ func _check_q_journey() -> void:
 	_check("journey: W3 teaches all 14 openings", w3_new.size() == 14)
 	_check("journey: W3 finals with the check alone", bool(Curriculum.missions_of("muqattaat")[7].get("world_end", false)) and int(Curriculum.missions_of("muqattaat")[7]["check"]) >= 10)
 	_check("journey: W4 finals with reading alone and the check", str(Curriculum.missions_of("harakat")[17]["practice"]) == "selfread" and bool(Curriculum.missions_of("harakat")[17].get("world_end", false)))
-	_check("journey: W3 shut until World 2 is done", not Journey.world_unlocked("muqattaat"))
+	_check("journey: harakat shut until World 2 is done", not Journey.world_unlocked("harakat"))
 	_pass_world("letters")
 	_pass_world("joined")
-	_check("journey: W3 opens after World 2", Journey.world_unlocked("muqattaat") and Journey.current_world() == "muqattaat")
-	_check("journey: W4 shut until W3 is done", not Journey.world_unlocked("harakat"))
+	_check("journey: harakat open right after World 2, no muqatta'at between", Journey.world_unlocked("harakat") and Journey.current_world() == "harakat" and not Journey.world_unlocked("muqattaat"))
 	Journey.complete(Curriculum.missions_of("muqattaat")[0], 3)
 	Journey.complete(Curriculum.missions_of("muqattaat")[1], 3)
 	_check("journey: W3's village story (2 missions: string of stars)", Rewards.has("m3_stars"))
 	_pass_world("muqattaat")
-	_check("journey: W4 opens after W3, and the village door and tower stand", Journey.world_unlocked("harakat") and Journey.current_world() == "harakat" and Rewards.has("m3_door") and Rewards.has("m3_tower"))
+	_check("journey: an old W3 save keeps its village door and tower, and harakat stay open", Journey.world_unlocked("harakat") and Journey.current_world() == "harakat" and Rewards.has("m3_door") and Rewards.has("m3_tower"))
 	for i in 4:
 		Journey.complete(Curriculum.missions_of("harakat")[i], 3)
 	_check("journey: W4's village story starts (4 missions: flowers)", Rewards.has("m4_flowers") and not Rewards.has("m4_swings"))
@@ -376,8 +382,12 @@ func _check_my_qaida() -> void:
 	await _seconds(0.4)
 	var rows4: Array = screen.get("_cells")
 	_check("qaida: lesson 4 (preview) shows 14 rows of 6 marked letters", rows4.size() == 14 and (rows4[0] as Array).size() == 6)
-	var no_audio := (rows4[1][0] as Button).find_child("NoAudio", true, false) != null
-	_check("qaida: a cell still waiting for its recording is marked", no_audio)
+	_check("qaida: an approved cell wears no waiting mark", (rows4[1][0] as Button).find_child("NoAudio", true, false) == null)
+	screen.call("_show_lesson", 3)
+	await _seconds(0.4)
+	_check("qaida: a cell still waiting for its recording is marked", (screen.get("_cells")[0][0] as Button).find_child("NoAudio", true, false) != null)
+	screen.call("_show_lesson", 4)
+	await _seconds(0.4)
 	await shot("qaida_lesson4")
 	screen.call("_play_row", 5)
 	await _seconds(0.2)

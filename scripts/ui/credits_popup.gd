@@ -7,7 +7,6 @@ const PARTS: Array = [
 	["প্রাণী, জিনিস আর বাহনের মডেল (বদলে নেওয়া)", "Duck, Duckling, Hen, Rooster, Baby chick, Goat, Cat, Great egret, Sparrow, Seagull, Flying gull, Mule Deer, Squirrel monkey, Crab, Butterfly, Fish, Basket, Walking stick, Truck, Tire, Steering wheel, Bicycle, Canoe, Paddle, Airplane, Ceiling fan, Goldfish, Piranha, Trout: Poly by Google, poly.pizza, CC BY 3.0 (creativecommons.org/licenses/by/3.0)। Book Stack: Danni Bittman, Lotus: Nadja Haldimann, Jewel: Zsky, poly.pizza, CC BY 3.0।"],
 	["আরও মডেল আর ছবি", "Quaternius, Kenney (kenney.nl), CreativeTrio: CC0।"],
 	["প্রকৃতির শব্দ", "Yellowstone National Park Sound Library (National Park Service), Kenney: CC0 / public domain।"],
-	["হরফের আওয়াজ", "arabic-alphabet-audio, Copyright (c) 2025 razunatmohammed88-cyber, MIT License।"],
 	["লেখার হরফ", "Baloo Da 2, Noto Naskh Arabic, Noto Sans Bengali, Fredoka, Atkinson Hyperlegible: SIL Open Font License 1.1।"],
 	["গেম ইঞ্জিন", "Godot Engine, Copyright (c) 2014-present Godot Engine contributors, MIT License (godotengine.org/license)।"],
 ]

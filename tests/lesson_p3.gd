@@ -372,6 +372,16 @@ func _touch(button: Control, after: float) -> void:
 
 
 func _film() -> void:
+	var only := OS.get_environment("LESSON_ONLY")
+	if not only.is_empty():   # (just these lessons: the first three cards are heard)
+		for id in only.split(","):
+			await _open(id, "intro", 1.0)
+			_lesson().call("hush")
+			for card: Control in (_lesson().get("cards") as Array).slice(0, 3):
+				await _touch(card.get("speaker"), 0.2)
+				await _quiet()
+				await _wait(0.3)
+		return
 	MaktabStage.ways_in = true
 	await _open("w1_m06", "intro", 3.4)
 	await _quiet(40.0)

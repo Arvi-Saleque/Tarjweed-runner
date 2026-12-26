@@ -8,6 +8,9 @@ Extreme Adventure (teens/adults) is a separate game now: it lives on the git
 branch `extreme/full-game` and is not part of this game. Keep it out of
 `main`. Target: smooth on low-end Android phones, AAB under 200 MB.
 
+Start here: `docs/HANDOFF.md` says where the work stands and what comes next.
+Update it at the end of every task.
+
 ## Current phase: visual overhaul (feature freeze)
 
 - No new gameplay features. Keep all gameplay, controls, learning systems,

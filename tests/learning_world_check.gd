@@ -154,12 +154,14 @@ func _check_curriculum() -> void:
 	_check("curriculum: World 1 open (28 verified recordings)", Curriculum.is_world_open("letters"))
 	var closed := true
 	for world in Curriculum.WORLDS:
-		if not (str(world["id"]) in ["letters", "joined"]) and Curriculum.is_world_open(str(world["id"])):
+		if not (str(world["id"]) in ["letters", "joined", "harakat", "tanween", "mashq_harakat", "khari"]) and Curriculum.is_world_open(str(world["id"])):
 			closed = false
-	_check("curriculum: Worlds 3-9 stay shut (unverified, no recordings)", closed)
+	_check("curriculum: the muqatta'at and Worlds 8-17 stay shut (not signed off)", closed)
 	_check("curriculum: World 2 (letter shapes) is open", Curriculum.is_world_open("joined"))
+	for id in ["harakat", "tanween", "mashq_harakat", "khari"]:
+		_check("curriculum: %s is open (heard and approved)" % id, Curriculum.is_world_open(id))
 	var harakat := Curriculum.world_items("harakat")
-	_check("curriculum: harakat plan has 84 items, all unverified", harakat.size() == 84 and not bool(harakat[0]["verified"]), "n=%d" % harakat.size())
+	_check("curriculum: harakat has 84 items, all verified", harakat.size() == 84 and harakat.all(func(one: Dictionary) -> bool: return bool(one["verified"])), "n=%d" % harakat.size())
 	_check("curriculum: joined items planned", Curriculum.world_items("joined").size() >= 28)
 	# Lessons 8-17 get their items from the book in later batches: until
 	# then they are "soon" and never playable.
