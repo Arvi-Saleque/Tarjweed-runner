@@ -52,8 +52,10 @@ static func string(place: Node3D) -> MeshInstance3D:
 	var look := StandardMaterial3D.new()
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	look.albedo_color = Color("FFF6DC")
+	look.cull_mode = BaseMaterial3D.CULL_DISABLED
 	node.material_override = look
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, 24, 40))
 	place.add_child(node)
 	return node
 

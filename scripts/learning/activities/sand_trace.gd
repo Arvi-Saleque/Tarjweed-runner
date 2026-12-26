@@ -283,6 +283,7 @@ func _add_point(point: Vector2) -> void:
 		_drawing.reparent(_dig, false)
 		_drawing.width = FURROW
 		_drawing.default_color = Color.WHITE
+		_drawing.add_point(point + Vector2(0.7, 0.0))   # (a touch alone is a dot too)
 	if _points_total % 9 == 1:
 		AudioManager.play_sfx(load("res://assets/Audio/Gameplay/pond/nibble.ogg"), 0.3)
 

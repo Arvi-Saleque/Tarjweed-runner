@@ -290,6 +290,19 @@ func _tap_control(control: Control) -> void:
 	_tap(control.get_global_rect().get_center())
 
 
+## The older games: their own way of a right pick (as tests/learning_world_check.gd plays them).
+func old_game(game: Control) -> void:
+	if bool(game.get("_round_locked")) or (game.has_method("task_pending") and bool(game.call("task_pending"))):
+		if game.has_method("task_tap") and game.has_method("task_pending") and bool(game.call("task_pending")):
+			game.call("task_tap")
+		return
+	if bool(game.call("_waiting_for_sound")) or float(game.get("_clock")) - float(game.get("_sound_at")) < 0.8:
+		return
+	var i: int = (game.get("_item_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
+	if i >= 0:
+		game.call("_on_item_pressed", i)
+
+
 ## Every game made from Medals.
 func medals(game: Control) -> void:
 	for one: Dictionary in game.get("_marks"):
@@ -305,7 +318,7 @@ func medals(game: Control) -> void:
 ## One move in the scene or game `want`, as a child that knows everything would make it.
 func play(want: String, game: Control) -> void:
 	match want:
-		"story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found":
+		"story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view":
 			if game.get("_gesture") and bool(game.get("_gesture").get("active")):
 				game.get("_gesture").call("tap_finish")
 				return
@@ -363,7 +376,7 @@ func play(want: String, game: Control) -> void:
 			var k: int = (game.get("_board_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
 			if not bool(game.get("_round_locked")) and k >= 0:
 				_tap_control(game.get("_boards")[k])
-		"sand_trace", "water_trace", "clay_trace", "light_trace", "wood_trace", "ink_trace", "leaf_trace":
+		"sand_trace", "water_trace", "clay_trace", "light_trace", "wood_trace", "ink_trace", "leaf_trace", "sky_trace":
 			if bool(game.get("_round_locked")) or float(game.get("_showing")) >= 0.0 or not bool(game.get("_mask_ready")):
 				return
 			var from: Vector2 = game.get("_root").position + (game.SLATE_RECT.position) * game.get("_root").scale.x
@@ -395,6 +408,8 @@ func play(want: String, game: Control) -> void:
 				if str(gem["zone"]) == "":
 					_tap_control(gem["button"])
 					return
+		"cloud", "train", "shop", "puzzle", "balloon", "fruit", "treasure", "detective":
+			old_game(game)
 		"rope_bind":
 			if bool(game.get("_binding")):
 				game.get("gesture").call("tap_finish")
@@ -408,7 +423,7 @@ func play(want: String, game: Control) -> void:
 				game.call("_place_card", (game.get("_card_ids") as Array).find(right))
 			else:
 				game.call("_judge", str(game.get("_shown_id")) == right)
-		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "families", "bridge_cross", "map_draw", "mango_tags", "basket_sort":
+		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "families", "bridge_cross", "map_draw", "mango_tags", "basket_sort", "kite_letters", "kite_fly":
 			medals(game)
 		"boat_ghats", "bamboo_load", "boat_row":
 			if want == "boat_row" and not bool(game.get("_waiting")):

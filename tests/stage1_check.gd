@@ -30,7 +30,7 @@ func _ready() -> void:
 	await _places_kept()
 	_prizes_once()
 	await _dots()
-	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort"]:
+	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters"]:
 		await _misses(id)
 	print("stage1_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(mini(_failed, 1))
@@ -150,13 +150,13 @@ func _misses(id: String) -> void:
 	var letters: Array[String] = ["05_jim", "06_hha", "07_kha"]
 	if id == "signs":
 		letters = ["02_ba", "03_ta", "04_tha"]
-	elif id in ["water_leaves", "lost_signs", "boat_ghats", "glow_find", "garden_walk", "deck_find", "map_draw", "mango_tags"]:
+	elif id in ["water_leaves", "lost_signs", "boat_ghats", "glow_find", "garden_walk", "deck_find", "map_draw", "mango_tags", "kite_letters"]:
 		letters = ["08_dal", "09_dhal"]
 	var game := await _game(id, letters)
 	var waited := 0.0
 	while waited < 60.0 and (bool(game.get("_round_locked")) or (game.get("_current") as Dictionary).is_empty() or bool(game.call("_waiting_for_sound"))
-			or (id == "signs" and game.get("_part") == "meet") or (id == "water_leaves" and game.get("_part") != "pick") or (id in ["glow_find", "deck_find", "map_draw", "mango_tags"] and game.get("_part") != "find") or (id == "three_fish" and bool(game.get("_meeting")))):
-		if id in ["signs", "three_fish", "ant_food", "water_leaves", "glow_find", "deck_find", "rope_bind", "map_draw", "mango_tags"]:
+			or (id == "signs" and game.get("_part") == "meet") or (id == "water_leaves" and game.get("_part") != "pick") or (id in ["glow_find", "deck_find", "map_draw", "mango_tags", "kite_letters"] and game.get("_part") != "find") or (id == "three_fish" and bool(game.get("_meeting")))):
+		if id in ["signs", "three_fish", "ant_food", "water_leaves", "glow_find", "deck_find", "rope_bind", "map_draw", "mango_tags", "kite_letters"]:
 			_bot.play(id, game)
 		await _wait(0.3)
 		waited += 0.3

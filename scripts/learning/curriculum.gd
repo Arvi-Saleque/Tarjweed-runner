@@ -208,6 +208,11 @@ const STAGE1: Array[Dictionary] = [
 		"steps": ["gate_open", "mango_tags", "dot_board", "basket_sort", "leaf_trace", "run", "check", "kite_found", "celebrate"],
 		"ride": "bike", "check": 7, "scene": "field", "set": {"mango_tags": {"only": ["18_ain", "19_ghain"]}, "dot_board": {"where": "garden", "only": ["18_ain", "19_ghain"]},
 			"leaf_trace": {"only": ["18_ain", "19_ghain"]}}},
+	{"id": "s1_l12", "chapter": 1, "title": "আকাশে রঙিন ঘুড়ি", "kind": "festival",
+		"new": ["20_fa", "21_qaf"], "review": ["18_ain", "19_ghain", "16_taa", "17_zaa"],
+		"steps": ["kite_make", "kite_letters", "dot_board", "kite_fly", "sky_trace", "cloud", "check", "sky_view", "celebrate"],
+		"ride": "plane", "check": 7, "scene": "field", "set": {"kite_letters": {"only": ["20_fa", "21_qaf"]}, "dot_board": {"where": "garden", "only": ["20_fa", "21_qaf"]},
+			"sky_trace": {"only": ["20_fa", "21_qaf"]}, "cloud": {"rounds_total": 4}}},
 ]
 static var _stage1 := -1
 
@@ -831,6 +836,7 @@ const ACTIVITY_NAMES := {
 	"families": "হরফের পরিবার", "bridge_cross": "নিজের সাঁকো পার",
 	"map_draw": "নকশার পথ আঁকি", "ink_trace": "তুলির টানে হরফ",
 	"mango_tags": "আমের ডালে হরফ", "basket_sort": "আমের ঝুড়ি", "leaf_trace": "পাতায় লিখি",
+	"kite_letters": "আকাশের দুই হরফ", "kite_fly": "ঘুড়ি ওড়াই", "sky_trace": "আকাশে লিখি",
 	"boat_ghats": "সঠিক ঘাট", "boat_row": "নিজে নৌকা চালাই", "bamboo_load": "বাঁশ তুলি নৌকায়", "clay_trace": "কাদামাটিতে লিখি",
 	"water_leaves": "ভাসমান হরফ", "water_trace": "পানিতে লিখি", "lost_signs": "হারানো ফলক",
 }
