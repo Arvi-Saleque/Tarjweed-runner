@@ -9,6 +9,8 @@ extends Node3D
 ##
 ##   var ants := AntWorld.new(); stage.world.add_child(ants); ants.fill(stage)
 ##   ants.friend      the ant of the story (an Animals dictionary)
+##   ants.kind = "valley" before fill(): the valley of the ants (Quran 27:18), no trace of people in it
+##   ants.height(x, z) how high the ground lies there
 
 const Animals = preload("res://scripts/world/animals.gd")
 const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
@@ -36,6 +38,8 @@ const GREEN := """
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform vec3 mist : source_color;
+// What stands nearer to the eye than this (z) is not there: games lay their things in front.
+uniform float front = 99.0;
 varying vec3 tint;
 void vertex() {
 	// COLOR.a: how far the wind moves this point (0 at the root).
@@ -44,6 +48,7 @@ void vertex() {
 	float gust = 0.6 + 0.4 * sin(t * 0.35 + p.x * 0.10);
 	VERTEX.x += COLOR.a * gust * (0.20 * sin(t + p.x * 0.35 + p.z * 0.25) + 0.05 * sin(t * 2.7 + p.x * 1.7));
 	VERTEX.z += COLOR.a * gust * 0.12 * sin(t * 0.8 + p.x * 0.5);
+	VERTEX.y -= step(front, p.z) * step(0.001, COLOR.a + step(0.42, p.y)) * 40.0;   // (pebbles stay: under them the earth is dark)
 	tint = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
 }
 void fragment() { ALBEDO = mix(tint, mist, smoothstep(9.0, 30.0, -VERTEX.z) * 0.72); }
@@ -80,6 +85,15 @@ void fragment() {
 }
 """
 
+const KINDS := {"yard": {"plan": "ant_world", "land": "ant_land", "green": "ant_green", "paint": "T_Land.jpg", "far": "T_Far.png", "mist": "cdeb9a"},
+	"valley": {"plan": "valley", "land": "valley_land", "green": "valley_green", "paint": "T_ValleyLand.jpg", "far": "T_ValleyFar.png", "mist": "f1e6c4"}}
+
+var kind: String = "yard"
+var doors: Array[Vector3] = []
+var _heights := PackedFloat32Array()
+var _low := Vector2.ZERO
+var _step: float = 0.5
+var _wide: int = 1
 var animals: Animals
 var friend: Dictionary = {}
 var way: Array[Vector3] = []
@@ -93,17 +107,32 @@ var _t: float = 0.0
 
 ## stage: the Stage3D it stands in (its sky, sun and mist are set to this place).
 func fill(stage: Control, ants: int = 12) -> void:
-	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "ant_world.json"))
+	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + str(KINDS[kind]["plan"]) + ".json"))
 	for p: Array in plan["way"]:
 		way.append(Vector3(p[0], p[1], p[2]))
 	door = _v(plan["door"])
+	for d: Array in plan["doors"]:
+		doors.append(_v(d))
+	_heights = PackedFloat32Array(plan["heights"])
+	_low = Vector2(plan["low"][0], plan["low"][1])
+	_step = plan["step"]
+	_wide = int(plan["wide"])
+	var mist := Color(str(KINDS[kind]["mist"]))
 	_sun = _v(plan["sun"]).normalized()
 	_light(stage)
-	_still("ant_land", _paint(LAND, {"paint": load(DIR + "T_Land.jpg"), "grain": _grain(), "mist": MIST}))
-	_still("ant_green", _paint(GREEN, {"mist": MIST}))
+	_still(KINDS[kind]["land"], _paint(LAND, {"paint": load(DIR + str(KINDS[kind]["paint"])), "grain": _grain(), "mist": mist}))
+	_still(KINDS[kind]["green"], _paint(GREEN, {"mist": mist}))
 	_round_about()
-	_dew(plan["drops"])
-	_ants(ants)
+	if not (plan["drops"] as Array).is_empty():
+		_dew(plan["drops"])
+	animals = Animals.new()
+	animals.painted_shadows = true
+	add_child(animals)
+	if ants > 0:
+		_ants(ants)
+	else:
+		var none: Array[Transform3D] = []
+		_sugar = _many(_grain_of_sugar(), sugar_look(_sun), none)
 	_dust()
 
 
@@ -120,9 +149,9 @@ func _light(stage: Control) -> void:
 	sun.shadow_enabled = false
 	var env: Environment = stage.env
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = MIST
-	env.ambient_light_color = Color("dfeccb")
-	env.ambient_light_energy = 0.72
+	env.background_color = Color(str(KINDS[kind]["mist"]))
+	env.ambient_light_color = Color("f0f0da")
+	env.ambient_light_energy = 0.86
 	env.fog_enabled = false
 	# The colours were settled when the light was painted: nothing may wash them out again.
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
@@ -182,7 +211,7 @@ func _round_about() -> void:
 	node.mesh = tool.commit()
 	var look := StandardMaterial3D.new()
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	look.albedo_texture = load(DIR + "T_Far.png")
+	look.albedo_texture = load(DIR + str(KINDS[kind]["far"]))
 	look.cull_mode = BaseMaterial3D.CULL_DISABLED
 	node.material_override = look
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -213,7 +242,7 @@ func _dew(drops: Array) -> void:
 	var places: Array[Transform3D] = []
 	for d: Array in drops:
 		places.append(Transform3D(Basis.from_scale(Vector3.ONE * float(d[3])), _v(d)))
-	_many(ball, _paint(DEW, {"sun": _sun}), places)
+	_drops = _many(ball, _paint(DEW, {"sun": _sun}), places)
 
 
 ## A grain of sugar is a heap of small clear cubes that have grown together.
@@ -232,9 +261,6 @@ static func _grain_of_sugar() -> ArrayMesh:
 
 
 func _ants(count: int) -> void:
-	animals = Animals.new()
-	animals.painted_shadows = true
-	add_child(animals)
 	var home: Array[Vector3] = way.duplicate()
 	home.append(door + Vector3(0.0, -0.18, 0.05))
 	home.append(door + Vector3(0.12, -0.20, -0.75))
@@ -270,20 +296,106 @@ func _ants(count: int) -> void:
 	for spot: Array in [[-3.6, 0.55, 0.42, 0.4], [-2.6, 2.6, 0.34, 1.3], [-6.4, 0.2, 0.46, 2.0], [3.9, 1.1, 0.36, 0.9]]:
 		none.append(Transform3D(Basis.from_euler(Vector3(0.2, spot[3], 0.1)).scaled(Vector3.ONE * float(spot[2])), Vector3(spot[0], height(spot[0], spot[1]) + float(spot[2]) * 0.34, spot[1])))
 	_sugar = _many(_grain_of_sugar(), sugar_look(_sun), none)
+	_loose_from = _carriers.size()
 
 
-## How high the ground is there: asked of the land's own triangles once.
+## Grass, leaves and pebbles in front of this line make room for a game, dew too.
+func clear_front(z: float) -> void:
+	for node in get_children():
+		if node is MeshInstance3D and str(node.name).ends_with("Green"):
+			((node as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("front", z)
+	if _drops:
+		for i in _drops.multimesh.instance_count:
+			var at := _drops.multimesh.get_instance_transform(i)
+			if at.origin.z > z:
+				at.origin.y -= 40.0
+				_drops.multimesh.set_instance_transform(i, at)
+
+
+var _drops: MultiMeshInstance3D
+
+
+## How high the ground is there (from the plan's own table).
 func height(x: float, z: float) -> float:
-	var mesh := (get_node("AntLand") as MeshInstance3D).mesh
-	var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var best := INF
-	var y := 0.0
-	for p in points:
-		var d := Vector2(p.x - x, p.z - z).length_squared()
-		if d < best:
-			best = d
-			y = p.y
-	return y
+	var u := clampf((x - _low.x) / _step, 0.0, float(_wide - 2))
+	var v := clampf((z - _low.y) / _step, 0.0, float(_heights.size() / _wide - 2))
+	var i := int(u)
+	var j := int(v)
+	var a := lerpf(_heights[j * _wide + i], _heights[j * _wide + i + 1], u - i)
+	var b := lerpf(_heights[(j + 1) * _wide + i], _heights[(j + 1) * _wide + i + 1], u - i)
+	return lerpf(a, b, v - j)
+
+
+func on_ground(x: float, z: float) -> Vector3:
+	return Vector3(x, height(x, z), z)
+
+
+## Somebody more to be moved by a game: it stays where it is put (walk() leads it).
+func add_ant(at: Vector3, size: float = 1.0, yaw: float = 0.0, clip: String = "idle", sugar: bool = false) -> Dictionary:
+	var ant := animals.add("ant", at, "stay", {"clips": [clip], "first": clip, "yaw": yaw, "size": size, "far": false})
+	ant["pos"] = on_ground(at.x, at.z)
+	ant["live"] = _led.bind()
+	ant["way"] = []
+	ant["rest"] = clip
+	if sugar:
+		_carriers.append(ant)
+		_more_sugar()
+	return ant
+
+
+func _more_sugar() -> void:
+	var mm := _sugar.multimesh
+	var keep: Array[Transform3D] = []
+	for i in range(mini(_loose_from, mm.instance_count), mm.instance_count):
+		keep.append(mm.get_instance_transform(i))
+	mm.instance_count = _carriers.size() + keep.size()
+	for i in keep.size():
+		mm.set_instance_transform(_carriers.size() + i, keep[i])
+	_loose_from = _carriers.size()
+
+
+var _loose_from: int = 0
+
+
+## Along these places (x, z), then: what follows. The ground carries it up and down.
+func walk(ant: Dictionary, places: Array, pace: float = 1.5, then: Callable = Callable()) -> void:
+	ant["way"] = places.duplicate()
+	ant["pace"] = pace
+	ant["then"] = then
+
+
+func _led(one: Dictionary, delta: float) -> void:
+	var way: Array = one["way"]
+	if way.is_empty():
+		if one["clip"] in ["walk", "carry"]:
+			animals.play(one, one["rest"])
+			one["speed"] = 1.0
+		return
+	animals.play(one, "carry" if _carriers.has(one) else "walk")
+	var pace: float = one["pace"]
+	one["speed"] = pace / (0.36 if one["clip"] == "carry" else 0.48) / float(one["size"])
+	var pos: Vector3 = one["pos"]
+	var to := Vector2((way[0] as Vector2).x, (way[0] as Vector2).y)
+	var here := Vector2(pos.x, pos.z)
+	animals._turn_to(one, Vector3(to.x, pos.y, to.y), delta, 7.0)
+	here = here.move_toward(to, pace * delta)
+	one["pos"] = Vector3(here.x, lerpf(pos.y, _ground_of(one, here), 1.0 - exp(-14.0 * delta)), here.y)
+	if here.distance_to(to) < 0.02:
+		way.pop_front()
+		if way.is_empty() and (one["then"] as Callable).is_valid():
+			(one["then"] as Callable).call()
+
+
+## A game may lay something over the ground (a stick over a rut): lift(x, z) -> height or NAN.
+var lift: Callable
+
+
+func _ground_of(_one: Dictionary, at: Vector2) -> float:
+	if lift.is_valid():
+		var h: float = lift.call(at.x, at.y)
+		if not is_nan(h):
+			return h
+	return height(at.x, at.y)
 
 
 ## Specks of light that drift through the grass.

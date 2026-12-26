@@ -32,6 +32,14 @@ var _moved: bool = false
 var _still: float = 0.0                # how long nobody has touched anything (the hand shows)
 var _hand: Control
 var _feather: Node3D
+## A feather comes sailing down at the end (level 1.1).
+var feather: bool = false
+## Only these letters stand on the posts (else the first three of the level); with `extra` other pieces lie
+## among them: then nothing is met first and nothing is asked afterwards (LostSigns).
+var only: Array = []
+var extra: Array = []
+var _z: float = POST_Z
+var _floor: float = 0.0
 
 
 class Hand extends Control:
@@ -46,10 +54,14 @@ class Hand extends Control:
 
 func _ready() -> void:
 	game_title = "পথের ফলক"
-	for id in pool_override:
+	for id in (only if not only.is_empty() else pool_override):
 		if _new.size() < 3 and not id.contains("@") and not id.contains("^"):
 			_new.append(id)
+	_new.sort()   # (as the book has them)
 	rounds_total = _new.size() + (4 if _new.size() < 3 else 5)
+	if not extra.is_empty():
+		rounds_total = _new.size()
+		_part = "place"
 	super._ready()
 
 
@@ -57,26 +69,33 @@ func _build_scene() -> void:
 	stage = Stage3D.new()
 	stage.size = BASE_SIZE
 	_root.add_child(stage)
-	yard = Yard.build(stage)
-	yard.set("view", [Vector3(0.0, 2.05, 9.4), Vector3(0.0, 1.42, 0.0), 38.0])
+	_make_place()
+	_z = _depth()
+	_floor = 0.0 if yard is Yard else float(yard.call("ground", 0.0, _z))
 	stage.callv("look", yard.get("view"))
 	var n := _new.size()
+	var pieces: Array[String] = _new.duplicate()
+	pieces.append_array(extra)
+	if not extra.is_empty():
+		pieces.shuffle()
 	for i in n:
 		var x := _post_x(i, n)
-		var post := yard.call("put", "sign_pole", Vector3(x, 0.0, POST_Z), SIZE, 0.0, yard) as Node3D
+		var post := yard.call("put", "sign_pole", Vector3(x, _floor, _z), SIZE, 0.0, yard) as Node3D
 		yard.call("shade", post, 0.8)
 		_posts.append(post)
 		var ghost := Letters3D.letter(letter_text(_new[i]), Vector2(0.62, 0.58) * SIZE, Color("F3D9A0"))
 		ghost.material_override = (ghost.material_override as StandardMaterial3D).duplicate()
 		(ghost.material_override as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		var holder := Node3D.new()
-		holder.position = Vector3(x, POST_TOP * SIZE, POST_Z + 0.25)
+		holder.position = Vector3(x, _floor + POST_TOP * SIZE, _z + 0.25)
 		holder.add_child(ghost)
 		yard.add_child(holder)
+		holder.visible = extra.is_empty()
 		_ghosts.append(holder)
-		var plate := Letters3D.sign(stage, letter_text(_new[i]), SIZE)
+	for i in pieces.size():
+		var plate := Letters3D.sign(stage, letter_text(pieces[i]), SIZE)
 		yard.add_child(plate)
-		plate.transform = _in_grass(i, n)
+		plate.transform = _in_grass(i, pieces.size())
 		yard.call("shade", plate, 0.01)
 		var button := Button.new()
 		button.flat = true
@@ -85,8 +104,8 @@ func _build_scene() -> void:
 			button.add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
 		button.gui_input.connect(_on_plate.bind(i))
 		_root.add_child(button)
-		_plates.append({"id": _new[i], "node": plate, "button": button, "post": -1, "heard": false, "busy": false})
-	_hero = yard.call("add_hero", Vector3(-3.45, 0.0, 2.3), 0.50, 1.42)
+		_plates.append({"id": pieces[i], "node": plate, "button": button, "post": -1, "heard": false, "busy": false})
+	_hero = yard.call("add_hero", Vector3(-3.45 if n == 2 else -3.72, _floor, _z + 0.4), 0.50, 1.42)
 	_hand = Hand.new()
 	_hand.set("game", self)
 	_hand.size = BASE_SIZE
@@ -95,24 +114,38 @@ func _build_scene() -> void:
 	_still = 0.0
 
 
+func _make_place() -> void:
+	yard = Yard.build(stage)
+	yard.set("view", [Vector3(0.0, 2.05, 9.4), Vector3(0.0, 1.42, 0.0), 38.0])
+
+
+func _depth() -> float:
+	return POST_Z
+
+
+## What happens after the last round (true: it calls _finish itself later).
+func _after() -> bool:
+	return false
+
+
 ## The first letter stands at the right, as Arabic is read.
 func _post_x(i: int, n: int) -> float:
-	return (1.75 - 3.5 * i) if n == 2 else 2.55 - 2.55 * i
+	return (1.75 - 3.5 * i) if n == 2 else 2.5 - 2.25 * i   # (the hero has the left)
 
 
 func _in_grass(i: int, n: int) -> Transform3D:
 	var turn := Basis.from_euler(Vector3(-1.02, 0.22 - 0.44 * (i % 2), 0.16 - 0.32 * (i % 2)))
-	return Transform3D(turn.scaled(Vector3.ONE * SIZE), Vector3(_post_x(i, n) * 0.78, 0.40, POST_Z + 2.0))
+	return Transform3D(turn.scaled(Vector3.ONE * SIZE * (1.0 if extra.is_empty() else 0.84)), Vector3(_post_x(i, n) * 0.78 if extra.is_empty() else 2.10 - 4.5 * i / maxf(1.0, n - 1.0), _floor + 0.40, _z + 2.0))
 
 
 func _on_post(post: int) -> Transform3D:
-	return Transform3D(Basis.from_scale(Vector3.ONE * SIZE), Vector3(_posts[post].position.x, POST_TOP * SIZE, POST_Z + 0.15))
+	return Transform3D(Basis.from_scale(Vector3.ONE * SIZE), Vector3(_posts[post].position.x, _floor + POST_TOP * SIZE, _z + 0.15))
 
 
 func _build_header() -> void:
 	super._build_header()
 	(func() -> void:
-		_doel3d = stage.call("add_doel", Vector3(2.75, 0.0, 4.0), 2.1, 2.75)
+		_doel3d = stage.call("add_doel", Vector3(2.92 if extra.is_empty() else 3.35, _floor, _z + (2.1 if extra.is_empty() else 0.9)), 2.1, 2.75)
 		yard.call("shade", _doel3d, 0.5)
 		_scene3d = stage
 		_child3d = _hero
@@ -130,7 +163,7 @@ func _next_round() -> void:
 			_doel.call("say", "signs_meet", "", 4.2)
 		_retask("ফলক ছুঁয়ে শোনো")
 		return
-	if _part == "place" and _round >= _new.size():
+	if _part == "place" and _round >= _new.size() and extra.is_empty():
 		_begin_pick()
 		return
 	super._next_round()
@@ -144,7 +177,7 @@ func _hear(i: int) -> void:
 	_doel.call("hush")
 	var node: Node3D = plate["node"]
 	var rest := node.transform
-	var up := Transform3D(Basis.from_scale(Vector3.ONE * SIZE * 1.12), Vector3(node.position.x * 0.9, 1.72, POST_Z + 2.0))
+	var up := Transform3D(Basis.from_scale(Vector3.ONE * SIZE * 1.12), Vector3(node.position.x * 0.9, _floor + 1.72, _z + 2.0))
 	stage.call("act", _hero, "Point", 1.8)
 	var tween := create_tween()
 	tween.tween_property(node, "transform", up, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -194,7 +227,7 @@ func _start_round(_question: Dictionary) -> void:
 		_change_places()
 
 
-## Two signs jump over each other to the other's post: the place never tells the answer.
+## The signs glide past each other (one before, one behind) to another post: the place never tells the answer.
 func _change_places() -> void:
 	_round_locked = true
 	var order: Array = range(_plates.size())
@@ -208,9 +241,8 @@ func _change_places() -> void:
 		var node: Node3D = _plates[i]["node"]
 		var from := node.position
 		var to := _on_post(order[i]).origin
-		var high := 0.9 + 0.5 * (i % 2)
 		var jump := create_tween()
-		jump.tween_method(func(f: float) -> void: node.position = from.lerp(to, f) + Vector3(0.0, high * 4.0 * f * (1.0 - f), 0.5 * sin(PI * f) * (1.0 if i % 2 == 0 else -0.6)), 0.0, 1.0, 0.75).set_trans(Tween.TRANS_SINE)
+		jump.tween_method(func(f: float) -> void: node.position = from.lerp(to, f) + Vector3(0.0, 0.16 * sin(PI * f), sin(PI * f) * (0.9 - 0.75 * i)), 0.0, 1.0, 0.75).set_trans(Tween.TRANS_SINE)
 	get_tree().create_timer(0.8).timeout.connect(func() -> void: _round_locked = false)
 
 
@@ -228,7 +260,7 @@ func _pick(i: int) -> void:
 		return
 	# The last one in the grass is no choice: it only wants to be put up.
 	var left := _plates.filter(func(one: Dictionary) -> bool: return int(one["post"]) < 0).size()
-	if _part == "place" and left == 1:
+	if _part == "place" and left == 1 and extra.is_empty():
 		_round_locked = true
 		_put_up(i)
 		return
@@ -293,14 +325,16 @@ func _home(i: int) -> void:
 
 ## The last thing of the level: a feather sails down between the signs.
 func _finish() -> void:
-	if _feather or not mission_mode:
+	if _after():
+		return
+	if _feather or not feather:
 		super._finish()
 		return
-	_feather = yard.call("put", "doel_feather", Vector3(-0.6, 3.6, POST_Z + 1.6), 1.5, 0.5, yard)
-	var to := Vector3(0.15, 0.06, POST_Z + 2.5)
+	_feather = yard.call("put", "doel_feather", Vector3(-0.6, 3.6, _z + 1.6), 1.5, 0.5, yard)
+	var to := Vector3(0.15, 0.06, _z + 2.5)
 	var fall := create_tween()
 	fall.tween_method(func(f: float) -> void:
-		_feather.position = Vector3(lerpf(-0.6, to.x, f) + 0.55 * sin(f * 9.0) * (1.0 - f), lerpf(3.6, to.y, f), lerpf(POST_Z + 1.6, to.z, f))
+		_feather.position = Vector3(lerpf(-0.6, to.x, f) + 0.55 * sin(f * 9.0) * (1.0 - f), lerpf(3.6, to.y, f), lerpf(_z + 1.6, to.z, f))
 		_feather.rotation = Vector3(0.5 * cos(f * 9.0) * (1.0 - f), 0.5 + f * 1.6, 0.6 * sin(f * 9.0) * (1.0 - f)), 0.0, 1.0, 2.2).set_trans(Tween.TRANS_SINE)
 	fall.tween_callback(func() -> void:
 		stage.call("act", _doel3d, "Surprise", 1.6)
@@ -368,6 +402,11 @@ func _process(delta: float) -> void:
 
 ## A hand shows the first touch, and the first way to a post.
 func _draw_hand(ci: Control, t: float) -> void:
+	if not extra.is_empty() and not _round_locked and _round >= 1:   # the post that waits
+		var at: Vector2 = stage.call("project", _on_post(_new.find(str(_current.get("correct", "")))).origin)
+		ci.draw_arc(at, 84.0 + 5.0 * sin(t * 4.0), 0.0, TAU, 48, Color(1.0, 0.80, 0.25, 0.9), 8.0, true)
+		for k in 3:
+			ci.draw_circle(at + Vector2(-26.0 + 26.0 * k, 0.0), 6.0 + 2.0 * sin(t * 4.0 + k), Color(1.0, 0.93, 0.70, 0.95))
 	if _still < (2.2 if _part == "meet" else 6.0) or _round_locked or _part == "pick" or _drag >= 0:
 		return
 	for i in _plates.size():

@@ -1,0 +1,270 @@
+extends Control
+## StageScene - what the told parts of a stage share (Opening, StoryBook, Ending):
+## 3D places behind a board of 1600x900, a camera that glides, Doel's words, the
+## words of a teller on a cream panel, a veil between two places, ← and ».
+##
+## A scene is written as one long function of waits (_play); every wait ends by
+## itself when the scene is left.
+
+signal finished
+signal closed
+signal home_requested
+
+const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
+const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
+const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
+const HandArt = preload("res://scripts/ui/hand_art.gd")
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
+const Kit = preload("res://scripts/ui/kit/kit.gd")
+
+var _root: Control
+var _doel: Control
+var _touch: Control            # takes taps while something of the scene waits for one; draws rings and the hand
+var _veil: ColorRect
+var _teller: Control           # the cream panel with a teller's words
+var _from: Array = []
+var _to: Array = []
+var _k: float = 1.0
+var _long: float = 1.0
+var _eye_on: Control           # the stage whose camera moves
+var _t: float = 0.0
+var _over: bool = false
+var _can_touch: bool = false
+signal _touched(at: Vector2)
+
+
+class Touch extends Control:
+	var scene: Object
+	var t: float = 0.0
+	func _process(delta: float) -> void:
+		t += delta
+		queue_redraw()
+	func _draw() -> void:
+		scene.call("_draw_touch", self, t)
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_build()
+	_root = Control.new()
+	_root.size = KidUI.BASE_SIZE
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	_touch = Touch.new()
+	_touch.set("scene", self)
+	_touch.size = KidUI.BASE_SIZE
+	_touch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_touch.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and _can_touch:
+			_try_touch((event as InputEventMouseButton).position))
+	_root.add_child(_touch)
+	_more()
+	_doel = Control.new()
+	_doel.set_script(DoelHelperScript)
+	_root.add_child(_doel)
+	_buttons()
+	_veil = ColorRect.new()
+	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_veil.color = Color(1, 1, 1, 0)
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_veil)
+	resized.connect(_fit)
+	_fit()
+	_play()
+
+
+## For scenes ----------------------------------------------------------------
+
+## The places (made before anything else, so that nothing has to load on the way).
+func _build() -> void:
+	pass
+
+
+## Things of the board under Doel.
+func _more() -> void:
+	pass
+
+
+func _play() -> void:
+	pass
+
+
+func _draw_touch(_ci: Control, _time: float) -> void:
+	pass
+
+
+func _try_touch(at: Vector2) -> void:
+	_touched.emit(at)
+
+
+## ---------------------------------------------------------------------------
+
+func _fit() -> void:
+	KidUI.fit_root(self, _root)
+	if _root.scale.x <= 0.0:
+		return
+	var spare := _root.position / _root.scale.x
+	(_root.get_node("Back") as Control).position = Vector2(22, 18) - spare
+	(_root.get_node("Skip") as Control).position = Vector2(1478.0 + spare.x, 18.0 - spare.y)
+
+
+func _stage() -> Control:
+	var stage: Control = Stage3D.new()
+	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage.set("_board", KidUI.BASE_SIZE)   # (a squarer screen sees as much from side to side)
+	add_child(stage)
+	return stage
+
+
+func _buttons() -> void:
+	var back: Button = Kit.RoundButton.new().setup("cream", 100.0, "s_leave", 0.72)
+	back.name = "Back"
+	back.pressed.connect(func() -> void: _end(closed))
+	_root.add_child(back)
+	var skip: Button = Kit.RoundButton.new().setup("green", 100.0, "s_arrow", 0.62)
+	skip.name = "Skip"
+	skip.pressed.connect(func() -> void: _end(finished))
+	_root.add_child(skip)
+
+
+func _end(what: Signal) -> void:
+	if _over:
+		return
+	_over = true
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	VoiceLines.stop()
+	ListenManager.hush_letter()
+	what.emit()
+	queue_free()
+
+
+func _wait(seconds: float) -> void:
+	if not _over and is_inside_tree():
+		await get_tree().create_timer(seconds).timeout
+
+
+## Doel says a line; goes on when it has been heard (or read).
+func _say(id: String, seconds: float, begin: Callable = Callable()) -> void:
+	if _over or not is_inside_tree():
+		return
+	_doel.call("say", id, "", seconds)
+	if begin.is_valid():
+		begin.call()
+	await _heard(seconds)
+
+
+func _heard(seconds: float) -> void:
+	await _wait(seconds)
+	while not _over and is_inside_tree() and VoiceLines.is_playing():
+		await get_tree().process_frame
+
+
+## A teller's words on the cream panel (who: "ইমাম"); the recording plays when there is one. So
+## long as there is none, the time is enough to read it to the child.
+func _tell(who: String, id: String, seconds: float) -> void:
+	if _over or not is_inside_tree():
+		return
+	_hush_teller()
+	_doel.call("hush")
+	_teller = Control.new()
+	_teller.size = Vector2(1240, 200)
+	_teller.position = Vector2(180, 684)
+	_teller.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_teller.add_child(Kit.patch("panel", _teller.size + Vector2(30, 34), Vector2(-15, -12)))
+	var words := Kit.label(VoiceLines.text(id), 38)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	words.add_theme_constant_override("line_spacing", -16)
+	words.position = Vector2(54, 18)
+	words.custom_minimum_size = Vector2(1132, 166)
+	words.size = Vector2(1132, 166)
+	_teller.add_child(words)
+	if who != "":
+		var tag := PanelContainer.new()
+		var style := KidUI.make_style(Kit.GREEN, Kit.GOLD, 4, 26, 4)
+		style.content_margin_left = 30
+		style.content_margin_right = 30
+		tag.add_theme_stylebox_override("panel", style)
+		tag.add_child(Kit.label(who, 32, Color.WHITE))
+		tag.position = Vector2(46, -40)
+		_teller.add_child(tag)
+	_root.add_child(_teller)
+	_root.move_child(_teller, _doel.get_index())
+	_teller.modulate.a = 0.0
+	create_tween().tween_property(_teller, "modulate:a", 1.0, 0.25)
+	VoiceLines.play(id)
+	await _heard(seconds)
+
+
+func _hush_teller() -> void:
+	if _teller and is_instance_valid(_teller):
+		var old := _teller
+		var gone := create_tween()
+		gone.tween_property(old, "modulate:a", 0.0, 0.2)
+		gone.tween_callback(old.queue_free)
+	_teller = null
+
+
+func _look(stage: Control, from: Array, to: Array, seconds: float) -> void:
+	_eye_on = stage
+	_from = from
+	_to = to
+	_long = seconds
+	_k = 0.0
+	if seconds <= 0.02:
+		_glide(1.0)
+
+
+func _glide(f: float) -> void:
+	_eye_on.call("look", (_from[0] as Vector3).lerp(_to[0], f), (_from[1] as Vector3).lerp(_to[1], f), lerpf(_from[2], _to[2], f))
+
+
+## One place goes away behind a veil, the next one stands there.
+func _change(from: Control, to: Control, color: Color, between: Callable = Callable()) -> void:
+	_veil.color = Color(color, _veil.color.a)
+	var veil := create_tween()
+	veil.tween_property(_veil, "color:a", 1.0, 0.45)
+	await veil.finished
+	if _over:
+		return
+	from.visible = false
+	from.call("freeze", true)
+	to.visible = true
+	to.call("freeze", false)
+	if between.is_valid():
+		between.call()
+	create_tween().tween_property(_veil, "color:a", 0.0, 0.7)
+
+
+func _on_board(stage: Control, at: Vector3) -> Vector2:
+	return ((stage.call("project", at) as Vector2) - _root.position) / _root.scale.x
+
+
+func _wait_for_touch() -> void:
+	_can_touch = true
+	_touch.mouse_filter = Control.MOUSE_FILTER_STOP
+	await _touched
+	_can_touch = false
+	_touch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## Rings and a hand over something that waits for the finger.
+func _draw_call(ci: Control, at: Vector2, t: float, r: float = 40.0) -> void:
+	for k in 2:
+		var f := fmod(t * 0.7 + 0.5 * k, 1.0)
+		ci.draw_arc(at, r + 74.0 * f, 0.0, TAU, 48, Color(1.0, 0.86, 0.32, 0.95 * (1.0 - f)), 8.0, true)
+	HandArt.draw(ci, at + Vector2(10, 26 + 14.0 * absf(sin(t * 3.0))), 1.0, 1.0, 0.0)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if _k < 1.0:
+		_k = minf(1.0, _k + delta / _long)
+		_glide(smoothstep(0.0, 1.0, _k))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_end(closed)

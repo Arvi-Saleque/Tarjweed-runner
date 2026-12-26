@@ -23,6 +23,10 @@ const SIZE := 1.18
 const GEM := 0.30              # a dot of the tray, metres
 
 var where: String = "yard"
+## At the end the feather is lifted and the track of the wheel is there (level 1.2).
+var finale: bool = false
+var only: Array = []            # only these letters of the level
+var dusk: float = 0.0           # (by the canal: 1 the sun goes down)
 var stage: Control
 var place: Node3D
 var _hero: Node3D
@@ -58,7 +62,7 @@ func _ready() -> void:
 	game_title = "নুকতা বসাও"
 	# Only letters that differ by their dots.
 	var keep: Array[String] = []
-	for id in pool_override:
+	for id in (only if not only.is_empty() else pool_override):
 		if LetterDots.SHAPES.has(id):
 			keep.append(id)
 	pool_override = keep
@@ -78,6 +82,14 @@ func _build_scene() -> void:
 		Pond.bare = Rect2()
 		at = Vector3(0.45, 0.10, 5.2)
 		place.set("view", [Vector3(0.0, 2.45, 13.2), Vector3(0.0, 1.90, 4.0), 39.0])
+	elif where == "canal":
+		Pond.bare = Rect2(-4.6, 3.5, 9.6, 5.0)
+		place = load("res://scripts/learning/activities/canal_stage.gd").build(stage)
+		Pond.bare = Rect2()
+		if dusk > 0.0:
+			place.call("dusk", dusk)
+		at = Vector3(0.45, 0.20, 5.2)
+		place.set("view", [Vector3(0.0, 2.55, 13.2), Vector3(0.0, 2.00, 4.0), 39.0])
 	else:
 		place = Yard.build(stage)
 		place.set("view", [Vector3(0.0, 2.25, 9.1), Vector3(0.0, 1.78, 0.0), 39.0])
@@ -338,7 +350,7 @@ func _complete() -> void:
 
 ## In the yard the level ends with the feather: under it lies the track of a wheel.
 func _finish() -> void:
-	if _feather or where != "yard" or not mission_mode:
+	if _feather or not finale:
 		super._finish()
 		return
 	_ok.visible = false
@@ -347,7 +359,7 @@ func _finish() -> void:
 	_feather = place.call("put", "doel_feather", Vector3(1.05, 0.07, 5.1), 1.5, 0.7, place)
 	var track := MeshInstance3D.new()
 	var strip := PlaneMesh.new()
-	strip.size = Vector2(0.34, 5.2)
+	strip.size = Vector2(1.7, 7.0)
 	track.mesh = strip
 	track.material_override = TRACK_LOOK()
 	track.position = Vector3(1.35, 0.022, 4.9)
@@ -366,21 +378,26 @@ func _finish() -> void:
 	show.tween_callback(_finish)
 
 
-## The print of a cart's wheel in the soil, coming out from under the feather.
+## The print of a cart's two wheels in the soil, coming out from under the feather.
 static func TRACK_LOOK() -> ShaderMaterial:
 	var look := ShaderMaterial.new()
 	look.shader = Shader.new()
 	look.shader.code = """
 shader_type spatial;
-render_mode unshaded, blend_mul, depth_draw_never;
+render_mode unshaded, depth_draw_never;
 uniform float shown = 1.0;
+uniform float bars = 30.0;
+uniform float strong = 1.0;
 void fragment() {
-	float side = abs(UV.x - 0.5) * 2.0;
-	float edge = smoothstep(1.0, 0.78, side);
-	float bar = smoothstep(0.30, 0.42, abs(fract(UV.y * 26.0 + side * 0.9) - 0.5));
+	// Two ruts of a cart, a little wavy, with the marks of the rim's nails.
+	float x = (UV.x - 0.5) * 1.7 + 0.07 * sin(UV.y * 9.0);
+	float side = abs(abs(x) - 0.56) / 0.085;
+	float edge = smoothstep(1.0, 0.45, side);
+	float bar = smoothstep(0.26, 0.42, abs(fract(UV.y * bars) - 0.5));
 	float far = smoothstep(0.0, 0.12, UV.y) * smoothstep(1.0, 0.88, UV.y) * smoothstep(shown + 0.02, shown - 0.10, abs(UV.y - 0.5) * 2.0);
-	float dark = edge * far * (0.30 + 0.26 * bar);
-	ALBEDO = vec3(1.0) - dark * vec3(0.78, 0.92, 1.0);
+	float dark = edge * far * (0.20 + 0.14 * bar);
+	ALBEDO = vec3(0.13, 0.065, 0.03);
+	ALPHA = dark * 2.2 * strong;
 }
 """
 	return look

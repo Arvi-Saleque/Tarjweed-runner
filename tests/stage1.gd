@@ -11,9 +11,12 @@ const Tutorial = preload("res://scripts/learning/tutorial.gd")
 const PATHS := {"opening": "res://scripts/learning/stages/opening.gd", "signs": "res://scripts/learning/activities/signs.gd",
 	"dot_board": "res://scripts/learning/activities/dot_board.gd",
 	"sand_trace": "res://scripts/learning/activities/sand_trace.gd",
-	"three_fish": "res://scripts/learning/activities/three_fish.gd", "three_ghats": "res://scripts/learning/activities/three_ghats.gd"}
+	"three_fish": "res://scripts/learning/activities/three_fish.gd", "three_ghats": "res://scripts/learning/activities/three_ghats.gd",
+	"story_book": "res://scripts/learning/stages/story_book.gd", "ending": "res://scripts/learning/stages/ending.gd", "ant_path": "res://scripts/learning/activities/ant_path.gd", "ant_food": "res://scripts/learning/activities/ant_food.gd"}
+const SCENES: Array[String] = ["opening", "story_book", "ending", "canal_open", "canal_end"]
 
 var game: Control
+var _bot: Node
 var want: String = ""
 var t := 0.0
 var _shots: Array[float] = []
@@ -31,13 +34,19 @@ func _ready() -> void:
 	for s in OS.get_environment("S1_SHOTS").split(",", false):
 		_shots.append(float(s))
 	game = Control.new()
-	game.set_script(load(PATHS[want]))
-	if want != "opening":
+	game.set_script(load(PATHS[want] if PATHS.has(want) else str(preload("res://scripts/learning/mission_screen.gd").ACTIVITIES.get(want, preload("res://scripts/learning/mission_screen.gd").SCENES.get(want, "")))))
+	if not SCENES.has(want):
 		var letters: Array[String] = []
 		letters.assign(Array((OS.get_environment("S1_LETTERS") if OS.has_environment("S1_LETTERS") else "01_alif,02_ba").split(",")))
 		game.set("pool_override", letters)
 		game.set("mission_mode", true)
 		game.set("activity_id", want)
+		for entry in preload("res://scripts/learning/curriculum.gd").STAGE1:   # told what its level tells it (S1_FROM=s1_l05)
+			if OS.has_environment("S1_FROM") and str(entry["id"]) == OS.get_environment("S1_FROM"):
+				var told: Dictionary = (entry.get("set", {}) as Dictionary).get(want, {})
+				for key: String in told:
+					game.set(key, told[key])
+		game.set("finale", OS.has_environment("S1_FINALE"))
 		if OS.has_environment("S1_WHERE"):
 			game.set("where", OS.get_environment("S1_WHERE"))
 		game.set("frame_title", "রহস্যময় চিনির দানা")
@@ -47,6 +56,9 @@ func _ready() -> void:
 		_done = true
 		await get_tree().create_timer(0.3).timeout
 		get_tree().quit())
+	_bot = preload("res://tests/stage1_bot.gd").new()
+	_bot.alone = false
+	add_child(_bot)
 	add_child(game)
 
 
@@ -61,101 +73,9 @@ func _process(delta: float) -> void:
 	_next -= delta
 	if _next <= 0.0 and not _done and is_instance_valid(game):
 		_next = 0.9 if OS.has_environment("S1_SLOW") else 0.35
-		_play()
+		_bot.play(want, game)
 
 
 func _picture(file: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(OS.get_environment("S1_OUT").path_join(file + ".png"))
-
-
-func _tap(at: Vector2) -> void:
-	for down: bool in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.pressed = down
-		event.position = at
-		event.global_position = at
-		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
-		get_viewport().push_input(event, true)
-
-
-## A finger along points.
-func _stroke(points: PackedVector2Array, from: Vector2, k: float) -> void:
-	for i in points.size() + 1:
-		var event: InputEventMouse
-		var at := from + points[mini(i, points.size() - 1)] * k
-		if i == 0 or i == points.size():
-			event = InputEventMouseButton.new()
-			(event as InputEventMouseButton).button_index = MOUSE_BUTTON_LEFT
-			(event as InputEventMouseButton).pressed = i == 0
-		else:
-			event = InputEventMouseMotion.new()
-		event.position = at
-		event.global_position = at
-		event.button_mask = MOUSE_BUTTON_MASK_LEFT if i < points.size() else 0
-		get_viewport().push_input(event, true)
-
-
-func _tap_control(control: Control) -> void:
-	_tap(control.get_global_rect().get_center())
-
-
-func _play() -> void:
-	match want:
-		"opening":
-			var go := game.find_child("Go", true, false) as Button
-			if go:
-				_tap_control(go)
-			elif bool(game.get("_ready_to_touch")):
-				_tap(game.get("_root").position + game.call("_on_board", game.get("_yard_stage"), (game.get("_grain") as Node3D).position) * game.get("_root").scale.x)
-			elif bool(game.get("_gesture").get("active")):
-				game.get("_gesture").call("tap_finish")
-		"three_fish":
-			if bool(game.get("_meeting")):
-				for i in (game.get("_met") as Array).size():
-					if int(game.get("_busy")) < 0 and not game.get("_met")[i]:
-						_tap_control(game.get("_items")[i])
-						return
-			elif not bool(game.get("_round_locked")) and not bool(game.get("_casting")) and bool(game.get("gesture").get("active")):
-				var i: int = (game.get("_item_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
-				if i >= 0:
-					_tap_control(game.get("_items")[i])
-		"three_ghats":
-			var k: int = (game.get("_board_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
-			if not bool(game.get("_round_locked")) and k >= 0:
-				_tap_control(game.get("_boards")[k])
-		"sand_trace":
-			if bool(game.get("_round_locked")) or float(game.get("_showing")) >= 0.0 or not bool(game.get("_mask_ready")):
-				return
-			var from: Vector2 = game.get("_root").position + (game.SLATE_RECT.position) * game.get("_root").scale.x
-			var k: float = game.get("_root").scale.x
-			_stroke(game.get("_way"), from, k)
-			for dot: Vector2 in game.get("_dots_at"):
-				_stroke(PackedVector2Array([dot, dot + Vector2(3, 3)]), from, k)
-		"dot_board":
-			if bool(game.get("_round_locked")) or (game.get("_gems") as Array).is_empty():
-				return
-			var id := str((game.get("_current") as Dictionary).get("correct", ""))
-			if str(game.call("_made")) == id:
-				_tap_control(game.get("_ok"))
-				return
-			if int(game.get("_held")) >= 0:
-				var spot: Vector3 = (game.get("_board") as Node3D).transform * (game.call("_places", game.call("_zone_of", id), 1)[0] as Vector3)
-				_tap(game.get("_root").position + (game.get("stage").call("project", spot) as Vector2) * game.get("_root").scale.x)
-				return
-			for gem: Dictionary in game.get("_gems"):
-				if str(gem["zone"]) == "":
-					_tap_control(gem["button"])
-					return
-		"signs":
-			if bool(game.get("_round_locked")) and game.get("_part") != "meet":
-				return
-			var right := str((game.get("_current") as Dictionary).get("correct", ""))
-			for plate: Dictionary in game.get("_plates"):
-				if plate["busy"]:
-					return
-			for plate: Dictionary in game.get("_plates"):
-				if (game.get("_part") == "meet" and not plate["heard"]) or (game.get("_part") != "meet" and str(plate["id"]) == right):
-					_tap_control(plate["button"])
-					return

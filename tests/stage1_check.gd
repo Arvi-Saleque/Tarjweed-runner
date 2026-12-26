@@ -1,0 +1,178 @@
+extends Control
+## Test only: the rules of stage 1 (tests/stage1_play.tscn plays the levels themselves).
+##   godot --path . res://tests/stage1_check.tscn -- --stage1
+## What a level is made of, the order in which levels open, the place kept inside a level, prizes once
+## only, where the dots of every letter go, and help: none after one miss, Doel points after two.
+
+const Curriculum = preload("res://scripts/learning/curriculum.gd")
+const Journey = preload("res://scripts/learning/journey.gd")
+const Mastery = preload("res://scripts/learning/mastery.gd")
+const MissionSession = preload("res://scripts/learning/mission_session.gd")
+const MissionScreen = preload("res://scripts/learning/mission_screen.gd")
+const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
+const Tutorial = preload("res://scripts/learning/tutorial.gd")
+const HeroProfile = preload("res://scripts/story/hero_profile.gd")
+
+const SEVEN: Array[String] = ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha"]
+## How many dots, above (a) or below / inside (b): from the Qaida.
+const DOTS := {"02_ba": [1, "b"], "03_ta": [2, "a"], "04_tha": [3, "a"], "05_jim": [1, "b"], "06_hha": [0, ""], "07_kha": [1, "a"]}
+
+var _passed := 0
+var _failed := 0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	HeroProfile.save_profile("bd_panjabi", 0, "")
+	for tour in ["home", "mission", "run", "map"]:
+		Tutorial.mark(tour)
+	_levels()
+	await _places_kept()
+	_prizes_once()
+	await _dots()
+	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board"]:
+		await _misses(id)
+	print("stage1_check: %d passed, %d failed" % [_passed, _failed])
+	get_tree().quit(mini(_failed, 1))
+
+
+func check(ok: bool, what: String, more: String = "") -> void:
+	print("CHECK %s %s%s" % ["PASS" if ok else "FAIL", what, "" if ok or more.is_empty() else "  (%s)" % more])
+	_passed += int(ok)
+	_failed += int(not ok)
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _levels() -> void:
+	check(Curriculum.stage1_on() and Curriculum.missions_of("letters").size() == 4, "the four levels stand in World 1's place")
+	var met: Array[String] = []
+	var known_steps := MissionScreen.ACTIVITIES.keys() + MissionScreen.SCENES.keys() + ["run", "check", "celebrate"]
+	for entry: Dictionary in Curriculum.STAGE1:
+		var id := str(entry["id"])
+		check((entry["steps"] as Array).all(func(s: String) -> bool: return known_steps.has(s)) and entry["steps"][-1] == "celebrate", "%s: every step is there" % id)
+		check(not VoiceLines.text(id + "_intro").is_empty() and not VoiceLines.text(id + "_done").is_empty(), "%s: Doel's words" % id)
+		check((entry["review"] as Array).all(func(l: String) -> bool: return met.has(l)), "%s: only letters met before come back" % id)
+		for l: String in entry["new"]:
+			check(not met.has(l), "%s: %s is new" % [id, l])
+			met.append(l)
+	check(met == SEVEN, "the seven letters, in the Qaida's order")
+	for id in SEVEN:
+		check(ListenManager.has_letter_audio(id), "%s has a voice" % id)
+
+
+func _open(id: String) -> Control:
+	var screen := Control.new()
+	screen.set_script(MissionScreen)
+	screen.set("mission", Curriculum.mission(id).duplicate(true))
+	add_child(screen)
+	return screen
+
+
+func _places_kept() -> void:
+	check(Journey.is_unlocked("s1_l01") and not Journey.is_unlocked("s1_l02"), "at first only level 1.1 is open")
+	# Half-way through 1.1 the child goes; another day (nothing in memory) it comes back.
+	MissionSession.clear()
+	var screen := _open("s1_l01")
+	await _wait(0.3)
+	check(MissionSession.step == "opening", "a new level begins at its beginning")
+	MissionSession.results["signs"] = {"rounds": 5, "mistakes": 1}
+	screen.get("_activity").queue_free()
+	screen.set("_activity", null)
+	screen.call("_show_step", "sand_trace")
+	await _wait(0.3)
+	screen.free()
+	MissionSession.clear()
+	screen = _open("s1_l01")
+	await _wait(0.3)
+	check(MissionSession.step == "sand_trace", "it goes on where it was left", MissionSession.step)
+	check(int((MissionSession.results.get("signs", {}) as Dictionary).get("rounds", 0)) == 5, "and what was done before is kept")
+	screen.free()
+	MissionSession.clear()
+	screen = _open("s1_l02")
+	await _wait(0.3)
+	check(MissionSession.step == "signs", "another level is not begun in the middle", MissionSession.step)
+	screen.free()
+	MissionSession.clear()
+
+
+func _prizes_once() -> void:
+	var level := Curriculum.mission("s1_l01")
+	Journey.keep_place("s1_l01", "check", {})
+	check(Journey.complete(level, 1).is_empty() and not Journey.is_unlocked("s1_l02"), "one star: the level is done, the next stays shut, no prize")
+	check(Journey.place("s1_l01").is_empty(), "a finished level is played again from its beginning")
+	var won := Journey.complete(level, 3)
+	check(not won.is_empty() and Journey.is_unlocked("s1_l02"), "three stars: prizes, and the next opens")
+	check(Journey.complete(level, 3).is_empty(), "played once more: no prize twice")
+	Journey.complete(level, 1)
+	check(Journey.stars("s1_l01") == 3, "a weaker day takes no star away")
+
+
+func _game(id: String, letters: Array[String]) -> Control:
+	var game := Control.new()
+	game.set_script(load(MissionScreen.ACTIVITIES[id]))
+	game.set("pool_override", letters)
+	game.set("mission_mode", true)
+	game.set("activity_id", id)
+	Tutorial.mark("game_" + id)
+	add_child(game)
+	await _wait(0.4)
+	return game
+
+
+func _dots() -> void:
+	var letters := SEVEN.slice(1)
+	var board := await _game("dot_board", letters)
+	for id: String in letters:   # (alif has no family of dots)
+		var want: Array = DOTS[id]
+		board.set("_current", {"correct": id})
+		var right: Array[String] = []
+		for zone: String in ["a", "b"]:
+			for n in range(0, 4):
+				var gems: Array[Dictionary] = []
+				for i in n:
+					gems.append({"zone": zone})
+				board.set("_gems", gems)
+				if str(board.call("_made")) == id:
+					right.append("%d%s" % [n, zone if n > 0 else ""])
+		var expected: String = "0" if want[0] == 0 else "%d%s" % [want[0], want[1]]
+		check(right.all(func(r: String) -> bool: return r == expected) and not right.is_empty(), "dots of %s: %s and nothing else" % [id, expected], str(right))
+	board.set("_gems", [] as Array[Dictionary])
+	board.free()
+
+
+func _misses(id: String) -> void:
+	var letters: Array[String] = ["05_jim", "06_hha", "07_kha"]
+	if id == "signs":
+		letters = ["02_ba", "03_ta", "04_tha"]
+	var game := await _game(id, letters)
+	var waited := 0.0
+	while waited < 60.0 and (bool(game.get("_round_locked")) or (game.get("_current") as Dictionary).is_empty() or bool(game.call("_waiting_for_sound"))
+			or (id == "signs" and game.get("_part") == "meet") or (id == "three_fish" and bool(game.get("_meeting")))):
+		if id in ["signs", "three_fish", "ant_food"]:
+			_bot.play(id, game)
+		await _wait(0.3)
+		waited += 0.3
+	var right := str((game.get("_current") as Dictionary).get("correct", ""))
+	var wrong := letters[(letters.find(right) + 1) % letters.size()]
+	game.call("_answer", wrong)
+	await _wait(1.0)
+	var none := not bool(game.get("_round_hinted")) and not bool(game.get("_round_locked"))
+	game.call("_answer", wrong)
+	await _wait(0.6)
+	check(none, "%s: one miss gives nothing away" % id)
+	check(bool(game.get("_round_hinted")) and not bool(game.get("_round_locked")), "%s: after two Doel helps, and the child still answers" % id)
+	check(bool(game.call("_answer", right)), "%s: then the right one is right" % id)
+	check(int(game.get("_mistakes")) == 1, "%s: a round is one mistake at most" % id)
+	game.free()
+
+
+@onready var _bot: Node = _make_bot()
+
+func _make_bot() -> Node:
+	var bot: Node = preload("res://tests/stage1_bot.gd").new()
+	bot.alone = false
+	add_child(bot)
+	return bot

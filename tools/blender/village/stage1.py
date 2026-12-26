@@ -1,8 +1,8 @@
 """Things of stage 1 (ছোট্ট পায়ের পথ): the letter signs of the path, the board of dots, the cart of the fair."""
-import math
+import math, random
 from kit import *
 
-ALL = ["sign_pole", "sign_plate", "dot_board", "dot_tray", "dot_gem", "fair_cart", "cart_wheel", "doel_feather"]
+ALL = ["sign_pole", "sign_plate", "dot_board", "dot_tray", "dot_gem", "fair_cart", "cart_wheel", "doel_feather", "story_book", "pop_mound", "book_rest", "pop_pond", "letter_stone", "wood_stick", "big_leaf", "bamboo_stack", "lotus_leaf", "leaf_medal"]
 FACE = (1.0, .97, .87); RIM = (1.0, .74, .20); RIM_D = (.80, .50, .10); OAK = (.78, .52, .30)
 
 
@@ -93,3 +93,129 @@ def doel_feather():
             a, b = k / n, (k + 1) / n; f = lambda t, o: mid(t) + Vector((-.03 * o, s * w(t) * o, .022 * math.sin(o * 3))); c = ((.07, .08, .12), (.13, .16, .26)) if s > 0 or a > .55 else ((.92, .93, .95), (1, 1, 1))
             for o0, o1 in ((0, .5), (.5, 1)): q = [f(a, o0), f(b, o0), f(b, o1), f(a, o1)]; q = q if s > 0 else q[::-1]; m.face(q, [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", mix(*c, o0), True); m.face(q[::-1], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", mix(*c, o0), True)
     m.pole((-.10, -.012, .02), tuple(mid(.9)), .010, .004, strip="white", tint=(.93, .90, .82), n=5, bend=0); return m
+
+
+def story_book():
+    """The open book of stories, 1.9 m wide, lying a little open: thick pages with a painted meadow. Its middle at the origin."""
+    m = Model("story_book"); n = 12; W, D = .98, .66; hump = lambda t: .10 * math.sin(math.pi * min(1, t * 1.15)) ** .8 * (1 - t * .35) + .035
+    paper, ink = (.99, .95, .84), (.62, .78, .40)
+    for s in (-1, 1):
+        P = [(s * W * k / n, hump(k / n)) for k in range(n + 1)]
+        for k in range(n):
+            (x0, z0), (x1, z1) = P[k], P[k + 1]; v = [i / 8 for i in range(9)]
+            for a, b in zip(v, v[1:]):
+                edge = lambda t, u: max(0, 1 - min(1, 14 * min(t, 1.02 - t, u, 1 - u))); c = [mix(mix(ink, (.50, .70, .32), .5 + .5 * math.sin(9 * t + 7 * u)), paper, edge(t, u) if t > .08 else edge(1 - .5, u)) for t, u in ((k / n, a), ((k + 1) / n, a), ((k + 1) / n, b), (k / n, b))]
+                q = [(x0, -D + 2 * D * a, z0), (x1, -D + 2 * D * a, z1), (x1, -D + 2 * D * b, z1), (x0, -D + 2 * D * b, z0)]; m.face(q if s > 0 else q[::-1], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", c if s > 0 else c[::-1], True)
+            for y, o in ((-D, 1), (D, -1)): q = [(x0, y, 0), (x1, y, 0), (x1, y, z1), (x0, y, z0)]; m.face(q if s * o > 0 else q[::-1], [(0, 0), (.2, 0), (.2, 1), (0, 1)], "white", mul(paper, .90))
+        q = [(s * W, -D, 0), (s * W, D, 0), (s * W, D, P[-1][1]), (s * W, -D, P[-1][1])]; m.face(q if s > 0 else q[::-1], [(0, 0), (1, 0), (1, 1), (0, 1)], "white", mul(paper, .88))
+        m.box((s * W * .52, 0, -.012), (W * 1.08, D * 2.12, .03), "white", (.10, .44, .33), .01)
+    m.pole((0, -D * 1.05, -.01), (0, D * 1.05, -.01), .035, strip="white", tint=(.95, .72, .22), n=8); return m
+
+
+def pop_mound():
+    """The ants' house as it rises out of the book, .56 m wide: a heap of soft earth with a round door."""
+    m = Model("pop_mound"); C = (.74, .50, .30); rd = random.Random(3); n, k = 30, 11; wob = lambda a, t: 1 + .07 * math.sin(2 * a + 1 + 3 * t) + .045 * math.sin(5 * a + 7 * t) + .03 * math.sin(9 * a - 5 * t)
+    R = [[(.29 * (1 - t) ** .62 * wob(6.2832 * i / n, t) * math.cos(6.2832 * i / n), .26 * (1 - t) ** .62 * wob(6.2832 * i / n, t) * math.sin(6.2832 * i / n), .28 * (1 - (1 - t) ** 1.9) ** .9 + .006 * math.sin(11 * i + 17 * t)) for i in range(n)] for t in [q / k * .985 for q in range(k + 1)]]
+    for a in range(k):
+        for i in range(n): j = (i + 1) % n; c = [mul(C, .74 + .34 * p / k + .07 * math.sin(q * 6.2832 / n * 7 + p * 1.7) + .05 * math.sin(q * 6.2832 / n * 13 - p)) for q, p in ((i, a), (i + 1, a), (i + 1, a + 1), (i, a + 1))]; m.face([R[a][i], R[a][j], R[a + 1][j], R[a + 1][i]], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", c, True)
+    m.push((.02, -.236, .082), rx=math.radians(68)); m.lathe((0, 0, 0), [(.070, 0), (.060, .012), (0, .016)], 16, "white", (.13, .07, .04)); m.pop()
+    pea = lambda x, y, z, r, c: m.lathe((x, y, z), [(0, -r), (r * .8, -r * .6), (r, 0), (r * .8, r * .6), (0, r)], 7, "white", c)
+    for q in range(14): a = math.pi * (-.18 + 1.36 * q / 13); pea(.02 + .080 * math.cos(a), -.244 + .034 * math.sin(a), .082 + .080 * math.sin(a), rd.uniform(.015, .020), mul((.86, .62, .40), rd.uniform(.88, 1.1)))
+    for _ in range(70):
+        a, t = rd.uniform(0, 6.28), rd.uniform(.02, .9); x, y, z = .29 * (1 - t) ** .62 * math.cos(a), .26 * (1 - t) ** .62 * math.sin(a), .28 * (1 - (1 - t) ** 1.9) ** .9
+        if y > -.10 or abs(x - .02) > .11: pea(x, y, z, rd.uniform(.008, .016), rd.choice(((.84, .60, .38), (.66, .44, .26), (.92, .70, .48))))
+    return m
+
+
+def book_rest():
+    """A low carved table for the great book of stories, 1.5 m wide, .56 m high; its top leans to the reader."""
+    m = Model("book_rest"); W = (.62, .38, .20)
+    m.box((0, 0, .50), (1.55, 1.02, .07), "wood", W, .015, tilt=(0, 0)); m.box((0, 0, .44), (1.42, .90, .07), "border", (.98, .74, .42), .0)
+    for x in (-1, 1):
+        for y in (-1, 1): m.lathe((x * .62, y * .38, 0), [(.07, 0), (.075, .05), (.045, .10), (.06, .22), (.045, .33), (.07, .42)], 10, "wood", mul(W, .9))
+        m.box((x * .62, 0, .16), (.05, .74, .05), "wood", mul(W, .8), .01)
+    m.box((0, .38, .30), (1.2, .04, .20), "border", (.92, .62, .34), .0); m.box((0, -.38, .30), (1.2, .04, .20), "border", (.92, .62, .34), .0); return m
+
+
+def pop_pond():
+    m = Model("pop_pond"); rd = random.Random(5); m.lathe((0, 0, .006), [(.235, 0), (.20, .001), (0, .002)], 22, "white", [(.22, .60, .74), (.30, .72, .82), (.55, .86, .90)], squash=.72)
+    for k in range(20): a = 6.2832 * k / 20; r = rd.uniform(.022, .038); m.lathe((.245 * math.cos(a), .178 * math.sin(a), 0), [(r, 0), (r * .9, r * .7), (0, r)], 7, "stone", mul(STONE, rd.uniform(.85, 1.1)))
+    for x, y in ((-.06, .03), (.08, -.04), (.02, .07)): m.lathe((x, y, .010), [(.034, 0), (0, .002)], 9, "white", (.32, .62, .28))
+    m.lathe((.08, -.04, .012), [(.006, 0), (.024, .018), (.010, .03), (0, .03)], 8, "white", (1, .62, .78)); return m
+
+
+def letter_stone():
+    """A river stone with a smooth cream face for a letter, 1.3 m across, lying; the face at z .30."""
+    m = Model("letter_stone"); n = 26; wob = lambda a, k: 1 + .035 * math.sin(3 * a + k) + .025 * math.sin(5 * a + 1.3 * k); prof = [(.60, 0), (.665, .07), (.67, .15), (.63, .235), (.575, .280), (.555, .286)]; S = (.60, .57, .52); ring_ = lambda r, z, k: [(r * wob(math.tau * i / n, k * .2) * math.cos(math.tau * i / n), r * .92 * wob(math.tau * i / n, k * .2) * math.sin(math.tau * i / n), z) for i in range(n)]
+    R = [ring_(r, z, k) for k, (r, z) in enumerate(prof)] + [ring_(.535, .275, 5), ring_(.52, .30, 5)]; col = [mul(S, .7), mul(S, .9), S, mul(S, 1.12), mul(S, 1.2), RIM, RIM_D, FACE]
+    for k in range(len(R) - 1):
+        for i in range(n): j = (i + 1) % n; m.face([R[k][i], R[k][j], R[k + 1][j], R[k + 1][i]], [(0, .1), (.3, .1), (.3, .9), (0, .9)], "white" if k > 3 else "stone", [col[k], col[k], col[k + 1], col[k + 1]], True)
+    m.face(R[-1], [(.5 + p[0] * .3, .5 + p[1] * .3) for p in R[-1]], "white", FACE); return m
+
+
+def wood_stick():
+    """A twig that makes a bridge for ants, 4 m of the small world along x."""
+    m = Model("wood_stick"); C = (.60, .42, .26); pts = [(-2.0, .02, .16), (-.9, -.05, .24), (.3, .04, .26), (1.3, -.02, .22), (2.0, .05, .15)]
+    for a, b, r0, r1 in zip(pts, pts[1:], (.15, .17, .165, .15), (.17, .165, .15, .11)): m.pole(a, b, r0, r1, tint=C, n=9)
+    m.pole((.35, .04, .30), (.75, .42, .62), .06, .03, tint=mul(C, 1.1), n=6); m.pole((-1.0, -.05, .28), (-1.25, -.38, .55), .05, .028, tint=C, n=6); [m.lathe((x, 0, z - .1), [(.10, 0), (.19, .05), (.19, .14), (.10, .19)], 8, "wood", mul(C, .8)) for x, z in ((-.9, .24), (.3, .26))]; return m
+
+
+def big_leaf():
+    """A fallen green leaf that lies across the way, 2.6 m of the small world, standing on its edge like a tent."""
+    m = Model("big_leaf"); n = 14; mid = lambda t: Vector((-1.3 + 2.6 * t, 0, 1.15 * math.sin(math.pi * (.08 + .84 * t)))); w = lambda t: 1.0 * math.sin(math.pi * min(1, .05 + .93 * t)) ** .75
+    for s in (-1, 1):
+        for k in range(n):
+            for o0, o1 in ((0, .5), (.5, 1)):
+                f = lambda t, o: mid(t) + Vector((0, s * w(t) * o, -.62 * w(t) * o ** 1.6 + .03 * math.sin(t * 30 + s) * o)); a, b = k / n, (k + 1) / n; q = [f(a, o0), f(b, o0), f(b, o1), f(a, o1)]; c = [mix((.62, .80, .30), (.30, .60, .16), o) for o in (o0, o0, o1, o1)]; q = q if s > 0 else q[::-1]; c = c if s > 0 else c[::-1]
+                m.face(q, [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", c, True); m.face(q[::-1], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [mul(x, .72) for x in c[::-1]], True)
+    for a, b in zip(range(n), range(1, n + 1)): m.pole(tuple(mid(a / n) + Vector((0, 0, .02))), tuple(mid(b / n) + Vector((0, 0, .02))), .035, strip="white", tint=(.80, .88, .46), n=6, caps=False)
+    return m
+
+
+def bamboo_stack():
+    """Cut bamboo for a bridge, tied with rope: 4.8 m along x, 1.05 m high."""
+    m = Model("bamboo_stack"); G = [(.44, .62, .22), (.52, .68, .26), (.60, .70, .30), (.40, .56, .20)]; r = .125; k = 0
+    for row, count in enumerate((7, 6, 5, 4)):
+        for i in range(count):
+            y = (i - (count - 1) / 2) * r * 2.04; z = r + row * r * 1.74; a = 2.4 + .12 * math.sin(k * 2.7); b = 2.4 + .12 * math.sin(k * 1.9 + 1); C = G[(k * 7 + row) % 4]
+            m.pole((-a, y, z), (b, y, z + .01 * math.sin(k)), r * .98, r * .92, tint=C, n=9, caps=False)
+            for x, s in ((-a, -1), (b, 1)):   # the pale cut with its hollow
+                ring_ = [(x, y + r * .97 * math.cos(t), z + r * .97 * math.sin(t)) for t in (math.tau * j / 9 for j in range(9))]; hole = [(x, y + r * .5 * math.cos(t), z + r * .5 * math.sin(t)) for t in (math.tau * j / 9 for j in range(9))]
+                for j in range(9):
+                    q = [ring_[j], ring_[(j + 1) % 9], hole[(j + 1) % 9], hole[j]]; q = q if s > 0 else q[::-1]; m.face(q, [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [(.93, .86, .58)] * 4, False)
+                q = hole if s > 0 else hole[::-1]; m.face(q, [(.5, .5)] * 9, "white", [(.36, .28, .13)] * 9, False)
+            for x in (-1.45, -.45, .55, 1.5):   # knots
+                if row == 3 or abs(i - (count - 1) / 2) > count / 2 - 1.2: m.pole((x + .08 * math.sin(k * 3), y, z), (x + .08 * math.sin(k * 3) + .05, y, z), r * 1.09, r * 1.09, tint=mul(C, .78), n=9, caps=False)
+            k += 1
+    for x in (-1.55, 0, 1.55):   # ropes over the whole heap
+        path = [(-.93, .02), (-.90, .24), (-.52, 1.00), (0, 1.03), (.52, 1.00), (.90, .24), (.93, .02)]
+        for d in (-.07, 0, .07):
+            for (a, b), (c, e) in zip(path, path[1:]): m.pole((x + d, a, b), (x + d, c, e), .040, tint=(.86, .70, .42), n=6, caps=False)
+    return m
+
+
+def lotus_leaf():
+    """A large round leaf on the water, 2.3 m wide, its rim curled up a little, with dew."""
+    m = Model("lotus_leaf"); n = 72; R = [0, .15, .35, .55, .75, .90, 1.0]
+    def at(j, k):
+        a = .07 + (math.tau - .14) * k / n; r = R[j]; w = 1.15 * r * (1 + .028 * math.sin(5 * a + .6) * r); up = .02 + .085 * r ** 7 + (.022 * math.sin(6 * a) + .010 * math.sin(13 * a + 1)) * r ** 5 - .012 * r
+        return (w * math.cos(a), w * math.sin(a), up)
+    def tint(j, k):
+        vein = max(0, math.cos(k / n * 12 * math.tau)) ** 6; c = mix((.58, .84, .32), (.24, .64, .22), R[j] ** 1.3); return mix(c, (.66, .84, .42), .55 * vein * (1 - .5 * R[j]))
+    for j in range(len(R) - 1):
+        for k in range(n):
+            q = [at(j, k), at(j + 1, k), at(j + 1, k + 1), at(j, k + 1)]; c = [tint(j, k), tint(j + 1, k), tint(j + 1, k + 1), tint(j, k + 1)]
+            m.face(q, [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", c, True)
+    for k in range(n):   # the pale underside of the curled rim
+        q = [at(5, k + 1), at(6, k + 1), at(6, k), at(5, k)]; m.face([(x, y, z - .006) for x, y, z in q], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [(.62, .74, .40)] * 4, True)
+    for a, r, s in ((.5, .86, .055), (1.1, .80, .04), (2.1, .88, .06), (2.6, .76, .035), (3.6, .84, .05), (4.3, .90, .04), (5.0, .82, .06), (5.6, .88, .045)):
+        m.lathe((1.15 * r * math.cos(a), 1.15 * r * math.sin(a), .045), [(s, 0), (s * .92, s * .35), (s * .55, s * .66), (0, s * .76)], 10, "white", (.86, .97, 1.0))
+    m.bake(ground=False); m.baked = True; return m
+
+
+def leaf_medal():
+    """The round golden frame of a letter, 1.36 m wide, looking up (+z), its loop to +y; the cream face at z .07."""
+    m = Model("leaf_medal"); m.lathe((0, 0, 0), [(.0, .0), (.60, .0), (.66, .02), (.68, .07), (.665, .12), (.625, .135), (.59, .12), (.575, .07)], 40, "white", RIM); m.lathe((0, 0, 0), [(.578, .072), (.30, .070), (0, .070)], 40, "white", FACE)
+    m.lathe((0, 0, 0), [(.590, .118), (.578, .074), (.545, .073)], 40, "white", RIM_D)
+    for k in range(12): a, b = math.tau * k / 12, math.tau * (k + 1) / 12; m.pole((.085 * math.cos(a), .735 + .085 * math.sin(a), .07), (.085 * math.cos(b), .735 + .085 * math.sin(b), .07), .030, tint=RIM, n=7, caps=False)
+    m.bake(ground=False); m.baked = True; return m

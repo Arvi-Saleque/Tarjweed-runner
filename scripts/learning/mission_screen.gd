@@ -91,7 +91,23 @@ const ACTIVITIES := {
 	"selfread": "res://scripts/learning/activities/qaida_world.gd",
 	"pair": "res://scripts/learning/activities/qaida_world.gd",
 	"wrongmark": "res://scripts/learning/activities/teacher.gd",
+	# Stage 1 (Curriculum.STAGE1).
+	"signs": "res://scripts/learning/activities/signs.gd",
+	"dot_board": "res://scripts/learning/activities/dot_board.gd",
+	"sand_trace": "res://scripts/learning/activities/sand_trace.gd",
+	"three_fish": "res://scripts/learning/activities/three_fish.gd",
+	"three_ghats": "res://scripts/learning/activities/three_ghats.gd",
+	"ant_path": "res://scripts/learning/activities/ant_path.gd",
+	"ant_food": "res://scripts/learning/activities/ant_food.gd",
 }
+## What is told, not played (StageScene).
+const SCENES := {
+	"opening": "res://scripts/learning/stages/opening.gd",
+	"story_book": "res://scripts/learning/stages/story_book.gd",
+	"ending": "res://scripts/learning/stages/ending.gd",
+}
+## What Doel says as a game of a stage begins (else its act_ line).
+const STAGE_LINES := {"signs": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start"}
 ## A picture of every game's own place, in the order of ACTIVITIES (tools/godot/game_cards.tscn).
 const GAME_CARDS := "res://assets/premium/ui/play/T_GameCards.webp"
 const GAME_CARD := Vector2i(400, 240)
@@ -126,6 +142,10 @@ func _ready() -> void:
 		mission = MissionSession.active
 	if MissionSession.active.get("id", "") != mission.get("id", "") or not MissionSession.is_active():
 		MissionSession.start(mission, Mastery.weak_letters(10, Curriculum.world_of(mission)))
+		if mission.has("steps"):   # a level left half-way goes on where it was
+			var kept := Journey.place(str(mission["id"]))
+			MissionSession.step = str(kept.get("step", ""))
+			MissionSession.results = kept.get("results", {})
 	add_child(PlayClock.new())
 	_steps = ["intro", "practice"]
 	if not _at_home():
@@ -133,12 +153,14 @@ func _ready() -> void:
 	if not str(mission.get("special", "")).is_empty():
 		_steps.append("special")
 	_steps.append_array(["check", "celebrate"])
+	if mission.has("steps"):   # a level of a stage knows its own way
+		_steps.assign(mission["steps"])
 
 	_root = KidUI.make_screen(self, Color(0.04, 0.1, 0.05, 0.12))
 	_build_frame()
 	resized.connect(_fit)
 	_fit()
-	_show_step(MissionSession.step if not MissionSession.step.is_empty() else "intro")
+	_show_step(MissionSession.step if _steps.has(MissionSession.step) else _steps[0])
 	KidUI.open_screen(self, _root)
 
 
@@ -229,8 +251,10 @@ func _clear() -> void:
 
 func _show_step(step: String) -> void:
 	if not _steps.has(step):
-		step = "intro"
+		step = _steps[0]
 	MissionSession.step = step
+	if mission.has("steps") and step != "celebrate":
+		Journey.keep_place(str(mission["id"]), step, MissionSession.results)
 	_clear()
 	_update_dots(step)
 	match step:
@@ -244,6 +268,11 @@ func _show_step(step: String) -> void:
 			_show_check_card()
 		"celebrate":
 			_show_celebrate()
+		_:
+			if SCENES.has(step):
+				_show_scene(step)
+			else:
+				_launch_activity(step, step)   # (in a stage one thing leads to the next, without a card)
 
 
 func current_step() -> String:
@@ -508,7 +537,7 @@ func _launch_activity(step: String, activity: String) -> void:
 	game.set("pool_override", _mission_letters())
 	game.set("mission_mode", true)
 	game.set("rounds_total", AgePreset.rounds())
-	game.set("intro_line", _act_line(activity))
+	game.set("intro_line", str(STAGE_LINES[activity]) if STAGE_LINES.has(activity) else _act_line(activity))
 	game.set("activity_id", activity)
 	game.set("word_bank", Curriculum.mission_words(mission))
 	game.connect("finished", func(result: Dictionary) -> void:
@@ -517,8 +546,42 @@ func _launch_activity(step: String, activity: String) -> void:
 		_next_step())
 	game.connect("closed", func() -> void:
 		_activity = null
+		if mission.has("steps"):
+			_leave_or_again(step)
+			return
 		_show_step(step))
+	var told: Dictionary = (mission.get("set", {}) as Dictionary).get(activity, {})
+	for key: String in told:
+		game.set(key, told[key])
 	_frame_game(game, step)
+
+
+## A told part of a stage: it fills the screen and leads on by itself.
+func _show_scene(step: String) -> void:
+	var scene := Control.new()
+	scene.set_script(load(SCENES[step]))
+	scene.connect("finished", func() -> void:
+		_activity = null
+		_next_step())
+	scene.connect("closed", func() -> void:
+		_activity = null
+		_leave_or_again(step))
+	_activity = scene
+	add_child(scene)
+
+
+## ← in a level of a stage: out of the level (it asks first), or this step once more.
+func _leave_or_again(step: String) -> void:
+	_open_classroom()
+	if _steps.find(step) == 0:
+		_leave()
+		return
+	_sure(_leave)
+	var ask := get_node_or_null("ConfirmPopup")
+	if ask:
+		ask.tree_exited.connect(func() -> void:
+			if is_inside_tree() and MissionSession.is_active() and _activity == null and not is_queued_for_deletion():
+				_show_step.call_deferred(step))
 
 
 # =============================================================================
@@ -606,7 +669,8 @@ func _launch_run() -> void:
 	ListenManager.mission_run = {
 		"id": str(mission.get("id", "")), "title": str(mission.get("title", "")),
 		"kind": str(mission.get("kind", "bridge")), "focus": focus, "earlier": earlier,
-		"config": {"lanes": AgePreset.run_lanes(), "correct_needed": needed, "speed": 8.5,
+		# (In a stage no gate shows a letter the child has not met: two letters, two gates and a flower.)
+		"config": {"lanes": mini(AgePreset.run_lanes(), maxi(2, focus.size() + earlier.size())) if mission.has("steps") else AgePreset.run_lanes(), "correct_needed": needed, "speed": 8.5,
 			"gate_gap": 60.0, "similar_chance": 0.55 if festival else 0.3,
 			"review_earlier": not earlier.is_empty(), "with_earlier": not earlier.is_empty()},
 	}
@@ -649,6 +713,7 @@ func _launch_check() -> void:
 	check.set_script(LearningCheckScript)
 	check.set("pool_override", _mission_letters())
 	check.set("mission_mode", true)
+	check.set("known_only", mission.has("steps"))
 	check.set("rounds_total", AgePreset.check_questions(int(mission.get("check", 5))))
 	check.connect("finished", func(result: Dictionary) -> void:
 		result["mixed"] = check.get("mixed")
@@ -865,12 +930,12 @@ func _finish_session() -> void:
 ## Half-way through, leaving asks first: by a slip of the finger the adventure would
 ## have to begin anew.
 func _sure(then: Callable) -> void:
-	if _at_home() or MissionSession.step in ["intro", "celebrate"] or not MissionSession.is_active():
+	if _at_home() or MissionSession.step in ["intro", "opening", "celebrate"] or not MissionSession.is_active():
 		then.call()
 		return
 	if has_node("ConfirmPopup"):
 		return
-	var ask := ConfirmPopup.new("এখন চলে যাব?", "অভিযানটা এখনো শেষ হয়নি। পরে এলে আবার প্রথম থেকে শুরু হবে। যা শেখা হয়েছে তা থাকবে।", "চলে যাই")
+	var ask := ConfirmPopup.new("এখন চলে যাব?", "অভিযানটা এখনো শেষ হয়নি। %s যা শেখা হয়েছে তা থাকবে।" % ("পরে এলে এখান থেকেই শুরু হবে।" if mission.has("steps") else "পরে এলে আবার প্রথম থেকে শুরু হবে।"), "চলে যাই")
 	ask.no = "খেলতে থাকি"
 	ask.agreed.connect(then)
 	add_child(ask)
@@ -893,8 +958,8 @@ func _leave() -> void:
 	if MissionSession.step == "celebrate":
 		_finish_session()
 	else:
-		# Leaving half-way: the letters learned stay (Mastery); the mission
-		# starts again from its beginning next time.
+		# Leaving half-way: the letters learned stay (Mastery); the mission starts
+		# again from its beginning next time (a level of a stage: where it was).
 		MissionSession.clear()
 	closed.emit()
 	KidUI.close_screen(self, queue_free)
