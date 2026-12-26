@@ -305,7 +305,15 @@ func medals(game: Control) -> void:
 ## One move in the scene or game `want`, as a child that knows everything would make it.
 func play(want: String, game: Control) -> void:
 	match want:
-		"story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end":
+		"story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen":
+			if game.get("_gesture") and bool(game.get("_gesture").get("active")):
+				game.get("_gesture").call("tap_finish")
+				return
+			if game.get("_row") is Array and not (game.get("_row") as Array).is_empty():   # the pictures in their order
+				for one: Dictionary in game.get("_row"):
+					if int(one["place"]) == int(game.get("_next_one")):
+						_tap_control(one["button"])
+				return
 			var go := game.find_child("Go", true, false) as Button
 			if go:
 				_tap_control(go)
@@ -400,7 +408,7 @@ func play(want: String, game: Control) -> void:
 				game.call("_place_card", (game.get("_card_ids") as Array).find(right))
 			else:
 				game.call("_judge", str(game.get("_shown_id")) == right)
-		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build":
+		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "families", "bridge_cross":
 			medals(game)
 		"boat_ghats", "bamboo_load", "boat_row":
 			if want == "boat_row" and not bool(game.get("_waiting")):

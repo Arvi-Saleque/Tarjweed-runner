@@ -27,6 +27,8 @@ const QUESTIONS := [
 	["ask14_3", [6, "সাবধানে চলা", true], [7, "কষ্ট দেওয়া", false], [8, "ভয় দেখানো", false]],
 ]
 
+var questions: Array = QUESTIONS     # (the second part of the story asks its own: StoryTwo)
+var sheet: String = CARDS_SHEET
 var _maktab: Control
 var _room: Node3D
 var _book: Node3D
@@ -191,7 +193,7 @@ func _play() -> void:
 	_hush_teller()
 	_look(_valley_stage, VALLEY["home"], VALLEY["ask"], 1.4)
 	await _wait(1.2)
-	for i in QUESTIONS.size():
+	for i in questions.size():
 		if _over:
 			return
 		await _ask(i)
@@ -250,7 +252,7 @@ func _ask(number: int) -> void:
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(page)
 	_root.move_child(page, _doel.get_index())
-	var line := str(QUESTIONS[number][0])
+	var line := str(questions[number][0])
 	var bar := Kit.patch("panel", Vector2(1080, 134), Vector2(260, 142))
 	page.add_child(bar)
 	var words := Kit.label(VoiceLines.text(line), 46)
@@ -263,12 +265,12 @@ func _ask(number: int) -> void:
 	order.shuffle()
 	_cards.clear()
 	for i in 3:
-		var one: Array = QUESTIONS[number][order[i]]
+		var one: Array = questions[number][order[i]]
 		var card: Button = Kit.CardButton.new().setup(Vector2(440, 440), false)
 		card.position = Vector2(110.0 + 470.0 * i, 352)
 		var face := card.get("face") as Control
 		var part := AtlasTexture.new()
-		part.atlas = load(CARDS_SHEET)
+		part.atlas = load(sheet)
 		part.region = Rect2((int(one[0]) % 3) * 480, (int(one[0]) / 3) * 360, 480, 360)
 		var picture := TextureRect.new()
 		picture.texture = part

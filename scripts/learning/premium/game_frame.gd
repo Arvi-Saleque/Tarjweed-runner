@@ -10,7 +10,8 @@ const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", 
 	"canal_open": "i_map", "water_leaves": "i_waves", "water_trace": "i_pencil", "lost_signs": "i_map", "canal_end": "i_chest",
 	"boat_open": "i_map", "boat_ghats": "i_flame", "boat_row": "i_waves", "bamboo_load": "i_garage", "clay_trace": "i_pencil", "boat_end": "i_chest",
 	"night_open": "i_map", "glow_find": "i_flame", "garden_walk": "i_map", "light_trace": "i_pencil", "lamps": "i_flame", "night_end": "i_chest",
-	"bridge_open": "i_map", "deck_find": "i_photo", "rope_bind": "i_garage", "bridge_build": "i_garage", "wood_trace": "i_pencil", "teacher": "i_book", "bridge_end": "i_chest"}
+	"bridge_open": "i_map", "deck_find": "i_photo", "rope_bind": "i_garage", "bridge_build": "i_garage", "wood_trace": "i_pencil", "teacher": "i_book", "bridge_end": "i_chest",
+	"story_two": "i_book", "good_deeds": "i_chest", "families": "i_photo", "bridge_cross": "i_map", "fifteen": "i_chest"}
 ## What the child does in each game, for the pill (Doel says the long line).
 const TASKS := {
 	"firefly": "শুনে জোনাকি ধরো", "boat_race": "শুনে ঘাটে নৌকা নাও", "butterfly": "শুনে প্রজাপতি ধরো", "trace": "শুনে হরফটা আঁকো",
@@ -26,6 +27,7 @@ const TASKS := {
 	"learning_check": "শুনে বা দেখে বলো", "signs": "ফলক ছুঁয়ে শোনো", "dot_board": "শুনে নুকতা বসাও", "sand_trace": "বালিতে হরফ লেখো", "three_fish": "শুনে মাছ ধরো", "three_ghats": "শুনে ঘাটে নৌকা নাও", "ant_path": "শুনে পাথর বাছো", "ant_food": "খাবার বাড়ি নিয়ে যাই",
 	"glow_find": "শুনে জোনাকি ছোঁও", "garden_walk": "শুনে পথ বাছো", "light_trace": "আলো দিয়ে হরফ লেখো", "lamps": "শুনে বাতি জ্বালাও",
 	"deck_find": "শুনে টুকরো ছোঁও", "rope_bind": "আঙুল দিয়ে দড়ি টানো", "bridge_build": "শুনে সাঁকো বানাও", "wood_trace": "রং দিয়ে হরফ লেখো",
+	"families": "হরফটা কোন পরিবারের?", "bridge_cross": "সাঁকোয় হেঁটে চলো",
 	"boat_ghats": "শুনে ঘাটে নৌকা নাও", "boat_row": "বৈঠা টেনে এগোও", "bamboo_load": "শুনে বাঁশ তোলো", "clay_trace": "মাটিতে হরফ লেখো",
 	"water_leaves": "শুনে পাতা ছোঁও", "water_trace": "পানিতে হরফ লেখো", "lost_signs": "শুনে খুঁটিতে বসাও",
 }

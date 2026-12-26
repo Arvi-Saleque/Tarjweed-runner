@@ -30,7 +30,7 @@ func _ready() -> void:
 	await _places_kept()
 	_prizes_once()
 	await _dots()
-	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind"]:
+	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families"]:
 		await _misses(id)
 	print("stage1_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(mini(_failed, 1))
@@ -160,6 +160,8 @@ func _misses(id: String) -> void:
 			_bot.play(id, game)
 		await _wait(0.3)
 		waited += 0.3
+	if id == "families":
+		letters.assign((game.get("_current") as Dictionary)["choices"])
 	var right := str((game.get("_current") as Dictionary).get("correct", ""))
 	var wrong := letters[(letters.find(right) + 1) % letters.size()]
 	game.call("_answer", wrong)

@@ -114,6 +114,8 @@ const ACTIVITIES := {
 	"rope_bind": "res://scripts/learning/activities/rope_bind.gd",
 	"bridge_build": "res://scripts/learning/activities/bridge_build.gd",
 	"wood_trace": "res://scripts/learning/activities/wood_trace.gd",
+	"families": "res://scripts/learning/activities/families.gd",
+	"bridge_cross": "res://scripts/learning/activities/bridge_cross.gd",
 }
 ## What is told, not played (StageScene).
 const SCENES := {
@@ -128,13 +130,17 @@ const SCENES := {
 	"night_end": "res://scripts/learning/stages/night_end.gd",
 	"bridge_open": "res://scripts/learning/stages/bridge_open.gd",
 	"bridge_end": "res://scripts/learning/stages/bridge_end.gd",
+	"story_two": "res://scripts/learning/stages/story_two.gd",
+	"good_deeds": "res://scripts/learning/stages/good_deeds.gd",
+	"fifteen": "res://scripts/learning/stages/fifteen.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
 const STAGE_LINES := {"signs": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
 	"water_leaves": "", "water_trace": "water_write", "lost_signs": "lost_signs",
 	"boat_ghats": "ghat_two", "boat_row": "row_start", "bamboo_load": "load_start", "clay_trace": "clay_write",
 	"glow_find": "", "garden_walk": "walk_night", "light_trace": "light_write", "lamps": "lamps_start",
-	"deck_find": "", "rope_bind": "rope_start", "bridge_build": "build_start", "wood_trace": "wood_paint"}
+	"deck_find": "", "rope_bind": "rope_start", "bridge_build": "build_start", "wood_trace": "wood_paint",
+	"families": "family_start", "bridge_cross": "cross_start"}
 ## A picture of every game's own place, in the order of ACTIVITIES (tools/godot/game_cards.tscn).
 const GAME_CARDS := "res://assets/premium/ui/play/T_GameCards.webp"
 const GAME_CARD := Vector2i(400, 240)
@@ -564,9 +570,11 @@ func _launch_activity(step: String, activity: String) -> void:
 	game.set("pool_override", _mission_letters())
 	game.set("mission_mode", true)
 	game.set("rounds_total", AgePreset.rounds())
-	game.set("intro_line", str(STAGE_LINES[activity]) if STAGE_LINES.has(activity) else _act_line(activity))
+	var told_line := str(((mission.get("set", {}) as Dictionary).get(activity, {}) as Dictionary).get("line", ""))
+	game.set("intro_line", told_line if not told_line.is_empty() else str(STAGE_LINES[activity]) if STAGE_LINES.has(activity) else _act_line(activity))
 	game.set("activity_id", activity)
 	game.set("word_bank", Curriculum.mission_words(mission))
+	game.set("known_only", mission.has("steps"))
 	game.connect("finished", func(result: Dictionary) -> void:
 		MissionSession.results[step] = result
 		_activity = null
@@ -587,6 +595,9 @@ func _launch_activity(step: String, activity: String) -> void:
 func _show_scene(step: String) -> void:
 	var scene := Control.new()
 	scene.set_script(load(SCENES[step]))
+	var told: Dictionary = (mission.get("set", {}) as Dictionary).get(step, {})
+	for key: String in told:
+		scene.set(key, told[key])
 	scene.connect("finished", func() -> void:
 		_activity = null
 		_next_step())

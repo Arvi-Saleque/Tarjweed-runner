@@ -131,6 +131,16 @@ func _go(one: Dictionary) -> void:
 
 # ------------------------------------------------------------------------------
 
+## What is heard once more when it was right.
+func _heard_of(i: int) -> String:
+	return str(_marks[i]["id"])
+
+
+## What stands in the frame of a letter.
+func _glyph(id: String) -> String:
+	return letter_text(id)
+
+
 ## A letter in its golden frame, looking along +z of `on`.
 func medal(id: String, size_: float, on: Node3D) -> Node3D:
 	var face := Node3D.new()
@@ -141,7 +151,7 @@ func medal(id: String, size_: float, on: Node3D) -> Node3D:
 	var lay := Node3D.new()
 	lay.rotation.x = -PI * 0.5
 	lay.position.y = 0.095 * size_
-	lay.add_child(Letters3D.letter(letter_text(id), Vector2(0.84, 0.78) * size_))
+	lay.add_child(Letters3D.letter(_glyph(id), Vector2(0.84, 0.78) * size_))
 	face.add_child(lay)
 	if lit:
 		place.call("bright", face, 0.96)
@@ -267,6 +277,8 @@ func _pick_correct() -> String:
 			while _order.size() < maxi(_pool.size(), rounds_total):
 				var all := _pool.duplicate()
 				all.shuffle()
+				if _order.is_empty():   # what this level has not asked yet comes first
+					all.sort_custom(func(a: String, b: String) -> bool: return not MissionSession.asked.has(a) and MissionSession.asked.has(b))
 				_order.append_array(all)
 			var thrice := false
 			for i in _order.size() - 2:
@@ -293,7 +305,7 @@ func _pick(i: int) -> void:
 	if not _answer(str(_marks[i]["id"])):
 		_bad(i)
 		return
-	ListenManager.play_letter_sound(str(_marks[i]["id"]))
+	ListenManager.play_letter_sound(_heard_of(i))
 	place.call("sparkle", (_marks[i]["node"] as Node3D).position + Vector3(0.0, 0.3, 0.3), 22)
 	_good(i)
 

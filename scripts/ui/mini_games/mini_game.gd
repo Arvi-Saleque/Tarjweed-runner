@@ -30,6 +30,7 @@ const AgePreset = preload("res://scripts/learning/age_preset.gd")
 const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const VoiceLinesScript = preload("res://scripts/learning/voice_lines.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
+const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const PlayClock = preload("res://scripts/learning/play_clock.gd")
 const FirstTime = preload("res://scripts/ui/first_time.gd")
 const LessonSound = preload("res://scripts/ui/lesson_sound.gd")
@@ -64,6 +65,8 @@ var pool_override: Array[String] = []
 var mission_mode: bool = false
 ## A learning check: no help from Doel, nothing changes after a miss.
 var assessment: bool = false
+## In a level of a stage: only its own letters stand on the cards, and what was not asked yet comes first.
+var known_only: bool = false
 ## Which skill a right answer shows (Mastery.SKILL_*).
 var skill: String = "audio"
 ## The opening line Doel says (VoiceLines id), "" for none.
@@ -471,6 +474,8 @@ func _next_round() -> void:
 		_doel.call("go_home")
 		_doel.call("hide_help")
 	_current = _make_question(_choice_count())
+	if mission_mode:
+		MissionSession.asked.append(str(_current.get("correct", "")))
 	_start_round(_current)
 	# Doel stays on top of the round's things (so it can point at them).
 	if _doel:
@@ -536,7 +541,7 @@ func _fits_choice(candidate: String, choices: Array[String], by_sound: bool = tr
 
 ## Due, weak and new letters come up more (Mastery); the last two are skipped.
 func _pick_correct() -> String:
-	var picked: String = Mastery.pick(_pool, _recent)
+	var picked: String = Mastery.pick(_pool if not known_only else MissionSession.fresh(_pool), _recent)
 	_recent.append(picked)
 	while _recent.size() > mini(2, _pool.size() - 1):
 		_recent.pop_front()

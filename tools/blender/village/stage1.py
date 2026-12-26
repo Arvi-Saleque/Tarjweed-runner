@@ -2,7 +2,7 @@
 import math, random
 from kit import *
 
-ALL = ["sign_pole", "sign_plate", "dot_board", "dot_tray", "dot_gem", "fair_cart", "cart_wheel", "doel_feather", "story_book", "pop_mound", "book_rest", "pop_pond", "letter_stone", "wood_stick", "big_leaf", "bamboo_stack", "lotus_leaf", "leaf_medal", "bamboo_bundle", "life_vest"]
+ALL = ["sign_pole", "sign_plate", "dot_board", "dot_tray", "dot_gem", "fair_cart", "cart_wheel", "doel_feather", "story_book", "pop_mound", "book_rest", "pop_pond", "letter_stone", "wood_stick", "big_leaf", "bamboo_stack", "lotus_leaf", "leaf_medal", "bamboo_bundle", "life_vest", "water_can", "kid_book", "paper_map"]
 FACE = (1.0, .97, .87); RIM = (1.0, .74, .20); RIM_D = (.80, .50, .10); OAK = (.78, .52, .30)
 
 
@@ -250,4 +250,45 @@ def life_vest():
         for k in range(n): m.face([a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [B] * 4, True)
         m.box((0, -.218, z), (.075, .022, .05), "white", (.30, .30, .34), bevel=.006)
     m.box((0, -.206, -.02), (.012, .012, .33), "white", D)
+    m.bake(ground=False); m.baked = True; return m
+
+
+def water_can():
+    """A child's watering can, blue with a golden rim, its spout to +x; 0.8 m long."""
+    m = Model("water_can"); B, D = (.20, .52, .86), (.12, .34, .62)
+    m.lathe((0, 0, 0), [(.0, .0), (.23, .0), (.25, .03), (.24, .20), (.215, .40), (.225, .42), (.21, .44), (.19, .42), (.19, .30), (0, .28)], 22, "white", B); m.lathe((0, 0, .395), [(.222, 0), (.235, .015), (.222, .03)], 22, "white", RIM)
+    pts = [(.20, 0, .12), (.36, 0, .24), (.48, 0, .42), (.56, 0, .56)]
+    for (a, b), r in zip(zip(pts, pts[1:]), (.055, .047, .040)): m.pole(a, b, r, r * .88, tint=B, n=10, caps=False)
+    m.pole((.545, 0, .535), (.60, 0, .63), .045, .095, tint=RIM, n=14)
+    arc = [(-.20, 0, .10), (-.36, 0, .18), (-.42, 0, .32), (-.34, 0, .44), (-.20, 0, .40)]
+    for a, b in zip(arc, arc[1:]): m.pole(a, b, .028, tint=D, n=8, caps=False)
+    top = [(-.17, 0, .42), (-.10, 0, .58), (.03, 0, .64), (.14, 0, .56), (.18, 0, .42)]
+    for a, b in zip(top, top[1:]): m.pole(a, b, .024, tint=D, n=8, caps=False)
+    m.bake(ground=False); m.baked = True; return m
+
+
+def kid_book():
+    """A closed book lying flat, 0.46 x 0.34 m, green with a golden band; no writing on it."""
+    m = Model("kid_book"); G = (.05, .46, .32); m.box((0, 0, .012), (.46, .34, .024), "white", G, bevel=.008); m.box((.012, 0, .055), (.42, .31, .062), "white", (.98, .94, .82), bevel=.006); m.box((0, 0, .098), (.46, .34, .024), "white", G, bevel=.008); m.box((-.222, 0, .055), (.030, .34, .10), "white", mul(G, .85), bevel=.012); m.box((.10, 0, .111), (.05, .34, .004), "white", RIM); m.box((-.02, 0, .112), (.012, .30, .004), "white", RIM)
+    return m
+
+
+def paper_map():
+    """An old paper with a painted way on it, 1.5 x 1.05 m, a little curled: lies in the xy plane, looks up."""
+    m = Model("paper_map"); nx, ny = 30, 21; P = (.96, .86, .62)
+    def z(u, v): return .05 * math.sin(u * 5.5 + .5) + .14 * abs(u) ** 5 * 8 + .10 * (abs(v) * 2) ** 6 * .5
+    def tint(u, v):   # u -.5..5 over the length, v over the height
+        rim = max(abs(u), abs(v)) * 2; c = P
+        if rim < .86:
+            c = (.62, .80, .38); river = abs(v + .24 - .05 * math.sin(u * 7)); way = abs(u - .22 * math.sin(v * 7.5 + .4))
+            if river < .085: c = (.36, .70, .80)
+            if way < .035 and v > -.40: c = (.93, .76, .46)
+            for a, b, r, q in ((-.30, .22, .075, (.26, .56, .22)), (.30, .28, .08, (.26, .56, .22)), (-.34, .02, .06, (.30, .60, .24)), (.34, .02, .065, (.26, .56, .22)), (.10, .34, .05, (.88, .26, .22)), (-.08, .36, .045, (.95, .72, .20)), (-.02, -.24, .05, (.72, .52, .24))):
+                if math.hypot(u - a, (v - b) * .8) < r: c = q
+        elif rim > .95: c = mul(P, .84)
+        return c
+    for i in range(nx):
+        for j in range(ny):
+            uv = [(i / nx - .5, j / ny - .5), ((i + 1) / nx - .5, j / ny - .5), ((i + 1) / nx - .5, (j + 1) / ny - .5), (i / nx - .5, (j + 1) / ny - .5)]; rag = lambda u, v: (1.5 * u * (1 + .02 * math.sin(v * 31)), 1.05 * v * (1 + .02 * math.sin(u * 27)), z(u, v)); q = [rag(*a) for a in uv]; c = [tint(*a) for a in uv]
+            m.face(q, [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", c, True); m.face([(x, y, w - .008) for x, y, w in q][::-1], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [mul(P, .9)] * 4, True)
     m.bake(ground=False); m.baked = True; return m

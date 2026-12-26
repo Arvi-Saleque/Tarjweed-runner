@@ -194,6 +194,10 @@ const STAGE1: Array[Dictionary] = [
 		"steps": ["bridge_open", "deck_find", "dot_board", "rope_bind", "bridge_build", "wood_trace", "teacher", "check", "bridge_end", "celebrate"],
 		"ride": "car", "check": 7, "scene": "river", "set": {"deck_find": {"only": ["14_sad", "15_dad"]}, "dot_board": {"where": "canal", "only": ["14_sad", "15_dad"]},
 			"wood_trace": {"only": ["14_sad", "15_dad"]}, "teacher": {"rounds_total": 4}}},
+	{"id": "s1_l09", "chapter": 1, "title": "ছোট্ট পিঁপড়ার বড় শিক্ষা", "kind": "festival",
+		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad"],
+		"steps": ["story_two", "good_deeds", "families", "garden_walk", "check", "bridge_cross", "fifteen", "celebrate"],
+		"ride": "runner", "check": 10, "scene": "field", "set": {"garden_walk": {"line": "walk_garden"}}},
 ]
 static var _stage1 := -1
 
@@ -814,6 +818,7 @@ const ACTIVITY_NAMES := {
 	"ant_path": "পাথরের পথ", "ant_food": "খাবার পৌঁছে দাও",
 	"glow_find": "জোনাকির হরফ", "garden_walk": "বাগানের পথ", "light_trace": "আলো দিয়ে লিখি", "lamps": "আলো জ্বালাও",
 	"deck_find": "বাঁশের দুই বন্ধু", "rope_bind": "দড়ি দিয়ে বাঁধি", "bridge_build": "সাঁকো বানাই", "wood_trace": "কাঠে রং করি",
+	"families": "হরফের পরিবার", "bridge_cross": "নিজের সাঁকো পার",
 	"boat_ghats": "সঠিক ঘাট", "boat_row": "নিজে নৌকা চালাই", "bamboo_load": "বাঁশ তুলি নৌকায়", "clay_trace": "কাদামাটিতে লিখি",
 	"water_leaves": "ভাসমান হরফ", "water_trace": "পানিতে লিখি", "lost_signs": "হারানো ফলক",
 }
