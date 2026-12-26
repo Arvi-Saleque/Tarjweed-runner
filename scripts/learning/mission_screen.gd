@@ -102,6 +102,10 @@ const ACTIVITIES := {
 	"water_leaves": "res://scripts/learning/activities/water_leaves.gd",
 	"water_trace": "res://scripts/learning/activities/water_trace.gd",
 	"lost_signs": "res://scripts/learning/activities/lost_signs.gd",
+	"boat_ghats": "res://scripts/learning/activities/boat_ghats.gd",
+	"boat_row": "res://scripts/learning/activities/boat_row.gd",
+	"bamboo_load": "res://scripts/learning/activities/bamboo_load.gd",
+	"clay_trace": "res://scripts/learning/activities/clay_trace.gd",
 }
 ## What is told, not played (StageScene).
 const SCENES := {
@@ -110,10 +114,13 @@ const SCENES := {
 	"ending": "res://scripts/learning/stages/ending.gd",
 	"canal_open": "res://scripts/learning/stages/canal_open.gd",
 	"canal_end": "res://scripts/learning/stages/canal_end.gd",
+	"boat_open": "res://scripts/learning/stages/boat_open.gd",
+	"boat_end": "res://scripts/learning/stages/boat_end.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
 const STAGE_LINES := {"signs": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
-	"water_leaves": "", "water_trace": "water_write", "lost_signs": "lost_signs"}
+	"water_leaves": "", "water_trace": "water_write", "lost_signs": "lost_signs",
+	"boat_ghats": "ghat_two", "boat_row": "row_start", "bamboo_load": "load_start", "clay_trace": "clay_write"}
 ## A picture of every game's own place, in the order of ACTIVITIES (tools/godot/game_cards.tscn).
 const GAME_CARDS := "res://assets/premium/ui/play/T_GameCards.webp"
 const GAME_CARD := Vector2i(400, 240)

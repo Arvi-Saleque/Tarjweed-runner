@@ -293,12 +293,14 @@ func _tap_control(control: Control) -> void:
 ## One move in the scene or game `want`, as a child that knows everything would make it.
 func play(want: String, game: Control) -> void:
 	match want:
-		"story_book", "ending", "canal_open", "canal_end":
+		"story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end":
 			var go := game.find_child("Go", true, false) as Button
 			if go:
 				_tap_control(go)
 			elif bool(game.get("_can_touch")) and game.has_method("_book_at"):
 				_tap(game.get("_root").position + (game.call("_book_at") as Vector2) * game.get("_root").scale.x)
+			elif bool(game.get("_can_touch")) and game.has_method("_paddle_at"):
+				_tap(game.get("_root").position + (game.call("_paddle_at") as Vector2) * game.get("_root").scale.x)
 			elif game.get("_cards") != null and not (game.get("_cards") as Array).is_empty() and bool(game.get("_asking")):
 				# The first question is missed twice on purpose: what follows a miss is seen too.
 				var wrong := int(game.get("_question")) == 0 and int(game.get("_misses")) < 2
@@ -339,7 +341,7 @@ func play(want: String, game: Control) -> void:
 			var k: int = (game.get("_board_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
 			if not bool(game.get("_round_locked")) and k >= 0:
 				_tap_control(game.get("_boards")[k])
-		"sand_trace", "water_trace":
+		"sand_trace", "water_trace", "clay_trace":
 			if bool(game.get("_round_locked")) or float(game.get("_showing")) >= 0.0 or not bool(game.get("_mask_ready")):
 				return
 			var from: Vector2 = game.get("_root").position + (game.SLATE_RECT.position) * game.get("_root").scale.x
@@ -366,6 +368,16 @@ func play(want: String, game: Control) -> void:
 			for gem: Dictionary in game.get("_gems"):
 				if str(gem["zone"]) == "":
 					_tap_control(gem["button"])
+					return
+		"boat_ghats", "bamboo_load", "boat_row":
+			if want == "boat_row" and not bool(game.get("_waiting")):
+				_tap_control(game.get("_paddle"))
+				return
+			if bool(game.get("_round_locked")) or game.get("_boat_busy") == true:
+				return
+			for one: Dictionary in game.get({"boat_ghats": "_marks", "bamboo_load": "_heaps", "boat_row": "_gate"}[want]):
+				if str(one["id"]) == str((game.get("_current") as Dictionary).get("correct", "")):
+					_tap_control(one["button"])
 					return
 		"water_leaves":
 			var leaves: Array = game.get("_leaves")

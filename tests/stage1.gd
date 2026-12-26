@@ -13,7 +13,7 @@ const PATHS := {"opening": "res://scripts/learning/stages/opening.gd", "signs": 
 	"sand_trace": "res://scripts/learning/activities/sand_trace.gd",
 	"three_fish": "res://scripts/learning/activities/three_fish.gd", "three_ghats": "res://scripts/learning/activities/three_ghats.gd",
 	"story_book": "res://scripts/learning/stages/story_book.gd", "ending": "res://scripts/learning/stages/ending.gd", "ant_path": "res://scripts/learning/activities/ant_path.gd", "ant_food": "res://scripts/learning/activities/ant_food.gd"}
-const SCENES: Array[String] = ["opening", "story_book", "ending", "canal_open", "canal_end"]
+const SCENES: Array[String] = ["opening", "story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end"]
 
 var game: Control
 var _bot: Node

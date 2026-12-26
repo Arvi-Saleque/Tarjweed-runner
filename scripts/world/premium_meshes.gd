@@ -33,7 +33,7 @@ const MODELS: Array[String] = [
 	"points_post", "points_handle", "station_clock", "luggage", "water_tower",
 	"hot_balloon", "balloon_basket", "merry_top", "merry_base", "shop_frame", "shop_counter", "jute_bag", "card_stand", "toy_rack", "balloon_bunch", "gift_boxes",
 	"treasure_pot", "secret_door", "secret_leaf", "light_tower", "tall_flowers", "swing_triple", "bell_frame", "bell_red", "bell_blue",
-	"bell_green", "sign_pole", "sign_plate", "dot_board", "dot_tray", "dot_gem", "fair_cart", "cart_wheel", "doel_feather", "story_book", "book_rest", "pop_mound", "pop_pond", "letter_stone", "wood_stick", "big_leaf", "bamboo_stack", "lotus_leaf", "leaf_medal", "board_stand", "word_sign", "dhol_red", "dhol_blue", "little_hill", "flag_violet", "flag_gold", "flag_pole",
+	"bell_green", "sign_pole", "sign_plate", "dot_board", "dot_tray", "dot_gem", "fair_cart", "cart_wheel", "doel_feather", "story_book", "book_rest", "pop_mound", "pop_pond", "letter_stone", "wood_stick", "big_leaf", "bamboo_stack", "lotus_leaf", "leaf_medal", "bamboo_bundle", "life_vest", "board_stand", "word_sign", "dhol_red", "dhol_blue", "little_hill", "flag_violet", "flag_gold", "flag_pole",
 	"bamboo_tall", "pole_top_red", "pole_top_blue", "pole_top_green", "kite_red", "kite_gold", "kite_blue", "kite_green", "gate_board",
 	"book_table", "tubewell", "bird_house", "tiger_cub", "firefly_jar", "letter_board", "flower_bed", "veg_bed", "islet",
 	"tea_row", "lamp_glass",

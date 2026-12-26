@@ -24,9 +24,16 @@ func _ready() -> void:
 		canal.dusk(float(OS.get_environment("CANAL_DUSK")))
 	stage.add_hero(Vector3(-3.3, 0.2, 4.6), 0.9, ["Squat"] as Array[String], 1.35, "salwar", 1)
 	stage.add_doel(canal.doel_home, canal.doel_size, canal.doel_turn)
+	var boat := preload("res://scripts/learning/stage/row_boat.gd").build(stage, canal, Vector3(-0.6, 0.0, 0.2), -PI * 0.5 + 0.3)
+	canal.boat.visible = false
+	boat.row(5.0)
+	for k in 2:
+		boat.load_up(canal.put("bamboo_bundle", Vector3(1.0, 0.2, 3.0), 1.0, 0.0, canal))
+	canal.life.add("boatman", Vector3(2.0, 0.2, 4.0), "stay", {"face": 20, "size": 1.1, "clips": ["talk", "wave", "sit_talk", "give"]})
+	canal.life.ready_up()
 	for i in 90:
 		await get_tree().process_frame
-	for shot: Array in [["view", canal.view[0], canal.view[1], canal.view[2]], ["far", Vector3(2.0, 2.6, 4.0), Vector3(5.0, 0.8, -8.0), 38.0], ["top", Vector3(0.0, 6.4, 3.6), Vector3(0.0, 0.0, -1.4), 42.0], ["jetty", Vector3(1.4, 2.2, 8.4), Vector3(4.2, 0.6, 0.0), 40.0]]:
+	for shot: Array in [["view", canal.view[0], canal.view[1], canal.view[2]], ["far", Vector3(2.0, 2.6, 4.0), Vector3(5.0, 0.8, -8.0), 38.0], ["top", Vector3(0.0, 6.4, 3.6), Vector3(0.0, 0.0, -1.4), 42.0], ["boat", Vector3(1.6, 1.7, 3.6), Vector3(-0.5, 0.6, 0.2), 36.0], ["back", Vector3(-3.6, 2.0, 1.0), Vector3(1.0, 0.7, -0.4), 40.0], ["jetty", Vector3(1.4, 2.2, 8.4), Vector3(4.2, 0.6, 0.0), 40.0]]:
 		stage.look(shot[1], shot[2], shot[3])
 		canal._still(1.0 if shot[0] == "view" else 0.0)
 		for i in 4:

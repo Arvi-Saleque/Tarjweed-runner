@@ -178,6 +178,12 @@ const STAGE1: Array[Dictionary] = [
 		"ride": "boat", "check": 6, "scene": "river", "set": {"water_leaves": {"only": ["08_dal", "09_dhal"]},
 			"dot_board": {"where": "canal", "only": ["08_dal", "09_dhal"]}, "water_trace": {"only": ["08_dal", "09_dhal"]},
 			"lost_signs": {"only": ["08_dal", "09_dhal"], "extra": ["05_jim", "07_kha"]}}},
+	{"id": "s1_l06", "chapter": 1, "title": "নৌকায় বাঁশ আনতে যাই", "kind": "delivery",
+		"new": ["10_ra", "11_zay"], "review": ["08_dal", "09_dhal"],
+		"steps": ["boat_open", "water_leaves", "boat_ghats", "boat_row", "bamboo_load", "dot_board", "clay_trace", "check", "boat_end", "celebrate"],
+		"ride": "boat", "check": 7, "scene": "river", "set": {"water_leaves": {"only": ["10_ra", "11_zay"], "meet_only": true, "dusk": 0.15},
+			"boat_ghats": {"only": ["10_ra", "11_zay"]}, "boat_row": {"only": ["10_ra", "11_zay"]}, "bamboo_load": {"only": ["08_dal", "09_dhal", "10_ra", "11_zay"]},
+			"dot_board": {"where": "canal", "only": ["10_ra", "11_zay"], "dusk": 0.55}, "clay_trace": {"only": ["10_ra", "11_zay"], "dusk": 0.65}}},
 ]
 static var _stage1 := -1
 
@@ -796,6 +802,7 @@ const ACTIVITY_NAMES := {
 	"pair": "দুই ধ্বনির তফাত",
 	"signs": "পথের ফলক", "dot_board": "নুকতা বসাও", "sand_trace": "বালিতে লিখি", "three_fish": "পুকুরের তিন মাছ", "three_ghats": "তিন ঘাট",
 	"ant_path": "পাথরের পথ", "ant_food": "খাবার পৌঁছে দাও",
+	"boat_ghats": "সঠিক ঘাট", "boat_row": "নিজে নৌকা চালাই", "bamboo_load": "বাঁশ তুলি নৌকায়", "clay_trace": "কাদামাটিতে লিখি",
 	"water_leaves": "ভাসমান হরফ", "water_trace": "পানিতে লিখি", "lost_signs": "হারানো ফলক",
 }
 ## Activities a revision can use (a letter comes back in a game where it

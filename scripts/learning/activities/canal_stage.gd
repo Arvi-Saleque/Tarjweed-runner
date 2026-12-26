@@ -9,6 +9,7 @@ extends "res://scripts/learning/activities/pond_stage.gd"
 ## the afternoon into sunset (level 1.6).
 
 const CANAL := "res://assets/premium/canal/"
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const TrackLook = preload("res://scripts/learning/activities/dot_board.gd")
 const BAMBOO := Vector3(5.6, 0.20, -8.2)
 const JETTY := Vector3(3.7, 0.0, 1.6)
@@ -106,11 +107,15 @@ func _fill() -> void:
 	var look := land_material()
 	look.set_shader_parameter("map", load(CANAL + "T_CanalMap.png"))
 	part("canal_land", look, Vector3.ZERO, self, CANAL).name = "Land"
-	_water = made(WATER_SHADER.replace("uniform float still", "uniform float dusk = 0.0;\nuniform float still").replace("	ALBEDO = mix(c, vec3(0.96", """	// Sunset: the water takes the sky's colours, and a road of light lies on it.
+	_water = made(WATER_SHADER.replace("uniform float still", "uniform float dusk = 0.0;\nuniform float night = 0.0;\nuniform float still").replace("	ALBEDO = mix(c, vec3(0.96", """	// Sunset: the water takes the sky's colours, and a road of light lies on it.
 	vec3 late = mix(vec3(0.20, 0.28, 0.42), vec3(0.98, 0.58, 0.36), smoothstep(2.0, -7.0, wp.z)) * (0.75 + 0.5 * dot(c, vec3(0.333)));
 	float road = smoothstep(2.6, 0.0, abs(wp.x - 1.5 + wave * 5.0)) * smoothstep(-0.10, 0.25, wave);
 	c = mix(c, late + vec3(0.75, 0.50, 0.22) * road, dusk * 0.86);
 	cover = mix(cover, max(cover, 0.80), dusk);
+	// Night: deep blue, the moon's road, and what is warm on the banks lies in it as streaks.
+	float moon = smoothstep(1.7, 0.0, abs(wp.x - 6.5 + wave * 4.0)) * smoothstep(-0.05, 0.25, wave);
+	c = mix(c, vec3(0.03, 0.10, 0.20) + vec3(0.02, 0.07, 0.10) * (0.5 + wave) + vec3(0.55, 0.66, 0.70) * moon * 0.55, night * 0.92);
+	cover = mix(cover, 0.90, night);
 	ALBEDO = mix(c, vec3(0.96"""))
 	_water.set_shader_parameter("map", load(CANAL + "T_CanalMap.png"))
 	_water.set_shader_parameter("detail", load(NatureMeshes.DIR + "T_Ground.png"))
@@ -189,6 +194,155 @@ func dusk(k: float) -> void:
 	stage.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	stage.env.fog_density = 0.0010
 	_water.set_shader_parameter("dusk", _dusk)
+
+
+## 0 sunset .. 1 night: moon, stars, warm windows. (Whoever comes after this stands in a soft light of their own.)
+func night(k: float) -> void:
+	k = clampf(k, 0.0, 1.0)
+	dusk(1.0)
+	stage.call("set_mood", "night", k)
+	stage.env.ambient_light_color = stage.env.ambient_light_color.lerp(Color(0.46, 0.54, 0.80), k * 0.8)
+	stage.sun.light_energy = lerpf(0.85, 0.42, k)
+	stage.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	stage.env.fog_density = 0.0010
+	_water.set_shader_parameter("night", k)
+	for one: Array in stage.get("_drifters"):
+		(one[0] as Node3D).visible = k < 0.35
+	if _lights == null:
+		_light_up()
+	_lights.visible = k > 0.05
+	for glow: GeometryInstance3D in _lights.get_children():
+		glow.transparency = 0.0
+		if glow.material_override is ShaderMaterial and glow.has_meta("strong"):
+			(glow.material_override as ShaderMaterial).set_shader_parameter("strong", float(glow.get_meta("strong")) * k)
+
+
+const GLOW_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_disabled, fog_disabled;
+uniform vec4 color : source_color = vec4(1.0);
+uniform float strong = 1.0;
+uniform float disc = 0.0;
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float r = length(p);
+	float halo = pow(clamp(1.0 - r, 0.0, 1.0), 2.0);
+	float bow = smoothstep(0.34, 0.31, r) * smoothstep(0.30, 0.33, length(p - vec2(-0.14, -0.07)));   // the crescent
+	ALBEDO = color.rgb;
+	ALPHA = clamp((halo * color.a + disc * bow) * strong, 0.0, 1.0);
+}
+"""
+var _lights: Node3D
+
+
+## A warm (or pale) light that needs no lamp. flat: it lies on the ground or the water.
+func add_glow(at: Vector3, size: Vector2, color: Color, flat: bool = false, parent: Node3D = null, strong: float = 1.0) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = size
+	node.mesh = quad
+	node.position = at
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if flat:
+		node.rotation.x = -PI * 0.5
+	var look := made(GLOW_SHADER)
+	look.set_shader_parameter("color", color)
+	look.set_shader_parameter("strong", strong)
+	look.render_priority = 3
+	node.material_override = look
+	node.set_meta("strong", strong)
+	(parent if parent else self).add_child(node)
+	return node
+
+
+func _light_up() -> void:
+	_lights = Node3D.new()
+	_lights.name = "Lights"
+	add_child(_lights)
+	add_glow(Vector3(9.5, 11.6, -40.0), Vector2(9.0, 9.0), Color(1.0, 0.96, 0.80, 0.42), false, _lights).material_override.set_shader_parameter("disc", 1.0)
+	var warm := Color(1.0, 0.70, 0.30, 0.95)
+	for one: Array in CANAL_PLACES:
+		var name_ := str(one[1])
+		if not name_.begins_with("house"):
+			continue
+		var hut := Transform3D(Basis(Vector3.UP, one[5]).scaled(Vector3.ONE * float(one[4])), Vector3(one[2], ground(one[2], one[3]), one[3]))
+		if PremiumMeshes.WINDOWS.has(name_):
+			add_glow(hut * (PremiumMeshes.WINDOWS[name_] as Vector3) + Vector3(0.0, 0.0, 0.2), Vector2(1.8, 1.8), warm, false, _lights)
+		add_glow(hut * Vector3(0.0, 1.5, 2.2), Vector2(5.2, 3.6), Color(1.0, 0.62, 0.25, 0.34), false, _lights)
+		add_glow(Vector3(one[2], WATER_Y + 0.03, -4.4), Vector2(1.0, 4.4), Color(1.0, 0.66, 0.28, 0.55), true, _lights)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = model("star", "res://assets/premium/places/")
+	mm.instance_count = 70
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	for k in 70:
+		mm.set_instance_transform(k, Transform3D(Basis(Vector3.BACK, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.2, 0.5)), Vector3(rng.randf_range(-40, 40), rng.randf_range(9, 25), -42.0)))
+	var stars := MultiMeshInstance3D.new()
+	stars.multimesh = mm
+	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stars.set_meta("strong", 1.0)
+	stars.material_override = made("""
+shader_type spatial;
+render_mode unshaded, shadows_disabled, fog_disabled, blend_add, depth_draw_never;
+uniform float strong = 1.0;
+varying flat float own;
+void vertex() { own = float(INSTANCE_ID); }
+void fragment() { ALBEDO = vec3(1.0, 0.97, 0.80) * (0.72 + 0.28 * sin(TIME * 1.3 + own * 2.4)); ALPHA = strong; }
+""")
+	_lights.add_child(stars)
+
+
+## Fireflies that hang in the air and glow, all one draw. Move them by moving the node or `spots`.
+func add_glows(spots: Array, size: float = 0.55) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * size
+	mm.mesh = quad
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		mm.set_instance_transform(i, Transform3D(Basis(), spots[i]))
+		mm.set_instance_custom_data(i, Color(randf(), randf(), randf(), 1.0))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.custom_aabb = AABB(Vector3(-20, -3, -20), Vector3(40, 12, 40))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var look := made("""
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_disabled, fog_disabled;
+varying flat vec4 own;
+void vertex() {
+	own = INSTANCE_CUSTOM;
+	vec3 to = MODEL_MATRIX[3].xyz + vec3(0.16 * sin(TIME * (0.5 + own.x) + own.y * 6.28), 0.12 * sin(TIME * (0.8 + own.y) + own.z * 6.28), 0.10 * cos(TIME * (0.6 + own.z)));
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], vec4(to, 1.0));
+}
+void fragment() {
+	float r = length(UV * 2.0 - 1.0);
+	float beat = 0.62 + 0.38 * sin(TIME * (1.6 + own.x) + own.y * 6.28);
+	ALBEDO = mix(vec3(1.0, 0.80, 0.25), vec3(1.0, 1.0, 0.85), smoothstep(0.22, 0.05, r));
+	ALPHA = clamp(pow(max(0.0, 1.0 - r), 2.4) * 0.9 * beat + smoothstep(0.16, 0.08, r), 0.0, 1.0);
+}
+""")
+	look.render_priority = 4
+	node.material_override = look
+	add_child(node)
+	return node
+
+
+func send_away(kind: String) -> void:
+	for one: Dictionary in life.get("list"):
+		if one["kind"] == kind:
+			one["pos"] = Vector3(0.0, -60.0, 0.0)
+			one["live"] = func(_one: Dictionary, _delta: float) -> void: pass
+
+
+## The bamboo maker of the village (gamcha and lungi). face: degrees.
+func add_maker(at: Vector3, face: float, clips: Array = ["talk", "idle", "wave"]) -> Dictionary:
+	life.call("add", "boatman", at, "stay", {"face": face, "size": 1.12, "clips": clips})
+	life.call("ready_up")
+	return (life.get("list") as Array)[-1]
 
 
 func _process(delta: float) -> void:

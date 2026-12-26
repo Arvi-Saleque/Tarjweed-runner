@@ -2,7 +2,7 @@
 import math, random
 from kit import *
 
-ALL = ["sign_pole", "sign_plate", "dot_board", "dot_tray", "dot_gem", "fair_cart", "cart_wheel", "doel_feather", "story_book", "pop_mound", "book_rest", "pop_pond", "letter_stone", "wood_stick", "big_leaf", "bamboo_stack", "lotus_leaf", "leaf_medal"]
+ALL = ["sign_pole", "sign_plate", "dot_board", "dot_tray", "dot_gem", "fair_cart", "cart_wheel", "doel_feather", "story_book", "pop_mound", "book_rest", "pop_pond", "letter_stone", "wood_stick", "big_leaf", "bamboo_stack", "lotus_leaf", "leaf_medal", "bamboo_bundle", "life_vest"]
 FACE = (1.0, .97, .87); RIM = (1.0, .74, .20); RIM_D = (.80, .50, .10); OAK = (.78, .52, .30)
 
 
@@ -213,7 +213,41 @@ def lotus_leaf():
 
 def leaf_medal():
     """The round golden frame of a letter, 1.36 m wide, looking up (+z), its loop to +y; the cream face at z .07."""
-    m = Model("leaf_medal"); m.lathe((0, 0, 0), [(.0, .0), (.60, .0), (.66, .02), (.68, .07), (.665, .12), (.625, .135), (.59, .12), (.575, .07)], 40, "white", RIM); m.lathe((0, 0, 0), [(.578, .072), (.30, .070), (0, .070)], 40, "white", FACE)
+    m = Model("leaf_medal"); m.lathe((0, 0, 0), [(.0, .0), (.60, .0), (.66, .02), (.68, .07), (.665, .12), (.625, .135), (.59, .12), (.575, .07)], 40, "white", RIM)
     m.lathe((0, 0, 0), [(.590, .118), (.578, .074), (.545, .073)], 40, "white", RIM_D)
     for k in range(12): a, b = math.tau * k / 12, math.tau * (k + 1) / 12; m.pole((.085 * math.cos(a), .735 + .085 * math.sin(a), .07), (.085 * math.cos(b), .735 + .085 * math.sin(b), .07), .030, tint=RIM, n=7, caps=False)
+    m.bake(ground=False); m.baked = True; m.lathe((0, 0, 0), [(.578, .074), (0, .074)], 40, "white", FACE); return m
+
+
+def bamboo_bundle():
+    """Six short canes tied twice, 1.7 m along x: what a child can load into a boat."""
+    m = Model("bamboo_bundle"); r = .115; G = [(.46, .66, .22), (.54, .70, .26), (.40, .58, .20)]; k = 0
+    for row, count in enumerate((3, 2, 1)):
+        for i in range(count):
+            y = (i - (count - 1) / 2) * r * 2.05; z = r + row * r * 1.75; a, b, C = .83 + .05 * math.sin(k * 2.1), .83 + .05 * math.sin(k * 1.3 + 2), G[k % 3]; k += 1
+            m.pole((-a, y, z), (b, y, z), r * .98, r * .93, tint=C, n=12, caps=False); m.pole((-.05 + .1 * (k % 3), y, z), (.0 + .1 * (k % 3), y, z), r * 1.07, r * 1.07, tint=mul(C, .8), n=12, caps=False)
+            for x, s in ((-a, -1), (b, 1)):
+                T = [math.tau * j / 12 for j in range(12)]; A = [(x, y + r * .96 * math.cos(t), z + r * .96 * math.sin(t)) for t in T]; H = [(x, y + r * .62 * math.cos(t), z + r * .62 * math.sin(t)) for t in T]
+                for j in range(12): q = [A[j], A[(j + 1) % 12], H[(j + 1) % 12], H[j]]; m.face(q if s > 0 else q[::-1], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [(.96, .90, .62)] * 4, False)
+                m.face(H if s > 0 else H[::-1], [(.5, .5)] * 12, "white", [(.42, .32, .15)] * 12, False)
+    for x in (-.50, .50):   # rope, three turns
+        path = [(-.34, .03), (-.35, .16), (-.17, .47), (0, .60), (.17, .47), (.35, .16), (.34, .03)]
+        for d in (-.055, 0, .055):
+            for (a, b), (c, e) in zip(path, path[1:]): m.pole((x + d, a, b), (x + d, c, e), .032, tint=(.93, .82, .58), n=7, caps=False)
+        m.lathe((x, 0, .60), [(.0, .0), (.055, .01), (.065, .05), (.03, .09), (0, .09)], 8, "wood", (.88, .74, .48))
+    return m
+
+
+def life_vest():
+    """A child's orange life vest, its middle at the origin, open to +y (the back) and -y (the front) alike: 0.5 m wide."""
+    m = Model("life_vest"); O, D, B = (1.0, .45, .08), (.86, .34, .05), (.16, .16, .19); n = 28
+    def el(w, d, z, puff=0): return [(w * math.cos(math.tau * k / n) * (1 + puff), d * math.sin(math.tau * k / n) * (1 + puff), z) for k in range(n)]
+    rows = [(el(.215, .165, -.20), D), (el(.245, .195, -.185), O), (el(.262, .210, -.12), O), (el(.250, .200, -.055), D), (el(.262, .210, .01), O), (el(.246, .196, .08), D), (el(.250, .195, .12), O), (el(.215, .165, .175), O), (el(.180, .140, .185), D)]
+    for (a, ca), (b, cb) in zip(rows, rows[1:]):
+        for k in range(n): m.face([a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [ca, ca, cb, cb], True)
+    for z in (-.085, .045):   # black belts with a buckle
+        a, b = el(.268, .216, z - .016), el(.268, .216, z + .016)
+        for k in range(n): m.face([a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]], [(.2, .2), (.8, .2), (.8, .8), (.2, .8)], "white", [B] * 4, True)
+        m.box((0, -.218, z), (.075, .022, .05), "white", (.30, .30, .34), bevel=.006)
+    m.box((0, -.206, -.02), (.012, .012, .33), "white", D)
     m.bake(ground=False); m.baked = True; return m
