@@ -12,7 +12,8 @@ const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", 
 	"night_open": "i_map", "glow_find": "i_flame", "garden_walk": "i_map", "light_trace": "i_pencil", "lamps": "i_flame", "night_end": "i_chest",
 	"bridge_open": "i_map", "deck_find": "i_photo", "rope_bind": "i_garage", "bridge_build": "i_garage", "wood_trace": "i_pencil", "teacher": "i_book", "bridge_end": "i_chest",
 	"story_two": "i_book", "good_deeds": "i_chest", "families": "i_photo", "bridge_cross": "i_map", "fifteen": "i_chest",
-	"map_open": "i_map", "map_draw": "i_map", "ink_trace": "i_pencil", "map_end": "i_chest"}
+	"map_open": "i_map", "map_draw": "i_map", "ink_trace": "i_pencil", "map_end": "i_chest",
+	"gate_open": "i_map", "mango_tags": "i_photo", "basket_sort": "i_garage", "leaf_trace": "i_pencil", "kite_found": "i_chest"}
 ## What the child does in each game, for the pill (Doel says the long line).
 const TASKS := {
 	"firefly": "শুনে জোনাকি ধরো", "boat_race": "শুনে ঘাটে নৌকা নাও", "butterfly": "শুনে প্রজাপতি ধরো", "trace": "শুনে হরফটা আঁকো",
@@ -30,6 +31,7 @@ const TASKS := {
 	"deck_find": "শুনে টুকরো ছোঁও", "rope_bind": "আঙুল দিয়ে দড়ি টানো", "bridge_build": "শুনে সাঁকো বানাও", "wood_trace": "রং দিয়ে হরফ লেখো",
 	"families": "হরফটা কোন পরিবারের?", "bridge_cross": "সাঁকোয় হেঁটে চলো",
 	"map_draw": "শুনে পথ আঁকো", "ink_trace": "তুলি দিয়ে হরফ লেখো",
+	"mango_tags": "শুনে আম পাড়ো", "basket_sort": "শুনে ঠিক ঝুড়িতে দাও", "leaf_trace": "পাতায় হরফ লেখো",
 	"boat_ghats": "শুনে ঘাটে নৌকা নাও", "boat_row": "বৈঠা টেনে এগোও", "bamboo_load": "শুনে বাঁশ তোলো", "clay_trace": "মাটিতে হরফ লেখো",
 	"water_leaves": "শুনে পাতা ছোঁও", "water_trace": "পানিতে হরফ লেখো", "lost_signs": "শুনে খুঁটিতে বসাও",
 }

@@ -203,6 +203,11 @@ const STAGE1: Array[Dictionary] = [
 		"steps": ["map_open", "map_draw", "dot_board", "garden_walk", "ink_trace", "check", "map_end", "celebrate"],
 		"ride": "bicycle", "check": 7, "scene": "field", "set": {"map_draw": {"only": ["16_taa", "17_zaa"]}, "dot_board": {"where": "garden", "only": ["16_taa", "17_zaa"]},
 			"garden_walk": {"fair": true, "line": "walk_fair"}, "ink_trace": {"only": ["16_taa", "17_zaa"]}}},
+	{"id": "s1_l11", "chapter": 1, "title": "আমবাগানের দরজা", "kind": "delivery",
+		"new": ["18_ain", "19_ghain"], "review": ["16_taa", "17_zaa", "05_jim", "07_kha"],
+		"steps": ["gate_open", "mango_tags", "dot_board", "basket_sort", "leaf_trace", "run", "check", "kite_found", "celebrate"],
+		"ride": "bike", "check": 7, "scene": "field", "set": {"mango_tags": {"only": ["18_ain", "19_ghain"]}, "dot_board": {"where": "garden", "only": ["18_ain", "19_ghain"]},
+			"leaf_trace": {"only": ["18_ain", "19_ghain"]}}},
 ]
 static var _stage1 := -1
 
@@ -825,6 +830,7 @@ const ACTIVITY_NAMES := {
 	"deck_find": "বাঁশের দুই বন্ধু", "rope_bind": "দড়ি দিয়ে বাঁধি", "bridge_build": "সাঁকো বানাই", "wood_trace": "কাঠে রং করি",
 	"families": "হরফের পরিবার", "bridge_cross": "নিজের সাঁকো পার",
 	"map_draw": "নকশার পথ আঁকি", "ink_trace": "তুলির টানে হরফ",
+	"mango_tags": "আমের ডালে হরফ", "basket_sort": "আমের ঝুড়ি", "leaf_trace": "পাতায় লিখি",
 	"boat_ghats": "সঠিক ঘাট", "boat_row": "নিজে নৌকা চালাই", "bamboo_load": "বাঁশ তুলি নৌকায়", "clay_trace": "কাদামাটিতে লিখি",
 	"water_leaves": "ভাসমান হরফ", "water_trace": "পানিতে লিখি", "lost_signs": "হারানো ফলক",
 }

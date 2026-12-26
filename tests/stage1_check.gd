@@ -15,7 +15,7 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 
 const SEVEN: Array[String] = ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha"]
 ## How many dots, above (a) or below / inside (b): from the Qaida.
-const DOTS := {"08_dal": [0, ""], "09_dhal": [1, "a"], "10_ra": [0, ""], "11_zay": [1, "a"], "12_sin": [0, ""], "13_shin": [3, "a"], "14_sad": [0, ""], "15_dad": [1, "a"], "16_taa": [0, ""], "17_zaa": [1, "a"], "18_ain": [0, ""], "19_ghain": [1, "a"], "02_ba": [1, "b"], "03_ta": [2, "a"], "04_tha": [3, "a"], "05_jim": [1, "b"], "06_hha": [0, ""], "07_kha": [1, "a"]}
+const DOTS := {"08_dal": [0, ""], "09_dhal": [1, "a"], "10_ra": [0, ""], "11_zay": [1, "a"], "12_sin": [0, ""], "13_shin": [3, "a"], "14_sad": [0, ""], "15_dad": [1, "a"], "16_taa": [0, ""], "17_zaa": [1, "a"], "18_ain": [0, ""], "19_ghain": [1, "a"], "20_fa": [1, "a"], "21_qaf": [2, "a"], "02_ba": [1, "b"], "03_ta": [2, "a"], "04_tha": [3, "a"], "05_jim": [1, "b"], "06_hha": [0, ""], "07_kha": [1, "a"]}
 
 var _passed := 0
 var _failed := 0
@@ -30,7 +30,7 @@ func _ready() -> void:
 	await _places_kept()
 	_prizes_once()
 	await _dots()
-	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw"]:
+	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort"]:
 		await _misses(id)
 	print("stage1_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(mini(_failed, 1))
@@ -150,13 +150,13 @@ func _misses(id: String) -> void:
 	var letters: Array[String] = ["05_jim", "06_hha", "07_kha"]
 	if id == "signs":
 		letters = ["02_ba", "03_ta", "04_tha"]
-	elif id in ["water_leaves", "lost_signs", "boat_ghats", "glow_find", "garden_walk", "deck_find", "map_draw"]:
+	elif id in ["water_leaves", "lost_signs", "boat_ghats", "glow_find", "garden_walk", "deck_find", "map_draw", "mango_tags"]:
 		letters = ["08_dal", "09_dhal"]
 	var game := await _game(id, letters)
 	var waited := 0.0
 	while waited < 60.0 and (bool(game.get("_round_locked")) or (game.get("_current") as Dictionary).is_empty() or bool(game.call("_waiting_for_sound"))
-			or (id == "signs" and game.get("_part") == "meet") or (id == "water_leaves" and game.get("_part") != "pick") or (id in ["glow_find", "deck_find", "map_draw"] and game.get("_part") != "find") or (id == "three_fish" and bool(game.get("_meeting")))):
-		if id in ["signs", "three_fish", "ant_food", "water_leaves", "glow_find", "deck_find", "rope_bind", "map_draw"]:
+			or (id == "signs" and game.get("_part") == "meet") or (id == "water_leaves" and game.get("_part") != "pick") or (id in ["glow_find", "deck_find", "map_draw", "mango_tags"] and game.get("_part") != "find") or (id == "three_fish" and bool(game.get("_meeting")))):
+		if id in ["signs", "three_fish", "ant_food", "water_leaves", "glow_find", "deck_find", "rope_bind", "map_draw", "mango_tags"]:
 			_bot.play(id, game)
 		await _wait(0.3)
 		waited += 0.3

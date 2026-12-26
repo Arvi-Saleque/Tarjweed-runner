@@ -254,6 +254,8 @@ func _draw_shell(ci: Control) -> void:
 	var upto := clampi(int(f * float(_way.size() - 1)), 0, _way.size() - 1)
 	var from := 0
 	for end: int in _lifts + [_way.size()]:
+		if from > upto:
+			break
 		var line := _way.slice(from, mini(end, upto + 1))
 		if line.size() >= 2:
 			ci.draw_polyline(line, Color(0.45, 0.28, 0.12, 0.75), 30.0, true)
@@ -285,7 +287,33 @@ func _add_point(point: Vector2) -> void:
 		AudioManager.play_sfx(load("res://assets/Audio/Gameplay/pond/nibble.ogg"), 0.3)
 
 
+## Every stroke and every dot has been written (the hand may be lifted in between).
+func _all_written() -> bool:
+	var cell := SLATE_RECT.size.x / MASK_CELLS
+	var near := func(at: Vector2) -> bool:
+		var c := Vector2i((at / cell).floor())
+		for y in range(c.y - 1, c.y + 2):
+			for x in range(c.x - 1, c.x + 2):
+				if x >= 0 and y >= 0 and x < MASK_CELLS and y < MASK_CELLS and _touched[y * MASK_CELLS + x] == 1:
+					return true
+		return false
+	for dot in _dots_at:
+		if not near.call(dot):
+			return false
+	var from := 0
+	for end: int in _lifts + [_way.size()]:
+		var hit := 0
+		for i in range(from, end):
+			hit += int(near.call(_way[i]))
+		if hit < (end - from) * 0.6:
+			return false
+		from = end
+	return true
+
+
 func _check_done() -> void:
+	if not _round_locked and not _way.is_empty() and not _all_written():
+		return
 	super._check_done()
 	if _round_locked:
 		for line in _lines:
