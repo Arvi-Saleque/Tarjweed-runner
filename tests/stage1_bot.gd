@@ -32,6 +32,8 @@ func _ready() -> void:
 	if OS.has_environment("S1_FROM"):
 		for before in _levels.slice(0, _levels.find(OS.get_environment("S1_FROM"))):
 			Journey.complete(Curriculum.mission(before), 3)
+			for letter: String in Curriculum.mission(before)["new"]:   # (who has done them has met their letters)
+				Mastery.record(letter, "audio", true)
 		_levels = _levels.slice(_levels.find(OS.get_environment("S1_FROM")))
 	if OS.has_environment("S1_ONLY"):
 		_levels = _levels.slice(0, 1)
@@ -80,6 +82,7 @@ func _hub() -> Node:
 
 var _asked: Dictionary = {}
 var _writing := false
+var _wrong_way := false
 var _going_on := false
 
 ## In the run it steers to the letter that was heard; at the end card it goes on.
@@ -318,7 +321,11 @@ func medals(game: Control) -> void:
 ## One move in the scene or game `want`, as a child that knows everything would make it.
 func play(want: String, game: Control) -> void:
 	match want:
-		"story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "station_open", "train_end":
+		"story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "station_open", "train_end", "sweet_open", "sweet_end", "cart_lost", "cart_wait", "fair_day", "way_choose", "cart_cross", "fair_lights", "all_letters":
+			if want == "way_choose" and bool(game.get("_can_touch")):   # first the wrong way: what happens then is seen too
+				_wrong_way = not _wrong_way
+				_tap(game.get("_root").position + (game.call("_on_board", game.get("_my"), game.get("LEFT" if _wrong_way else "RIGHT")) as Vector2) * game.get("_root").scale.x)
+				return
 			if game.get("_gesture") and bool(game.get("_gesture").get("active")):
 				game.get("_gesture").call("tap_finish")
 				return
@@ -376,7 +383,7 @@ func play(want: String, game: Control) -> void:
 			var k: int = (game.get("_board_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
 			if not bool(game.get("_round_locked")) and k >= 0:
 				_tap_control(game.get("_boards")[k])
-		"sand_trace", "water_trace", "clay_trace", "light_trace", "wood_trace", "ink_trace", "leaf_trace", "sky_trace", "window_trace":
+		"sand_trace", "water_trace", "clay_trace", "light_trace", "wood_trace", "ink_trace", "leaf_trace", "sky_trace", "window_trace", "sugar_trace":
 			if bool(game.get("_round_locked")) or float(game.get("_showing")) >= 0.0 or not bool(game.get("_mask_ready")):
 				return
 			var from: Vector2 = game.get("_root").position + (game.SLATE_RECT.position) * game.get("_root").scale.x
@@ -423,7 +430,7 @@ func play(want: String, game: Control) -> void:
 				game.call("_place_card", (game.get("_card_ids") as Array).find(right))
 			else:
 				game.call("_judge", str(game.get("_shown_id")) == right)
-		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "families", "bridge_cross", "map_draw", "mango_tags", "basket_sort", "kite_letters", "kite_fly", "coach_letters":
+		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "families", "bridge_cross", "map_draw", "mango_tags", "basket_sort", "kite_letters", "kite_fly", "coach_letters", "sweet_letters", "sack_close", "flag_letters", "fair_lamps":
 			medals(game)
 		"boat_ghats", "bamboo_load", "boat_row":
 			if want == "boat_row" and not bool(game.get("_waiting")):
@@ -445,7 +452,7 @@ func play(want: String, game: Control) -> void:
 						and str(one["id"]) == str((game.get("_current") as Dictionary).get("correct", ""))):
 					_tap_control(one["button"])
 					return
-		"signs", "lost_signs":
+		"signs", "lost_signs", "way_flags":
 			if bool(game.get("_round_locked")) and game.get("_part") != "meet":
 				return
 			var right := str((game.get("_current") as Dictionary).get("correct", ""))

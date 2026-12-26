@@ -30,9 +30,11 @@ const NUN := [[0.86, 0.08], [0.93, 0.38], [0.88, 0.70], [0.62, 0.90], [0.35, 0.9
 const WAW := [[0.90, 0.46], [0.81, 0.17], [0.56, 0.06], [0.33, 0.22], [0.31, 0.45], [0.48, 0.60], [0.72, 0.58], [0.90, 0.50], [0.86, 0.74], [0.57, 0.92], [0.30, 0.92], [0.05, 0.83]]
 const HA := [[0.49, 0.05], [0.72, 0.24], [0.92, 0.58], [0.95, 0.90], [0.76, 0.80], [0.67, 0.52], [0.52, 0.30], [0.36, 0.42], [0.33, 0.64], [0.50, 0.80], [0.66, 0.64], [0.62, 0.42], [0.48, 0.30], [0.34, 0.46], [0.34, 0.70], [0.24, 0.86], [0.04, 0.80]]
 const YA := [[0.96, 0.15], [0.80, 0.05], [0.62, 0.18], [0.49, 0.38], [0.66, 0.49], [0.90, 0.56], [0.90, 0.72], [0.64, 0.87], [0.33, 0.94], [0.11, 0.82], [0.055, 0.64], [0.09, 0.47]]
+## (the head as of ain, then the hand comes back down to the left)
+const HAMZA := [[0.69, 0.36], [0.70, 0.22], [0.52, 0.15], [0.31, 0.25], [0.20, 0.44], [0.27, 0.62], [0.52, 0.69], [0.86, 0.66], [0.52, 0.80], [0.07, 0.93]]
 const STROKES := {"01_alif": ALIF, "02_ba": BA, "03_ta": BA, "04_tha": BA, "05_jim": HHA, "06_hha": HHA, "07_kha": HHA,
 	"08_dal": DAL, "09_dhal": DAL, "10_ra": RA, "11_zay": RA, "12_sin": SIN, "13_shin": SIN, "14_sad": SAD, "15_dad": SAD, "16_taa": TAA, "17_zaa": TAA,
-	"18_ain": AIN, "19_ghain": AIN, "20_fa": FA, "21_qaf": QAF, "22_kaf": KAF, "23_lam": LAM, "24_mim": MIM, "25_nun": NUN, "26_waw": WAW, "27_ha": HA, "28_ya": YA}
+	"18_ain": AIN, "19_ghain": AIN, "20_fa": FA, "21_qaf": QAF, "22_kaf": KAF, "23_lam": LAM, "24_mim": MIM, "25_nun": NUN, "26_waw": WAW, "27_ha": HA, "28_ya": YA, "29_hamza": HAMZA}
 
 const SAND := """
 shader_type canvas_item;
@@ -152,7 +154,7 @@ func _build_header() -> void:
 		for name_: String in ["Wipe", "Skip"]:
 			var button := _root.get_node(name_) as Control
 			button.position.y = 752.0
-		_done_label.position.y = 400.0   # (over Doel, not on her)
+		_done_label.position.y = 478.0   # (over Doel, under what she says)
 		_ghost.modulate = faint).call_deferred()
 
 

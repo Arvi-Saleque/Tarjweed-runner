@@ -9,6 +9,9 @@ const LetterDots = preload("res://scripts/learning/activities/letter_dots.gd")
 const HEADS := {"02_ba": ["02_ba", "03_ta", "04_tha"], "06_hha": ["05_jim", "06_hha", "07_kha"], "08_dal": ["08_dal", "09_dhal"], "10_ra": ["10_ra", "11_zay"], "12_sin": ["12_sin", "13_shin"], "14_sad": ["14_sad", "15_dad"]}
 const VIEW := [Vector3(0.0, 2.7, 11.8), Vector3(0.0, 1.95, 0.0), 38.0]
 
+## Level 1.16: the families of taa and ain too.
+var wide: bool = false
+var _heads: Dictionary = HEADS
 var _guest: Node3D
 var _guest_id: String = ""
 var _come_list: Array[String] = []
@@ -16,7 +19,9 @@ var _come_list: Array[String] = []
 
 func _ready() -> void:
 	game_title = "হরফের পরিবার"
-	pool_override.assign(HEADS.keys())
+	if wide:
+		_heads = HEADS.merged({"16_taa": ["16_taa", "17_zaa"], "18_ain": ["18_ain", "19_ghain"]})
+	pool_override.assign(_heads.keys())
 	many = 8
 	choices = 3
 	task_find = "হরফটা কোন পরিবারের?"
@@ -45,16 +50,16 @@ func _seat() -> void:
 
 func _make_question(count: int) -> Dictionary:
 	if _come_list.is_empty():
-		for head: String in HEADS:
-			_come_list.append_array(HEADS[head])
+		for head: String in _heads:
+			_come_list.append_array(_heads[head])
 		_come_list.shuffle()
 	_guest_id = _come_list.pop_front()
 	var right := ""
-	for head: String in HEADS:
-		if (HEADS[head] as Array).has(_guest_id):
+	for head: String in _heads:
+		if (_heads[head] as Array).has(_guest_id):
 			right = head
 	var all := [right]
-	var rest := HEADS.keys()
+	var rest := _heads.keys()
 	rest.shuffle()
 	for head: String in rest:
 		if all.size() < count and not all.has(head):
@@ -132,7 +137,7 @@ func _good(i: int) -> void:
 
 ## The whole family with its dots over the sign.
 func _show_family(head: String, node: Node3D) -> void:
-	var all: Array = HEADS[head]
+	var all: Array = _heads[head]
 	for k in all.size():
 		var one := Node3D.new()
 		one.position = Vector3((0.5 * (all.size() - 1) - k) * 0.95, 2.45, 0.3)

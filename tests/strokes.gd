@@ -1,6 +1,6 @@
 extends Node2D
 ## Test only: the way of the hand (SandTrace.STROKES) drawn over every letter, for the eye:
-##   STROKES_OUT=<folder> godot --path . --resolution 1750x1000 res://tests/strokes.tscn
+##   STROKES_OUT=<folder> godot --path . --resolution 1400x1000 res://tests/strokes.tscn
 
 const Sand = preload("res://scripts/learning/activities/sand_trace.gd")
 const Letters3D = preload("res://scripts/learning/stages/letters3d.gd")
@@ -8,8 +8,9 @@ const Letters3D = preload("res://scripts/learning/stages/letters3d.gd")
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("F6EFDC"))
+	scale = Vector2.ONE * 0.8
 	var i := 0
-	for letter: Dictionary in ListenManager.get_all_letters():
+	for letter: Dictionary in ListenManager.get_all_letters() + ([ListenManager.HAMZA] as Array[Dictionary]):
 		_letter(str(letter["id"]), str(letter["letter"]), Vector2(i % 7, i / 7) * 250.0)
 		i += 1
 	await get_tree().process_frame

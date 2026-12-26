@@ -125,6 +125,12 @@ const ACTIVITIES := {
 	"sky_trace": "res://scripts/learning/activities/sky_trace.gd",
 	"coach_letters": "res://scripts/learning/activities/coach_letters.gd",
 	"window_trace": "res://scripts/learning/activities/window_trace.gd",
+	"sweet_letters": "res://scripts/learning/activities/sweet_letters.gd",
+	"sack_close": "res://scripts/learning/activities/sack_close.gd",
+	"sugar_trace": "res://scripts/learning/activities/sugar_trace.gd",
+	"flag_letters": "res://scripts/learning/activities/flag_letters.gd",
+	"way_flags": "res://scripts/learning/activities/way_flags.gd",
+	"fair_lamps": "res://scripts/learning/activities/fair_lamps.gd",
 	"bridge_cross": "res://scripts/learning/activities/bridge_cross.gd",
 }
 ## What is told, not played (StageScene).
@@ -151,6 +157,15 @@ const SCENES := {
 	"sky_view": "res://scripts/learning/stages/sky_view.gd",
 	"station_open": "res://scripts/learning/stages/station_open.gd",
 	"train_end": "res://scripts/learning/stages/train_end.gd",
+	"sweet_open": "res://scripts/learning/stages/sweet_open.gd",
+	"sweet_end": "res://scripts/learning/stages/sweet_open.gd",
+	"cart_lost": "res://scripts/learning/stages/way_cart.gd",
+	"cart_wait": "res://scripts/learning/stages/way_cart.gd",
+	"fair_day": "res://scripts/learning/stages/fair_day.gd",
+	"way_choose": "res://scripts/learning/stages/way_cart.gd",
+	"cart_cross": "res://scripts/learning/stages/way_cart.gd",
+	"fair_lights": "res://scripts/learning/stages/fair_lights.gd",
+	"all_letters": "res://scripts/learning/stages/fifteen.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
 const STAGE_LINES := {"signs": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
@@ -162,7 +177,8 @@ const STAGE_LINES := {"signs": "", "dot_board": "dots_body", "sand_trace": "sand
 	"map_draw": "", "ink_trace": "ink_write",
 	"mango_tags": "", "basket_sort": "basket_start", "leaf_trace": "leaf_write",
 	"kite_letters": "", "kite_fly": "kite_fly", "sky_trace": "sky_write",
-	"coach_letters": "", "window_trace": "window_write"}
+	"coach_letters": "", "window_trace": "window_write",
+	"sweet_letters": "", "sack_close": "sack_start", "sugar_trace": "sugar_write", "flag_letters": "", "way_flags": "flags_start", "fair_lamps": "lamps_fair"}
 ## A picture of every game's own place, in the order of ACTIVITIES (tools/godot/game_cards.tscn).
 const GAME_CARDS := "res://assets/premium/ui/play/T_GameCards.webp"
 const GAME_CARD := Vector2i(400, 240)

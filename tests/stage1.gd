@@ -13,7 +13,7 @@ const PATHS := {"opening": "res://scripts/learning/stages/opening.gd", "signs": 
 	"sand_trace": "res://scripts/learning/activities/sand_trace.gd",
 	"three_fish": "res://scripts/learning/activities/three_fish.gd", "three_ghats": "res://scripts/learning/activities/three_ghats.gd",
 	"story_book": "res://scripts/learning/stages/story_book.gd", "ending": "res://scripts/learning/stages/ending.gd", "ant_path": "res://scripts/learning/activities/ant_path.gd", "ant_food": "res://scripts/learning/activities/ant_food.gd"}
-const SCENES: Array[String] = ["opening", "story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "station_open", "train_end"]
+const SCENES: Array[String] = ["opening", "story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "station_open", "train_end", "sweet_open", "sweet_end", "cart_lost", "cart_wait", "fair_day", "way_choose", "cart_cross", "fair_lights", "all_letters"]
 
 var game: Control
 var _bot: Node
@@ -35,17 +35,17 @@ func _ready() -> void:
 		_shots.append(float(s))
 	game = Control.new()
 	game.set_script(load(PATHS[want] if PATHS.has(want) else str(preload("res://scripts/learning/mission_screen.gd").ACTIVITIES.get(want, preload("res://scripts/learning/mission_screen.gd").SCENES.get(want, "")))))
+	for entry in preload("res://scripts/learning/curriculum.gd").STAGE1:   # told what its level tells it (S1_FROM=s1_l05)
+		if OS.has_environment("S1_FROM") and str(entry["id"]) == OS.get_environment("S1_FROM"):
+			var told: Dictionary = (entry.get("set", {}) as Dictionary).get(want, {})
+			for key: String in told:
+				game.set(key, told[key])
 	if not SCENES.has(want):
 		var letters: Array[String] = []
 		letters.assign(Array((OS.get_environment("S1_LETTERS") if OS.has_environment("S1_LETTERS") else "01_alif,02_ba").split(",")))
 		game.set("pool_override", letters)
 		game.set("mission_mode", true)
 		game.set("activity_id", want)
-		for entry in preload("res://scripts/learning/curriculum.gd").STAGE1:   # told what its level tells it (S1_FROM=s1_l05)
-			if OS.has_environment("S1_FROM") and str(entry["id"]) == OS.get_environment("S1_FROM"):
-				var told: Dictionary = (entry.get("set", {}) as Dictionary).get(want, {})
-				for key: String in told:
-					game.set(key, told[key])
 		game.set("finale", OS.has_environment("S1_FINALE"))
 		if OS.has_environment("S1_WHERE"):
 			game.set("where", OS.get_environment("S1_WHERE"))

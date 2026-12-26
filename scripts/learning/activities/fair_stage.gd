@@ -82,3 +82,50 @@ func _fill() -> void:
 	add_folk(FOLK)
 	life.call("ready_up")
 	add_effects()
+
+
+## Evening over the fair: 0 the sun is low, 1 night.
+func evening(k: float) -> void:
+	stage.call("set_mood", "evening")
+	stage.call("set_mood", "night", k)
+	stage.env.ambient_light_color = stage.env.ambient_light_color.lerp(Color(0.55, 0.56, 0.78), k)
+	stage.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	stage.env.fog_density = 0.0010
+	stage.sun.light_energy = lerpf(0.85, 0.45, k)
+	for one: Array in stage.get("_drifters"):
+		(one[0] as Node3D).visible = k < 0.35
+	if k >= 0.35 and _stars_up == null:
+		_stars_up = Node3D.new()
+		add_child(_stars_up)
+		add_stars(_stars_up)
+
+
+## The lamps of the fair in six parts (stalls, merry-go-round, tent, tea, wheel, the string over the lane); dark
+## until light_up.
+const LAMPS := [["stall", "stall_b", "stall_c"], ["merry_base"], ["fair_tent"], ["shop_tea"], ["ferris_stand"], []]
+var _lamps: Array = []
+var _stars_up: Node3D
+
+
+func hang_lamps() -> void:
+	for part: Array in LAMPS:
+		var glows: Array[MeshInstance3D] = []
+		for one: Array in PLACES:
+			if not part.has(one[1]):
+				continue
+			var at := Vector3(one[2], ground(one[2], one[3]), one[3])
+			var high: float = {"ferris_stand": 6.0, "merry_base": 3.2, "fair_tent": 3.0}.get(one[1], 2.0)
+			var wide: float = {"ferris_stand": 13.0, "merry_base": 8.0, "fair_tent": 7.0}.get(one[1], 4.6)
+			glows.append(add_glow(at + Vector3(0.0, high, 1.4), Vector2(wide, wide), Color(1.0, 0.70, 0.32, 0.55), false, null, 0.0))
+			glows.append(add_glow(at + Vector3(0.0, 0.08, 2.0), Vector2(wide, wide * 0.8), Color(1.0, 0.64, 0.28, 0.45), true, null, 0.0))
+		if part.is_empty():
+			for k in 22:
+				glows.append(add_glow(Vector3(-8.4 + 0.8 * k, 4.1 + 0.55 * cos(k * 0.6), -4.6), Vector2(0.8, 0.8), [Color("FFD25A"), Color("FF8A5A"), Color("8FE3C2"), Color("8FD0FF")][k % 4], false, null, 0.0))
+		_lamps.append(glows)
+
+
+func light_up(part: int, seconds: float = 0.6) -> void:
+	var glows: Array = _lamps[part]
+	for k in glows.size():
+		var look := (glows[k] as MeshInstance3D).material_override as ShaderMaterial
+		create_tween().tween_method(func(s: float) -> void: look.set_shader_parameter("strong", s), 0.0, 1.0, seconds).set_delay(0.05 * k)

@@ -30,7 +30,7 @@ func _ready() -> void:
 	await _places_kept()
 	_prizes_once()
 	await _dots()
-	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters"]:
+	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sack_close", "way_flags", "fair_lamps"]:
 		await _misses(id)
 	print("stage1_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(mini(_failed, 1))
@@ -59,6 +59,7 @@ func _levels() -> void:
 			check(not met.has(l), "%s: %s is new" % [id, l])
 			met.append(l)
 	var book: Array = ListenManager.get_all_letters().map(func(l: Dictionary) -> String: return str(l["id"]))
+	book.insert(book.size() - 1, "29_hamza")
 	check(met == book.slice(0, met.size()), "%d letters, in the Qaida's order" % met.size())
 	for id in met:
 		check(ListenManager.has_letter_audio(id), "%s has a voice" % id)
@@ -117,7 +118,7 @@ func _game(id: String, letters: Array[String]) -> Control:
 	game.set("pool_override", letters)
 	game.set("mission_mode", true)
 	game.set("activity_id", id)
-	if id == "lost_signs":
+	if id in ["lost_signs", "way_flags"]:
 		game.set("extra", ["05_jim", "07_kha"])
 	Tutorial.mark("game_" + id)
 	add_child(game)
@@ -150,13 +151,13 @@ func _misses(id: String) -> void:
 	var letters: Array[String] = ["05_jim", "06_hha", "07_kha"]
 	if id == "signs":
 		letters = ["02_ba", "03_ta", "04_tha"]
-	elif id in ["water_leaves", "lost_signs", "boat_ghats", "glow_find", "garden_walk", "deck_find", "map_draw", "mango_tags", "kite_letters", "coach_letters"]:
+	elif id in ["water_leaves", "lost_signs", "boat_ghats", "glow_find", "garden_walk", "deck_find", "map_draw", "mango_tags", "kite_letters", "coach_letters", "sweet_letters", "flag_letters"]:
 		letters = ["08_dal", "09_dhal"]
 	var game := await _game(id, letters)
 	var waited := 0.0
 	while waited < 60.0 and (bool(game.get("_round_locked")) or (game.get("_current") as Dictionary).is_empty() or bool(game.call("_waiting_for_sound"))
-			or (id == "signs" and game.get("_part") == "meet") or (id == "water_leaves" and game.get("_part") != "pick") or (id in ["glow_find", "deck_find", "map_draw", "mango_tags", "kite_letters", "coach_letters"] and game.get("_part") != "find") or (id == "three_fish" and bool(game.get("_meeting")))):
-		if id in ["signs", "three_fish", "ant_food", "water_leaves", "glow_find", "deck_find", "rope_bind", "map_draw", "mango_tags", "kite_letters", "coach_letters"]:
+			or (id == "signs" and game.get("_part") == "meet") or (id == "water_leaves" and game.get("_part") != "pick") or (id in ["glow_find", "deck_find", "map_draw", "mango_tags", "kite_letters", "coach_letters", "sweet_letters", "flag_letters"] and game.get("_part") != "find") or (id == "three_fish" and bool(game.get("_meeting")))):
+		if id in ["signs", "three_fish", "ant_food", "water_leaves", "glow_find", "deck_find", "rope_bind", "map_draw", "mango_tags", "kite_letters", "coach_letters", "sweet_letters", "flag_letters"]:
 			_bot.play(id, game)
 		await _wait(0.3)
 		waited += 0.3

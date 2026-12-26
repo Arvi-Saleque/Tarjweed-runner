@@ -38,7 +38,9 @@ func _play() -> void:
 	page.add_child(ribbon)
 	var rows := ceili(count / float(columns))
 	var cell := Vector2(940.0 / columns, 500.0 / rows)
-	var letters: Array = ListenManager.get_all_letters()
+	var letters: Array = ListenManager.get_all_letters().duplicate()
+	if count > letters.size():
+		letters.insert(letters.size() - 1, ListenManager.HAMZA)   # (as the printed Qaida has it: before ya)
 	await _wait(0.8)
 	for i in count:
 		if _over:
@@ -64,10 +66,10 @@ func _play() -> void:
 		page.add_child(holder)
 		KidUI.pop_in(holder)
 		ListenManager.play_letter_sound(str(letter["id"]))
-		await _wait(0.35)
+		await _wait(0.35 if count <= 15 else 0.1)
 		while not _over and is_inside_tree() and ListenManager.is_letter_playing():
 			await get_tree().process_frame
-		await _wait(0.12)
+		await _wait(0.12 if count <= 15 else 0.0)
 	if _over:
 		return
 	AudioManager.play_coin_sound()

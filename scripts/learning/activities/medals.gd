@@ -24,6 +24,8 @@ var task_find: String = "শুনে হরফ ছোঁও"
 ## Always these many choices (0: by age, as elsewhere).
 var choices: int = 0
 var many: int = 6
+## Revision: the letters that went worst come first.
+var weak_first: bool = false
 var lit: bool = false                 # at night the letters shine by themselves
 
 var stage: Control
@@ -277,6 +279,8 @@ func _pick_correct() -> String:
 			while _order.size() < maxi(_pool.size(), rounds_total):
 				var all := _pool.duplicate()
 				all.shuffle()
+				if weak_first:
+					all.sort_custom(func(a: String, b: String) -> bool: return Mastery.score(a) < Mastery.score(b))
 				if _order.is_empty():   # what this level has not asked yet comes first
 					all.sort_custom(func(a: String, b: String) -> bool: return not MissionSession.asked.has(a) and MissionSession.asked.has(b))
 				_order.append_array(all)
