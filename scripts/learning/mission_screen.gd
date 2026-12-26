@@ -115,6 +115,8 @@ const ACTIVITIES := {
 	"bridge_build": "res://scripts/learning/activities/bridge_build.gd",
 	"wood_trace": "res://scripts/learning/activities/wood_trace.gd",
 	"families": "res://scripts/learning/activities/families.gd",
+	"map_draw": "res://scripts/learning/activities/map_draw.gd",
+	"ink_trace": "res://scripts/learning/activities/ink_trace.gd",
 	"bridge_cross": "res://scripts/learning/activities/bridge_cross.gd",
 }
 ## What is told, not played (StageScene).
@@ -133,6 +135,8 @@ const SCENES := {
 	"story_two": "res://scripts/learning/stages/story_two.gd",
 	"good_deeds": "res://scripts/learning/stages/good_deeds.gd",
 	"fifteen": "res://scripts/learning/stages/fifteen.gd",
+	"map_open": "res://scripts/learning/stages/map_open.gd",
+	"map_end": "res://scripts/learning/stages/map_end.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
 const STAGE_LINES := {"signs": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
@@ -140,7 +144,8 @@ const STAGE_LINES := {"signs": "", "dot_board": "dots_body", "sand_trace": "sand
 	"boat_ghats": "ghat_two", "boat_row": "row_start", "bamboo_load": "load_start", "clay_trace": "clay_write",
 	"glow_find": "", "garden_walk": "walk_night", "light_trace": "light_write", "lamps": "lamps_start",
 	"deck_find": "", "rope_bind": "rope_start", "bridge_build": "build_start", "wood_trace": "wood_paint",
-	"families": "family_start", "bridge_cross": "cross_start"}
+	"families": "family_start", "bridge_cross": "cross_start",
+	"map_draw": "", "ink_trace": "ink_write"}
 ## A picture of every game's own place, in the order of ACTIVITIES (tools/godot/game_cards.tscn).
 const GAME_CARDS := "res://assets/premium/ui/play/T_GameCards.webp"
 const GAME_CARD := Vector2i(400, 240)

@@ -94,6 +94,13 @@ func _build_scene() -> void:
 			place.call("send_away", "butterfly")
 		at = Vector3(0.45, 0.20, 5.2)
 		place.set("view", [Vector3(0.0, 2.55, 13.2), Vector3(0.0, 2.00, 4.0), 39.0])
+	elif where == "garden":
+		var Garden := preload("res://scripts/learning/activities/garden_stage.gd")
+		Garden.bare = Rect2(-4.6, 10.0, 9.6, 5.0)
+		place = Garden.build(stage, false, true)
+		Garden.bare = Rect2()
+		at = Vector3(0.45, 0.0, 11.4)
+		place.set("view", [Vector3(0.0, 2.45, 19.4), Vector3(0.0, 1.85, 10.2), 39.0])
 	else:
 		place = Yard.build(stage)
 		place.set("view", [Vector3(0.0, 2.25, 9.1), Vector3(0.0, 1.78, 0.0), 39.0])

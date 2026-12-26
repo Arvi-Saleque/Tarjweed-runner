@@ -64,7 +64,7 @@ var _dig: SubViewport          # white where the finger has been
 var _shell: Control
 var _showing: float = -1.0     # 0..1 while the shell shows the way
 var _way := PackedVector2Array()
-var _lifts: Array[int] = []    # where in _way the hand is lifted
+var _lifts: Array = []    # where in _way the hand is lifted
 var _dots_at: Array[Vector2] = []
 var _box := Rect2()
 

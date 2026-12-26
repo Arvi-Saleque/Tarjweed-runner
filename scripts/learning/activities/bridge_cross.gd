@@ -5,6 +5,7 @@ extends "res://scripts/learning/activities/medals.gd"
 
 const Canal = preload("res://scripts/learning/activities/canal_stage.gd")
 const BridgeSpan = preload("res://scripts/learning/stage/bridge_span.gd")
+const PaperMap = preload("res://scripts/learning/stage/paper_map.gd")
 const STOPS: Array[float] = [2.2, -1.6, -5.4]
 ## Seen from the child: [the eye, what it looks at, angle].
 const EYES := [[Vector3(-1.1, 2.3, 4.6), Vector3(0.2, 1.1, -3.4), 44.0], [Vector3(-6.4, 1.9, 1.6), Vector3(0.0, 0.7, -0.8), 42.0], [Vector3(1.3, 2.9, 4.4), Vector3(-0.1, 0.9, -3.0), 46.0], [Vector3(-2.5, 1.75, -2.4), Vector3(0.25, 1.05, 0.8), 46.0]]
@@ -35,7 +36,8 @@ func _make_place() -> void:
 	BridgeSpan.build(place, span)
 	_hero = place.call("add_hero", Vector3(BridgeSpan.AT.x, 0.2, 5.6), PI, 1.15)
 	_bird = stage.call("add_doel", Vector3(-1.0, 1.8, 4.2), 1.9, PI * 0.5)
-	_paper = place.call("put", "paper_map", Vector3(3.5, 6.0, -14.0), 0.9, 0.0, place)
+	_paper = PaperMap.build(place, place, 0.9)
+	_paper.position = Vector3(3.5, 6.0, -14.0)
 	_paper.visible = false
 	_eye_ = _want()
 	stage.callv("look", _eye_)

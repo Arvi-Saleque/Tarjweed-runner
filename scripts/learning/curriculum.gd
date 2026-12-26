@@ -198,6 +198,11 @@ const STAGE1: Array[Dictionary] = [
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad"],
 		"steps": ["story_two", "good_deeds", "families", "garden_walk", "check", "bridge_cross", "fifteen", "celebrate"],
 		"ride": "runner", "check": 10, "scene": "field", "set": {"garden_walk": {"line": "walk_garden"}}},
+	{"id": "s1_l10", "chapter": 1, "title": "মেলার রহস্যময় নকশা", "kind": "treasure",
+		"new": ["16_taa", "17_zaa"], "review": ["14_sad", "15_dad"],
+		"steps": ["map_open", "map_draw", "dot_board", "garden_walk", "ink_trace", "check", "map_end", "celebrate"],
+		"ride": "bicycle", "check": 7, "scene": "field", "set": {"map_draw": {"only": ["16_taa", "17_zaa"]}, "dot_board": {"where": "garden", "only": ["16_taa", "17_zaa"]},
+			"garden_walk": {"fair": true, "line": "walk_fair"}, "ink_trace": {"only": ["16_taa", "17_zaa"]}}},
 ]
 static var _stage1 := -1
 
@@ -819,6 +824,7 @@ const ACTIVITY_NAMES := {
 	"glow_find": "জোনাকির হরফ", "garden_walk": "বাগানের পথ", "light_trace": "আলো দিয়ে লিখি", "lamps": "আলো জ্বালাও",
 	"deck_find": "বাঁশের দুই বন্ধু", "rope_bind": "দড়ি দিয়ে বাঁধি", "bridge_build": "সাঁকো বানাই", "wood_trace": "কাঠে রং করি",
 	"families": "হরফের পরিবার", "bridge_cross": "নিজের সাঁকো পার",
+	"map_draw": "নকশার পথ আঁকি", "ink_trace": "তুলির টানে হরফ",
 	"boat_ghats": "সঠিক ঘাট", "boat_row": "নিজে নৌকা চালাই", "bamboo_load": "বাঁশ তুলি নৌকায়", "clay_trace": "কাদামাটিতে লিখি",
 	"water_leaves": "ভাসমান হরফ", "water_trace": "পানিতে লিখি", "lost_signs": "হারানো ফলক",
 }

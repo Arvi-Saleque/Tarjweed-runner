@@ -29,7 +29,7 @@ func _make_place() -> void:
 	if by_night:
 		_lead = place.call("add_glows", [Vector3(-0.3, 1.5, 0.0), Vector3(0.4, 1.9, -0.6), Vector3(0.0, 1.2, -1.2), Vector3(-0.7, 2.1, -0.9)], 0.42)
 		_lead.position = Vector3(0.0, 0.0, 11.8)
-		word_at("nur", Vector3(-1.3, 2.0, 8.7))
+		word_at("nur", Vector3(-4.2, 2.0, 5.4))
 	else:
 		word_at("shajara", Vector3(8.8, 2.6, 8.0))
 	_eye = _hero.position

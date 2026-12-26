@@ -17,10 +17,10 @@ const PLACES := [
 	["nature", "coconut", -11.8, -19.6, 1.25, 2.6, 1.5], ["nature", "coconut_b", 12.4, -18.6, 1.25, 0.2, 1.5], ["nature", "bamboo", 17.4, -12.6, 1.4, 0.5, 2.0],
 	["nature", "bush_pink", -0.7, 7.3, 1.0, 0.7, 1.0], ["nature", "bush_hibiscus", 0.8, 6.4, 0.95, 1.2, 1.0], ["nature", "bush_hibiscus", -0.6, -1.4, 1.0, 1.9, 1.0], ["nature", "bush_pink", 0.8, -0.6, 0.9, 0.4, 1.0],
 	["nature", "bush_pink", 0.0, -9.2, 1.05, 2.0, 1.0], ["nature", "bush", -0.9, -8.2, 0.8, 0.4, 0.9], ["nature", "bush_hibiscus", 0.2, -17.0, 1.0, 0.8, 1.0],
-	["nature", "bush_pink", -5.4, 5.2, 0.95, 1.1, 1.0], ["nature", "bush_hibiscus", 5.5, 4.4, 0.95, 2.2, 1.0], ["nature", "bush_hibiscus", -5.4, -4.2, 0.95, 0.5, 1.0], ["nature", "bush_pink", 5.4, -5.6, 1.0, 1.5, 1.0], ["nature", "bush_pink", -5.2, -13.6, 0.95, 0.5, 1.0], ["nature", "bush", 5.4, -14.4, 1.0, 1.5, 1.0],
+	["nature", "bush_pink", -5.8, 6.6, 0.95, 1.1, 1.0], ["nature", "bush_hibiscus", 5.5, 4.4, 0.95, 2.2, 1.0], ["nature", "bush_hibiscus", -5.4, -4.2, 0.95, 0.5, 1.0], ["nature", "bush_pink", 5.4, -4.6, 1.0, 1.5, 1.0], ["nature", "bush_pink", -5.2, -13.6, 0.95, 0.5, 1.0], ["nature", "bush", 5.4, -14.4, 1.0, 1.5, 1.0],
 	["nature", "fern", -4.6, 12.0, 0.9, 0.4, 0.5], ["nature", "fern", 4.7, 3.2, 0.9, 1.4, 0.5], ["nature", "taro", 4.6, 11.4, 0.85, 0.3, 0.6], ["nature", "taro", -4.6, -4.4, 0.9, 1.3, 0.6],
 	["village", "fence", -6.4, 7.6, 1.0, 1.50, 0.7], ["village", "fence", 6.6, 6.4, 1.0, 1.62, 0.7], ["village", "fence", -6.5, -1.6, 1.0, 1.55, 0.7], ["village", "fence", 6.6, -3.2, 1.0, 1.60, 0.7], ["village", "fence", -6.5, -11.0, 1.0, 1.55, 0.7], ["village", "fence", 6.5, -12.0, 1.0, 1.60, 0.7],
-	["village", "lantern_post", -1.0, 6.2, 1.05, 0.0, 0.4], ["village", "lantern_post", 1.0, -2.2, 1.05, 3.1, 0.4], ["village", "lantern_post", -1.0, -10.4, 1.05, 0.0, 0.4], ["village", "lantern_post", 1.0, -18.2, 1.05, 3.1, 0.4],
+	["village", "lantern_post", -4.9, 5.4, 1.05, 0.0, 0.4], ["village", "lantern_post", 4.9, -2.6, 1.05, 3.1, 0.4], ["village", "lantern_post", -4.9, -10.6, 1.05, 0.0, 0.4], ["village", "lantern_post", 4.9, -18.4, 1.05, 3.1, 0.4],
 	["village", "house_mud_a", -10.6, -22.8, 1.15, 0.45, 3.0], ["village", "house_tin_a", 9.6, -23.6, 1.15, -0.35, 3.0], ["village", "clay_pots", 4.9, -8.4, 0.95, 0.4, 0.8], ["village", "clay_pots", -4.9, 2.0, 0.9, 1.6, 0.8], ["village", "haystack", 14.6, -20.6, 1.2, 0.0, 1.5],
 	["village", "flower_bed", -7.6, 3.2, 1.0, 1.5, 0.0], ["village", "flower_bed", 7.7, 1.8, 1.0, 1.6, 0.0],
 ]

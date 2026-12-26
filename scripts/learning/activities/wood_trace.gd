@@ -23,6 +23,7 @@ void fragment() {
 """
 const COLOURS: Array[Color] = [Color("0B6B43"), Color("C0302A"), Color("1D5FB0"), Color("6A2F8F")]
 
+var colours: Array[Color] = COLOURS
 var _look: ShaderMaterial
 var _pots: Array[Button] = []
 
@@ -59,7 +60,7 @@ func _place_stage_of_pond() -> Control:
 ## Four pots of paint at the right.
 func _build_header() -> void:
 	super._build_header()
-	for k in COLOURS.size():
+	for k in colours.size():
 		var pot := Button.new()
 		pot.name = "Pot%d" % k
 		pot.focus_mode = Control.FOCUS_NONE
@@ -67,7 +68,7 @@ func _build_header() -> void:
 		pot.position = Vector2(1130 + 104 * k, 232)
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 			var look := StyleBoxFlat.new()
-			look.bg_color = COLOURS[k]
+			look.bg_color = colours[k]
 			look.set_corner_radius_all(48)
 			look.set_border_width_all(8)
 			look.border_color = Kit.GOLD if k == 0 else Kit.CREAM
@@ -79,7 +80,7 @@ func _build_header() -> void:
 
 func _dip(k: int) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
-	_look.set_shader_parameter("paint", COLOURS[k])
+	_look.set_shader_parameter("paint", colours[k])
 	for i in _pots.size():
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 			(_pots[i].get_theme_stylebox(state) as StyleBoxFlat).border_color = Kit.GOLD if i == k else Kit.CREAM
