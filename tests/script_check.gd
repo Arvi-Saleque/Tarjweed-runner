@@ -261,7 +261,9 @@ func _check_animals() -> void:
 		var low := load("res://assets/premium/animals/%s_low.glb" % kind)
 		var model: Dictionary = Animals.call("model", kind)
 		var arrays := (model["mesh"] as ArrayMesh).surface_get_arrays(0)
-		if low == null or (model["clips"] as Dictionary).is_empty() or arrays[Mesh.ARRAY_TEX_UV2] == null or (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 > 2000:
+		# The ant is the hero of stage 1 and looks right into the camera.
+		var most := 7000 if kind == "ant" else 2000
+		if low == null or (model["clips"] as Dictionary).is_empty() or arrays[Mesh.ARRAY_TEX_UV2] == null or (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 > most:
 			_failed.append("animal " + kind)
 	for kind: String in Animals.get("PEOPLE"):
 		var light: ArrayMesh = Animals.call("model", kind, true)["mesh"]

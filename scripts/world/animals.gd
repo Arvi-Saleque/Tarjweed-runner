@@ -38,7 +38,7 @@ const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const DIR := "res://assets/premium/animals/"
 const KINDS: Array[String] = ["duck", "duckling", "hen", "rooster", "chick", "cow", "calf", "goat", "kid", "cat",
-	"egret", "sparrow", "seagull", "deer", "monkey", "butterfly", "fish", "crab"]
+	"egret", "sparrow", "seagull", "deer", "monkey", "butterfly", "fish", "crab", "ant"]
 const PEOPLE_DIR := "res://assets/premium/people/"
 ## Everybody in the village -> how tall (1 = the model's own size), and the skeleton.
 const PEOPLE := {"farmer": 1.0, "boatman": 1.02, "fisherman": 1.0, "imam": 1.03, "mother": 0.95, "shopkeeper": 0.98, "tea_seller": 0.99, "tea_worker": 0.94,
@@ -49,7 +49,7 @@ const CHILDREN: Array[String] = ["student_boy", "student_girl", "visitor_child",
 const BOATS := {"boat": -PI * 0.5, "sail_boat": -PI * 0.5, "sea_boat": -PI * 0.5, "market_boat": 0.0}
 ## How wide each one's soft shadow is (Low, metres); the others leave none.
 const SHADOW := {"duckling": 0.24, "hen": 0.40, "rooster": 0.46, "chick": 0.22, "cow": 1.9, "calf": 1.0, "goat": 0.85, "kid": 0.45,
-	"cat": 0.50, "egret": 0.42, "sparrow": 0.24, "seagull": 0.50, "deer": 1.0, "monkey": 0.6, "crab": 0.5}
+	"cat": 0.50, "egret": 0.42, "sparrow": 0.24, "seagull": 0.50, "deer": 1.0, "monkey": 0.6, "crab": 0.5, "ant": 0.52}
 ## Seconds in which one clip melts into the next.
 const BLEND := 0.22
 const FPS := 15.0

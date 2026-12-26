@@ -114,7 +114,11 @@ Base: `.claude/skills/game-art-director/SKILL.md` and
 - **Sound level:** aim for about -18 LUFS on phones, peaks under -1 dB. The
   village goes quiet while a letter is heard.
 
-## 7. Godot 4.6 on cheap phones
+## 7. Godot 4.6 on phones with 4 GB
+
+The owner, 2026-12-27: everybody has 4 GB / 128 GB now, 2 GB phones are no
+longer a target. So Low may show more than before; cheap 4 GB phones still have
+weak graphics chips, so see-through layers and real-time lights stay few.
 
 Compatibility renderer. From the 4.6 docs unless marked *ours*.
 
@@ -132,6 +136,17 @@ Compatibility renderer. From the 4.6 docs unless marked *ours*.
   Pages hide what is under them with `KidUI.hide_world(self)`.
 - *Ours:* no phone has been measured yet. Never claim phone speed before
   measuring. A phone also slows down when warm: play for 15 minutes.
+
+- *Ours:* the best look for the least cost is light worked out in Blender and
+  painted in (the maktab, the ant's world: 8 draw calls). Give the scene a
+  LINEAR tonemap, or the painted colours turn grey.
+
+Blender traps:
+- Baking lights the side a face looks to: a ball built inside out bakes black.
+- Baked corner colours are only exported when `color_attributes.render_color_index`
+  is set and the mesh has no materials.
+- A plant shader that reads the wind from `COLOR.a` moves everything when the
+  colours are missing.
 
 GDScript traps that cost us time:
 - A texture loaded inside `_draw` and not kept shows as white.
@@ -242,7 +257,7 @@ Advice: stay with Godot.
   shaders and pages would be written again. Models (679), sounds (760),
   pictures and Blender scripts would come along.
 - Unity gives more on strong phones (depth of field, decals, more ready-made
-  tools). On 2 GB phones both must do without those, so the look comes from
+  tools). On cheap phones both must do without those, so the look comes from
   models, colour and light painted in beforehand.
 - The present look is good but not the most Godot can give. Best gains, in
   order: light and soft shade baked for outdoor places, as the maktab has;

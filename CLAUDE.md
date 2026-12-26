@@ -6,7 +6,7 @@ Qaida book. Owner talks in Bangla (English tech words are fine).
 
 Extreme Adventure (teens/adults) is a separate game now: it lives on the git
 branch `extreme/full-game` and is not part of this game. Keep it out of
-`main`. Target: smooth on low-end Android phones, AAB under 200 MB.
+`main`. Target: smooth on cheap Android phones with 4 GB RAM, AAB under 200 MB.
 
 Start here: `docs/HANDOFF.md` says where the work stands and what comes next.
 Update it at the end of every task. Then `docs/PLAYBOOK.md`: how we design and
