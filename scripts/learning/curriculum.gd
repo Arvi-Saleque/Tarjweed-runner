@@ -379,6 +379,11 @@ const STAGE2: Array[Dictionary] = [
 		"new": ["22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final", "24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final", "27_ha@initial", "27_ha@medial", "27_ha@final", "28_ya@initial", "28_ya@medial", "28_ya@final", "29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": [],
 		"steps": ["word_meet", "shape_gap", "shape_table", "shape_boxes", "shape_pairs", "run", "shape_check", "celebrate"],
 		"ride": "bike", "check": 9, "scene": "forest", "set": {"word_meet": {"words": ["bab", "kitab"], "questions": ["hudhud", "letter"]}, "shape_table": {"table": "13.2"}, "shape_boxes": {"only": ["22_kaf", "23_lam", "24_mim", "27_ha"]}, "shape_check": {"rounds_total": 9}}},
+	{"id": "s2_l19", "world": "joined", "chapter": 11, "title": "হারানো ছয় বন্ধু", "kind": "festival",
+		"new": ["01_alif@final", "08_dal@final", "09_dhal@final", "10_ra@final", "11_zay@final", "26_waw@final"], "review": ["02_ba", "24_mim", "23_lam"],
+		"steps": ["sage_story", "six_meet", "shape_pairs", "shape_dots", "shape_dots_2", "shape_boxes", "shape_odd", "run", "shape_check", "book_page", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "forest", "set": {"sage_story": {"part": "name"}, "shape_dots": {"only": ["08_dal", "09_dhal"]}, "shape_dots_2": {"only": ["10_ra", "11_zay"]}, "shape_boxes": {"only": ["08_dal", "09_dhal", "10_ra", "11_zay"]}, "shape_odd": {"only": ["10_ra", "11_zay"]},
+			"shape_check": {"rounds_total": 7}, "book_page": {"letters": ["01_alif", "08_dal", "09_dhal", "10_ra", "11_zay", "26_waw"]}}},
 ]
 static var _stage1 := -1
 static var _stage2 := -1
