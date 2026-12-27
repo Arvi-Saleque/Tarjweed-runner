@@ -359,6 +359,11 @@ const STAGE2: Array[Dictionary] = [
 		"steps": ["word_meet", "shape_rooms", "shape_stars", "shape_boxes", "shape_fix", "shape_pairs", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
 		"ride": "bike", "check": 7, "scene": "field", "set": {"word_meet": {"words": ["tawila", "kitab"], "questions": ["ant", "gift"]}, "shape_rooms": {"only": ["24_mim", "25_nun"]}, "shape_stars": {"only": ["24_mim", "25_nun"]}, "shape_boxes": {"only": ["25_nun", "02_ba", "03_ta"]},
 			"shape_ink": {"only": ["24_mim@initial", "25_nun@medial", "25_nun@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["24_mim", "25_nun"]}}},
+	{"id": "s2_l15", "world": "joined", "chapter": 10, "title": "চাঁদের রহস্য", "kind": "treasure",
+		"new": ["27_ha@initial", "27_ha@medial", "27_ha@final", "28_ya@initial", "28_ya@medial", "28_ya@final"], "review": ["25_nun@initial", "25_nun@medial", "25_nun@final", "03_ta@initial", "03_ta@medial", "03_ta@final"],
+		"steps": ["sage_story", "shape_rooms", "face_meet", "shape_moon", "shape_dots", "shape_stamp", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "field", "set": {"sage_story": {"part": "map"}, "face_meet": {"what": "ya"}, "shape_rooms": {"only": ["27_ha", "28_ya"]}, "shape_moon": {"only": ["27_ha", "28_ya"], "kind": "moon"}, "shape_dots": {"only": ["28_ya", "25_nun", "03_ta"]},
+			"shape_stamp": {"only": ["27_ha", "28_ya"]}, "shape_ink": {"only": ["27_ha@initial", "28_ya@medial", "28_ya@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["27_ha", "28_ya"]}}},
 ]
 static var _stage1 := -1
 static var _stage2 := -1
