@@ -69,6 +69,7 @@ func _play() -> void:
 	if _over:
 		return
 	_hush_teller()
+	_row_here()
 	_look(_canal_stage, WIDE, ANTS, 2.4)
 	await _wait(1.8)
 	await _say("s18_end_2", 4.0)
@@ -83,3 +84,19 @@ func _play() -> void:
 	go.pressed.connect(func() -> void: _end(finished))
 	_root.add_child(go)
 	KidUI.breathe(go, 0.03, 1.6)
+
+
+## The row of ants is where the eye goes now (they are slow: from the edge of the land they would come too late).
+func _row_here() -> void:
+	var k := 0
+	for one: Dictionary in _canal.get("life").list:
+		if one["kind"] != "ant":
+			continue
+		var x := -3.05 - 0.30 * k
+		var path: Array = one["path"]
+		one["going"] = true
+		one["index"] = 1
+		one["pos"] = (path[0] as Vector3).lerp(path[1], clampf((x + 7.5) / 4.5, 0.0, 1.0))
+		one["yaw"] = PI * 0.5
+		_canal.get("life").call("play", one, "walk")
+		k += 1
