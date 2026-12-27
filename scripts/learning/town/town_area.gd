@@ -298,8 +298,8 @@ func _fill_stars() -> void:
 	sky.position = Vector3(0.0, -3.5, 0.0)
 	stage.world.add_child(sky)
 	add_stars(sky)
-	bright(put("crescent", Vector3(12.6, 9.4, -36.0), 3.6), 1.0)
-	add_glow(Vector3(12.6, 10.4, -36.4), Vector2(11.0, 11.0), Color("FFF2C0"), false, null, 0.45)
+	bright(put("crescent", Vector3(16.4, 7.0, -36.0), 3.0), 1.0)
+	add_glow(Vector3(16.4, 8.4, -36.4), Vector2(11.0, 11.0), Color("FFF2C0"), false, null, 0.45)
 	for one: Vector3 in [Vector3(-7.4, -4.6, -47.0), Vector3(-3.0, -5.4, -46.0), Vector3(3.6, -5.0, -46.6), Vector3(7.6, -4.4, -48.0), Vector3(0.0, 1.2, -56.0)]:
 		add_glow(one, Vector2(5.0, 3.6), Color("FFC65A"), false, null, 0.5)
 	var lit: Array = []

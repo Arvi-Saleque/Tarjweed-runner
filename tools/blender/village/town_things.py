@@ -376,7 +376,7 @@ def town_stage():
     for k in range(3): m.box((0, -2.0 + .30 * k, .115 + .21 * k), (1.5, .42 if k else .6, .23), "white", MAROON, .01)
     for s in (-1, 1): m.lathe((s * 1.95, .30, .5), [(.30, 0), (.30, .22), (.19, .32), (.18, 2.3), (.30, 2.45), (.30, 2.65)], 14, "white", [GOLD, mul(GOLD, .85), GOLD, mul(GOLD, 1.05), GOLD], ribs=.10)
     n = 14; A = [(1.95 * math.cos(math.pi * i / n), 3.05 + 1.0 * math.sin(math.pi * i / n)) for i in range(n + 1)]
-    for (x0, z0), (x1, z1) in zip(A, A[1:]): o = 1.16; m.face([(x0, .1, z0), (x0 * o, .1, 3.05 + (z0 - 3.05) * 1.30), (x1 * o, .1, 3.05 + (z1 - 3.05) * 1.30), (x1, .1, z1)][::-1], Q4, "white", GOLD); m.face([(x0, .1, z0), (x1, .1, z1), (x1, .6, z1), (x0, .6, z0)], Q4, "white", mul(GOLD, .75)); m.face([(x0 * o, .1, 3.05 + (z0 - 3.05) * 1.30), (x0 * o, .6, 3.05 + (z0 - 3.05) * 1.30), (x1 * o, .6, 3.05 + (z1 - 3.05) * 1.30), (x1 * o, .1, 3.05 + (z1 - 3.05) * 1.30)][::-1], Q4, "white", mul(GOLD, .9))
+    for (x0, z0), (x1, z1) in zip(A, A[1:]): o = 1.16; m.face([(x0, .1, z0), (x0 * o, .1, 3.05 + (z0 - 3.05) * 1.30), (x1 * o, .1, 3.05 + (z1 - 3.05) * 1.30), (x1, .1, z1)], Q4, "white", GOLD); m.face([(x0, .1, z0), (x1, .1, z1), (x1, .6, z1), (x0, .6, z0)][::-1], Q4, "white", mul(GOLD, .75)); m.face([(x0 * o, .1, 3.05 + (z0 - 3.05) * 1.30), (x0 * o, .6, 3.05 + (z0 - 3.05) * 1.30), (x1 * o, .6, 3.05 + (z1 - 3.05) * 1.30), (x1 * o, .1, 3.05 + (z1 - 3.05) * 1.30)], Q4, "white", mul(GOLD, .9))
     m.box((0, .74, 2.0), (3.8, .06, 2.9), "white", (.98, .76, .38), 0)
     k = 8
     for s in (-1, 1):
@@ -403,12 +403,12 @@ def curve(P, k=8):
 
 def town_map_land():
     """The ground of the whole town seen from above, 46 x 34 m: grass between a river on the left and one in front, one golden road that winds through the seven quarters, a round paved place for each."""
-    m = Model("town_map_land"); rnd = random.Random(41); G = [(.40, .68, .24), (.48, .75, .28), (.54, .80, .32)]; left = lambda y: -17.4 + 1.3 * math.sin(y * .33) + max(0, y - 4) * .20; front = lambda x: -12.6 + .8 * math.sin(x * .42 + 1); N, K = 34, 28; X0, X1, Y0, Y1 = -18, 30, -13, 30
+    m = Model("town_map_land"); rnd = random.Random(41); G = [(.40, .68, .24), (.48, .75, .28), (.54, .80, .32)]; left = lambda y: -17.4 + 1.3 * math.sin(y * .33) + max(0, y - 4) * .20; front = lambda x: -12.6 + .8 * math.sin(x * .42 + 1); N, K = 40, 38; X0, X1, Y0, Y1 = -18, 42, -13, 47
     P = lambda i, j: (max(left(Y0 + (Y1 - Y0) * j / K), X0 + (X1 - X0) * i / N) if i < 4 else X0 + (X1 - X0) * i / N, max(front(X0 + (X1 - X0) * i / N), Y0 + (Y1 - Y0) * j / K) if j < 3 else Y0 + (Y1 - Y0) * j / K)
     tone = lambda x, y: mix(G[0], G[2], .5 + .5 * math.sin(x * .55 + 1.3 * math.sin(y * .4)) * math.cos(y * .5))
     for i in range(N):
         for j in range(K): q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; m.face([(*p, 0) for p in q], Q4, "white", [tone(*p) for p in q], True)
-    edge = [(left(Y1 - k * 1.4), Y1 - k * 1.4) for k in range(30)] + [(x, front(x)) for x in [-17.2 + 1.5 * k for k in range(32)]]
+    edge = [(left(Y1 - k * 1.4), Y1 - k * 1.4) for k in range(30)] + [(x, front(x)) for x in [-17.2 + 1.5 * k for k in range(40)]]
     for (x0, y0), (x1, y1) in zip(edge, edge[1:]): m.face([(x0, y0, -1), (x1, y1, -1), (x1, y1, 0), (x0, y0, 0)], Q4, "white", [(.50, .40, .24)] * 2 + [G[0]] * 2)
     for x, y in edge[::1]:
         if y < 24 and rnd.random() < .85: r = rnd.uniform(.45, .85); m.lathe((x + rnd.uniform(-.3, .2), y + rnd.uniform(-.3, .2), -.45), [(r, 0), (r * .95, r * .55), (r * .6, r * .95), (0, r * 1.05)], 7, "white", [mul((.70, .64, .56), v) for v in (.75, .95, 1.08)], squash=rnd.uniform(.75, 1.1))
@@ -416,8 +416,8 @@ def town_map_land():
     side = []
     for i, p in enumerate(C): d = (C[min(i + 1, len(C) - 1)] - C[max(i - 1, 0)]).normalized(); side.append(Vector((-d.y, d.x)))
     for (p, s), (q, t) in zip(zip(C, side), zip(C[1:], side[1:])):
-        for a, b, z, c in ((-w - .16, w + .16, .030, SAND_D), (-w, w, .045, (.98, .82, .52))): e = [p + s * a, q + t * a, q + t * b, p + s * b]; m.face([(*v, z) for v in e][::-1], Q4, "white", c)
-    for i in range(0, len(C), 2): p, s = C[i], side[i]; m.face([(*(p + s * a), .05) for a in (-w, w)] + [(*(p + s * a + Vector((s.y, -s.x)) * .05), .05) for a in (w, -w)], Q4, "white", (.86, .68, .42)); m.face([(*(p + s * a), .05) for a in (-w, w)][::-1] + [(*(p + s * a + Vector((s.y, -s.x)) * .05), .05) for a in (-w, w)], Q4, "white", (.86, .68, .42))
+        for a, b, z, c in ((-w - .16, w + .16, .030, SAND_D), (-w, w, .045, (.98, .82, .52))): e = [p + s * a, q + t * a, q + t * b, p + s * b]; m.face([(*v, z) for v in e], Q4, "white", c); m.face([(*v, z) for v in e][::-1], Q4, "white", c)
+    for i in range(0, len(C), 1): p, s = C[i], side[i]; m.face([(*(p + s * a), .05) for a in (-w, w)] + [(*(p + s * a + Vector((s.y, -s.x)) * .05), .05) for a in (w, -w)], Q4, "white", (.86, .68, .42)); m.face([(*(p + s * a), .05) for a in (-w, w)][::-1] + [(*(p + s * a + Vector((s.y, -s.x)) * .05), .05) for a in (-w, w)], Q4, "white", (.86, .68, .42))
     for k, (x, y) in MAP.items():
         if k == "library": continue
         m.lathe((x, y, 0), [(3.5, 0), (3.5, .09), (3.3, .10), (0, .10)], 30, "white", [SAND_D, SAND_L, NIGHT_L if k == "stars" else PAVE[0]], squash=.80); m.push((x, y, 0), scale=(1, .8, 1)); n = 10; [m.face([(1.1 * math.cos(math.tau * i / n), 1.1 * math.sin(math.tau * i / n), .108), (3.2 * math.cos(math.tau * i / n), 3.2 * math.sin(math.tau * i / n), .108), (3.2 * math.cos(math.tau * i / n + .02), 3.2 * math.sin(math.tau * i / n + .02), .108), (1.1 * math.cos(math.tau * i / n + .06), 1.1 * math.sin(math.tau * i / n + .06), .108)], Q4, "white", SAND_D) for i in range(n)]; m.pop()

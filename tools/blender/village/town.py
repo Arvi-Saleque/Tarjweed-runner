@@ -4,7 +4,7 @@ import math, random
 from kit import *
 
 ALL = ["town_far", "town_gate", "town_stall", "town_house_a", "town_house_b", "town_arcade", "town_pier", "town_wheel", "town_boat", "town_quay", "town_square", "town_pot",
-    "town_blooms", "town_climber", "town_cypress", "town_book_pile", "town_box", "town_box_open", "town_lamp", "town_flags", "town_hills"]
+    "town_blooms", "town_climber", "town_cypress", "town_book_pile", "town_box", "town_box_open", "town_lamp", "town_flags", "town_hills", "town_hill", "town_rowboat", "town_banks"]
 SAND = (1.0, .84, .61); SAND_L = (1.0, .93, .77); SAND_D = (.90, .70, .47); TEAL = (.06, .56, .58); TEAL_L = (.32, .80, .78); NAVY = (.10, .32, .56); GEM = (.05, .60, .54); GEM_L = (.24, .80, .68)
 ROOF = (.96, .56, .38); GOLD = (1.0, .78, .30); INK = (.30, .22, .20); LEAFS = [(.26, .52, .22), (.36, .64, .26), (.46, .72, .30)]; PINKS = [(.98, .40, .68), (.94, .28, .58), (1.0, .60, .80)]
 OAK = (.80, .52, .30); OAK_D = (.52, .32, .19); PAVE = [(.94, .77, .53), (.88, .70, .47), (.97, .82, .59), (.84, .66, .45)]; COVERS = [(.72, .20, .22), (.10, .44, .48), (.90, .62, .22), (.22, .34, .62), (.30, .54, .30), (.56, .26, .50)]
@@ -123,10 +123,10 @@ def roofed(m, x, y, z, w, d, h, rot=0.0, tint=SAND, n=2, door=True, roof=1.4):
     m.pop()
 
 
-def town_far():
+def town_far(name="town_far", around=True):
     """The town on its hill as one sees it across the water, 58 m wide, its front to -y, made to be looked at from 25 m or more: four garden terraces with
     arches, the stair, the round library with its dome and the sign of the open book, red roofs, a fall of water, cypresses, an old bridge on the left."""
-    m = Model("town_far"); rnd = random.Random(5); G = (.50, .74, .32); T = [(26, 0, 2.6), (21, 2.6, 5.0), (16.4, 5.0, 7.4), (12, 7.4, 9.8)]; W = 48
+    m = Model(name); rnd = random.Random(5); G = (.50, .74, .32); T = [(26, 0, 2.6), (21, 2.6, 5.0), (16.4, 5.0, 7.4), (12, 7.4, 9.8)]; W = 48
     half = lambda r, t: (r * math.cos(t), -r * math.sin(t))                                        # t: 0 right .. pi left, the front only
     for r, z0, z1 in T:
         n = 34
@@ -168,10 +168,14 @@ def town_far():
     m.pop(); m.pop()
     for s in (-1, 1):                                                                               # wings of arches, end towers
         m.box((s * 11.0, 2.0, 11.6), (8.6, 3.0, 3.6), "plaster", SAND, 0, skip="bottom"); m.box((s * 11.0, 2.0, 13.5), (8.9, 3.3, .3), "white", SAND_L, 0); [opening(m, s * (8.0 + 1.7 * i), 9.9, 1.0, 2.6, .5, (.46, .35, .30), n=3) for i in range(5)]; roofed(m, s * 16.6, 1.6, 7.4, 3.2, 3.2, 7.4, 0, SAND_L, 1, roof=1.7)
+    if not around: return m
     for i in range(7): x = -24.5 - 4.1 * i; p = arch(0, 2.9, 0, 3.9, 4); p = p if area(p) < 0 else p[::-1]; m.panel((x, 2, 0), (1, 0, 0), (0, 0, 1), [(-2.05, 0), (2.05, 0), (2.05, 5.2), (-2.05, 5.2)], [p], "plaster", SAND_D, 3.0, None, grad=(mul(SAND_D, .9), SAND)); m.box((x, 2.6, 5.5), (4.1, 1.6, .6), "white", SAND_L, 0)
     for i in range(20): s = 1 if i % 2 else -1; x = s * rnd.uniform(27, 46); y = rnd.uniform(-12, 0); (tree(m, x, y, -.1, rnd.uniform(1.5, 2.6), rnd) if i % 4 else roofed(m, x, y - 1, 0, 4.8, 3.2, 3.0, -s * .25, SAND, 3))
     for i in range(10): cypress(m, rnd.choice((-1, 1)) * rnd.uniform(25, 42), rnd.uniform(-14, -4), 0, rnd.uniform(4, 6), 7)
     return m
+
+
+def town_hill(): return town_far("town_hill", False)   # (the hill alone, for the map)
 
 
 def town_gate():
@@ -391,3 +395,34 @@ def town_hills():
         z = lambda i: h0 * (.55 + .30 * math.sin(i * .37 + sh) + .15 * math.sin(i * .83 + sh * 2)); x = lambda i: -75 + 150 * i / n
         for i in range(n): m.face([(x(i), y, -2), (x(i + 1), y, -2), (x(i + 1), y, z(i + 1)), (x(i), y, z(i))], Q4, "white", [mix(c, (.86, .93, .95), .55)] * 2 + [c, c])
     m.baked = True; return m
+
+
+def town_rowboat():
+    """The bookseller's boat seen from inside, 7 m long, its bow to -z in the game (+y here): a bench, a crate of tied books, planks."""
+    m = Model("town_rowboat"); n = 16; Y0, Y1 = -2.4, 4.7; hw = lambda f: 1.42 * (1 - max(0, f) ** 2.4) + .03; rim = lambda f: .92 + .62 * max(0, f) ** 2.6; D = (.90, .60, .35)
+    for i in range(n):
+        f0, f1 = i / n, (i + 1) / n; y0, y1 = Y0 + (Y1 - Y0) * f0, Y0 + (Y1 - Y0) * f1
+        for s in (-1, 1):
+            for k in range(4):
+                g0, g1 = k / 4, (k + 1) / 4; e = lambda f, g, y: (s * hw(f) * (.62 + .38 * g), y, rim(f) * g + .06); q = [e(f0, g0, y0), e(f1, g0, y1), e(f1, g1, y1), e(f0, g1, y0)]; both(m, q, "wood", mul(D, (.86, 1.0, .92, 1.05)[k]), mul(D, (.86, 1.0, .92, 1.05)[k]), [(y0 / 2, .1), (y1 / 2, .1), (y1 / 2, .9), (y0 / 2, .9)])
+            m.box((s * (hw(f0) + hw(f1)) / 2, (y0 + y1) / 2, (rim(f0) + rim(f1)) / 2 + .09), (.20, math.hypot(y1 - y0, hw(f1) - hw(f0)) + .05, .12), "wood", mul(OAK, 1.2), .03, rot=s * math.atan2(hw(f0) - hw(f1), y1 - y0), tilt=(math.atan2(rim(f1) - rim(f0), y1 - y0), 0))
+        m.box((0, (y0 + y1) / 2, .20), (hw(f0) * 1.3, (y1 - y0) - .02, .06), "wood", mul(OAK, 1 - .08 * (i % 2)), .01)
+    m.lathe((0, Y1, -.2), [(.13, 0), (.17, 1.85), (.24, 2.05), (.19, 2.20), (0, 2.24)], 14, "wood", mul(OAK, 1.1)); m.box((0, -.35, .62), (2.6, .60, .10), "wood", mul(OAK, 1.1), .03)
+    m.push((.50, .85, .24), rot=.10); [m.box((x, y, .27), s, "wood", mul(OAK, 1.05), .02) for x, y, s in ((0, -.42, (1.12, .06, .54)), (0, .42, (1.12, .06, .54)), (-.54, 0, (.06, .84, .54)), (.54, 0, (.06, .84, .54)))]; [star(m, (x, -.452, .27), (1, 0, 0), (0, 0, 1), .11, GOLD, OAK_D) for x in (-.3, 0, .3)]
+    for z, w, c, r in ((.30, .94, COVERS[1], 0), (.46, .90, COVERS[2], .10), (.62, .86, COVERS[3], -.06), (.78, .80, COVERS[4], .08)): lying(m, 0, 0, z, w, .62, .15, c, r)
+    for a, b in (((-.46, 0), (.46, 0)), ((0, -.36), (0, .36))): m.pole((*a, .95), (*b, .95), .022, strip="white", tint=(.90, .74, .46), n=6); [m.pole((*p, .95), (*p, .34), .022, strip="white", tint=(.90, .74, .46), n=6) for p in (a, b)]
+    m.lathe((0, 0, .94), [(0, 0), (.06, .03), (.05, .08), (0, .10)], 8, "white", (.96, .80, .52)); m.pop(); return m
+
+
+def town_banks():
+    """The two banks of the river for the arrival, 76 m long (y 14 at the eye's end, away from it to larger y): grass and a stone edge on the left, a paved quay on the right."""
+    m = Model("town_banks"); rnd = random.Random(27); L = [(-7.6, -14), (-7.4, -4), (-7.8, 8), (-8.8, 18), (-10.2, 28), (-13, 38), (-20, 48), (-34, 56), (-60, 60)]; Q = [(7.0, -14), (7.0, 0), (7.4, 10), (7.8, 20), (8.0, 30), (7.6, 40), (6.0, 50), (2, 57), (-8, 60)]
+    G = [(.42, .70, .26), (.52, .78, .32), (.46, .74, .28)]; at = lambda E, y: next((x0 + (x1 - x0) * (y - y0) / (y1 - y0) for (x0, y0), (x1, y1) in zip(E, E[1:]) if y0 <= y <= y1), E[-1][0])
+    for j in range(25):
+        y0, y1 = -14 + 3 * j, -11 + 3 * j; a0, a1 = at(L, min(y0, 60)), at(L, min(y1, 60))
+        for i in range(12): f = lambda a, k: a - k * k * .62 - k * 1.2; m.face([(f(a0, i + 1), y0, 0), (f(a0, i), y0, 0), (f(a1, i), y1, 0), (f(a1, i + 1), y1, 0)], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + j + 2) % 3], G[(i + j + 1) % 3]])
+        b0, b1 = at(Q, min(y0, 60)), at(Q, min(y1, 60)); m.face([(b0, y0, -.02), (b0 + 11, y0, -.02), (b1 + 11, y1, -.02), (b1, y1, -.02)], Q4, "white", (.58, .44, .30))
+        for i in range(8): f = lambda b, k: b + 11 + k * k * .8 + k * 1.2; m.face([(f(b0, i), y0, 0), (f(b0, i + 1), y0, 0), (f(b1, i + 1), y1, 0), (f(b1, i), y1, 0)], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + j + 2) % 3], G[(i + j + 1) % 3]])
+    paving(m, lambda x, y: at(Q, y) + .2 < x < at(Q, y) + 10.6 and y < 56, 6, 20, -14, 50, rnd, 1.2, .9); edge_stones(m, Q[:-1], 0, rnd, size=1.1); edge_stones(m, [(x, y) for x, y in L][::-1], 0, rnd, size=1.3)
+    for k in range(9): x, y = at(Q, -8 + 5 * k) + .7, -8 + 5 * k; m.lathe((x, y, .1), [(.24, 0), (.24, .12), (.17, .18), (.16, .74), (.23, .80), (.23, .90), (.14, 1.02), (0, 1.06)], 10, "white", [SAND_D, SAND_D, SAND, SAND, SAND_L, SAND_L, SAND_L])
+    return m

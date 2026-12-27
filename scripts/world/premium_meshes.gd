@@ -50,7 +50,7 @@ const MODELS: Array[String] = [
 	"letter_gate", "letter_gate_water", "letter_gate_sky", "letter_badge", "star_coin", "road_bridge", "bump_hay", "bump_pots", "bump_basket", "bump_branch", "bump_puddle", "bump_log", "bump_float",
 	"library", "lighthouse", "tea_mound", "tea_fall", "windmill", "windmill_sails",
 	"town_far", "town_gate", "town_stall", "town_house_a", "town_house_b", "town_arcade", "town_pier", "town_wheel", "town_boat", "town_quay", "town_square", "town_pot",
-	"town_blooms", "town_climber", "town_cypress", "town_book_pile", "town_box", "town_box_open", "town_lamp", "town_flags", "town_hills",
+	"town_blooms", "town_climber", "town_cypress", "town_book_pile", "town_box", "town_box_open", "town_lamp", "town_flags", "town_hills", "town_hill", "town_rowboat", "town_banks",
 	"town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
 	"town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land",
 	"garage_shed", "garage_stand", "garage_dock", "garage_hangar", "house_room", "play_table", "magnifier", "letter_easel", "bd_flag", "crescent", "alpona", "meal_mat", "pointer", "elephant_calf", "sanko_frame", "sanko_plank", "finish_arch", "feast_lantern",
