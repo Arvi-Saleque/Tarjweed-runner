@@ -396,6 +396,23 @@ Advice: stay with Godot.
 - When many hands are at work the list in `HANDOFF.md` is ticked and pushed after every
   part (`session_tools/save.sh`).
 
+### Learned in Batch A6 (levels 1.20, 1.21)
+
+- The check of a whole stage is a list of questions made at its start (`light_final.gd`,
+  `plan()`): no letter twice, the kinds with few letters are taken first (only ya has two
+  dots below), and a test makes 200 lists and looks that each question has one right answer.
+- Done and right are two things: a lantern burns for a question that is done; the stars
+  count the first touch. What was wrong is seen again (`look_again.gd`): right by itself
+  then is enough to go on, never the third star.
+- Half-way closed: `MissionSession.results` goes to the save with `Journey.keep_place`, so a
+  game can keep its own place there. Test it with a save that went through JSON (whole
+  numbers come back as 1.0).
+- My Village can stand in any scene (`invite.gd`): build it behind the veil, call `spot()` for all
+  that waits, free the place before. Seen from high above, a floor that lies on the grass flickers:
+  lift it a little.
+- An eye that goes from one side of a thing to the other flies through it: cut behind the veil.
+- A test that waits for a scene that does not compile waits for ever: `tests/stage1.gd` stops at once.
+
 ## 14. Sources
 
 - [S] https://joanganzcooneycenter.org/wp-content/uploads/2020/02/SesameWorkshop-2012.pdf

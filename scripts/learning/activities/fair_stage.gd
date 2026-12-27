@@ -119,8 +119,8 @@ func hang_lamps() -> void:
 			glows.append(add_glow(at + Vector3(0.0, high, 1.4), Vector2(wide, wide), Color(1.0, 0.70, 0.32, 0.55), false, null, 0.0))
 			glows.append(add_glow(at + Vector3(0.0, 0.08, 2.0), Vector2(wide, wide * 0.8), Color(1.0, 0.64, 0.28, 0.45), true, null, 0.0))
 		if part.is_empty():
-			for k in 22:
-				glows.append(add_glow(Vector3(-8.4 + 0.8 * k, 4.1 + 0.55 * cos(k * 0.6), -4.6), Vector2(0.8, 0.8), [Color("FFD25A"), Color("FF8A5A"), Color("8FE3C2"), Color("8FD0FF")][k % 4], false, null, 0.0))
+			for k in range(0, 22, 2 if _low else 1):
+				glows.append(add_glow(Vector3(-8.4 + 0.8 * k, 4.1 + 0.55 * cos(k * 0.6), -4.6), Vector2(0.8, 0.8), [Color("FFD25A"), Color("FF8A5A"), Color("8FE3C2"), Color("8FD0FF")][(k / 2 if _low else k) % 4], false, null, 0.0))
 		_lamps.append(glows)
 
 

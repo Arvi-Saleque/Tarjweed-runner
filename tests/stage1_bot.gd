@@ -369,6 +369,8 @@ func _err_among(game: Control, list: Array) -> bool:   # (list: what lies there,
 
 func _err(game: Control, wrong: Array) -> bool:
 	var many := int(OS.get_environment("S1_MISS")) if OS.has_environment("S1_MISS") else 0
+	if OS.has_environment("S1_MISS_IN") and OS.get_environment("S1_MISS_IN") != MissionSession.step:   # (only there)
+		return false
 	var key := "%d_%d" % [game.get_instance_id(), int(game.get("_round"))]
 	wrong = wrong.filter(func(one: Control) -> bool: return one.is_visible_in_tree())
 	if many <= int(_missed.get(key, 0)) or wrong.is_empty() or (OS.has_environment("S1_MISS_ROUNDS") and int(game.get("_round")) >= int(OS.get_environment("S1_MISS_ROUNDS"))):
