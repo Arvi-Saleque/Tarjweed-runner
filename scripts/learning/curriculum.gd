@@ -402,6 +402,10 @@ const STAGE2: Array[Dictionary] = [
 		"steps": ["word_meet", "shape_judge", "shape_boxes", "shape_find", "shape_stars", "run", "shape_check", "celebrate"],
 		"ride": "bike", "check": 10, "scene": "fair", "set": {"word_meet": {"words": ["kitab", "qalam", "daftar", "haqiba", "kursi", "tawila", "bab", "sabbura"]}, "shape_boxes": {"only": ["02_ba", "03_ta", "25_nun", "28_ya"]}, "shape_find": {"only": ["27_ha", "18_ain", "22_kaf"]},
 			"shape_stars": {"only": ["18_ain", "24_mim"]}, "shape_check": {"rounds_total": 10}}},
+	{"id": "s2_l24", "world": "joined", "chapter": 12, "title": "জ্ঞানের মহোৎসব", "kind": "festival", "chapter_end": true, "world_end": true,
+		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final", "05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final", "07_kha@initial", "07_kha@medial", "07_kha@final", "12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final", "14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final", "16_taa@initial", "16_taa@medial", "16_taa@final", "17_zaa@initial", "17_zaa@medial", "17_zaa@final", "18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final", "20_fa@initial", "20_fa@medial", "20_fa@final", "21_qaf@initial", "21_qaf@medial", "21_qaf@final", "22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final", "24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final", "27_ha@initial", "27_ha@medial", "27_ha@final", "28_ya@initial", "28_ya@medial", "28_ya@final", "29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": [],
+		"steps": ["shape_gap", "shape_judge", "run", "shape_check", "town_end", "celebrate"],
+		"ride": "car", "check": 12, "scene": "fair", "set": {"shape_check": {"rounds_total": 12}}},
 ]
 static var _stage1 := -1
 static var _stage2 := -1
