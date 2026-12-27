@@ -35,6 +35,16 @@ func _ready() -> void:
 		_shots.append(float(s))
 	game = Control.new()
 	game.set_script(load(PATHS[want] if PATHS.has(want) else str(preload("res://scripts/learning/mission_screen.gd").ACTIVITIES.get(want, preload("res://scripts/learning/mission_screen.gd").SCENES.get(want, "")))))
+	if not (game.get_script() as GDScript).can_instantiate():   # (it does not compile: nobody waits for it)
+		print("STUCK %s does not compile" % want)
+		get_tree().quit(1)
+		return
+	if OS.has_environment("S1_WON"):   # a child that has done all levels before S1_FROM, with a reading room of its own
+		for entry in preload("res://scripts/learning/curriculum.gd").STAGE1:
+			if str(entry["id"]) == OS.get_environment("S1_FROM"):
+				break
+			preload("res://scripts/learning/journey.gd").complete(entry, 3)
+		SaveManager.set_setting("my_library", [1, 2, 0])
 	for entry in preload("res://scripts/learning/curriculum.gd").STAGE1:   # told what its level tells it (S1_FROM=s1_l05)
 		if OS.has_environment("S1_FROM") and str(entry["id"]) == OS.get_environment("S1_FROM"):
 			var told: Dictionary = (entry.get("set", {}) as Dictionary).get(want, {})
