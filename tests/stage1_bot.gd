@@ -347,7 +347,7 @@ func medals(game: Control) -> void:
 ## One move in the scene or game `want`, as a child that knows everything would make it.
 func play(want: String, game: Control) -> void:
 	match want:
-		"story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "station_open", "train_end", "sweet_open", "sweet_end", "cart_lost", "cart_wait", "fair_day", "way_choose", "cart_cross", "fair_lights", "all_letters":
+		"story_book", "story_who", "birds_end", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "station_open", "train_end", "sweet_open", "sweet_end", "cart_lost", "cart_wait", "fair_day", "way_choose", "cart_cross", "fair_lights", "all_letters":
 			if want == "way_choose" and bool(game.get("_can_touch")):   # first the wrong way: what happens then is seen too
 				_wrong_way = not _wrong_way
 				_tap(game.get("_root").position + (game.call("_on_board", game.get("_my"), game.get("LEFT" if _wrong_way else "RIGHT")) as Vector2) * game.get("_root").scale.x)
@@ -426,7 +426,37 @@ func play(want: String, game: Control) -> void:
 			for dot: Vector2 in dots:
 				await _stroke(PackedVector2Array([dot, dot + Vector2(3, 3)]), from, k)
 			_writing = false
-		"dot_board":
+		"sugar_dots":
+			if game.get("_part") == "turn" or bool(game.get("_round_locked")) or float(game.get("_still")) < 1.2:
+				return
+			_tap_control(game.call("_choice_control", str((game.get("_current") as Dictionary).get("correct", "x1"))))
+		"dew_dots", "dot_make":
+			if bool(game.get("_round_locked")) or (game.get("_gems") as Array).is_empty() or float(game.get("_look_at") if want == "dot_make" else -1.0) > 0.0:
+				return
+			var goal := str((game.get("_current") as Dictionary).get("correct", ""))
+			if want == "dot_make":
+				goal = str(game.call("_pick_correct"))
+				goal = "%d%s" % [preload("res://scripts/learning/stages/letters3d.gd").parts(game.call("_text", goal))["dots"].size(), game.call("_zone_of", goal)]
+			elif str(game.call("_made")) == goal:
+				_tap_control(game.get("_ok"))
+				return
+			if int(game.get("_held")) >= 0:
+				var spot: Vector3 = (game.get("_board") as Node3D).transform * (game.call("_places", goal.right(1), 1)[0] as Vector3)
+				_tap(game.get("_root").position + (game.get("stage").call("project", spot) as Vector2) * game.get("_root").scale.x)
+				return
+			for gem: Dictionary in game.get("_gems"):   # what lies on the other side comes back first
+				if str(gem["zone"]) != "" and str(gem["zone"]) != goal.right(1):
+					_tap_control(gem["button"])
+					return
+			for gem: Dictionary in game.get("_gems"):
+				if str(gem["zone"]) == "":
+					_tap_control(gem["button"])
+					return
+		"dot_board", "dot_fix":
+			if want == "dot_fix" and bool(game.get("_judging")):
+				if not bool(game.get("_round_locked")) and not bool(game.call("_waiting_for_sound")):
+					_tap_control(game.get("_yes") if game.get("_shown") == str((game.get("_current") as Dictionary)["correct"]) else game.get("_no"))
+				return
 			if bool(game.get("_round_locked")) or (game.get("_gems") as Array).is_empty():
 				return
 			var id := str((game.get("_current") as Dictionary).get("correct", ""))
@@ -437,6 +467,11 @@ func play(want: String, game: Control) -> void:
 				var spot: Vector3 = (game.get("_board") as Node3D).transform * (game.call("_places", game.call("_zone_of", id), 1)[0] as Vector3)
 				_tap(game.get("_root").position + (game.get("stage").call("project", spot) as Vector2) * game.get("_root").scale.x)
 				return
+			for gem: Dictionary in game.get("_gems"):   # (Doel's wrong dots go back into the tray)
+				if want == "dot_fix" and str(gem["zone"]) != "" and (str(gem["zone"]) != str(game.call("_zone_of", id)) or
+						(game.call("_in_zone", gem["zone"]) as Array).size() > preload("res://scripts/learning/stages/letters3d.gd").parts(game.call("_text", id))["dots"].size()):
+					_tap_control(gem["button"])
+					return
 			for gem: Dictionary in game.get("_gems"):
 				if str(gem["zone"]) == "":
 					_tap_control(gem["button"])

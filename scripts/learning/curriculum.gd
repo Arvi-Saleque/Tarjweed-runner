@@ -160,11 +160,13 @@ const MISSIONS: Array[Dictionary] = [
 ## when stage1_on() (a preview until all 17 are made); the ids are new, so nothing saved is touched.
 const STAGE1: Array[Dictionary] = [
 	{"id": "s1_l01", "chapter": 1, "title": "রহস্যময় চিনির দানা", "kind": "treasure",
-		"new": ["01_alif", "02_ba"], "review": [], "steps": ["opening", "signs", "sand_trace", "run", "check", "celebrate"],
-		"ride": "runner", "check": 4, "scene": "field", "set": {"signs": {"feather": true}}},
+		"new": ["01_alif", "02_ba"], "review": [], "steps": ["opening", "story_who", "sugar_dots", "signs", "sand_trace", "run", "check", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "field", "set": {"signs": {"feather": true},
+			"check": {"dot_asks": [["check_dots", "02_ba", "01_alif"], ["check_bare", "01_alif", "02_ba"]]}}},
 	{"id": "s1_l02", "chapter": 1, "title": "নুকতার রহস্য", "kind": "delivery",
-		"new": ["03_ta", "04_tha"], "review": ["02_ba"], "steps": ["signs", "dot_board", "sand_trace", "run", "check", "celebrate"],
-		"ride": "runner", "check": 5, "scene": "field", "set": {"dot_board": {"finale": true}}},
+		"new": ["03_ta", "04_tha"], "review": ["02_ba"], "steps": ["signs", "dew_dots", "dot_make", "dot_fix", "sand_trace", "run", "check", "birds_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "field", "set": {"signs": {"only": ["03_ta", "04_tha"]}, "dot_fix": {"finale": true}, "sand_trace": {"only": ["03_ta", "04_tha"]},
+			"check": {"dot_asks": [["check_1b", "02_ba", "03_ta", "04_tha"], ["check_3a", "04_tha", "02_ba", "03_ta"]]}}},
 	{"id": "s1_l03", "chapter": 1, "title": "পুকুরের তিন মাছ", "kind": "treasure",
 		"new": ["05_jim", "06_hha", "07_kha"], "review": [], "steps": ["three_fish", "dot_board", "sand_trace", "three_ghats", "check", "celebrate"],
 		"ride": "boat", "check": 5, "scene": "river", "set": {"dot_board": {"where": "pond"}}},

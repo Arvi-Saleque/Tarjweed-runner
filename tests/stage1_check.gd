@@ -36,7 +36,9 @@ func _ready() -> void:
 		await _places_kept()
 		_prizes_once()
 		await _dots()
-	var games: Array[String] = ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sack_close", "way_flags", "fair_lamps", "kite_fly"]
+		await _dew()
+		await _nothing_written()
+	var games: Array[String] = ["dot_fix", "signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sack_close", "way_flags", "fair_lamps", "kite_fly"]
 	for i in games.size():
 		if i % int(part.get_slice("/", 1)) == mine:
 			await _misses(games[i])
@@ -161,6 +163,44 @@ func _dots() -> void:
 		check(right.all(func(r: String) -> bool: return r == expected) and not right.is_empty(), "dots of %s: %s and nothing else" % [id, expected], str(right))
 	board.set("_gems", [] as Array[Dictionary])
 	board.free()
+
+
+## The Qaida's page of dots: each pattern is just one answer, and three below is none of them.
+func _dew() -> void:
+	var game := await _game("dew_dots", ["02_ba"] as Array[String])
+	for want: String in game.get("ORDER"):
+		var right: Array[String] = []
+		for a in 4:
+			for b in 4 - a:
+				var gems: Array[Dictionary] = []
+				for i in a + b:
+					gems.append({"zone": "a" if i < a else "b"})
+				game.set("_gems", gems)
+				if str(game.call("_made")) == want:
+					right.append("%da%db" % [a, b])
+		check(right == [("%sa0b" if want.ends_with("a") else "0a%sb") % want.left(1)], "dew %s: just that many, just there" % want, str(right))
+	game.set("_gems", [] as Array[Dictionary])
+	game.free()
+
+
+## Counting dots is no proof that a letter is known: nothing of it may stand in the book of letters.
+func _nothing_written() -> void:
+	var before := JSON.stringify(Mastery._data())
+	var game := await _game("sugar_dots", ["01_alif", "02_ba"] as Array[String])
+	game.call("_answer", "sugar_9")
+	game.call("_answer", str((game.get("_current") as Dictionary)["correct"]))
+	check(JSON.stringify(Mastery._data()) == before and int(game.get("_mistakes")) == 1, "grains of sugar are counted, no letter is written down")
+	game.free()
+	# In the check the questions about dots come last, each once, with one right answer.
+	for level in ["s1_l01", "s1_l02"]:
+		var asks: Array = Curriculum.mission(level)["set"]["check"]["dot_asks"]
+		for ask: Array in asks:
+			var fits := {"check_dots": func(n: int, _z: String) -> bool: return n > 0, "check_bare": func(n: int, _z: String) -> bool: return n == 0, "check_1b": func(n: int, z: String) -> bool: return n == 1 and z == "b",
+				"check_2a": func(n: int, z: String) -> bool: return n == 2 and z == "a", "check_3a": func(n: int, z: String) -> bool: return n == 3 and z == "a"}
+			var good := ask.slice(1).filter(func(l: String) -> bool:
+				var its: Array = DOTS.get(l, [0, ""])
+				return (fits[ask[0]] as Callable).call(its[0], its[1]))
+			check(good == [ask[1]] and not VoiceLines.text(ask[0]).is_empty(), "%s: %s has one answer" % [level, ask[0]], str(good))
 
 
 func _misses(id: String) -> void:

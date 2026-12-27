@@ -105,8 +105,6 @@ func _build_scene() -> void:
 		place = Yard.build(stage)
 		place.set("view", [Vector3(0.0, 2.25, 9.1), Vector3(0.0, 1.78, 0.0), 39.0])
 	stage.callv("look", place.get("view"))
-	var easel := place.call("put", "dot_board", at, SIZE, 0.0, place) as Node3D
-	place.call("shade", easel, 3.0)
 	_board = Node3D.new()
 	_board.position = at + Vector3(0.0, MIDDLE * SIZE, FACE_Z * SIZE)
 	_board.scale = Vector3.ONE * SIZE
@@ -115,11 +113,7 @@ func _build_scene() -> void:
 	_body.material_override = Letters3D.look()
 	_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_board.add_child(_body)
-	_tray = place.call("put", "dot_tray", at + Vector3(0.0, 0.0, 1.75), SIZE, 0.0, place)
-	_tray.rotation.x = 0.16
-	_tray.position.y += 0.12
-	place.call("shade", _tray, 2.2)
-	_shine([easel, _tray, _body])
+	_stand(at)
 	_hero = place.call("add_hero", at + Vector3(-3.35, 0.0, 1.15), 0.62, 1.42)
 	_press = Button.new()
 	_press.flat = true
@@ -138,6 +132,17 @@ func _build_scene() -> void:
 	_hand.size = BASE_SIZE
 	_hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hand)
+
+
+## What the dots are put on, and what they lie in.
+func _stand(at: Vector3) -> void:
+	var easel := place.call("put", "dot_board", at, SIZE, 0.0, place) as Node3D
+	place.call("shade", easel, 3.0)
+	_tray = place.call("put", "dot_tray", at + Vector3(0.0, 0.0, 1.75), SIZE, 0.0, place)
+	_tray.rotation.x = 0.16
+	_tray.position.y += 0.12
+	place.call("shade", _tray, 2.2)
+	_shine([easel, _tray, _body])
 
 
 ## At night the board can be read by its own light.
@@ -168,15 +173,7 @@ func _text(id: String) -> String:
 
 
 func _start_round(question: Dictionary) -> void:
-	_still = 0.0
-	_held = -1
-	if _whole:
-		_whole.queue_free()
-		_whole = null
-	for gem in _gems:
-		(gem["node"] as Node3D).queue_free()
-		(gem["button"] as Button).queue_free()
-	_gems.clear()
+	_clear_board()
 	var id := str(question.get("correct", ""))
 	var part := Letters3D.parts(_text(id))
 	var box: AABB = part["box"]
@@ -196,8 +193,29 @@ func _start_round(question: Dictionary) -> void:
 	var many := 0
 	for other in _family(id):
 		many = maxi(many, (Letters3D.parts(_text(other))["dots"] as Array).size())
+	_fill_tray(many)
+
+
+func _clear_board() -> void:
+	_still = 0.0
+	_held = -1
+	if _whole:
+		_whole.queue_free()
+		_whole = null
+	for gem in _gems:
+		(gem["node"] as Node3D).queue_free()
+		(gem["button"] as Button).queue_free()
+	_gems.clear()
+
+
+## One dot of the tray.
+func _gem() -> Node3D:
+	return place.call("put", "dot_gem", Vector3.ZERO, GEM * SIZE / 0.37, 0.0, place) as Node3D
+
+
+func _fill_tray(many: int) -> void:
 	for i in many:
-		var node := place.call("put", "dot_gem", Vector3.ZERO, GEM * SIZE / 0.37, 0.0, place) as Node3D
+		var node := _gem()
 		_shine([node])
 		var home := _tray.transform * Vector3((float(i) - 0.5 * float(many - 1)) * 0.56, 0.16, 0.0)
 		node.position = home
@@ -471,14 +489,19 @@ func _on_press(event: InputEvent) -> void:
 		_put(i, _to_board((event as InputEventMouseButton).global_position))
 
 
+## Over this height (the board's metres) a dot is "above".
+func _middle_line() -> float:
+	var box: AABB = Letters3D.parts(_text(str(_current.get("correct", ""))))["box"]
+	return box.size.y * _k * (0.18 if box.size.y > box.size.x * 0.75 else 0.0) - 0.02
+
+
 ## Let go over the board: above the letter's middle or below it. Anywhere else: back.
 func _put(i: int, at: Vector2) -> void:
 	var c: Vector2 = stage.call("project", _board.position)
 	var corner: Vector2 = stage.call("project", _board.transform * Vector3(1.32, 0.92, 0.0))
 	var half := (corner - c).abs()
 	if absf(at.x - c.x) < half.x + 40.0 and absf(at.y - c.y) < half.y + 60.0:
-		var box: AABB = Letters3D.parts(_text(str(_current.get("correct", ""))))["box"]
-		var line: Vector2 = stage.call("project", _board.transform * Vector3(0.0, box.size.y * _k * (0.18 if box.size.y > box.size.x * 0.75 else 0.0) - 0.02, 0.0))
+		var line: Vector2 = stage.call("project", _board.transform * Vector3(0.0, _middle_line(), 0.0))
 		_gems[i]["zone"] = "a" if at.y < line.y else "b"
 		AudioManager.play_ui_sound(AudioManager.ui_click)
 	else:
@@ -529,7 +552,11 @@ func _give_hint() -> void:
 	super._give_hint()
 	if assessment or _round_locked or _current.is_empty():
 		return
-	var id := str(_current.get("correct", ""))
+	_lay(str(_current.get("correct", "")))
+
+
+## The dots of this letter go to their places.
+func _lay(id: String) -> void:
 	var zone := _zone_of(id)
 	var many: int = (Letters3D.parts(_text(id))["dots"] as Array).size()
 	for i in _gems.size():

@@ -133,11 +133,17 @@ const ACTIVITIES := {
 	"way_flags": "res://scripts/learning/activities/way_flags.gd",
 	"fair_lamps": "res://scripts/learning/activities/fair_lamps.gd",
 	"bridge_cross": "res://scripts/learning/activities/bridge_cross.gd",
+	"sugar_dots": "res://scripts/learning/activities/sugar_dots.gd",
+	"dew_dots": "res://scripts/learning/activities/dew_dots.gd",
+	"dot_make": "res://scripts/learning/activities/dot_make.gd",
+	"dot_fix": "res://scripts/learning/activities/dot_fix.gd",
 }
 ## What is told, not played (StageScene).
 const SCENES := {
 	"opening": "res://scripts/learning/stages/opening.gd",
 	"story_book": "res://scripts/learning/stages/story_book.gd",
+	"story_who": "res://scripts/learning/stages/story_who.gd",
+	"birds_end": "res://scripts/learning/stages/birds_end.gd",
 	"ending": "res://scripts/learning/stages/ending.gd",
 	"canal_open": "res://scripts/learning/stages/canal_open.gd",
 	"canal_end": "res://scripts/learning/stages/canal_end.gd",
@@ -169,7 +175,7 @@ const SCENES := {
 	"all_letters": "res://scripts/learning/stages/fifteen.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
-const STAGE_LINES := {"signs": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
+const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
 	"water_leaves": "", "water_trace": "water_write", "lost_signs": "lost_signs",
 	"boat_ghats": "ghat_two", "boat_row": "row_start", "bamboo_load": "load_start", "clay_trace": "clay_write",
 	"glow_find": "", "garden_walk": "walk_night", "light_trace": "light_write", "lamps": "lamps_start",
@@ -856,6 +862,7 @@ func _launch_check() -> void:
 	check.set("mission_mode", true)
 	check.set("known_only", mission.has("steps"))
 	check.set("rounds_total", AgePreset.check_questions(int(mission.get("check", 5))))
+	check.set("dot_asks", ((mission.get("set", {}) as Dictionary).get("check", {}) as Dictionary).get("dot_asks", []).duplicate())
 	check.connect("finished", func(result: Dictionary) -> void:
 		result["mixed"] = check.get("mixed")
 		MissionSession.results["check"] = result

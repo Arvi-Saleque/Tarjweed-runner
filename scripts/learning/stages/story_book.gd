@@ -21,6 +21,7 @@ const INTO := [Vector3(0.10, 1.62, 4.75), Vector3(-0.35, 1.18, 3.5), 30.0]
 const VALLEY := {"wide": [Vector3(-0.6, 4.6, 10.4), Vector3(0.0, 0.9, -3.0), 42.0], "row": [Vector3(-1.4, 1.6, 6.2), Vector3(-0.2, 0.9, -1.6), 40.0],
 	"caller": [Vector3(0.9, 1.35, 3.0), Vector3(2.4, 0.85, -1.9), 38.0], "home": [Vector3(1.0, 2.0, 3.6), Vector3(3.0, 0.75, -3.2), 42.0], "ask": [Vector3(-0.2, 2.7, 6.6), Vector3(1.4, -0.25, -2.6), 44.0]}
 ## [line, [picture, words, right]...]: pictures by their place on the sheet (tools/godot/story_cards.gd).
+## Picture -1: only words (a name that has no picture), and a fourth: the line in which they are said.
 const QUESTIONS := [
 	["ask14_1", [0, "গাছে", false], [1, "নিজেদের ঘরে", true], [2, "পুকুরে", false]],
 	["ask14_2", [3, "নিরাপদ রাখতে", true], [4, "খেলতে", false], [5, "খাবার খুঁজতে", false]],
@@ -261,14 +262,24 @@ func _ask(number: int) -> void:
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	page.add_child(words)
 	VoiceLines.play(line)
-	var order := [1, 2, 3]
+	var many: int = (questions[number] as Array).size() - 1
+	var order := range(1, many + 1)
 	order.shuffle()
 	_cards.clear()
-	for i in 3:
+	for i in many:
 		var one: Array = questions[number][order[i]]
 		var card: Button = Kit.CardButton.new().setup(Vector2(440, 440), false)
-		card.position = Vector2(110.0 + 470.0 * i, 352)
+		card.position = Vector2(580.0 + 470.0 * (i - 0.5 * (many - 1)), 352)
 		var face := card.get("face") as Control
+		if int(one[0]) < 0:
+			face.add_child(Kit.pic("s_sound_on", Vector2(120, 120), Vector2(160, 56)))
+			var words_ := Kit.label(str(one[1]), 58)
+			words_.position = Vector2(10, 190)
+			words_.size = Vector2(420, 150)
+			words_.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			face.add_child(words_)
+			_show_card(page, card, i, one)
+			continue
 		var part := AtlasTexture.new()
 		part.atlas = load(sheet)
 		part.region = Rect2((int(one[0]) % 3) * 480, (int(one[0]) / 3) * 360, 480, 360)
@@ -284,16 +295,20 @@ func _ask(number: int) -> void:
 		name_.position = Vector2(10, 330)
 		name_.size = Vector2(420, 80)
 		face.add_child(name_)
-		card.pressed.connect(_choose.bind(i))
-		page.add_child(card)
-		card.pivot_offset = Vector2(220, 220)
-		card.scale = Vector2(0.4, 0.4)
-		create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.12 * i)
-		_cards.append({"button": card, "right": bool(one[2])})
+		_show_card(page, card, i, one)
 	_asking = true
 	await _answered
 	_cards.clear()
 	page.queue_free()
+
+
+func _show_card(page: Control, card: Button, i: int, one: Array) -> void:
+	card.pressed.connect(_choose.bind(i))
+	page.add_child(card)
+	card.pivot_offset = Vector2(220, 220)
+	card.scale = Vector2(0.4, 0.4)
+	create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.12 * i)
+	_cards.append({"button": card, "right": bool(one[2]), "say": str(one[3]) if one.size() > 3 else ""})
 
 
 func _choose(i: int) -> void:
