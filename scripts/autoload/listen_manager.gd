@@ -985,7 +985,7 @@ func _on_game_started() -> void:
 	_active = true
 	# Weather for this run (chosen before the first chunks are built, so the
 	# bumps on the path match it: hay in sun, puddles in rain, branches in a storm).
-	run_weather = WeatherChoiceScript.pick_for_run()
+	run_weather = "sun" if mission_run.get("bird", false) else WeatherChoiceScript.pick_for_run()   # (a bird flies in a clear sky)
 	_tutorial = not bool(SaveManager.get_setting(TUTORIAL_KEY, false)) and FamilyPlayScript.mode == FamilyPlayScript.SOLO
 	_tutorial_right = 0
 	_build_pool(GameManager.current_listen_stage, GameManager.current_listen_level)

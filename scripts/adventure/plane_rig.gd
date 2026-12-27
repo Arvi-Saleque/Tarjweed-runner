@@ -234,12 +234,20 @@ func setup(player: Node3D, player_model: Node3D, id: String = "", paint: String 
 func _hoopoe() -> Node3D:
 	var root := Node3D.new()
 	var bird := (load("res://assets/premium/characters/hudhud.tscn") as PackedScene).instantiate() as Node3D
-	bird.rotation.y = PI * 0.5
-	bird.scale = Vector3.ONE * 5.2
-	bird.position.y = -0.75
-	root.add_child(bird)
+	bird.set("auto_fly", false)   # (the world moves, not the bird)
+	bird.set("autoplay", "Fly")
+	bird.rotation = Vector3(0.0, PI * 0.5, 0.0)
+	bird.scale = Vector3.ONE * 4.6
+	bird.position = Vector3(0.0, -0.55, 0.15)
+	var lie := Node3D.new()   # (seen from behind she lies in the air, not upright)
+	lie.rotation.x = -0.12
+	lie.add_child(bird)
+	root.add_child(lie)
 	root.set_meta("half_height", 0.6)
-	preload("res://scripts/learning/stage/stage3d.gd").play_anim(bird, ["Fly"] as Array[String], 1.1)
+	bird.ready.connect(func() -> void:
+		for bones: Skeleton3D in bird.find_children("*", "Skeleton3D", true, false):   # (her wings are broad when they are open)
+			for wing in ["wing_l", "wing_r"]:
+				bones.set_bone_pose_scale(bones.find_bone(wing), Vector3.ONE * 1.55))
 	return root
 
 
