@@ -411,6 +411,11 @@ static var _stage1 := -1
 static var _stage2 := -1
 
 
+## Every level of stage 2 is open, to look at any of them ("-- --stage2 --open").
+static func stage2_open() -> bool:
+	return stage2_on() and OS.get_cmdline_user_args().has("--open")
+
+
 ## Stage 2 is shown (a preview for the owner and the tests).
 static func stage2_on() -> bool:
 	if _stage2 < 0:

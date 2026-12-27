@@ -136,7 +136,7 @@ static func is_unlocked(id: String) -> bool:
 		return false
 	if not world_unlocked(world):
 		return false
-	if index == 0:
+	if index == 0 or id.begins_with("s2_") and Curriculum.stage2_open():
 		return true
 	if ListenManager.is_all_unlocked() or is_done(id):
 		return true

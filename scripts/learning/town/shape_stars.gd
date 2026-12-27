@@ -29,9 +29,9 @@ func _ready() -> void:
 
 func _build_board() -> void:
 	var night := ColorRect.new()
-	night.color = Color(0.03, 0.06, 0.20, 0.72)
-	night.position = Vector2(-400, 232)
-	night.size = Vector2(2400, 700)
+	night.color = Color(0.03, 0.06, 0.20, 0.62)
+	night.position = Vector2(-600, -400)
+	night.size = Vector2(2800, 1800)
 	night.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_child(night)
 	_pic = Control.new()
