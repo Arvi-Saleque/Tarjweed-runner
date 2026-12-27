@@ -6,6 +6,9 @@ extends "res://scripts/learning/activities/place_stage.gd"
 const Letters3D = preload("res://scripts/learning/stages/letters3d.gd")
 const HOLES: Array[Vector3] = [Vector3(-3.4, 1.90, -2.60), Vector3(0.0, 1.90, -2.60), Vector3(3.4, 1.90, -2.60)]
 const RACKS: Array[Vector3] = [Vector3(-1.7, 0.0, -2.26), Vector3(1.7, 0.0, -2.26)]
+## The four wooden letters the child has put together hang here.
+const PLATES: Array[Vector3] = [Vector3(4.72, 2.15, -2.45), Vector3(1.7, 2.92, -2.45), Vector3(-1.7, 2.92, -2.45), Vector3(-4.72, 2.15, -2.45)]
+const PLATE := 0.72
 const SHELVES: Array[float] = [1.60, 0.95, 0.30]
 const CARPETS: Array[Color] = [Color(1.0, 1.0, 1.0), Color(0.55, 0.95, 0.80), Color(0.70, 0.78, 1.0)]
 const CURTAINS: Array[Color] = [Color("E8574E"), Color("F2B233"), Color("4FA3D9")]
@@ -165,6 +168,19 @@ func set_lamps(k: int) -> void:
 		_hung.append(_part(LAMPS[k], Vector3(x, 2.55 if k != 2 else 2.70, 0.4), LAMP_SIZE[k]))
 
 
+func hang_plates() -> void:
+	var made: Variant = SaveManager.get_setting("my_plates", [])
+	if not made is Array:
+		return
+	for i in mini((made as Array).size(), PLATES.size()):
+		var letter := str(ListenManager.get_letter(str(made[i])).get("letter", ""))
+		if letter.is_empty():
+			continue
+		var plate: Node3D = Letters3D.sign(stage, letter, PLATE)
+		room.add_child(plate)
+		plate.position = PLATES[i]
+
+
 func light_lamps() -> void:
 	for one in _hung:
 		bright(one, 0.9)
@@ -185,3 +201,4 @@ func finish() -> void:
 	set_curtains(own[1])
 	set_lamps(own[2])
 	light_lamps()
+	hang_plates()

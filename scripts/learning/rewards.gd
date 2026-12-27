@@ -69,8 +69,8 @@ const DEFS := {
 	"c_w1_m17": ["collect", "রাজ্যের মুকুট", "", "crown"],
 	"c_s1_l18": ["collect", "নুকতার বাক্স", "", "dot_box"],
 	"c_s1_l19": ["collect", "জোনাকির লণ্ঠন", "", "glow_lamp"],
-	"c_s1_l20": ["collect", "কায়দার সোনালি চাবি", "", "key"],
-	"c_s1_l21": ["collect", "কায়দার পাতা", "", "page"],
+	"c_s1_l20": ["collect", "সোনালি কম্পাস", "", "compass"],
+	"c_s1_l21": ["collect", "ছোট পাঠাগার", "", "library"],
 	# World 2: হরফের বন্ধুত্ব
 	"m2_boats": ["milestone", "জোড়া নৌকা", "বন্ধুত্বের ২টা মিশন শেষে", "boat"],
 	"m2_kites": ["milestone", "সুতোয় বাঁধা ঘুড়ি", "বন্ধুত্বের ৪টা মিশন শেষে", "bunting"],

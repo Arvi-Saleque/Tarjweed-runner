@@ -40,6 +40,7 @@ const DOT_ORDER: Array[String] = ["1a", "2a", "3a", "1b", "2b"]
 const GROUP := 4                       # so many come at a time
 
 var mode: String = "find"
+var many: int = 0                      # how many are looked for (0: as many as usual)
 var which: int = 0                     # which of the two mixed pages
 var _cells: Array[Dictionary] = []     # {what, button, face, label, done}
 var _tiles: Array[Dictionary] = []     # fill: what lies below {id, button}
@@ -83,6 +84,8 @@ func _ready() -> void:
 			for i in (TABLES[mode] as Array).size():
 				asks[str(i)] = TABLES[mode][i][1]
 			rounds_total = (TABLES[mode] as Array).size()
+	if many > 0:
+		rounds_total = many
 	var keep := rounds_total
 	super._ready()
 	rounds_total = keep

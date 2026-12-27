@@ -258,6 +258,22 @@ def dot_box():
 def glow_lamp(): model("village/lamp_glass", None, T(0, 0, 0, 0, 0, .4)); ball((0, 0, .36), .13, paint("glow", (1, .86, .30), .4, 0, 2.2)); [ball((x, -.42, z), .035, paint("spark", (1, .92, .46), .4, 0, 3)) for x, z in ((-.46, .74), (.50, .30), (.36, .92))]
 
 
+def compass():
+    g = paint("gold", GOLD, .16, .55, .10, 1); a = T(0, 0, 0, .95, 0, .15); lathe([(.001, -.10), (.86, -.10), (.96, -.02), (.96, .10), (.88, .16), (.82, .10)], g, 72, True, a, False); lathe([(.001, .02), (.84, .02)], paint("dial", (.99, .95, .84), .5), 60, True, a, False)
+    for k in range(8): b = TAU * k / 8; o = ball((0, 0, 0), (.055, .055, .03) if k % 2 else (.085, .085, .03), paint("mark", GREEN if k % 2 == 0 else (.80, .62, .30), .4)); o.matrix_world = a @ T(.68 * cos(b), .68 * sin(b), .04)
+    for s, c in ((1, RED), (-1, (.92, .94, .98))): mesh([(-.11, 0, .10), (.11, 0, .10), (0, s * .60, .10), (0, 0, .17)], [(0, 1, 3), (1, 2, 3), (2, 0, 3), (0, 2, 1)], paint("needle%d" % s, c, .3), False, a @ T(rz=-.6))
+    ball((0, 0, 0), .07, g).matrix_world = a @ T(0, 0, .15); tube([(.17 * cos(TAU * k / 24), 0, 1.10 + .17 * sin(TAU * k / 24)) for k in range(24)], .045, g, closed=True).matrix_world = a @ T(rx=-math.pi / 2, y=.02)
+
+
+def library():
+    a = T(0, 0, 0, 0, 0, -.42); model("village/lib_room", None, a, True); model("village/lib_roof", None, a, True); model("village/hall_rug", None, a @ T(0, -.3, .02), True)
+    for x in (-3.4, 0, 3.4): model("village/lib_window", None, a @ T(x, 2.60, 1.90), True)
+    for i, x in enumerate((-1.7, 1.7)):
+        model("village/lib_rack", None, a @ T(x, 2.26, 0), True)
+        for j, z in enumerate((.33, .98, 1.63)):
+            for k in range(8): model("village/lib_book", ((.86, .20, .18), (.12, .50, .74), (.20, .58, .30), (.94, .60, .12), (.52, .30, .72))[(i + j * 2 + k) % 5], a @ T(x - .58 + .165 * k, 2.2, z, 0, 0, math.pi / 2, .84))
+
+
 def crown():
     g = paint("gold", GOLD, .16, .55, .10, 1); n = 90; r = .82; top = lambda j: .10 + .62 * abs(((j / n * 5) % 1) - .5) * 2
     v = []
@@ -299,7 +315,7 @@ def paint_():
     m = T(.28, .05, .55, 0, .55, 0); lathe([(.05, .15), (.07, .5), (.05, .95), (.02, 1.0)], paint("handle", (.86, .28, .16)), 20, True, m); lathe([(.13, -.10), (.13, .15)], t, 24, True, m); lathe([(.05, -.42), (.15, -.25), (.13, -.08)], g, 24, True, m)
 
 
-NAMES = {"stick": stick, "oar": oar, "letter": letter, "page": page, "ticket": ticket, "grain": grain, "fish": fish, "rope": rope, "thread": thread, "ribbon": ribbon, "sail": sail, "kite": kite, "dot_box": dot_box, "glow_lamp": glow_lamp, "sweets": sweets, "letter_book": letter_book, "feather": feather, "leaf": leaf, "flower": flower, "firefly": firefly, "sprout": sprout, "shell": shell, "paw": paw,
+NAMES = {"stick": stick, "oar": oar, "letter": letter, "page": page, "ticket": ticket, "grain": grain, "fish": fish, "rope": rope, "thread": thread, "ribbon": ribbon, "sail": sail, "kite": kite, "dot_box": dot_box, "compass": compass, "library": library, "glow_lamp": glow_lamp, "sweets": sweets, "letter_book": letter_book, "feather": feather, "leaf": leaf, "flower": flower, "firefly": firefly, "sprout": sprout, "shell": shell, "paw": paw,
          "crown": crown, "star": star_, "stars2": stars2, "gem_red": gem_red, "gem_green": gem_green, "gem_blue": gem_blue, "gems3": gems3, "key": key, "drop": drop, "cloud": cloud, "wheel": wheel, "train": train, "paint": paint_}
 W = "village/"; N = "nature/"; NAT = ("nature", "T_Nature.png")
 # What the child sets in the village: its own models.

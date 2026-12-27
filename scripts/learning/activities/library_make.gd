@@ -38,6 +38,7 @@ func _build_scene() -> void:
 	_root.add_child(stage)
 	place = Room.build(stage)
 	place.call("add_racks")
+	place.call("hang_plates")
 	place.call("add_maker", Vector3(4.35, 0.0, 1.5), -40.0, ["look", "talk", "idle"])
 	place.get("life").call("ready_up")
 	_hero = place.call("add_hero", Vector3(-4.5, 0.0, 1.9), 0.6, 1.12)

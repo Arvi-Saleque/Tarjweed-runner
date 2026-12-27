@@ -613,6 +613,17 @@ func play(want: String, game: Control) -> void:
 							game.set("_touched_once", true)
 							return
 			medals(game)
+		"wood_puzzle":   # (piece by piece; with S1_MISS first those of the other letter)
+			if bool(game.get("_busy")) or bool(game.get("_round_locked")):
+				return
+			if OS.has_environment("S1_MISS") and int(game.get("_round_misses")) < int(OS.get_environment("S1_MISS")):
+				for one: Dictionary in game.get("_pieces"):
+					if not one["right"]:
+						_tap_control(one["button"])
+						return
+			var next: Control = game.call("_choice_control", "")
+			if next:
+				_tap_control(next)
 		"library_make":   # (pieces by their letters, then the child's own choice)
 			if bool(game.get("_busy")) or (game.get("_pieces") as Array).is_empty():
 				return

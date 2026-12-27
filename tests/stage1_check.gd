@@ -38,7 +38,7 @@ func _ready() -> void:
 		await _dots()
 		await _dew()
 		await _nothing_written()
-	var games: Array[String] = ["dot_fix", "signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sweet_make", "sweet_shop", "flag_make", "cart_ride", "dot_works", "fair_lamps", "kite_fly", "post_man", "rail_ways"]
+	var games: Array[String] = ["dot_fix", "signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sweet_make", "sweet_shop", "flag_make", "cart_ride", "dot_works", "letter_search", "wind_maze", "wood_puzzle", "library_make", "fair_lamps", "kite_fly", "post_man", "rail_ways"]
 	for i in games.size():
 		if i % int(part.get_slice("/", 1)) == mine:
 			await _misses(games[i])
