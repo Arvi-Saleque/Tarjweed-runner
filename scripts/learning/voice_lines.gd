@@ -548,9 +548,12 @@ static func play_stream(stream: AudioStream) -> void:
 		_player.name = "DoelVoice"
 		_player.process_mode = Node.PROCESS_MODE_ALWAYS
 		_player.bus = AudioManager.BUS_DOEL
-		(Engine.get_main_loop() as SceneTree).root.add_child(_player)
+		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_player)   # (a scene may still be coming in)
 	_player.stream = stream
-	_player.play()
+	if _player.is_inside_tree():
+		_player.play()
+	else:
+		_player.play.call_deferred()
 
 
 static func stop() -> void:
