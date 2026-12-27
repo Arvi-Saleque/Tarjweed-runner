@@ -360,8 +360,11 @@ func _err_among(game: Control, list: Array) -> bool:   # (list: what lies there,
 func _err(game: Control, wrong: Array) -> bool:
 	var many := int(OS.get_environment("S1_MISS")) if OS.has_environment("S1_MISS") else 0
 	var key := "%d_%d" % [game.get_instance_id(), int(game.get("_round"))]
+	wrong = wrong.filter(func(one: Control) -> bool: return one.is_visible_in_tree())
 	if many <= int(_missed.get(key, 0)) or wrong.is_empty() or (OS.has_environment("S1_MISS_ROUNDS") and int(game.get("_round")) >= int(OS.get_environment("S1_MISS_ROUNDS"))):
 		return false
+	if bool(game.call("_waiting_for_sound")) or float(game.get("_clock")) < 3.0:   # (a touch before the letter was heard is no answer)
+		return true
 	_missed[key] = int(_missed.get(key, 0)) + 1
 	_next = 3.0   # (time to see what follows)
 	_tap_control(wrong[0])
@@ -369,6 +372,9 @@ func _err(game: Control, wrong: Array) -> bool:
 		_round_pictures["%s_%d" % [MissionSession.step, _missed[key]]] = true
 		var file := "miss_%s_%s_%d" % [_levels[0], MissionSession.step, _missed[key]]
 		get_tree().create_timer(1.0 if _missed[key] == 1 else 2.3).timeout.connect(_picture.bind(file))
+		get_tree().create_timer(2.4).timeout.connect(func() -> void:
+			if is_instance_valid(game):
+				print("  miss %s: %d counted, helped: %s" % [file, int(game.get("_round_misses")), game.get("_round_hinted")]))
 	return true
 
 
