@@ -332,6 +332,12 @@ const STAGE2: Array[Dictionary] = [
 		"steps": ["sage_story", "shape_rooms", "shape_stamp", "shape_blot", "shape_dots", "shape_fix", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
 		"ride": "runner", "check": 7, "scene": "tea", "set": {"sage_story": {"part": "jabr"}, "shape_rooms": {"only": ["18_ain", "19_ghain"]}, "shape_stamp": {"only": ["18_ain", "19_ghain"]}, "shape_blot": {"only": ["18_ain", "19_ghain", "05_jim", "06_hha"]}, "shape_dots": {"only": ["18_ain", "19_ghain"]},
 			"shape_ink": {"only": ["18_ain@initial", "19_ghain@medial", "18_ain@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["18_ain", "19_ghain"]}}},
+	# The garden of machines: the end of Qaida page 10, and both tables of page 11.
+	{"id": "s2_l10", "world": "joined", "chapter": 9, "title": "পানির চাকা", "kind": "bridge",
+		"new": ["20_fa@initial", "20_fa@medial", "20_fa@final", "21_qaf@initial", "21_qaf@medial", "21_qaf@final"], "review": ["18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final"],
+		"steps": ["word_meet", "shape_rooms", "shape_wheel", "shape_dots", "shape_boxes", "shape_gap", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
+		"ride": "boat", "check": 7, "scene": "river", "set": {"word_meet": {"words": ["haqiba", "kitab"], "questions": ["ant", "letter"]}, "shape_rooms": {"only": ["20_fa", "21_qaf"]}, "shape_wheel": {"only": ["20_fa", "21_qaf"], "kind": "wheel"}, "shape_dots": {"only": ["20_fa", "21_qaf"]},
+			"shape_ink": {"only": ["20_fa@initial", "21_qaf@medial", "20_fa@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["20_fa", "21_qaf"]}}},
 ]
 static var _stage1 := -1
 static var _stage2 := -1
