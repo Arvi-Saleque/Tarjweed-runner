@@ -613,6 +613,10 @@ func play(want: String, game: Control) -> void:
 							game.set("_touched_once", true)
 							return
 			medals(game)
+		"letter_search":   # (the hero walks to the card that is touched)
+			if bool(game.get("_round_locked")) or bool(game.get("_moving_on")) or int(game.get("_fetch")) >= 0 or _err_among(game, game.get("_here")):
+				return
+			_tap_control(game.call("_choice_control", str((game.get("_current") as Dictionary).get("correct", ""))))
 		"boat_ghats", "bamboo_load", "boat_row", "light_boat":
 			if want in ["boat_row", "light_boat"] and not bool(game.get("_waiting")):
 				_tap_control(game.get("_paddle"))
