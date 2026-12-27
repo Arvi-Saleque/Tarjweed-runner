@@ -33,6 +33,7 @@ const Rewards = preload("res://scripts/learning/rewards.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const LookAgain = preload("res://scripts/learning/activities/look_again.gd")
+const FeastLetters = preload("res://scripts/learning/stages/feast_letters.gd")
 const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
 const CoachOverlayScript = preload("res://scripts/ui/coach_overlay.gd")
@@ -1142,7 +1143,8 @@ func _queue_milestone_lines() -> void:
 	if Curriculum.world_of(mission) != Curriculum.WORLD_LETTERS:
 		return
 	if bool(mission.get("world_end", false)) and _new_rewards.has("village_house"):
-		_doel.call("say_next", "world_done", "", 4.0)
+		if not mission.has("feast") or FeastLetters.progress().y == 29:   # ("you know all 29": only when it is true)
+			_doel.call("say_next", "world_done", "", 4.0)
 	elif bool(mission.get("chapter_end", false)):
 		for reward in _new_rewards:
 			if Rewards.CHAPTER_REWARDS.values().has(reward):
