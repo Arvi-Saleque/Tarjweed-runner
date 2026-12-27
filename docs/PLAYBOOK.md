@@ -389,6 +389,10 @@ Advice: stay with Godot.
   cut (`wood_puzzle.gd`): the letter itself is never changed.
 - Lists of ids for the voice script end with a space or a new line, else two files read
   together become one name.
+- Play every new game with two misses a round, several times: that found two places
+  where a child would have been stuck (a card out of sight; places for the finger that
+  lay over each other, so that the upper shelf gave the middle one).
+- Look at a model's measure (`session_tools/box.gd`) before a size is given to it.
 - When many hands are at work the list in `HANDOFF.md` is ticked and pushed after every
   part (`session_tools/save.sh`).
 

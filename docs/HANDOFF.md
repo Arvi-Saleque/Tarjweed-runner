@@ -57,7 +57,7 @@
 
 **স্টেজ ১-এর review package (২৭ ডিসেম্বর):** শুধু PC-তে, `art_source/stage_01_final_review/`, শুরু `00_START_HERE/START_HERE.md`। GPT-কে দেওয়ার ১৭টা ফাইল `15_GPT_REVIEW/`-তে। আবার বানাতে `_tools/`: `pictures.py` (লেভেলের ছবি আর শীট), `ui.py`, `graphics.py`, `videos.py`, `text_reports.py`, `final.py`। ভিডিও বানায় bot; নতুন সুইচ: `S1_MISS`, `S1_MISS_ROUNDS` (ভুল করা), `S1_SKIP`, `S1_HASTY`, `S1_QUIT_AT`, `S1_DONE` (`tests/stage1_bot.gd`), `S1_CLEAN`, `S1_PERF` (`tests/stage1.gd`)। **স্টেজ ২ শুরু না, আগে GPT আর মালিকের review।**
 
-**এখন চলছে: Batch A5, লেভেল ১.১৮ (`s1_l20`) আর ১.১৯ (`s1_l21`) (শুরু ২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
+**সবচেয়ে নতুন: Batch A5, শেষ, লেভেল ১.১৮ (`s1_l20`) আর ১.১৯ (`s1_l21`) (শুরু ২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
 
 *কোথা থেকে:* মালিকের পাঠানো plan, হুবহু: `art_source/plans/gpt_stage1_plus/batch_A5_1.18_1.19.md` (শুধু PC-তে)। মালিক A4 দেখেছেন, পছন্দ হয়েছে। **কোনো session মাঝখানে থেমে গেলে নিচের প্রথম খালি ঘর থেকে ধরুন; মালিক বলেছেন প্রতিটা অংশের পর এই তালিকা হালনাগাদ, commit আর push।**
 
@@ -77,8 +77,8 @@
 - [x] ৮. `activities/library_make.gd`: জানালা, তাক, বই, নিজের পছন্দ (save), উদ্বোধন; "আমার গ্রাম"-এ পাঠাগার, ছুঁলে "আমার কায়দা"
 - [x] ৯. `stages/picture_book.gd`
 - [x] ১০. স্মৃতিচিহ্ন (কম্পাস, পাঠাগার), `curriculum.gd`, `mission_screen.gd`, `game_frame.gd`, `tests/stage1.gd`, `stage1_bot.gd`, `stage1_check.gd`
-- [x] ১১. (পুরো লেভেলে `misses.py 20 21` আরেকবার চালিয়ে "PASS ... is saved" দেখা বাকি; আলাদা আলাদা সব খেলা পাস) ছবি দেখা, `chk4.sh`, `misses.py 20 21`, ৪:৩ আর ২০:৯, Low-তে draw < ১৫০
-- [ ] ১২. (আলেমের কাগজ, docs আর PR-এর লেখা হয়ে গেছে; বাকি শুধু ভিডিও, ছবির পাতা, মালিককে জানানো, cache মোছা) `films.py 20 21`, `batch.py` → `art_source/stage1/batch_A5/`, আলেমের কাগজ `sulaiman_A5_hubohu.pdf`, docs, PR-এর লেখা, মালিককে জানানো
+- [x] ১১. ছবি দেখা, `stage1_check` ৩৯৯ পাস, `script_check` ৩৮২টা script ঠিক, `misses.py 20 21` দুই লেভেলেই পাস, ৪:৩ আর ২০:৯, Low-তে draw < ১৫০
+- [x] ১২. ভিডিও আর ছবির পাতা `art_source/stage1/batch_A5/`, আলেমের কাগজ, docs, PR-এর লেখা। **বাকি: মালিকের দেখা, আলেমের দেখা (A2 থেকে A5)। এরপর Batch A6 (১.২০, ১.২১), তারপর A7 (শেষ উৎসব), মালিক plan পাঠালে।**
 
 *কোন ফাইলে কী:* ঘটনা `stages/story_wind.gd` (জায়গা `stage/wide_land.gd`), `stages/story_works.gd` (জায়গা `stage/great_works.gd`); খেলা `activities/letter_search.gd`, `wind_maze.gd`, `wood_puzzle.gd`, `library_make.gd`; ঘর `stage/reading_room.gd` (save: `my_library`, `my_plates`); গ্রামে `village_world._build_library()`; মডেল `tools/blender/village/reading.py`; আলেমের কাগজ `art_source/alem/sulaiman_A5_hubohu.pdf` (তৈরি)। দোয়েলের কথা `lm_open` = "চলো, সবাইকে ডাকি" (ঘরে দরজা নেই)।
 

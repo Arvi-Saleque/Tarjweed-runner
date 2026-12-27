@@ -36,7 +36,7 @@ func _fill() -> void:
 	shade(put("great_basin", BASIN, 1.0, 0.0, self), 9.4)
 	stage.call("add_water", BASIN + Vector3(0.0, 1.28, 0.0), Vector2(5.9, 5.9), true, Color("1B7F93"), Color("8FDCD6"), false)
 	put("low_table", BASIN + Vector3(-3.9, 0.0, 4.0), 0.72, 0.1, self)
-	put("tea_bowl", BASIN + Vector3(-3.9, 0.58, 4.0), 2.4, 0.0, self)
+	put("tea_bowl", BASIN + Vector3(-3.9, 0.58, 4.0), 0.34, 0.5, self)
 	# The cauldrons.
 	for one: Array in [[0.0, 0.0, 1.0], [5.6, -2.6, 0.92], [-5.4, -3.0, 0.86]]:
 		shade(put("great_cauldron", POTS + Vector3(one[0], 0.0, one[1]), one[2], one[0], self), 6.0)
