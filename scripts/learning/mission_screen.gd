@@ -32,6 +32,8 @@ const Journey = preload("res://scripts/learning/journey.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
+const LookAgain = preload("res://scripts/learning/activities/look_again.gd")
+const FeastLetters = preload("res://scripts/learning/stages/feast_letters.gd")
 const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
 const CoachOverlayScript = preload("res://scripts/ui/coach_overlay.gd")
@@ -124,20 +126,49 @@ const ACTIVITIES := {
 	"kite_letters": "res://scripts/learning/activities/kite_letters.gd",
 	"kite_fly": "res://scripts/learning/activities/kite_fly.gd",
 	"sky_trace": "res://scripts/learning/activities/sky_trace.gd",
+	"post_man": "res://scripts/learning/activities/post_man.gd",
+	"rail_ways": "res://scripts/learning/activities/rail_ways.gd",
 	"coach_letters": "res://scripts/learning/activities/coach_letters.gd",
 	"window_trace": "res://scripts/learning/activities/window_trace.gd",
 	"sweet_letters": "res://scripts/learning/activities/sweet_letters.gd",
-	"sack_close": "res://scripts/learning/activities/sack_close.gd",
+	"sweet_make": "res://scripts/learning/activities/sweet_make.gd",
+	"sweet_shop": "res://scripts/learning/activities/sweet_shop.gd",
 	"sugar_trace": "res://scripts/learning/activities/sugar_trace.gd",
 	"flag_letters": "res://scripts/learning/activities/flag_letters.gd",
-	"way_flags": "res://scripts/learning/activities/way_flags.gd",
+	"glow_ways": "res://scripts/learning/activities/glow_ways.gd",
+	"light_boat": "res://scripts/learning/activities/light_boat.gd",
+	"dot_wheel": "res://scripts/learning/activities/dot_wheel.gd",
+	"dot_works": "res://scripts/learning/activities/dot_works.gd", "letter_detective": "res://scripts/learning/activities/letter_detective.gd", "be_teacher": "res://scripts/learning/activities/be_teacher.gd", "ant_ways": "res://scripts/learning/activities/ant_ways.gd", "light_final": "res://scripts/learning/activities/light_final.gd", "look_again": "res://scripts/learning/activities/look_again.gd", "letter_search": "res://scripts/learning/activities/letter_search.gd", "wind_maze": "res://scripts/learning/activities/wind_maze.gd", "wood_puzzle": "res://scripts/learning/activities/wood_puzzle.gd", "library_make": "res://scripts/learning/activities/library_make.gd",
+	"flag_make": "res://scripts/learning/activities/flag_make.gd",
+	"cart_ride": "res://scripts/learning/activities/cart_ride.gd",
 	"fair_lamps": "res://scripts/learning/activities/fair_lamps.gd",
 	"bridge_cross": "res://scripts/learning/activities/bridge_cross.gd",
+	"sugar_dots": "res://scripts/learning/activities/sugar_dots.gd",
+	"dew_dots": "res://scripts/learning/activities/dew_dots.gd",
+	"dot_make": "res://scripts/learning/activities/dot_make.gd",
+	"dot_fix": "res://scripts/learning/activities/dot_fix.gd",
+	"bubble_dots": "res://scripts/learning/activities/bubble_dots.gd",
+	"ant_store": "res://scripts/learning/activities/ant_store.gd",
+	"ant_letters": "res://scripts/learning/activities/ant_letters.gd",
+	"duck_cross": "res://scripts/learning/activities/duck_cross.gd",
+	"odd_one": "res://scripts/learning/activities/odd_one.gd",
+	"lantern_find": "res://scripts/learning/activities/lantern_find.gd",
+	"missing_one": "res://scripts/learning/activities/missing_one.gd",
+	"page_dots": "res://scripts/learning/activities/qaida_page.gd",
+	"page_tan": "res://scripts/learning/activities/qaida_page.gd",
+	"page_six": "res://scripts/learning/activities/qaida_page.gd",
+	"page_find": "res://scripts/learning/activities/qaida_page.gd",
+	"page_fill": "res://scripts/learning/activities/qaida_page.gd",
+	"page_read": "res://scripts/learning/activities/qaida_page.gd",
+	"page_hard": "res://scripts/learning/activities/qaida_page.gd",
 }
 ## What is told, not played (StageScene).
 const SCENES := {
 	"opening": "res://scripts/learning/stages/opening.gd",
 	"story_book": "res://scripts/learning/stages/story_book.gd",
+	"story_who": "res://scripts/learning/stages/story_who.gd",
+	"story_birds": "res://scripts/learning/stages/story_birds.gd",
+	"birds_end": "res://scripts/learning/stages/birds_end.gd",
 	"ending": "res://scripts/learning/stages/ending.gd",
 	"canal_open": "res://scripts/learning/stages/canal_open.gd",
 	"canal_end": "res://scripts/learning/stages/canal_end.gd",
@@ -156,20 +187,42 @@ const SCENES := {
 	"kite_found": "res://scripts/learning/stages/kite_found.gd",
 	"kite_make": "res://scripts/learning/stages/kite_make.gd",
 	"sky_view": "res://scripts/learning/stages/sky_view.gd",
-	"station_open": "res://scripts/learning/stages/station_open.gd",
 	"train_end": "res://scripts/learning/stages/train_end.gd",
-	"sweet_open": "res://scripts/learning/stages/sweet_open.gd",
-	"sweet_end": "res://scripts/learning/stages/sweet_open.gd",
-	"cart_lost": "res://scripts/learning/stages/way_cart.gd",
-	"cart_wait": "res://scripts/learning/stages/way_cart.gd",
 	"fair_day": "res://scripts/learning/stages/fair_day.gd",
 	"way_choose": "res://scripts/learning/stages/way_cart.gd",
 	"cart_cross": "res://scripts/learning/stages/way_cart.gd",
 	"fair_lights": "res://scripts/learning/stages/fair_lights.gd",
 	"all_letters": "res://scripts/learning/stages/fifteen.gd",
+	"story_hudhud": "res://scripts/learning/stages/story_hudhud.gd",
+	"know_hudhud": "res://scripts/learning/stages/know_hudhud.gd",
+	"story_news": "res://scripts/learning/stages/story_news.gd",
+	"story_sun": "res://scripts/learning/stages/story_sun.gd",
+	"story_letter": "res://scripts/learning/stages/story_letter.gd",
+	"story_council": "res://scripts/learning/stages/story_council.gd",
+	"story_gift": "res://scripts/learning/stages/story_gift.gd",
+	"sweet_gift": "res://scripts/learning/stages/sweet_gift.gd",
+	"letters29": "res://scripts/learning/stages/letters29.gd",
+	"story_throne": "res://scripts/learning/stages/story_throne.gd",
+	"story_glass": "res://scripts/learning/stages/story_glass.gd",
+	"water_light": "res://scripts/learning/stages/water_light.gd",
+	"cards_blown": "res://scripts/learning/stages/cards_blown.gd",
+	"story_wind": "res://scripts/learning/stages/story_wind.gd",
+	"story_aqsa": "res://scripts/learning/stages/story_aqsa.gd",
+	"fair_eve": "res://scripts/learning/stages/fair_eve.gd",
+	"story_farewell": "res://scripts/learning/stages/story_farewell.gd",
+	"invite": "res://scripts/learning/stages/invite.gd",
+	"feast_fair": "res://scripts/learning/stages/feast_fair.gd",
+	"feast_letters": "res://scripts/learning/stages/feast_letters.gd",
+	"feast_story": "res://scripts/learning/stages/feast_story.gd",
+	"feast_certificate": "res://scripts/learning/stages/feast_certificate.gd",
+	"next_land": "res://scripts/learning/stages/next_land.gd",
+	"library_old": "res://scripts/learning/stages/library_old.gd",
+	"story_works": "res://scripts/learning/stages/story_works.gd",
+	"picture_book": "res://scripts/learning/stages/picture_book.gd",
+	"dot_hunt": "res://scripts/learning/stages/dot_hunt.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
-const STAGE_LINES := {"signs": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
+const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_six": "", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
 	"water_leaves": "", "water_trace": "water_write", "lost_signs": "lost_signs",
 	"boat_ghats": "ghat_two", "boat_row": "row_start", "bamboo_load": "load_start", "clay_trace": "clay_write",
 	"glow_find": "", "garden_walk": "walk_night", "light_trace": "light_write", "lamps": "lamps_start",
@@ -178,8 +231,8 @@ const STAGE_LINES := {"signs": "", "dot_board": "dots_body", "sand_trace": "sand
 	"map_draw": "", "ink_trace": "ink_write",
 	"mango_tags": "", "basket_sort": "basket_start", "leaf_trace": "leaf_write",
 	"kite_letters": "", "kite_fly": "kite_fly", "sky_trace": "sky_write",
-	"coach_letters": "", "window_trace": "window_write",
-	"sweet_letters": "", "sack_close": "sack_start", "sugar_trace": "sugar_write", "flag_letters": "", "way_flags": "flags_start", "fair_lamps": "lamps_fair"}
+	"coach_letters": "", "post_man": "post_start", "rail_ways": "rail_start", "window_trace": "window_write",
+	"sweet_letters": "", "sweet_make": "sm_roll", "sweet_shop": "ss_start", "sugar_trace": "sugar_write", "flag_letters": "", "flag_make": "", "glow_ways": "", "light_boat": "lb_start", "dot_wheel": "dw_start", "dot_works": "df_start", "letter_detective": "ld_start", "be_teacher": "bt_start", "ant_ways": "", "light_final": "lf_start", "look_again": "", "letter_search": "ls_start", "wind_maze": "wm_start", "wood_puzzle": "wp_start", "library_make": "", "cart_ride": "cr_start", "fair_lamps": "lamps_fair"}
 ## A picture of every game's own place, in the order of ACTIVITIES (tools/godot/game_cards.tscn).
 const GAME_CARDS := "res://assets/premium/ui/play/T_GameCards.webp"
 const GAME_CARD := Vector2i(400, 240)
@@ -404,6 +457,11 @@ func _show_step(step: String) -> void:
 			_show_check_card()
 		"celebrate":
 			_show_celebrate()
+		"look_again":                      # (only what went wrong at the lanterns; nothing: on)
+			if _to_see_again().is_empty():
+				_next_step()
+			else:
+				_launch_activity(step, step)
 		_:
 			if SCENES.has(step):
 				_show_scene(step)
@@ -680,6 +738,10 @@ func _launch_activity(step: String, activity: String) -> void:
 	game.set("known_only", mission.has("steps"))
 	game.connect("finished", func(result: Dictionary) -> void:
 		MissionSession.results[step] = result
+		if activity == "light_final":      # (the check of its level)
+			MissionSession.results["check"] = result.merged({"missed": game.call("to_see_again")})
+		elif activity == "look_again":
+			MissionSession.results["check"]["fixed"] = int(game.get("fixed"))
 		_activity = null
 		_next_step())
 	game.connect("closed", func() -> void:
@@ -691,7 +753,13 @@ func _launch_activity(step: String, activity: String) -> void:
 	var told: Dictionary = (mission.get("set", {}) as Dictionary).get(activity, {})
 	for key: String in told:
 		game.set(key, told[key])
+	if activity == "look_again":
+		game.set("letters", _to_see_again())
 	_frame_game(game, step)
+
+
+func _to_see_again() -> Array:
+	return LookAgain.after((MissionSession.results.get("check", {}) as Dictionary).get("missed", []), _mission_letters())
 
 
 ## A told part of a stage: it fills the screen and leads on by itself.
@@ -731,6 +799,13 @@ func _leave_or_again(step: String) -> void:
 
 func _show_run_card() -> void:
 	var kind := str(mission.get("kind", "bridge"))
+	if _with_bird():   # (nothing to choose: the hoopoe of the village takes the child along)
+		_doel.call("say", "run_bird", "", 4.6)
+		get_tree().create_timer(4.4).timeout.connect(func() -> void:
+			if is_inside_tree() and MissionSession.step == "run" and not MissionSession.awaiting_run:
+				_launch_run())
+		_open_classroom()
+		return
 	var touring := Tutorial.due("run")
 	if not touring:
 		_doel.call("say", "run_%s" % kind, "", 4.0)
@@ -794,6 +869,10 @@ func _show_run_card() -> void:
 		add_child.call_deferred(tour)
 
 
+func _with_bird() -> bool:
+	return bool(((mission.get("set", {}) as Dictionary).get("run", {}) as Dictionary).get("bird", false))
+
+
 ## Sets up the mission's run and asks the home screen to start it.
 func _launch_run() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
@@ -816,6 +895,9 @@ func _launch_run() -> void:
 			"review_earlier": not earlier.is_empty(), "with_earlier": not earlier.is_empty()},
 	}
 	ListenManager.mission_result = {}
+	if _with_bird():
+		ListenManager.mission_run["bird"] = true
+		MissionSession.ride = "plane"
 	AdventureMode.set_mode(MissionSession.ride if AdventureMode.MODES.has(MissionSession.ride) else AdventureMode.RUNNER)
 	MissionSession.awaiting_run = true
 	MissionSession.auto_open = true
@@ -856,6 +938,7 @@ func _launch_check() -> void:
 	check.set("mission_mode", true)
 	check.set("known_only", mission.has("steps"))
 	check.set("rounds_total", AgePreset.check_questions(int(mission.get("check", 5))))
+	check.set("dot_asks", ((mission.get("set", {}) as Dictionary).get("check", {}) as Dictionary).get("dot_asks", []).duplicate())
 	check.connect("finished", func(result: Dictionary) -> void:
 		result["mixed"] = check.get("mixed")
 		MissionSession.results["check"] = result
@@ -894,6 +977,7 @@ static func stars_for(results: Dictionary) -> int:
 		var acc := float(rounds - int(check.get("mistakes", 0))) / float(rounds)
 		if acc >= 0.85:
 			return 3
+		acc += float(check.get("fixed", 0)) / float(rounds)   # (seen again and right by itself: enough to go on, not for the third star)
 		return 2 if acc >= 0.6 else 1
 	return clampi(int((results.get("run", {}) as Dictionary).get("stars", 1)), 1, 3)
 
@@ -903,10 +987,12 @@ func _show_celebrate() -> void:
 	if _at_home():
 		_thank_at_home()
 		return
-	_stars = stars_for(MissionSession.results)
+	_stars = 3 if bool(mission.get("feast", false)) else stars_for(MissionSession.results)   # (at the feast nothing is asked)
 	var id := str(mission.get("id", ""))
 	_before = {"was_passed": Journey.is_done(id) and Journey.is_passed(id), "best_before": Journey.stars(id)}
 	_new_rewards = Journey.complete(mission, _stars, MissionSession.weak_before)
+	if _steps.has("light_final") and not Journey.is_passed(id):   # (next time only the lanterns, not the whole story)
+		Journey.keep_place(id, "light_final", {})
 	var mixed: Array = (MissionSession.results.get("check", {}) as Dictionary).get("mixed", [])
 	if mixed.is_empty():
 		_show_party()
@@ -1056,8 +1142,9 @@ func _queue_milestone_lines() -> void:
 			break
 	if Curriculum.world_of(mission) != Curriculum.WORLD_LETTERS:
 		return
-	if _new_rewards.has("bamboo_bridge"):
-		_doel.call("say_next", "world_done", "", 4.0)
+	if bool(mission.get("world_end", false)) and _new_rewards.has("village_house"):
+		if not mission.has("feast") or FeastLetters.progress().y == 29:   # ("you know all 29": only when it is true)
+			_doel.call("say_next", "world_done", "", 4.0)
 	elif bool(mission.get("chapter_end", false)):
 		for reward in _new_rewards:
 			if Rewards.CHAPTER_REWARDS.values().has(reward):

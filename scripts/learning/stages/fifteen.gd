@@ -34,12 +34,14 @@ func _play() -> void:
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(page)
 	_root.move_child(page, _doel.get_index())
-	page.add_child(Kit.patch("panel", Vector2(1040, 640), Vector2(280, 150)))
-	var ribbon := Kit.ribbon(title, 820, 66)
-	ribbon.position = Vector2(390, 96)
-	page.add_child(ribbon)
 	var rows := ceili(count / float(columns))
-	var cell := Vector2(940.0 / columns, 500.0 / rows)
+	var more := 130.0 if rows > 5 else 0.0   # (all 29, five in a row as in the book: a taller page)
+	page.add_child(Kit.patch("panel", Vector2(1040, 640 + more), Vector2(280, 150 - more * 0.5)))
+	var ribbon := Kit.ribbon(title, 820, 66)
+	ribbon.position = Vector2(390, 96 - more * 0.5)
+	page.add_child(ribbon)
+	var cell := Vector2(940.0 / columns, (500.0 + more) / rows)
+	var left := count % columns   # (the last row stands in the middle)
 	var letters: Array = ListenManager.get_all_letters().duplicate()
 	if count > letters.size():
 		letters.insert(letters.size() - 1, ListenManager.HAMZA)   # (as the printed Qaida has it: before ya)
@@ -48,8 +50,10 @@ func _play() -> void:
 		if _over:
 			return
 		var letter: Dictionary = letters[i]
-		var at := Vector2(1270.0 - cell.x * (i % columns + 1) + 0.0, 244.0 + cell.y * (i / columns))
-		var card := Kit.patch("card", cell - Vector2(16, 12), Vector2.ZERO)
+		var at := Vector2(1270.0 - cell.x * (i % columns + 1), 244.0 - more * 0.5 + cell.y * (i / columns))
+		if left > 0 and i >= count - left:
+			at.x -= cell.x * 0.5 * (columns - left)
+		var card := _tile(cell - Vector2(16, 12))
 		var holder := Control.new()
 		holder.size = cell - Vector2(16, 12)
 		holder.position = at
@@ -59,7 +63,7 @@ func _play() -> void:
 		var glyph := Label.new()
 		glyph.text = str(letter["letter"])
 		glyph.add_theme_font_override("font", UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font)
-		glyph.add_theme_font_size_override("font_size", int(cell.y * 0.56))
+		glyph.add_theme_font_size_override("font_size", int(cell.y * (0.56 if more <= 0.0 else 0.62)))
 		glyph.add_theme_color_override("font_color", Kit.GREEN)
 		glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -81,9 +85,24 @@ func _play() -> void:
 	await _say(line, 4.0)
 	if _over:
 		return
-	var go: Button = Kit.PillButton.new().setup("চলো", "green", Vector2(320, 110), 58, "s_arrow", true)
+	var beside := more > 0.0   # (the tall page leaves no room under it)
+	var go: Button = Kit.PillButton.new().setup("চলো", "green", Vector2(250, 100) if beside else Vector2(320, 110), 48 if beside else 58, "s_arrow", true)
 	go.name = "Go"
-	go.position = Vector2(640, 772)
+	go.position = Vector2(1338, 782) if beside else Vector2(640, 772)
 	go.pressed.connect(func() -> void: _end(finished))
 	_root.add_child(go)
 	KidUI.breathe(go, 0.03, 1.6)
+
+
+## A cream box with a golden rim (the drawn card cannot be so low).
+func _tile(size_: Vector2) -> Panel:
+	var tile := Panel.new()
+	tile.size = size_
+	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var look := StyleBoxFlat.new()
+	look.bg_color = Color("FFFDF3")
+	look.border_color = Color("D9BE7C")
+	look.set_border_width_all(4)
+	look.set_corner_radius_all(16)
+	tile.add_theme_stylebox_override("panel", look)
+	return tile

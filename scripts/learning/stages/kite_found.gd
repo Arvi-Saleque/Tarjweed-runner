@@ -47,6 +47,9 @@ func _play() -> void:
 	await _say("s111_end_2", 4.2)
 	if _over:
 		return
+	await _say("s111_end_3", 5.0)
+	if _over:
+		return
 	var go: Button = Kit.PillButton.new().setup("চলো", "green", Vector2(320, 116), 60, "s_arrow", true)
 	go.name = "Go"
 	go.position = Vector2(640, 744)

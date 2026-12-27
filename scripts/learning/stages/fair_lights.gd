@@ -57,6 +57,7 @@ func _play() -> void:
 		return
 	await _change(_ant_stage, _fair_stage, Color("1E2A50"), func() -> void: _look(_fair_stage, NEAR, WIDE, 4.0))
 	var card := Control.new()
+	_doel.set("bubble_offset", Vector2(60, 70))   # (below the card, not over its name)
 	card.size = KidUI.BASE_SIZE
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(card)

@@ -1,0 +1,113 @@
+extends "res://scripts/learning/journey_map.gd"
+## TownPage - choosing a level in one quarter of the town of books (stage 2). The banner, the numbers, the panel and "চলো"
+## are the ones of the map of stage 1; only the place is another (TownArea), and nothing has to be moved to see it all.
+## The arrow at the top left leads back to the whole town.
+
+const Plan = preload("res://scripts/learning/town/town_plan.gd")
+const TownArea = preload("res://scripts/learning/town/town_area.gd")
+const BIG := 1.52            # a number here against one on the road
+
+var area: String = "port"
+## Test only: stars of the levels done, by number; the first one not in it is the next.
+var preview: Dictionary = {}
+var _first: int = 0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	world_id = "joined"
+	_first = Plan.first(area)
+	var number := _first
+	for one: Dictionary in Plan.area(area)["levels"]:
+		number += 1
+		var entry := one.duplicate()
+		entry["id"] = Plan.level_id(number)
+		_missions.append(entry)
+	_current = -1
+	for i in _missions.size():
+		if _stars(i) < Journey.PASS_STARS:
+			_current = i if _can_play(i) else -1
+			break
+	_stage = Stage3D.new()
+	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_stage)
+	_map = TownArea.new()
+	_map.setup(_stage, area)
+	_root = KidUI.make_screen(self, Color.TRANSPARENT)
+	_build()
+	resized.connect(_fit)
+	_fit()
+	_selected = maxi(_current, 0)
+	_map.stand_at(_selected)
+	_show_selected()
+
+
+func _stars(i: int) -> int:
+	var number := _first + i + 1
+	return int(preview.get(number, 0)) if not preview.is_empty() else Journey.stars(Plan.level_id(number))
+
+
+func _can_play(i: int) -> bool:
+	if preview.is_empty():
+		return Journey.is_unlocked(str(_missions[i]["id"]))
+	return _first + i == 0 or i == 0 or _stars(i - 1) >= Journey.PASS_STARS
+
+
+func _state(i: int) -> String:
+	if i == _current:
+		return "current"
+	return "done" if _stars(i) > 0 else ("open" if _can_play(i) else "locked")
+
+
+func _build() -> void:
+	super()
+	var title := (_root.get_node("Ribbon") as Control).get_node("Title") as Label
+	title.text = str(Plan.area(area)["name"])
+	_close_button.visible = false     # (one way back: the arrow, to the whole town)
+	for i in _order.size():
+		var node := _order[i] as MapNode
+		node.setup_number(_first + i + 1)
+		node.show_stars(_stars(i))
+		node.show_state(_state(i))
+
+
+func _build_doors() -> void:
+	pass
+
+
+func _place_way_back() -> void:
+	pass
+
+
+func _place_nodes() -> void:
+	super()
+	for node in _order:
+		node.scale = Vector2.ONE * BIG
+
+
+func _show_selected() -> void:
+	super()
+	_number.text = "লেভেল %s" % KidUI.bn(_first + _selected + 1)
+
+
+func _show_letters(entry: Dictionary) -> void:
+	if entry.has("new"):
+		super(entry)
+		return
+	var page := Kit.label("কায়দার\nপাতা %s" % KidUI.bn(int(entry["page"])), 34)
+	page.add_theme_constant_override("line_spacing", -14)
+	page.size = LETTERS
+	_letters.add_child(page)
+
+
+func _what_opens(i: int) -> String:
+	return "আগে লেভেল %s শেষ করো" % KidUI.bn(_first + i)
+
+
+func _back() -> void:
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	town_requested.emit()
+
+
+signal town_requested

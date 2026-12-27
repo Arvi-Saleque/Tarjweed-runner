@@ -15,6 +15,7 @@ extends RefCounted
 ## nothing). Saved in the setting "learning_rewards": {"got": [ids],
 ## "new": [ids not seen yet]}.
 
+const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const KEY := "learning_rewards"
 
 ## id -> [kind, Bangla name, why (shown on a locked piece), look (a picture of tools/ui/rewards.py; for a village area a village piece)]
@@ -51,21 +52,26 @@ const DEFS := {
 	"gold_paint": ["cosmetic", "সোনালি রং", "একটা এলাকার সব হরফ ভালো করে চিনলে", "paint"],
 	"c_w1_m01": ["collect", "সাঁকোর বাঁশ", "", "stick"],
 	"c_w1_m02": ["collect", "হাটের চিঠি", "", "letter"],
-	"c_w1_m03": ["collect", "লাল রত্ন", "", "gem_red"],
+	"c_w1_m03": ["collect", "সোনালি আতশকাচ", "", "magnifier"],
 	"c_w1_m04": ["collect", "ধানের শিষ", "", "grain"],
 	"c_w1_m05": ["collect", "ঘাটের টিকিট", "", "ticket"],
 	"c_w1_m06": ["collect", "রুপালি মাছ", "", "fish"],
 	"c_w1_m07": ["collect", "দড়ির গিঁট", "", "rope"],
-	"c_w1_m08": ["collect", "নৌকার পাল", "", "sail"],
-	"c_w1_m09": ["collect", "সবুজ রত্ন", "", "gem_green"],
+	"c_w1_m08": ["collect", "রঙিন ঘুড়ি", "", "kite"],
+	"c_w1_m09": ["collect", "মিষ্টির বাক্স", "", "sweets"],
 	"c_w1_m10": ["collect", "মেঘের পালক", "", "feather"],
 	"c_w1_m11": ["collect", "চায়ের পাতা", "", "leaf"],
 	"c_w1_m12": ["collect", "বাগানের ফুল", "", "flower"],
 	"c_w1_m13": ["collect", "জোনাকির আলো", "", "firefly"],
 	"c_w1_m14": ["collect", "ছোট্ট চারা", "", "sprout"],
 	"c_w1_m15": ["collect", "নদীর ঝিনুক", "", "shell"],
-	"c_w1_m16": ["collect", "বাঘের পায়ের ছাপ", "", "paw"],
-	"c_w1_m17": ["collect", "রাজ্যের মুকুট", "", "crown"],
+	"c_w1_m16": ["collect", "সোনালি হরফের বই", "", "letter_book"],
+	"c_w1_m17": ["collect", "আমন্ত্রণপত্র", "", "invite"],
+	"c_s1_l18": ["collect", "নুকতার বাক্স", "", "dot_box"],
+	"c_s1_l19": ["collect", "জোনাকির লণ্ঠন", "", "glow_lamp"],
+	"c_s1_l20": ["collect", "সোনালি কম্পাস", "", "compass"],
+	"c_s1_l21": ["collect", "ছোট পাঠাগার", "", "library"],
+	"c_s1_l22": ["collect", "হরফের অভিযাত্রী", "", "crown"],
 	# World 2: হরফের বন্ধুত্ব
 	"m2_boats": ["milestone", "জোড়া নৌকা", "বন্ধুত্বের ২টা মিশন শেষে", "boat"],
 	"m2_kites": ["milestone", "সুতোয় বাঁধা ঘুড়ি", "বন্ধুত্বের ৪টা মিশন শেষে", "bunting"],
@@ -185,8 +191,16 @@ const STAGE1_KEEPSAKES: Array[String] = ["04", "10", "06", "11", "15", "01", "13
 ## What a mission leaves in the child's bag ("" for none).
 static func keepsake(mission_id: String) -> String:
 	if mission_id.begins_with("s1_l"):
-		return "c_w1_m" + STAGE1_KEEPSAKES[int(mission_id.right(2)) - 1]
+		var n := int(mission_id.right(2))
+		return "c_w1_m" + STAGE1_KEEPSAKES[n - 1] if n <= STAGE1_KEEPSAKES.size() else "c_" + mission_id
 	return "c_" + mission_id if DEFS.has("c_" + mission_id) else ""
+
+
+## The mission or level that leaves this thing (stage 1 gives World 1's old keepsakes in its own order).
+static func mission_of(thing: String) -> String:
+	if thing.begins_with("c_w1_m") and Curriculum.stage1_on():
+		return "s1_l%02d" % (STAGE1_KEEPSAKES.find(thing.right(2)) + 1)
+	return thing.substr(2)
 
 
 const CHAPTER_REWARDS := {1: "jackfruit_tree", 2: "lotus_pond", 3: "swing", 4: "palm_tree"}
@@ -308,9 +322,14 @@ static func look_of(id: String) -> String:
 static func collection_ids() -> Array[String]:
 	var out: Array[String] = []
 	for id in DEFS.keys():
-		if str(id).begins_with("c_"):
+		if str(id).begins_with("c_") and (Curriculum.stage1_on() or not str(id).begins_with("c_s1_")):
 			out.append(str(id))
 	out.sort()
+	if Curriculum.stage1_on():   # (its levels stand first, in their order)
+		for i in range(Curriculum.STAGE1.size() - 1, -1, -1):
+			var id := keepsake(str(Curriculum.STAGE1[i]["id"]))
+			out.erase(id)
+			out.push_front(id)
 	for id in got():
 		if str(id).begins_with(STAR_PREFIX):
 			out.append(str(id))

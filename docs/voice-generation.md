@@ -49,3 +49,5 @@ $env:CARTESIA_API_KEY = Read-Host 'Paste the key'
 ```
 
 `-Force` দিলে নতুন ফাইল আগের একই নামের ফাইলের জায়গা নেয়। তারপর Godot একবার খুললে নতুন শব্দগুলো import হবে। কোনো লাইন আবার বানাতে: `-Only celebrate,journey_hello -Force`।
+
+লাইন যোগ বা বদল করলে তালিকা নতুন করে লিখতে: `godot --headless --path . res://tools/godot/voice_list.tscn`

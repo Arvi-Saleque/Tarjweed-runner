@@ -12,7 +12,6 @@ const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const Canal = preload("res://scripts/learning/activities/canal_stage.gd")
 const Letters3D = preload("res://scripts/learning/stages/letters3d.gd")
 const HandArt = preload("res://scripts/ui/hand_art.gd")
-const WordCard = preload("res://scripts/learning/stages/word_card.gd")
 
 const VIEW := [Vector3(0.0, 6.6, 6.7), Vector3(0.0, 0.0, -0.45), 32.5]
 const TILT := 0.62             # the letters lean to the eye
@@ -33,7 +32,6 @@ var _part: String = "meet"
 var _order: Array[String] = []
 var _still: float = 0.0
 var _hand: Control
-var _words: Array = []                 # [button, id, node]
 
 
 class Hand extends Control:
@@ -70,15 +68,8 @@ func _build_scene() -> void:
 	for i in _letters.size():
 		_leaves.append(_leaf(i))
 	_hero = place.call("add_hero", Vector3(-3.15, 0.2, 3.35), 1.9, 0.95, "Squat")
-	for one: Array in [["zahra", "lotus", Vector3(0.05, 0.0, 1.75)], ["waraqa", "lily_pad", Vector3(-3.75, 0.0, 1.55)]]:
-		var at: Vector3 = one[2] + Vector3(0.0, Canal.WATER_Y + 0.02, 0.0)
-		var thing: Node3D
-		if one[1] == "lotus":
-			thing = place.call("part", "lotus", place.call("plain"), at, place, Canal.DIR)
-			thing.scale = Vector3.ONE * 1.15
-		else:
-			thing = stage.call("add_nature", one[1], at, 1.25, 0.4, place)
-		_words.append([_button(_word.bind(_words.size())), one[0], thing])
+	(place.call("part", "lotus", place.call("plain"), Vector3(0.05, Canal.WATER_Y + 0.02, 1.75), place, Canal.DIR) as Node3D).scale = Vector3.ONE * 1.15
+	stage.call("add_nature", "lily_pad", Vector3(-3.75, Canal.WATER_Y + 0.02, 1.55), 1.25, 0.4, place)
 	_hand = Hand.new()
 	_hand.set("game", self)
 	_hand.size = BASE_SIZE
@@ -287,15 +278,6 @@ func _ring(one: Dictionary, size_: float) -> void:
 	place.call("ring", (one["node"] as Node3D).position, 2.6 * size_, 2.2)
 
 
-## A flower, a small leaf: their word, only to see.
-func _word(k: int) -> void:
-	if _part == "pick" and not _round_locked and _round > 0 and _still < 0.3:
-		return
-	var thing: Node3D = _words[k][2]
-	place.call("ring", thing.position, 0.9, 1.2)
-	WordCard.show_on(_root, str(_words[k][1]), stage.call("project", thing.position))
-
-
 # =============================================================================
 
 func _process(delta: float) -> void:
@@ -312,10 +294,6 @@ func _process(delta: float) -> void:
 		var button: Button = one["button"]
 		button.position = c - Vector2(230, 215)
 		button.size = Vector2(460, 430)
-	for one: Array in _words:
-		var c: Vector2 = stage.call("project", (one[2] as Node3D).position)
-		(one[0] as Button).position = c - Vector2(100, 80)
-		(one[0] as Button).size = Vector2(200, 160)
 
 
 func _draw_hand(ci: Control, t: float) -> void:

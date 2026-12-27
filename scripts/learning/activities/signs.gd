@@ -54,7 +54,9 @@ class Hand extends Control:
 
 func _ready() -> void:
 	game_title = "পথের ফলক"
-	for id in (only if not only.is_empty() else pool_override):
+	if not only.is_empty():   # (only what has a sign may be asked for)
+		pool_override.assign(only)
+	for id in pool_override:
 		if _new.size() < 3 and not id.contains("@") and not id.contains("^"):
 			_new.append(id)
 	_new.sort()   # (as the book has them)

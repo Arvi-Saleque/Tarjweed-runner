@@ -22,6 +22,7 @@ const ThemeRegistryScript = preload("res://scripts/theme/theme_registry.gd")
 const Critter = preload("res://scripts/world/critter.gd")
 const StaticBatch = preload("res://scripts/world/static_batch.gd")
 const DOEL_SCENE := "res://assets/premium/characters/doel.tscn"
+const HUDHUD_SCENE := "res://assets/premium/characters/hudhud.tscn"
 
 ## Sky moods: [sky top, horizon, ground, sun colour, sun energy, ambient, fog].
 const MOODS := {
@@ -457,7 +458,16 @@ func add_mesh(mesh: Mesh, pos: Vector3, s: float = 1.0, rot_y: float = 0.0, pare
 
 ## Doel, the premium 3D model (it flaps when it is moved fast). She looks along +X.
 func add_doel(pos: Vector3, s: float = 1.0, rot_y: float = 0.0, parent: Node3D = null) -> Node3D:
-	var packed := load(DOEL_SCENE) as PackedScene
+	return _add_bird(DOEL_SCENE, pos, s, rot_y, parent)
+
+
+## The hoopoe (tools/blender/characters/build_hudhud.py); she looks along +X as Doel does.
+func add_hudhud(pos: Vector3, s: float = 1.0, rot_y: float = 0.0, parent: Node3D = null) -> Node3D:
+	return _add_bird(HUDHUD_SCENE, pos, s, rot_y, parent)
+
+
+func _add_bird(scene: String, pos: Vector3, s: float, rot_y: float, parent: Node3D) -> Node3D:
+	var packed := load(scene) as PackedScene
 	var node := packed.instantiate() as Node3D
 	_place(node, pos, s, rot_y, parent)
 	add_blob_shadow(node, 0.085 * s)

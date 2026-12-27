@@ -40,14 +40,14 @@ func _fill() -> void:
 	art.pivot_offset = art.size * 0.5
 	art.position = middle - art.size * 0.5
 	panel.add_child(art)
-	var mission: Dictionary = Curriculum.mission(_id.substr(2))
+	var mission: Dictionary = Curriculum.mission(Rewards.mission_of(_id))
 	var world: Dictionary = Curriculum.world(Curriculum.world_of(mission))
 	var name_label := Kit.label(Rewards.name_of(_id) if _got else "এটা এখনো আসেনি", 60)
 	name_label.name = "Name"
 	name_label.position = Vector2(30, 470)
 	name_label.size = Vector2(box.x - 60.0, 88)
 	panel.add_child(name_label)
-	var from := Kit.label("%s, মিশন %s: %s" % [world.get("name", ""), KidUI.bn(Curriculum.mission_index(_id.substr(2)) + 1), mission.get("title", "")], 32, Color("8A5A10"))
+	var from := Kit.label("%s, মিশন %s: %s" % [world.get("name", ""), KidUI.bn(Curriculum.mission_index(Rewards.mission_of(_id)) + 1), mission.get("title", "")], 32, Color("8A5A10"))
 	from.name = "From"
 	from.position = Vector2(30, 556)
 	from.size = Vector2(box.x - 60.0, 52)

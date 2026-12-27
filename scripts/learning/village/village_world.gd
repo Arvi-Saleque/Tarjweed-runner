@@ -27,6 +27,7 @@ const Walk = preload("res://scripts/learning/village/village_walk.gd")
 const Chunks = preload("res://scripts/learning/village/village_chunks.gd")
 const Spot = preload("res://scripts/learning/village/village_spot.gd")
 const Hero = preload("res://scripts/learning/village/village_hero.gd")
+const Kite = preload("res://scripts/learning/stage/kite.gd")
 ## The bamboo bridge a child may put down: 3.5 m.
 const BRIDGE_SCALE := Vector3(0.54, 0.44, 0.54)
 
@@ -50,6 +51,7 @@ const WIDTHS := {"hut": 4.2, "village_house": 4.4, "mango_tree": 3.0, "jackfruit
 	"flower_garden": 2.7, "lotus_pond": 3.7, "bamboo_bridge": 3.8, "bunting": 4.0, "nagordola": 3.0, "swing": 3.0, "cow": 2.2, "fence": 2.8, "tea_bush": 2.4,
 	"hen": 1.2, "duck": 1.2, "pot": 1.6, "hero": 1.3, "firefly_jar": 1.1, "lantern_post": 1.2, "bird_house": 1.2, "tiger_cub": 1.5, "tubewell": 1.9}
 
+const ReadingRoom = preload("res://scripts/learning/stage/reading_room.gd")
 signal woke(id: String)
 
 var stage: Control
@@ -74,6 +76,7 @@ var _fireflies: MultiMeshInstance3D
 var _swings: Array[Node3D] = []
 var _rain: CPUParticles3D
 var _lamp: OmniLight3D            # the one real light at night: it goes with the child
+var library: Node3D                    # the reading room the child has built, when it has
 var _trees: Array = []            # [place, model] of what drops something when it is touched
 var _look: float = 0.0
 var _water: MeshInstance3D
@@ -267,10 +270,22 @@ func _build_spots() -> void:
 	for id in _later.duplicate():
 		if (Map.SPOTS[id][0] as Vector3).distance_to(Map.START) < 21.0:
 			spot(id)
+	_build_library()
 	for corner: String in Map.ALWAYS:
 		var one: Node3D = Spot.place(stage, fx, "", [corner, Map.ALWAYS[corner][2]])
 		one.call("rest")
 		folk[corner] = one
+
+
+## The reading room the child built in level 1.19, small, with its own carpet, curtains and lamp.
+func _build_library() -> void:
+	if not ReadingRoom.is_built():
+		return
+	library = ReadingRoom.house(stage, stage.world)
+	library.position = Map.LIBRARY[0]
+	library.rotation.y = Map.LIBRARY[1]
+	library.scale = Vector3.ONE * float(Map.LIBRARY[2])
+	walk.call("block_box", Map.LIBRARY[0], Vector2(5.6, 2.8) * float(Map.LIBRARY[2]), Map.LIBRARY[1])
 
 
 ## The thing itself (null: not won). Those far off are built one by one in the first moments, or when asked for.
@@ -281,7 +296,18 @@ func spot(id: String) -> Node3D:
 		made.call("rest")
 		made.call("set_dark", time_of_day in ["evening", "night"])
 		spots[id] = made
+		if id == "m_playground" and not (SaveManager.get_setting("my_kite", []) as Array).is_empty():
+			_fly_my_kite(made)
 	return spots.get(id)
+
+
+## The kite the child made for itself (level 1.12) stands over the playground that came with it.
+func _fly_my_kite(over: Node3D) -> void:
+	var at := Vector3(1.0, 3.3, 0.4)
+	var kite := Kite.mine(over, 0.95)
+	kite.position = at
+	kite.rotation = Vector3(-0.15, 0.2, 0.12)
+	Kite.draw_string(Kite.string(over), Vector3(2.3, 0.3, 1.6), at + Vector3(0.0, -0.1, 0.0), at + Vector3(0.0, 0.0, 9.0), 0.4)
 
 
 func has_won(id: String) -> bool:
@@ -367,6 +393,8 @@ func touched(finger: Vector2) -> Dictionary:
 		var one: Node3D = spots[id]
 		if one.awake and id != "m_lamps":
 			try.call((one.call("centre") as Vector3) + Vector3(0, 1.3 if id != "m_festival" else 2.6, 0), 2.7 if id != "m_bridge" else 1.6, {"kind": "spot", "id": id})
+	if library:
+		try.call((Map.LIBRARY[0] as Vector3) + Vector3(0, 1.0, 0), 2.2, {"kind": "library"})
 	for tree: Array in _trees:
 		if (tree[0] as Vector3).distance_to(hero.position) < 30.0:
 			try.call((tree[0] as Vector3) + Vector3(0, 3.2, 0), 1.9, {"kind": "tree", "id": tree[1], "foot": tree[0]})
@@ -404,6 +432,9 @@ func answer(found: Dictionary) -> Vector3:
 		"spot":
 			poke(found["id"])
 			at = Map.SPOTS[found["id"]][0]
+		"library":
+			fx.call("sparkle", at + Vector3(0, 0.8, 1.0), 16)
+			at = Map.LIBRARY[0]
 		"tree":
 			_shake_tree(found["foot"], found["id"])
 			at = found["foot"]
@@ -529,17 +560,14 @@ func land(node: Node3D, id: String, fresh: bool) -> void:
 
 ## The next village area not opened yet: [name, missions still to go], or [].
 static func next_milestone(done: int, world: String = "letters") -> Array:
-	if world != "letters":
-		for entry: Array in VillageStory.story_of(world):
-			if not Rewards.has(str(entry[0])) and int(entry[1]) > done:
-				return [str(entry[2]), maxi(1, int(entry[1]) - done)]
-		return []
-	for entry: Array in MILESTONES:
+	var steps := VillageStory.story_of(world)
+	for entry: Array in steps:
 		if not Rewards.has(str(entry[0])) and int(entry[1]) > done:
 			return [str(entry[2]), maxi(1, int(entry[1]) - done)]
-	for entry: Array in MILESTONES:
-		if not Rewards.has(str(entry[0])):
-			return [str(entry[2]), 1]
+	if world == "letters":
+		for entry: Array in steps:
+			if not Rewards.has(str(entry[0])):
+				return [str(entry[2]), 1]
 	return []
 
 

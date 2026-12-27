@@ -33,8 +33,6 @@ func _make_place() -> void:
 	for at: Vector3 in [NEAR, FAR]:
 		_lamps.append(lantern(place, at, 1.25 if at == NEAR else 1.5))
 	place.call("add_glows", [Vector3(-6.0, 1.2, 3.0), Vector3(5.4, 1.5, 2.4), Vector3(1.4, 0.8, 4.0), Vector3(6.2, 1.0, 4.2)], 0.3)
-	word_at("nur", NEAR + Vector3(0.7, 2.4, 0.0))
-	word_at("layl", Vector3(-9.0, 9.0, -36.0))
 
 
 ## A lantern post that can burn: strong() 0..1 on its glow, on the grass and in the water.
@@ -76,12 +74,6 @@ func _make_question(count: int) -> Dictionary:
 			all.append(id)
 	all.shuffle()
 	return {"correct": right, "choices": all}
-
-
-static func _shuffled(list: Array) -> Array:
-	var out := list.duplicate()
-	out.shuffle()
-	return out
 
 
 var _asked: Array[String] = []

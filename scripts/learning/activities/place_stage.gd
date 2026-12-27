@@ -157,6 +157,14 @@ func put(kind: String, at: Vector3, size: float = 1.0, turn: float = 0.0, parent
 	return node
 
 
+## A thing of the kit in a tint of its own (its paint times this colour).
+static func tint(node: Node3D, color: Color) -> void:
+	var one := node as MeshInstance3D
+	var look := (one.material_override if one.material_override else one.get_active_material(0)).duplicate() as BaseMaterial3D
+	look.albedo_color = color
+	one.material_override = look
+
+
 ## The game's own view of a shared place; Doel stands at the lower left of it.
 func set_view(from: Vector3, at: Vector3, fov: float) -> void:
 	view = [from, at, fov]

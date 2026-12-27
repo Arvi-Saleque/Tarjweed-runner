@@ -236,7 +236,7 @@ func _fill_things() -> void:
 			back.modulate = Color(0.86, 0.84, 0.78)
 			art.modulate = Color(0.16, 0.20, 0.18, 0.40)
 			face.add_child(Kit.pic("i_lock", Vector2(84, 84), Vector2(CARD.x * 0.5 + 34.0, 100)))
-			var world := str(Curriculum.world(Curriculum.world_of_id(id.substr(2))).get("name", ""))
+			var world := str(Curriculum.world(Curriculum.world_of_id(Rewards.mission_of(id))).get("name", ""))
 			title.position.y = 180
 			var where := Kit.label(world, 22, Color("7A715E"))
 			where.name = "World"
@@ -255,7 +255,7 @@ func _fill_things() -> void:
 
 ## The mission's number on its own map.
 static func mission_number(id: String) -> int:
-	return Curriculum.mission_index(id.substr(2)) + 1
+	return Curriculum.mission_index(Rewards.mission_of(id)) + 1
 
 
 static func _picture(look: String, box: Vector2, at: Vector2) -> TextureRect:

@@ -9,11 +9,10 @@ const Canal = preload("res://scripts/learning/activities/canal_stage.gd")
 const RowBoat = preload("res://scripts/learning/stage/row_boat.gd")
 const Letters3D = preload("res://scripts/learning/stages/letters3d.gd")
 const HandArt = preload("res://scripts/ui/hand_art.gd")
-const WordCard = preload("res://scripts/learning/stages/word_card.gd")
 const FROM := -17.0
-const GATES: Array[float] = [-10.6, -4.2, 2.2]
 const MIDDLE := -2.1
 
+var gates: Array[float] = [-10.6, -4.2, 2.2]   # where letters close the way (x)
 var only: Array = []
 var dusk: float = 0.35
 var stage: Control
@@ -48,7 +47,7 @@ func _ready() -> void:
 	game_title = "নিজে নৌকা চালাই"
 	_letters.assign(only if not only.is_empty() else pool_override.slice(0, 2))
 	pool_override = _letters.duplicate()
-	rounds_total = GATES.size()
+	rounds_total = gates.size()
 	super._ready()
 
 
@@ -63,7 +62,7 @@ func _build_scene() -> void:
 	_side = MIDDLE
 	for k in 9:   # leaves on the way
 		var x := FROM + 3.4 + 2.35 * k
-		if GATES.any(func(g: float) -> bool: return absf(g + 2.2 - x) < 1.3):
+		if gates.any(func(g: float) -> bool: return absf(g + 2.2 - x) < 1.3):
 			continue
 		var pad := stage.call("add_nature", "lily" if k % 2 == 0 else "lily_pad", Vector3(x, Canal.WATER_Y + 0.02, MIDDLE + [0.9, -1.0, 0.3, -0.6, 1.2][k % 5]), 1.0, 1.3 * k, place) as Node3D
 		pad.set_meta("own", pad.position)
@@ -157,27 +156,31 @@ func _make_question(_count: int) -> Dictionary:
 	return {"correct": _pick_correct(), "choices": _letters.duplicate()}
 
 
-func _start_round(_question: Dictionary) -> void:
-	_retask("শুনে হরফ ছোঁও")
-	var order := _letters.duplicate()
+func _start_round(question: Dictionary) -> void:
+	_retask(_task_now())
+	var order: Array = (question["choices"] as Array).duplicate()
 	order.shuffle()
-	var x: float = GATES[_round - 1] + 2.6
-	for i in 2:
+	var big := _medal_metres()
+	var x: float = gates[_round - 1] + 2.6
+	for i in order.size():
 		var node := Node3D.new()
-		node.position = Vector3(x, -1.6, MIDDLE + (1.45 if i == 0 else -1.45))
+		node.position = Vector3(x, -1.6, MIDDLE + (0.5 * (order.size() - 1) - i) * (2.9 if order.size() == 2 else 1.75))
 		node.rotation.y = -PI * 0.5
 		place.add_child(node)
-		place.call("put", "lotus_leaf", Vector3(0.0, 0.02, 0.0), 0.85, 0.6 * i, node)
+		place.call("put", "lotus_leaf", Vector3(0.0, 0.02, 0.0), 0.63 * big, 0.6 * i, node)
 		var face := Node3D.new()
 		face.rotation.x = PI * 0.5 - 0.24
 		face.position.y = 0.98
 		node.add_child(face)
-		place.call("put", "leaf_medal", Vector3.ZERO, 1.34, 0.0, face)
+		place.call("put", "leaf_medal", Vector3.ZERO, big, 0.0, face)
 		var lay := Node3D.new()
 		lay.rotation.x = -PI * 0.5
-		lay.position.y = 0.13
-		lay.add_child(Letters3D.letter(letter_text(order[i]), Vector2(1.10, 1.02)))
+		lay.position.y = 0.097 * big
+		lay.add_child(Letters3D.letter(letter_text(order[i]), Vector2(0.82, 0.76) * big))
 		face.add_child(lay)
+		if order.size() == 3 and i == 1:   # (the middle one further on and higher: the child sits before it)
+			node.position.x += 1.5
+			face.position.y += 0.85
 		create_tween().tween_property(node, "position:y", Canal.WATER_Y, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		place.call("splash", Vector3(x, 0.0, node.position.z), 0.7)
 		var button := Button.new()
@@ -188,6 +191,18 @@ func _start_round(_question: Dictionary) -> void:
 		button.pressed.connect(_pick.bind(i))
 		_root.add_child(button)
 		_gate.append({"id": order[i], "node": node, "button": button})
+
+
+func _medal_metres() -> float:
+	return 1.34
+
+
+func _task_now() -> String:
+	return "শুনে হরফ ছোঁও"
+
+
+func _there_line() -> String:
+	return "row_there"
 
 
 func _pick(i: int) -> void:
@@ -205,12 +220,14 @@ func _pick(i: int) -> void:
 	stage.call("act", _doel3d, "WingCelebrate", 1.0)
 	var gate := _gate.duplicate()
 	_gate.clear()
-	for k in 2:   # they float aside, the way is open
+	for k in gate.size():   # they float aside, the way is open
 		var mark: Node3D = gate[k]["node"]
 		(gate[k]["button"] as Button).queue_free()
 		var aside := create_tween()
 		aside.tween_interval(0.7)
-		aside.tween_property(mark, "position:z", mark.position.z + (2.3 if k == 0 else -1.9), 1.0).set_trans(Tween.TRANS_SINE)
+		aside.tween_property(mark, "position:z", mark.position.z + (2.3 if mark.position.z > MIDDLE - 0.1 else -1.9), 1.0).set_trans(Tween.TRANS_SINE)
+		if gate.size() > 2:                # (three: the outer ones would stand large before the eye)
+			aside.tween_property(mark, "position:y", -2.6, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	get_tree().create_timer(1.5).timeout.connect(_round_done)
 
 
@@ -221,7 +238,7 @@ func _finish() -> void:
 		return
 	_going_home = true
 	_paddle.visible = false
-	_doel.call("say", "row_there", "", 3.0)
+	_doel.call("say", _there_line(), "", 3.0)
 	_boat.call("go", [Vector3(5.2, 0.0, -2.6), Vector3(7.6, 0.0, -3.4)], 3.6, _finish)
 
 
@@ -231,7 +248,7 @@ func _process(delta: float) -> void:
 	if _boat == null:
 		return
 	if not _going_home:
-		var stop: float = GATES[mini(_round, GATES.size() - 1)] if _round < rounds_total else 4.0
+		var stop: float = gates[mini(_round, gates.size() - 1)] if _round < rounds_total else 4.0
 		if not _waiting:
 			_speed = maxf(0.0, _speed - delta * 1.05)
 			_boat.position.x = minf(stop, _boat.position.x + _speed * delta)
@@ -255,15 +272,18 @@ func _process(delta: float) -> void:
 	for one in _gate:
 		var c: Vector2 = stage.call("project", (one["node"] as Node3D).position + Vector3(0.0, 1.0, 0.0))
 		var button: Button = one["button"]
-		button.position = c - Vector2(170, 170)
-		button.size = Vector2(340, 380)
+		var half := 170.0 if _gate.size() == 2 else 118.0
+		button.position = c - Vector2(half, 170)
+		button.size = Vector2(half * 2.0, 380)
 
 
+var high: float = 2.7              # how high the eye is
+var aim: float = 0.75              # and where it looks
 var _eye := Vector3.ZERO
 
 func _aim(k: float) -> void:
 	_eye = _eye.lerp(Vector3(_boat.position.x, 0.0, lerpf(MIDDLE, _boat.position.z, 0.6)), k)
-	stage.call("look", _eye + Vector3(-4.9, 2.7, 0.0), _eye + Vector3(4.6, 0.75, 0.0), 44.0)
+	stage.call("look", _eye + Vector3(-4.9, high, 0.0), _eye + Vector3(4.6, aim, 0.0), 44.0)
 
 
 func _draw_hand(ci: Control, t: float) -> void:

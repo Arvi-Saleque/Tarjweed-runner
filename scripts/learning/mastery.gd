@@ -255,6 +255,10 @@ static func state(letter_id: String) -> String:
 		return STATE_MASTERED
 	if recent.size() >= 3 and acc < 0.6:
 		return STATE_WEAK
+	# Found alone nearly always, in two games and on two days: one slip (which sends it back to box 0, so it comes again
+	# soon) does not make it unknown.
+	if recent.size() >= 6 and acc >= 0.85 and acts >= 2 and days >= 2:
+		return STATE_GOOD
 	if box >= 2 and acc >= 0.7 and (acts >= 2 or int(rec.get("ic", 0)) == 0 and recent.size() >= 5):
 		return STATE_GOOD
 	return STATE_LEARNING

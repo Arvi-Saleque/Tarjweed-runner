@@ -49,6 +49,38 @@ func _carry(node: Node3D, i: int, _id: String) -> Node3D:
 	return on
 
 
+## What tells them apart; then hamza beside alif, two letters that a child may take for one.
+func _tell_apart() -> void:
+	_part = "apart"
+	_doel.call("say", "flag_diff", "", 4.4)
+	await _quiet(1.0)
+	if not is_inside_tree():
+		return
+	_set_marks(["01_alif", "29_hamza"])
+	await _quiet(0.7)
+	for i in 2:
+		if not is_inside_tree():
+			return
+		ListenManager.play_letter_sound(str(_marks[i]["id"]))
+		var node: Node3D = _marks[i]["node"]
+		var beat := create_tween()
+		beat.tween_property(node, "scale", Vector3.ONE * 1.12, 0.2)
+		beat.tween_property(node, "scale", Vector3.ONE, 0.3)
+		await get_tree().create_timer(1.3).timeout
+	if not is_inside_tree():
+		return
+	_doel.call("say", "flag_alif", "", 5.0)
+	await _quiet(1.0)
+	if is_inside_tree():
+		super._tell_apart()   # (on: the end, or the questions)
+
+
+func _quiet(more: float) -> void:
+	await get_tree().create_timer(more).timeout
+	while is_inside_tree() and VoiceLinesScript.is_playing():
+		await get_tree().process_frame
+
+
 func _good(i: int) -> void:
 	stage.call("act", _hero, "Celebrate", 1.4)
 	stage.call("act", _doel3d, "WingCelebrate", 1.0)

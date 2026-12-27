@@ -63,6 +63,11 @@ right to left, always; paths and trains with letters too.
 
 ## 4. What we learned about teaching letters
 
+- **A stage is its pages of the owner's Qaida, no more and no less** (owner, 2026-12-27). Words with vowel signs and
+  a "look ahead" of joined letters stood in stage 1 because GPT's texts and good recordings were there; the owner
+  saw them at once. Before a stage is called done: lay every screen beside the printed page, type the page from the
+  paper into the stage's check (`_the_book()` in `tests/stage1_check.gd`), and let the check forbid what comes later.
+  Nothing of the page waits for a better recording: build it with what is there.
 | Rule | Strength of the proof |
 |---|---|
 | The learning must BE the play (you mend the bridge by knowing the letter), not a quiz between plays. A 2011 study (Habgood and Ainsworth, 58 children of 7 to 11, maths) found more learning and far more free play; a later repeat did not find the motivation part | Medium. Read from summaries |
@@ -242,6 +247,17 @@ of boxes in game code. A new animal starts from `tools/blender/animals`.
   `_teaches_itself`.
 - Revision asks what this level has not asked yet, weakest first (`weak_first`).
 
+- A game told `only` some letters must also draw its questions from them:
+  `signs` asked for a letter that had no sign, and the level stood still. Play
+  every changed level to its end with the bot, not only its single games.
+- A question that is not about one letter ("two dots above") uses `asks` or
+  `dot_asks` (MiniGame): Doel says it, and nothing of it goes into Mastery.
+- The font draws the small mark inside kaf as a piece of its own, like a dot.
+  Whether a letter has a nukta comes from the Qaida's list
+  (`ant_store.gd`, `DOTTED`), never from the shape.
+- A machine's ear is a poor judge of Bangla text-to-speech; a line that names
+  Allah or a prophet is heard by a person before it goes to children.
+
 ## 9. Finished means
 
 - [ ] A child who can't read knows what to do from voice and picture alone.
@@ -317,6 +333,106 @@ Advice: stay with Godot.
   order: light and soft shade baked for outdoor places, as the maktab has;
   softer trees and leaves; livelier grass; a softer far edge of the land; finer
   faces of the villagers. Do them in each new place, not all at once.
+
+### Learned in Batch A2 (levels 1.12, 1.13)
+
+- An answer to a question of faith never gets a random "close, try again":
+  give it a line of its own (`line_no` in the story scenes).
+- What the child made (its kite) comes back in the next games, but without a
+  letter on it: a letter that is always in sight answers for the child.
+- An answer can be a way that is laid and then set going (lever, then train).
+  Then the child may change its mind before it counts.
+- Say what a game shares in numbers once in each language and write in both
+  places where the other one stands (`post.py`, `rail_ways.gd`).
+- Things under the teller's panel (the lowest 28 %) are not seen: in a told
+  scene the eye looks a little below what matters.
+- The sun can be shown for real: turn the stage's own light to where it stands
+  in the sky (`story_sun.gd: rising()`), no painted disc.
+
+### Learned in Batch A3 (levels 1.14, 1.15)
+
+- Letters side by side need air: س ش ص ض that touch look joined. Give a page
+  one size of letter and look at its widest row.
+- A road one drives along is a line in numbers (`ox_road.gd`), and the painted
+  map is made from the same numbers. The painted land ends at z 16: where the
+  eye turns to all sides, lay a ground under it and trees behind it.
+- What a camera drives past must not stand before it: signs shrink away once
+  the cart is through.
+- A check that says "0 failed" can still have stopped half-way: read the log
+  for SCRIPT ERROR and compare how many passed.
+- Never delete a test's folder while another command may be writing there.
+
+### Learned in Batch A4 (levels 1.16, 1.17)
+
+- An id of a spoken line belongs to one line only. `s116_open_2` was given twice
+  and level 1.18 would have said the words of 1.16: `stage1_check` now looks
+  for ids that stand twice.
+- Three choices before a boat: the middle one higher and further off, the eye
+  higher (`high`) and looking up a little (`aim`), so neither the child, the task
+  nor Doel's words cover a letter.
+- Letters by night need their own light (`place.bright`).
+- A heap of finished letters looks like joined writing: let them go into the
+  crate.
+- What a hall stands on is seen when the eye goes to its side: water needs a
+  ground that ends at its edge.
+
+### Learned in Batch A5 (levels 1.18, 1.19)
+
+- To walk oneself needs little: a rectangle, a few circles to go round, touch the
+  ground or the thing (`letter_search.gd`). The eye looks well above the hero, or
+  the header hides what is to be found.
+- The same place in several scenes is one script with parts that are put in one by
+  one (`reading_room.gd`): unfinished, being built, done, and small in My Village.
+- Rows of the same thing in many colours: one MultiMesh with a colour for each
+  (books), not a node with a tint of its own: 163 draws became 118.
+- A letter is cut into puzzle pieces by a shader that leaves out what lies beyond the
+  cut (`wood_puzzle.gd`): the letter itself is never changed.
+- Lists of ids for the voice script end with a space or a new line, else two files read
+  together become one name.
+- Play every new game with two misses a round, several times: that found two places
+  where a child would have been stuck (a card out of sight; places for the finger that
+  lay over each other, so that the upper shelf gave the middle one).
+- Look at a model's measure (`session_tools/box.gd`) before a size is given to it.
+- When many hands are at work the list in `HANDOFF.md` is ticked and pushed after every
+  part (`session_tools/save.sh`).
+
+### Learned in Batch A6 (levels 1.20, 1.21)
+
+- The check of a whole stage is a list of questions made at its start (`light_final.gd`,
+  `plan()`): no letter twice, the kinds with few letters are taken first (only ya has two
+  dots below), and a test makes 200 lists and looks that each question has one right answer.
+- Done and right are two things: a lantern burns for a question that is done; the stars
+  count the first touch. What was wrong is seen again (`look_again.gd`): right by itself
+  then is enough to go on, never the third star.
+- Half-way closed: `MissionSession.results` goes to the save with `Journey.keep_place`, so a
+  game can keep its own place there. Test it with a save that went through JSON (whole
+  numbers come back as 1.0).
+- My Village can stand in any scene (`invite.gd`): build it behind the veil, call `spot()` for all
+  that waits, free the place before. Seen from high above, a floor that lies on the grass flickers:
+  lift it a little.
+- An eye that goes from one side of a thing to the other flies through it: cut behind the veil.
+- A test that waits for a scene that does not compile waits for ever: `tests/stage1.gd` stops at once.
+
+### Learned in Batch A7 (level 1.22)
+
+- What was open to a child stays open: when stage 2 was shut the save had to tell who had it before. A level that is
+  passed for the first time from now on wears a mark (`a7`); a save without it is an older one (`Journey.was_open_before`).
+- No new recording was needed for a whole level: look first through what is spoken already
+  (`voice_lines.gd`); a line can also be cut at its pause (ffmpeg `silencedetect`, then let the service listen).
+- A memory of an earlier level is a picture taken of that level (`S1_CLEAN=1`), not the level built again; without the
+  hero in it, for every child has its own.
+- Met and known well are two numbers, in the book and on the certificate.
+
+### Learned in Batch A8 (the audit)
+
+- A game that sometimes cannot be won passes most tests: a question had two letters where there was one sign, one time in four.
+  Ask of every game: is the right answer always among what is shown (`_answerable` in `stage1_check`), and play
+  each several times (`stuck.py`).
+- When a step is taken out of a level, look what only that step said: a sentence of the book was lost with it.
+  `stage1_check` now looks for the book's own sentences.
+- Never loosen a test to make it pass without asking what it was guarding.
+- Counting what is known: right alone, in two games, on two days. One slip brings a letter back today, but does not
+  make it unknown.
 
 ## 14. Sources
 

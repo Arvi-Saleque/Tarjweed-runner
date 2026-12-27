@@ -15,9 +15,14 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const Certificates = preload("res://scripts/family/certificates.gd")
 const PAPER := preload("res://assets/premium/ui/certificate/T_Certificate.png")
 const SEAL := preload("res://assets/premium/ui/certificate/T_Seal.png")
+const Curriculum = preload("res://scripts/learning/curriculum.gd")
+const Journey = preload("res://scripts/learning/journey.gd")
+const FeastLetters = preload("res://scripts/learning/stages/feast_letters.gd")
 const BROWN := Color("7A4A12")
 
 var stage: int = 1
+## Handed over at the feast of level 1.22: "চলো" leads on instead of the cross.
+var given: bool = false
 
 var _root: Control
 var _paper: Control
@@ -54,7 +59,7 @@ func _build() -> void:
 	var sheet := _picture(PAPER, Rect2(Vector2.ZERO, KidUI.BASE_SIZE))
 	_paper.add_child(sheet)
 
-	_word("হাতেখড়ি সনদ", 84, Rect2(420, 150, 760, 116), Color("0B5A3C")).name = "Heading"
+	_word("হাতেখড়ি সনদ" if stage != Certificates.STAGE1 else "হরফের অভিযাত্রী", 84, Rect2(420, 150, 760, 116), Color("0B5A3C")).name = "Heading"
 	_word("প্রাপক", 32, Rect2(600, 260, 400, 46), BROWN)
 	var child_name := HeroProfile.get_hero_name()
 	if child_name.is_empty():
@@ -67,7 +72,10 @@ func _build() -> void:
 	line.name = "Line"
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.add_theme_constant_override("line_spacing", -14)
-	_lay_letters(Rect2(452, 532, 700, 194))
+	if stage == Certificates.STAGE1:
+		_lay_numbers(Rect2(446, 532, 712, 194))
+	else:
+		_lay_letters(Rect2(452, 532, 700, 194))
 	_word("তারিখ: %s" % Certificates.get_date_bn(stage), 32, Rect2(500, 742, 600, 50), BROWN).name = "Date"
 
 	# The child's own hero, glad, and Doel; taken once.
@@ -95,6 +103,13 @@ func _build() -> void:
 	_buttons.name = "Buttons"
 	_buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_buttons)
+	if given:
+		var go: Button = Kit.PillButton.new().setup("চলো", "green", Vector2(300, 100), 54, "s_arrow", true)
+		go.name = "Go"
+		go.position = Vector2(650, 790)
+		go.pressed.connect(_close)
+		_buttons.add_child(go)
+		return
 	var cross: Button = Kit.RoundButton.new().setup("red", 96.0, "s_cross", 0.72)
 	cross.name = "Close"
 	cross.position = Vector2(1484, 16)
@@ -169,7 +184,46 @@ func _lay_letters(area: Rect2) -> void:
 		_tiles.append(tile)
 
 
+## What this child has really done, each number for itself: met is not known well. (Counted anew whenever it is opened;
+## level 1.22 asks nothing, so its stars are not among them.)
+func _lay_numbers(area: Rect2) -> void:
+	var letters: Vector2i = FeastLetters.progress()
+	var levels := 0
+	var stars := 0
+	for level: Dictionary in Curriculum.STAGE1:
+		var id := str(level["id"])
+		levels += int(Journey.is_passed(id) or (given and bool(level.get("feast", false))))
+		stars += Journey.stars(id) if not bool(level.get("feast", false)) else 0
+	var many := Curriculum.STAGE1.size()
+	var wide := (area.size.x - 36.0) / 4.0
+	var all := [[letters.x, 29, "হরফের সঙ্গে পরিচয়"], [letters.y, 29, "হরফ ভালো করে চেনে"], [levels, many, "লেভেল শেষ"], [stars, 3 * (many - 1), "তারা"]]
+	for i in 4:
+		var tile := Panel.new()
+		tile.name = "Number_%d" % i
+		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_theme_stylebox_override("panel", KidUI.make_style(Color("FFFDF6"), Color("D9A53A"), 3, 22))
+		tile.size = Vector2(wide, area.size.y)
+		tile.pivot_offset = tile.size * 0.5
+		tile.position = area.position + Vector2((wide + 12.0) * i, 0.0)
+		var number := Kit.label("%s/%s" % [KidUI.bn(all[i][0]), KidUI.bn(all[i][1])], 46, Color("0B5A3C"))
+		number.position = Vector2(4, 14)
+		number.size = Vector2(wide - 8.0, 72)
+		tile.add_child(number)
+		var words := Kit.label(all[i][2], 28, BROWN)
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		words.add_theme_constant_override("line_spacing", -12)
+		words.position = Vector2(8, 88)
+		words.custom_minimum_size = Vector2(wide - 16.0, 92)
+		words.size = Vector2(wide - 16.0, 92)
+		tile.add_child(words)
+		_paper.add_child(tile)
+		_tiles.append(tile)
+
+
 func _stage_line() -> String:
+	if stage == Certificates.STAGE1:
+		return "স্টেজ ১, \"ছোট্ট পায়ের পথ\" সম্পন্ন করেছে।"
 	var stage_name := ListenManager.get_stage_name(stage)
 	if ListenManager.is_forms_stage(stage):
 		return "\"%s\" শেষ করেছে: শব্দের শুরু, মাঝে আর শেষে অক্ষর চিনতে পারে।" % stage_name

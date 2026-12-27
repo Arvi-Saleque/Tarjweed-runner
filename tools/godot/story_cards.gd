@@ -2,7 +2,7 @@ extends Control
 ## Paints the answer pictures of stage 1.4 out of the game's own places and people:
 ##   godot --rendering-method gl_compatibility --path . --resolution 960x720 res://tools/godot/story_cards.tscn
 ## -> assets/premium/ui/play/T_StoryCards.webp, 3 x 3 pictures of 480 x 360, in the order of CARDS;
-## CARDS=2 paints those of level 1.9 (CARDS_2) into T_StoryCards2.webp.
+## CARDS=2 paints those of level 1.9 (CARDS_2) into T_StoryCards2.webp, CARDS=3 the birds of 1.10 and 1.13, the things of 1.16.
 
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const Yard = preload("res://scripts/learning/activities/yard_stage.gd")
@@ -13,6 +13,8 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const CARDS: Array[String] = ["tree", "nest", "pond", "safe", "play", "food", "careful", "hurt", "scare"]
 const CARDS_2: Array[String] = ["walk", "call", "safe", "thanks", "forget", "waste", "help", "scare", "leave"]
 
+const CARDS_3: Array[String] = ["hudhud", "duck", "rooster", "doel", "egret", "throne", "roll", "box", "termite", "ant", "butterfly", "mosque"]
+
 var stage: Control
 
 
@@ -20,9 +22,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	GraphicsSettings.set_level("high")
 	HeroProfile.save_profile("bd_panjabi", 0, "")
-	var sheet := Image.create(1440, 1080, false, Image.FORMAT_RGB8)
-	var second := OS.get_environment("CARDS") == "2"
-	var cards := CARDS_2 if second else CARDS
+	var which := OS.get_environment("CARDS")
+	var cards: Array[String] = {"2": CARDS_2, "3": CARDS_3}.get(which, CARDS)
+	var sheet := Image.create(1440, 360 * ceili(cards.size() / 3.0), false, Image.FORMAT_RGB8)
 	for i in cards.size():
 		if stage:
 			stage.queue_free()
@@ -37,9 +39,102 @@ func _ready() -> void:
 		image.convert(Image.FORMAT_RGB8)
 		image.resize(480, 360, Image.INTERPOLATE_LANCZOS)
 		sheet.blit_rect(image, Rect2i(0, 0, 480, 360), Vector2i((i % 3) * 480, (i / 3) * 360))
-	sheet.save_webp("res://assets/premium/ui/play/T_StoryCards%s.webp" % ("2" if second else ""), true, 0.9)
+	sheet.save_webp("res://assets/premium/ui/play/T_StoryCards%s.webp" % (which if which in ["2", "3"] else ""), true, 0.9)
 	print("story cards painted")
 	get_tree().quit()
+
+
+func _bird(kind: String) -> void:
+	var yard := Yard.build(stage)
+	if kind == "hudhud":
+		preload("res://scripts/learning/stage/stage3d.gd").play_anim(stage.add_hudhud(Vector3(0.0, 0.0, 3.0), 3.6, -PI * 0.5 + 0.9, yard), ["CrestStay"] as Array[String])
+		stage.look(Vector3(0.3, 1.25, 6.6), Vector3(0.0, 0.74, 3.0), 36.0)
+		return
+	if kind == "doel":
+		preload("res://scripts/learning/stage/stage3d.gd").play_anim(stage.add_doel(Vector3(0.0, 0.0, 3.0), 3.6, -PI * 0.5 + 0.9, yard), ["Idle"] as Array[String])
+		stage.look(Vector3(0.3, 1.25, 6.6), Vector3(0.0, 0.66, 3.0), 36.0)
+		return
+	var flock := preload("res://scripts/world/animals.gd").new()
+	yard.add_child(flock)
+	flock.add(kind, Vector3(0.0, 0.0, 3.0), "stay", {"size": 1.9, "yaw": 0.9, "clips": ["idle"]})
+	flock.ready_up()
+	stage.look(Vector3(0.3, 1.25, 6.6), Vector3(0.0, 0.62, 3.0), 36.0)
+
+
+func _hudhud() -> void:
+	_bird("hudhud")
+
+
+func _doel() -> void:
+	_bird("doel")
+
+
+func _egret() -> void:
+	_bird("egret")
+
+
+func _thing(kind: String, size_: float, eye: float) -> void:
+	var yard := Yard.build(stage)
+	stage.add_village(kind, Vector3(0.0, 0.02, 2.6), size_, 0.35, yard)
+	stage.look(Vector3(0.2, eye + 0.55, 6.8), Vector3(0.0, eye, 2.6), 38.0)
+
+
+func _throne() -> void:
+	_thing("throne", 0.52, 0.95)
+
+
+func _roll() -> void:
+	_thing("letter_roll", 2.6, 0.35)
+
+
+func _termite() -> void:
+	_thing("termite", 2.3, 0.4)
+
+
+func _ant() -> void:
+	_small("ant", 1.5, 0.45)
+
+
+func _butterfly() -> void:
+	_small("butterfly", 5.0, 1.0)
+
+
+## A small creature of the game, large, from the side.
+func _small(kind: String, size: float, high: float) -> void:
+	var yard := Yard.build(stage)
+	var flock := preload("res://scripts/world/animals.gd").new()
+	yard.add_child(flock)
+	if kind == "butterfly":
+		var here: Array[Vector3] = [Vector3(0.0, high, 3.0), Vector3(0.02, high, 3.0)]
+		flock.add(kind, here[0], "flit", {"size": size, "tint": Color("FFD25A"), "flowers": here})
+	else:
+		flock.add(kind, Vector3(0.0, 0.0, 3.0), "stay", {"size": size, "yaw": 0.9, "clips": ["idle"]})
+	flock.ready_up()
+	if kind == "butterfly":                # (from above: there its wings are seen)
+		stage.look(Vector3(0.6, 4.3, 5.0), Vector3(0.0, high + 0.55, 3.0), 36.0)
+		return
+	stage.look(Vector3(0.3, 1.25, 6.6), Vector3(0.0, high + 0.2, 3.0), 36.0)
+
+
+## A quiet evening before the village's mosque (level 1.22: whom we worship).
+func _mosque() -> void:
+	Yard.build(stage)
+	stage.call("set_mood", "evening")
+	stage.add_village("mosque", Vector3(0.0, 0.0, -1.0), 0.80, 0.0)
+	stage.add_village("crescent", Vector3(2.9, 4.5, -2.0), 0.8, 0.0)
+	stage.look(Vector3(0.3, 2.4, 12.0), Vector3(0.0, 2.3, 0.0), 38.0)
+
+
+func _box() -> void:
+	_thing("gift_chest", 1.7, 0.6)
+
+
+func _duck() -> void:
+	_bird("duck")
+
+
+func _rooster() -> void:
+	_bird("rooster")
 
 
 func _tree() -> void:

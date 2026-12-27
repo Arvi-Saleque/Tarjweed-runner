@@ -72,6 +72,8 @@ static func certificates() -> Control:
 	page.set("title", "হাতেখড়ি সনদ")
 	page.set("empty_text", "প্রথম স্টেজের সাঁকো পার হলে প্রথম সনদ আসবে")
 	var list: Array[Dictionary] = []
+	if Certificates.is_remembered(Certificates.STAGE1):
+		list.append({"id": str(Certificates.STAGE1), "picture": CollectibleArt.picture("bag_certificate"), "name": "হরফের অভিযাত্রী", "under": Certificates.get_date_bn(Certificates.STAGE1), "locked": false, "new": not Certificates.was_shown(Certificates.STAGE1)})
 	for stage in Certificates.get_finished_stages():
 		list.append({"id": str(stage), "picture": CollectibleArt.picture("bag_certificate"), "name": ListenManager.get_stage_name(stage), "under": Certificates.get_date_bn(stage), "locked": false, "new": not Certificates.was_shown(stage)})
 	page.set("items", list)

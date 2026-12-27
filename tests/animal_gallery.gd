@@ -8,7 +8,7 @@ extends Node3D
 const Animals = preload("res://scripts/world/animals.gd")
 const NAMES := {"duck": "হাঁস", "duckling": "হাঁসের ছানা", "hen": "মুরগি", "rooster": "মোরগ", "chick": "মুরগির ছানা", "cow": "গরু", "calf": "বাছুর",
 	"goat": "ছাগল", "kid": "ছাগলছানা", "cat": "বিড়াল", "egret": "বক", "sparrow": "চড়ুই", "seagull": "গাঙচিল", "deer": "হরিণ", "monkey": "বানর",
-	"butterfly": "প্রজাপতি", "fish": "মাছ", "crab": "কাঁকড়া"}
+	"butterfly": "প্রজাপতি", "fish": "মাছ", "crab": "কাঁকড়া", "ant": "পিঁপড়া"}
 const CLIPS := {"idle": "দাঁড়ানো", "walk": "হাঁটা", "eat": "খাওয়া", "flap": "ডানা ঝাপটানো", "fly": "ওড়া", "glide": "ভেসে চলা", "swim": "সাঁতার", "dabble": "ডুব দেওয়া",
 	"crow": "ডাক দেওয়া", "look": "তাকানো", "jump": "লাফ", "sit": "বসা", "stretch": "আড়মোড়া", "rest": "ফুলে বসা", "leap": "লাফ", "wave": "হাত নাড়া", "talk": "কথা বলা", "salam": "সালাম", "sit_talk": "বসে কথা",
 	"read": "পড়া", "walk_book": "বই হাতে হাঁটা", "hand": "হাত ধরে হাঁটা", "fold": "হাত গুটিয়ে", "carry": "বহন করা", "harvest": "ফসল কাটা", "plant": "বীজ বোনা", "row": "বৈঠা চালানো", "cast": "জাল ফেলা",
@@ -65,7 +65,7 @@ func _ready() -> void:
 			var kind: String = Animals.KINDS[i]
 			var at := Vector3(float(i % 6) * 2.05, 0.0, float(i / 6) * 4.9)
 			_show(herd, kind, {"fish": "swim", "butterfly": "rest"}.get(kind, "idle"), at, 1.25 / _tall(kind))
-			_label("%s\n%s" % [NAMES[kind], kind], at + Vector3(0, 0.02, 1.25), 0.0030)
+			_label("%s\n%s" % [NAMES.get(kind, kind), kind], at + Vector3(0, 0.02, 1.25), 0.0030)
 		herd.call("ready_up")
 		_look(Vector3(5.1, 0.15, 5.1), 7.1, -25.0)
 		for i in 20:
@@ -88,7 +88,7 @@ func _ready() -> void:
 			_show(herd, kind, clips[i], at, 1.0)
 			_label(str(CLIPS.get(clips[i], clips[i])), at + Vector3(0, 0.01, tall * 0.85), 0.0024 * tall)
 			longest = maxf(longest, float(Animals.model(kind)["clips"][clips[i]][1]) / Animals.FPS)
-		_label(NAMES[kind], Vector3(0, tall * 1.55, -tall), 0.0050 * tall)
+		_label(NAMES.get(kind, kind), Vector3(0, tall * 1.55, -tall), 0.0050 * tall)
 		herd.call("ready_up")
 		_look(Vector3(0, tall * 0.62, float(rows - 1) * tall * 2.1), maxf(tall * (2.7 + 1.65 * float(rows - 1)), float(row) * wide * 9.0 / 16.0 * 1.02), -20.0)
 		await get_tree().create_timer(clampf(longest, 2.8, 4.2)).timeout
