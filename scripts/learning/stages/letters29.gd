@@ -174,7 +174,7 @@ func _medal() -> void:
 func _light() -> void:
 	_doel.call("say", "m29_3", "", 6.0)
 	await _wait(0.8)
-	_lines = [[Vector2(1000, 150), Vector2(840, 150), 0.0], [Vector2(1000, 214), Vector2(420, 214), 0.0]]   # (from the right, as one reads)
+	_lines = [[Vector2(1090, 44), Vector2(910, 44), 0.0], [Vector2(1090, 100), Vector2(500, 100), 0.0]]   # (from the right, as one reads)
 	for k in 2:
 		var line: Array = _lines[k]
 		var long := (line[0] as Vector2).distance_to(line[1])

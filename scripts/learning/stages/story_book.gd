@@ -257,7 +257,7 @@ func _ask(number: int) -> void:
 	var line := str(questions[number][0])
 	var bar := Kit.patch("panel", Vector2(1080, 134), Vector2(260, 142))
 	page.add_child(bar)
-	var words := Kit.label(VoiceLines.text(line), 46)
+	var words := Kit.label(VoiceLines.text(line), 46 if VoiceLines.text(line).length() < 42 else 40)
 	words.position = Vector2(290, 176)
 	words.size = Vector2(1020, 90)
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -274,9 +274,12 @@ func _ask(number: int) -> void:
 		var face := card.get("face") as Control
 		if int(one[0]) < 0:
 			face.add_child(Kit.pic("s_sound_on", Vector2(120, 120), Vector2(160, 56)))
-			var words_ := Kit.label(str(one[1]), 58)
-			words_.position = Vector2(10, 190)
-			words_.size = Vector2(420, 150)
+			var long := str(one[1]).length() > 14   # (a longer answer in two lines)
+			var words_ := Kit.label(str(one[1]), 46 if long else 58)
+			words_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if long else TextServer.AUTOWRAP_OFF
+			words_.position = Vector2(30, 190)
+			words_.custom_minimum_size = Vector2(380, 150)
+			words_.size = Vector2(380, 150)
 			words_.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			face.add_child(words_)
 			_show_card(page, card, i, one)

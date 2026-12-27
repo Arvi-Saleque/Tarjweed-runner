@@ -66,7 +66,7 @@ func _build_header() -> void:
 func _seat() -> void:
 	_doel3d = stage.call("add_doel", Vector3(3.15, SHELF, 5.6), 1.6, 2.7)
 	_doel.set("show_bird", false)
-	_doel.call("set_home", Vector2(1330, 560))
+	_doel.call("set_home", Vector2(1390, 650))
 	_doel.set("bubble_offset", Vector2(-120, -120))
 
 
