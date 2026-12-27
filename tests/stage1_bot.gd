@@ -494,7 +494,7 @@ func play(want: String, game: Control) -> void:
 				game.call("_place_card", (game.get("_card_ids") as Array).find(right))
 			else:
 				game.call("_judge", str(game.get("_shown_id")) == right)
-		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "families", "bridge_cross", "map_draw", "mango_tags", "basket_sort", "kite_letters", "kite_fly", "coach_letters", "sweet_letters", "sack_close", "flag_letters", "fair_lamps":
+		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "families", "bridge_cross", "map_draw", "mango_tags", "basket_sort", "kite_letters", "kite_fly", "coach_letters", "sweet_letters", "sack_close", "flag_letters", "fair_lamps", "duck_cross", "odd_one":
 			medals(game)
 		"boat_ghats", "bamboo_load", "boat_row":
 			if want == "boat_row" and not bool(game.get("_waiting")):

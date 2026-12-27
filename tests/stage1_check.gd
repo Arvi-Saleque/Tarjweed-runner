@@ -194,9 +194,19 @@ func _nothing_written() -> void:
 	# In the check the questions about dots come last, each once, with one right answer.
 	var Store := preload("res://scripts/learning/activities/ant_store.gd")
 	check(DOTS.keys().all(func(l: String) -> bool: return Store._dotted(l) == (int(DOTS[l][0]) > 0)) and not Store._dotted("01_alif"), "the ants' two houses: with a nukta and without, as the Qaida has them")
-	for level in ["s1_l01", "s1_l02", "s1_l03", "s1_l04"]:
-		var told: Dictionary = Curriculum.mission(level)["set"]
-		var asks: Array = told["check"]["dot_asks"] + (told.get("three_fish", {}) as Dictionary).get("dot_asks", [])
+	# "Which one is different?": both letters of a pair have been met, and their bodies are not the same.
+	var met: Array = []
+	for entry: Dictionary in Curriculum.STAGE1:
+		met.append_array(entry["new"])
+		var pairs: Array = ((entry.get("set", {}) as Dictionary).get("odd_one", {}) as Dictionary).get("pairs", [])
+		if (entry["steps"] as Array).has("odd_one"):
+			check(not pairs.is_empty() and pairs.all(func(pair: Array) -> bool: return met.has(pair[0]) and met.has(pair[1]) and pair[0] != pair[1]), "%s: what is told apart has been met" % entry["id"])
+	for entry: Dictionary in Curriculum.STAGE1:
+		var level := str(entry["id"])
+		var told: Dictionary = entry.get("set", {})
+		if not told.has("check"):
+			continue
+		var asks: Array = (told["check"] as Dictionary).get("dot_asks", []) + (told.get("three_fish", {}) as Dictionary).get("dot_asks", [])
 		for ask: Array in asks:
 			var fits := {"check_1a": func(n: int, z: String) -> bool: return n == 1 and z == "a", "check_dots": func(n: int, _z: String) -> bool: return n > 0, "check_bare": func(n: int, _z: String) -> bool: return n == 0, "check_1b": func(n: int, z: String) -> bool: return n == 1 and z == "b",
 				"check_2a": func(n: int, z: String) -> bool: return n == 2 and z == "a", "check_3a": func(n: int, z: String) -> bool: return n == 3 and z == "a"}

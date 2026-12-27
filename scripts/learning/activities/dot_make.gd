@@ -24,21 +24,25 @@ func _build_scene() -> void:
 	all.sort()
 	if _hero:
 		_hero.position.x -= 0.95
-		place.set("view", [Vector3(-0.35, 2.35, 10.3), Vector3(-0.35, 1.95, 0.0), 39.0])
+		var eye: Array = place.get("view")   # (a little further off: the signs stand beside the board)
+		place.set("view", [(eye[0] as Vector3) + Vector3(-0.35, 0.10, 1.2), (eye[1] as Vector3) + Vector3(-0.35, 0.17, 0.0), eye[2]])
 		stage.callv("look", place.get("view"))
 	for i in all.size():   # (beside the board, from the top, as the book has them)
 		var sign_ := Letters3D.sign(stage, _text(all[i]), 0.74)
 		place.add_child(sign_)
-		sign_.position = Vector3(_board.position.x - 2.32, 2.52 - 0.94 * i, _board.position.z)
+		sign_.position = Vector3(_board.position.x - 2.32, (_board.position.y + 0.61 if _hero else 2.52) - 0.94 * i, _board.position.z)
 		(sign_.get_node("Letter") as Node3D).visible = false
 		_signs[all[i]] = sign_
 
 
 func _pick_correct() -> String:
-	for id: String in _signs:
+	var bare := ""
+	for id: String in _signs:   # (the one without dots last: it is what is left when they are taken away)
 		if not _found.has(id):
-			return id
-	return _pool[0]
+			if _zone_of(id) != "":
+				return id
+			bare = id
+	return bare if not bare.is_empty() else _pool[0]
 
 
 func _make_question(_count: int) -> Dictionary:
