@@ -121,7 +121,7 @@ func _start_round(question: Dictionary) -> void:
 		(_gap as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ids.assign(question.get("choices", []))
 	for i in _ids.size():
-		var at: Vector3 = ants.on_ground(x + 0.5 + 1.95 * (i - 1), z + 2.15)
+		var at: Vector3 = ants.on_ground(x + (1.40 if _round == 1 else 0.5) + 1.95 * (i - 1), z + (1.95 if _round == 1 else 2.15))   # (at first the dry leaf lies in front)
 		var node := Node3D.new()
 		ants.add_child(node)
 		node.position = at + Vector3(0.0, 0.05, 0.0)
