@@ -455,6 +455,26 @@ func _stage2_shut() -> void:
 	SaveManager.set_setting(Certificates.KEY, {str(Certificates.STAGE1): "2026-01-05"})
 	Certificates.remember_stage(Certificates.STAGE1)
 	check(Certificates.get_date_bn(Certificates.STAGE1) == "৫ জানুয়ারি ২০২৬" and not Certificates.get_finished_stages().has(Certificates.STAGE1), "the certificate keeps its first day")
+	# What stands on it: 20 levels with two stars, one with three; three letters known well, 29 met; the feast's stars are not counted.
+	var known: Variant = SaveManager.get_setting(Mastery.KEY, {})
+	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
+	SaveManager.set_setting(Journey.KEY, {"missions": {}})
+	Mastery.reload()
+	for i in Curriculum.STAGE1.size():
+		Journey.complete(Curriculum.STAGE1[i], 3 if i in [0, 21] else 2)
+	for day in [0, 1]:
+		Mastery.day_offset = day
+		for id: String in ["01_alif", "02_ba", "29_hamza"]:
+			Mastery.record(id, "audio", true, false, "", true, "a%d" % day)
+	var card: Control = preload("res://scripts/ui/certificate_card.gd").new()
+	card.set("stage", Certificates.STAGE1)
+	add_child(card)
+	var numbers: Array = range(4).map(func(k: int) -> String: return (card.find_child("Number_%d" % k, true, false).get_child(0) as Label).text)
+	check(numbers == ["২৯/২৯", "৩/২৯", "২২/২২", "৪৩/৬৩"], "the certificate counts what is true", str(numbers))
+	card.free()
+	Mastery.day_offset = 0
+	SaveManager.set_setting(Mastery.KEY, known)
+	Mastery.reload()
 	SaveManager.set_setting(Certificates.KEY, {})
 	# A child with 1.21 done before stage 2 was shut, and one that has played in World 2.
 	SaveManager.set_setting(Journey.KEY, {"missions": {"s1_l17": {"best": 2, "stars": 2, "plays": 1, "day": 1, "v": 2}}})
