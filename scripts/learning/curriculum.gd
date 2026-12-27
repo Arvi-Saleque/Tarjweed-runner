@@ -364,6 +364,11 @@ const STAGE2: Array[Dictionary] = [
 		"steps": ["sage_story", "shape_rooms", "face_meet", "shape_moon", "shape_dots", "shape_stamp", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
 		"ride": "runner", "check": 7, "scene": "field", "set": {"sage_story": {"part": "map"}, "face_meet": {"what": "ya"}, "shape_rooms": {"only": ["27_ha", "28_ya"]}, "shape_moon": {"only": ["27_ha", "28_ya"], "kind": "moon"}, "shape_dots": {"only": ["28_ya", "25_nun", "03_ta"]},
 			"shape_stamp": {"only": ["27_ha", "28_ya"]}, "shape_ink": {"only": ["27_ha@initial", "28_ya@medial", "28_ya@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["27_ha", "28_ya"]}}},
+	{"id": "s2_l16", "world": "joined", "chapter": 10, "title": "রহস্যময় আকাশ", "kind": "festival", "chapter_end": true,
+		"new": ["29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": ["28_ya@initial", "28_ya@medial", "28_ya@final", "27_ha@initial", "27_ha@medial", "27_ha@final"],
+		"steps": ["face_meet", "shape_rooms", "shape_find", "shape_blot", "shape_fix", "shape_gap", "run", "shape_check", "book_page", "celebrate"],
+		"ride": "car", "check": 7, "scene": "field", "set": {"face_meet": {"what": "hamza"}, "shape_rooms": {"only": ["29_hamza"]}, "shape_find": {"only": ["29_hamza"]}, "shape_blot": {"only": ["29_hamza", "28_ya", "27_ha"]}, "shape_fix": {"only": ["29_hamza", "28_ya"]},
+			"shape_check": {"rounds_total": 7}, "book_page": {"letters": ["29_hamza"]}}},
 ]
 static var _stage1 := -1
 static var _stage2 := -1
