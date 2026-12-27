@@ -286,7 +286,8 @@ static func complete(entry: Dictionary, result_stars: int, weak_before: Array[St
 			for reward in _mission_rewards(entry):
 				if Rewards.grant(reward):
 					new_rewards.append(reward)
-			new_rewards.append_array(Rewards.grant_milestones())
+			if not id.begins_with("s2_"):   # (the village grows with the levels of the village)
+				new_rewards.append_array(Rewards.grant_milestones())
 	# A letter that was weak before and is good now earns its golden star.
 	for letter_id in weak_before:
 		var st := Mastery.state(letter_id)
