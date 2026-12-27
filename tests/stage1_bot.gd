@@ -613,6 +613,21 @@ func play(want: String, game: Control) -> void:
 							game.set("_touched_once", true)
 							return
 			medals(game)
+		"ant_ways":   # (stones, a leaf, sugar; then the safe way is drawn)
+			if bool(game.get("_drawing")):
+				var points := PackedVector2Array()
+				for dot: Vector3 in game.get("_dots"):
+					points.append(game.call("_spot", dot))
+				var root: Control = game.get("_root")
+				await _stroke(points, root.position, root.scale.x)
+				return
+			if bool(game.get("_round_locked")) or (game.get("_stones") as Array).is_empty() or bool(game.call("_waiting_for_sound")):
+				return
+			var list: Array = []
+			for i in (game.get("_ids") as Array).size():
+				list.append({"id": game.get("_ids")[i], "button": game.get("_buttons_")[i]})
+			if not _err_among(game, list):
+				_tap_control(game.call("_choice_control", str((game.get("_current") as Dictionary).get("correct", ""))))
 		"be_teacher":   # (yes or no, a card, the dots, a pupil)
 			if bool(game.get("_busy")) or bool(game.get("_round_locked")) or float(game.get("_still")) < 1.2:
 				return
