@@ -72,10 +72,10 @@
 - [x] ৩. `activities/letter_search.gd`: হিরোকে নিজে হাঁটানো (`village_hero.gd`, `village_walk.gd` দেখে নিন), তিন ছোট এলাকা (আমবাগান, পুকুরপাড়, মেলা), প্রতিটায় ২ প্রশ্ন, ৩ কার্ড, দুর্বল হরফ আগে
 - [x] ৪. `activities/wind_maze.gd`: উপর থেকে বাগান, swipe বা তীরে কার্ড চলে, ৪ রাউন্ড, ভুল পথে reset নেই
 - [x] ৫. `stages/library_old.gd`
-- [ ] ৬. `stages/story_works.gd` (সাবা ১২–১৩), `quiet_hall.gd`-এর নতুন রূপ, বড় পাত্র আর হাঁড়ির মডেল
+- [x] ৬. `stages/story_works.gd` (সাবা ১২–১৩), `quiet_hall.gd`-এর নতুন রূপ, বড় পাত্র আর হাঁড়ির মডেল
 - [ ] ৭. `activities/wood_puzzle.gd`: ২ টুকরা, ৩ টুকরা, বাড়তি টুকরা, মনে রেখে
 - [x] ৮. `activities/library_make.gd`: জানালা, তাক, বই, নিজের পছন্দ (save), উদ্বোধন; "আমার গ্রাম"-এ পাঠাগার, ছুঁলে "আমার কায়দা"
-- [ ] ৯. `stages/picture_book.gd`
+- [x] ৯. `stages/picture_book.gd`
 - [ ] ১০. স্মৃতিচিহ্ন (কম্পাস, পাঠাগার), `curriculum.gd`, `mission_screen.gd`, `game_frame.gd`, `tests/stage1.gd`, `stage1_bot.gd`, `stage1_check.gd`
 - [ ] ১১. ছবি দেখা, `chk4.sh`, `misses.py 20 21`, ৪:৩ আর ২০:৯, Low-তে draw < ১৫০
 - [ ] ১২. `films.py 20 21`, `batch.py` → `art_source/stage1/batch_A5/`, আলেমের কাগজ `sulaiman_A5_hubohu.pdf`, docs, PR-এর লেখা, মালিককে জানানো
