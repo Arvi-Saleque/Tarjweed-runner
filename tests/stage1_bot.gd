@@ -79,7 +79,7 @@ func _from_home() -> void:
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 	await get_tree().create_timer(2.5).timeout
 	if OS.has_environment("S1_STEP"):   # begins at this step of the first level (what comes after it is wanted)
-		Journey.keep_place(_levels[0], OS.get_environment("S1_STEP"), {})
+		Journey.keep_place(_levels[0], OS.get_environment("S1_STEP"), {"check": {"rounds": 12, "mistakes": 0}})
 	screen = _hub().call("_open_mission", Curriculum.mission(_levels[0]))
 
 
