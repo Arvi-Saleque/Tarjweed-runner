@@ -806,7 +806,7 @@ func _launch_run() -> void:
 		focus = earlier
 		earlier = []
 	var festival := str(mission.get("kind", "")) == "festival"
-	var needed := mini(int(RUN_NEEDED.get(AgePreset.get_age(), 6)), AgePreset.rounds_for(focus.size() + earlier.size())) + (1 if festival else 0)
+	var needed := int(RUN_NEEDED.get(AgePreset.get_age(), 6)) + (1 if festival else 0)
 	ListenManager.mission_run = {
 		"id": str(mission.get("id", "")), "title": str(mission.get("title", "")),
 		"kind": str(mission.get("kind", "bridge")), "focus": focus, "earlier": earlier,

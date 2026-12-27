@@ -234,7 +234,7 @@ of boxes in game code. A new animal starts from `tools/blender/animals`.
   "চলো". Never straight from one level into the next: a child must see where it
   is and what waits. A level begins with its number. In the hub: `_go_on`.
 - **Do not repeat too much** (owner): two letters 3 or 4 rounds, three letters 5,
-  more letters 6 (`AgePreset.rounds_for`).
+  more letters 6 (`AgePreset.rounds_for`). Not the runs: they are fun, they keep all their gates.
 - Revision asks what this level has not asked yet, weakest first (`weak_first`).
 
 ## 9. Finished means
