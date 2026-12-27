@@ -63,6 +63,11 @@ right to left, always; paths and trains with letters too.
 
 ## 4. What we learned about teaching letters
 
+- **A stage is its pages of the owner's Qaida, no more and no less** (owner, 2026-12-27). Words with vowel signs and
+  a "look ahead" of joined letters stood in stage 1 because GPT's texts and good recordings were there; the owner
+  saw them at once. Before a stage is called done: lay every screen beside the printed page, type the page from the
+  paper into the stage's check (`_the_book()` in `tests/stage1_check.gd`), and let the check forbid what comes later.
+  Nothing of the page waits for a better recording: build it with what is there.
 | Rule | Strength of the proof |
 |---|---|
 | The learning must BE the play (you mend the bridge by knowing the letter), not a quiz between plays. A 2011 study (Habgood and Ainsworth, 58 children of 7 to 11, maths) found more learning and far more free play; a later repeat did not find the motivation part | Medium. Read from summaries |
