@@ -55,6 +55,8 @@
 
 ## বাকি কাজ, এই ক্রমে
 
+**স্টেজ ১-এর review package (২৭ ডিসেম্বর):** শুধু PC-তে, `art_source/stage_01_final_review/`, শুরু `00_START_HERE/START_HERE.md`। GPT-কে দেওয়ার ১৭টা ফাইল `15_GPT_REVIEW/`-তে। আবার বানাতে `_tools/`: `pictures.py` (লেভেলের ছবি আর শীট), `ui.py`, `graphics.py`, `videos.py`, `text_reports.py`, `final.py`। ভিডিও বানায় bot; নতুন সুইচ: `S1_MISS`, `S1_MISS_ROUNDS` (ভুল করা), `S1_SKIP`, `S1_HASTY`, `S1_QUIT_AT`, `S1_DONE` (`tests/stage1_bot.gd`), `S1_CLEAN`, `S1_PERF` (`tests/stage1.gd`)। **স্টেজ ২ শুরু না, আগে GPT আর মালিকের review।**
+
 **সবচেয়ে নতুন (২৭ ডিসেম্বর বিকেল):** স্টেজ ১ এখন **২০ লেভেল**, মালিকের দুই বই আর GPT-র নকশা ধরে, branch `stage1/plus`, draft PR #105 (#104-এর উপর)। পরিকল্পনা আর কোন কথা কেন বদলানো: `docs/stages/STAGE-01-PLUS.md`; কোন লেভেলে কোন ধাপ: `docs/stages/STAGE-01.md`।
 - **বানানো, bot ১.১ থেকে ১.১৯ খেলে ৩ তারা পেয়েছে:** নতুন খেলা `sugar_dots`, `dew_dots`, `dot_make`, `dot_fix`, `bubble_dots`, `ant_store`, `ant_letters`, `duck_cross`, `odd_one`, `lantern_find`, `missing_one`, `qaida_page` (পাঁচভাবে: `page_dots`, `page_sort`, `page_find`, `page_fill`, `page_read`)। যাচাইয়ে নুকতার প্রশ্ন (`dot_asks`), ২১টা শব্দই বসানো (`words`)।
 - **id:** নতুন লেভেল `s1_l18`, `s1_l20`, `s1_l21` তালিকায় মেলার দুইটার আগে। `s1_l19` রাখা আছে নামের টানের লেভেলের জন্য; ওটা মালিকের নতুন হরফের রেকর্ড এলে বানানো হবে (পাতা ৫)। তখন `map_plan.py`-তে `MORE = 4`।
