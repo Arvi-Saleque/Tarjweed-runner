@@ -75,6 +75,7 @@ func _play() -> void:
 	# A hoopoe of the village crosses the sky: what became of the one in the true story comes tomorrow.
 	_doel.set("bubble_offset", Vector2(-420, 60))   # (her words stay out of the sky)
 	var hoopoe: Node3D = _garden_stage.call("add_hudhud", Vector3(-6.0, 5.0, -18.6), 3.4, 0.0, _garden)
+	hoopoe.set("auto_fly", false)
 	Stage3D.play_anim(hoopoe, ["Fly"] as Array[String])
 	create_tween().tween_method(func(f: float) -> void: hoopoe.position = Vector3(lerpf(-4.6, 5.2, f), 3.05 + 0.35 * sin(f * 9.0) + 1.6 * f * f, -18.4), 0.0, 1.0, 5.6)
 	await _say("s110_end_3", 6.0)
