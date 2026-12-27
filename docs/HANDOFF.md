@@ -59,7 +59,9 @@
 
 **স্টেজ ১-এর review package (২৭ ডিসেম্বর):** শুধু PC-তে, `art_source/stage_01_final_review/`, শুরু `00_START_HERE/START_HERE.md`। GPT-কে দেওয়ার ১৭টা ফাইল `15_GPT_REVIEW/`-তে। আবার বানাতে `_tools/`: `pictures.py` (লেভেলের ছবি আর শীট), `ui.py`, `graphics.py`, `videos.py`, `text_reports.py`, `final.py`। ভিডিও বানায় bot; নতুন সুইচ: `S1_MISS`, `S1_MISS_ROUNDS` (ভুল করা), `S1_SKIP`, `S1_HASTY`, `S1_QUIT_AT`, `S1_DONE` (`tests/stage1_bot.gd`), `S1_CLEAN`, `S1_PERF` (`tests/stage1.gd`)। **স্টেজ ২ শুরু না, আগে GPT আর মালিকের review।**
 
-**এখন চলছে: Batch A8, স্টেজ ১-এর শেষ শিক্ষা যাচাই (শুরু ২৮ ডিসেম্বর ২০২৬, branch `stage1/plus`, draft PR #105)**
+**এখন: স্টেজ ২-এর আলোচনা (২৮ ডিসেম্বর ২০২৬)।** মালিকের কথা, বইয়ের পাতা ৮–১৮ আর প্রস্তাব: `docs/stages/STAGE-02.md`। **মালিক হ্যাঁ না বলা পর্যন্ত code না।**
+
+**তার আগের কাজ (শেষ): Batch A8, স্টেজ ১-এর শেষ শিক্ষা যাচাই (শুরু ২৮ ডিসেম্বর ২০২৬, branch `stage1/plus`, draft PR #105)**
 
 *কোথা থেকে:* `art_source/plans/gpt_stage1_plus/batch_A8_audit.md` (শুধু PC-তে)। নতুন গ্রাফিক্স, গল্প বা লেভেল না; ভিডিও বা ছবি লাগবে না, শুধু ছোট রিপোর্ট: `docs/stages/STAGE-01-JACHAI.md`। মালিক A7 দেখেছেন, ভালো লেগেছে। **প্রথম খালি ঘর থেকে ধরুন।**
 
