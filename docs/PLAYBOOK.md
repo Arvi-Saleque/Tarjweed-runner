@@ -242,6 +242,14 @@ of boxes in game code. A new animal starts from `tools/blender/animals`.
   `_teaches_itself`.
 - Revision asks what this level has not asked yet, weakest first (`weak_first`).
 
+- A game told `only` some letters must also draw its questions from them:
+  `signs` asked for a letter that had no sign, and the level stood still. Play
+  every changed level to its end with the bot, not only its single games.
+- A question that is not about one letter ("two dots above") uses `asks` or
+  `dot_asks` (MiniGame): Doel says it, and nothing of it goes into Mastery.
+- A machine's ear is a poor judge of Bangla text-to-speech; a line that names
+  Allah or a prophet is heard by a person before it goes to children.
+
 ## 9. Finished means
 
 - [ ] A child who can't read knows what to do from voice and picture alone.
