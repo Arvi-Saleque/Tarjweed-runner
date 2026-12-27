@@ -1,7 +1,7 @@
 extends "res://scripts/learning/stages/scene.gd"
 ## Level 1.21 ends: the fair shines, the imam comes to the child with a green and golden letter. The child opens it with a
 ## finger: it is asked to the great feast of letters. Then the child's own village at night, from the reading room it has built up
-## into the sky, the bridge and all lamps below. (The feast itself is level 1.22; so long as it is not there the ribbon says "soon".)
+## into the sky, the bridge and all lamps below. (The feast itself is level 1.22.)
 
 const Fair = preload("res://scripts/learning/activities/fair_stage.gd")
 const VillageWorld = preload("res://scripts/learning/village/village_world.gd")
@@ -113,8 +113,8 @@ func _play() -> void:
 	await _wait(6.4)
 	if _over:
 		return
-	var ribbon := Kit.ribbon("শিগগিরই আসছে: হরফের মহোৎসব", 1060, 58)
-	ribbon.position = Vector2(270, 40)
+	var ribbon := Kit.ribbon("এরপর: হরফের মহোৎসব", 900, 62)
+	ribbon.position = Vector2(350, 40)
 	_root.add_child(ribbon)
 	KidUI.pop_in(ribbon)
 	await _wait(1.2)

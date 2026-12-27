@@ -34,7 +34,7 @@ func _ready() -> void:
 			Journey.complete(Curriculum.mission(before), 3)
 			for letter: String in Curriculum.mission(before)["new"]:   # (who has done them has met their letters)
 				Mastery.record(letter, "audio", true)
-		if OS.get_environment("S1_FROM") in ["s1_l16", "s1_l17"]:   # (it has built its reading room in 1.19)
+		if OS.get_environment("S1_FROM") in ["s1_l16", "s1_l17", "s1_l22"]:   # (it has built its reading room in 1.19)
 			SaveManager.set_setting("my_library", [1, 2, 0])
 		_levels = _levels.slice(_levels.find(OS.get_environment("S1_FROM")))
 	if OS.has_environment("S1_DONE"):   # a child that has finished the whole stage plays again
@@ -196,6 +196,8 @@ func _process(delta: float) -> void:
 
 
 var _party := 0.0
+var _touched_letters := 0
+var _looked := 0.0
 var _reviewed := 0
 var _step_at := 0.0
 
@@ -429,6 +431,14 @@ func play(want: String, game: Control) -> void:
 						_tap_control(one["button"])
 				return
 			var go := game.find_child("Go", true, false) as Button
+			if want == "feast_letters" and bool(game.get("_free")) and _touched_letters < 6:   # it hears some of them again
+				_touched_letters += 1
+				_next = 1.5
+				_tap(game.get("_root").position + (game.call("_on_board", game.get("_garden_stage"), (game.get("_letters")[(_touched_letters * 9) % 29] as Node3D).position) as Vector2) * game.get("_root").scale.x)
+				return
+			if want == "feast_certificate" and _looked < 9.0:   # (time to read it)
+				_looked += 0.9 if OS.has_environment("S1_SLOW") else 0.4
+				return
 			if go:
 				_tap_control(go)
 			elif bool(game.get("_can_touch")) and game.has_method("_book_at"):
