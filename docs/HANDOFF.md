@@ -70,7 +70,9 @@
 - [x] ৩. বাকি ছয় এলাকা একই পাতায়: বাজার, কারিগরপল্লি, বাগান, মিনার, পাঠাগার, উৎসব
 - [x] ৪. নৌকায় প্রথম আসার দৃশ্য
 - [x] ৫. পুরো নগরীর মানচিত্র, এক রাস্তা, সাত এলাকা
-- [ ] ৬. Low-তে draw মাপা, ছবি আর ছোট ভিডিও মালিককে
+- [x] ৬. Low-তে draw মাপা (সবচেয়ে বেশি ৪৯), ছবি আর ভিডিও: `art_source/stage2/art/`
+
+*কোন ফাইলে কী:* মডেল `tools/blender/village/town.py` আর `town_things.py`, মানুষ `tools/blender/people/wear.py` (book_elder, craftsman, scribe); লেভেলের নাম `scripts/learning/town/town_plan.gd`, দৃশ্য `town_area.gd` (THINGS, FOLK, SPOTS), পাতা `town_page.gd` (`journey_map.gd`-এর উপর), মানচিত্র `town_map.gd`, নৌকা `town_arrival.gd`; ছবি তোলে `tests/town.tscn` (T_AREA, T_DONE, T_TAP, T_OUT, T_LEVEL), ভিডিও `art_source/stage2/tools/film_art.py`।
 
 
 **তার আগের কাজ (শেষ): Batch A8, স্টেজ ১-এর শেষ শিক্ষা যাচাই (শুরু ২৮ ডিসেম্বর ২০২৬, branch `stage1/plus`, draft PR #105)**
