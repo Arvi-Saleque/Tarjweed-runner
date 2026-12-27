@@ -88,6 +88,7 @@ var _time: float = 0.0
 var _trails: Array[CPUParticles3D] = []
 var _shake: float = 0.0
 var _crashed: bool = false
+var _bird: bool = false
 var _stunt: bool = false
 var _flip: float = 0.0
 var _last_target_x: float = 0.0
@@ -199,7 +200,8 @@ func setup(player: Node3D, player_model: Node3D, id: String = "", paint: String 
 	_player = player
 	plane_id = id if PLANES.has(id) else get_plane()
 	paint_id = paint if PAINTS.has(paint) else get_paint()
-	model = build_model(plane_id, paint_id)
+	_bird = bool(ListenManager.mission_run.get("bird", false))
+	model = _hoopoe() if _bird else build_model(plane_id, paint_id)
 	add_child(model)
 	var prop_name := str(PLANES[plane_id]["prop_node"])
 	if not prop_name.is_empty():
@@ -218,12 +220,27 @@ func setup(player: Node3D, player_model: Node3D, id: String = "", paint: String 
 		var shadow := _player.get_node_or_null("RunnerShadow") as Node3D
 		if shadow:
 			shadow.visible = false
+	if _bird:
+		return
 	_build_trails()
 	if model.has_meta("pipes") and GraphicsSettings.get_level() != "low":
 		_build_puffs()
 	_stunt = bool(PLANES[plane_id].get("stunt", false))
 	if _stunt:
 		_build_smoke()
+
+
+## In level 1.11 no aircraft: the hoopoe of the village flies ahead, nose to -Z.
+func _hoopoe() -> Node3D:
+	var root := Node3D.new()
+	var bird := (load("res://assets/premium/characters/hudhud.tscn") as PackedScene).instantiate() as Node3D
+	bird.rotation.y = PI * 0.5
+	bird.scale = Vector3.ONE * 5.2
+	bird.position.y = -0.75
+	root.add_child(bird)
+	root.set_meta("half_height", 0.6)
+	preload("res://scripts/learning/stage/stage3d.gd").play_anim(bird, ["Fly"] as Array[String], 1.1)
+	return root
 
 
 ## An open cockpit: the child flies the plane, hands on the wheel. What the

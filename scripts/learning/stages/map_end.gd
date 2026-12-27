@@ -72,6 +72,13 @@ func _play() -> void:
 	await _say("s110_end_2", 4.8)
 	if _over:
 		return
+	# A hoopoe of the village crosses the sky: what became of the one in the true story comes tomorrow.
+	var hoopoe: Node3D = _garden_stage.call("add_hudhud", Vector3(-9.0, 3.6, -24.0), 2.8, 0.0, _garden)
+	Stage3D.play_anim(hoopoe, ["Fly"] as Array[String])
+	create_tween().tween_method(func(f: float) -> void: hoopoe.position = Vector3(lerpf(-9.0, 10.0, f), 3.7 + 0.9 * sin(f * 5.0), -22.0 - 3.0 * f), 0.0, 1.0, 6.4)
+	await _say("s110_end_3", 6.0)
+	if _over:
+		return
 	var go: Button = Kit.PillButton.new().setup("চলো", "green", Vector2(320, 116), 60, "s_arrow", true)
 	go.name = "Go"
 	go.position = Vector2(640, 744)

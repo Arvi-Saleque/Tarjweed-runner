@@ -257,7 +257,7 @@ func _ask(number: int) -> void:
 	var bar := Kit.patch("panel", Vector2(1080, 134), Vector2(260, 142))
 	page.add_child(bar)
 	var words := Kit.label(VoiceLines.text(line), 46)
-	words.position = Vector2(290, 150)
+	words.position = Vector2(290, 176)
 	words.size = Vector2(1020, 90)
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	page.add_child(words)

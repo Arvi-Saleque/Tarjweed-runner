@@ -8,6 +8,7 @@ const LAND := {"far": [Vector3(0.0, 5.2, 17.0), Vector3(0.0, 3.4, -10.0), 42.0],
 	"water": [Vector3(2.0, 2.4, 9.0), Vector3(3.4, 1.6, -6.0), 40.0], "sky": [Vector3(1.0, 2.6, 11.0), Vector3(0.6, 5.4, -10.0), 44.0]}
 ## [line, seconds, from, to]: the first is told in the maktab, the others over the land.
 var tale: Array = [["who_1", 5.4], ["who_2", 6.0, "far", "palms"], ["who_3", 7.0, "palms", "sky"]]
+var views: Dictionary = LAND
 var begins: String = "who_go"          # what Doel says first
 var flocks: int = 1
 const WHO := [["ask11_1", [-1, "দাউদ (আ.)", true, "who_dawud"], [-1, "নূহ (আ.)", false, "who_nuh"]]]
@@ -60,7 +61,7 @@ func _play() -> void:
 	_doel.set("show_bird", false)
 	_doel.call("set_home", Vector2(300, 560))
 	_doel.set("bubble_offset", Vector2(-60, -300))
-	_look(_valley_stage, LAND["far"], LAND["far"], 0.01)
+	_look(_valley_stage, views["far"], views["far"], 0.01)
 	_look(_maktab, [Vector3(1.8, 2.6, 9.0), Vector3(1.6, 1.5, 2.4), 42.0], NEAR, 3.0)
 	await _wait(0.8)
 	await _say(begins, 3.4)
@@ -81,8 +82,9 @@ func _play() -> void:
 	if _over:
 		return
 	for part: Array in tale.slice(1):
-		_look(_valley_stage, LAND[part[2]], LAND[part[3]], float(part[1]) + 0.5)
-		await _tell("ইমাম", part[0], part[1])
+		_look(_valley_stage, views[part[2]], views[part[3]], float(part[1]) + 0.5)
+		_told(str(part[0]))
+		await _tell(str(part[4]) if part.size() > 4 else "ইমাম", part[0], part[1])
 		if _over:
 			return
 	await _wait(0.6)
@@ -92,9 +94,16 @@ func _play() -> void:
 	_doel.call("set_home", Vector2(170, 700))   # (her words stand beside the cards)
 	_doel.set("bubble_offset", Vector2(-140, -120))
 	_doel.call("set_bubble_width", 330.0)
-	await _ask(0)
+	for i in questions.size():
+		if not _over:
+			await _ask(i)
 	if not _over:
 		_end(finished)
+
+
+## A line is being told: what happens in the land with it.
+func _told(_line: String) -> void:
+	pass
 
 
 var _reads: int = -1                   # the answer that is being said
@@ -110,7 +119,7 @@ func _ask(number: int) -> void:
 func _read_out(number: int) -> void:
 	await _wait(0.4)
 	await _heard(1.0)
-	for i in 2:
+	for i in _cards.size():
 		if _over or not _asking or _misses > 0:
 			_reads = -1
 			return

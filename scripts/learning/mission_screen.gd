@@ -190,6 +190,10 @@ const SCENES := {
 	"cart_cross": "res://scripts/learning/stages/way_cart.gd",
 	"fair_lights": "res://scripts/learning/stages/fair_lights.gd",
 	"all_letters": "res://scripts/learning/stages/fifteen.gd",
+	"story_hudhud": "res://scripts/learning/stages/story_hudhud.gd",
+	"know_hudhud": "res://scripts/learning/stages/know_hudhud.gd",
+	"story_news": "res://scripts/learning/stages/story_news.gd",
+	"dot_hunt": "res://scripts/learning/stages/dot_hunt.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
 const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_len": "len_start", "page_six": "", "page_sort": "page_sort", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
@@ -754,6 +758,13 @@ func _leave_or_again(step: String) -> void:
 
 func _show_run_card() -> void:
 	var kind := str(mission.get("kind", "bridge"))
+	if _with_bird():   # (nothing to choose: the hoopoe of the village takes the child along)
+		_doel.call("say", "run_bird", "", 4.6)
+		get_tree().create_timer(4.4).timeout.connect(func() -> void:
+			if is_inside_tree() and MissionSession.step == "run" and not MissionSession.awaiting_run:
+				_launch_run())
+		_open_classroom()
+		return
 	var touring := Tutorial.due("run")
 	if not touring:
 		_doel.call("say", "run_%s" % kind, "", 4.0)
@@ -817,6 +828,10 @@ func _show_run_card() -> void:
 		add_child.call_deferred(tour)
 
 
+func _with_bird() -> bool:
+	return bool(((mission.get("set", {}) as Dictionary).get("run", {}) as Dictionary).get("bird", false))
+
+
 ## Sets up the mission's run and asks the home screen to start it.
 func _launch_run() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
@@ -839,6 +854,9 @@ func _launch_run() -> void:
 			"review_earlier": not earlier.is_empty(), "with_earlier": not earlier.is_empty()},
 	}
 	ListenManager.mission_result = {}
+	if _with_bird():
+		ListenManager.mission_run["bird"] = true
+		MissionSession.ride = "plane"
 	AdventureMode.set_mode(MissionSession.ride if AdventureMode.MODES.has(MissionSession.ride) else AdventureMode.RUNNER)
 	MissionSession.awaiting_run = true
 	MissionSession.auto_open = true

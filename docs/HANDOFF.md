@@ -57,6 +57,32 @@
 
 **স্টেজ ১-এর review package (২৭ ডিসেম্বর):** শুধু PC-তে, `art_source/stage_01_final_review/`, শুরু `00_START_HERE/START_HERE.md`। GPT-কে দেওয়ার ১৭টা ফাইল `15_GPT_REVIEW/`-তে। আবার বানাতে `_tools/`: `pictures.py` (লেভেলের ছবি আর শীট), `ui.py`, `graphics.py`, `videos.py`, `text_reports.py`, `final.py`। ভিডিও বানায় bot; নতুন সুইচ: `S1_MISS`, `S1_MISS_ROUNDS` (ভুল করা), `S1_SKIP`, `S1_HASTY`, `S1_QUIT_AT`, `S1_DONE` (`tests/stage1_bot.gd`), `S1_CLEAN`, `S1_PERF` (`tests/stage1.gd`)। **স্টেজ ২ শুরু না, আগে GPT আর মালিকের review।**
 
+**এখন যে কাজ চলছে: Batch A1, লেভেল ১.১০ আর ১.১১-তে হুদহুদ (শুরু ২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
+
+*কোথা থেকে:* GPT-র review আর plan, মালিক রাজি: `art_source/plans/gpt_stage1_plus/review_stage1.md`, `batch_A1_1.10_1.11.md` (শুধু PC-তে)। Batch: A কাহিনী, B ১.১৬–১.২০-এর খেলা, C ১.২১ শেষ যাচাই, D ১.২২ সমাপ্তি, E হামযা আর রেকর্ড, F splash আর icon, G ফোন, H প্রকাশ। এক batch শেষ হলে মালিক পরের plan পাঠান; নিজে থেকে পরেরটা ধরবেন না।
+
+*নতুন ধাপ:*
+- ১.১০: `map_open → story_hudhud → know_hudhud → map_draw → dot_make → ink_trace → check → map_end`
+- ১.১১: `gate_open → story_news → mango_tags → dot_hunt → run (পাখি) → basket_sort → leaf_trace → check → kite_found`
+- লম্বা না হওয়ার জন্য `odd_one`, `garden_walk` এই দুই লেভেল থেকে বাদ।
+
+*বানানো, কোন ফাইলে কী:*
+- হুদহুদের মডেল: `tools/blender/characters/build_hudhud.py` (দোয়েলের rig আর clip ধার করে; `-- poses export`), গেমে `assets/premium/characters/hudhud.tscn`, ডাকতে `Stage3D.add_hudhud()`। নিজের clip: CrestOpen, CrestStay, Peck, Walk, Glide; বাকিগুলো দোয়েলের।
+- ঘটনা: `stages/story_hudhud.gd` (নামল ২০), `stages/story_news.gd` (নামল ২২–২৩), দুটোই `story_who.gd`-এর উপর (`tale`, `views`, `questions`, `begins`)। ইমামের কথা আলেমের কাগজের লেখা থেকে (`art_source/alem/sulaiman_notun_kahini.pdf`), **আলেম এখনো দেখেননি**।
+- খেলা: `stages/know_hudhud.gd` (তিন পাখি, তারপর ছুঁয়ে দেখা), `stages/dot_hunt.gd` (হারানো নুকতা)। ওড়া = বিমানের অভিযান, বিমানের জায়গায় পাখি: লেভেলের `"run": {"bird": true}` → `mission_screen._with_bird()` → `plane_rig._hoopoe()`।
+- ছবির উত্তর: `T_StoryCards3.webp` (`CARDS=3`, `tools/godot/story_cards.tscn`)। আওয়াজ: ৩২টা নতুন লাইন, `voice_lines.gd`-তে `hud_`, `know_`, `news_`, `hunt_`, `ask110_`, `ask111_`।
+
+*GPT-র plan থেকে যা বদলানো, আর কেন:* সাবার নগর বা প্রাসাদ দেখানো হয় না; ওড়ার খেলা **গ্রামের** হুদহুদের সাথে, কুরআনের ঘটনার হুদহুদের সাথে না; কবুতরের মডেল নেই বলে বক; পালক দিয়ে নুকতা বসানোর জায়গায় `dot_make`।
+
+*বাকি:*
+1. ওড়ার খেলায় পাখিটা পেছন থেকে ছোট আর খাড়া দেখায়, ডানা মেলা বোঝা যায় না; আবহাওয়া রোদ করে দিতে হবে।
+2. ১.১০-এর শেষে উড়ে যাওয়া হুদহুদ ছবিতে দেখা যায় না, দরজার আড়ালে পড়ে।
+3. ১.১১ শুরু থেকে শেষ bot দিয়ে আবার খেলানো (প্রথমবার সময়ে কুলায়নি, `kite_found` পর্যন্ত গেছে)। ১.১০ পাশ, ৩ তারা।
+4. `stage1_check` চালানো, হুদহুদের ধাপগুলো পরীক্ষায় যোগ করা।
+5. মালিককে দেওয়া: দুই লেভেলের **একটা ভিডিও আর একটা ছবির শীট**, এর বেশি না।
+
+*টেস্ট চালানোর নিয়ম:* জানালা পর্দার বাইরে (`--position -4000,0`), আর অন্য World-এর পরীক্ষা মালিক না বললে না। প্রতিটা চালানোয় আলাদা `APPDATA`, শেষে cache মোছা।
+
 **কড়া নিয়ম, মালিকের কথা (২৭ ডিসেম্বর সন্ধ্যা): স্টেজ ১ = মালিকের দেওয়া কায়দার পাতা ৩ থেকে ৭, হুবহু।** শব্দ, দুই হরফের জোড়া, হরকত বা পরের পাঠের কিছু থাকবে না, সাজ বা আভাস হিসেবেও না; আর বইয়ের কোনো পাতা বাদও যাবে না। তাই ২১টা শব্দের কার্ড আর "পরের স্টেজের ঝলক" সরানো হয়েছে, আর পাতা ৫ (নামের টান) যোগ হয়েছে। স্টেজ ১ এখন **২১ লেভেল**: নতুন ১.১৬ (`s1_l19`, `page_tan`, `page_len`), তার পরেরগুলোর নম্বর এক করে বেড়েছে। বইয়ের পাতা কাগজ দেখে আবার টাইপ করা আছে `tests/stage1_check.gd`-এর `_the_book()`-তে; সেটাই পাহারা দেয়। শব্দের রেকর্ড `assets/Audio/words/`-এ শব্দের স্টেজের জন্য রাখা, কার্ডের code git-এ `72d03c2`-তে।
 
 **সবচেয়ে নতুন (২৭ ডিসেম্বর বিকেল):** স্টেজ ১ **২১ লেভেল**, মালিকের দুই বই আর GPT-র নকশা ধরে, branch `stage1/plus`, draft PR #105 (#104-এর উপর)। পরিকল্পনা আর কোন কথা কেন বদলানো: `docs/stages/STAGE-01-PLUS.md`; কোন লেভেলে কোন ধাপ: `docs/stages/STAGE-01.md`।
