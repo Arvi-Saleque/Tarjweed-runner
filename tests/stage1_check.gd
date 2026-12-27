@@ -27,12 +27,18 @@ func _ready() -> void:
 	HeroProfile.save_profile("bd_panjabi", 0, "")
 	for tour in ["home", "mission", "run", "map"]:
 		Tutorial.mark(tour)
-	_levels()
-	await _places_kept()
-	_prizes_once()
-	await _dots()
-	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sack_close", "way_flags", "fair_lamps", "kite_fly"]:
-		await _misses(id)
+	# S1_PART=0/4 .. 3/4: only a part of the games (0: the rules too), so that four run side by side.
+	var part := OS.get_environment("S1_PART") if OS.has_environment("S1_PART") else "0/1"
+	var mine := int(part.get_slice("/", 0))
+	if mine == 0:
+		_levels()
+		await _places_kept()
+		_prizes_once()
+		await _dots()
+	var games: Array[String] = ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sack_close", "way_flags", "fair_lamps", "kite_fly"]
+	for i in games.size():
+		if i % int(part.get_slice("/", 1)) == mine:
+			await _misses(games[i])
 	print("stage1_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(mini(_failed, 1))
 
