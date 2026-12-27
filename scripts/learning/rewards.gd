@@ -66,7 +66,7 @@ const DEFS := {
 	"c_w1_m14": ["collect", "ছোট্ট চারা", "", "sprout"],
 	"c_w1_m15": ["collect", "নদীর ঝিনুক", "", "shell"],
 	"c_w1_m16": ["collect", "সোনালি হরফের বই", "", "letter_book"],
-	"c_w1_m17": ["collect", "সোনালি আমন্ত্রণপত্র", "", "invite"],
+	"c_w1_m17": ["collect", "আমন্ত্রণপত্র", "", "invite"],
 	"c_s1_l18": ["collect", "নুকতার বাক্স", "", "dot_box"],
 	"c_s1_l19": ["collect", "জোনাকির লণ্ঠন", "", "glow_lamp"],
 	"c_s1_l20": ["collect", "সোনালি কম্পাস", "", "compass"],
