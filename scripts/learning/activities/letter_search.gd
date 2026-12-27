@@ -16,12 +16,13 @@ const SPEED := 3.3
 ## cards are [place, turn, where the hero stands to take it, how the card is held].
 const PLACES := {
 	"mango": {"line": "ls_mango", "from": Vector3(-0.6, 0.0, 6.6), "walk": Rect2(-7.4, -4.6, 14.8, 13.4), "solid": [[2.0, 0.6, 0.9], [-5.6, -2.6, 0.9]],
-		"cards": [[Vector3(1.1, 2.35, 3.0), 0.12, Vector3(0.7, 0.0, 4.2)], [Vector3(5.7, 0.62, 1.2), -0.35, Vector3(4.7, 0.0, 2.4)], [Vector3(-3.6, 1.30, -1.5), 0.3, Vector3(-3.0, 0.0, -0.3)]]},
+		"cards": [[Vector3(0.7, 2.05, 3.8), 0.12, Vector3(0.4, 0.0, 5.0)], [Vector3(5.7, 0.62, 1.2), -0.35, Vector3(4.7, 0.0, 2.4)], [Vector3(-3.6, 1.30, -1.5), 0.3, Vector3(-3.0, 0.0, -0.3)]]},
 	"pond": {"line": "ls_pond", "from": Vector3(-2.2, 0.0, 8.0), "walk": Rect2(-7.4, 4.3, 14.0, 4.6), "solid": [],
 		"cards": [[Vector3(-1.2, 0.62, 1.4), 0.1, Vector3(-1.2, 0.0, 4.4)], [Vector3(2.9, 1.25, 4.1), -0.2, Vector3(2.1, 0.0, 5.3)], [Vector3(-5.6, 0.72, 1.7), 0.35, Vector3(-5.0, 0.0, 4.4)]]},
 	"fair": {"line": "ls_fair", "from": Vector3(0.4, 0.0, 8.4), "walk": Rect2(-7.0, -1.4, 14.0, 10.6), "solid": [],
 		"cards": [[Vector3(-4.3, 2.35, 2.0), 0.25, Vector3(-4.0, 0.0, 2.8)], [Vector3(4.9, 1.75, -0.6), -0.25, Vector3(4.2, 0.0, 0.8)], [Vector3(0.5, 0.75, -1.2), 0.0, Vector3(0.5, 0.0, 0.2)]]},
 }
+const SIGHT := Rect2(90, 230, 1420, 560)
 const WHEEL := Vector2(190, 700)       # the little wheel, for the thumb
 
 var stage: Control
@@ -131,6 +132,7 @@ func _go_in(kind: String) -> void:
 	_child3d = _hero
 	_doel3d = _bird
 	_aim(1.0)
+	stage.call("fill_board", spare)        # (wide and tall screens: the whole of it)
 	if old:
 		old.queue_free()
 
@@ -331,7 +333,8 @@ func _walk(delta: float) -> void:
 
 
 func _aim(k: float) -> void:
-	_eye = _eye.lerp(_hero.position, k)
+	var room: Rect2 = PLACES[_kind]["walk"]   # (half with the hero, half with the place: every card stays in sight)
+	_eye = _eye.lerp(Vector3(lerpf(room.get_center().x, _hero.position.x, 0.45), 0.0, lerpf(room.end.y - 2.4, _hero.position.z, 0.6)), k)
 	stage.call("look", _eye + Vector3(0.0, 3.9, 6.4), _eye + Vector3(0.0, 2.35, -2.2), 52.0)
 
 
@@ -359,13 +362,25 @@ func _place_buttons() -> void:
 		var c: Vector2 = stage.call("project", (one["node"] as Node3D).global_position)
 		var button: Button = one["button"]
 		button.size = Vector2(220, 230)
-		button.position = c - button.size * 0.5
+		if stage.call("is_behind", (one["node"] as Node3D).global_position):
+			c = Vector2(800, 2000)
+		one["at"] = c.clamp(SIGHT.position, SIGHT.end)   # (out of sight: an arrow at the edge, and it can still be touched)
+		one["out"] = not SIGHT.grow(40.0).has_point(c)
+		button.position = (one["at"] as Vector2) - button.size * 0.5
 
 
 func _draw_board(ci: Control, t: float) -> void:
 	ci.draw_circle(WHEEL, 104.0, Color(1.0, 1.0, 1.0, 0.24), true, -1.0, true)
 	ci.draw_arc(WHEEL, 104.0, 0.0, TAU, 48, Color(1.0, 1.0, 1.0, 0.65), 5.0, true)
 	ci.draw_circle(WHEEL + _stick * 66.0, 46.0, Color(1.0, 0.98, 0.90, 0.88), true, -1.0, true)
+	for one in _here:
+		if one.get("out", false) and not _round_locked:
+			var at: Vector2 = one["at"]
+			var way := (at - Vector2(800, 480)).normalized()
+			var side := way.orthogonal()
+			at += way * 8.0 * sin(t * 5.0)
+			ci.draw_circle(at, 52.0, Color(1.0, 0.98, 0.90, 0.92), true, -1.0, true)
+			ci.draw_colored_polygon(PackedVector2Array([at + way * 34.0, at - way * 18.0 + side * 27.0, at - way * 18.0 - side * 27.0]), Color("E8A21C"))
 	if _walked < 0.8 and _still > 2.0 and not _round_locked and not _moving_on:   # how one walks
 		var at: Vector2 = stage.call("project", _hero.position + Vector3(1.6, 0.0, -1.6))
 		HandArt.draw_ripple(ci, at, fmod(t * 0.9, 1.0), 1.5)
