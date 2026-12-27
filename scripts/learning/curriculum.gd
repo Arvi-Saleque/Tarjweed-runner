@@ -272,8 +272,7 @@ const STAGE1: Array[Dictionary] = [
 	{"id": "s1_l17", "chapter": 1, "world_end": true, "title": "ছোট্ট পায়ের পথ", "kind": "festival",
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
 		"steps": ["story_farewell", "ant_ways", "way_choose", "cart_cross", "light_final", "look_again", "invite", "celebrate"],
-		"ride": "runner", "check": 8, "scene": "fair", "set": {"way_choose": {"part": "choose"}, "cart_cross": {"part": "cross"}, "fair_lamps": {"weak_first": true},
-			"all_letters": {"count": 29, "columns": 5, "title": "আমার ২৯ হরফ", "line": "all_letters"}}},
+		"ride": "runner", "check": 8, "scene": "fair", "set": {"way_choose": {"part": "choose"}, "cart_cross": {"part": "cross"}}},
 ]
 static var _stage1 := -1
 

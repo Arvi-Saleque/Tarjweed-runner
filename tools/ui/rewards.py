@@ -274,6 +274,10 @@ def library():
             for k in range(8): model("village/lib_book", ((.86, .20, .18), (.12, .50, .74), (.20, .58, .30), (.94, .60, .12), (.52, .30, .72))[(i + j * 2 + k) % 5], a @ T(x - .58 + .165 * k, 2.2, z, 0, 0, math.pi / 2, .84))
 
 
+def magnifier(): a = T(0, 0, 0, 0, -.62, .16); model("village/magnifier", None, a, rough=.25); ball((0, 0, 0), (.150, .012, .150), paint("glass", (.62, .86, 1), .05, 0, .12, 1, .55), 36).matrix_world = a; star(.05, paint("st", (1, .90, .45), .2, 0, .8), a @ T(-.06, -.03, .06), .28, .52)
+def invite(): model("village/invite_card", None, T(0, 0, 0, -.10, -.10, .30), rough=.4)
+
+
 def crown():
     g = paint("gold", GOLD, .16, .55, .10, 1); n = 90; r = .82; top = lambda j: .10 + .62 * abs(((j / n * 5) % 1) - .5) * 2
     v = []
@@ -315,7 +319,7 @@ def paint_():
     m = T(.28, .05, .55, 0, .55, 0); lathe([(.05, .15), (.07, .5), (.05, .95), (.02, 1.0)], paint("handle", (.86, .28, .16)), 20, True, m); lathe([(.13, -.10), (.13, .15)], t, 24, True, m); lathe([(.05, -.42), (.15, -.25), (.13, -.08)], g, 24, True, m)
 
 
-NAMES = {"stick": stick, "oar": oar, "letter": letter, "page": page, "ticket": ticket, "grain": grain, "fish": fish, "rope": rope, "thread": thread, "ribbon": ribbon, "sail": sail, "kite": kite, "dot_box": dot_box, "compass": compass, "library": library, "glow_lamp": glow_lamp, "sweets": sweets, "letter_book": letter_book, "feather": feather, "leaf": leaf, "flower": flower, "firefly": firefly, "sprout": sprout, "shell": shell, "paw": paw,
+NAMES = {"stick": stick, "oar": oar, "letter": letter, "page": page, "ticket": ticket, "grain": grain, "fish": fish, "rope": rope, "thread": thread, "ribbon": ribbon, "sail": sail, "kite": kite, "dot_box": dot_box, "compass": compass, "library": library, "magnifier": magnifier, "invite": invite, "glow_lamp": glow_lamp, "sweets": sweets, "letter_book": letter_book, "feather": feather, "leaf": leaf, "flower": flower, "firefly": firefly, "sprout": sprout, "shell": shell, "paw": paw,
          "crown": crown, "star": star_, "stars2": stars2, "gem_red": gem_red, "gem_green": gem_green, "gem_blue": gem_blue, "gems3": gems3, "key": key, "drop": drop, "cloud": cloud, "wheel": wheel, "train": train, "paint": paint_}
 W = "village/"; N = "nature/"; NAT = ("nature", "T_Nature.png")
 # What the child sets in the village: its own models.

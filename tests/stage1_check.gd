@@ -39,6 +39,7 @@ func _ready() -> void:
 		await _dots()
 		await _dew()
 		await _nothing_written()
+		await _lanterns()
 	var games: Array[String] = ["dot_fix", "signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sweet_make", "sweet_shop", "flag_make", "cart_ride", "dot_works", "letter_search", "wind_maze", "wood_puzzle", "library_make", "fair_lamps", "kite_fly", "post_man", "rail_ways"]
 	for i in games.size():
 		if i % int(part.get_slice("/", 1)) == mine:
@@ -231,6 +232,73 @@ func _nothing_written() -> void:
 			check(good == [ask[1]] and not VoiceLines.text(ask[0]).is_empty(), "%s: %s has one answer" % [level, ask[0]], str(good))
 
 
+## Level 1.21: twelve questions about twelve letters, each with one right answer; closed half-way it goes on at the same
+## lantern; what was wrong is seen again, and that is enough to go on, but not for the third star.
+func _lanterns() -> void:
+	var Final := preload("res://scripts/learning/activities/light_final.gd")
+	var Again := preload("res://scripts/learning/activities/look_again.gd")
+	var Page := preload("res://scripts/learning/activities/qaida_page.gd")
+	var Detective := preload("res://scripts/learning/activities/letter_detective.gd")
+	var level := Curriculum.mission("s1_l17")
+	var pool := Curriculum.mission_letters(level)
+	var wrong: Array[String] = []
+	for round_ in 200:
+		var plan: Array = Final.plan(pool)
+		var asked := {}
+		var kinds := {}
+		for ask: Array in plan:
+			asked[ask[2]] = true
+			kinds[ask[0]] = int(kinds.get(ask[0], 0)) + 1
+			var fits := func(id: String) -> bool:
+				var marks := str(Detective.MARKS.get(id, "none"))
+				match str(ask[1]):
+					"check_dots": return marks != "none"
+					"check_bare": return marks == "none"
+					"check_tan_little": return Page._pull_of(id) == 1
+					"check_tan_long": return Page._pull_of(id) == 2
+				return marks == str(ask[1]).trim_prefix("check_") if ask[1] != "" else id == ask[2]
+			if ask.size() != 5 or ask.slice(2).filter(fits) != [ask[2]] or ask.count(ask[2]) != 1 or (ask[1] != "" and VoiceLines.text(ask[1]).is_empty()):
+				wrong.append(str(ask))
+		if plan.size() != 12 or asked.size() != 12 or kinds != {"hear": 6, "look": 2, "dots": 3, "tan": 1}:
+			wrong.append("%d questions, %d letters, %s" % [plan.size(), asked.size(), kinds])
+	check(wrong.is_empty(), "the lanterns: 12 questions, 12 letters, one right answer each", str(wrong.slice(0, 3)))
+	check(pool.size() == 29, "all 29 letters may be asked there")
+	var stars := func(mistakes: int, fixed: int) -> int: return MissionScreen.stars_for({"check": {"rounds": 12, "mistakes": mistakes, "fixed": fixed}})
+	check(stars.call(1, 0) == 3 and stars.call(3, 0) == 2 and stars.call(3, 3) == 2 and stars.call(6, 0) == 1 and stars.call(6, 3) == 2, "seen again and right: enough to go on, never the third star")
+	check(Again.after(["04_tha", "09_dhal"], ["04_tha", "09_dhal"]).size() == 2 and Again.after(pool, pool).size() == 6, "seen again: what was wrong, six at most")
+	# Closed after the first question.
+	MissionSession.clear()
+	Journey.keep_place("s1_l17", "light_final", {})
+	var screen := _open("s1_l17")
+	await _wait(0.6)
+	var game: Control = screen.get("_activity")
+	var plan_was := JSON.stringify(game.get("_plan"))
+	var first := str(game.get("_plan")[0][2])
+	game.call("_answer", str(game.get("_plan")[0][3]))
+	game.call("_answer", first)
+	game.call("_good", 0)
+	screen.free()
+	MissionSession.clear()
+	SaveManager.set_setting(Journey.KEY, JSON.parse_string(JSON.stringify(SaveManager.get_setting(Journey.KEY, {}))))   # (as it comes back from the file)
+	screen = _open("s1_l17")
+	await _wait(0.6)
+	game = screen.get("_activity")
+	check(MissionSession.step == "light_final" and int(game.get("_round")) == 2 and game.get("missed") == [first] and JSON.stringify(game.get("_plan")) == plan_was, "closed after one lantern: it burns, the second question waits, the mistake is kept", "%s %s" % [MissionSession.step, game.get("_round")])
+	screen.free()
+	MissionSession.clear()
+	# Too many wrong: the next time only the lanterns, not the whole story.
+	screen = _open("s1_l17")
+	await _wait(0.3)
+	MissionSession.results = {"check": {"rounds": 12, "mistakes": 9, "fixed": 1}}
+	(screen.get("_activity") as Control).queue_free()
+	screen.set("_activity", null)
+	screen.call("_show_step", "celebrate")
+	await _wait(0.3)
+	check(not Journey.is_passed("s1_l17") and str(Journey.place("s1_l17").get("step", "")) == "light_final", "not enough yet: the level goes on at the lanterns")
+	screen.free()
+	MissionSession.clear()
+
+
 func _misses(id: String) -> void:
 	var letters: Array[String] = ["05_jim", "06_hha", "07_kha"]
 	if id == "signs":
@@ -364,7 +432,7 @@ func _the_book(Page: Script) -> void:
 	for level: Dictionary in Curriculum.STAGE1:
 		for step: String in level["steps"]:
 			steps[step] = true
-	check(["page_dots", "page_tan", "page_six", "page_find", "page_fill", "page_read", "all_letters"].all(func(step: String) -> bool: return steps.has(step)), "every page of the book has its step")
+	check(["page_dots", "page_tan", "page_six", "page_find", "page_fill", "page_read", "letters29"].all(func(step: String) -> bool: return steps.has(step)), "every page of the book has its step")
 	# No sign of a vowel, no joined letters and no word in anything that a level of the stage shows.
 	var signs := RegEx.create_from_string("[\\x{064B}-\\x{0652}\\x{0670}]|[\\x{0621}-\\x{064A}]{2,}")
 	var later: Array[String] = []
