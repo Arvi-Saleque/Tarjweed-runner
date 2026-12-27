@@ -57,7 +57,37 @@
 
 **স্টেজ ১-এর review package (২৭ ডিসেম্বর):** শুধু PC-তে, `art_source/stage_01_final_review/`, শুরু `00_START_HERE/START_HERE.md`। GPT-কে দেওয়ার ১৭টা ফাইল `15_GPT_REVIEW/`-তে। আবার বানাতে `_tools/`: `pictures.py` (লেভেলের ছবি আর শীট), `ui.py`, `graphics.py`, `videos.py`, `text_reports.py`, `final.py`। ভিডিও বানায় bot; নতুন সুইচ: `S1_MISS`, `S1_MISS_ROUNDS` (ভুল করা), `S1_SKIP`, `S1_HASTY`, `S1_QUIT_AT`, `S1_DONE` (`tests/stage1_bot.gd`), `S1_CLEAN`, `S1_PERF` (`tests/stage1.gd`)। **স্টেজ ২ শুরু না, আগে GPT আর মালিকের review।**
 
-**সবচেয়ে নতুন: Batch A4, লেভেল ১.১৬ (`s1_l19`) আর ১.১৭ (`s1_l18`) বানানো শেষ (২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
+**এখন চলছে: Batch A5, লেভেল ১.১৮ (`s1_l20`) আর ১.১৯ (`s1_l21`) (শুরু ২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
+
+*কোথা থেকে:* মালিকের পাঠানো plan, হুবহু: `art_source/plans/gpt_stage1_plus/batch_A5_1.18_1.19.md` (শুধু PC-তে)। মালিক A4 দেখেছেন, পছন্দ হয়েছে। **কোনো session মাঝখানে থেমে গেলে নিচের প্রথম খালি ঘর থেকে ধরুন; মালিক বলেছেন প্রতিটা অংশের পর এই তালিকা হালনাগাদ, commit আর push।**
+
+*ঠিক করা ধাপ:*
+- ১.১৮: `story_wind → letter_search → page_find (ছক ১) → wind_maze → page_read (ছক ১) → check (৬) → library_old → celebrate`
+- ১.১৯: `story_works → wood_puzzle → page_fill (ছক ২) → page_read (ছক ২) → library_make → check (৬) → picture_book → celebrate`
+- বাদ: ১.১৮-র `missing_one`, `kite_fly`; ১.১৯-এর `odd_one`, `train`। (কোড থাকবে যদি অন্য লেভেল চালায়: `grep` করে তবে মোছা।)
+
+*কাজের তালিকা (ক্রমে):*
+- [ ] ১. কথা (`voice_lines.gd` আর `art_source/stage1/awaj/STAGE-01-*.tsv`, `a5_ids.txt`, `a5_tell.txt`), তারপর `bash art_source/stage1/awaj/batch.sh a5`। **একটা id একবারই।**
+- [ ] ২. `stages/story_wind.gd` (সাবা ১২): কার্ড উড়ে আমগাছে, তারপর পাহাড়, মরুভূমি, খেজুরগাছ, সমুদ্র, সূর্যাস্ত; এক প্রশ্ন
+- [ ] ৩. `activities/letter_search.gd`: হিরোকে নিজে হাঁটানো (`village_hero.gd`, `village_walk.gd` দেখে নিন), তিন ছোট এলাকা (আমবাগান, পুকুরপাড়, মেলা), প্রতিটায় ২ প্রশ্ন, ৩ কার্ড, দুর্বল হরফ আগে
+- [ ] ৪. `activities/wind_maze.gd`: উপর থেকে বাগান, swipe বা তীরে কার্ড চলে, ৪ রাউন্ড, ভুল পথে reset নেই
+- [ ] ৫. `stages/library_old.gd`
+- [ ] ৬. `stages/story_works.gd` (সাবা ১২–১৩), `quiet_hall.gd`-এর নতুন রূপ, বড় পাত্র আর হাঁড়ির মডেল
+- [ ] ৭. `activities/wood_puzzle.gd`: ২ টুকরা, ৩ টুকরা, বাড়তি টুকরা, মনে রেখে
+- [ ] ৮. `activities/library_make.gd`: জানালা, তাক, বই, নিজের পছন্দ (save), উদ্বোধন; "আমার গ্রাম"-এ পাঠাগার, ছুঁলে "আমার কায়দা"
+- [ ] ৯. `stages/picture_book.gd`
+- [ ] ১০. স্মৃতিচিহ্ন (কম্পাস, পাঠাগার), `curriculum.gd`, `mission_screen.gd`, `game_frame.gd`, `tests/stage1.gd`, `stage1_bot.gd`, `stage1_check.gd`
+- [ ] ১১. ছবি দেখা, `chk4.sh`, `misses.py 20 21`, ৪:৩ আর ২০:৯, Low-তে draw < ১৫০
+- [ ] ১২. `films.py 20 21`, `batch.py` → `art_source/stage1/batch_A5/`, আলেমের কাগজ `sulaiman_A5_hubohu.pdf`, docs, PR-এর লেখা, মালিককে জানানো
+
+*আগে থেকে ঠিক করা (plan-এর সাথে আমাদের নিয়মের ফারাক):*
+- জিনের কথা ইমাম শুধু মুখে বলেন (আয়াতে আছে), কোনো ছবি, ছায়া, শব্দ না। আলেমের কাগজে জিজ্ঞেস করতে হবে। আয়াত ১৩-র "তামাসীল" আর ১২-র তামার ঝরনা বলা হয় না, কাগজে সেটা লিখতে হবে।
+- বাতাসের দৃশ্য শুধু প্রকৃতি; কেউ বাতাসে চড়ে যাচ্ছে, এমন কিছু না।
+- বাইতুল মুকাদ্দাসের আসল চেহারা বলে কিছু দেখানো হয় না: বইয়ে পাহাড় আর খিলানের সাধারণ আঁকা ছবি।
+- ধাঁধার টুকরার নাম কখনো বলা হয় না, পুরো হরফ হলে তবেই নাম।
+- কারিগর = আগের বাঁশের মিস্ত্রি। দোয়েল বইয়ের উপর বসে না, জানালায় বসে।
+
+**তার আগের কাজ: Batch A4, লেভেল ১.১৬ (`s1_l19`) আর ১.১৭ (`s1_l18`) বানানো শেষ (২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
 
 *অবস্থা:* **শেষ।** কোড, আওয়াজ, `stage1_check` ৩৮৪ পাস, ভুল করা শিশুর পরীক্ষা, ভিডিও, ছবির পাতা, আলেমের কাগজ, PR #105-এর লেখা, সব হয়ে গেছে। মালিকের দেখা বাকি। পরীক্ষা, ছবি আর ভিডিওর script ও চালানোর নিয়ম: `art_source/stage1/session_tools/README.md` (শুধু PC-তে)।
 
