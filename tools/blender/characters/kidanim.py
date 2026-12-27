@@ -410,7 +410,49 @@ def custom_clips(arm):
         p["neck_01"] = (6, 0, 0)
         return f, p
     c["Reading"] = keyed_action(arm, "Reading", [read(0, -8), read(30, 8), read(40, -8), read(60, -2, 1), read(70, 8), read(90, -8)])
+
+    # Squat: on the knees, sitting on the heels, looking at something small on the ground; SquatPoint shows it with a finger.
+    legs = {"thigh_l": (-58, 0, 7), "calf_l": (147, 0, 0), "foot_l": (42, 0, 0)}
+
+    def squat(f, nod, finger):
+        p = P({**legs, "upperarm_l": (0, 58, -40), "lowerarm_l": (0, 0, -40), "hand_l": (0, 14, 0)}, RELAXED)
+        if finger:
+            p.update(r("upperarm_l", (0, 40 - nod, -76)))
+            p.update(r("lowerarm_l", (0, 0, -6)))
+            for k, v in hand_pose(85, index_curl=0).items():
+                p[k[:-2] + "_r"] = side_r(v)
+        p["spine_01"] = (10, 0, 0)
+        p["spine_03"] = (6, 0, -8 if finger else 0)
+        p["neck_01"] = (2, 0, 0)
+        p["Head"] = (6 + nod, 0, 4 * nod * .2)
+        return f, p
+    for name, finger in (("Squat", False), ("SquatPoint", True)):
+        keys_ = [squat(0, 0, finger), squat(28, 5, finger), squat(60, 0, finger)]
+        low = _drop(arm, keys_[0][1])
+        c[name] = keyed_action(arm, name, keys_, pelvis_z=[(0, -low), (28, -low - .008), (60, -low)])
     return c
+
+
+def _drop(arm, pose):
+    """How far the hips must come down so that the feet of this pose stand on the ground."""
+    def foot():
+        bpy.context.view_layer.update()
+        dg = arm.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        return min((dg.matrix_world @ dg.pose.bones[b].head).z for b in ("foot_l", "foot_r", "calf_l", "calf_r"))
+    old = arm.animation_data.action if arm.animation_data else None
+    heights = []
+    for p in ({}, pose):
+        act = keyed_action(arm, "_try", [(0, p), (10, p)])
+        arm.animation_data_create()
+        arm.animation_data.action = act
+        arm.animation_data.action_slot = act.slots[0]
+        bpy.context.scene.frame_set(0)
+        heights.append(foot())
+        arm.animation_data.action = None
+        bpy.data.actions.remove(act)
+    arm.animation_data.action = old
+    print("DROP", heights)
+    return heights[1] - heights[0]
 
 
 def lerp_(a, b, t):

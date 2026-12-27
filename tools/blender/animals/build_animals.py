@@ -147,14 +147,74 @@ def cow(low, calf=False):
     R = Rig([(n, None, rest[n].translation[:], (0, 0, 0), 0) for n in used]); drop_new(new); return p, w, [[0] * 3 for _ in p.f], None, R, clips
 
 
-SPECIAL = {"fish": (.42 / .6, fish), "butterfly": (.34, butterfly), "crab": (.44, crab), "cow": (1.55, cow), "calf": (.88, lambda low: cow(low, True))}
+def rod(pts, radii, colour, seg):
+    """A soft bent stick (a leg, a feeler) through the points, closed at its end."""
+    from mathutils import Quaternion
+    p = Piece(); pts = [V(q) for q in pts]; n = len(pts); d0 = (pts[1] - pts[0]).normalized(); a = d0.orthogonal().normalized()
+    for i, q in enumerate(pts):
+        d = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized(); a = (a - d * a.dot(d)).normalized(); b = d.cross(a); p.v += [tuple(q + (a * math.cos(math.tau * j / seg) + b * math.sin(math.tau * j / seg)) * radii[i]) for j in range(seg)]
+    p.v.append(tuple(pts[-1] + d * radii[-1])); tris = [t for i in range(n - 1) for j in range(seg) for t in ((i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg), (i * seg + j, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j))] + [((n - 1) * seg + j, (n - 1) * seg + (j + 1) % seg, n * seg) for j in range(seg)]
+    p.f = tris; p.col = [[colour] * 3 for _ in tris]; p.uv = [[(0, 0)] * 3 for _ in tris]; return p
+
+
+def bend(pts, steps):
+    """The same way, rounded at its corners."""
+    from mathutils.geometry import interpolate_bezier
+    pts = [V(q) for q in pts]; out = [pts[0]]
+    for i in range(1, len(pts) - 1): a, b, c = pts[i - 1], pts[i], pts[i + 1]; out += interpolate_bezier(b.lerp(a, .38), b.lerp(a, .10), b.lerp(c, .10), b.lerp(c, .38), steps)
+    return out + [pts[-1]]
+
+
+def ant(low):
+    """Our own little ant (stage 1): a big round head, two feelers with elbows, a waist, a striped back and six legs that walk three and three."""
+    red, dark, pale, cheek = (.74, .33, .15), (.36, .14, .08), (.90, .52, .27), (.96, .47, .38); s = 4 if low else 6; bones = [("body", None, (0, -.14, .47), (0, .1, .45), 0), ("head", "body", (0, -.34, .53), (0, -.6, .62), 0), ("eyes", "head", (0, -.80, .70), (0, 0, 0), 0), ("tail", "body", (0, .10, .44), (0, .5, .5), 0)]
+    parts = []; put = lambda bone, piece: parts.append((bone, piece))
+    skin = lambda top, at, r: lambda c, q: tuple(a + (b - a) * (.5 + .5 * max(-1, min(1, (c.z - at) / r))) ** 1.3 for a, b in zip(dark, top))
+    def round_(bone, at, r, top=pale, tilt=0, paint=None):
+        n = max(8, round((62 if low else 92) * max(r) ** .92)); m = max(5, round(n * .62))
+        q = K.ball(at, r, red, n, m); T = turn(at, tilt); q.v = [tuple(T @ V(v)) for v in q.v]; f = skin(top, at[2], r[2]); K.corners(q, paint and (lambda c, z: paint(c, f(c, z))) or f); put(bone, q)
+    head = V((0, -.64, .66)); hr = V((.30, .27, .27)); round_("head", head, hr); round_("body", (0, -.35, .50), (.085, .08, .085)); round_("body", (0, -.15, .485), (.155, .215, .150)); round_("body", (0, .105, .445), (.070, .080, .085))
+    stripe = lambda c, q: tuple(x * (1 - .30 * (.5 + .5 * math.sin((c.y - .40) * 21)) * K.smooth(.30, .50, c.y)) for x in q); round_("tail", (0, .50, .545), (.255, .365, .250), tilt=-9, paint=stripe)
+    skin_at = lambda x, z: V((x, head.y - hr.y * math.sqrt(max(0, 1 - (x / hr.x) ** 2 - ((z - head.z) / hr.z) ** 2)), z))
+    for x in (1, -1):   # eyes: white, brown, black and a spark, each a flat drop a little in front of the last
+        c = skin_at(.138 * x, .712); d = (V((.42 * x, -1, .04))).normalized(); T = M.Translation(c - d * .012) @ d.to_track_quat('-Y', 'Z').to_matrix().to_4x4()
+        for at, r, col in (((0, 0, 0), (.108, .046, .118), (.99, .97, .93)), ((-.006 * x, -.028, -.004), (.074, .027, .082), (.42, .22, .11)), ((-.006 * x, -.041, -.004), (.050, .021, .056), (.06, .04, .04)), ((.016, -.058, .030), (.022, .010, .024), (1, 1, 1)), ((-.020, -.056, -.026), (.010, .008, .011), (1, 1, 1))):
+            a = max(5, round((90 if low else 185) * r[0] ** .92)); q = K.ball(at, r, col, a, max(3, round(a * .5))); q.v = [tuple(T @ V(v)) for v in q.v]; put("eyes", q)
+    for x in (1, -1):
+        c = skin_at(.205 * x, .585); q = K.ball((0, 0, 0), (.050, .012, .032), cheek, 6 if low else 10, 4 if low else 5); T = M.Translation(c + V((0, .004, 0))) @ (c - head).to_track_quat('-Y', 'Z').to_matrix().to_4x4(); q.v = [tuple(T @ V(v)) for v in q.v]; put("head", q)
+    smile = [skin_at(.085 * u, .545 - .034 * (1 - u * u)) + V((0, -.003, 0)) for u in (-1, -.66, -.33, 0, .33, .66, 1)]; put("head", rod(smile, [.006, .010, .012, .012, .012, .010, .006], (.25, .08, .06), 5 if low else 7))
+    for x, k in ((1, "l"), (-1, "r")):
+        a, b, c = V((.105 * x, -.70, .885)), V((.185 * x, -.74, 1.10)), V((.245 * x, -.985, 1.135)); bones += [("feel_" + k, "head", a, b, 0), ("tip_" + k, "feel_" + k, b, c, 0)]; put("feel_" + k, rod([a - V((0, 0, .03)), a.lerp(b, .5) + V((.008 * x, 0, 0)), b], [.022, .017, .017], dark, s)); put("tip_" + k, rod([b, b.lerp(c, .5) + V((0, 0, .022)), c], [.018, .015, .017], red, s)); put("tip_" + k, K.ball(c, .036, pale, s + 1, 6))
+    legs = []; shade = lambda q: (K.corners(q, lambda c, z: tuple(m + (n - m) * K.smooth(.12, .62, c.z) for m, n in zip(dark, red))), q)[1]
+    for x, k in ((1, "l"), (-1, "r")):
+        for j, (hy, ky, fy, out) in enumerate(((-.27, -.42, -.60, .50), (-.15, -.15, -.13, .60), (-.03, .16, .40, .54))):
+            name = "leg_" + k + (str(j) if j or x < 0 else ""); hip, knee, foot = V((.10 * x, hy, .46)), V((out * .62 * x, ky, .60)), V((out * x, fy, .022)); bones += [(name, "body", hip, foot, 0), (name + "_low", name, knee, foot, 0)]; legs.append((name, x, hip, knee, (j + (x < 0)) % 2)); t = 2 if low else 4
+            way = bend([hip, knee, foot], t); i = min(range(len(way)), key=lambda i: (way[i] - knee).length); up, dn = way[:i + 1], way[i:]; put(name, rod(up, [.040 - .008 * q / max(1, len(up) - 1) for q in range(len(up))], red, s)); put(name + "_low", shade(rod(dn, [.032 - .014 * q / max(1, len(dn) - 1) for q in range(len(dn))], dark, s))); put(name + "_low", K.ball(foot, (.030, .040, .022), dark, s, 4))
+    R = Rig(bones); idx = {b: i for i, b in enumerate(R.names)}; p = Piece(); w = []
+    for bone, q in parts: w += [(idx[bone],) * 2 + (1,)] * len(q.v); p.add(q)
+    blink = lambda t, at: 1 - .94 * math.exp(-((t - at) / .022) ** 2)
+
+    def go(swing=0, lift=0, bob=0, nod=0, look=0, feel=6, rate=1, wag=3, up=0, shut=.62, arms=0, hop=0):
+        """swing, lift: degrees a leg goes. up: the head is held high (something is carried). arms: the front legs wave."""
+        def f(t):
+            hopping = hop * abs(sin(t)); L = {"body": M.Translation((0, 0, bob * sin(2 * t) + hopping)) @ turn((0, 0, .3), nod * .25 * sin(2 * t) - up * .25, 2.2 * (swing > 0) * sin(t), 0), "head": turn(R.at["head"], -up + nod * sin(2 * t + .1), look * .5 * sin(t), look * sin(t)), "eyes": turn(R.at["eyes"], size=(1, 1, blink(t, shut))), "tail": turn(R.at["tail"], wag * sin(2 * t + .2), 0, wag * sin(t))}
+            for k, x in (("l", 1), ("r", -1)): L["feel_" + k] = turn(R.at["feel_" + k], feel * sin(rate * t + (.15 if x > 0 else .55)), 0, feel * .8 * sin(rate * t + (.4 if x > 0 else .1))); L["tip_" + k] = turn(R.at["tip_" + k], feel * 1.3 * sin(rate * t + (.30 if x > 0 else .70)))
+            for name, x, hip, knee, phase in legs:
+                u = (t + phase * .5) % 1; air = u >= .5; a = swing * (1 - 4 * u if not air else -1 + 2 * K.smooth(.5, 1, u)); h = lift * math.sin(math.pi * (u - .5) * 2) if air else 0; wave = arms * (.75 + .25 * sin(3 * t)) if name in ("leg_l", "leg_r0") and arms else 0; L[name] = turn(hip, 0, -(h + wave) * x, a * -x); L[name + "_low"] = turn(knee, 0, (h * .6 - wave * .9) * x, 0)
+                if hopping: L[name] = L[name] @ turn(hip, 0, 14 * hopping / hop * x, 0)
+            return R.pose(L)
+        return f
+    return p, w, [[1] * 3 for _ in p.f], None, R, {"idle": (60, go(feel=9, rate=2, look=5, bob=.006)), "look": (60, go(feel=14, rate=3, look=20, bob=.006, nod=3, shut=.30)), "walk": (10, go(19, 24, .010, 2.5, 0, 8, 1, 4, shut=5)), "carry": (12, go(17, 22, .010, 1.5, 0, 6, 1, 4, 13, shut=5)), "hold": (60, go(feel=8, rate=2, look=4, bob=.006, up=13)), "cheer": (12, go(feel=16, rate=2, look=6, nod=3, up=8, arms=52, hop=.10, shut=5))}
+
+
+SPECIAL = {"ant": (.60, ant), "fish": (.42 / .6, fish), "butterfly": (.34, butterfly), "crab": (.44, crab), "cow": (1.55, cow), "calf": (.88, lambda low: cow(low, True))}
 HOOF = {"cow": "FF.L", "calf": "FF.L"}
 
 
 # -- out --------------------------------------------------------------------
 
 def make(name, low):
-    top = int({"cow": 1500, "calf": 1300, "duckling": 440, "chick": 440, "sparrow": 700, "butterfly": 260, "fish": 480, "crab": 1300, "monkey": 1050, "cat": 950, "goat": 1100, "kid": 1000}.get(name, 850) * (.45 if low else 1))
+    top = int({"ant": 7000, "cow": 1500, "calf": 1300, "duckling": 440, "chick": 440, "sparrow": 700, "butterfly": 260, "fish": 480, "crab": 1300, "monkey": 1050, "cat": 950, "goat": 1100, "kid": 1000}.get(name, 850) * (.45 if low else 1))
     if name in SPECIAL: size, f = SPECIAL[name]; p, w, fl, pic, R, clips = f(low); s = dict(size=size, short=.84 if name == "calf" else None)
     else: s = A[name]; R = s["rig"]; p, w, fl, pic = finish(s, low, top); clips = s["clips"]; size = s["size"]
     k = s.get("short")
@@ -172,7 +232,7 @@ def export(name, low):
     rows, meta = [], {}; Z = M.Scale(z, 4); Zi = Z.inverted(); tip = next((n for n in ("leg_l", "fl2", HOOF.get(name)) if n in R.names), None); foot = None if tip is None else (R.at if name in HOOF else R.tail)[tip]
     for k, (n, f) in clips.items():
         fr = [f(i / n) for i in range(n)]; meta[k] = [len(rows), n]; rows += [[c for b in R.names for r in (C @ Z @ g[b] @ Zi @ Ci)[:3] for c in r] for g in fr]
-        if k == "walk" and foot:   # metres a second the ground goes by under a standing foot
+        if k in ("walk", "carry") and foot:   # metres a second the ground goes by under a standing foot
             q = [(g[tip] @ foot).y for g in fr]; meta[k].append(round(float((s.get("hop") or (max(q) - min(q)) / (.5 if tip == "leg_l" else .62)) * z * FPS / n), 3))
     np.array(rows, dtype='<f2').tofile(os.path.join(WORK, name + ".bin")); json.dump({"bones": len(R.names), "rows": len(rows), "fps": FPS, "clips": meta}, open(os.path.join(WORK, name + ".json"), "w"))
 

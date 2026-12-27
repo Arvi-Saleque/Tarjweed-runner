@@ -6,15 +6,21 @@ Qaida book. Owner talks in Bangla (English tech words are fine).
 
 Extreme Adventure (teens/adults) is a separate game now: it lives on the git
 branch `extreme/full-game` and is not part of this game. Keep it out of
-`main`. Target: smooth on low-end Android phones, AAB under 200 MB.
+`main`. Target: smooth on cheap Android phones with 4 GB RAM, AAB under 200 MB.
 
 Start here: `docs/HANDOFF.md` says where the work stands and what comes next.
-Update it at the end of every task.
+Update it at the end of every task. Then `docs/PLAYBOOK.md`: how we design and
+build, all that was learned, and how several sessions work side by side. Write
+new lessons there. The plan of each stage is in `docs/stages/`.
 
-## Current phase: visual overhaul (feature freeze)
+## Current phase: the big rebuild, stage by stage
 
-- No new gameplay features. Keep all gameplay, controls, learning systems,
-  difficulty settings and saved progress exactly as they are.
+- The owner decided on 2026-12-27: the whole game changes, 3D map included,
+  15 stages by the Nadiyatul Quran Noorani Qaida, starting with stage 1. The
+  old "feature freeze" is over for work that is in a stage plan.
+- Go on from step to step of the stage plan without waiting (owner, 2026-12-27):
+  show each finished level in a film, start the next one, change what the owner
+  then asks for. Learned letters, stars and saves are never lost.
 - Do not make new primitive or code-built models. Code only places,
   colours and animates real models from `assets/premium/`.
 - Plan and asset list: `docs/visual-overhaul/` (asset-manifest.md,

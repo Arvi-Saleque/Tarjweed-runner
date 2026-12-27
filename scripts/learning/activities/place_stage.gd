@@ -41,6 +41,8 @@ var doel_home: Vector3 = Vector3(-5.45, 1.42, 5.0)
 var doel_turn: float = -0.75
 var doel_size: float = 3.4
 var fly_spots: Array[Vector3] = []
+## Nothing grows here (x, z): something of a game stands on the grass.
+static var bare := Rect2()
 
 var stage: Control
 var life: Node3D
@@ -244,8 +246,12 @@ func add_grass(count: int, front: Vector2, back: Vector2, wide: float = 9.0) -> 
 	for k in (count / 2 if _low else count):
 		var near := k % 3 != 0
 		var p := Vector3(rng.randf_range(-wide, wide), 0.0, rng.randf_range(front.x, front.y)) if near else Vector3(rng.randf_range(-15.0, 15.0), 0.0, rng.randf_range(back.x, back.y))
+		var tall := rng.randf_range(0.7, 1.15)
+		var way := rng.randf() * TAU
+		if bare.has_point(Vector2(p.x, p.z)):
+			continue
 		p.y = ground(p.x, p.z) - 0.04
-		(stage.call("add_nature", kinds[k % kinds.size()], p, rng.randf_range(0.7, 1.15), rng.randf() * TAU) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(stage.call("add_nature", kinds[k % kinds.size()], p, tall, way) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Clear morning light without sun shadows (they are painted on the land).

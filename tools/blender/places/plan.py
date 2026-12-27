@@ -29,11 +29,12 @@ def sets(text):
 
 
 def paint(name, n=1024, given=None):
+    dapple = []
     import numpy as np
     from PIL import Image, ImageFilter
     sys.path.insert(0, os.path.join(HERE, "..", "nature")); import paint as nature
     if given: places, paths, yards = given
-    else: text = open(os.path.join(ROOT, STAGES % name), encoding="utf-8").read(); places, paths, yards = (table(text, t) for t in ("PLACES", "PATHS", "YARDS"))
+    else: text = open(os.path.join(ROOT, STAGES % name), encoding="utf-8").read(); places, paths, yards = (table(text, t) for t in ("PLACES", "PATHS", "YARDS")); dapple = table(text, "DAPPLE")
     X, Z, L = BOX; rag = (nature.fbm(n, 24, 3, 4) - .5) * .9 + (nature.fbm(n, 9, 5, 3) - .5) * .8; x, z = np.meshgrid(X + (np.arange(n) + .5) / n * L, Z + (np.arange(n) + .5) / n * L); S = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
     earth = np.zeros_like(x); light = np.ones_like(x)
     for p, w in paths:
@@ -44,7 +45,9 @@ def paint(name, n=1024, given=None):
     for one in places:   # the morning sun stands on the left behind the camera: shadows fall to the right and back
         px, pz, size, shade = one[2], one[3], one[4], one[6]
         if shade: w = shade * size; qx, qz = x - px - w * .38, z - pz + w * .22; light = np.minimum(light, .56 + .44 * S(w * .35, w * 1.15, np.hypot(qx * .86 + qz * .3, qz * 1.25) + rag * w * .22))
-    im = Image.fromarray((np.clip(np.stack([earth, earth * 0, light], 2), 0, 1) * 255).astype(np.uint8)); a = im.split(); Image.merge("RGB", (a[0], a[1], a[2].filter(ImageFilter.GaussianBlur(5)))).save(os.path.join(ROOT, "assets/premium", "games/T_%s.png" % name if given else OUT.get(name, name + "/T_Land.png"))); print("map", name, len(places), "things")
+    for a, b, r in dapple:   # under a crown the sun comes through in spots: a net of soft leaves' shade
+        leaf = nature.fbm(n, 70, 21, 2) * .62 + nature.fbm(n, 34, 8, 2) * .38; spots = S(.44, .56, leaf); near = 1 - S(r * .55, r, np.hypot(x - a, z - b)); light = np.minimum(light, 1 - near * (1 - spots) * .46)
+    im = Image.fromarray((np.clip(np.stack([earth, earth * 0, light], 2), 0, 1) * 255).astype(np.uint8)); a = im.split(); Image.merge("RGB", (a[0], a[1], a[2].filter(ImageFilter.GaussianBlur(2.2 if dapple else 5)))).save(os.path.join(ROOT, "assets/premium", "games/T_%s.png" % name if given else OUT.get(name, name + "/T_Land.png"))); print("map", name, len(places), "things")
 
 
 if __name__ == "__main__":

@@ -5,7 +5,8 @@ extends RefCounted
 
 const Kit = preload("res://scripts/ui/kit/kit.gd")
 
-const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", "special": "i_flame", "check": "medal", "celebrate": "i_chest"}
+const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", "special": "i_flame", "check": "medal", "celebrate": "i_chest",
+	"story": "i_book", "signs": "i_map", "trace": "i_pencil", "dot_board": "i_flame", "sand_trace": "i_pencil", "three_fish": "i_waves", "three_ghats": "i_flame", "ant_path": "i_map", "ant_food": "i_garage", "memory": "i_photo", "story_book": "i_book", "ending": "i_chest"}
 ## What the child does in each game, for the pill (Doel says the long line).
 const TASKS := {
 	"firefly": "শুনে জোনাকি ধরো", "boat_race": "শুনে ঘাটে নৌকা নাও", "butterfly": "শুনে প্রজাপতি ধরো", "trace": "শুনে হরফটা আঁকো",
@@ -18,7 +19,7 @@ const TASKS := {
 	"door": "শুনে দরজা খোলো", "path": "শুনে পাথরে পা দাও", "stars": "ডান থেকে তারা জোড়ো", "mqtrain": "ডান থেকে বগি জোড়ো",
 	"mqseparate": "আলাদা করে খোঁজো", "factory": "শুনে হরকত বসাও", "compare": "শুনে ঠিকটা ছোঁও", "road": "শুনে রাস্তা বাছো",
 	"missingh": "শুনে হরকত বসাও", "selfread": "নিজে পড়ো, তারপর শোনো", "pair": "শুনে ঠিকটা ছোঁও", "wrongmark": "ঠিক, না ভুল?",
-	"learning_check": "শুনে বা দেখে বলো",
+	"learning_check": "শুনে বা দেখে বলো", "signs": "ফলক ছুঁয়ে শোনো", "dot_board": "শুনে নুকতা বসাও", "sand_trace": "বালিতে হরফ লেখো", "three_fish": "শুনে মাছ ধরো", "three_ghats": "শুনে ঘাটে নৌকা নাও", "ant_path": "শুনে পাথর বাছো", "ant_food": "খাবার বাড়ি নিয়ে যাই",
 }
 
 
