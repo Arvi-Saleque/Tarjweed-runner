@@ -238,7 +238,7 @@ def town_pier():
     """What the water wheel stands in: two walls of stone, the channel, the falling water."""
     m = Model("town_pier"); rnd = random.Random(2)
     for s in (-1, 1):
-        for k in range(4):
+        for k in range(2 if s < 0 else 4):
             for i in range(3): m.box(((i - 1) * .74 + .18 * (k % 2), s * .95, .28 + .54 * k), (.72, .60, .52), "white", mul(SAND_D, rnd.uniform(.88, 1.08)), .05)
     m.box((2.2, 0, 1.35), (1.7, 1.5, 2.7), "plaster", SAND_D, .06, u_m=2); m.box((2.2, 0, 2.78), (2.0, 1.8, .18), "white", SAND_L, .03); m.box((2.2, -.02, 2.90), (1.5, .8, .08), "white", (.46, .86, .92), 0)
     for i in range(5): x = 1.72 + .24 * i; c = (1, 1, 1) if i % 2 else (.74, .94, 1.0); both(m, [(x, -.95, .0), (x + .24, -.95, .0), (x + .24, -.86, 2.6), (x, -.86, 2.6)], "white", c, c); both(m, [(x, -.86, 2.6), (x + .24, -.86, 2.6), (x + .24, -.3, 2.95), (x, -.3, 2.95)], "white", c, c)

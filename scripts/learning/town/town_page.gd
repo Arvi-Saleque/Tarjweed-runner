@@ -83,7 +83,7 @@ func _place_way_back() -> void:
 func _place_nodes() -> void:
 	super()
 	for node in _order:
-		node.scale = Vector2.ONE * BIG
+		node.scale = Vector2.ONE * (BIG if _order.size() < 4 else 1.36)
 
 
 func _show_selected() -> void:
