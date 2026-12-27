@@ -201,7 +201,7 @@ func _in_sight(id: String, game: Control) -> void:
 	await _wait(1.0)   # (they have come in)
 	var pill := game.get("_again") as Control
 	var root := game.get("_root") as Control
-	var task := Rect2((pill.global_position - root.global_position) / root.scale.x, pill.size)
+	var task := Rect2((pill.global_position - root.global_position) / root.scale.x, pill.size + Vector2(0.0, 32.0))   # (with the row of dots under it)
 	var stage: Control = game.get("stage")
 	var hidden: Array[String] = []
 	for one: Dictionary in game.get("_marks"):

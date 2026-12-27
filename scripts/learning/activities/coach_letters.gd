@@ -4,7 +4,7 @@ extends "res://scripts/learning/activities/medals.gd"
 
 const Train = preload("res://scripts/learning/activities/train_stage.gd")
 const TrainSet = preload("res://scripts/learning/stage/train_set.gd")
-const VIEW := [Vector3(0.0, 2.9, 12.6), Vector3(0.0, 1.65, 0.0), 40.0]
+const VIEW := [Vector3(0.0, 3.08, 12.6), Vector3(0.0, 1.87, 0.0), 40.0]
 const CARS: Array[String] = ["car_coach_red", "car_coach_blue", "car_flowers", "car_mango", "car_summer", "car_pots"]
 
 
