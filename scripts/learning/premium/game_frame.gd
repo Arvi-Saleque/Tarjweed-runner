@@ -65,8 +65,10 @@ static func ribbon(text: String, number: int = 0) -> Control:
 	made.name = "Ribbon"
 	var title := made.get_node("Title") as Label
 	title.position.y = 1.0
+	if number > 0:
+		title.position.x += 26.0   # (clear of the disc)
 	var big := 54
-	while big > 28 and Kit.font().get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 570.0:
+	while big > 28 and Kit.font().get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > (570.0 if number <= 0 else 520.0):
 		big -= 2
 	title.add_theme_font_size_override("font_size", big)
 	made.position = Vector2(420, 8)
