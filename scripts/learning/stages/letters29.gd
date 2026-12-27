@@ -116,6 +116,7 @@ func _play() -> void:
 		_garden.call("sparkle", BOOK + Vector3(-3.0 + 1.2 * k, 2.2, 0.6), 14)
 	_medal()
 	await _say("m29_2", 6.0)
+	await _say("all_letters", 6.0)         # (what page 4 of the Qaida says under its letters: they are called horof, there are 29)
 	if _over:
 		return
 	await _light()

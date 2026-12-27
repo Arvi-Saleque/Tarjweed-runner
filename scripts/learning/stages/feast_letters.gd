@@ -69,6 +69,7 @@ func _play() -> void:
 		return
 	_numbers()
 	_garden_stage.call("act", _hero, "Celebrate", 2.0)
+	_doel.call("say_next", "all_letters", "", 5.0)
 	_free = true
 	_can_touch = true
 	_touch.mouse_filter = Control.MOUSE_FILTER_STOP

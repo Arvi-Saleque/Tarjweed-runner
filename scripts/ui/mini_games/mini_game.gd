@@ -541,7 +541,7 @@ func _next_dot_ask() -> Dictionary:
 func _make_question(count: int) -> Dictionary:
 	var correct_id: String = _pick_correct()
 	var choices: Array[String] = [correct_id]
-	if randf() < LOOK_ALIKE_CHANCE:
+	if count > 1 and randf() < LOOK_ALIKE_CHANCE:   # (where there is room for one letter only, it is the right one)
 		var twins: Array[String] = []
 		for other in Mastery.confusable(correct_id, _pool):
 			if _fits_choice(other, choices):

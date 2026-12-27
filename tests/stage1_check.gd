@@ -40,6 +40,7 @@ func _ready() -> void:
 		await _dew()
 		await _nothing_written()
 		await _lanterns()
+		await _answerable()
 	var games: Array[String] = ["dot_fix", "signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sweet_make", "sweet_shop", "flag_make", "cart_ride", "dot_works", "letter_search", "wind_maze", "wood_puzzle", "library_make", "fair_lamps", "kite_fly", "post_man", "rail_ways"]
 	for i in games.size():
 		if i % int(part.get_slice("/", 1)) == mine:
@@ -299,6 +300,38 @@ func _lanterns() -> void:
 	MissionSession.clear()
 
 
+## Every question of a game can be answered: the right letter is there, and never more letters than places for them.
+func _answerable() -> void:
+	var all := Curriculum.mission_letters(Curriculum.mission("s1_l20"))
+	for id: String in ["wind_maze", "letter_search", "library_make", "ant_ways", "fair_lamps", "wood_puzzle"]:
+		var game := await _game(id, all)
+		var bad := 0
+		for k in 60:
+			var count := int(game.call("_choice_count"))
+			var question: Dictionary = game.call("_make_question", count)
+			var those: Array = question.get("choices", [])
+			bad += int(not those.has(question.get("correct")) or those.size() > maxi(count, 1))
+		if id == "wind_maze":              # (its first garden has one sign)
+			for k in 60:
+				bad += int((game.call("_make_question", 1)["choices"] as Array).size() != 1)
+		check(bad == 0, "%s: every question has its answer among the letters shown" % id, str(bad))
+		game.free()
+	# One slip after many right answers on two days: still known well. In one sitting nothing is.
+	var kept: Variant = SaveManager.get_setting(Mastery.KEY, {})
+	for days in [1, 2]:
+		SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
+		Mastery.reload()
+		for k in 8:
+			Mastery.day_offset = k * (days - 1) / 4
+			Mastery.record("08_dal", "audio", true, false, "", true, ["a", "b"][k % 2])
+		check((Mastery.state("08_dal") == Mastery.STATE_GOOD) == (days == 2), "eight times right in %d day(s): %s" % [days, Mastery.state("08_dal")])
+		Mastery.record("08_dal", "audio", false, false, "09_dhal", true, "a")
+		check((Mastery.state("08_dal") == Mastery.STATE_GOOD) == (days == 2) and Mastery.due_letters().has("08_dal"), "then one slip: %s, and it comes back today" % Mastery.state("08_dal"))
+	Mastery.day_offset = 0
+	SaveManager.set_setting(Mastery.KEY, kept)
+	Mastery.reload()
+
+
 func _misses(id: String) -> void:
 	var letters: Array[String] = ["05_jim", "06_hha", "07_kha"]
 	if id == "signs":
@@ -462,6 +495,19 @@ func _the_book(Page: Script) -> void:
 		for step: String in level["steps"]:
 			steps[step] = true
 	check(["page_dots", "page_tan", "page_six", "page_find", "page_fill", "page_read", "letters29"].all(func(step: String) -> bool: return steps.has(step)), "every page of the book has its step")
+	# What the book tells under its tables ("জানার কথা") and over them is said somewhere in the stage.
+	var told := ""
+	for step: String in steps:
+		var file := str(MissionScreen.ACTIVITIES.get(step, MissionScreen.SCENES.get(step, "")))
+		if not file.is_empty():
+			told += FileAccess.get_file_as_string(file)
+	for fact: String in ["nukta_is", "all_letters", "tan_none", "tan_little", "tan_long", "six_with", "six_bare"]:
+		check(told.contains('"%s"' % fact) and VoiceLines.has_audio(fact), "the book's own words are heard: %s" % fact)
+	# Every letter is written with the finger at its own level.
+	for level: Dictionary in Curriculum.STAGE1:
+		var set_: Dictionary = level.get("set", {})
+		for id: String in level["new"]:
+			check((level["steps"] as Array).any(func(step: String) -> bool: return step.ends_with("_trace") and ((set_.get(step, {}) as Dictionary).get("only", [id]) as Array).has(id)) and preload("res://scripts/learning/activities/sand_trace.gd").STROKES.has(id), "%s is written in %s" % [id, level["id"]])
 	# No sign of a vowel, no joined letters and no word in anything that a level of the stage shows.
 	var signs := RegEx.create_from_string("[\\x{064B}-\\x{0652}\\x{0670}]|[\\x{0621}-\\x{064A}]{2,}")
 	var later: Array[String] = []
