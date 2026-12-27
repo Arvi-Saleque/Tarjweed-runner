@@ -28,7 +28,7 @@ func _build() -> void:
 
 func _first_place() -> void:
 	_hall_stage = _stage()
-	Hall.build(_hall_stage, true)
+	Hall.build(_hall_stage, "gifts")
 	_my = _stage()
 	Garden.bare = Rect2(-5.4, 8.6, 10.8, 7.0)
 	_place = Garden.build(_my, false, true)

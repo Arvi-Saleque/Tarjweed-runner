@@ -38,7 +38,7 @@ func _ready() -> void:
 		await _dots()
 		await _dew()
 		await _nothing_written()
-	var games: Array[String] = ["dot_fix", "signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sweet_make", "sweet_shop", "flag_make", "cart_ride", "fair_lamps", "kite_fly", "post_man", "rail_ways"]
+	var games: Array[String] = ["dot_fix", "signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sweet_make", "sweet_shop", "flag_make", "cart_ride", "dot_works", "fair_lamps", "kite_fly", "post_man", "rail_ways"]
 	for i in games.size():
 		if i % int(part.get_slice("/", 1)) == mine:
 			await _misses(games[i])
@@ -73,6 +73,13 @@ func _levels() -> void:
 	check(met == book.slice(0, met.size()), "%d letters, in the Qaida's order" % met.size())
 	for id in met:
 		check(ListenManager.has_letter_audio(id), "%s has a voice" % id)
+	var said: Dictionary = {}
+	var twice: Array = []
+	for line: Array in VoiceLines.STAGE1:
+		if said.has(line[0]):
+			twice.append(line[0])
+		said[line[0]] = true
+	check(twice.is_empty(), "every spoken line has its own id %s" % [twice])
 
 
 func _open(id: String) -> Control:

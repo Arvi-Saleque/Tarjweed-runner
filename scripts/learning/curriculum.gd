@@ -245,16 +245,17 @@ const STAGE1: Array[Dictionary] = [
 			"check": {"dot_asks": [["check_2b", "28_ya", "27_ha", "25_nun"], ["check_bare", "29_hamza", "28_ya", "25_nun"]]}}},
 	# Four levels by the Qaida's own pages 5, 3 and 6, 7, 7 (docs/stages/STAGE-01-PLUS.md); their ids are later ones, so
 	# that what is saved of the two fair levels stays theirs.
-	{"id": "s1_l19", "chapter": 1, "gift": "bunting", "title": "হরফের নামের টান", "kind": "treasure",
+	{"id": "s1_l19", "chapter": 1, "gift": "firefly_jar", "title": "হরফের নামের টান", "kind": "treasure",
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
-		"steps": ["page_tan", "page_len", "run", "check", "celebrate"],
-		"ride": "boat", "check": 10, "scene": "field", "set": {
-			"check": {"dot_asks": [["check_tan_none", "29_hamza", "02_ba", "05_jim"], ["check_tan_long", "13_shin", "04_tha", "01_alif"], ["check_tan_little", "20_fa", "21_qaf", "29_hamza"], ["check_tan_none", "01_alif", "28_ya", "23_lam"]]}}},
-	{"id": "s1_l18", "chapter": 1, "gift": "firefly_jar", "title": "নুকতার মহা অভিযান", "kind": "treasure",
+		"steps": ["story_throne", "page_tan", "glow_ways", "light_boat", "check", "water_light", "celebrate"],
+		"ride": "boat", "check": 6, "scene": "field", "set": {
+			"check": {"dot_asks": [["check_tan_none", "29_hamza", "02_ba", "05_jim"], ["check_tan_long", "13_shin", "04_tha", "01_alif"], ["check_tan_little", "20_fa", "21_qaf", "29_hamza"],
+				["check_tan_long", "24_mim", "10_ra", "01_alif"], ["check_tan_little", "16_taa", "14_sad", "01_alif"], ["check_tan_none", "01_alif", "28_ya", "23_lam"]]}}},
+	{"id": "s1_l18", "chapter": 1, "gift": "bunting", "title": "নুকতার মহা অভিযান", "kind": "treasure",
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
-		"steps": ["page_dots", "page_six", "page_sort", "run", "check", "celebrate"],
-		"ride": "car", "check": 10, "scene": "field", "set": {
-			"check": {"dot_asks": [["check_1a", "25_nun", "02_ba", "21_qaf"], ["check_2b", "28_ya", "03_ta", "02_ba"], ["check_3a", "13_shin", "21_qaf", "12_sin"], ["check_bare", "22_kaf", "20_fa", "28_ya"]]}}},
+		"steps": ["story_glass", "page_dots", "dot_wheel", "page_six", "dot_works", "check", "cards_blown", "celebrate"],
+		"ride": "car", "check": 6, "scene": "field", "set": {
+			"check": {"dot_asks": [["check_1a", "25_nun", "02_ba", "21_qaf"], ["check_2b", "28_ya", "03_ta", "02_ba"], ["check_3a", "13_shin", "21_qaf", "12_sin"], ["check_1b", "05_jim", "07_kha", "28_ya"], ["check_bare", "22_kaf", "20_fa", "28_ya"]]}}},
 	{"id": "s1_l20", "chapter": 1, "gift": "bird_house", "title": "এলোমেলো হরফ", "kind": "treasure",
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
 		"steps": ["page_find", "missing_one", "kite_fly", "page_read", "check", "celebrate"],
@@ -900,7 +901,7 @@ const ACTIVITY_NAMES := {
 	"kite_letters": "আকাশের দুই হরফ", "kite_fly": "ঘুড়ি ওড়াই", "sky_trace": "আকাশে লিখি",
 	"coach_letters": "ট্রেনের বগিতে হরফ", "post_man": "ছোট্ট ডাকপিয়ন", "rail_ways": "রেললাইনের তিন পথ", "window_trace": "কুয়াশার জানালায় লিখি",
 	"sweet_letters": "মিষ্টির বয়ামে হরফ", "sweet_make": "মিষ্টির কারিগর", "sweet_shop": "নিজের দোকান", "sugar_trace": "চিনিতে লিখি",
-	"flag_letters": "শেষ তিন নিশান", "flag_make": "কাঠের নিশান", "cart_ride": "গরুর গাড়ির অভিযান", "fair_lamps": "মেলার বাতি জ্বালাই",
+	"flag_letters": "শেষ তিন নিশান", "flag_make": "কাঠের নিশান", "glow_ways": "জোনাকির আলোর পথ", "light_boat": "আলোর নৌকা", "dot_wheel": "নুকতার নাগরদোলা", "dot_works": "নুকতার কারখানা", "cart_ride": "গরুর গাড়ির অভিযান", "fair_lamps": "মেলার বাতি জ্বালাই",
 	"boat_ghats": "সঠিক ঘাট", "boat_row": "নিজে নৌকা চালাই", "bamboo_load": "বাঁশ তুলি নৌকায়", "clay_trace": "কাদামাটিতে লিখি",
 	"water_leaves": "ভাসমান হরফ", "water_trace": "পানিতে লিখি", "lost_signs": "হারানো ফলক",
 }

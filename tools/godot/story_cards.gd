@@ -2,7 +2,7 @@ extends Control
 ## Paints the answer pictures of stage 1.4 out of the game's own places and people:
 ##   godot --rendering-method gl_compatibility --path . --resolution 960x720 res://tools/godot/story_cards.tscn
 ## -> assets/premium/ui/play/T_StoryCards.webp, 3 x 3 pictures of 480 x 360, in the order of CARDS;
-## CARDS=2 paints those of level 1.9 (CARDS_2) into T_StoryCards2.webp, CARDS=3 the birds of 1.10 and 1.13.
+## CARDS=2 paints those of level 1.9 (CARDS_2) into T_StoryCards2.webp, CARDS=3 the birds of 1.10 and 1.13, the things of 1.16.
 
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const Yard = preload("res://scripts/learning/activities/yard_stage.gd")
@@ -13,7 +13,7 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const CARDS: Array[String] = ["tree", "nest", "pond", "safe", "play", "food", "careful", "hurt", "scare"]
 const CARDS_2: Array[String] = ["walk", "call", "safe", "thanks", "forget", "waste", "help", "scare", "leave"]
 
-const CARDS_3: Array[String] = ["hudhud", "duck", "rooster", "doel", "egret"]
+const CARDS_3: Array[String] = ["hudhud", "duck", "rooster", "doel", "egret", "throne", "roll", "box"]
 
 var stage: Control
 
@@ -71,6 +71,24 @@ func _doel() -> void:
 
 func _egret() -> void:
 	_bird("egret")
+
+
+func _thing(kind: String, size_: float, eye: float) -> void:
+	var yard := Yard.build(stage)
+	stage.add_village(kind, Vector3(0.0, 0.02, 2.6), size_, 0.35, yard)
+	stage.look(Vector3(0.2, eye + 0.55, 6.8), Vector3(0.0, eye, 2.6), 38.0)
+
+
+func _throne() -> void:
+	_thing("throne", 0.52, 0.95)
+
+
+func _roll() -> void:
+	_thing("letter_roll", 2.6, 0.35)
+
+
+func _box() -> void:
+	_thing("gift_chest", 1.7, 0.6)
 
 
 func _duck() -> void:

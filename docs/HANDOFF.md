@@ -57,7 +57,37 @@
 
 **স্টেজ ১-এর review package (২৭ ডিসেম্বর):** শুধু PC-তে, `art_source/stage_01_final_review/`, শুরু `00_START_HERE/START_HERE.md`। GPT-কে দেওয়ার ১৭টা ফাইল `15_GPT_REVIEW/`-তে। আবার বানাতে `_tools/`: `pictures.py` (লেভেলের ছবি আর শীট), `ui.py`, `graphics.py`, `videos.py`, `text_reports.py`, `final.py`। ভিডিও বানায় bot; নতুন সুইচ: `S1_MISS`, `S1_MISS_ROUNDS` (ভুল করা), `S1_SKIP`, `S1_HASTY`, `S1_QUIT_AT`, `S1_DONE` (`tests/stage1_bot.gd`), `S1_CLEAN`, `S1_PERF` (`tests/stage1.gd`)। **স্টেজ ২ শুরু না, আগে GPT আর মালিকের review।**
 
-**সবচেয়ে নতুন: Batch A3, লেভেল ১.১৪ আর ১.১৫ বানানো শেষ (২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
+**সবচেয়ে নতুন: Batch A4, লেভেল ১.১৬ (`s1_l19`) আর ১.১৭ (`s1_l18`) বানানো শেষ (২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
+
+*ঠিক কোথায় থেমে আছে (কোনো session এখান থেকে ধরলে):*
+- [x] কোড, মডেল, আওয়াজ, আলেমের কাগজ, docs লেখা; ভুল করা শিশুর পরীক্ষা দুই লেভেলে পাস
+- [x] শেষ `stage1_check` ৩৮৪ পাস, `script_check` ৩৭১টা script ঠিক (২৭ ডিসেম্বর রাত)
+- [ ] ভিডিও আর ছবির পাতা: `films.py 19 18`, তারপর `batch.py "ব্যাচ A4: লেভেল ১.১৬ আর ১.১৭" art_source/stage1/batch_A4 BATCH_A4 19 18`
+- [ ] PR #105-এর লেখায় Batch A4 যোগ, test-এর cache মোছা, মালিককে বাংলায় জানানো
+- Script আর চালানোর নিয়ম: `art_source/stage1/session_tools/README.md` (শুধু PC-তে)।
+
+*কোথা থেকে:* `art_source/plans/gpt_stage1_plus/batch_A4_1.16_1.17.md` (শুধু PC-তে)।
+
+*ধাপ:*
+- ১.১৬: `story_throne → page_tan → glow_ways → light_boat → check (ছয়টাই টানের) → water_light`
+- ১.১৭: `story_glass → page_dots → dot_wheel → page_six → dot_works → check → cards_blown`
+- বাদ: `page_len`, `page_sort` (কোড, কথা, আওয়াজ), দুই লেভেলের `run`।
+
+*কোন ফাইলে কী:*
+- ঘটনা: `stages/story_throne.gd` (নামল ৩৮, ৪০), `stages/story_glass.gd` (নামল ৪৪; আগে "পানি, নাকি কাচ?", ভুল ধরা হয় না)। দুটোই `story_who.gd`-এর উপর। ঘর `stage/quiet_hall.gd`: `letter`, `gifts`, `throne`, `far`, `glass`।
+- কায়দার পাতা (`activities/qaida_page.gd`): ঘর অল্প অল্প করে খোলে, শেষে পুরো পাতা খোলা থাকে, "চলো" টিপে শেষ।
+- `activities/glow_ways.gd` (তিন আলোর পথ), `activities/light_boat.gd` (`boat_row.gd`-এর উপর; সেখানে নতুন `gates`, `high`, `aim`, যত খুশি হরফ), `activities/dot_wheel.gd` আর `dot_works.gd` (`dot_board.gd`-এর উপর, `_place_of()` দিয়ে জায়গা বদলায়)।
+- শেষ দৃশ্য: `stages/water_light.gd`, `stages/cards_blown.gd` (১.১৮-র আভাস)।
+- মডেল: `tools/blender/village/works.py`। স্মৃতিচিহ্ন: জোনাকির লণ্ঠন, নুকতার বাক্স (id আগেরটাই, save ঠিক থাকে)।
+- উপর থেকে পুরো গ্রাম: `PresetStage.whole_village(sky)`; ঘুড়ি আর নাগরদোলা দুটোই এটা চালায়।
+
+*GPT-র plan থেকে যা বদলানো, আর কেন:* সিংহাসন আর ঘর দেখানো হয়, কিন্তু খালি; আনার সময় আলো, ধোঁয়া বা জাদু নেই, শুধু চোখের পলক; আয়াত ৪৪-এর কাপড় তোলার কথা বলা হয় না; কারখানার বাক্সে হরফ জমে না (গায়ে গায়ে লেগে জোড়া মনে হয়); যে শরীরে ওই নুকতা দিয়ে কোনো হরফ হয় না, সেটা কখনো উচ্চারণ করা হয় না।
+
+*মালিকের কাছে বাকি:* আলেমকে `art_source/alem/sulaiman_A4_hubohu.pdf` (আর A2, A3-রটা) দেখানো। আগের কাগজে লেখা ছিল এই দুই ঘটনা বলা হবে না; এখন বলা হচ্ছে, কাগজে সেটা লেখা আছে। কাচের নিচে পানি থাকার কথা আয়াতে সরাসরি নেই, কাগজে জিজ্ঞেস করা আছে। এখনকার রেকর্ডে টানের তিন দল কানে আলাদা হয় না: ১.১৬ পুরো কাজে দেবে মালিকের নতুন রেকর্ডের পর। ভিডিও আর ছবি: `art_source/stage1/batch_A4/`।
+
+*এর পরে:* Batch A5 (১.১৮, ১.১৯), মালিক plan পাঠালে।
+
+**তার আগের কাজ: Batch A3, লেভেল ১.১৪ আর ১.১৫ বানানো শেষ (২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
 
 *কোথা থেকে:* `art_source/plans/gpt_stage1_plus/batch_A3_1.14_1.15.md` (শুধু PC-তে)।
 
@@ -77,8 +107,6 @@
 *GPT-র plan থেকে যা বদলানো, আর কেন:* সভাকক্ষে সিংহাসন নেই, কাফেলার মানুষ নেই (সত্যি ঘটনার কাউকে দেখানো হয় না); গাড়ির চালক কৃষক না, আগের মিস্ত্রিই (১.২১-এও সে); দোকানি নিজে কথা বলেন না, দোয়েল বলে দেয়; ছাঁচের হরফ মিষ্টিতে না, বাক্সের সিলে; জোনাকি বইয়ের উপর বসে না, পাশে আলোর দাগ টানে; ব্যাজ আলাদা জিনিস না, ২৯/২৯ পদকটাই।
 
 *মালিকের কাছে বাকি:* আলেমকে `art_source/alem/sulaiman_A3_hubohu.pdf` (আর A2-রটা) দেখানো। আগের কাগজে লেখা ছিল উপহারের ঘটনা বলা হবে না, এখন বলা হচ্ছে; কাগজে সেটা লেখা আছে। ভিডিও আর ছবি: `art_source/stage1/batch_A3/`।
-
-*এর পরে:* Batch A4 (১.১৬, ১.১৭), মালিক plan পাঠালে। GPT সেখানে সিংহাসন আর কাচের প্রাসাদ চায়: আমাদের নিয়মে প্রাসাদ দেখানো হয় না, আগে মালিক আর আলেমের কথা লাগবে।
 
 **তার আগের কাজ: Batch A2, লেভেল ১.১২ আর ১.১৩ বানানো শেষ (২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
 

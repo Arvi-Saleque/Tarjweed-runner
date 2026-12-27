@@ -77,7 +77,11 @@ func _build_scene() -> void:
 	stage.size = BASE_SIZE
 	_root.add_child(stage)
 	var at := Vector3(0.35, 0.0, 1.0)
-	if where == "pond":
+	var own := _place_of(where)
+	if not own.is_empty():
+		place = own[0]
+		at = own[1]
+	elif where == "pond":
 		Pond.bare = Rect2(-4.6, 3.5, 9.6, 5.0)
 		place = Pond.build(stage)
 		Pond.bare = Rect2()
@@ -136,6 +140,11 @@ func _build_scene() -> void:
 	_hand.size = BASE_SIZE
 	_hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hand)
+
+
+## A place of a game's own: [the place, where the board stands] ([] none).
+func _place_of(_where: String) -> Array:
+	return []
 
 
 ## What the dots are put on, and what they lie in.

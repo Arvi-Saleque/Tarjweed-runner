@@ -5,6 +5,7 @@ extends "res://scripts/learning/stages/scene.gd"
 ## comes with the last levels). Then two fireflies draw a short and a long line of light: some names take longer.
 
 const Garden = preload("res://scripts/learning/activities/garden_stage.gd")
+const Throne = preload("res://scripts/learning/stages/story_throne.gd")
 const Letters3D = preload("res://scripts/learning/stages/letters3d.gd")
 const BOOK := Vector3(0.0, 3.05, 9.0)
 const FAR := [Vector3(0.0, 3.0, 21.4), Vector3(0.0, 2.75, 9.0), 40.0]
@@ -191,10 +192,4 @@ func _draw_trail(ci: Control) -> void:
 	for line: Array in _lines:
 		if float(line[2]) <= 0.0:
 			continue
-		var from: Vector2 = line[0]
-		var at := from.lerp(line[1], line[2])
-		for k in 3:
-			ci.draw_line(from, at, Color(1.0, 0.86, 0.36, [0.16, 0.38, 1.0][k]), [30.0, 16.0, 6.0][k], true)
-		var glow := 0.75 + 0.25 * sin(_t * 9.0)
-		for k in 3:
-			ci.draw_circle(at, [34.0, 20.0, 9.0][k] * glow, Color(1.0, 0.94, 0.55, [0.20, 0.45, 1.0][k]), true, -1.0, true)
+		Throne.light_line(ci, line[0], (line[0] as Vector2).lerp(line[1], line[2]), _t)

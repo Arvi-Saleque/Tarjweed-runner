@@ -133,6 +133,10 @@ const ACTIVITIES := {
 	"sweet_shop": "res://scripts/learning/activities/sweet_shop.gd",
 	"sugar_trace": "res://scripts/learning/activities/sugar_trace.gd",
 	"flag_letters": "res://scripts/learning/activities/flag_letters.gd",
+	"glow_ways": "res://scripts/learning/activities/glow_ways.gd",
+	"light_boat": "res://scripts/learning/activities/light_boat.gd",
+	"dot_wheel": "res://scripts/learning/activities/dot_wheel.gd",
+	"dot_works": "res://scripts/learning/activities/dot_works.gd",
 	"flag_make": "res://scripts/learning/activities/flag_make.gd",
 	"cart_ride": "res://scripts/learning/activities/cart_ride.gd",
 	"fair_lamps": "res://scripts/learning/activities/fair_lamps.gd",
@@ -150,9 +154,7 @@ const ACTIVITIES := {
 	"missing_one": "res://scripts/learning/activities/missing_one.gd",
 	"page_dots": "res://scripts/learning/activities/qaida_page.gd",
 	"page_tan": "res://scripts/learning/activities/qaida_page.gd",
-	"page_len": "res://scripts/learning/activities/qaida_page.gd",
 	"page_six": "res://scripts/learning/activities/qaida_page.gd",
-	"page_sort": "res://scripts/learning/activities/qaida_page.gd",
 	"page_find": "res://scripts/learning/activities/qaida_page.gd",
 	"page_fill": "res://scripts/learning/activities/qaida_page.gd",
 	"page_read": "res://scripts/learning/activities/qaida_page.gd",
@@ -198,10 +200,14 @@ const SCENES := {
 	"story_gift": "res://scripts/learning/stages/story_gift.gd",
 	"sweet_gift": "res://scripts/learning/stages/sweet_gift.gd",
 	"letters29": "res://scripts/learning/stages/letters29.gd",
+	"story_throne": "res://scripts/learning/stages/story_throne.gd",
+	"story_glass": "res://scripts/learning/stages/story_glass.gd",
+	"water_light": "res://scripts/learning/stages/water_light.gd",
+	"cards_blown": "res://scripts/learning/stages/cards_blown.gd",
 	"dot_hunt": "res://scripts/learning/stages/dot_hunt.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
-const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_len": "len_start", "page_six": "", "page_sort": "page_sort", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
+const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_six": "", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
 	"water_leaves": "", "water_trace": "water_write", "lost_signs": "lost_signs",
 	"boat_ghats": "ghat_two", "boat_row": "row_start", "bamboo_load": "load_start", "clay_trace": "clay_write",
 	"glow_find": "", "garden_walk": "walk_night", "light_trace": "light_write", "lamps": "lamps_start",
@@ -211,7 +217,7 @@ const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew
 	"mango_tags": "", "basket_sort": "basket_start", "leaf_trace": "leaf_write",
 	"kite_letters": "", "kite_fly": "kite_fly", "sky_trace": "sky_write",
 	"coach_letters": "", "post_man": "post_start", "rail_ways": "rail_start", "window_trace": "window_write",
-	"sweet_letters": "", "sweet_make": "sm_roll", "sweet_shop": "ss_start", "sugar_trace": "sugar_write", "flag_letters": "", "flag_make": "", "cart_ride": "cr_start", "fair_lamps": "lamps_fair"}
+	"sweet_letters": "", "sweet_make": "sm_roll", "sweet_shop": "ss_start", "sugar_trace": "sugar_write", "flag_letters": "", "flag_make": "", "glow_ways": "", "light_boat": "lb_start", "dot_wheel": "dw_start", "dot_works": "df_start", "cart_ride": "cr_start", "fair_lamps": "lamps_fair"}
 ## A picture of every game's own place, in the order of ACTIVITIES (tools/godot/game_cards.tscn).
 const GAME_CARDS := "res://assets/premium/ui/play/T_GameCards.webp"
 const GAME_CARD := Vector2i(400, 240)

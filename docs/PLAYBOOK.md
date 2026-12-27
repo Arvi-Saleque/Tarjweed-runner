@@ -362,6 +362,20 @@ Advice: stay with Godot.
   for SCRIPT ERROR and compare how many passed.
 - Never delete a test's folder while another command may be writing there.
 
+### Learned in Batch A4 (levels 1.16, 1.17)
+
+- An id of a spoken line belongs to one line only. `s116_open_2` was given twice
+  and level 1.18 would have said the words of 1.16: `stage1_check` now looks
+  for ids that stand twice.
+- Three choices before a boat: the middle one higher and further off, the eye
+  higher (`high`) and looking up a little (`aim`), so neither the child, the task
+  nor Doel's words cover a letter.
+- Letters by night need their own light (`place.bright`).
+- A heap of finished letters looks like joined writing: let them go into the
+  crate.
+- What a hall stands on is seen when the eye goes to its side: water needs a
+  ground that ends at its edge.
+
 ## 14. Sources
 
 - [S] https://joanganzcooneycenter.org/wp-content/uploads/2020/02/SesameWorkshop-2012.pdf

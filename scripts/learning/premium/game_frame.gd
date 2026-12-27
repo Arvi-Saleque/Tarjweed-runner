@@ -8,7 +8,7 @@ const Kit = preload("res://scripts/ui/kit/kit.gd")
 
 const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", "special": "i_flame", "check": "medal", "celebrate": "i_chest",
 	"story": "i_book", "signs": "i_map", "trace": "i_pencil", "dot_board": "i_flame", "sand_trace": "i_pencil", "three_fish": "i_waves", "three_ghats": "i_flame", "ant_path": "i_map", "ant_food": "i_garage", "memory": "i_photo", "story_book": "i_book", "ending": "i_chest",
-	"story_who": "i_book", "sugar_dots": "i_photo", "dew_dots": "i_flame", "dot_make": "i_flame", "dot_fix": "i_book", "birds_end": "i_chest", "story_birds": "i_book", "bubble_dots": "i_waves", "ant_store": "i_garage", "ant_letters": "i_pencil", "duck_cross": "i_waves", "odd_one": "i_photo", "lantern_find": "i_flame", "missing_one": "i_photo", "page_dots": "i_book", "page_sort": "i_garage", "page_find": "i_flame", "page_fill": "i_photo", "page_read": "i_book", "page_hard": "i_book", "page_tan": "i_waves", "story_hudhud": "i_book", "know_hudhud": "i_photo", "story_news": "i_book", "dot_hunt": "i_flame", "page_len": "i_flame", "page_six": "i_book",
+	"story_who": "i_book", "sugar_dots": "i_photo", "dew_dots": "i_flame", "dot_make": "i_flame", "dot_fix": "i_book", "birds_end": "i_chest", "story_birds": "i_book", "bubble_dots": "i_waves", "ant_store": "i_garage", "ant_letters": "i_pencil", "duck_cross": "i_waves", "odd_one": "i_photo", "lantern_find": "i_flame", "missing_one": "i_photo", "page_dots": "i_book", "page_find": "i_flame", "page_fill": "i_photo", "page_read": "i_book", "page_hard": "i_book", "page_tan": "i_waves", "story_hudhud": "i_book", "know_hudhud": "i_photo", "story_news": "i_book", "dot_hunt": "i_flame", "page_six": "i_book",
 	"canal_open": "i_map", "water_leaves": "i_waves", "water_trace": "i_pencil", "lost_signs": "i_map", "canal_end": "i_chest",
 	"boat_open": "i_map", "boat_ghats": "i_flame", "boat_row": "i_waves", "bamboo_load": "i_garage", "clay_trace": "i_pencil", "boat_end": "i_chest",
 	"night_open": "i_map", "glow_find": "i_flame", "garden_walk": "i_map", "light_trace": "i_pencil", "lamps": "i_flame", "night_end": "i_chest",
@@ -19,7 +19,7 @@ const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", 
 	"kite_make": "i_garage", "kite_letters": "i_photo", "kite_fly": "i_flame", "sky_trace": "i_pencil", "cloud": "i_waves", "sky_view": "i_chest",
 	"story_sun": "i_book", "story_letter": "i_book", "post_man": "i_garage", "rail_ways": "i_flame", "coach_letters": "i_photo", "train": "i_garage", "window_trace": "i_pencil", "train_end": "i_chest",
 	"story_council": "i_book", "sweet_letters": "i_photo", "shop": "i_garage", "sweet_make": "i_photo", "sweet_shop": "i_garage", "sugar_trace": "i_pencil", "sweet_gift": "i_chest",
-	"story_gift": "i_book", "flag_letters": "i_photo", "flag_make": "i_garage", "cart_ride": "i_map", "letters29": "i_chest",
+	"story_gift": "i_book", "flag_letters": "i_photo", "flag_make": "i_garage", "story_throne": "i_book", "story_glass": "i_book", "glow_ways": "i_flame", "light_boat": "i_waves", "water_light": "i_chest", "dot_wheel": "i_flame", "dot_works": "i_garage", "cards_blown": "i_chest", "cart_ride": "i_map", "letters29": "i_chest",
 	"fair_day": "i_map", "way_choose": "i_map", "cart_cross": "i_garage", "fair_lamps": "i_flame", "fair_lights": "i_chest", "all_letters": "i_chest"}
 ## What the child does in each game, for the pill (Doel says the long line).
 const TASKS := {
@@ -42,7 +42,7 @@ const TASKS := {
 	"kite_letters": "শুনে ঘুড়ি ছোঁও", "kite_fly": "শুনে ঠিক চাকতিতে ওড়াও", "sky_trace": "আকাশে হরফ লেখো",
 	"coach_letters": "শুনে বগি ছোঁও", "post_man": "শুনে সিল বসাও", "rail_ways": "শুনে পথ জোড়া দাও", "window_trace": "জানালায় হরফ লেখো",
 	"sweet_letters": "শুনে বয়াম ছোঁও", "sweet_make": "শুনে ছাঁচ বসাও", "sweet_shop": "শুনে বয়াম ছোঁও", "sugar_trace": "চিনিতে হরফ লেখো",
-	"flag_letters": "শুনে নিশান ছোঁও", "flag_make": "শুনে হরফ বসাও", "cart_ride": "শুনে পথ বাছো", "fair_lamps": "শুনে বাতি জ্বালাও",
+	"flag_letters": "শুনে নিশান ছোঁও", "flag_make": "শুনে হরফ বসাও", "glow_ways": "শুনে আলোর পথ বাছো", "light_boat": "বৈঠা টেনে এগোও", "dot_wheel": "যেমন শোনো, তেমন বসাও", "dot_works": "নুকতা বদলে বানাও", "cart_ride": "শুনে পথ বাছো", "fair_lamps": "শুনে বাতি জ্বালাও",
 	"boat_ghats": "শুনে ঘাটে নৌকা নাও", "boat_row": "বৈঠা টেনে এগোও", "bamboo_load": "শুনে বাঁশ তোলো", "clay_trace": "মাটিতে হরফ লেখো",
 	"water_leaves": "শুনে পাতা ছোঁও", "water_trace": "পানিতে হরফ লেখো", "lost_signs": "শুনে খুঁটিতে বসাও",
 }
