@@ -75,6 +75,7 @@ var _pull: float = 0.0        # the finger's speed, pixels a second
 var _show: Tween              # the celebration
 var _show_end: Callable
 var _leaving: bool = false
+var _banner: Control          # "লেভেল ৪ শেষ!" while the stars land
 
 
 func _ready() -> void:
@@ -107,8 +108,7 @@ func _ready() -> void:
 	# (Back from a mission there is nothing under this page to fade from.)
 	if return_to.is_empty():
 		KidUI.open_screen(self, null)
-	if Tutorial.due("map"):
-		_finish_show()
+	if Tutorial.due("map") and not _show_running():   # (else after the stars: see _celebrate)
 		start_tour.call_deferred()
 
 
@@ -416,7 +416,7 @@ func _show_selected() -> void:
 	var entry := _missions[_selected]
 	var id := str(entry["id"])
 	var open := _can_play(_selected)
-	_number.text = "অভিযান %s" % KidUI.bn(_selected + 1)
+	_number.text = "লেভেল %s" % KidUI.bn(_selected + 1)
 	_title.text = str(entry.get("title", ""))
 	var big := 34
 	while big > 20 and Kit.font().get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > _title.size.x - 6.0:
@@ -493,8 +493,8 @@ func _what_opens(i: int) -> String:
 		return "আগের জগৎ শেষ করলে খুলবে"
 	var before := str(_missions[i - 1]["id"])
 	if Journey.is_done(before):
-		return "অভিযান %s-এ %sটি তারা পেলে খুলবে" % [KidUI.bn(i), KidUI.bn(Journey.PASS_STARS)]
-	return "আগে অভিযান %s শেষ করো" % KidUI.bn(i)
+		return "লেভেল %s-এ %sটি তারা পেলে খুলবে" % [KidUI.bn(i), KidUI.bn(Journey.PASS_STARS)]
+	return "আগে লেভেল %s শেষ করো" % KidUI.bn(i)
 
 
 func _on_go() -> void:
@@ -596,11 +596,12 @@ static func _remember(world: String) -> void:
 ## A mission begins. When it was started from a map (or follows one that was),
 ## the map of its own World opens after it, and shows what it brought.
 static func left_for(entry: Dictionary) -> void:
-	if return_to.is_empty() or bool(entry.get("revision", false)):
+	if bool(entry.get("revision", false)):
 		return
-	return_to = Curriculum.world_of(entry)
-	if not _seen.has(return_to):
-		_remember(return_to)
+	var world := Curriculum.world_of(entry)
+	_remember(world)   # (whatever the level brings from here on, the map will show)
+	if not return_to.is_empty():
+		return_to = world
 
 
 ## What this map has not shown yet: {"at": mission, "from": stars before,
@@ -633,8 +634,16 @@ func _celebrate(earned: Dictionary) -> void:
 	_map.stand_at(at)
 	if open >= 0:
 		(_order[open] as MapNode).show_state("locked")
+	# What is done, in large letters; the panel comes with the next level.
+	_low.visible = false
+	_banner = Kit.ribbon("লেভেল %s শেষ!" % KidUI.bn(at + 1), 900, 78)
+	_banner.name = "Banner"
+	_banner.position = Vector2(350, 690)
+	_root.add_child(_banner)
+	KidUI.pop_in(_banner)
 	# Everything as it is in the end; a tap jumps there.
 	_show_end = func() -> void:
+		_drop_banner()
 		node.show_stars(earned["to"])
 		if open >= 0:
 			(_order[open] as MapNode).show_state("current")
@@ -654,6 +663,7 @@ func _celebrate(earned: Dictionary) -> void:
 		_show.tween_callback(_map.glide.bind(_map.node_point(open).x, 0.9))
 		_show.tween_interval(1.0)
 		_show.tween_callback(func() -> void:
+			_drop_banner()
 			next.unlock()
 			_selected = open
 			_show_selected())
@@ -663,10 +673,21 @@ func _celebrate(earned: Dictionary) -> void:
 		_show.tween_callback(func() -> void: _map.act("Happy", 1.4))
 	_show.tween_callback(func() -> void:
 		_show_end = Callable()
+		_drop_banner()
 		if _selected != then:
 			_selected = then
 			_show_selected()
-		_say_hello())
+		if Tutorial.due("map"):
+			start_tour()
+		else:
+			_say_hello())
+
+
+func _drop_banner() -> void:
+	_low.visible = true
+	if _banner:
+		_banner.queue_free()
+		_banner = null
 
 
 func _show_running() -> bool:
@@ -681,6 +702,8 @@ func _finish_show() -> void:
 	var end := _show_end
 	_show_end = Callable()
 	end.call()
+	if Tutorial.due("map") and not _leaving:
+		start_tour.call_deferred()
 
 
 # =============================================================================

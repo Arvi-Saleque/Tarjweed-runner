@@ -72,6 +72,11 @@ static func rounds() -> int:
 	return int(value("rounds"))
 
 
+## Rounds of a game that is about so few letters: each comes about twice, more is boring (owner, 2026-12-27).
+static func rounds_for(letters: int) -> int:
+	return 4 if letters <= 2 else (5 if letters == 3 else 6)
+
+
 static func memory_pairs() -> int:
 	return int(value("pairs"))
 

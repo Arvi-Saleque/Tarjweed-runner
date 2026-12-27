@@ -224,6 +224,8 @@ func _casts() -> bool:
 ## Call once, after the last add() (on the road: before the first).
 func ready_up() -> void:
 	if not _casts():
+		if _blobs:   # (called again when more have come)
+			_blobs.queue_free()
 		_blobs = _multi(NatureMeshes.shadow_mesh())
 		_blobs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if open:

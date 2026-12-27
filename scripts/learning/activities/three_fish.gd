@@ -13,7 +13,7 @@ var _busy: int = -1
 func _ready() -> void:
 	super._ready()
 	game_title = "পুকুরের তিন মাছ"
-	rounds_total = clampi(_pool.size() * 2, 4, 6)
+	rounds_total = AgePreset.rounds_for(_pool.size())
 	if _basket:
 		_basket.visible = false
 

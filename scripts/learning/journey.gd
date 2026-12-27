@@ -75,6 +75,8 @@ static func done_count(world: String = "") -> int:
 	for id in (_data()["missions"] as Dictionary).keys():
 		if not is_passed(str(id)):
 			continue
+		if world == Curriculum.WORLD_LETTERS and Curriculum.mission_index(str(id)) < 0:
+			continue   # (World 1 as it was before stage 1: kept, but not a level on the map)
 		if world.is_empty() or _world_of_id(str(id)) == world:
 			n += 1
 	return n
@@ -120,6 +122,8 @@ static func is_unlocked(id: String) -> bool:
 		return true
 	if ListenManager.is_all_unlocked() or is_done(id):
 		return true
+	if world == Curriculum.WORLD_LETTERS and _known_before(index):
+		return true
 	return is_passed(str(Curriculum.missions_of(world)[index - 1]["id"]))
 
 
@@ -132,7 +136,29 @@ static func next_mission_id(world: String = "letters") -> String:
 
 
 static func world_done(world: String = "letters") -> bool:
+	if world == Curriculum.WORLD_LETTERS and finished_old_world():
+		return true
 	return next_mission_id(world).is_empty()
+
+
+## A child from before stage 1 who has finished World 1 as it was then: what it had opened stays open.
+static func finished_old_world() -> bool:
+	return Curriculum.stage1_on() and is_passed(str(Curriculum.MISSIONS[-1]["id"]))
+
+
+## Level `index` of stage 1 is open to a child from before when the old missions it has passed have
+## already brought it all letters of that level: nobody goes back behind a lock.
+static func _known_before(index: int) -> bool:
+	if not Curriculum.stage1_on():
+		return false
+	if finished_old_world():
+		return true
+	var met := {}
+	for entry: Dictionary in Curriculum.MISSIONS:
+		if is_passed(str(entry["id"])):
+			for letter in entry["new"]:
+				met[str(letter)] = true
+	return Curriculum.mission_letters(Curriculum.STAGE1[index]).all(func(letter: String) -> bool: return met.has(letter))
 
 
 ## A revision mission is offered when at least three letters the child has
@@ -268,8 +294,10 @@ static func _mission_rewards(entry: Dictionary) -> Array[String]:
 	var id := str(entry.get("id", ""))
 	if Curriculum.mission_index(id) == 0 and Curriculum.world_of(entry) == Curriculum.WORLD_LETTERS:
 		out.append("flower_garden")
-	if Rewards.DEFS.has("c_" + id):
-		out.append("c_" + id)
+	if not Rewards.keepsake(id).is_empty():
+		out.append(Rewards.keepsake(id))
+	if entry.has("gift"):   # (stage 1: at the end of a part of the story)
+		out.append(str(entry["gift"]))
 	if bool(entry.get("chapter_end", false)):
 		var chapter := int(entry.get("chapter", 0))
 		if Rewards.CHAPTER_REWARDS.has(chapter):

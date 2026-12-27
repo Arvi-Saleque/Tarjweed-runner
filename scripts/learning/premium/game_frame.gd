@@ -3,10 +3,23 @@ extends RefCounted
 ## one look: the mission's ribbon, its steps as round pictures, and (in a game)
 ## a cream pill that says in three words what to do and plays the sound again.
 
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
 
 const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", "special": "i_flame", "check": "medal", "celebrate": "i_chest",
-	"story": "i_book", "signs": "i_map", "trace": "i_pencil", "dot_board": "i_flame", "sand_trace": "i_pencil", "three_fish": "i_waves", "three_ghats": "i_flame", "ant_path": "i_map", "ant_food": "i_garage", "memory": "i_photo", "story_book": "i_book", "ending": "i_chest"}
+	"story": "i_book", "signs": "i_map", "trace": "i_pencil", "dot_board": "i_flame", "sand_trace": "i_pencil", "three_fish": "i_waves", "three_ghats": "i_flame", "ant_path": "i_map", "ant_food": "i_garage", "memory": "i_photo", "story_book": "i_book", "ending": "i_chest",
+	"canal_open": "i_map", "water_leaves": "i_waves", "water_trace": "i_pencil", "lost_signs": "i_map", "canal_end": "i_chest",
+	"boat_open": "i_map", "boat_ghats": "i_flame", "boat_row": "i_waves", "bamboo_load": "i_garage", "clay_trace": "i_pencil", "boat_end": "i_chest",
+	"night_open": "i_map", "glow_find": "i_flame", "garden_walk": "i_map", "light_trace": "i_pencil", "lamps": "i_flame", "night_end": "i_chest",
+	"bridge_open": "i_map", "deck_find": "i_photo", "rope_bind": "i_garage", "bridge_build": "i_garage", "wood_trace": "i_pencil", "teacher": "i_book", "bridge_end": "i_chest",
+	"story_two": "i_book", "good_deeds": "i_chest", "families": "i_photo", "bridge_cross": "i_map", "fifteen": "i_chest",
+	"map_open": "i_map", "map_draw": "i_map", "ink_trace": "i_pencil", "map_end": "i_chest",
+	"gate_open": "i_map", "mango_tags": "i_photo", "basket_sort": "i_garage", "leaf_trace": "i_pencil", "kite_found": "i_chest",
+	"kite_make": "i_garage", "kite_letters": "i_photo", "kite_fly": "i_flame", "sky_trace": "i_pencil", "cloud": "i_waves", "sky_view": "i_chest",
+	"station_open": "i_map", "coach_letters": "i_photo", "train": "i_garage", "window_trace": "i_pencil", "train_end": "i_chest",
+	"sweet_open": "i_map", "sweet_letters": "i_photo", "shop": "i_garage", "sack_close": "i_garage", "sugar_trace": "i_pencil", "sweet_end": "i_chest",
+	"cart_lost": "i_map", "flag_letters": "i_photo", "way_flags": "i_map", "cart_wait": "i_chest",
+	"fair_day": "i_map", "way_choose": "i_map", "cart_cross": "i_garage", "fair_lamps": "i_flame", "fair_lights": "i_chest", "all_letters": "i_chest"}
 ## What the child does in each game, for the pill (Doel says the long line).
 const TASKS := {
 	"firefly": "শুনে জোনাকি ধরো", "boat_race": "শুনে ঘাটে নৌকা নাও", "butterfly": "শুনে প্রজাপতি ধরো", "trace": "শুনে হরফটা আঁকো",
@@ -20,12 +33,35 @@ const TASKS := {
 	"mqseparate": "আলাদা করে খোঁজো", "factory": "শুনে হরকত বসাও", "compare": "শুনে ঠিকটা ছোঁও", "road": "শুনে রাস্তা বাছো",
 	"missingh": "শুনে হরকত বসাও", "selfread": "নিজে পড়ো, তারপর শোনো", "pair": "শুনে ঠিকটা ছোঁও", "wrongmark": "ঠিক, না ভুল?",
 	"learning_check": "শুনে বা দেখে বলো", "signs": "ফলক ছুঁয়ে শোনো", "dot_board": "শুনে নুকতা বসাও", "sand_trace": "বালিতে হরফ লেখো", "three_fish": "শুনে মাছ ধরো", "three_ghats": "শুনে ঘাটে নৌকা নাও", "ant_path": "শুনে পাথর বাছো", "ant_food": "খাবার বাড়ি নিয়ে যাই",
+	"glow_find": "শুনে জোনাকি ছোঁও", "garden_walk": "শুনে পথ বাছো", "light_trace": "আলো দিয়ে হরফ লেখো", "lamps": "শুনে বাতি জ্বালাও",
+	"deck_find": "শুনে টুকরো ছোঁও", "rope_bind": "আঙুল দিয়ে দড়ি টানো", "bridge_build": "শুনে সাঁকো বানাও", "wood_trace": "রং দিয়ে হরফ লেখো",
+	"families": "হরফটা কোন পরিবারের?", "bridge_cross": "সাঁকোয় হেঁটে চলো",
+	"map_draw": "শুনে পথ আঁকো", "ink_trace": "তুলি দিয়ে হরফ লেখো",
+	"mango_tags": "শুনে আম পাড়ো", "basket_sort": "শুনে ঠিক ঝুড়িতে দাও", "leaf_trace": "পাতায় হরফ লেখো",
+	"kite_letters": "শুনে ঘুড়ি ছোঁও", "kite_fly": "শুনে ঠিক চাকতিতে ওড়াও", "sky_trace": "আকাশে হরফ লেখো",
+	"coach_letters": "শুনে বগি ছোঁও", "window_trace": "জানালায় হরফ লেখো",
+	"sweet_letters": "শুনে বয়াম ছোঁও", "sack_close": "শুনে বস্তা ঢাকো", "sugar_trace": "চিনিতে হরফ লেখো",
+	"flag_letters": "শুনে নিশান ছোঁও", "way_flags": "শুনে খুঁটিতে বসাও", "fair_lamps": "শুনে বাতি জ্বালাও",
+	"boat_ghats": "শুনে ঘাটে নৌকা নাও", "boat_row": "বৈঠা টেনে এগোও", "bamboo_load": "শুনে বাঁশ তোলো", "clay_trace": "মাটিতে হরফ লেখো",
+	"water_leaves": "শুনে পাতা ছোঁও", "water_trace": "পানিতে হরফ লেখো", "lost_signs": "শুনে খুঁটিতে বসাও",
 }
 
 
-## The green ribbon with a name that always fits.
-static func ribbon(text: String) -> Control:
+## The level that is played now (its number on the map); 0: none (a revision, a game of the play corner).
+static var level: int = 0
+
+
+## The green ribbon with a name that always fits; with a number, a golden disc hangs at its left.
+static func ribbon(text: String, number: int = 0) -> Control:
 	var made := Kit.ribbon(text, 760, 54)
+	if number > 0:
+		var disc := Kit.pic("disc_gold", Vector2(112, 112), Vector2(4, 2))
+		disc.name = "Level"
+		var digit := Kit.label(KidUI.bn(number), 54, Color("6B3F0A"), Color(1, 0.95, 0.7, 0.7))
+		digit.position = Vector2(0, 6)
+		digit.size = Vector2(112, 86)
+		disc.add_child(digit)
+		made.add_child(disc)
 	made.name = "Ribbon"
 	var title := made.get_node("Title") as Label
 	title.position.y = 1.0

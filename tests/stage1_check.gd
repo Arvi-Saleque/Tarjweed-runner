@@ -4,6 +4,8 @@ extends Control
 ## What a level is made of, the order in which levels open, the place kept inside a level, prizes once
 ## only, where the dots of every letter go, and help: none after one miss, Doel points after two.
 
+const Rewards = preload("res://scripts/learning/rewards.gd")
+const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
@@ -15,7 +17,7 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 
 const SEVEN: Array[String] = ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha"]
 ## How many dots, above (a) or below / inside (b): from the Qaida.
-const DOTS := {"02_ba": [1, "b"], "03_ta": [2, "a"], "04_tha": [3, "a"], "05_jim": [1, "b"], "06_hha": [0, ""], "07_kha": [1, "a"]}
+const DOTS := {"08_dal": [0, ""], "09_dhal": [1, "a"], "10_ra": [0, ""], "11_zay": [1, "a"], "12_sin": [0, ""], "13_shin": [3, "a"], "14_sad": [0, ""], "15_dad": [1, "a"], "16_taa": [0, ""], "17_zaa": [1, "a"], "18_ain": [0, ""], "19_ghain": [1, "a"], "20_fa": [1, "a"], "21_qaf": [2, "a"], "02_ba": [1, "b"], "03_ta": [2, "a"], "04_tha": [3, "a"], "05_jim": [1, "b"], "06_hha": [0, ""], "07_kha": [1, "a"]}
 
 var _passed := 0
 var _failed := 0
@@ -26,12 +28,18 @@ func _ready() -> void:
 	HeroProfile.save_profile("bd_panjabi", 0, "")
 	for tour in ["home", "mission", "run", "map"]:
 		Tutorial.mark(tour)
-	_levels()
-	await _places_kept()
-	_prizes_once()
-	await _dots()
-	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board"]:
-		await _misses(id)
+	# S1_PART=0/4 .. 3/4: only a part of the games (0: the rules too), so that four run side by side.
+	var part := OS.get_environment("S1_PART") if OS.has_environment("S1_PART") else "0/1"
+	var mine := int(part.get_slice("/", 0))
+	if mine == 0:
+		_levels()
+		await _places_kept()
+		_prizes_once()
+		await _dots()
+	var games: Array[String] = ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sack_close", "way_flags", "fair_lamps", "kite_fly"]
+	for i in games.size():
+		if i % int(part.get_slice("/", 1)) == mine:
+			await _misses(games[i])
 	print("stage1_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(mini(_failed, 1))
 
@@ -47,7 +55,7 @@ func _wait(seconds: float) -> void:
 
 
 func _levels() -> void:
-	check(Curriculum.stage1_on() and Curriculum.missions_of("letters").size() == 4, "the four levels stand in World 1's place")
+	check(Curriculum.stage1_on() and Curriculum.missions_of("letters").size() == Curriculum.STAGE1.size(), "the levels stand in World 1's place")
 	var met: Array[String] = []
 	var known_steps := MissionScreen.ACTIVITIES.keys() + MissionScreen.SCENES.keys() + ["run", "check", "celebrate"]
 	for entry: Dictionary in Curriculum.STAGE1:
@@ -58,8 +66,10 @@ func _levels() -> void:
 		for l: String in entry["new"]:
 			check(not met.has(l), "%s: %s is new" % [id, l])
 			met.append(l)
-	check(met == SEVEN, "the seven letters, in the Qaida's order")
-	for id in SEVEN:
+	var book: Array = ListenManager.get_all_letters().map(func(l: Dictionary) -> String: return str(l["id"]))
+	book.insert(book.size() - 1, "29_hamza")
+	check(met == book.slice(0, met.size()), "%d letters, in the Qaida's order" % met.size())
+	for id in met:
 		check(ListenManager.has_letter_audio(id), "%s has a voice" % id)
 
 
@@ -105,6 +115,11 @@ func _prizes_once() -> void:
 	check(Journey.place("s1_l01").is_empty(), "a finished level is played again from its beginning")
 	var won := Journey.complete(level, 3)
 	check(not won.is_empty() and Journey.is_unlocked("s1_l02"), "three stars: prizes, and the next opens")
+	var steps: Array = VillageStory.story_of("letters")
+	var things := steps.map(func(step: Array) -> String: return str(step[0]))
+	check(steps.size() == Curriculum.STAGE1.size() and VillageStory.STORY.all(func(step: Array) -> bool: return things.has(str(step[0]))), "every level brings one thing to the village, none twice")
+	check(things.find("m_bridge") == 7 and int(steps[7][1]) == 8, "the bridge stands when level 1.8 has built it")
+	_old_saves()
 	check(Journey.complete(level, 3).is_empty(), "played once more: no prize twice")
 	Journey.complete(level, 1)
 	check(Journey.stars("s1_l01") == 3, "a weaker day takes no star away")
@@ -116,6 +131,11 @@ func _game(id: String, letters: Array[String]) -> Control:
 	game.set("pool_override", letters)
 	game.set("mission_mode", true)
 	game.set("activity_id", id)
+	if id in ["lost_signs", "way_flags"]:
+		game.set("extra", ["05_jim", "07_kha"])
+	var steps: Array[String] = ["signs", "check", "celebrate"]   # (their row pushes the task down)
+	game.set("frame_steps", steps)
+	game.set("frame_step", "signs")
 	Tutorial.mark("game_" + id)
 	add_child(game)
 	await _wait(0.4)
@@ -124,8 +144,8 @@ func _game(id: String, letters: Array[String]) -> Control:
 
 func _dots() -> void:
 	var letters := SEVEN.slice(1)
-	var board := await _game("dot_board", letters)
-	for id: String in letters:   # (alif has no family of dots)
+	var board := await _game("dot_board", letters)   # (its _pool only says what is asked)
+	for id: String in DOTS:   # (alif has no family of dots)
 		var want: Array = DOTS[id]
 		board.set("_current", {"correct": id})
 		var right: Array[String] = []
@@ -147,14 +167,20 @@ func _misses(id: String) -> void:
 	var letters: Array[String] = ["05_jim", "06_hha", "07_kha"]
 	if id == "signs":
 		letters = ["02_ba", "03_ta", "04_tha"]
+	elif id in ["water_leaves", "lost_signs", "boat_ghats", "glow_find", "garden_walk", "deck_find", "map_draw", "mango_tags", "kite_letters", "coach_letters", "sweet_letters", "flag_letters"]:
+		letters = ["08_dal", "09_dhal"]
 	var game := await _game(id, letters)
 	var waited := 0.0
 	while waited < 60.0 and (bool(game.get("_round_locked")) or (game.get("_current") as Dictionary).is_empty() or bool(game.call("_waiting_for_sound"))
-			or (id == "signs" and game.get("_part") == "meet") or (id == "three_fish" and bool(game.get("_meeting")))):
-		if id in ["signs", "three_fish", "ant_food"]:
+			or (id == "signs" and game.get("_part") == "meet") or (id == "water_leaves" and game.get("_part") != "pick") or (id in ["glow_find", "deck_find", "map_draw", "mango_tags", "kite_letters", "coach_letters", "sweet_letters", "flag_letters"] and game.get("_part") != "find") or (id == "three_fish" and bool(game.get("_meeting")))):
+		if id in ["signs", "three_fish", "ant_food", "water_leaves", "glow_find", "deck_find", "rope_bind", "map_draw", "mango_tags", "kite_letters", "coach_letters", "sweet_letters", "flag_letters"]:
 			_bot.play(id, game)
 		await _wait(0.3)
 		waited += 0.3
+	if game.has_method("medal"):
+		await _in_sight(id, game)
+	if id == "families":
+		letters.assign((game.get("_current") as Dictionary)["choices"])
 	var right := str((game.get("_current") as Dictionary).get("correct", ""))
 	var wrong := letters[(letters.find(right) + 1) % letters.size()]
 	game.call("_answer", wrong)
@@ -176,3 +202,47 @@ func _make_bot() -> Node:
 	bot.alone = false
 	add_child(bot)
 	return bot
+
+
+## No letter may stand behind the task: a dot that is hidden makes another letter of it.
+func _in_sight(id: String, game: Control) -> void:
+	await _wait(1.0)   # (they have come in)
+	var pill := game.get("_again") as Control
+	var root := game.get("_root") as Control
+	var task := Rect2((pill.global_position - root.global_position) / root.scale.x, pill.size + Vector2(0.0, 32.0))   # (with the row of dots under it)
+	var stage: Control = game.get("stage")
+	var hidden: Array[String] = []
+	for one: Dictionary in game.get("_marks"):
+		var face: Node3D = one["face"]
+		var middle: Vector2 = stage.call("project", (game.get("place") as Node3D).to_local(face.global_position))
+		var r := middle.distance_to(stage.call("project", (game.get("place") as Node3D).to_local(face.global_position + stage.get("camera").global_basis.x * 0.42 * float(game.call("_medal_size")))))
+		if Rect2(middle - Vector2(r, r), Vector2(r, r) * 2.0).intersects(task):
+			hidden.append("%s %.0f < %.0f" % [one["id"], middle.y - r, task.end.y])
+	check(hidden.is_empty() and not (game.get("_marks") as Array).is_empty(), "%s: every letter stands clear of the task" % id, str(hidden))
+
+
+## Children who played before stage 1 came: no star, no letter, no open World may be lost.
+func _old_saves() -> void:
+	var kept: Variant = SaveManager.get_setting(Journey.KEY, {})
+	var got: Variant = SaveManager.get_setting(Rewards.KEY, {})
+	var give := func(count: int) -> void:
+		var missions := {}
+		for entry: Dictionary in Curriculum.MISSIONS.slice(0, count):
+			missions[str(entry["id"])] = {"best": 3, "stars": 3, "plays": 1, "day": 1, "v": 2}
+		SaveManager.set_setting(Journey.KEY, {"missions": missions})
+	give.call(0)
+	check(not Journey.is_unlocked("s1_l02") and not Journey.world_unlocked("joined"), "a new child: only level 1 is open")
+	give.call(Curriculum.MISSIONS.size())
+	check(Journey.world_done("letters") and Journey.world_unlocked("joined") and Journey.current_world() == "joined", "who had finished World 1 goes on in World 2")
+	check(Curriculum.STAGE1.all(func(level: Dictionary) -> bool: return Journey.is_unlocked(str(level["id"]))), "and may play every level of stage 1")
+	check(Journey.total_stars() == 3 * Curriculum.MISSIONS.size(), "its stars are all there")
+	give.call(13)
+	var open := Curriculum.STAGE1.filter(func(level: Dictionary) -> bool: return Journey.is_unlocked(str(level["id"]))).size()
+	check(open > 1 and open < 17 and not Journey.world_done("letters"), "half-way through the old World 1: the levels of its letters are open (%d)" % open)
+	check(Journey.done_count("letters") == 0 and Journey.done_count() == 13, "the map counts the new levels, the child has still played")
+	var things := {}
+	for level: Dictionary in Curriculum.STAGE1:
+		things[Rewards.keepsake(str(level["id"]))] = true
+	check(things.size() == 17 and things.keys().all(func(id: String) -> bool: return Rewards.DEFS.has(id)), "17 levels, 17 different keepsakes")
+	SaveManager.set_setting(Journey.KEY, kept)
+	SaveManager.set_setting(Rewards.KEY, got)

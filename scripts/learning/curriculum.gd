@@ -159,7 +159,7 @@ const MISSIONS: Array[Dictionary] = [
 ## "celebrate". set: what a step is told besides the letters. They take the place of World 1's missions
 ## when stage1_on() (a preview until all 17 are made); the ids are new, so nothing saved is touched.
 const STAGE1: Array[Dictionary] = [
-	{"id": "s1_l01", "chapter": 1, "title": "রহস্যময় চিনির দানা", "kind": "bridge",
+	{"id": "s1_l01", "chapter": 1, "title": "রহস্যময় চিনির দানা", "kind": "treasure",
 		"new": ["01_alif", "02_ba"], "review": [], "steps": ["opening", "signs", "sand_trace", "run", "check", "celebrate"],
 		"ride": "runner", "check": 4, "scene": "field", "set": {"signs": {"feather": true}}},
 	{"id": "s1_l02", "chapter": 1, "title": "নুকতার রহস্য", "kind": "delivery",
@@ -168,19 +168,84 @@ const STAGE1: Array[Dictionary] = [
 	{"id": "s1_l03", "chapter": 1, "title": "পুকুরের তিন মাছ", "kind": "treasure",
 		"new": ["05_jim", "06_hha", "07_kha"], "review": [], "steps": ["three_fish", "dot_board", "sand_trace", "three_ghats", "check", "celebrate"],
 		"ride": "boat", "check": 5, "scene": "river", "set": {"dot_board": {"where": "pond"}}},
-	{"id": "s1_l04", "chapter": 1, "title": "পিঁপড়ার সতর্কবার্তা", "kind": "festival",
+	{"id": "s1_l04", "chapter": 1, "gift": "jackfruit_tree", "title": "পিঁপড়ার সতর্কবার্তা", "kind": "festival",
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha"],
 		"steps": ["story_book", "ant_path", "ant_food", "memory", "dot_board", "check", "ending", "celebrate"],
-		"ride": "runner", "check": 7, "scene": "field"},
+		"ride": "runner", "check": 6, "scene": "field"},
+	{"id": "s1_l05", "chapter": 1, "title": "খালের ধারে নতুন পথ", "kind": "bridge",
+		"new": ["08_dal", "09_dhal"], "review": ["05_jim", "07_kha"],
+		"steps": ["canal_open", "water_leaves", "dot_board", "water_trace", "lost_signs", "check", "canal_end", "celebrate"],
+		"ride": "boat", "check": 6, "scene": "river", "set": {"water_leaves": {"only": ["08_dal", "09_dhal"]},
+			"dot_board": {"where": "canal", "only": ["08_dal", "09_dhal"]}, "water_trace": {"only": ["08_dal", "09_dhal"]},
+			"lost_signs": {"only": ["08_dal", "09_dhal"], "extra": ["05_jim", "07_kha"]}}},
+	{"id": "s1_l06", "chapter": 1, "title": "নৌকায় বাঁশ আনতে যাই", "kind": "delivery",
+		"new": ["10_ra", "11_zay"], "review": ["08_dal", "09_dhal"],
+		"steps": ["boat_open", "water_leaves", "boat_ghats", "boat_row", "bamboo_load", "dot_board", "clay_trace", "check", "boat_end", "celebrate"],
+		"ride": "boat", "check": 6, "scene": "river", "set": {"water_leaves": {"only": ["10_ra", "11_zay"], "meet_only": true, "dusk": 0.15},
+			"boat_ghats": {"only": ["10_ra", "11_zay"]}, "boat_row": {"only": ["10_ra", "11_zay"]}, "bamboo_load": {"only": ["08_dal", "09_dhal", "10_ra", "11_zay"]},
+			"dot_board": {"where": "canal", "only": ["10_ra", "11_zay"], "dusk": 0.55}, "clay_trace": {"only": ["10_ra", "11_zay"], "dusk": 0.65}}},
+	{"id": "s1_l07", "chapter": 1, "title": "জোনাকির আলোর অভিযান", "kind": "festival",
+		"new": ["12_sin", "13_shin"], "review": ["08_dal", "09_dhal", "10_ra", "11_zay"],
+		"steps": ["night_open", "glow_find", "dot_board", "garden_walk", "light_trace", "lamps", "check", "night_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "river", "set": {"glow_find": {"only": ["12_sin", "13_shin"]}, "dot_board": {"where": "canal", "only": ["12_sin", "13_shin"], "night": 1.0},
+			"garden_walk": {"only": ["12_sin", "13_shin"], "by_night": true}, "light_trace": {"only": ["12_sin", "13_shin"]}, "lamps": {"fresh": ["12_sin", "13_shin"]}}},
+	{"id": "s1_l08", "chapter": 1, "title": "স্বপ্নের বাঁশের সাঁকো", "kind": "bridge",
+		"new": ["14_sad", "15_dad"], "review": ["12_sin", "13_shin", "10_ra", "11_zay"],
+		"steps": ["bridge_open", "deck_find", "dot_board", "rope_bind", "bridge_build", "wood_trace", "teacher", "check", "bridge_end", "celebrate"],
+		"ride": "car", "check": 6, "scene": "river", "set": {"deck_find": {"only": ["14_sad", "15_dad"]}, "dot_board": {"where": "canal", "only": ["14_sad", "15_dad"]},
+			"wood_trace": {"only": ["14_sad", "15_dad"]}, "teacher": {"rounds_total": 4}}},
+	{"id": "s1_l09", "chapter": 1, "gift": "lotus_pond", "title": "ছোট্ট পিঁপড়ার বড় শিক্ষা", "kind": "festival",
+		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad"],
+		"steps": ["story_two", "good_deeds", "families", "garden_walk", "check", "bridge_cross", "fifteen", "celebrate"],
+		"ride": "runner", "check": 10, "scene": "field", "set": {"garden_walk": {"line": "walk_garden"}}},
+	{"id": "s1_l10", "chapter": 1, "title": "মেলার রহস্যময় নকশা", "kind": "treasure",
+		"new": ["16_taa", "17_zaa"], "review": ["14_sad", "15_dad"],
+		"steps": ["map_open", "map_draw", "dot_board", "garden_walk", "ink_trace", "check", "map_end", "celebrate"],
+		"ride": "bike", "check": 6, "scene": "field", "set": {"map_draw": {"only": ["16_taa", "17_zaa"]}, "dot_board": {"where": "garden", "only": ["16_taa", "17_zaa"]},
+			"garden_walk": {"fair": true, "line": "walk_fair"}, "ink_trace": {"only": ["16_taa", "17_zaa"]}}},
+	{"id": "s1_l11", "chapter": 1, "title": "আমবাগানের দরজা", "kind": "delivery",
+		"new": ["18_ain", "19_ghain"], "review": ["16_taa", "17_zaa", "05_jim", "07_kha"],
+		"steps": ["gate_open", "mango_tags", "dot_board", "basket_sort", "leaf_trace", "run", "check", "kite_found", "celebrate"],
+		"ride": "bike", "check": 6, "scene": "field", "set": {"mango_tags": {"only": ["18_ain", "19_ghain"]}, "dot_board": {"where": "garden", "only": ["18_ain", "19_ghain"]},
+			"leaf_trace": {"only": ["18_ain", "19_ghain"]}}},
+	{"id": "s1_l12", "chapter": 1, "gift": "swing", "title": "আকাশে রঙিন ঘুড়ি", "kind": "festival",
+		"new": ["20_fa", "21_qaf"], "review": ["18_ain", "19_ghain", "16_taa", "17_zaa"],
+		"steps": ["kite_make", "kite_letters", "dot_board", "kite_fly", "sky_trace", "cloud", "check", "sky_view", "celebrate"],
+		"ride": "plane", "check": 6, "scene": "field", "set": {"kite_letters": {"only": ["20_fa", "21_qaf"]}, "dot_board": {"where": "garden", "only": ["20_fa", "21_qaf"]},
+			"sky_trace": {"only": ["20_fa", "21_qaf"]}, "cloud": {"rounds_total": 4}}},
+	{"id": "s1_l13", "chapter": 1, "title": "মেলার রেলগাড়ি", "kind": "delivery",
+		"new": ["22_kaf", "23_lam"], "review": ["20_fa", "21_qaf", "01_alif", "18_ain"],
+		"steps": ["station_open", "coach_letters", "train", "window_trace", "run", "check", "train_end", "celebrate"],
+		"ride": "car", "check": 6, "scene": "field", "set": {"coach_letters": {"only": ["22_kaf", "23_lam"]}, "train": {"rounds_total": 4}, "window_trace": {"only": ["22_kaf", "23_lam"]}}},
+	{"id": "s1_l14", "chapter": 1, "title": "মেলার মিষ্টির দোকান", "kind": "delivery",
+		"new": ["24_mim", "25_nun", "26_waw"], "review": ["22_kaf", "23_lam", "20_fa", "21_qaf"],
+		"steps": ["sweet_open", "sweet_letters", "shop", "sack_close", "sugar_trace", "memory", "check", "sweet_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "fair", "set": {"sweet_letters": {"only": ["24_mim", "25_nun", "26_waw"]}, "shop": {"rounds_total": 4},
+			"sugar_trace": {"only": ["24_mim", "25_nun", "26_waw"]}, "sweet_end": {"done": true}}},
+	{"id": "s1_l15", "chapter": 1, "gift": "palm_tree", "title": "তিন পথের নিশান", "kind": "festival",
+		"new": ["27_ha", "29_hamza", "28_ya"], "review": ["24_mim", "25_nun", "26_waw", "22_kaf"],
+		"steps": ["cart_lost", "flag_letters", "wood_trace", "way_flags", "run", "check", "cart_wait", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "field", "set": {"cart_lost": {"part": "lost"}, "flag_letters": {"only": ["27_ha", "29_hamza", "28_ya"]},
+			"wood_trace": {"only": ["27_ha", "29_hamza", "28_ya"], "line": "flag_paint"}, "way_flags": {"only": ["27_ha", "29_hamza", "28_ya"], "extra": ["24_mim", "26_waw"]}}},
+	{"id": "s1_l16", "chapter": 1, "title": "মেলার আগের দিন", "kind": "festival",
+		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
+		"steps": ["fair_day", "families", "garden_walk", "train", "kite_fly", "check", "celebrate"],
+		"ride": "runner", "check": 12, "scene": "fair", "set": {"families": {"wide": true}, "garden_walk": {"fair": true, "line": "walk_fair", "weak_first": true},
+			"train": {"rounds_total": 5}, "kite_fly": {"weak_first": true}}},
+	{"id": "s1_l17", "chapter": 1, "world_end": true, "title": "ছোট্ট পায়ের পথ", "kind": "festival",
+		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
+		"steps": ["way_choose", "run", "cart_cross", "fair_lamps", "check", "fair_lights", "all_letters", "celebrate"],
+		"ride": "runner", "check": 8, "scene": "fair", "set": {"way_choose": {"part": "choose"}, "cart_cross": {"part": "cross"}, "fair_lamps": {"weak_first": true},
+			"all_letters": {"count": 29, "columns": 6, "title": "আমার ২৯ হরফ", "line": "all_letters"}}},
 ]
 static var _stage1 := -1
 
 
-## Shown instead of World 1's missions: only when the game was started with "-- --stage1" (never in
-## what children have, until the stage is whole).
+## Stage 1 stands in the place of World 1's old missions. The old ones stay in the code for the saves that
+## know them (Journey) and for the tests of the older pages ("-- --old-world1" brings them back).
 static func stage1_on() -> bool:
 	if _stage1 < 0:
-		_stage1 = int(OS.get_cmdline_user_args().has("--stage1"))
+		_stage1 = int(not OS.get_cmdline_user_args().has("--old-world1"))
 	return _stage1 == 1
 
 
@@ -790,6 +855,17 @@ const ACTIVITY_NAMES := {
 	"pair": "দুই ধ্বনির তফাত",
 	"signs": "পথের ফলক", "dot_board": "নুকতা বসাও", "sand_trace": "বালিতে লিখি", "three_fish": "পুকুরের তিন মাছ", "three_ghats": "তিন ঘাট",
 	"ant_path": "পাথরের পথ", "ant_food": "খাবার পৌঁছে দাও",
+	"glow_find": "জোনাকির হরফ", "garden_walk": "বাগানের পথ", "light_trace": "আলো দিয়ে লিখি", "lamps": "আলো জ্বালাও",
+	"deck_find": "বাঁশের দুই বন্ধু", "rope_bind": "দড়ি দিয়ে বাঁধি", "bridge_build": "সাঁকো বানাই", "wood_trace": "কাঠে রং করি",
+	"families": "হরফের পরিবার", "bridge_cross": "নিজের সাঁকো পার",
+	"map_draw": "নকশার পথ আঁকি", "ink_trace": "তুলির টানে হরফ",
+	"mango_tags": "আমের ডালে হরফ", "basket_sort": "আমের ঝুড়ি", "leaf_trace": "পাতায় লিখি",
+	"kite_letters": "আকাশের দুই হরফ", "kite_fly": "ঘুড়ি ওড়াই", "sky_trace": "আকাশে লিখি",
+	"coach_letters": "ট্রেনের বগিতে হরফ", "window_trace": "কুয়াশার জানালায় লিখি",
+	"sweet_letters": "মিষ্টির বয়ামে হরফ", "sack_close": "চিনির বস্তা ঢাকি", "sugar_trace": "চিনিতে লিখি",
+	"flag_letters": "শেষ তিন নিশান", "way_flags": "পথে নিশান বসাই", "fair_lamps": "মেলার বাতি জ্বালাই",
+	"boat_ghats": "সঠিক ঘাট", "boat_row": "নিজে নৌকা চালাই", "bamboo_load": "বাঁশ তুলি নৌকায়", "clay_trace": "কাদামাটিতে লিখি",
+	"water_leaves": "ভাসমান হরফ", "water_trace": "পানিতে লিখি", "lost_signs": "হারানো ফলক",
 }
 ## Activities a revision can use (a letter comes back in a game where it
 ## was not found before: recall across activities).
@@ -813,7 +889,7 @@ static func mission(id: String) -> Dictionary:
 		for entry: Dictionary in list:
 			if str(entry["id"]) == id:
 				return entry
-	for entry in STAGE1:
+	for entry in STAGE1 + MISSIONS:   # (whichever of the two is not shown now)
 		if str(entry["id"]) == id:
 			return entry
 	return {}

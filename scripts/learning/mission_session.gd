@@ -12,6 +12,9 @@ static var auto_open: bool = true
 static var results: Dictionary = {}
 static var weak_before: Array[String] = []
 static var ride: String = ""
+## The letters asked so far in a level of a stage: what was not asked yet comes first, so that a
+## revision really goes through all of them.
+static var asked: Array[String] = []
 
 
 static func start(entry: Dictionary, weak: Array[String]) -> void:
@@ -22,6 +25,13 @@ static func start(entry: Dictionary, weak: Array[String]) -> void:
 	results = {}
 	weak_before = weak.duplicate()
 	ride = ""
+	asked = []
+
+
+## Those of `pool` that were not asked yet (all of them when none is left).
+static func fresh(pool: Array[String]) -> Array[String]:
+	var out: Array[String] = pool.filter(func(id: String) -> bool: return not asked.has(id))
+	return out if not out.is_empty() else pool
 
 
 static func clear() -> void:
@@ -32,6 +42,7 @@ static func clear() -> void:
 	results = {}
 	weak_before = []
 	ride = ""
+	asked = []
 	ListenManager.mission_run = {}
 	ListenManager.mission_result = {}
 

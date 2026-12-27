@@ -13,7 +13,7 @@ const PATHS := {"opening": "res://scripts/learning/stages/opening.gd", "signs": 
 	"sand_trace": "res://scripts/learning/activities/sand_trace.gd",
 	"three_fish": "res://scripts/learning/activities/three_fish.gd", "three_ghats": "res://scripts/learning/activities/three_ghats.gd",
 	"story_book": "res://scripts/learning/stages/story_book.gd", "ending": "res://scripts/learning/stages/ending.gd", "ant_path": "res://scripts/learning/activities/ant_path.gd", "ant_food": "res://scripts/learning/activities/ant_food.gd"}
-const SCENES: Array[String] = ["opening", "story_book", "ending", "canal_open", "canal_end"]
+const SCENES: Array[String] = ["opening", "story_book", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "station_open", "train_end", "sweet_open", "sweet_end", "cart_lost", "cart_wait", "fair_day", "way_choose", "cart_cross", "fair_lights", "all_letters"]
 
 var game: Control
 var _bot: Node
@@ -35,18 +35,22 @@ func _ready() -> void:
 		_shots.append(float(s))
 	game = Control.new()
 	game.set_script(load(PATHS[want] if PATHS.has(want) else str(preload("res://scripts/learning/mission_screen.gd").ACTIVITIES.get(want, preload("res://scripts/learning/mission_screen.gd").SCENES.get(want, "")))))
+	for entry in preload("res://scripts/learning/curriculum.gd").STAGE1:   # told what its level tells it (S1_FROM=s1_l05)
+		if OS.has_environment("S1_FROM") and str(entry["id"]) == OS.get_environment("S1_FROM"):
+			var told: Dictionary = (entry.get("set", {}) as Dictionary).get(want, {})
+			for key: String in told:
+				game.set(key, told[key])
 	if not SCENES.has(want):
 		var letters: Array[String] = []
 		letters.assign(Array((OS.get_environment("S1_LETTERS") if OS.has_environment("S1_LETTERS") else "01_alif,02_ba").split(",")))
 		game.set("pool_override", letters)
 		game.set("mission_mode", true)
 		game.set("activity_id", want)
-		for entry in preload("res://scripts/learning/curriculum.gd").STAGE1:   # told what its level tells it (S1_FROM=s1_l05)
-			if OS.has_environment("S1_FROM") and str(entry["id"]) == OS.get_environment("S1_FROM"):
-				var told: Dictionary = (entry.get("set", {}) as Dictionary).get(want, {})
-				for key: String in told:
-					game.set(key, told[key])
 		game.set("finale", OS.has_environment("S1_FINALE"))
+		var steps: Array[String] = []   # (the row of steps moves the task down, as in the whole level)
+		steps.assign(["story", "signs", "trace", "check", "celebrate"])
+		game.set("frame_steps", steps)
+		game.set("frame_step", "signs")
 		if OS.has_environment("S1_WHERE"):
 			game.set("where", OS.get_environment("S1_WHERE"))
 		game.set("frame_title", "রহস্যময় চিনির দানা")
@@ -67,6 +71,8 @@ func _process(delta: float) -> void:
 	if not _shots.is_empty() and t >= _shots[0]:
 		var at: float = _shots.pop_front()
 		_picture("%s_%03d" % [want, int(at * 10)])
+		if _shots.is_empty() and OS.has_environment("S1_QUICK"):   # only the pictures are wanted
+			get_tree().create_timer(0.4).timeout.connect(get_tree().quit)
 	if t > 170.0 and not _done:
 		print("STUCK %s" % want)
 		get_tree().quit(1)
@@ -78,4 +84,5 @@ func _process(delta: float) -> void:
 
 func _picture(file: String) -> void:
 	await RenderingServer.frame_post_draw
+	print("COST %s: %d draws, %d k triangles" % [file, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 	get_viewport().get_texture().get_image().save_png(OS.get_environment("S1_OUT").path_join(file + ".png"))

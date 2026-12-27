@@ -58,7 +58,7 @@ func _ready() -> void:
 		if _new.size() < 3 and not id.contains("@") and not id.contains("^"):
 			_new.append(id)
 	_new.sort()   # (as the book has them)
-	rounds_total = _new.size() + (4 if _new.size() < 3 else 5)
+	rounds_total = _new.size() + 2
 	if not extra.is_empty():
 		rounds_total = _new.size()
 		_part = "place"

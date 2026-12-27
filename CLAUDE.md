@@ -38,7 +38,8 @@ new lessons there. The plan of each stage is in `docs/stages/`.
 - Before a PR run: `tests/script_check.tscn` (headless),
   `tests/adventure_check.tscn`, `tests/game_feel_check.tscn`,
   `tests/learning_world_check.tscn`, `tests/qaida_check.tscn`,
-  `tests/qaida567_check.tscn`.
+  `tests/qaida567_check.tscn`. Add `-- --old-world1`: they know World 1 by its
+  old missions. And `tests/stage1_check.tscn` (without it).
 - Do not change `project.godot` unless the change is needed and explained.
 - Keep `docs/PROGRESS.md` (Bangla, what is done, what is open) up to date in
   every PR.

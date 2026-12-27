@@ -178,6 +178,17 @@ const DEFS := {
 	"c_w7_m15": ["collect", "মিনারের পাল", "", "sail"],
 	"c_w7_m16": ["collect", "মিনারের মুকুট", "", "crown"],
 }
+## The 17 keepsakes of World 1's old missions, for the levels of stage 1: an ear of rice, the feather, the fish ...
+const STAGE1_KEEPSAKES: Array[String] = ["04", "10", "06", "11", "15", "01", "13", "07", "12", "02", "14", "08", "05", "09", "16", "03", "17"]
+
+
+## What a mission leaves in the child's bag ("" for none).
+static func keepsake(mission_id: String) -> String:
+	if mission_id.begins_with("s1_l"):
+		return "c_w1_m" + STAGE1_KEEPSAKES[int(mission_id.right(2)) - 1]
+	return "c_" + mission_id if DEFS.has("c_" + mission_id) else ""
+
+
 const CHAPTER_REWARDS := {1: "jackfruit_tree", 2: "lotus_pond", 3: "swing", 4: "palm_tree"}
 const REVISION_REWARDS: Array[String] = ["bunting", "lantern_post", "bird_house", "firefly_jar"]
 const STAR_PREFIX := "star_"

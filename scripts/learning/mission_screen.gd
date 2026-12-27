@@ -21,6 +21,7 @@ signal village_requested
 signal next_requested
 signal home_requested      # ✕ (← and the phone's Back: closed, back to where it was begun)
 
+const SunRays = preload("res://scripts/ui/kit/sun_rays.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const RidePopup = preload("res://scripts/ui/ride_popup.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
@@ -99,15 +100,86 @@ const ACTIVITIES := {
 	"three_ghats": "res://scripts/learning/activities/three_ghats.gd",
 	"ant_path": "res://scripts/learning/activities/ant_path.gd",
 	"ant_food": "res://scripts/learning/activities/ant_food.gd",
+	"water_leaves": "res://scripts/learning/activities/water_leaves.gd",
+	"water_trace": "res://scripts/learning/activities/water_trace.gd",
+	"lost_signs": "res://scripts/learning/activities/lost_signs.gd",
+	"boat_ghats": "res://scripts/learning/activities/boat_ghats.gd",
+	"boat_row": "res://scripts/learning/activities/boat_row.gd",
+	"bamboo_load": "res://scripts/learning/activities/bamboo_load.gd",
+	"clay_trace": "res://scripts/learning/activities/clay_trace.gd",
+	"glow_find": "res://scripts/learning/activities/glow_find.gd",
+	"garden_walk": "res://scripts/learning/activities/garden_walk.gd",
+	"light_trace": "res://scripts/learning/activities/light_trace.gd",
+	"lamps": "res://scripts/learning/activities/lamps.gd",
+	"deck_find": "res://scripts/learning/activities/deck_find.gd",
+	"rope_bind": "res://scripts/learning/activities/rope_bind.gd",
+	"bridge_build": "res://scripts/learning/activities/bridge_build.gd",
+	"wood_trace": "res://scripts/learning/activities/wood_trace.gd",
+	"families": "res://scripts/learning/activities/families.gd",
+	"map_draw": "res://scripts/learning/activities/map_draw.gd",
+	"ink_trace": "res://scripts/learning/activities/ink_trace.gd",
+	"mango_tags": "res://scripts/learning/activities/mango_tags.gd",
+	"basket_sort": "res://scripts/learning/activities/basket_sort.gd",
+	"leaf_trace": "res://scripts/learning/activities/leaf_trace.gd",
+	"kite_letters": "res://scripts/learning/activities/kite_letters.gd",
+	"kite_fly": "res://scripts/learning/activities/kite_fly.gd",
+	"sky_trace": "res://scripts/learning/activities/sky_trace.gd",
+	"coach_letters": "res://scripts/learning/activities/coach_letters.gd",
+	"window_trace": "res://scripts/learning/activities/window_trace.gd",
+	"sweet_letters": "res://scripts/learning/activities/sweet_letters.gd",
+	"sack_close": "res://scripts/learning/activities/sack_close.gd",
+	"sugar_trace": "res://scripts/learning/activities/sugar_trace.gd",
+	"flag_letters": "res://scripts/learning/activities/flag_letters.gd",
+	"way_flags": "res://scripts/learning/activities/way_flags.gd",
+	"fair_lamps": "res://scripts/learning/activities/fair_lamps.gd",
+	"bridge_cross": "res://scripts/learning/activities/bridge_cross.gd",
 }
 ## What is told, not played (StageScene).
 const SCENES := {
 	"opening": "res://scripts/learning/stages/opening.gd",
 	"story_book": "res://scripts/learning/stages/story_book.gd",
 	"ending": "res://scripts/learning/stages/ending.gd",
+	"canal_open": "res://scripts/learning/stages/canal_open.gd",
+	"canal_end": "res://scripts/learning/stages/canal_end.gd",
+	"boat_open": "res://scripts/learning/stages/boat_open.gd",
+	"boat_end": "res://scripts/learning/stages/boat_end.gd",
+	"night_open": "res://scripts/learning/stages/night_open.gd",
+	"night_end": "res://scripts/learning/stages/night_end.gd",
+	"bridge_open": "res://scripts/learning/stages/bridge_open.gd",
+	"bridge_end": "res://scripts/learning/stages/bridge_end.gd",
+	"story_two": "res://scripts/learning/stages/story_two.gd",
+	"good_deeds": "res://scripts/learning/stages/good_deeds.gd",
+	"fifteen": "res://scripts/learning/stages/fifteen.gd",
+	"map_open": "res://scripts/learning/stages/map_open.gd",
+	"map_end": "res://scripts/learning/stages/map_end.gd",
+	"gate_open": "res://scripts/learning/stages/gate_open.gd",
+	"kite_found": "res://scripts/learning/stages/kite_found.gd",
+	"kite_make": "res://scripts/learning/stages/kite_make.gd",
+	"sky_view": "res://scripts/learning/stages/sky_view.gd",
+	"station_open": "res://scripts/learning/stages/station_open.gd",
+	"train_end": "res://scripts/learning/stages/train_end.gd",
+	"sweet_open": "res://scripts/learning/stages/sweet_open.gd",
+	"sweet_end": "res://scripts/learning/stages/sweet_open.gd",
+	"cart_lost": "res://scripts/learning/stages/way_cart.gd",
+	"cart_wait": "res://scripts/learning/stages/way_cart.gd",
+	"fair_day": "res://scripts/learning/stages/fair_day.gd",
+	"way_choose": "res://scripts/learning/stages/way_cart.gd",
+	"cart_cross": "res://scripts/learning/stages/way_cart.gd",
+	"fair_lights": "res://scripts/learning/stages/fair_lights.gd",
+	"all_letters": "res://scripts/learning/stages/fifteen.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
-const STAGE_LINES := {"signs": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start"}
+const STAGE_LINES := {"signs": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
+	"water_leaves": "", "water_trace": "water_write", "lost_signs": "lost_signs",
+	"boat_ghats": "ghat_two", "boat_row": "row_start", "bamboo_load": "load_start", "clay_trace": "clay_write",
+	"glow_find": "", "garden_walk": "walk_night", "light_trace": "light_write", "lamps": "lamps_start",
+	"deck_find": "", "rope_bind": "rope_start", "bridge_build": "build_start", "wood_trace": "wood_paint",
+	"families": "family_start", "bridge_cross": "cross_start",
+	"map_draw": "", "ink_trace": "ink_write",
+	"mango_tags": "", "basket_sort": "basket_start", "leaf_trace": "leaf_write",
+	"kite_letters": "", "kite_fly": "kite_fly", "sky_trace": "sky_write",
+	"coach_letters": "", "window_trace": "window_write",
+	"sweet_letters": "", "sack_close": "sack_start", "sugar_trace": "sugar_write", "flag_letters": "", "way_flags": "flags_start", "fair_lamps": "lamps_fair"}
 ## A picture of every game's own place, in the order of ACTIVITIES (tools/godot/game_cards.tscn).
 const GAME_CARDS := "res://assets/premium/ui/play/T_GameCards.webp"
 const GAME_CARD := Vector2i(400, 240)
@@ -126,6 +198,8 @@ var _dots: HBoxContainer
 var _steps: Array[String] = []
 var _activity: Control
 var _new_rewards: Array[String] = []
+## The level's number is shown before it begins (when it is opened from the game itself).
+var show_level: bool = false
 var _before: Dictionary = {}   # how the mission stood before this time
 var _stars: int = 0
 var _classroom: Control
@@ -160,8 +234,69 @@ func _ready() -> void:
 	_build_frame()
 	resized.connect(_fit)
 	_fit()
+	var first := not _steps.has(MissionSession.step) or MissionSession.step == _steps[0]
+	if show_level and first and GameFrame.level > 0 and not MissionSession.awaiting_run:
+		MissionSession.step = _steps[0]
+		_level_card()
+		return
 	_show_step(MissionSession.step if _steps.has(MissionSession.step) else _steps[0])
 	KidUI.open_screen(self, _root)
+
+
+## "লেভেল ৫" and its name, before anything else; what comes first is loaded behind it.
+func _level_card() -> void:
+	var card := Control.new()
+	card.name = "LevelCard"
+	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	var back := ColorRect.new()
+	back.color = Color("0F5C43")
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(back)
+	add_child(card)
+	var board := Control.new()
+	board.size = KidUI.BASE_SIZE
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(board)
+	KidUI.fit_root(self, board)
+	var rays := SunRays.new()
+	rays.set("color", Color(1.0, 0.80, 0.30, 0.55))
+	rays.position = Vector2(420, -110)
+	rays.size = Vector2(760, 760)
+	board.add_child(rays)
+	var disc := Kit.pic("disc_gold", Vector2(270, 270), Vector2(665, 130))
+	var number := Kit.label(KidUI.bn(GameFrame.level), 136, Color("6B3F0A"), Color(1, 0.95, 0.7, 0.7))
+	number.position = Vector2(0, 20)
+	number.size = Vector2(270, 200)
+	disc.add_child(number)
+	board.add_child(disc)
+	for line: Array in [["লেভেল %s" % KidUI.bn(GameFrame.level), 96, 396.0, Color("FFE08A")], [str(mission.get("title", "")), 58, 520.0, Color.WHITE]]:
+		var text := Kit.label(line[0], line[1], line[3], Color(0, 0.16, 0.10, 0.6))
+		text.position = Vector2(100, line[2])
+		text.size = Vector2(1400, 130)
+		board.add_child(text)
+	var fresh: Array = mission.get("new", [])   # the letters it brings, the first at the right
+	for i in fresh.size():
+		var text := str(ListenManager.get_letter(str(fresh[i])).get("letter", ""))
+		var tile := KidUI.make_letter_tile(text, Vector2(120, 124), 66, Kit.GOLD)
+		tile.position = Vector2(740.0 + 70.0 * (fresh.size() - 1) - 140.0 * i, 680)
+		tile.size = tile.custom_minimum_size
+		board.add_child(tile)
+	KidUI.pop_in(disc)
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	await get_tree().create_timer(1.6).timeout
+	if not is_inside_tree():
+		return
+	_show_step(_steps[0])
+	move_child(card, -1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	var away := create_tween()
+	away.tween_property(card, "modulate:a", 0.0, 0.35)
+	away.tween_callback(card.queue_free)
 
 
 ## A practice for home (see the top).
@@ -206,7 +341,8 @@ func _place_doel() -> void:
 func _build_frame() -> void:
 	_left = Control.new()
 	_right = Control.new()
-	_root.add_child(GameFrame.ribbon(str(mission.get("title", ""))))
+	GameFrame.level = 0 if bool(mission.get("revision", false)) or _at_home() else Curriculum.mission_index(str(mission.get("id", ""))) + 1
+	_root.add_child(GameFrame.ribbon(str(mission.get("title", "")), GameFrame.level))
 	for edge: Control in [_left, _right]:
 		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(edge)
@@ -536,10 +672,12 @@ func _launch_activity(step: String, activity: String) -> void:
 	game.set_script(load(path))
 	game.set("pool_override", _mission_letters())
 	game.set("mission_mode", true)
-	game.set("rounds_total", AgePreset.rounds())
-	game.set("intro_line", str(STAGE_LINES[activity]) if STAGE_LINES.has(activity) else _act_line(activity))
+	game.set("rounds_total", mini(AgePreset.rounds(), AgePreset.rounds_for(_mission_letters().size())))
+	var told_line := str(((mission.get("set", {}) as Dictionary).get(activity, {}) as Dictionary).get("line", ""))
+	game.set("intro_line", told_line if not told_line.is_empty() else str(STAGE_LINES[activity]) if STAGE_LINES.has(activity) else _act_line(activity))
 	game.set("activity_id", activity)
 	game.set("word_bank", Curriculum.mission_words(mission))
+	game.set("known_only", mission.has("steps"))
 	game.connect("finished", func(result: Dictionary) -> void:
 		MissionSession.results[step] = result
 		_activity = null
@@ -560,6 +698,9 @@ func _launch_activity(step: String, activity: String) -> void:
 func _show_scene(step: String) -> void:
 	var scene := Control.new()
 	scene.set_script(load(SCENES[step]))
+	var told: Dictionary = (mission.get("set", {}) as Dictionary).get(step, {})
+	for key: String in told:
+		scene.set(key, told[key])
 	scene.connect("finished", func() -> void:
 		_activity = null
 		_next_step())
@@ -858,6 +999,15 @@ func _show_party() -> void:
 	_classroom.set("_board", KidUI.BASE_SIZE)   # (a squarer screen sees as much from side to side)
 	add_child(_classroom)
 	move_child(_classroom, 1)
+	if passed and GameFrame.level > 0:
+		var ribbon := _root.get_node("Ribbon")
+		var at := ribbon.get_index()
+		var high: float = ribbon.position.y
+		ribbon.free()
+		ribbon = GameFrame.ribbon("লেভেল %s শেষ!" % KidUI.bn(GameFrame.level))
+		ribbon.position.y = high
+		_root.add_child(ribbon)
+		_root.move_child(ribbon, at)
 	var has_village := false
 	for reward in _new_rewards:
 		has_village = has_village or Rewards.kind_of(reward) in ["village", "milestone"]

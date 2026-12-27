@@ -1,7 +1,8 @@
 extends Control
 ## Paints the answer pictures of stage 1.4 out of the game's own places and people:
 ##   godot --rendering-method gl_compatibility --path . --resolution 960x720 res://tools/godot/story_cards.tscn
-## -> assets/premium/ui/play/T_StoryCards.webp, 3 x 3 pictures of 480 x 360, in the order of CARDS.
+## -> assets/premium/ui/play/T_StoryCards.webp, 3 x 3 pictures of 480 x 360, in the order of CARDS;
+## CARDS=2 paints those of level 1.9 (CARDS_2) into T_StoryCards2.webp.
 
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const Yard = preload("res://scripts/learning/activities/yard_stage.gd")
@@ -10,6 +11,7 @@ const AntWorld = preload("res://scripts/learning/stage/ant_world.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const CARDS: Array[String] = ["tree", "nest", "pond", "safe", "play", "food", "careful", "hurt", "scare"]
+const CARDS_2: Array[String] = ["walk", "call", "safe", "thanks", "forget", "waste", "help", "scare", "leave"]
 
 var stage: Control
 
@@ -19,13 +21,15 @@ func _ready() -> void:
 	GraphicsSettings.set_level("high")
 	HeroProfile.save_profile("bd_panjabi", 0, "")
 	var sheet := Image.create(1440, 1080, false, Image.FORMAT_RGB8)
-	for i in CARDS.size():
+	var second := OS.get_environment("CARDS") == "2"
+	var cards := CARDS_2 if second else CARDS
+	for i in cards.size():
 		if stage:
 			stage.queue_free()
 		stage = Stage3D.new()
 		add_child(stage)
 		stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		call("_" + CARDS[i])
+		call("_" + cards[i])
 		for k in 26:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
@@ -33,7 +37,7 @@ func _ready() -> void:
 		image.convert(Image.FORMAT_RGB8)
 		image.resize(480, 360, Image.INTERPOLATE_LANCZOS)
 		sheet.blit_rect(image, Rect2i(0, 0, 480, 360), Vector2i((i % 3) * 480, (i / 3) * 360))
-	sheet.save_webp("res://assets/premium/ui/play/T_StoryCards.webp", true, 0.9)
+	sheet.save_webp("res://assets/premium/ui/play/T_StoryCards%s.webp" % ("2" if second else ""), true, 0.9)
 	print("story cards painted")
 	get_tree().quit()
 
@@ -123,3 +127,65 @@ func _hurt() -> void:
 
 func _scare() -> void:
 	_with_child("Celebrate", Vector3(-1.35, 0.0, 5.7), 1.1, true)
+
+
+func _walk() -> void:
+	var ants := _ants(0)
+	for k in 6:
+		ants.add_ant(Vector3(-2.4 + 1.05 * k, 0.0, 1.0 + 0.25 * sin(k * 1.9)), 1.0, PI * 0.5, "walk", k % 2 == 1)
+	stage.look(Vector3(0.0, 2.2, 6.6), Vector3(0.0, 0.5, 0.4), 40.0)
+
+
+func _call() -> void:
+	var ants := _ants(0)
+	var c := Vector3(2.4, 0.0, -1.2)
+	ants.add_ant(c, 1.35, -0.7, "cheer")
+	for one: Array in [[-1.5, 1.4], [-0.3, 2.0], [1.2, 1.7]]:
+		ants.add_ant(c + Vector3(one[0], 0.0, one[1]), 0.95, atan2(-one[0], -one[1]), "look")
+	stage.look(c + Vector3(-0.5, 1.8, 4.9), c + Vector3(-0.1, 0.6, 0.0), 40.0)
+
+
+func _child(clip: String, at: Vector3, turn: float) -> Node3D:
+	var yard := Yard.build(stage)
+	stage.add_hero(at, turn, [clip] as Array[String], 1.35)
+	stage.look(Vector3(0.3, 2.3, 11.2), Vector3(0.2, 1.10, 4.6), 38.0)
+	return yard
+
+
+func _thanks() -> void:
+	_child("Celebrate", Vector3(-0.8, 0.0, 5.4), 0.4)
+	_basket()
+
+
+func _forget() -> void:
+	_child("Walk", Vector3(-1.2, 0.0, 4.2), -2.2)
+	_basket()
+
+
+func _waste() -> void:
+	_child("Jump_Idle", Vector3(-0.9, 0.35, 5.0), 0.4)
+	for k in 9:
+		stage.add_village("fruit_mango", Vector3(-0.2 + 1.9 * sin(k * 2.4) * 0.6, 0.02, 6.2 + 0.7 * cos(k * 1.7)), 1.5, k * 1.3).rotation.z = 0.7 * sin(k * 3.0)
+
+
+func _help() -> void:
+	var yard := _child("SquatPoint", Vector3(-1.5, 0.0, 5.2), 1.0)
+	stage.add_village("big_leaf", Vector3(0.7, 0.02, 5.4), 0.62, 0.3)
+	for k in 3:
+		var ant: Dictionary = yard.life.call("add", "ant", Vector3(0.0 + 0.62 * k, 0.0, 6.3), "stay", {"size": 0.62, "yaw": PI * 0.5, "clips": ["walk"], "first": "walk", "far": false})
+		ant["wait"] = 60.0
+	stage.look(Vector3(0.0, 1.9, 10.2), Vector3(-0.2, 0.75, 4.6), 36.0)
+
+
+func _leave() -> void:
+	var yard := _child("Walk", Vector3(-1.5, 0.0, 4.2), -2.3)
+	stage.add_village("big_leaf", Vector3(0.9, 0.02, 5.6), 0.62, 0.3)
+	for k in 3:
+		var ant: Dictionary = yard.life.call("add", "ant", Vector3(0.2 + 0.62 * k, 0.0, 6.4), "stay", {"size": 0.62, "yaw": PI + 0.3 * k, "clips": ["look"], "first": "look", "far": false})
+		ant["wait"] = 60.0
+
+
+func _basket() -> void:
+	stage.add_village("fruit_basket", Vector3(1.0, 0.0, 6.0), 1.5)
+	for k in 9:
+		stage.add_village("fruit_mango", Vector3(1.0 + 0.62 * sin(k * 2.4), 0.98 + 0.10 * (k % 3), 6.0 + 0.5 * cos(k * 1.9)), 1.5, k * 1.3)
