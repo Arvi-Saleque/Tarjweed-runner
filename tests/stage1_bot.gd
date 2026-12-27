@@ -340,7 +340,7 @@ func _stroke(points: PackedVector2Array, from: Vector2, k: float) -> void:
 func _tap_control(control: Control) -> void:
 	for i in maxi(1, int(OS.get_environment("S1_HASTY"))):   # (S1_HASTY=5: a finger that hammers)
 		if is_instance_valid(control) and control.is_inside_tree():
-			_tap(control.get_global_rect().get_center())
+			_tap(control.get_global_transform() * (control.size * 0.5))
 
 
 ## The older games: their own way of a right pick (as tests/learning_world_check.gd plays them).
@@ -613,6 +613,16 @@ func play(want: String, game: Control) -> void:
 							game.set("_touched_once", true)
 							return
 			medals(game)
+		"wind_maze":   # (the arrows; with S1_MISS first to a wrong sign)
+			if bool(game.get("_round_locked")) or bool(game.get("_flying")) or bool(game.call("_waiting_for_sound")):
+				return
+			var goal := str((game.get("_current") as Dictionary).get("correct", ""))
+			if OS.has_environment("S1_MISS") and int(game.get("_round_misses")) < int(OS.get_environment("S1_MISS")):
+				for one: Dictionary in game.get("_signs"):
+					if str(one["id"]) != str((game.get("_current") as Dictionary).get("correct", "")):
+						goal = str(one["id"])
+			var dir: Vector2i = game.call("next_dir", goal)
+			_tap_control(game.find_child("Wind%d%d" % [dir.x, dir.y], true, false))
 		"letter_search":   # (the hero walks to the card that is touched)
 			if bool(game.get("_round_locked")) or bool(game.get("_moving_on")) or int(game.get("_fetch")) >= 0 or _err_among(game, game.get("_here")):
 				return

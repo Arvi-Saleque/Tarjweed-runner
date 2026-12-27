@@ -425,6 +425,7 @@ fifth of the length, set a little toward the pole), so it needs no credit.
 | What | Where | Source | License |
 |---|---|---|---|
 | Letter sounds (28 letters) | `assets/Audio/letters/` | The game owner's own voice, 25 December 2026 | Own work |
+| Wind in the maze of level 1.18 | `assets/Audio/Gameplay/wind_puff.ogg` | Made for this game with ffmpeg (filtered noise), 27 December 2026 | Own work |
 | Morning birds, pond, level-complete birds | `assets/Audio/ambience/` | Yellowstone National Park Sound Library (NPS), see `README.md` there | Public domain (US government work) |
 | Atkinson Hyperlegible | `fonts/Atkinson_Hyperlegible/` | Google Fonts | SIL OFL 1.1 |
 | Fredoka | `fonts/Fredoka/` | Google Fonts | SIL OFL 1.1 |
