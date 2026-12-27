@@ -57,3 +57,24 @@ static func first(id: String) -> int:
 
 static func level_id(number: int) -> String:
 	return "s2_l%02d" % number
+
+
+## The quarter of the last level that has stars (the first one, when none has).
+static func area_last_played() -> String:
+	var number := 0
+	var at := str(AREAS[0]["id"])
+	for one in AREAS:
+		for level in one["levels"]:
+			number += 1
+			if preload("res://scripts/learning/journey.gd").stars(level_id(number)) > 0:
+				at = str(one["id"])
+	return at
+
+
+## The quarter of level `number` (1 to 24).
+static func area_of(number: int) -> String:
+	for one in AREAS:
+		number -= (one["levels"] as Array).size()
+		if number <= 0:
+			return str(one["id"])
+	return str(AREAS[0]["id"])
