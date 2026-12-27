@@ -78,3 +78,9 @@ static func area_of(number: int) -> String:
 		if number <= 0:
 			return str(one["id"])
 	return str(AREAS[0]["id"])
+
+
+## The quarter of the level that is played now.
+static func area_now() -> String:
+	var level: int = preload("res://scripts/learning/premium/game_frame.gd").level
+	return area_of(level) if level > 0 else str(AREAS[0]["id"])

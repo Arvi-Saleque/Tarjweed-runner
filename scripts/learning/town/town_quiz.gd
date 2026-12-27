@@ -13,7 +13,7 @@ const ASKS := {
 const SIZES := {"ant": 2.6, "cat": 2.0, "duck": 2.2, "hen": 2.2, "egret": 1.6}
 
 var questions: Array = ["ant", "hudhud"]
-var area: String = "port"
+var area: String = ""
 var stage: Control
 var place: Node3D
 var _things: Array[Node3D] = []
@@ -26,8 +26,8 @@ signal _found
 func _build() -> void:
 	stage = _stage()
 	place = TownArea.new()
-	place.hide_things = ["town_box"]
-	place.setup(stage, area)
+	place.hide_things = ["town_box", "town_book_pile"]
+	place.setup(stage, area if not area.is_empty() else preload("res://scripts/learning/town/town_plan.gd").area_now())
 	place.hero.position = Vector3(-5.0, 0.0, 2.4)
 	place.hero.rotation.y = 0.7
 	place.doel.position = Vector3(4.9, 0.0, 2.6)

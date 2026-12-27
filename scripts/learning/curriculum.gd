@@ -300,6 +300,12 @@ const STAGE2: Array[Dictionary] = [
 		"steps": ["sage_story", "shape_rooms", "shape_find", "shape_dots", "shape_boats", "shape_pairs", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
 		"ride": "boat", "check": 7, "scene": "river", "set": {"sage_story": {"part": "who"}, "shape_ink": {"only": ["05_jim@initial", "06_hha@medial", "07_kha@final"]},
 			"shape_check": {"rounds_total": 7}, "book_page": {"letters": ["05_jim", "06_hha", "07_kha"]}}},
+	# The book market: Qaida page 8 to its end, and both tables of page 9.
+	{"id": "s2_l04", "world": "joined", "chapter": 7, "title": "কালির রহস্য", "kind": "treasure",
+		"new": ["12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final"], "review": ["05_jim@initial", "05_jim@medial", "05_jim@final", "02_ba@initial", "02_ba@medial", "02_ba@final"],
+		"steps": ["shape_blot", "shape_rooms", "shape_find", "six_meet", "shape_dots", "shape_gap", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "market", "set": {"shape_blot": {"only": ["12_sin", "13_shin", "05_jim", "02_ba"]}, "shape_rooms": {"only": ["12_sin", "13_shin"]}, "shape_dots": {"only": ["12_sin", "13_shin"]},
+			"shape_ink": {"only": ["12_sin@initial", "13_shin@medial", "12_sin@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["12_sin", "13_shin"]}}},
 ]
 static var _stage1 := -1
 static var _stage2 := -1

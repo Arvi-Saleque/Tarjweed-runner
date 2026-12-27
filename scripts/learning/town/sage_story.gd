@@ -6,6 +6,7 @@ extends "res://scripts/learning/town/book_scene.gd"
 ## part -> [[line, what is seen on the book], ...]
 const PARTS := {
 	"who": [["sage_who_1", ""], ["sage_who_2", "numbers"], ["sage_who_3", ""], ["sage_who_4", "book"]],
+	"baghdad": [["sage_bag_1", ""], ["sage_bag_2", "book"], ["sage_bag_3", ""]],
 }
 const TELLER := Vector3(3.2, 0.0, 0.8)
 

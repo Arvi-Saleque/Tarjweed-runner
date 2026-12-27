@@ -23,6 +23,7 @@ func _ready() -> void:
 	for one in Curriculum.STAGE2:
 		if one["id"] == (OS.get_environment("P_LEVEL") if OS.has_environment("P_LEVEL") else "s2_l01"):
 			level = one
+	preload("res://scripts/learning/premium/game_frame.gd").level = int(str(level["id"]).trim_prefix("s2_l"))
 	game = Control.new()
 	game.set_script(load(str(MissionScreen.ACTIVITIES.get(_want, MissionScreen.SCENES.get(_want, "")))))
 	if MissionScreen.ACTIVITIES.has(_want):

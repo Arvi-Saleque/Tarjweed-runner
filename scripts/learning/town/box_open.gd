@@ -13,7 +13,7 @@ func _build() -> void:
 	stage = _stage()
 	place = TownArea.new()
 	place.hide_things = ["town_box"]
-	place.setup(stage, area)
+	place.setup(stage, "port")
 	place.hero.position = Vector3(-4.2, 0.0, 1.9)
 	place.hero.rotation.y = 0.9
 	place.doel.position = Vector3(3.9, 0.0, 2.0)
