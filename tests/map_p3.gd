@@ -44,6 +44,8 @@ func _run() -> void:
 				await _shapes()
 			"walk":
 				await _film_walk()
+			"stands":
+				await _stands()
 			"party_film":
 				await _film_party()
 			"cost":
@@ -550,3 +552,16 @@ func _check(what: String, ok: bool) -> void:
 	else:
 		_failed += 1
 		print("CHECK FAILED: ", what)
+
+
+## The hero at every level of a World (MAP_WORLD): is it in sight?
+func _stands() -> void:
+	Tutorial.mark("map")
+	var id := OS.get_environment("MAP_WORLD")
+	await _open(id, 1.0)
+	var map := _page.get("_map") as Node
+	for i in map.count():
+		map.look_at_x(map.node_point(i).x)
+		map.stand_at(i)
+		await _wait(0.25)
+		await _shot("stand_%02d" % (i + 1))

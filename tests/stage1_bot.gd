@@ -87,6 +87,7 @@ var _writing := false
 var _wrong_way := false
 var _going_on := false
 var _map_seen := 0.0
+var _ending := 0.0
 
 ## In the run it steers to the letter that was heard; at the end card it goes on.
 func _run_along() -> void:
@@ -104,6 +105,11 @@ func _run_along() -> void:
 
 
 func _process(delta: float) -> void:
+	if _ending > 0.0:
+		_ending += delta
+		if _ending > 13.0:
+			_over()
+			return
 	if OS.has_environment("S1_HOME"):
 		var hub := _hub()
 		screen = hub.get_node_or_null("Mission") if hub else null
@@ -115,7 +121,7 @@ func _process(delta: float) -> void:
 				if OS.has_environment("S1_OUT") and int(_map_seen * 2.0) != int((_map_seen - delta) * 2.0):
 					_count += 1
 					_picture("flow_%s_%03d_map" % [_levels[0], _count])
-				if _next <= 0.0 and not bool(map.call("_show_running")) and _map_seen > 7.0:
+				if _next <= 0.0 and not bool(map.call("_show_running")) and _map_seen > 7.0 and _ending == 0.0:
 					_next = 1.0
 					_tap_control(map.find_child("Go", true, false))
 				return
@@ -198,6 +204,11 @@ func _celebrated() -> void:
 		var on := screen.find_child("Next", true, false) as Button
 		check(on != null, "%s: a way to the next level" % id)
 		_going_on = on != null
+		return
+	if OS.has_environment("S1_HOME") and OS.has_environment("S1_MAP_END"):   # (a film of one level ends on the map)
+		_levels.append(id)
+		_going_on = true
+		_ending = 0.01
 		return
 	MissionSession.clear()
 	screen.queue_free()
