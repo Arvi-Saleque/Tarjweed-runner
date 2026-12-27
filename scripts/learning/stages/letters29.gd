@@ -31,12 +31,16 @@ class Trail extends Control:
 		scene.call("_draw_trail", self)
 
 
-func _build() -> void:
+func _make_place() -> void:
 	_garden_stage = _stage()
 	Garden.bare = Rect2(-6.4, 7.0, 12.8, 9.0)
 	_garden = Garden.build(_garden_stage, false, true)
 	Garden.bare = Rect2()
 	_garden.call("golden")
+
+
+func _build() -> void:
+	_make_place()
 	var book := _garden.call("put", "gold_book", BOOK, 0.98, 0.0, _garden) as Node3D
 	book.rotation.x = -0.10
 	Garden.bright(book, 0.97)

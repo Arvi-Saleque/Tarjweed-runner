@@ -210,6 +210,11 @@ const SCENES := {
 	"fair_eve": "res://scripts/learning/stages/fair_eve.gd",
 	"story_farewell": "res://scripts/learning/stages/story_farewell.gd",
 	"invite": "res://scripts/learning/stages/invite.gd",
+	"feast_fair": "res://scripts/learning/stages/feast_fair.gd",
+	"feast_letters": "res://scripts/learning/stages/feast_letters.gd",
+	"feast_story": "res://scripts/learning/stages/feast_story.gd",
+	"feast_certificate": "res://scripts/learning/stages/feast_certificate.gd",
+	"next_land": "res://scripts/learning/stages/next_land.gd",
 	"library_old": "res://scripts/learning/stages/library_old.gd",
 	"story_works": "res://scripts/learning/stages/story_works.gd",
 	"picture_book": "res://scripts/learning/stages/picture_book.gd",
@@ -981,7 +986,7 @@ func _show_celebrate() -> void:
 	if _at_home():
 		_thank_at_home()
 		return
-	_stars = stars_for(MissionSession.results)
+	_stars = 3 if bool(mission.get("feast", false)) else stars_for(MissionSession.results)   # (at the feast nothing is asked)
 	var id := str(mission.get("id", ""))
 	_before = {"was_passed": Journey.is_done(id) and Journey.is_passed(id), "best_before": Journey.stars(id)}
 	_new_rewards = Journey.complete(mission, _stars, MissionSession.weak_before)
@@ -1136,7 +1141,7 @@ func _queue_milestone_lines() -> void:
 			break
 	if Curriculum.world_of(mission) != Curriculum.WORLD_LETTERS:
 		return
-	if _new_rewards.has("bamboo_bridge"):
+	if bool(mission.get("world_end", false)) and _new_rewards.has("village_house"):
 		_doel.call("say_next", "world_done", "", 4.0)
 	elif bool(mission.get("chapter_end", false)):
 		for reward in _new_rewards:

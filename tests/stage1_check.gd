@@ -132,7 +132,7 @@ func _prizes_once() -> void:
 	check(not won.is_empty() and Journey.is_unlocked("s1_l02"), "three stars: prizes, and the next opens")
 	var steps: Array = VillageStory.story_of("letters")
 	var things := steps.map(func(step: Array) -> String: return str(step[0]))
-	check(steps.size() + Curriculum.STAGE1.filter(func(level: Dictionary) -> bool: return str(level["id"]) in ["s1_l18", "s1_l19", "s1_l20", "s1_l21"] and level.has("gift")).size() == Curriculum.STAGE1.size() and VillageStory.STORY.all(func(step: Array) -> bool: return things.has(str(step[0]))), "every level brings one thing to the village, none twice")
+	check(steps.size() + Curriculum.STAGE1.filter(func(level: Dictionary) -> bool: return str(level["id"]) in ["s1_l18", "s1_l19", "s1_l20", "s1_l21", "s1_l17"] and level.has("gift")).size() == Curriculum.STAGE1.size() and VillageStory.STORY.all(func(step: Array) -> bool: return things.has(str(step[0]))), "every level brings one thing to the village, none twice")
 	check(things.find("m_bridge") == 7 and int(steps[7][1]) == 8, "the bridge stands when level 1.8 has built it")
 	_old_saves()
 	check(Journey.complete(level, 3).is_empty(), "played once more: no prize twice")
@@ -375,10 +375,12 @@ func _old_saves() -> void:
 	# Who had finished the stage while it had seventeen levels: World 2 stays open, and the new ones are open too.
 	var seventeen := {}
 	for level: Dictionary in Curriculum.STAGE1:
-		if not str(level["id"]) in ["s1_l18", "s1_l19", "s1_l20", "s1_l21"]:
+		if not str(level["id"]) in ["s1_l18", "s1_l19", "s1_l20", "s1_l21", "s1_l22"]:
 			seventeen[str(level["id"])] = {"best": 3, "stars": 3, "plays": 1, "day": 1, "v": 2}
 	SaveManager.set_setting(Journey.KEY, {"missions": seventeen})
 	check(Journey.world_done("letters") and Journey.world_unlocked("joined") and seventeen.keys().all(func(id: String) -> bool: return Journey.is_unlocked(id)) and Journey.is_unlocked("s1_l19") and not Journey.is_unlocked("s1_l18"), "a stage finished with 17 levels stays finished; the new ones open one after the other")
+	check(Journey.is_unlocked("s1_l22"), "and the feast of 1.22 is open to it at once")
+	_stage2_shut()
 	# The Qaida's pages: 20 boxes of dots, twice all 29 letters, none twice.
 	var Page := preload("res://scripts/learning/activities/qaida_page.gd")
 	for page: Array in Page.MIXED:
@@ -401,6 +403,33 @@ func _old_saves() -> void:
 	check(Rewards.collection_ids().all(func(id: String) -> bool: return Curriculum.mission_index(Rewards.mission_of(id)) >= 0), "and nothing in it comes from a mission that is not there")
 	SaveManager.set_setting(Journey.KEY, kept)
 	SaveManager.set_setting(Rewards.KEY, got)
+
+
+## Stage 2 is not ready: a new child stays in stage 1 to its end, whoever was further keeps what was open.
+func _stage2_shut() -> void:
+	SaveManager.set_setting(Journey.KEY, {"missions": {}})
+	SaveManager.set_setting(Rewards.KEY, {})
+	for level: Dictionary in Curriculum.STAGE1.slice(0, -1):
+		Journey.complete(level, 3)
+	check(Journey.is_unlocked("s1_l22") and not Journey.world_done("letters") and not Journey.world_unlocked("joined") and Journey.next_mission_id("letters") == "s1_l22", "after 1.21 comes 1.22, not stage 2")
+	var feast := Curriculum.mission("s1_l22")
+	var won := Journey.complete(feast, 3)
+	check(won.has("c_s1_l22") and won.has("village_house") and won.has("m_festival") and not won.has("bamboo_bridge"), "the feast brings its own prizes", str(won))
+	check(Journey.complete(feast, 3).is_empty(), "played once more: none of them twice")
+	check(Journey.world_done("letters") and Journey.current_world() == "letters" and not Journey.world_unlocked("joined") and not Journey.world_unlocked("harakat"), "stage 1 is done, stage 2 stays shut")
+	check(not Journey.next_mission_id("joined").is_empty() and Journey.recommended().has("id"), "and there is always something to play")
+	var Certificates := preload("res://scripts/family/certificates.gd")
+	SaveManager.set_setting(Certificates.KEY, {str(Certificates.STAGE1): "2026-01-05"})
+	Certificates.remember_stage(Certificates.STAGE1)
+	check(Certificates.get_date_bn(Certificates.STAGE1) == "৫ জানুয়ারি ২০২৬" and not Certificates.get_finished_stages().has(Certificates.STAGE1), "the certificate keeps its first day")
+	SaveManager.set_setting(Certificates.KEY, {})
+	# A child with 1.21 done before stage 2 was shut, and one that has played in World 2.
+	SaveManager.set_setting(Journey.KEY, {"missions": {"s1_l17": {"best": 2, "stars": 2, "plays": 1, "day": 1, "v": 2}}})
+	check(Journey.world_unlocked("joined") and Journey.is_unlocked("s1_l22"), "who had 1.21 done keeps World 2, and may go to the feast")
+	Journey.complete(Curriculum.mission("s1_l17"), 3)
+	check(Journey.world_unlocked("joined"), "also after playing 1.21 again")
+	SaveManager.set_setting(Journey.KEY, {"missions": {"s1_l01": {"best": 3, "stars": 3, "plays": 1, "day": 1, "v": 2}, "w2_m01": {"best": 1, "stars": 1, "plays": 1, "day": 1, "v": 2}}})
+	check(Journey.world_unlocked("joined"), "who has played in World 2 goes on there")
 
 
 ## Stage 1 is the printed Qaida, pages 3 to 7, and nothing that comes later in the book. The pages are written

@@ -13,7 +13,7 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const CARDS: Array[String] = ["tree", "nest", "pond", "safe", "play", "food", "careful", "hurt", "scare"]
 const CARDS_2: Array[String] = ["walk", "call", "safe", "thanks", "forget", "waste", "help", "scare", "leave"]
 
-const CARDS_3: Array[String] = ["hudhud", "duck", "rooster", "doel", "egret", "throne", "roll", "box", "termite", "ant", "butterfly"]
+const CARDS_3: Array[String] = ["hudhud", "duck", "rooster", "doel", "egret", "throne", "roll", "box", "termite", "ant", "butterfly", "mosque"]
 
 var stage: Control
 
@@ -114,6 +114,15 @@ func _small(kind: String, size: float, high: float) -> void:
 		stage.look(Vector3(0.6, 4.3, 5.0), Vector3(0.0, high + 0.55, 3.0), 36.0)
 		return
 	stage.look(Vector3(0.3, 1.25, 6.6), Vector3(0.0, high + 0.2, 3.0), 36.0)
+
+
+## A quiet evening before the village's mosque (level 1.22: whom we worship).
+func _mosque() -> void:
+	Yard.build(stage)
+	stage.call("set_mood", "evening")
+	stage.add_village("mosque", Vector3(0.0, 0.0, -1.0), 0.80, 0.0)
+	stage.add_village("crescent", Vector3(2.9, 4.5, -2.0), 0.8, 0.0)
+	stage.look(Vector3(0.3, 2.4, 12.0), Vector3(0.0, 2.3, 0.0), 38.0)
 
 
 func _box() -> void:

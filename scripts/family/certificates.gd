@@ -3,6 +3,8 @@ extends RefCounted
 ## the certificate card. Setting "certificate_dates": {"1": "2026-12-13"}.
 
 const KEY := "certificate_dates"
+## "হরফের অভিযাত্রী", the certificate of the whole first stage (level 1.22), beside those of the older letter stages 1 to 8.
+const STAGE1 := 101
 const TEACHER_KEY := "teacher_mode_stats"   # {"sessions": n, "letters": n}
 ## The certificates the child has seen already (the first time they are given with a little feast).
 const SHOWN_KEY := "certificates_shown"
