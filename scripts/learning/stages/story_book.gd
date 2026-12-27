@@ -273,6 +273,7 @@ func _ask(number: int) -> void:
 		card.position = Vector2(580.0 + 470.0 * (i - 0.5 * (many - 1)), 352)
 		var face := card.get("face") as Control
 		if int(one[0]) < 0:
+			card.position.x += 70.0   # (clear of what Doel says at the left)
 			face.add_child(Kit.pic("s_sound_on", Vector2(120, 120), Vector2(160, 56)))
 			var long := str(one[1]).length() > 14   # (a longer answer in two lines)
 			var words_ := Kit.label(str(one[1]), 46 if long else 58)
