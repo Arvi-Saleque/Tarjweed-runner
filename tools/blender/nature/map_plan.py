@@ -12,7 +12,7 @@ import json, math, os, random
 T = 14.4; P = 3 * T; TAU = 2 * math.pi
 IDS = ["letters", "joined", "muqattaat", "harakat", "tanween", "mashq_harakat", "khari"]
 MORE = 4   # levels that came later into World 1, before the fair: what belongs to the fair moves on so many places
-COUNT = [17 + MORE, 17, 8, 18, 16, 12, 16]
+COUNT = [17 + MORE + 1, 17, 8, 18, 16, 12, 16]
 
 
 def smooth(a, b, x):

@@ -94,7 +94,23 @@ static func world_unlocked(world: String) -> bool:
 	var index := Curriculum.MISSION_WORLDS.find(world)
 	if index <= 0 or not Curriculum.is_world_available(world):
 		return false
-	return ListenManager.is_all_unlocked() or world_done(Curriculum.MISSION_WORLDS[index - 1])
+	if ListenManager.is_all_unlocked():
+		return true
+	if index == 1 and Curriculum.stage1_on() and not Curriculum.STAGE2_READY:
+		return was_open_before()
+	return world_done(Curriculum.MISSION_WORLDS[index - 1])
+
+
+## Stage 2 stood open to this child before it was shut (Curriculum.STAGE2_READY): it had finished World 1 as it was then, or
+## the stage when level 1.21 was its last (its mark "a7" is not there), or has played in a later World. Nobody loses that.
+static func was_open_before() -> bool:
+	if finished_old_world():
+		return true
+	var missions: Dictionary = _data()["missions"]
+	var last: Variant = missions.get("s1_l17", null)
+	if last is Dictionary and is_passed("s1_l17") and not bool((last as Dictionary).get("a7", false)):
+		return true
+	return missions.keys().any(func(id: Variant) -> bool: return _world_of_id(str(id)) != Curriculum.WORLD_LETTERS)
 
 
 ## The World the child is in now: the first open one not finished yet.
@@ -136,7 +152,7 @@ static func next_mission_id(world: String = "letters") -> String:
 
 
 static func world_done(world: String = "letters") -> bool:
-	if world == Curriculum.WORLD_LETTERS and (finished_old_world() or (Curriculum.stage1_on() and is_passed(str(Curriculum.STAGE1[-1]["id"])))):
+	if world == Curriculum.WORLD_LETTERS and Curriculum.stage1_on() and (was_open_before() or is_passed(str(Curriculum.STAGE1[-1]["id"]))):
 		return true   # (levels that came in between later do not shut again what was open)
 	return next_mission_id(world).is_empty()
 
@@ -251,11 +267,14 @@ static func complete(entry: Dictionary, result_stars: int, weak_before: Array[St
 			new_rewards.append(Rewards.REVISION_REWARDS[n])
 	else:
 		var old: Dictionary = missions.get(id, {}) if missions.get(id, {}) is Dictionary else {}
+		var had := is_passed(id)
 		missions[id] = {
 			"best": maxi(int(old.get("best", 0)), result_stars), "stars": result_stars,
 			"plays": int(old.get("plays", 0)) + 1, "day": Mastery.today(),
 			"v": 2 if old.is_empty() else int(old.get("v", 1)),
 		}
+		if id == "s1_l17" and (bool(old.get("a7", false)) or not had):   # (see was_open_before)
+			missions[id]["a7"] = true
 		data["missions"] = missions
 		if str((data.get("place", {}) as Dictionary).get("id", "")) == id:
 			data.erase("place")

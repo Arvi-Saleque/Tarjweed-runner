@@ -269,11 +269,20 @@ const STAGE1: Array[Dictionary] = [
 		"steps": ["story_aqsa", "letter_detective", "page_hard", "be_teacher", "check", "fair_eve", "celebrate"],
 		"ride": "runner", "check": 6, "scene": "fair", "set": {"page_hard": {"many": 6},
 			"check": {"dot_asks": [["check_2a", "21_qaf", "20_fa", "09_dhal"], ["check_tan_none", "29_hamza", "05_jim", "02_ba"]]}}},
-	{"id": "s1_l17", "chapter": 1, "world_end": true, "title": "ছোট্ট পায়ের পথ", "kind": "festival",
+	{"id": "s1_l17", "chapter": 1, "gift": "bamboo_bridge", "title": "ছোট্ট পায়ের পথ", "kind": "festival",
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
 		"steps": ["story_farewell", "ant_ways", "way_choose", "cart_cross", "light_final", "look_again", "invite", "celebrate"],
 		"ride": "runner", "check": 8, "scene": "fair", "set": {"way_choose": {"part": "choose"}, "cart_cross": {"part": "cross"}}},
+	# The feast at the end of the stage: nothing new and nothing asked ("feast": three stars for being there; the certificate
+	# counts only the stars of the levels before it).
+	{"id": "s1_l22", "chapter": 1, "world_end": true, "feast": true, "title": "হরফের মহোৎসব", "kind": "festival",
+		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
+		"steps": ["feast_fair", "feast_letters", "feast_story", "feast_certificate", "next_land", "celebrate"],
+		"ride": "runner", "check": 0, "scene": "fair", "set": {}},
 ]
+## The second stage is not made anew yet: World "joined" stays shut for a child that comes to it now (Journey.world_unlocked).
+## Whoever had it open before goes on there. When stage 2 is ready: true.
+const STAGE2_READY := false
 static var _stage1 := -1
 
 

@@ -71,6 +71,7 @@ const DEFS := {
 	"c_s1_l19": ["collect", "জোনাকির লণ্ঠন", "", "glow_lamp"],
 	"c_s1_l20": ["collect", "সোনালি কম্পাস", "", "compass"],
 	"c_s1_l21": ["collect", "ছোট পাঠাগার", "", "library"],
+	"c_s1_l22": ["collect", "হরফের অভিযাত্রী", "", "crown"],
 	# World 2: হরফের বন্ধুত্ব
 	"m2_boats": ["milestone", "জোড়া নৌকা", "বন্ধুত্বের ২টা মিশন শেষে", "boat"],
 	"m2_kites": ["milestone", "সুতোয় বাঁধা ঘুড়ি", "বন্ধুত্বের ৪টা মিশন শেষে", "bunting"],
