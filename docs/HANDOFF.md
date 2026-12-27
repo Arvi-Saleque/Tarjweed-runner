@@ -75,7 +75,7 @@
 - [x] ৫. `activities/be_teacher.gd`: তিন ছাত্র, বোর্ড, চার রাউন্ড
 - [x] ৬. দুর্বল হরফ বাছা (`Mastery`-তে যা আছে তা দিয়ে, সর্বোচ্চ ৬), `page_hard` আর `check`-এ
 - [x] ৭. `stages/fair_eve.gd`
-- [ ] ৮. `stages/story_farewell.gd` (সাবা ১৪), উইপোকা আর লাঠির মডেল
+- [x] ৮. `stages/story_farewell.gd` (সাবা ১৪), উইপোকা আর লাঠির মডেল
 - [ ] ৯. `activities/ant_ways.gd`: পাথর, পাতার সেতু, চিনি, নিরাপদ পথ আঁকা
 - [ ] ১০. সাঁকো পার (`way_cart.gd`) নতুন কথাসহ
 - [ ] ১১. `activities/light_final.gd`: ১২ লণ্ঠন, মাঝপথে বন্ধ করলে থাকে; `look_again`: ভুল হরফের ছোট পাতা

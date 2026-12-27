@@ -30,6 +30,7 @@ const QUESTIONS := [
 
 var questions: Array = QUESTIONS     # (the second part of the story asks its own: StoryTwo)
 var sheet: String = CARDS_SHEET
+var quiet: bool = false                # a grave story: no chime and no cheering at the answer
 var line_no: String = ""             # what a wrong answer is told (else one of "try again")
 var _maktab: Control
 var _room: Node3D
@@ -322,8 +323,9 @@ func _choose(i: int) -> void:
 	var card: Button = _cards[i]["button"]
 	if bool(_cards[i]["right"]):
 		_asking = false
-		AudioManager.play_coin_sound()
-		_doel.call("say", VoiceLines.pick_right(), "", 1.6)
+		if not quiet:
+			AudioManager.play_coin_sound()
+			_doel.call("say", VoiceLines.pick_right(), "", 1.6)
 		for k in _cards.size():
 			if k != i:
 				create_tween().tween_property(_cards[k]["button"], "modulate:a", 0.25, 0.3)

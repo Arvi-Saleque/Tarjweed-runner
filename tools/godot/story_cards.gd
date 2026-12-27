@@ -13,7 +13,7 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const CARDS: Array[String] = ["tree", "nest", "pond", "safe", "play", "food", "careful", "hurt", "scare"]
 const CARDS_2: Array[String] = ["walk", "call", "safe", "thanks", "forget", "waste", "help", "scare", "leave"]
 
-const CARDS_3: Array[String] = ["hudhud", "duck", "rooster", "doel", "egret", "throne", "roll", "box"]
+const CARDS_3: Array[String] = ["hudhud", "duck", "rooster", "doel", "egret", "throne", "roll", "box", "termite", "ant", "butterfly"]
 
 var stage: Control
 
@@ -85,6 +85,35 @@ func _throne() -> void:
 
 func _roll() -> void:
 	_thing("letter_roll", 2.6, 0.35)
+
+
+func _termite() -> void:
+	_thing("termite", 2.3, 0.4)
+
+
+func _ant() -> void:
+	_small("ant", 1.5, 0.45)
+
+
+func _butterfly() -> void:
+	_small("butterfly", 5.0, 1.0)
+
+
+## A small creature of the game, large, from the side.
+func _small(kind: String, size: float, high: float) -> void:
+	var yard := Yard.build(stage)
+	var flock := preload("res://scripts/world/animals.gd").new()
+	yard.add_child(flock)
+	if kind == "butterfly":
+		var here: Array[Vector3] = [Vector3(0.0, high, 3.0), Vector3(0.02, high, 3.0)]
+		flock.add(kind, here[0], "flit", {"size": size, "tint": Color("FFD25A"), "flowers": here})
+	else:
+		flock.add(kind, Vector3(0.0, 0.0, 3.0), "stay", {"size": size, "yaw": 0.9, "clips": ["idle"]})
+	flock.ready_up()
+	if kind == "butterfly":                # (from above: there its wings are seen)
+		stage.look(Vector3(0.6, 4.3, 5.0), Vector3(0.0, high + 0.55, 3.0), 36.0)
+		return
+	stage.look(Vector3(0.3, 1.25, 6.6), Vector3(0.0, high + 0.2, 3.0), 36.0)
 
 
 func _box() -> void:

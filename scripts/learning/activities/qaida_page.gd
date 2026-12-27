@@ -109,7 +109,7 @@ func _build_scene() -> void:
 		_head.size = Vector2(PAGE.size.x, 60)
 		_root.add_child(_head)
 	else:
-		_lay(DOTS if mode == "dots" else (_mine if mode == "hard" else MIXED[which]), 4 if mode in ["dots", "hard"] else 6, PAGE)
+		_lay(DOTS if mode == "dots" else (_mine if mode == "hard" else MIXED[which]), (3 if mode == "hard" and _mine.size() <= 6 else 4) if mode in ["dots", "hard"] else 6, PAGE)
 	if mode == "dots":   # (first only the dots above)
 		for one in _cells:
 			(one["button"] as Button).visible = str(one["what"]).ends_with("a")
