@@ -212,6 +212,8 @@ func _celebrated() -> void:
 	_party = 0.0
 	var id := _levels[0]
 	var steps: Array = Curriculum.mission(id)["steps"]
+	if not _seen.has("look_again"):   # (nothing went wrong)
+		steps = steps.filter(func(one: String) -> bool: return one != "look_again")
 	check(_seen == steps, "%s: every step, in order (%s)" % [id, ", ".join(_seen)])
 	check((Journey.is_passed(id) and Journey.stars(id) == 3) or OS.has_environment("S1_MISS"), "%s is saved with %d stars" % [id, Journey.stars(id)])
 	var known := 0
@@ -592,7 +594,7 @@ func play(want: String, game: Control) -> void:
 				game.call("_place_card", (game.get("_card_ids") as Array).find(right))
 			else:
 				game.call("_judge", str(game.get("_shown_id")) == right)
-		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "families", "bridge_cross", "map_draw", "mango_tags", "basket_sort", "kite_letters", "kite_fly", "coach_letters", "sweet_letters", "sweet_make", "sweet_shop", "flag_make", "cart_ride", "glow_ways", "flag_letters", "fair_lamps", "duck_cross", "odd_one", "missing_one", "lantern_find":
+		"glow_find", "garden_walk", "lamps", "light_final", "look_again", "deck_find", "bridge_build", "families", "bridge_cross", "map_draw", "mango_tags", "basket_sort", "kite_letters", "kite_fly", "coach_letters", "sweet_letters", "sweet_make", "sweet_shop", "flag_make", "cart_ride", "glow_ways", "flag_letters", "fair_lamps", "duck_cross", "odd_one", "missing_one", "lantern_find":
 			if want in ["sweet_make", "sweet_shop", "flag_make"]:
 				if game.get("_rolling") == true:   # the finger with the pin, up and down
 					var at: Vector2 = game.get("_root").position + Vector2(700, 640) * game.get("_root").scale.x

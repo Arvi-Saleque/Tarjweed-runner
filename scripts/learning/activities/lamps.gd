@@ -76,12 +76,6 @@ func _make_question(count: int) -> Dictionary:
 	return {"correct": right, "choices": all}
 
 
-static func _shuffled(list: Array) -> Array:
-	var out := list.duplicate()
-	out.shuffle()
-	return out
-
-
 var _asked: Array[String] = []
 
 

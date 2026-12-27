@@ -287,6 +287,12 @@ func _pick_correct() -> String:
 	return _order.pop_front()
 
 
+static func _shuffled(list: Array) -> Array:
+	var out := list.duplicate()
+	out.shuffle()
+	return out
+
+
 func _start_round(question: Dictionary) -> void:
 	_still = 0.0
 	_set_marks(question.get("choices", []))

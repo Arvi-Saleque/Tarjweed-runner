@@ -44,6 +44,8 @@ func _ready() -> void:
 		var letters: Array[String] = []
 		letters.assign(Array((OS.get_environment("S1_LETTERS") if OS.has_environment("S1_LETTERS") else "01_alif,02_ba").split(",")))
 		game.set("pool_override", letters)
+		if want == "look_again":
+			game.set("letters", ["04_tha", "09_dhal", "17_zaa"])
 		game.set("mission_mode", true)
 		game.set("activity_id", want)
 		game.set("finale", OS.has_environment("S1_FINALE"))

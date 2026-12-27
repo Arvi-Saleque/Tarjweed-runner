@@ -32,6 +32,7 @@ const Journey = preload("res://scripts/learning/journey.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
+const LookAgain = preload("res://scripts/learning/activities/look_again.gd")
 const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
 const CoachOverlayScript = preload("res://scripts/ui/coach_overlay.gd")
@@ -136,7 +137,7 @@ const ACTIVITIES := {
 	"glow_ways": "res://scripts/learning/activities/glow_ways.gd",
 	"light_boat": "res://scripts/learning/activities/light_boat.gd",
 	"dot_wheel": "res://scripts/learning/activities/dot_wheel.gd",
-	"dot_works": "res://scripts/learning/activities/dot_works.gd", "letter_detective": "res://scripts/learning/activities/letter_detective.gd", "be_teacher": "res://scripts/learning/activities/be_teacher.gd", "ant_ways": "res://scripts/learning/activities/ant_ways.gd", "letter_search": "res://scripts/learning/activities/letter_search.gd", "wind_maze": "res://scripts/learning/activities/wind_maze.gd", "wood_puzzle": "res://scripts/learning/activities/wood_puzzle.gd", "library_make": "res://scripts/learning/activities/library_make.gd",
+	"dot_works": "res://scripts/learning/activities/dot_works.gd", "letter_detective": "res://scripts/learning/activities/letter_detective.gd", "be_teacher": "res://scripts/learning/activities/be_teacher.gd", "ant_ways": "res://scripts/learning/activities/ant_ways.gd", "light_final": "res://scripts/learning/activities/light_final.gd", "look_again": "res://scripts/learning/activities/look_again.gd", "letter_search": "res://scripts/learning/activities/letter_search.gd", "wind_maze": "res://scripts/learning/activities/wind_maze.gd", "wood_puzzle": "res://scripts/learning/activities/wood_puzzle.gd", "library_make": "res://scripts/learning/activities/library_make.gd",
 	"flag_make": "res://scripts/learning/activities/flag_make.gd",
 	"cart_ride": "res://scripts/learning/activities/cart_ride.gd",
 	"fair_lamps": "res://scripts/learning/activities/fair_lamps.gd",
@@ -225,7 +226,7 @@ const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew
 	"mango_tags": "", "basket_sort": "basket_start", "leaf_trace": "leaf_write",
 	"kite_letters": "", "kite_fly": "kite_fly", "sky_trace": "sky_write",
 	"coach_letters": "", "post_man": "post_start", "rail_ways": "rail_start", "window_trace": "window_write",
-	"sweet_letters": "", "sweet_make": "sm_roll", "sweet_shop": "ss_start", "sugar_trace": "sugar_write", "flag_letters": "", "flag_make": "", "glow_ways": "", "light_boat": "lb_start", "dot_wheel": "dw_start", "dot_works": "df_start", "letter_detective": "ld_start", "be_teacher": "bt_start", "ant_ways": "", "letter_search": "ls_start", "wind_maze": "wm_start", "wood_puzzle": "wp_start", "library_make": "", "cart_ride": "cr_start", "fair_lamps": "lamps_fair"}
+	"sweet_letters": "", "sweet_make": "sm_roll", "sweet_shop": "ss_start", "sugar_trace": "sugar_write", "flag_letters": "", "flag_make": "", "glow_ways": "", "light_boat": "lb_start", "dot_wheel": "dw_start", "dot_works": "df_start", "letter_detective": "ld_start", "be_teacher": "bt_start", "ant_ways": "", "light_final": "lf_start", "look_again": "", "letter_search": "ls_start", "wind_maze": "wm_start", "wood_puzzle": "wp_start", "library_make": "", "cart_ride": "cr_start", "fair_lamps": "lamps_fair"}
 ## A picture of every game's own place, in the order of ACTIVITIES (tools/godot/game_cards.tscn).
 const GAME_CARDS := "res://assets/premium/ui/play/T_GameCards.webp"
 const GAME_CARD := Vector2i(400, 240)
@@ -450,6 +451,11 @@ func _show_step(step: String) -> void:
 			_show_check_card()
 		"celebrate":
 			_show_celebrate()
+		"look_again":                      # (only what went wrong at the lanterns; nothing: on)
+			if _to_see_again().is_empty():
+				_next_step()
+			else:
+				_launch_activity(step, step)
 		_:
 			if SCENES.has(step):
 				_show_scene(step)
@@ -726,6 +732,10 @@ func _launch_activity(step: String, activity: String) -> void:
 	game.set("known_only", mission.has("steps"))
 	game.connect("finished", func(result: Dictionary) -> void:
 		MissionSession.results[step] = result
+		if activity == "light_final":      # (the check of its level)
+			MissionSession.results["check"] = result.merged({"missed": game.call("to_see_again")})
+		elif activity == "look_again":
+			MissionSession.results["check"]["fixed"] = int(game.get("fixed"))
 		_activity = null
 		_next_step())
 	game.connect("closed", func() -> void:
@@ -737,7 +747,13 @@ func _launch_activity(step: String, activity: String) -> void:
 	var told: Dictionary = (mission.get("set", {}) as Dictionary).get(activity, {})
 	for key: String in told:
 		game.set(key, told[key])
+	if activity == "look_again":
+		game.set("letters", _to_see_again())
 	_frame_game(game, step)
+
+
+func _to_see_again() -> Array:
+	return LookAgain.after((MissionSession.results.get("check", {}) as Dictionary).get("missed", []), _mission_letters())
 
 
 ## A told part of a stage: it fills the screen and leads on by itself.
@@ -955,6 +971,7 @@ static func stars_for(results: Dictionary) -> int:
 		var acc := float(rounds - int(check.get("mistakes", 0))) / float(rounds)
 		if acc >= 0.85:
 			return 3
+		acc += float(check.get("fixed", 0)) / float(rounds)   # (seen again and right by itself: enough to go on, not for the third star)
 		return 2 if acc >= 0.6 else 1
 	return clampi(int((results.get("run", {}) as Dictionary).get("stars", 1)), 1, 3)
 
@@ -968,6 +985,8 @@ func _show_celebrate() -> void:
 	var id := str(mission.get("id", ""))
 	_before = {"was_passed": Journey.is_done(id) and Journey.is_passed(id), "best_before": Journey.stars(id)}
 	_new_rewards = Journey.complete(mission, _stars, MissionSession.weak_before)
+	if _steps.has("light_final") and not Journey.is_passed(id):   # (next time only the lanterns, not the whole story)
+		Journey.keep_place(id, "light_final", {})
 	var mixed: Array = (MissionSession.results.get("check", {}) as Dictionary).get("mixed", [])
 	if mixed.is_empty():
 		_show_party()
