@@ -8,6 +8,7 @@ const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const Room = preload("res://scripts/learning/stage/reading_room.gd")
 const Letters3D = preload("res://scripts/learning/stages/letters3d.gd")
 const VIEW := [Vector3(0.0, 2.75, 8.8), Vector3(0.0, 1.72, -1.0), 46.0]
+const AT_SHELVES := [Vector3(0.0, 2.05, 5.0), Vector3(0.0, 1.28, -1.5), 46.0]   # (near: three shelves for three small fingers)
 const WINDOWS := 3
 const RACKS := 2
 const BOOKS := 2
@@ -24,6 +25,7 @@ var _chosen: Array[int] = [0, 0, 0]
 var _held: int = -1
 var _grip := Vector2.ZERO
 var _busy: bool = false
+var _near: float = 0.0                 # 0 the whole room, 1 close to the shelves
 
 
 func _ready() -> void:
@@ -113,8 +115,8 @@ func _start_round(question: Dictionary) -> void:
 		_shown.position = Vector3(0.0, 2.05, 0.9)
 	elif part == "book":   # the book that wants its shelf
 		_shown = place.call("book", Room.COVERS[(_round * 2) % 6], text, place)
-		_shown.position = Vector3(0.0 if _round % 2 == 0 else 0.0, 0.30, 3.6)
-		_shown.scale = Vector3.ONE * 1.9
+		_shown.position = Vector3(0.0, 0.32, 0.4)
+		_shown.scale = Vector3.ONE * 1.5
 	if _shown:
 		var full := _shown.scale
 		_shown.scale = full * 0.01
@@ -134,13 +136,37 @@ func _add_piece(id: String, node: Node3D, part: String) -> void:
 	button.focus_mode = Control.FOCUS_NONE
 	for style_name in ["normal", "hover", "pressed", "focus", "disabled"]:
 		button.add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
-	var middle: Vector2 = stage.call("project", node.position + Vector3(0.0, 0.25 if part == "rack" else 0.0, 0.0))
-	button.size = Vector2(330, 270) if part != "book" else Vector2(290, 122)
-	button.position = middle - button.size * 0.5 + (Vector2(60, 0) if part == "book" else Vector2.ZERO)
-	var one := {"id": id, "node": node, "button": button, "own": node.position}
+	var one := {"id": id, "node": node, "button": button, "own": node.position, "part": part}
+	_place_button(one)
 	button.gui_input.connect(func(event: InputEvent) -> void: _on_piece(_pieces.find(one), event, part != "book"))
 	_root.add_child(button)
 	_pieces.append(one)
+
+
+## Over its piece; for a book the whole shelf, and never into the next one.
+func _place_button(one: Dictionary) -> void:
+	var button: Button = one["button"]
+	var own: Vector3 = one["own"]
+	if one["part"] == "book":
+		var from: Vector2 = stage.call("project", own + Vector3(-0.32, 0.34, 0.0))
+		var to: Vector2 = stage.call("project", own + Vector3(1.34, -0.30, 0.0))
+		button.position = from
+		button.size = to - from
+		return
+	button.size = Vector2(330, 270)
+	button.position = (stage.call("project", own + Vector3(0.0, 0.25 if one["part"] == "rack" else 0.0, 0.0)) as Vector2) - button.size * 0.5
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	var goal := 1.0 if _wish < 0 and _round > WINDOWS + RACKS and _round <= rounds_total else 0.0
+	if absf(goal - _near) < 0.001 or stage == null:
+		return
+	_near = move_toward(_near, goal, delta * 1.4)
+	var f := smoothstep(0.0, 1.0, _near)
+	stage.call("look", (VIEW[0] as Vector3).lerp(AT_SHELVES[0], f), (VIEW[1] as Vector3).lerp(AT_SHELVES[1], f), lerpf(VIEW[2], AT_SHELVES[2], f))
+	for one in _pieces:
+		_place_button(one)
 
 
 func _clear_pieces() -> void:
@@ -265,6 +291,7 @@ func _offer(what: int) -> void:
 	_round_locked = false
 	_help_offered = true                   # (nothing to help with: every choice is right)
 	_doel.call("hide_help")
+	_doel.call("go_home")
 	_retask("নিজের পছন্দে সাজাও")
 	_doel.call("say", WISHES[what], "", 3.0)
 	for i in 3:
