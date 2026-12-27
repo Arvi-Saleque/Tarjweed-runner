@@ -423,6 +423,17 @@ Advice: stay with Godot.
   hero in it, for every child has its own.
 - Met and known well are two numbers, in the book and on the certificate.
 
+### Learned in Batch A8 (the audit)
+
+- A game that sometimes cannot be won passes most tests: a question had two letters where there was one sign, one time in four.
+  Ask of every game: is the right answer always among what is shown (`_answerable` in `stage1_check`), and play
+  each several times (`stuck.py`).
+- When a step is taken out of a level, look what only that step said: a sentence of the book was lost with it.
+  `stage1_check` now looks for the book's own sentences.
+- Never loosen a test to make it pass without asking what it was guarding.
+- Counting what is known: right alone, in two games, on two days. One slip brings a letter back today, but does not
+  make it unknown.
+
 ## 14. Sources
 
 - [S] https://joanganzcooneycenter.org/wp-content/uploads/2020/02/SesameWorkshop-2012.pdf

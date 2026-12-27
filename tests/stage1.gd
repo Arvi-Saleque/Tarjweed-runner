@@ -66,6 +66,10 @@ func _ready() -> void:
 		if OS.has_environment("S1_WHERE"):
 			game.set("where", OS.get_environment("S1_WHERE"))
 		game.set("frame_title", "রহস্যময় চিনির দানা")
+		for entry in preload("res://scripts/learning/curriculum.gd").STAGE1:   # (its own level's name and number)
+			if OS.has_environment("S1_FROM") and str(entry["id"]) == OS.get_environment("S1_FROM"):
+				game.set("frame_title", str(entry["title"]))
+				preload("res://scripts/learning/premium/game_frame.gd").level = preload("res://scripts/learning/curriculum.gd").mission_index(str(entry["id"])) + 1
 		if not OS.has_environment("S1_FRESH"):   # (else as a child sees it that has never played)
 			Tutorial.mark("game_" + want)
 		else:
