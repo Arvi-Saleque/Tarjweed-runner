@@ -84,4 +84,5 @@ func _process(delta: float) -> void:
 
 func _picture(file: String) -> void:
 	await RenderingServer.frame_post_draw
+	print("COST %s: %d draws, %d k triangles" % [file, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 	get_viewport().get_texture().get_image().save_png(OS.get_environment("S1_OUT").path_join(file + ".png"))
