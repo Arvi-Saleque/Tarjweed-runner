@@ -613,6 +613,24 @@ func play(want: String, game: Control) -> void:
 							game.set("_touched_once", true)
 							return
 			medals(game)
+		"be_teacher":   # (yes or no, a card, the dots, a pupil)
+			if bool(game.get("_busy")) or bool(game.get("_round_locked")) or float(game.get("_still")) < 1.2:
+				return
+			if (game.get("_picks") as Array).size() > 1 and _err_among(game, game.get("_picks")):
+				return
+			if not (game.get("_buttons") as Array).is_empty() and _err(game, [game.get("_buttons")[1 if str((game.get("_current") as Dictionary).get("correct", "")) == "yes" else 0]]):
+				return
+			_tap_control(game.call("_choice_control", str((game.get("_current") as Dictionary).get("correct", ""))))
+		"letter_detective":   # (the glass first, leaves aside, then the card or the spot)
+			if bool(game.get("_busy")) or bool(game.get("_round_locked")):
+				return
+			for one: Dictionary in game.get("_cards"):
+				if one["leaf"] != null:
+					_tap_control(one["button"])
+					return
+			if game.call("_kind") != "spot" and _err_among(game, game.get("_cards")):
+				return
+			_tap_control(game.call("_choice_control", str((game.get("_current") as Dictionary).get("correct", ""))))
 		"wood_puzzle":   # (piece by piece; with S1_MISS first those of the other letter)
 			if bool(game.get("_busy")) or bool(game.get("_round_locked")):
 				return

@@ -42,7 +42,7 @@ const TASKS := {
 	"kite_letters": "শুনে ঘুড়ি ছোঁও", "kite_fly": "শুনে ঠিক চাকতিতে ওড়াও", "sky_trace": "আকাশে হরফ লেখো",
 	"coach_letters": "শুনে বগি ছোঁও", "post_man": "শুনে সিল বসাও", "rail_ways": "শুনে পথ জোড়া দাও", "window_trace": "জানালায় হরফ লেখো",
 	"sweet_letters": "শুনে বয়াম ছোঁও", "sweet_make": "শুনে ছাঁচ বসাও", "sweet_shop": "শুনে বয়াম ছোঁও", "sugar_trace": "চিনিতে হরফ লেখো",
-	"flag_letters": "শুনে নিশান ছোঁও", "flag_make": "শুনে হরফ বসাও", "glow_ways": "শুনে আলোর পথ বাছো", "light_boat": "বৈঠা টেনে এগোও", "dot_wheel": "যেমন শোনো, তেমন বসাও", "dot_works": "নুকতা বদলে বানাও", "letter_search": "নাম শুনে কার্ডটা খুঁজে আনো", "wind_maze": "একই হরফের ঘরে নাও", "wood_puzzle": "টুকরাগুলো জোড়া দাও", "library_make": "শুনে জানালা বসাও", "cart_ride": "শুনে পথ বাছো", "fair_lamps": "শুনে বাতি জ্বালাও",
+	"flag_letters": "শুনে নিশান ছোঁও", "flag_make": "শুনে হরফ বসাও", "glow_ways": "শুনে আলোর পথ বাছো", "light_boat": "বৈঠা টেনে এগোও", "dot_wheel": "যেমন শোনো, তেমন বসাও", "dot_works": "নুকতা বদলে বানাও", "letter_detective": "আলাদা কার্ডটা খোঁজো", "be_teacher": "ঠিক, নাকি আবার দেখবে?", "ant_ways": "নাম শুনে পাথর বসাও", "letter_search": "নাম শুনে কার্ডটা খুঁজে আনো", "wind_maze": "একই হরফের ঘরে নাও", "wood_puzzle": "টুকরাগুলো জোড়া দাও", "library_make": "শুনে জানালা বসাও", "cart_ride": "শুনে পথ বাছো", "fair_lamps": "শুনে বাতি জ্বালাও",
 	"boat_ghats": "শুনে ঘাটে নৌকা নাও", "boat_row": "বৈঠা টেনে এগোও", "bamboo_load": "শুনে বাঁশ তোলো", "clay_trace": "মাটিতে হরফ লেখো",
 	"water_leaves": "শুনে পাতা ছোঁও", "water_trace": "পানিতে হরফ লেখো", "lost_signs": "শুনে খুঁটিতে বসাও",
 }

@@ -136,7 +136,7 @@ const ACTIVITIES := {
 	"glow_ways": "res://scripts/learning/activities/glow_ways.gd",
 	"light_boat": "res://scripts/learning/activities/light_boat.gd",
 	"dot_wheel": "res://scripts/learning/activities/dot_wheel.gd",
-	"dot_works": "res://scripts/learning/activities/dot_works.gd", "letter_search": "res://scripts/learning/activities/letter_search.gd", "wind_maze": "res://scripts/learning/activities/wind_maze.gd", "wood_puzzle": "res://scripts/learning/activities/wood_puzzle.gd", "library_make": "res://scripts/learning/activities/library_make.gd",
+	"dot_works": "res://scripts/learning/activities/dot_works.gd", "letter_detective": "res://scripts/learning/activities/letter_detective.gd", "be_teacher": "res://scripts/learning/activities/be_teacher.gd", "ant_ways": "res://scripts/learning/activities/ant_ways.gd", "letter_search": "res://scripts/learning/activities/letter_search.gd", "wind_maze": "res://scripts/learning/activities/wind_maze.gd", "wood_puzzle": "res://scripts/learning/activities/wood_puzzle.gd", "library_make": "res://scripts/learning/activities/library_make.gd",
 	"flag_make": "res://scripts/learning/activities/flag_make.gd",
 	"cart_ride": "res://scripts/learning/activities/cart_ride.gd",
 	"fair_lamps": "res://scripts/learning/activities/fair_lamps.gd",
@@ -225,7 +225,7 @@ const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew
 	"mango_tags": "", "basket_sort": "basket_start", "leaf_trace": "leaf_write",
 	"kite_letters": "", "kite_fly": "kite_fly", "sky_trace": "sky_write",
 	"coach_letters": "", "post_man": "post_start", "rail_ways": "rail_start", "window_trace": "window_write",
-	"sweet_letters": "", "sweet_make": "sm_roll", "sweet_shop": "ss_start", "sugar_trace": "sugar_write", "flag_letters": "", "flag_make": "", "glow_ways": "", "light_boat": "lb_start", "dot_wheel": "dw_start", "dot_works": "df_start", "letter_search": "ls_start", "wind_maze": "wm_start", "wood_puzzle": "wp_start", "library_make": "", "cart_ride": "cr_start", "fair_lamps": "lamps_fair"}
+	"sweet_letters": "", "sweet_make": "sm_roll", "sweet_shop": "ss_start", "sugar_trace": "sugar_write", "flag_letters": "", "flag_make": "", "glow_ways": "", "light_boat": "lb_start", "dot_wheel": "dw_start", "dot_works": "df_start", "letter_detective": "ld_start", "be_teacher": "bt_start", "ant_ways": "", "letter_search": "ls_start", "wind_maze": "wm_start", "wood_puzzle": "wp_start", "library_make": "", "cart_ride": "cr_start", "fair_lamps": "lamps_fair"}
 ## A picture of every game's own place, in the order of ACTIVITIES (tools/godot/game_cards.tscn).
 const GAME_CARDS := "res://assets/premium/ui/play/T_GameCards.webp"
 const GAME_CARD := Vector2i(400, 240)

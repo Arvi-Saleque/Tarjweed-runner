@@ -73,7 +73,7 @@ func _ready() -> void:
 			_mine.assign(MIXED[0])
 			_mine.shuffle()
 			_mine.sort_custom(func(a: String, b: String) -> bool: return Mastery.score(a) < Mastery.score(b))
-			_mine.resize(8)
+			_mine.resize(many if many > 0 else 8)
 			_mine.shuffle()
 			_order = _mine.duplicate()
 			_order.shuffle()
