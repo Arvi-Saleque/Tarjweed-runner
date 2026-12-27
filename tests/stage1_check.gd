@@ -6,6 +6,7 @@ extends Control
 
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const VillageStory = preload("res://scripts/learning/village/village_story.gd")
+const Celebration = preload("res://scripts/learning/premium/celebration_page.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
@@ -73,6 +74,10 @@ func _levels() -> void:
 	check(met == book.slice(0, met.size()), "%d letters, in the Qaida's order" % met.size())
 	for id in met:
 		check(ListenManager.has_letter_audio(id), "%s has a voice" % id)
+	for entry: Dictionary in Curriculum.STAGE1:   # the celebration names what its medal shows
+		var own := Rewards.keepsake(str(entry["id"]))
+		if entry.has("gift"):
+			check(Celebration.told("x", "unlock", str(entry["gift"]), [own]) == Rewards.name_of(own) + " পেলে!", "%s: the panel names its medal" % entry["id"])
 	var said: Dictionary = {}
 	var twice: Array = []
 	for line: Array in VoiceLines.STAGE1:

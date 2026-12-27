@@ -20,9 +20,9 @@ const Place = preload("res://scripts/learning/premium/celebration_place.gd")
 
 ## What is new in the village, in three words (Doel says the rest).
 const NEWS := {
-	"m_bridge": "সাঁকো তৈরি হয়েছে!", "m_nest": "দোয়েলের নতুন বাসা!", "m_pond": "পুকুরে হাঁস এসেছে!", "m_treasure": "গুপ্তধনের কলস পেলে!", "m_house": "তোমার নিজের বাড়ি!",
+	"m_bridge": "সাঁকো তৈরি হয়েছে!", "m_nest": "দোয়েলের নতুন বাসা!", "m_pond": "পুকুরে হাঁস এসেছে!", "m_treasure": "গ্রামে গুপ্তধনের কলস!", "m_house": "তোমার নিজের বাড়ি!",
 	"m_shop": "নতুন দোকান খুলেছে!", "m_ghat": "নদীর ঘাট হয়েছে!", "m_orchard": "ফলের বাগান হয়েছে!", "m_station": "রেলস্টেশন চালু হলো!", "m_playground": "খেলার মাঠ হয়েছে!",
-	"m_repair": "গ্রাম মেরামত হয়েছে!", "m_lamps": "পথে আলো জ্বলেছে!", "m_island": "ছোট্ট দ্বীপ পেলে!", "m_garden": "ফুলের বাগান হয়েছে!", "m_fair": "মেলা বসছে!",
+	"m_repair": "গ্রাম মেরামত হয়েছে!", "m_lamps": "পথে আলো জ্বলেছে!", "m_island": "গ্রামে ছোট্ট দ্বীপ!", "m_garden": "ফুলের বাগান হয়েছে!", "m_fair": "মেলা বসছে!",
 	"m_lights": "রঙিন আলো জ্বলেছে!", "m_festival": "মহাউৎসব শুরু!",
 	"m2_boats": "দুই নৌকা হাত ধরেছে!", "m2_kites": "ঘুড়ির সারি উড়ছে!", "m2_maktab": "গ্রামে মক্তব হয়েছে!", "m2_lanterns": "আলোর মালা জ্বলেছে!", "m2_boatrace": "নৌকাবাইচ শুরু!", "m2_gate": "বন্ধুত্বের তোরণ!",
 	"m3_stars": "তারার মালা ঝুলেছে!", "m3_door": "রহস্যের দরজা খুলেছে!", "m3_tower": "আলোর মিনার জ্বলেছে!",
@@ -106,6 +106,14 @@ static func headline(what: String, stars: int, revision: bool, new_thing: String
 	return "তিন তারা পেলে!" if stars >= 3 else "মিশন শেষ!"
 
 
+## What the panel says must be what its medal shows: when a piece has come to the village (it stands in the picture behind)
+## and the medal holds something else, the medal's thing is named.
+static func told(text: String, what: String, new_thing: String, medal: Array) -> String:
+	if what == "unlock" and Rewards.kind_of(new_thing) == "village" and not medal.is_empty():
+		return Rewards.name_of(str(medal[-1])) + " পেলে!"
+	return text
+
+
 ## report: passed, was_passed, best_before, stars, won, revision, mission.
 func setup(stage: Control, report: Dictionary) -> Control:
 	name = "Celebration"
@@ -125,7 +133,7 @@ func setup(stage: Control, report: Dictionary) -> Control:
 	var owned := Rewards.keepsake(str((report["mission"] as Dictionary).get("id", "")))
 	if prizes.is_empty() and state in ["better", "all", "again"] and Rewards.has(owned):
 		prizes.append(owned)
-	_build_panel(headline(state, _stars, report["revision"], focus))
+	_build_panel(told(headline(state, _stars, report["revision"], focus), state, focus, prizes))
 	_build_buttons(report["passed"], report["village"])
 	return self
 
