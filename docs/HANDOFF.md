@@ -82,7 +82,7 @@
 - [x] ১২. `stages/invite.gd`: আমন্ত্রণপত্র, পুরো গ্রাম আলোকিত; ১.২২ এখনো নেই, তাই কোথাও আটকাবে না
 - [x] ১৩. স্মৃতিচিহ্ন, `curriculum.gd`, টেস্ট, পুরোনো save পরীক্ষা
 - [x] ১৪. ছবি দেখা, `chk4.sh`, `misses.py 16 17` কয়েকবার, ৪:৩, ২০:৯, Low
-- [ ] ১৫. `films.py 16 17`, `batch.py` → `batch_A6/`, আলেমের কাগজ `sulaiman_A6_hubohu.pdf`, docs, PR, মালিককে জানানো
+- [x] ১৫. `films.py 16 17`, `batch.py` → `batch_A6/`, আলেমের কাগজ `sulaiman_A6_hubohu.pdf`, docs, PR, মালিককে জানানো
 
 *কোন ফাইলে কী:* যাচাই `activities/light_final.gd` (`plan()` = ১২ প্রশ্নের তালিকা; মাঝপথের জায়গা `MissionSession.results["lights"]`), `activities/look_again.gd` (`letters`, `fixed`), তারা `mission_screen.gd`-র `stars_for`; শেষ দৃশ্য `stages/invite.gd` (`VillageWorld` রাতের আলোয়); সাঁকো `stages/way_cart.gd`। পাস না হলে পরের বার লেভেল `light_final` থেকেই খোলে, পুরো গল্প থেকে না।
 
