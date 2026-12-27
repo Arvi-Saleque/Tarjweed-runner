@@ -91,7 +91,7 @@
 - [ ] ১০. দোয়েল আর বই চাচার নতুন কথার কণ্ঠ (মালিকের Cartesia credit লাগে, আগে জিজ্ঞেস), শব্দের রেকর্ড `assets/Audio/words/`-এ
 
 - [ ] ১১. মালিকের দেখা: তিনটা প্রশ্ন, হাতের টান (`art_source/stage2/HATER_TAN.png`), আলেম দেখবেন আল-খাওয়ারিজমির দশ টুকরা আর সুলাইমান (আ.)-এর চার প্রশ্ন
-- [ ] ১২. স্টেজ ২-এর নিজের সনদ আর স্মৃতিচিহ্ন (এখন লেভেল শেষে শুধু তারা), 'আমার আবিষ্কারের বই' তাক থেকে খোলা (`my_shapes`-এ জমা আছে)
+- [ ] ১২. লেভেল শেষের স্মৃতিচিহ্ন (এখন শুধু তারা; সনদ আছে, `town_certificate.gd`), রূপপ্রতি "ভালো করে চেনে"-র হিসাব কয়েক দিনের খেলায় মাপা, 'আমার আবিষ্কারের বই' তাক থেকে খোলা (`my_shapes`-এ জমা আছে)
 
 *কোন ফাইলে কী:* সব `scripts/learning/town/`-এ। খেলার ভিত্তি `shape_game.gd`; খেলা `shape_*.gd`; বলা দৃশ্য `book_scene.gd`, `sage_story.gd`, `town_quiz.gd`, `word_meet.gd`, `six_meet.gd`; বইয়ের টেবিল `qaida_tables.gd`; হাতের টান `shape_ways.gd`; লেভেলের তালিকা `Curriculum.STAGE2`; কথা `VoiceLines.STAGE2`। প্রতি খেলার `right_move()` bot-কে ঠিক চাল বলে; একটা খেলা একা চালাতে `tests/town_play.tscn` (P_WANT, P_LEVEL), পুরো লেভেল `tests/stage1_play.tscn` (STAGE2=1, S1_FROM=s2_l05)।
 

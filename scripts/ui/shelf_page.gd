@@ -74,6 +74,8 @@ static func certificates() -> Control:
 	var list: Array[Dictionary] = []
 	if Certificates.is_remembered(Certificates.STAGE1):
 		list.append({"id": str(Certificates.STAGE1), "picture": CollectibleArt.picture("bag_certificate"), "name": "হরফের অভিযাত্রী", "under": Certificates.get_date_bn(Certificates.STAGE1), "locked": false, "new": not Certificates.was_shown(Certificates.STAGE1)})
+	if Certificates.is_remembered(Certificates.STAGE2):
+		list.append({"id": str(Certificates.STAGE2), "picture": CollectibleArt.picture("bag_certificate"), "name": "রূপের অভিযাত্রী", "under": Certificates.get_date_bn(Certificates.STAGE2), "locked": false, "new": not Certificates.was_shown(Certificates.STAGE2)})
 	for stage in Certificates.get_finished_stages():
 		list.append({"id": str(stage), "picture": CollectibleArt.picture("bag_certificate"), "name": ListenManager.get_stage_name(stage), "under": Certificates.get_date_bn(stage), "locked": false, "new": not Certificates.was_shown(stage)})
 	page.set("items", list)

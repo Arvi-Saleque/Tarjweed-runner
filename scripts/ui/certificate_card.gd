@@ -59,7 +59,7 @@ func _build() -> void:
 	var sheet := _picture(PAPER, Rect2(Vector2.ZERO, KidUI.BASE_SIZE))
 	_paper.add_child(sheet)
 
-	_word("হাতেখড়ি সনদ" if stage != Certificates.STAGE1 else "হরফের অভিযাত্রী", 84, Rect2(420, 150, 760, 116), Color("0B5A3C")).name = "Heading"
+	_word({Certificates.STAGE1: "হরফের অভিযাত্রী", Certificates.STAGE2: "রূপের অভিযাত্রী"}.get(stage, "হাতেখড়ি সনদ"), 84, Rect2(420, 150, 760, 116), Color("0B5A3C")).name = "Heading"
 	_word("প্রাপক", 32, Rect2(600, 260, 400, 46), BROWN)
 	var child_name := HeroProfile.get_hero_name()
 	if child_name.is_empty():
@@ -72,7 +72,7 @@ func _build() -> void:
 	line.name = "Line"
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.add_theme_constant_override("line_spacing", -14)
-	if stage == Certificates.STAGE1:
+	if stage in [Certificates.STAGE1, Certificates.STAGE2]:
 		_lay_numbers(Rect2(446, 532, 712, 194))
 	else:
 		_lay_letters(Rect2(452, 532, 700, 194))
@@ -197,6 +197,9 @@ func _lay_numbers(area: Rect2) -> void:
 	var many := Curriculum.STAGE1.size()
 	var wide := (area.size.x - 36.0) / 4.0
 	var all := [[letters.x, 29, "হরফের সঙ্গে পরিচয়"], [letters.y, 29, "হরফ ভালো করে চেনে"], [levels, many, "লেভেল শেষ"], [stars, 3 * (many - 1), "তারা"]]
+	if stage == Certificates.STAGE2:
+		var town: Array = preload("res://scripts/learning/town/town_certificate.gd").progress()
+		all = [[town[0], town[2], "চেহারার সঙ্গে পরিচয়"], [town[1], town[2], "চেহারা ভালো করে চেনে"], [town[3], town[4], "লেভেল শেষ"], [town[5], 3 * int(town[4]), "তারা"]]
 	for i in 4:
 		var tile := Panel.new()
 		tile.name = "Number_%d" % i
@@ -224,6 +227,8 @@ func _lay_numbers(area: Rect2) -> void:
 func _stage_line() -> String:
 	if stage == Certificates.STAGE1:
 		return "স্টেজ ১, \"ছোট্ট পায়ের পথ\" সম্পন্ন করেছে।"
+	if stage == Certificates.STAGE2:
+		return "স্টেজ ২, \"জ্ঞানের নগরী\" সম্পন্ন করেছে।"
 	var stage_name := ListenManager.get_stage_name(stage)
 	if ListenManager.is_forms_stage(stage):
 		return "\"%s\" শেষ করেছে: শব্দের শুরু, মাঝে আর শেষে অক্ষর চিনতে পারে।" % stage_name

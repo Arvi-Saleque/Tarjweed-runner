@@ -430,6 +430,11 @@ func play(want: String, game: Control) -> void:
 		if game.get("_can_touch") == true:
 			_tap(get_viewport().get_visible_rect().size * 0.5)
 		return
+	if want == "town_certificate":
+		_looked += 0.4
+		if _looked > 4.0:
+			_tap_control(game.find_child("Go", true, false))
+		return
 	match want:
 		"story_book", "story_who", "story_hudhud", "know_hudhud", "story_news", "dot_hunt", "story_birds", "birds_end", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "story_sun", "story_letter", "train_end", "story_council", "sweet_gift", "story_gift", "letters29", "story_throne", "story_glass", "water_light", "cards_blown", "story_wind", "library_old", "story_aqsa", "fair_eve", "story_farewell", "invite", "feast_fair", "feast_letters", "feast_story", "feast_certificate", "next_land", "story_works", "picture_book", "fair_day", "way_choose", "cart_cross", "fair_lights", "all_letters":
 			if want == "way_choose" and bool(game.get("_can_touch")):   # first the wrong way: what happens then is seen too
