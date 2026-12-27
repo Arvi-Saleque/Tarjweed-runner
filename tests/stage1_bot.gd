@@ -160,7 +160,7 @@ func _process(delta: float) -> void:
 		_seen.append(step)
 		_step_at = _t
 		print("  %s: %s at %.0f s" % [_levels[0], step, _t])
-	if _t > 420.0:
+	if _t > (900.0 if OS.has_environment("S1_MISS") else 420.0):
 		check(false, "%s goes on (stands still at %s)" % [_levels[0], step])
 		_over()
 		return
@@ -194,10 +194,18 @@ func _process(delta: float) -> void:
 
 
 var _party := 0.0
+var _reviewed := 0
 var _step_at := 0.0
 
 
 func _celebrated() -> void:
+	var look_back: Variant = screen.get("_lesson")   # what was mixed up, side by side: heard, then on
+	if is_instance_valid(look_back) and (look_back as Node).is_inside_tree() and not (look_back as Node).is_queued_for_deletion():
+		_reviewed += 1
+		if _reviewed % 8 == 0:
+			_tap_control(look_back.get("go_button"))
+		_party = 0.0
+		return
 	_party += 0.4
 	if _party < 6.0:
 		return
