@@ -135,7 +135,24 @@ const FIELD := {
 	"yards": [],
 }
 
-const SETS := {"yard": YARD, "lane": LANE, "orchard": ORCHARD, "valley": VALLEY, "riverbank": RIVERBANK, "sky": SKY, "maze": MAZE, "night": NIGHT, "cave": DOORS, "field": FIELD}
+## The railway of three ways from above (rail_ways.gd): fields, a small pond under a bridge, halts, the fair far off.
+const RAILS := {
+	"view": [Vector3(-0.6, 12.6, 15.8), Vector3(-0.6, 0.0, 0.7), 40.0], "mood": "clear", "grass": [70, 7.6, 9.4],
+	"water": [Vector3(0.9, 0.028, 4.4), Vector2(3.0, 3.0), true],
+	"places": [
+		["village", "station", -10.4, -4.4, 0.72, 0.0, 0.0], ["village", "house_mud_a", -3.4, -8.6, 0.9, 0.3, 3.0], ["village", "house_tin_b", 3.4, -12.6, 1.0, -0.3, 3.0], ["village", "haystack", -0.4, -7.0, 0.9, 0.0, 1.5],
+		["village", "water_tower", -13.8, 3.6, 0.9, 0.4, 1.5], ["village", "fence", -3.6, -3.3, 0.8, 0.0, 0.6], ["village", "fence", -1.6, -5.9, 0.8, 0.0, 0.6], 
+		["village", "bench", 5.0, -7.2, 0.9, 0.0, 0.6], ["village", "bench", 11.0, -2.0, 0.9, 0.0, 0.6], ["village", "bench", 11.0, 3.2, 0.9, 0.0, 0.6], ["village", "luggage", 10.4, 7.3, 0.9, 0.4, 0.7],
+		["village", "ferris_stand", 13.4, -14.0, 1.0, -0.2, 2.4], ["village", "fair_tent", 8.6, -13.6, 0.9, 0.0, 2.4], ["village", "fair_tent", 17.4, -11.6, 0.8, -0.4, 2.4],
+		["nature", "mango", -7.0, -10.4, 1.3, 0.4, 2.7], ["nature", "krishnachura", 0.6, -11.6, 1.35, 2.4, 2.7], ["nature", "jackfruit", -14.6, -8.8, 1.3, 1.0, 2.4], ["nature", "coconut", 5.8, -9.4, 1.05, 2.6, 1.5], ["nature", "coconut_b", -12.6, 7.4, 1.05, 0.2, 1.5],
+		["nature", "banana", 12.6, -8.0, 1.05, 0.3, 1.4], ["nature", "banana", -10.4, 8.4, 0.95, 1.3, 1.4], ["nature", "bush_pink", 2.0, -2.7, 0.75, 0.7, 1.0], ["nature", "bush_hibiscus", 12.4, 2.4, 0.85, 1.2, 1.0], ["nature", "bush", -2.2, 9.0, 0.9, 0.2, 1.1],
+		["nature", "reed", -1.4, 6.6, 0.7, 0.4, 0.0], ["nature", "reed", 3.4, 6.8, 0.7, 1.4, 0.0], ["nature", "lily", 0.4, 6.4, 0.8, 0.4, 0.0], ["nature", "lily", 1.7, 6.0, 0.7, 1.4, 0.0],
+	],
+	"paths": [[[[-24.0, 0.0], [-5.5, 0.0]], 1.1], [[[-5.5, 0.0], [-3.0, -0.8], [-0.5, -2.6], [2.0, -4.4], [4.5, -5.2], [20.0, -5.2]], 1.0], [[[-5.5, 0.0], [20.0, 0.0]], 1.0], [[[-5.5, 0.0], [-3.0, 0.8], [-0.5, 2.6], [2.0, 4.4], [4.5, 5.2], [20.0, 5.2]], 1.0], [[[-9.0, 3.6], [-6.7, 4.6], [-3.4, 6.4]], 0.6]],
+	"yards": [[7.0, -6.6, 2.0], [7.0, -1.5, 1.6], [7.0, 3.6, 1.6], [7.0, 7.0, 2.0], [-10.4, -3.4, 4.0], [-6.7, 4.6, 1.4]],
+}
+
+const SETS := {"rails": RAILS, "yard": YARD, "lane": LANE, "orchard": ORCHARD, "valley": VALLEY, "riverbank": RIVERBANK, "sky": SKY, "maze": MAZE, "night": NIGHT, "cave": DOORS, "field": FIELD}
 ## Names of the painted maps (as in plan.py).
 const MAPS := {"cave": "doors"}
 
@@ -228,6 +245,17 @@ func _field() -> void:
 		if absf(p.x + 0.1) < 1.0:
 			continue
 		(stage.call("add_nature", "mustard" if k % 5 != 3 else "rice_a", Vector3(p.x, ground(p.x, p.z) - 0.10, p.z), 1.15, PI * float(k % 2)) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Rice between the lines, and the bridge the third way goes over.
+func _rails() -> void:
+	stage.call("add_village", "rail_bridge", Vector3(0.9, 0.0, 3.66), 0.86, -0.62)
+	stage.call("add_village", "ferris_wheel", Vector3(13.4, 6.55, -14.0), 1.0, -0.2)
+	for k in (30 if _low else 56):
+		var p := Vector3(-1.0 + 0.95 * float(k % 14), 0.0, -2.5 - 0.75 * float(k / 28)) if k < 28 else Vector3(-13.5 + 1.0 * float(k % 7), 0.0, 5.0 + 0.9 * float((k - 28) / 7))
+		if k < 28 and (p.x < 1.2 or (p.x > 1.4 and p.x < 4.0 and p.z < -3.0) or p.x > 5.4):
+			continue
+		(stage.call("add_nature", "rice_b" if k % 3 == 0 else "rice_a", p, 0.95, float(k) * 1.7) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _valley() -> void:

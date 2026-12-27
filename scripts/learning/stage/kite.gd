@@ -28,8 +28,26 @@ void fragment() {
 """
 
 
+## The kite the child made for itself (level 1.12): its paper and its ribbon, kept in the save.
+const PAPERS: Array[String] = ["kite_b", "kite_c", "kite_d"]
+const RIBBONS: Array[String] = ["kite_ribbon", "kite_ribbon_b", "kite_ribbon_c"]
+
+
+static func keep(paper: int, ribbon: int) -> void:
+	SaveManager.set_setting("my_kite", [paper, ribbon])
+
+
+static func mine(place: Node3D, size: float = 1.0) -> Node3D:
+	var made: Variant = SaveManager.get_setting("my_kite", [])
+	if not made is Array or (made as Array).size() != 2:
+		return build(place, size)
+	var kite := build(place, size, false, PAPERS[clampi(int(made[0]), 0, 2)], RIBBONS[clampi(int(made[1]), 0, 2)])
+	(place.call("put", "gold_star", Vector3(0.0, 0.0, 0.05), 1.0, 0.0, kite) as Node3D).name = "Star"
+	return kite
+
+
 ## torn: without its long tail (as it was found). body: another kite ("kite_a" ...).
-static func build(place: Node3D, size: float = 1.0, torn: bool = false, body: String = "kite_star") -> Node3D:
+static func build(place: Node3D, size: float = 1.0, torn: bool = false, body: String = "kite_star", ribbon: String = "kite_ribbon") -> Node3D:
 	var kite := Node3D.new()
 	place.add_child(kite)
 	kite.scale = Vector3.ONE * size
@@ -37,12 +55,16 @@ static func build(place: Node3D, size: float = 1.0, torn: bool = false, body: St
 	for k in 3:
 		if torn and k == 0:
 			continue
-		var tail := place.call("put", "kite_ribbon", TAILS[k], [1.0, 0.42, 0.42][k], 0.0, kite) as MeshInstance3D
-		tail.name = "Tail%d" % k
-		var look: ShaderMaterial = Place.made(WIND)
-		look.set_shader_parameter("own", k * 2.1 + size)
-		tail.material_override = look
+		add_ribbon(place, kite, ribbon, TAILS[k], [1.0, 0.42, 0.42][k], k * 2.1 + size).name = "Tail%d" % k
 	return kite
+
+
+static func add_ribbon(place: Node3D, on: Node3D, ribbon: String, at: Vector3, size: float, own: float) -> MeshInstance3D:
+	var tail := place.call("put", ribbon, at, size, 0.0, on) as MeshInstance3D
+	var look: ShaderMaterial = Place.made(WIND)
+	look.set_shader_parameter("own", own)
+	tail.material_override = look
+	return tail
 
 
 ## The string from the kite to a hand: a thin line that hangs a little.

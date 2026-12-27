@@ -386,6 +386,10 @@ func _err(game: Control, wrong: Array) -> bool:
 	return true
 
 
+func _still_enough(game: Control) -> bool:
+	return float(game.get("_still")) > 0.7
+
+
 ## Every game made from Medals.
 func medals(game: Control) -> void:
 	if game.get("_part") == "find" and not bool(game.get("_round_locked")) and not bool(game.call("_waiting_for_sound")):
@@ -405,7 +409,7 @@ func medals(game: Control) -> void:
 ## One move in the scene or game `want`, as a child that knows everything would make it.
 func play(want: String, game: Control) -> void:
 	match want:
-		"story_book", "story_who", "story_hudhud", "know_hudhud", "story_news", "dot_hunt", "story_birds", "birds_end", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "station_open", "train_end", "sweet_open", "sweet_end", "cart_lost", "cart_wait", "fair_day", "way_choose", "cart_cross", "fair_lights", "all_letters":
+		"story_book", "story_who", "story_hudhud", "know_hudhud", "story_news", "dot_hunt", "story_birds", "birds_end", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "story_sun", "story_letter", "train_end", "sweet_open", "sweet_end", "cart_lost", "cart_wait", "fair_day", "way_choose", "cart_cross", "fair_lights", "all_letters":
 			if want == "way_choose" and bool(game.get("_can_touch")):   # first the wrong way: what happens then is seen too
 				_wrong_way = not _wrong_way
 				_tap(game.get("_root").position + (game.call("_on_board", game.get("_my"), game.get("LEFT" if _wrong_way else "RIGHT")) as Vector2) * game.get("_root").scale.x)
@@ -611,6 +615,23 @@ func play(want: String, game: Control) -> void:
 				if (game.get("_part") == "meet" and not plate["heard"]) or (game.get("_part") != "meet" and str(plate["id"]) == right):
 					_tap_control(plate["button"])
 					return
+		"post_man":
+			if bool(game.get("_posting")):
+				if _still_enough(game):
+					_tap_control((game.get("_boxes") as Array).filter(func(one: Dictionary) -> bool: return str(one["id"]) == str(game.get("_seal")))[0]["button"])
+				return
+			medals(game)
+		"rail_ways":   # the board of the letter lays the way, then the train is let go
+			if not bool(game.call("_free")) or bool(game.call("_waiting_for_sound")):
+				return
+			var marks: Array = game.get("_marks")
+			var goal := str((game.get("_current") as Dictionary).get("correct", ""))
+			var many := int(OS.get_environment("S1_MISS")) if OS.has_environment("S1_MISS") else 0
+			var aim: int = marks.find_custom(func(one: Dictionary) -> bool: return (str(one["id"]) == goal) != (int(game.get("_round_misses")) < many))
+			if int(game.get("_way")) != int(game.get("_ways")[aim]):
+				_tap_control(marks[aim]["button"])
+			elif float(game.get("_still")) > 0.8:
+				_tap_control(game.get("_go_"))
 		"memory":
 			_pair_up(game)
 		"check":

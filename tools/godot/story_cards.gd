@@ -2,7 +2,7 @@ extends Control
 ## Paints the answer pictures of stage 1.4 out of the game's own places and people:
 ##   godot --rendering-method gl_compatibility --path . --resolution 960x720 res://tools/godot/story_cards.tscn
 ## -> assets/premium/ui/play/T_StoryCards.webp, 3 x 3 pictures of 480 x 360, in the order of CARDS;
-## CARDS=2 paints those of level 1.9 (CARDS_2) into T_StoryCards2.webp, CARDS=3 those of 1.10 (three birds).
+## CARDS=2 paints those of level 1.9 (CARDS_2) into T_StoryCards2.webp, CARDS=3 the birds of 1.10 and 1.13.
 
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const Yard = preload("res://scripts/learning/activities/yard_stage.gd")
@@ -13,7 +13,7 @@ const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const CARDS: Array[String] = ["tree", "nest", "pond", "safe", "play", "food", "careful", "hurt", "scare"]
 const CARDS_2: Array[String] = ["walk", "call", "safe", "thanks", "forget", "waste", "help", "scare", "leave"]
 
-const CARDS_3: Array[String] = ["hudhud", "duck", "rooster"]
+const CARDS_3: Array[String] = ["hudhud", "duck", "rooster", "doel", "egret"]
 
 var stage: Control
 
@@ -50,6 +50,10 @@ func _bird(kind: String) -> void:
 		preload("res://scripts/learning/stage/stage3d.gd").play_anim(stage.add_hudhud(Vector3(0.0, 0.0, 3.0), 3.6, -PI * 0.5 + 0.9, yard), ["CrestStay"] as Array[String])
 		stage.look(Vector3(0.3, 1.25, 6.6), Vector3(0.0, 0.74, 3.0), 36.0)
 		return
+	if kind == "doel":
+		preload("res://scripts/learning/stage/stage3d.gd").play_anim(stage.add_doel(Vector3(0.0, 0.0, 3.0), 3.6, -PI * 0.5 + 0.9, yard), ["Idle"] as Array[String])
+		stage.look(Vector3(0.3, 1.25, 6.6), Vector3(0.0, 0.66, 3.0), 36.0)
+		return
 	var flock := preload("res://scripts/world/animals.gd").new()
 	yard.add_child(flock)
 	flock.add(kind, Vector3(0.0, 0.0, 3.0), "stay", {"size": 1.9, "yaw": 0.9, "clips": ["idle"]})
@@ -59,6 +63,14 @@ func _bird(kind: String) -> void:
 
 func _hudhud() -> void:
 	_bird("hudhud")
+
+
+func _doel() -> void:
+	_bird("doel")
+
+
+func _egret() -> void:
+	_bird("egret")
 
 
 func _duck() -> void:

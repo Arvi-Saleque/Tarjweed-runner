@@ -124,6 +124,8 @@ const ACTIVITIES := {
 	"kite_letters": "res://scripts/learning/activities/kite_letters.gd",
 	"kite_fly": "res://scripts/learning/activities/kite_fly.gd",
 	"sky_trace": "res://scripts/learning/activities/sky_trace.gd",
+	"post_man": "res://scripts/learning/activities/post_man.gd",
+	"rail_ways": "res://scripts/learning/activities/rail_ways.gd",
 	"coach_letters": "res://scripts/learning/activities/coach_letters.gd",
 	"window_trace": "res://scripts/learning/activities/window_trace.gd",
 	"sweet_letters": "res://scripts/learning/activities/sweet_letters.gd",
@@ -179,7 +181,6 @@ const SCENES := {
 	"kite_found": "res://scripts/learning/stages/kite_found.gd",
 	"kite_make": "res://scripts/learning/stages/kite_make.gd",
 	"sky_view": "res://scripts/learning/stages/sky_view.gd",
-	"station_open": "res://scripts/learning/stages/station_open.gd",
 	"train_end": "res://scripts/learning/stages/train_end.gd",
 	"sweet_open": "res://scripts/learning/stages/sweet_open.gd",
 	"sweet_end": "res://scripts/learning/stages/sweet_open.gd",
@@ -193,6 +194,8 @@ const SCENES := {
 	"story_hudhud": "res://scripts/learning/stages/story_hudhud.gd",
 	"know_hudhud": "res://scripts/learning/stages/know_hudhud.gd",
 	"story_news": "res://scripts/learning/stages/story_news.gd",
+	"story_sun": "res://scripts/learning/stages/story_sun.gd",
+	"story_letter": "res://scripts/learning/stages/story_letter.gd",
 	"dot_hunt": "res://scripts/learning/stages/dot_hunt.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
@@ -205,7 +208,7 @@ const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew
 	"map_draw": "", "ink_trace": "ink_write",
 	"mango_tags": "", "basket_sort": "basket_start", "leaf_trace": "leaf_write",
 	"kite_letters": "", "kite_fly": "kite_fly", "sky_trace": "sky_write",
-	"coach_letters": "", "window_trace": "window_write",
+	"coach_letters": "", "post_man": "post_start", "rail_ways": "rail_start", "window_trace": "window_write",
 	"sweet_letters": "", "sack_close": "sack_start", "sugar_trace": "sugar_write", "flag_letters": "", "way_flags": "flags_start", "fair_lamps": "lamps_fair"}
 ## A picture of every game's own place, in the order of ACTIVITIES (tools/godot/game_cards.tscn).
 const GAME_CARDS := "res://assets/premium/ui/play/T_GameCards.webp"

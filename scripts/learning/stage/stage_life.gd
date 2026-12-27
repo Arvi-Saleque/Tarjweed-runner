@@ -10,6 +10,13 @@ const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 
 ## [kind, place, way of life, its needs, also on Low]. "face" is in degrees: 0 looks at the child.
 const FOLK := {
+	"rails": [
+		["visitor_child", Vector3(6.0, 0, -7.0), "stay", {"face": 10, "size": 1.0, "clips": ["look", "wave", "idle"]}, true],
+		["student_girl", Vector3(6.2, 0, 7.4), "stay", {"face": 170, "size": 1.0, "clips": ["look", "wave", "idle"]}, true],
+		["mother", Vector3(5.6, 0, -1.8), "stay", {"face": 10, "size": 1.0, "clips": ["idle", "look"]}, false],
+		["station_master", Vector3(-8.6, 0, -2.2), "stay", {"face": 5, "size": 1.0, "clips": ["look", "idle", "look"]}, true],
+		["cow", Vector3(-4.6, 0, -6.2), "roam", {"round": 0.5, "hungry": 0.9, "clips": ["look"], "face": 60}, false],
+	],
 	"yard": [
 		["mother", Vector3(-7.3, 0, -6.6), "stay", {"face": 30, "clips": ["fold", "fold", "look", "idle"]}, true],
 		["visitor_child", Vector3(7.9, 0, -6.6), "stay", {"face": -60, "clips": ["wave", "talk", "look", "idle"]}, true],

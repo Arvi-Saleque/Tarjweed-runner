@@ -30,6 +30,7 @@ const QUESTIONS := [
 
 var questions: Array = QUESTIONS     # (the second part of the story asks its own: StoryTwo)
 var sheet: String = CARDS_SHEET
+var line_no: String = ""             # what a wrong answer is told (else one of "try again")
 var _maktab: Control
 var _room: Node3D
 var _book: Node3D
@@ -329,7 +330,7 @@ func _choose(i: int) -> void:
 		joy.tween_callback(func() -> void: _answered.emit())
 		return
 	_misses += 1
-	_doel.call("say", VoiceLines.pick_try_again(), "", 1.8)
+	_doel.call("say", line_no if not line_no.is_empty() else VoiceLines.pick_try_again(), "", 1.8)
 	var no := create_tween()
 	for a: float in [0.05, -0.05, 0.03, 0.0]:
 		no.tween_property(card, "rotation", a, 0.08)

@@ -19,6 +19,11 @@ func _build() -> void:
 		questions = WHO
 	_valley_stage = _stage()
 	_land(_valley_stage)
+	_first_place()
+
+
+## Where the story is begun: the maktab, with the great book.
+func _first_place() -> void:
 	_maktab = _stage()
 	MaktabStage.build(_maktab, true)
 	_maktab.call("join_still")
@@ -62,6 +67,31 @@ func _play() -> void:
 	_doel.call("set_home", Vector2(300, 560))
 	_doel.set("bubble_offset", Vector2(-60, -300))
 	_look(_valley_stage, views["far"], views["far"], 0.01)
+	await _lead_in()
+	if _over:
+		return
+	for part: Array in tale.slice(1):
+		_look(_valley_stage, views[part[2]], views[part[3]], float(part[1]) + 0.5)
+		_told(str(part[0]))
+		await _tell(str(part[4]) if part.size() > 4 else "ইমাম", part[0], part[1])
+		if _over:
+			return
+	await _wait(0.6)
+	_hush_teller()
+	_look(_valley_stage, views["sky"], views["water"], 1.4)
+	await _wait(0.8)
+	_doel.call("set_home", Vector2(170, 700))   # (her words stand beside the cards)
+	_doel.set("bubble_offset", Vector2(-140, -120))
+	_doel.call("set_bubble_width", 330.0)
+	for i in questions.size():
+		if not _over:
+			await _ask(i)
+	if not _over:
+		_end(finished)
+
+
+## From where the story is begun into the land it is about.
+func _lead_in() -> void:
 	_look(_maktab, [Vector3(1.8, 2.6, 9.0), Vector3(1.6, 1.5, 2.4), 42.0], NEAR, 3.0)
 	await _wait(0.8)
 	await _say(begins, 3.4)
@@ -79,26 +109,6 @@ func _play() -> void:
 	_look(_maktab, OVER, INTO, 1.7)
 	await _wait(1.1)
 	await _change(_maktab, _valley_stage, Color("f6ecd0"))
-	if _over:
-		return
-	for part: Array in tale.slice(1):
-		_look(_valley_stage, views[part[2]], views[part[3]], float(part[1]) + 0.5)
-		_told(str(part[0]))
-		await _tell(str(part[4]) if part.size() > 4 else "ইমাম", part[0], part[1])
-		if _over:
-			return
-	await _wait(0.6)
-	_hush_teller()
-	_look(_valley_stage, LAND["sky"], LAND["water"], 1.4)
-	await _wait(0.8)
-	_doel.call("set_home", Vector2(170, 700))   # (her words stand beside the cards)
-	_doel.set("bubble_offset", Vector2(-140, -120))
-	_doel.call("set_bubble_width", 330.0)
-	for i in questions.size():
-		if not _over:
-			await _ask(i)
-	if not _over:
-		_end(finished)
 
 
 ## A line is being told: what happens in the land with it.
