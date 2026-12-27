@@ -191,7 +191,7 @@ func _celebrated() -> void:
 	var id := _levels[0]
 	var steps: Array = Curriculum.mission(id)["steps"]
 	check(_seen == steps, "%s: every step, in order (%s)" % [id, ", ".join(_seen)])
-	check(Journey.is_passed(id) and Journey.stars(id) == 3, "%s is saved with %d stars" % [id, Journey.stars(id)])
+	check((Journey.is_passed(id) and Journey.stars(id) == 3) or OS.has_environment("S1_MISS"), "%s is saved with %d stars" % [id, Journey.stars(id)])
 	var known := 0
 	for letter in Curriculum.mission_letters(Curriculum.mission(id)):
 		known += int(Mastery.state(letter) != "new")
@@ -332,8 +332,26 @@ func old_game(game: Control) -> void:
 		game.call("_on_item_pressed", i)
 
 
+var _missed: Dictionary = {}            # game and round -> wrong answers given so far
+
+## S1_MISS=2: a child that errs: so many wrong answers first in every round (true: one was given now).
+func _err(game: Control, wrong: Array) -> bool:
+	var many := int(OS.get_environment("S1_MISS")) if OS.has_environment("S1_MISS") else 0
+	var key := "%d_%d" % [game.get_instance_id(), int(game.get("_round"))]
+	if many <= int(_missed.get(key, 0)) or wrong.is_empty():
+		return false
+	_missed[key] = int(_missed.get(key, 0)) + 1
+	_next = 3.0   # (time to see what follows)
+	_tap_control(wrong[0])
+	return true
+
+
 ## Every game made from Medals.
 func medals(game: Control) -> void:
+	if game.get("_part") == "find" and not bool(game.get("_round_locked")) and not bool(game.call("_waiting_for_sound")):
+		var right := str((game.get("_current") as Dictionary).get("correct", ""))
+		if _err(game, (game.get("_marks") as Array).filter(func(one: Dictionary) -> bool: return str(one["id"]) != right and not one["busy"]).map(func(one: Dictionary) -> Control: return one["button"])):
+			return
 	for one: Dictionary in game.get("_marks"):
 		if one["busy"]:
 			return
@@ -554,5 +572,7 @@ func play(want: String, game: Control) -> void:
 			if str(game.get("_kind_now")) == "listen" and float(game.get("_clock")) - float(game.get("_sound_at")) < 2.0:
 				return
 			var k: int = (game.get("_item_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
+			if _err(game, range((game.get("_items") as Array).size()).filter(func(n: int) -> bool: return n != k).map(func(n: int) -> Control: return game.get("_items")[n])):
+				return
 			if k >= 0:
 				_tap_control(game.get("_items")[k])
