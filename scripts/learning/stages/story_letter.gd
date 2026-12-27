@@ -96,6 +96,14 @@ func _draw_touch(ci: Control, t: float) -> void:
 		_draw_call(ci, _bag_at(), t, 60.0)
 
 
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _roll and _roll.top_level:
+		var hold := _roll.get_parent() as Node3D
+		var ahead := _bird.global_basis.x.normalized()
+		_roll.global_transform = Transform3D(Basis(ahead.cross(Vector3.UP).normalized(), Vector3.UP, -ahead).scaled(Vector3.ONE * 0.72), hold.global_position + ahead * 0.26 - Vector3(0.0, 0.10, 0.0))
+
+
 ## Birds on the stones, she among them; the letter lies before her.
 func _land(stage: Control) -> void:
 	super._land(stage)
@@ -135,16 +143,17 @@ func _told(line: String) -> void:
 		var hold := BoneAttachment3D.new()
 		hold.bone_name = "beak_low"
 		bones.add_child(hold)
-		_roll.reparent(hold)
-		_roll.scale = Vector3.ONE * 0.55 / hold.global_basis.get_scale().x
-		_roll.position = Vector3(0.0, 0.03, 0.0))
-	hop.tween_interval(0.5)
+		_roll.reparent(hold, false)
+		_roll.top_level = true)      # (it keeps a size of its own; _process lays it across the beak)
+	hop.tween_property(_bird, "rotation:y", -0.35, 0.3)
+	hop.tween_interval(1.1)          # (she stands there with it: this is what is told)
 	hop.tween_callback(func() -> void:
-		_look(_valley_stage, views["roll"], views["away"], 3.6)
+		_look(_valley_stage, views["roll"], views["away"], 4.6)
 		Stage3D.play_anim(_bird, ["Fly"] as Array[String]))
-	hop.tween_method(func(f: float) -> void:
-		var next := near.lerp(Vector3(9.0, 7.6, -34.0), f * f) + Vector3(1.6 * sin(PI * f), 1.6 * sin(PI * f * 0.5) * (1.0 - f), 0.0)
+	hop.tween_method(func(f: float) -> void:   # first across before us, then away over the hills
+		var g := maxf(0.0, f - 0.35) / 0.65
+		var next := near + Vector3(2.6 * sin(minf(1.0, f * 1.6) * PI * 0.5) + 6.0 * g * g, 1.3 * minf(1.0, f * 2.4) + 5.2 * g * g, -34.0 * g * g)
 		var way := next - _bird.position
 		if way.length() > 0.002:
-			_bird.rotation.y = lerp_angle(_bird.rotation.y, atan2(-way.z, way.x), 0.12)
-		_bird.position = next, 0.0, 1.0, 5.0)
+			_bird.rotation.y = lerp_angle(_bird.rotation.y, atan2(-way.z, way.x), 0.10)
+		_bird.position = next, 0.0, 1.0, 5.4)
