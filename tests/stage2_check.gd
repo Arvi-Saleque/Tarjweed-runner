@@ -3,6 +3,7 @@ extends Control
 ##   book    the tables are those of the Qaida (every shape once on pages 9, 11, 13; 70 boxes on page 14), all 24 levels are there, every
 ##           shape of the book is taught, written and asked somewhere
 ##   words   every line that a level can say has words, and no two lines share a name
+##   order   a new child goes from level to level: each one opens when the one before it is passed, and not sooner
 ##   play    every game of every level, played by a clumsy child: about every second touch is a wrong one, now and then two at once.
 ##           It must come to its end, count its mistakes, and never stand still
 ## S2_DAYS=3: no check, but a count: a child that plays three levels a day and is wrong now and then (S2_WRONG=0.12) goes through the whole
@@ -20,6 +21,7 @@ const ShapeGame = preload("res://scripts/learning/town/shape_game.gd")
 const PAGES := {"9": ["02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "12_sin", "13_shin"], "11": ["14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf"],
 	"13": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya"]}
 
+const Journey = preload("res://scripts/learning/journey.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
 var _clumsiness := 0.45
 var _passed := 0
@@ -32,6 +34,7 @@ func _ready() -> void:
 	preload("res://scripts/story/hero_profile.gd").save_profile("bd_salwar", 0, "")
 	_book()
 	_words()
+	_in_order()
 	Engine.time_scale = 8.0
 	if OS.has_environment("S2_DAYS"):
 		await _count_known(int(OS.get_environment("S2_DAYS")))
@@ -127,6 +130,23 @@ func _words() -> void:
 			check(seen.has(id), "%s says %s, and it has words" % [file, id])
 	for entry in Curriculum.STAGE2:
 		check(seen.has("%s_intro" % entry["id"]) and seen.has("%s_done" % entry["id"]), "%s has a hello and a goodbye" % entry["id"])
+
+
+func _in_order() -> void:
+	var ids: Array = Curriculum.STAGE2.map(func(entry: Dictionary) -> String: return str(entry["id"]))
+	check(Curriculum.missions_of("joined").size() == ids.size(), "the levels stand in World 2's place")
+	var kept: Variant = SaveManager.get_setting(Journey.KEY, {})   # (run outside a test folder, the real save stays as it was)
+	SaveManager.set_setting(Journey.KEY, {})
+	for i in ids.size():
+		check(Journey.is_unlocked(ids[i]), "%s is open when the one before it is passed" % ids[i])
+		check(i + 1 == ids.size() or not Journey.is_unlocked(ids[i + 1]), "%s is still shut before %s is passed" % [ids[mini(i + 1, ids.size() - 1)], ids[i]])
+		check(Journey.next_mission_id("joined") == ids[i], "%s is the next one" % ids[i])
+		Journey.complete(Curriculum.STAGE2[i], 3)
+	check(Journey.world_done("joined"), "the stage is done after its last level")
+	SaveManager.set_setting(Journey.KEY, {})
+	Journey.complete(Curriculum.W2_MISSIONS[-1], 3)
+	check(Journey.world_done("joined"), "a child from before that had finished World 2 keeps what it opened")
+	SaveManager.set_setting(Journey.KEY, kept)
 
 
 func _play_all() -> void:

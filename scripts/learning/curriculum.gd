@@ -905,7 +905,7 @@ static func world_of(entry: Dictionary) -> String:
 static func missions_of(world_id: String) -> Array[Dictionary]:
 	match world_id:
 		WORLD_JOINED:
-			return W2_MISSIONS
+			return STAGE2 if stage2_on() else W2_MISSIONS
 		WORLD_MUQ:
 			return W3_MISSIONS
 		WORLD_HARAKAT:

@@ -460,3 +460,6 @@ Advice: stay with Godot.
 - A film copy of the project (git worktree) needs the `.import` files and `.godot` too: copy the folders, `git checkout` is not enough.
 - A single town model stays under 10,000 triangles (`script_check`): far windows are flat shapes, far trees two blobs.
 - Look for shapes that mean something else: a post with a bar became a cross, a red and golden book a mushaf.
+- A bot that starts at level N does not show that a child gets there. All 24 levels passed one by one, and still nobody could go from 2.1
+  to 2.2: unlocking looked at the old World 2 list. `stage2_check` now goes through the stage in order from an empty save (`_in_order`).
+  Look at the last picture of a film too: the grey lock was in it.
