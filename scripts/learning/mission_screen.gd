@@ -204,6 +204,10 @@ const SCENES := {
 	"story_glass": "res://scripts/learning/stages/story_glass.gd",
 	"water_light": "res://scripts/learning/stages/water_light.gd",
 	"cards_blown": "res://scripts/learning/stages/cards_blown.gd",
+	"story_wind": "res://scripts/learning/stages/story_wind.gd",
+	"library_old": "res://scripts/learning/stages/library_old.gd",
+	"story_works": "res://scripts/learning/stages/story_works.gd",
+	"picture_book": "res://scripts/learning/stages/picture_book.gd",
 	"dot_hunt": "res://scripts/learning/stages/dot_hunt.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).

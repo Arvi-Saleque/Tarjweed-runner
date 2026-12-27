@@ -67,8 +67,8 @@
 - বাদ: ১.১৮-র `missing_one`, `kite_fly`; ১.১৯-এর `odd_one`, `train`। (কোড থাকবে যদি অন্য লেভেল চালায়: `grep` করে তবে মোছা।)
 
 *কাজের তালিকা (ক্রমে):*
-- [ ] ১. কথা (`voice_lines.gd` আর `art_source/stage1/awaj/STAGE-01-*.tsv`, `a5_ids.txt`, `a5_tell.txt`), তারপর `bash art_source/stage1/awaj/batch.sh a5`। **একটা id একবারই।**
-- [ ] ২. `stages/story_wind.gd` (সাবা ১২): কার্ড উড়ে আমগাছে, তারপর পাহাড়, মরুভূমি, খেজুরগাছ, সমুদ্র, সূর্যাস্ত; এক প্রশ্ন
+- [x] ১. কথা (`voice_lines.gd` আর `art_source/stage1/awaj/STAGE-01-*.tsv`, `a5_ids.txt`, `a5_tell.txt`), তারপর `bash art_source/stage1/awaj/batch.sh a5`। **একটা id একবারই।**
+- [x] ২. `stages/story_wind.gd` (সাবা ১২): কার্ড উড়ে আমগাছে, তারপর পাহাড়, মরুভূমি, খেজুরগাছ, সমুদ্র, সূর্যাস্ত; এক প্রশ্ন
 - [ ] ৩. `activities/letter_search.gd`: হিরোকে নিজে হাঁটানো (`village_hero.gd`, `village_walk.gd` দেখে নিন), তিন ছোট এলাকা (আমবাগান, পুকুরপাড়, মেলা), প্রতিটায় ২ প্রশ্ন, ৩ কার্ড, দুর্বল হরফ আগে
 - [ ] ৪. `activities/wind_maze.gd`: উপর থেকে বাগান, swipe বা তীরে কার্ড চলে, ৪ রাউন্ড, ভুল পথে reset নেই
 - [ ] ৫. `stages/library_old.gd`
