@@ -66,7 +66,10 @@ func _ready() -> void:
 	_bot = preload("res://tests/stage1_bot.gd").new()
 	_bot.alone = false
 	add_child(_bot)
+	var before := Time.get_ticks_usec()
 	add_child(game)
+	if OS.has_environment("S1_PERF"):
+		_measure(before)
 
 
 func _process(delta: float) -> void:
@@ -89,3 +92,42 @@ func _picture(file: String) -> void:
 	await RenderingServer.frame_post_draw
 	print("COST %s: %d draws, %d k triangles" % [file, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 	get_viewport().get_texture().get_image().save_png(OS.get_environment("S1_OUT").path_join(file + ".png"))
+	if OS.has_environment("S1_CLEAN"):   # the place alone, without anything of the page on it
+		for one: SubViewport in get_tree().root.find_children("*", "SubViewport", true, false):
+			if one.size.x > 600 and (one.get_parent() as CanvasItem).is_visible_in_tree():
+				one.get_texture().get_image().save_png(OS.get_environment("S1_OUT").path_join("clean_%s.png" % file))
+
+
+## S1_PERF=<n>: how long the scene takes to come, what a frame costs, and whether anything stays behind when
+## it is opened and closed n times.
+func _measure(before: int) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	await RenderingServer.frame_post_draw
+	var load_ms := (Time.get_ticks_usec() - before) / 1000.0
+	await get_tree().create_timer(3.0).timeout
+	var times: Array[float] = []
+	var last := Time.get_ticks_usec()
+	while times.size() < 600:
+		await get_tree().process_frame
+		times.append((Time.get_ticks_usec() - last) / 1000.0)
+		last = Time.get_ticks_usec()
+	times.sort()
+	print("PERF %s load=%.0f median=%.2f p95=%.2f draws=%d tris=%d static=%.0f texture=%.0f video=%.0f" % [want, load_ms, times[300], times[570],
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+		OS.get_static_memory_usage() / 1048576.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0])
+	set_process(false)
+	var how: Script = game.get_script()
+	for i in int(OS.get_environment("S1_PERF")):
+		game.queue_free()
+		await get_tree().create_timer(0.4).timeout
+		print("LEFT %s %d static=%.1f objects=%d nodes=%d orphans=%d" % [want, i, OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)])
+		game = Control.new()
+		game.set_script(how)
+		if not SCENES.has(want):
+			game.set("pool_override", ["01_alif", "02_ba"] as Array[String])
+			game.set("mission_mode", true)
+			game.set("activity_id", want)
+		add_child(game)
+		await get_tree().create_timer(1.2).timeout
+	get_tree().quit()

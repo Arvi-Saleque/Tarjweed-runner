@@ -35,6 +35,9 @@ func _ready() -> void:
 			for letter: String in Curriculum.mission(before)["new"]:   # (who has done them has met their letters)
 				Mastery.record(letter, "audio", true)
 		_levels = _levels.slice(_levels.find(OS.get_environment("S1_FROM")))
+	if OS.has_environment("S1_DONE"):   # a child that has finished the whole stage plays again
+		for entry in Curriculum.STAGE1:
+			Journey.complete(entry, 3)
 	if OS.has_environment("S1_ONLY"):
 		_levels = _levels.slice(0, maxi(1, int(OS.get_environment("S1_ONLY"))))
 	var old := get_tree().current_scene
@@ -155,6 +158,7 @@ func _process(delta: float) -> void:
 	var step := MissionSession.step
 	if _seen.is_empty() or _seen[-1] != step:
 		_seen.append(step)
+		_step_at = _t
 		print("  %s: %s at %.0f s" % [_levels[0], step, _t])
 	if _t > 420.0:
 		check(false, "%s goes on (stands still at %s)" % [_levels[0], step])
@@ -164,6 +168,15 @@ func _process(delta: float) -> void:
 	if _next > 0.0:
 		return
 	_next = 0.9 if OS.has_environment("S1_SLOW") else 0.4
+	if step == OS.get_environment("S1_QUIT_AT") and _t - _step_at > 6.0:   # the game is closed in the middle
+		print("  closed in ", step)
+		get_tree().quit()
+		return
+	if OS.has_environment("S1_SKIP") and _t - _step_at > 2.5:   # an impatient child: » in every story
+		var skip := screen.find_child("Skip", true, false) as Button
+		if skip and skip.is_visible_in_tree():
+			_tap_control(skip)
+			return
 	if step == "celebrate":
 		_celebrated()
 		return
@@ -181,6 +194,7 @@ func _process(delta: float) -> void:
 
 
 var _party := 0.0
+var _step_at := 0.0
 
 
 func _celebrated() -> void:
@@ -316,7 +330,9 @@ func _stroke(points: PackedVector2Array, from: Vector2, k: float) -> void:
 
 
 func _tap_control(control: Control) -> void:
-	_tap(control.get_global_rect().get_center())
+	for i in maxi(1, int(OS.get_environment("S1_HASTY"))):   # (S1_HASTY=5: a finger that hammers)
+		if is_instance_valid(control) and control.is_inside_tree():
+			_tap(control.get_global_rect().get_center())
 
 
 ## The older games: their own way of a right pick (as tests/learning_world_check.gd plays them).
@@ -333,16 +349,26 @@ func old_game(game: Control) -> void:
 
 
 var _missed: Dictionary = {}            # game and round -> wrong answers given so far
+var _round_pictures: Dictionary = {}    # step and miss -> its picture is taken
 
 ## S1_MISS=2: a child that errs: so many wrong answers first in every round (true: one was given now).
+func _err_among(game: Control, list: Array) -> bool:   # (list: what lies there, each with its id and button)
+	var right := str((game.get("_current") as Dictionary).get("correct", ""))
+	return _err(game, list.filter(func(one: Dictionary) -> bool: return str(one["id"]) != right).map(func(one: Dictionary) -> Control: return one["button"]))
+
+
 func _err(game: Control, wrong: Array) -> bool:
 	var many := int(OS.get_environment("S1_MISS")) if OS.has_environment("S1_MISS") else 0
 	var key := "%d_%d" % [game.get_instance_id(), int(game.get("_round"))]
-	if many <= int(_missed.get(key, 0)) or wrong.is_empty():
+	if many <= int(_missed.get(key, 0)) or wrong.is_empty() or (OS.has_environment("S1_MISS_ROUNDS") and int(game.get("_round")) >= int(OS.get_environment("S1_MISS_ROUNDS"))):
 		return false
 	_missed[key] = int(_missed.get(key, 0)) + 1
 	_next = 3.0   # (time to see what follows)
 	_tap_control(wrong[0])
+	if OS.has_environment("S1_OUT") and alone and _round_pictures.get("%s_%d" % [MissionSession.step, _missed[key]]) == null:
+		_round_pictures["%s_%d" % [MissionSession.step, _missed[key]]] = true
+		var file := "miss_%s_%s_%d" % [_levels[0], MissionSession.step, _missed[key]]
+		get_tree().create_timer(1.0 if _missed[key] == 1 else 2.3).timeout.connect(_picture.bind(file))
 	return true
 
 
@@ -426,6 +452,8 @@ func play(want: String, game: Control) -> void:
 		"three_ghats":
 			var k: int = (game.get("_board_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
 			if not bool(game.get("_round_locked")) and k >= 0:
+				if _err(game, (game.get("_boards") as Array).filter(func(b: Control) -> bool: return b != game.get("_boards")[k])):
+					return
 				_tap_control(game.get("_boards")[k])
 		"sand_trace", "ant_letters", "water_trace", "clay_trace", "light_trace", "wood_trace", "ink_trace", "leaf_trace", "sky_trace", "window_trace", "sugar_trace":
 			if bool(game.get("_round_locked")) or float(game.get("_showing")) >= 0.0 or not bool(game.get("_mask_ready")):
@@ -538,6 +566,8 @@ func play(want: String, game: Control) -> void:
 				return
 			if bool(game.get("_round_locked")) or game.get("_boat_busy") == true:
 				return
+			if _err_among(game, game.get({"boat_ghats": "_marks", "bamboo_load": "_heaps", "boat_row": "_gate"}[want])):
+				return
 			for one: Dictionary in game.get({"boat_ghats": "_marks", "bamboo_load": "_heaps", "boat_row": "_gate"}[want]):
 				if str(one["id"]) == str((game.get("_current") as Dictionary).get("correct", "")):
 					_tap_control(one["button"])
@@ -547,6 +577,8 @@ func play(want: String, game: Control) -> void:
 			for one: Dictionary in leaves:
 				if one["busy"]:
 					return
+			if game.get("_part") == "pick" and not bool(game.get("_round_locked")) and _err_among(game, leaves):
+				return
 			for one: Dictionary in leaves:
 				if (game.get("_part") == "meet" and not one["heard"] and float(game.get("_clock")) > 2.6) or (game.get("_part") == "pick" and not bool(game.get("_round_locked"))
 						and str(one["id"]) == str((game.get("_current") as Dictionary).get("correct", ""))):
@@ -559,6 +591,8 @@ func play(want: String, game: Control) -> void:
 			for plate: Dictionary in game.get("_plates"):
 				if plate["busy"]:
 					return
+			if game.get("_part") != "meet" and _err_among(game, game.get("_plates")):
+				return
 			for plate: Dictionary in game.get("_plates"):
 				if (game.get("_part") == "meet" and not plate["heard"]) or (game.get("_part") != "meet" and str(plate["id"]) == right):
 					_tap_control(plate["button"])
