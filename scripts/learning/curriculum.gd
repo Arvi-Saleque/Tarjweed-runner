@@ -168,7 +168,7 @@ const STAGE1: Array[Dictionary] = [
 	{"id": "s1_l03", "chapter": 1, "title": "পুকুরের তিন মাছ", "kind": "treasure",
 		"new": ["05_jim", "06_hha", "07_kha"], "review": [], "steps": ["three_fish", "dot_board", "sand_trace", "three_ghats", "check", "celebrate"],
 		"ride": "boat", "check": 5, "scene": "river", "set": {"dot_board": {"where": "pond"}}},
-	{"id": "s1_l04", "chapter": 1, "title": "পিঁপড়ার সতর্কবার্তা", "kind": "festival",
+	{"id": "s1_l04", "chapter": 1, "gift": "jackfruit_tree", "title": "পিঁপড়ার সতর্কবার্তা", "kind": "festival",
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha"],
 		"steps": ["story_book", "ant_path", "ant_food", "memory", "dot_board", "check", "ending", "celebrate"],
 		"ride": "runner", "check": 6, "scene": "field"},
@@ -194,7 +194,7 @@ const STAGE1: Array[Dictionary] = [
 		"steps": ["bridge_open", "deck_find", "dot_board", "rope_bind", "bridge_build", "wood_trace", "teacher", "check", "bridge_end", "celebrate"],
 		"ride": "car", "check": 6, "scene": "river", "set": {"deck_find": {"only": ["14_sad", "15_dad"]}, "dot_board": {"where": "canal", "only": ["14_sad", "15_dad"]},
 			"wood_trace": {"only": ["14_sad", "15_dad"]}, "teacher": {"rounds_total": 4}}},
-	{"id": "s1_l09", "chapter": 1, "title": "ছোট্ট পিঁপড়ার বড় শিক্ষা", "kind": "festival",
+	{"id": "s1_l09", "chapter": 1, "gift": "lotus_pond", "title": "ছোট্ট পিঁপড়ার বড় শিক্ষা", "kind": "festival",
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad"],
 		"steps": ["story_two", "good_deeds", "families", "garden_walk", "check", "bridge_cross", "fifteen", "celebrate"],
 		"ride": "runner", "check": 10, "scene": "field", "set": {"garden_walk": {"line": "walk_garden"}}},
@@ -208,7 +208,7 @@ const STAGE1: Array[Dictionary] = [
 		"steps": ["gate_open", "mango_tags", "dot_board", "basket_sort", "leaf_trace", "run", "check", "kite_found", "celebrate"],
 		"ride": "bike", "check": 6, "scene": "field", "set": {"mango_tags": {"only": ["18_ain", "19_ghain"]}, "dot_board": {"where": "garden", "only": ["18_ain", "19_ghain"]},
 			"leaf_trace": {"only": ["18_ain", "19_ghain"]}}},
-	{"id": "s1_l12", "chapter": 1, "title": "আকাশে রঙিন ঘুড়ি", "kind": "festival",
+	{"id": "s1_l12", "chapter": 1, "gift": "swing", "title": "আকাশে রঙিন ঘুড়ি", "kind": "festival",
 		"new": ["20_fa", "21_qaf"], "review": ["18_ain", "19_ghain", "16_taa", "17_zaa"],
 		"steps": ["kite_make", "kite_letters", "dot_board", "kite_fly", "sky_trace", "cloud", "check", "sky_view", "celebrate"],
 		"ride": "plane", "check": 6, "scene": "field", "set": {"kite_letters": {"only": ["20_fa", "21_qaf"]}, "dot_board": {"where": "garden", "only": ["20_fa", "21_qaf"]},
@@ -222,7 +222,7 @@ const STAGE1: Array[Dictionary] = [
 		"steps": ["sweet_open", "sweet_letters", "shop", "sack_close", "sugar_trace", "memory", "check", "sweet_end", "celebrate"],
 		"ride": "runner", "check": 6, "scene": "fair", "set": {"sweet_letters": {"only": ["24_mim", "25_nun", "26_waw"]}, "shop": {"rounds_total": 4},
 			"sugar_trace": {"only": ["24_mim", "25_nun", "26_waw"]}, "sweet_end": {"done": true}}},
-	{"id": "s1_l15", "chapter": 1, "title": "তিন পথের নিশান", "kind": "festival",
+	{"id": "s1_l15", "chapter": 1, "gift": "palm_tree", "title": "তিন পথের নিশান", "kind": "festival",
 		"new": ["27_ha", "29_hamza", "28_ya"], "review": ["24_mim", "25_nun", "26_waw", "22_kaf"],
 		"steps": ["cart_lost", "flag_letters", "wood_trace", "way_flags", "run", "check", "cart_wait", "celebrate"],
 		"ride": "runner", "check": 6, "scene": "field", "set": {"cart_lost": {"part": "lost"}, "flag_letters": {"only": ["27_ha", "29_hamza", "28_ya"]},
@@ -232,7 +232,7 @@ const STAGE1: Array[Dictionary] = [
 		"steps": ["fair_day", "families", "garden_walk", "train", "kite_fly", "check", "celebrate"],
 		"ride": "runner", "check": 12, "scene": "fair", "set": {"families": {"wide": true}, "garden_walk": {"fair": true, "line": "walk_fair", "weak_first": true},
 			"train": {"rounds_total": 5}, "kite_fly": {"weak_first": true}}},
-	{"id": "s1_l17", "chapter": 1, "title": "ছোট্ট পায়ের পথ", "kind": "festival",
+	{"id": "s1_l17", "chapter": 1, "world_end": true, "title": "ছোট্ট পায়ের পথ", "kind": "festival",
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
 		"steps": ["way_choose", "run", "cart_cross", "fair_lamps", "check", "fair_lights", "all_letters", "celebrate"],
 		"ride": "runner", "check": 8, "scene": "fair", "set": {"way_choose": {"part": "choose"}, "cart_cross": {"part": "cross"}, "fair_lamps": {"weak_first": true},
@@ -241,11 +241,11 @@ const STAGE1: Array[Dictionary] = [
 static var _stage1 := -1
 
 
-## Shown instead of World 1's missions: only when the game was started with "-- --stage1" (never in
-## what children have, until the stage is whole).
+## Stage 1 stands in the place of World 1's old missions. The old ones stay in the code for the saves that
+## know them (Journey) and for the tests of the older pages ("-- --old-world1" brings them back).
 static func stage1_on() -> bool:
 	if _stage1 < 0:
-		_stage1 = int(OS.get_cmdline_user_args().has("--stage1"))
+		_stage1 = int(not OS.get_cmdline_user_args().has("--old-world1"))
 	return _stage1 == 1
 
 
@@ -889,7 +889,7 @@ static func mission(id: String) -> Dictionary:
 		for entry: Dictionary in list:
 			if str(entry["id"]) == id:
 				return entry
-	for entry in STAGE1:
+	for entry in STAGE1 + MISSIONS:   # (whichever of the two is not shown now)
 		if str(entry["id"]) == id:
 			return entry
 	return {}
