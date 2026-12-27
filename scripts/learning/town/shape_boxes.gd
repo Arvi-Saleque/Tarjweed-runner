@@ -4,13 +4,15 @@ extends "res://scripts/learning/town/shape_game.gd"
 
 const BOX := preload("res://assets/premium/ui/play/T_TownBox.webp")
 
+## Told by the level: the shapes go by their rooms (start, middle, end) and not by their letters.
+var by_room: bool = false
 var _boxes: Array[Tile] = []
 var _tile: Tile
 var _queue: Array[String] = []
 
 
 func _ready() -> void:
-	game_title = "যার বাক্স তার কাছে"
+	game_title = "যার বাক্স তার কাছে" if not by_room else "যার ঘর তার কাছে"
 	super._ready()
 	for letter in letters:
 		for form in ListenManager.real_forms(letter):
@@ -22,6 +24,14 @@ func _ready() -> void:
 
 func _build_board() -> void:
 	super._build_board()
+	if by_room:
+		rope(700.0, MID - 330.0, MID + 330.0)
+		for i in 3:
+			var room := new_room(FORMS[i + 1], Vector2(MID + 330.0 - 330.0 * i, 556.0), Vector2(220, 250))
+			room.item = FORMS[i + 1]
+			room.pressed.connect(_into.bind(room))
+			_boxes.append(room)
+		return
 	for i in letters.size():
 		var box := Tile.new().setup(BOX, Vector2(300, 262) if letters.size() < 4 else Vector2(250, 218))
 		box.put(Vector2(MID - (i - (letters.size() - 1) * 0.5) * (344.0 if letters.size() < 4 else 270.0), 720.0))
@@ -39,8 +49,8 @@ func _make_question(_count: int) -> Dictionary:
 
 func _start_round(question: Dictionary) -> void:
 	_busy = false
-	_retask("যার বাক্স তার কাছে দাও")
-	_tile = new_tile(str(question["correct"]), Vector2(MID, 420), 226.0)
+	_retask("যার বাক্স তার কাছে দাও" if not by_room else "যার ঘর তার কাছে দাও")
+	_tile = new_tile(str(question["correct"]), Vector2(MID, 408), 226.0 if not by_room else 196.0)
 	_tile.carries = true
 	_tile.scale = Vector2.ONE * 0.2
 	create_tween().tween_property(_tile, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -55,19 +65,24 @@ func _start_round(question: Dictionary) -> void:
 
 func _ask_again() -> void:
 	if _round == 1 or _round_missed:
-		ask("sh_boxes", "", 3.0)
+		ask("sh_boxes" if not by_room else "sh_place", "", 3.0)
+
+
+func _key(item: String) -> String:
+	return ListenManager.base_id(item) if not by_room else ListenManager.form_of(item)
 
 
 func _into(box: Tile) -> void:
 	if _busy or _round_locked:
 		return
 	var item := str(_current["correct"])
-	if box.item != ListenManager.base_id(item):
-		mark(item, false, box.item)
+	if box.item != _key(item):
+		mark(item, false, box.item if not by_room else ListenManager.form_item(ListenManager.base_id(item), box.item))
 		_tile.go_home()
 		box.shake()
-		name_it(box.item)              # (the box says whose it is)
-		_doel.call("say", "sh_look_dots", "", 2.6)
+		if not by_room:
+			name_it(box.item)          # (the box says whose it is)
+		_doel.call("say", "sh_look_dots" if not by_room else "sh_look_arm", "", 2.6)
 		if _round_misses >= 2:
 			_give_hint()
 		return
@@ -92,7 +107,7 @@ func _into(box: Tile) -> void:
 
 func _choice_control(item: String) -> Control:
 	for box in _boxes:
-		if box.item == ListenManager.base_id(item):
+		if box.item == _key(item):
 			return box
 	return null
 

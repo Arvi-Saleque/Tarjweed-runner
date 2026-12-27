@@ -11,10 +11,12 @@ var place: Node3D
 var book: Control
 ## The letters of the level (told by the mission).
 var letters: Array = ["02_ba"]
-var area: String = "port"
+var area: String = ""
 
 
 func _build() -> void:
+	if area.is_empty():
+		area = preload("res://scripts/learning/town/town_plan.gd").area_now()
 	stage = _stage()
 	place = TownArea.new()
 	place.setup(stage, area)

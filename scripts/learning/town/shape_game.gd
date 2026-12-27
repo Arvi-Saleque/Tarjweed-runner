@@ -24,7 +24,7 @@ const ROOM_X := {"isolated": 1252.0, "initial": 1000.0, "medial": 660.0, "final"
 const ROOM_Y := 298.0
 
 ## The quarter of the town behind the game.
-var area: String = "port"
+var area: String = ""
 var stage: Control
 var place: Node3D
 var letters: Array[String] = []        # the letters of this level (plain ids)
@@ -128,6 +128,8 @@ func _ready() -> void:
 # The place ---------------------------------------------------------------------
 
 func _build_scene() -> void:
+	if area.is_empty():
+		area = preload("res://scripts/learning/town/town_plan.gd").area_now()
 	stage = Stage3D.new()
 	stage.size = BASE_SIZE
 	_root.add_child(stage)
