@@ -322,6 +322,11 @@ const STAGE2: Array[Dictionary] = [
 		"steps": ["sage_story", "shape_rooms", "shape_odd", "shape_dots", "shape_find", "shape_fix", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
 		"ride": "runner", "check": 7, "scene": "tea", "set": {"sage_story": {"part": "count"}, "shape_rooms": {"only": ["14_sad", "15_dad"]}, "shape_odd": {"only": ["14_sad", "15_dad"]}, "shape_dots": {"only": ["14_sad", "15_dad"]},
 			"shape_ink": {"only": ["14_sad@initial", "15_dad@medial", "14_sad@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["14_sad", "15_dad"]}}},
+	{"id": "s2_l08", "world": "joined", "chapter": 8, "title": "মাটির কারিগর", "kind": "delivery",
+		"new": ["16_taa@initial", "16_taa@medial", "16_taa@final", "17_zaa@initial", "17_zaa@medial", "17_zaa@final"], "review": ["14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final"],
+		"steps": ["word_meet", "shape_rooms", "shape_pot", "shape_dots", "shape_gap", "shape_pairs", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
+		"ride": "bike", "check": 7, "scene": "tea", "set": {"word_meet": {"words": ["daftar", "kitab"], "questions": ["letter", "gift"]}, "shape_rooms": {"only": ["16_taa", "17_zaa"]}, "shape_pot": {"only": ["16_taa", "17_zaa"], "kind": "pot"}, "shape_dots": {"only": ["16_taa", "17_zaa"]},
+			"shape_ink": {"only": ["16_taa@initial", "17_zaa@medial", "16_taa@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["16_taa", "17_zaa"]}}},
 ]
 static var _stage1 := -1
 static var _stage2 := -1
