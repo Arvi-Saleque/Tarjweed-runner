@@ -210,7 +210,7 @@ func _use() -> void:
 	_check("states: five done, the sixth is next, the rest locked", states == ["done", "done", "done", "done", "done", "current"] + range(11).map(func(_i: int) -> String: return "locked"))
 	_check("stars: the real ones", range(6).map(func(i: int) -> int: return _mission(i).get("stars")) == [3, 3, 3, 3, 3, 0])
 	_check("the next mission is chosen and in the picture", int(_page.get("_selected")) == 5 and map.sees(5))
-	_check("the panel tells number, name and letters", (_node("Number") as Label).text == "অভিযান ৬" and (_node("Title").text if false else (_page.get("_title") as Label).text) == str(Curriculum.MISSIONS[5]["title"]) and _node("Letters").get_child_count() == 2)
+	_check("the panel tells number, name and letters", (_node("Number") as Label).text == "লেভেল ৬" and (_node("Title").text if false else (_page.get("_title") as Label).text) == str(Curriculum.MISSIONS[5]["title"]) and _node("Letters").get_child_count() == 2)
 	_check("the letters are the lesson's own", (_node("Letters").get_child(0).find_child("Letter", true, false) as Label).text == str(ListenManager.get_letter("22_kaf")["letter"]))
 	var hero := map.hero as Node3D
 	_check("the hero is the child's own", hero.scene_file_path.contains("girl") or not hero.find_children("*", "MeshInstance3D", true, false).is_empty())
@@ -247,7 +247,7 @@ func _use() -> void:
 	map.look_at_x(999.0)
 	await _wait(0.4)
 	await _finger(_middle(16))
-	_check("locked: it says what opens it", int(_page.get("_selected")) == 16 and _node("Hint").visible and (_node("Hint") as Label).text == "আগে অভিযান ১৬ শেষ করো" and _node("tab_off").visible)
+	_check("locked: it says what opens it", int(_page.get("_selected")) == 16 and _node("Hint").visible and (_node("Hint") as Label).text == "আগে লেভেল ১৬ শেষ করো" and _node("tab_off").visible)
 	_check("locked: the hero stays where he is", not map.is_walking() and absf(hero.position.x - map.node_point(3).x) < 1.6)
 	var asked: Array = []
 	_page.connect("mission_requested", func(entry: Dictionary) -> void: asked.append(str(entry["id"])))
@@ -267,7 +267,7 @@ func _use() -> void:
 	Journey.complete(Curriculum.MISSIONS[5], 1)
 	await _open("letters", 0.3)
 	_page.call("select", 6)
-	_check("one star is not enough: it says so", (_node("Hint") as Label).text == "অভিযান ৬-এ ২টি তারা পেলে খুলবে" and _mission(5).get("state") == "current" and int(_mission(5).get("stars")) == 1)
+	_check("one star is not enough: it says so", (_node("Hint") as Label).text == "লেভেল ৬-এ ২টি তারা পেলে খুলবে" and _mission(5).get("state") == "current" and int(_mission(5).get("stars")) == 1)
 	_page.free()
 
 	# The ways out: ← to the islands with this World chosen, ✕ to Home.

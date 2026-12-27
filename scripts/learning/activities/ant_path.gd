@@ -27,7 +27,7 @@ var _home: bool = false
 func _ready() -> void:
 	game_title = "পাথরের পথ"
 	super._ready()
-	rounds_total = clampi(_pool.size(), 4, 7)
+	rounds_total = clampi(_pool.size(), 4, 6)
 	_doel.call("set_home", Vector2(140, 790))
 
 

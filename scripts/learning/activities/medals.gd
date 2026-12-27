@@ -52,10 +52,16 @@ class Hand extends Control:
 func _ready() -> void:
 	if not only.is_empty():
 		pool_override.assign(only)
+	if meet and not _pool_size() == 0:   # (its letters are new: each about twice)
+		many = mini(many, AgePreset.rounds_for(_pool_size()))
 	rounds_total = many
 	if meet or meet_only:
 		_part = "meet"
 	super._ready()
+
+
+func _pool_size() -> int:
+	return pool_override.size()
 
 
 func _build_scene() -> void:

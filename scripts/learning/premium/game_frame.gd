@@ -3,6 +3,7 @@ extends RefCounted
 ## one look: the mission's ribbon, its steps as round pictures, and (in a game)
 ## a cream pill that says in three words what to do and plays the sound again.
 
+const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
 
 const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", "special": "i_flame", "check": "medal", "celebrate": "i_chest",
@@ -46,9 +47,21 @@ const TASKS := {
 }
 
 
-## The green ribbon with a name that always fits.
-static func ribbon(text: String) -> Control:
+## The level that is played now (its number on the map); 0: none (a revision, a game of the play corner).
+static var level: int = 0
+
+
+## The green ribbon with a name that always fits; with a number, a golden disc hangs at its left.
+static func ribbon(text: String, number: int = 0) -> Control:
 	var made := Kit.ribbon(text, 760, 54)
+	if number > 0:
+		var disc := Kit.pic("disc_gold", Vector2(112, 112), Vector2(4, 2))
+		disc.name = "Level"
+		var digit := Kit.label(KidUI.bn(number), 54, Color("6B3F0A"), Color(1, 0.95, 0.7, 0.7))
+		digit.position = Vector2(0, 6)
+		digit.size = Vector2(112, 86)
+		disc.add_child(digit)
+		made.add_child(disc)
 	made.name = "Ribbon"
 	var title := made.get_node("Title") as Label
 	title.position.y = 1.0

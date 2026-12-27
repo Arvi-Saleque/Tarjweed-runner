@@ -68,7 +68,7 @@ func _ready() -> void:
 			keep.append(id)
 	pool_override = keep
 	if mission_mode:
-		rounds_total = clampi(keep.size() * 2, 4, 6)
+		rounds_total = 3 if keep.size() <= 2 else AgePreset.rounds_for(keep.size())
 	super._ready()
 
 

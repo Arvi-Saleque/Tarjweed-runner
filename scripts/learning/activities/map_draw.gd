@@ -40,7 +40,7 @@ func _ready() -> void:
 	game_title = "নকশার পথ আঁকি"
 	_letters.assign(only if not only.is_empty() else pool_override.slice(0, 2))
 	pool_override = _letters.duplicate()
-	rounds_total = 6
+	rounds_total = 4
 	super._ready()
 
 

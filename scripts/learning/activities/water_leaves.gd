@@ -50,7 +50,7 @@ func _ready() -> void:
 	game_title = "ভাসমান হরফ"
 	_letters.assign(only if not only.is_empty() else pool_override.slice(0, 3))
 	pool_override = _letters.duplicate()
-	rounds_total = _letters.size() * 3 if _letters.size() < 3 else 6
+	rounds_total = AgePreset.rounds_for(_letters.size())
 	super._ready()
 
 

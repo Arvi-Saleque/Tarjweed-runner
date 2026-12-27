@@ -22,7 +22,7 @@ func _ready() -> void:
 	if wide:
 		_heads = HEADS.merged({"16_taa": ["16_taa", "17_zaa"], "18_ain": ["18_ain", "19_ghain"]})
 	pool_override.assign(_heads.keys())
-	many = 8
+	many = 6
 	choices = 3
 	task_find = "হরফটা কোন পরিবারের?"
 	skill = "visual"

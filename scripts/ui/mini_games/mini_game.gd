@@ -579,7 +579,7 @@ func _build_header() -> void:
 	_edge_top = _edge("Top")
 	_edge_left = _edge("Left")
 	_edge_right = _edge("Right")
-	_edge_top.add_child(GameFrame.ribbon(frame_title if not frame_title.is_empty() else game_title))
+	_edge_top.add_child(GameFrame.ribbon(frame_title if not frame_title.is_empty() else game_title, GameFrame.level if not frame_steps.is_empty() else 0))
 	if not frame_steps.is_empty():
 		var steps := GameFrame.steps_row()
 		_edge_top.add_child(steps)

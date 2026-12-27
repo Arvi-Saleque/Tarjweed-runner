@@ -24,6 +24,7 @@ extends Control
 
 signal start_requested(stage: int, level: int)
 
+const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
 const HomeVillageScript = preload("res://scripts/ui/premium/home_village.gd")
@@ -656,7 +657,13 @@ func _on_play_pressed() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	_village.call("react", "play")
 	JourneyMapScript.return_to = ""   # from Home, and back to Home
-	_open_mission(Journey.recommended())
+	var next := Journey.recommended()
+	# The very first level begins at once; from then on the child goes by the map, sees what it has
+	# done and what is still locked, and walks on (owner, 2026-12-27).
+	if bool(next.get("revision", false)) or Journey.done_count(Curriculum.world_of(next)) == 0:
+		_open_mission(next)
+	else:
+		_open_map(false, Curriculum.world_of(next))
 
 
 ## "পথ": the map of the Learning World (হরফের রাজ্য).
@@ -702,6 +709,7 @@ func _open_mission(entry: Dictionary) -> Control:
 	screen.name = "Mission"
 	screen.set_script(MissionScreenScript)
 	screen.set("mission", entry)
+	screen.set("show_level", true)
 	screen.connect("closed", _on_mission_closed)
 	# ✕: home, whichever way the child came.
 	screen.connect("home_requested", func() -> void:
@@ -717,9 +725,29 @@ func _open_mission(entry: Dictionary) -> Control:
 		_open_village.call_deferred())
 	screen.connect("next_requested", func() -> void:
 		screen.queue_free()
-		_open_mission.call_deferred(Journey.recommended()))
+		_go_on.call_deferred(entry))
 	add_child(screen)
 	return screen
+
+
+## A level is done: to the map, where its stars land, the next lock opens and the hero walks on. Not
+## passed yet: the same once more. The whole World is done: to the islands.
+func _go_on(entry: Dictionary) -> void:
+	var world := Curriculum.world_of(entry)
+	var next := Journey.recommended()
+	if bool(entry.get("revision", false)) or not Journey.is_passed(str(entry.get("id", ""))):
+		_open_mission(next)
+		return
+	var map := get_node_or_null("JourneyMap")
+	if map:
+		remove_child(map)
+		map.queue_free()
+	if Journey.world_done(world):
+		JourneyMapScript.return_to = ""
+		_open_worlds(Journey.current_world())
+		return
+	JourneyMapScript.return_to = world
+	_open_map(false, world)
 
 
 func _resume_mission() -> void:

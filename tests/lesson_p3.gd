@@ -282,16 +282,16 @@ func _use() -> void:
 	add_child(menu)
 	await _wait(0.7)
 	_hub = menu.get_node("HomeHub")
-	for way: Array in [["Back", "map"], ["key", "map"], ["Close", "home"], ["Back", "home"], ["Close", "home"]]:
-		var from_home: bool = way == ["Back", "home"]
-		if from_home:
+	for way: Array in [["Back", "map"], ["key", "map"], ["Close", "home"], ["Back", "map", true], ["Close", "home"]]:
+		var from_home: bool = way.size() > 2
+		if from_home:   # (Home's big button leads over the map too, once a level is done)
 			_hub.call("_on_play_pressed")
-		else:
-			if not _hub.has_node("JourneyMap"):
-				_hub.call("_open_map", false, "letters")
-				await _wait(0.8)
-			((_hub.get_node("JourneyMap") as Control).find_child("Go", true, false) as Button).pressed.emit()
-		await _wait(1.0)
+			await _wait(0.8)
+		elif not _hub.has_node("JourneyMap"):
+			_hub.call("_open_map", false, "letters")
+			await _wait(0.8)
+		((_hub.get_node("JourneyMap") as Control).find_child("Go", true, false) as Button).pressed.emit()
+		await _wait(2.8)   # (first "লেভেল ৬")
 		_page = _hub.get_node("Mission")
 		_check("%s: the lesson has begun" % way[0], _lesson() != null and (_node("Ribbon").get_node("Title") as Label).text == str(Curriculum.MISSIONS[5]["title"]))
 		if way[0] == "key":

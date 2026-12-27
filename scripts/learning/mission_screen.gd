@@ -21,6 +21,7 @@ signal village_requested
 signal next_requested
 signal home_requested      # ✕ (← and the phone's Back: closed, back to where it was begun)
 
+const SunRays = preload("res://scripts/ui/kit/sun_rays.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const RidePopup = preload("res://scripts/ui/ride_popup.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
@@ -197,6 +198,8 @@ var _dots: HBoxContainer
 var _steps: Array[String] = []
 var _activity: Control
 var _new_rewards: Array[String] = []
+## The level's number is shown before it begins (when it is opened from the game itself).
+var show_level: bool = false
 var _before: Dictionary = {}   # how the mission stood before this time
 var _stars: int = 0
 var _classroom: Control
@@ -231,8 +234,69 @@ func _ready() -> void:
 	_build_frame()
 	resized.connect(_fit)
 	_fit()
+	var first := not _steps.has(MissionSession.step) or MissionSession.step == _steps[0]
+	if show_level and first and GameFrame.level > 0 and not MissionSession.awaiting_run:
+		MissionSession.step = _steps[0]
+		_level_card()
+		return
 	_show_step(MissionSession.step if _steps.has(MissionSession.step) else _steps[0])
 	KidUI.open_screen(self, _root)
+
+
+## "লেভেল ৫" and its name, before anything else; what comes first is loaded behind it.
+func _level_card() -> void:
+	var card := Control.new()
+	card.name = "LevelCard"
+	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	var back := ColorRect.new()
+	back.color = Color("0F5C43")
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(back)
+	add_child(card)
+	var board := Control.new()
+	board.size = KidUI.BASE_SIZE
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(board)
+	KidUI.fit_root(self, board)
+	var rays := SunRays.new()
+	rays.set("color", Color(1.0, 0.80, 0.30, 0.55))
+	rays.position = Vector2(420, -110)
+	rays.size = Vector2(760, 760)
+	board.add_child(rays)
+	var disc := Kit.pic("disc_gold", Vector2(270, 270), Vector2(665, 130))
+	var number := Kit.label(KidUI.bn(GameFrame.level), 136, Color("6B3F0A"), Color(1, 0.95, 0.7, 0.7))
+	number.position = Vector2(0, 20)
+	number.size = Vector2(270, 200)
+	disc.add_child(number)
+	board.add_child(disc)
+	for line: Array in [["লেভেল %s" % KidUI.bn(GameFrame.level), 96, 396.0, Color("FFE08A")], [str(mission.get("title", "")), 58, 520.0, Color.WHITE]]:
+		var text := Kit.label(line[0], line[1], line[3], Color(0, 0.16, 0.10, 0.6))
+		text.position = Vector2(100, line[2])
+		text.size = Vector2(1400, 130)
+		board.add_child(text)
+	var fresh: Array = mission.get("new", [])   # the letters it brings, the first at the right
+	for i in fresh.size():
+		var text := str(ListenManager.get_letter(str(fresh[i])).get("letter", ""))
+		var tile := KidUI.make_letter_tile(text, Vector2(120, 124), 66, Kit.GOLD)
+		tile.position = Vector2(740.0 + 70.0 * (fresh.size() - 1) - 140.0 * i, 680)
+		tile.size = tile.custom_minimum_size
+		board.add_child(tile)
+	KidUI.pop_in(disc)
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	await get_tree().create_timer(1.6).timeout
+	if not is_inside_tree():
+		return
+	_show_step(_steps[0])
+	move_child(card, -1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	var away := create_tween()
+	away.tween_property(card, "modulate:a", 0.0, 0.35)
+	away.tween_callback(card.queue_free)
 
 
 ## A practice for home (see the top).
@@ -277,7 +341,8 @@ func _place_doel() -> void:
 func _build_frame() -> void:
 	_left = Control.new()
 	_right = Control.new()
-	_root.add_child(GameFrame.ribbon(str(mission.get("title", ""))))
+	GameFrame.level = 0 if bool(mission.get("revision", false)) or _at_home() else Curriculum.mission_index(str(mission.get("id", ""))) + 1
+	_root.add_child(GameFrame.ribbon(str(mission.get("title", "")), GameFrame.level))
 	for edge: Control in [_left, _right]:
 		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(edge)
@@ -607,7 +672,7 @@ func _launch_activity(step: String, activity: String) -> void:
 	game.set_script(load(path))
 	game.set("pool_override", _mission_letters())
 	game.set("mission_mode", true)
-	game.set("rounds_total", AgePreset.rounds())
+	game.set("rounds_total", mini(AgePreset.rounds(), AgePreset.rounds_for(_mission_letters().size())))
 	var told_line := str(((mission.get("set", {}) as Dictionary).get(activity, {}) as Dictionary).get("line", ""))
 	game.set("intro_line", told_line if not told_line.is_empty() else str(STAGE_LINES[activity]) if STAGE_LINES.has(activity) else _act_line(activity))
 	game.set("activity_id", activity)
@@ -741,7 +806,7 @@ func _launch_run() -> void:
 		focus = earlier
 		earlier = []
 	var festival := str(mission.get("kind", "")) == "festival"
-	var needed := int(RUN_NEEDED.get(AgePreset.get_age(), 6)) + (1 if festival else 0)
+	var needed := mini(int(RUN_NEEDED.get(AgePreset.get_age(), 6)), AgePreset.rounds_for(focus.size() + earlier.size())) + (1 if festival else 0)
 	ListenManager.mission_run = {
 		"id": str(mission.get("id", "")), "title": str(mission.get("title", "")),
 		"kind": str(mission.get("kind", "bridge")), "focus": focus, "earlier": earlier,
@@ -934,6 +999,15 @@ func _show_party() -> void:
 	_classroom.set("_board", KidUI.BASE_SIZE)   # (a squarer screen sees as much from side to side)
 	add_child(_classroom)
 	move_child(_classroom, 1)
+	if passed and GameFrame.level > 0:
+		var ribbon := _root.get_node("Ribbon")
+		var at := ribbon.get_index()
+		var high: float = ribbon.position.y
+		ribbon.free()
+		ribbon = GameFrame.ribbon("লেভেল %s শেষ!" % KidUI.bn(GameFrame.level))
+		ribbon.position.y = high
+		_root.add_child(ribbon)
+		_root.move_child(ribbon, at)
 	var has_village := false
 	for reward in _new_rewards:
 		has_village = has_village or Rewards.kind_of(reward) in ["village", "milestone"]

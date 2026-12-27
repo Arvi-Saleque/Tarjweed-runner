@@ -36,7 +36,7 @@ func _ready() -> void:
 				Mastery.record(letter, "audio", true)
 		_levels = _levels.slice(_levels.find(OS.get_environment("S1_FROM")))
 	if OS.has_environment("S1_ONLY"):
-		_levels = _levels.slice(0, 1)
+		_levels = _levels.slice(0, maxi(1, int(OS.get_environment("S1_ONLY"))))
 	var old := get_tree().current_scene
 	if old:
 		old.queue_free()
@@ -73,6 +73,8 @@ func _from_home() -> void:
 	_t = 0.0
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 	await get_tree().create_timer(2.5).timeout
+	if OS.has_environment("S1_STEP"):   # begins at this step of the first level (what comes after it is wanted)
+		Journey.keep_place(_levels[0], OS.get_environment("S1_STEP"), {})
 	screen = _hub().call("_open_mission", Curriculum.mission(_levels[0]))
 
 
@@ -84,6 +86,7 @@ var _asked: Dictionary = {}
 var _writing := false
 var _wrong_way := false
 var _going_on := false
+var _map_seen := 0.0
 
 ## In the run it steers to the letter that was heard; at the end card it goes on.
 func _run_along() -> void:
@@ -106,6 +109,16 @@ func _process(delta: float) -> void:
 		screen = hub.get_node_or_null("Mission") if hub else null
 		if screen == null:
 			_next -= delta
+			var map := hub.get_node_or_null("JourneyMap") if hub else null
+			if map and _going_on:   # the stars land, the lock opens, the hero walks; then "চলো"
+				_map_seen += delta
+				if OS.has_environment("S1_OUT") and int(_map_seen * 2.0) != int((_map_seen - delta) * 2.0):
+					_count += 1
+					_picture("flow_%s_%03d_map" % [_levels[0], _count])
+				if _next <= 0.0 and not bool(map.call("_show_running")) and _map_seen > 7.0:
+					_next = 1.0
+					_tap_control(map.find_child("Go", true, false))
+				return
 			if _next <= 0.0 and MissionSession.is_active():
 				_next = 0.4
 				_run_along()
@@ -118,6 +131,8 @@ func _process(delta: float) -> void:
 	if _going_on:   # "চলো" is touched until the next level is there
 		_next -= delta
 		if MissionSession.step != "celebrate":
+			check(_map_seen > 0.0, "the way to %s goes over the map" % _levels[0])
+			_map_seen = 0.0
 			_going_on = false
 		elif _next <= 0.0:
 			_next = 0.6

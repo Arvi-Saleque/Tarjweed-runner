@@ -306,6 +306,7 @@ func _build_buttons(passed: bool, has_village: bool) -> void:
 	way.name = "Map"
 	way.position = Vector2(1030, 742)
 	way.pressed.connect(func() -> void: map.emit())
+	way.visible = not passed   # ("চলো" goes there itself)
 	_buttons.add_child(way)
 	KidUI.breathe(next_button, 0.03, 1.6)
 

@@ -229,6 +229,12 @@ of boxes in game code. A new animal starts from `tools/blender/animals`.
   old fault first; the first version of this one let it through.
 - The end card's present (bridge, station, shop) must fit the story:
   `VillageStory.STAGE1_ORDER`.
+- **A level ends on the map** (owner, 2026-12-27): "লেভেল ৪ শেষ!", its stars land,
+  the next lock opens, the hero walks on, the locked ones stand ahead; only then
+  "চলো". Never straight from one level into the next: a child must see where it
+  is and what waits. A level begins with its number. In the hub: `_go_on`.
+- **Do not repeat too much** (owner): two letters 3 or 4 rounds, three letters 5,
+  more letters 6 (`AgePreset.rounds_for`).
 - Revision asks what this level has not asked yet, weakest first (`weak_first`).
 
 ## 9. Finished means
