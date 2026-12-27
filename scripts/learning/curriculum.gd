@@ -154,6 +154,36 @@ const MISSIONS: Array[Dictionary] = [
 		"chapter_end": true, "world_end": true},
 ]
 
+## Stage 1 of the rebuilt game, ছোট্ট পায়ের পথ (docs/stages/STAGE-01.md). A level says its own steps:
+## scenes ("opening", "story_book", "ending"), games (MissionScreen.ACTIVITIES), "run", "check" and
+## "celebrate". set: what a step is told besides the letters. They take the place of World 1's missions
+## when stage1_on() (a preview until all 17 are made); the ids are new, so nothing saved is touched.
+const STAGE1: Array[Dictionary] = [
+	{"id": "s1_l01", "chapter": 1, "title": "রহস্যময় চিনির দানা", "kind": "bridge",
+		"new": ["01_alif", "02_ba"], "review": [], "steps": ["opening", "signs", "sand_trace", "run", "check", "celebrate"],
+		"ride": "runner", "check": 4, "scene": "field", "set": {"signs": {"feather": true}}},
+	{"id": "s1_l02", "chapter": 1, "title": "নুকতার রহস্য", "kind": "delivery",
+		"new": ["03_ta", "04_tha"], "review": ["02_ba"], "steps": ["signs", "dot_board", "sand_trace", "run", "check", "celebrate"],
+		"ride": "runner", "check": 5, "scene": "field", "set": {"dot_board": {"finale": true}}},
+	{"id": "s1_l03", "chapter": 1, "title": "পুকুরের তিন মাছ", "kind": "treasure",
+		"new": ["05_jim", "06_hha", "07_kha"], "review": [], "steps": ["three_fish", "dot_board", "sand_trace", "three_ghats", "check", "celebrate"],
+		"ride": "boat", "check": 5, "scene": "river", "set": {"dot_board": {"where": "pond"}}},
+	{"id": "s1_l04", "chapter": 1, "title": "পিঁপড়ার সতর্কবার্তা", "kind": "festival",
+		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha"],
+		"steps": ["story_book", "ant_path", "ant_food", "memory", "dot_board", "check", "ending", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "field"},
+]
+static var _stage1 := -1
+
+
+## Shown instead of World 1's missions: only when the game was started with "-- --stage1" (never in
+## what children have, until the stage is whole).
+static func stage1_on() -> bool:
+	if _stage1 < 0:
+		_stage1 = int(OS.get_cmdline_user_args().has("--stage1"))
+	return _stage1 == 1
+
+
 ## Revision missions are built on the fly from due and weak letters (see
 ## Mastery.due_letters); this is their template.
 const REVISION_TEMPLATE := {
@@ -639,7 +669,7 @@ static func missions_of(world_id: String) -> Array[Dictionary]:
 			return W6_MISSIONS
 		WORLD_KHARI:
 			return W7_MISSIONS
-	return MISSIONS
+	return STAGE1 if stage1_on() else MISSIONS
 
 
 static func chapters_of(world_id: String) -> Array[Dictionary]:
@@ -665,7 +695,7 @@ const MISSION_WORLDS: Array[String] = ["letters", "joined", "harakat", "tanween"
 
 ## Every World's missions, World 1 first.
 static func all_mission_lists() -> Array:
-	return [MISSIONS, W2_MISSIONS, W4_MISSIONS, W5_MISSIONS, W6_MISSIONS, W7_MISSIONS, W3_MISSIONS]
+	return [STAGE1 if stage1_on() else MISSIONS, W2_MISSIONS, W4_MISSIONS, W5_MISSIONS, W6_MISSIONS, W7_MISSIONS, W3_MISSIONS]
 
 
 static func revision_template(world_id: String) -> Dictionary:
@@ -758,6 +788,8 @@ const ACTIVITY_NAMES := {
 	"mqseparate": "হরফ আলাদা করো", "factory": "হরকতের কারখানা", "compare": "একই হরফ, তিন ধ্বনি",
 	"road": "ধ্বনির রাস্তা", "missingh": "হারানো হরকত", "wrongmark": "দোয়েলের ভুল হরকত", "selfread": "নিজে পড়ো",
 	"pair": "দুই ধ্বনির তফাত",
+	"signs": "পথের ফলক", "dot_board": "নুকতা বসাও", "sand_trace": "বালিতে লিখি", "three_fish": "পুকুরের তিন মাছ", "three_ghats": "তিন ঘাট",
+	"ant_path": "পাথরের পথ", "ant_food": "খাবার পৌঁছে দাও",
 }
 ## Activities a revision can use (a letter comes back in a game where it
 ## was not found before: recall across activities).
@@ -781,6 +813,9 @@ static func mission(id: String) -> Dictionary:
 		for entry: Dictionary in list:
 			if str(entry["id"]) == id:
 				return entry
+	for entry in STAGE1:
+		if str(entry["id"]) == id:
+			return entry
 	return {}
 
 

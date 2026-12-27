@@ -4,7 +4,8 @@ extends RefCounted
 ## and the rewards a finished mission opens.
 ##
 ## Saved in the setting "learning_journey":
-##   {"missions": {id: {"stars", "best", "plays", "day"}}, "revisions": n}
+##   {"missions": {id: {"stars", "best", "plays", "day"}}, "revisions": n,
+##    "place": {"id", "step", "results"}}   (a level of a stage left half-way)
 ## Older saves are untouched: the letter stages (ListenManager) and their
 ## stars stay as they were; mission stars are kept here and added to the
 ## garage's star count.
@@ -137,6 +138,8 @@ static func world_done(world: String = "letters") -> bool:
 ## A revision mission is offered when at least three letters the child has
 ## played are due (same day, 1, 3, 7, 14 days) and one mission is done.
 static func revision_due(world: String = "letters") -> bool:
+	if world == Curriculum.WORLD_LETTERS and Curriculum.stage1_on():
+		return false   # (the stage has its own levels of revision, at their place in the story)
 	return done_count(world) >= 1 and Mastery.due_letters(-999999, world).size() >= REVISION_MIN_LETTERS
 
 
@@ -193,6 +196,20 @@ static func recommended(world: String = "") -> Dictionary:
 	return Curriculum.mission(id) if not id.is_empty() else build_revision(world)
 
 
+## A level of a stage is long for a small child: whoever leaves it (or loses the phone's battery)
+## goes on at the step where it was. One place is kept, the last.
+static func keep_place(id: String, step: String, results: Dictionary) -> void:
+	var data := _data()
+	data["place"] = {"id": id, "step": step, "results": results.duplicate(true)}
+	_save(data)
+
+
+## {"step", "results"} of the level `id`, or {}.
+static func place(id: String) -> Dictionary:
+	var kept: Variant = _data().get("place", {})
+	return kept if kept is Dictionary and str((kept as Dictionary).get("id", "")) == id else {}
+
+
 ## The child finished a mission. Saves its stars and returns the rewards
 ## that are new: [ids].
 static func complete(entry: Dictionary, result_stars: int, weak_before: Array[String] = []) -> Array[String]:
@@ -214,6 +231,8 @@ static func complete(entry: Dictionary, result_stars: int, weak_before: Array[St
 			"v": 2 if old.is_empty() else int(old.get("v", 1)),
 		}
 		data["missions"] = missions
+		if str((data.get("place", {}) as Dictionary).get("id", "")) == id:
+			data.erase("place")
 		_save(data)
 		# A mission's prizes come when it is passed (not by lucky taps).
 		if is_passed(id):

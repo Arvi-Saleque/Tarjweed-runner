@@ -1,0 +1,401 @@
+extends Node
+## Test only: a bot for the levels of stage 1. As a node of its own it plays whole levels in the
+## MissionScreen (see stage1_play.gd); tests/stage1.gd borrows its moves for single scenes.
+
+const Curriculum = preload("res://scripts/learning/curriculum.gd")
+const Journey = preload("res://scripts/learning/journey.gd")
+const Mastery = preload("res://scripts/learning/mastery.gd")
+const Rewards = preload("res://scripts/learning/rewards.gd")
+const MissionSession = preload("res://scripts/learning/mission_session.gd")
+const MissionScreen = preload("res://scripts/learning/mission_screen.gd")
+
+var screen: Control
+var alone: bool = true          # false: only its moves are borrowed
+var _levels: Array[String] = []
+var _next := 0.5
+var _t := 0.0
+var _seen: Array[String] = []
+var _failed := 0
+var _pic := 0.0
+var _count := 0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # (the run's end card stops the game)
+	if not alone:
+		set_process(false)
+		return
+	if OS.has_environment("S1_SPEED"):
+		Engine.time_scale = float(OS.get_environment("S1_SPEED"))
+	for entry in Curriculum.STAGE1:
+		_levels.append(str(entry["id"]))
+	if OS.has_environment("S1_FROM"):
+		for before in _levels.slice(0, _levels.find(OS.get_environment("S1_FROM"))):
+			Journey.complete(Curriculum.mission(before), 3)
+		_levels = _levels.slice(_levels.find(OS.get_environment("S1_FROM")))
+	if OS.has_environment("S1_ONLY"):
+		_levels = _levels.slice(0, 1)
+	var old := get_tree().current_scene
+	if old:
+		old.queue_free()
+	if OS.has_environment("S1_HOME"):
+		_from_home()
+	else:
+		_open()
+
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	_failed += int(not ok)
+
+
+func _open() -> void:
+	_seen.clear()
+	_t = 0.0
+	screen = Control.new()
+	screen.set_script(MissionScreen)
+	MissionSession.clear()
+	screen.set("mission", Curriculum.mission(_levels[0]).duplicate(true))
+	screen.connect("run_requested", func(_stage: int, _level: int) -> void:
+		# The run itself has its own tests: here the child comes back from it.
+		MissionSession.awaiting_run = false
+		ListenManager.mission_result = {"stars": 3, "right": 6, "wrong": 0}
+		screen.call_deferred("on_run_returned"))
+	get_tree().root.add_child(screen)
+
+
+## The whole game: from the home screen into the first level, the real run in between, "চলো" to the next.
+func _from_home() -> void:
+	MissionSession.clear()
+	_seen.clear()
+	_t = 0.0
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+	await get_tree().create_timer(2.5).timeout
+	screen = _hub().call("_open_mission", Curriculum.mission(_levels[0]))
+
+
+func _hub() -> Node:
+	return get_tree().root.find_child("HomeHub", true, false)
+
+
+var _asked: Dictionary = {}
+var _writing := false
+var _going_on := false
+
+## In the run it steers to the letter that was heard; at the end card it goes on.
+func _run_along() -> void:
+	var q: Dictionary = ListenManager.get("_current_question")
+	if OS.has_environment("S1_TALK"):
+		print("  run %.0f: paused=%s playing=%s q=%s result=%s" % [_t, get_tree().paused, GameManager.is_playing(), q.get("correct_lane"), ListenManager.mission_result])
+	if ListenManager.mission_result.is_empty():
+		if not q.is_empty() and q != _asked:
+			_asked = q
+			ListenManager.request_lane(int(q.get("correct_lane", 1)))
+		return
+	var on := get_tree().root.find_child("MissionContinue", true, false) as Button
+	if on and on.is_visible_in_tree():
+		_tap_control(on)
+
+
+func _process(delta: float) -> void:
+	if OS.has_environment("S1_HOME"):
+		var hub := _hub()
+		screen = hub.get_node_or_null("Mission") if hub else null
+		if screen == null:
+			_next -= delta
+			if _next <= 0.0 and MissionSession.is_active():
+				_next = 0.4
+				_run_along()
+				if OS.has_environment("S1_OUT") and int(_t) % 6 == 0:
+					_count += 1
+					_picture("flow_%s_%03d_run" % [_levels[0], _count])
+			_t += delta
+	if not is_instance_valid(screen) or not screen.is_inside_tree():
+		return
+	if _going_on:   # "চলো" is touched until the next level is there
+		_next -= delta
+		if MissionSession.step != "celebrate":
+			_going_on = false
+		elif _next <= 0.0:
+			_next = 0.6
+			var on := screen.find_child("Next", true, false) as Button
+			if on:
+				_tap_control(on)
+		return
+	_t += delta
+	_pic += delta
+	if OS.has_environment("S1_OUT") and _pic >= float(OS.get_environment("S1_EVERY")):
+		_pic = 0.0
+		_count += 1
+		_picture("flow_%s_%03d_%s" % [_levels[0], _count, MissionSession.step])
+	var step := MissionSession.step
+	if _seen.is_empty() or _seen[-1] != step:
+		_seen.append(step)
+		print("  %s: %s at %.0f s" % [_levels[0], step, _t])
+	if _t > 420.0:
+		check(false, "%s goes on (stands still at %s)" % [_levels[0], step])
+		_over()
+		return
+	_next -= delta
+	if _next > 0.0:
+		return
+	_next = 0.9 if OS.has_environment("S1_SLOW") else 0.4
+	if step == "celebrate":
+		_celebrated()
+		return
+	var game: Control = screen.get("_activity")
+	if game and is_instance_valid(game) and game.is_inside_tree():
+		play(step, game)
+		return
+	var go := screen.find_child("Go", true, false) as Button
+	if go and go.is_visible_in_tree():
+		_tap_control(go)
+	elif screen.get("_lesson") and is_instance_valid(screen.get("_lesson")):
+		var on: Button = screen.get("_lesson").get("go_button")
+		if on:
+			_tap_control(on)
+
+
+var _party := 0.0
+
+
+func _celebrated() -> void:
+	_party += 0.4
+	if _party < 6.0:
+		return
+	_party = 0.0
+	var id := _levels[0]
+	var steps: Array = Curriculum.mission(id)["steps"]
+	check(_seen == steps, "%s: every step, in order (%s)" % [id, ", ".join(_seen)])
+	check(Journey.is_passed(id) and Journey.stars(id) == 3, "%s is saved with %d stars" % [id, Journey.stars(id)])
+	var known := 0
+	for letter in Curriculum.mission_letters(Curriculum.mission(id)):
+		known += int(Mastery.state(letter) != "new")
+	check(known == Curriculum.mission_letters(Curriculum.mission(id)).size(), "%s: all its letters are in the book of what is known (%d)" % [id, known])
+	print("  won: %s" % [screen.call("get_new_rewards")])
+	_levels.pop_front()
+	if OS.has_environment("S1_HOME") and not _levels.is_empty():
+		_seen.clear()
+		_t = 0.0
+		var on := screen.find_child("Next", true, false) as Button
+		check(on != null, "%s: a way to the next level" % id)
+		_going_on = on != null
+		return
+	MissionSession.clear()
+	screen.queue_free()
+	screen = null
+	if _levels.is_empty():
+		_over()
+	else:
+		_open.call_deferred()
+
+
+func _over() -> void:
+	print("stage1_play: %d failed" % _failed)
+	get_tree().quit(mini(_failed, 1))
+
+
+func _picture(file: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("S1_OUT").path_join(file + ".png"))
+
+
+## The pairs game: what lies open gets its twin, else the next card is turned.
+func _pair_up(game: Control) -> void:
+	var cards: Array = game.get("_cards")
+	var ids: Array = game.get("_card_ids")
+	var arts: Array = game.get("_arts")
+	var open_: Array = game.get("_open")
+	if bool(game.get("_busy")):
+		return
+	for i in cards.size():
+		if arts[i].matched or open_.has(i):
+			continue
+		if open_.is_empty() or ids[i] == ids[open_[0]]:
+			_tap_control(cards[i])
+			return
+
+
+## In a film the finger of the child is seen as a ring.
+class Finger extends Control:
+	var at := Vector2.ZERO
+	var left := 0.0
+	func _process(delta: float) -> void:
+		left = maxf(0.0, left - delta)
+		queue_redraw()
+	func _draw() -> void:
+		if left > 0.0:
+			var k := left / 0.5
+			draw_circle(at, 24.0, Color(1, 1, 1, 0.45 * k))
+			draw_arc(at, 24.0 + 26.0 * (1.0 - k), 0.0, TAU, 40, Color(1.0, 0.75, 0.2, k), 5.0, true)
+
+
+var _finger: Finger
+
+
+func _show_finger(at: Vector2) -> void:
+	if not OS.has_environment("S1_SLOW"):
+		return
+	if _finger == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 120
+		add_child(layer)
+		_finger = Finger.new()
+		_finger.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(_finger)
+	_finger.at = at
+	_finger.left = 0.5
+
+
+func _tap(at: Vector2) -> void:
+	_show_finger(at)
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = at
+		event.global_position = at
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		get_viewport().push_input(event, true)
+
+
+## A finger along points.
+func _stroke(points: PackedVector2Array, from: Vector2, k: float) -> void:
+	if OS.has_environment("S1_SLOW"):   # (in a film as fast as a hand)
+		var fine := PackedVector2Array()
+		for i in points.size() - 1:
+			for f in 5:
+				fine.append(points[i].lerp(points[i + 1], f / 5.0))
+		fine.append(points[-1])
+		points = fine
+	for i in points.size() + 1:
+		var event: InputEventMouse
+		var at := from + points[mini(i, points.size() - 1)] * k
+		if i == 0 or i == points.size():
+			event = InputEventMouseButton.new()
+			(event as InputEventMouseButton).button_index = MOUSE_BUTTON_LEFT
+			(event as InputEventMouseButton).pressed = i == 0
+		else:
+			event = InputEventMouseMotion.new()
+		event.position = at
+		event.global_position = at
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if i < points.size() else 0
+		get_viewport().push_input(event, true)
+		if OS.has_environment("S1_SLOW"):
+			_show_finger(at)
+			await get_tree().process_frame
+
+
+func _tap_control(control: Control) -> void:
+	_tap(control.get_global_rect().get_center())
+
+
+## One move in the scene or game `want`, as a child that knows everything would make it.
+func play(want: String, game: Control) -> void:
+	match want:
+		"story_book", "ending", "canal_open", "canal_end":
+			var go := game.find_child("Go", true, false) as Button
+			if go:
+				_tap_control(go)
+			elif bool(game.get("_can_touch")) and game.has_method("_book_at"):
+				_tap(game.get("_root").position + (game.call("_book_at") as Vector2) * game.get("_root").scale.x)
+			elif game.get("_cards") != null and not (game.get("_cards") as Array).is_empty() and bool(game.get("_asking")):
+				# The first question is missed twice on purpose: what follows a miss is seen too.
+				var wrong := int(game.get("_question")) == 0 and int(game.get("_misses")) < 2
+				for card: Dictionary in game.get("_cards"):
+					if bool(card["right"]) != wrong:
+						_tap_control(card["button"])
+						return
+		"ant_path":
+			var i: int = (game.get("_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
+			if not bool(game.get("_round_locked")) and i >= 0 and i < (game.get("_buttons_") as Array).size():
+				_tap_control(game.get("_buttons_")[i])
+		"ant_food":
+			if bool(game.get("gesture").get("active")):
+				game.get("gesture").call("tap_finish")
+				return
+			var i: int = (game.get("_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
+			if not bool(game.get("_round_locked")) and i >= 0:
+				_tap_control(game.get("_buttons_")[i])
+		"opening":
+			var go := game.find_child("Go", true, false) as Button
+			if go:
+				_tap_control(go)
+			elif bool(game.get("_can_touch")):
+				_tap(game.get("_root").position + game.call("_on_board", game.get("_yard_stage"), (game.get("_grain") as Node3D).position) * game.get("_root").scale.x)
+			elif bool(game.get("_gesture").get("active")):
+				game.get("_gesture").call("tap_finish")
+		"three_fish":
+			if bool(game.get("_meeting")):
+				for i in (game.get("_met") as Array).size():
+					if int(game.get("_busy")) < 0 and not game.get("_met")[i]:
+						_tap_control(game.get("_items")[i])
+						return
+			elif not bool(game.get("_round_locked")) and not bool(game.get("_casting")) and bool(game.get("gesture").get("active")):
+				var i: int = (game.get("_item_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
+				if i >= 0:
+					_tap_control(game.get("_items")[i])
+		"three_ghats":
+			var k: int = (game.get("_board_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
+			if not bool(game.get("_round_locked")) and k >= 0:
+				_tap_control(game.get("_boards")[k])
+		"sand_trace", "water_trace":
+			if bool(game.get("_round_locked")) or float(game.get("_showing")) >= 0.0 or not bool(game.get("_mask_ready")):
+				return
+			var from: Vector2 = game.get("_root").position + (game.SLATE_RECT.position) * game.get("_root").scale.x
+			var k: float = game.get("_root").scale.x
+			if _writing:
+				return
+			_writing = true
+			var dots: Array = (game.get("_dots_at") as Array).duplicate()
+			await _stroke(game.get("_way"), from, k)
+			for dot: Vector2 in dots:
+				await _stroke(PackedVector2Array([dot, dot + Vector2(3, 3)]), from, k)
+			_writing = false
+		"dot_board":
+			if bool(game.get("_round_locked")) or (game.get("_gems") as Array).is_empty():
+				return
+			var id := str((game.get("_current") as Dictionary).get("correct", ""))
+			if str(game.call("_made")) == id:
+				_tap_control(game.get("_ok"))
+				return
+			if int(game.get("_held")) >= 0:
+				var spot: Vector3 = (game.get("_board") as Node3D).transform * (game.call("_places", game.call("_zone_of", id), 1)[0] as Vector3)
+				_tap(game.get("_root").position + (game.get("stage").call("project", spot) as Vector2) * game.get("_root").scale.x)
+				return
+			for gem: Dictionary in game.get("_gems"):
+				if str(gem["zone"]) == "":
+					_tap_control(gem["button"])
+					return
+		"water_leaves":
+			var leaves: Array = game.get("_leaves")
+			for one: Dictionary in leaves:
+				if one["busy"]:
+					return
+			for one: Dictionary in leaves:
+				if (game.get("_part") == "meet" and not one["heard"] and float(game.get("_clock")) > 2.6) or (game.get("_part") == "pick" and not bool(game.get("_round_locked"))
+						and str(one["id"]) == str((game.get("_current") as Dictionary).get("correct", ""))):
+					_tap_control(one["button"])
+					return
+		"signs", "lost_signs":
+			if bool(game.get("_round_locked")) and game.get("_part") != "meet":
+				return
+			var right := str((game.get("_current") as Dictionary).get("correct", ""))
+			for plate: Dictionary in game.get("_plates"):
+				if plate["busy"]:
+					return
+			for plate: Dictionary in game.get("_plates"):
+				if (game.get("_part") == "meet" and not plate["heard"]) or (game.get("_part") != "meet" and str(plate["id"]) == right):
+					_tap_control(plate["button"])
+					return
+		"memory":
+			_pair_up(game)
+		"check":
+			if bool(game.get("_round_locked")) or (game.get("_items") as Array).is_empty():
+				return
+			# An answer before the sound has ended is a guess, and the game counts it as one.
+			if str(game.get("_kind_now")) == "listen" and float(game.get("_clock")) - float(game.get("_sound_at")) < 2.0:
+				return
+			var k: int = (game.get("_item_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
+			if k >= 0:
+				_tap_control(game.get("_items")[k])

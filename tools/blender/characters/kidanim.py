@@ -411,8 +411,8 @@ def custom_clips(arm):
         return f, p
     c["Reading"] = keyed_action(arm, "Reading", [read(0, -8), read(30, 8), read(40, -8), read(60, -2, 1), read(70, 8), read(90, -8)])
 
-    # Squat: on the knees, sitting on the heels, looking at something small on the ground; SquatPoint shows it with a finger.
-    legs = {"thigh_l": (-58, 0, 7), "calf_l": (147, 0, 0), "foot_l": (42, 0, 0)}
+    # Squat: up on the knees (a long shirt hangs straight), leaning to look at something small on the ground; SquatPoint shows it with a finger.
+    legs = {"thigh_l": (-8, 0, 5), "calf_l": (98, 0, 0), "foot_l": (48, 0, 0)}
 
     def squat(f, nod, finger):
         p = P({**legs, "upperarm_l": (0, 58, -40), "lowerarm_l": (0, 0, -40), "hand_l": (0, 14, 0)}, RELAXED)
@@ -421,8 +421,8 @@ def custom_clips(arm):
             p.update(r("lowerarm_l", (0, 0, -6)))
             for k, v in hand_pose(85, index_curl=0).items():
                 p[k[:-2] + "_r"] = side_r(v)
-        p["spine_01"] = (10, 0, 0)
-        p["spine_03"] = (6, 0, -8 if finger else 0)
+        p["spine_01"] = (15, 0, 0)
+        p["spine_03"] = (10, 0, -8 if finger else 0)
         p["neck_01"] = (2, 0, 0)
         p["Head"] = (6 + nod, 0, 4 * nod * .2)
         return f, p

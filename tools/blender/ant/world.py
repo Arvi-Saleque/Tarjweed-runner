@@ -4,17 +4,19 @@ The ant's world (stage 1): a yard seen from the height of a grain of sugar. The 
   land   the earth with its path, the rut of a wheel, the ants' house and pebbles -> one mesh, T_Land
   green  blades of grass, clover, a fallen leaf, flowers, a mushroom -> light kept in the corners' colours
   far    the meadow behind, out of focus -> T_Far
+  valley the second place: the valley of the ants (Quran 27:18, stage 1.4): sand and stones between hills, three
+         ants' houses, no trace of people -> valley_land, valley_green, T_ValleyLand, T_ValleyFar, valley.json
 Blender: x right, y back, z up, metres of the small world (an ant is 1 long, so 1 m = half a centimetre)."""
 import json, math, os, random, sys
 import bpy, bmesh
 import numpy as np
 from mathutils import Vector as V, Matrix as M, noise
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..")); OUT = os.path.join(ROOT, "assets", "premium", "ant"); WORK = os.path.join(ROOT, "art_source", "ant", "work")
-SUN = V((.60, -.40, -.70)); HOME = V((6.6, 5.2)); W, NEAR, DEEP = 19.0, -9.0, 21.0
+VALLEY = "valley" in sys.argv; SUN = V((.60, -.40, -.70)); HOMES = [V(h) for h in (((4.6, 5.4), (-6.4, 6.6), (11.2, 2.4)) if VALLEY else ((6.6, 5.2),))]; HOME = HOMES[0]; W, NEAR, DEEP = 19.0, -9.0, 21.0
 smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(max(0.0, min(1.0, (x - a) / (b - a))))
 mix = lambda a, b, t: tuple(x + (y - x) * t for x, y in zip(a, b))
 #: the ants' way, from the front left to their house (Godot reads it from ant_world.json)
-WAY = [V(p) for p in ((-15, -1.2), (-10, -.2), (-6, 1.0), (-2.4, .9), (.8, .3), (3.4, 1.0), (4.8, 2.4), (5.75, 3.35))]
+WAY = [V(p) for p in ((-14, 1.6), (-9, .6), (-4, 1.6), (0, .8), (2.6, 2.0), (3.75, 3.4))] if VALLEY else [V(p) for p in ((-15, -1.2), (-10, -.2), (-6, 1.0), (-2.4, .9), (.8, .3), (3.4, 1.0), (4.8, 2.4), (5.75, 3.35))]
 
 
 def spline(pts, per=14):
@@ -27,7 +29,7 @@ def spline(pts, per=14):
 
 LINE = spline(WAY)
 #: the rut of the cart's wheel runs from the eye into the distance, right across the ants' way
-rut_x = lambda y: 1.7 + .07 * y + .25 * math.sin(y * .30); rut = lambda x, y: abs(x - rut_x(y))
+rut_x = lambda y: 1.7 + .07 * y + .25 * math.sin(y * .30); rut = lambda x, y: 99.0 if VALLEY else abs(x - rut_x(y))
 
 
 def path_far(x, y): p = V((x, y)); return min((p - q).length for q in LINE)
@@ -38,10 +40,14 @@ def ground(x, y):
     h = .34 * noise.noise(V((x * .16, y * .16, 3))) + .10 * noise.noise(V((x * .6, y * .6, 9))); d = path_far(x, y); w = smooth(.9, 2.2, d); h = h * (.25 + .75 * w) - .13 * (1 - w)
     r = rut(x, y); k = 1 - .35 * (1 - w); h = h * smooth(.6, 2.4, r) - .46 * k * (1 - smooth(.72, 1.22, r)); h += .24 * k * math.exp(-((r - 1.48) / .27) ** 2) * (1 + .5 * noise.noise(V((x * 1.7, y * 1.7, 2))))
     if r < .85: h += .13 * smooth(.25, .65, math.sin((y + r * .7) * 5.2) * .5 + .5)   # the tyre's pattern
-    q = V((x, y)) - HOME; a = q.length; h += 2.35 * math.exp(-(a / 1.75) ** 2) * (1 + .10 * noise.noise(V((x, y, 5)))) - 1.10 * math.exp(-(a / .52) ** 2); return h + 1.2 * smooth(13.5, 21, y)
+    for n, home in enumerate(HOMES): a = (V((x, y)) - home).length; k = (1, .82, .70)[n]; h += 2.35 * k * math.exp(-(a / (1.75 * k)) ** 2) * (1 + .10 * noise.noise(V((x, y, 5)))) - 1.10 * k * math.exp(-(a / (.52 * k)) ** 2)
+    if VALLEY: h += 4.6 * smooth(9.5, 19, abs(x)) * (1 + .3 * noise.noise(V((x * .2, y * .2, 1)))) + 1.6 * smooth(10, 20, y)
+    return h + (0 if VALLEY else 1.2 * smooth(13.5, 21, y))
 
 
-DOOR = V((HOME.x - .72, HOME.y - 1.62, 0)); DOOR.z = ground(DOOR.x, DOOR.y) + .20
+DOORS = []
+for n_, h_ in enumerate(HOMES): k_ = (1, .82, .70)[n_]; d_ = V((h_.x - (.72 if h_.x > -3 and h_.x < 9 else (-.72 if h_.x < 0 else 1.0)) * k_, h_.y - 1.62 * k_, 0)); d_.z = ground(d_.x, d_.y) + .20 * k_; DOORS.append((d_, k_))
+DOOR = DOORS[0][0]
 
 
 def material(name, build):
@@ -138,6 +144,7 @@ def dry_leaf(g, pts, wide, tint, rd):
     g.grid(rows, paint, [0] * n); stem(g, [line[-2], line[-1] + V((.2, .2, .1)), line[-1] + V((.9, .5, .5))], .10, .07, (.5, .32, .14), (.36, .2, .1), 0, 0)
 
 
+LAND, GREEN = ("valley_land", "valley_green") if VALLEY else ("ant_land", "ant_green")
 GREENS = [(.20, .46, .08), (.27, .53, .10), (.15, .39, .08), (.33, .57, .13), (.18, .42, .14)]
 
 
@@ -160,8 +167,26 @@ def fair(g):
     for k in range(34): x = -110 + 220 * k / 33; ball(g, (x + 3 * math.sin(k * 7), 132 + 8 * math.sin(k * 3), 10 + 5 * math.sin(k * 5)), (9, 8, 15 + 6 * math.sin(k * 11)), lambda d: (.16, .34, .12, .2), 0, 12, 8, lambda d: 1 + .16 * noise.noise(d * 3))
 
 
+def valley_garden(rd):
+    g = Mesh(); free = lambda x, y: path_far(x, y) > 1.3 and all((V((x, y)) - o).length > 2.2 for o in HOMES)
+    DRY = [(.40, .47, .14), (.50, .50, .18), (.30, .43, .12), (.56, .50, .22)]
+    for _ in range(150):
+        x, y = rd.uniform(-18, 18), rd.uniform(-5, 16)
+        if not free(x, y) or (abs(x) < 6.5 and y < 0): continue
+        t = rd.uniform(.8, 2.6) if y < 6 else rd.uniform(1.6, 4.2)
+        for _ in range(rd.choice((4, 6, 8))): a = rd.uniform(0, math.tau); p = (x + .3 * math.cos(a), y + .3 * math.sin(a)); blade(g, (*p, ground(*p) - .12), t * rd.uniform(.6, 1.1), rd.uniform(.08, .16), a + math.pi / 2, rd.uniform(.1, .5), rd.uniform(.3, 1.2), rd.choice(DRY), 8)
+    for _ in range(26):   # little daisies
+        x, y = rd.uniform(-13, 13), rd.uniform(-2.5, 9)
+        if not free(x, y): continue
+        z = ground(x, y); h = rd.uniform(.9, 2.0); top = V((x + .1, y - .1, z + h)); stem(g, [(x, y, z - .1), (x, y, z + h * .5), top], .035, .03, (.30, .42, .12), (.36, .50, .16)); c = rd.choice(((1, .98, .92), (1, .86, .30), (.86, .72, .95)))
+        for k in range(9): a = math.tau * k / 9; d = V((math.cos(a), math.sin(a) * .75, .25 + .5 * math.sin(a) * .6)); s_ = V((-math.sin(a), math.cos(a), 0)) * .09; g.grid([[top - s_ * .4, top + s_ * .4], [top + d * .22 - s_, top + d * .22 + s_], [top + d * .36 - s_ * .5, top + d * .36 + s_ * .5]], [[(*c, .3)] * 2] * 3, [1, 1, 1])
+        ball(g, top + V((0, -.03, .03)), (.11, .11, .07), lambda d: (.98, .70, .12, .1), 1.0, 9, 6)
+    return g, []
+
+
 def garden(rd):
-    g = Mesh(); drops = []; free = lambda x, y, r: path_far(x, y) > r and (V((x, y)) - HOME).length > 2.6 and rut(x, y) > 2.0
+    if VALLEY: return valley_garden(rd)
+    g = Mesh(); drops = []; free = lambda x, y, r: path_far(x, y) > r and all((V((x, y)) - o).length > 2.6 for o in HOMES) and rut(x, y) > 2.0
 
     def tuft(x, y, n, tall, wide):
         for _ in range(n):
@@ -184,15 +209,15 @@ def garden(rd):
 
 def land(low=False):
     """The ground, finer where the eye is; its picture too (u and v are stretched the same way)."""
-    nx, ny = 210, 170; warp = lambda t: .60 * t + .40 * t ** 3; me = bpy.data.meshes.new("ant_land"); v, uv = [], []
+    nx, ny = 210, 170; warp = lambda t: .60 * t + .40 * t ** 3; me = bpy.data.meshes.new(LAND); v, uv = [], []
     for j in range(ny + 1):
         t = j / ny; y = NEAR + (DEEP - NEAR) * (t * .52 + .48 * t ** 2.2)
         for i in range(nx + 1): s = 2 * i / nx - 1; x = W * warp(s); v.append((x, y, ground(x, y))); uv.append((i / nx, t))
     f = [(a, a + 1, a + nx + 2, a + nx + 1) for j in range(ny) for i in range(nx) for a in (j * (nx + 1) + i,)]; me.from_pydata(v, [], f); u = me.uv_layers.new(name="UVMap"); c = me.color_attributes.new("Col", 'FLOAT_COLOR', 'POINT')
     for l in me.loops: u.data[l.index].uv = uv[l.vertex_index]
     for i, (x, y, z) in enumerate(v):
-        p = 1 - smooth(.7, 1.9, path_far(x, y) + .5 * noise.noise(V((x, y, 1)))); q = math.exp(-((V((x, y)) - HOME).length / 2.3) ** 4); r = 1 - smooth(1.0, 2.1, rut(x, y)); moss = smooth(-.05, .35, noise.noise(V((x * .33, y * .33, 7)))) * (1 - max(p, q, r)); base = mix((.36, .205, .105), (.20, .255, .055), .85 * moss); base = mix(base, (.60, .385, .205), p); base = mix(base, (.56, .325, .16), q); tread = (1 - smooth(.7, .95, rut(x, y))) * smooth(.3, .6, math.sin((y + rut(x, y) * .7) * 5.2) * .5 + .5); c.data[i].color = (*mix(mix(base, (.33, .19, .10), r * .85), (.55, .36, .20), tread * .7), 1)
-    me.shade_smooth(); me.materials.append(material("earth", earth)); o = bpy.data.objects.new("ant_land", me); bpy.context.scene.collection.objects.link(o); return o
+        p = 1 - smooth(.7, 1.9, path_far(x, y) + .5 * noise.noise(V((x, y, 1)))); q = max(math.exp(-((V((x, y)) - o).length / 2.3) ** 4) for o in HOMES); r = 1 - smooth(1.0, 2.1, rut(x, y)); moss = smooth(-.05, .35, noise.noise(V((x * .33, y * .33, 7)))) * (1 - max(p, q, r)); base = mix((.36, .205, .105), (.20, .255, .055), .85 * moss); base = mix((.62, .44, .26), (.50, .44, .18), .7 * moss) if VALLEY else base; base = mix(base, (.74, .54, .33) if VALLEY else (.60, .385, .205), p); base = mix(base, (.56, .325, .16), q); tread = (1 - smooth(.7, .95, rut(x, y))) * smooth(.3, .6, math.sin((y + rut(x, y) * .7) * 5.2) * .5 + .5); c.data[i].color = (*mix(mix(base, (.33, .19, .10), r * .85), (.55, .36, .20), tread * .7), 1)
+    me.shade_smooth(); me.materials.append(material("earth", earth)); o = bpy.data.objects.new(LAND, me); bpy.context.scene.collection.objects.link(o); return o
 
 
 def stones(rd):
@@ -201,9 +226,12 @@ def stones(rd):
     for _ in range(230):
         x, y = rd.uniform(-13, 13), rd.uniform(-5.5, 7.5)
         if path_far(x, y) > .75: put(x, y, rd.uniform(.035, .12), rd.choice(((.50, .44, .38), (.42, .26, .14), (.62, .48, .32), (.34, .2, .11))), .8)
-    c = DOOR + V((0, 0, .02)); ball(g, c, (.50, .34, .50), lambda d: (.045, .022, .012, 0), 0, 20, 14)
-    for k in range(17): a = math.pi * (-.12 + 1.24 * k / 16); q = c + V((.56 * math.cos(a), -.24 - .05 * math.sin(a), .54 * math.sin(a))); r = rd.uniform(.10, .15); ball(g, q, (r, r, r), lambda d: (*mix((.62, .38, .20), (.40, .22, .11), .5 - .5 * d.z), 0), 0, 8, 6)
-    for _ in range(170): a, d = rd.uniform(0, math.tau), rd.uniform(.62, 2.7); x, y = HOME.x + d * math.cos(a), HOME.y + d * math.sin(a); (V((x, y)) - DOOR.xy).length > .75 and put(x, y, rd.uniform(.06, .14), rd.choice(((.62, .38, .20), (.52, .30, .15), (.70, .46, .26))), .9)
+    for (door, k), home in zip(DOORS, HOMES):
+        c = door + V((0, 0, .02)); ball(g, c, (.50 * k, .34 * k, .50 * k), lambda d: (.045, .022, .012, 0), 0, 20, 14)
+        for i in range(17): a = math.pi * (-.12 + 1.24 * i / 16); q = c + V((.56 * math.cos(a), -.24 - .05 * math.sin(a), .54 * math.sin(a))) * k; r = rd.uniform(.10, .15) * k; ball(g, q, (r, r, r), lambda d: (*mix((.62, .38, .20), (.40, .22, .11), .5 - .5 * d.z), 0), 0, 8, 6)
+        for _ in range(int(170 * k)): a, d = rd.uniform(0, math.tau), rd.uniform(.62, 2.7) * k; x, y = home.x + d * math.cos(a), home.y + d * math.sin(a); (V((x, y)) - door.xy).length > .75 * k and put(x, y, rd.uniform(.06, .14), rd.choice(((.62, .38, .20), (.52, .30, .15), (.70, .46, .26))), .9)
+    if VALLEY:
+        for x, y, r in ((-2.2, 5.0, 1.5), (-1.0, 7.4, 1.1), (9.0, 7.6, 1.9), (-11.0, 4.0, 1.7), (-10.2, -1.6, 1.0), (8.6, -1.8, .8), (1.0, 9.6, 2.2), (-6.0, 11.0, 2.4), (13.0, 7.0, 2.6), (-14.0, 9.0, 2.8), (-3.4, 3.4, .62)): put(x, y, r, rd.choice(((.66, .52, .38), (.58, .47, .37), (.72, .58, .42))), .72)
     return g
 
 
@@ -247,6 +275,12 @@ def srgb(a): a = np.clip(a, 0, 1); return np.where(a <= .0031308, a * 12.92, 1.0
 
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]; spp = int(next((a[4:] for a in args if a.startswith("spp=")), 200)); folder = next((a[7:] for a in args if a.startswith("render=")), None); os.makedirs(WORK, exist_ok=True); os.makedirs(OUT, exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.preferences.addon_enable(module='cycles'); sc = bpy.context.scene; gpu(sc, spp); light(sc); leaf = material("leaf", plant); rd = random.Random(5)
+    if "far" in args and VALLEY:
+        g = Mesh()
+        for _ in range(420): y = 6 + 40 * rd.random(); x = rd.uniform(-1, 1) * (12 + y * .9); blade(g, (x, y, -.3), rd.uniform(1.4, 4.6), rd.uniform(.12, .26), rd.uniform(0, 6.28), rd.uniform(0, .4), rd.uniform(.2, 1.2), rd.choice(((.46, .49, .16), (.36, .45, .13), (.56, .50, .22))))
+        for x, y, r, h, c in ((-70, 120, 52, 34, (.74, .56, .36)), (64, 126, 58, 40, (.70, .53, .35)), (-8, 170, 70, 25, (.78, .64, .46)), (-120, 150, 60, 46, (.66, .52, .38)), (128, 160, 64, 50, (.68, .55, .41)), (24, 96, 26, 10, (.58, .50, .24)), (-34, 90, 30, 12, (.60, .50, .26))): ball(g, (x, y, -2), (r, r * .8, h), (lambda c: lambda d: (*mix(c, (.46, .46, .22), .35 * max(0, d.z)), 0))(c), 0, 40, 24, lambda d: 1 + .14 * noise.noise(d * 2.3) + .05 * noise.noise(d * 7))
+        for _ in range(60): x, y = rd.uniform(-46, 46), rd.uniform(20, 74); r = rd.uniform(1, 4.2); ball(g, (x, y, 0), (r * 1.3, r, r), lambda d: (.66, .52, .37, 0), 0, 12, 8, lambda d: 1 + .2 * noise.noise(d * 1.7))
+        g.grid([[V((x, y, -.3)) for x in (-200, -30, 30, 200)] for y in (-12, 40, 200)], [[(.72, .54, .33, 0)] * 4] * 3, [0] * 3); g.object("far", leaf); sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.60, .82, .97, 1); sc.world.node_tree.nodes['Background'].inputs[1].default_value = 1.1; camera(sc, (0, -9, 2.4), (0, 10, 5.4), 38, (1536, 614), .16, 5.5); shot(sc, os.path.join(OUT, "T_ValleyFar.png")); return
     if "far" in args:
         g = Mesh()
         for _ in range(1500):
@@ -258,24 +292,24 @@ def main():
             if abs(x - .13 * (y + 9)) > 5 + .2 * y: pom(g, (x, y, 0), rd.uniform(4, 8), rd)
         g.object("far", leaf); sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.55, .80, .97, 1); sc.world.node_tree.nodes['Background'].inputs[1].default_value = 1.15; camera(sc, (0, -9, 2.4), (0, 10, 5.4), 38, (1536, 614), .24, 5.5); shot(sc, os.path.join(OUT, "T_Far.png"))
         return
-    ground_ = land(); g, drops = garden(rd); green = g.object("ant_green", leaf); peb = stones(rd).object("ant_stones", material("stone", lambda t, b: t.links.new((lambda n: (setattr(n, 'layer_name', 'Paint'), n)[1])(t.nodes.new('ShaderNodeVertexColor')).outputs[0], b.inputs['Base Color']))); print("LAND", len(ground_.data.polygons) * 2, "GREEN", len(green.data.polygons) * 2, "STONES", len(peb.data.polygons) * 2, flush=True)
+    ground_ = land(); g, drops = garden(rd); green = g.object(GREEN, leaf); peb = stones(rd).object("ant_stones", material("stone", lambda t, b: t.links.new((lambda n: (setattr(n, 'layer_name', 'Paint'), n)[1])(t.nodes.new('ShaderNodeVertexColor')).outputs[0], b.inputs['Base Color']))); print("LAND", len(ground_.data.polygons) * 2, "GREEN", len(green.data.polygons) * 2, "STONES", len(peb.data.polygons) * 2, flush=True)
     if folder:
         os.makedirs(folder, exist_ok=True)
         for name, at, to, lens in (("front", (-.4, -9.2, 2.3), (.2, 2.0, 1.9), 38), ("house", (1.6, -2.6, 1.5), (5.6, 4.2, 1.3), 40), ("low", (-7.5, -4.6, .9), (-2, 2.2, 1.3), 42), ("high", (0, -13, 9), (0, 3, .5), 42)): camera(sc, at, to, lens, (1280, 720)); shot(sc, os.path.join(folder, name + ".png"))
     bake = sc.render.bake; bake.use_pass_direct = bake.use_pass_indirect = bake.use_pass_color = True; bake.margin = 4; sc.cycles.use_denoising = False
     if "land" in args:
-        size = (4096, 2048); im = bpy.data.images.new("L", *size, float_buffer=True); m = ground_.data.materials[0]; n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; m.node_tree.nodes.active = n; bpy.ops.object.select_all(action='DESELECT'); ground_.select_set(True); bpy.context.view_layer.objects.active = ground_; bpy.ops.object.bake(type='DIFFUSE'); a = np.array(im.pixels[:], np.float32).reshape(size[1], size[0], 4); np.save(os.path.join(WORK, "land.npy"), a[..., :3].astype(np.float16)); a[..., :3] = srgb(a[..., :3] * .80); a[..., 3] = 1; im2 = bpy.data.images.new("T", *size); im2.colorspace_settings.name = 'Non-Color'; im2.pixels = a.ravel(); im2.filepath_raw = os.path.join(OUT, "T_Land.jpg"); im2.file_format = 'JPEG'; im2.save(quality=93); print("BAKED land", flush=True)
+        size = (4096, 2048); im = bpy.data.images.new("L", *size, float_buffer=True); m = ground_.data.materials[0]; n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; m.node_tree.nodes.active = n; bpy.ops.object.select_all(action='DESELECT'); ground_.select_set(True); bpy.context.view_layer.objects.active = ground_; bpy.ops.object.bake(type='DIFFUSE'); a = np.array(im.pixels[:], np.float32).reshape(size[1], size[0], 4); np.save(os.path.join(WORK, "land.npy"), a[..., :3].astype(np.float16)); a[..., :3] = srgb(a[..., :3] * .80); a[..., 3] = 1; im2 = bpy.data.images.new("T", *size); im2.colorspace_settings.name = 'Non-Color'; im2.pixels = a.ravel(); im2.filepath_raw = os.path.join(OUT, "T_ValleyLand.jpg" if VALLEY else "T_Land.jpg"); im2.file_format = 'JPEG'; im2.save(quality=93); print("BAKED land", flush=True)
         ground_.data.color_attributes.remove(ground_.data.color_attributes["Col"]); export(ground_)
     if "green" in args:
         bake.target = 'VERTEX_COLORS'
         for o in (green, peb):   # the light goes into the corners: sharp enough on so many of them, and no picture to load
             c = o.data.color_attributes.new("Col", 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = c; o.data.attributes.active_color_index = [a.name for a in o.data.color_attributes].index("Col"); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
             bpy.ops.object.bake(type='COMBINED'); n = len(o.data.vertices); a = np.zeros(n * 4, np.float32); c = o.data.color_attributes["Col"]; c.data.foreach_get('color', a); a = a.reshape(-1, 4); a[:, :3] = srgb(a[:, :3] * .80); s = np.zeros(n, np.float32); o.data.attributes["sway"].data.foreach_get('value', s); a[:, 3] = s; c.data.foreach_set('color', a.ravel()); print("BAKED", o.name, a[:, :3].mean(0), flush=True)
-        g = one([green, peb], "ant_green")
+        g = one([green, peb], GREEN)
         for a in ("Paint",): g.data.color_attributes.remove(g.data.color_attributes[a])
         g.data.color_attributes.active_color = g.data.color_attributes["Col"]; g.data.color_attributes.render_color_index = 0; export(g)
     q = lambda p: [round(p[0], 3), round(p[2], 3), round(-p[1], 3)]
-    json.dump({"way": [q((p.x, p.y, ground(p.x, p.y))) for p in LINE[::2]], "drops": [q(d) + [round(d[3], 3)] for d in drops], "door": q(DOOR), "sun": q(SUN)}, open(os.path.join(OUT, "ant_world.json"), "w")); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, "ant_world.blend"), compress=True)
+    json.dump({"way": [q((p.x, p.y, ground(p.x, p.y))) for p in LINE[::2]], "drops": [q(d) + [round(d[3], 3)] for d in drops], "door": q(DOOR), "doors": [q(d) + [k] for d, k in DOORS], "sun": q(SUN), "low": [-W, -DEEP], "step": .5, "wide": int(W * 4) + 1, "heights": [round(ground(-W + .5 * i, DEEP - .5 * j), 2) for j in range(int((DEEP - NEAR) * 2) + 1) for i in range(int(W * 4) + 1)]}, open(os.path.join(OUT, "valley.json" if VALLEY else "ant_world.json"), "w")); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, "valley.blend" if VALLEY else "ant_world.blend"), compress=True)
 
 
 main()

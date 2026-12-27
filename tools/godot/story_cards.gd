@@ -1,0 +1,125 @@
+extends Control
+## Paints the answer pictures of stage 1.4 out of the game's own places and people:
+##   godot --rendering-method gl_compatibility --path . --resolution 960x720 res://tools/godot/story_cards.tscn
+## -> assets/premium/ui/play/T_StoryCards.webp, 3 x 3 pictures of 480 x 360, in the order of CARDS.
+
+const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
+const Yard = preload("res://scripts/learning/activities/yard_stage.gd")
+const Pond = preload("res://scripts/learning/activities/pond_stage.gd")
+const AntWorld = preload("res://scripts/learning/stage/ant_world.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const HeroProfile = preload("res://scripts/story/hero_profile.gd")
+const CARDS: Array[String] = ["tree", "nest", "pond", "safe", "play", "food", "careful", "hurt", "scare"]
+
+var stage: Control
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	GraphicsSettings.set_level("high")
+	HeroProfile.save_profile("bd_panjabi", 0, "")
+	var sheet := Image.create(1440, 1080, false, Image.FORMAT_RGB8)
+	for i in CARDS.size():
+		if stage:
+			stage.queue_free()
+		stage = Stage3D.new()
+		add_child(stage)
+		stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		call("_" + CARDS[i])
+		for k in 26:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var image := get_viewport().get_texture().get_image()
+		image.convert(Image.FORMAT_RGB8)
+		image.resize(480, 360, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(image, Rect2i(0, 0, 480, 360), Vector2i((i % 3) * 480, (i / 3) * 360))
+	sheet.save_webp("res://assets/premium/ui/play/T_StoryCards.webp", true, 0.9)
+	print("story cards painted")
+	get_tree().quit()
+
+
+func _tree() -> void:
+	var yard := Yard.build(stage)
+	stage.add_nature("mango", Vector3(0.0, 0.0, 3.0), 1.15, 0.4, yard).set_meta("moves", true)
+	stage.look(Vector3(0.0, 2.2, 11.6), Vector3(0.0, 2.35, 0.0), 40.0)
+
+
+func _pond() -> void:
+	Pond.build(stage)
+	stage.look(Vector3(3.6, 6.2, 9.4), Vector3(1.6, 0.0, -1.6), 40.0)
+
+
+func _ants(count: int) -> Node3D:
+	var ants := AntWorld.new()
+	ants.kind = "valley"
+	stage.world.add_child(ants)
+	ants.fill(stage, count)
+	return ants
+
+
+func _nest() -> void:
+	var ants := _ants(0)
+	var d: Vector3 = ants.door
+	stage.look(d + Vector3(-0.4, 1.1, 5.0), d + Vector3(0.55, 0.42, 0.0), 40.0)
+
+
+func _safe() -> void:
+	var ants := _ants(0)
+	var d: Vector3 = ants.door
+	for one: Array in [[-0.2, 1.1, PI - 0.1], [-1.4, 2.0, PI * 0.80], [0.6, 2.4, PI * 1.08], [-0.6, 3.1, PI * 0.92]]:
+		ants.add_ant(d + Vector3(one[0], 0.0, one[1]), 1.0, one[2], "look")
+	stage.look(d + Vector3(-1.7, 1.9, 5.6), d + Vector3(-0.1, 0.35, 0.6), 40.0)
+
+
+func _play() -> void:
+	var ants := _ants(0)
+	var c := Vector3(1.5, 0.0, 0.9)
+	for k in 5:
+		var a := TAU * k / 5.0 + 0.5
+		ants.add_ant(c + Vector3(cos(a) * 1.35, 0.0, sin(a) * 1.0), 1.05, atan2(-cos(a), -sin(a)), "cheer")
+	var ball := MeshInstance3D.new()
+	var round_ := SphereMesh.new()
+	round_.radius = 0.42
+	round_.height = 0.84
+	ball.mesh = round_
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color("F2553D")
+	red.roughness = 0.5
+	ball.material_override = red
+	ball.position = ants.on_ground(c.x, c.z) + Vector3(0.0, 0.42, 0.0)
+	ants.add_child(ball)
+	stage.look(c + Vector3(0.2, 2.6, 5.0), c + Vector3(0.0, 0.45, 0.0), 40.0)
+
+
+func _food() -> void:
+	var ants := _ants(0)
+	var c := Vector3(1.5, 0.0, 0.7)
+	for one: Array in [[0.0, 0.3, 1.25], [-1.4, -0.7, 1.35], [1.5, -0.9, 1.2]]:
+		ants.add_ant(c + Vector3(one[0], 0.0, one[1]), 1.15, one[2], "hold", true)
+	stage.look(c + Vector3(0.3, 1.5, 4.8), c + Vector3(0.1, 0.55, 0.0), 40.0)
+
+
+## The yard with a row of ants on the ground (much larger than true, so that they are seen).
+func _with_child(clip: String, at: Vector3, turn: float, run_away: bool) -> void:
+	var yard := Yard.build(stage)
+	stage.add_hero(at, turn, [clip] as Array[String], 1.35)
+	for k in 5:
+		var x := -0.7 + 0.62 * k
+		var ant: Dictionary = yard.life.call("add", "ant", Vector3(x, 0.0, 6.0 + (0.16 * (k % 2) if not run_away else 0.30 * sin(k * 2.0))), "stay", {"size": 0.62, "yaw": (PI * 0.5 if not run_away else PI * 0.5 + 0.8 * sin(k * 1.7)), "clips": ["walk"], "first": "walk", "far": false})
+		ant["wait"] = 60.0
+	if clip == "Squat":
+		stage.look(Vector3(0.0, 1.9, 10.2), Vector3(-0.2, 0.75, 4.6), 36.0)
+	else:
+		stage.look(Vector3(0.3, 2.4, 11.4), Vector3(0.2, 1.12, 4.6), 38.0)
+
+
+func _careful() -> void:
+	_with_child("Squat", Vector3(-1.6, 0.0, 5.1), 0.9, false)
+
+
+func _hurt() -> void:
+	_with_child("Jump_Idle", Vector3(0.45, 0.62, 5.8), 0.3, true)
+
+
+func _scare() -> void:
+	_with_child("Celebrate", Vector3(-1.35, 0.0, 5.7), 1.1, true)

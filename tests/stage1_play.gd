@@ -1,0 +1,28 @@
+extends Node
+## The levels of stage 1 as the child has them, inside the whole game:
+##   godot --path . res://tests/stage1_play.tscn -- --stage1
+## S1_BOT=1: a bot plays them all (S1_FROM=s1_l02 begins there, S1_ONLY=1 stops after that one), without the runs
+## (S1_HOME=1: from the home screen, with the real runs and "চলো" between the levels), and prints what was won.
+## S1_OUT=<folder>: a picture every S1_EVERY seconds.
+
+const HeroProfile = preload("res://scripts/story/hero_profile.gd")
+const Tutorial = preload("res://scripts/learning/tutorial.gd")
+const Curriculum = preload("res://scripts/learning/curriculum.gd")
+const Journey = preload("res://scripts/learning/journey.gd")
+const MissionSession = preload("res://scripts/learning/mission_session.gd")
+const MissionScreen = preload("res://scripts/learning/mission_screen.gd")
+const Bot = preload("res://tests/stage1_bot.gd")
+
+
+func _ready() -> void:
+	if not HeroProfile.is_created():
+		HeroProfile.save_profile("bd_salwar", 0, "")
+	if not OS.has_environment("S1_BOT"):
+		get_tree().change_scene_to_file.call_deferred(ProjectSettings.get_setting("application/run/main_scene"))
+		return
+	Tutorial.mark("home")
+	for tour in ["mission", "run", "map"]:
+		Tutorial.mark(tour)
+	var bot := Bot.new()
+	bot.name = "Stage1Bot"
+	get_tree().root.add_child.call_deferred(bot)

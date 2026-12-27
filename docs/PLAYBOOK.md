@@ -188,6 +188,23 @@ A new place: tables in a `*_stage.gd` or `preset_stage.gd`, then
 scripts under `tools/blender/` (children, animals, village, maktab); never out
 of boxes in game code. A new animal starts from `tools/blender/animals`.
 
+**Learned with levels 1.1 to 1.4 (2026-12-27):**
+
+- A level is a row in `Curriculum.STAGE1`: its steps, and `set` for what a step
+  is told. A bot (`tests/stage1_bot.gd`) plays whole levels from the home
+  screen, runs too; look at its pictures after every change.
+- Watch the film as a critic before anybody else does. In pictures of single
+  scenes all was well; only the whole flow showed signs flying behind the
+  title, a letter not yet taught on a gate, and a black wheel track.
+- A long shirt opens like a lampshade when the child sits on its heels. Up on
+  the knees, it hangs straight.
+- `blend_mul` without light turns white into black in Compatibility. Use a dark
+  colour with ALPHA for marks on the ground.
+- Noise in a shader looks like paper, not sand. Render the bed once in Blender
+  and draw only what moves (the furrow) in the shader.
+- A small child leaves half-way: keep the step (`Journey.keep_place`).
+- A tap before the sound has ended is a guess and earns nothing; bots must wait.
+
 ## 9. Finished means
 
 - [ ] A child who can't read knows what to do from voice and picture alone.

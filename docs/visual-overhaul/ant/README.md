@@ -7,8 +7,8 @@ PC, `art_source/plans/gpt_7_stage_01_visual_target.png`). Taken from it: the
 wheel's rut that runs into the distance, the cart of the fair out of focus at
 its end, sugar like a rough crystal, dew on blades that hang over the eye.
 
-**Not in the game yet.** It is a place of its own, seen with
-`tests/ant_world.tscn`; the opening scene and level 1.1 will use it.
+Used by the opening, the story of level 1.4 (its second land, `valley`) and the
+two ant games. By itself: `tests/ant_world.tscn`.
 
 - `tools/blender/ant/world.py`: the earth, grass, clover, mushrooms, flowers,
   ants' house and the far picture. Cycles works out the light and keeps it in

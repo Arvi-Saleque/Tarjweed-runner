@@ -70,6 +70,10 @@ func _place_words() -> void:
 	_doel.call("set_bubble_width", 270.0)
 
 
+## Only the letters of the pool stand on the cards (else one that looks alike may be a new one).
+var known_only: bool = false
+
+
 func _make_question(count: int) -> Dictionary:
 	# Every other question looks instead of listens (the first one listens).
 	_kind_now = "look" if _round % 2 == 0 else "listen"
@@ -81,7 +85,7 @@ func _make_question(count: int) -> Dictionary:
 	for other in alike:
 		if choices.size() >= count:
 			break
-		if _fits_choice(other, choices, by_sound) and (_kind_now == "look" or _pool.has(other)):
+		if _fits_choice(other, choices, by_sound) and ((_kind_now == "look" and not known_only) or _pool.has(other)):
 			choices.append(other)
 	var others: Array[String] = _pool.duplicate()
 	others.shuffle()
