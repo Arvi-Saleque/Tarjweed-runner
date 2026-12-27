@@ -74,7 +74,7 @@
 - [x] ৫. `stages/library_old.gd`
 - [ ] ৬. `stages/story_works.gd` (সাবা ১২–১৩), `quiet_hall.gd`-এর নতুন রূপ, বড় পাত্র আর হাঁড়ির মডেল
 - [ ] ৭. `activities/wood_puzzle.gd`: ২ টুকরা, ৩ টুকরা, বাড়তি টুকরা, মনে রেখে
-- [ ] ৮. `activities/library_make.gd`: জানালা, তাক, বই, নিজের পছন্দ (save), উদ্বোধন; "আমার গ্রাম"-এ পাঠাগার, ছুঁলে "আমার কায়দা"
+- [x] ৮. `activities/library_make.gd`: জানালা, তাক, বই, নিজের পছন্দ (save), উদ্বোধন; "আমার গ্রাম"-এ পাঠাগার, ছুঁলে "আমার কায়দা"
 - [ ] ৯. `stages/picture_book.gd`
 - [ ] ১০. স্মৃতিচিহ্ন (কম্পাস, পাঠাগার), `curriculum.gd`, `mission_screen.gd`, `game_frame.gd`, `tests/stage1.gd`, `stage1_bot.gd`, `stage1_check.gd`
 - [ ] ১১. ছবি দেখা, `chk4.sh`, `misses.py 20 21`, ৪:৩ আর ২০:৯, Low-তে draw < ১৫০

@@ -51,6 +51,7 @@ const WIDTHS := {"hut": 4.2, "village_house": 4.4, "mango_tree": 3.0, "jackfruit
 	"flower_garden": 2.7, "lotus_pond": 3.7, "bamboo_bridge": 3.8, "bunting": 4.0, "nagordola": 3.0, "swing": 3.0, "cow": 2.2, "fence": 2.8, "tea_bush": 2.4,
 	"hen": 1.2, "duck": 1.2, "pot": 1.6, "hero": 1.3, "firefly_jar": 1.1, "lantern_post": 1.2, "bird_house": 1.2, "tiger_cub": 1.5, "tubewell": 1.9}
 
+const ReadingRoom = preload("res://scripts/learning/stage/reading_room.gd")
 signal woke(id: String)
 
 var stage: Control
@@ -75,6 +76,7 @@ var _fireflies: MultiMeshInstance3D
 var _swings: Array[Node3D] = []
 var _rain: CPUParticles3D
 var _lamp: OmniLight3D            # the one real light at night: it goes with the child
+var library: Node3D                    # the reading room the child has built, when it has
 var _trees: Array = []            # [place, model] of what drops something when it is touched
 var _look: float = 0.0
 var _water: MeshInstance3D
@@ -268,10 +270,22 @@ func _build_spots() -> void:
 	for id in _later.duplicate():
 		if (Map.SPOTS[id][0] as Vector3).distance_to(Map.START) < 21.0:
 			spot(id)
+	_build_library()
 	for corner: String in Map.ALWAYS:
 		var one: Node3D = Spot.place(stage, fx, "", [corner, Map.ALWAYS[corner][2]])
 		one.call("rest")
 		folk[corner] = one
+
+
+## The reading room the child built in level 1.19, small, with its own carpet, curtains and lamp.
+func _build_library() -> void:
+	if not ReadingRoom.is_built():
+		return
+	library = ReadingRoom.house(stage, stage.world)
+	library.position = Map.LIBRARY[0]
+	library.rotation.y = Map.LIBRARY[1]
+	library.scale = Vector3.ONE * float(Map.LIBRARY[2])
+	walk.call("block_box", Map.LIBRARY[0], Vector2(5.6, 2.8) * float(Map.LIBRARY[2]), Map.LIBRARY[1])
 
 
 ## The thing itself (null: not won). Those far off are built one by one in the first moments, or when asked for.
@@ -379,6 +393,8 @@ func touched(finger: Vector2) -> Dictionary:
 		var one: Node3D = spots[id]
 		if one.awake and id != "m_lamps":
 			try.call((one.call("centre") as Vector3) + Vector3(0, 1.3 if id != "m_festival" else 2.6, 0), 2.7 if id != "m_bridge" else 1.6, {"kind": "spot", "id": id})
+	if library:
+		try.call((Map.LIBRARY[0] as Vector3) + Vector3(0, 1.0, 0), 2.2, {"kind": "library"})
 	for tree: Array in _trees:
 		if (tree[0] as Vector3).distance_to(hero.position) < 30.0:
 			try.call((tree[0] as Vector3) + Vector3(0, 3.2, 0), 1.9, {"kind": "tree", "id": tree[1], "foot": tree[0]})
@@ -416,6 +432,9 @@ func answer(found: Dictionary) -> Vector3:
 		"spot":
 			poke(found["id"])
 			at = Map.SPOTS[found["id"]][0]
+		"library":
+			fx.call("sparkle", at + Vector3(0, 0.8, 1.0), 16)
+			at = Map.LIBRARY[0]
 		"tree":
 			_shake_tree(found["foot"], found["id"])
 			at = found["foot"]

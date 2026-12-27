@@ -415,11 +415,13 @@ class VillageView extends Control:
 		touched_thing.emit(str(found["kind"]))
 		if found["kind"] == "spot":
 			tapped_area.emit(str(found["id"]))
+		if found["kind"] == "library":
+			tapped_area.emit("library")
 		if found["kind"] == "ground":
 			tapped_empty.emit()
 			world.fx.call("ring", to, 0.7, 0.7)
 		if to != Vector3.INF:
-			world.hero.call("go_to", _before(to, {"spot": 2.6, "tree": 2.0, "creature": 0.9}.get(found["kind"], 0.0)), to if found["kind"] != "ground" else Vector3.INF)
+			world.hero.call("go_to", _before(to, {"spot": 2.6, "library": 2.4, "tree": 2.0, "creature": 0.9}.get(found["kind"], 0.0)), to if found["kind"] != "ground" else Vector3.INF)
 
 	## A place before a thing, on the side one looks from: there the hero is not behind it.
 	func _before(at: Vector3, far: float) -> Vector3:
@@ -937,6 +939,15 @@ func _on_letter_tapped(letter_id: String) -> void:
 
 
 func _on_area_tapped(id: String) -> void:
+	if id == "library":                    # the child's own reading room: its door opens on the Qaida
+		_say("আমাদের পাঠাগার! চলো, পড়ি।")
+		await get_tree().create_timer(1.6).timeout
+		if is_inside_tree() and not has_node("MyQaida"):
+			var page := Control.new()
+			page.name = "MyQaida"
+			page.set_script(load("res://scripts/learning/my_qaida.gd"))
+			add_child(page)
+		return
 	var step: Array = VillageStory.entry(id)
 	if not step.is_empty():
 		_say(str(step[2]))

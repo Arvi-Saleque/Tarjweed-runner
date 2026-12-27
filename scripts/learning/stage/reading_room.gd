@@ -42,6 +42,25 @@ static func build(into: Control, done: bool = false) -> Node3D:
 	return here
 
 
+## Only the house as the child has made it, to stand somewhere else ("আমার গ্রাম").
+static func house(into: Control, parent: Node3D) -> Node3D:
+	var here := new() as Node3D
+	here.set("stage", into)
+	parent.add_child(here)
+	here.set_process(false)
+	var all := Node3D.new()
+	here.set("room", all)
+	here.add_child(all)
+	here.call("_part", "lib_room", Vector3.ZERO)
+	here.call("finish")
+	return here
+
+
+static func is_built() -> bool:
+	var made: Variant = SaveManager.get_setting("my_library", [])
+	return made is Array and (made as Array).size() == 3
+
+
 func ground(_x: float, _z: float) -> float:
 	return 0.0
 
@@ -99,17 +118,25 @@ func book(color: Color, letter: String = "", parent: Node3D = null) -> Node3D:
 	return out
 
 
-## Nameless books, side by side, their backs to us.
+## Nameless books, side by side, their backs to us (one thing to draw).
 func fill_shelf(rack: int, shelf: int, from: float = -0.66, to: float = 0.66) -> void:
-	var x := from
-	var k := rack * 7 + shelf * 3
-	while x < to:
-		var one := book(COVERS[k % COVERS.size()])
-		one.position = board_at(rack, shelf) + Vector3(x, 0.03, 0.0)
-		one.rotation.y = PI * 0.5
-		one.scale = Vector3.ONE * (0.74 + 0.08 * (k % 3))
-		x += 0.145
-		k += 1
+	var one := _part("lib_book", Vector3.ZERO) as MeshInstance3D
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.mesh = one.mesh
+	many.instance_count = floori((to - from) / 0.145) + 1
+	var row := MultiMeshInstance3D.new()
+	row.multimesh = many
+	row.material_override = one.material_override if one.material_override else one.get_active_material(0)
+	row.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	row.position = board_at(rack, shelf)
+	for i in many.instance_count:
+		var k := rack * 7 + shelf * 3 + i
+		many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * (0.74 + 0.08 * (k % 3))), Vector3(from + 0.145 * i, 0.03, 0.0)))
+		many.set_instance_color(i, COVERS[k % COVERS.size()])
+	room.add_child(row)
+	one.queue_free()
 
 
 func set_carpet(k: int) -> Node3D:
