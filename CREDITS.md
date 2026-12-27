@@ -428,7 +428,7 @@ fifth of the length, set a little toward the pole), so it needs no credit.
 | Morning birds, pond, level-complete birds | `assets/Audio/ambience/` | Yellowstone National Park Sound Library (NPS), see `README.md` there | Public domain (US government work) |
 | Atkinson Hyperlegible | `fonts/Atkinson_Hyperlegible/` | Google Fonts | SIL OFL 1.1 |
 | Fredoka | `fonts/Fredoka/` | Google Fonts | SIL OFL 1.1 |
-| Noto Naskh Arabic | `fonts/Noto_Naskh_Arabic/` | Google Fonts | SIL OFL 1.1 |
+| Noto Naskh Arabic | `fonts/Noto_Naskh_Arabic/` | Google Fonts | SIL OFL 1.1; changed for this game: a ha that stands alone is round (`tools/fix_arabic_font.py`) |
 | Noto Sans Bengali | `fonts/Noto_Sans_Bengali/` | Google Fonts | SIL OFL 1.1 |
 | Kenney UI packs (adventure, input prompts, icons, Kenney Future font), older UI clicks | `assets/UI/kenney_*`, `assets/UI/Icons`, `assets/UI/Fonts`, `assets/Audio/UI/*.ogg` | Kenney (kenney.nl) | CC0 1.0 (Kenney's usual license; the pack files in the repo don't carry their own license text) |
 
