@@ -122,7 +122,7 @@ func setup(stage: Control, report: Dictionary) -> Control:
 			prizes.append(id)
 	# (The mission's own thing comes last and stays.)
 	prizes.sort_custom(func(a: String, b: String) -> bool: return int(Rewards.kind_of(a) == "collect") < int(Rewards.kind_of(b) == "collect"))
-	var owned := "c_" + str((report["mission"] as Dictionary).get("id", ""))
+	var owned := Rewards.keepsake(str((report["mission"] as Dictionary).get("id", "")))
 	if prizes.is_empty() and state in ["better", "all", "again"] and Rewards.has(owned):
 		prizes.append(owned)
 	_build_panel(headline(state, _stars, report["revision"], focus))

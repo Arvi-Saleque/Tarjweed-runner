@@ -4,6 +4,7 @@ extends Control
 ## What a level is made of, the order in which levels open, the place kept inside a level, prizes once
 ## only, where the dots of every letter go, and help: none after one miss, Doel points after two.
 
+const Rewards = preload("res://scripts/learning/rewards.gd")
 const VillageStory = preload("res://scripts/learning/village/village_story.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
@@ -118,6 +119,7 @@ func _prizes_once() -> void:
 	var things := steps.map(func(step: Array) -> String: return str(step[0]))
 	check(steps.size() == Curriculum.STAGE1.size() and VillageStory.STORY.all(func(step: Array) -> bool: return things.has(str(step[0]))), "every level brings one thing to the village, none twice")
 	check(things.find("m_bridge") == 7 and int(steps[7][1]) == 8, "the bridge stands when level 1.8 has built it")
+	_old_saves()
 	check(Journey.complete(level, 3).is_empty(), "played once more: no prize twice")
 	Journey.complete(level, 1)
 	check(Journey.stars("s1_l01") == 3, "a weaker day takes no star away")
@@ -217,3 +219,30 @@ func _in_sight(id: String, game: Control) -> void:
 		if Rect2(middle - Vector2(r, r), Vector2(r, r) * 2.0).intersects(task):
 			hidden.append("%s %.0f < %.0f" % [one["id"], middle.y - r, task.end.y])
 	check(hidden.is_empty() and not (game.get("_marks") as Array).is_empty(), "%s: every letter stands clear of the task" % id, str(hidden))
+
+
+## Children who played before stage 1 came: no star, no letter, no open World may be lost.
+func _old_saves() -> void:
+	var kept: Variant = SaveManager.get_setting(Journey.KEY, {})
+	var got: Variant = SaveManager.get_setting(Rewards.KEY, {})
+	var give := func(count: int) -> void:
+		var missions := {}
+		for entry: Dictionary in Curriculum.MISSIONS.slice(0, count):
+			missions[str(entry["id"])] = {"best": 3, "stars": 3, "plays": 1, "day": 1, "v": 2}
+		SaveManager.set_setting(Journey.KEY, {"missions": missions})
+	give.call(0)
+	check(not Journey.is_unlocked("s1_l02") and not Journey.world_unlocked("joined"), "a new child: only level 1 is open")
+	give.call(Curriculum.MISSIONS.size())
+	check(Journey.world_done("letters") and Journey.world_unlocked("joined") and Journey.current_world() == "joined", "who had finished World 1 goes on in World 2")
+	check(Curriculum.STAGE1.all(func(level: Dictionary) -> bool: return Journey.is_unlocked(str(level["id"]))), "and may play every level of stage 1")
+	check(Journey.total_stars() == 3 * Curriculum.MISSIONS.size(), "its stars are all there")
+	give.call(13)
+	var open := Curriculum.STAGE1.filter(func(level: Dictionary) -> bool: return Journey.is_unlocked(str(level["id"]))).size()
+	check(open > 1 and open < 17 and not Journey.world_done("letters"), "half-way through the old World 1: the levels of its letters are open (%d)" % open)
+	check(Journey.done_count("letters") == 0 and Journey.done_count() == 13, "the map counts the new levels, the child has still played")
+	var things := {}
+	for level: Dictionary in Curriculum.STAGE1:
+		things[Rewards.keepsake(str(level["id"]))] = true
+	check(things.size() == 17 and things.keys().all(func(id: String) -> bool: return Rewards.DEFS.has(id)), "17 levels, 17 different keepsakes")
+	SaveManager.set_setting(Journey.KEY, kept)
+	SaveManager.set_setting(Rewards.KEY, got)
