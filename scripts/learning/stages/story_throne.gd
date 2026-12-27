@@ -54,7 +54,7 @@ func _lead_in() -> void:
 		one.visible = false
 		one.call("freeze", true)
 	_doel.call("set_bubble_width", 430.0)
-	_doel.call("set_home", Vector2(1080, 600))
+	_doel.call("set_home", Vector2(1080, 930))   # (under the lines of light)
 	_look(_night_stage, NIGHT, NEAR_CHILD, 5.0)
 	await _wait(1.2)
 	_show_light = 1.0

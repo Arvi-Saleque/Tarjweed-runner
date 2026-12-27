@@ -83,6 +83,9 @@ func _play() -> void:
 	_doel.call("set_home", Vector2(170, 700))   # (her words stand beside the cards)
 	_doel.set("bubble_offset", Vector2(-140, -120))
 	_doel.call("set_bubble_width", 330.0)
+	if not questions.is_empty() and questions[0].size() > 3:   # (three cards fill the width: her words go under them)
+		_doel.call("set_home", Vector2(560, 930))
+		_doel.call("set_bubble_width", 620.0)
 	for i in questions.size():
 		if not _over:
 			await _ask(i)

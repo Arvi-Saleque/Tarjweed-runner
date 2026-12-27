@@ -162,7 +162,7 @@ func _over_the_village() -> void:
 	_root.add_child(high)
 	_root.move_child(high, stage.get_index() + 1)
 	var sky := Preset.build(high, "sky")
-	Preset.whole_village(sky)
+	Preset.whole_village(sky, false)
 	var cabin := Node3D.new()
 	sky.add_child(cabin)
 	sky.call("put", "ferris_cabin", Vector3.ZERO, 1.0, PI, cabin)
@@ -180,10 +180,10 @@ func _over_the_village() -> void:
 	create_tween().tween_property(veil, "color:a", 0.0, 0.5)
 	var ride := create_tween()
 	ride.tween_method(func(f: float) -> void:
-		var at := Vector3(lerpf(-2.4, 2.4, f), 6.4 + 3.4 * sin(PI * lerpf(0.15, 0.62, f)), 10.0)
-		var turn := lerpf(-0.30, 0.34, f)
+		var at := Vector3(lerpf(-2.4, 2.4, f), 2.6 + 3.0 * sin(PI * lerpf(0.12, 0.62, f)), 11.0)   # (over the rail one sees down to the houses)
+		var turn := lerpf(-0.22, 0.26, f)
 		cabin.position = at
 		cabin.rotation = Vector3(0.0, turn, 0.05 * sin(f * 9.0))
 		var way := Basis(Vector3.UP, turn)
-		high.call("look", at + way * Vector3(0.35, 1.72, 2.9), at + way * Vector3(0.2, 0.55, -6.0), 54.0), 0.0, 1.0, 7.0).set_trans(Tween.TRANS_SINE)
+		high.call("look", at + way * Vector3(0.45, 2.15, 1.9), at + way * Vector3(0.35, 0.05, -6.0), 56.0), 0.0, 1.0, 7.0).set_trans(Tween.TRANS_SINE)
 	await ride.finished

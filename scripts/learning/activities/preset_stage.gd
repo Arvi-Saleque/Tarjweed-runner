@@ -208,10 +208,12 @@ static func build(into: Control, what: String, bare: bool = false) -> Node3D:
 
 
 ## More of the village under the place "sky" (the kite, the great wheel).
-static func whole_village(sky: Node3D) -> void:
+static func whole_village(sky: Node3D, wheel: bool = true) -> void:
 	# the rail halt, the fair, the maktab, the bamboo bridge, rows of rice, the kites of others.
 	for one: Array in [["station", Vector3(9.4, 0.0, -11.0), 0.85, -0.3], ["fair_tent", Vector3(-11.4, 0.0, -15.6), 1.1, 0.3], ["fair_tent", Vector3(-9.0, 0.0, -17.6), 0.9, 0.2], ["ferris_stand", Vector3(-15.0, 0.0, -14.4), 1.0, 0.4], ["ferris_wheel", Vector3(-15.0, 6.55, -14.4), 1.0, 0.4],
 			["maktab", Vector3(3.6, 0.0, -17.4), 1.0, 0.0], ["bridge_bamboo", Vector3(-3.4, 0.05, -8.6), 1.0, PI * 0.5], ["haystack", Vector3(1.0, 0.0, -14.4), 1.2, 0.0]]:
+		if not wheel and str(one[0]).begins_with("ferris"):   # (the child sits in it)
+			continue
 		sky.call("put", one[0], (one[1] as Vector3) + Vector3(0.0, -5.96, 0.0), one[2], one[3], sky.get("stage").world)
 	for k in 24:
 		(sky.get("stage").call("add_nature", "rice_a" if k % 3 else "rice_b", Vector3(2.6 + 1.5 * (k % 6), -5.95, -8.4 - 1.1 * (k / 6)), 1.3, k * 1.7) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
