@@ -1,0 +1,42 @@
+extends "res://scripts/learning/town/book_scene.gd"
+## জ্ঞানের মহোৎসব (2.24) - the child's own book is full: its pages turn, eight letters on each with all their faces, and the whole feast
+## is glad. What is on the pages is what the child has learned, nothing else.
+
+const PAGES := [["02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "12_sin", "13_shin"], ["14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf"],
+	["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya", "29_hamza"]]
+const COLUMN := {"isolated": 1236.0, "initial": 1000.0, "medial": 600.0, "final": 364.0}
+
+
+func _build() -> void:
+	area = "feast"
+	super()
+	place.hero.position = Vector3(-5.15, 0.0, 4.6)
+	place.doel.position = Vector3(5.6, 0.0, 4.4)
+	place.doel.rotation.y = PI
+
+
+func _play() -> void:
+	_doel.set("show_bird", false)
+	_doel.call("set_home", Vector2(1420, 640))
+	_doel.set("bubble_offset", Vector2(-330, -530))
+	_look(stage, [Vector3(2.4, 5.2, 16.0), Vector3(1.0, 2.2, 0.0), 40.0], [Vector3(0.0, 4.8, 14.0), Vector3(0.0, 1.9, 0.0), 38.0], 4.0)
+	await _say("end_1", 4.6)
+	await open_book(Vector2(800, 760))
+	for page: Array in PAGES:
+		if _over:
+			return
+		for old in book.get_children().slice(1):
+			old.queue_free()
+		AudioManager.play_ui_sound(AudioManager.ui_open)
+		for i in page.size():
+			for form: String in COLUMN:
+				if form == "isolated" or ListenManager.real_forms(page[i]).has(form):
+					var item: String = ListenManager.form_item(page[i], form)
+					write(str(ListenManager.get_letter(item).get("letter", "")), Vector2(COLUMN[form], 262.0 + 74.0 * i), Vector2(120, 52), Color("14532D"))
+		await _wait(3.4)
+	place.call("cheer", "Celebrate", 2.6)
+	place.sparkle(Vector3(-3.0, 3.0, 2.0), 30)
+	place.sparkle(Vector3(3.0, 3.2, 2.0), 30)
+	await _say("end_2", 5.0)
+	await _say("end_3", 5.0)
+	_end(finished)

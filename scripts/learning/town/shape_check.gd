@@ -21,7 +21,8 @@ func _ready() -> void:
 	items.sort_custom(func(a: String, b: String) -> bool: return Mastery.score(a) < Mastery.score(b))
 	var kinds := ["room", "where", "who"] if letters.size() > 1 else ["room", "where", "room"]
 	for i in rounds_total:
-		_asked.append([kinds[i % 3], items[i % items.size()]])
+		var item: String = items[i % items.size()]
+		_asked.append([kinds[i % 3] if ListenManager.is_connector(item) else "who", item])
 
 
 func _make_question(_count: int) -> Dictionary:

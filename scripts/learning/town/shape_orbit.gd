@@ -11,7 +11,7 @@ var _thing: Node3D
 
 
 func _ready() -> void:
-	game_title = "কুমোরের চাকা" if kind == "pot" else "পানির চাকা"
+	game_title = {"pot": "কুমোরের চাকা", "wheel": "পানির চাকা", "moon": "চাঁদের চারপাশে"}[kind]
 	super._ready()
 	rounds_total = clampi(letters.size() * 3, 5, 6)
 
@@ -23,6 +23,10 @@ func _build_scene() -> void:
 	if kind == "pot":
 		place.put("town_potter", Vector3(0.0, 0.0, 4.2), 1.7, 0.0, stage.world)
 		_thing = place.put("town_clay", Vector3(0.0, 1.56, 4.2), 1.9, 0.0, stage.world)
+	elif kind == "moon":
+		_thing = place.put("crescent", Vector3(0.0, 2.6, 2.4), 1.5, 0.0, stage.world)
+		place.bright(_thing, 1.0)
+		place.add_glow(Vector3(0.0, 2.9, 2.0), Vector2(7.0, 7.0), Color("FFF2C0"), false, stage.world, 0.4)
 	else:
 		place.put("town_pier", Vector3(0.0, -1.0, 1.6), 1.0, 0.0, stage.world)
 		_thing = place.put("town_wheel", Vector3(0.0, 2.7, 3.4), 0.98, 0.0, stage.world)
@@ -91,7 +95,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_thing):
 		if kind == "pot":
 			_thing.rotation.y += delta * 2.2
-		else:
+		elif kind == "wheel":
 			_thing.rotation.z = -_turn
 	_spread()
 
