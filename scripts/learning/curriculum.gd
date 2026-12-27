@@ -354,6 +354,11 @@ const STAGE2: Array[Dictionary] = [
 		"steps": ["sage_story", "shape_rooms", "shape_stars", "shape_find", "shape_gap", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
 		"ride": "runner", "check": 7, "scene": "field", "set": {"sage_story": {"part": "sky"}, "shape_rooms": {"only": ["22_kaf", "23_lam"]}, "shape_stars": {"only": ["22_kaf", "23_lam"]}, "shape_ink": {"only": ["22_kaf@initial", "23_lam@medial", "23_lam@final"]},
 			"shape_check": {"rounds_total": 7}, "book_page": {"letters": ["22_kaf", "23_lam"]}}},
+	{"id": "s2_l14", "world": "joined", "chapter": 10, "title": "তারায় আঁকা হরফ", "kind": "fireflies",
+		"new": ["24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final"], "review": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final"],
+		"steps": ["word_meet", "shape_rooms", "shape_stars", "shape_boxes", "shape_fix", "shape_pairs", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
+		"ride": "bike", "check": 7, "scene": "field", "set": {"word_meet": {"words": ["tawila", "kitab"], "questions": ["ant", "gift"]}, "shape_rooms": {"only": ["24_mim", "25_nun"]}, "shape_stars": {"only": ["24_mim", "25_nun"]}, "shape_boxes": {"only": ["25_nun", "02_ba", "03_ta"]},
+			"shape_ink": {"only": ["24_mim@initial", "25_nun@medial", "25_nun@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["24_mim", "25_nun"]}}},
 ]
 static var _stage1 := -1
 static var _stage2 := -1
