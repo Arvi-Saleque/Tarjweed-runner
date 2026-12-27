@@ -832,6 +832,9 @@ func _play_mission(ride: String) -> void:
 		return
 	await shot("%s_home" % ride)
 	var screen: Node = hub.call("_open_mission", entry)
+	_check("%s: first the level's number" % tag, screen.has_node("LevelCard"))
+	while screen.has_node("LevelCard"):
+		await _seconds(0.2)
 	await _seconds(1.2)
 	await shot("%s_intro" % ride)
 	var first_new: String = str((entry["new"] as Array)[0]) if not (entry["new"] as Array).is_empty() else str(Curriculum.mission_letters(entry)[0])
