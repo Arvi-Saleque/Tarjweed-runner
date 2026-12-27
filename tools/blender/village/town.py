@@ -4,10 +4,10 @@ import math, random
 from kit import *
 
 ALL = ["town_far", "town_gate", "town_stall", "town_house_a", "town_house_b", "town_arcade", "town_pier", "town_wheel", "town_boat", "town_quay", "town_square", "town_pot",
-    "town_blooms", "town_climber", "town_cypress", "town_book_pile", "town_box", "town_box_open", "town_lamp", "town_flags"]
-SAND = (.97, .86, .68); SAND_L = (1.0, .94, .82); SAND_D = (.88, .73, .54); TEAL = (.06, .56, .58); TEAL_L = (.32, .80, .78); NAVY = (.10, .32, .56); GEM = (.05, .60, .54); GEM_L = (.24, .80, .68)
+    "town_blooms", "town_climber", "town_cypress", "town_book_pile", "town_box", "town_box_open", "town_lamp", "town_flags", "town_hills"]
+SAND = (1.0, .84, .61); SAND_L = (1.0, .93, .77); SAND_D = (.90, .70, .47); TEAL = (.06, .56, .58); TEAL_L = (.32, .80, .78); NAVY = (.10, .32, .56); GEM = (.05, .60, .54); GEM_L = (.24, .80, .68)
 ROOF = (.96, .56, .38); GOLD = (1.0, .78, .30); INK = (.30, .22, .20); LEAFS = [(.26, .52, .22), (.36, .64, .26), (.46, .72, .30)]; PINKS = [(.98, .40, .68), (.94, .28, .58), (1.0, .60, .80)]
-OAK = (.80, .52, .30); OAK_D = (.52, .32, .19); PAVE = [(.96, .87, .70), (.92, .81, .63), (.98, .90, .75), (.89, .78, .61)]; COVERS = [(.72, .20, .22), (.10, .44, .48), (.90, .62, .22), (.22, .34, .62), (.30, .54, .30), (.56, .26, .50)]
+OAK = (.80, .52, .30); OAK_D = (.52, .32, .19); PAVE = [(.94, .77, .53), (.88, .70, .47), (.97, .82, .59), (.84, .66, .45)]; COVERS = [(.72, .20, .22), (.10, .44, .48), (.90, .62, .22), (.22, .34, .62), (.30, .54, .30), (.56, .26, .50)]
 Q4 = [(0, .2), (.2, .2), (.2, .8), (0, .8)]
 
 
@@ -306,7 +306,15 @@ def town_quay():
     """The place at the harbour: 26 x 13 m of paving, a round front edge at the water (-y) that runs back along the right side; bollards with rope."""
     m = Model("town_quay"); rnd = random.Random(8); R = [(-14, -3.1), (-10, -4.1), (-6, -4.75), (-2, -5.05), (2, -4.95), (5.2, -4.35), (7.6, -3.2), (9.2, -1.4), (10.0, 1.0), (10.2, 4.0), (10.2, 9.5)]
     def front(x): return next((y0 + (y1 - y0) * (x - x0) / (x1 - x0) for (x0, y0), (x1, y1) in zip(R, R[1:]) if x0 <= x <= x1 and x1 > x0), 99)
-    base = [(x, y, -.03) for x, y in R] + [(-14, 9.5, -.03)]; m.face(base, [(.5, .5)] * len(base), "white", (.66, .55, .42)); paving(m, lambda x, y: x > -14 and y > front(x) + .25 and x < 10.0, -14, 10.4, -5.2, 9.4, rnd); edge_stones(m, R, 0, rnd); B = [(6.6, -3.5), (8.7, -1.7), (9.75, .8), (9.9, 3.6)]
+    base = [(x, y, -.03) for x, y in R] + [(-14, 9.5, -.03)]; m.face(base, [(.5, .5)] * len(base), "white", (.58, .44, .30)); paving(m, lambda x, y: x > -14 and y > front(x) + .25 and x < 10.0, -14, 10.4, -5.2, 9.4, rnd); edge_stones(m, R, 0, rnd)
+    G = [(.46, .70, .28), (.56, .78, .34), (.50, .74, .30)]                                       # the grass behind and on the left, down to the water, and the lane that leads to the town
+    for i in range(12):
+        for j in range(8):
+            x0, x1, y0, y1 = -62 + 6.05 * i, -62 + 6.05 * (i + 1), 9.3 + 5 * j, 9.3 + 5 * (j + 1); m.face([(x0, y0, -.02), (x1, y0, -.02), (x1, y1, -.02), (x0, y1, -.02)], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + 1 + j + 1) % 3], G[(i + j + 1) % 3]])
+            if i < 8 and j < 3: a, b = -4 + 4.44 * j, -4 + 4.44 * (j + 1); x0, x1 = -62 + 6 * i, -62 + 6 * (i + 1); m.face([(x0, a, -.02), (x1, a, -.02), (x1, b, -.02), (x0, b, -.02)], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + j + 2) % 3], G[(i + j + 1) % 3]])
+    for (x0, y0, x1, y1) in ((-62, -4, -14, -3.1), (10.6, 9.3, 10.6, 49.3)): m.face([(x0, y0, -1.2), (x1, y1, -1.2), (x1, y1, -.02), (x0, y0, -.02)], Q4, "white", [(.44, .40, .26), (.44, .40, .26), G[0], G[0]])
+    lane = lambda y: .5 + 2.5 * ((y - 9.4) / 40); paving(m, lambda x, y: abs(x - lane(y)) < 2.7 - .02 * y, -4, 8, 9.4, 48, rnd, 1.3, 1.1)
+    B = [(6.6, -3.5), (8.7, -1.7), (9.75, .8), (9.9, 3.6)]
     for x, y in B: m.lathe((x, y, .1), [(.24, 0), (.24, .12), (.17, .18), (.16, .74), (.23, .80), (.23, .90), (.14, 1.02), (0, 1.06)], 12, "white", [SAND_D, SAND_D, SAND, SAND, SAND_L, SAND_L, SAND_L])
     for (x0, y0), (x1, y1) in zip(B, B[1:]): P = lambda t: (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, .84 - .34 * math.sin(math.pi * t)); [m.pole(P(i / 7), P((i + 1) / 7), .045, strip="white", tint=(.90, .72, .44) if i % 2 else (.82, .62, .36), n=6, caps=False) for i in range(7)]
     return m
@@ -314,7 +322,7 @@ def town_quay():
 
 def town_square():
     """A paved lane, 24 x 20 m, for the market and the lanes."""
-    m = Model("town_square"); rnd = random.Random(9); m.face([(-12, -6, -.03), (12, -6, -.03), (12, 14, -.03), (-12, 14, -.03)], Q4, "white", (.66, .55, .42)); paving(m, lambda x, y: True, -12, 11.4, -6, 13.6, rnd); return m
+    m = Model("town_square"); rnd = random.Random(9); m.face([(-12, -6, -.03), (12, -6, -.03), (12, 14, -.03), (-12, 14, -.03)], Q4, "white", (.58, .44, .30)); paving(m, lambda x, y: True, -12, 11.4, -6, 13.6, rnd); return m
 
 
 def town_pot():
@@ -374,3 +382,12 @@ def town_flags():
     m = Model("town_flags"); n = 14; C = [(.94, .30, .36), (.98, .76, .24), (.12, .62, .62), (.94, .40, .66)]; P = lambda f: (9 * (f - .5), 0, -1.0 * 4 * f * (1 - f))
     for i in range(n): a, b = P(i / n), P((i + 1) / n); m.pole(a, b, .015, strip="white", tint=(.92, .84, .70), n=4, caps=False); c = C[i % 4]; k = Vector(a).lerp(Vector(b), .5); both(m, [tuple(Vector(a).lerp(Vector(b), .14)), (k.x, 0, k.z - .52), tuple(Vector(a).lerp(Vector(b), .86))], "white", c, mul(c, .88))
     return m
+
+
+def town_hills():
+    """Soft blue hills for the end of the world, 150 m wide, one behind the other."""
+    m = Model("town_hills"); n = 40
+    for y, h0, c, sh in ((0, 9, (.46, .68, .82), 0), (12, 15, (.60, .78, .90), 2.1), (24, 21, (.72, .86, .95), 4.4)):
+        z = lambda i: h0 * (.55 + .30 * math.sin(i * .37 + sh) + .15 * math.sin(i * .83 + sh * 2)); x = lambda i: -75 + 150 * i / n
+        for i in range(n): m.face([(x(i), y, -2), (x(i + 1), y, -2), (x(i + 1), y, z(i + 1)), (x(i), y, z(i))], Q4, "white", [mix(c, (.86, .93, .95), .55)] * 2 + [c, c])
+    m.baked = True; return m
