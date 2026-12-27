@@ -38,12 +38,13 @@ def old_city():
             m.box((0, 0, h / 2), (w, d, h), "stone", c, 0, u_m=.7); m.box((0, 0, h + .012), (w + .03, d + .03, .035), "stone", mul(c, 1.05), .006, u_m=.7); m.box((0, 0, h + .034), (w - .05, d - .05, .012), "white", mul(c, .82), 0)
             for s in (-1, 1): m.box((s * w * .26, -d / 2 - .002, h * .68), (.05, .008, .075), "white", (.36, .30, .30), 0); m.box((s * w * .26, d / 2 + .002, h * .68), (.05, .008, .075), "white", (.36, .30, .30), 0)
             m.box((0, -d / 2 - .002, .06), (.065, .008, .12), "white", (.42, .28, .18), 0); m.pop()
-    # the hall at the top: three plain arches front and back, a low roof
-    m.push((0, .05, .80)); m.box((0, 0, .03), (1.02, .66, .06), "stone", mul(STONE, 1.05), .01, u_m=.9)
-    for y in (-.28, .28):
-        for x in (-.45, -.15, .15, .45): m.box((x, y, .22), (.07, .07, .34), "stone", (1, .95, .84), .006, u_m=.6)
-        for x in (-.30, 0, .30): m.lathe((x, y, .36), [(0, 0)], 6, "white", STONE); [m.box((x + .115 * math.cos(b), y, .335 + .09 * math.sin(b)), (.055, .07, .05), "stone", (1, .95, .84), 0, u_m=.6) for b in (.35, .95, 1.57, 2.19, 2.79)]
-    m.box((0, 0, .48), (1.04, .68, .10), "stone", (1, .95, .84), .01, u_m=.9); m.box((0, 0, .55), (.92, .56, .05), "stone", STONE, .01, u_m=.9); m.pop()
+    # the hall at the top: a plain stone house of prayer, three pointed doorways, a low dome of the same stone
+    m.push((0, .05, .80)); m.box((0, 0, .03), (1.10, .74, .06), "stone", mul(STONE, 1.05), .01, u_m=.9); m.box((0, 0, .26), (.96, .60, .42), "stone", (1, .94, .82), .008, u_m=.7); m.box((0, 0, .485), (1.00, .64, .04), "stone", mul(STONE, 1.08), .008, u_m=.7)
+    for y, side in ((-.302, 1), (.302, -1)):
+        for x in (-.30, 0, .30):
+            w, h = .085, .20; pts = [(x - w, y, .06), (x + w, y, .06), (x + w, y, .06 + h)] + [(x + w * math.cos(b) * (1 - .15 * math.sin(b)), y, .06 + h + .12 * math.sin(b)) for b in (.5, 1.0, 1.57, 2.14, 2.64)] + [(x - w, y, .06 + h)]
+            m.face(pts if side > 0 else pts[::-1], [(.5, .5)] * len(pts), "white", (.40, .32, .28))
+    m.lathe((0, 0, .50), [(.25, 0), (.25, .05), (.235, .12), (.17, .20), (.08, .245), (0, .255)], 20, "stone", (.98, .90, .76)); m.pop()
     # olive trees: grey green, round, on short trunks
     for i, (r, a, z) in enumerate([(1.66, .3, .20), (1.68, 1.25, .20), (1.66, 2.3, .20), (1.68, 3.35, .20), (1.10, .75, .47), (1.12, 2.0, .47), (1.12, 3.6, .47), (1.10, 5.6, .47), (1.66, 5.6, .20), (2.06, -.9, .17), (2.06, -2.3, .17), (2.07, .9, .17), (2.07, 2.2, .17)]):
         x, y = r * math.cos(a), r * math.sin(a); m.pole((x, y, z), (x + .02, y, z + .14), .018, tint=(.50, .38, .28), n=6)
@@ -58,7 +59,7 @@ def termite():
     m.push((0, -.33, .17), rx=math.pi / 2); m.lathe((0, 0, -.13), [(0, 0), (.09, .02), (.135, .10), (.12, .20), (0, .25)], 14, "white", [mul(H, v) for v in (.85, .95, 1.05, 1.1, 1.1)]); m.pop()
     for s in (-1, 1):
         m.lathe((s * .075, -.42, .20), [(0, 0), (.022, .01), (.022, .03), (0, .042)], 8, "white", (.10, .07, .06)); m.pole((s * .03, -.45, .12), (s * .012, -.53, .10), .014, strip="white", tint=(.40, .20, .10), n=6)
-        for i in range(5): m.lathe((s * (.05 + .028 * i), -.45 - .035 * i, .25 + .02 * i), [(0, 0), (.016, .012), (0, .026)], 6, "white", P2)
+        m.pole((s * .05, -.43, .26), (s * .14, -.56, .34), .011, strip="white", tint=P2, n=6); m.pole((s * .14, -.56, .34), (s * .20, -.68, .33), .009, strip="white", tint=P2, n=6)
         for y, a in ((-.20, -.10), (-.10, 0), (.0, .10)): m.pole((s * .09, y, .11), (s * .22, y + a * .6, .13), .014, strip="white", tint=P2, n=6); m.pole((s * .22, y + a * .6, .13), (s * .28, y + a, 0), .011, strip="white", tint=P2, n=6)
     return m
 
