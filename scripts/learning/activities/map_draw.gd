@@ -7,7 +7,6 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 const Garden = preload("res://scripts/learning/activities/garden_stage.gd")
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const HandArt = preload("res://scripts/ui/hand_art.gd")
-const WordCard = preload("res://scripts/learning/stages/word_card.gd")
 const MAP := Rect2(296, 176, 1008, 709)
 ## Points of the picture (tools/village_map.py: WAYS).
 const TRUNK := [[640, 790], [640, 690], [640, 600]]

@@ -8,7 +8,6 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const Letters3D = preload("res://scripts/learning/stages/letters3d.gd")
 const HandArt = preload("res://scripts/ui/hand_art.gd")
-const WordCard = preload("res://scripts/learning/stages/word_card.gd")
 
 ## Only these letters of the level (else all of it).
 var only: Array = []
@@ -36,7 +35,6 @@ var _part: String = "find"
 var _order: Array[String] = []
 var _still: float = 0.0
 var _hand: Control
-var _words: Array = []                # [button, word, place in the world]
 
 
 class Hand extends Control:
@@ -175,15 +173,6 @@ func clear_button(then: Callable) -> Button:
 	button.pressed.connect(then)
 	_root.add_child(button)
 	return button
-
-
-## Something of the place whose Arabic word is shown when it is touched.
-func word_at(word: String, at: Vector3) -> void:
-	var button := clear_button(func() -> void:
-		place.call("sparkle", at, 8)
-		WordCard.show_on(_root, word, stage.call("project", at)))
-	_root.move_child(button, stage.get_index() + 1)
-	_words.append([button, word, at])
 
 
 func _set_marks(ids: Array) -> void:
@@ -332,10 +321,6 @@ func _process(delta: float) -> void:
 		var r := maxf(120.0, c.distance_to(edge) + 18.0)
 		(one["button"] as Button).position = c - Vector2(r, r)
 		(one["button"] as Button).size = Vector2(r, r) * 2.0
-	for one: Array in _words:
-		var c: Vector2 = stage.call("project", one[2])
-		(one[0] as Button).position = c - Vector2(100, 90)
-		(one[0] as Button).size = Vector2(200, 180)
 
 
 func _teaches_itself() -> bool:

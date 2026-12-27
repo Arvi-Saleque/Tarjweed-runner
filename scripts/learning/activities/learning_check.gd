@@ -117,7 +117,7 @@ func _start_round(question: Dictionary) -> void:
 	if looks:
 		_target_label = make_letter(letter_text(correct), TARGET.size * 0.5, TARGET.size * Vector2(0.72, 0.76))
 		_target_card.add_child(_target_label)
-	_retask("এমনটা আর কোথায়?" if looks else ("নুকতা দেখে ছোঁও" if _kind_now == "dots" else "শুনে ঠিকটা ছোঁও"))
+	_retask("এমনটা আর কোথায়?" if looks else (("টান বুঝে ছোঁও" if str(_dot_ask[0]).begins_with("check_tan") else "নুকতা দেখে ছোঁও") if _kind_now == "dots" else "শুনে ঠিকটা ছোঁও"))
 	_again.call("mute", looks)
 
 

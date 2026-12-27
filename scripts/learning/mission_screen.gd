@@ -145,6 +145,9 @@ const ACTIVITIES := {
 	"lantern_find": "res://scripts/learning/activities/lantern_find.gd",
 	"missing_one": "res://scripts/learning/activities/missing_one.gd",
 	"page_dots": "res://scripts/learning/activities/qaida_page.gd",
+	"page_tan": "res://scripts/learning/activities/qaida_page.gd",
+	"page_len": "res://scripts/learning/activities/qaida_page.gd",
+	"page_six": "res://scripts/learning/activities/qaida_page.gd",
 	"page_sort": "res://scripts/learning/activities/qaida_page.gd",
 	"page_find": "res://scripts/learning/activities/qaida_page.gd",
 	"page_fill": "res://scripts/learning/activities/qaida_page.gd",
@@ -157,7 +160,6 @@ const SCENES := {
 	"story_book": "res://scripts/learning/stages/story_book.gd",
 	"story_who": "res://scripts/learning/stages/story_who.gd",
 	"story_birds": "res://scripts/learning/stages/story_birds.gd",
-	"next_stage": "res://scripts/learning/stages/next_stage.gd",
 	"birds_end": "res://scripts/learning/stages/birds_end.gd",
 	"ending": "res://scripts/learning/stages/ending.gd",
 	"canal_open": "res://scripts/learning/stages/canal_open.gd",
@@ -190,7 +192,7 @@ const SCENES := {
 	"all_letters": "res://scripts/learning/stages/fifteen.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
-const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_sort": "page_sort", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
+const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_len": "len_start", "page_six": "", "page_sort": "page_sort", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
 	"water_leaves": "", "water_trace": "water_write", "lost_signs": "lost_signs",
 	"boat_ghats": "ghat_two", "boat_row": "row_start", "bamboo_load": "load_start", "clay_trace": "clay_write",
 	"glow_find": "", "garden_walk": "walk_night", "light_trace": "light_write", "lamps": "lamps_start",

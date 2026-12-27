@@ -119,7 +119,7 @@ func _prizes_once() -> void:
 	check(not won.is_empty() and Journey.is_unlocked("s1_l02"), "three stars: prizes, and the next opens")
 	var steps: Array = VillageStory.story_of("letters")
 	var things := steps.map(func(step: Array) -> String: return str(step[0]))
-	check(steps.size() + Curriculum.STAGE1.filter(func(level: Dictionary) -> bool: return str(level["id"]) in ["s1_l18", "s1_l20", "s1_l21"] and level.has("gift")).size() == Curriculum.STAGE1.size() and VillageStory.STORY.all(func(step: Array) -> bool: return things.has(str(step[0]))), "every level brings one thing to the village, none twice")
+	check(steps.size() + Curriculum.STAGE1.filter(func(level: Dictionary) -> bool: return str(level["id"]) in ["s1_l18", "s1_l19", "s1_l20", "s1_l21"] and level.has("gift")).size() == Curriculum.STAGE1.size() and VillageStory.STORY.all(func(step: Array) -> bool: return things.has(str(step[0]))), "every level brings one thing to the village, none twice")
 	check(things.find("m_bridge") == 7 and int(steps[7][1]) == 8, "the bridge stands when level 1.8 has built it")
 	_old_saves()
 	check(Journey.complete(level, 3).is_empty(), "played once more: no prize twice")
@@ -192,15 +192,6 @@ func _nothing_written() -> void:
 	check(JSON.stringify(Mastery._data()) == before and int(game.get("_mistakes")) == 1, "grains of sugar are counted, no letter is written down")
 	game.free()
 	# In the check the questions about dots come last, each once, with one right answer.
-	var told_words := {}
-	for entry: Dictionary in Curriculum.STAGE1:
-		for step: String in (entry.get("set", {}) as Dictionary):
-			for word: String in ((entry["set"] as Dictionary)[step] as Dictionary).get("words", []):
-				told_words[word] = true
-				check((entry["steps"] as Array).has(step), "%s: the word %s is told in a game that is there" % [entry["id"], word])
-	var all_words: Array = preload("res://scripts/learning/stages/word_card.gd").WORDS.keys()
-	var by_touch := ["waraqa", "zahra", "sama", "nur", "shajara"]
-	check(all_words.all(func(w: String) -> bool: return told_words.has(w) or by_touch.has(w)), "every recorded word has its place in the stage")
 	var Store := preload("res://scripts/learning/activities/ant_store.gd")
 	check(ListenManager.get_all_letters().all(func(l: Dictionary) -> bool: return str(l["id"]) == "22_kaf" or Store._dotted(str(l["id"])) == not (preload("res://scripts/learning/stages/letters3d.gd").parts(str(l["letter"]))["dots"] as Array).is_empty()) and Store.DOTTED.size() == 15 and not Store._dotted("22_kaf") and not Store._dotted("29_hamza"), "the ants' two houses: with a nukta and without, as the Qaida has them")
 	# "Which one is different?": both letters of a pair have been met, and their bodies are not the same.
@@ -220,6 +211,9 @@ func _nothing_written() -> void:
 			var fits := {"check_2b": func(n: int, z: String) -> bool: return n == 2 and z == "b", "check_1a": func(n: int, z: String) -> bool: return n == 1 and z == "a", "check_dots": func(n: int, _z: String) -> bool: return n > 0, "check_bare": func(n: int, _z: String) -> bool: return n == 0, "check_1b": func(n: int, z: String) -> bool: return n == 1 and z == "b",
 				"check_2a": func(n: int, z: String) -> bool: return n == 2 and z == "a", "check_3a": func(n: int, z: String) -> bool: return n == 3 and z == "a"}
 			var good := ask.slice(1).filter(func(l: String) -> bool:
+				var pull := ["check_tan_none", "check_tan_little", "check_tan_long"].find(ask[0])
+				if pull >= 0:   # (page 5)
+					return preload("res://scripts/learning/activities/qaida_page.gd")._pull_of(l) == pull
 				var its: Array = DOTS.merged({"25_nun": [1, "a"], "28_ya": [2, "b"]}).get(l, [0, ""])
 				return (fits[ask[0]] as Callable).call(its[0], its[1]))
 			check(good == [ask[1]] and not VoiceLines.text(ask[0]).is_empty(), "%s: %s has one answer" % [level, ask[0]], str(good))
@@ -301,10 +295,10 @@ func _old_saves() -> void:
 	# Who had finished the stage while it had seventeen levels: World 2 stays open, and the new ones are open too.
 	var seventeen := {}
 	for level: Dictionary in Curriculum.STAGE1:
-		if not str(level["id"]) in ["s1_l18", "s1_l20", "s1_l21"]:
+		if not str(level["id"]) in ["s1_l18", "s1_l19", "s1_l20", "s1_l21"]:
 			seventeen[str(level["id"])] = {"best": 3, "stars": 3, "plays": 1, "day": 1, "v": 2}
 	SaveManager.set_setting(Journey.KEY, {"missions": seventeen})
-	check(Journey.world_done("letters") and Journey.world_unlocked("joined") and seventeen.keys().all(func(id: String) -> bool: return Journey.is_unlocked(id)) and Journey.is_unlocked("s1_l18") and not Journey.is_unlocked("s1_l20"), "a stage finished with 17 levels stays finished; the new ones open one after the other")
+	check(Journey.world_done("letters") and Journey.world_unlocked("joined") and seventeen.keys().all(func(id: String) -> bool: return Journey.is_unlocked(id)) and Journey.is_unlocked("s1_l19") and not Journey.is_unlocked("s1_l18"), "a stage finished with 17 levels stays finished; the new ones open one after the other")
 	# The Qaida's pages: 20 boxes of dots, twice all 29 letters, none twice.
 	var Page := preload("res://scripts/learning/activities/qaida_page.gd")
 	for page: Array in Page.MIXED:
@@ -312,6 +306,7 @@ func _old_saves() -> void:
 		for l: String in page:
 			once[l] = true
 		check(page.size() == 29 and once.size() == 29, "a mixed page has all 29 letters, each once")
+	_the_book(Page)
 	check(Page.DOTS.size() == 20 and Page.DOTS.count("1b") == 5 and Page.DOTS.count("2a") == 5 and Page.DOTS.count("1a") == 3 and Page.DOTS.count("2b") == 3 and Page.DOTS.count("3a") == 4, "the page of dots is the book's")
 	give.call(13)
 	var open := Curriculum.STAGE1.filter(func(level: Dictionary) -> bool: return Journey.is_unlocked(str(level["id"]))).size()
@@ -326,3 +321,45 @@ func _old_saves() -> void:
 	check(Rewards.collection_ids().all(func(id: String) -> bool: return Curriculum.mission_index(Rewards.mission_of(id)) >= 0), "and nothing in it comes from a mission that is not there")
 	SaveManager.set_setting(Journey.KEY, kept)
 	SaveManager.set_setting(Rewards.KEY, got)
+
+
+## Stage 1 is the printed Qaida, pages 3 to 7, and nothing that comes later in the book. The pages are written
+## here once more, from the paper, row after row from the right.
+const PAPER := {
+	"dots": "1b 2a 1a 2b / 1b 2a 3a 1b / 3a 1a 1b 2a / 2a 2b 1a 3a / 1b 2a 3a 2b",
+	"letters": "ا ب ت ث ج / ح خ د ذ ر / ز س ش ص ض / ط ظ ع غ ف / ق ك ل م ن / و ه ء ي",
+	"tan": ["ا ء", "ب ت ث ح / خ ر ز ط / ظ ف ه ي", "ج د ذ س / ش ص ض ع / غ ق ك ل / م ن و"],
+	"six": ["ب ت ث ج / خ ذ ز ش / ض ظ غ ف / ق ن ي", "ا ح د ر / س ص ط ع / ك ل م و / ه ء"],
+	"mixed": ["س ت ظ ك ج ي / ع ل ه ا ش د / ء ح ص ذ م غ / و ف ن ب ض ر / خ ط ز ق ث", "ج ص م ع ت ر / ه ث ظ ش ذ غ / ل ط د ف س ء / ض خ ق ب و ز / ح ك ي ن ا"],
+}
+
+
+func _the_book(Page: Script) -> void:
+	var on_paper := func(text: String) -> Array: return Array(text.replace("/ ", "").split(" "))
+	var in_game := func(ids: Array) -> Array: return ids.filter(func(id: String) -> bool: return not id.is_empty()).map(func(id: String) -> String: return str(ListenManager.get_letter(id)["letter"]))
+	check(Page.DOTS == Array(on_paper.call(PAPER["dots"]), TYPE_STRING, "", null), "page 3: the twenty boxes of dots as printed")
+	var met: Array[String] = []
+	for level: Dictionary in Curriculum.STAGE1:
+		for id: String in level["new"]:
+			met.append(id)
+	check(in_game.call(met) == on_paper.call(PAPER["letters"]), "page 4: the 29 letters in the printed order", str(in_game.call(met)))
+	for page: String in ["tan", "six"]:
+		for i in (PAPER[page] as Array).size():
+			check(in_game.call(Page.TABLES[page][i][2]) == on_paper.call(PAPER[page][i]), "page %s, table %d as printed" % ["5" if page == "tan" else "6", i + 1], str(in_game.call(Page.TABLES[page][i][2])))
+	for i in 2:
+		check(in_game.call(Page.MIXED[i]) == on_paper.call(PAPER["mixed"][i]), "page 7, table %d as printed" % (i + 1), str(in_game.call(Page.MIXED[i])))
+	var steps := {}
+	for level: Dictionary in Curriculum.STAGE1:
+		for step: String in level["steps"]:
+			steps[step] = true
+	check(["page_dots", "page_tan", "page_six", "page_find", "page_fill", "page_read", "all_letters"].all(func(step: String) -> bool: return steps.has(step)), "every page of the book has its step")
+	# No sign of a vowel, no joined letters and no word in anything that a level of the stage shows.
+	var signs := RegEx.create_from_string("[\\x{064B}-\\x{0652}\\x{0670}]|[\\x{0621}-\\x{064A}]{2,}")
+	var later: Array[String] = []
+	for step: String in steps:
+		var path := str(MissionScreen.ACTIVITIES.get(step, MissionScreen.SCENES.get(step, "")))
+		if not path.is_empty():
+			for one in signs.search_all(FileAccess.get_file_as_string(path)):
+				later.append("%s: %s" % [step, one.get_string()])
+	check(later.is_empty() and steps.size() > 60, "single letters only: no word, no joined letters, no vowel sign (%d steps)" % steps.size(), str(later))
+	check(Curriculum.STAGE1.all(func(level: Dictionary) -> bool: return not JSON.stringify(level.get("set", {})).contains("words")), "no level tells a word")

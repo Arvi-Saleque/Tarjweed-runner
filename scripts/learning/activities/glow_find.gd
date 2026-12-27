@@ -37,7 +37,6 @@ func _make_place() -> void:
 	var jar := place.call("put", "firefly_jar", JAR, 1.05, 0.0, place) as Node3D
 	place.call("bright", jar, 0.8)
 	_jar_glow = place.call("add_glow", JAR + Vector3(0.0, 0.42, 0.1), Vector2(3.0, 3.0), Color(1.0, 0.80, 0.30, 0.8), false, null, 0.10)
-	word_at("qamar", Vector3(9.0, 10.4, -36.0))
 
 
 func _seat() -> void:

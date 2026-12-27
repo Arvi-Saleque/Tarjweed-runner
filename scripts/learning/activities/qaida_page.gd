@@ -1,10 +1,14 @@
 extends "res://scripts/ui/mini_games/mini_game.gd"
-## কায়দার পাতা (levels 1.16, 1.18, 1.19) - a large open page of the Qaida in the maktab, its boxes read from the
+## কায়দার পাতা (levels 1.16 to 1.20) - a large open page of the Qaida in the maktab, its boxes read from the
 ## right. The page is the same as in the book; what is done with it changes (mode):
 ##   dots   the boxes hold only nuktas, above or below a line: "two above" - touch them all (page 3)
 ##   sort   letters: first all with a nukta are touched, then all without (page 6)
 ##   find   a letter is heard, it is somewhere on the page (page 7)
 ##   fill   some boxes are empty; a letter is heard and goes there from below (page 7)
+##   tan    page 5: three tables, letters whose name has no pull, a little, much; each is touched and heard, and
+##          under it grows a line as long as the name is drawn out
+##   six    page 6: the two tables, with and without a nukta; touched and heard
+##   len    a letter is heard: no pull, a little or much? (page 5)
 ##   hard   the eight letters this child finds hardest (Mastery), large: heard and found, each once
 ##   read   box after box shines: the child says it itself, then touches it and hears whether it was so (page 7)
 ## In dots and sort a wrong box only shakes. Nothing is timed.
@@ -20,6 +24,17 @@ const MIXED := [
 	["05_jim", "14_sad", "24_mim", "18_ain", "03_ta", "10_ra", "27_ha", "04_tha", "17_zaa", "13_shin", "09_dhal", "19_ghain", "23_lam", "16_taa", "08_dal", "20_fa", "12_sin", "29_hamza",
 		"15_dad", "07_kha", "21_qaf", "02_ba", "26_waw", "11_zay", "06_hha", "22_kaf", "28_ya", "25_nun", "01_alif"],
 ]
+## The printed tables: [heading, Doel's line, the letters from the right, four in a row]; "" is an empty place.
+const TABLES := {
+	"tan": [
+		["নাম উচ্চারণ করতে কোনো টান হয় না", "tan_none", ["01_alif", "29_hamza"]],
+		["নাম উচ্চারণ করতে সামান্য টান হয়", "tan_little", ["02_ba", "03_ta", "04_tha", "06_hha", "07_kha", "10_ra", "11_zay", "16_taa", "17_zaa", "20_fa", "27_ha", "28_ya"]],
+		["নাম উচ্চারণ করতে বেশি টান হয়", "tan_long", ["05_jim", "08_dal", "09_dhal", "12_sin", "13_shin", "14_sad", "15_dad", "18_ain", "19_ghain", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw"]]],
+	"six": [
+		["নুকতাযুক্ত হরফ", "six_with", ["02_ba", "03_ta", "04_tha", "05_jim", "07_kha", "09_dhal", "11_zay", "13_shin", "15_dad", "17_zaa", "19_ghain", "20_fa", "21_qaf", "25_nun", "28_ya"]],
+		["নুকতাবিহীন হরফ", "six_bare", ["01_alif", "06_hha", "08_dal", "10_ra", "12_sin", "14_sad", "16_taa", "18_ain", "22_kaf", "23_lam", "24_mim", "26_waw", "", "27_ha", "29_hamza"]]],
+}
+const PULLS: Array[String] = ["টান নেই", "সামান্য টান", "বেশি টান"]
 const PAGE := Rect2(300, 292, 1000, 566)
 const LINES := {"dots": {"1a": "page_1a", "1b": "page_1b", "2a": "page_2a", "2b": "page_2b", "3a": "page_3a"}, "sort": {"with": "page_with", "bare": "page_bare"}}
 
@@ -34,6 +49,10 @@ var _at: int = 0                       # read: the box that shines
 var _heard: bool = false
 var _order: Array[String] = []
 var _mine: Array[String] = []           # hard: the letters of this page
+var _head: Label                       # tan, six: the heading of the table
+var _guest: String = ""                # len: the letter that is heard
+var _guests: Array[String] = []
+var _guest_card: Control
 
 
 func _ready() -> void:
@@ -63,10 +82,22 @@ func _ready() -> void:
 			rounds_total = 8
 		"read":
 			rounds_total = 1
+		"tan", "six":
+			for i in (TABLES[mode] as Array).size():
+				asks[str(i)] = TABLES[mode][i][1]
+			rounds_total = (TABLES[mode] as Array).size()
+		"len":
+			for i in 3:
+				asks[str(i)] = "len_ask"
+				var some: Array = (TABLES["tan"][i][2] as Array).duplicate()
+				some.shuffle()
+				_guests.append_array(some.slice(0, [1, 3, 4][i]))
+			_guests.shuffle()
+			rounds_total = 8
 	var keep := rounds_total
 	super._ready()
 	rounds_total = keep
-	_retask({"dots": "শুনে সব ঘর ছোঁও", "sort": "শুনে সব হরফ ছোঁও", "find": "শুনে হরফটা খোঁজো", "fill": "শুনে খালি ঘরে বসাও", "read": "নিজে পড়ো, তারপর ছোঁও", "hard": "শুনে হরফটা খোঁজো"}[mode])
+	_retask({"dots": "শুনে সব ঘর ছোঁও", "sort": "শুনে সব হরফ ছোঁও", "find": "শুনে হরফটা খোঁজো", "fill": "শুনে খালি ঘরে বসাও", "read": "নিজে পড়ো, তারপর ছোঁও", "hard": "শুনে হরফটা খোঁজো", "tan": "ছুঁয়ে নাম শোনো", "six": "ছুঁয়ে নাম শোনো", "len": "নামে কতটুকু টান?"}[mode])
 
 
 func _build_scene() -> void:
@@ -80,13 +111,41 @@ func _build_scene() -> void:
 	_scene3d = stage
 	var paper := Kit.patch("panel", PAGE.size + Vector2(70, 66), PAGE.position - Vector2(35, 26))
 	_root.add_child(paper)
-	var what: Array = DOTS if mode == "dots" else (_mine if mode == "hard" else MIXED[which])
-	var wide := 5 if mode == "dots" else (4 if mode == "hard" else 6)
+	if mode in ["tan", "six"]:   # (each table is laid when its turn comes)
+		_head = make_bangla_label("", 46, Color("0C5A3A"))
+		_head.position = PAGE.position + Vector2(0, -6)
+		_head.size = Vector2(PAGE.size.x, 60)
+		_root.add_child(_head)
+	elif mode == "len":
+		_lay_pulls()
+	else:
+		_lay(DOTS if mode == "dots" else (_mine if mode == "hard" else MIXED[which]), 4 if mode in ["dots", "hard"] else 6, PAGE)
+
+
+## The boxes of a table, from the right.
+func _lay(what: Array, wide: int, area: Rect2) -> void:
+	for one in _cells:
+		(one["button"] as Button).queue_free()
+	_cells.clear()
 	var rows := ceili(what.size() / float(wide))
-	var size_ := Vector2(PAGE.size.x / wide, (PAGE.size.y - (96.0 if mode == "fill" else 0.0)) / rows)
+	var size_ := Vector2(area.size.x / wide, (area.size.y - (96.0 if mode == "fill" else 0.0)) / rows)
 	for i in what.size():
-		var box := Vector2(PAGE.end.x - size_.x * (i % wide + 1), PAGE.position.y + size_.y * (i / wide))   # from the right
-		_cells.append(_cell(i, str(what[i]), Rect2(box + Vector2(5, 5), size_ - Vector2(10, 10))))
+		if str(what[i]).is_empty():
+			continue
+		var box := Vector2(area.end.x - size_.x * (i % wide + 1), area.position.y + size_.y * (i / wide))
+		_cells.append(_cell(_cells.size(), str(what[i]), Rect2(box + Vector2(5, 5), size_ - Vector2(10, 10))))
+
+
+## len: three plates, from the right: no pull, a little, much, each with its line.
+func _lay_pulls() -> void:
+	for i in 3:
+		var at := Rect2(PAGE.end.x - 330.0 * (i + 1) - 5.0, PAGE.end.y - 230.0, 320.0, 220.0)
+		var one := _cell(i, str(i), at)
+		var word := make_bangla_label(PULLS[i], 38, Color("0C5A3A"))
+		word.position = Vector2(0, 26)
+		word.size = Vector2(at.size.x, 60)
+		(one["button"] as Button).add_child(word)
+		_cells.append(one)
 
 
 func _cell(i: int, what: String, area: Rect2) -> Dictionary:
@@ -104,9 +163,15 @@ func _cell(i: int, what: String, area: Rect2) -> Dictionary:
 		art.size = area.size
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(art)
+	elif mode == "len":
+		one["pull"] = _pull(int(what), Rect2(30, 130, area.size.x - 60, 40), button)
+		(one["pull"] as Pull).grown = 1.0
 	else:
-		one["label"] = make_letter(letter_text(what), area.size * 0.5, area.size * Vector2(0.60, 0.70))
+		var tan := mode == "tan"
+		one["label"] = make_letter(letter_text(what), area.size * Vector2(0.5, 0.42 if tan else 0.5), area.size * Vector2(0.60, 0.58 if tan else 0.70))
 		button.add_child(one["label"])
+		if tan:
+			one["pull"] = _pull(_round - 1, Rect2(24, area.size.y - 26, area.size.x - 48, 16), button)
 	_dress(one, "plain")
 	return one
 
@@ -117,6 +182,43 @@ func _dress(one: Dictionary, look: String) -> void:
 	var rim: Color = {"plain": Color("D9BE7C"), "gold": Color("E0A62B"), "glow": Color("2F8F4A"), "empty": Color("C9A75A")}[look]
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		(one["button"] as Button).add_theme_stylebox_override(state, make_style(fill, rim, 6 if look == "glow" else 3, 14))
+
+
+func _pull(how: int, area: Rect2, on: Control) -> Pull:
+	var line := Pull.new()
+	line.how = how
+	line.position = area.position
+	line.size = area.size
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	on.add_child(line)
+	return line
+
+
+## How far a name is drawn out: a dot, a short line, a long one. It grows from the right while the name is heard.
+class Pull extends Control:
+	var how: int = 0
+	var grown: float = 0.0:
+		set(value):
+			grown = value
+			queue_redraw()
+	func _draw() -> void:
+		var thick := minf(size.y, 14.0)
+		var long: float = size.x * [0.0, 0.34, 1.0][how]
+		var from := Vector2(size.x * 0.5 + long * 0.5, size.y * 0.5)
+		for part: Array in [[1.0, Color(0.05, 0.35, 0.22, 0.14)], [grown, Color("C98A12")]]:
+			if float(part[0]) <= 0.0:
+				continue
+			var to := from - Vector2(long * float(part[0]), 0)
+			draw_circle(from, thick * 0.5, part[1])
+			if how > 0:
+				draw_line(from, to, part[1], thick, true)
+				draw_circle(to, thick * 0.5, part[1])
+
+
+func _grow(one: Dictionary) -> void:
+	if one.has("pull"):
+		(one["pull"] as Pull).grown = 0.0
+		create_tween().tween_property(one["pull"], "grown", 1.0, [0.15, 0.45, 1.1][(one["pull"] as Pull).how])
 
 
 ## The book's own dots: small diamonds, one over two, above or below a line.
@@ -155,6 +257,11 @@ func _pick_correct() -> String:
 			return ["1a", "1b", "2a", "2b", "3a"][_round - 1]
 		"sort":
 			return ["with", "bare"][_round - 1]
+		"tan", "six":
+			return str(_round - 1)
+		"len":
+			_guest = _guests[_round - 1]
+			return str(_pull_of(_guest))
 	if _order.is_empty():   # what went worst comes first, then the others
 		_order.assign(MIXED[which])
 		_order.shuffle()
@@ -169,7 +276,13 @@ func _make_question(_count: int) -> Dictionary:
 	return {"correct": _pick_correct() if mode != "read" else str(_cells[0]["what"]), "choices": []}
 
 
+static func _pull_of(letter: String) -> int:
+	return (TABLES["tan"] as Array).find_custom(func(table: Array) -> bool: return (table[2] as Array).has(letter))
+
+
 func _fits(what: String, ask: String) -> bool:
+	if mode in ["tan", "six"]:
+		return true   # (any box of the table that lies there)
 	match ask:
 		"with":
 			return Store._dotted(what)
@@ -181,6 +294,14 @@ func _fits(what: String, ask: String) -> bool:
 func _start_round(question: Dictionary) -> void:
 	var ask := str(question["correct"])
 	match mode:
+		"tan", "six":
+			var table: Array = TABLES[mode][int(ask)]
+			_head.text = table[0]
+			var few: bool = (table[2] as Array).size() < 4
+			_lay(table[2], 2 if few else 4, Rect2(PAGE.position + Vector2(220 if few else 0, 62), PAGE.size - Vector2(440 if few else 0, 62)))
+			_left = _cells.size()
+		"len":
+			_show_guest()
 		"dots", "sort":
 			_left = _cells.filter(func(one: Dictionary) -> bool: return not one["done"] and _fits(one["what"], ask)).size()
 		"fill":
@@ -191,8 +312,28 @@ func _start_round(question: Dictionary) -> void:
 
 
 func _say_current() -> void:
-	if mode != "read":
+	if mode == "len":   # (first what is asked, then the name)
+		var wait: float = ListenManager.doel_voice_left()
+		_sound_at = _clock + wait
+		if ListenManager.play_letter_sound(_guest) and wait > 0.0:
+			_open_at = _sound_at + QUICK_TAP
+	elif mode != "read":
 		super._say_current()
+
+
+func _show_guest() -> void:
+	if _guest_card:
+		_guest_card.queue_free()
+	_guest_card = Button.new()
+	_guest_card.focus_mode = Control.FOCUS_NONE
+	_guest_card.size = Vector2(300, 270)
+	_guest_card.position = Vector2(PAGE.get_center().x - 150.0, PAGE.position.y + 14.0)
+	_guest_card.pivot_offset = _guest_card.size * 0.5
+	_guest_card.add_child(make_letter(letter_text(_guest), _guest_card.size * 0.5, Vector2(190, 180)))
+	(_guest_card as Button).pressed.connect(func() -> void: ListenManager.play_letter_sound(_guest))
+	_root.add_child(_guest_card)
+	_dress({"button": _guest_card}, "plain")
+	KidUI.pop_in(_guest_card)
 
 
 ## fill: this letter's box is empty now, and three letters wait below the page.
@@ -273,6 +414,28 @@ func _touch(i: int) -> void:
 	if _round_locked or _current.is_empty() or mode == "fill" or _too_early():
 		return
 	var ask := str(_current["correct"])
+	if mode == "len":
+		if not _answer(str(one["what"])):
+			_shake(one["button"])
+			return
+		ListenManager.play_letter_sound(_guest)
+		_grow(one)
+		_joy_at((one["button"] as Button).position + (one["button"] as Button).size * 0.5)
+		get_tree().create_timer(1.9).timeout.connect(_round_done)
+		return
+	if mode in ["tan", "six"]:
+		ListenManager.play_letter_sound(str(one["what"]))
+		_grow(one)
+		if one["done"]:
+			return
+		_gild(one)
+		Mastery.record(str(one["what"]), Mastery.SKILL_PRACTICE, true, false, "", true, activity_id, false)
+		_round_started = _clock
+		_left -= 1
+		if _left <= 0:
+			_answer(ask)
+			get_tree().create_timer(2.2).timeout.connect(_round_done)
+		return
 	if mode in ["find", "hard"]:
 		if not _answer(str(one["what"])):
 			_shake(one["button"])

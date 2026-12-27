@@ -5,7 +5,6 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const AntWorld = preload("res://scripts/learning/stage/ant_world.gd")
-const WordCard = preload("res://scripts/learning/stages/word_card.gd")
 const HandArt = preload("res://scripts/ui/hand_art.gd")
 const Z := 1.5
 const PLATE := 1.55            # how large a sign is
@@ -70,9 +69,6 @@ func _build_scene() -> void:
 			node.add_child(grain)
 			(heap["things"] as Array).append(grain)
 	ants.animals.ready_up()
-	var friend := _clear_button(func() -> void:
-		WordCard.show_on(_root, "namla", stage.call("project", (_heaps[0]["ant"]["pos"] as Vector3) + Vector3(0.0, 0.8, 0.0))))
-	friend.name = "Word"
 	_place_heaps(false)
 	_hand = Hand.new()
 	_hand.set("game", self)
@@ -254,10 +250,6 @@ func _process(delta: float) -> void:
 		var button: Button = heap["button"]
 		button.position = c - Vector2(150, 125)
 		button.size = Vector2(300, 250)
-	var word := _root.get_node_or_null("Word") as Button
-	if word:
-		word.position = (stage.call("project", (_heaps[0]["ant"]["pos"] as Vector3) + Vector3(0.0, 0.5, 0.0)) as Vector2) - Vector2(70, 50)
-		word.size = Vector2(140, 100)
 
 
 ## Quiet at the beginning: the hand goes over all three, never to the right one alone.

@@ -30,7 +30,6 @@ func _make_place() -> void:
 		place.call("late", "mango", Vector3([-5.6, 5.8, 0.4][k], [0.0, 0.0, 1.9][k], [9.6, 9.4, 8.4][k]), [1.5, 1.5, 1.35][k], 0.7 * k)
 	_hero = place.call("add_hero", Vector3(-3.05, 0.0, 12.9), 0.8, 1.30)
 	place.call("put", "fruit_basket", BASKET, 1.05, 0.0, place)
-	word_at("shajara", Vector3(5.6, 3.0, 9.4))
 
 
 func _seat() -> void:

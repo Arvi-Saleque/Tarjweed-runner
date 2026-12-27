@@ -28,7 +28,6 @@ func _make_place() -> void:
 	_hero = place.call("add_hero", Vector3(-3.4, 0.0, 5.6), 2.5, 1.30)
 	for k in 2:
 		_strings.append(Kite.string(place))
-	word_at("sama", Vector3(-7.0, 7.4, -8.0))
 
 
 func _seat() -> void:

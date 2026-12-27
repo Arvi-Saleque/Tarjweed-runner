@@ -9,7 +9,6 @@ const Canal = preload("res://scripts/learning/activities/canal_stage.gd")
 const RowBoat = preload("res://scripts/learning/stage/row_boat.gd")
 const Letters3D = preload("res://scripts/learning/stages/letters3d.gd")
 const HandArt = preload("res://scripts/ui/hand_art.gd")
-const WordCard = preload("res://scripts/learning/stages/word_card.gd")
 const FROM := -17.0
 const GATES: Array[float] = [-10.6, -4.2, 2.2]
 const MIDDLE := -2.1

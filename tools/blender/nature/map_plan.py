@@ -11,7 +11,7 @@ import json, math, os, random
 
 T = 14.4; P = 3 * T; TAU = 2 * math.pi
 IDS = ["letters", "joined", "muqattaat", "harakat", "tanween", "mashq_harakat", "khari"]
-MORE = 3   # levels that came later into World 1, before the fair: what belongs to the fair moves on so many places
+MORE = 4   # levels that came later into World 1, before the fair: what belongs to the fair moves on so many places
 COUNT = [17 + MORE, 17, 8, 18, 16, 12, 16]
 
 
@@ -128,8 +128,8 @@ def later(rows, places={}):
 
 
 # (a stream crosses the road between the places 18 and 18.7)
-THINGS[0] = later(THINGS[0], {"stall_b": 18.95, "bunting": 19.6, "wheel_stand": 17.4}) + [["~mango", 13.9, -9.6, .95, 1], ["haystack", 14.7, -8.0, .95, 0], ["house_mud_a", 15.6, -11.0, .95, .1], ["well", 14.4, -7.0, .9, 0], ["~banana", 16.3, -9.2, 1.0, 1]]
-LIFE[0] = later(LIFE[0], {"visitor_child": 18.9, "ducks": 18.8}) + [["student_girl", 15.0, -5.6, "stay", 10, ["read", "look", "idle"], 1], ["goat", 13.8, -6.0, "roam", 40, ["look"], 0]]
+THINGS[0] = later(THINGS[0], {"stall": 17.5, "stall_b": 19.0, "bunting": 19.6, "wheel_stand": 17.5}) + [["~mango", 13.9, -9.6, .95, 1], ["haystack", 14.7, -8.0, .95, 0], ["house_mud_a", 15.6, -11.0, .95, .1], ["well", 14.4, -7.0, .9, 0], ["~banana", 16.3, -9.2, 1.0, 1], ["~mango", 16.8, -10.4, 1.0, 1]]
+LIFE[0] = later(LIFE[0], {"fruit_seller": 17.55, "visitor_child": 19.0, "ducks": 18.4}) + [["student_girl", 15.0, -5.6, "stay", 10, ["read", "look", "idle"], 1], ["goat", 13.8, -6.0, "roam", 40, ["look"], 0]]
 HIGH = {"mango", "jackfruit", "krishnachura", "tree_round", "coconut", "coconut_b", "banana", "taal", "bamboo", "shade_tree", "jhau"}
 
 
