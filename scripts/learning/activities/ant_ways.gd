@@ -124,7 +124,7 @@ func _start_round(question: Dictionary) -> void:
 		var at: Vector3 = ants.on_ground(x + (1.40 if _round == 1 else 0.5) + 1.95 * (i - 1), z + (1.95 if _round == 1 else 2.15))   # (at first the dry leaf lies in front)
 		var node := Node3D.new()
 		ants.add_child(node)
-		node.position = at + Vector3(0.0, 0.05, 0.0)
+		node.position = at + Vector3(0.0, 0.50 if kind == "leaf" else 0.05, 0.0)   # (a leaf leans to the eye: its front must not lie in the ground)
 		match kind:
 			"stone":
 				_part("letter_stone", node, 1.0, 0.4 * i)
@@ -132,7 +132,8 @@ func _start_round(question: Dictionary) -> void:
 				node.rotation.x = 0.50
 			"leaf":
 				_part("lotus_leaf", node, 0.66, 0.9 * i)
-				_write(node, _ids[i], 0.13, 0.84)
+				_part("leaf_medal", node, 0.88, 0.0)   # (green on green is hard to see)
+				_write(node, _ids[i], 0.12, 0.72)
 				node.rotation.x = 0.46
 			"sugar":
 				var grain := MeshInstance3D.new()
