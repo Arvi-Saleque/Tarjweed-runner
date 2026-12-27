@@ -5,6 +5,7 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ##   sort   letters: first all with a nukta are touched, then all without (page 6)
 ##   find   a letter is heard, it is somewhere on the page (page 7)
 ##   fill   some boxes are empty; a letter is heard and goes there from below (page 7)
+##   hard   the eight letters this child finds hardest (Mastery), large: heard and found, each once
 ##   read   box after box shines: the child says it itself, then touches it and hears whether it was so (page 7)
 ## In dots and sort a wrong box only shakes. Nothing is timed.
 
@@ -32,6 +33,7 @@ var _holes: Array[int] = []
 var _at: int = 0                       # read: the box that shines
 var _heard: bool = false
 var _order: Array[String] = []
+var _mine: Array[String] = []           # hard: the letters of this page
 
 
 func _ready() -> void:
@@ -50,12 +52,21 @@ func _ready() -> void:
 			rounds_total = 10
 		"fill":
 			rounds_total = 8
+		"hard":
+			_mine.assign(MIXED[0])
+			_mine.shuffle()
+			_mine.sort_custom(func(a: String, b: String) -> bool: return Mastery.score(a) < Mastery.score(b))
+			_mine.resize(8)
+			_mine.shuffle()
+			_order = _mine.duplicate()
+			_order.shuffle()
+			rounds_total = 8
 		"read":
 			rounds_total = 1
 	var keep := rounds_total
 	super._ready()
 	rounds_total = keep
-	_retask({"dots": "শুনে সব ঘর ছোঁও", "sort": "শুনে সব হরফ ছোঁও", "find": "শুনে হরফটা খোঁজো", "fill": "শুনে খালি ঘরে বসাও", "read": "নিজে পড়ো, তারপর ছোঁও"}[mode])
+	_retask({"dots": "শুনে সব ঘর ছোঁও", "sort": "শুনে সব হরফ ছোঁও", "find": "শুনে হরফটা খোঁজো", "fill": "শুনে খালি ঘরে বসাও", "read": "নিজে পড়ো, তারপর ছোঁও", "hard": "শুনে হরফটা খোঁজো"}[mode])
 
 
 func _build_scene() -> void:
@@ -69,8 +80,8 @@ func _build_scene() -> void:
 	_scene3d = stage
 	var paper := Kit.patch("panel", PAGE.size + Vector2(70, 66), PAGE.position - Vector2(35, 26))
 	_root.add_child(paper)
-	var what: Array = DOTS if mode == "dots" else MIXED[which]
-	var wide := 5 if mode == "dots" else 6
+	var what: Array = DOTS if mode == "dots" else (_mine if mode == "hard" else MIXED[which])
+	var wide := 5 if mode == "dots" else (4 if mode == "hard" else 6)
 	var rows := ceili(what.size() / float(wide))
 	var size_ := Vector2(PAGE.size.x / wide, (PAGE.size.y - (96.0 if mode == "fill" else 0.0)) / rows)
 	for i in what.size():
@@ -262,7 +273,7 @@ func _touch(i: int) -> void:
 	if _round_locked or _current.is_empty() or mode == "fill" or _too_early():
 		return
 	var ask := str(_current["correct"])
-	if mode == "find":
+	if mode in ["find", "hard"]:
 		if not _answer(str(one["what"])):
 			_shake(one["button"])
 			return
