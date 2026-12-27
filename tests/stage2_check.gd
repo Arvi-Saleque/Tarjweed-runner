@@ -5,6 +5,8 @@ extends Control
 ##   words   every line that a level can say has words, and no two lines share a name
 ##   play    every game of every level, played by a clumsy child: about every second touch is a wrong one, now and then two at once.
 ##           It must come to its end, count its mistakes, and never stand still
+## S2_DAYS=3: no check, but a count: a child that plays three levels a day and is wrong now and then (S2_WRONG=0.12) goes through the whole
+## stage once; how many of the shapes does it know well then?
 ## godot --headless --path . res://tests/stage2_check.tscn -- --stage2      S2_PART=0/4 plays a quarter of the games
 
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
@@ -18,6 +20,8 @@ const ShapeGame = preload("res://scripts/learning/town/shape_game.gd")
 const PAGES := {"9": ["02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "12_sin", "13_shin"], "11": ["14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf"],
 	"13": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya"]}
 
+const Mastery = preload("res://scripts/learning/mastery.gd")
+var _clumsiness := 0.45
 var _passed := 0
 var _failed := 0
 
@@ -29,6 +33,10 @@ func _ready() -> void:
 	_book()
 	_words()
 	Engine.time_scale = 8.0
+	if OS.has_environment("S2_DAYS"):
+		await _count_known(int(OS.get_environment("S2_DAYS")))
+		get_tree().quit()
+		return
 	await _play_all()
 	print("the clumsy child made %d mistakes in %d games" % [_wrong, _games])
 	check(_wrong > _games / 2, "the clumsy child really makes mistakes")
@@ -133,6 +141,27 @@ func _play_all() -> void:
 				await _clumsy(entry, step)
 
 
+func _count_known(a_day: int) -> void:
+	_clumsiness = float(OS.get_environment("S2_WRONG")) if OS.has_environment("S2_WRONG") else 0.12
+	for i in Curriculum.STAGE2.size():
+		Mastery.day_offset = i / a_day
+		for step: String in Curriculum.STAGE2[i]["steps"]:
+			if MissionScreen.ACTIVITIES.has(step) and step != "shape_ink":
+				await _clumsy(Curriculum.STAGE2[i], step)
+	var states := {}
+	var asked := {}
+	var shapes := {}
+	for level: Dictionary in Curriculum.STAGE2:
+		for item: String in level["new"]:
+			shapes[item] = true
+	for item: String in shapes:
+		var state := Mastery.state(item)
+		states[state] = int(states.get(state, 0)) + 1
+		var n := (Mastery.get_record(item).get("recent", []) as Array).size()
+		asked[n] = int(asked.get(n, 0)) + 1
+	print("KNOWN %d levels a day, clumsy %.2f: %s of %d shapes; answers kept per shape: %s; mistakes %d" % [a_day, _clumsiness, states, shapes.size(), asked, _wrong])
+
+
 var _result: Variant
 var _wrong := 0
 var _games := 0
@@ -160,7 +189,7 @@ func _clumsy(entry: Dictionary, step: String) -> void:
 		await get_tree().create_timer(0.35).timeout
 		if _result != null or not is_instance_valid(game):
 			break
-		if randf() < 0.45:
+		if randf() < _clumsiness:
 			_poke(game)
 			if randf() < 0.3:
 				_poke(game)

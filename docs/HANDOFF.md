@@ -87,11 +87,11 @@
 - [x] ৬. ২.১৭ থেকে ২.২০, বড় পাঠাগার (পাতা ১৩, ছয় বন্ধু, পাতা ১৪-এর প্রথম পাঁচ সারি)
 - [x] ৭. ২.২১ থেকে ২.২৪, জ্ঞান উৎসব (পাতা ১৪-এর বাকি, শেষ যাচাই)
 - [ ] ৮. সব লেভেলের ভিডিও আর ছবি (`film_level.py`, আলাদা worktree থেকে)
-- [x] ৯. পুরোনো টেস্ট: `stage1_check` ৪৭৬, adventure ৯৯, qaida ১১৩, qaida567 ১৪১, game_feel ১৪, world2 ৭৬, script_check ঠিক, learning_world ২০৭ (unit, early, activities; তার missions/runs অংশ চালানো হয়নি)। নতুন `tests/stage2_check.tscn` (`-- --stage2`, S2_PART=0/4)
+- [x] ৯. পুরোনো টেস্ট: `stage1_check` ৪৭৬, adventure ৯৯, qaida ১১৩, qaida567 ১৪১, game_feel ১৪, world2 ৭৬, script_check ঠিক, learning_world ২০৭ (unit, early, activities; তার missions/runs অংশ চালানো হয়নি)। নতুন `tests/stage2_check.tscn` (`-- --stage2`, S2_PART=0/4): ১২৭টা খেলা এলোমেলো হাতে; S2_DAYS=3 দিলে গোনে: দিনে ৩ লেভেল, মাঝে মাঝে ভুল, শেষে ৭৫ রূপের ৬৮টা "ভালো করে চেনে"
 - [ ] ১০. দোয়েল আর বই চাচার নতুন কথার কণ্ঠ (মালিকের Cartesia credit লাগে, আগে জিজ্ঞেস), শব্দের রেকর্ড `assets/Audio/words/`-এ
 
 - [ ] ১১. মালিকের দেখা: তিনটা প্রশ্ন, হাতের টান (`art_source/stage2/HATER_TAN.png`), আলেম দেখবেন আল-খাওয়ারিজমির দশ টুকরা আর সুলাইমান (আ.)-এর চার প্রশ্ন
-- [ ] ১২. লেভেল শেষের স্মৃতিচিহ্ন (এখন শুধু তারা; সনদ আছে, `town_certificate.gd`), রূপপ্রতি "ভালো করে চেনে"-র হিসাব কয়েক দিনের খেলায় মাপা, 'আমার আবিষ্কারের বই' তাক থেকে খোলা (`my_shapes`-এ জমা আছে)
+- [ ] ১২. লেভেল শেষের স্মৃতিচিহ্ন (এখন শুধু তারা; সনদ আছে, `town_certificate.gd`), 'আমার আবিষ্কারের বই' তাক থেকে খোলা (`my_shapes`-এ জমা আছে)
 
 *কোন ফাইলে কী:* সব `scripts/learning/town/`-এ। খেলার ভিত্তি `shape_game.gd`; খেলা `shape_*.gd`; বলা দৃশ্য `book_scene.gd`, `sage_story.gd`, `town_quiz.gd`, `word_meet.gd`, `six_meet.gd`; বইয়ের টেবিল `qaida_tables.gd`; হাতের টান `shape_ways.gd`; লেভেলের তালিকা `Curriculum.STAGE2`; কথা `VoiceLines.STAGE2`। প্রতি খেলার `right_move()` bot-কে ঠিক চাল বলে; একটা খেলা একা চালাতে `tests/town_play.tscn` (P_WANT, P_LEVEL), পুরো লেভেল `tests/stage1_play.tscn` (STAGE2=1, S1_FROM=s2_l05)।
 
