@@ -15,11 +15,14 @@ static func has_word(id: String) -> bool:
 
 
 func _play() -> void:
+	var ready_: Array = words.filter(has_word)
+	if not has_word(words[0]):         # (the new word of this level has no recording yet: questions about the true stories instead)
+		await super()
+		return
 	_doel.set("show_bird", false)
 	_doel.call("set_home", Vector2(800, 300))
 	_doel.set("bubble_offset", Vector2(-205, -150))
 	_doel.call("set_bubble_width", 520.0)
-	var ready_: Array = words.filter(has_word)
 	await _wait(0.4)
 	await _say("word_start", 3.0)
 	for id: String in ready_:

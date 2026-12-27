@@ -316,6 +316,12 @@ const STAGE2: Array[Dictionary] = [
 		"steps": ["word_meet", "shape_gap", "shape_table", "shape_boxes", "shape_pairs", "run", "shape_check", "celebrate"],
 		"ride": "bike", "check": 9, "scene": "market", "set": {"word_meet": {"words": ["kitab", "qalam"]}, "shape_table": {"table": "9.2"}, "shape_boxes": {"only": ["05_jim", "07_kha", "12_sin", "13_shin"]},
 			"shape_check": {"rounds_total": 9}}},
+	# The street of the makers: Qaida page 10.
+	{"id": "s2_l07", "world": "joined", "chapter": 8, "title": "কাঠের নকশা", "kind": "bridge",
+		"new": ["14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final"], "review": ["12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final"],
+		"steps": ["sage_story", "shape_rooms", "shape_odd", "shape_dots", "shape_find", "shape_fix", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "tea", "set": {"sage_story": {"part": "count"}, "shape_rooms": {"only": ["14_sad", "15_dad"]}, "shape_odd": {"only": ["14_sad", "15_dad"]}, "shape_dots": {"only": ["14_sad", "15_dad"]},
+			"shape_ink": {"only": ["14_sad@initial", "15_dad@medial", "14_sad@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["14_sad", "15_dad"]}}},
 ]
 static var _stage1 := -1
 static var _stage2 := -1

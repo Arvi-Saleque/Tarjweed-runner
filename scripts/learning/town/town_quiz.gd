@@ -8,9 +8,13 @@ const SEATS := [-2.5, 0.0, 2.5]
 ## Question -> [line, praise, [the three things], the right one]. Things: an animal, "hudhud", or a village model.
 const ASKS := {
 	"ant": ["quiz_ant", "quiz_ant_yes", ["cat", "ant", "duck"], "ant"],
+	"letter": ["quiz_letter", "quiz_letter_yes", ["letter_roll", "gift_jar", "hall_lamp"], "letter_roll"],
+	"gift": ["quiz_gift", "quiz_gift_yes", ["gift_chest", "town_book_pile", "word_tawila"], "gift_chest"],
 	"hudhud": ["quiz_hudhud", "quiz_hudhud_yes", ["hen", "egret", "hudhud"], "hudhud"],
 }
 const SIZES := {"ant": 2.6, "cat": 2.0, "duck": 2.2, "hen": 2.2, "egret": 1.6}
+## Models of the village -> size.
+const MODELS := {"letter_roll": 2.6, "gift_jar": 1.5, "hall_lamp": 1.2, "gift_chest": 1.1, "town_book_pile": 0.8, "word_tawila": 0.9}
 
 var questions: Array = ["ant", "hudhud"]
 var area: String = ""
@@ -74,6 +78,8 @@ func _set_out(names: Array) -> void:
 		var node: Node3D
 		if _names[i] == "hudhud":
 			node = stage.call("add_hudhud", at, 3.0, -PI * 0.5 + 0.5)
+		elif MODELS.has(_names[i]):
+			node = place.put(_names[i], at + Vector3(0.0, 0.25 if _names[i] == "letter_roll" else 0.0, 0.0), MODELS[_names[i]], 0.2, stage.world)
 		else:
 			node = Critter.new().setup(_names[i], ["idle", "look"], SIZES[_names[i]])
 			node.position = at
