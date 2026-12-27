@@ -324,3 +324,7 @@ func _check_done() -> void:
 		_ghost.modulate = Color(0, 0, 0, 0)
 		if _child3d and _scene3d:
 			_scene3d.call("act", _child3d, "Celebrate", 1.4)
+
+
+func _teaches_itself() -> bool:
+	return true   # (the shell shows how a letter is written; a hand that only taps would teach the wrong thing)

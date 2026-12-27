@@ -409,6 +409,13 @@ func _draw_hand(ci: Control, t: float) -> void:
 			ci.draw_circle(at + Vector2(-26.0 + 26.0 * k, 0.0), 6.0 + 2.0 * sin(t * 4.0 + k), Color(1.0, 0.93, 0.70, 0.95))
 	if _still < (2.2 if _part == "meet" else 6.0) or _round_locked or _part == "pick" or _drag >= 0:
 		return
+	if not extra.is_empty():   # one after the other goes up to the post: how, never which
+		var each := _plates.filter(func(p: Dictionary) -> bool: return int(p["post"]) < 0)
+		if _round == 1 and _part == "place" and not each.is_empty():
+			var from: Vector2 = stage.call("project", (each[int(t * 0.45) % each.size()]["node"] as Node3D).position)
+			var to: Vector2 = stage.call("project", _on_post(_new.find(str(_current.get("correct", "")))).origin)
+			HandArt.draw(ci, from.lerp(to, smoothstep(0.1, 0.9, fmod(t * 0.45, 1.0))), 1.0, 1.0, 0.0)
+		return
 	for i in _plates.size():
 		var plate := _plates[i]
 		if plate["busy"]:

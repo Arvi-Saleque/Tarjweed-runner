@@ -54,7 +54,10 @@ func _ready() -> void:
 		if OS.has_environment("S1_WHERE"):
 			game.set("where", OS.get_environment("S1_WHERE"))
 		game.set("frame_title", "রহস্যময় চিনির দানা")
-		Tutorial.mark("game_" + want)
+		if not OS.has_environment("S1_FRESH"):   # (else as a child sees it that has never played)
+			Tutorial.mark("game_" + want)
+		else:
+			Tutorial.force_on = true
 	game.connect("finished", func(result: Variant = null) -> void:
 		print("FINISHED %s after %.1f s: %s" % [want, t, result])
 		_done = true
@@ -77,7 +80,7 @@ func _process(delta: float) -> void:
 		print("STUCK %s" % want)
 		get_tree().quit(1)
 	_next -= delta
-	if _next <= 0.0 and not _done and is_instance_valid(game):
+	if _next <= 0.0 and not _done and is_instance_valid(game) and not OS.has_environment("S1_STILL"):   # (S1_STILL: nobody touches)
 		_next = 0.9 if OS.has_environment("S1_SLOW") else 0.35
 		_bot.play(want, game)
 

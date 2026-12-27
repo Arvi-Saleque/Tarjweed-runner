@@ -68,7 +68,7 @@ func _build_scene() -> void:
 		var pad := stage.call("add_nature", "lily" if k % 2 == 0 else "lily_pad", Vector3(x, Canal.WATER_Y + 0.02, MIDDLE + [0.9, -1.0, 0.3, -0.6, 1.2][k % 5]), 1.0, 1.3 * k, place) as Node3D
 		pad.set_meta("own", pad.position)
 		_leaves.append(pad)
-	place.call("bend")
+	place.call("bend", [1.0])   # (at the other end the eye begins: it would be in a tree)
 	_boat = RowBoat.build(stage, place, Vector3(FROM, 0.0, MIDDLE), -PI * 0.5, 1.12)
 	_water = Control.new()
 	_water.size = BASE_SIZE

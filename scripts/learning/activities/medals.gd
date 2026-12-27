@@ -338,6 +338,10 @@ func _process(delta: float) -> void:
 		(one[0] as Button).size = Vector2(200, 180)
 
 
+func _teaches_itself() -> bool:
+	return _part == "meet"   # (in the questions the general hand of the first time shows it)
+
+
 func _draw_hand(ci: Control, t: float) -> void:
 	if _part != "meet" or _still < 2.6:
 		return

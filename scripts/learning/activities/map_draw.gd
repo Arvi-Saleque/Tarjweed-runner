@@ -290,3 +290,7 @@ func _avoid_controls() -> Array[Control]:
 	for one in _marks:
 		out.append(one["button"])
 	return out
+
+
+func _teaches_itself() -> bool:
+	return true   # (its own hand touches, then draws the way)

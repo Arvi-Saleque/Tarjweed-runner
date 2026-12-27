@@ -235,6 +235,11 @@ of boxes in game code. A new animal starts from `tools/blender/animals`.
   is and what waits. A level begins with its number. In the hub: `_go_on`.
 - **Do not repeat too much** (owner): two letters 3 or 4 rounds, three letters 5,
   more letters 6 (`AgePreset.rounds_for`). Not the runs: they are fun, they keep all their gates.
+- **Look at every game as a child who has never played and does nothing**
+  (`S1_FRESH=1 S1_STILL=1` with `tests/stage1.tscn`). The bot marks all help as
+  seen and never waits, so it hid two hands at once, a hand that gave the answer
+  away, and a tree before the eye. A game with a hand of its own says so in
+  `_teaches_itself`.
 - Revision asks what this level has not asked yet, weakest first (`weak_first`).
 
 ## 9. Finished means

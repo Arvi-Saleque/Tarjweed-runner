@@ -124,10 +124,15 @@ func way() -> String:
 	return "way_" + str(SAME_WAY.get(activity_id, activity_id))
 
 
+## The game has a hand of its own (`_hand`) that shows just what is to be done: two hands at once would confuse.
+func _teaches_itself() -> bool:
+	return get("_hand") is Control
+
+
 ## The first time: a hand shows where to listen, then that a thing is touched or moved. It
 ## goes to every choice in turn (or shows the move, see GestureLayer), never to the answer.
 func _show_first_time() -> void:
-	if assessment or Tutorial.seen("game_" + activity_id):
+	if assessment or _teaches_itself() or Tutorial.seen("game_" + activity_id):
 		return
 	var parts := [{"at": _listen_place, "seconds": 3.2}, {"at": _first_places}]
 	_first_hand = FirstTime.offer(_root, way(), parts, Vector2(1372, 134))

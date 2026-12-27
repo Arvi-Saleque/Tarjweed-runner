@@ -236,6 +236,7 @@ func _process(delta: float) -> void:
 				go_home()
 	if _help.visible:
 		_help.position = _target + Vector2(-20, -214)
+		_help.position.x = clampf(_help.position.x, 12.0, 1588.0 - _help.size.x * _help.scale.x)   # (whole on the board)
 		var words := Rect2(_bubble.position, _bubble.size)
 		if _bubble.visible and words.intersects(Rect2(_help.position, _help.size)):
 			_help.position.y = words.end.y + 8.0   # (never on her words)

@@ -126,6 +126,10 @@ func _process(delta: float) -> void:
 		_touch.visible = false
 
 
+func _teaches_itself() -> bool:
+	return true
+
+
 func _draw_hand(ci: Control, t: float) -> void:
 	if _round == 1 and _mango and not _drag and _still > 3.0 and not _round_locked and not _marks.is_empty():
 		var from: Vector2 = stage.call("project", _mango.position)

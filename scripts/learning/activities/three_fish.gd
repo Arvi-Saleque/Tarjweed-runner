@@ -143,3 +143,7 @@ func _process(delta: float) -> void:
 
 
 var _hand: Control
+
+
+func _teaches_itself() -> bool:
+	return true   # (its own hand is on the first fish)

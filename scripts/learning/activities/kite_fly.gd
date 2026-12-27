@@ -134,6 +134,10 @@ func _process(delta: float) -> void:
 			return
 
 
+func _teaches_itself() -> bool:
+	return true
+
+
 func _draw_hand(ci: Control, t: float) -> void:
 	if _round != 1 or _round_locked or _still < 2.6:
 		return
