@@ -5,6 +5,9 @@ extends "res://scripts/learning/activities/medals.gd"
 
 const AntWorld = preload("res://scripts/learning/stage/ant_world.gd")
 const VIEW := [Vector3(0.0, 3.3, 8.6), Vector3(0.0, 1.62, 0.0), 40.0]
+## The fifteen with a nukta, from the Qaida's own list. (Not read from the font: the small mark inside kaf is a
+## piece of its own there, and it is no nukta.)
+const DOTTED: Array[String] = ["02_ba", "03_ta", "04_tha", "05_jim", "07_kha", "09_dhal", "11_zay", "13_shin", "15_dad", "17_zaa", "19_ghain", "20_fa", "21_qaf", "25_nun", "28_ya"]
 const DOORS := {"dots": 2.15, "bare": -2.15}
 
 var _ant: Dictionary = {}
@@ -77,7 +80,7 @@ func _make_question(_count: int) -> Dictionary:
 
 
 static func _dotted(id: String) -> bool:
-	return not (Letters3D.parts(str(ListenManager.get_letter(id).get("letter", "")))["dots"] as Array).is_empty()
+	return DOTTED.has(id)
 
 
 func _start_round(question: Dictionary) -> void:
@@ -182,7 +185,6 @@ func _finish() -> void:
 	for one: Dictionary in place.get("ants").animals.list:
 		place.get("ants").animals.play(one, "cheer")
 	await get_tree().create_timer(1.0).timeout
-	await tell_words(["namla", "bayt"])
 	if is_inside_tree():
 		_finish()
 

@@ -192,8 +192,17 @@ func _nothing_written() -> void:
 	check(JSON.stringify(Mastery._data()) == before and int(game.get("_mistakes")) == 1, "grains of sugar are counted, no letter is written down")
 	game.free()
 	# In the check the questions about dots come last, each once, with one right answer.
+	var told_words := {}
+	for entry: Dictionary in Curriculum.STAGE1:
+		for step: String in (entry.get("set", {}) as Dictionary):
+			for word: String in ((entry["set"] as Dictionary)[step] as Dictionary).get("words", []):
+				told_words[word] = true
+				check((entry["steps"] as Array).has(step), "%s: the word %s is told in a game that is there" % [entry["id"], word])
+	var all_words: Array = preload("res://scripts/learning/stages/word_card.gd").WORDS.keys()
+	var by_touch := ["waraqa", "zahra", "sama", "nur", "shajara"]
+	check(all_words.all(func(w: String) -> bool: return told_words.has(w) or by_touch.has(w)), "every recorded word has its place in the stage")
 	var Store := preload("res://scripts/learning/activities/ant_store.gd")
-	check(DOTS.keys().all(func(l: String) -> bool: return Store._dotted(l) == (int(DOTS[l][0]) > 0)) and not Store._dotted("01_alif"), "the ants' two houses: with a nukta and without, as the Qaida has them")
+	check(ListenManager.get_all_letters().all(func(l: Dictionary) -> bool: return str(l["id"]) == "22_kaf" or Store._dotted(str(l["id"])) == not (preload("res://scripts/learning/stages/letters3d.gd").parts(str(l["letter"]))["dots"] as Array).is_empty()) and Store.DOTTED.size() == 15 and not Store._dotted("22_kaf") and not Store._dotted("29_hamza"), "the ants' two houses: with a nukta and without, as the Qaida has them")
 	# "Which one is different?": both letters of a pair have been met, and their bodies are not the same.
 	var met: Array = []
 	for entry: Dictionary in Curriculum.STAGE1:
@@ -208,10 +217,10 @@ func _nothing_written() -> void:
 			continue
 		var asks: Array = (told["check"] as Dictionary).get("dot_asks", []) + (told.get("three_fish", {}) as Dictionary).get("dot_asks", [])
 		for ask: Array in asks:
-			var fits := {"check_1a": func(n: int, z: String) -> bool: return n == 1 and z == "a", "check_dots": func(n: int, _z: String) -> bool: return n > 0, "check_bare": func(n: int, _z: String) -> bool: return n == 0, "check_1b": func(n: int, z: String) -> bool: return n == 1 and z == "b",
+			var fits := {"check_2b": func(n: int, z: String) -> bool: return n == 2 and z == "b", "check_1a": func(n: int, z: String) -> bool: return n == 1 and z == "a", "check_dots": func(n: int, _z: String) -> bool: return n > 0, "check_bare": func(n: int, _z: String) -> bool: return n == 0, "check_1b": func(n: int, z: String) -> bool: return n == 1 and z == "b",
 				"check_2a": func(n: int, z: String) -> bool: return n == 2 and z == "a", "check_3a": func(n: int, z: String) -> bool: return n == 3 and z == "a"}
 			var good := ask.slice(1).filter(func(l: String) -> bool:
-				var its: Array = DOTS.get(l, [0, ""])
+				var its: Array = DOTS.merged({"25_nun": [1, "a"], "28_ya": [2, "b"]}).get(l, [0, ""])
 				return (fits[ask[0]] as Callable).call(its[0], its[1]))
 			check(good == [ask[1]] and not VoiceLines.text(ask[0]).is_empty(), "%s: %s has one answer" % [level, ask[0]], str(good))
 

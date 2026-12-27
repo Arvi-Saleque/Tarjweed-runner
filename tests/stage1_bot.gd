@@ -430,6 +430,16 @@ func play(want: String, game: Control) -> void:
 			if game.get("_part") == "turn" or bool(game.get("_round_locked")) or float(game.get("_still")) < 1.2:
 				return
 			_tap_control(game.call("_choice_control", str((game.get("_current") as Dictionary).get("correct", "x1"))))
+		"page_dots", "page_sort", "page_find", "page_fill", "page_read":
+			if want == "page_read":
+				if not bool(game.get("_heard")) and not bool(game.get("_round_locked")):
+					_tap_control(game.get("_cells")[int(game.get("_at"))]["button"])
+				return
+			if bool(game.get("_round_locked")) or bool(game.call("_waiting_for_sound")) or float(game.get("_clock")) < 1.5:
+				return
+			var one: Control = game.call("_choice_control", str((game.get("_current") as Dictionary).get("correct", "")))
+			if one:
+				_tap_control(one)
 		"ant_store":
 			if not bool(game.get("_round_locked")) and not (game.get("_marks") as Array).is_empty():
 				_tap_control(game.call("_choice_control", str((game.get("_current") as Dictionary)["correct"])))
@@ -494,7 +504,15 @@ func play(want: String, game: Control) -> void:
 				game.call("_place_card", (game.get("_card_ids") as Array).find(right))
 			else:
 				game.call("_judge", str(game.get("_shown_id")) == right)
-		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "families", "bridge_cross", "map_draw", "mango_tags", "basket_sort", "kite_letters", "kite_fly", "coach_letters", "sweet_letters", "sack_close", "flag_letters", "fair_lamps", "duck_cross", "odd_one":
+		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "families", "bridge_cross", "map_draw", "mango_tags", "basket_sort", "kite_letters", "kite_fly", "coach_letters", "sweet_letters", "sack_close", "flag_letters", "fair_lamps", "duck_cross", "odd_one", "missing_one", "lantern_find":
+			if want == "lantern_find":   # first the light, then the touch
+				for one: Dictionary in game.get("_marks"):
+					if str(one["id"]) == str((game.get("_current") as Dictionary).get("correct", "")):
+						var at: Vector2 = (one["button"] as Control).position + (one["button"] as Control).size * 0.5
+						if (game.get("_light") as Vector2).distance_to(at) > 60.0:
+							game.set("_to", at)
+							game.set("_touched_once", true)
+							return
 			medals(game)
 		"boat_ghats", "bamboo_load", "boat_row":
 			if want == "boat_row" and not bool(game.get("_waiting")):

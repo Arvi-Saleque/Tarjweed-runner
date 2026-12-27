@@ -8,7 +8,7 @@ const Kit = preload("res://scripts/ui/kit/kit.gd")
 
 const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", "special": "i_flame", "check": "medal", "celebrate": "i_chest",
 	"story": "i_book", "signs": "i_map", "trace": "i_pencil", "dot_board": "i_flame", "sand_trace": "i_pencil", "three_fish": "i_waves", "three_ghats": "i_flame", "ant_path": "i_map", "ant_food": "i_garage", "memory": "i_photo", "story_book": "i_book", "ending": "i_chest",
-	"story_who": "i_book", "sugar_dots": "i_photo", "dew_dots": "i_flame", "dot_make": "i_flame", "dot_fix": "i_book", "birds_end": "i_chest", "story_birds": "i_book", "bubble_dots": "i_waves", "ant_store": "i_garage", "ant_letters": "i_pencil", "duck_cross": "i_waves", "odd_one": "i_photo",
+	"story_who": "i_book", "sugar_dots": "i_photo", "dew_dots": "i_flame", "dot_make": "i_flame", "dot_fix": "i_book", "birds_end": "i_chest", "story_birds": "i_book", "bubble_dots": "i_waves", "ant_store": "i_garage", "ant_letters": "i_pencil", "duck_cross": "i_waves", "odd_one": "i_photo", "lantern_find": "i_flame", "missing_one": "i_photo", "page_dots": "i_book", "page_sort": "i_garage", "page_find": "i_flame", "page_fill": "i_photo", "page_read": "i_book",
 	"canal_open": "i_map", "water_leaves": "i_waves", "water_trace": "i_pencil", "lost_signs": "i_map", "canal_end": "i_chest",
 	"boat_open": "i_map", "boat_ghats": "i_flame", "boat_row": "i_waves", "bamboo_load": "i_garage", "clay_trace": "i_pencil", "boat_end": "i_chest",
 	"night_open": "i_map", "glow_find": "i_flame", "garden_walk": "i_map", "light_trace": "i_pencil", "lamps": "i_flame", "night_end": "i_chest",
@@ -33,7 +33,7 @@ const TASKS := {
 	"door": "শুনে দরজা খোলো", "path": "শুনে পাথরে পা দাও", "stars": "ডান থেকে তারা জোড়ো", "mqtrain": "ডান থেকে বগি জোড়ো",
 	"mqseparate": "আলাদা করে খোঁজো", "factory": "শুনে হরকত বসাও", "compare": "শুনে ঠিকটা ছোঁও", "road": "শুনে রাস্তা বাছো",
 	"missingh": "শুনে হরকত বসাও", "selfread": "নিজে পড়ো, তারপর শোনো", "pair": "শুনে ঠিকটা ছোঁও", "wrongmark": "ঠিক, না ভুল?",
-	"learning_check": "শুনে বা দেখে বলো", "signs": "ফলক ছুঁয়ে শোনো", "sugar_dots": "শুনে পাতাটা ছোঁও", "dew_dots": "শুনে ফোঁটা বসাও", "dot_make": "নুকতা বসিয়ে দেখো", "dot_fix": "ঠিক, না ভুল?", "bubble_dots": "বুদবুদ বসিয়ে দেখো", "ant_store": "নুকতা আছে, না নেই?", "ant_letters": "আঙুলে হরফ আঁকো", "duck_cross": "শুনে পাতা ছোঁও", "odd_one": "কোনটা আলাদা?", "dot_board": "শুনে নুকতা বসাও", "sand_trace": "বালিতে হরফ লেখো", "three_fish": "শুনে মাছ ধরো", "three_ghats": "শুনে ঘাটে নৌকা নাও", "ant_path": "শুনে পাথর বাছো", "ant_food": "খাবার বাড়ি নিয়ে যাই",
+	"learning_check": "শুনে বা দেখে বলো", "signs": "ফলক ছুঁয়ে শোনো", "sugar_dots": "শুনে পাতাটা ছোঁও", "dew_dots": "শুনে ফোঁটা বসাও", "dot_make": "নুকতা বসিয়ে দেখো", "dot_fix": "ঠিক, না ভুল?", "bubble_dots": "বুদবুদ বসিয়ে দেখো", "ant_store": "নুকতা আছে, না নেই?", "ant_letters": "আঙুলে হরফ আঁকো", "duck_cross": "শুনে পাতা ছোঁও", "odd_one": "কোনটা আলাদা?", "lantern_find": "আলো নিয়ে হরফ খোঁজো", "missing_one": "কোনটা হারিয়ে গেছে?", "dot_board": "শুনে নুকতা বসাও", "sand_trace": "বালিতে হরফ লেখো", "three_fish": "শুনে মাছ ধরো", "three_ghats": "শুনে ঘাটে নৌকা নাও", "ant_path": "শুনে পাথর বাছো", "ant_food": "খাবার বাড়ি নিয়ে যাই",
 	"glow_find": "শুনে জোনাকি ছোঁও", "garden_walk": "শুনে পথ বাছো", "light_trace": "আলো দিয়ে হরফ লেখো", "lamps": "শুনে বাতি জ্বালাও",
 	"deck_find": "শুনে টুকরো ছোঁও", "rope_bind": "আঙুল দিয়ে দড়ি টানো", "bridge_build": "শুনে সাঁকো বানাও", "wood_trace": "রং দিয়ে হরফ লেখো",
 	"families": "হরফটা কোন পরিবারের?", "bridge_cross": "সাঁকোয় হেঁটে চলো",

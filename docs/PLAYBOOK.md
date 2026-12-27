@@ -247,6 +247,9 @@ of boxes in game code. A new animal starts from `tools/blender/animals`.
   every changed level to its end with the bot, not only its single games.
 - A question that is not about one letter ("two dots above") uses `asks` or
   `dot_asks` (MiniGame): Doel says it, and nothing of it goes into Mastery.
+- The font draws the small mark inside kaf as a piece of its own, like a dot.
+  Whether a letter has a nukta comes from the Qaida's list
+  (`ant_store.gd`, `DOTTED`), never from the shape.
 - A machine's ear is a poor judge of Bangla text-to-speech; a line that names
   Allah or a prophet is heard by a person before it goes to children.
 

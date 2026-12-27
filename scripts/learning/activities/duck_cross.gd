@@ -141,6 +141,5 @@ func _finish() -> void:
 	place.call("sparkle", by + Vector3(0.4, 0.8, 0.3), 26)
 	_doel.call("say", "duck_home", "", 3.0)
 	await get_tree().create_timer(1.4).timeout
-	await tell_words(["nahr", "tariq"])
 	if is_inside_tree():
 		_finish()

@@ -115,17 +115,6 @@ func _begin_catch() -> void:
 	super._next_round()
 
 
-var _told: bool = false
-
-
-func _finish() -> void:
-	if not _told:
-		_told = true
-		await tell_words(["samak", "ma"])
-	if is_inside_tree():
-		super._finish()
-
-
 ## Not into a basket: a friendly throw, and it swims away.
 func _to_basket(f: float, fish: Node3D) -> void:
 	if not is_instance_valid(fish):

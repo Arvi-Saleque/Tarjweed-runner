@@ -74,6 +74,8 @@ var asks: Dictionary = {}
 ## letter by its dots, never by its name.
 var dot_asks: Array = []
 var _dot_ask: Array = []
+## Words of the place, told before the game ends (WordCard.WORDS).
+var words: Array = []
 ## Which skill a right answer shows (Mastery.SKILL_*).
 var skill: String = "audio"
 ## The opening line Doel says (VoiceLines id), "" for none.
@@ -463,10 +465,10 @@ func rounds_played() -> int:
 
 
 ## Before a game ends: a few words of the place, large, one after the other, seen and heard (never asked).
-func tell_words(words: Array) -> void:
+func tell_words(these: Array) -> void:
 	while is_inside_tree() and VoiceLinesScript.is_playing():
 		await get_tree().process_frame
-	for word: String in words:
+	for word: String in these:
 		if not is_inside_tree():
 			return
 		preload("res://scripts/learning/stages/word_card.gd").show_on(_root, word, Vector2(800, 700))
@@ -604,6 +606,13 @@ func _count(letter_id: String, is_right: bool) -> void:
 
 
 func _finish() -> void:
+	if mission_mode and not words.is_empty():
+		var now := words
+		words = []
+		_round_locked = true
+		await tell_words(now)
+		if not is_inside_tree():
+			return
 	ListenManager.record_letter_results(_results)
 	_results = {}
 	var stars: int = 3

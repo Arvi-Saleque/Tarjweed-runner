@@ -142,6 +142,13 @@ const ACTIVITIES := {
 	"ant_letters": "res://scripts/learning/activities/ant_letters.gd",
 	"duck_cross": "res://scripts/learning/activities/duck_cross.gd",
 	"odd_one": "res://scripts/learning/activities/odd_one.gd",
+	"lantern_find": "res://scripts/learning/activities/lantern_find.gd",
+	"missing_one": "res://scripts/learning/activities/missing_one.gd",
+	"page_dots": "res://scripts/learning/activities/qaida_page.gd",
+	"page_sort": "res://scripts/learning/activities/qaida_page.gd",
+	"page_find": "res://scripts/learning/activities/qaida_page.gd",
+	"page_fill": "res://scripts/learning/activities/qaida_page.gd",
+	"page_read": "res://scripts/learning/activities/qaida_page.gd",
 }
 ## What is told, not played (StageScene).
 const SCENES := {
@@ -181,7 +188,7 @@ const SCENES := {
 	"all_letters": "res://scripts/learning/stages/fifteen.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
-const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
+const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_sort": "page_sort", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
 	"water_leaves": "", "water_trace": "water_write", "lost_signs": "lost_signs",
 	"boat_ghats": "ghat_two", "boat_row": "row_start", "bamboo_load": "load_start", "clay_trace": "clay_write",
 	"glow_find": "", "garden_walk": "walk_night", "light_trace": "light_write", "lamps": "lamps_start",
