@@ -375,6 +375,10 @@ const STAGE2: Array[Dictionary] = [
 		"steps": ["sage_story", "shape_shelf", "shape_table", "shape_sum", "shape_find", "run", "shape_check", "book_page", "celebrate"],
 		"ride": "runner", "check": 8, "scene": "forest", "set": {"sage_story": {"part": "place"}, "shape_shelf": {"by_room": true}, "shape_table": {"table": "13.1"}, "shape_find": {"only": ["27_ha", "24_mim", "22_kaf"]},
 			"shape_check": {"rounds_total": 8}, "book_page": {"letters": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya", "29_hamza"]}}},
+	{"id": "s2_l18", "world": "joined", "chapter": 11, "title": "গোপন পাঠকক্ষ", "kind": "delivery",
+		"new": ["22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final", "24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final", "27_ha@initial", "27_ha@medial", "27_ha@final", "28_ya@initial", "28_ya@medial", "28_ya@final", "29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": [],
+		"steps": ["word_meet", "shape_gap", "shape_table", "shape_boxes", "shape_pairs", "run", "shape_check", "celebrate"],
+		"ride": "bike", "check": 9, "scene": "forest", "set": {"word_meet": {"words": ["bab", "kitab"], "questions": ["hudhud", "letter"]}, "shape_table": {"table": "13.2"}, "shape_boxes": {"only": ["22_kaf", "23_lam", "24_mim", "27_ha"]}, "shape_check": {"rounds_total": 9}}},
 ]
 static var _stage1 := -1
 static var _stage2 := -1
