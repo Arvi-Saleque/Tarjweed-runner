@@ -223,6 +223,12 @@ of boxes in game code. A new animal starts from `tools/blender/animals`.
 - Animals may be `ready_up` more than once (scene on top of a place).
 - The 29th letter: `ListenManager.HAMZA`. `get_all_letters()` still gives 28,
   for the album and the garden.
+- In the whole level a row of steps pushes the task down, and it hid the dot of ن:
+  another letter for the child. `stage1_check` now fails when a letter stands
+  behind the task, and single scenes show the row too. Prove a new check on the
+  old fault first; the first version of this one let it through.
+- The end card's present (bridge, station, shop) must fit the story:
+  `VillageStory.STAGE1_ORDER`.
 - Revision asks what this level has not asked yet, weakest first (`weak_first`).
 
 ## 9. Finished means
