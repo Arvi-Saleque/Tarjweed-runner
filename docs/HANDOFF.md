@@ -57,7 +57,30 @@
 
 **স্টেজ ১-এর review package (২৭ ডিসেম্বর):** শুধু PC-তে, `art_source/stage_01_final_review/`, শুরু `00_START_HERE/START_HERE.md`। GPT-কে দেওয়ার ১৭টা ফাইল `15_GPT_REVIEW/`-তে। আবার বানাতে `_tools/`: `pictures.py` (লেভেলের ছবি আর শীট), `ui.py`, `graphics.py`, `videos.py`, `text_reports.py`, `final.py`। ভিডিও বানায় bot; নতুন সুইচ: `S1_MISS`, `S1_MISS_ROUNDS` (ভুল করা), `S1_SKIP`, `S1_HASTY`, `S1_QUIT_AT`, `S1_DONE` (`tests/stage1_bot.gd`), `S1_CLEAN`, `S1_PERF` (`tests/stage1.gd`)। **স্টেজ ২ শুরু না, আগে GPT আর মালিকের review।**
 
-**সবচেয়ে নতুন: Batch A2, লেভেল ১.১২ আর ১.১৩ বানানো শেষ (২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
+**সবচেয়ে নতুন: Batch A3, লেভেল ১.১৪ আর ১.১৫ বানানো শেষ (২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
+
+*কোথা থেকে:* `art_source/plans/gpt_stage1_plus/batch_A3_1.14_1.15.md` (শুধু PC-তে)।
+
+*ধাপ:*
+- ১.১৪: `story_council → sweet_letters (শুধু পরিচয়) → sweet_make → sweet_shop → sugar_trace → check → sweet_gift`
+- ১.১৫: `story_gift → flag_letters (শুধু পরিচয়) → flag_make → wood_trace → cart_ride → check → letters29`
+- বাদ আর মোছা: `sack_close`, `way_flags`, `sweet_open` (git-এ `2288645`-এ আছে)। ১.১৪-এর `shop`, `odd_one` আর ১.১৫-এর `run` ধাপ থেকে বাদ। `way_cart`-এ এখন শুধু ১.২১-এর দুই অংশ।
+
+*কোন ফাইলে কী:*
+- ঘটনা: `stages/story_council.gd` (নামল ২৯, ৩২), `stages/story_gift.gd` (নামল ৩৫–৩৬)। ঘর: `stage/quiet_hall.gd` (তিন খিলান, কেউ নেই, সিংহাসন নেই; পরের ঘটনাতেও চলবে)।
+- `activities/sweet_make.gd` (বেলন, ছাঁচ, নুকতা, সিল), `activities/sweet_shop.gd` (`turns`: কে আসে, কোন হরফ চাইতে পারে, কোন বয়াম, `see`/`hear`)।
+- `activities/flag_make.gd`, `activities/cart_ride.gd` (`turns`, `hard`)। রাস্তার অঙ্ক `stage/ox_road.gd`; মানচিত্রের `PATHS` ওই সংখ্যা থেকেই বানায় `tools/blender/places/roads.py` (রাস্তা বদলালে: script চালিয়ে টেবিলটা `PresetStage.ROADS`-এ বসান, তারপর `plan.py`-র `paint("Roads")`)। গাড়ি: `stage/ox_cart.gd`।
+- মাইলফলক: `stages/letters29.gd`। হরফগুলো ইচ্ছা করে ছোট (`SIZE`), বড় করলে س ش ص ض গায়ে লেগে জোড়া মনে হয়।
+- মডেল: `tools/blender/village/sweets.py`। পুরস্কারের ছবি: `tools/ui/rewards.py` (`kite`, `sweets`, `letter_book`); ১.১২, ১.১৪, ১.১৫-এর স্মৃতিচিহ্নের নাম আর ছবি বদলেছে, id আগেরটাই, তাই save ঠিক থাকে।
+- নতুন কথা বানানো এক কমান্ডে: `bash art_source/stage1/awaj/batch.sh a3` (আগে tsv আর `a3_ids.txt`, `a3_tell.txt`)। ভিডিও আর ছবির পাতা: `_tools/batch.py`।
+
+*GPT-র plan থেকে যা বদলানো, আর কেন:* সভাকক্ষে সিংহাসন নেই, কাফেলার মানুষ নেই (সত্যি ঘটনার কাউকে দেখানো হয় না); গাড়ির চালক কৃষক না, আগের মিস্ত্রিই (১.২১-এও সে); দোকানি নিজে কথা বলেন না, দোয়েল বলে দেয়; ছাঁচের হরফ মিষ্টিতে না, বাক্সের সিলে; জোনাকি বইয়ের উপর বসে না, পাশে আলোর দাগ টানে; ব্যাজ আলাদা জিনিস না, ২৯/২৯ পদকটাই।
+
+*মালিকের কাছে বাকি:* আলেমকে `art_source/alem/sulaiman_A3_hubohu.pdf` (আর A2-রটা) দেখানো। আগের কাগজে লেখা ছিল উপহারের ঘটনা বলা হবে না, এখন বলা হচ্ছে; কাগজে সেটা লেখা আছে। ভিডিও আর ছবি: `art_source/stage1/batch_A3/`।
+
+*এর পরে:* Batch A4 (১.১৬, ১.১৭), মালিক plan পাঠালে। GPT সেখানে সিংহাসন আর কাচের প্রাসাদ চায়: আমাদের নিয়মে প্রাসাদ দেখানো হয় না, আগে মালিক আর আলেমের কথা লাগবে।
+
+**তার আগের কাজ: Batch A2, লেভেল ১.১২ আর ১.১৩ বানানো শেষ (২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
 
 *কোথা থেকে:* GPT-র plan, মালিক পাঠিয়েছেন: `art_source/plans/gpt_stage1_plus/batch_A2_1.12_1.13.md` (শুধু PC-তে)।
 
@@ -76,9 +99,7 @@
 
 *GPT-র plan থেকে যা বদলানো, আর কেন:* আগে হরফ দুটো শোনা, তারপর ঘুড়িতে নুকতা (না-চেনা হরফ আগে দেখানো হয় না); আকাশে ঘুড়ির গায়ে হরফ থাকে না, সোনালি তারা থাকে (নইলে উত্তর বলে দেয়); ডাকঘর আলাদা ঘর না, স্টেশনের পাশের টেবিল; ঐতিহাসিক চিঠিটা খাম না, মোড়ানো আর লেখা ছাড়া।
 
-*মালিকের কাছে বাকি:* আলেমকে `art_source/alem/sulaiman_A2_hubohu.pdf` দেখানো (হুবহু কথা, আর হুদহুদের ঠোঁটে চিঠি দেখানো ঠিক কি না)। ভিডিও আর ছবি: `art_source/stage1/batch_A2/`। ১.১৩-র শেষে "রানি কী করেছিলেন, পরের গল্পে" বলা আছে, সেটা Batch A3 (১.১৪, ১.১৫) এলে সত্যি হবে; A3 না হলে `s113_end_5` লাইনটা বাদ দিতে হবে।
-
-*এর পরে:* Batch A3 (১.১৪, ১.১৫), মালিক plan পাঠালে।
+*মালিকের কাছে বাকি:* আলেমকে `art_source/alem/sulaiman_A2_hubohu.pdf` দেখানো (হুবহু কথা, আর হুদহুদের ঠোঁটে চিঠি দেখানো ঠিক কি না)। ভিডিও আর ছবি: `art_source/stage1/batch_A2/`।
 
 **তার আগের কাজ: Batch A1, লেভেল ১.১০ আর ১.১১-তে হুদহুদ (শুরু ২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
 

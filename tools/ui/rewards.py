@@ -239,6 +239,17 @@ def paw():
     for x, z, a in ((-.46, .12, -.4), (-.17, .38, -.12), (.17, .38, .12), (.46, .12, .4)): o = ball((0, 0, 0), (.125, .06, .17), d); o.matrix_world = T(x, -.13, z, 0, a, 0)
 
 
+def kite():
+    a = T(0, 0, .25, 0, .30, 0); model("village/kite_c", None, a); model("village/gold_star", None, a @ T(0, -.06, 0)); model("village/kite_ribbon_b", None, a @ T(0, 0, -.72, 0, -.25, 0, (.8, .8, .62)))
+
+
+def sweets(): a = T(0, 0, 0, 0, 0, -.45); model("village/sweet_box", None, a); model("village/sweet_lid", None, a @ T(.02, .72, .42, -1.05, 0, 0))
+
+
+def letter_book():
+    a = T(0, 0, 0, -.12, 0, -.28); model("village/gold_book", None, a); model("village/gold_star", None, a @ T(1.78, -.36, 0, 0, 0, -.10, 2.6)); model("village/gold_star", None, a @ T(-1.78, -.36, 0, 0, 0, .10, 2.6))
+
+
 def crown():
     g = paint("gold", GOLD, .16, .55, .10, 1); n = 90; r = .82; top = lambda j: .10 + .62 * abs(((j / n * 5) % 1) - .5) * 2
     v = []
@@ -280,7 +291,7 @@ def paint_():
     m = T(.28, .05, .55, 0, .55, 0); lathe([(.05, .15), (.07, .5), (.05, .95), (.02, 1.0)], paint("handle", (.86, .28, .16)), 20, True, m); lathe([(.13, -.10), (.13, .15)], t, 24, True, m); lathe([(.05, -.42), (.15, -.25), (.13, -.08)], g, 24, True, m)
 
 
-NAMES = {"stick": stick, "oar": oar, "letter": letter, "page": page, "ticket": ticket, "grain": grain, "fish": fish, "rope": rope, "thread": thread, "ribbon": ribbon, "sail": sail, "feather": feather, "leaf": leaf, "flower": flower, "firefly": firefly, "sprout": sprout, "shell": shell, "paw": paw,
+NAMES = {"stick": stick, "oar": oar, "letter": letter, "page": page, "ticket": ticket, "grain": grain, "fish": fish, "rope": rope, "thread": thread, "ribbon": ribbon, "sail": sail, "kite": kite, "sweets": sweets, "letter_book": letter_book, "feather": feather, "leaf": leaf, "flower": flower, "firefly": firefly, "sprout": sprout, "shell": shell, "paw": paw,
          "crown": crown, "star": star_, "stars2": stars2, "gem_red": gem_red, "gem_green": gem_green, "gem_blue": gem_blue, "gems3": gems3, "key": key, "drop": drop, "cloud": cloud, "wheel": wheel, "train": train, "paint": paint_}
 W = "village/"; N = "nature/"; NAT = ("nature", "T_Nature.png")
 # What the child sets in the village: its own models.

@@ -38,7 +38,7 @@ func _ready() -> void:
 		await _dots()
 		await _dew()
 		await _nothing_written()
-	var games: Array[String] = ["dot_fix", "signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sack_close", "way_flags", "fair_lamps", "kite_fly", "post_man", "rail_ways"]
+	var games: Array[String] = ["dot_fix", "signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sweet_make", "sweet_shop", "flag_make", "cart_ride", "fair_lamps", "kite_fly", "post_man", "rail_ways"]
 	for i in games.size():
 		if i % int(part.get_slice("/", 1)) == mine:
 			await _misses(games[i])
@@ -133,7 +133,7 @@ func _game(id: String, letters: Array[String]) -> Control:
 	game.set("pool_override", letters)
 	game.set("mission_mode", true)
 	game.set("activity_id", id)
-	if id in ["lost_signs", "way_flags"]:
+	if id in ["lost_signs"]:
 		game.set("extra", ["05_jim", "07_kha"])
 	var steps: Array[String] = ["signs", "check", "celebrate"]   # (their row pushes the task down)
 	game.set("frame_steps", steps)
@@ -227,9 +227,9 @@ func _misses(id: String) -> void:
 		letters = ["08_dal", "09_dhal"]
 	var game := await _game(id, letters)
 	var waited := 0.0
-	while waited < 60.0 and (bool(game.get("_round_locked")) or (game.get("_current") as Dictionary).is_empty() or bool(game.call("_waiting_for_sound"))
+	while waited < 60.0 and (game.get("_rolling") == true or game.get("_building") == true or bool(game.get("_round_locked")) or (game.get("_current") as Dictionary).is_empty() or bool(game.call("_waiting_for_sound"))
 			or (id == "signs" and game.get("_part") == "meet") or (id == "water_leaves" and game.get("_part") != "pick") or (id in ["glow_find", "deck_find", "map_draw", "mango_tags", "kite_letters", "coach_letters", "sweet_letters", "flag_letters"] and game.get("_part") != "find") or (id == "three_fish" and bool(game.get("_meeting")))):
-		if id in ["signs", "three_fish", "ant_food", "water_leaves", "glow_find", "deck_find", "rope_bind", "map_draw", "mango_tags", "kite_letters", "coach_letters", "sweet_letters", "flag_letters"]:
+		if id in ["sweet_make", "flag_make", "signs", "three_fish", "ant_food", "water_leaves", "glow_find", "deck_find", "rope_bind", "map_draw", "mango_tags", "kite_letters", "coach_letters", "sweet_letters", "flag_letters"]:
 			_bot.play(id, game)
 		await _wait(0.3)
 		waited += 0.3

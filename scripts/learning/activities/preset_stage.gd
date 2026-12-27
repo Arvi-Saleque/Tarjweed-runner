@@ -152,7 +152,41 @@ const RAILS := {
 	"yards": [[7.0, -6.6, 2.0], [7.0, -1.5, 1.6], [7.0, 3.6, 1.6], [7.0, 7.0, 2.0], [-10.4, -3.4, 4.0], [-6.7, 4.6, 1.4]],
 }
 
-const SETS := {"rails": RAILS, "yard": YARD, "lane": LANE, "orchard": ORCHARD, "valley": VALLEY, "riverbank": RIVERBANK, "sky": SKY, "maze": MAZE, "night": NIGHT, "cave": DOORS, "field": FIELD}
+## A long village road for the bullock cart (cart_ride.gd, ox_road.gd): there, round a bend, and back, four partings; a
+## pond with ducks between, homes and trees outside, the fair at its end. PATHS: tools/blender/places/roads.py.
+const ROADS := {
+	"view": [Vector3(-24.0, 5.0, 9.9), Vector3(-13.0, 1.3, 9.0), 46.0], "mood": "morning", "grass": [0, 0.0, 0.0],
+	"water": [Vector3(-3.0, 0.03, 1.0), Vector2(7.0, 3.6), true],
+	"places": [
+		["village", "house_mud_a", 6.6, 2.6, 1.0, -0.6, 3.0], ["village", "haystack", 3.6, -0.6, 1.0, 0.0, 1.5], ["village", "well", -12.4, 1.6, 0.95, 0.3, 1.3], ["village", "fence", 9.6, 2.6, 0.9, 1.4, 0.6], ["village", "boat", -5.4, 1.2, 0.62, 0.35, 0.0],
+		["village", "house_tin_b", -6.4, -14.6, 1.05, 0.2, 3.0], ["village", "house_mud_b", 8.6, -14.6, 1.05, -0.2, 3.0], ["village", "haystack", 1.6, -14.0, 1.1, 0.0, 1.5], ["village", "house_tin_a", 19.6, -9.6, 1.0, -0.9, 3.0],
+		["village", "ferris_stand", -26.0, -14.0, 1.0, 1.2, 2.4], ["village", "fair_tent", -23.4, -2.2, 1.1, 1.3, 2.4], ["village", "fair_tent", -24.4, -8.0, 1.0, 1.5, 2.4], ["village", "stall_b", -20.4, -11.2, 1.0, 1.1, 1.9],
+		["nature", "mango", 24.4, 3.4, 1.4, 0.4, 2.7], ["nature", "krishnachura", 23.4, 13.8, 1.4, 2.4, 2.7], ["nature", "mango", 5.4, 15.4, 1.35, 1.2, 2.7], ["nature", "jackfruit", -8.4, 15.6, 1.35, 1.0, 2.4], ["nature", "coconut", -0.6, 15.0, 1.15, 2.6, 1.5],
+		["nature", "coconut_b", 14.8, 16.4, 1.15, 0.2, 1.5], ["nature", "mango", -15.8, 15.6, 1.4, 2.0, 2.7], ["nature", "banana", 4.6, 0.6, 1.0, 0.3, 1.4], ["nature", "coconut", -10.0, 0.0, 1.1, 0.9, 1.5], ["nature", "guava_tree", -16.6, 1.4, 1.1, 0.4, 1.6],
+		["nature", "mango", 14.6, -13.4, 1.4, 1.9, 2.7], ["nature", "jackfruit", -12.6, -15.2, 1.35, 3.0, 2.4], ["nature", "banana", 4.6, -13.4, 1.05, 1.3, 1.4], ["nature", "krishnachura", -18.0, -16.4, 1.4, 1.0, 2.7], ["nature", "taal", -1.8, -16.8, 1.2, 0.9, 1.5],
+		["nature", "bush_pink", -13.6, 4.2, 0.85, 0.7, 1.0], ["nature", "bush_hibiscus", 1.0, 4.0, 0.85, 1.2, 1.0], ["nature", "bush_pink", 7.0, -1.6, 0.85, 1.7, 1.0], ["nature", "bush", -8.2, -2.0, 0.9, 0.2, 1.1], ["nature", "bush_hibiscus", -14.0, -2.2, 0.85, 2.2, 1.0],
+		["nature", "reed", -6.8, 2.6, 0.8, 0.4, 0.0], ["nature", "reed", 0.8, -0.2, 0.8, 1.4, 0.0], ["nature", "lily", -2.0, 1.8, 0.9, 0.4, 0.0], ["nature", "lily", -4.4, 0.0, 0.8, 1.4, 0.0], ["nature", "kash", 0.8, 2.4, 0.9, 0.0, 0.0],
+	],
+	"paths": [[[[-22.0, 9.0], [-18.0, 9.0], [-14.0, 9.0]], 1.05],
+		[[[-4.0, 9.0], [-3.5, 9.0], [-3.0, 9.0]], 1.05],
+		[[[7.0, 9.0], [9.01, 8.94], [10.96, 8.43], [12.72, 7.46], [14.18, 6.08], [15.25, 4.38], [15.86, 2.47], [15.98, 0.47], [15.6, -1.51], [14.73, -3.32], [13.45, -4.86], [11.81, -6.03], [9.94, -6.76], [7.95, -7.0], [5.93, -7.0]], 1.05],
+		[[[-4.07, -7.0], [-4.57, -7.0], [-5.07, -7.0]], 1.05],
+		[[[-15.07, -7.0], [-18.47, -7.0], [-21.87, -7.0]], 1.05],
+		[[[-14.0, 9.0], [-13.0, 8.42], [-12.0, 7.19], [-11.0, 6.13], [-10.0, 5.9], [-9.0, 5.9], [-8.0, 5.9], [-7.0, 6.13], [-6.0, 7.19], [-5.0, 8.42], [-4.0, 9.0]], 0.92],
+		[[[-14.0, 9.0], [-13.0, 9.58], [-12.0, 10.81], [-11.0, 11.87], [-10.0, 12.1], [-9.0, 12.1], [-8.0, 12.1], [-7.0, 11.87], [-6.0, 10.81], [-5.0, 9.58], [-4.0, 9.0]], 0.92],
+		[[[-3.0, 9.0], [-2.0, 8.42], [-1.0, 7.19], [0.0, 6.13], [1.0, 5.9], [2.0, 5.9], [3.0, 5.9], [4.0, 6.13], [5.0, 7.19], [6.0, 8.42], [7.0, 9.0]], 0.92],
+		[[[-3.0, 9.0], [7.0, 9.0]], 0.92],
+		[[[-3.0, 9.0], [-2.0, 9.58], [-1.0, 10.81], [0.0, 11.87], [1.0, 12.1], [2.0, 12.1], [3.0, 12.1], [4.0, 11.87], [5.0, 10.81], [6.0, 9.58], [7.0, 9.0]], 0.92],
+		[[[5.93, -7.0], [4.93, -6.42], [3.93, -5.19], [2.93, -4.13], [1.93, -3.9], [0.93, -3.9], [-0.07, -3.9], [-1.07, -4.13], [-2.07, -5.19], [-3.07, -6.42], [-4.07, -7.0]], 0.92],
+		[[[5.93, -7.0], [-4.07, -7.0]], 0.92],
+		[[[5.93, -7.0], [4.93, -7.58], [3.93, -8.81], [2.93, -9.87], [1.93, -10.1], [0.93, -10.1], [-0.07, -10.1], [-1.07, -9.87], [-2.07, -8.81], [-3.07, -7.58], [-4.07, -7.0]], 0.92],
+		[[[-5.07, -7.0], [-6.07, -6.42], [-7.07, -5.19], [-8.07, -4.13], [-9.07, -3.9], [-10.07, -3.9], [-11.07, -3.9], [-12.07, -4.13], [-13.07, -5.19], [-14.07, -6.42], [-15.07, -7.0]], 0.92],
+		[[[-5.07, -7.0], [-15.07, -7.0]], 0.92],
+		[[[-5.07, -7.0], [-6.07, -7.58], [-7.07, -8.81], [-8.07, -9.87], [-9.07, -10.1], [-10.07, -10.1], [-11.07, -10.1], [-12.07, -9.87], [-13.07, -8.81], [-14.07, -7.58], [-15.07, -7.0]], 0.92]],
+	"yards": [[5.6, 3.4, 1.8], [-6.0, -13.4, 2.0], [-19.4, -7.0, 2.6]],
+}
+
+const SETS := {"roads": ROADS, "rails": RAILS, "yard": YARD, "lane": LANE, "orchard": ORCHARD, "valley": VALLEY, "riverbank": RIVERBANK, "sky": SKY, "maze": MAZE, "night": NIGHT, "cave": DOORS, "field": FIELD}
 ## Names of the painted maps (as in plan.py).
 const MAPS := {"cave": "doors"}
 
@@ -226,6 +260,8 @@ func _people() -> void:
 	match kind:
 		"riverbank":
 			StageLife.ducks(life, Vector3(-1.0, 0.04, -3.0), 3.0, 0.8, 1 if _low else 3)
+		"roads":
+			StageLife.ducks(life, Vector3(-3.0, 0.04, 1.0), 2.4, 0.8, 1 if _low else 3)
 		"valley":
 			StageLife.ducks(life, Vector3(-0.6, 0.04, -8.6), 1.8, 0.7, 1 if _low else 2)
 		"sky":
@@ -245,6 +281,32 @@ func _field() -> void:
 		if absf(p.x + 0.1) < 1.0:
 			continue
 		(stage.call("add_nature", "mustard" if k % 5 != 3 else "rice_a", Vector3(p.x, ground(p.x, p.z) - 0.10, p.z), 1.15, PI * float(k % 2)) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Flowers and tufts beside the road (the painted map says where it runs), and the wheel of the fair.
+func _roads() -> void:
+	stage.call("add_ground", Color("7FB04A"), Vector2(200, 200), -0.06)   # (here one looks to all sides: the painted land ends at z 16)
+	for one: Array in [[-24.0, 34.0], [-4.0, 38.0], [18.0, 36.0], [38.0, 28.0], [46.0, 8.0], [44.0, -14.0], [-46.0, 14.0]]:
+		(stage.call("add_nature", "forest_hill", Vector3(one[0], -2.4, one[1]), 0.62, one[0]) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 9:
+		(stage.call("add_nature", ["mango", "jackfruit", "coconut"][k % 3], Vector3(-22.0 + 6.0 * k, 0.0, 19.0 + 1.6 * (k % 2)), 1.4, k * 1.3) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.call("add_village", "ferris_wheel", Vector3(-26.0, 6.55, -14.0), 1.0, 1.2)
+	var map := (load(DIR + "T_Roads.png") as Texture2D).get_image()
+	if map.is_compressed():
+		map.decompress()
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	var left := 60 if _low else 150
+	for tries in 900:
+		if left <= 0:
+			break
+		var p := Vector3(dice.randf_range(-19.0, 18.0), 0.0, dice.randf_range(-13.0, 14.6))
+		var earth := map.get_pixel(clampi(int((p.x - LAND_BOX.x) / LAND_BOX.z * map.get_width()), 0, map.get_width() - 1), clampi(int((p.z - LAND_BOX.y) / LAND_BOX.z * map.get_height()), 0, map.get_height() - 1)).r
+		if earth > 0.05 or Vector2((p.x + 3.0) / 4.0, (p.z - 1.0) / 2.3).length() < 1.0:
+			continue
+		left -= 1
+		p.y = ground(p.x, p.z)
+		(stage.call("add_nature", ["grass_a", "grass_b", "flower_yellow", "grass_a", "flower_pink"][tries % 5], p, dice.randf_range(0.7, 1.1), dice.randf() * TAU) as Node3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Rice between the lines, and the bridge the third way goes over.

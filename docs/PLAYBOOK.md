@@ -349,6 +349,19 @@ Advice: stay with Godot.
 - The sun can be shown for real: turn the stage's own light to where it stands
   in the sky (`story_sun.gd: rising()`), no painted disc.
 
+### Learned in Batch A3 (levels 1.14, 1.15)
+
+- Letters side by side need air: س ش ص ض that touch look joined. Give a page
+  one size of letter and look at its widest row.
+- A road one drives along is a line in numbers (`ox_road.gd`), and the painted
+  map is made from the same numbers. The painted land ends at z 16: where the
+  eye turns to all sides, lay a ground under it and trees behind it.
+- What a camera drives past must not stand before it: signs shrink away once
+  the cart is through.
+- A check that says "0 failed" can still have stopped half-way: read the log
+  for SCRIPT ERROR and compare how many passed.
+- Never delete a test's folder while another command may be writing there.
+
 ## 14. Sources
 
 - [S] https://joanganzcooneycenter.org/wp-content/uploads/2020/02/SesameWorkshop-2012.pdf

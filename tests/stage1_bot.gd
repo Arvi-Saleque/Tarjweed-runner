@@ -409,7 +409,7 @@ func medals(game: Control) -> void:
 ## One move in the scene or game `want`, as a child that knows everything would make it.
 func play(want: String, game: Control) -> void:
 	match want:
-		"story_book", "story_who", "story_hudhud", "know_hudhud", "story_news", "dot_hunt", "story_birds", "birds_end", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "story_sun", "story_letter", "train_end", "sweet_open", "sweet_end", "cart_lost", "cart_wait", "fair_day", "way_choose", "cart_cross", "fair_lights", "all_letters":
+		"story_book", "story_who", "story_hudhud", "know_hudhud", "story_news", "dot_hunt", "story_birds", "birds_end", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "story_sun", "story_letter", "train_end", "story_council", "sweet_gift", "story_gift", "letters29", "fair_day", "way_choose", "cart_cross", "fair_lights", "all_letters":
 			if want == "way_choose" and bool(game.get("_can_touch")):   # first the wrong way: what happens then is seen too
 				_wrong_way = not _wrong_way
 				_tap(game.get("_root").position + (game.call("_on_board", game.get("_my"), game.get("LEFT" if _wrong_way else "RIGHT")) as Vector2) * game.get("_root").scale.x)
@@ -568,7 +568,18 @@ func play(want: String, game: Control) -> void:
 				game.call("_place_card", (game.get("_card_ids") as Array).find(right))
 			else:
 				game.call("_judge", str(game.get("_shown_id")) == right)
-		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "families", "bridge_cross", "map_draw", "mango_tags", "basket_sort", "kite_letters", "kite_fly", "coach_letters", "sweet_letters", "sack_close", "flag_letters", "fair_lamps", "duck_cross", "odd_one", "missing_one", "lantern_find":
+		"glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "families", "bridge_cross", "map_draw", "mango_tags", "basket_sort", "kite_letters", "kite_fly", "coach_letters", "sweet_letters", "sweet_make", "sweet_shop", "flag_make", "cart_ride", "flag_letters", "fair_lamps", "duck_cross", "odd_one", "missing_one", "lantern_find":
+			if want in ["sweet_make", "sweet_shop", "flag_make"]:
+				if game.get("_rolling") == true:   # the finger with the pin, up and down
+					var at: Vector2 = game.get("_root").position + Vector2(700, 640) * game.get("_root").scale.x
+					await _stroke(PackedVector2Array([Vector2.ZERO, Vector2(0, -160), Vector2(0, 0), Vector2(0, -160)]), at, game.get("_root").scale.x)
+					return   # (the game may be gone by now)
+				if bool(game.get("_gesture").get("active")):
+					if float(game.get("_still")) > 0.5:
+						game.get("_gesture").call("tap_finish")
+					return
+			if want == "cart_ride" and bool(game.get("_busy")):
+				return
 			if want == "lantern_find":   # first the light, then the touch
 				for one: Dictionary in game.get("_marks"):
 					if str(one["id"]) == str((game.get("_current") as Dictionary).get("correct", "")):
@@ -602,7 +613,7 @@ func play(want: String, game: Control) -> void:
 						and str(one["id"]) == str((game.get("_current") as Dictionary).get("correct", ""))):
 					_tap_control(one["button"])
 					return
-		"signs", "lost_signs", "way_flags":
+		"signs", "lost_signs":
 			if bool(game.get("_round_locked")) and game.get("_part") != "meet":
 				return
 			var right := str((game.get("_current") as Dictionary).get("correct", ""))

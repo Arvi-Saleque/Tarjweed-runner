@@ -1,7 +1,5 @@
 extends "res://scripts/learning/stages/scene.gd"
-## The bullock cart of the fair, for the last three levels.
-##   part "lost"  (level 1.15 begins): it stands at the parting, and there is no sign.
-##   part "wait"  (level 1.15 ends): the cart stands ready before the village; tomorrow it goes.
+## The bullock cart of the fair, for the last level.
 ##   part "choose" (level 1.17): two ways. If the child takes the one by the ants' house the cart stops far
 ##                 from it, Doel shows the ants, and the child chooses again. No ant is ever harmed.
 ##   part "cross" (level 1.17): the cart rolls over the child's own bridge.
@@ -14,7 +12,7 @@ const SIGNS := [["27_ha", Vector3(3.1, 0.0, 11.4), -0.25], ["29_hamza", Vector3(
 const LEFT := Vector3(-2.9, 0.0, 7.2)      # by the ants
 const RIGHT := Vector3(2.9, 0.0, 7.2)      # to the bridge
 
-var part: String = "wait"
+var part: String = "choose"
 var _my: Control
 var _place: Node3D
 var _cart: Node3D
@@ -46,16 +44,14 @@ func _build() -> void:
 	_place = Garden.build(_my, false, true)
 	Garden.bare = Rect2()
 	_make_cart(Vector3(0.0, 0.0, 14.4), 0.80)
-	_hero = _place.call("add_hero", Vector3(4.1 if part == "choose" else 3.7, 0.0, 13.0), 0.5, 1.15)
-	_my.call("add_doel", Vector3(3.2 if part == "choose" else 2.75, 0.0, 13.9), 1.8, 0.6)
-	if part != "lost":
-		for i in 3:
-			_place.call("put", "sign_pole", SIGNS[i][1], 1.15, SIGNS[i][2], _place)
-			var plate := Letters3D.sign(_my, str(ListenManager.get_letter(SIGNS[i][0])["letter"]), 1.0)
-			_place.add_child(plate)
-			plate.transform = Transform3D(Basis(Vector3.UP, SIGNS[i][2]), (SIGNS[i][1] as Vector3) + Basis(Vector3.UP, SIGNS[i][2]) * Vector3(0.0, 1.34, 0.15))
-	if part == "choose":
-		_ants()
+	_hero = _place.call("add_hero", Vector3(4.1, 0.0, 13.0), 0.5, 1.15)
+	_my.call("add_doel", Vector3(3.2, 0.0, 13.9), 1.8, 0.6)
+	for i in 3:
+		_place.call("put", "sign_pole", SIGNS[i][1], 1.15, SIGNS[i][2], _place)
+		var plate := Letters3D.sign(_my, str(ListenManager.get_letter(SIGNS[i][0])["letter"]), 1.0)
+		_place.add_child(plate)
+		plate.transform = Transform3D(Basis(Vector3.UP, SIGNS[i][2]), (SIGNS[i][1] as Vector3) + Basis(Vector3.UP, SIGNS[i][2]) * Vector3(0.0, 1.34, 0.15))
+	_ants()
 	_place.get("life").call("ready_up")
 
 
@@ -136,35 +132,10 @@ func _play() -> void:
 	_doel.call("set_home", Vector2(1080, 480))
 	_doel.set("bubble_offset", Vector2(-60, -330))
 	match part:
-		"lost":
-			await _part_wait("cart_lost", "cart_lost_2")
-		"wait":
-			await _part_wait("cart_wait", "cart_wait_2")
 		"choose":
 			await _part_choose()
 		"cross":
 			await _part_cross()
-
-
-func _go_button() -> void:
-	if _over:
-		return
-	var go: Button = Kit.PillButton.new().setup("চলো", "green", Vector2(320, 116), 60, "s_arrow", true)
-	go.name = "Go"
-	go.position = Vector2(640, 744)
-	go.pressed.connect(func() -> void: _end(finished))
-	_root.add_child(go)
-	KidUI.breathe(go, 0.03, 1.6)
-
-
-func _part_wait(told: String, said: String) -> void:
-	_look(_my, [Vector3(4.6, 3.0, 19.6), Vector3(0.0, 1.2, 11.0), 42.0], [Vector3(2.4, 2.4, 18.8), Vector3(0.7, 1.2, 12.0), 42.0], 3.4)
-	await _wait(1.8)
-	await _tell("মিস্ত্রি", told, 5.6)
-	_hush_teller()
-	_my.call("act", _hero, "Celebrate" if part == "wait" else "Wave", 1.8)
-	await _say(said, 3.6)
-	_go_button()
 
 
 const ANTS := [Vector3(-2.0, 1.35, 10.2), Vector3(-2.5, 0.25, 7.0), 42.0]

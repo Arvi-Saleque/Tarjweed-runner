@@ -129,10 +129,12 @@ const ACTIVITIES := {
 	"coach_letters": "res://scripts/learning/activities/coach_letters.gd",
 	"window_trace": "res://scripts/learning/activities/window_trace.gd",
 	"sweet_letters": "res://scripts/learning/activities/sweet_letters.gd",
-	"sack_close": "res://scripts/learning/activities/sack_close.gd",
+	"sweet_make": "res://scripts/learning/activities/sweet_make.gd",
+	"sweet_shop": "res://scripts/learning/activities/sweet_shop.gd",
 	"sugar_trace": "res://scripts/learning/activities/sugar_trace.gd",
 	"flag_letters": "res://scripts/learning/activities/flag_letters.gd",
-	"way_flags": "res://scripts/learning/activities/way_flags.gd",
+	"flag_make": "res://scripts/learning/activities/flag_make.gd",
+	"cart_ride": "res://scripts/learning/activities/cart_ride.gd",
 	"fair_lamps": "res://scripts/learning/activities/fair_lamps.gd",
 	"bridge_cross": "res://scripts/learning/activities/bridge_cross.gd",
 	"sugar_dots": "res://scripts/learning/activities/sugar_dots.gd",
@@ -182,10 +184,6 @@ const SCENES := {
 	"kite_make": "res://scripts/learning/stages/kite_make.gd",
 	"sky_view": "res://scripts/learning/stages/sky_view.gd",
 	"train_end": "res://scripts/learning/stages/train_end.gd",
-	"sweet_open": "res://scripts/learning/stages/sweet_open.gd",
-	"sweet_end": "res://scripts/learning/stages/sweet_open.gd",
-	"cart_lost": "res://scripts/learning/stages/way_cart.gd",
-	"cart_wait": "res://scripts/learning/stages/way_cart.gd",
 	"fair_day": "res://scripts/learning/stages/fair_day.gd",
 	"way_choose": "res://scripts/learning/stages/way_cart.gd",
 	"cart_cross": "res://scripts/learning/stages/way_cart.gd",
@@ -196,6 +194,10 @@ const SCENES := {
 	"story_news": "res://scripts/learning/stages/story_news.gd",
 	"story_sun": "res://scripts/learning/stages/story_sun.gd",
 	"story_letter": "res://scripts/learning/stages/story_letter.gd",
+	"story_council": "res://scripts/learning/stages/story_council.gd",
+	"story_gift": "res://scripts/learning/stages/story_gift.gd",
+	"sweet_gift": "res://scripts/learning/stages/sweet_gift.gd",
+	"letters29": "res://scripts/learning/stages/letters29.gd",
 	"dot_hunt": "res://scripts/learning/stages/dot_hunt.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
@@ -209,7 +211,7 @@ const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew
 	"mango_tags": "", "basket_sort": "basket_start", "leaf_trace": "leaf_write",
 	"kite_letters": "", "kite_fly": "kite_fly", "sky_trace": "sky_write",
 	"coach_letters": "", "post_man": "post_start", "rail_ways": "rail_start", "window_trace": "window_write",
-	"sweet_letters": "", "sack_close": "sack_start", "sugar_trace": "sugar_write", "flag_letters": "", "way_flags": "flags_start", "fair_lamps": "lamps_fair"}
+	"sweet_letters": "", "sweet_make": "sm_roll", "sweet_shop": "ss_start", "sugar_trace": "sugar_write", "flag_letters": "", "flag_make": "", "cart_ride": "cr_start", "fair_lamps": "lamps_fair"}
 ## A picture of every game's own place, in the order of ACTIVITIES (tools/godot/game_cards.tscn).
 const GAME_CARDS := "res://assets/premium/ui/play/T_GameCards.webp"
 const GAME_CARD := Vector2i(400, 240)
