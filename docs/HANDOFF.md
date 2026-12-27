@@ -77,8 +77,8 @@
 - [x] ৮. `activities/library_make.gd`: জানালা, তাক, বই, নিজের পছন্দ (save), উদ্বোধন; "আমার গ্রাম"-এ পাঠাগার, ছুঁলে "আমার কায়দা"
 - [x] ৯. `stages/picture_book.gd`
 - [x] ১০. স্মৃতিচিহ্ন (কম্পাস, পাঠাগার), `curriculum.gd`, `mission_screen.gd`, `game_frame.gd`, `tests/stage1.gd`, `stage1_bot.gd`, `stage1_check.gd`
-- [ ] ১১. ছবি দেখা, `chk4.sh`, `misses.py 20 21`, ৪:৩ আর ২০:৯, Low-তে draw < ১৫০
-- [ ] ১২. `films.py 20 21`, `batch.py` → `art_source/stage1/batch_A5/`, আলেমের কাগজ `sulaiman_A5_hubohu.pdf`, docs, PR-এর লেখা, মালিককে জানানো
+- [x] ১১. (পুরো লেভেলে `misses.py 20 21` আরেকবার চালিয়ে "PASS ... is saved" দেখা বাকি; আলাদা আলাদা সব খেলা পাস) ছবি দেখা, `chk4.sh`, `misses.py 20 21`, ৪:৩ আর ২০:৯, Low-তে draw < ১৫০
+- [ ] ১২. (আলেমের কাগজ, docs আর PR-এর লেখা হয়ে গেছে; বাকি শুধু ভিডিও, ছবির পাতা, মালিককে জানানো, cache মোছা) `films.py 20 21`, `batch.py` → `art_source/stage1/batch_A5/`, আলেমের কাগজ `sulaiman_A5_hubohu.pdf`, docs, PR-এর লেখা, মালিককে জানানো
 
 *কোন ফাইলে কী:* ঘটনা `stages/story_wind.gd` (জায়গা `stage/wide_land.gd`), `stages/story_works.gd` (জায়গা `stage/great_works.gd`); খেলা `activities/letter_search.gd`, `wind_maze.gd`, `wood_puzzle.gd`, `library_make.gd`; ঘর `stage/reading_room.gd` (save: `my_library`, `my_plates`); গ্রামে `village_world._build_library()`; মডেল `tools/blender/village/reading.py`; আলেমের কাগজ `art_source/alem/sulaiman_A5_hubohu.pdf` (তৈরি)। দোয়েলের কথা `lm_open` = "চলো, সবাইকে ডাকি" (ঘরে দরজা নেই)।
 
