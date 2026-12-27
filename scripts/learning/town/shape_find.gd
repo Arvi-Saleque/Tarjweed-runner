@@ -22,6 +22,8 @@ func _start_round(question: Dictionary) -> void:
 	var letter := str(question["correct"])
 	_retask("একই হরফের সব চেহারা ছোঁও")
 	_left = all_forms(letter)
+	if letter == "29_hamza":           # (all seven faces of the book)
+		_left.assign(ListenManager.HAMZA_FORMS.keys().map(func(f: String) -> String: return ListenManager.form_item(letter, f)))
 	var items: Array[String] = _left.duplicate()
 	for one in _strangers(letter):
 		if items.size() >= SPOTS:
@@ -34,7 +36,7 @@ func _start_round(question: Dictionary) -> void:
 		leaf.pressed.connect(_on_leaf.bind(leaf))
 		_leaves.append(leaf)
 	for i in _left.size():
-		var slot := new_tile("", Vector2(MID + (i - (_left.size() - 1) * 0.5) * 142.0, 392.0), 122.0, CHIP)
+		var slot := new_tile("", Vector2(MID + (i - (_left.size() - 1) * 0.5) * minf(142.0, 900.0 / _left.size()), 392.0), 122.0, CHIP)
 		slot.still = true
 		slot.modulate = Color(1, 1, 1, 0.75)
 		_slots.append(slot)

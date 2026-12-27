@@ -6,7 +6,8 @@ extends "res://scripts/learning/town/shape_game.gd"
 ## Letter -> [its bare body, dots, above (1) or below (-1)]
 const DOTS := {"02_ba": ["ٮ", 1, -1], "03_ta": ["ٮ", 2, 1], "04_tha": ["ٮ", 3, 1], "05_jim": ["ح", 1, -1], "06_hha": ["ح", 0, 0], "07_kha": ["ح", 1, 1],
 	"12_sin": ["س", 0, 0], "13_shin": ["س", 3, 1], "14_sad": ["ص", 0, 0], "15_dad": ["ص", 1, 1], "16_taa": ["ط", 0, 0], "17_zaa": ["ط", 1, 1],
-	"18_ain": ["ع", 0, 0], "19_ghain": ["ع", 1, 1], "20_fa": ["ڡ", 1, 1], "21_qaf": ["ٯ", 2, 1], "25_nun": ["ٮ", 1, 1], "28_ya": ["ٮ", 2, -1]}
+	"18_ain": ["ع", 0, 0], "19_ghain": ["ع", 1, 1], "20_fa": ["ڡ", 1, 1], "21_qaf": ["ٯ", 2, 1], "25_nun": ["ٮ", 1, 1], "28_ya": ["ٮ", 2, -1],
+	"08_dal": ["د", 0, 0], "09_dhal": ["د", 1, 1], "10_ra": ["ر", 0, 0], "11_zay": ["ر", 1, 1]}
 
 var _face: Tile
 var _chips: Array[Tile] = []
@@ -46,6 +47,10 @@ func _ready() -> void:
 		while i < _plan.size() - 1 and (row.size() % letters.size() != letters.find(ListenManager.base_id(_plan[i]))):
 			i += 1
 		row.append(_plan.pop_at(i))
+	# (Letters that only have a face at the end come twice.)
+	while row.size() < mini(rounds_total, 4) and not row.is_empty():
+		row.append(row[row.size() % (letters.size() if letters.size() < row.size() else row.size())])
+	rounds_total = mini(rounds_total, row.size())
 	_plan = row
 
 
@@ -54,6 +59,10 @@ func _make_question(_count: int) -> Dictionary:
 
 
 func bare(item: String) -> String:
+	return bare_of(item)
+
+
+static func bare_of(item: String) -> String:
 	var body: String = DOTS[ListenManager.base_id(item)][0]
 	match ListenManager.form_of(item):
 		"initial":

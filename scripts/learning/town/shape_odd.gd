@@ -14,7 +14,8 @@ func _ready() -> void:
 
 func _make_question(_count: int) -> Dictionary:
 	var odd: String = letters[(_round - 1) % letters.size()]
-	var form: String = ["initial", "medial", "final"][(_round - 1 + (_round - 1) / 3) % 3]
+	var forms := ListenManager.real_forms(odd)
+	var form: String = forms[(_round - 1 + (_round - 1) / 3) % forms.size()]
 	return {"correct": ListenManager.form_item(odd, form), "choices": []}
 
 

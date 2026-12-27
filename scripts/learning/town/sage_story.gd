@@ -9,6 +9,11 @@ const PARTS := {
 	"count": [["sage_count_1", ""], ["sage_count_2", "numbers"], ["sage_count_3", "book"]],
 	"jabr": [["sage_jabr_1", "book"], ["sage_jabr_2", ""], ["sage_jabr_3", ""]],
 	"land": [["sage_land_1", ""], ["sage_land_2", "numbers"], ["sage_land_3", ""]],
+	"sky": [["sage_sky_1", ""], ["sage_sky_2", "star"], ["sage_sky_3", ""]],
+	"map": [["sage_map_1", "book"], ["sage_map_2", ""], ["sage_map_3", ""]],
+	"place": [["sage_place_1", "place"], ["sage_place_2", "place"], ["sage_place_3", ""]],
+	"name": [["sage_name_1", ""], ["sage_name_2", "numbers"], ["sage_name_3", ""]],
+	"use": [["sage_use_1", "book"], ["sage_use_2", ""]],
 	"baghdad": [["sage_bag_1", ""], ["sage_bag_2", "book"], ["sage_bag_3", ""]],
 }
 const TELLER := Vector3(3.2, 0.0, 0.8)
@@ -17,7 +22,7 @@ var part: String = "who"
 
 
 func _build() -> void:
-	area = "library"
+	area = "library" if part != "sky" else "stars"
 	super()
 	place.hero.position = Vector3(-2.6, 0.0, 2.6)
 	place.hero.rotation.y = 0.9
@@ -61,6 +66,12 @@ func _show(what: String) -> void:
 		"numbers":
 			for k in 6:
 				_word(["১", "২", "৩", "৪", "৫", "৬"][k], 150, Vector2([430, 640, 960, 1170, 530, 1070][k], [400, 400, 400, 400, 600, 600][k]), Kit.GREEN)
+		"star":
+			for at: Vector2 in [Vector2(430, 340), Vector2(560, 520), Vector2(1000, 330), Vector2(1130, 520)]:
+				book.add_child(Kit.pic("star", Vector2(150, 150), at))
+		"place":
+			_word("১", 170, Vector2(1150, 480), Kit.GREEN)
+			_word("১০", 170, Vector2(500, 480), Kit.GREEN)
 		"book":
 			var pic := Kit.pic("star", Vector2(220, 220), Vector2(490, 400))
 			book.add_child(pic)

@@ -348,6 +348,12 @@ const STAGE2: Array[Dictionary] = [
 		"steps": ["word_meet", "shape_sum", "shape_table", "shape_boxes", "shape_odd", "run", "shape_check", "celebrate"],
 		"ride": "runner", "check": 9, "scene": "river", "set": {"word_meet": {"words": ["kursi", "kitab"], "questions": ["hudhud", "gift"]}, "shape_table": {"table": "11.2"}, "shape_boxes": {"only": ["14_sad", "16_taa", "18_ain", "20_fa"]}, "shape_odd": {"only": ["18_ain", "19_ghain"]},
 			"shape_check": {"rounds_total": 9}}},
+	# The tower of the stars: Qaida page 12.
+	{"id": "s2_l13", "world": "joined", "chapter": 10, "title": "আকাশের মানচিত্র", "kind": "plane",
+		"new": ["22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final"], "review": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final"],
+		"steps": ["sage_story", "shape_rooms", "shape_stars", "shape_find", "shape_gap", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "field", "set": {"sage_story": {"part": "sky"}, "shape_rooms": {"only": ["22_kaf", "23_lam"]}, "shape_stars": {"only": ["22_kaf", "23_lam"]}, "shape_ink": {"only": ["22_kaf@initial", "23_lam@medial", "23_lam@final"]},
+			"shape_check": {"rounds_total": 7}, "book_page": {"letters": ["22_kaf", "23_lam"]}}},
 ]
 static var _stage1 := -1
 static var _stage2 := -1
