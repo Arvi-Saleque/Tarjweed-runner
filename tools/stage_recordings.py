@@ -15,3 +15,7 @@ for w in NOTE:
     if part: out += "\n## %s (%sটা)\n\n%s\n\n| নাম | লেখা | কোথায় |\n|---|---|---|\n%s\n" % (w, bn(len(part)), NOTE[w], "\n".join("| `%s` | %s | %s |" % r for r in part))
 out += "\n## আরবি শব্দ (%sটা)\n\n**শুধু মালিকের নিজের কণ্ঠ।** `assets/Audio/words/<নাম>.ogg`। শোনা আর দেখার জন্য, পরীক্ষা না।\n\n| নাম | শব্দ | মানে |\n|---|---|---|\n%s\n" % (bn(len(words)), "\n".join("| `%s` | %s | %s |" % w for w in words))
 open(os.path.join(ROOT, "docs/stages/STAGE-01-recordings.md"), "w", encoding="utf-8", newline="\n").write(out); print(len(rows), "lines", len(words), "words")
+
+# The same lines as plain lists (name <TAB> text <TAB> where), one file for each voice.
+for w, f in {"দোয়েল": "doel", "মিস্ত্রি": "mistri", "ইমাম": "imam"}.items():
+    open(os.path.join(ROOT, "docs/stages/STAGE-01-%s.tsv" % f), "w", encoding="utf-8", newline="\n").write("".join("%s\t%s\t%s\n" % r for r in rows if who(r) == w))
