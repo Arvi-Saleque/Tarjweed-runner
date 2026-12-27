@@ -1,0 +1,70 @@
+extends "res://scripts/learning/town/book_scene.gd"
+## মনীষীর কথা - true pieces about al-Khwarizmi, told by the old bookseller in the great library. He himself is never shown: we have not
+## seen him, and little is known of his life. Shown are books, numbers, the sky, water ways. Every sentence rests on the source
+## named in docs/stages/STAGE-02.md; nothing is made up around it.
+
+## part -> [[line, what is seen on the book], ...]
+const PARTS := {
+	"who": [["sage_who_1", ""], ["sage_who_2", "numbers"], ["sage_who_3", ""], ["sage_who_4", "book"]],
+}
+const TELLER := Vector3(3.2, 0.0, 0.8)
+
+var part: String = "who"
+
+
+func _build() -> void:
+	area = "library"
+	super()
+	place.hero.position = Vector3(-2.6, 0.0, 2.6)
+	place.hero.rotation.y = 0.9
+	place.doel.position = Vector3(-1.2, 0.0, 3.4)
+	place.doel.rotation.y = 0.0
+
+
+func _play() -> void:
+	_doel.set("show_bird", false)
+	var views := [[Vector3(0.0, 5.4, 15.0), Vector3(0.0, 3.0, -2.0), 40.0], [Vector3(1.6, 3.4, 10.4), Vector3(3.6, 1.8, -1.0), 36.0], [Vector3(-1.2, 3.8, 11.4), Vector3(0.6, 2.6, -4.0), 38.0]]
+	var i := 0
+	for one: Array in PARTS[part]:
+		if _over:
+			return
+		_look(stage, views[i % 3], views[(i + 1) % 3], 6.0)
+		_show(one[1])
+		await _tell("বই চাচা", one[0], 6.2)
+		i += 1
+	_hush_teller()
+	place.call("cheer", "Celebrate", 1.4)
+	await _wait(0.6)
+	_end(finished)
+
+
+## What the great book shows while he tells.
+func _show(what: String) -> void:
+	if what.is_empty():
+		if book.visible:
+			var shut := create_tween()
+			shut.tween_property(book, "modulate:a", 0.0, 0.3)
+			shut.tween_callback(func() -> void: book.visible = false)
+		return
+	for one in book.get_children().slice(1):
+		one.queue_free()
+	book.modulate.a = 1.0
+	book.scale = Vector2.ONE * 0.72
+	book.position = Vector2(0, -110)
+	book.visible = true
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	match what:
+		"numbers":
+			for k in 6:
+				_word(["১", "২", "৩", "৪", "৫", "৬"][k], 150, Vector2([430, 640, 960, 1170, 530, 1070][k], [400, 400, 400, 400, 600, 600][k]), Kit.GREEN)
+		"book":
+			var pic := Kit.pic("star", Vector2(220, 220), Vector2(490, 400))
+			book.add_child(pic)
+			_word("বই", 150, Vector2(1080, 500), Kit.GREEN)
+
+
+func _word(text: String, big: int, at: Vector2, color: Color) -> void:
+	var label := Kit.label(text, big, color)
+	label.position = at - Vector2(200, 130)
+	label.size = Vector2(400, 240)
+	book.add_child(label)
