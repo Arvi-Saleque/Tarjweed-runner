@@ -27,6 +27,7 @@ const Walk = preload("res://scripts/learning/village/village_walk.gd")
 const Chunks = preload("res://scripts/learning/village/village_chunks.gd")
 const Spot = preload("res://scripts/learning/village/village_spot.gd")
 const Hero = preload("res://scripts/learning/village/village_hero.gd")
+const Kite = preload("res://scripts/learning/stage/kite.gd")
 ## The bamboo bridge a child may put down: 3.5 m.
 const BRIDGE_SCALE := Vector3(0.54, 0.44, 0.54)
 
@@ -281,7 +282,18 @@ func spot(id: String) -> Node3D:
 		made.call("rest")
 		made.call("set_dark", time_of_day in ["evening", "night"])
 		spots[id] = made
+		if id == "m_playground" and not (SaveManager.get_setting("my_kite", []) as Array).is_empty():
+			_fly_my_kite(made)
 	return spots.get(id)
+
+
+## The kite the child made for itself (level 1.12) stands over the playground that came with it.
+func _fly_my_kite(over: Node3D) -> void:
+	var at := Vector3(1.0, 3.3, 0.4)
+	var kite := Kite.mine(over, 0.95)
+	kite.position = at
+	kite.rotation = Vector3(-0.15, 0.2, 0.12)
+	Kite.draw_string(Kite.string(over), Vector3(2.3, 0.3, 1.6), at + Vector3(0.0, -0.1, 0.0), at + Vector3(0.0, 0.0, 9.0), 0.4)
 
 
 func has_won(id: String) -> bool:

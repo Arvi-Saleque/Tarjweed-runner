@@ -38,6 +38,8 @@ func _run() -> void:
 		GraphicsSettings.set_level(level)
 	GraphicsSettings.apply_rendering(get_tree().root)
 	HeroProfile.save_profile(_env("VIL_HERO", "bd_salwar"), 0, "আয়েশা")
+	if OS.has_environment("VIL_KITE"):   # (the kite made in level 1.12)
+		SaveManager.set_setting("my_kite", [1, 1])
 	if OS.has_environment("VIL_BOX"):
 		_set_box(Vector2i(int(OS.get_environment("VIL_BOX").get_slice("x", 0)), int(OS.get_environment("VIL_BOX").get_slice("x", 1))))
 	for want in OS.get_environment("VIL_WANT").split(","):

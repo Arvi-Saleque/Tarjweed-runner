@@ -57,7 +57,30 @@
 
 **স্টেজ ১-এর review package (২৭ ডিসেম্বর):** শুধু PC-তে, `art_source/stage_01_final_review/`, শুরু `00_START_HERE/START_HERE.md`। GPT-কে দেওয়ার ১৭টা ফাইল `15_GPT_REVIEW/`-তে। আবার বানাতে `_tools/`: `pictures.py` (লেভেলের ছবি আর শীট), `ui.py`, `graphics.py`, `videos.py`, `text_reports.py`, `final.py`। ভিডিও বানায় bot; নতুন সুইচ: `S1_MISS`, `S1_MISS_ROUNDS` (ভুল করা), `S1_SKIP`, `S1_HASTY`, `S1_QUIT_AT`, `S1_DONE` (`tests/stage1_bot.gd`), `S1_CLEAN`, `S1_PERF` (`tests/stage1.gd`)। **স্টেজ ২ শুরু না, আগে GPT আর মালিকের review।**
 
-**এখন যে কাজ চলছে: Batch A1, লেভেল ১.১০ আর ১.১১-তে হুদহুদ (শুরু ২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
+**সবচেয়ে নতুন: Batch A2, লেভেল ১.১২ আর ১.১৩ বানানো শেষ (২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
+
+*কোথা থেকে:* GPT-র plan, মালিক পাঠিয়েছেন: `art_source/plans/gpt_stage1_plus/batch_A2_1.12_1.13.md` (শুধু PC-তে)।
+
+*ধাপ:*
+- ১.১২: `story_sun → kite_letters (শুধু পরিচয়) → kite_make → kite_fly → sky_trace → check → sky_view`
+- ১.১৩: `story_letter → coach_letters (শুধু পরিচয়) → post_man → rail_ways → window_trace → check → train_end`
+- বাদ: দুই লেভেলের `odd_one`, ১.১২-র `cloud`, ১.১৩-র `train` আর `run`, `station_open` (তার ট্রেন আসা এখন `story_letter`-এর শুরুতে)।
+
+*কোন ফাইলে কী:*
+- ঘটনা: `stages/story_sun.gd` (নামল ২৪), `stages/story_letter.gd` (নামল ২৭–২৮), দুটোই `story_who.gd`-এর উপর। নতুন: `_first_place()` আর `_lead_in()` বদলালে ঘটনা মক্তবের বদলে অন্য জায়গা থেকে শুরু হয়। `line_no` = ভুল উত্তরে কী বলা হবে।
+- নিজের ঘুড়ি: `stages/kite_make.gd` → `Kite.keep()` save করে (`my_kite`), `Kite.mine()` সেটা বানায়। `kite_fly` আর `sky_view`-তে সেই ঘুড়িই ওড়ে।
+- `activities/kite_fly.gd` নতুন করে লেখা (১.১৮ আর ১.২০-ও এটাই চালায়): `beside` = পাশে দাঁড়ানো হরফ, `dots_last` = শেষে নুকতার মেঘ।
+- `activities/post_man.gd`, `activities/rail_ways.gd`; রেলের জায়গা `PresetStage.RAILS` (`T_Rails.png`), বাঁকা লাইনের অঙ্ক একই সংখ্যায় দুই জায়গায়: `post.py` আর `rail_ways.gd`।
+- "আমার গ্রাম"-এ খেলার মাঠের উপরে শিশুর বানানো ঘুড়ি ওড়ে (`village_world._fly_my_kite()`)।
+- মডেল: `tools/blender/village/post.py` (ডাকবাক্স, সিল, খাম, ব্যাগ, তাক, মোড়ানো চিঠি, রেললাইন, সেতু), `kites.py` (কাঠি, কাগজ, দুই নতুন ফিতা)।
+
+*GPT-র plan থেকে যা বদলানো, আর কেন:* আগে হরফ দুটো শোনা, তারপর ঘুড়িতে নুকতা (না-চেনা হরফ আগে দেখানো হয় না); আকাশে ঘুড়ির গায়ে হরফ থাকে না, সোনালি তারা থাকে (নইলে উত্তর বলে দেয়); ডাকঘর আলাদা ঘর না, স্টেশনের পাশের টেবিল; ঐতিহাসিক চিঠিটা খাম না, মোড়ানো আর লেখা ছাড়া।
+
+*মালিকের কাছে বাকি:* আলেমকে `art_source/alem/sulaiman_A2_hubohu.pdf` দেখানো (হুবহু কথা, আর হুদহুদের ঠোঁটে চিঠি দেখানো ঠিক কি না)। ভিডিও আর ছবি: `art_source/stage1/batch_A2/`। ১.১৩-র শেষে "রানি কী করেছিলেন, পরের গল্পে" বলা আছে, সেটা Batch A3 (১.১৪, ১.১৫) এলে সত্যি হবে; A3 না হলে `s113_end_5` লাইনটা বাদ দিতে হবে।
+
+*এর পরে:* Batch A3 (১.১৪, ১.১৫), মালিক plan পাঠালে।
+
+**তার আগের কাজ: Batch A1, লেভেল ১.১০ আর ১.১১-তে হুদহুদ (শুরু ২৭ ডিসেম্বর রাত, branch `stage1/plus`, draft PR #105)**
 
 *কোথা থেকে:* GPT-র review আর plan, মালিক রাজি: `art_source/plans/gpt_stage1_plus/review_stage1.md`, `batch_A1_1.10_1.11.md` (শুধু PC-তে)। Batch: A কাহিনী, B ১.১৬–১.২০-এর খেলা, C ১.২১ শেষ যাচাই, D ১.২২ সমাপ্তি, E হামযা আর রেকর্ড, F splash আর icon, G ফোন, H প্রকাশ। এক batch শেষ হলে মালিক পরের plan পাঠান; নিজে থেকে পরেরটা ধরবেন না।
 
@@ -77,8 +100,6 @@
 *অবস্থা:* **বানানো শেষ (২৭ ডিসেম্বর রাত)।** bot দুই লেভেলই Home থেকে মানচিত্র পর্যন্ত খেলেছে, ৩ তারা; `stage1_check` ৩৫৮ পাশ। মালিকের জন্য ভিডিও আর ছবি: `art_source/stage1/batch_A1/`। মালিকের দেখা বাকি।
 
 *জানা কথা:* ১.১১ এখন সবচেয়ে লম্বা লেভেল (bot-এ ৪:৫০)। মালিক বেশি লম্বা বললে `basket_sort` বা `run` বাদ যাবে। ওড়ার সময় পেছন থেকে হুদহুদের ঝুঁটি দেখা যায় না, লেজে ঢাকা পড়ে।
-
-*এর পরে:* Batch A2 (১.১২ রানি আর সূর্য, ১.১৩ যাচাই আর চিঠি), মালিক plan পাঠালে।
 
 *টেস্ট চালানোর নিয়ম:* জানালা পর্দার বাইরে (`--position -4000,0`), আর অন্য World-এর পরীক্ষা মালিক না বললে না। প্রতিটা চালানোয় আলাদা `APPDATA`, শেষে cache মোছা।
 

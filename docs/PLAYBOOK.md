@@ -334,6 +334,21 @@ Advice: stay with Godot.
   softer trees and leaves; livelier grass; a softer far edge of the land; finer
   faces of the villagers. Do them in each new place, not all at once.
 
+### Learned in Batch A2 (levels 1.12, 1.13)
+
+- An answer to a question of faith never gets a random "close, try again":
+  give it a line of its own (`line_no` in the story scenes).
+- What the child made (its kite) comes back in the next games, but without a
+  letter on it: a letter that is always in sight answers for the child.
+- An answer can be a way that is laid and then set going (lever, then train).
+  Then the child may change its mind before it counts.
+- Say what a game shares in numbers once in each language and write in both
+  places where the other one stands (`post.py`, `rail_ways.gd`).
+- Things under the teller's panel (the lowest 28 %) are not seen: in a told
+  scene the eye looks a little below what matters.
+- The sun can be shown for real: turn the stage's own light to where it stands
+  in the sky (`story_sun.gd: rising()`), no painted disc.
+
 ## 14. Sources
 
 - [S] https://joanganzcooneycenter.org/wp-content/uploads/2020/02/SesameWorkshop-2012.pdf
