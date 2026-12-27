@@ -198,8 +198,8 @@ def town_garden():
             x0, y0 = -8 + 4 * i - 0, -8 + 5 * j; x1, y1 = x0 + 4, y0 + 5; q = [(max(x0, edge(y0)) if i == 0 else x0, y0), (x1, y0), (x1, y1), (max(x0, edge(y1)) if i == 0 else x0, y1)]; m.face([(a, b, -.02) for a, b in q], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + j + 2) % 3], G[(i + j + 1) % 3]])
     for i in range(9):
         for j in range(12): x0, y0 = -16 - 4 * i, -8 + 5 * j; m.face([(x0 - 4, y0, -.02), (x0, y0, -.02), (x0, y0 + 5, -.02), (x0 - 4, y0 + 5, -.02)], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + j + 2) % 3], G[(i + j + 1) % 3]])
-    m.face([(-7.5, -8, -.005), (15, -8, -.005), (15, 3.2, -.005), (-7.3, 3.2, -.005)], Q4, "white", (.58, .44, .30)); inn = lambda x, y: -7.3 < x < 14.6 and y < 3.2 and not math.hypot(x, y - 3.6) < 3.35; paving(m, inn, -8, 15, -8, 3.2, rnd); paving(m, lambda x, y: abs(x - 4.2 - .25 * (y - 3)) < 1.3, 1, 14, 3.4, 30, rnd, 1.0, .8, .004)
-    edge_stones(m, [(edge(y) + .12, y) for y in range(26, -9, -3)], 0, rnd); edge_stones(m, [(-16 - .1, y) for y in range(-8, 27, 5)], 0, rnd); return m
+    m.face([(-7.5, -8, -.005), (15, -8, -.005), (15, 3.2, -.005), (-7.3, 3.2, -.005)], Q4, "white", (.58, .44, .30)); inn = lambda x, y: -7.3 < x < 14.6 and y < 3.2 and not math.hypot(x, y - 3.6) < 3.35; paving(m, inn, -8, 15, -8, 3.2, rnd, 1.15, .78); paving(m, lambda x, y: abs(x - 4.2 - .25 * (y - 3)) < 1.3, 1, 14, 3.4, 30, rnd, 1.5, 1.2, .004)
+    edge_stones(m, [(edge(y) + .12, y) for y in range(26, -9, -3)], 0, rnd, size=1.2, fine=0); edge_stones(m, [(-16 - .1, y) for y in range(-8, 27, 5)], 0, rnd, size=2.2, fine=0); return m
 
 
 def town_terrace():

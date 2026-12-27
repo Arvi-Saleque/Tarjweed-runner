@@ -35,6 +35,11 @@ def opening(m, x, z, w, h, y=0.0, tint=INK, rim=SAND_L, n=5, deep=.07, wide=.13,
         m.face([(e, y - deep, f), (g, y - deep, i), (c, y - deep, d), (a, y - deep, b)][::-1], Q4, "white", rim); m.face([(e, y - deep, f), (e, y, f), (g, y, i), (g, y - deep, i)][::-1], Q4, "white", mul(rim, .84))
 
 
+def far_opening(m, x, z, w, h, y=0.0, tint=INK, rim=SAND_L):
+    """The same seen from far away: two flat pointed shapes, nine triangles."""
+    for g, d, c in ((.10, .02, rim), (0, .04, tint)): u = w / 2 + g; m.face([(x - u, y - d, z), (x + u, y - d, z), (x + u, y - d, z + h * .62), (x, y - d, z + h + g * 1.4), (x - u, y - d, z + h * .62)], [(.5, .5)] * 5, "white", c)
+
+
 def dome(m, c, r, n=28, a=GEM, b=GEM_L, drum=.35, k=9, tip=True):
     x, y, z = c; m.lathe((x, y, z), [(r, 0), (r, r * drum), (r * 1.08, r * drum), (r * 1.08, r * (drum + .08)), (r, r * (drum + .08))], n, "white", [SAND_L, GOLD, GOLD, GOLD])
     p = [(r * math.cos(t) * (1 + .06 * math.sin(2 * t)), r * 1.06 * math.sin(t)) for t in [math.pi / 2 * i / k for i in range(k)]] + [(0, r * 1.09)]
@@ -63,11 +68,11 @@ def tiles(m, origin, ux, uz, w, h, cell, ground=TEAL, rim=True):
         for (x0, z0, x1, z1) in ((0, 0, w, e), (0, h - e, w, h), (0, 0, e, h), (w - e, 0, w, h)): m.face([P(x0, z0, 2), P(x1, z0, 2), P(x1, z1, 2), P(x0, z1, 2)], Q4, "white", SAND_L)
 
 
-def petals(m, c, size, n, rnd, leaf=True, big=.11, pinks=PINKS):
+def petals(m, c, size, n, rnd, leaf=True, big=.11, pinks=PINKS, round_=10):
     """A heap of bougainvillea: a soft ball of leaves (size: half widths) set with n four-petalled flowers."""
     c = Vector(c); a, b, h = size
     if leaf:
-        m.push(c, scale=(a, b, h)); m.lathe((0, 0, -.86), [(0, 0), (.62, .16), (.90, .52), (.96, .92), (.74, 1.42), (.40, 1.66), (0, 1.74)], 10, "white", [mul(LEAFS[0], .8), LEAFS[0], LEAFS[0], LEAFS[1], LEAFS[1], LEAFS[2], LEAFS[2]], blend=True); m.pop()
+        m.push(c, scale=(a, b, h)); m.lathe((0, 0, -.86), [(0, 0), (.62, .16), (.90, .52), (.96, .92), (.74, 1.42), (.40, 1.66), (0, 1.74)], round_, "white", [mul(LEAFS[0], .8), LEAFS[0], LEAFS[0], LEAFS[1], LEAFS[1], LEAFS[2], LEAFS[2]], blend=True); m.pop()
     for i in range(n):
         z = 1 - 1.55 * (i + .5) / n; t = i * 2.39996 + rnd.uniform(-.3, .3); r = math.sqrt(max(0, 1 - z * z)); d = Vector((r * math.cos(t), r * math.sin(t), z)); p = c + Vector((d.x * a, d.y * b, d.z * h)) * 1.02
         d = (d + Vector((0, -.35, .25)) + Vector([rnd.uniform(-.3, .3) for _ in range(3)])).normalized(); u = d.cross(Vector((.2, .1, 1))).normalized(); v = d.cross(u); s = big * rnd.uniform(.8, 1.25); k = rnd.choice(pinks); turn = rnd.random() * 3
@@ -112,14 +117,14 @@ def cypress(m, x, y, z, h, n=9):
 def tree(m, x, y, z, r, rnd):
     """A round leafy tree seen from far away."""
     m.pole((x, y, z), (x, y, z + r * .9), r * .10, tint=OAK_D, n=5, caps=False)
-    for i in range(4): t = i * 2.1 + rnd.random(); q = r * (.72 if i else .9); d = 0 if not i else r * .5; g = mix(LEAFS[0], LEAFS[2], rnd.random() * .7); m.lathe((x + d * math.cos(t), y + d * math.sin(t), z + r * .7 + (.35 * r if not i else .1 * r * i)), [(0, 0), (q * .8, q * .22), (q, q * .72), (q * .7, q * 1.3), (0, q * 1.62)], 8, "white", [mul(g, k) for k in (.66, .8, 1.0, 1.18, 1.3)], blend=True)
+    for i in range(2): t = i * 2.1 + rnd.random(); q = r * (.78 if i else 1.0); d = 0 if not i else r * .62; g = mix(LEAFS[0], LEAFS[2], rnd.random() * .7); m.lathe((x + d * math.cos(t), y + d * math.sin(t), z + r * .7 + (.35 * r if not i else .1 * r * i)), [(0, 0), (q * .8, q * .22), (q, q * .72), (q * .7, q * 1.3), (0, q * 1.62)], 6, "white", [mul(g, k) for k in (.66, .8, 1.0, 1.18, 1.3)], blend=True)
 
 
 def roofed(m, x, y, z, w, d, h, rot=0.0, tint=SAND, n=2, door=True, roof=1.4):
     """A small red roofed house for far away: arched windows on its front and right side."""
     m.push((x, y, z), rot=rot); m.box((0, 0, h / 2), (w, d, h), "plaster", tint, 0, skip="bottom"); m.box((0, 0, h - .12), (w + .16, d + .16, .24), "white", SAND_L, 0); m.hip(0, 0, w + .9, d + .9, h, h + roof, max(.3, w - d + .6), "tiles", ROOF, thick=.10, u_m=2.4, ridge=0)
-    for i in range(n): px = (i - (n - 1) / 2) * w / n; opening(m, px, h * .42, w / n * .42, h * .40, -d / 2, n=3, wide=.09)
-    for s in (-1, 1): m.push((s * w / 2, 0, 0), rot=s * math.pi / 2); opening(m, 0, h * .42, d * .26, h * .40, 0, n=3, wide=.09); m.pop()
+    for i in range(n): px = (i - (n - 1) / 2) * w / n; far_opening(m, px, h * .42, w / n * .42, h * .40, -d / 2)
+    for s in (-1, 1): m.push((s * w / 2, 0, 0), rot=s * math.pi / 2); far_opening(m, 0, h * .42, d * .26, h * .40, 0); m.pop()
     m.pop()
 
 
@@ -137,10 +142,10 @@ def town_far(name="town_far", around=True):
         for i in range(k):
             t = math.pi * (i + .5) / k
             if abs(t - math.pi / 2) < 2.6 / r or not .07 < t / math.pi < .93: continue
-            m.push((*half(r, t), z0), rot=math.pi / 2 - t); opening(m, 0, .15, 1.25, (z1 - z0) * .74, -.05, (.44, .34, .30), n=3); m.pop()
-            if i % 2: petals(m, (*half(r - .7, t), z1 + .45), (1.1, .7, .62), 16, rnd, big=.26)
+            m.push((*half(r, t), z0), rot=math.pi / 2 - t); far_opening(m, 0, .1, 1.25, (z1 - z0) * .76, -.05, (.44, .34, .30)); m.pop()
+            if i % 2: petals(m, (*half(r - .7, t), z1 + .45), (1.1, .7, .62), 5, rnd, big=.46, round_=6)
             elif i % 4 == 0: tree(m, *half(r - 1.8, t), z1, rnd.uniform(1.0, 1.5), rnd)
-            else: cypress(m, *half(r - 1.5, t), z1, rnd.uniform(3.2, 4.4), 7)
+            else: cypress(m, *half(r - 1.5, t), z1, rnd.uniform(3.2, 4.4), 6)
     for (r, z0, z1), spots in zip(T, ((.17, .30, .72, .85), (.22, .37, .66, .80), (.27, .74))):    # red roofs on the steps
         for i, f in enumerate(spots): t = f * math.pi; roofed(m, *half(r - 3.0, t), z1 - .05, rnd.uniform(3.6, 4.8), 2.7, rnd.uniform(2.0, 2.9), math.pi / 2 - t, (SAND, SAND_L, SAND_D)[i % 3], 3 if i % 2 else 2)
     for (r, z0, z1) in T:                                                                           # the stair in the middle, its walls, the water beside it
@@ -150,28 +155,28 @@ def town_far(name="town_far", around=True):
         m.box((0, y1 + 2.2, z1 + .03), (2.6, 4.4, .06), "white", SAND_L, 0, skip="bottom")
         for q in (3.0,): m.box((q, -math.sqrt(r * r - q * q) - .06, (z0 + z1) / 2), (1.1, .16, z1 - z0 + .1), "white", (.80, .96, 1.0), 0); [m.box((q - .36 + .24 * k, -math.sqrt(r * r - q * q) - .16, (z0 + z1) / 2), (.07, .04, z1 - z0), "white", (1, 1, 1), 0) for k in range(4)]
     m.lathe((3.0, -27.4, 0), [(1.7, 0), (1.7, .5), (1.45, .5), (1.45, .34), (0, .34)], 18, "white", [SAND_L, SAND_L, SAND_L, (.34, .78, .86)])
-    m.push((0, 0, 9.8)); m.lathe((0, 0, 0), [(8.6, 0), (8.6, .5), (0, .5)], 32, "white", [SAND_D, SAND_L])   # the library
-    m.lathe((0, 0, .5), [(6.4, 0), (6.4, 4.3), (7.0, 4.3), (7.0, 4.75), (5.8, 4.75), (5.8, 6.0), (6.1, 6.05), (6.1, 6.35), (5.4, 6.35)], 32, "plaster", [SAND, SAND_L, SAND_L, SAND_L, TEAL, SAND_L, SAND_L, SAND_L])
+    m.push((0, 0, 9.8)); m.lathe((0, 0, 0), [(8.6, 0), (8.6, .5), (0, .5)], 24, "white", [SAND_D, SAND_L])   # the library
+    m.lathe((0, 0, .5), [(6.4, 0), (6.4, 4.3), (7.0, 4.3), (7.0, 4.75), (5.8, 4.75), (5.8, 6.0), (6.1, 6.05), (6.1, 6.35), (5.4, 6.35)], 24, "plaster", [SAND, SAND_L, SAND_L, SAND_L, TEAL, SAND_L, SAND_L, SAND_L])
     for i in range(12):
         t = math.tau * i / 12
         if math.cos(t) < -.1: continue
-        m.push((0, 0, .5), rot=t); opening(m, 0, .1, 1.9, 3.7, -6.42, (.62, .38, .22), wide=.2, deep=.12); [m.box((0, -6.46, .75 + .85 * k), (1.6, .06, .52), "books", (1, .92, .84), 0, u_m=um("books", .52)) for k in range(3)]; m.pop()
+        m.push((0, 0, .5), rot=t); opening(m, 0, .1, 1.9, 3.7, -6.42, (.62, .38, .22), n=3, wide=.2, deep=.12); [m.box((0, -6.46, .75 + .85 * k), (1.6, .06, .52), "books", (1, .92, .84), 0, u_m=um("books", .52)) for k in range(3)]; m.pop()
         m.push((0, 0, .5), rot=t + math.pi / 12); m.lathe((0, -6.65, 0), [(.30, 0), (.22, .25), (.20, 3.6), (.34, 3.9), (.34, 4.3)], 7, "white", SAND_L); m.pop()
     for i in range(24):
         t = math.tau * i / 24
         if math.cos(t) > -.1: u = Vector((math.cos(t), math.sin(t), 0)); star(m, u.cross(Vector((0, 0, 1))) * 5.86 + Vector((0, 0, 5.88)), u, (0, 0, 1), .46, SAND_L, GOLD)
-    dome(m, (0, 0, 6.85), 5.1, 36, drum=.10, k=12)
+    dome(m, (0, 0, 6.85), 5.1, 28, drum=.10, k=8)
     m.push((0, -4.95, 8.2), rx=.20, scale=1.05)                                                    # the open book, the sign of the town (no letters on it)
     for s in (-1, 1):
         for o, sc, c in ((0, 1.10, GOLD), (-.05, 1.0, (1, .96, .84))): q = [(0, o - .28, -.08 * (sc > 1)), (s * 1.75 * sc, o - .50, .28 - .1 * (sc > 1)), (s * 1.75 * sc, o - .42, 2.0 * sc), (0, o - .16, 1.66 * sc)]; m.face(q if s > 0 else q[::-1], [(.5, .5)] * 4, "white", c)
         for k in range(4): z = .55 + .30 * k; q = [(s * .28, -.41, z), (s * 1.42, -.545, z + .22), (s * 1.42, -.545, z + .30), (s * .28, -.41, z + .08)]; m.face(q if s > 0 else q[::-1], [(.5, .5)] * 4, "white", (.84, .66, .40))
     m.pop(); m.pop()
     for s in (-1, 1):                                                                               # wings of arches, end towers
-        m.box((s * 11.0, 2.0, 11.6), (8.6, 3.0, 3.6), "plaster", SAND, 0, skip="bottom"); m.box((s * 11.0, 2.0, 13.5), (8.9, 3.3, .3), "white", SAND_L, 0); [opening(m, s * (8.0 + 1.7 * i), 9.9, 1.0, 2.6, .5, (.46, .35, .30), n=3) for i in range(5)]; roofed(m, s * 16.6, 1.6, 7.4, 3.2, 3.2, 7.4, 0, SAND_L, 1, roof=1.7)
+        m.box((s * 11.0, 2.0, 11.6), (8.6, 3.0, 3.6), "plaster", SAND, 0, skip="bottom"); m.box((s * 11.0, 2.0, 13.5), (8.9, 3.3, .3), "white", SAND_L, 0); [far_opening(m, s * (8.0 + 1.7 * i), 9.9, 1.0, 2.6, .5, (.46, .35, .30)) for i in range(5)]; roofed(m, s * 16.6, 1.6, 7.4, 3.2, 3.2, 7.4, 0, SAND_L, 1, roof=1.7)
     if not around: return m
     for i in range(7): x = -24.5 - 4.1 * i; p = arch(0, 2.9, 0, 3.9, 4); p = p if area(p) < 0 else p[::-1]; m.panel((x, 2, 0), (1, 0, 0), (0, 0, 1), [(-2.05, 0), (2.05, 0), (2.05, 5.2), (-2.05, 5.2)], [p], "plaster", SAND_D, 3.0, None, grad=(mul(SAND_D, .9), SAND)); m.box((x, 2.6, 5.5), (4.1, 1.6, .6), "white", SAND_L, 0)
-    for i in range(20): s = 1 if i % 2 else -1; x = s * rnd.uniform(27, 46); y = rnd.uniform(-12, 0); (tree(m, x, y, -.1, rnd.uniform(1.5, 2.6), rnd) if i % 4 else roofed(m, x, y - 1, 0, 4.8, 3.2, 3.0, -s * .25, SAND, 3))
-    for i in range(10): cypress(m, rnd.choice((-1, 1)) * rnd.uniform(25, 42), rnd.uniform(-14, -4), 0, rnd.uniform(4, 6), 7)
+    for i in range(13): s = 1 if i % 2 else -1; x = s * rnd.uniform(27, 44); y = rnd.uniform(-12, 0); (tree(m, x, y, -.1, rnd.uniform(1.5, 2.6), rnd) if i % 4 else roofed(m, x, y - 1, 0, 4.8, 3.2, 3.0, -s * .25, SAND, 3))
+    for i in range(4): cypress(m, rnd.choice((-1, 1)) * rnd.uniform(25, 42), rnd.uniform(-14, -4), 0, rnd.uniform(4, 6), 7)
     return m
 
 
@@ -297,13 +302,13 @@ def paving(m, inside, x0, x1, y0, y1, rnd, a=1.0, b=.66, z=0.0):
         y += b; j += 1
 
 
-def edge_stones(m, pts, z, rnd, deep=1.0, size=.9):
+def edge_stones(m, pts, z, rnd, deep=1.0, size=.9, fine=.05):
     """A stone edge along a line of points (the water on the right of the way it runs): a cap and two rows of blocks under it."""
     for p, q in zip(pts, pts[1:]):
         p, q = Vector(p), Vector(q); d = q - p; k = max(1, round(d.length / size)); r = math.atan2(d.y, d.x)
         for i in range(k):
-            c = p + d * (i + .5) / k; m.box((c.x, c.y, z + .03), (d.length / k - .02, .52, .22), "white", mul(SAND_L, rnd.uniform(.93, 1.02)), .05, rot=r)
-            for lev in range(2): m.box((c.x, c.y, z - .28 - .38 * lev), (d.length / k - .03, .40, .36), "white", mul(SAND_D, rnd.uniform(.86, 1.06)), .05, rot=r)
+            c = p + d * (i + .5) / k; m.box((c.x, c.y, z + .03), (d.length / k - .02, .52, .22), "white", mul(SAND_L, rnd.uniform(.93, 1.02)), fine, rot=r, skip="" if fine else "bottom")
+            for lev in range(2): m.box((c.x, c.y, z - .28 - .38 * lev), (d.length / k - .03, .40, .36), "white", mul(SAND_D, rnd.uniform(.86, 1.06)), fine, rot=r, skip="" if fine else "bottom")
 
 
 def town_quay():
@@ -423,6 +428,6 @@ def town_banks():
         for i in range(12): f = lambda a, k: a - k * k * .62 - k * 1.2; m.face([(f(a0, i + 1), y0, 0), (f(a0, i), y0, 0), (f(a1, i), y1, 0), (f(a1, i + 1), y1, 0)], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + j + 2) % 3], G[(i + j + 1) % 3]])
         b0, b1 = at(Q, min(y0, 60)), at(Q, min(y1, 60)); m.face([(b0, y0, -.02), (b0 + 11, y0, -.02), (b1 + 11, y1, -.02), (b1, y1, -.02)], Q4, "white", (.58, .44, .30))
         for i in range(8): f = lambda b, k: b + 11 + k * k * .8 + k * 1.2; m.face([(f(b0, i), y0, 0), (f(b0, i + 1), y0, 0), (f(b1, i + 1), y1, 0), (f(b1, i), y1, 0)], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + j + 2) % 3], G[(i + j + 1) % 3]])
-    paving(m, lambda x, y: at(Q, y) + .2 < x < at(Q, y) + 10.6 and y < 56, 6, 20, -14, 50, rnd, 1.2, .9); edge_stones(m, Q[:-1], 0, rnd, size=1.1); edge_stones(m, [(x, y) for x, y in L][::-1], 0, rnd, size=1.3)
+    paving(m, lambda x, y: at(Q, y) + .2 < x < at(Q, y) + 10.6 and y < 56, 6, 20, -14, 50, rnd, 1.7, 1.25); edge_stones(m, Q[:-1], 0, rnd, size=1.25, fine=0); edge_stones(m, [(x, y) for x, y in L][::-1], 0, rnd, size=1.6, fine=0)
     for k in range(9): x, y = at(Q, -8 + 5 * k) + .7, -8 + 5 * k; m.lathe((x, y, .1), [(.24, 0), (.24, .12), (.17, .18), (.16, .74), (.23, .80), (.23, .90), (.14, 1.02), (0, 1.06)], 10, "white", [SAND_D, SAND_D, SAND, SAND, SAND_L, SAND_L, SAND_L])
     return m
