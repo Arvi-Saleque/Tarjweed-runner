@@ -376,6 +376,22 @@ Advice: stay with Godot.
 - What a hall stands on is seen when the eye goes to its side: water needs a
   ground that ends at its edge.
 
+### Learned in Batch A5 (levels 1.18, 1.19)
+
+- To walk oneself needs little: a rectangle, a few circles to go round, touch the
+  ground or the thing (`letter_search.gd`). The eye looks well above the hero, or
+  the header hides what is to be found.
+- The same place in several scenes is one script with parts that are put in one by
+  one (`reading_room.gd`): unfinished, being built, done, and small in My Village.
+- Rows of the same thing in many colours: one MultiMesh with a colour for each
+  (books), not a node with a tint of its own: 163 draws became 118.
+- A letter is cut into puzzle pieces by a shader that leaves out what lies beyond the
+  cut (`wood_puzzle.gd`): the letter itself is never changed.
+- Lists of ids for the voice script end with a space or a new line, else two files read
+  together become one name.
+- When many hands are at work the list in `HANDOFF.md` is ticked and pushed after every
+  part (`session_tools/save.sh`).
+
 ## 14. Sources
 
 - [S] https://joanganzcooneycenter.org/wp-content/uploads/2020/02/SesameWorkshop-2012.pdf

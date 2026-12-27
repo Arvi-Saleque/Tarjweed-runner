@@ -80,6 +80,10 @@
 - [ ] ১১. ছবি দেখা, `chk4.sh`, `misses.py 20 21`, ৪:৩ আর ২০:৯, Low-তে draw < ১৫০
 - [ ] ১২. `films.py 20 21`, `batch.py` → `art_source/stage1/batch_A5/`, আলেমের কাগজ `sulaiman_A5_hubohu.pdf`, docs, PR-এর লেখা, মালিককে জানানো
 
+*কোন ফাইলে কী:* ঘটনা `stages/story_wind.gd` (জায়গা `stage/wide_land.gd`), `stages/story_works.gd` (জায়গা `stage/great_works.gd`); খেলা `activities/letter_search.gd`, `wind_maze.gd`, `wood_puzzle.gd`, `library_make.gd`; ঘর `stage/reading_room.gd` (save: `my_library`, `my_plates`); গ্রামে `village_world._build_library()`; মডেল `tools/blender/village/reading.py`; আলেমের কাগজ `art_source/alem/sulaiman_A5_hubohu.pdf` (তৈরি)। দোয়েলের কথা `lm_open` = "চলো, সবাইকে ডাকি" (ঘরে দরজা নেই)।
+
+*plan থেকে যা এখনো নেই:* ১.১৯-এর "আমার কঠিন হরফ" আলাদা ধাপ না (সময় বেড়ে যায়; ধাঁধা, খোঁজা আর যাচাই এমনিতেই দুর্বল হরফ আগে নেয়, আর ১.২০-এ `page_hard` আছে)।
+
 *আগে থেকে ঠিক করা (plan-এর সাথে আমাদের নিয়মের ফারাক):*
 - জিনের কথা ইমাম শুধু মুখে বলেন (আয়াতে আছে), কোনো ছবি, ছায়া, শব্দ না। আলেমের কাগজে জিজ্ঞেস করতে হবে। আয়াত ১৩-র "তামাসীল" আর ১২-র তামার ঝরনা বলা হয় না, কাগজে সেটা লিখতে হবে।
 - বাতাসের দৃশ্য শুধু প্রকৃতি; কেউ বাতাসে চড়ে যাচ্ছে, এমন কিছু না।
