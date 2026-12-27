@@ -3,7 +3,7 @@ extends "res://scripts/learning/activities/medals.gd"
 ## cloth, and no more sugar runs there. So the ants need not come to the fair any more.
 
 const Fair = preload("res://scripts/learning/activities/fair_stage.gd")
-const VIEW := [Vector3(0.0, 2.7, 6.2), Vector3(0.0, 1.0, -3.0), 42.0]
+const VIEW := [Vector3(0.0, 3.0, 6.6), Vector3(0.0, 1.65, -3.0), 44.0]
 
 var _pour: float = 0.0
 var _shut: Dictionary = {}

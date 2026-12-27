@@ -42,7 +42,7 @@ func _medal_size() -> float:
 
 
 func _spot(i: int, n: int) -> Transform3D:
-	return Transform3D(Basis.from_euler(Vector3(0.10, 0.0, 0.0)), Vector3((0.5 * (n - 1) - i) * (4.3 if n == 2 else 3.3), 3.75 + 0.25 * (i % 2), 2.0))
+	return Transform3D(Basis.from_euler(Vector3(0.10, 0.0, 0.0)), Vector3((0.5 * (n - 1) - i) * (4.3 if n == 2 else 3.3), 3.35 + 0.25 * (i % 2), 2.0))
 
 
 func _carry(node: Node3D, i: int, _id: String) -> Node3D:

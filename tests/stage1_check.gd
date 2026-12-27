@@ -31,7 +31,7 @@ func _ready() -> void:
 	await _places_kept()
 	_prizes_once()
 	await _dots()
-	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sack_close", "way_flags", "fair_lamps"]:
+	for id: String in ["signs", "three_ghats", "ant_path", "ant_food", "three_fish", "dot_board", "water_leaves", "lost_signs", "boat_ghats", "bamboo_load", "glow_find", "garden_walk", "lamps", "deck_find", "bridge_build", "rope_bind", "families", "map_draw", "mango_tags", "basket_sort", "kite_letters", "coach_letters", "sweet_letters", "flag_letters", "sack_close", "way_flags", "fair_lamps", "kite_fly"]:
 		await _misses(id)
 	print("stage1_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(mini(_failed, 1))
@@ -125,6 +125,9 @@ func _game(id: String, letters: Array[String]) -> Control:
 	game.set("activity_id", id)
 	if id in ["lost_signs", "way_flags"]:
 		game.set("extra", ["05_jim", "07_kha"])
+	var steps: Array[String] = ["signs", "check", "celebrate"]   # (their row pushes the task down)
+	game.set("frame_steps", steps)
+	game.set("frame_step", "signs")
 	Tutorial.mark("game_" + id)
 	add_child(game)
 	await _wait(0.4)
@@ -166,6 +169,8 @@ func _misses(id: String) -> void:
 			_bot.play(id, game)
 		await _wait(0.3)
 		waited += 0.3
+	if game.has_method("medal"):
+		await _in_sight(id, game)
 	if id == "families":
 		letters.assign((game.get("_current") as Dictionary)["choices"])
 	var right := str((game.get("_current") as Dictionary).get("correct", ""))
@@ -189,3 +194,20 @@ func _make_bot() -> Node:
 	bot.alone = false
 	add_child(bot)
 	return bot
+
+
+## No letter may stand behind the task: a dot that is hidden makes another letter of it.
+func _in_sight(id: String, game: Control) -> void:
+	await _wait(1.0)   # (they have come in)
+	var pill := game.get("_again") as Control
+	var root := game.get("_root") as Control
+	var task := Rect2((pill.global_position - root.global_position) / root.scale.x, pill.size)
+	var stage: Control = game.get("stage")
+	var hidden: Array[String] = []
+	for one: Dictionary in game.get("_marks"):
+		var face: Node3D = one["face"]
+		var middle: Vector2 = stage.call("project", (game.get("place") as Node3D).to_local(face.global_position))
+		var r := middle.distance_to(stage.call("project", (game.get("place") as Node3D).to_local(face.global_position + stage.get("camera").global_basis.x * 0.42 * float(game.call("_medal_size")))))
+		if Rect2(middle - Vector2(r, r), Vector2(r, r) * 2.0).intersects(task):
+			hidden.append("%s %.0f < %.0f" % [one["id"], middle.y - r, task.end.y])
+	check(hidden.is_empty() and not (game.get("_marks") as Array).is_empty(), "%s: every letter stands clear of the task" % id, str(hidden))
