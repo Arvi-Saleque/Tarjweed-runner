@@ -136,8 +136,8 @@ static func next_mission_id(world: String = "letters") -> String:
 
 
 static func world_done(world: String = "letters") -> bool:
-	if world == Curriculum.WORLD_LETTERS and finished_old_world():
-		return true
+	if world == Curriculum.WORLD_LETTERS and (finished_old_world() or (Curriculum.stage1_on() and is_passed(str(Curriculum.STAGE1[-1]["id"])))):
+		return true   # (levels that came in between later do not shut again what was open)
 	return next_mission_id(world).is_empty()
 
 

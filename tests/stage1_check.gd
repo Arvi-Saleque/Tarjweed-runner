@@ -119,7 +119,7 @@ func _prizes_once() -> void:
 	check(not won.is_empty() and Journey.is_unlocked("s1_l02"), "three stars: prizes, and the next opens")
 	var steps: Array = VillageStory.story_of("letters")
 	var things := steps.map(func(step: Array) -> String: return str(step[0]))
-	check(steps.size() == Curriculum.STAGE1.size() and VillageStory.STORY.all(func(step: Array) -> bool: return things.has(str(step[0]))), "every level brings one thing to the village, none twice")
+	check(steps.size() + Curriculum.STAGE1.filter(func(level: Dictionary) -> bool: return str(level["id"]) in ["s1_l18", "s1_l20", "s1_l21"] and level.has("gift")).size() == Curriculum.STAGE1.size() and VillageStory.STORY.all(func(step: Array) -> bool: return things.has(str(step[0]))), "every level brings one thing to the village, none twice")
 	check(things.find("m_bridge") == 7 and int(steps[7][1]) == 8, "the bridge stands when level 1.8 has built it")
 	_old_saves()
 	check(Journey.complete(level, 3).is_empty(), "played once more: no prize twice")
@@ -298,13 +298,28 @@ func _old_saves() -> void:
 	check(Journey.world_done("letters") and Journey.world_unlocked("joined") and Journey.current_world() == "joined", "who had finished World 1 goes on in World 2")
 	check(Curriculum.STAGE1.all(func(level: Dictionary) -> bool: return Journey.is_unlocked(str(level["id"]))), "and may play every level of stage 1")
 	check(Journey.total_stars() == 3 * Curriculum.MISSIONS.size(), "its stars are all there")
+	# Who had finished the stage while it had seventeen levels: World 2 stays open, and the new ones are open too.
+	var seventeen := {}
+	for level: Dictionary in Curriculum.STAGE1:
+		if not str(level["id"]) in ["s1_l18", "s1_l20", "s1_l21"]:
+			seventeen[str(level["id"])] = {"best": 3, "stars": 3, "plays": 1, "day": 1, "v": 2}
+	SaveManager.set_setting(Journey.KEY, {"missions": seventeen})
+	check(Journey.world_done("letters") and Journey.world_unlocked("joined") and seventeen.keys().all(func(id: String) -> bool: return Journey.is_unlocked(id)) and Journey.is_unlocked("s1_l18") and not Journey.is_unlocked("s1_l20"), "a stage finished with 17 levels stays finished; the new ones open one after the other")
+	# The Qaida's pages: 20 boxes of dots, twice all 29 letters, none twice.
+	var Page := preload("res://scripts/learning/activities/qaida_page.gd")
+	for page: Array in Page.MIXED:
+		var once := {}
+		for l: String in page:
+			once[l] = true
+		check(page.size() == 29 and once.size() == 29, "a mixed page has all 29 letters, each once")
+	check(Page.DOTS.size() == 20 and Page.DOTS.count("1b") == 5 and Page.DOTS.count("2a") == 5 and Page.DOTS.count("1a") == 3 and Page.DOTS.count("2b") == 3 and Page.DOTS.count("3a") == 4, "the page of dots is the book's")
 	give.call(13)
 	var open := Curriculum.STAGE1.filter(func(level: Dictionary) -> bool: return Journey.is_unlocked(str(level["id"]))).size()
-	check(open > 1 and open < 17 and not Journey.world_done("letters"), "half-way through the old World 1: the levels of its letters are open (%d)" % open)
+	check(open > 1 and open < Curriculum.STAGE1.size() and not Journey.world_done("letters"), "half-way through the old World 1: the levels of its letters are open (%d)" % open)
 	check(Journey.done_count("letters") == 0 and Journey.done_count() == 13, "the map counts the new levels, the child has still played")
 	var things := {}
 	for level: Dictionary in Curriculum.STAGE1:
 		things[Rewards.keepsake(str(level["id"]))] = true
-	check(things.size() == 17 and things.keys().all(func(id: String) -> bool: return Rewards.DEFS.has(id)), "17 levels, 17 different keepsakes")
+	check(things.size() == Curriculum.STAGE1.size() and things.keys().all(func(id: String) -> bool: return Rewards.DEFS.has(id)), "every level has a keepsake of its own")
 	SaveManager.set_setting(Journey.KEY, kept)
 	SaveManager.set_setting(Rewards.KEY, got)

@@ -84,7 +84,7 @@ const STORY7: Array = [
 ## Stage 1 tells another story, so the same 17 things come in its order: the nest after Doel's feather, the
 ## quay by the canal, the bridge when it is built, the station when the train comes.
 const STAGE1_ORDER: Array[String] = ["m_treasure", "m_nest", "m_pond", "m_garden", "m_ghat", "m_repair", "m_lamps", "m_bridge", "m_house",
-	"m_island", "m_orchard", "m_playground", "m_station", "m_shop", "m_fair", "m_lights", "m_festival"]
+	"m_island", "m_orchard", "m_playground", "m_station", "m_shop", "m_fair", "", "", "", "m_lights", "m_festival"]   # ("": the three levels of practice bring a gift of their own)
 
 
 static func story_of(world: String) -> Array:
@@ -102,7 +102,7 @@ static func story_of(world: String) -> Array:
 		"khari":
 			return STORY7
 	if load("res://scripts/learning/curriculum.gd").stage1_on():
-		return STAGE1_ORDER.map(func(id: String) -> Array:
+		return STAGE1_ORDER.filter(func(id: String) -> bool: return not id.is_empty()).map(func(id: String) -> Array:
 			var step: Array = entry(id).duplicate()
 			step[1] = STAGE1_ORDER.find(id) + 1
 			return step)

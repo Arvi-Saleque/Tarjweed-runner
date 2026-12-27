@@ -66,6 +66,9 @@ const DEFS := {
 	"c_w1_m15": ["collect", "নদীর ঝিনুক", "", "shell"],
 	"c_w1_m16": ["collect", "বাঘের পায়ের ছাপ", "", "paw"],
 	"c_w1_m17": ["collect", "রাজ্যের মুকুট", "", "crown"],
+	"c_s1_l18": ["collect", "শিশিরের নুকতা", "", "drop"],
+	"c_s1_l20": ["collect", "কায়দার সোনালি চাবি", "", "key"],
+	"c_s1_l21": ["collect", "কায়দার পাতা", "", "page"],
 	# World 2: হরফের বন্ধুত্ব
 	"m2_boats": ["milestone", "জোড়া নৌকা", "বন্ধুত্বের ২টা মিশন শেষে", "boat"],
 	"m2_kites": ["milestone", "সুতোয় বাঁধা ঘুড়ি", "বন্ধুত্বের ৪টা মিশন শেষে", "bunting"],
@@ -185,7 +188,8 @@ const STAGE1_KEEPSAKES: Array[String] = ["04", "10", "06", "11", "15", "01", "13
 ## What a mission leaves in the child's bag ("" for none).
 static func keepsake(mission_id: String) -> String:
 	if mission_id.begins_with("s1_l"):
-		return "c_w1_m" + STAGE1_KEEPSAKES[int(mission_id.right(2)) - 1]
+		var n := int(mission_id.right(2))
+		return "c_w1_m" + STAGE1_KEEPSAKES[n - 1] if n <= STAGE1_KEEPSAKES.size() else "c_" + mission_id
 	return "c_" + mission_id if DEFS.has("c_" + mission_id) else ""
 
 

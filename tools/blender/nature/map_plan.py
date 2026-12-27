@@ -11,7 +11,8 @@ import json, math, os, random
 
 T = 14.4; P = 3 * T; TAU = 2 * math.pi
 IDS = ["letters", "joined", "muqattaat", "harakat", "tanween", "mashq_harakat", "khari"]
-COUNT = [17, 17, 8, 18, 16, 12, 16]
+MORE = 3   # levels that came later into World 1, before the fair: what belongs to the fair moves on so many places
+COUNT = [17 + MORE, 17, 8, 18, 16, 12, 16]
 
 
 def smooth(a, b, x):
@@ -122,6 +123,13 @@ LIFE = [
     [["ducks", 10.6, 7.4, 1], ["station_master", 2.4, -8.4, "stay", 0, ["look", "wave", "idle"], 1], ["visitor_man", 3.5, -8.4, "stay", -20, ["look", "talk"], 0], ["visitor_child", 1.6, -8.3, "stay", 15, ["wave", "look"], 1], ["farmer", 7.2, -9.0, "stay", 30, ["harvest", "harvest", "look"], 1], ["farmer", 8.2, -9.6, "stay", -40, ["harvest", "look"], 0], ["cow", 6.2, -4.6, "roam", 60, ["look"], 1], ["egret", 9.2, 5.4, "stand", 0, ["idle", "eat"], 0], ["goat", 11.4, -4.8, "roam", 0, ["look"], 1]],
     [["ducks", 2.6, 7.6, 1], ["visitor_child", 1.0, -4.4, "stay", 0, ["wave", "look"], 1], ["student_boy", 5.6, -4.8, "stay", -160, ["look", "wave"], 1], ["student_girl", 6.1, -5.2, "stay", 170, ["wave", "look"], 0], ["mother", 6.9, -7.0, "stay", 15, ["fold", "look"], 0], ["butterfly", 3.4, -5.0, "flit"], ["butterfly", 8.6, -5.2, "flit"], ["visitor_woman", 12.3, -6.2, "stay", 0, ["talk", "look"], 1], ["imam", 14.9, -6.4, "stay", 10, ["idle", "look"], 1], ["goat", 10.4, -5.4, "roam", 0, ["look"], 1]],
 ]
+def later(rows, places={}):
+    return [[r[0], places.get(r[0], r[1] + MORE)] + r[2:] if r[1] >= 13.4 else r for r in rows]
+
+
+# (a stream crosses the road between the places 18 and 18.7)
+THINGS[0] = later(THINGS[0], {"stall_b": 18.95, "bunting": 19.6, "wheel_stand": 17.4}) + [["~mango", 13.9, -9.6, .95, 1], ["haystack", 14.7, -8.0, .95, 0], ["house_mud_a", 15.6, -11.0, .95, .1], ["well", 14.4, -7.0, .9, 0], ["~banana", 16.3, -9.2, 1.0, 1]]
+LIFE[0] = later(LIFE[0], {"visitor_child": 18.9, "ducks": 18.8}) + [["student_girl", 15.0, -5.6, "stay", 10, ["read", "look", "idle"], 1], ["goat", 13.8, -6.0, "roam", 40, ["look"], 0]]
 HIGH = {"mango", "jackfruit", "krishnachura", "tree_round", "coconut", "coconut_b", "banana", "taal", "bamboo", "shade_tree", "jhau"}
 
 

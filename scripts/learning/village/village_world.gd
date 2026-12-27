@@ -529,17 +529,14 @@ func land(node: Node3D, id: String, fresh: bool) -> void:
 
 ## The next village area not opened yet: [name, missions still to go], or [].
 static func next_milestone(done: int, world: String = "letters") -> Array:
-	if world != "letters":
-		for entry: Array in VillageStory.story_of(world):
-			if not Rewards.has(str(entry[0])) and int(entry[1]) > done:
-				return [str(entry[2]), maxi(1, int(entry[1]) - done)]
-		return []
-	for entry: Array in MILESTONES:
+	var steps := VillageStory.story_of(world)
+	for entry: Array in steps:
 		if not Rewards.has(str(entry[0])) and int(entry[1]) > done:
 			return [str(entry[2]), maxi(1, int(entry[1]) - done)]
-	for entry: Array in MILESTONES:
-		if not Rewards.has(str(entry[0])):
-			return [str(entry[2]), 1]
+	if world == "letters":
+		for entry: Array in steps:
+			if not Rewards.has(str(entry[0])):
+				return [str(entry[2]), 1]
 	return []
 
 
