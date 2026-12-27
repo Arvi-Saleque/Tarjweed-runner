@@ -45,7 +45,7 @@ func _make_place() -> void:
 func _seat() -> void:
 	_doel3d = stage.call("add_doel", Vector3(3.55, 0.2, 5.4), 2.1, 2.75)
 	_doel.call("set_home", Vector2(1370, 640))
-	_doel.set("bubble_offset", Vector2(-90, -260))
+	_doel.set("bubble_offset", Vector2(-560, 165))   # (below: over her stand the letters)
 
 
 func _make_question(count: int) -> Dictionary:
