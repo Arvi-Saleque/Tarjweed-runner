@@ -18,6 +18,46 @@ const FOLK := {
 		["visitor_woman", Vector3(3.9, 0, -9.0), "stay", {"face": 20, "size": 1.38, "clips": ["look", "idle"]}, false],
 		["seagull", Vector3(9.4, 1.05, -2.6), "stay", {"size": 1.3, "clips": ["idle"]}, false],
 	],
+	"market": [
+		["scribe", Vector3(-6.55, 0, -0.35), "stay", {"face": 24, "size": 1.42, "clips": ["fold", "look", "fold", "idle"]}, true],
+		["craftsman", Vector3(-1.75, 0, -3.55), "stay", {"face": 4, "size": 1.42, "clips": ["look", "talk", "wave"]}, true],
+		["craftsman", Vector3(6.75, 0, -0.5), "stay", {"face": -24, "size": 1.42, "clips": ["fold", "fold", "look"]}, true],
+		["visitor_man", Vector3(2.4, 0, -13.0), "route", {"path": [Vector3(2.2, 0, -9.0), Vector3(2.2, 0, -31.0)], "walk": "walk", "pause": [3.0, 8.0], "size": 1.42}, false],
+		["visitor_woman", Vector3(4.2, 0, -11.5), "stay", {"face": 30, "size": 1.36, "clips": ["look", "idle"]}, false],
+		["student_boy", Vector3(0.6, 0, -15.0), "stay", {"face": 10, "size": 1.45, "clips": ["wave", "look", "idle"]}, false],
+	],
+	"crafts": [
+		["scribe", Vector3(-6.55, 0, -0.35), "stay", {"face": 24, "size": 1.42, "clips": ["fold", "look", "talk"]}, true],
+		["craftsman", Vector3(-1.55, 0, -3.0), "stay", {"face": 6, "size": 1.42, "clips": ["fold", "fold", "look"]}, true],
+		["book_elder", Vector3(6.75, 0, -0.5), "stay", {"face": -24, "size": 1.42, "clips": ["talk", "look", "idle"]}, true],
+		["visitor_man", Vector3(2.4, 0, -13.0), "route", {"path": [Vector3(2.2, 0, -31.0), Vector3(2.2, 0, -9.0)], "walk": "walk", "pause": [3.0, 8.0], "size": 1.42}, false],
+		["mother", Vector3(4.4, 0, -12.0), "stay", {"face": 30, "size": 1.36, "clips": ["look", "idle"]}, false],
+	],
+	"garden": [
+		["scribe", Vector3(7.35, 0.30, -2.7), "stay", {"face": -18, "size": 1.42, "clips": ["talk", "look", "wave"]}, true],
+		["visitor_child", Vector3(4.4, 0, -8.0), "stay", {"face": -30, "size": 1.4, "clips": ["look", "wave", "idle"]}, false],
+		["butterfly", Vector3(-3.4, 1.0, 0.6), "flit", {"size": 1.6, "flowers": [Vector3(-3.4, 1.0, -1.6), Vector3(3.4, 1.1, -1.8), Vector3(-7.9, 0.8, 4.4)]}, true],
+		["butterfly", Vector3(3.0, 1.2, -0.4), "flit", {"size": 1.4, "flowers": [Vector3(3.6, 1.2, -2.0), Vector3(11.4, 1.3, 0.8), Vector3(-3.2, 1.0, -1.7)]}, false],
+		["duck", Vector3(-11.0, -0.62, 1.6), "swim", {"size": 1.4, "path": [Vector3(-11.0, -0.68, 2.4), Vector3(-9.4, -0.68, 3.4), Vector3(-10.4, -0.68, 5.2), Vector3(-12.6, -0.68, 4.0)], "pace": 0.4, "along": 2.0}, false],
+	],
+	"stars": [
+		["scribe", Vector3(-8.35, 0, -0.9), "stay", {"face": 40, "size": 1.42, "clips": ["look", "talk", "idle"]}, true],
+	],
+	"feast": [
+		["student_boy", Vector3(2.05, 0, -2.15), "stay", {"face": 20, "size": 1.5, "clips": ["wave", "look", "wave", "idle"]}, true],
+		["maktab_girl", Vector3(1.35, 0.03, 0.15), "stay", {"face": 170, "size": 1.35, "clips": ["sit"]}, true],
+		["maktab_boy", Vector3(2.45, 0.03, 0.25), "stay", {"face": 185, "size": 1.35, "clips": ["sit"]}, true],
+		["maktab_girl_b", Vector3(3.55, 0.03, 0.15), "stay", {"face": 195, "size": 1.35, "clips": ["sit"]}, false],
+		["mother", Vector3(-4.6, 0, -8.6), "stay", {"face": 20, "size": 1.42, "clips": ["talk", "look", "idle"]}, true],
+		["visitor_man", Vector3(-3.7, 0, -8.9), "stay", {"face": -30, "size": 1.45, "clips": ["look", "talk", "idle"]}, false],
+		["visitor_child", Vector3(4.6, 0, -8.0), "stay", {"face": -10, "size": 1.5, "clips": ["wave", "look"]}, true],
+		["scribe", Vector3(-3.15, 0, -3.4), "stay", {"face": 12, "size": 1.42, "clips": ["look", "talk", "idle"]}, true],
+		["visitor_woman", Vector3(8.4, 0, -9.4), "stay", {"face": -20, "size": 1.4, "clips": ["look", "idle"]}, false],
+	],
+	"library": [
+		["book_elder", Vector3(4.55, 0, -4.6), "stay", {"face": -10, "size": 1.42, "clips": ["look", "talk", "wave", "idle"]}, true],
+		["student_girl", Vector3(-4.6, 0, -6.2), "stay", {"face": 20, "size": 1.4, "clips": ["look", "idle"]}, false],
+	],
 }
 ## [set, model, x, z, size, turn, (height)]
 const THINGS := {
@@ -55,10 +95,136 @@ const THINGS := {
 		["nature", "coconut", 4.3, -8.6, 0.80, 2.0],
 		["nature", "shade_tree", -10.6, 5.6, 0.9, 0.6],
 	],
+	"market": [
+		["village", "town_ink_stall", -6.7, -0.6, 1.12, 0.42],
+		["village", "town_stall", -1.9, -3.9, 1.12, 0.07],
+		["village", "town_book_pile", -4.05, -2.2, 1.30, 0.3],
+		["village", "town_book_pile", 0.75, -2.5, 1.15, -0.5],
+		["village", "town_book_pile", -2.6, -1.9, 0.80, 2.4],
+		["village", "town_binder_stall", 6.9, -0.8, 1.12, -0.42],
+	],
+	"crafts": [
+		["village", "town_wood_stall", -6.7, -0.6, 1.12, 0.42],
+		["village", "town_kiln", -2.6, -5.6, 1.30, 0.06],
+		["village", "town_potter", -1.55, -2.0, 1.15, 0.1],
+		["village", "town_vases", -3.75, -1.9, 1.05, 0.25],
+		["village", "town_vases", 1.15, -3.0, 0.85, -0.6],
+		["village", "town_seal_stall", 6.9, -0.8, 1.12, -0.42],
+	],
+	"garden": [
+		["village", "town_garden", 0.0, 0.0, 1.0, 0.0],
+		["village", "town_pier", -9.4, -2.6, 1.20, 0.55, -0.6],
+		["village", "town_aqueduct", -13.6, -13.5, 1.15, 0.42],
+		["village", "town_fountain", 0.0, -3.6, 1.0, 0.0],
+		["village", "town_pavilion", 8.0, -3.6, 1.20, -0.05],
+		["village", "town_machine", 7.0, -1.25, 1.0, -0.30, 0.12],
+		["village", "town_bloom_arch", 5.6, -11.5, 1.25, -0.25],
+		["village", "town_blooms", -3.4, -2.2, 1.0, 0.4],
+		["village", "town_blooms", 3.4, -2.4, 1.0, 1.4],
+		["village", "town_blooms", -2.2, -6.6, 1.2, 0.0],
+		["village", "town_blooms", 2.4, -6.6, 1.2, 0.0],
+		["village", "town_blooms", 11.6, 0.4, 1.3, 0.3],
+		["village", "town_blooms", -8.6, 4.4, 0.8, 0.3],
+		["village", "town_cypress", -4.8, -11.0, 1.5, 0.0],
+		["village", "town_cypress", -3.6, -13.0, 1.7, 0.0],
+		["village", "town_cypress", 10.2, -14.0, 1.5, 0.0],
+		["village", "town_far", 2.6, -66.0, 0.42, 0.0],
+		["village", "town_hills", 0.0, -92.0, 1.0, 0.0],
+		["nature", "mango", 0.6, -11.6, 1.15, 0.5],
+		["nature", "tree_round", 12.6, -9.0, 1.5, 0.0],
+		["nature", "tree_round", -5.6, -21.0, 1.5, 2.0],
+		["nature", "rock_a", -7.9, 3.0, 0.8, 0.6],
+		["nature", "rock_b", -8.0, 1.2, 0.9, 1.6],
+	],
+	"stars": [
+		["village", "town_terrace", 0.0, 0.0, 1.0, 0.0],
+		["village", "town_star_desk", -6.5, -0.9, 1.15, 0.42],
+		["village", "town_star_globe", -2.55, -1.9, 1.10, 0.10],
+		["village", "town_astrolabe", 2.0, -2.1, 1.12, -0.10],
+		["village", "town_dome", 7.6, -2.9, 1.0, -0.34],
+		["village", "town_far", 0.0, -62.0, 0.55, 0.0, -9.0],
+		["village", "town_blooms", -10.4, 3.4, 1.1, 0.3],
+		["village", "town_blooms", 10.6, 3.2, 1.1, 0.3],
+		["village", "town_climber", -10.4, -1.4, 1.2, 0.9, 4.4],
+	],
+	"feast": [
+		["village", "town_square", 0.0, 4.0, 1.0, 0.0],
+		["village", "town_square", 0.0, -16.0, 1.0, 0.0],
+		["village", "town_puzzle", -6.6, -0.9, 1.15, 0.36],
+		["village", "town_open_book", -2.5, -1.9, 1.12, 0.14],
+		["village", "magnifier", -3.95, -1.0, 1.5, 0.4, 1.25],
+		["village", "town_board", 2.9, -2.6, 1.10, -0.06],
+		["village", "hall_rug", 2.45, 0.2, 0.62, 0.0, 0.01],
+		["village", "town_stage", 7.4, -2.6, 1.0, -0.30],
+		["village", "fair_tent", -9.6, -8.6, 1.0, 0.3],
+		["village", "fair_tent", -4.2, -14.0, 0.95, 0.0],
+		["village", "fair_tent", 6.2, -14.0, 0.95, 0.4],
+		["village", "fair_tent", 12.0, -9.0, 1.0, -0.3],
+		["village", "balloon_bunch", 0.6, -8.0, 1.3, 0.0],
+		["village", "town_far", 0.6, -66.0, 0.62, 0.0],
+		["village", "town_hills", 0.0, -94.0, 1.0, 0.0],
+		["village", "town_flags", -4.6, -4.2, 1.20, 0.22, 6.9],
+		["village", "town_flags", 5.0, -4.2, 1.20, -0.22, 6.9],
+		["village", "town_flags", 0.0, -10.0, 1.4, 0.0, 6.4],
+		["village", "town_pot", -9.2, 1.6, 1.15, 0.5],
+		["village", "town_pot", 4.9, -1.2, 0.8, 1.0],
+		["village", "town_pot", 10.6, -0.2, 0.9, 1.0],
+		["village", "town_lamp", -5.0, -5.2, 1.15, 0.0],
+		["village", "town_lamp", 0.2, -5.8, 1.15, 0.0],
+		["village", "town_lamp", 5.2, -6.4, 1.15, 0.0],
+		["village", "town_lamp", -9.4, -3.0, 1.15, 0.0],
+		["nature", "tree_round", -12.0, -16.0, 1.6, 0.0],
+		["nature", "tree_round", 12.6, -17.0, 1.6, 1.0],
+	],
+	"library": [
+		["village", "town_hall_in", 0.0, 0.0, 1.0, 0.0],
+		["village", "town_cupboard", -6.3, -2.0, 1.12, 0.34],
+		["village", "town_secret", -2.0, -3.4, 1.05, 0.05],
+		["village", "town_scrolls", 2.35, -1.7, 0.95, 0.0],
+		["village", "town_open_book", 6.4, -1.5, 1.05, -0.34],
+		["village", "town_pot", -9.0, 1.0, 1.1, 0.0],
+		["village", "town_pot", 9.0, 0.8, 1.1, 0.0],
+		["village", "hall_rug", 0.0, 2.7, 1.75, 0.0, 0.01],
+	],
 }
+## The lane of the market and of the makers: the same street, seen from two of its ends.
+const STREET := [
+	["village", "town_square", 0.0, 4.0, 1.0, 0.0],
+	["village", "town_square", 0.0, -16.0, 1.0, 0.0],
+	["village", "town_house_a", -11.6, -5.6, 1.15, 0.62],
+	["village", "town_house_a", 11.8, -5.8, 1.15, -0.62],
+	["village", "town_house_b", -6.6, -11.0, 1.10, 0.40],
+	["village", "town_house_b", 7.8, -11.6, 1.10, -0.36],
+	["village", "town_house_a", -6.4, -19.0, 1.0, 0.45],
+	["village", "town_house_a", 9.6, -19.5, 1.0, -0.45],
+	["village", "town_gate", 1.4, -27.0, 0.95, 0.0],
+	["village", "town_far", 1.4, -70.0, 0.50, 0.0],
+	["village", "town_hills", 0.0, -94.0, 1.0, 0.0],
+	["village", "town_flags", 0.6, -5.0, 1.25, 0.10, 6.4],
+	["village", "town_flags", 1.4, -12.0, 1.15, -0.12, 6.2],
+	["village", "town_climber", -4.72, -1.45, 0.90, 0.42, 3.2],
+	["village", "town_climber", 9.5, -1.0, 1.15, -0.62, 4.6],
+	["village", "town_climber", -3.95, -8.6, 1.1, 0.40, 3.6],
+	["village", "town_climber", 5.3, -9.2, 1.1, -0.36, 3.6],
+	["village", "town_pot", -9.0, 3.4, 1.15, 0.5],
+	["village", "town_pot", 9.2, 3.2, 1.15, 0.5],
+	["village", "town_pot", 4.1, -2.6, 0.95, 1.0],
+	["village", "town_lamp", 4.0, -7.4, 1.0, 0.0],
+	["village", "town_cypress", -2.6, -24.0, 1.4, 0.0],
+	["village", "town_cypress", 5.6, -24.0, 1.3, 0.0],
+	["nature", "tree_round", -3.4, -36.0, 1.7, 0.0],
+	["nature", "tree_round", 6.8, -36.0, 1.6, 1.0],
+	["nature", "shade_tree", -10.8, 5.4, 0.9, 0.6],
+]
 ## Where a level's number stands (its foot), and on which side of it the hero waits.
 const SPOTS := {
 	"port": [[Vector3(-4.75, 0, 2.55), 1.0], [Vector3(-0.15, 0, 2.75), 1.0], [Vector3(4.85, 0, 1.75), -1.0]],
+	"market": [[Vector3(-4.75, 0, 2.55), 1.0], [Vector3(-0.35, 0, 2.55), 1.0], [Vector3(4.85, 0, 2.35), -1.0]],
+	"crafts": [[Vector3(-4.75, 0, 2.55), 1.0], [Vector3(-0.35, 0, 2.55), 1.0], [Vector3(4.85, 0, 2.35), -1.0]],
+	"garden": [[Vector3(-4.75, 0, 2.55), 1.0], [Vector3(-0.35, 0, 2.55), 1.0], [Vector3(4.85, 0, 2.35), -1.0]],
+	"stars": [[Vector3(-5.75, 0, 2.65), 1.0], [Vector3(-1.95, 0, 2.65), 1.0], [Vector3(1.85, 0, 2.65), 1.0], [Vector3(5.75, 0, 2.65), -1.0]],
+	"feast": [[Vector3(-5.75, 0, 2.65), 1.0], [Vector3(-1.95, 0, 2.65), 1.0], [Vector3(1.85, 0, 2.65), 1.0], [Vector3(5.75, 0, 2.65), -1.0]],
+	"library": [[Vector3(-5.75, 0, 2.65), 1.0], [Vector3(-1.95, 0, 2.65), 1.0], [Vector3(1.85, 0, 2.65), 1.0], [Vector3(5.75, 0, 2.65), -1.0]],
 }
 
 var area: String = "port"
@@ -78,11 +244,12 @@ func setup(new_stage: Control, which: String) -> void:
 	stage.call("set_mood", "clear")
 	stage.sun.rotation_degrees = Vector3(-42.0, -38.0, 0.0)
 	stage.sun.light_color = Color("FFE9C2")
-	for one: Array in THINGS[area]:
+	for one: Array in (THINGS[area] as Array) + (STREET if area in ["market", "crafts"] else []):
 		var node := stage.call("add_village" if one[0] == "village" else "add_nature", one[1], Vector3(one[2], one[6] if one.size() > 6 else 0.0, one[3]), one[4], one[5], self) as Node3D
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in ["town_far", "town_quay", "town_hills"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	call("_" + area)
-	stage.call("add_clouds", 5, 26.0, -84.0)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_terrace"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	call("_fill_" + area)
+	if area not in ["stars", "library"]:
+		stage.call("add_clouds", 5, 26.0, -84.0)
 	add_folk(FOLK[area])
 	hero = stage.call("add_hero", Vector3.ZERO, 0.0, ["Idle"] as Array[String], HERO_SIZE)
 	doel = stage.call("add_doel", Vector3.ZERO, DOEL_SIZE)
@@ -91,13 +258,70 @@ func setup(new_stage: Control, which: String) -> void:
 	stage.call("join_still", self)
 
 
-func _port() -> void:
+func _fill_port() -> void:
 	surface = -0.52
 	stage.call("add_water", Vector3(6.0, -0.52, -18.0), Vector2(150.0, 84.0), false, Color("0E7F96"), Color("49C4C0"), false)
 	_boat = put("town_boat", Vector3(13.6, -0.50, -14.5), 1.30, 2.95)
 	stage.call("bob", _boat, 0.05, 0.9)
 	for one: Array in [[5.6, 6.3, 0.5], [6.6, 5.9, 0.42], [-6.8, 6.8, 0.5], [8.6, 4.9, 0.5]]:
 		stage.call("add_nature", "lily", Vector3(one[0], -0.50, one[1]), one[2], one[0])
+
+
+func _fill_market() -> void:
+	stage.call("add_ground", Color("7DBB4A"), Vector2(160, 160), -0.06)
+
+
+func _fill_crafts() -> void:
+	_fill_market()
+	# The jar turns on its stone, and the fire is warm.
+	stage.call("spin", put("town_clay", Vector3(-1.55, 1.06, -2.0), 1.15), Vector3.UP, 2.4)
+	add_glow(Vector3(-2.52, 1.15, -3.5), Vector2(2.6, 2.6), Color("FFA23C"), false, null, 0.7)
+
+
+func _fill_garden() -> void:
+	surface = -0.55
+	stage.call("add_water", Vector3(-11.8, -0.55, -6.0), Vector2(12.0, 60.0), false, Color("0E7F96"), Color("49C4C0"), false)
+	stage.call("spin", put("town_wheel", Vector3(-9.4, 1.95, -2.6), 1.15, 0.55), Vector3.BACK, 0.55)
+	for one: Array in [[-0.42, 1.62, 1.0, 0.9], [0.10, 2.05, 0.72, -1.25]]:
+		var at := Vector3(7.0, 0.12, -1.25) + Vector3(one[0], one[1], 0.46).rotated(Vector3.UP, -0.30)
+		stage.call("spin", put("town_gear", at, one[2], -0.30), Vector3.BACK, one[3])
+
+
+func _fill_stars() -> void:
+	stage.call("set_mood", "night")
+	stage.call("add_ground", Color("24452F"), Vector2(220, 220), -9.0)
+	# A clear night, not a dark one: a child wants to see who is there.
+	stage.env.ambient_light_color = Color(0.52, 0.58, 0.86)
+	stage.env.ambient_light_energy = 1.15
+	stage.sun.light_energy = 0.55
+	var sky := Node3D.new()
+	sky.position = Vector3(0.0, -3.5, 0.0)
+	stage.world.add_child(sky)
+	add_stars(sky)
+	bright(put("crescent", Vector3(16.4, 7.0, -36.0), 3.0), 1.0)
+	add_glow(Vector3(16.4, 8.4, -36.4), Vector2(11.0, 11.0), Color("FFF2C0"), false, null, 0.45)
+	for one: Vector3 in [Vector3(-7.4, -4.6, -47.0), Vector3(-3.0, -5.4, -46.0), Vector3(3.6, -5.0, -46.6), Vector3(7.6, -4.4, -48.0), Vector3(0.0, 1.2, -56.0)]:
+		add_glow(one, Vector2(5.0, 3.6), Color("FFC65A"), false, null, 0.5)
+	var lit: Array = []
+	for post: Vector2 in [Vector2(-12.4, 5.5), Vector2(-11.6, 1.5), Vector2(-9.2, -2.2), Vector2(-5.4, -4.6), Vector2(-1.0, -5.6), Vector2(3.4, -5.2), Vector2(7.6, -3.6), Vector2(10.8, -0.8), Vector2(12.4, 3.0)]:
+		lit.append([Vector3(post.x, 1.85, post.y), 1.0, Color("FFC65A")])
+	for one: Array in lit:
+		add_glow(one[0], Vector2(2.3, 2.3), one[2], false, null, 0.8)
+
+
+func _fill_feast() -> void:
+	stage.call("set_mood", "evening")
+	stage.sun.rotation_degrees = Vector3(-30.0, -42.0, 0.0)
+	stage.call("add_ground", Color("6E9A46"), Vector2(160, 160), -0.06)
+	for one: Array in [[-5.0, 3.25, -5.2], [0.2, 3.25, -5.8], [5.2, 3.25, -6.4], [-9.4, 3.25, -3.0]]:
+		add_glow(Vector3(one[0], one[1], one[2]), Vector2(2.4, 2.4), Color("FFC65A"), false, null, 0.8)
+	add_glow(Vector3(7.2, 2.6, -2.2), Vector2(5.6, 5.0), Color("FFD36A"), false, null, 0.45)
+
+
+func _fill_library() -> void:
+	stage.call("set_mood", "morning")
+	for x: float in [-6.2, 6.2, -3.2, 3.2]:
+		add_glow(Vector3(x, 5.0, -1.2 if absf(x) > 4.0 else -4.4), Vector2(3.0, 3.0), Color("FFC65A"), false, null, 0.55)
 
 
 func ground(_x: float, _z: float) -> float:

@@ -837,6 +837,13 @@ class MapNode extends Button:
 		_digit.text = KidUI.bn(number)
 		_digit.add_theme_font_size_override("font_size", 74 if number < 10 else 62)
 
+	## A picture instead of a number (the quarters on the map of the town).
+	func setup_picture(piece: String) -> void:
+		_digit.visible = false
+		_plate.visible = false
+		_lock.visible = false
+		face.add_child(Kit.pic(piece, size * 0.62, size * 0.17))
+
 	func show_state(new_state: String) -> void:
 		state = new_state
 		_disc.texture = Kit.piece(LOOK[state])

@@ -1,0 +1,424 @@
+"""Stage 2: what stands in the quarters of the town of books: the scribe's desk, the binder, the wood carver, the potter, the seal maker,
+the garden of machines, the terrace of the stars, the inside of the great library, the feast. No writing on anything: letters come from the game's font."""
+import math, random
+from kit import *
+from town import *
+from town import Q4, both
+
+ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land"]
+CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
+
+
+def frame_of(m, w=3.9, roof="cloth", shelves=True, seed=1):
+    """What every little shop has: a carved counter, a back wall, posts, a striped cloth or a tiled roof, two lamps."""
+    m.box((0, .92, 1.6), (w, .10, 3.2), "darkwood", OAK_D, 0); m.box((0, -.55, .48), (w - .1, .80, .96), "wood", OAK, .04, u_m=1.6); m.box((0, -.58, 1.00), (w + .1, 1.06, .09), "wood", mul(OAK, 1.12), .02); n = 3
+    for i in range(n):
+        x = (i - 1) * w * .318; m.box((x, -.965, .48), (w * .275, .04, .66), "white", OAK_D, 0); [star(m, (x + (j - 1) * w * .085, -.99, .33 + .30 * k), (1, 0, 0), (0, 0, 1), .14, mul(OAK, 1.22), OAK_D) for j in range(3) for k in range(2)]
+    if shelves:
+        rnd = random.Random(seed)
+        for z in (1.45, 2.05, 2.62): m.box((0, .74, z), (w - .1, .34, .05), "wood", OAK, 0); books(m, -w / 2 + .12, w / 2 - .12, .74, z + .03, .44, rnd)
+    for s in (-1, 1): m.box((s * (w / 2), .45, 1.6), (.12, 1.0, 3.2), "wood", OAK, .02); m.pole((s * w / 2, -1.25, 0), (s * w / 2, -1.25, 2.72), .07, tint=OAK, n=8); m.pole((s * w / 2, -1.25, 2.15), (s * w / 2, -.55, 2.85), .045, tint=OAK_D, n=6)
+    if roof == "cloth": awning(m, -w / 2 - .3, w / 2 + .3, -1.62, 2.68, 1.0, 3.50, 11); m.pole((-w / 2 - .2, -1.25, 2.72), (w / 2 + .2, -1.25, 2.72), .05, tint=OAK_D, n=6)
+    else:
+        m.pole((-w / 2 - .3, -1.25, 2.76), (w / 2 + .3, -1.25, 2.76), .08, tint=OAK, n=6); m.slope((-w / 2 - .45, -1.75, 2.66), (w / 2 + .45, -1.75, 2.66), (w / 2 + .45, 1.1, 3.75), (-w / 2 - .45, 1.1, 3.75), "tiles", ROOF, .12, 2.4, 4, OAK_D)
+        for i in range(8): x = -w / 2 - .3 + (w + .6) * i / 7; m.pole((x, -1.8, 2.58), (x, .8, 3.56), .035, tint=OAK_D, n=5)
+    for s in (-1, 1): lamp(m, s * (w / 2 - .42), -1.3, 2.60, .85, .12)
+
+
+def town_ink_stall():
+    """The scribe's shop: a big blue ink jar, a quill, a sheet with a blot, rolls in a cup."""
+    m = Model("town_ink_stall"); frame_of(m, seed=21); z = 1.045
+    m.lathe((-1.42, -.62, z), [(.17, 0), (.24, .06), (.27, .22), (.22, .36), (.11, .42), (.10, .50), (.16, .54), (.12, .54)], 18, "white", [GOLD, (.10, .20, .58), (.14, .28, .70), (.14, .28, .70), GOLD, (.10, .20, .58), GOLD])
+    [star(m, (-1.42 + .268 * math.sin(t), -.62 - .268 * math.cos(t), z + .22), (math.cos(t), math.sin(t), 0), (0, 0, 1), .085, GOLD, (.98, .90, .6)) for t in (-1.1, -.4, .3, 1.0)]
+    m.face([(-.62, -1.04, z + .006), (.52, -1.06, z + .006), (.56, -.36, z + .006), (-.58, -.34, z + .006)], Q4, "white", PAPER); m.face([(-.62, -1.04, z + .004), (-.60, -1.10, z - .20), (.50, -1.12, z - .22), (.52, -1.06, z + .004)], Q4, "white", mul(PAPER, .92))
+    for k in range(4): m.face([(-.50, -.94 + .15 * k, z + .009), (.12, -.94 + .15 * k, z + .009), (.12, -.925 + .15 * k, z + .009), (-.50, -.925 + .15 * k, z + .009)], Q4, "white", (.80, .70, .52))
+    star(m, (.33, -.78, z + .010), (1, 0, 0), (0, 1, 0), .13, (.12, .16, .48), (.12, .16, .48), 7); star(m, (.18, -.92, z + .010), (1, 0, 0), (0, 1, 0), .045, (.12, .16, .48), None, 6)
+    a, b = Vector((-.12, -.80, z + .03)), Vector((-.62, -.55, z + .92)); m.pole(a, b, .010, strip="white", tint=PAPER, n=5); side = Vector((.5, .75, 0)).normalized()                      # the quill
+    for s, k in ((1, 1.0), (-1, .86)):
+        P = [(a.lerp(b, t) + side * s * w) for t, w in ((.30, 0), (.42, .07), (.65, .11), (.88, .09), (1.06, .0))]; Q = [a.lerp(b, t) for t in (.30, .42, .65, .88, 1.06)]
+        for i in range(4): both(m, [Q[i], P[i], P[i + 1], Q[i + 1]] if i else [Q[0], P[1], Q[1]], "white", mul((1, 1, 1), k), mul((1, 1, 1), k))
+    m.lathe((.95, -.56, z), [(.13, 0), (.15, .30), (.13, .30)], 12, "white", [TEAL, GOLD]); [m.pole((.95 + .05 * math.cos(t), -.56 + .05 * math.sin(t), z + .05), (.95 + .15 * math.cos(t), -.56 + .12 * math.sin(t), z + .56), .035, strip="white", tint=PAPER, n=7) for t in (0, 1.6, 3.1, 4.6)]
+    [lying(m, 1.45, -.62, z + .10 * i, .44, .32, .095, COVERS[(3 * i + 1) % 6], .1 * i) for i in range(3)]; return m
+
+
+def town_binder_stall():
+    """The binder's shop: a press with a screw, a cover being sewn, spools of thread."""
+    m = Model("town_binder_stall"); frame_of(m, seed=31); z = 1.045; m.box((-1.05, -.62, z + .06), (.95, .66, .12), "wood", OAK_D, .02); m.box((-1.05, -.62, z + .95), (.95, .30, .16), "wood", mul(OAK, 1.05), .03)
+    for s in (-1, 1): m.box((-1.05 + s * .42, -.62, z + .52), (.11, .24, .86), "wood", OAK, .02)
+    m.pole((-1.05, -.62, z + .36), (-1.05, -.62, z + 1.18), .055, strip="white", tint=mul(OAK, .8), n=8); [m.lathe((-1.05, -.62, z + .44 + .07 * k), [(.055, 0), (.075, .02), (.055, .04)], 10, "white", mul(OAK, 1.1)) for k in range(7)]; m.pole((-1.38, -.62, z + 1.16), (-.72, -.62, z + 1.16), .035, tint=OAK, n=6); m.box((-1.05, -.62, z + .34), (.66, .52, .07), "wood", OAK, .01)
+    m.box((-1.05, -.62, z + .21), (.52, .42, .17), "white", PAPER, 0); [m.box((-1.05, -.835, z + .15 + .03 * k), (.52, .006, .008), "white", (.86, .78, .60), 0) for k in range(5)]
+    m.push((.30, -.80, z + .02), rot=-.12); m.box((0, 0, 0), (.80, .54, .035), "white", (.10, .44, .48), 0); m.box((0, 0, .02), (.68, .42, .006), "white", GOLD, 0); m.box((0, 0, .024), (.64, .38, .006), "white", (.10, .44, .48), 0); star(m, (0, 0, .031), (1, 0, 0), (0, 1, 0), .13, GOLD, PAPER); m.pop()
+    for i, c in enumerate(((.98, .92, .76), (.84, .24, .24), (.16, .48, .66), (.95, .72, .26))): x = .98 + .24 * i; [m.lathe((x, -.70, z + .04 * 0), [(.095, 0), (.095, .03), (.06, .03), (.075, .10), (.075, .22), (.06, .27), (.095, .27), (.095, .30), (0, .30)], 10, "white", [OAK, OAK, OAK, c, c, c, OAK, OAK])]
+    return m
+
+
+def lattice_panel(m, x, z, w, h, y=0.0, n=3):
+    """A carved panel: a frame, eight-pointed stars that stand out from a dark ground."""
+    m.box((x, y, z + h / 2), (w, .06, h), "wood", mul(OAK, 1.05), .012); m.box((x, y - .032, z + h / 2), (w - .12, .012, h - .12), "white", mul(OAK_D, .72), 0); a = (w - .14) / n; k = max(1, round((h - .14) / a))
+    for i in range(n):
+        for j in range(k): star(m, (x + (i - (n - 1) / 2) * a, y - .045, z + h / 2 + (j - (k - 1) / 2) * (h - .14) / k), (1, 0, 0), (0, 0, 1), a * .52, mul(OAK, 1.25), OAK_D)
+
+
+def town_wood_stall():
+    """The carver's shop under a tiled roof: panels of stars, a panel on the bench, curls of wood, two chisels."""
+    m = Model("town_wood_stall"); frame_of(m, roof="tiles", shelves=False); z = 1.045
+    for x, w, h in ((-1.35, .85, 1.35), (-.30, .95, 1.55), (.80, .85, 1.35)): lattice_panel(m, x, 1.15, w, h, .84)
+    m.push((-.15, -.70, z + .04), rx=-.30); lattice_panel(m, 0, 0, .95, .80, 0, 3); m.pop(); m.push((-1.75, -1.35, 0), rot=.25, rx=-.16); lattice_panel(m, 0, .02, .72, 1.15); m.pop()
+    for i in range(3): m.box((1.35, -.60, z + .11 + .20 * i), (.52 - .06 * i, .36, .18), "wood", mul(OAK, .9 + .1 * i), .02); star(m, (1.35, -.785, z + .11 + .20 * i), (1, 0, 0), (0, 0, 1), .07, GOLD)
+    for x, r in ((.62, .4), (.82, .7)): m.push((x, -.86, z + .03), rot=r); m.pole((-.20, 0, 0), (.02, 0, 0), .032, strip="white", tint=(.92, .56, .26), n=7); m.box((.13, 0, 0), (.22, .05, .012), "white", (.80, .84, .88), 0); m.pop()
+    r = random.Random(4)
+    for i in range(9):                                                                                 # curls of wood
+        x, y, q = r.uniform(-1.3, .5), r.uniform(-1.0, -.82), r.uniform(.045, .075); P = [(x + q * (1 - .06 * k) * math.cos(k * .9 + i), y, z + .02 + q + q * (1 - .06 * k) * math.sin(k * .9 + i)) for k in range(8)]; [both(m, [(a[0], a[1], a[2]), (a[0], a[1] + .07, a[2]), (b[0], b[1] + .07, b[2]), (b[0], b[1], b[2])], "white", (1, .86, .60), (.92, .74, .48)) for a, b in zip(P, P[1:])]
+    return m
+
+
+def seal(m, c, r, ux=(1, 0, 0), uz=(0, 0, 1)):
+    ux, uz = Vector(ux), Vector(uz); o = ux.cross(uz); c = Vector(c); n = 14; ring = lambda q, d: [c + o * d + (ux * math.cos(math.tau * i / n) + uz * math.sin(math.tau * i / n)) * q for i in range(n)]; a, b = ring(r, 0), ring(r * .92, r * .35)
+    for i in range(n): j = (i + 1) % n; m.face([a[i], a[j], b[j], b[i]], Q4, "white", mul(GOLD, .82), True)
+    m.face(b, [(.5, .5)] * n, "white", GOLD); star(m, c + o * (r * .37), ux, uz, r * .62, (1, .90, .55), mul(GOLD, .75))
+
+
+def town_seal_stall():
+    """The seal maker's shop: round golden seals on a slanting board, a sheet with red wax, a stamp."""
+    m = Model("town_seal_stall"); frame_of(m, roof="tiles", shelves=False); z = 1.045; m.push((1.05, -.52, z), rx=-.38); m.box((0, .03, .55), (1.35, .06, 1.12), "wood", OAK, .02)
+    for j in range(3): m.box((0, -.05, .05 + .36 * j), (1.35, .14, .04), "wood", mul(OAK, 1.1), 0); [seal(m, ((i - 1) * .42, -.02, .25 + .36 * j), .145) for i in range(3)]
+    m.pop(); m.face([(-.95, -1.03, z + .006), (.12, -1.05, z + .006), (.16, -.42, z + .006), (-.91, -.40, z + .006)], Q4, "white", PAPER)
+    for y, x in ((-1.03, -.42), (-.40, -.38)): m.pole((x - .54, y, z + .04), (x + .54, y - .02, z + .04), .045, strip="white", tint=mul(PAPER, .95), n=8)
+    m.lathe((-.36, -.74, z + .008), [(.17, 0), (.18, .02), (.13, .03), (.12, .022), (0, .022)], 12, "white", [(.80, .12, .14), (.88, .18, .18), (.66, .08, .10), (.80, .12, .14)]); star(m, (-.36, -.74, z + .032), (1, 0, 0), (0, 1, 0), .09, (.94, .30, .28))
+    m.lathe((-1.40, -.70, z), [(.16, 0), (.17, .08), (.06, .13), (.05, .20), (.09, .26), (.10, .36), (.06, .44), (0, .46)], 14, "white", [GOLD, GOLD, GOLD, mul(OAK_D, 1.1), mul(OAK_D, 1.2), mul(OAK_D, 1.2), mul(OAK_D, 1.1)]); [m.box((0, .84, 1.6 + .55 * k), (3.4, .05, .04), "wood", OAK, 0) for k in range(2)]
+    for i in range(7): seal(m, (-1.35 + .45 * i, .78, 1.98 + (.55 if i % 2 else 0)), .17)
+    return m
+
+
+def town_kiln():
+    """The potter's kiln: a round brick oven, 3 m high, a fire in its mouth."""
+    m = Model("town_kiln"); m.lathe((0, 0, 0), [(1.55, 0), (1.58, .5), (1.50, 1.2), (1.22, 1.85), (.80, 2.35), (.42, 2.62), (.34, 2.95), (.42, 3.0), (.42, 3.12), (.26, 3.12)], 22, "plaster", [CLAY_D, CLAY, mul(CLAY, 1.05), mul(CLAY, 1.08), mul(CLAY, 1.12), mul(CLAY, 1.15), CLAY_D, CLAY_D, CLAY_D], u_rep=5.0)
+    for i in range(14): t = math.tau * i / 14; u = Vector((-math.sin(t), math.cos(t), 0)); star(m, (1.40 * math.cos(t), 1.40 * math.sin(t), 1.62), u, (-math.cos(t) * .5, -math.sin(t) * .5, .85), .11, (.30, .14, .10), None, 6)
+    m.push((0, -1.40, 0)); opening(m, 0, .35, 1.05, 1.15, -.12, (.26, .08, .05), CLAY_D, 6, .22, .22); m.box((0, -.05, .17), (1.7, .7, .34), "white", mul(CLAY, .95), .04, u_m=.8)
+    for x, h, c in ((-.24, .62, (1, .46, .12)), (0, .86, (1, .66, .18)), (.25, .58, (1, .46, .12)), (-.10, .42, (1, .92, .50)), (.13, .46, (1, .92, .50))): y = -.16 - .02 * (c[1] > .8); m.face([(x - .16, y, .38), (x + .16, y, .38), (x + .11, y, .38 + h * .5), (x, y, .38 + h), (x - .13, y, .38 + h * .45)], [(.5, .5)] * 5, "white", [c, c, mul(c, 1.1), (1, .95, .6), mul(c, 1.1)])
+    m.pop(); return m
+
+
+def vase(m, x, y, z, s, base, band, seed=0):
+    pr = [(.20, 0), (.24, .04), (.40, .26), (.45, .46), (.38, .66), (.20, .80), (.16, .92), (.23, 1.0), (.18, 1.0)]; m.lathe((x, y, z), [(a * s, b * s) for a, b in pr], 18, "white", [band, base, base, base, band, base, GOLD, GOLD]); n = 9
+    for i in range(n): t = math.tau * i / n + seed; star(m, (x + math.cos(t) * .455 * s, y + math.sin(t) * .455 * s, z + .45 * s), (-math.sin(t), math.cos(t), 0), (0, 0, 1), .13 * s, band, GOLD, 6)
+
+
+def town_vases():
+    """Painted jars and plain ones, standing together, 1.6 m high."""
+    m = Model("town_vases"); C = (.99, .88, .62); vase(m, -.62, .12, 0, 1.5, TEAL, C); vase(m, .26, -.18, 0, .95, C, TEAL, .3); vase(m, .92, .10, 0, 1.15, TEAL_L, C, .6); vase(m, -.02, -.72, 0, .62, TEAL, C); m.lathe((.42, .60, 0), [(.22, 0), (.40, .3), (.42, .55), (.22, .85), (.26, 1.0), (.2, 1.0)], 14, "white", [CLAY_D, CLAY, CLAY, CLAY, CLAY_D]); return m
+
+
+def town_potter():
+    """The potter's table with its round stone, without the clay (that one turns)."""
+    m = Model("town_potter"); m.lathe((0, 0, 0), [(.42, 0), (.40, .1), (.26, .2), (.26, .62), (.62, .74), (.66, .80), (.66, .90), (.60, .92), (0, .92)], 20, "white", [SAND_D, SAND_D, SAND_D, SAND, SAND, SAND_L, SAND_L, mul(CLAY, 1.1)]); m.box((.98, .15, .32), (.60, .50, .64), "wood", OAK, .03); m.lathe((.98, .15, .64), [(.22, 0), (.26, .16), (.22, .16)], 12, "white", [CLAY_D, CLAY]); return m
+
+
+def town_clay():
+    """The jar on the turning stone, wet clay; its foot at the origin."""
+    m = Model("town_clay"); m.lathe((0, 0, 0), [(.46, 0), (.46, .04), (.20, .05), (.31, .20), (.33, .36), (.25, .54), (.14, .68), (.15, .80), (.20, .86), (.14, .86)], 20, "white", [mul(CLAY, .9), CLAY, CLAY, mul(CLAY, 1.06), CLAY, mul(CLAY, 1.06), CLAY, mul(CLAY, 1.1), CLAY_D], ribs=.06); return m
+
+
+def town_aqueduct():
+    """An old water way on arches, 21 m long, 6 m high; water runs on it."""
+    m = Model("town_aqueduct"); A = []
+    for i in range(5): A.append(arch(-8.4 + 4.2 * i, 2.9, 0, 4.4, 7))
+    hole = lambda l: l if area(l) < 0 else l[::-1]
+    for a in A:
+        for (x0, z0), (x1, z1) in zip(a, a[1:]): m.face([(x0, -.7, z0), (x0, .7, z0), (x1, .7, z1), (x1, -.7, z1)], Q4, "white", mul(SAND_D, .9))
+        m.frame((-10.5, -.7), (10.5, -.7), [(p + 10.5, q) for p, q in a], .26, .08, SAND_L, "white")
+    m.box((0, 0, 5.35), (21.2, 1.7, .22), "white", SAND_L, .03); m.box((0, -.72, 5.62), (21.2, .16, .40), "white", SAND, .02); m.box((0, .72, 5.62), (21.2, .16, .40), "white", SAND, .02); m.box((0, 0, 5.70), (21.0, 1.3, .06), "white", (.36, .80, .90), 0); m.bake(rays=24)
+    m.panel((0, -.7, 0), (1, 0, 0), (0, 0, 1), [(-10.5, 0), (10.5, 0), (10.5, 5.25), (-10.5, 5.25)], [hole(a) for a in A], "plaster", SAND, 3.0, None, grad=(SAND_D, SAND_L)); m.baked = True; return m
+
+
+def town_fountain():
+    """The great fountain, 5.4 m wide: a tiled basin, two bowls, arcs of water."""
+    m = Model("town_fountain"); n = 28; W1, W2 = (.80, .96, 1.0), (.52, .86, .95); m.lathe((0, 0, 0), [(2.72, 0), (2.72, .10), (2.60, .10), (2.60, .72), (2.74, .72), (2.74, .86), (2.42, .86), (2.42, .66), (0, .66)], n, "white", [SAND_D, SAND_D, TEAL, SAND_L, SAND_L, SAND_L, SAND_L, W2])
+    for i in range(24): t = math.tau * i / 24; star(m, (2.615 * math.cos(t), 2.615 * math.sin(t), .41), (-math.sin(t), math.cos(t), 0), (0, 0, 1), .27, SAND_L, GOLD)
+    m.lathe((0, 0, .6), [(.60, 0), (.42, .22), (.34, .8), (.50, .96), (1.35, 1.14), (1.46, 1.26), (1.46, 1.36), (1.30, 1.36), (1.25, 1.28), (.24, 1.28), (.20, 1.9), (.30, 2.02), (.74, 2.14), (.80, 2.24), (.80, 2.30), (.68, 2.30), (.12, 2.24), (.09, 2.6), (0, 2.66)], 22, "white", [SAND_L, TEAL, SAND_L, SAND_L, TEAL, GOLD, SAND_L, SAND_L, W2, TEAL, SAND_L, TEAL_L, GOLD, SAND_L, SAND_L, W2, GOLD, GOLD])
+    def jet(p, d, r, h, wide):                                                                        # one arc of water, a flat band
+        P = [Vector(p) + Vector((d[0] * r * f, d[1] * r * f, h * 4 * f * (1 - f) * .55 - (p[2] - .68) * f * f)) for f in (k / 8 for k in range(9))]; s = Vector((-d[1], d[0], 0)) * wide
+        for k in range(8): c = mix((1, 1, 1), W1, k / 8); both(m, [P[k] - s, P[k] + s, P[k + 1] + s * 1.1, P[k + 1] - s * 1.1], "white", c, c)
+    for i in range(10): t = math.tau * i / 10; jet((1.40 * math.cos(t), 1.40 * math.sin(t), 1.96), (math.cos(t), math.sin(t)), .72, .30, .055)
+    for i in range(8): t = math.tau * (i + .5) / 8; jet((.10 * math.cos(t), .10 * math.sin(t), 3.24), (math.cos(t), math.sin(t)), .95, 1.0, .035)
+    for i in range(12): t = math.tau * i / 12; m.lathe((2.02 * math.cos(t), 2.02 * math.sin(t), .665), [(.26, 0), (.20, .012), (0, .012)], 8, "white", (1, 1, 1))
+    return m
+
+
+def town_pavilion():
+    """A garden house on six posts, 4.6 m wide, 5 m high: pointed arches with tiles, a tiled roof."""
+    m = Model("town_pavilion"); R = 2.25; P = [(R * math.cos(math.pi / 6 + math.pi / 3 * i), R * math.sin(math.pi / 6 + math.pi / 3 * i)) for i in range(6)]; m.lathe((0, 0, 0), [(2.75, 0), (2.75, .16), (2.55, .16), (2.55, .30), (0, .30)], 6 * 3, "white", [SAND_D, SAND_L, SAND_D, SAND_L])
+    for x, y in P: m.lathe((x, y, .3), [(.24, 0), (.24, .35), (.13, .45), (.12, 2.5), (.20, 2.62), (.20, 2.75)], 10, "white", [SAND_L, SAND_D, OAK, OAK, GOLD, GOLD])
+    for i in range(6):
+        a, b = Vector((*P[i], 0)), Vector((*P[(i + 1) % 6], 0)); d = b - a; L = d.length; mid = (a + b) / 2; u = d.normalized(); o = u.cross(Vector((0, 0, 1)))
+        if o.dot(mid) < 0: a, b = b, a; u = -u; o = -o
+        if mid.y < -1.5: continue                                                                     # the side towards the child stays open
+        q = arch(L / 2, L - .5, 0, 2.35, 6); top = [(x, z) for x, z in q if z > 1.2]
+        for (x0, z0), (x1, z1) in zip(top, top[1:]): both(m, [a + u * x0 + Vector((0, 0, .3 + z0)), a + u * x1 + Vector((0, 0, .3 + z1)), a + u * x1 + Vector((0, 0, 3.2)), a + u * x0 + Vector((0, 0, 3.2))], "white", TEAL, OAK)
+        for x in (.45, L / 2 - .5, L / 2 + .5, L - .45): star(m, a + u * x + o * .02 + Vector((0, 0, 2.86 if abs(x - L / 2) < .6 else 2.55)), u, (0, 0, 1), .17, SAND_L, GOLD)
+    m.lathe((0, 0, 3.10), [(2.42, 0), (2.42, .22), (2.30, .22)], 18, "white", [GOLD, OAK]); m.lathe((0, 0, 3.26), [(2.95, 0), (1.5, .95), (0, 1.70)], 6, "tiles", [ROOF, mul(ROOF, 1.06)], u_rep=6); m.lathe((0, 0, 3.24), [(0, 0), (2.95, .0)], 6, "wood", OAK_D); m.lathe((0, 0, 4.85), [(.16, 0), (.10, .16), (.17, .30), (.05, .46), (0, .62)], 10, "white", GOLD)
+    a = P[4]; lamp(m, P[3][0] * .92, P[3][1] * 1.05, 2.9, 1.1, .2); lamp(m, P[5][0] * .92, P[5][1] * 1.05, 2.9, 1.1, .2); return m
+
+
+def town_machine():
+    """The inventor's machine on its carved bench: a glass pipe with water in it, brass pipes, two axles for gears (they turn in the game) at (-.42,-.42,1.62) and (.10,-.42,2.05)."""
+    m = Model("town_machine"); m.box((0, 0, .45), (2.6, 1.0, .9), "wood", OAK, .04, u_m=1.6); m.box((0, 0, .95), (2.75, 1.15, .10), "wood", mul(OAK, 1.1), .02); [star(m, (-1.0 + .5 * i, -.52, .46), (1, 0, 0), (0, 0, 1), .19, mul(OAK, 1.25), OAK_D) for i in range(5)]
+    m.box((-.16, .10, 1.72), (1.30, .10, 1.50), "wood", OAK_D, .04); m.box((-.16, .04, 1.72), (1.14, .04, 1.34), "white", NIGHT, 0); [star(m, (x, .012, z), (1, 0, 0), (0, 0, 1), .10, GOLD, None, 5) for x, z in ((-.62, 2.24), (.30, 1.24), (-.60, 1.20))]; m.pole((-.42, .05, 1.62), (-.42, -.50, 1.62), .05, strip="white", tint=GOLD, n=8); m.pole((.10, .05, 2.05), (.10, -.50, 2.05), .05, strip="white", tint=GOLD, n=8);
+    m.lathe((.88, 0, 1.0), [(.34, 0), (.36, .10), (.28, .18), (.25, .18), (.25, 1.35), (.30, 1.35), (.32, 1.47), (.12, 1.60), (.10, 1.80), (0, 1.80)], 16, "white", [GOLD, GOLD, GOLD, (.30, .76, .90), GOLD, GOLD, GOLD, GOLD, GOLD]); m.lathe((.88, 0, 1.98), [(.255, 0), (.255, .37)], 16, "white", (.86, .97, 1.0))
+    for i in range(7): t = i * 2.4; m.lathe((.88 + .254 * math.cos(-1.57 + .7 * math.sin(t)), .254 * math.sin(-1.57 + .7 * math.sin(t)), 1.25 + .11 * i), [(0, 0), (.035, .035), (0, .07)], 6, "white", (.92, 1, 1))
+    pts = [(.88, 0, 2.7), (1.28, 0, 2.7), (1.28, 0, 1.25), (1.05, 0, 1.12)]; [m.pole(a, b, .055, strip="white", tint=GLASS if i == 1 else GOLD, n=8) for i, (a, b) in enumerate(zip(pts, pts[1:]))]; m.lathe((-1.05, -.05, 1.0), [(.18, 0), (.20, .25), (.12, .34), (.12, .42), (0, .42)], 12, "white", GOLD); m.pole((-1.05, -.05, 1.30), (-1.05, -.60, 1.30), .04, strip="white", tint=GOLD, n=7); m.pole((-1.05, -.60, 1.30), (-1.05, -.60, 1.62), .035, strip="white", tint=GOLD, n=7); m.lathe((-1.05, -.60, 1.60), [(0, 0), (.07, .05), (.05, .14), (0, .17)], 8, "white", MAROON); return m
+
+
+def town_gear():
+    """A brass gear, 1 m across, its middle at the origin, its axle along y (front to -y)."""
+    m = Model("town_gear"); n = 12; T = .06
+    def ring(r0, r1, k, c, y0=-T, y1=T):
+        for i in range(k):
+            a, b = math.tau * i / k, math.tau * (i + 1) / k; p = lambda r, t, y: (r * math.cos(t), y, r * math.sin(t)); m.face([p(r0, a, y0), p(r1, a, y0), p(r1, b, y0), p(r0, b, y0)], Q4, "white", c); m.face([p(r1, a, y0), p(r1, a, y1), p(r1, b, y1), p(r1, b, y0)], Q4, "white", mul(c, .82)); m.face([p(r0, b, y0), p(r0, b, y1), p(r0, a, y1), p(r0, a, y0)], Q4, "white", mul(c, .7)); m.face([p(r0, b, y1), p(r1, b, y1), p(r1, a, y1), p(r0, a, y1)], Q4, "white", mul(c, .8))
+    ring(.30, .42, 24, GOLD); ring(0.02, .11, 12, mul(GOLD, .9), -T * 1.4, T * 1.4)
+    for i in range(n): t = math.tau * i / n; m.push((0, 0, 0), ry=-t); m.box((.46, 0, 0), (.10, 2 * T, .12), "white", GOLD, .012); m.pop()
+    for i in range(6): t = math.tau * i / 6; m.push((0, 0, 0), ry=-t); m.box((.20, 0, 0), (.24, T * 1.3, .055), "white", mul(GOLD, .94), 0); m.pop()
+    return m
+
+
+def town_bloom_arch():
+    """An arch of flowers over a garden path, 3.4 m high."""
+    m = Model("town_bloom_arch"); r = random.Random(3); n = 11
+    for i in range(n): t = math.pi * i / (n - 1); x, z = 1.45 * math.cos(t), 1.5 + 1.5 * math.sin(t); petals(m, (x, 0, z), (.42, .38, .40), 18, r, big=.13)
+    for s in (-1, 1): [petals(m, (s * 1.45, 0, z), (.40, .38, .42), 18, r, big=.13) for z in (.35, .95)]
+    return m
+
+
+def town_garden():
+    """The ground of the garden: a round paved place in grass, a path to the back, the stone edge of a canal on the left (its water is the game's)."""
+    m = Model("town_garden"); rnd = random.Random(15); G = [(.42, .70, .26), (.52, .78, .32), (.46, .74, .28)]; edge = lambda y: -7.6 - .5 * math.sin(y * .22) if y < 26 else -99
+    for i in range(16):
+        for j in range(12):
+            x0, y0 = -8 + 4 * i - 0, -8 + 5 * j; x1, y1 = x0 + 4, y0 + 5; q = [(max(x0, edge(y0)) if i == 0 else x0, y0), (x1, y0), (x1, y1), (max(x0, edge(y1)) if i == 0 else x0, y1)]; m.face([(a, b, -.02) for a, b in q], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + j + 2) % 3], G[(i + j + 1) % 3]])
+    for i in range(9):
+        for j in range(12): x0, y0 = -16 - 4 * i, -8 + 5 * j; m.face([(x0 - 4, y0, -.02), (x0, y0, -.02), (x0, y0 + 5, -.02), (x0 - 4, y0 + 5, -.02)], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + j + 2) % 3], G[(i + j + 1) % 3]])
+    m.face([(-7.5, -8, -.005), (15, -8, -.005), (15, 3.2, -.005), (-7.3, 3.2, -.005)], Q4, "white", (.58, .44, .30)); inn = lambda x, y: -7.3 < x < 14.6 and y < 3.2 and not math.hypot(x, y - 3.6) < 3.35; paving(m, inn, -8, 15, -8, 3.2, rnd); paving(m, lambda x, y: abs(x - 4.2 - .25 * (y - 3)) < 1.3, 1, 14, 3.4, 30, rnd, 1.0, .8, .004)
+    edge_stones(m, [(edge(y) + .12, y) for y in range(26, -9, -3)], 0, rnd); edge_stones(m, [(-16 - .1, y) for y in range(-8, 27, 5)], 0, rnd); return m
+
+
+def town_terrace():
+    """The terrace of the stars, 26 x 14 m: dark blue stone with golden seams, a carved rail round the back, lit lamps on its posts."""
+    m = Model("town_terrace"); rnd = random.Random(19); m.face([(-13, -7, -.03), (13, -7, -.03), (13, 7, -.03), (-13, 7, -.03)], Q4, "white", (.86, .66, .30)); y = -7; j = 0; B = [(.44, .50, .74), (.50, .56, .80), (.40, .46, .70), (.55, .60, .82)]
+    while y < 7:
+        x = -13 - (.8 if j % 2 else 0)
+        while x < 13: w = 1.6 * rnd.uniform(.9, 1.1); a, b = max(x + .016, -13), min(x + w - .016, 13); b > a and m.face([(a, y + .016, 0), (b, y + .016, 0), (b, y + .984, 0), (a, y + .984, 0)], Q4, "white", mul(rnd.choice(B), rnd.uniform(.94, 1.08))); x += w
+        y += 1; j += 1
+    R = [(-12.4, -5.5), (-11.6, -1.5), (-9.2, 2.2), (-5.4, 4.6), (-1.0, 5.6), (3.4, 5.2), (7.6, 3.6), (10.8, .8), (12.4, -3.0)]
+    for p, q in zip(R, R[1:]):
+        p, q = Vector(p), Vector(q); d = q - p; L = d.length; r = math.atan2(d.y, d.x); c = (p + q) / 2; m.push((c.x, c.y, 0), rot=r); m.box((0, 0, .10), (L, .34, .20), "white", SAND_D, .02); m.box((0, 0, 1.12), (L, .36, .14), "white", SAND_L, .02); m.box((0, 0, .60), (L, .06, .82), "white", NIGHT, 0); k = int(L / .62)
+        for i in range(k): [star(m, ((i - (k - 1) / 2) * L / k, s * .035, .60), (-s, 0, 0), (0, 0, 1), .30, SAND_L, GOLD) for s in (-1,)]
+        m.pop()
+    for x, y in R:
+        m.box((x, y, .66), (.52, .52, 1.32), "white", SAND, .04); m.box((x, y, 1.36), (.66, .66, .12), "white", SAND_L, .03); m.lathe((x, y, 1.42), [(.20, 0), (.22, .06), (.17, .12), (.22, .56), (.25, .62), (.14, .78), (.05, .84), (0, .96)], 8, "white", [GOLD, GOLD, (1, .93, .60), GOLD, GOLD, GOLD, GOLD])
+    return m
+
+
+def town_star_desk():
+    """A slanting table with a map of the sky on it (dots and lines, nothing written), an ink pot."""
+    m = Model("town_star_desk"); [m.box((s * .95, y, .38), (.13, .13, .76), "wood", OAK_D, .02) for s in (-1, 1) for y in (-.45, .45)]; m.box((0, 0, .78), (2.2, 1.15, .26), "wood", OAK, .03); [star(m, (-.8 + .4 * i, -.585, .78), (1, 0, 0), (0, 0, 1), .11, GOLD, NIGHT) for i in range(5)]
+    m.push((0, -.42, .95), rx=.72); m.box((0, .62, -.03), (2.15, 1.3, .07), "wood", mul(OAK, 1.08), .02); m.box((0, .62, .012), (1.70, 1.08, .012), "white", PAPER, 0); [m.pole((s * .86, .08, .03), (s * .86, 1.16, .03), .045, strip="white", tint=mul(PAPER, .94), n=7) for s in (-1, 1)]
+    r = .46; ink = (.20, .28, .52); [m.face([(q * math.cos(a), .62 + q * math.sin(a), .021), ((q + .014) * math.cos(a), .62 + (q + .014) * math.sin(a), .021), ((q + .014) * math.cos(b), .62 + (q + .014) * math.sin(b), .021), (q * math.cos(b), .62 + q * math.sin(b), .021)], Q4, "white", ink) for q in (r, r * .62) for a, b in ((math.tau * i / 28, math.tau * (i + 1) / 28) for i in range(28))]
+    S = [(-.30, .40), (-.16, .62), (.05, .70), (.20, .56), (.34, .78), (.08, .92), (-.22, .86)]
+    for (a, b), (c, d) in zip(S, S[1:]): m.pole((a, b, .022), (c, d, .022), .007, strip="white", tint=ink, n=4, caps=False)
+    [star(m, (a, b, .026), (1, 0, 0), (0, 1, 0), .055, (.92, .56, .10), None, 5) for a, b in S]; m.pop(); m.lathe((.98, -.42, .91), [(.09, 0), (.10, .10), (.05, .14), (.06, .17)], 10, "white", NIGHT); return m
+
+
+def town_star_globe():
+    """A globe of the night sky, 2.6 m high: dark blue, its stars golden, in a brass half ring."""
+    m = Model("town_star_globe"); m.lathe((0, 0, 0), [(1.05, 0), (1.05, .14), (.85, .14), (.85, .28), (.55, .34), (.42, .52), (.16, .60), (.12, .78)], 22, "white", [GOLD, mul(GOLD, .85), NIGHT, GOLD, GOLD, mul(GOLD, .85), GOLD]); c = Vector((0, 0, 1.68)); r = .88; n = 12
+    m.lathe(c - Vector((0, 0, r)), [(r * math.sin(math.pi * i / n), r - r * math.cos(math.pi * i / n)) for i in range(n + 1)], 24, "white", [mix(NIGHT_L, NIGHT, abs(i - 6) / 6) for i in range(n + 1)], blend=True); rnd = random.Random(8); S = [(-.55, .30), (-.25, .55), (.15, .42), (.38, .62), (.58, .10), (.10, -.22), (-.38, -.15)]
+    at = lambda a, b, k=1.0: c + Vector((math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b), math.sin(b))) * r * k
+    def st(a, b, q, col): d = (at(a, b) - c).normalized(); u = Vector((0, 0, 1)).cross(d).normalized() * -1; star(m, at(a, b, 1.012), -u, Vector((0, 0, 1)) - d * d.z, q, col, None, 5)
+    for (a, b), (e, f) in zip(S, S[1:] + S[:1]): m.pole(at(a, b, 1.008), at(e, f, 1.008), .010, strip="white", tint=(1, .88, .5), n=4, caps=False, segs=1)
+    [st(a, b, .10, (1, .86, .40)) for a, b in S]; [st(rnd.uniform(-1.5, 1.5), rnd.uniform(-1, 1.1), .035, (1, .97, .85)) for _ in range(26)]
+    for i in range(18): a, b = -math.pi / 2 + math.pi * i / 18, -math.pi / 2 + math.pi * (i + 1) / 18; P = lambda t: c + Vector((-math.cos(t) * r * 1.13, 0, math.sin(t) * r * 1.13)); m.pole(P(a), P(b), .045, strip="white", tint=GOLD, n=6, caps=False)
+    m.lathe(c + Vector((0, 0, r * 1.02)), [(.05, 0), (.10, .08), (.05, .16), (.08, .24), (0, .32)], 8, "white", GOLD); return m
+
+
+def town_astrolabe():
+    """A great brass astrolabe on a foot, 3 m high (what the learned looked at the sky with long before there were telescopes): a ring with marks, a net of stars, a pointer."""
+    m = Model("town_astrolabe"); m.lathe((0, 0, 0), [(1.2, 0), (1.2, .14), (1.0, .14), (1.0, .28), (.60, .36), (.40, .58), (.18, .66), (.15, .92)], 22, "white", [GOLD, mul(GOLD, .85), NIGHT, GOLD, GOLD, mul(GOLD, .85), GOLD]); [star(m, (math.sin(t) * 1.012, -math.cos(t) * 1.012, .21), (math.cos(t), math.sin(t), 0), (0, 0, 1), .07, GOLD) for t in (-1.2, -.6, 0, .6, 1.2)]
+    m.push((0, 0, 1.95), rot=0, rx=-.12); k = 40; P = lambda r, t, y=0: (r * math.cos(t), y, r * math.sin(t)); T = math.tau
+    def ring(r0, r1, c, y0=-.06, y1=.06):
+        for i in range(k): a, b = T * i / k, T * (i + 1) / k; m.face([P(r0, a, y0), P(r1, a, y0), P(r1, b, y0), P(r0, b, y0)], Q4, "white", c); m.face([P(r1, a, y0), P(r1, a, y1), P(r1, b, y1), P(r1, b, y0)], Q4, "white", mul(c, .8)); m.face([P(r0, b, y0), P(r0, b, y1), P(r0, a, y1), P(r0, a, y0)], Q4, "white", mul(c, .7)); m.face([P(r0, b, y1), P(r1, b, y1), P(r1, a, y1), P(r0, a, y1)], Q4, "white", mul(c, .8))
+    ring(.98, 1.16, GOLD); ring(0, .985, NIGHT, -.01, .04); ring(.55, .60, GOLD, -.035, 0); m.push((.18, 0, .16)); ring(.36, .41, mul(GOLD, 1.05), -.045, -.01); m.pop()
+    for i in range(36): t = T * i / 36; a = .03 if i % 3 else .055; m.face([P(1.0, t - .008, -.064), P(1.0 + a * 2, t - .008, -.064), P(1.0 + a * 2, t + .008, -.064), P(1.0, t + .008, -.064)], Q4, "white", (.42, .26, .10))
+    for t, r in ((.5, .8), (1.3, .72), (2.2, .82), (3.0, .74), (3.9, .80), (4.7, .72), (5.5, .84)): m.pole(P(.58, t + .15, -.03), P(r, t, -.03), .018, strip="white", tint=GOLD, n=5, caps=False); star(m, P(r, t, -.05), (1, 0, 0), (0, 0, 1), .085, (1, .92, .60), None, 5)
+    m.push((0, -.08, 0), ry=-.62); m.box((0, 0, 0), (2.0, .03, .10), "white", mul(GOLD, 1.08), .01); m.pop(); m.push((0, -.13, 0), rx=math.pi / 2); m.lathe((0, 0, -.03), [(.10, 0), (.10, .06), (0, .06)], 12, "white", mul(GOLD, .9)); m.pop()
+    m.lathe((0, 0, 1.12), [(.14, 0), (.20, .10), (.08, .24), (0, .24)], 10, "white", GOLD); m.push((0, 0, 1.46), rx=math.pi / 2); [m.pole((.12 * math.cos(T * i / 12), .12 * math.sin(T * i / 12), 0), (.12 * math.cos(T * (i + 1) / 12), .12 * math.sin(T * (i + 1) / 12), 0), .028, strip="white", tint=GOLD, n=5, caps=False) for i in range(12)]; m.pop(); m.pop(); return m
+
+
+def town_dome():
+    """The house of the stars, 5 m high: a round house with lit windows, its blue dome open in front, golden rings inside."""
+    m = Model("town_dome"); m.lathe((0, 0, 0), [(2.5, 0), (2.5, .25), (2.3, .25), (2.3, .45), (2.02, .45), (2.02, 2.55), (2.25, 2.6), (2.25, 2.85), (1.95, 2.85)], 28, "white", [SAND_D, SAND_L, SAND_D, SAND_L, SAND, GOLD, SAND_L, SAND_L]); LIT = (1.0, .82, .42)
+    for i in range(8):
+        t = math.tau * i / 8; m.push((0, 0, .45), rot=t); opening(m, 0, 0 if i == 0 else .55, 1.0 if i == 0 else .62, 1.85 if i == 0 else 1.15, -2.02, LIT if i else (.98, .72, .34), GOLD, 6, .08, .12); i or [m.box((x, -2.05, .9), (.03, .02, 1.7), "white", OAK_D, 0) for x in (-.25, 0, .25)]; m.pop()
+        m.push((0, 0, .45), rot=t + math.pi / 8); m.lathe((0, -2.08, 0), [(.16, 0), (.11, .15), (.10, 1.8), (.17, 2.0), (.17, 2.1)], 8, "white", [GOLD, SAND_L, SAND_L, GOLD]); m.pop()
+    for k in range(3): m.box((0, -2.75 - .28 * k + .0, .36 - .12 * k), (1.7 + .25 * k, .36, .12), "white", SAND_L, .02)
+    n, q, R = 24, 8, 1.92; pt = lambda i, j, r=R: Vector((r * math.cos(math.pi / 2 * j / q) * math.sin(math.tau * i / n), -r * math.cos(math.pi / 2 * j / q) * math.cos(math.tau * i / n), 2.85 + r * 1.05 * math.sin(math.pi / 2 * j / q)))
+    for i in range(n):
+        if i in (0, 1, n - 1, n - 2): continue                                                      # the slit
+        for j in range(q): c = mix(NIGHT_L, NIGHT, j / q); f = [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)]; f = f[:3] if j == q - 1 else f; u = [(.5, .5)] * len(f); m.face(f, u, "white", mul(c, .93 if i % 4 == 0 else 1), True); m.face(f[::-1], u, "white", (.30, .20, .14))
+        if i % 2 == 0: p = pt(i + .5, 2.6, R * 1.01); d = (p - Vector((0, 0, 2.85))).normalized(); u = Vector((0, 0, 1)).cross(d).normalized(); star(m, p, u, d.cross(u), .16, GOLD, None, 5)
+    for i in (2, n - 2): [m.pole(pt(i, j), pt(i, j + 1), .06, strip="white", tint=GOLD, n=6, caps=False) for j in range(q)]
+    m.lathe((0, 0, 4.84), [(.22, 0), (.10, .14), (.20, .30), (.06, .46), (0, .7)], 10, "white", GOLD)
+    for turn, tilt, c in ((0, 0, GOLD), (.9, math.pi / 2, mul(GOLD, 1.1)), (0, .42, GOLD)): m.push((0, -.35, 3.75), rot=turn, rx=tilt); [m.pole((.62 * math.cos(math.tau * i / 20), .62 * math.sin(math.tau * i / 20), 0), (.62 * math.cos(math.tau * (i + 1) / 20), .62 * math.sin(math.tau * (i + 1) / 20), 0), .035, strip="white", tint=c, n=5, caps=False) for i in range(20)]; m.pop()
+    m.lathe((0, -.35, 3.60), [(0, 0), (.13, .05), (.17, .15), (.13, .25), (0, .30)], 12, "white", (1, .84, .36)); return m
+
+
+def town_hall_in():
+    """The inside of the great library: a half round hall, 22 m wide, two floors of shelves between columns, a carved gallery, tall windows of turquoise glass, a stone floor."""
+    m = Model("town_hall_in"); rnd = random.Random(23); R = 10.5; n = 11; F = [(.93, .80, .60), (.88, .74, .54), (.96, .85, .66)]; H = Vector((0, 0, 1)); w = 2 * R * math.sin(math.pi * 1.16 / n / 2)
+    for i in range(14):
+        for j in range(11): x, y = -12.6 + 1.8 * i, -9 + 1.8 * j; m.face([(x + .012, y + .012, 0), (x + 1.788, y + .012, 0), (x + 1.788, y + 1.788, 0), (x + .012, y + 1.788, 0)], Q4, "white", mul(F[(i * 2 + j) % 3], rnd.uniform(.97, 1.03)))
+    m.face([(-13, -9.2, -.01), (13, -9.2, -.01), (13, 12, -.01), (-13, 12, -.01)], Q4, "white", (.60, .46, .30))
+    for i in range(n):
+        t = -math.pi * .58 + math.pi * 1.16 * (i + .5) / n; m.push((R * math.sin(t), R * math.cos(t) - 1.0, 0), rot=-t); mid = i == n // 2
+        m.box((0, .5, 4.6), (w, .1, 9.2), "white", (.52, .34, .20), 0)
+        if mid: opening(m, 0, 0, 2.0, 3.6, .44, (.98, .80, .46), SAND_L, 9, .12, .24); opening(m, 0, 0, 1.2, 2.6, .43, (.74, .92, .92), GOLD, 7, .05, .08)
+        for z0, rows in ((.55, 4), (4.55, 3)):
+            if mid and z0 < 1: continue
+            m.box((0, .20, z0 - .28 if z0 < 1 else z0 - .05), (w - .55, .62, .5 if z0 < 1 else .1), "wood", OAK_D, 0)
+            for k in range(rows): z = z0 + .74 * k; m.box((0, .20, z), (w - .55, .50, .06), "wood", OAK, 0); q = [(-(w - .6) / 2, .0, z + .03), ((w - .6) / 2, .0, z + .03), ((w - .6) / 2, .0, z + .03 + rnd.uniform(.54, .60)), (-(w - .6) / 2, .0, z + .60)]; u0 = rnd.random() * 3; m.face(q, [(u0, 0), (u0 + (w - .6) / um("books", .57), 0), (u0 + (w - .6) / um("books", .57), 1), (u0, 1)], "books", (1, .95, .88))
+        fr = arch(0, w - .5, 0, 3.72, 6); m.frame((-w / 2, -.12), (w / 2, -.12), [(p + w / 2, z) for p, z in fr], .16, .10, SAND_L, "white")
+        m.box((0, -.42, 4.05), (w + .05, 1.0, .22), "white", SAND_L, .02); m.box((0, -.88, 4.62), (w + .05, .07, .78), "white", OAK_D, 0); [star(m, ((j - 1.5) * w / 4, -.925, 4.62), (1, 0, 0), (0, 0, 1), .30, mul(OAK, 1.2), OAK_D) for j in range(4)]; m.box((0, -.88, 5.06), (w + .08, .16, .10), "wood", mul(OAK, 1.15), 0)
+        m.box((0, .1, 6.98), (w + .05, .6, .3), "white", GOLD, .02); opening(m, 0, 7.25, w - .9, 1.9, .42, (.30, .82, .84), SAND_L, 7, .10, .16)
+        for j in range(3): star(m, ((j - 1) * .55, .38, 7.75 + (.35 if j == 1 else 0)), (1, 0, 0), (0, 0, 1), .24, (.72, .97, .95), (1, .95, .7))
+        m.pop()
+    for i in range(n + 1): t = -math.pi * .58 + math.pi * 1.16 * i / n; m.lathe(((R - .25) * math.sin(t), (R - .25) * math.cos(t) - 1.0, 0), [(.40, 0), (.40, .35), (.26, .50), (.24, 3.5), (.38, 3.75), (.38, 4.0), (.24, 4.2), (.22, 6.6), (.36, 6.85), (.36, 7.1), (.22, 7.2), (.20, 9.2)], 10, "white", [SAND_D, SAND_D, SAND_L, SAND_L, GOLD, GOLD, SAND_L, SAND_L, GOLD, GOLD, SAND_L])
+    for x, y in ((-6.2, 1.2), (6.2, 1.2), (-3.2, 4.4), (3.2, 4.4)): lamp(m, x, y, 5.4, 2.0, 2.2)
+    return m
+
+
+def town_cupboard():
+    """The shut cupboard, 2.4 m wide, 2.9 m high, golden stars on its doors (its lock is a piece of its own in the game)."""
+    m = Model("town_cupboard"); W, H, D = 2.3, 2.3, .85; m.box((0, 0, .30 + H / 2), (W, D, H), "wood", mul(OAK, .82), .03, u_m=1.6); [m.lathe((s * .98, y, 0), [(.10, 0), (.13, .12), (.08, .30)], 10, "white", GOLD) for s in (-1, 1) for y in (-.28, .28)]; m.box((0, 0, H + .36), (W + .24, D + .20, .16), "wood", OAK, .03)
+    p = [(-W / 2, 0), (W / 2, 0), (W * .30, .22), (0, .42), (-W * .30, .22)]; both(m, [(a, -D / 2, H + .44 + b) for a, b in p], "wood", OAK); both(m, [(a, D / 2, H + .44 + b) for a, b in p], "wood", OAK); [m.face([(a, -D / 2, H + .44 + b), (a, D / 2, H + .44 + b), (c, D / 2, H + .44 + d), (c, -D / 2, H + .44 + d)], Q4, "wood", mul(OAK, 1.1)) for (a, b), (c, d) in zip(p[1:][::-1], p[1:][::-1][1:])]
+    m.lathe((0, -.1, H + .84), [(.08, 0), (.13, .12), (.05, .24), (0, .30)], 10, "white", GOLD); star(m, (0, -D / 2 - .012, H + .62), (1, 0, 0), (0, 0, 1), .15, GOLD, MAROON)
+    for s in (-1, 1):
+        x = s * W * .235; m.box((x, -D / 2 - .02, .30 + H / 2), (W * .43, .05, H * .90), "wood", OAK, .015); m.box((x, -D / 2 - .05, .30 + H / 2), (W * .36, .02, H * .80), "white", GOLD, 0); m.box((x, -D / 2 - .055, .30 + H / 2), (W * .335, .02, H * .775), "white", mul(OAK_D, .85), 0)
+        for j in range(4): star(m, (x, -D / 2 - .072, .30 + H * (.20 + .20 * j)), (1, 0, 0), (0, 0, 1), .21, GOLD, OAK); [star(m, (x + q * .26, -D / 2 - .072, .30 + H * (.30 + .20 * j)), (1, 0, 0), (0, 0, 1), .085, mul(GOLD, 1.05), None, 6) for q in (-1, 1) if j < 3]
+        m.box((s * (W / 2 + .02), -D / 2 + .02, .30 + H / 2), (.12, .12, H + .04), "white", mul(GOLD, .92), .03)
+    return m
+
+
+def town_secret():
+    """A bookcase that is a door, open: behind it a small warm reading room with cushions and a lamp. 3.4 m wide, 3.2 m high."""
+    m = Model("town_secret"); rnd = random.Random(31); W, H = 2.5, 3.0; m.box((0, .95, H / 2), (W, .1, H), "white", (.98, .74, .40), 0); m.box((0, .45, .05), (W, 1.0, .1), "white", MAROON, 0); [m.box((s * W / 2, .45, H / 2), (.16, 1.1, H + .1), "wood", OAK, .02) for s in (-1, 1)]; m.box((0, .40, H + .05), (W + .4, 1.25, .22), "wood", OAK, .03); m.box((0, -.10, H + .30), (W + .2, .2, .32), "wood", mul(OAK, 1.1), .03); [star(m, (x, -.21, H + .30), (1, 0, 0), (0, 0, 1), .12, GOLD) for x in (-.9, -.45, 0, .45, .9)]
+    for z in (1.5, 2.05, 2.55): m.box((.30, .78, z), (1.75, .24, .05), "wood", OAK_D, 0); books(m, -.5, 1.12, .78, z + .03, .40, rnd, .2)
+    m.box((.1, .62, .30), (2.0, .55, .38), "white", (.72, .18, .26), .08); [m.box((x, .50, .62), (.46, .16, .40), "white", c, .06, rot=q, tilt=(-.3, 0)) for x, q, c in ((-.65, .2, (.95, .66, .22)), (-.12, -.1, (.14, .52, .56)), (.75, -.2, (.92, .40, .44)))]; m.lathe((.45, .10, .1), [(.16, 0), (.06, .08), (.05, .30), (.34, .36), (.34, .42), (0, .42)], 14, "wood", OAK); m.lathe((.45, .10, .52), [(.08, 0), (.10, .10), (.05, .20), (0, .24)], 10, "white", GOLD); lamp(m, -.35, .35, 2.45, 1.1, .5)
+    m.push((-W / 2 - .05, -.12, 0), rot=-1.95); D = 1.35; m.box((D / 2, .16, H / 2), (D, .06, H - .05), "wood", OAK_D, 0); [m.box((x, 0, H / 2), (.09, .36, H - .05), "wood", OAK, .01) for x in (.04, D - .04)]                                          # the door
+    for z in (.10, .72, 1.34, 1.96, 2.58): m.box((D / 2, 0, z), (D - .05, .32, .06), "wood", OAK, 0); (books if z < 2.5 else lambda *a: 0)(m, .10, D - .10, 0, z + .03, .48, rnd, .24)
+    m.box((D / 2, 0, H - .06), (D, .36, .08), "wood", OAK, 0); m.pop(); return m
+
+
+def town_scrolls():
+    """Six rolls of coloured paper with friendly faces, on a low golden table: the six friends of level 2.19."""
+    m = Model("town_scrolls"); C = [(.98, .80, .26), (.72, .50, .90), (.38, .66, .96), (.46, .80, .40), (.98, .52, .66), (.98, .60, .30)]; m.lathe((0, 0, 0), [(.9, 0), (.95, .06), (.5, .14), (.42, .42), (1.05, .54), (1.62, .60), (1.66, .70), (1.55, .74), (0, .74)], 26, "white", [GOLD, OAK, OAK_D, OAK, GOLD, mul(GOLD, 1.06), GOLD, OAK], squash=.62)
+    for i, c in enumerate(C):
+        back = i < 3; x = (i % 3 - 1) * (.80 if back else .92); y = .32 if back else -.38; z = .74 + (.42 if back else 0); h = .92 if back else .78; r = .27; m.push((x, y, z), ry=(i % 3 - 1) * .10); back and m.lathe((0, 0, -.42), [(.30, 0), (.30, .42)], 12, "white", OAK_D)
+        m.lathe((0, 0, 0), [(r, 0), (r * 1.02, .06), (r, .12), (r * 1.0, h - .10), (r * 1.06, h - .04), (r * 1.04, h), (r * .80, h), (r * .78, h - .05), (r * .55, h - .04), (r * .53, h), (r * .30, h), (0, h - .04)], 18, "white", [GOLD, GOLD, c, c, mul(c, 1.1), mul(c, 1.12), mul(c, .7), PAPER, mul(c, 1.05), mul(c, 1.12), mul(c, .7)])
+        f = lambda a, zz, k=1.0: Vector((r * k * math.sin(a), -r * k * math.cos(a), zz)); ze = h * .58
+        for s in (-1, 1):
+            a = s * .36; u = Vector((math.cos(a), math.sin(a), 0)); oval = lambda p, q, w, t: [p + u * q * math.cos(math.tau * j / 12) + Vector((0, 0, w * math.sin(math.tau * j / 12))) - Vector((0, t, 0)) for j in range(12)]
+            m.face(oval(f(a, ze, 1.02), .052, .072, 0), [(.5, .5)] * 12, "white", (1, 1, 1)); m.face(oval(f(a * .94, ze - .006, 1.04), .034, .050, .004), [(.5, .5)] * 12, "white", (.12, .08, .08)); m.face(oval(f(a * .90, ze + .018, 1.06), .012, .016, .008), [(.5, .5)] * 12, "white", (1, 1, 1)); m.face(oval(f(s * .66, ze - .10, 1.02), .040, .026, 0), [(.5, .5)] * 12, "white", mix(c, (1, .35, .40), .55))
+            m.pole((s * r * .95, -.05, h * .40), (s * (r + .15), -.12, h * .52), .022, strip="white", tint=mul(c, .8), n=5); m.lathe((s * (r + .17), -.13, h * .50), [(0, 0), (.045, .03), (.045, .07), (0, .10)], 7, "white", (1, 1, 1))
+        n = 9; [m.pole(f(-.24 + .48 * j / n, ze - .13 - .055 * math.sin(math.pi * j / n), 1.02), f(-.24 + .48 * (j + 1) / n, ze - .13 - .055 * math.sin(math.pi * (j + 1) / n), 1.02), .012, strip="white", tint=(.40, .12, .12), n=5, caps=False) for j in range(n)]; m.pop()
+    return m
+
+
+def town_open_book():
+    """A great book on its stand, open: the left leaf painted, the right one empty, only a dashed line where the lost page belongs. 2.2 m wide."""
+    m = Model("town_open_book"); m.box((0, .10, .38), (2.0, .85, .62), "wood", OAK, .04, u_m=1.6); m.box((0, .10, .05), (2.2, 1.0, .10), "wood", OAK_D, .02); m.box((0, .10, .72), (2.2, 1.0, .10), "wood", mul(OAK, 1.12), .02); [star(m, (-.75 + .375 * i, -.335, .38), (1, 0, 0), (0, 0, 1), .15, GOLD, NIGHT) for i in range(5)]
+    m.push((0, -.22, .80), rx=.95); m.box((0, .72, -.05), (2.35, 1.50, .06), "white", MAROON, .02); n = 6
+    for s in (-1, 1):
+        for i in range(n):
+            f, g = i / n, (i + 1) / n; z = lambda t: .16 * math.sin(math.pi * min(1, t * 1.15) ** .7) + .02; q = [(s * 1.10 * f, .05, z(f)), (s * 1.10 * g, .05, z(g)), (s * 1.10 * g, 1.40, z(g)), (s * 1.10 * f, 1.40, z(f))]; m.face(q if s > 0 else q[::-1], Q4, "white", mix(PAPER, (.88, .76, .56), .45 * (1 - f) ** 3)); e = [(s * 1.10 * f, .05, -.02), (s * 1.10 * g, .05, -.02), (s * 1.10 * g, .05, z(g)), (s * 1.10 * f, .05, z(f))]; m.face(e if s > 0 else e[::-1], Q4, "white", mul(PAPER, .88))
+    zz = lambda x: .16 * math.sin(math.pi * min(1, abs(x) / 1.10 * 1.15) ** .7) + .032
+    for r, c in ((.36, TEAL), (.28, GOLD), (.20, (.90, .32, .36))): m.face([(-.56 + r * 1.05 * math.cos(math.tau * i / 14), .73 + r * 1.35 * math.sin(math.tau * i / 14), zz(-.56 + r * math.cos(math.tau * i / 14)) + .012 * (.4 - r) * 10) for i in range(14)], [(.5, .5)] * 14, "white", c)
+    star(m, (-.56, .73, zz(-.56) + .045), (1, 0, 0), (0, 1, 0), .16, PAPER, GOLD)
+    for i in range(8): x = .24 + .08 * i; [m.box((x, y, zz(x)), (.045, .014, .006), "white", (.62, .48, .30), 0) for y in (.20, 1.26)]
+    for i in range(11): [m.box((x, .22 + .10 * i, zz(x)), (.014, .055, .006), "white", (.62, .48, .30), 0) for x in (.22, .86)]
+    m.pop(); return m
+
+
+def easel(m, w, h, z=.95):
+    """A wooden easel behind a board w x h; the board leans back a little (stand on the pushed frame)."""
+    for s in (-1, 1): m.pole((s * w * .46, -.10, 0), (s * w * .30, .22, z + h + .15), .06, tint=OAK, n=7)
+    m.pole((0, .95, 0), (0, .26, z + h), .05, tint=OAK_D, n=6); m.box((0, -.05, z - .06), (w + .25, .26, .10), "wood", mul(OAK, 1.1), .02); m.push((0, 0, z), rx=-.16); m.box((0, .03, h / 2), (w + .14, .06, h + .14), "wood", OAK, .02)
+
+
+def town_puzzle():
+    """A puzzle of six bright pieces on an easel (its knobs reach into the neighbour), 2.6 m high."""
+    m = Model("town_puzzle"); W, H = 1.8, 1.25; easel(m, W, H); C = [(.24, .56, .92), (.94, .30, .28), (.98, .78, .22), (.98, .66, .20), (.34, .74, .36), (.62, .36, .82)]; a, b = W / 3, H / 2; k = 0
+    for j in range(2):
+        for i in range(3): x, z = -W / 2 + a * i, b * (1 - j); m.box((x + a / 2, -.02, z + b / 2), (a - .018, .05, b - .018), "white", C[k], .012); k += 1
+    kn = lambda x, z, c, r=.105: m.face([(x + r * math.cos(t), -.052, z + r * math.sin(t)) for t in (math.tau * q / 14 for q in range(14))], [(.5, .5)] * 14, "white", c)
+    for x, z, c in ((-W / 2 + a, b * 1.5, C[1]), (-W / 2 + 2 * a, b * 1.5, C[2]), (-W / 2 + a, b * .5, C[3]), (-W / 2 + 2 * a, b * .5, C[4]), (-W / 2 + a * .5, b, C[0]), (-W / 2 + a * 1.5, b, C[4]), (-W / 2 + a * 2.5, b, C[2])): kn(x, z, mul(c, .97))
+    m.pop(); return m
+
+
+def town_board():
+    """A green board on an easel with a triangle, a circle, a square and a hexagon, 2.7 m high."""
+    m = Model("town_board"); W, H = 2.0, 1.35; easel(m, W, H, 1.0); m.box((0, -.005, H / 2), (W, .02, H), "white", (.14, .36, .28), 0); f = lambda x, z, n, r, c, t0: m.face([(x + r * math.cos(t0 + math.tau * q / n), -.02, z + r * math.sin(t0 + math.tau * q / n)) for q in range(n)], [(.5, .5)] * n, "white", c)
+    f(-.48, 1.00, 3, .30, (.94, .34, .32), math.pi / 2); f(.48, 1.02, 20, .25, (.98, .80, .24), 0); f(-.48, .40, 4, .31, (.30, .62, .94), math.pi / 4); f(.48, .40, 6, .26, (.66, .42, .86), 0); star(m, (0, .0, H + .16), (1, 0, 0), (0, 0, 1), .15, GOLD, MAROON); m.pop(); return m
+
+
+def town_stage():
+    """The stage of the feast, 5.2 m wide, 4.6 m high: round steps with a carpet, golden columns, curtains, a star, the finished book of the child and a rolled certificate."""
+    m = Model("town_stage"); m.lathe((0, 0, 0), [(2.9, 0), (2.9, .20), (2.5, .20), (2.5, .42), (2.1, .42), (2.1, .62), (0, .62)], 30, "white", [SAND_L, GOLD, SAND_L, GOLD, SAND_L, (.86, .62, .34)], squash=.72)
+    for k in range(3): m.box((0, -2.0 + .30 * k, .115 + .21 * k), (1.5, .42 if k else .6, .23), "white", MAROON, .01)
+    for s in (-1, 1): m.lathe((s * 1.95, .30, .5), [(.30, 0), (.30, .22), (.19, .32), (.18, 2.3), (.30, 2.45), (.30, 2.65)], 14, "white", [GOLD, mul(GOLD, .85), GOLD, mul(GOLD, 1.05), GOLD], ribs=.10)
+    n = 14; A = [(1.95 * math.cos(math.pi * i / n), 3.05 + 1.0 * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    for (x0, z0), (x1, z1) in zip(A, A[1:]): o = 1.16; m.face([(x0, .1, z0), (x0 * o, .1, 3.05 + (z0 - 3.05) * 1.30), (x1 * o, .1, 3.05 + (z1 - 3.05) * 1.30), (x1, .1, z1)], Q4, "white", GOLD); m.face([(x0, .1, z0), (x1, .1, z1), (x1, .6, z1), (x0, .6, z0)][::-1], Q4, "white", mul(GOLD, .75)); m.face([(x0 * o, .1, 3.05 + (z0 - 3.05) * 1.30), (x0 * o, .6, 3.05 + (z0 - 3.05) * 1.30), (x1 * o, .6, 3.05 + (z1 - 3.05) * 1.30), (x1 * o, .1, 3.05 + (z1 - 3.05) * 1.30)], Q4, "white", mul(GOLD, .9))
+    m.box((0, .74, 2.0), (3.8, .06, 2.9), "white", (.98, .76, .38), 0)
+    k = 8
+    for s in (-1, 1):
+        for i in range(k):
+            c = mul(MAROON, 1.25 if i % 2 else .95); x = lambda t, z: s * (1.86 - (.95 * t) * (.35 + .65 * min(1, max(0, (z - 1.5) / 1.9)))); q = [(x(i / k, z), .40 + .05 * (i % 2), z) for z in (.62, 1.5, 2.6, 3.5)], [(x((i + 1) / k, z), .40 + .05 * ((i + 1) % 2), z) for z in (.62, 1.5, 2.6, 3.5)]
+            for j in range(3): both(m, [q[0][j], q[1][j], q[1][j + 1], q[0][j + 1]], "white", c, c)
+        m.box((s * 1.62, .34, 1.5), (.52, .12, .09), "white", GOLD, .02)
+    star(m, (0, .06, 4.28), (1, 0, 0), (0, 0, 1), .62, (1, .84, .36), (1, .95, .7), 5); star(m, (0, .04, 4.28), (1, 0, 0), (0, 0, 1), .42, (1, .92, .55), None, 5)
+    m.push((.42, -.05, .62), rot=-.2, rx=-.22); m.box((0, 0, .62), (.86, .20, 1.20), "white", (.08, .48, .50), .02); m.box((.03, 0, .62), (.82, .14, 1.14), "white", PAPER, 0); m.box((-.40, 0, .62), (.08, .22, 1.22), "white", (.06, .38, .40), .01); star(m, (.04, -.106, .66), (1, 0, 0), (0, 0, 1), .26, GOLD, PAPER); m.pop()
+    m.push((-.62, -.12, .62), rot=.15, rx=-.20); m.box((0, 0, .50), (.70, .03, .92), "white", PAPER, 0); [m.pole((-.38, 0, z), (.38, 0, z), .06, strip="white", tint=mul(PAPER, .95), n=8) for z in (.05, .96)]; star(m, (0, -.03, .42), (1, 0, 0), (0, 0, 1), .15, (.86, .18, .22), GOLD); m.pop(); return m
+
+
+MAP = {"port": (-13.0, -8.5), "market": (-2.2, -8.0), "crafts": (10.5, -8.2), "garden": (10.0, 1.6), "stars": (-10.0, 3.4), "library": (-.5, 8.2), "feast": (13.0, 11.5)}
+ROAD = [(-13.0, -7.6), (-8.2, -9.2), (-2.2, -8.6), (4.2, -9.6), (10.0, -8.6), (14.6, -4.8), (13.4, -.6), (8.6, 1.0), (3.2, -1.6), (-3.4, -2.4), (-8.6, .4), (-9.2, 3.6), (-5.4, 5.8), (-.5, 6.0), (4.4, 6.2), (8.6, 8.6), (13.0, 10.6)]
+
+
+def curve(P, k=8):
+    """A smooth line through points."""
+    out = []; Q = [P[0]] + P + [P[-1]]
+    for i in range(1, len(Q) - 2):
+        a, b, c, d = (Vector(Q[i + j]) for j in (-1, 0, 1, 2)); out += [(b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * t * t + (b * 3 - a - c * 3 + d) * t ** 3) * .5 for t in (j / k for j in range(k))]
+    return out + [Vector(P[-1])]
+
+
+def town_map_land():
+    """The ground of the whole town seen from above, 46 x 34 m: grass between a river on the left and one in front, one golden road that winds through the seven quarters, a round paved place for each."""
+    m = Model("town_map_land"); rnd = random.Random(41); G = [(.40, .68, .24), (.48, .75, .28), (.54, .80, .32)]; left = lambda y: -17.4 + 1.3 * math.sin(y * .33) + max(0, y - 4) * .20; front = lambda x: -12.6 + .8 * math.sin(x * .42 + 1); N, K = 40, 38; X0, X1, Y0, Y1 = -18, 42, -13, 47
+    P = lambda i, j: (max(left(Y0 + (Y1 - Y0) * j / K), X0 + (X1 - X0) * i / N) if i < 4 else X0 + (X1 - X0) * i / N, max(front(X0 + (X1 - X0) * i / N), Y0 + (Y1 - Y0) * j / K) if j < 3 else Y0 + (Y1 - Y0) * j / K)
+    tone = lambda x, y: mix(G[0], G[2], .5 + .5 * math.sin(x * .55 + 1.3 * math.sin(y * .4)) * math.cos(y * .5))
+    for i in range(N):
+        for j in range(K): q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; m.face([(*p, 0) for p in q], Q4, "white", [tone(*p) for p in q], True)
+    edge = [(left(Y1 - k * 1.4), Y1 - k * 1.4) for k in range(30)] + [(x, front(x)) for x in [-17.2 + 1.5 * k for k in range(40)]]
+    for (x0, y0), (x1, y1) in zip(edge, edge[1:]): m.face([(x0, y0, -1), (x1, y1, -1), (x1, y1, 0), (x0, y0, 0)], Q4, "white", [(.50, .40, .24)] * 2 + [G[0]] * 2)
+    for x, y in edge[::1]:
+        if y < 24 and rnd.random() < .85: r = rnd.uniform(.45, .85); m.lathe((x + rnd.uniform(-.3, .2), y + rnd.uniform(-.3, .2), -.45), [(r, 0), (r * .95, r * .55), (r * .6, r * .95), (0, r * 1.05)], 7, "white", [mul((.70, .64, .56), v) for v in (.75, .95, 1.08)], squash=rnd.uniform(.75, 1.1))
+    C = curve(ROAD); w = .80
+    side = []
+    for i, p in enumerate(C): d = (C[min(i + 1, len(C) - 1)] - C[max(i - 1, 0)]).normalized(); side.append(Vector((-d.y, d.x)))
+    for (p, s), (q, t) in zip(zip(C, side), zip(C[1:], side[1:])):
+        for a, b, z, c in ((-w - .16, w + .16, .030, SAND_D), (-w, w, .045, (.98, .82, .52))): e = [p + s * a, q + t * a, q + t * b, p + s * b]; m.face([(*v, z) for v in e], Q4, "white", c); m.face([(*v, z) for v in e][::-1], Q4, "white", c)
+    for i in range(0, len(C), 1): p, s = C[i], side[i]; m.face([(*(p + s * a), .05) for a in (-w, w)] + [(*(p + s * a + Vector((s.y, -s.x)) * .05), .05) for a in (w, -w)], Q4, "white", (.86, .68, .42)); m.face([(*(p + s * a), .05) for a in (-w, w)][::-1] + [(*(p + s * a + Vector((s.y, -s.x)) * .05), .05) for a in (-w, w)], Q4, "white", (.86, .68, .42))
+    for k, (x, y) in MAP.items():
+        if k == "library": continue
+        m.lathe((x, y, 0), [(3.5, 0), (3.5, .09), (3.3, .10), (0, .10)], 30, "white", [SAND_D, SAND_L, NIGHT_L if k == "stars" else PAVE[0]], squash=.80); m.push((x, y, 0), scale=(1, .8, 1)); n = 10; [m.face([(1.1 * math.cos(math.tau * i / n), 1.1 * math.sin(math.tau * i / n), .108), (3.2 * math.cos(math.tau * i / n), 3.2 * math.sin(math.tau * i / n), .108), (3.2 * math.cos(math.tau * i / n + .02), 3.2 * math.sin(math.tau * i / n + .02), .108), (1.1 * math.cos(math.tau * i / n + .06), 1.1 * math.sin(math.tau * i / n + .06), .108)], Q4, "white", SAND_D) for i in range(n)]; m.pop()
+    return m
