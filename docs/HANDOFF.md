@@ -75,6 +75,24 @@
 *কোন ফাইলে কী:* মডেল `tools/blender/village/town.py` আর `town_things.py`, মানুষ `tools/blender/people/wear.py` (book_elder, craftsman, scribe); লেভেলের নাম `scripts/learning/town/town_plan.gd`, দৃশ্য `town_area.gd` (THINGS, FOLK, SPOTS), পাতা `town_page.gd` (`journey_map.gd`-এর উপর), মানচিত্র `town_map.gd`, নৌকা `town_arrival.gd`; ছবি তোলে `tests/town.tscn` (T_AREA, T_DONE, T_TAP, T_OUT, T_LEVEL), ভিডিও `art_source/stage2/tools/film_art.py`।
 
 
+### ব্যাচ S2-B: স্টেজ ২-এর লেভেল (২৮ ডিসেম্বর ২০২৬, রাত)
+
+*কীভাবে:* প্রতি লেভেল নিজের branch-এ (`stage2/l01` ...), draft PR #107 থেকে, একটা আগেরটার উপর। ভিডিও, ছবি, নোট: `art_source/stage2/<লেভেল>/`। খেলে দেখা: `art_source/stage2/KHELUN.bat` (`-- --stage2`)। **প্রথম খালি ঘর থেকে ধরুন।**
+
+- [x] ১. ২.১ থেকে ২.৩, নদীবন্দর (পাতা ৮)
+- [x] ২. ২.৪ থেকে ২.৬, বইয়ের বাজার (পাতা ৮ শেষ, পাতা ৯-এর দুই টেবিল)
+- [x] ৩. ২.৭ থেকে ২.৯, কারিগরপল্লি (পাতা ১০)
+- [x] ৪. ২.১০ থেকে ২.১২, আবিষ্কারের বাগান (পাতা ১০ শেষ, পাতা ১১-এর দুই টেবিল)
+- [ ] ৫. ২.১৩ থেকে ২.১৬, তারা দেখার মিনার (পাতা ১২, হামযা)
+- [ ] ৬. ২.১৭ থেকে ২.২০, বড় পাঠাগার (পাতা ১৩, ছয় বন্ধু, পাতা ১৪-এর প্রথম পাঁচ সারি)
+- [ ] ৭. ২.২১ থেকে ২.২৪, জ্ঞান উৎসব (পাতা ১৪-এর বাকি, শেষ যাচাই)
+- [ ] ৮. সব লেভেলের ভিডিও আর ছবি (`film_level.py`, আলাদা worktree থেকে)
+- [ ] ৯. পুরোনো টেস্ট সব আবার (`stage1_check`, CLAUDE.md-র ছয়টা)
+- [ ] ১০. দোয়েল আর বই চাচার নতুন কথার কণ্ঠ (মালিকের Cartesia credit লাগে, আগে জিজ্ঞেস), শব্দের রেকর্ড `assets/Audio/words/`-এ
+
+*কোন ফাইলে কী:* সব `scripts/learning/town/`-এ। খেলার ভিত্তি `shape_game.gd`; খেলা `shape_*.gd`; বলা দৃশ্য `book_scene.gd`, `sage_story.gd`, `town_quiz.gd`, `word_meet.gd`, `six_meet.gd`; বইয়ের টেবিল `qaida_tables.gd`; হাতের টান `shape_ways.gd`; লেভেলের তালিকা `Curriculum.STAGE2`; কথা `VoiceLines.STAGE2`। প্রতি খেলার `right_move()` bot-কে ঠিক চাল বলে; একটা খেলা একা চালাতে `tests/town_play.tscn` (P_WANT, P_LEVEL), পুরো লেভেল `tests/stage1_play.tscn` (STAGE2=1, S1_FROM=s2_l05)।
+
+
 **তার আগের কাজ (শেষ): Batch A8, স্টেজ ১-এর শেষ শিক্ষা যাচাই (শুরু ২৮ ডিসেম্বর ২০২৬, branch `stage1/plus`, draft PR #105)**
 
 *কোথা থেকে:* `art_source/plans/gpt_stage1_plus/batch_A8_audit.md` (শুধু PC-তে)। নতুন গ্রাফিক্স, গল্প বা লেভেল না; ভিডিও বা ছবি লাগবে না, শুধু ছোট রিপোর্ট: `docs/stages/STAGE-01-JACHAI.md`। মালিক A7 দেখেছেন, ভালো লেগেছে। **প্রথম খালি ঘর থেকে ধরুন।**
