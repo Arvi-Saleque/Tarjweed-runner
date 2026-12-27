@@ -228,6 +228,8 @@ const SPOTS := {
 }
 
 var area: String = "port"
+## Models that are not to stand there (a game or a scene puts its own).
+var hide_things: Array = []
 var hero: Node3D
 var eye_x: float = 0.0
 var _at: int = 0
@@ -245,6 +247,8 @@ func setup(new_stage: Control, which: String) -> void:
 	stage.sun.rotation_degrees = Vector3(-42.0, -38.0, 0.0)
 	stage.sun.light_color = Color("FFE9C2")
 	for one: Array in (THINGS[area] as Array) + (STREET if area in ["market", "crafts"] else []):
+		if hide_things.has(one[1]):
+			continue
 		var node := stage.call("add_village" if one[0] == "village" else "add_nature", one[1], Vector3(one[2], one[6] if one.size() > 6 else 0.0, one[3]), one[4], one[5], self) as Node3D
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_terrace"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	call("_fill_" + area)

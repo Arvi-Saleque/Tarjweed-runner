@@ -289,7 +289,12 @@ const STAGE2: Array[Dictionary] = [
 	{"id": "s2_l01", "world": "joined", "chapter": 6, "title": "রহস্যময় বই", "kind": "treasure",
 		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final"], "review": ["02_ba", "05_jim", "08_dal", "12_sin", "24_mim", "23_lam"],
 		"steps": ["town_arrival", "book_gift", "shape_rooms", "shape_find", "shape_pairs", "shape_fix", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
-		"ride": "boat", "check": 6, "scene": "river", "set": {"shape_ink": {"only": ["02_ba@initial", "02_ba@medial", "02_ba@final"]}, "shape_check": {"rounds_total": 6}}},
+		"ride": "boat", "check": 6, "scene": "river", "set": {"book_page": {"letters": ["02_ba"]}, "shape_ink": {"only": ["02_ba@initial", "02_ba@medial", "02_ba@final"]}, "shape_check": {"rounds_total": 6}}},
+	{"id": "s2_l02", "world": "joined", "chapter": 6, "title": "তিন ভাইয়ের বাক্স", "kind": "treasure",
+		"new": ["03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final"], "review": ["02_ba@initial", "02_ba@medial", "02_ba@final"],
+		"steps": ["town_quiz", "box_open", "shape_rooms", "shape_dots", "shape_boxes", "shape_fix", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "river", "set": {"box_open": {"letters": ["02_ba", "03_ta", "04_tha"]}, "shape_rooms": {"only": ["03_ta", "04_tha"]},
+			"shape_ink": {"only": ["03_ta@initial", "04_tha@medial", "03_ta@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["03_ta", "04_tha"]}}},
 ]
 static var _stage1 := -1
 static var _stage2 := -1

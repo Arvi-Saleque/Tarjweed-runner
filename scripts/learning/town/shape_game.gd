@@ -29,6 +29,8 @@ var stage: Control
 var place: Node3D
 var letters: Array[String] = []        # the letters of this level (plain ids)
 var others: Array[String] = []         # known letters that may stand among them
+## Told by the level: play with these letters only (plain ids).
+var only: Array = []
 var board: Control
 var _busy := false
 var _hand_on: Control                  # the hand of the first time shows this
@@ -114,6 +116,8 @@ func _ready() -> void:
 		var base := ListenManager.base_id(id)
 		if id.contains("@") and not letters.has(base):
 			letters.append(base)
+	if not only.is_empty():
+		letters.assign(only)
 	for id in pool_override:
 		if not letters.has(ListenManager.base_id(id)):
 			others.append(id)

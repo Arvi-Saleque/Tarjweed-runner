@@ -52,10 +52,17 @@ def ui_book():
     return m
 
 
+def ui_box():
+    """An open box from the front; its lid stands behind it, a cream sign on its front for a letter."""
+    m = Model("ui_box"); W = 3.0; slab(m, -1.42, 1.15, 1.42, 2.55, .5, .2, .3, mul(OAK, .72)); slab(m, -1.28, 1.2, 1.28, 2.42, .42, .1, .25, (.34, .20, .12)); slab(m, -1.5, 0, 1.5, 1.45, 0, .5, .10, OAK); m.box((0, -.02, 1.36), (3.06, .12, .16), "white", GOLD, .03); m.box((0, -.02, .08), (3.06, .12, .16), "white", GOLD, .03)
+    for s in (-1, 1): m.box((s * 1.38, -.05, .72), (.20, .10, 1.44), "white", GOLD, .02); star(m, (s * 1.0, -.04, .72), (1, 0, 0), (0, 0, 1), .22, GOLD, OAK_D)
+    slab(m, -.72, .22, .72, 1.24, -.10, .1, .18, GOLD); slab(m, -.64, .30, .64, 1.16, -.14, .1, .14, CREAM_); return m
+
+
 PAPER = (1.0, .96, .84)
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]; os.makedirs(out, exist_ok=True)
-    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8)}.items():
+    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62)}.items():
         reset(); m = f(); m.build(); sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x, sc.render.resolution_y = w, h
         l = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); l.data.energy = 2.6; l.data.color = (1, .97, .90); l.rotation_euler = (.75, .25, 0); sc.collection.objects.link(l); wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .55
         c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); c.data.type = 'ORTHO'; c.data.ortho_scale = max(x * 1.03, z * 1.03 * max(1, 1)) if w >= h else z * 1.03; c.location = (0, -20, z / 2 - (.25 if f is ui_book else 0) + (.08 if f is ui_book else 0)); c.rotation_euler = (math.pi / 2, 0, 0); sc.collection.objects.link(c); sc.camera = c; sc.eevee.taa_render_samples = 32; sc.render.filepath = os.path.join(out, m.name + ".png"); bpy.ops.render.render(write_still=True); print("UI", m.name)
