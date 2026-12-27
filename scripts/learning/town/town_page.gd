@@ -11,6 +11,8 @@ var area: String = "port"
 ## Test only: stars of the levels done, by number; the first one not in it is the next.
 var preview: Dictionary = {}
 var _first: int = 0
+## Level number -> the stars this page has shown already; what is more has just been won.
+static var _shown: Dictionary = {}
 
 
 func _ready() -> void:
@@ -41,6 +43,8 @@ func _ready() -> void:
 	_selected = maxi(_current, 0)
 	_map.stand_at(_selected)
 	_show_selected()
+	if preview.is_empty():
+		_won()
 
 
 func _stars(i: int) -> int:
@@ -48,9 +52,44 @@ func _stars(i: int) -> int:
 	return int(preview.get(number, 0)) if not preview.is_empty() else Journey.stars(Plan.level_id(number))
 
 
+## Back from a level: its stars land, the next lock opens, the hero walks on.
+func _won() -> void:
+	var old := _shown.duplicate()
+	for i in _missions.size():
+		_shown[_first + i + 1] = _stars(i)
+	for i in _missions.size():
+		var before := int(old.get(_first + i + 1, _stars(i)))
+		if _stars(i) <= before:
+			continue
+		var opens := _current == i + 1 and before < Journey.PASS_STARS
+		var node := _order[i] as MapNode
+		node.show_state("done")
+		node.show_stars(before)
+		if opens:
+			(_order[_current] as MapNode).show_state("locked")
+			_map.stand_at(i)
+		var show := create_tween()
+		show.tween_interval(0.7)
+		for k in range(before, _stars(i)):
+			show.tween_callback(node.land_star.bind(k))
+			show.tween_interval(0.42)
+		show.tween_callback(func() -> void: _map.cheer("Celebrate", 1.6))
+		if opens:
+			show.tween_interval(0.9)
+			show.tween_callback((_order[_current] as MapNode).unlock)
+			show.tween_interval(0.8)
+			show.tween_callback(_map.walk_to.bind(_current))
+		return
+
+
+func _open_mission(entry: Dictionary) -> void:
+	super(Curriculum.mission(str(entry["id"])))
+
+
 func _can_play(i: int) -> bool:
 	if preview.is_empty():
-		return Journey.is_unlocked(str(_missions[i]["id"]))
+		var id := str(_missions[i]["id"])
+		return not Curriculum.mission(id).is_empty() and Journey.is_unlocked(id)   # (not every level is built yet)
 	return _first + i == 0 or i == 0 or _stars(i - 1) >= Journey.PASS_STARS
 
 
@@ -102,6 +141,8 @@ func _show_letters(entry: Dictionary) -> void:
 
 
 func _what_opens(i: int) -> String:
+	if preview.is_empty() and Curriculum.mission(str(_missions[i]["id"])).is_empty() and (i == 0 or _stars(i - 1) >= Journey.PASS_STARS):
+		return "এই লেভেলটা বানানো হচ্ছে"
 	return "আগে লেভেল %s শেষ করো" % KidUI.bn(_first + i)
 
 

@@ -206,7 +206,7 @@ var _shown_times: Dictionary = {}
 func _find_way(id: String, ink: Rect2) -> void:
 	_way = PackedVector2Array()
 	_dots_at.clear()
-	if not STROKES.has(id) or not ink.has_area():
+	if way_of(id).is_empty() or not ink.has_area():
 		return
 	var part := Letters3D.parts(letter_text(id))
 	var all: AABB = Letters3D.mesh(letter_text(id)).get_aabb()
@@ -223,11 +223,16 @@ func _find_way(id: String, ink: Rect2) -> void:
 		_dots_at.append(at.call(dot[0]))
 
 
+## The points of the hand's way: of a letter, or of a joined shape (ShapeInk).
+static func way_of(id: String) -> Array:
+	return STROKES.get(id, preload("res://scripts/learning/town/shape_ways.gd").of(id))
+
+
 ## The way of the hand in the letter's own box (0..1), soft through its points; one line for every stroke.
 static func strokes_of(id: String) -> Array[PackedVector2Array]:
 	var out: Array[PackedVector2Array] = []
 	var points := PackedVector2Array()
-	for p: Array in (STROKES[id] as Array) + [LIFT]:
+	for p: Array in way_of(id) + [LIFT]:
 		if not p.is_empty():
 			points.append(Vector2(p[0], p[1]))
 			continue

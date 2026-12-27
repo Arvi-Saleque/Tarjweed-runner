@@ -124,7 +124,11 @@ func setup(stage: Control, report: Dictionary) -> Control:
 	state = state_of(report["passed"], report["was_passed"], report["best_before"], _stars, won)
 	_seated = int(report["best_before"]) if state == "better" else 0
 	focus = focus_in(won)
-	place = Place.build(stage, focus if not focus.is_empty() else Place.last_of(report["mission"]))
+	var level := str((report["mission"] as Dictionary).get("id", ""))
+	if level.begins_with("s2_l"):
+		place = preload("res://scripts/learning/town/town_party.gd").build_town(stage, preload("res://scripts/learning/town/town_plan.gd").area_of(int(level.trim_prefix("s2_l"))))
+	else:
+		place = Place.build(stage, focus if not focus.is_empty() else Place.last_of(report["mission"]))
 	for id: String in won:
 		if id != focus:
 			prizes.append(id)

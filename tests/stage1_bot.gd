@@ -27,7 +27,7 @@ func _ready() -> void:
 		return
 	if OS.has_environment("S1_SPEED"):
 		Engine.time_scale = float(OS.get_environment("S1_SPEED"))
-	for entry in Curriculum.STAGE1:
+	for entry in Curriculum.STAGE1 + (Curriculum.STAGE2 if Curriculum.stage2_on() else []):
 		_levels.append(str(entry["id"]))
 	if OS.has_environment("S1_FROM"):
 		for before in _levels.slice(0, _levels.find(OS.get_environment("S1_FROM"))):
@@ -416,6 +416,20 @@ func medals(game: Control) -> void:
 
 ## One move in the scene or game `want`, as a child that knows everything would make it.
 func play(want: String, game: Control) -> void:
+	if game.has_method("right_move"):      # (the games of stage 2 say themselves what is right)
+		var move: Array = game.call("right_move")
+		if move[0] == "":
+			return
+		var on: Transform2D = (game.get("board") as Control).get_global_transform()
+		if move[0] == "drag":
+			_stroke(PackedVector2Array([Vector2.ZERO, on.basis_xform((move[2] as Vector2) - (move[1] as Vector2)) * 0.5, on.basis_xform((move[2] as Vector2) - (move[1] as Vector2))]), on * (move[1] as Vector2), 1.0)
+		else:
+			_tap(on * (move[1] as Vector2))
+		return
+	if game.has_method("open_book") or want == "town_arrival":
+		if game.get("_can_touch") == true:
+			_tap(get_viewport().get_visible_rect().size * 0.5)
+		return
 	match want:
 		"story_book", "story_who", "story_hudhud", "know_hudhud", "story_news", "dot_hunt", "story_birds", "birds_end", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "story_sun", "story_letter", "train_end", "story_council", "sweet_gift", "story_gift", "letters29", "story_throne", "story_glass", "water_light", "cards_blown", "story_wind", "library_old", "story_aqsa", "fair_eve", "story_farewell", "invite", "feast_fair", "feast_letters", "feast_story", "feast_certificate", "next_land", "story_works", "picture_book", "fair_day", "way_choose", "cart_cross", "fair_lights", "all_letters":
 			if want == "way_choose" and bool(game.get("_can_touch")):   # first the wrong way: what happens then is seen too
@@ -489,7 +503,7 @@ func play(want: String, game: Control) -> void:
 				if _err(game, (game.get("_boards") as Array).filter(func(b: Control) -> bool: return b != game.get("_boards")[k])):
 					return
 				_tap_control(game.get("_boards")[k])
-		"sand_trace", "ant_letters", "water_trace", "clay_trace", "light_trace", "wood_trace", "ink_trace", "leaf_trace", "sky_trace", "window_trace", "sugar_trace":
+		"sand_trace", "ant_letters", "water_trace", "clay_trace", "light_trace", "wood_trace", "ink_trace", "leaf_trace", "sky_trace", "window_trace", "sugar_trace", "shape_ink":
 			if bool(game.get("_round_locked")) or float(game.get("_showing")) >= 0.0 or not bool(game.get("_mask_ready")):
 				return
 			var from: Vector2 = game.get("_root").position + (game.SLATE_RECT.position) * game.get("_root").scale.x

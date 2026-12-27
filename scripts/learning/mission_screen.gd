@@ -154,6 +154,13 @@ const ACTIVITIES := {
 	"odd_one": "res://scripts/learning/activities/odd_one.gd",
 	"lantern_find": "res://scripts/learning/activities/lantern_find.gd",
 	"missing_one": "res://scripts/learning/activities/missing_one.gd",
+	# Stage 2 (Curriculum.STAGE2).
+	"shape_rooms": "res://scripts/learning/town/shape_rooms.gd",
+	"shape_find": "res://scripts/learning/town/shape_find.gd",
+	"shape_pairs": "res://scripts/learning/town/shape_pairs.gd",
+	"shape_fix": "res://scripts/learning/town/shape_fix.gd",
+	"shape_ink": "res://scripts/learning/town/shape_ink.gd",
+	"shape_check": "res://scripts/learning/town/shape_check.gd",
 	"page_dots": "res://scripts/learning/activities/qaida_page.gd",
 	"page_tan": "res://scripts/learning/activities/qaida_page.gd",
 	"page_six": "res://scripts/learning/activities/qaida_page.gd",
@@ -220,9 +227,12 @@ const SCENES := {
 	"story_works": "res://scripts/learning/stages/story_works.gd",
 	"picture_book": "res://scripts/learning/stages/picture_book.gd",
 	"dot_hunt": "res://scripts/learning/stages/dot_hunt.gd",
+	"town_arrival": "res://scripts/learning/town/town_arrival.gd",
+	"book_gift": "res://scripts/learning/town/book_gift.gd",
+	"book_page": "res://scripts/learning/town/book_page.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
-const STAGE_LINES := {"signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_six": "", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
+const STAGE_LINES := {"shape_rooms": "", "shape_find": "", "shape_pairs": "", "shape_fix": "", "shape_check": "sh_check", "shape_ink": "ink_write", "signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_six": "", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
 	"water_leaves": "", "water_trace": "water_write", "lost_signs": "lost_signs",
 	"boat_ghats": "ghat_two", "boat_row": "row_start", "bamboo_load": "load_start", "clay_trace": "clay_write",
 	"glow_find": "", "garden_walk": "walk_night", "light_trace": "light_write", "lamps": "lamps_start",
@@ -738,7 +748,9 @@ func _launch_activity(step: String, activity: String) -> void:
 	game.set("known_only", mission.has("steps"))
 	game.connect("finished", func(result: Dictionary) -> void:
 		MissionSession.results[step] = result
-		if activity == "light_final":      # (the check of its level)
+		if activity == "shape_check":      # (the check of the levels of stage 2)
+			MissionSession.results["check"] = result
+		elif activity == "light_final":    # (the check of its level)
 			MissionSession.results["check"] = result.merged({"missed": game.call("to_see_again")})
 		elif activity == "look_again":
 			MissionSession.results["check"]["fixed"] = int(game.get("fixed"))

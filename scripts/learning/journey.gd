@@ -96,6 +96,8 @@ static func world_unlocked(world: String) -> bool:
 		return false
 	if ListenManager.is_all_unlocked():
 		return true
+	if index == 1 and Curriculum.stage2_on():
+		return true
 	if index == 1 and Curriculum.stage1_on() and not Curriculum.STAGE2_READY:
 		return was_open_before()
 	return world_done(Curriculum.MISSION_WORLDS[index - 1])
