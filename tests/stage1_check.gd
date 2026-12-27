@@ -321,5 +321,8 @@ func _old_saves() -> void:
 	for level: Dictionary in Curriculum.STAGE1:
 		things[Rewards.keepsake(str(level["id"]))] = true
 	check(things.size() == Curriculum.STAGE1.size() and things.keys().all(func(id: String) -> bool: return Rewards.DEFS.has(id)), "every level has a keepsake of its own")
+	var numbers := Rewards.collection_ids().slice(0, Curriculum.STAGE1.size()).map(func(id: String) -> int: return Curriculum.mission_index(Rewards.mission_of(id)) + 1)
+	check(numbers == range(1, Curriculum.STAGE1.size() + 1), "the collection shows them in the order of the levels, each with its number", str(numbers))
+	check(Rewards.collection_ids().all(func(id: String) -> bool: return Curriculum.mission_index(Rewards.mission_of(id)) >= 0), "and nothing in it comes from a mission that is not there")
 	SaveManager.set_setting(Journey.KEY, kept)
 	SaveManager.set_setting(Rewards.KEY, got)

@@ -15,6 +15,7 @@ extends RefCounted
 ## nothing). Saved in the setting "learning_rewards": {"got": [ids],
 ## "new": [ids not seen yet]}.
 
+const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const KEY := "learning_rewards"
 
 ## id -> [kind, Bangla name, why (shown on a locked piece), look (a picture of tools/ui/rewards.py; for a village area a village piece)]
@@ -193,6 +194,13 @@ static func keepsake(mission_id: String) -> String:
 	return "c_" + mission_id if DEFS.has("c_" + mission_id) else ""
 
 
+## The mission or level that leaves this thing (stage 1 gives World 1's old keepsakes in its own order).
+static func mission_of(thing: String) -> String:
+	if thing.begins_with("c_w1_m") and Curriculum.stage1_on():
+		return "s1_l%02d" % (STAGE1_KEEPSAKES.find(thing.right(2)) + 1)
+	return thing.substr(2)
+
+
 const CHAPTER_REWARDS := {1: "jackfruit_tree", 2: "lotus_pond", 3: "swing", 4: "palm_tree"}
 const REVISION_REWARDS: Array[String] = ["bunting", "lantern_post", "bird_house", "firefly_jar"]
 const STAR_PREFIX := "star_"
@@ -312,9 +320,14 @@ static func look_of(id: String) -> String:
 static func collection_ids() -> Array[String]:
 	var out: Array[String] = []
 	for id in DEFS.keys():
-		if str(id).begins_with("c_"):
+		if str(id).begins_with("c_") and (Curriculum.stage1_on() or not str(id).begins_with("c_s1_")):
 			out.append(str(id))
 	out.sort()
+	if Curriculum.stage1_on():   # (its levels stand first, in their order)
+		for i in range(Curriculum.STAGE1.size() - 1, -1, -1):
+			var id := keepsake(str(Curriculum.STAGE1[i]["id"]))
+			out.erase(id)
+			out.push_front(id)
 	for id in got():
 		if str(id).begins_with(STAR_PREFIX):
 			out.append(str(id))

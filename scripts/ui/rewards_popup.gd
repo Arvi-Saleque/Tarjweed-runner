@@ -99,7 +99,7 @@ func _fill() -> void:
 			spot.add_child(thing)
 		else:
 			spot.add_child(Kit.pic("s_lock", Vector2(104, 104), Vector2((MEDAL.x - 104.0) * 0.5, 44)))
-		var what := Kit.label(Rewards.name_of(id) if item["got"] else "মিশন %s" % KidUI.bn(Curriculum.mission_index(id.substr(2)) + 1), 32, Kit.INK if item["got"] else Color("6A6E69"))
+		var what := Kit.label(Rewards.name_of(id) if item["got"] else "মিশন %s" % KidUI.bn(Curriculum.mission_index(Rewards.mission_of(id)) + 1), 32, Kit.INK if item["got"] else Color("6A6E69"))
 		what.position = Vector2(-18, 232)
 		what.size = Vector2(MEDAL.x + 36, 50)
 		spot.add_child(what)
