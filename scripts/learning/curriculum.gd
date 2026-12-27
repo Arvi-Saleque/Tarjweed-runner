@@ -327,6 +327,11 @@ const STAGE2: Array[Dictionary] = [
 		"steps": ["word_meet", "shape_rooms", "shape_pot", "shape_dots", "shape_gap", "shape_pairs", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
 		"ride": "bike", "check": 7, "scene": "tea", "set": {"word_meet": {"words": ["daftar", "kitab"], "questions": ["letter", "gift"]}, "shape_rooms": {"only": ["16_taa", "17_zaa"]}, "shape_pot": {"only": ["16_taa", "17_zaa"], "kind": "pot"}, "shape_dots": {"only": ["16_taa", "17_zaa"]},
 			"shape_ink": {"only": ["16_taa@initial", "17_zaa@medial", "16_taa@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["16_taa", "17_zaa"]}}},
+	{"id": "s2_l09", "world": "joined", "chapter": 8, "title": "গোপন সিলমোহর", "kind": "treasure", "chapter_end": true,
+		"new": ["18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final"], "review": ["05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final"],
+		"steps": ["sage_story", "shape_rooms", "shape_stamp", "shape_blot", "shape_dots", "shape_fix", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "tea", "set": {"sage_story": {"part": "jabr"}, "shape_rooms": {"only": ["18_ain", "19_ghain"]}, "shape_stamp": {"only": ["18_ain", "19_ghain"]}, "shape_blot": {"only": ["18_ain", "19_ghain", "05_jim", "06_hha"]}, "shape_dots": {"only": ["18_ain", "19_ghain"]},
+			"shape_ink": {"only": ["18_ain@initial", "19_ghain@medial", "18_ain@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["18_ain", "19_ghain"]}}},
 ]
 static var _stage1 := -1
 static var _stage2 := -1
