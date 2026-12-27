@@ -4,13 +4,19 @@ extends Control
 ## The town is made up; nobody in it is anybody from history.
 
 signal finished
+signal closed
+signal home_requested
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const Animals = preload("res://scripts/world/animals.gd")
 const StageLife = preload("res://scripts/learning/stage/stage_life.gd")
-const LONG := 14.0
+const LONG := 17.0
+const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
+const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
+## What Doel says on the way: seconds -> line.
+const SAYS := {0.8: "town_boat", 7.0: "town_wow"}
 ## [set, model, x, z, size, turn, (height)]; the boat comes up the river along -z.
 const THINGS := [
 	["village", "town_far", 3.0, -84.0, 1.0, 0.0, 0.2], ["village", "town_hills", 0.0, -128.0, 1.7, 0.0],
@@ -39,6 +45,8 @@ var _doel: Node3D
 var _title: Control
 var _t := 0.0
 var _over := false
+var _doel_words: Control
+var _said := 0
 
 
 func _ready() -> void:
@@ -55,6 +63,18 @@ func _ready() -> void:
 	_title.pivot_offset = Vector2(430, 60)
 	_title.modulate.a = 0.0
 	root.add_child(_title)
+	_doel_words = Control.new()
+	_doel_words.set_script(DoelHelperScript)
+	_doel_words.set("show_bird", false)
+	root.add_child(_doel_words)
+	_doel_words.call("set_home", Vector2(1180, 520))
+	_doel_words.set("bubble_offset", Vector2(-190, -240))
+	for one: Array in [["Back", "cream", "s_leave", Vector2(22, 18), closed], ["Skip", "green", "s_arrow", Vector2(1478, 18), finished]]:
+		var button: Button = Kit.RoundButton.new().setup(one[1], 100.0, one[2], 0.68)
+		button.name = one[0]
+		button.position = one[3]
+		button.pressed.connect(_end.bind(one[4]))
+		root.add_child(button)
 	resized.connect(func() -> void: KidUI.fit_root(self, root))
 	KidUI.fit_root(self, root)
 	_sail(0.0)
@@ -113,22 +133,22 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_sail(_t)
-	if _t > 7.4 and _title.modulate.a == 0.0:
+	if _said < SAYS.size() and _t > float(SAYS.keys()[_said]):
+		_doel_words.call("say", SAYS.values()[_said], "", 4.4)
+		_said += 1
+	if _t > 11.6 and _title.modulate.a == 0.0:
 		_title.modulate.a = 0.01
 		_title.scale = Vector2.ONE * 0.6
 		var up := _title.create_tween().set_parallel()
 		up.tween_property(_title, "modulate:a", 1.0, 0.4)
 		up.tween_property(_title, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if _t >= LONG:
-		_end()
+	if _t >= LONG and not VoiceLines.is_playing():
+		_end(finished)
 
 
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and _t > 1.5:
-		_end()
-
-
-func _end() -> void:
+func _end(what: Signal) -> void:
 	if not _over:
 		_over = true
-		finished.emit()
+		VoiceLines.stop()
+		what.emit()
+		queue_free()

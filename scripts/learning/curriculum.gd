@@ -283,7 +283,23 @@ const STAGE1: Array[Dictionary] = [
 ## The second stage is not made anew yet: World "joined" stays shut for a child that comes to it now (Journey.world_unlocked).
 ## Whoever had it open before goes on there. When stage 2 is ready: true.
 const STAGE2_READY := false
+## Stage 2, the town of books (docs/stages/STAGE-02.md), as far as it is built. A level says its own steps like the ones of
+## STAGE1; its items are shapes ("02_ba@initial"), and next to them a few letters one knows. It is seen only with "-- --stage2".
+const STAGE2: Array[Dictionary] = [
+	{"id": "s2_l01", "world": "joined", "chapter": 6, "title": "রহস্যময় বই", "kind": "treasure",
+		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final"], "review": ["02_ba", "05_jim", "08_dal", "12_sin", "24_mim", "23_lam"],
+		"steps": ["town_arrival", "book_gift", "shape_rooms", "shape_find", "shape_pairs", "shape_fix", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
+		"ride": "boat", "check": 6, "scene": "river", "set": {"shape_ink": {"only": ["02_ba@initial", "02_ba@medial", "02_ba@final"]}, "shape_check": {"rounds_total": 6}}},
+]
 static var _stage1 := -1
+static var _stage2 := -1
+
+
+## Stage 2 is shown (a preview for the owner and the tests).
+static func stage2_on() -> bool:
+	if _stage2 < 0:
+		_stage2 = int(OS.get_cmdline_user_args().has("--stage2") or OS.has_environment("STAGE2"))
+	return _stage2 == 1
 
 
 ## Stage 1 stands in the place of World 1's old missions. The old ones stay in the code for the saves that
@@ -805,7 +821,7 @@ const MISSION_WORLDS: Array[String] = ["letters", "joined", "harakat", "tanween"
 
 ## Every World's missions, World 1 first.
 static func all_mission_lists() -> Array:
-	return [STAGE1 if stage1_on() else MISSIONS, W2_MISSIONS, W4_MISSIONS, W5_MISSIONS, W6_MISSIONS, W7_MISSIONS, W3_MISSIONS]
+	return [STAGE1 if stage1_on() else MISSIONS, STAGE2 if stage2_on() else W2_MISSIONS, W4_MISSIONS, W5_MISSIONS, W6_MISSIONS, W7_MISSIONS, W3_MISSIONS]
 
 
 static func revision_template(world_id: String) -> Dictionary:
@@ -844,7 +860,7 @@ static func revision_activities(world_id: String) -> Array[String]:
 
 ## The World of a mission id ("w2_m03" -> "joined").
 static func world_of_id(id: String) -> String:
-	if id.begins_with("w2_") or id == "revision_w2":
+	if id.begins_with("w2_") or id.begins_with("s2_") or id == "revision_w2":
 		return WORLD_JOINED
 	if id.begins_with("w3_") or id == "revision_w3":
 		return WORLD_MUQ
@@ -934,7 +950,7 @@ static func mission(id: String) -> Dictionary:
 		for entry: Dictionary in list:
 			if str(entry["id"]) == id:
 				return entry
-	for entry in STAGE1 + MISSIONS:   # (whichever of the two is not shown now)
+	for entry in STAGE1 + MISSIONS + STAGE2 + W2_MISSIONS:   # (whichever of the two is not shown now)
 		if str(entry["id"]) == id:
 			return entry
 	return {}

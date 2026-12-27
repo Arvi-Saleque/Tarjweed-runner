@@ -777,21 +777,57 @@ const STAGE1: Array = [
 ]
 
 
+## Stage 2, the town of books: not recorded yet (docs/stages/STAGE-02-voice.md); until then they show as words.
+const STAGE2: Array = [
+	["town_boat", "বইয়ের নৌকায় চড়ে আমরা যাচ্ছি নতুন এক শহরে!", "২.১ নৌকা: শুরু"],
+	["town_wow", "ওয়াও! কী সুন্দর শহর! দেখো, কত বই!", "২.১ নৌকা: শহর দেখা"],
+	["town_gift_1", "ওই দেখো, বইয়ের দোকান! চাচা আমাদের ডাকছেন।", "২.১ বই উপহার: দোয়েল"],
+	["town_gift_2", "এসো, এসো! এই বইটা তোমার জন্য। ভেতরে একটা রহস্য আছে।", "২.১ বই উপহার: বই চাচা"],
+	["town_gift_3", "বইটা ছোঁও, দেখি ভেতরে কী আছে!", "২.১ বই উপহার: দোয়েল"],
+	["town_gift_4", "আরে! এগুলো কি চারটা আলাদা হরফ? দেখতে তো একটু একটু একরকম!", "২.১ বই উপহার: দোয়েল"],
+	["town_gift_5", "না, হরফ একটাই। জায়গা বদলালে চেহারা একটু বদলায়, নাম বদলায় না।", "২.১ বই উপহার: বই চাচা"],
+	["town_gift_6", "চলো, রহস্যটা ধরে ফেলি!", "২.১ বই উপহার: দোয়েল"],
+	["town_page_1", "এই বইটা এখন তোমার। চলো, শেখা হরফটা বইয়ে রাখি।", "লেভেল শেষে বইয়ের পাতা: শুরু"],
+	["town_page_2", "একটা পাতা পূর্ণ হলো! এভাবে একটা একটা করে পুরো বই ভরব।", "লেভেল শেষে বইয়ের পাতা: শেষ"],
+	["sh_carry", "হরফটা ধরে আলো জ্বলা ঘরে নিয়ে যাও। দেখো, কী হয়!", "চার ঘর: শেখা"],
+	["sh_is_alone", "একা থাকলে এমন।", "চার ঘর: একা"],
+	["sh_is_start", "শুরুতে বসলে এমন।", "চার ঘর: শুরুতে"],
+	["sh_is_middle", "মাঝে বসলে এমন।", "চার ঘর: মাঝে"],
+	["sh_is_end", "শেষে বসলে এমন।", "চার ঘর: শেষে"],
+	["sh_all_one", "চেহারা আলাদা, কিন্তু হরফ একটাই!", "চার ঘর: সব বসলে"],
+	["sh_place", "কার ঘর কোনটা? টেনে নিয়ে বসাও।", "চার ঘর: নিজে বসানো"],
+	["sh_look_arm", "হাতটা দেখো! বন্ধু যেদিকে, হাতও সেদিকে।", "রূপের খেলায় ভুল হলে"],
+	["sh_find_all", "এই হরফের সব চেহারা খুঁজে বের করো।", "সব চেহারা খুঁজি"],
+	["sh_pairs", "পাতা উল্টাও। একই চেহারার দুটো পাতা মেলাও।", "পাতার জোড়া"],
+	["sh_fix_find", "একটা হরফ ভুল ঘরে বসেছে। কোন ঘরে?", "কে ভুল ঘরে"],
+	["sh_ask_alone", "একা থাকলে কোনটা?", "প্রশ্ন: একা"],
+	["sh_ask_start", "শুরুতে কোনটা বসবে?", "প্রশ্ন: শুরুতে"],
+	["sh_ask_middle", "মাঝে কোনটা বসবে?", "প্রশ্ন: মাঝে"],
+	["sh_ask_end", "শেষে কোনটা বসবে?", "প্রশ্ন: শেষে"],
+	["sh_ask_where", "এটা কোন ঘরে বসে?", "প্রশ্ন: কোন ঘর"],
+	["sh_ask_who", "নাম শুনে ঠিক চেহারাটা ছোঁও।", "প্রশ্ন: কার চেহারা"],
+	["sh_check", "এবার নিজে নিজে। যত সময় লাগে নাও।", "রূপের যাচাই: শুরু"],
+]
+const STAGE2_STORY := {
+	"s2_l01": ["জ্ঞানের নগরীতে স্বাগতম! একটা রহস্যময় বই তোমার জন্য অপেক্ষা করছে।", "তুমি বইয়ের প্রথম রহস্য ধরে ফেলেছ, {name}!"],
+}
+
+
 ## Written for stage 1 and not recorded yet: they show as words (docs/stages/STAGE-01-recordings.md).
 static func to_record() -> Array[String]:
 	var out: Array[String] = []
-	for row: Array in STAGE1:
+	for row: Array in STAGE1 + STAGE2:
 		out.append(str(row[0]))
-	for id: String in STAGE1_STORY:
+	for id: String in STAGE1_STORY.keys() + STAGE2_STORY.keys():
 		out.append_array(["%s_intro" % id, "%s_done" % id])
 	return out.filter(func(id: String) -> bool: return not has_audio(id))
 
 
 static func all_lines() -> Array:
 	var out: Array = []
-	for row in COMMON + STAGE1:
+	for row in COMMON + STAGE1 + STAGE2:
 		out.append(row)
-	var stories := MISSION_STORY.merged(STAGE1_STORY)
+	var stories := MISSION_STORY.merged(STAGE1_STORY).merged(STAGE2_STORY)
 	for mission_id: String in stories:
 		var pair: Array = stories[mission_id]
 		var title := str(Curriculum.mission(str(mission_id)).get("title", ""))
