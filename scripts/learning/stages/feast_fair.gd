@@ -54,7 +54,7 @@ func _build() -> void:
 	life.call("ready_up")
 	_hero = _fair.call("add_hero", Vector3(-1.55, 0.0, 6.9), 2.65, 1.20)
 	_bird = _my.call("add_doel", Vector3(2.6, 4.6, -4.0), 1.9, 2.6)
-	_card = _fair.call("put", "invite_card", Vector3(-0.35, 0.95, 7.6), 0.62, 0.0, _fair)
+	_card = _fair.call("put", "invite_card", Vector3(-0.25, 1.42, 7.2), 0.62, 0.0, _fair)
 	_card.rotation = Vector3(-0.15, -0.10, 0.0)
 	_fair.call("bright", _card, 0.96)
 

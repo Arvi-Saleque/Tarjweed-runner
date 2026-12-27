@@ -413,6 +413,16 @@ Advice: stay with Godot.
 - An eye that goes from one side of a thing to the other flies through it: cut behind the veil.
 - A test that waits for a scene that does not compile waits for ever: `tests/stage1.gd` stops at once.
 
+### Learned in Batch A7 (level 1.22)
+
+- What was open to a child stays open: when stage 2 was shut the save had to tell who had it before. A level that is
+  passed for the first time from now on wears a mark (`a7`); a save without it is an older one (`Journey.was_open_before`).
+- No new recording was needed for a whole level: look first through what is spoken already
+  (`voice_lines.gd`); a line can also be cut at its pause (ffmpeg `silencedetect`, then let the service listen).
+- A memory of an earlier level is a picture taken of that level (`S1_CLEAN=1`), not the level built again; without the
+  hero in it, for every child has its own.
+- Met and known well are two numbers, in the book and on the certificate.
+
 ## 14. Sources
 
 - [S] https://joanganzcooneycenter.org/wp-content/uploads/2020/02/SesameWorkshop-2012.pdf
