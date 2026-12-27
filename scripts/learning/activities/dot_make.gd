@@ -3,6 +3,8 @@ extends "res://scripts/learning/activities/dot_board.gd"
 ## there is looked at at once: is it a letter, the body becomes that letter and is heard, and its golden
 ## sign lights up at the board's foot. Nothing is wrong here; the child finds all three by trying.
 
+var line_more: String = "make_more"
+var line_done: String = "make_done"
 var _found: Array[String] = []
 var _signs: Dictionary = {}            # letter -> its sign
 var _look_at: float = -1.0             # when what lies on the board is looked at
@@ -20,9 +22,10 @@ func _build_scene() -> void:
 	_ok.visible = false
 	var all: Array[String] = _pool.duplicate()
 	all.sort()
-	_hero.position.x -= 0.95
-	place.set("view", [Vector3(-0.35, 2.35, 10.3), Vector3(-0.35, 1.95, 0.0), 39.0])
-	stage.callv("look", place.get("view"))
+	if _hero:
+		_hero.position.x -= 0.95
+		place.set("view", [Vector3(-0.35, 2.35, 10.3), Vector3(-0.35, 1.95, 0.0), 39.0])
+		stage.callv("look", place.get("view"))
 	for i in all.size():   # (beside the board, from the top, as the book has them)
 		var sign_ := Letters3D.sign(stage, _text(all[i]), 0.74)
 		place.add_child(sign_)
@@ -51,7 +54,7 @@ func _start_round(question: Dictionary) -> void:
 		super._start_round(question)
 		return
 	_still = 0.0
-	_doel.call("say_next", "make_more", "", 3.0)
+	_doel.call("say_next", line_more, "", 3.0)
 
 
 ## Nothing is asked: there is no letter to be said first.
@@ -133,7 +136,7 @@ func _finish() -> void:
 		super._finish()
 		return
 	_told = true
-	_doel.call("say", "make_done", "", 4.4)
+	_doel.call("say", line_done, "", 4.4)
 	var once := create_tween()
 	for round_ in 2:   # the three signs, one after the other: only their dots differ
 		for id: String in _signs:

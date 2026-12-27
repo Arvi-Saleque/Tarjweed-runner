@@ -347,7 +347,7 @@ func medals(game: Control) -> void:
 ## One move in the scene or game `want`, as a child that knows everything would make it.
 func play(want: String, game: Control) -> void:
 	match want:
-		"story_book", "story_who", "birds_end", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "station_open", "train_end", "sweet_open", "sweet_end", "cart_lost", "cart_wait", "fair_day", "way_choose", "cart_cross", "fair_lights", "all_letters":
+		"story_book", "story_who", "story_birds", "birds_end", "ending", "canal_open", "canal_end", "boat_open", "boat_end", "night_open", "night_end", "bridge_open", "bridge_end", "story_two", "good_deeds", "fifteen", "map_open", "map_end", "gate_open", "kite_found", "kite_make", "sky_view", "station_open", "train_end", "sweet_open", "sweet_end", "cart_lost", "cart_wait", "fair_day", "way_choose", "cart_cross", "fair_lights", "all_letters":
 			if want == "way_choose" and bool(game.get("_can_touch")):   # first the wrong way: what happens then is seen too
 				_wrong_way = not _wrong_way
 				_tap(game.get("_root").position + (game.call("_on_board", game.get("_my"), game.get("LEFT" if _wrong_way else "RIGHT")) as Vector2) * game.get("_root").scale.x)
@@ -409,7 +409,7 @@ func play(want: String, game: Control) -> void:
 			var k: int = (game.get("_board_ids") as Array).find(str((game.get("_current") as Dictionary).get("correct", "")))
 			if not bool(game.get("_round_locked")) and k >= 0:
 				_tap_control(game.get("_boards")[k])
-		"sand_trace", "water_trace", "clay_trace", "light_trace", "wood_trace", "ink_trace", "leaf_trace", "sky_trace", "window_trace", "sugar_trace":
+		"sand_trace", "ant_letters", "water_trace", "clay_trace", "light_trace", "wood_trace", "ink_trace", "leaf_trace", "sky_trace", "window_trace", "sugar_trace":
 			if bool(game.get("_round_locked")) or float(game.get("_showing")) >= 0.0 or not bool(game.get("_mask_ready")):
 				return
 			var from: Vector2 = game.get("_root").position + (game.SLATE_RECT.position) * game.get("_root").scale.x
@@ -430,11 +430,14 @@ func play(want: String, game: Control) -> void:
 			if game.get("_part") == "turn" or bool(game.get("_round_locked")) or float(game.get("_still")) < 1.2:
 				return
 			_tap_control(game.call("_choice_control", str((game.get("_current") as Dictionary).get("correct", "x1"))))
-		"dew_dots", "dot_make":
-			if bool(game.get("_round_locked")) or (game.get("_gems") as Array).is_empty() or float(game.get("_look_at") if want == "dot_make" else -1.0) > 0.0:
+		"ant_store":
+			if not bool(game.get("_round_locked")) and not (game.get("_marks") as Array).is_empty():
+				_tap_control(game.call("_choice_control", str((game.get("_current") as Dictionary)["correct"])))
+		"dew_dots", "dot_make", "bubble_dots":
+			if bool(game.get("_round_locked")) or (game.get("_gems") as Array).is_empty() or float(game.get("_look_at") if want != "dew_dots" else -1.0) > 0.0:
 				return
 			var goal := str((game.get("_current") as Dictionary).get("correct", ""))
-			if want == "dot_make":
+			if want != "dew_dots":
 				goal = str(game.call("_pick_correct"))
 				goal = "%d%s" % [preload("res://scripts/learning/stages/letters3d.gd").parts(game.call("_text", goal))["dots"].size(), game.call("_zone_of", goal)]
 			elif str(game.call("_made")) == goal:

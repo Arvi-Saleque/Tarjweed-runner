@@ -22,9 +22,6 @@ const TARGET := Rect2(672, 322, 256, 200)
 
 ## What was mixed up here, each pair once: [the letter asked for, the one touched].
 var mixed: Array = []
-## The last questions of a level about dots: [Doel's line, the right letter, the others...].
-var dot_asks: Array = []
-var _dot_ask: Array = []
 var _kind_now: String = "listen"
 var _right_first: int = 0
 var _target_card: Control
@@ -75,14 +72,11 @@ func _place_words() -> void:
 
 
 func _make_question(count: int) -> Dictionary:
-	if not dot_asks.is_empty() and rounds_total - _round < dot_asks.size():
+	var by_dots := _next_dot_ask()
+	if not by_dots.is_empty():
 		_kind_now = "dots"
 		skill = Mastery.SKILL_VISUAL
-		_dot_ask = dot_asks.pop_front()
-		var those: Array[String] = []
-		those.assign(_dot_ask.slice(1))
-		those.shuffle()
-		return {"correct": str(_dot_ask[1]), "choices": those}
+		return by_dots
 	# Every other question looks instead of listens (the first one listens).
 	_kind_now = "look" if _round % 2 == 0 else "listen"
 	skill = Mastery.SKILL_VISUAL if _kind_now == "look" else Mastery.SKILL_AUDIO
@@ -142,10 +136,6 @@ func _dress(index: int, look: String) -> void:
 func _say_current() -> void:
 	if _kind_now == "look":
 		_name_hint.visible = false
-		return
-	if _kind_now == "dots":   # (the letter's name would be the answer)
-		_name_hint.visible = false
-		_doel.call("say_next", str(_dot_ask[0]), "", 3.0)
 		return
 	super._say_current()
 

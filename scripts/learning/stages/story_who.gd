@@ -6,11 +6,16 @@ extends "res://scripts/learning/stages/story_book.gd"
 
 const LAND := {"far": [Vector3(0.0, 5.2, 17.0), Vector3(0.0, 3.4, -10.0), 42.0], "palms": [Vector3(-3.2, 3.0, 11.0), Vector3(-1.0, 2.6, -8.0), 40.0],
 	"water": [Vector3(2.0, 2.4, 9.0), Vector3(3.4, 1.6, -6.0), 40.0], "sky": [Vector3(1.0, 2.6, 11.0), Vector3(0.6, 5.4, -10.0), 44.0]}
+## [line, seconds, from, to]: the first is told in the maktab, the others over the land.
+var tale: Array = [["who_1", 5.4], ["who_2", 6.0, "far", "palms"], ["who_3", 7.0, "palms", "sky"]]
+var begins: String = "who_go"          # what Doel says first
+var flocks: int = 1
 const WHO := [["ask11_1", [-1, "দাউদ (আ.)", true, "who_dawud"], [-1, "নূহ (আ.)", false, "who_nuh"]]]
 
 
 func _build() -> void:
-	questions = WHO
+	if questions == QUESTIONS:
+		questions = WHO
 	_valley_stage = _stage()
 	_land(_valley_stage)
 	_maktab = _stage()
@@ -37,9 +42,10 @@ func _land(stage: Control) -> void:
 	var birds := Animals.new()
 	stage.world.add_child(birds)
 	var way: Array[Vector3] = [Vector3(-16, 6.2, -14), Vector3(-6, 5.4, -10), Vector3(4, 5.8, -9), Vector3(15, 6.8, -13), Vector3(24, 7.6, -24), Vector3(0, 8.6, -34), Vector3(-26, 7.4, -26)]
-	for k in 7:   # a flock on its way: one ahead, the others in two lines behind
-		var side := (1 if k % 2 == 0 else -1) * ceili(k / 2.0)
-		birds.call("add", "egret", way[0], "soar", {"size": 1.5, "path": way, "pace": 2.6, "along": 30.0, "aside": Vector3(1.15 * side, 0.12 * absi(side), -1.0 * absi(side))})
+	for k in 7 * flocks:   # a flock on its way: one ahead, the others in two lines behind
+		var side := (1 if k % 2 == 0 else -1) * ceili((k % 7) / 2.0)
+		var herd := k / 7
+		birds.call("add", ["egret", "seagull", "sparrow"][herd], way[0], "soar", {"size": [1.5, 1.3, 2.4][herd], "path": way, "pace": 2.6 + 0.3 * herd, "along": 14.0 - 7.0 * herd, "aside": Vector3(1.15 * side, 0.12 * absi(side) - 1.1 * herd, -1.0 * absi(side))})
 	birds.call("ready_up")
 
 
@@ -57,9 +63,9 @@ func _play() -> void:
 	_look(_valley_stage, LAND["far"], LAND["far"], 0.01)
 	_look(_maktab, [Vector3(1.8, 2.6, 9.0), Vector3(1.6, 1.5, 2.4), 42.0], NEAR, 3.0)
 	await _wait(0.8)
-	await _say("who_go", 3.4)
+	await _say(begins, 3.4)
 	_room.call("show_card", 0.0)
-	await _tell("ইমাম", "who_1", 5.4)
+	await _tell("ইমাম", tale[0][0], tale[0][1])
 	_hush_teller()
 	_look(_maktab, NEAR, OVER, 1.6)
 	await _wait(1.0)
@@ -74,14 +80,11 @@ func _play() -> void:
 	await _change(_maktab, _valley_stage, Color("f6ecd0"))
 	if _over:
 		return
-	_look(_valley_stage, LAND["far"], LAND["palms"], 6.6)
-	await _tell("ইমাম", "who_2", 6.0)
-	if _over:
-		return
-	_look(_valley_stage, LAND["palms"], LAND["sky"], 7.4)
-	await _tell("ইমাম", "who_3", 7.0)
-	if _over:
-		return
+	for part: Array in tale.slice(1):
+		_look(_valley_stage, LAND[part[2]], LAND[part[3]], float(part[1]) + 0.5)
+		await _tell("ইমাম", part[0], part[1])
+		if _over:
+			return
 	await _wait(0.6)
 	_hush_teller()
 	_look(_valley_stage, LAND["sky"], LAND["water"], 1.4)

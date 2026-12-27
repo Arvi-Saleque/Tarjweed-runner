@@ -70,6 +70,10 @@ var known_only: bool = false
 ## What is asked is no letter but something Doel says ("two dots above"): question id -> her line.
 ## Such answers are no proof of any letter: they are not written into Mastery.
 var asks: Dictionary = {}
+## The last rounds of a game about dots: [Doel's line, the right letter, the others...]. She asks for the
+## letter by its dots, never by its name.
+var dot_asks: Array = []
+var _dot_ask: Array = []
 ## Which skill a right answer shows (Mastery.SKILL_*).
 var skill: String = "audio"
 ## The opening line Doel says (VoiceLines id), "" for none.
@@ -180,6 +184,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(PlayClock.new())
+	dot_asks = dot_asks.duplicate()   # (a level's own list is not to be used up)
 	_pool = pool_override.duplicate() if not pool_override.is_empty() else ListenManager.get_reached_letter_ids()
 	if activity_id.is_empty():
 		activity_id = str(get_script().resource_path.get_file().get_basename())
@@ -457,6 +462,17 @@ func rounds_played() -> int:
 	return _round - 1
 
 
+## Before a game ends: a few words of the place, large, one after the other, seen and heard (never asked).
+func tell_words(words: Array) -> void:
+	while is_inside_tree() and VoiceLinesScript.is_playing():
+		await get_tree().process_frame
+	for word: String in words:
+		if not is_inside_tree():
+			return
+		preload("res://scripts/learning/stages/word_card.gd").show_on(_root, word, Vector2(800, 700))
+		await get_tree().create_timer(2.7).timeout
+
+
 ## The round's animation is over: next round, or the end card.
 func _round_done() -> void:
 	_next_round()
@@ -501,6 +517,10 @@ func _say_current() -> void:
 		if asks.has(correct_id):
 			_doel.call("say_next", str(asks[correct_id]), "", 2.6)
 		return
+	if not _dot_ask.is_empty():   # (the letter's name would be the answer)
+		_name_hint.visible = false
+		_doel.call("say_next", str(_dot_ask[0]), "", 3.0)
+		return
 	# The letter waits for Doel's spoken line; taps before it sounds are not counted.
 	var wait: float = ListenManager.doel_voice_left()
 	_sound_at = _clock + wait
@@ -515,6 +535,18 @@ func _say_current() -> void:
 	# No recording: show the letter's Bangla name instead.
 	_name_hint.text = "" if has_audio else str(ListenManager.get_letter(correct_id).get("bangla", ""))
 	_name_hint.visible = not has_audio
+
+
+## The next question about dots, when only those are left ({}: not yet).
+func _next_dot_ask() -> Dictionary:
+	_dot_ask = []
+	if dot_asks.is_empty() or rounds_total - _round >= dot_asks.size():
+		return {}
+	_dot_ask = dot_asks.pop_front()
+	var those: Array[String] = []
+	those.assign(_dot_ask.slice(1))
+	those.shuffle()
+	return {"correct": str(_dot_ask[1]), "choices": those}
 
 
 func _make_question(count: int) -> Dictionary:

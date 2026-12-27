@@ -101,6 +101,9 @@ func _build_scene() -> void:
 		Garden.bare = Rect2()
 		at = Vector3(0.45, 0.0, 11.4)
 		place.set("view", [Vector3(0.0, 2.45, 19.4), Vector3(0.0, 1.85, 10.2), 39.0])
+	elif where == "deep":
+		place = preload("res://scripts/learning/activities/deep_stage.gd").build(stage)
+		at = Vector3(0.0, 0.0, 0.0)
 	else:
 		place = Yard.build(stage)
 		place.set("view", [Vector3(0.0, 2.25, 9.1), Vector3(0.0, 1.78, 0.0), 39.0])
@@ -114,7 +117,8 @@ func _build_scene() -> void:
 	_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_board.add_child(_body)
 	_stand(at)
-	_hero = place.call("add_hero", at + Vector3(-3.35, 0.0, 1.15), 0.62, 1.42)
+	if where != "deep":
+		_hero = place.call("add_hero", at + Vector3(-3.35, 0.0, 1.15), 0.62, 1.42)
 	_press = Button.new()
 	_press.flat = true
 	_press.focus_mode = Control.FOCUS_NONE
@@ -154,6 +158,8 @@ func _shine(things: Array) -> void:
 
 func _build_header() -> void:
 	super._build_header()
+	if where == "deep":   # (nobody walks down there: Doel speaks from the corner)
+		return
 	(func() -> void:
 		_doel3d = stage.call("add_doel", _tray.position + Vector3(2.35, -0.12, -0.55), 2.3, 2.75)
 		place.call("shade", _doel3d, 0.5)

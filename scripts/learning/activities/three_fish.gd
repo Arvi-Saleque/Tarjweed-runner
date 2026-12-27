@@ -49,6 +49,19 @@ func _choice_count() -> int:
 	return _pool.size()
 
 
+## The last ones by their dots, not by their names.
+func _make_question(count: int) -> Dictionary:
+	var first := _dot_ask.is_empty()
+	var out := _next_dot_ask()
+	if out.is_empty():
+		return super._make_question(count)
+	skill = Mastery.SKILL_VISUAL
+	if first:
+		_doel.call("say", "fish_dots", "", 3.4)
+		_retask("নুকতা দেখে মাছ ধরো")
+	return out
+
+
 func _on_item_pressed(index: int) -> void:
 	if _meeting:
 		_show(index)
@@ -100,6 +113,17 @@ func _begin_catch() -> void:
 	_doel.call("say", "fish_catch", "", 3.0)
 	_retask("শুনে মাছ ধরো")
 	super._next_round()
+
+
+var _told: bool = false
+
+
+func _finish() -> void:
+	if not _told:
+		_told = true
+		await tell_words(["samak", "ma"])
+	if is_inside_tree():
+		super._finish()
 
 
 ## Not into a basket: a friendly throw, and it swims away.

@@ -192,10 +192,13 @@ func _nothing_written() -> void:
 	check(JSON.stringify(Mastery._data()) == before and int(game.get("_mistakes")) == 1, "grains of sugar are counted, no letter is written down")
 	game.free()
 	# In the check the questions about dots come last, each once, with one right answer.
-	for level in ["s1_l01", "s1_l02"]:
-		var asks: Array = Curriculum.mission(level)["set"]["check"]["dot_asks"]
+	var Store := preload("res://scripts/learning/activities/ant_store.gd")
+	check(DOTS.keys().all(func(l: String) -> bool: return Store._dotted(l) == (int(DOTS[l][0]) > 0)) and not Store._dotted("01_alif"), "the ants' two houses: with a nukta and without, as the Qaida has them")
+	for level in ["s1_l01", "s1_l02", "s1_l03", "s1_l04"]:
+		var told: Dictionary = Curriculum.mission(level)["set"]
+		var asks: Array = told["check"]["dot_asks"] + (told.get("three_fish", {}) as Dictionary).get("dot_asks", [])
 		for ask: Array in asks:
-			var fits := {"check_dots": func(n: int, _z: String) -> bool: return n > 0, "check_bare": func(n: int, _z: String) -> bool: return n == 0, "check_1b": func(n: int, z: String) -> bool: return n == 1 and z == "b",
+			var fits := {"check_1a": func(n: int, z: String) -> bool: return n == 1 and z == "a", "check_dots": func(n: int, _z: String) -> bool: return n > 0, "check_bare": func(n: int, _z: String) -> bool: return n == 0, "check_1b": func(n: int, z: String) -> bool: return n == 1 and z == "b",
 				"check_2a": func(n: int, z: String) -> bool: return n == 2 and z == "a", "check_3a": func(n: int, z: String) -> bool: return n == 3 and z == "a"}
 			var good := ask.slice(1).filter(func(l: String) -> bool:
 				var its: Array = DOTS.get(l, [0, ""])
