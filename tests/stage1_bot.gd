@@ -613,6 +613,13 @@ func play(want: String, game: Control) -> void:
 							game.set("_touched_once", true)
 							return
 			medals(game)
+		"library_make":   # (pieces by their letters, then the child's own choice)
+			if bool(game.get("_busy")) or (game.get("_pieces") as Array).is_empty():
+				return
+			if int(game.get("_wish")) >= 0:
+				_tap_control(game.get("_pieces")[(int(game.get("_wish")) + 1) % 3]["button"])
+			elif not bool(game.get("_round_locked")) and not _err_among(game, game.get("_pieces")):
+				_tap_control(game.call("_choice_control", str((game.get("_current") as Dictionary).get("correct", ""))))
 		"wind_maze":   # (the arrows; with S1_MISS first to a wrong sign)
 			if bool(game.get("_round_locked")) or bool(game.get("_flying")) or bool(game.call("_waiting_for_sound")):
 				return

@@ -71,7 +71,7 @@
 - [x] ২. `stages/story_wind.gd` (সাবা ১২): কার্ড উড়ে আমগাছে, তারপর পাহাড়, মরুভূমি, খেজুরগাছ, সমুদ্র, সূর্যাস্ত; এক প্রশ্ন
 - [x] ৩. `activities/letter_search.gd`: হিরোকে নিজে হাঁটানো (`village_hero.gd`, `village_walk.gd` দেখে নিন), তিন ছোট এলাকা (আমবাগান, পুকুরপাড়, মেলা), প্রতিটায় ২ প্রশ্ন, ৩ কার্ড, দুর্বল হরফ আগে
 - [x] ৪. `activities/wind_maze.gd`: উপর থেকে বাগান, swipe বা তীরে কার্ড চলে, ৪ রাউন্ড, ভুল পথে reset নেই
-- [ ] ৫. `stages/library_old.gd`
+- [x] ৫. `stages/library_old.gd`
 - [ ] ৬. `stages/story_works.gd` (সাবা ১২–১৩), `quiet_hall.gd`-এর নতুন রূপ, বড় পাত্র আর হাঁড়ির মডেল
 - [ ] ৭. `activities/wood_puzzle.gd`: ২ টুকরা, ৩ টুকরা, বাড়তি টুকরা, মনে রেখে
 - [ ] ৮. `activities/library_make.gd`: জানালা, তাক, বই, নিজের পছন্দ (save), উদ্বোধন; "আমার গ্রাম"-এ পাঠাগার, ছুঁলে "আমার কায়দা"
