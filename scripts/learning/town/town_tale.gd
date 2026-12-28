@@ -1,0 +1,115 @@
+extends "res://scripts/learning/town/book_scene.gd"
+## The short tales between the games of stage 2: at the start somebody is in need, at the end it is well again and something new calls.
+## A tale is a list of beats (TownTales.TALES), so a new one is written, not programmed. Nobody in them is from history.
+
+const TownTales = preload("res://scripts/learning/town/town_tales.gd")
+const WIDE := [Vector3(0.6, 4.4, 14.0), Vector3(0.0, 1.8, 0.0), 38.0]
+
+## Told by the level: which tale.
+var tale: String = ""
+var _props: Dictionary = {}
+var _view: Array = WIDE
+var _calls_at := Vector3.INF
+
+
+func _build() -> void:
+	var told: Dictionary = TownTales.TALES[tale]
+	area = str(told.get("area", area))
+	if area.is_empty():
+		area = preload("res://scripts/learning/town/town_plan.gd").area_now()
+	stage = _stage()
+	place = TownArea.new()
+	place.hide_things = told.get("hide", [])
+	place.setup(stage, area)
+	place.hero.position = told.get("hero", Vector3(-3.4, 0.0, 2.4))
+	place.hero.rotation.y = float(told.get("hero_turn", 0.5))
+	place.doel.position = told.get("doel", Vector3(-1.9, 0.0, 3.0))
+	place.doel.rotation.y = float(told.get("doel_turn", 0.0))
+	_view = told.get("view", WIDE)
+	stage.call("look", _view[0], _view[1], _view[2])
+	for id: String in told.get("props", {}):
+		var one: Array = told["props"][id]
+		var node := place.put(one[0], one[1], one[2], one[3] if one.size() > 3 else 0.0, stage.world) as Node3D
+		node.visible = not (one.size() > 4 and one[4] == "hidden")
+		if one.size() > 4 and one[4] == "bob":
+			stage.call("bob", node, 0.05, 0.9)
+		_props[id] = node
+
+
+func _play() -> void:
+	_doel.set("show_bird", false)
+	_doel.call("set_home", Vector2(800, 330))
+	_doel.set("bubble_offset", Vector2(-210, -190))
+	_doel.call("set_bubble_width", 460.0)
+	for beat: Dictionary in TownTales.TALES[tale]["beats"]:
+		if _over or not is_inside_tree():
+			return
+		if beat.has("view"):
+			_look(stage, _view, beat["view"], float(beat.get("glide", 2.2)))
+			_view = beat["view"]
+		for act: Array in beat.get("do", []):
+			_act(act)
+		var seconds := float(beat.get("t", 3.0))
+		if beat.has("doel"):
+			_hush_teller()
+			await _say(str(beat["doel"]), seconds)
+		elif beat.has("says"):
+			await _tell(str(beat["who"]), str(beat["says"]), seconds)
+		else:
+			await _wait(seconds)
+		if beat.has("touch") and not _over:
+			_calls_at = beat["touch"]
+			await _wait_for_touch()
+			_calls_at = Vector3.INF
+	if _over or not is_inside_tree():
+		return
+	_hush_teller()
+	_end(finished)
+
+
+## ["show"|"hide", prop] ["move", prop, to, seconds, (hop)] ["turn", prop, angle, seconds] ["person", who, clip] ["hero"|"bird", clip, seconds]
+## ["walk", to, seconds] ["fly", to, seconds] ["spark", at] ["sound", "impact"|"open"|"sparkle"|"coin"]
+func _act(act: Array) -> void:
+	match act[0]:
+		"show", "hide":
+			(_props[act[1]] as Node3D).visible = act[0] == "show"
+		"move":
+			_glide_to(_props[act[1]], act[2], act[3], act[4] if act.size() > 4 else 0.0)
+		"turn":
+			create_tween().tween_property(_props[act[1]], "rotation:y", act[2], act[3])
+		"person":
+			place.call("act", act[1], act[2])
+		"hero":
+			stage.call("act", place.hero, act[1], act[2])
+		"bird":
+			stage.call("act", place.doel, act[1], act[2])
+		"walk":
+			var way: Vector3 = act[1] - place.hero.position
+			place.hero.rotation.y = atan2(way.x, way.z)
+			Stage3D.play_anim(place.hero, ["Walk"] as Array[String])
+			var go := create_tween()
+			go.tween_property(place.hero, "position", act[1], act[2])
+			go.tween_callback(func() -> void: Stage3D.play_anim(place.hero, ["Idle"] as Array[String]))
+		"fly":
+			place.doel.rotation.y = 0.0 if (act[1] as Vector3).x > place.doel.position.x else PI
+			_glide_to(place.doel, act[1], act[2], 1.4)
+		"spark":
+			place.sparkle(act[1], 18)
+		"sound":
+			match act[1]:
+				"impact": AudioManager.play_impact()
+				"coin": AudioManager.play_coin_sound()
+				"open": AudioManager.play_ui_sound(AudioManager.ui_open)
+				_: AudioManager.play_ui_sound(AudioManager.ui_sparkle)
+
+
+func _glide_to(node: Node3D, to: Vector3, seconds: float, hop: float) -> void:
+	stage.call("unbob", node)
+	var from := node.position
+	create_tween().tween_method(func(f: float) -> void:
+		node.position = from.lerp(to, f) + Vector3(0.0, hop * sin(PI * f), 0.0), 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _draw_touch(ci: Control, t: float) -> void:
+	if _calls_at != Vector3.INF:
+		_draw_call(ci, _on_board(stage, _calls_at), t, 50.0)

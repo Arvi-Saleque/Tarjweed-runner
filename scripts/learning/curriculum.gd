@@ -288,8 +288,8 @@ const STAGE2_READY := false
 const STAGE2: Array[Dictionary] = [
 	{"id": "s2_l01", "world": "joined", "chapter": 6, "title": "রহস্যময় বই", "kind": "treasure",
 		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final"], "review": ["02_ba", "05_jim", "08_dal", "12_sin", "24_mim", "23_lam"],
-		"steps": ["town_arrival", "book_gift", "shape_rooms", "shape_find", "shape_pairs", "shape_fix", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
-		"ride": "boat", "check": 6, "scene": "river", "set": {"book_page": {"letters": ["02_ba"]}, "shape_ink": {"only": ["02_ba@initial", "02_ba@medial", "02_ba@final"]}, "shape_check": {"rounds_total": 6}}},
+		"steps": ["town_arrival", "book_gift", "shape_hands", "shape_rooms", "shape_leaves", "shape_fix", "shape_pairs", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "boat", "check": 6, "scene": "river", "set": {"shape_fix": {"with_alone": true}, "tale_end": {"tale": "l01_end"}, "book_page": {"letters": ["02_ba"]}, "shape_ink": {"only": ["02_ba@initial", "02_ba@medial", "02_ba@final"]}, "shape_check": {"rounds_total": 6}}},
 	{"id": "s2_l02", "world": "joined", "chapter": 6, "title": "তিন ভাইয়ের বাক্স", "kind": "treasure",
 		"new": ["03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final"], "review": ["02_ba@initial", "02_ba@medial", "02_ba@final"],
 		"steps": ["town_quiz", "box_open", "shape_rooms", "shape_dots", "shape_boxes", "shape_fix", "shape_ink", "run", "shape_check", "book_page", "celebrate"],

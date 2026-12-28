@@ -21,10 +21,15 @@ const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", 
 	"story_council": "i_book", "sweet_letters": "i_photo", "shop": "i_garage", "sweet_make": "i_photo", "sweet_shop": "i_garage", "sugar_trace": "i_pencil", "sweet_gift": "i_chest",
 	"story_gift": "i_book", "flag_letters": "i_photo", "flag_make": "i_garage", "story_throne": "i_book", "story_glass": "i_book", "story_wind": "i_book", "story_works": "i_book", "letter_search": "i_map", "wind_maze": "i_field", "wood_puzzle": "i_garage", "library_make": "i_home", "library_old": "i_chest", "story_aqsa": "i_book", "story_farewell": "i_book", "fair_eve": "i_chest", "invite": "i_chest", "feast_fair": "i_flame", "feast_letters": "i_book", "feast_story": "i_book", "feast_certificate": "medal", "next_land": "i_map", "letter_detective": "i_field", "be_teacher": "i_photo", "ant_ways": "i_map", "light_final": "medal", "look_again": "i_book", "picture_book": "i_chest", "glow_ways": "i_flame", "light_boat": "i_waves", "water_light": "i_chest", "dot_wheel": "i_flame", "dot_works": "i_garage", "cards_blown": "i_chest", "cart_ride": "i_map", "letters29": "i_chest",
 	"fair_day": "i_map", "way_choose": "i_map", "cart_cross": "i_garage", "fair_lamps": "i_flame", "fair_lights": "i_chest", "all_letters": "i_chest"}
+## The steps of stage 2 have the picture of a thing (assets/premium/ui/rewards), so each game is known by it.
+const STEP_THINGS := {"town_arrival": "sail", "book_gift": "town_kitab", "shape_hands": "rope", "shape_rooms": "hut", "shape_leaves": "page", "shape_find": "stars2", "shape_pairs": "letter_book", "shape_fix": "magnifier", "shape_ink": "feather", "book_page": "bag_book",
+	"town_quiz": "camera", "box_open": "gems3", "shape_dots": "dot_box", "shape_dots_2": "dot_box", "shape_boxes": "sweets", "shape_boats": "boat", "shape_shelf": "library", "shape_table": "bag_album", "shape_gap": "gem_green", "shape_blot": "drop", "shape_odd": "gem_red", "shape_pot": "pot",
+	"shape_wheel": "wheel", "shape_stamp": "letter", "shape_sum": "thread", "shape_stars": "star", "shape_moon": "sky_night", "shape_judge": "crown", "sage_story": "compass", "word_meet": "ticket", "six_meet": "ribbon", "face_meet": "shell", "tale_open": "lantern_post", "tale_mid": "lantern_post", "tale_end": "lantern_post",
+	"town_end": "bunting", "town_certificate": "bag_certificate"}
 ## What the child does in each game, for the pill (Doel says the long line).
 const TASKS := {
 	"firefly": "শুনে জোনাকি ধরো", "boat_race": "শুনে ঘাটে নৌকা নাও", "butterfly": "শুনে প্রজাপতি ধরো", "trace": "শুনে হরফটা আঁকো",
-	"shape_rooms": "হরফটা ঘরে নাও", "shape_find": "একই হরফের সব চেহারা ছোঁও", "shape_pairs": "একই চেহারার দুই পাতা খোঁজো", "shape_fix": "কোন ঘরে ভুল হরফ বসেছে?", "shape_ink": "তুলি দিয়ে লেখো", "shape_check": "নিজে নিজে করো", "shape_dots": "নাম শুনে নুকতা দাও", "shape_boxes": "যার বাক্স তার কাছে দাও", "shape_boats": "ঠিক নৌকাটা ছোঁও", "shape_shelf": "যার ঘর তার কাছে দাও", "shape_table": "বইয়ের টেবিল", "shape_gap": "খালি ঘরে কে বসবে?", "shape_blot": "আঙুল ঘষে কালি মোছো", "shape_odd": "কে সবার থেকে আলাদা?", "shape_pot": "ঠিক চেহারাটা ছোঁও", "shape_wheel": "ঠিক চেহারাটা ছোঁও", "shape_stamp": "সিলের ছাপটা মনে রাখো", "shape_sum": "দুটো মিলে কোনটা হবে?", "shape_stars": "ডান থেকে তারা জুড়ে দাও", "shape_moon": "ঠিক চেহারাটা ছোঁও", "shape_judge": "দোয়েল ঠিক বসিয়েছে, না ভুল?", "shape_dots_2": "নাম শুনে নুকতা দাও",
+	"shape_hands": "পাশের বন্ধুকে ছোঁও", "shape_leaves": "ঠিক পাতাটা ছোঁও", "shape_rooms": "হরফটা ঘরে নাও", "shape_find": "একই হরফের সব চেহারা ছোঁও", "shape_pairs": "একই চেহারার দুই পাতা খোঁজো", "shape_fix": "কোন ঘরে ভুল হরফ বসেছে?", "shape_ink": "তুলি দিয়ে লেখো", "shape_check": "নিজে নিজে করো", "shape_dots": "নাম শুনে নুকতা দাও", "shape_boxes": "যার বাক্স তার কাছে দাও", "shape_boats": "ঠিক নৌকাটা ছোঁও", "shape_shelf": "যার ঘর তার কাছে দাও", "shape_table": "বইয়ের টেবিল", "shape_gap": "খালি ঘরে কে বসবে?", "shape_blot": "আঙুল ঘষে কালি মোছো", "shape_odd": "কে সবার থেকে আলাদা?", "shape_pot": "ঠিক চেহারাটা ছোঁও", "shape_wheel": "ঠিক চেহারাটা ছোঁও", "shape_stamp": "সিলের ছাপটা মনে রাখো", "shape_sum": "দুটো মিলে কোনটা হবে?", "shape_stars": "ডান থেকে তারা জুড়ে দাও", "shape_moon": "ঠিক চেহারাটা ছোঁও", "shape_judge": "দোয়েল ঠিক বসিয়েছে, না ভুল?", "shape_dots_2": "নাম শুনে নুকতা দাও",
 	"dots": "শুনে নুকতা বসাও", "detective": "শুনে দরজা খোলো", "memory": "জোড়া মেলাও", "puzzle": "শুনে হরফ জোড়া দাও",
 	"fishing": "শুনে মাছ ধরো", "treasure": "শুনে গুপ্তধন খোঁজো", "nest": "শুনে খড়কুটো আনো", "train": "শুনে বগি জোড়ো",
 	"fruit": "শুনে ফল পাড়ো", "balloon": "শুনে বেলুন ধরো", "rainbow": "শুনে মেঘ ছোঁও", "hideseek": "শুনে বন্ধু খোঁজো",
@@ -88,6 +93,7 @@ static func fill_steps(row: HBoxContainer, steps: Array, current: String) -> voi
 		var here := step == current
 		var dot := StepDot.new()
 		dot.kind = str(STEP_ICONS.get(step, "i_book"))
+		dot.thing = str(STEP_THINGS.get(step, ""))
 		dot.state = "here" if here else ("done" if reached else "later")
 		dot.custom_minimum_size = Vector2(76, 76) if here else Vector2(58, 58)
 		row.add_child(dot)
@@ -108,6 +114,7 @@ class StepDot extends Control:
 	const KitRef = preload("res://scripts/ui/kit/kit.gd")
 	var kind: String = "i_book"
 	var state: String = "later"
+	var thing: String = ""
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -115,6 +122,8 @@ class StepDot extends Control:
 		var art := box * 176.0 / 148.0
 		add_child(KitRef.pic({"here": "disc_green", "done": "disc_gold"}.get(state, "disc_cream"), art, (box - art) * 0.5))
 		var icon := KitRef.pic(kind, box * 0.66, box * 0.17)
+		if not thing.is_empty():
+			icon.texture = preload("res://scripts/learning/collectible_art.gd").picture(thing)
 		icon.name = "Icon"
 		add_child(icon)
 		if state == "later":
