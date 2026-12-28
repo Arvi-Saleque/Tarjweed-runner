@@ -13,6 +13,7 @@ func _ready() -> void:
 	game_title = "বাক্সটা ওপরে তুলি"
 	first_line = "mk_crate"
 	at = "cloud_yard"
+	shows_place = true
 	super._ready()
 
 

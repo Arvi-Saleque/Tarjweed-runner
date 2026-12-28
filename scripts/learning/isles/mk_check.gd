@@ -109,6 +109,8 @@ func _start_round(_question: Dictionary) -> void:
 	clear(_tiles)
 	clear(_show)
 	_busy = false
+	if _round > 1 and str(_doel.get("last_line")).begins_with("mk_"):      # (what she asked before does not stand beside the new question)
+		_doel.call("hush")
 	var kind: String = _asked[_round - 1][0]
 	var item: String = _asked[_round - 1][1]
 	var ids := Murakkab.letters(item)

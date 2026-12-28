@@ -81,7 +81,7 @@ static func exam() -> Array[String]:
 	var clean: Array = preload("res://scripts/learning/isles/mk_game.gd").CLEAN
 	var out: Array[String] = []
 	for k in wants.size():
-		var fit := all.filter(func(id: String) -> bool: return (wants[k] as Callable).call(id) and not out.has(id) and (not clean.has(id) or k < 8 or k > 15))
+		var fit := all.filter(func(id: String) -> bool: return (wants[k] as Callable).call(id) and not out.has(id) and (id != "mk_15_1_6" or k == 12) and (not clean.has(id) or k < 8 or k > 15))      # (lam-alif is kept for its own place)
 		fit.shuffle()
 		if k % 2 == 0:                       # (every other one: the one that sits least firmly)
 			fit.sort_custom(func(a: String, b: String) -> bool: return wrongs(a) * 100 - Mastery.score(a) > wrongs(b) * 100 - Mastery.score(b))

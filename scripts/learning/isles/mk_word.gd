@@ -9,6 +9,9 @@ const INK := Color("2B2320")
 const SHINE := Color("0E8F6B")
 const PAD := 0.35                        # how much of a font size a letter may reach over its own end
 
+## The names of Allah among the murakkab (الله لله سميع لطيف حميد عليم عزيز مهيمن): their letters shine and are named one by one, but the name itself never comes apart.
+const WHOLE := ["mk_17_1_1", "mk_16_7_2", "mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4", "mk_17_7_2", "mk_18_3_3"]
+
 ## A letter of it was touched (0 = the first one read, the right one).
 signal touched(i: int)
 
@@ -21,6 +24,7 @@ var _line: TextLine
 var _spans: Array[Vector2] = []          # from .. to of every letter in the writing, on its own scale
 var _pieces: Array[Control] = []
 var _alone: Array[Label] = []
+var _broad := 1.0                        # the broadest letter, standing alone
 var _middle := Vector2.ZERO              # of the ink
 var _hue: Array[Color] = []
 
@@ -70,7 +74,9 @@ func setup(id: String, room: Vector2, most: float = 420.0, hue: Color = INK) -> 
 		alone.add_theme_font_override("font", font)
 		alone.add_theme_font_size_override("font_size", big)
 		alone.add_theme_color_override("font_color", hue)
-		alone.set_meta("mid", LessonCard.ink_of(font, alone.text, big).get_center())
+		var own := LessonCard.ink_of(font, alone.text, big)
+		alone.set_meta("mid", own.get_center())
+		_broad = maxf(_broad, own.size.x)
 		add_child(alone)
 		_alone.append(alone)
 	set_apart(0.0)
@@ -97,9 +103,10 @@ static func spans(line: TextLine, count: int) -> Array[Vector2]:
 
 
 func set_apart(f: float) -> void:
-	k = clampf(f, 0.0, 1.0)
+	k = clampf(f, 0.0, 1.0) if not WHOLE.has(item) else 0.0
 	var n := letters.size()
 	var mid := size * 0.5
+	var small := lerpf(1.0, minf(1.0, gap * 0.84 / _broad), k)      # (five and more: apart they still do not touch each other)
 	for i in n:
 		var home := Vector2((_spans[i].x + _spans[i].y) * 0.5 - _middle.x, 0.0)
 		var away := Vector2(((n - 1) * 0.5 - i) * gap, 0.0)
@@ -108,7 +115,8 @@ func set_apart(f: float) -> void:
 		_pieces[i].position = at - (own - _pieces[i].from)
 		_pieces[i].modulate.a = 1.0 - smoothstep(0.35, 0.7, k)
 		_pieces[i].visible = k < 0.7
-		_alone[i].position = at - (_alone[i].get_meta("mid") as Vector2)
+		_alone[i].scale = Vector2.ONE * small
+		_alone[i].position = at - (_alone[i].get_meta("mid") as Vector2) * small
 		_alone[i].modulate.a = smoothstep(0.35, 0.7, k)
 		_alone[i].visible = k > 0.35
 

@@ -28,7 +28,7 @@ func _build() -> void:
 
 func _play() -> void:
 	_doel.set("show_bird", false)
-	_doel.call("set_home", Vector2(800, 330))
+	_doel.call("set_home", Vector2(800, 930))
 	_doel.set("bubble_offset", Vector2(-210, -190))
 	_doel.call("set_bubble_width", 460.0)
 	for who: Dictionary in place.life.get("list"):

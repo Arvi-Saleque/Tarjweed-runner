@@ -27,6 +27,8 @@ func _ready() -> void:
 	preload("res://scripts/story/hero_profile.gd").save_profile("bd_salwar", 0, "")
 	_data()
 	_levels()
+	_names_stay_whole()
+	_choices()
 	_saves()
 	Engine.time_scale = 8.0
 	await _games_of_all()
@@ -119,6 +121,57 @@ func _levels() -> void:
 				check(not beat.has(key) or said.has(beat[key]), "%s: the line %s is written" % [tale, beat.get(key, "")])
 
 
+## A name of Allah is never taken apart, whatever a game asks of it.
+func _names_stay_whole() -> void:
+	var MkWord: GDScript = load("res://scripts/learning/isles/mk_word.gd")
+	for id: String in MkWord.get_script_constant_map()["WHOLE"]:
+		var node: Control = MkWord.new().setup(id, Vector2(600, 260), 200.0)
+		node.call("set_apart", 1.0)
+		check(float(node.get("k")) == 0.0, "%s stays whole" % id)
+		node.free()
+	var other: Control = MkWord.new().setup("mk_15_2_1", Vector2(600, 260), 200.0)
+	other.call("set_apart", 1.0)
+	check(float(other.get("k")) == 1.0, "another one comes apart")
+	other.free()
+	var game := Control.new()              # (nor are they put together out of single letters)
+	game.set_script(load("res://scripts/learning/isles/mk_make.gd"))
+	game.set("items", ["mk_17_2_1", "mk_17_1_4"])
+	game.set("mission_mode", true)
+	add_child(game)
+	for one: Array in [["mk_17_2_1", 0], ["mk_17_1_4", 4]]:
+		game.set("_current", {"correct": one[0]})
+		game.set("_round", 1)
+		game.call("_start_round", {"correct": one[0]})
+		check((game.get("_slots") as Array).size() == one[1], "%s is made in %d places" % one)
+	game.queue_free()
+
+
+## What the last island chooses (Revision), and the light of the mirrors.
+func _choices() -> void:
+	var Revision: GDScript = load("res://scripts/learning/isles/revision.gd")
+	var got: Array = Revision.call("pick", 14)
+	var once := {}
+	for id: String in got:
+		once[id] = true
+	check(got.size() == 14 and once.size() == 14, "fourteen for the key, none of them twice")
+	for _i in 60:                          # (it is drawn by lot: it must never come out short)
+		if (Revision.call("exam") as Array).size() != 20:
+			check(false, "the last library always finds its twenty")
+			break
+	var twenty: Array = Revision.call("exam")
+	once.clear()
+	for id: String in twenty:
+		once[id] = true
+	var long: Array = twenty.map(func(id: String) -> int: return Murakkab.letters(id).size())
+	check(twenty.size() == 20 and once.size() == 20, "twenty for the last library, none of them twice")
+	check(long.has(2) and long.has(3) and long.has(4) and long.has(5) and long.max() >= 9, "short ones and long ones are among them")
+	check(twenty.has("mk_15_1_6") and twenty.any(func(id: String) -> bool: return Murakkab.letters(id).has("03_ta@round")), "lam-alif and the round ta too")
+	var Mirrors: GDScript = load("res://scripts/learning/isles/mk_mirrors.gd")
+	var right: float = Mirrors.call("turn_for", Vector2(0, 0), Vector2(4, 0), Vector2(4, -4))
+	check((Mirrors.call("path_of", Vector2(0, 0), Vector2(1, 0), [[Vector2(4, 0), right]], Vector2(4, -4)) as Array)[-1] == Vector2(4, -4), "a mirror that stands right throws the light on the crystal")
+	check((Mirrors.call("path_of", Vector2(0, 0), Vector2(1, 0), [[Vector2(4, 0), right + PI * 0.25]], Vector2(4, -4)) as Array)[-1] != Vector2(4, -4), "one that stands askew does not")
+
+
 func _saves() -> void:
 	var first: Dictionary = Curriculum.STAGE3[0]
 	check(Journey.is_unlocked("s3_l01") and not Journey.is_unlocked("s3_l02"), "only the first level is open at the start")
@@ -143,5 +196,6 @@ func _games_of_all() -> void:
 				k += 1
 				if k % int(part[1]) == int(part[0]):
 					preload("res://scripts/learning/mission_session.gd").active = entry
+					_patience = 2400 if step == "mk_memories" else 900      # (seven games in one)
 					await _clumsy(entry, step)
 	print("the clumsy child made %d mistakes in %d games" % [_wrong, _games])

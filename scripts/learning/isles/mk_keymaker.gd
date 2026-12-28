@@ -108,6 +108,7 @@ func _right_one(_tile: Tile) -> void:
 	_show_key.visible = true
 	_show_key.queue_redraw()
 	var last := _round == rounds_total
+	_doel.call("hush")                     # (her question is answered)
 	match part:
 		"plan":
 			task("নকশাটা দেখো")

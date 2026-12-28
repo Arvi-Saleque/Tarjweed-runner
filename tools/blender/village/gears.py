@@ -48,7 +48,7 @@ def quay(m, a, b, h, low, r, arches=True):
 def gear_land():
     """The ground, 40 x 26 m: two terraces of stone with a canal between (x .7 to 4.5), a higher place for the tower at the right behind with steps, beds of flowers; the rails lie in it."""
     m = Model("gear_land"); r = random.Random(3); G = lambda x, z: .75 if (x < -13.5 and z < 1) or (z < -10.5 and x < -1) or (x > 16.6 and z > -5) else 0
-    paved(m, -18, .7, -14, 9.4, 0, r, 1.35, G); paved(m, 4.5, 20, -7.2, 9.4, 0, r, 1.35, G); paved(m, 4.5, 20, -15, -7.2, 1.2, r, 1.35)
+    paved(m, -18, .7, -14, 9.4, 0, r, 2.3, G); paved(m, 4.5, 20, -7.2, 9.4, 0, r, 2.3, G); paved(m, 4.5, 20, -15, -7.2, 1.2, r, 2.3)
     m.face([(4.5, 7.2, 0), (20, 7.2, 0), (20, 7.2, 1.2), (4.5, 7.2, 1.2)], Q4, "plaster", SAND)
     for k in range(4): m.box((11.4, 7.2 - .22 - .34 * (3 - k) + .0, .15 * (k + 1)), (5.6 - .2 * k, .44, .30 * (k + 1)), "white", mul(SAND_L, 1 - .03 * k), .03)
     for a, b in (((-18, 9.4), (.7, 9.4)), ((4.5, 9.4), (20, 9.4))): quay(m, a, b, 0, -1.6, r)
@@ -61,7 +61,7 @@ def gear_land():
         if not (.4 < x < 4.8): m.box(((x + x2) / 2, -(z + z2) / 2, .025), (.17, 1.5, .05), "wood", OAK_D, 0, rot=a, along="y")
         for s in (-1, 1): m.box(((x + x2) / 2 - uz * s * .5, -((z + z2) / 2 + ux * s * .5), .075), (l * 1.05, .07, .09), "white", (.42, .40, .44), 0, rot=a)
     for x, z, w, d in ((-15, 5.4, 2.4, 1.2), (-7.2, 8.5, 2.6, .9), (-1.2, -4.0, 1.4, 2.6), (6.2, 5.0, 1.5, 2.8), (18.4, .6, 1.6, 4.2), (5.9, -8.6, 1.4, 1.0), (17.2, -8.7, 1.9, 1.0)):
-        h = 1.2 if z < -7.2 and x > 4.5 else 0; m.box((x, -z, h + .18), (w, d, .36), "white", SAND_L, .05); m.box((x, -z, h + .22), (w - .24, d - .24, .36), "white", (.40, .28, .18), .02); [petals(m, (x + r.uniform(-.36, .36) * w, -z + r.uniform(-.34, .34) * d, h + .58), (.42, .36, .30), 7, r, big=.15) for _ in range(int(w * d * .5) + 1)]
+        h = 1.2 if z < -7.2 and x > 4.5 else 0; m.box((x, -z, h + .18), (w, d, .36), "white", SAND_L, .05); m.box((x, -z, h + .22), (w - .24, d - .24, .36), "white", (.40, .28, .18), .02); [petals(m, (x + r.uniform(-.36, .36) * w, -z + r.uniform(-.34, .34) * d, h + .58), (.42, .36, .30), 4, r, big=.17) for _ in range(int(w * d * .5) + 1)]
     m.baked = True; return m
 
 

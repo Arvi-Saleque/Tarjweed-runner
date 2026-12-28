@@ -26,6 +26,7 @@ func _ready() -> void:
 	chip_size = 142.0
 	show_model = 0
 	done_wait = 0.3
+	shows_place = true
 	super._ready()
 
 

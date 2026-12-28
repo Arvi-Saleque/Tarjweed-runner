@@ -418,7 +418,7 @@ const SCENES := {
 	"town_certificate": "res://scripts/learning/town/town_certificate.gd",
 	"town_farewell": "res://scripts/learning/town/town_farewell.gd",
 	"isle_arrival": "res://scripts/learning/isles/isle_arrival.gd",
-	"isle_open": "res://scripts/learning/isles/isle_tale.gd",
+	"isle_open": "res://scripts/learning/isles/isle_finale.gd",
 	"isle_mid": "res://scripts/learning/isles/isle_tale.gd",
 	"isle_end": "res://scripts/learning/isles/isle_tale.gd",
 	"shed_play": "res://scripts/learning/isles/shed_play.gd",

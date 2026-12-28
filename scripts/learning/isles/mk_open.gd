@@ -51,8 +51,9 @@ func _start_round(question: Dictionary) -> void:
 
 
 func _play() -> void:
-	task("ছুঁয়ে খুলে দেখো")
-	if _round == 1:
+	var whole := MkWord.WHOLE.has(str(_current["correct"]))      # (a name of Allah stays whole: only its letters are named)
+	task("ছুঁয়ে খুলে দেখো" if not whole else "ছুঁয়ে হরফের নাম শোনো")
+	if _round == 1 and not whole:
 		_doel.call("say", "mk_open_it", "", 2.4)
 	_word.call("listen", true)
 	await _opened

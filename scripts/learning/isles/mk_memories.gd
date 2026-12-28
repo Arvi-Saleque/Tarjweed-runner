@@ -63,7 +63,12 @@ func _hang() -> void:
 		medal.pressed.connect(_enter.bind(k))
 		board.add_child(medal)
 		_medals.append(medal)
-		if done.has(k + 1):
+		if not done.has(k + 1):              # (on a narrow screen they come close: what waits lies on top)
+			medal.set_meta("waits", true)
+	for medal in _medals:
+		if medal.has_meta("waits"):
+			medal.move_to_front()
+		else:
 			medal.add_child(Kit.pic("star", Vector2(48, 48), Vector2(118, -4)))
 
 

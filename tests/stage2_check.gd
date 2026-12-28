@@ -205,6 +205,8 @@ func _count_known(a_day: int) -> void:
 var _result: Variant
 var _wrong := 0
 var _games := 0
+## How often a game is touched before it counts as one that never ends.
+var _patience := 900
 
 func _clumsy(entry: Dictionary, step: String) -> void:
 	GameFrame.level = int(str(entry["id"]).get_slice("_l", 1))
@@ -224,7 +226,7 @@ func _clumsy(entry: Dictionary, step: String) -> void:
 	add_child(game)
 	var what := "%s %s" % [entry["id"], step]
 	var turns := 0
-	while _result == null and turns < 900:
+	while _result == null and turns < _patience:
 		turns += 1
 		await get_tree().create_timer(0.35).timeout
 		if _result != null or not is_instance_valid(game):
@@ -239,6 +241,8 @@ func _clumsy(entry: Dictionary, step: String) -> void:
 			_act(game, move)
 	_games += 1
 	_wrong += int((_result as Dictionary).get("mistakes", 0)) if _result != null else 0
+	if _result == null and is_instance_valid(game):
+		print("it waits for %s: round %s, solving %s, locked %s" % [game.call("right_move"), game.get("_round"), game.get("_solving"), game.get("_round_locked")])
 	check(_result != null, "%s comes to its end under clumsy hands (%d turns)" % [what, turns])
 	if is_instance_valid(game) and not game.is_queued_for_deletion():
 		game.queue_free()

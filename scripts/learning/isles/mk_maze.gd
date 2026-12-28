@@ -32,7 +32,14 @@ func _build_board() -> void:
 	page.draw.connect(func() -> void:
 		var paper := Color("FFF6DC")
 		for one: Rect2 in [Rect2(-400, -400, 2400, 614), Rect2(-400, 866, 2400, 400), Rect2(-400, 180, 520, 1000), Rect2(1480, 180, 920, 1000)]:
-			page.draw_rect(one, Color("1D4E8C"))
+			page.draw_rect(one, Color("8A5E38"))                 # (the table under it)
+		for y: float in [40.0, 130.0, 884.0]:
+			page.draw_line(Vector2(-400, y), Vector2(2000, y), Color("77502F"), 5.0)
+		for grown: Array in [[84.0, Color("1F6F72")], [68.0, Color("E8A92B")], [60.0, Color("FFF3D2")]]:      # its cover, a golden line, the page
+			page.draw_rect(Rect2(120, 214, 1360, 652).grow(float(grown[0]) * 0.5), grown[1], false, 0.0 + float(grown[0]))
+		for c: Vector2 in [Vector2(92, 192), Vector2(1508, 192), Vector2(92, 880), Vector2(1508, 880)]:
+			page.draw_circle(c, 11.0, Color("2FA79B"), true, -1.0, true)
+			page.draw_circle(c, 5.0, Color("FFE08A"), true, -1.0, true)
 		for grown: Array in [[16.0, paper], [4.0, Color("E8A92B")]]:
 			page.draw_rect(Rect2(120, 214, 1360, 652).grow(float(grown[0]) * 0.5), grown[1], false, grown[0]))
 	board.add_child(page)

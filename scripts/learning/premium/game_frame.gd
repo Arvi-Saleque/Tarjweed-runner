@@ -25,7 +25,9 @@ const STEP_ICONS := {"intro": "i_book", "practice": "i_kite", "run": "i_field", 
 const STEP_THINGS := {"town_arrival": "sail", "book_gift": "town_kitab", "shape_hands": "rope", "shape_rooms": "hut", "shape_sails": "sail", "shape_sew": "thread", "shape_fish": "fish", "shape_count": "dot_box", "shape_locks": "key", "shape_leaves": "page", "shape_find": "stars2", "shape_pairs": "letter_book", "shape_fix": "magnifier", "shape_ink": "town_qalam", "shape_slip": "bag_certificate", "book_page": "bag_book",
 	"town_quiz": "camera", "box_open": "gems3", "shape_dots": "dot_box", "shape_dots_2": "dot_box", "shape_boxes": "sweets", "shape_boats": "boat", "shape_shelf": "library", "shape_table": "bag_album", "shape_shelve": "library", "shape_deep": "fish", "shape_bubbles": "gem_blue", "shape_fountain": "town_fountain", "shape_gears": "wheel", "shape_tubes": "drop", "shape_lamp": "town_starlamp", "shape_tinker": "gems3", "town_half": "bag_album", "shape_scope": "town_skytube", "shape_skymap": "compass", "shape_orbs": "glow_lamp", "shape_glide": "feather", "shape_sky": "stars2", "shape_rover": "town_rover", "shape_dust": "paw", "shape_beam": "glow_lamp", "shape_seat": "magnifier", "shape_rings": "compass", "shape_dome": "stars2", "shape_keys": "key", "shape_lift": "library", "shape_dials": "wheel", "shape_search": "town_bluelamp", "shape_pull": "town_kitab", "shape_blue": "page", "shape_hide": "camera", "shape_shake": "rope", "shape_train": "train", "shape_clock": "compass", "shape_span": "star", "shape_mybook": "bag_book", "shape_table_2": "bag_album", "shape_table_3": "bag_album", "shape_chest": "town_bigstar", "town_keys": "town_keys", "shape_family": "basket", "shape_thinker": "wheel", "shape_secret": "gems3", "shape_class": "town_teach", "shape_desks": "ribbon", "shape_asker": "letter", "shape_together": "flower", "last_river": "boat", "last_wheel": "wheel", "last_six": "ribbon", "last_door": "town_door", "town_album": "bag_album", "shape_prize": "town_medal", "shape_canal": "drop", "shape_paddles": "wheel", "shape_gates": "flower", "shape_lens": "magnifier", "shape_seal": "town_seal", "shape_letter": "letter", "shape_mend": "sprout", "shape_potter": "pot", "shape_paint": "paint", "shape_carve": "stick", "shape_maze": "gems3", "shape_door": "village_house", "shape_covers": "camera", "shape_press": "bag_book", "shape_mosaic": "gems3", "shape_trolley": "train", "shape_buyers": "basket", "shape_gap": "gem_green", "shape_blot": "drop", "shape_odd": "gem_red", "shape_pot": "pot",
 	"shape_wheel": "wheel", "shape_stamp": "camera", "shape_sum": "thread", "shape_stars": "star", "shape_moon": "sky_night", "shape_judge": "crown", "sage_story": "compass", "word_meet": "ticket", "six_meet": "ribbon", "face_meet": "shell", "tale_open": "lantern_post", "tale_mid": "lantern_post", "tale_end": "lantern_post",
-	"town_end": "bunting", "town_certificate": "bag_certificate", "town_farewell": "town_medal"}
+	"town_end": "bunting", "town_certificate": "bag_certificate", "town_farewell": "town_medal",
+	# stage 3
+	"isle_arrival": "town_boat", "isle_open": "lantern_post", "isle_open_b": "isle_key", "isle_open_c": "isle_book", "isle_open_d": "town_teach", "isle_mid": "lantern_post", "isle_end": "isle_book", "isle_blueprint": "isle_book", "isle_lifter": "isle_book", "isle_finale": "wheel", "isle_part": "isle_part1", "isle_reveal": "compass", "isle_living": "isle_book", "isle_done": "isle_inventor", "shed_play": "isle_mallet", "mk_meet": "isle_link", "mk_make": "isle_planks", "mk_open": "letter_book", "mk_open_b": "letter_book", "mk_planks": "isle_planks", "mk_lens": "magnifier", "mk_gears": "isle_cog", "mk_check": "star", "mk_quiz": "camera", "mk_deep": "fish", "mk_crane": "isle_winch", "mk_store": "library", "mk_bridge": "isle_bridge", "mk_rafts": "stick", "mk_cable": "rope", "mk_ride": "isle_lift", "mk_ropes": "rope", "mk_plan": "page", "mk_winch": "isle_winch", "mk_hands": "town_teach", "mk_canal": "drop", "mk_wagons": "train", "mk_scoops": "isle_wheel", "mk_whirl": "isle_wheel", "mk_stones": "paw", "mk_tunnel": "isle_cave", "mk_echo": "shell", "mk_spokes": "wheel", "mk_maze": "isle_drop", "mk_gate": "key", "mk_lamps": "glow_lamp", "mk_lock": "key", "mk_clock": "isle_clock", "mk_fit": "isle_cog", "mk_tram": "train", "mk_rings": "isle_cog", "mk_fault": "magnifier", "mk_ribbon": "ribbon", "mk_wind": "isle_wind", "mk_sew": "thread", "mk_hoist": "isle_sail", "mk_sailing": "boat", "mk_tight": "isle_rope", "mk_cross": "isle_hang", "mk_pull": "isle_mill", "mk_leaves": "leaf", "mk_discs": "dot_box", "mk_climb": "isle_lift", "mk_baskets": "basket", "mk_lift": "isle_lift", "mk_hide": "firefly", "mk_path": "isle_lantern", "mk_petals": "isle_lily", "mk_lake": "boat", "mk_crystals": "isle_crystal", "mk_mirrors": "isle_crystal", "mk_groups": "letter_book", "mk_mist": "cloud", "mk_way": "compass", "mk_crate": "isle_winch", "mk_differ": "magnifier", "mk_ascend": "isle_lift", "mk_sky": "isle_gondola", "mk_dial": "isle_compass", "mk_memories": "isle_memory", "mk_key_plan": "page", "mk_key_frame": "isle_mallet", "mk_key_gems": "gems3", "mk_key_shaft": "key", "mk_exam_1": "letter_book", "mk_exam_2": "shell", "mk_exam_3": "magnifier", "mk_exam_4": "isle_planks", "mk_exam_5": "isle_reader", "mk_install": "isle_cog", "mk_teach": "town_teach"}
 ## What the child does in each game, for the pill (Doel says the long line).
 const TASKS := {
 	"firefly": "শুনে জোনাকি ধরো", "boat_race": "শুনে ঘাটে নৌকা নাও", "butterfly": "শুনে প্রজাপতি ধরো", "trace": "শুনে হরফটা আঁকো",
@@ -189,6 +191,7 @@ class TaskPill extends Kit.PressButton:
 	const TALL := 84.0
 	var beads: Control
 	var _word: Label
+	var _paper: Control
 	var _sound: Array[Control] = []
 
 	## A question for the eyes: there is nothing to hear again, so no speaker either.
@@ -200,10 +203,27 @@ class TaskPill extends Kit.PressButton:
 	## Other words in the same room.
 	func say(text: String) -> void:
 		var big := 40
+		var need: float = KitRef.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 150.0
+		if need > size.x and _paper:         # (wide enough for the words, up to a little more than the ribbon)
+			_widen(minf(780.0, need))
 		while big > 22 and KitRef.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > size.x - 128.0:
 			big -= 1
 		_word.text = text
 		_word.add_theme_font_size_override("font_size", big)
+
+	func _widen(wide: float) -> void:
+		position.x -= (wide - size.x) * 0.5 * scale.x
+		size.x = wide
+		custom_minimum_size.x = wide
+		pivot_offset = size * 0.5
+		var art := _paper.get_parent()
+		_paper.queue_free()
+		_paper = KitRef.patch("pill_cream", Vector2(wide + 20.0, TALL + 20.0), Vector2(-10, -7))
+		art.add_child(_paper)
+		art.move_child(_paper, 0)
+		_word.size.x = wide - 128.0
+		beads.size.x = wide
+		beads.queue_redraw()
 
 	func setup(text: String, game: Object) -> Button:
 		var wide := maxf(300.0, KitRef.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 176.0)
@@ -212,7 +232,8 @@ class TaskPill extends Kit.PressButton:
 		pivot_offset = size * 0.5
 		var art := get("face") as Control
 		add_child(art)
-		art.add_child(KitRef.patch("pill_cream", size + Vector2(20, 20), Vector2(-10, -7)))
+		_paper = KitRef.patch("pill_cream", size + Vector2(20, 20), Vector2(-10, -7))
+		art.add_child(_paper)
 		_sound = [KitRef.pic("disc_blue", Vector2(80, 80), Vector2(9, 0)), KitRef.pic("s_sound_white", Vector2(48, 48), Vector2(25, 15))]
 		for part in _sound:
 			art.add_child(part)

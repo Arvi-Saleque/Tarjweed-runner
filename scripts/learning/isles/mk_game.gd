@@ -54,7 +54,7 @@ const SEEN_FROM := {
 	"town_gate": [Vector3(-10.9, 3.6, 12.6), Vector3(-10.9, 2.3, 2.6), 46.0],
 	"shop": [Vector3(-4.6, 3.2, 3.4), Vector3(-4.8, 1.9, -6.0), 46.0],
 	"shop_table": [Vector3(-2.8, 2.9, 4.8), Vector3(-2.9, 1.95, -2.3), 44.0],
-	"giant": [Vector3(9.0, 4.6, 8.8), Vector3(12.6, 2.4, -4.0), 48.0],
+	"giant": [Vector3(9.0, 5.2, 10.6), Vector3(12.6, 2.4, -4.0), 48.0],
 	"clock_desk": [Vector3(0.0, 3.6, 7.8), Vector3(0.0, 2.35, -1.0), 48.0],
 	# the island of sails
 	"dock": [Vector3(-8.0, 3.8, 14.6), Vector3(-8.0, 1.7, 3.6), 44.0],
@@ -66,7 +66,7 @@ const SEEN_FROM := {
 	"glow_dock": [Vector3(-9.4, 3.8, 15.6), Vector3(-8.2, 2.3, 3.6), 46.0],
 	"glow_house": [Vector3(4.4, 3.4, 13.4), Vector3(6.6, 2.2, 3.4), 46.0],
 	"lake": [Vector3(0.6, 3.8, 9.4), Vector3(0.4, 1.7, -2.4), 48.0],
-	"shore": [Vector3(-3.8, 3.3, 5.0), Vector3(-5.2, 2.5, -5.2), 50.0],
+	"shore": [Vector3(-1.6, 3.3, 3.6), Vector3(-3.0, 2.5, -5.2), 50.0],
 	"crystal": [Vector3(0.0, 3.0, 7.6), Vector3(0.0, 2.1, -4.0), 50.0],
 	"lantern": [Vector3(0.0, 3.5, 8.6), Vector3(0.0, 2.6, -2.0), 48.0],
 	# the island of clouds
@@ -84,24 +84,24 @@ const SEEN_FROM := {
 }
 const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], "bridge": [Vector3(13.0, 0.0, -0.2), 0.3, Vector3(15.3, 0.0, 0.2)],
 	"wood": [Vector3(-12.2, 0.0, 6.6), 0.5, Vector3(-5.4, 0.0, 6.0)], "stream": [Vector3(-0.4, 0.0, 4.4), 0.4, Vector3(6.8, 0.0, 4.6)], "deck": [Vector3(-6.6, 4.72, -2.5), 0.3, Vector3(-2.4, 5.58, -2.1)], "station": [Vector3(5.9, 0.0, 4.0), 0.6, Vector3(12.8, 0.0, 4.0)], "cliff": [Vector3(12.2, 2.5, -4.1), 1.0, Vector3(21.4, 3.2, -6.0)],
-	"garden": [Vector3(-6.2, 0.0, 8.6), 0.6, Vector3(4.4, 0.0, 9.0)], "mill": [Vector3(-8.4, 0.0, 4.9), 0.9, Vector3(-1.6, 0.0, 2.6)], "pool": [Vector3(3.0, 0.0, 3.2), 0.9, Vector3(11.8, 0.3, 3.4)], "gate": [Vector3(4.6, 5.0, -7.6), 0.9, Vector3(10.9, 5.0, -7.2)],
+	"garden": [Vector3(-6.2, 0.0, 8.6), 0.6, Vector3(4.4, 0.0, 9.0)], "mill": [Vector3(-8.4, 0.0, 4.9), 0.9, Vector3(-1.6, 0.0, 2.6)], "pool": [Vector3(3.0, 0.0, 3.2), 0.9, Vector3(11.8, 0.3, 3.4)], "gate": [Vector3(3.5, 5.0, -8.05), 0.9, Vector3(10.9, 5.0, -7.2)],
 	"cave_water": [Vector3(-3.4, 0.05, 1.6), 0.7, Vector3(3.6, 0.6, 1.0)], "cave_land": [Vector3(36.9, 0.05, -2.0), 0.7, Vector3(43.0, 0.05, -1.8)],
-	"town_gate": [Vector3(-14.6, 0.0, 6.4), 0.6, Vector3(-7.4, 0.0, 6.2)], "shop": [Vector3(-8.4, 0.0, -1.0), 0.5, Vector3(-1.4, 0.0, -1.0)], "shop_table": [Vector3(-5.6, 0.0, -1.3), 0.7, Vector3(-0.9, 0.0, -1.2)],
-	"giant": [Vector3(7.7, 0.0, 3.0), 0.5, Vector3(14.6, 0.0, 1.0)], "clock_desk": [Vector3(-3.4, 0.0, 2.6), 0.6, Vector3(3.5, 0.0, 2.4)],
+	"town_gate": [Vector3(-14.6, 0.0, 6.4), 0.6, Vector3(-7.4, 0.0, 6.2)], "shop": [Vector3(-7.2, 0.0, -1.6), 0.5, Vector3(-1.4, 0.0, -1.0)], "shop_table": [Vector3(-5.6, 0.0, -1.3), 0.7, Vector3(-0.9, 0.0, -1.2)],
+	"giant": [Vector3(6.6, 0.0, 3.2), 0.5, Vector3(14.6, 0.0, 1.0)], "clock_desk": [Vector3(-3.4, 0.0, 2.6), 0.6, Vector3(3.5, 0.0, 2.4)],
 	"dock": [Vector3(-12.2, 0.32, 7.2), 0.6, Vector3(-4.6, 0.0, 6.0)], "dial": [Vector3(-12.0, 0.32, 6.8), 0.9, Vector3(-6.2, 0.0, 6.4)], "bench": [Vector3(-7.0, 0.25, -0.2), 0.8, Vector3(-2.2, 0.25, 0.4)],
 	"bridge_foot": [Vector3(-5.6, 3.42, -7.4), 0.1, Vector3(-1.4, 3.42, -4.4)], "mill_panel": [Vector3(-3.0, 0.0, 1.6), 0.7, Vector3(3.0, 0.0, 1.6)],
-	"glow_dock": [Vector3(-12.9, 0.32, 7.6), 0.7, Vector3(-6.2, 0.43, 6.0)], "glow_house": [Vector3(3.6, 0.43, 4.6), 1.2, Vector3(7.4, 0.43, 6.4)], "lake": [Vector3(-4.0, 0.43, 5.2), 2.6, Vector3(4.6, 0.43, 4.2)],
-	"shore": [Vector3(-7.0, 0.30, -3.0), 0.8, Vector3(-4.0, 0.30, -2.4)], "crystal": [Vector3(-4.0, 0.07, 2.4), 0.8, Vector3(-2.8, 0.07, 3.0)], "lantern": [Vector3(-3.2, 0.0, 1.8), 0.7, Vector3(3.2, 0.0, 2.0)],
+	"glow_dock": [Vector3(-12.9, 0.32, 7.6), 0.7, Vector3(-6.2, 0.43, 6.0)], "glow_house": [Vector3(1.45, 0.43, 4.1), 0.7, Vector3(9.7, 0.43, 6.2)], "lake": [Vector3(-1.75, 0.43, 4.8), 0.5, Vector3(3.3, 0.43, 4.4)],
+	"shore": [Vector3(-7.0, 0.30, -3.0), 0.8, Vector3(-4.0, 0.30, -2.4)], "crystal": [Vector3(-3.3, 0.07, 2.0), 0.8, Vector3(-3.6, 0.07, 3.2)], "lantern": [Vector3(-3.2, 0.0, 1.8), 0.7, Vector3(3.2, 0.0, 2.0)],
 	"cloud_dock": [Vector3(-12.7, 0.32, 7.4), 0.7, Vector3(-5.8, 0.0, 5.0)], "cloud_yard": [Vector3(0.9, 0.0, 3.4), 0.6, Vector3(9.4, 0.0, 3.4)],
-	"cloud_station": [Vector3(-6.0, 8.0, -2.9), 0.6, Vector3(-0.8, 8.0, -3.0)], "cloud_top": [Vector3(12.5, 13.3, -11.2), 0.6, Vector3(17.6, 13.3, -11.0)],
+	"cloud_station": [Vector3(-6.45, 8.0, -2.75), 0.6, Vector3(-0.8, 8.0, -3.0)], "cloud_top": [Vector3(12.5, 13.3, -11.2), 0.6, Vector3(17.6, 13.3, -11.0)],
 	"wall": [Vector3(-10.6, 0.0, 14.0), 0.6, Vector3(-4.6, 0.0, 13.6)], "workshop": [Vector3(-11.4, 0.0, 2.2), 0.8, Vector3(-6.6, 0.0, 1.6)], "reading": [Vector3(6.7, 0.0, 1.0), 0.6, Vector3(10.8, 0.0, 2.8)],
-	"great_book": [Vector3(-5.4, 0.0, 3.6), 2.4, Vector3(5.4, 0.0, 3.6)], "great_book_front": [Vector3(-3.4, 0.0, 4.9), 0.7, Vector3(-2.2, 0.0, 6.4)],
+	"great_book": [Vector3(-5.6, 0.0, 0.8), 1.9, Vector3(5.4, 0.0, 3.6)], "great_book_front": [Vector3(-3.4, 0.0, 4.9), 0.7, Vector3(-2.2, 0.0, 6.4)],
 	"lift": [Vector3(-2.5, 4.72, -2.5), 0.9, Vector3(-3.9, 5.58, -1.55)]}
 ## Where the island is seen from (told by the game).
 var eye: Array = [Vector3(-3.0, 5.2, 17.0), Vector3(-5.6, 0.8, 6.4), 40.0]
-var hero_at := Vector3(-8.0, CoralIsle.DECK, 12.0)
+var hero_at := Vector3(-7.3, CoralIsle.DECK, 11.9)
 var hero_turn := 0.35
-var doel_at := Vector3(-6.9, CoralIsle.DECK, 13.3)
+var doel_at := Vector3(-7.95, CoralIsle.DECK, 12.2)
 var fresh: Array[String] = []            # new in this level
 var known: Array[String] = []            # from the levels before
 var _open := false
@@ -162,7 +162,7 @@ func _build_scene() -> void:
 	stage.call("look", eye[0], eye[1], eye[2])
 	if eye == SHED:                        # (in the shed of Hakim Chacha: outside lies what one has mended)
 		CoralIsle.indoors(place)
-		hero_at = Vector3(1.0, 0.1, -1.4)
+		hero_at = Vector3(0.45, 0.1, -1.95)
 		hero_turn = PI + 0.3
 		doel_at = Vector3(-5.35, 1.12, -2.3)
 		for who: Dictionary in place.life.get("list"):
