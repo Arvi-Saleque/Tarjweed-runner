@@ -262,6 +262,14 @@ func _ask(number: int) -> void:
 	words.position = Vector2(290, 176)
 	words.size = Vector2(1020, 90)
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if Kit.font().get_string_size(words.text, HORIZONTAL_ALIGNMENT_LEFT, -1, words.get_theme_font_size("font_size")).x > words.size.x:
+		words.add_theme_font_size_override("font_size", 36)      # (a long question stands in two lines, inside its board)
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.add_theme_constant_override("line_spacing", -16)
+		words.position = Vector2(310, 172)
+		words.custom_minimum_size = Vector2(980, 120)
+		words.size = Vector2(980, 120)
+	words.name = "Question"
 	page.add_child(words)
 	VoiceLines.play(line)
 	var many: int = (questions[number] as Array).size() - 1
