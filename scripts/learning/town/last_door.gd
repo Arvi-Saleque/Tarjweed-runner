@@ -41,10 +41,11 @@ func _build_thing() -> void:
 	_lamps.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lamps.draw.connect(func() -> void:
 		for i in _lit:
-			var keyhole := AT.get_center() + Vector2(0, 40)      # every lit lamp sends a ray to the lock
-			var way := (keyhole - lamp(i)).normalized()
-			var wide := Vector2(-way.y, way.x)
-			_lamps.draw_polygon(PackedVector2Array([lamp(i), keyhole + wide * 26.0, keyhole - wide * 26.0]), PackedColorArray([Color(1.0, 0.9, 0.5, 0.75), Color(1.0, 0.86, 0.4, 0.10 + 0.5 * _beam), Color(1.0, 0.86, 0.4, 0.10 + 0.5 * _beam)]))
+			if _door.texture != OPEN:
+				var keyhole := AT.get_center() + Vector2(0, 40)      # every lit lamp sends a ray to the lock
+				var way := (keyhole - lamp(i)).normalized()
+				var wide := Vector2(-way.y, way.x)
+				_lamps.draw_polygon(PackedVector2Array([lamp(i), keyhole + wide * 26.0, keyhole - wide * 26.0]), PackedColorArray([Color(1.0, 0.9, 0.5, 0.75), Color(1.0, 0.86, 0.4, 0.10 + 0.5 * _beam), Color(1.0, 0.86, 0.4, 0.10 + 0.5 * _beam)]))
 			_lamps.draw_circle(lamp(i), 38.0, Color(1.0, 0.86, 0.4, 0.35), true, -1.0, true)
 			_lamps.draw_circle(lamp(i), 21.0, Color("FFE27A"), true, -1.0, true)
 			_lamps.draw_circle(lamp(i), 11.0, Color("FFF8DA"), true, -1.0, true))
@@ -79,9 +80,8 @@ func _all_done() -> float:
 		_lamps.queue_redraw(), 0.0, 1.0, 0.5)
 	on.tween_property(_door, "scale", Vector2(1.03, 0.95), 0.12)
 	on.tween_callback(func() -> void:
-		_lit = 0
-		_lamps.queue_redraw()
 		_door.texture = OPEN
+		_lamps.queue_redraw()
 		create_tween().tween_property(_door, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		create_tween().tween_property(_light, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_wash()

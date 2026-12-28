@@ -185,6 +185,8 @@ func right_move() -> Array:
 	var round_ := _root.get_node_or_null("Round") as Control
 	if round_ == null:
 		return ["", Vector2.ZERO, Vector2.ZERO]
+	if round_.visible and _t < 9.0:          # (the words are read first)
+		return ["", Vector2.ZERO, Vector2.ZERO]
 	if round_.visible:
 		return ["tap", round_.position + round_.size * 0.5, Vector2.ZERO]
 	if _spots.size() == 6 and not _seen:

@@ -15,8 +15,8 @@ var _air: Control
 
 
 func _ready() -> void:
-	super._ready()
 	game_title = "বইয়ের ট্রেন"
+	super._ready()
 	first_line = "sh_train"
 	answer_size = Vector2(178, 254)
 	_plan = _six_plan(1)

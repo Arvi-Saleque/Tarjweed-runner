@@ -22,7 +22,8 @@ var _found: Array[Tile] = []           # the friends that sit on the shelf (or i
 
 
 func _ready() -> void:
-	game_title = "লুকোচুরি"
+	if game_title.is_empty():               # (the train and the stage have their own)
+		game_title = "লুকোচুরি"
 	rounds = 6
 	kinds = ["room"]
 	first_line = "sh_hide"
