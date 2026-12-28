@@ -27,6 +27,7 @@ const ROOM_Y := 298.0
 var area: String = ""
 var stage: Control
 var place: Node3D
+var hides: Array = []                  # things of the place that the game itself shows large
 var letters: Array[String] = []        # the letters of this level (plain ids)
 var others: Array[String] = []         # known letters that may stand among them
 ## Told by the level: play with these letters only (plain ids).
@@ -134,6 +135,7 @@ func _build_scene() -> void:
 	stage.size = BASE_SIZE
 	_root.add_child(stage)
 	place = TownArea.new()
+	place.hide_things = hides
 	place.setup(stage, area)
 	stage.call("look", Vector3(0.0, 5.2, 15.4), Vector3(0.0, 1.0, 0.0), 40.0)
 	place.hero.position = Vector3(-5.62, 0.0, 5.2)
