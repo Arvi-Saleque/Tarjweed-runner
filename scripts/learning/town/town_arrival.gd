@@ -26,8 +26,13 @@ const THINGS := [
 	["village", "town_pot", 9.4, -11.6, 1.0, 0.0], ["village", "town_pot", 9.8, -18.4, 0.9, 0.0], ["village", "town_lamp", 10.0, -24.6, 1.1, 0.0], ["village", "town_climber", 13.6, -12.4, 1.2, -1.05, 5.4],
 	["village", "town_blooms", -11.4, -10.6, 1.2, 0.0], ["village", "town_blooms", -13.0, -14.6, 1.3, 1.0], ["village", "town_blooms", -14.6, -26.0, 1.4, 2.0], ["village", "town_blooms", 12.6, -31.0, 1.2, 0.0],
 	["village", "town_cypress", -17.0, -27.0, 1.6, 0.0], ["village", "town_cypress", -18.4, -29.0, 1.9, 0.0], ["village", "town_cypress", -15.8, -38.0, 1.6, 0.0], ["village", "town_cypress", 13.8, -38.0, 1.5, 0.0],
-	["nature", "shade_tree", -11.8, -7.4, 1.25, 1.0], ["nature", "coconut", 12.4, -10.4, 1.1, 0.4], ["nature", "coconut_b", 12.8, -32.6, 1.2, 1.4], ["nature", "tree_round", -19.0, -18.0, 1.6, 0.0], ["nature", "mango", -21.0, -24.0, 1.5, 0.0],
-	["nature", "rock_a", -9.9, -9.0, 1.1, 0.0], ["nature", "rock_b", -10.4, -12.4, 1.2, 1.0], ["nature", "rock_a", -11.6, -16.4, 1.2, 2.0], ["nature", "rock_c", -12.4, -22.8, 1.2, 2.6],
+	["nature", "shade_tree", -13.4, -8.4, 1.05, 1.0], ["nature", "coconut", 12.4, -10.4, 1.1, 0.4], ["nature", "coconut_b", 12.8, -32.6, 1.2, 1.4], ["nature", "tree_round", -19.0, -18.0, 1.6, 0.0], ["nature", "mango", -21.0, -24.0, 1.5, 0.0],
+	# The left bank: a row of houses of all heights, shops at the water, a bridge from bank to bank.
+	["village", "town_house_c", -19.4, 4.6, 1.25, 1.35], ["village", "town_house_a", -19.6, -3.6, 1.25, 1.30], ["village", "town_house_c", -20.6, -12.0, 1.2, 1.20], ["village", "town_house_b", -27.0, -19.0, 1.3, 1.0],
+	["village", "town_house_a", -28.0, 1.0, 1.4, 1.2], ["village", "town_house_c", -29.0, -9.0, 1.4, 1.1], ["village", "town_house_c", 21.0, -33.0, 1.25, -0.8],
+	["village", "town_binder_stall", -12.8, -2.0, 1.1, 1.30], ["village", "town_stall", -13.0, 4.6, 1.1, 1.45], ["village", "town_vases", -10.6, -5.6, 0.9, 1.2], ["village", "town_lamp", -9.6, 1.4, 1.1, 0.0], ["village", "town_lamp", -9.8, -9.6, 1.1, 0.0],
+	["village", "town_climber", -16.0, -11.2, 1.2, 1.20, 4.6], ["village", "town_bridge", -2.0, -36.0, 1.35, 0.06, -2.5],
+	["nature", "rock_c", -12.4, -22.8, 1.2, 2.6],
 	["nature", "lily", 5.6, -10.0, 0.7, 0.0, -0.45], ["nature", "lily", 6.6, -13.0, 0.6, 1.0, -0.45], ["nature", "lily", -6.4, -14.0, 0.7, 2.0, -0.45],
 ]
 const FOLK := [
@@ -35,6 +40,9 @@ const FOLK := [
 	["scribe", Vector3(11.4, 0, -21.0), "stay", {"face": -55, "size": 1.42, "clips": ["fold", "look"]}, true],
 	["craftsman", Vector3(9.4, 0, -28.0), "stay", {"face": -50, "size": 1.42, "clips": ["look", "wave", "idle"]}, true],
 	["visitor_child", Vector3(9.0, 0, -30.6), "stay", {"face": -50, "size": 1.42, "clips": ["wave", "look"]}, false],
+	["student_boy", Vector3(-9.4, 0, -3.6), "stay", {"face": 60, "size": 1.42, "clips": ["wave", "look", "wave"]}, true],
+	["student_girl", Vector3(-9.6, 0, -4.8), "stay", {"face": 50, "size": 1.42, "clips": ["look", "wave"]}, false],
+	["visitor_man", Vector3(-10.4, 0, -12.0), "route", {"path": [Vector3(-10.4, 0, -12.0), Vector3(-9.4, 0, 5.0)], "walk": "walk", "pause": [2.0, 5.0], "size": 1.42}, false],
 	["mother", Vector3(9.6, 0, -31.2), "stay", {"face": -40, "size": 1.42, "clips": ["look", "idle"]}, false],
 ]
 
@@ -43,6 +51,8 @@ var _boat: Node3D
 var _hero: Node3D
 var _doel: Node3D
 var _title: Control
+## The boat with a sail that comes the other way.
+var _sailer: Node3D
 var _t := 0.0
 var _over := false
 var _doel_words: Control
@@ -91,8 +101,8 @@ func _fill() -> void:
 		_stage.call("add_village" if one[0] == "village" else "add_nature", one[1], Vector3(one[2], y, one[3]), one[4], one[5])
 	var wheel := _stage.add_village("town_wheel", Vector3(-13.6, 2.7, -20.0), 1.45, 0.30) as Node3D
 	_stage.spin(wheel, Vector3.BACK, 0.55)
-	for one: Array in [[-5.6, -30.0, 1.5, 0.5], [6.0, -48.0, 1.5, 2.9]]:
-		_stage.bob(_stage.add_village("town_boat", Vector3(one[0], -0.45, one[1]), one[2], one[3]), 0.06, 0.8, one[0])
+	_stage.bob(_stage.add_village("town_boat", Vector3(6.0, -0.45, -48.0), 1.5, 2.9), 0.06, 0.8, 6.0)
+	_sailer = _stage.add_village("town_boat", Vector3(-4.6, -0.45, -40.0), 1.2, PI * 0.5) as Node3D
 	_stage.add_clouds(5, 30.0, -100.0)
 	var life := Animals.new()
 	life.set("painted_shadows", true)
@@ -123,6 +133,8 @@ func _sail(t: float) -> void:
 	var turn := lerpf(0.75, 0.0, smoothstep(0.0, 0.45, k))
 	_boat.position = Vector3(lerpf(-1.5, 0.4, smoothstep(0.0, 0.5, k)), -0.42 + 0.05 * sin(t * 1.3), lerpf(9.0, -5.5, e))
 	_boat.rotation = Vector3(0.012 * sin(t * 1.1), turn, 0.02 * sin(t * 0.9))
+	_sailer.position = Vector3(-4.6 - 1.2 * k, -0.45 + 0.05 * sin(t * 0.9 + 1.0), lerpf(-31.0, -16.0, k))
+	_sailer.rotation.x = 0.03 * sin(t * 0.8)
 	# Doel flies ahead, comes back and calls.
 	_doel.position = Vector3(0.55 + 0.35 * sin(t * 0.8), 2.05 + 0.18 * sin(t * 1.7), -2.6 - 0.7 * sin(t * 0.55))
 	_doel.rotation.y = PI * 0.5 + 0.7 * sin(t * 0.5) + (0.9 if t > 6.0 and t < 10.0 else 0.0)

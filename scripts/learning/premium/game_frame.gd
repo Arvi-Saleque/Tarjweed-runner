@@ -84,18 +84,40 @@ static func ribbon(text: String, number: int = 0) -> Control:
 
 ## The mission's steps as a small trail of round pictures (no words): done steps
 ## are gold, the step now is big and green, later ones pale.
-static func fill_steps(row: HBoxContainer, steps: Array, current: String) -> void:
+## Stage 2's levels are long: there the row shows the step before, this one large, the two that come, and how far
+## one is ("৫/১৪"); a tap on that number shows the whole way.
+static func fill_steps(row: HBoxContainer, steps: Array, current: String, whole: bool = false) -> void:
 	for child in row.get_children():
 		child.hide()   # (gone from the row's width at once)
 		child.queue_free()
 	var reached := true
-	for step: String in steps:
+	var long := steps.size() > 8 and steps.any(func(step: String) -> bool: return STEP_THINGS.has(step))
+	var at := maxi(0, steps.find(current))
+	if long:
+		var count := Button.new()
+		count.name = "Count"
+		count.text = "%s/%s" % [KidUI.bn(at + 1), KidUI.bn(steps.size())]
+		count.focus_mode = Control.FOCUS_NONE
+		count.custom_minimum_size = Vector2(104, 64)
+		count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		count.add_theme_font_override("font", Kit.font())
+		count.add_theme_font_size_override("font_size", 34)
+		for look: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+			count.add_theme_color_override(look, Kit.GREEN)
+		for look: String in ["normal", "hover", "pressed"]:
+			count.add_theme_stylebox_override(look, KidUI.make_style(Color("FFFDF3"), Color("D9A441"), 4, 30, 6))
+		count.pressed.connect(func() -> void: fill_steps(row, steps, current, not whole))
+		row.add_child(count)
+	for i in steps.size():
+		var step: String = steps[i]
 		var here := step == current
+		if long and not whole and (i < at - 1 or i > at + 2):
+			continue
 		var dot := StepDot.new()
 		dot.kind = str(STEP_ICONS.get(step, "i_book"))
 		dot.thing = str(STEP_THINGS.get(step, ""))
 		dot.state = "here" if here else ("done" if reached else "later")
-		dot.custom_minimum_size = Vector2(76, 76) if here else Vector2(58, 58)
+		dot.custom_minimum_size = (Vector2(90, 90) if long and not whole else Vector2(76, 76)) if here else (Vector2(58, 58) if not long or whole else Vector2(54, 54))
 		row.add_child(dot)
 		if here:
 			reached = false

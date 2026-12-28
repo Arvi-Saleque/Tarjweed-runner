@@ -43,13 +43,23 @@ func _more() -> void:
 func open_book(from: Vector2 = Vector2(420, 560)) -> void:
 	book.visible = true
 	book.scale = Vector2.ONE * 0.05
-	var to := book.position
+	var to := book.position - Vector2(0, 50)   # (room below for what somebody tells)
+	_doel.set("avoid_source", _written)
 	book.position = from - Vector2(800, 540)
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	var grow := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	grow.tween_property(book, "scale", Vector2.ONE, 0.8)
 	grow.tween_property(book, "position", to, 0.8)
 	await _wait(0.9)
+
+
+## Doel's words never lie on a face of a letter.
+func _written() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for node in book.get_children():
+		if node is Control and node is not TextureRect and (node as Control).visible:
+			out.append(Rect2(book.position + (node as Control).position, (node as Control).size))
+	return out
 
 
 ## A letter as large as `room`, its ink in the middle of `at` (on the book).

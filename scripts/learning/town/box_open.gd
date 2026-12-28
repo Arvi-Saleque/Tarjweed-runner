@@ -26,6 +26,11 @@ func _play() -> void:
 	_doel.set("show_bird", false)
 	_doel.call("set_home", Vector2(800, 300))
 	_doel.set("bubble_offset", Vector2(-205, -190))
+	_doel.set("avoid_source", func() -> Array[Rect2]:
+		var out: Array[Rect2] = []
+		for one in _signs:
+			out.append(Rect2(one.position, one.size))
+		return out)
 	_look(stage, [Vector3(0.6, 4.4, 14.0), Vector3(0.0, 1.8, 0.0), 38.0], [Vector3(0.0, 3.4, 9.6), Vector3(0.0, 1.35, 0.4), 38.0], 3.0)
 	await _say("box_1", 4.0)
 	for i in 3:
@@ -101,6 +106,8 @@ func _open(i: int) -> void:
 	_nodes[i] = place.put("town_box_open", old.position, 1.75, old.rotation.y, stage.world)
 	old.queue_free()
 	place.sparkle(old.position + Vector3(0.0, 1.2, 0.2), 18)
+	place.add_glow(old.position + Vector3(0.0, 1.15, 0.1), Vector2(2.6, 2.6), Color("FFC65A"), false, stage.world, 0.8)
+	place.call("cheer", "Celebrate", 0.9)
 	AudioManager.play_ui_sound(AudioManager.ui_sparkle)
 	var tile: Control = ShapeGame.Tile.new().setup(ShapeGame.CHIP, Vector2(210, 210))
 	tile.set("still", true)
@@ -112,7 +119,14 @@ func _open(i: int) -> void:
 	var face := write(str(ListenManager.get_letter(letter).get("letter", "")), Vector2.ZERO, Vector2(118, 104))
 	face.reparent(tile, false)
 	face.position += Vector2(105, 105)
-	tile.call("hop")
+	# The letter comes up out of its box.
+	var there := tile.position
+	tile.pivot_offset = Vector2(105, 105)
+	tile.position = _on_board(stage, old.position + Vector3(0.0, 1.0, 0.0)) - Vector2(105, 105)
+	tile.scale = Vector2.ONE * 0.2
+	var rise := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	rise.tween_property(tile, "position", there, 0.8)
+	rise.tween_property(tile, "scale", Vector2.ONE, 0.8)
 	_signs.append(tile)
 	ListenManager.play_letter_sound(letter)
 

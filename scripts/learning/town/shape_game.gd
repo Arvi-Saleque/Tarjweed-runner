@@ -219,6 +219,41 @@ func new_tile(item: String, at: Vector2, box: float = 172.0, art: Texture2D = TI
 
 
 ## Which hands a room holds, for a child that cannot read its name: a ball with its arms, on the upper rim of the room.
+## Warm light that turns slowly behind something found.
+class Rays extends Control:
+	var _t := 0.0
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+	func _draw() -> void:
+		for i in 14:
+			var a := TAU * i / 14.0 + _t * 0.35
+			var far := size.x * (0.46 + 0.05 * sin(_t * 2.0 + i * 2.1))
+			draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2.from_angle(a - 0.11) * far, Vector2.from_angle(a + 0.11) * far]),
+				PackedColorArray([Color(1.0, 0.90, 0.50, 0.80), Color(1.0, 0.82, 0.35, 0.0), Color(1.0, 0.82, 0.35, 0.0)]))
+		for i in 4:
+			draw_circle(Vector2.ZERO, size.x * (0.09 + 0.05 * i), Color(1.0, 0.95, 0.72, 0.16))
+
+
+## Something precious comes up out of what was locked: light, it rises, turns round twice like a coin and stays.
+func treasure(art: Texture2D, at: Vector2, box: float = 240.0) -> TextureRect:
+	var light := Rays.new()
+	light.size = Vector2.ONE * box * 3.0
+	light.position = at
+	light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	light.scale = Vector2.ONE * 0.1
+	board.add_child(light)
+	var it := add_picture(art, Rect2(at - Vector2.ONE * box * 0.5 + Vector2(0, 130), Vector2.ONE * box))
+	it.pivot_offset = Vector2.ONE * box * 0.5
+	it.scale = Vector2.ONE * 0.1
+	it.tree_exiting.connect(light.queue_free)
+	var grow := create_tween().set_parallel()
+	grow.tween_property(light, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	grow.tween_property(it, "position:y", at.y - box * 0.5, 1.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	grow.tween_method(func(k: float) -> void: it.scale = Vector2(cos(k * TAU * 2.0), 1.0) * lerpf(0.1, 1.2, minf(1.0, k * 1.6)), 0.0, 1.0, 1.6)
+	return it
+
+
 class HandsMark extends Control:
 	var form: String = "isolated"
 	func _draw() -> void:
