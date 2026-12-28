@@ -33,6 +33,11 @@ func _ready() -> void:
 		game.set("mission_mode", true)
 		game.set("known_only", true)
 		game.set("activity_id", _want)
+		game.set("frame_title", str(level["title"]))     # (the head of a level is taller: what stands under it is seen here too)
+		var steps: Array[String] = []
+		steps.assign(level["steps"])
+		game.set("frame_steps", steps)
+		game.set("frame_step", _want)
 	var told: Dictionary = (level.get("set", {}) as Dictionary).get(_want, {})
 	for key: String in told:
 		game.set(key, told[key])

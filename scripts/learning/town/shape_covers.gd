@@ -19,6 +19,10 @@ func _ready() -> void:
 	rounds_total = _asked.size()
 
 
+func _under_head() -> bool:
+	return true
+
+
 func _build_board() -> void:
 	var line := Control.new()              # the line the covers hang on
 	line.size = BASE_SIZE

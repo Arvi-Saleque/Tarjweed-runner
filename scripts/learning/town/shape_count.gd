@@ -39,6 +39,10 @@ func _ready() -> void:
 	rounds_total = _plan.size()
 
 
+func _under_head() -> bool:
+	return true
+
+
 func _build_board() -> void:
 	add_picture(WOOD, BOARD_AT)
 	for i in 2:

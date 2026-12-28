@@ -32,6 +32,10 @@ func _ready() -> void:
 	rounds_total = _plan.size()
 
 
+func _under_head() -> bool:
+	return true
+
+
 func _build_board() -> void:
 	_rails = Control.new()
 	_rails.size = BASE_SIZE

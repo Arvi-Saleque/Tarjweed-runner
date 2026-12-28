@@ -139,7 +139,7 @@ func _into(box: Tile) -> void:
 		box.hop()
 		AudioManager.play_impact()
 		name_it(item)
-		_joy_at(box.middle()))
+		joy(box.middle()))
 	go.tween_interval(1.3)
 	go.tween_callback(_round_done)
 

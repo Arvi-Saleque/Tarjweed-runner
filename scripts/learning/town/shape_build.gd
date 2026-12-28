@@ -49,6 +49,10 @@ func _ready() -> void:
 	rounds_total = rounds
 
 
+func _under_head() -> bool:
+	return true
+
+
 func _build_board() -> void:
 	_build_thing()
 	add_picture(TRAY, tray_at)
