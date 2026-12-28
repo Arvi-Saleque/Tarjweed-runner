@@ -171,7 +171,7 @@ func _process(delta: float) -> void:
 	if _seen.is_empty() or _seen[-1] != step:
 		_seen.append(step)
 		_step_at = _t
-		print("  %s: %s at %.0f s" % [_levels[0], step, _t])
+		print("  %s: %s at %.0f s (frame %d)" % [_levels[0], step, _t, Engine.get_process_frames()])
 	if _t > (900.0 if OS.has_environment("S1_MISS") else 420.0):
 		check(false, "%s goes on (stands still at %s)" % [_levels[0], step])
 		_over()
