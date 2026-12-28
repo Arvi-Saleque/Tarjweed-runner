@@ -35,3 +35,30 @@ func _ready() -> void:
 	most = 4
 	super._ready()
 	game_title = "অদৃশ্য কালি"
+
+
+## The next sheet: the old one is turned over like a page.
+func _start_round(question: Dictionary) -> void:
+	super(question)
+	var sheet := board.get_child(0) as TextureRect
+	if _round < 2 or sheet == null:
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	var old := add_picture(paper, PAPER_AT)
+	old.pivot_offset = Vector2(0, PAPER_AT.size.y * 0.5)
+	var turn := create_tween()
+	turn.tween_property(old, "scale", Vector2(0.02, 1.05), 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	turn.parallel().tween_property(old, "modulate", Color(0.78, 0.70, 0.56), 0.45)
+	turn.tween_callback(old.queue_free)
+
+
+## A soft blue light lies round the lantern.
+func _build_board() -> void:
+	super()
+	var glow := Control.new()
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glow.show_behind_parent = true
+	glow.draw.connect(func() -> void:
+		for k in 6:
+			glow.draw_circle(_rag.size * 0.5, 60.0 + 22.0 * k, Color(0.45, 0.82, 1.0, 0.09), true, -1.0, true))
+	_rag.add_child(glow)

@@ -47,10 +47,10 @@ func _build_board() -> void:
 	if _shelf:
 		_build_case(wide)
 		return
-	if area in ["garden", "workshop"]:
+	if area in ["garden", "workshop", "hidden"]:
 		_wall = Control.new()
 		_wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_wall.draw.connect(_draw_wall if area == "garden" else _draw_blueprint)
+		_wall.draw.connect({"garden": _draw_wall, "workshop": _draw_blueprint, "hidden": _draw_sheet}[area])
 		board.add_child(_wall)
 	else:
 		super._build_board()
@@ -91,6 +91,32 @@ func _draw_wall() -> void:
 			for k in 5:                    # it leaps out at the end
 				var g := fmod(k / 5.0 + _clock * 0.9, 1.0) * f
 				_wall.draw_circle(Vector2(at.position.x + 60.0 - 44.0 * g, y - 60.0 * g * (1.0 - g) + 26.0 * g * g), 5.0, Color("BDEBF7"), true, -1.0, true)
+
+
+## A sheet from the archive: its painted border is faded, and with every row that is known a part of it has its colours again.
+func _draw_sheet() -> void:
+	var at := BOOK_AT
+	_wall.draw_style_box(KidUI.make_style(Color("C9A66B"), Color("8A6234"), 6, 14, 0), at)
+	_wall.draw_style_box(KidUI.make_style(Color("F3E3BC"), Color("D8BC82"), 3, 8, 0), at.grow(-12.0))
+	for k in 30:                           # age spots
+		_wall.draw_circle(at.position + Vector2(40.0 + fmod(k * 397.0, at.size.x - 80.0), 40.0 + fmod(k * 211.0, at.size.y - 80.0)), 5.0 + fmod(k * 7.0, 22.0), Color(0.72, 0.52, 0.28, 0.06), true, -1.0, true)
+	var faded := Color(0.62, 0.50, 0.34, 0.30)
+	for r in _rows.size():
+		var f: float = _known[r] if r < _known.size() else 0.0
+		var y := 292.0 + _box * 0.5 + r * (_box + 5.0)
+		for side: float in [1.0, -1.0]:
+			var c := Vector2(at.get_center().x + side * (at.size.x * 0.5 - 92.0), y)
+			_wall.draw_colored_polygon(_star(c, 40.0), faded.lerp(Color("1F6F8F"), f))
+			_wall.draw_colored_polygon(_star(c, 28.0), Color(0.95, 0.89, 0.74).lerp(Color("F2C14E"), f))
+			_wall.draw_colored_polygon(_star(c, 15.0), faded.lerp(Color("B4442E"), f))
+			for k in 2:                    # a leaf above and below, joined by a stem
+				var way := -1.0 if k == 0 else 1.0
+				_wall.draw_line(c + Vector2(0, 40.0 * way), c + Vector2(0, (_box * 0.5 + 3.0) * way), faded.lerp(Color("2F7A46"), f), 4.0, true)
+				_wall.draw_circle(c + Vector2(17.0 * side * way, 43.0 * way), 6.0, faded.lerp(Color("2F7A46"), f), true, -1.0, true)
+		_wall.draw_line(Vector2(at.position.x + 150.0, y + _box * 0.5 + 2.5), Vector2(at.end.x - 150.0, y + _box * 0.5 + 2.5), faded.lerp(Color("C99A3A"), f), 2.0, true)
+	var whole := float(_known.size()) / _rows.size()
+	for i in 17:                           # the line of little stars along the foot
+		_wall.draw_colored_polygon(_star(Vector2(at.position.x + 72.0 + 65.4 * i, at.end.y - 26.0), 9.0), faded.lerp(Color("1F6F8F") if i % 2 else Color("C99A3A"), whole))
 
 
 static func _star(c: Vector2, r: float) -> PackedVector2Array:
@@ -328,6 +354,11 @@ func _pick(right: bool, tile: Tile, taken: String) -> void:
 		if is_instance_valid(_big):
 			_big.queue_free()
 		joy(Vector2(MID, 420))
+		if _shelf and area == "library":   # something for the shelf's own corner after every row
+			var gift := add_picture(load("res://assets/premium/ui/rewards/R_%s.png" % ["town_kitab", "town_seal", "town_starlamp", "town_skytube", "key"][(_round - 1) % 5]), Rect2(1384, 236 + 104 * (_round - 1), 96, 96))
+			gift.pivot_offset = Vector2(48, 48)
+			gift.scale = Vector2.ONE * 0.1
+			create_tween().tween_property(gift, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		if _wall:                          # (this row's water runs, or its part of the drawing lights up)
 			_known.append(0.0)
 			var n := _known.size() - 1

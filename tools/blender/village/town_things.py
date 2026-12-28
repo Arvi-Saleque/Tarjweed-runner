@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook", "town_house_c", "town_passage", "town_bridge", "town_timber", "town_toys", "town_pot_rack", "town_workbench", "town_boiler", "town_pulley", "town_tower", "town_rover_body", "town_rover_wheel"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook", "town_house_c", "town_passage", "town_bridge", "town_timber", "town_toys", "town_pot_rack", "town_workbench", "town_boiler", "town_pulley", "town_tower", "town_rover_body", "town_rover_wheel", "town_ladder", "town_cupboard_open", "town_cupboard_way", "town_stoneroom", "town_oldmap", "town_readdesk"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -817,3 +817,101 @@ def town_rover_wheel():
     for i in range(6): a = math.tau * i / 6; m.box((.13 * math.cos(a), .13 * math.sin(a), .095), (.15, .04, .03), "white", GOLD, 0, rot=a)
     for i in range(12): a = math.tau * i / 12; m.box((.325 * math.cos(a), .325 * math.sin(a), 0), (.035, .06, .17), "white", OAK_D, 0, rot=a)
     m.pop(); return m
+
+
+def town_ladder():
+    """A library ladder on wheels that leans at a high shelf, 4.6 m high."""
+    m = Model("town_ladder"); a = lambda s, f: (s * (.42 - .08 * f), -1.1 * (1 - f), .12 + 4.5 * f)
+    for s in (-1, 1): m.pole(a(s, 0), a(s, 1), .055, strip="wood", tint=OAK, n=8); m.pole((s * .47, -1.1, .12), (s * .37, -1.1, .12), .12, strip="white", tint=GOLD, n=14); m.lathe(tuple(Vector(a(s, 1)) - Vector((0, 0, .02))), [(.07, 0), (.09, .06), (0, .16)], 10, "white", GOLD)
+    for i in range(11): f = (i + .7) / 11.4; p, q = Vector(a(-1, f)), Vector(a(1, f)); m.box(tuple((p + q) / 2), ((q - p).length, .16, .05), "wood", mul(OAK, 1.2), .01)
+    return m
+
+
+def open_cupboard(name, way):
+    """The cupboard of town_cupboard with its doors open. way: its back is slid aside and a narrow passage of old stone with a blue light lies behind; else three boards with the lost pages."""
+    m = Model(name); W, H, D = 2.3, 2.3, .85; Z = .30; IN = mul(OAK_D, .9)
+    for s in (-1, 1): m.box((s * (W / 2 - .05), 0, Z + H / 2), (.10, D, H), "wood", mul(OAK, .82), .01); m.box((s * (W / 2 + .02), -D / 2 + .02, Z + H / 2), (.12, .12, H + .04), "white", mul(GOLD, .92), .03); [m.lathe((s * .98, y, 0), [(.10, 0), (.13, .12), (.08, .30)], 10, "white", GOLD) for y in (-.28, .28)]
+    m.box((0, 0, Z + .04), (W, D, .10), "wood", mul(OAK, .82), .01); m.box((0, 0, H + .36), (W + .24, D + .20, .16), "wood", OAK, .03)
+    p = [(-W / 2, 0), (W / 2, 0), (W * .30, .22), (0, .42), (-W * .30, .22)]; both(m, [(a, -D / 2, H + .44 + b) for a, b in p], "wood", OAK); both(m, [(a, D / 2, H + .44 + b) for a, b in p], "wood", OAK); [m.face([(a, -D / 2, H + .44 + b), (a, D / 2, H + .44 + b), (c, D / 2, H + .44 + d), (c, -D / 2, H + .44 + d)], Q4, "wood", mul(OAK, 1.1)) for (a, b), (c, d) in zip(p[1:][::-1], p[1:][::-1][1:])]
+    m.lathe((0, -.1, H + .84), [(.08, 0), (.13, .12), (.05, .24), (0, .30)], 10, "white", GOLD); star(m, (0, -D / 2 - .012, H + .62), (1, 0, 0), (0, 0, 1), .15, GOLD, MAROON)
+    for s in (-1, 1):                                                                                # the doors, wide open
+        m.push((s * W / 2, -D / 2, 0), rot=s * 1.95); w = W * .47; x = -s * w / 2; m.box((x, 0, Z + H / 2), (w, .06, H * .93), "wood", OAK, .015)
+        for y in (-1, 1): m.box((x, y * .035, Z + H / 2), (w * .82, .01, H * .82), "white", GOLD, 0); m.box((x, y * .040, Z + H / 2), (w * .76, .01, H * .79), "white", mul(OAK_D, .85), 0); [star(m, (x, y * .050, Z + H * (.20 + .20 * j)), (-y, 0, 0), (0, 0, 1), .20, GOLD, OAK) for j in range(4)]
+        m.pop()
+    if not way:
+        m.box((0, D / 2 - .03, Z + H / 2), (W, .05, H), "white", IN, 0); rnd = random.Random(2)
+        for z in (.95, 1.55, 2.12): m.box((0, .02, z), (W - .2, D - .15, .05), "wood", OAK, 0)
+        books(m, -1.0, -.3, .1, .98, .42, rnd); books(m, .2, 1.0, .1, 1.58, .40, rnd)
+        for k in range(4): m.pole((.05 + .02 * (k % 2), -.30 + .16 * k, 1.05 + .11 * (k == 3)), (.92, -.26 + .16 * k, 1.05 + .11 * (k == 3)), .06, strip="white", tint=PAPER, n=10)
+        for k in range(5): m.box((-.55 + .015 * k, -.05, 1.60 + .015 * k), (.62, .44, .010), "white", mul(PAPER, 1.0 - .04 * (k % 2)), 0, rot=.12 * (k - 2))
+        return m
+    BL = [(.40, .50, .66), (.46, .56, .72), (.35, .44, .60)]; rnd = random.Random(6); L = 3.4; w, h = 1.70, 2.35      # the passage goes back from the cupboard, a little lower every metre
+    for j in range(6):
+        y0, y1 = D / 2 + L * j / 6, D / 2 + L * (j + 1) / 6; dark = 1.0 - .07 * j
+        for s in (-1, 1):
+            for k in range(4): z0, z1 = .1 + h * .72 * k / 4, .1 + h * .72 * (k + 1) / 4; f = [(s * w / 2, y0 + .01, z0 + .01), (s * w / 2, y1 - .01, z0 + .01), (s * w / 2, y1 - .01, z1 - .01), (s * w / 2, y0 + .01, z1 - .01)]; m.face(f if s < 0 else f[::-1], Q4, "white", mul(rnd.choice(BL), dark))
+        a = [(w / 2 * math.cos(math.pi * i / 8), .1 + h * .72 + h * .30 * math.sin(math.pi * i / 8)) for i in range(9)]
+        for (x0, z0), (x1, z1) in zip(a, a[1:]): m.face([(x0, y0, z0), (x0, y1, z0), (x1, y1, z1), (x1, y0, z1)], Q4, "white", mul(rnd.choice(BL), dark * .92))
+        m.box((0, (y0 + y1) / 2, .05), (w, y1 - y0 - .02, .10), "white", mul((.52, .60, .74), dark), 0)
+    m.box((0, D / 2 + L, 1.3), (w, .05, 2.6), "white", (.42, .74, 1.0), 0); m.box((0, D / 2 + L - .04, 1.15), (.9, .03, 1.9), "white", (.80, .95, 1.0), .02)
+    for s in (-1, 1): lamp(m, s * .62, D / 2 + 1.1 + .9 * (s > 0), 1.75, .8, .3)
+    m.box((W * .5 + .55, D / 2 + .10, Z + H / 2), (1.1, .06, H * .95), "wood", OAK_D, .01); m.baked = True; return m                                               # the back, slid to the side
+
+
+def town_cupboard_open(): return open_cupboard("town_cupboard_open", False)
+
+
+def town_cupboard_way(): return open_cupboard("town_cupboard_way", True)
+
+
+def town_stoneroom():
+    """The hidden reading room, 18 m wide: walls of old warm stone, a low ceiling on round arches, niches with books and rolls, a window high up with a pale light."""
+    m = Model("town_stoneroom"); rnd = random.Random(17); ST = [(.80, .68, .54), (.74, .62, .49), (.85, .73, .59), (.70, .59, .47)]; D = 5.4; H = 5.6
+    for i in range(12):
+        for j in range(8): x, y = -13.2 + 2.2 * i + (1.1 if j % 2 else 0), -9 + 1.85 * j; m.face([(x + .02, y + .02, 0), (x + 2.18, y + .02, 0), (x + 2.18, y + 1.83, 0), (x + .02, y + 1.83, 0)], Q4, "white", mul(rnd.choice(ST), rnd.uniform(.74, .86)))
+    m.face([(-16, -9.4, -.02), (16, -9.4, -.02), (16, 6.4, -.02), (-16, 6.4, -.02)], Q4, "white", (.42, .33, .26))
+    def wall(u, seed):
+        r = random.Random(seed); m.face([(-u / 2, .03, 0), (u / 2, .03, 0), (u / 2, .03, H + 1), (-u / 2, .03, H + 1)], Q4, "white", (.46, .37, .29))
+        for j in range(9):
+            z0 = j * .70; x = -u / 2 - (.6 if j % 2 else 0)
+            while x < u / 2: w = r.uniform(.95, 1.45); a, b = max(x + .02, -u / 2), min(x + w - .02, u / 2); b > a + .05 and m.face([(a, 0, z0 + .02), (b, 0, z0 + .02), (b, 0, z0 + .68), (a, 0, z0 + .68)], Q4, "white", mul(r.choice(ST), r.uniform(.90, 1.06))); x += w
+    def niche(x, z, w, h, seed, rolls=False):                                                          # a hollow in the wall with boards in it
+        r = random.Random(seed); opening(m, x, z, w, h, -.02, (.34, .24, .18), (.90, .80, .64), 9, .12, .20); n = int(h / .72)
+        for k in range(n):
+            q = z + .06 + k * .72; ww = w - .1 if k < n - 1 else w * .72; m.box((x, -.17, q), (ww, .30, .06), "wood", OAK_D, 0)
+            if rolls and k % 2: [m.pole((x - ww / 2 + .16 + .24 * i, -.34, q + .12), (x - ww / 2 + .16 + .24 * i, -.04, q + .12), .09, strip="white", tint=mul(PAPER, r.uniform(.84, 1)), n=8) for i in range(int(ww / .24))]
+            else: books(m, x - ww / 2 + .05, x + ww / 2 - .08, -.18, q + .03, .50, r, .22)
+    m.push((0, D, 0)); wall(13.0, 1); niche(-4.4, .5, 2.6, 3.7, 3); niche(4.4, .5, 2.6, 3.7, 4, True); m.pop()
+    for s in (-1, 1): m.push((s * 8.1, D - 3.2, 0), rot=-s * 1.12); wall(7.6, 5 + s); niche(-1.6, .5, 2.1, 3.4, 8 + s, True); niche(1.5, .5, 2.1, 3.4, 12 + s); m.pop()
+    for y in (D - .3, 1.6, -2.2):                                                                      # three low round arches carry the ceiling
+        n = 14; R = 8.0; P = [(R * math.cos(math.pi * i / n), 3.0 + 2.9 * math.sin(math.pi * i / n)) for i in range(n + 1)]
+        for (x0, z0), (x1, z1) in zip(P, P[1:]):
+            c = mul(rnd.choice(ST), 1.04); q = [(x0, z0), (x1, z1), (x1 * 1.07, z1 + .42), (x0 * 1.07, z0 + .42)]
+            for f in (-1, 1): g = [(a, y + f * .32, b) for a, b in q]; m.face(g if f > 0 else g[::-1], Q4, "white", c)
+            m.face([(x0, y - .32, z0), (x0, y + .32, z0), (x1, y + .32, z1), (x1, y - .32, z1)], Q4, "white", mul(c, .82))
+        for s in (-1, 1): m.lathe((s * 8.2, y, 0), [(.55, 0), (.55, .35), (.40, .5), (.38, 2.6), (.56, 2.85), (.56, 3.05)], 12, "white", [mul(ST[0], .9), ST[2], ST[0], ST[1], ST[2], ST[2]])
+    Y = [D, 1.6, -2.2, -6.0]; n = 14
+    for ya, yb in zip(Y, Y[1:]):                                                                       # the vault between them
+        for i in range(n): t = lambda k: (8.3 * math.cos(math.pi * k / n), 3.35 + 2.95 * math.sin(math.pi * k / n)); (x0, z0), (x1, z1) = t(i), t(i + 1); m.face([(x0, ya, z0), (x0, yb, z0), (x1, yb, z1), (x1, ya, z1)][::-1], Q4, "white", mul(ST[i % 2], .60 + .02 * i % 3))
+    for x in (-5.4, 0, 5.4): m.pole((x, 1.6, 3.3), (x, 1.6, 4.9), .02, strip="white", tint=GOLD, n=5); m.lathe((x, 1.6, 2.55), [(0, 0), (.16, .04), (.24, .14), (.24, .56), (.10, .74), (.03, .84)], 8, "white", [GOLD, GOLD, (1, .84, .46), GOLD, GOLD])
+    m.baked = True; return m
+
+
+def town_oldmap():
+    """An old map in a frame for the wall, 2.8 x 1.9 m: land, a river, hills, a dotted way, no writing."""
+    m = Model("town_oldmap"); m.box((0, 0, .95), (2.8, .10, 1.9), "wood", OAK, .03); m.box((0, -.055, .95), (2.56, .01, 1.66), "white", PAPER, 0); I = (.52, .34, .18)
+    m.face([(-1.1, -.065, .35), (-.2, -.065, .22), (.9, -.065, .40), (1.1, -.065, 1.05), (.6, -.065, 1.55), (-.5, -.065, 1.62), (-1.15, -.065, 1.2)], [(.5, .5)] * 7, "white", (.80, .80, .52))
+    P = [(-1.15, 1.2), (-.6, 1.0), (-.2, 1.15), (.3, .85), (.7, .95), (1.1, .7)]; [m.pole((a, -.075, b), (c, -.075, d), .035, strip="white", tint=(.36, .62, .74), n=5) for (a, b), (c, d) in zip(P, P[1:])]
+    for i in range(11): f = i / 10; m.box((-.8 + 1.5 * f, -.080, .52 + .28 * math.sin(f * 5)), (.07, .01, .03), "white", (.72, .22, .18), 0)
+    for x, z in ((-.75, 1.42), (-.45, 1.46), (.35, 1.35), (.62, 1.38)): m.face([(x - .14, -.08, z - .08), (x + .14, -.08, z - .08), (x, -.08, z + .12)], [(.5, .5)] * 3, "white", I)
+    star(m, (.85, -.085, .50), (1, 0, 0), (0, 0, 1), .16, I, GOLD); return m
+
+
+def town_readdesk():
+    """An old reading desk, 2.6 m wide: a slanting board with an open manuscript, rolls, a candle lamp, drawers, a stool."""
+    m = Model("town_readdesk"); m.box((0, 0, .95), (2.6, 1.1, .12), "wood", mul(OAK, .95), .03); [m.box((s * 1.0, .02, .46), (.52, .95, .90), "wood", mul(OAK, .82), .02) for s in (-1, 1)]
+    for s in (-1, 1): [(m.box((s * 1.0, -.47, .25 + .32 * k), (.42, .04, .26), "wood", mul(OAK, 1.1), .02), m.pole((s * 1.0, -.53, .25 + .32 * k), (s * 1.0, -.48, .25 + .32 * k), .04, strip="white", tint=GOLD, n=8)) for k in range(3 if s < 0 else 2)]
+    m.push((0, .12, 1.02), rx=.42); m.box((0, 0, .06), (1.5, .95, .06), "wood", OAK, .02)
+    for s in (-1, 1): m.box((s * .34, 0, .105), (.66, .82, .03), "white", PAPER, .01); [m.box((s * .34, .28 - .10 * k, .123), (.50, .022, .004), "white", (.62, .46, .30), 0) for k in range(6)]; star(m, (s * .34, .34, .125), (1, 0, 0), (0, 1, 0), .06, GOLD, None, 6)
+    m.pop(); [m.pole((.78 + .10 * k, -.40, 1.08 + .10 * (k == 1)), (.86 + .10 * k, .30, 1.08 + .10 * (k == 1)), .06, strip="white", tint=mul(PAPER, .96), n=9) for k in range(3)]
+    m.lathe((-1.02, .05, 1.01), [(.16, 0), (.16, .04), (.05, .08), (.05, .22), (.15, .26), (.15, .52), (.06, .66), (0, .74)], 10, "white", [GOLD, GOLD, GOLD, GOLD, (1, .86, .48), GOLD, GOLD]); m.lathe((0, -1.05, 0), [(.30, 0), (.10, .08), (.08, .46), (.36, .52), (.36, .62), (0, .62)], 14, "wood", mul(OAK, .9)); return m
