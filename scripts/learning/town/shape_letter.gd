@@ -76,7 +76,23 @@ func _all_done() -> float:
 	open.tween_callback(func() -> void:
 		_doel.call("say", "sh_letter_map", "", 3.4)
 		joy(AT.get_center()))
-	return 4.6
+	# A golden way runs over it, from the gate of the makers' street to the basin in the middle.
+	var way := Control.new()
+	way.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map.add_child(way)
+	var gone := [0.0]
+	way.draw.connect(func() -> void:
+		var points := [Vector2(0.06, 0.88), Vector2(0.31, 0.88), Vector2(0.31, 0.50), Vector2(0.42, 0.50)]
+		var n := int(26.0 * float(gone[0]))
+		for k in n:
+			var f := k / 25.0 * 3.0
+			var at: Vector2 = (points[mini(2, int(f))] as Vector2).lerp(points[mini(2, int(f)) + 1], f - mini(2, int(f))) * _map.size
+			way.draw_circle(at, 10.0, Color("8A4A10"), true, -1.0, true)
+			way.draw_circle(at, 7.0, Color("FFC93C"), true, -1.0, true))
+	open.tween_method(func(f: float) -> void:
+		gone[0] = f
+		way.queue_redraw(), 0.0, 1.0, 1.6)
+	return 5.8
 
 
 func _process(delta: float) -> void:

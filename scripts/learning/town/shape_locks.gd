@@ -180,14 +180,12 @@ func _open() -> void:
 			lock.modulate.a = 1.0)
 	for tile in _tiles:
 		create_tween().tween_property(tile, "modulate:a", 0.0, 0.3)
-	_prize = add_picture(KEY if _round == rounds_total else preload("res://assets/premium/ui/rewards/R_star.png"), Rect2(680, 330, 240, 240))
-	_prize.pivot_offset = Vector2(120, 120)
-	_prize.scale = Vector2.ONE * 0.1
+	_prize = treasure(KEY if _round == rounds_total else preload("res://assets/premium/ui/rewards/R_star.png"), Vector2(800, 450))
 	var up := create_tween()
-	up.tween_interval(0.35)
-	up.tween_property(_prize, "scale", Vector2.ONE * 1.25, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	up.tween_interval(1.3)
 	up.tween_callback(func() -> void:
 		joy(Vector2(800, 430))
+		place.call("cheer", "Celebrate", 1.8)
 		if _round == rounds_total:
 			_doel.call("say", "sh_locks_key", "", 3.0))
 	up.tween_interval(2.6 if _round == rounds_total else 1.4)

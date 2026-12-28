@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook", "town_house_c", "town_passage", "town_bridge", "town_timber", "town_toys", "town_pot_rack"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -660,3 +660,81 @@ def town_map_land():
         if k == "library": continue
         m.lathe((x, y, 0), [(3.5, 0), (3.5, .09), (3.3, .10), (0, .10)], 30, "white", [SAND_D, SAND_L, NIGHT_L if k == "stars" else PAVE[0]], squash=.80); m.push((x, y, 0), scale=(1, .8, 1)); n = 10; [m.face([(1.1 * math.cos(math.tau * i / n), 1.1 * math.sin(math.tau * i / n), .108), (3.2 * math.cos(math.tau * i / n), 3.2 * math.sin(math.tau * i / n), .108), (3.2 * math.cos(math.tau * i / n + .02), 3.2 * math.sin(math.tau * i / n + .02), .108), (1.1 * math.cos(math.tau * i / n + .06), 1.1 * math.sin(math.tau * i / n + .06), .108)], Q4, "white", SAND_D) for i in range(n)]; m.pop()
     return m
+
+
+def town_house_c(): return house("town_house_c", 5.0, 4.2, 8.4, 3, 7)
+
+
+def over(name, w, ow, oh, H, D, hump):
+    """What goes over a street or a canal: a wall w wide with an opening ow wide and oh high through it from front to back, a walk on top with railings, lamps in it.
+    hump: how much higher the walk is in the middle than at its ends."""
+    m = Model(name); y0 = D / 2; n = 12; r = ow / 2; rise = oh * .52; hs = oh - rise
+    a = [(-r, 0)] + [(-r * math.cos(math.pi * i / n), hs + rise * math.sin(math.pi * i / n)) for i in range(n + 1)] + [(r, 0)]
+    top = lambda x: H + hump * (1 - min(1, abs(x) / (w / 2)) ** 1.6)
+    for s in (-1, 1):
+        for (x0, z0), (x1, z1) in zip(a, a[1:]):
+            if abs(x0 - x1) > 1e-6: q = [(x0, s * y0, z0), (x1, s * y0, z1), (x1, s * y0, top(x1)), (x0, s * y0, top(x0))]; m.face(q if s < 0 else q[::-1], Q4, "white", [SAND, SAND, SAND_L, SAND_L])
+        for e in (-1, 1):
+            q = [(e * r, s * y0, 0), (e * w / 2, s * y0, 0), (e * w / 2, s * y0, top(w / 2)), (e * r, s * y0, top(r))]; m.face(q if s * e < 0 else q[::-1], Q4, "white", [SAND_D, SAND_D, SAND_L, SAND_L])
+            star(m, (e * (r + (w / 2 - r) / 2), s * (y0 + .02), H * .55), (-s, 0, 0), (0, 0, 1), min(.55, (w / 2 - r) * .36), TEAL, GOLD)
+        P = [(x * 1.0, z) for x, z in a[1:-1]]                                                      # the stones round the opening, every other one teal
+        for i, ((x0, z0), (x1, z1)) in enumerate(zip(P, P[1:])):
+            u = lambda x, z: (x * 1.075, z + (.42 if z > hs + .1 else .06)); (c, d), (e, f) = u(x0, z0), u(x1, z1); q = [(x0, s * (y0 + .06), z0), (x1, s * (y0 + .06), z1), (e, s * (y0 + .06), f), (c, s * (y0 + .06), d)]; m.face(q if s < 0 else q[::-1], Q4, "white", TEAL if i % 2 else SAND_L)
+    for (x0, z0), (x1, z1) in zip(a, a[1:]): m.face([(x0, -y0, z0), (x0, y0, z0), (x1, y0, z1), (x1, -y0, z1)], Q4, "white", mul(SAND_D, .92))
+    for e in (-1, 1): q = [(e * w / 2, -y0, 0), (e * w / 2, y0, 0), (e * w / 2, y0, top(w / 2)), (e * w / 2, -y0, top(w / 2))]; m.face(q if e > 0 else q[::-1], Q4, "white", [SAND_D, SAND_D, SAND, SAND])
+    k = 14; X = [-w / 2 + w * i / k for i in range(k + 1)]
+    for x0, x1 in zip(X, X[1:]):
+        m.face([(x0, -y0, top(x0)), (x1, -y0, top(x1)), (x1, y0, top(x1)), (x0, y0, top(x0))], Q4, "white", SAND_L)
+        for s in (-1, 1): t = math.atan2(top(x1) - top(x0), x1 - x0); m.box(((x0 + x1) / 2, s * y0, (top(x0) + top(x1)) / 2 + .30), (math.hypot(x1 - x0, top(x1) - top(x0)) + .03, .26, .60), "white", SAND, 0, tilt=(0, -t)); m.box(((x0 + x1) / 2, s * y0, (top(x0) + top(x1)) / 2 + .64), (math.hypot(x1 - x0, top(x1) - top(x0)) + .03, .38, .12), "white", SAND_L, 0, tilt=(0, -t))
+    for s in (-1, 1): lamp(m, s * r * .62, 0, hs + rise * .60, 1.5, .5); [petals(m, (x, s * (y0 + .12), top(x) + .56), (.8, .28, .42), 6, random.Random(int(x * 9) + s), big=.22, round_=6) for x in (-w * .36, w * .36)]
+    return m
+
+
+def town_passage():
+    """A walk on an arch from house to house over the street, the opening 9 m wide and 6 m high."""
+    return over("town_passage", 13.0, 9.0, 6.0, 6.7, 2.2, 0.0)
+
+
+def town_bridge():
+    """A humped stone bridge over the canal, the opening 13 m wide and 5.6 m high."""
+    return over("town_bridge", 21.0, 13.0, 5.6, 3.9, 3.0, 2.5)
+
+
+def town_timber():
+    """The carver's timber: logs in a pile between two posts, planks that lean, a saw horse, 3.4 m wide."""
+    m = Model("town_timber"); BARK = (.50, .33, .22); CUT = (.94, .74, .48)
+    for row, (n, z) in enumerate(((5, .22), (4, .59), (3, .96))):
+        for i in range(n):
+            x = (i - (n - 1) / 2) * .44 - .5; m.pole((x, -.95, z), (x, .95, z), .21, strip="white", tint=mul(BARK, .9 + .08 * ((i + row) % 3)), n=10)
+            for r, c in ((.17, CUT), (.11, mul(CUT, .84)), (.06, CUT)): flat_ring(m, x, -.965 - (.17 - r) * .05, z, r, c)
+    for x in (-1.75, .75): m.pole((x, -.5, 0), (x, -.5, 1.5), .06, tint=OAK_D, n=6)
+    for i in range(4): m.box((1.25 + .17 * i, .30 + .05 * i, 1.15), (.15, .08, 2.4), "wood", mul(OAK, 1.0 + .06 * (i % 3)), .01, tilt=(-.20, 0))
+    return m
+
+
+def flat_ring(m, x, y, z, r, c, n=12): m.face([(x + r * math.cos(math.tau * i / n), y, z + r * math.sin(math.tau * i / n)) for i in range(n)], [(.5, .5)] * n, "white", c)
+
+
+def town_toys():
+    """A low table with wooden toys: a horse on wheels, a little cart, a tower of blocks, a spinning top, 2.4 m wide."""
+    m = Model("town_toys"); R = (.92, .34, .28); B = (.20, .52, .72); Y = (.98, .78, .30); G = (.36, .66, .38)
+    m.box((0, 0, .72), (2.4, 1.0, .10), "wood", mul(OAK, 1.15), .03); [m.box((x, y, .34), (.12, .12, .68), "wood", OAK_D, .02) for x in (-1.05, 1.05) for y in (-.36, .36)]; m.push((0, 0, .77))
+    m.push((-.72, -.02, 0)); m.box((0, 0, .15), (.62, .26, .05), "white", R, .01); [m.pole((x, y - .03, .10), (x, y + .03, .10), .10, strip="white", tint=Y, n=12) for x in (-.22, .22) for y in (-.15, .15)]   # the horse
+    [m.box((x, y, .30), (.07, .06, .28), "wood", mul(OAK, 1.3), .01) for x in (-.17, .17) for y in (-.07, .07)]; m.box((0, 0, .50), (.46, .20, .20), "wood", mul(OAK, 1.3), .05); m.box((.24, 0, .68), (.13, .14, .32), "wood", mul(OAK, 1.3), .04, tilt=(0, .35)); m.box((.35, 0, .83), (.26, .13, .13), "wood", mul(OAK, 1.3), .04); m.box((.17, 0, .74), (.05, .08, .34), "white", OAK_D, .01, tilt=(0, .35)); m.box((-.27, 0, .50), (.05, .05, .26), "white", OAK_D, .01, tilt=(0, .3)); m.box((0, 0, .61), (.20, .22, .04), "white", B, .01); m.pop()
+    for i, (c, s) in enumerate(((B, .30), (Y, .25), (R, .20), (G, .15))): m.box((.06, .02, .15 + .27 * i - .012 * i * i), (s, s, s), "white", c, .02, rot=.3 * i)
+    m.push((.70, 0, 0)); m.box((0, 0, .22), (.56, .32, .18), "white", G, .02); [m.pole((x, y - .03, .12), (x, y + .03, .12), .12, strip="white", tint=R, n=12) for x in (-.18, .18) for y in (-.19, .19)]; [m.box((-.16 + .16 * k, 0, .36), (.13, .20, .12), "white", (Y, B, R)[k], .02) for k in range(3)]; m.pop()
+    m.lathe((.40, -.36, 0), [(0, 0), (.03, .04), (.14, .14), (.14, .18), (.03, .22), (.03, .30), (0, .30)], 14, "white", [Y, R, R, Y, B, B]); m.pop(); return m
+
+
+def town_pot_rack():
+    """The potter's drying rack: three boards full of jars and bowls, some grey and wet, some burnt, 3 m wide."""
+    m = Model("town_pot_rack"); rnd = random.Random(4); WET = (.62, .50, .42)
+    for s in (-1, 1): [m.box((s * 1.45, y, 1.25), (.10, .10, 2.5), "wood", OAK_D, .02) for y in (-.28, .28)]
+    for k, z in enumerate((.32, 1.08, 1.84)):
+        m.box((0, 0, z), (3.0, .70, .08), "wood", mul(OAK, 1.1), .02); x = -1.22
+        while x < 1.25:
+            s = rnd.uniform(.30, .46); c = rnd.choice((CLAY, CLAY, WET, (.90, .60, .42), TEAL)); d = mul(c, .8)
+            if rnd.random() < .32: m.lathe((x, 0, z + .04), [(.10 * s / .4, 0), (.20 * s / .4, .10), (.25 * s / .4, .20), (.22 * s / .4, .20), (.10 * s / .4, .07), (0, .07)], 14, "white", [d, c, c, d, d])
+            else: m.lathe((x, 0, z + .04), [(.28 * s, 0), (.46 * s, .30 * s), (.50 * s, .62 * s), (.36 * s, .98 * s), (.20 * s, 1.14 * s), (.28 * s, 1.30 * s), (.20 * s, 1.28 * s), (0, 1.1 * s)], 14, "white", [d, c, c, c, c, SAND_L if c != WET else c, d])
+            x += s + .10
+    m.box((0, 0, 2.52), (3.1, .74, .06), "wood", OAK, .02); return m

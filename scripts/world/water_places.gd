@@ -34,7 +34,7 @@ const HAOR_HILL_X: float = 120.0
 
 ## The water the boat's lanes float on (also used beside them).
 static func water_material(place: String) -> Material:
-	return NatureFX.get_water_material("canal" if place == "guava" else "haor")
+	return NatureFX.get_water_material({"guava": "canal", "town_canal": "town"}.get(place, "haor"))
 
 
 ## Plans a guava-canal chunk. gate_zs: where the letter cards stand, so a

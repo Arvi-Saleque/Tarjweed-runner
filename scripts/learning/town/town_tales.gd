@@ -48,6 +48,7 @@ const TALES := {
 		"props": {"boat": ["town_boat", Vector3(6.4, -0.46, 5.6), 1.15, 0.0, "bob"], "books": ["town_book_pile", Vector3(4.7, 0.10, 5.6), 0.62, 0.0]},
 		"folk": [["boatman", Vector3(7.7, 0.16, 6.25), "stay", {"face": -30, "size": 1.35, "clips": ["look", "wave", "talk"]}, true]],
 		"beats": [
+			{"t": 1.9, "do": [["rise", "boat", 1.5], ["person", "boatman", "wave"], ["sound", "open"], ["spark", Vector3(6.4, 3.6, 5.6)], ["fly", Vector3(5.4, 4.7, 5.7), 1.5]]},
 			{"who": "মাঝি চাচা", "says": "t03_thanks", "t": 4.8, "do": [["person", "boatman", "wave"], ["hero", "Celebrate", 2.0], ["sound", "coin"]]},
 			{"t": 1.6, "do": [["walk", Vector3(5.7, 0.14, 6.25), 1.5], ["fly", Vector3(4.6, 1.15, 6.1), 1.3]]},
 			{"doel": "t03_go", "t": 4.2, "do": [["board", "boat", ["hero", "bird", "boatman"]], ["move", "boat", Vector3(17.0, -0.46, 5.0), 4.6], ["move", "books", Vector3(15.3, 0.10, 5.0), 4.6], ["hero", "Celebrate", 2.0], ["sound", "open"]]},
@@ -83,7 +84,7 @@ const TALES := {
 			{"doel": "t05_shelf", "t": 4.4, "do": [["walk", Vector3(-1.4, 0.0, 2.0), 1.6]]},
 		]},
 	# 2.5, end: a ribbon for the child's book; and an old book without its cover (2.6).
-	"l05_end": {"area": "market", "hero": Vector3(-3.0, 0.0, 1.8), "hero_turn": 0.7, "doel": Vector3(-1.6, 0.0, 2.6), "doel_turn": 0.0,
+	"l05_end": {"area": "market", "hide": ["town_book_pile"], "hero": Vector3(-3.0, 0.0, 1.8), "hero_turn": 0.7, "doel": Vector3(-1.6, 0.0, 2.6), "doel_turn": 0.0,
 		"view": [Vector3(-1.0, 3.0, 9.4), Vector3(-1.8, 1.6, -1.4), 38.0],
 		"props": {"old": ["town_book_pile", Vector3(0.7, 0.0, 0.8), 0.62, 0.5]},
 		"beats": [
@@ -104,6 +105,7 @@ const TALES := {
 		"props": {"book": ["word_kitab", Vector3(3.6, 0.0, 1.6), 1.2, -0.2], "wood": ["town_seal_wood", Vector3(3.6, 1.2, 1.7), 0.9, 0.0, "hidden"]},
 		"beats": [
 			{"t": 0.7, "do": [["hero", "Celebrate", 1.4]]},
+			{"t": 0.9, "do": [["turn", "book", 0.5, 0.5], ["spark", Vector3(3.6, 1.2, 1.6)], ["sound", "open"]]},
 			{"doel": "t06_wood", "t": 3.8, "do": [["show", "wood"], ["sound", "open"], ["move", "wood", Vector3(4.6, 0.0, 2.6), 0.9, 1.0], ["hero", "Think", 2.4]]},
 			{"who": "বই চাচা", "says": "t06_who", "t": 4.4, "do": [["spark", Vector3(4.6, 0.5, 2.6)]]},
 			{"doel": "t06_next", "t": 3.2, "do": [["hero", "Celebrate", 1.8], ["fly", Vector3(3.4, 2.2, 2.6), 1.2]]},
@@ -122,10 +124,10 @@ const TALES := {
 	"l07_end": {"area": "crafts", "hide": ["town_vases"], "hero": Vector3(-4.0, 0.0, 2.4), "hero_turn": -0.6, "doel": Vector3(-2.8, 0.0, 3.0), "doel_turn": PI,
 		"view": [Vector3(-3.4, 3.0, 9.4), Vector3(-5.4, 1.6, 0.0), 36.0],
 		"props": {"a": ["town_vases", Vector3(1.6, 1.6, -0.6), 0.9, 0.2], "cat": ["town_box", Vector3(0, -30, 0), 1.0, 0.0]},
-		"folk": [["cat", Vector3(3.3, 0.0, 1.6), "stay", {"face": -40, "size": 2.2, "clips": ["sit", "stretch"]}, true]],
+		"folk": [["cat", Vector3(6.4, 0.0, 1.9), "stay", {"face": -40, "size": 2.2, "clips": ["sit", "stretch"]}, true]],
 		"beats": [
 			{"who": "কাঠমিস্ত্রি চাচা", "says": "t07_thanks", "t": 5.0, "do": [["person", "scribe", "talk"], ["hero", "Celebrate", 2.4], ["sound", "coin"]]},
-			{"t": 0.7, "view": [Vector3(0.8, 3.0, 9.4), Vector3(0.6, 1.0, -0.4), 38.0], "glide": 0.8, "do": [["move", "a", Vector3(1.6, 0.0, 0.2), 0.45]]},
+			{"t": 0.7, "view": [Vector3(0.8, 3.0, 9.4), Vector3(0.6, 1.0, -0.4), 38.0], "glide": 0.8, "do": [["dash", "cat", Vector3(-3.0, 0.0, 1.9), 1.5], ["move", "a", Vector3(1.6, 0.0, 0.2), 0.45]]},
 			{"doel": "t07_crash", "t": 4.0, "do": [["sound", "impact"], ["fly", Vector3(-0.2, 0.0, 1.6), 1.2], ["hero", "Think", 2.4]]},
 		]},
 	# 2.8, start: the cat has run through the pots.
@@ -146,7 +148,9 @@ const TALES := {
 			{"who": "কুমোর চাচা", "says": "t08_cat", "t": 4.4, "do": [["person", "craftsman", "talk"]]},
 			{"doel": "t08_bowl", "t": 2.6, "touch": Vector3(1.0, 0.4, 3.4)},
 			{"t": 0.9, "do": [["show", "drop"], ["move", "drop", Vector3(1.0, 0.25, 3.4), 0.7]]},
-			{"doel": "t08_kind", "t": 3.6, "do": [["hide", "drop"], ["spark", Vector3(1.0, 0.4, 3.4)], ["sound", "sparkle"], ["hero", "Celebrate", 2.0]]},
+			{"t": 1.3, "do": [["hide", "drop"], ["dash", "cat", Vector3(1.55, 0.0, 3.35), 1.0]]},
+			{"t": 1.2, "do": [["person", "cat", "eat"]]},
+			{"doel": "t08_kind", "t": 3.6, "do": [["person", "cat", "stretch"], ["spark", Vector3(1.0, 0.4, 3.4)], ["sound", "sparkle"], ["hero", "Celebrate", 2.0]]},
 			{"who": "কুমোর চাচা", "says": "t08_seal", "t": 4.8, "view": [Vector3(-0.6, 3.0, 9.0), Vector3(-1.2, 1.5, -0.4), 36.0], "do": [["show", "seal"], ["move", "seal", Vector3(-0.2, 1.1, 2.2), 1.2, 0.8], ["sound", "coin"], ["spark", Vector3(-0.2, 1.3, 2.2)], ["hero", "Think", 2.4]]},
 		]},
 	# 2.9, start: the seal maker has looked for this seal a long time.
@@ -162,6 +166,7 @@ const TALES := {
 	# 2.9, end: down the lane stands the gate of the garden (2.10).
 	"l09_end": {"area": "crafts", "hero": Vector3(3.6, 0.0, 2.6), "hero_turn": 0.6, "doel": Vector3(2.4, 0.0, 3.2), "doel_turn": 0.0,
 		"view": [Vector3(3.4, 3.0, 9.4), Vector3(5.4, 1.6, 0.0), 36.0],
+		"props": {"gate": ["town_bloom_arch", Vector3(1.6, 0.0, -7.6), 1.25, 0.0]},
 		"beats": [
 			{"who": "সিলমোহর চাচা", "says": "t09_gate", "t": 5.4, "do": [["person", "book_elder", "wave"], ["hero", "Celebrate", 2.0]]},
 			{"doel": "t09_go", "t": 4.4, "view": [Vector3(1.6, 3.6, 10.4), Vector3(1.8, 1.8, -8.0), 40.0], "glide": 2.0, "do": [["fly", Vector3(1.9, 1.6, -2.0), 1.6], ["walk", Vector3(1.6, 0.0, -2.6), 3.4], ["sound", "open"]]},

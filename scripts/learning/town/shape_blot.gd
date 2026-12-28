@@ -4,6 +4,7 @@ extends "res://scripts/learning/town/shape_game.gd"
 
 const PAPER := preload("res://assets/premium/ui/play/T_PaperBed.webp")
 const RAG := preload("res://assets/premium/ui/play/T_TownRag.webp")
+const POT := preload("res://assets/premium/ui/play/T_TownInkpot.webp")
 const PAPER_AT := Rect2(330, 232, 1000, 652)
 const INK_AT := Rect2(410, 254, 840, 400)
 const CELLS := Vector2i(105, 50)
@@ -13,9 +14,12 @@ shader_type canvas_item;
 uniform sampler2D wiped : filter_linear, repeat_disable;
 uniform float seed = 0.0;
 uniform float gone = 0.0;
+// 0 just spilt .. 1 the whole pool
+uniform float grown = 1.0;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 float pool(vec2 uv) {
+	uv = (uv - vec2(0.80, 0.30)) / max(grown, 0.02) + vec2(0.80, 0.30);      // (it runs out from where the pot fell)
 	vec2 p = (uv - 0.5) * vec2(2.1, 1.0);
 	float a = atan(p.y * 2.0, p.x);
 	float rim = 0.40 + 0.055 * sin(a * 5.0 + seed) + 0.035 * sin(a * 11.0 + seed * 2.3) + 0.03 * noise(vec2(a * 6.0, seed));
@@ -29,8 +33,10 @@ float pool(vec2 uv) {
 }
 void fragment() {
 	float d = pool(UV);
-	float smear = (noise(UV * vec2(70.0, 26.0)) - 0.5) * 0.5;
-	float left = 1.0 - smoothstep(0.35, 0.65, texture(wiped, UV).r + smear * 0.55);
+	float smear = (noise(UV * vec2(9.0, 70.0)) - 0.5) + (noise(UV * vec2(46.0, 22.0)) - 0.5) * 0.7;      // threads of the cloth
+	vec2 h = vec2(0.012, 0.024);
+	float w = (texture(wiped, UV).r * 2.0 + texture(wiped, UV + h).r + texture(wiped, UV - h).r + texture(wiped, UV + vec2(h.x, -h.y)).r + texture(wiped, UV + vec2(-h.x, h.y)).r) / 6.0;
+	float left = 1.0 - smoothstep(0.28, 0.72, w + smear * 0.62);
 	float cover = smoothstep(0.0, 0.012, d) * left * (1.0 - gone);
 	vec2 e = vec2(0.006, 0.012);
 	float up = min(pool(UV - vec2(0.0, e.y)), 0.06) - min(pool(UV + vec2(0.0, e.y)), 0.06);
@@ -60,6 +66,8 @@ var _ink: ColorRect
 var _mask: Image
 var _mask_look: ImageTexture
 var _rag: TextureRect
+var _pot: TextureRect
+var _soaked := 0.0
 var _wet := false                      # there is ink to be wiped
 var _plan: Array[String] = []
 var _part := "wipe"                    # wipe, who, where
@@ -90,7 +98,15 @@ func _build_board() -> void:
 	look.set_shader_parameter("wiped", _mask_look)
 	_ink.material = look
 	board.add_child(_ink)
+	if cover_code == INK_SHADER:
+		_pot = add_picture(POT, Rect2(1130, 250, 150, 174))
+		_pot.pivot_offset = Vector2(75, 160)
 	_rag = add_picture(cloth, Rect2(Vector2(1090, 868.0 - cloth_size.y), cloth_size))
+	if _pot:                               # the cloth takes the ink: the more is wiped, the more spots it has
+		_rag.draw.connect(func() -> void:
+			for k in int(_soaked * 11.0):
+				var at := _rag.size * 0.5 + Vector2.from_angle(k * 2.4) * (12.0 + 5.2 * k) * Vector2(1.0, 0.72)
+				_rag.draw_circle(at, 15.0 + 9.0 * absf(sin(k * 1.9)), Color(0.08, 0.10, 0.38, 0.55)))
 
 
 func _make_question(_count: int) -> Dictionary:
@@ -125,6 +141,16 @@ func _start_round(question: Dictionary) -> void:
 	_rag.move_to_front()
 	_wet = true
 	_last = Vector2.INF
+	if _pot:
+		# The pot tips over and the ink runs over the sheet.
+		_soaked = 0.0
+		_rag.queue_redraw()
+		_pot.visible = true
+		_pot.rotation = 0.0
+		var spill := create_tween()
+		spill.tween_property(_pot, "rotation", -1.45, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		spill.tween_method(func(f: float) -> void: (_ink.material as ShaderMaterial).set_shader_parameter("grown", f), 0.02, 1.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		(_ink.material as ShaderMaterial).set_shader_parameter("grown", 0.0)
 
 
 func _ask_again() -> void:
@@ -161,6 +187,9 @@ func _wipe(at: Vector2) -> void:
 				if Vector2(x + 0.5, y + 0.5).distance_to(mid) < r:
 					_mask.set_pixel(x, y, Color.WHITE)
 	_mask_look.update(_mask)
+	if _pot:
+		_soaked = _clean()
+		_rag.queue_redraw()
 	if _clean() > 0.80:
 		_wet = false
 		_uncovered()
@@ -192,6 +221,8 @@ func _uncovered() -> void:
 			names.append(base)
 	names.shuffle()
 	_rag.visible = false
+	if _pot:
+		create_tween().tween_property(_pot, "rotation", 0.0, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	for i in names.size():
 		var tile := new_tile(names[i], Vector2(MID + (i - (names.size() - 1) * 0.5) * 206.0, 766.0), 168.0)
 		tile.pressed.connect(_pick.bind(tile))

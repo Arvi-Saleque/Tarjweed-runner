@@ -162,15 +162,53 @@ func _on_sail(i: int) -> void:
 		tile.still = true
 		name_it(item)
 		joy(tile.middle())
-		var to := Vector2(112.0 + 76.0 * _haul.size(), 838.0)
-		_haul.append(tile)
+		# Out of the water it comes, dripping, and down into the boat to the others.
+		place.splash(Vector3(one["at"].x, -0.45, one["at"].z), 1.3)
 		var pull := create_tween()
-		pull.tween_property(tile, "position", to - tile.size * 0.5, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
-		pull.parallel().tween_property(tile, "scale", Vector2.ONE * 0.34, 0.7))
-	go.tween_interval(1.9)
+		pull.tween_property(tile, "position:y", tile.position.y - 130.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		pull.parallel().tween_property(tile, "rotation", 0.07, 0.25)
+		pull.tween_property(tile, "rotation", -0.06, 0.25)
+		pull.tween_property(tile, "rotation", 0.0, 0.2)
+		pull.tween_method(_into_boat.bind(tile, _haul.size(), tile.scale.x), 0.0, 1.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		pull.tween_callback(func() -> void: _haul.append(tile))
+		_drip(tile))
+	go.tween_interval(2.5)
 	go.tween_callback(func() -> void:
 		_sails.erase(one)
 		_round_done())
+
+
+## Where the sail number i lies in the boat, on the board: a row along the side.
+func _pile(i: int) -> Vector2:
+	return stage.call("project", _boat.to_global(Vector3(-1.12 + 0.12 * i, 0.80, -0.7 - 0.5 * i)))
+
+
+var _come: Dictionary = {}             # tile -> where it hung when it was pulled in
+
+
+func _into_boat(f: float, tile: Tile, i: int, big: float) -> void:
+	if not is_instance_valid(tile):
+		return
+	if f < 0.02 or not _come.has(tile):
+		_come[tile] = tile.position + tile.size * 0.5
+	tile.scale = Vector2.ONE * lerpf(big, 0.22, f)
+	tile.position = (_come[tile] as Vector2).lerp(_pile(i), f) - Vector2(0, 90.0 * sin(PI * f)) - tile.size * 0.5
+	tile.rotation = 0.22 * (i % 3 - 1) * f
+
+
+## Drops run off a sail that is lifted out.
+func _drip(tile: Tile) -> void:
+	var drops := Control.new()
+	drops.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(drops)
+	var born := _t
+	drops.draw.connect(func() -> void:
+		for k in 9:
+			var age := fposmod((_t - born) * 1.5 + k * 0.37, 1.0)
+			drops.draw_circle(Vector2(34.0 + 29.0 * k, 216.0 + 150.0 * age * age), 7.0 * (1.0 - 0.5 * age), Color(0.72, 0.94, 1.0, 0.95 - 0.8 * age)))
+	var run := create_tween()
+	run.tween_method(func(_f: float) -> void: drops.queue_redraw(), 0.0, 1.0, 1.3)
+	run.tween_callback(drops.queue_free)
 
 
 func _process(delta: float) -> void:
@@ -178,6 +216,8 @@ func _process(delta: float) -> void:
 	_t += delta
 	_boat.position.y = BOAT.y + 0.05 * sin(_t * 1.4)
 	_boat.rotation.z = 0.02 * sin(_t * 1.1)
+	for i in _haul.size():
+		_into_boat(1.0, _haul[i], i, 1.0)
 	for one in _sails:
 		if one["taken"] or not is_instance_valid(one["tile"]):
 			continue

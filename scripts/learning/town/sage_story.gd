@@ -33,6 +33,8 @@ func _build() -> void:
 func _play() -> void:
 	_doel.set("show_bird", false)
 	var views := [[Vector3(0.0, 5.4, 15.0), Vector3(0.0, 3.0, -2.0), 40.0], [Vector3(1.6, 3.4, 10.4), Vector3(3.6, 1.8, -1.0), 36.0], [Vector3(-1.2, 3.8, 11.4), Vector3(0.6, 2.6, -4.0), 38.0]]
+	stage.call("look", views[0][0], views[0][1], views[0][2])
+	await through_the_book(true)
 	var i := 0
 	for one: Array in PARTS[part]:
 		if _over:
@@ -44,6 +46,9 @@ func _play() -> void:
 	_hush_teller()
 	place.call("cheer", "Celebrate", 1.4)
 	await _wait(0.6)
+	if _over:
+		return
+	await through_the_book(false)
 	_end(finished)
 
 

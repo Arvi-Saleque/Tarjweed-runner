@@ -32,8 +32,12 @@ func _build_board() -> void:
 		for i in 41:
 			var x := lerpf(-60.0, 1660.0, i / 40.0)
 			points.append(Vector2(x, 262.0 + 34.0 * sin(PI * i / 40.0)))
-		line.draw_polyline(points, Color("6B3D1D"), 9.0, true)
-		line.draw_polyline(points, Color("D9A760"), 4.0, true))
+		var low := PackedVector2Array()        # (and a lower one for two more)
+		for i in 21:
+			low.append(Vector2(lerpf(300.0, 1300.0, i / 20.0), 472.0 + 10.0 * sin(PI * i / 20.0)))
+		for one: PackedVector2Array in [points, low]:
+			line.draw_polyline(one, Color("6B3D1D"), 9.0, true)
+			line.draw_polyline(one, Color("D9A760"), 4.0, true))
 	board.add_child(line)
 	add_picture(BOOK, BOOK_SMALL)
 	for i in 8:
@@ -72,6 +76,15 @@ func _start_round(question: Dictionary) -> void:
 		leaf.item = items[i]
 		leaf.letter = make_letter(letter_text(items[i]), COVER * Vector2(0.455, 0.555), COVER * Vector2(0.58, 0.44), Kit.INK)
 		leaf.add_child(leaf.letter)
+		var peg := Control.new()           # a wooden peg holds it on the line
+		peg.position = Vector2(COVER.x * 0.5, -4.0)
+		peg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		peg.draw.connect(func() -> void:
+			for half: Array in [[-13.0, Color("C98A4B")], [1.0, Color("E3AE6E")]]:
+				peg.draw_rect(Rect2(half[0], -26.0, 12.0, 58.0), half[1])
+				peg.draw_rect(Rect2(half[0], -26.0, 12.0, 58.0), Color("7A4A22"), false, 2.0)
+			peg.draw_rect(Rect2(-15.0, -2.0, 30.0, 7.0), Color("8E99A6")))
+		leaf.add_child(peg)
 		leaf.set_meta("lean", spots[i][1])
 		leaf.set_meta("beat", i * 1.7)
 		leaf.pressed.connect(_on_leaf.bind(leaf))

@@ -61,6 +61,17 @@ const FOLK := {
 		["book_elder", Vector3(3.9, 0, -4.2), "stay", {"face": -16, "size": 1.46, "clips": ["wave", "look", "idle"]}, true],
 		["visitor_man", Vector3(-7.0, 0, -2.0), "stay", {"face": 40, "size": 1.42, "clips": ["look", "idle"]}, false],
 	],
+	"pottery": [
+		["craftsman", Vector3(-1.4, 0, -3.6), "stay", {"face": 10, "size": 1.42, "clips": ["fold", "fold", "look", "talk"]}, true],
+		["mother", Vector3(7.2, 0, -3.4), "stay", {"face": -30, "size": 1.38, "clips": ["look", "idle"]}, false],
+	],
+	"sealery": [
+		["book_elder", Vector3(5.2, 0, -2.8), "stay", {"face": -20, "size": 1.42, "clips": ["look", "talk", "fold", "idle"]}, true],
+	],
+	"bindery": [
+		["craftsman", Vector3(5.1, 0, -2.9), "stay", {"face": -20, "size": 1.42, "clips": ["fold", "fold", "look", "talk"]}, true],
+		["student_boy", Vector3(-6.6, 0, -4.4), "stay", {"face": 30, "size": 1.4, "clips": ["look", "idle"]}, false],
+	],
 	"workshop": [
 		["scribe", Vector3(-3.1, 0, -2.6), "stay", {"face": 14, "size": 1.42, "clips": ["fold", "look", "talk", "idle"]}, true],
 	],
@@ -74,14 +85,16 @@ const THINGS := {
 	"port": [
 		["village", "town_quay", 0.0, 0.0, 1.0, 0.0],
 		["village", "town_stall", -6.7, -0.7, 1.12, 0.42],
-		["village", "town_house_a", -11.4, -5.4, 1.15, 0.62],
+		["village", "town_house_c", -11.8, -5.8, 1.10, 0.62],
+		["village", "town_house_a", -18.4, -1.6, 1.15, 0.95],
+		["village", "town_house_c", -15.6, -15.0, 1.10, 0.45],
 		["village", "town_house_b", -6.6, -10.4, 1.05, 0.34],
 		["village", "town_house_a", -8.6, -19.0, 1.0, 0.40],
 		["village", "town_arcade", -8.4, -28.0, 1.1, 0.45],
 		["village", "town_house_b", 9.4, -30.0, 1.0, -0.40],
 		["village", "town_gate", 7.3, -2.8, 0.90, -0.46],
 		["village", "town_far", 1.2, -66.0, 0.47, 0.0],
-		["village", "town_hills", 0.0, -92.0, 1.0, 0.0],
+		["village", "town_hills", 0.0, -104.0, 1.7, 0.0],
 		["village", "town_box", -3.05, -1.0, 1.25, 0.40],
 		["village", "town_box", -1.75, -1.75, 1.55, 0.10],
 		["village", "town_box", -0.20, -1.25, 1.20, -0.35],
@@ -112,6 +125,8 @@ const THINGS := {
 		["village", "town_book_pile", 0.75, -2.5, 1.15, -0.5],
 		["village", "town_book_pile", -2.6, -1.9, 0.80, 2.4],
 		["village", "town_binder_stall", 6.9, -0.8, 1.12, -0.42],
+		["village", "town_fountain", 2.7, -13.5, 0.62, 0.0],
+		["village", "town_open_book", 1.4, -27.0, 1.5, 0.0, 7.5],       # (over the gate: the sign of the market)
 	],
 	"crafts": [
 		["village", "town_wood_stall", -6.7, -0.6, 1.12, 0.42],
@@ -119,6 +134,9 @@ const THINGS := {
 		["village", "town_potter", -1.55, -2.0, 1.15, 0.1],
 		["village", "town_vases", -3.75, -1.9, 1.05, 0.25],
 		["village", "town_vases", 1.15, -3.0, 0.85, -0.6],
+		["village", "town_timber", -9.6, 1.0, 1.05, 0.62],
+		["village", "town_toys", 3.5, -2.9, 0.90, -0.30],
+		["village", "town_pot_rack", -4.9, -7.0, 1.0, 0.30],
 		["village", "town_seal_stall", 6.9, -0.8, 1.12, -0.42],
 	],
 	"garden": [
@@ -139,7 +157,7 @@ const THINGS := {
 		["village", "town_cypress", -3.6, -13.0, 1.7, 0.0],
 		["village", "town_cypress", 10.2, -14.0, 1.5, 0.0],
 		["village", "town_far", 2.6, -66.0, 0.42, 0.0],
-		["village", "town_hills", 0.0, -92.0, 1.0, 0.0],
+		["village", "town_hills", 0.0, -104.0, 1.7, 0.0],
 		["nature", "mango", 0.6, -11.6, 1.15, 0.5],
 		["nature", "tree_round", 12.6, -9.0, 1.5, 0.0],
 		["nature", "tree_round", -5.6, -21.0, 1.5, 2.0],
@@ -171,8 +189,14 @@ const THINGS := {
 		["village", "fair_tent", 6.2, -14.0, 0.95, 0.4],
 		["village", "fair_tent", 12.0, -9.0, 1.0, -0.3],
 		["village", "balloon_bunch", 0.6, -8.0, 1.3, 0.0],
+		["village", "town_house_c", -18.0, -12.0, 1.15, 0.80],
+		["village", "town_house_a", -13.6, -21.0, 1.15, 0.45],
+		["village", "town_house_c", -7.0, -25.0, 1.10, 0.20],
+		["village", "town_house_a", 8.6, -25.0, 1.10, -0.20],
+		["village", "town_house_c", 15.2, -20.0, 1.15, -0.45],
+		["village", "town_house_a", 19.4, -10.0, 1.15, -0.90],
 		["village", "town_far", 0.6, -66.0, 0.62, 0.0],
-		["village", "town_hills", 0.0, -94.0, 1.0, 0.0],
+		["village", "town_hills", 0.0, -104.0, 1.7, 0.0],
 		["village", "town_flags", -4.6, -4.2, 1.20, 0.22, 6.9],
 		["village", "town_flags", 5.0, -4.2, 1.20, -0.22, 6.9],
 		["village", "town_flags", 0.0, -10.0, 1.4, 0.0, 6.4],
@@ -205,6 +229,38 @@ const THINGS := {
 		["village", "town_lamp", 5.6, -1.6, 1.0, 0.0],
 		["village", "town_hills", 0.0, -96.0, 1.2, 0.0],
 	],
+	"pottery": [                # (inside the potter's shop, 2.8)
+		["village", "town_workshop", 0.0, 0.0, 1.0, 0.0],
+		["village", "town_kiln", -5.6, -3.2, 1.25, 0.30],
+		["village", "town_pot_rack", 5.2, -3.0, 1.15, -0.26],
+		["village", "town_pot_rack", 0.9, -4.6, 1.05, 0.0],
+		["village", "town_vases", 8.0, -0.8, 1.05, -0.5],
+		["village", "town_vases", -8.4, -0.6, 0.95, 0.7],
+		["village", "town_potter", -2.7, -2.9, 1.0, 0.2],
+		["village", "town_clay", -7.4, 1.4, 0.95, 0.4],
+		["village", "town_pot", 9.4, 2.0, 0.9, 0.0],
+	],
+	"sealery": [                # (inside the seal maker's shop, 2.9)
+		["village", "town_workshop", 0.0, 0.0, 1.0, 0.0],
+		["village", "town_seal_stall", 5.4, -2.2, 1.12, -0.30],
+		["village", "town_cupboard", -6.4, -1.8, 1.15, 0.40],
+		["village", "town_star_desk", -2.6, -3.2, 1.05, 0.15],
+		["village", "town_scrolls", 1.2, -3.8, 1.0, 0.0],
+		["village", "magnifier", -4.2, -2.4, 1.5, 0.4, 0.9],
+		["village", "town_starlamp", -8.8, 0.6, 1.0, 0.4],
+		["village", "town_starlamp", 9.2, 0.6, 1.0, -0.4],
+		["village", "hall_rug", 0.0, 2.6, 1.55, 0.0, 0.01],
+	],
+	"bindery": [                # (inside the binder's shop, 2.6)
+		["village", "town_workshop", 0.0, 0.0, 1.0, 0.0],
+		["village", "town_binder_stall", 5.4, -2.2, 1.12, -0.30],
+		["village", "town_cupboard", -6.6, -1.6, 1.15, 0.40],
+		["village", "town_book_pile", -4.0, -1.8, 1.20, 0.3],
+		["village", "town_book_pile", 1.6, -3.2, 1.30, -0.4],
+		["village", "town_scrolls", -1.6, -3.8, 0.90, 0.2],
+		["village", "hall_rug", 0.0, 2.6, 1.55, 0.0, 0.01],
+		["village", "town_pot", 9.0, 1.2, 1.0, 0.0],
+	],
 	"workshop": [               # (inside, behind the garden: only games and tales go there)
 		["village", "town_workshop", 0.0, 0.0, 1.0, 0.0],
 		["village", "town_machine", 3.0, -3.4, 1.25, -0.12],
@@ -225,15 +281,19 @@ const THINGS := {
 const STREET := [
 	["village", "town_square", 0.0, 4.0, 1.0, 0.0],
 	["village", "town_square", 0.0, -16.0, 1.0, 0.0],
-	["village", "town_house_a", -11.6, -5.6, 1.15, 0.62],
+	["village", "town_house_c", -12.0, -6.0, 1.10, 0.62],
 	["village", "town_house_a", 11.8, -5.8, 1.15, -0.62],
+	["village", "town_house_c", 18.2, -2.6, 1.10, -0.95],
+	["village", "town_house_a", -18.6, -2.0, 1.15, 0.95],
+	["village", "town_house_c", 14.6, -14.6, 1.10, -0.40],
+	["village", "town_house_c", -13.4, -15.4, 1.10, 0.45],
 	["village", "town_house_b", -6.6, -11.0, 1.10, 0.40],
 	["village", "town_house_b", 7.8, -11.6, 1.10, -0.36],
 	["village", "town_house_a", -6.4, -19.0, 1.0, 0.45],
 	["village", "town_house_a", 9.6, -19.5, 1.0, -0.45],
 	["village", "town_gate", 1.4, -27.0, 0.95, 0.0],
 	["village", "town_far", 1.4, -70.0, 0.50, 0.0],
-	["village", "town_hills", 0.0, -94.0, 1.0, 0.0],
+	["village", "town_hills", 0.0, -104.0, 1.7, 0.0],
 	["village", "town_flags", 0.6, -5.0, 1.25, 0.10, 6.4],
 	["village", "town_flags", 1.4, -12.0, 1.15, -0.12, 6.2],
 	["village", "town_climber", -4.72, -1.45, 0.90, 0.42, 3.2],
@@ -294,7 +354,7 @@ func setup(new_stage: Control, which: String) -> void:
 		var node := stage.call("add_village" if one[0] == "village" else "add_nature", one[1], Vector3(one[2], one[6] if one.size() > 6 else 0.0, one[3]), one[4], one[5], self) as Node3D
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_garden_dry", "town_terrace", "town_workshop", "town_planet", "town_library"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	call("_fill_" + area)
-	if area not in ["stars", "library", "workshop", "dome"]:
+	if area not in ["stars", "library", "workshop", "bindery", "pottery", "sealery", "dome"]:
 		stage.call("add_clouds", 5, 26.0, -84.0)
 	add_folk((FOLK[area] as Array).filter(func(one: Array) -> bool: return garden != 0 or one[0] != "butterfly"))
 	hero = stage.call("add_hero", Vector3.ZERO, 0.0, ["Idle"] as Array[String], HERO_SIZE)
@@ -311,6 +371,24 @@ func _fill_port() -> void:
 	stage.call("bob", _boat, 0.05, 0.9)
 	for one: Array in [[5.6, 6.3, 0.5], [6.6, 5.9, 0.42], [-6.8, 6.8, 0.5], [8.6, 4.9, 0.5]]:
 		stage.call("add_nature", "lily", Vector3(one[0], -0.50, one[1]), one[2], one[0])
+
+
+func _fill_pottery() -> void:
+	call("_fill_workshop")
+	stage.env.ambient_light_color = Color(1.0, 0.90, 0.80)      # (the fire warms the room)
+	add_glow(Vector3(-5.3, 1.1, -1.4), Vector2(3.4, 3.4), Color("FF9A3C"), false, null, 0.9)
+	stage.call("spin", put("town_clay", Vector3(-2.7, 0.92, -2.9), 1.0), Vector3.UP, 2.4)
+
+
+func _fill_sealery() -> void:
+	call("_fill_workshop")
+	stage.env.ambient_light_color = Color(0.94, 0.90, 0.92)
+	for x: float in [-8.8, 9.2]:
+		add_glow(Vector3(x, 1.0, 0.9), Vector2(3.0, 3.0), Color("FFB84D"), false, null, 0.8)
+
+
+func _fill_bindery() -> void:
+	call("_fill_workshop")
 
 
 func _fill_market() -> void:
@@ -359,7 +437,7 @@ func _fill_threshold() -> void:
 func _fill_workshop() -> void:
 	stage.call("set_mood", "morning")
 	stage.env.ambient_light_energy = 0.95
-	for one: Array in [[-0.42, 1.62, 1.0, 0.9], [0.10, 2.05, 0.72, -1.25]]:
+	for one: Array in ([[-0.42, 1.62, 1.0, 0.9], [0.10, 2.05, 0.72, -1.25]] if area == "workshop" else []):
 		stage.call("spin", put("town_gear", Vector3(3.0, 0.0, -3.4) + (Vector3(one[0], one[1], 0.46) * 1.25).rotated(Vector3.UP, -0.12), one[2] * 1.25, -0.12), Vector3.BACK, one[3] if garden != 2 else 0.0)
 	for x: float in [-5.0, 0.0, 5.0]:
 		add_glow(Vector3(x, 6.0, -1.4), Vector2(2.6, 2.6), Color("FFC65A"), false, null, 0.55)
@@ -404,6 +482,9 @@ func _fill_library() -> void:
 
 static func garden_now() -> int:
 	var Journey := preload("res://scripts/learning/journey.gd")
+	var step := preload("res://scripts/learning/mission_session.gd")
+	if str(step.active.get("id", "")) == "s2_l10" and step.results.has("shape_gates"):
+		return 1
 	for i in [3, 2, 1]:
 		if Journey.is_passed("s2_l%d" % (9 + i)):
 			return i

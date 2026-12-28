@@ -1,0 +1,92 @@
+extends RefCounted
+## The run of stage 2: the streets and the canal of the town of books, so a
+## child who runs stays in the story. Each quarter (TownPlan) has its own
+## shops, light and ground; lanes, letter cards and speed stay as everywhere.
+## Real models only (assets/premium/village/town_*): this file says where.
+
+const PlaceScenery = preload("res://scripts/world/place_scenery.gd")
+const NatureFX = preload("res://scripts/world/nature_fx.gd")
+
+const WATER_X := 6.2
+## The last level of a quarter comes into the next one from this piece of road on.
+const NEXT_FROM := 12
+## Quarter (TownPlan's ids) -> time of day, shops by the street, small things
+## between them.
+const QUARTERS := {
+	"port": {"time": "morning", "shops": ["town_stall", "town_stall", "town_ink_stall"], "small": ["town_vases", "town_blooms", "town_pot"]},
+	"market": {"time": "noon", "shops": ["town_stall", "town_ink_stall", "town_binder_stall"], "small": ["town_book_pile", "town_blooms", "town_scrolls"], "flags": true},
+	"crafts": {"time": "afternoon", "shops": ["town_wood_stall", "town_seal_stall", "town_wood_stall"], "small": ["town_timber", "town_vases", "town_toys", "town_pot", "town_kiln", "town_pot_rack"]},
+	"garden": {"time": "morning", "shops": ["town_pavilion", "town_fountain", "town_bloom_arch"], "small": ["town_blooms", "town_blooms", "town_pot"], "green": true},
+	"stars": {"time": "evening", "shops": ["town_star_globe", "town_astrolabe", "town_star_globe"], "small": ["town_starlamp", "town_star_desk", "town_blooms"]},
+	"library": {"time": "afternoon", "shops": ["town_binder_stall", "town_scrolls", "town_ink_stall"], "small": ["town_book_pile", "town_open_book", "town_blooms"]},
+	"feast": {"time": "evening", "shops": ["town_stall", "town_wood_stall", "town_ink_stall"], "small": ["town_starlamp", "town_blooms", "town_book_pile"], "flags": true},
+}
+## Who keeps which shop.
+const KEEPERS := {"town_stall": "fruit_seller", "town_ink_stall": "elder", "town_binder_stall": "shopkeeper", "town_wood_stall": "shopkeeper", "town_seal_stall": "elder"}
+const HOUSES: Array[String] = ["town_house_c", "town_house_a", "town_house_b", "town_house_a", "town_house_c", "town_house_b", "town_house_a"]
+
+
+static func look(quarter: String) -> Dictionary:
+	return QUARTERS.get(quarter, QUARTERS["port"])
+
+
+## One piece of street, or of the canal with a quay on both sides.
+static func plan(plan_of: Dictionary, root: Node3D, chunk_index: int, chunk_length: float, level: String, gate_zs: Array, quarter: String, canal: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5381 * (chunk_index + 7)
+	var it := look(quarter)
+	var next := str(ListenManager.mission_run.get("town_next", ""))
+	if chunk_index >= NEXT_FROM and not next.is_empty():
+		it = look(next)
+	plan_of["clear"].append(PlaceScenery._rect(-44.0, 44.0, 1.0, -chunk_length - 1.0))
+	# On the canal everything stands further out, behind the quay's edge.
+	var out: float = 2.6 if canal else 0.0
+	var arch_z := _free_z(gate_zs, chunk_length) if posmod(chunk_index, 4) == 2 else 1.0
+	if arch_z < 0.0:
+		_add(plan_of, "town_bridge" if canal else "town_passage", Vector3(0.0, 0.0, arch_z), 0.0)
+	elif it.get("flags", false) and posmod(chunk_index, 2) == 1:
+		_add(plan_of, "town_flags", Vector3(0.0, 9.6 if canal else 7.8, -chunk_length * 0.5), 0.0, 2.2 + out * 0.2)
+	for side: float in [-1.0, 1.0]:
+		var face := PlaceScenery._face_road(side)
+		var turn := chunk_index * 3 + (3 if side > 0.0 else 0)
+		if canal:
+			PlaceScenery._add_plane(root, "CanalSide", side * 4.0, side * WATER_X, chunk_length, 0.0, NatureFX.get_water_material("town"))
+		# The row of houses, close together and never of one height.
+		for i in 3:
+			var at := Vector3(side * (12.9 + out + rng.randf_range(-0.3, 0.5)), 0.0, -chunk_length * (float(i) + 0.5) / 3.0)
+			if it.get("green", false) and i == 1:
+				_add(plan_of, "town_cypress", at + Vector3(-side * 1.2, 0.0, 1.0), 0.0, rng.randf_range(1.0, 1.3))
+				_add(plan_of, "town_cypress", at + Vector3(side * 0.6, 0.0, -1.2), 0.0, rng.randf_range(1.1, 1.5))
+				continue
+			_add(plan_of, HOUSES[posmod(turn + i, HOUSES.size())], at, face, rng.randf_range(0.96, 1.08), rng.randf_range(0.90, 1.0))
+		# Shops in front of them, a small thing beside each, a lamp and a cypress.
+		var shops: Array = it["shops"]
+		var small: Array = it["small"]
+		for i in (1 if level == "low" else 2):
+			var z := -chunk_length * (0.28 + 0.5 * float(i)) + (2.0 if side > 0.0 else 0.0)
+			if arch_z < 0.0 and absf(z - arch_z) < 4.6:
+				continue
+			_add(plan_of, shops[posmod(turn + i, shops.size())], Vector3(side * (8.2 + out), 0.0, z), face)
+			_add(plan_of, small[posmod(turn / 3 + i, small.size())], Vector3(side * (6.9 + out), 0.0, z - 3.5), face, 0.9)
+		if arch_z >= 0.0 or absf(arch_z + 15.0) > 2.5:
+			_add(plan_of, "town_lamp", Vector3(side * (5.0 + out), 0.0, -15.0), face, 1.15)
+		_add(plan_of, "town_cypress", Vector3(side * (9.8 + out), 0.0, -chunk_length * 0.02), 0.0, rng.randf_range(0.9, 1.15))
+		# The garden's canal drives its water wheels.
+		if canal and it.get("green", false) and posmod(chunk_index + (2 if side > 0.0 else 0), 4) == 1:
+			_add(plan_of, "town_wheel", Vector3(side * 7.0, 2.3, -chunk_length * 0.86), face, 0.95)
+		if canal:
+			_add(plan_of, "shapla", Vector3(side * rng.randf_range(4.6, 5.7), 0.02, -rng.randf() * chunk_length), rng.randf() * TAU)
+			if posmod(chunk_index + (1 if side > 0.0 else 0), 3) == 0 and arch_z >= 0.0:
+				_add(plan_of, "town_rowboat", Vector3(side * 5.5, -0.1, -chunk_length * 0.5), 0.0 if side > 0.0 else PI, 0.62)
+
+
+## Where an arch may stand: never right over a letter card.
+static func _free_z(gate_zs: Array, chunk_length: float) -> float:
+	for z: float in [-chunk_length * 0.5, -chunk_length * 0.25, -chunk_length * 0.75]:
+		if gate_zs.all(func(gate: float) -> bool: return absf(gate - z) >= 6.0):
+			return z
+	return 1.0
+
+
+static func _add(plan_of: Dictionary, kind: String, at: Vector3, yaw: float, size: float = 1.0, shade: float = 1.0) -> void:
+	PlaceScenery._add(plan_of, kind, at, yaw, size, shade)

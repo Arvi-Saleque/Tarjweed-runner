@@ -17,10 +17,10 @@ void fragment() {
 	float d = smoothstep(0.25, 0.75, deep(UV));
 	float up = deep(UV - vec2(0.0, cell.y * 3.2)) - deep(UV + vec2(0.0, cell.y * 3.2));
 	float side = deep(UV - vec2(cell.x * 3.2, 0.0)) - deep(UV + vec2(cell.x * 3.2, 0.0));
-	vec3 cut = skin * (0.44 + 0.10 * noise(UV * vec2(24.0, 160.0)));
+	vec3 cut = skin * (0.34 + 0.12 * noise(UV * vec2(24.0, 160.0)));
 	vec3 c = mix(skin, cut, d);
-	c -= vec3(0.30) * clamp(-up - side * 0.4, 0.0, 1.0);
-	c += vec3(0.34, 0.30, 0.22) * clamp(up + side * 0.4, 0.0, 1.0);
+	c -= vec3(0.42) * clamp(-up - side * 0.4, 0.0, 1.0);
+	c += vec3(0.42, 0.36, 0.26) * clamp(up + side * 0.4, 0.0, 1.0);
 	COLOR = vec4(c, wood.a);
 }
 """
@@ -57,6 +57,12 @@ func _ready() -> void:
 	_tool.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tool.visible = false
 	_slate.add_child(_tool)
+
+
+## (No ink here: the chisel lies beside the board.)
+func _rest() -> void:
+	_pen.visible = false
+	_pot.visible = false
 
 
 func _bed_look() -> ShaderMaterial:

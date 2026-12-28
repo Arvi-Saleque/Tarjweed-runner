@@ -54,7 +54,7 @@ func _dress(cloth: Tile, sewn: bool) -> void:
 		if whole and _stitch[i] == 0.0:
 			create_tween().tween_method(func(f: float) -> void:
 				_stitch[i] = f
-				_thread.queue_redraw(), 0.01, 1.0, 0.7)
+				_thread.queue_redraw(), 0.01, 1.0, 1.1)
 
 
 func _piece(item: String, at: Vector2) -> Tile:
@@ -94,6 +94,14 @@ func _draw_thread() -> void:
 			var y := SEWN_AT.y - BREADTH.y * 0.5 + 20.0 + k * (BREADTH.y - 40.0) / 8.0
 			_thread.draw_line(Vector2(x - 13, y - 7), Vector2(x + 13, y + 7), Color("7E1414"), 9.0, true)
 			_thread.draw_line(Vector2(x - 12, y - 7), Vector2(x + 12, y + 6), Color("E23B30"), 6.0, true)
+		if _stitch[i] > 0.0 and _stitch[i] < 1.0:      # the needle goes in and out down the seam, the thread behind it
+			var f := _stitch[i] * 9.0
+			var eye := Vector2(x + 34.0 * cos(f * PI), SEWN_AT.y - BREADTH.y * 0.5 + 10.0 + _stitch[i] * (BREADTH.y - 30.0))
+			var way := Vector2(-0.55 * signf(cos(f * PI)), 0.84)
+			_thread.draw_line(eye, Vector2(x, eye.y - 16.0), Color("E23B30"), 5.0, true)
+			_thread.draw_line(eye + Vector2(3, 5), eye + way * 74.0 + Vector2(3, 5), Color(0, 0, 0, 0.18), 9.0, true)
+			_thread.draw_line(eye, eye + way * 74.0, Color("8E99A6"), 8.0, true)
+			_thread.draw_line(eye - Vector2(2, 0), eye + way * 70.0 - Vector2(2, 0), Color("F4F8FB"), 3.0, true)
 
 
 ## The wind takes it: the breadths swing one after the other, then the sail is hoisted out of the picture.

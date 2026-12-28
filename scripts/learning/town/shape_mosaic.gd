@@ -67,4 +67,12 @@ func _all_done() -> float:
 			pop.tween_property(piece, "modulate", Color.WHITE, 0.35))
 		shine.tween_interval(0.10)
 	shine.tween_callback(func() -> void: _doel.call("say", "sh_mosaic_done", "", 2.8))
-	return 3.4
+	shine.tween_interval(0.7)
+	# The cover closes round its book, and the book shows itself from all sides.
+	shine.tween_callback(func() -> void:
+		var shut := create_tween().set_parallel()
+		for one in board.get_children():
+			if one is Control:
+				shut.tween_property(one, "modulate:a", 0.0, 0.4)
+		treasure(preload("res://assets/premium/ui/rewards/R_town_kitab.png"), Vector2(800, 480), 380.0))
+	return 6.2

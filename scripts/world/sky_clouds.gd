@@ -8,6 +8,7 @@ extends Node3D
 ## are never cut off.
 
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const NatureMeshes = preload("res://scripts/world/nature_meshes.gd")
 
 const COUNTS: Dictionary = {"low": 4, "medium": 6, "high": 8}
@@ -46,6 +47,15 @@ func _ready() -> void:
 
 ## The land where the road ends: hills or woods in the haze, one draw call.
 func _add_horizon() -> void:
+	if place.begins_with("town"):
+		# The town on its hill at the end of the street, blue hills behind.
+		var haze := Color(0.93, 0.97, 1.0) * Color(tint.r, tint.g, tint.b)
+		_add_cards("Horizon", PremiumMeshes.get_mesh("town_far"), [[Transform3D(Basis.from_scale(Vector3.ONE * 1.35), Vector3(0.0, -1.0, -150.0)), haze]])
+		var hills: Array = []
+		for x: float in [-190.0, 0.0, 190.0]:
+			hills.append([Transform3D(Basis.from_scale(Vector3(1.3, 1.5, 1.0)), Vector3(x, -1.0, -215.0)), haze])
+		_add_cards("Hills", PremiumMeshes.get_mesh("town_hills"), hills)
+		return
 	if not HORIZONS.has(place):
 		return
 	var look: Array = HORIZONS[place]

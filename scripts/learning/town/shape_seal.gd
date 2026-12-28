@@ -59,7 +59,30 @@ func _start_round(question: Dictionary) -> void:
 		return
 	_wax.picture.texture = BLANKS[_colour]
 	_wax.modulate.a = 1.0
-	_wax.hop()
+	_melt()
+
+
+## Warm wax drips on the sheet, drop by drop, and runs together to a round pool.
+func _melt() -> void:
+	var ink: Color = [Color("C22B2B"), Color("2F5FC0"), Color("1F8A5B")][_colour]
+	_wax.scale = Vector2.ONE * 0.12
+	var pool := create_tween()
+	for k in 3:
+		pool.tween_callback(func() -> void:
+			var drop := Control.new()
+			drop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			drop.position = _wax.middle() - Vector2(0, 230)
+			drop.draw.connect(func() -> void:
+				drop.draw_circle(Vector2.ZERO, 17.0, ink, true, -1.0, true)
+				drop.draw_colored_polygon(PackedVector2Array([Vector2(-15, -8), Vector2(0, -44), Vector2(15, -8)]), ink)
+				drop.draw_circle(Vector2(-5, -4), 5.0, Color(1, 1, 1, 0.6), true, -1.0, true))
+			board.add_child(drop)
+			var fall := create_tween()
+			fall.tween_property(drop, "position:y", _wax.middle().y, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			fall.tween_callback(drop.queue_free))
+		pool.tween_interval(0.26)
+		pool.tween_property(_wax, "scale", Vector2(1.06, 0.96) * [0.45, 0.75, 1.0][k], 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pool.tween_property(_wax, "scale", Vector2.ONE, 0.15)
 
 
 func _ask_again() -> void:
@@ -86,7 +109,7 @@ func _choose(i: int) -> void:
 			pot.visible = false
 		_wax.visible = true
 		_wax.picture.texture = BLANKS[_colour]
-		_wax.hop()
+		_melt()
 		_busy = false
 		_round_started = _clock
 		_retask({"initial": "শুরুর সিলটা নাও", "medial": "মাঝের সিলটা নাও", "final": "শেষের সিলটা নাও"}[ListenManager.form_of(str(_current["correct"]))])
@@ -140,6 +163,13 @@ func _press_down() -> void:
 			_doel.call("say", "sh_seal_mine", "", 2.8))
 	go.tween_interval(0.7 if _built < rounds_total else 2.6)
 	go.tween_callback(_round_done)
+
+
+## (Nor on what is won already, at the right.)
+func _word_rects() -> Array[Rect2]:
+	var out := super._word_rects()
+	out.append(Rect2(1300, 280, 130, 112.0 * _made.size()))
+	return out
 
 
 func _process(delta: float) -> void:

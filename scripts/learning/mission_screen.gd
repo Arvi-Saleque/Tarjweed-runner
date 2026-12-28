@@ -25,6 +25,7 @@ const SunRays = preload("res://scripts/ui/kit/sun_rays.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const RidePopup = preload("res://scripts/ui/ride_popup.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
+const TownPlan = preload("res://scripts/learning/town/town_plan.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
 const AgePreset = preload("res://scripts/learning/age_preset.gd")
@@ -1016,6 +1017,12 @@ func _launch_run() -> void:
 			"gate_gap": 60.0, "similar_chance": 0.55 if festival else 0.3,
 			"review_earlier": not earlier.is_empty(), "with_earlier": not earlier.is_empty()},
 	}
+	if str(mission.get("id", "")).begins_with("s2_"):
+		# Stage 2 runs through the quarter of the town its story is in.
+		ListenManager.mission_run["town"] = TownPlan.AREAS[clampi(int(mission.get("chapter", 6)) - 6, 0, 6)]["id"]
+		if mission.get("chapter_end", false) and int(mission["chapter"]) < 12:
+			ListenManager.mission_run["town_next"] = TownPlan.AREAS[int(mission["chapter"]) - 5]["id"]
+	ListenManager.mission_run["cargo"] = str(mission.get("cargo", ""))
 	ListenManager.mission_result = {}
 	if _with_bird():
 		ListenManager.mission_run["bird"] = true

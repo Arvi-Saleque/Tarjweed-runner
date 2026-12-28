@@ -14,6 +14,7 @@ signal map
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
 const SunRays = preload("res://scripts/ui/kit/sun_rays.gd")
+const OwnThings = preload("res://scripts/learning/town/own_things.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const CollectibleArt = preload("res://scripts/learning/collectible_art.gd")
 const Place = preload("res://scripts/learning/premium/celebration_place.gd")
@@ -252,7 +253,9 @@ func _turn_up(k: int) -> void:
 	_at = k
 	var id := prizes[k]
 	var look := id if CollectibleArt.has(id) else Rewards.look_of(id)
-	_thing.texture = CollectibleArt.picture(look)
+	_thing.texture = OwnThings.picture(self, id)      # (the child's own work, if it has made one)
+	if _thing.texture == null:
+		_thing.texture = CollectibleArt.picture(look)
 	_disc.texture = Kit.piece("disc_gold" if look in ON_GOLD else "disc_green")
 	if _letter:
 		_letter.queue_free()

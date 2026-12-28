@@ -42,6 +42,7 @@ const WaterMeshes = preload("res://scripts/world/water_meshes.gd")
 const PremiumMeshes = preload("res://scripts/world/premium_meshes.gd")
 const KitMeshes = preload("res://scripts/world/kit_meshes.gd")
 const BenchmarkScenery = preload("res://scripts/world/benchmark_scenery.gd")
+const TownRun = preload("res://scripts/world/town_run.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const DecorationSpawnerScript = preload("res://scripts/world/decoration_spawner.gd")
 
@@ -219,11 +220,10 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 		for river_z in river_zs:
 			_add_river_extension(chunk, root, float(river_z), profile, SundarbansScript.RIVER_EXTENT)
 		SundarbansScript.plan_chunk(plan, root, chunk_index, chunk_length, level, river_zs, float(profile["range"]))
+	elif ScenePlace.is_town():
+		TownRun.plan(plan, root, chunk_index, chunk_length, level, _gate_zs(chunk), AdventureMode.town(), ScenePlace.is_water_place())
 	elif place == ScenePlace.PLACE_GUAVA:
-		var gate_zs: Array = []
-		for child in chunk.get_children():
-			if child is Node3D and child.is_in_group("listen_gate_rows"):
-				gate_zs.append((child as Node3D).position.z)
+		var gate_zs := _gate_zs(chunk)
 		WaterPlaces.plan_guava(plan, root, chunk_index, chunk_length, level, gate_zs)
 	elif place == ScenePlace.PLACE_HAOR:
 		WaterPlaces.plan_haor(plan, root, chunk_index, chunk_length, level)
@@ -284,6 +284,15 @@ static func spawn_for_chunk(chunk: Node3D, chunk_length: float) -> void:
 # =============================================================================
 # PLANNING
 # =============================================================================
+
+## Where the letter cards of this chunk stand.
+static func _gate_zs(chunk: Node3D) -> Array:
+	var zs: Array = []
+	for child in chunk.get_children():
+		if child is Node3D and child.is_in_group("listen_gate_rows"):
+			zs.append((child as Node3D).position.z)
+	return zs
+
 
 static func _plan_field_side(plan: Dictionary, root: Node3D, side: float, chunk_index: int, chunk_length: float, profile: Dictionary) -> void:
 	var field_back: float = PaddyFieldScript.FIELD_X_MAX

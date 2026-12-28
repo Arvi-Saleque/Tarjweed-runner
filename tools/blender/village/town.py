@@ -225,6 +225,7 @@ def house(name, w, d, h, floors, seed, balcony=True):
             y = -d / 2; m.box((0, y - .5, 3.02), (w * .84, 1.0, .14), "wood", OAK_D, .02); m.box((0, y - .95, 3.46), (w * .84, .06, .70), "lattice", OAK, 0, u_m=um("lattice", .70)); m.box((0, y - .95, 3.84), (w * .86, .12, .08), "wood", mul(OAK, 1.1), .01)
             for i in range(4): x = (i / 3 - .5) * w * .82; m.pole((x, y - .95, 3.0), (x, y - .95, 5.0), .05, tint=OAK, n=6); m.pole((x, y - .95, 2.98), (x, y, 2.4), .05, tint=OAK_D, n=5)
             m.box((0, y - .5, 5.06), (w * .92, 1.24, .10), "wood", OAK, .02)
+    if floors > 2: [opening(m, (i - 1) * w * .29, 5.95, .84, 1.5, -d / 2, INK, SAND_L, 6, .09, .13) for i in range(3)]; m.box((0, -d / 2 - .16, 5.80), (w * .94, .34, .12), "white", SAND_L, .02)
     for s in (-1, 1):
         m.push((s * w / 2, 0, 0), rot=s * math.pi / 2); [opening(m, x, 3.3 * f + (.9 if not f else .05), .72, 1.35, 0, INK, SAND_L, 5, .08, .12) for x in (-d * .24, d * .24) for f in range(floors)]; m.pop()
     m.box((0, -d / 2 - .02, h - .52), (w * .98, .05, .40), "white", TEAL, 0); n = int(w / .5); [star(m, ((i - (n - 1) / 2) * w / n, -d / 2 - .055, h - .52), (1, 0, 0), (0, 0, 1), .17, SAND_L, GOLD) for i in range(n)]; m.bake(rays=28); walls(m, w, d, h); m.baked = True; return m
@@ -428,6 +429,6 @@ def town_banks():
         for i in range(12): f = lambda a, k: a - k * k * .62 - k * 1.2; m.face([(f(a0, i + 1), y0, 0), (f(a0, i), y0, 0), (f(a1, i), y1, 0), (f(a1, i + 1), y1, 0)], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + j + 2) % 3], G[(i + j + 1) % 3]])
         b0, b1 = at(Q, min(y0, 60)), at(Q, min(y1, 60)); m.face([(b0, y0, -.02), (b0 + 11, y0, -.02), (b1 + 11, y1, -.02), (b1, y1, -.02)], Q4, "white", (.58, .44, .30))
         for i in range(8): f = lambda b, k: b + 11 + k * k * .8 + k * 1.2; m.face([(f(b0, i), y0, 0), (f(b0, i + 1), y0, 0), (f(b1, i + 1), y1, 0), (f(b1, i), y1, 0)], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + j + 2) % 3], G[(i + j + 1) % 3]])
-    paving(m, lambda x, y: at(Q, y) + .2 < x < at(Q, y) + 10.6 and y < 56, 6, 20, -14, 50, rnd, 1.7, 1.25); edge_stones(m, Q[:-1], 0, rnd, size=1.25, fine=0); edge_stones(m, [(x, y) for x, y in L][::-1], 0, rnd, size=1.6, fine=0)
+    paving(m, lambda x, y: at(Q, y) + .2 < x < at(Q, y) + 10.6 and y < 56, 6, 20, -14, 50, rnd, 1.7, 1.25); paving(m, lambda x, y: at(L, y) - 11 - y * .12 < x < at(L, y) - .2 and y < 47, -32, -6, -14, 47, rnd, 1.9, 1.4, z=.02); edge_stones(m, Q[:-1], 0, rnd, size=1.25, fine=0); edge_stones(m, [(x, y) for x, y in L][::-1], 0, rnd, size=1.6, fine=0)
     for k in range(9): x, y = at(Q, -8 + 5 * k) + .7, -8 + 5 * k; m.lathe((x, y, .1), [(.24, 0), (.24, .12), (.17, .18), (.16, .74), (.23, .80), (.23, .90), (.14, 1.02), (0, 1.06)], 10, "white", [SAND_D, SAND_D, SAND, SAND, SAND_L, SAND_L, SAND_L])
     return m
