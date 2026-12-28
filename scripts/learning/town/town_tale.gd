@@ -10,6 +10,7 @@ var tale: String = ""
 var _props: Dictionary = {}
 var _view: Array = WIDE
 var _calls_at := Vector3.INF
+var _riders: Array = []                # [person, boat, place in it]
 
 
 func _build() -> void:
@@ -31,7 +32,8 @@ func _build() -> void:
 	stage.call("look", _view[0], _view[1], _view[2])
 	for id: String in told.get("props", {}):
 		var one: Array = told["props"][id]
-		var node := place.put(one[0], one[1], one[2], one[3] if one.size() > 3 else 0.0, stage.world) as Node3D
+		var turn: float = one[3] if one.size() > 3 else 0.0
+		var node: Node3D = stage.call("add_model", one[0], one[1], one[2], turn) if str(one[0]).begins_with("res://") else place.put(one[0], one[1], one[2], turn, stage.world)
 		node.visible = not (one.size() > 4 and one[4] == "hidden")
 		if one.size() > 4 and one[4] == "bob":
 			stage.call("bob", node, 0.05, 0.9)
@@ -70,6 +72,7 @@ func _play() -> void:
 
 
 ## ["show"|"hide", prop] ["move", prop, to, seconds, (hop)] ["turn", prop, angle, seconds] ["person", who, clip] ["hero"|"bird", clip, seconds]
+## ["board", prop, ["hero", "bird", a person ...]]
 ## ["walk", to, seconds] ["fly", to, seconds] ["spark", at] ["sound", "impact"|"open"|"sparkle"|"coin"]
 func _act(act: Array) -> void:
 	match act[0]:
@@ -81,6 +84,14 @@ func _act(act: Array) -> void:
 			create_tween().tween_property(_props[act[1]], "rotation:y", act[2], act[3])
 		"person":
 			place.call("act", act[1], act[2])
+		"board":                       # (they stand in the boat now and go where it goes)
+			var boat: Node3D = _props[act[1]]
+			for who: String in act[2]:
+				if who in ["hero", "bird"]:
+					(place.hero if who == "hero" else place.doel).reparent(boat)
+				for one: Dictionary in place.life.get("list"):   # (people are drawn all at once: their place goes along)
+					if one["kind"] == who:
+						_riders.append([one, boat, (one["pos"] as Vector3) - boat.position])
 		"hero":
 			stage.call("act", place.hero, act[1], act[2])
 		"bird":
@@ -103,6 +114,13 @@ func _act(act: Array) -> void:
 				"coin": AudioManager.play_coin_sound()
 				"open": AudioManager.play_ui_sound(AudioManager.ui_open)
 				_: AudioManager.play_ui_sound(AudioManager.ui_sparkle)
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	for one: Array in _riders:
+		one[0]["pos"] = (one[1] as Node3D).position + (one[2] as Vector3)
+		one[0]["home"] = one[0]["pos"]
 
 
 func _glide_to(node: Node3D, to: Vector3, seconds: float, hop: float) -> void:

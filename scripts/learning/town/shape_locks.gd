@@ -10,6 +10,14 @@ const KEY := preload("res://assets/premium/ui/rewards/R_key.png")
 const CHEST_AT := Rect2(300, 214, 1000, 542)
 const LOCK_SIZE := Vector2(150, 212)
 
+## The same game in other clothes (shape_sew.gd): how a place and a piece look, where the letter stands on them, what is said.
+var place_shut: Texture2D = LOCK
+var place_open: Texture2D = LOCK_OPEN
+var letter_at := Vector2(0.5, 0.665)
+var letter_room := Vector2(0.60, 0.34)
+var first_line := "sh_locks"
+var task := "ঠিক চেহারা দিয়ে তালা খোলো"
+
 var _locks: Dictionary = {}            # form -> Tile
 var _tiles: Array[Tile] = []
 var _picked: Tile
@@ -18,7 +26,8 @@ var _prize: TextureRect
 
 
 func _ready() -> void:
-	game_title = "চার রূপের তালা"
+	if game_title.is_empty():
+		game_title = "চার রূপের তালা"
 	super._ready()
 	letters.assign(letters.filter(func(l: String) -> bool: return ListenManager.is_connector(l)))
 	rounds_total = letters.size()
@@ -46,7 +55,7 @@ func _on_plate(lock: Tile, item: String, color: Color = Kit.INK) -> void:
 	lock.item = item
 	if item.is_empty():
 		return
-	lock.letter = make_letter(letter_text(item), lock.size * Vector2(0.5, 0.665), lock.size * Vector2(0.60, 0.34), color)
+	lock.letter = make_letter(letter_text(item), lock.size * letter_at, lock.size * letter_room, color)
 	lock.add_child(lock.letter)
 
 
@@ -58,10 +67,10 @@ func _start_round(question: Dictionary) -> void:
 	if is_instance_valid(_prize):
 		_prize.queue_free()
 	var letter := str(question["correct"])
-	_retask("ঠিক চেহারা দিয়ে তালা খোলো")
+	_retask(task)
 	for form: String in _locks:
 		var lock: Tile = _locks[form]
-		lock.picture.texture = LOCK
+		_dress(lock, false)
 		lock.visible = true
 		_on_plate(lock, "")
 	var items := all_forms(letter)
@@ -75,15 +84,23 @@ func _start_round(question: Dictionary) -> void:
 		items.append(ListenManager.form_item(twin, ["initial", "medial", "final"].pick_random()))
 	items.shuffle()
 	for i in items.size():
-		var tile := new_tile(items[i], Vector2(800.0 + (i - (items.size() - 1) * 0.5) * 172.0, 822), 148.0)
+		var tile := _piece(items[i], Vector2(800.0 + (i - (items.size() - 1) * 0.5) * 172.0, 822))
 		tile.carries = true
 		tile.pressed.connect(_on_tile.bind(tile))
 		tile.dropped.connect(_on_drop.bind(tile))
 		_tiles.append(tile)
 
 
+func _dress(lock: Tile, open: bool) -> void:
+	lock.picture.texture = place_open if open else place_shut
+
+
+func _piece(item: String, at: Vector2) -> Tile:
+	return new_tile(item, at, 148.0)
+
+
 func _ask_again() -> void:
-	ask("sh_locks" if _round == 1 and not _round_missed else "sh_place", str(_current.get("correct", "")), 3.4)
+	ask(first_line if _round == 1 and not _round_missed else "sh_place", str(_current.get("correct", "")), 3.4)
 
 
 func _on_tile(tile: Tile) -> void:
@@ -134,10 +151,10 @@ func _try(tile: Tile, form: String) -> void:
 	_left -= 1
 	tile.still = true
 	var go := create_tween()
-	go.tween_property(tile, "position", lock.position + lock.size * Vector2(0.5, 0.66) - tile.size * 0.5, 0.22)
+	go.tween_property(tile, "position", lock.position + lock.size * letter_at - tile.size * 0.5, 0.22)
 	go.tween_callback(func() -> void:
 		tile.queue_free()
-		lock.picture.texture = LOCK_OPEN
+		_dress(lock, true)
 		_on_plate(lock, want, Color("14532D"))
 		lock.hop()
 		AudioManager.play_impact()
@@ -189,4 +206,4 @@ func right_move() -> Array:
 	if tile == null or _busy or _round_locked:
 		return ["", Vector2.ZERO, Vector2.ZERO]
 	var lock: Tile = _locks[ListenManager.form_of(tile.item)]
-	return ["drag", tile.middle(), lock.position + lock.size * Vector2(0.5, 0.66)]
+	return ["drag", tile.middle(), lock.position + lock.size * letter_at]
