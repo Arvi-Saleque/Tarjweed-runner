@@ -15,6 +15,8 @@ const GIFTS := {
 		"view": [Vector3(-4.6, 2.9, 12.6), Vector3(-5.6, 1.3, 6.6), 40.0], "says": "c12_part", "doel_says": "c12_third", "state": {"bed": 1, "wheel": 1, "spokes": 1, "water": 1}},
 	4: {"who": "", "area": "clock", "model": "isle_gear4", "size": 0.60, "at": Vector3(41.6, 1.35, -0.6), "giver": [], "hero": [Vector3(40.2, 0.0, 0.0), 0.8], "doel": Vector3(39.0, 0.0, 0.8), "opens": true,
 		"view": [Vector3(39.8, 2.9, 5.2), Vector3(41.2, 1.5, -1.2), 42.0], "says": "c16_part", "doel_says": "c16_four", "state": {"dusk": 1}},
+	5: {"who": "", "area": "mill", "model": "isle_wing", "size": 0.62, "at": Vector3(0.9, 1.25, 1.7), "giver": [], "hero": [Vector3(-0.5, 0.0, 1.5), 0.7], "doel": Vector3(-1.8, 0.0, 2.2),
+		"view": [Vector3(0.6, 2.7, 6.6), Vector3(0.6, 1.5, 0.6), 42.0], "says": "c20_part", "doel_says": "c20_five"},
 }
 
 ## Told by the level: the island the part is from.

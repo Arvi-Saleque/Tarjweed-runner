@@ -196,6 +196,10 @@ func _act(act: Array) -> void:
 			_show_card(act[1], act[2])
 		"folk":                        # ["folk", [who, where, how ...]]: somebody comes
 			preload("res://scripts/learning/stage/stage_life.gd").add(place.life, act[1])
+		"blow":                        # ["blow", pace, seconds]: the wind mill of the island of sails goes that fast
+			create_tween().tween_method(func(f: float) -> void: place.own["pace"] = f, float(place.own["pace"]), float(act[1]), act[2])
+		"pace":                        # ["pace", how fast, seconds]: the wheels inside it (MillIsle.works)
+			create_tween().tween_method(func(f: float) -> void: TownArea.MillIsle.works(place, f), float(place.own["pace"]), float(act[1]), act[2])
 		"doors":                       # ["doors", how far, seconds]: the gate of the town of machines (GearsIsle.doors)
 			create_tween().tween_method(func(f: float) -> void: TownArea.GearsIsle.doors(place, f), 0.0 if float(act[1]) > 0.0 else 1.0, float(act[1]), act[2])
 		"town":                        # ["town", how far, seconds]: that town wakes up (GearsIsle.town)

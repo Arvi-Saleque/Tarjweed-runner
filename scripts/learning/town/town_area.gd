@@ -10,10 +10,12 @@ const CoralIsle = preload("res://scripts/learning/isles/coral_isle.gd")
 const CaveIsle = preload("res://scripts/learning/isles/cave_isle.gd")
 const GearsIsle = preload("res://scripts/learning/isles/gears_isle.gd")
 const ClockIsle = preload("res://scripts/learning/isles/clock_isle.gd")
+const SailsIsle = preload("res://scripts/learning/isles/sails_isle.gd")
+const MillIsle = preload("res://scripts/learning/isles/mill_isle.gd")
 const FallsIsle = preload("res://scripts/learning/isles/falls_isle.gd")
 const BambooIsle = preload("res://scripts/learning/isles/bamboo_isle.gd")
 ## The islands of stage 3: each has its own table of things, its places and its life.
-const ISLES := {"coral": CoralIsle, "bamboo": BambooIsle, "falls": FallsIsle, "cave": CaveIsle, "gears": GearsIsle, "clock": ClockIsle}
+const ISLES := {"coral": CoralIsle, "bamboo": BambooIsle, "falls": FallsIsle, "cave": CaveIsle, "gears": GearsIsle, "clock": ClockIsle, "sails": SailsIsle, "mill": MillIsle}
 const HERO_SIZE := 1.62
 const DOEL_SIZE := 2.9
 const WALK := 3.4

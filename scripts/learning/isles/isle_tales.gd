@@ -350,4 +350,77 @@ const TALES := {
 			{"t": 2.4, "glide": 3.0, "view": [Vector3(39.2, 3.0, 3.6), Vector3(26.0, -2.0, -60.0), 42.0], "do": [["hero", "LookAround", 2.0]]},
 			{"doel": "c16_next", "t": 4.0},
 		]},
+	# 3.17: over the sea in the old rowing boat; behind lies the town of machines, ahead everything flies in the wind.
+	"c17_sea": {"area": "sails", "state": {"dial": 0, "toy": 0, "tight": 0, "mill": 0, "arrive": 1}, "hero": Vector3(-25.2, -0.24, 19.6), "hero_turn": 2.0, "doel": Vector3(-23.6, 0.30, 18.8), "doel_turn": 2.0,
+		"view": [Vector3(-24.0, 3.4, 27.6), Vector3(-19.0, 1.6, 8.0), 46.0],
+		"props": {"boat": ["town_rowboat", Vector3(-25.0, -0.42, 19.4), 1.0, 0.52]},
+		"beats": [
+			{"t": 0.3, "do": [["board", "boat", ["hero", "bird"]]]},
+			{"doel": "c17_wind", "t": 4.4, "glide": 4.4, "view": [Vector3(-10.4, 3.8, 19.4), Vector3(-10.4, 1.8, 5.0), 48.0], "do": [["move", "boat", Vector3(-9.9, -0.42, 11.6), 5.0]]},
+			{"doel": "c17_fly", "t": 3.8, "glide": 2.0, "view": [Vector3(-11.4, 3.2, 14.6), Vector3(-9.6, 2.4, 4.8), 46.0], "do": [["hero", "Celebrate", 1.6]]},
+		]},
+	# 3.17, end: the ribbons lead to a house full of cloth.
+	"c17_shop": {"area": "sails", "state": {"dial": 1, "toy": 0, "tight": 0, "mill": 0}, "hero": Vector3(-10.6, 0.0, 6.4), "hero_turn": 1.7, "doel": Vector3(-9.4, 0.0, 7.0), "doel_turn": 1.6,
+		"view": [Vector3(-9.6, 3.4, 13.0), Vector3(-8.4, 1.6, 4.4), 46.0],
+		"beats": [
+			{"doel": "c17_cloth", "t": 3.6, "glide": 2.8, "view": [Vector3(-5.4, 3.4, 9.6), Vector3(-4.8, 1.8, -0.6), 46.0], "do": [["walk", Vector3(-7.2, 0.0, 4.6), 2.6], ["fly", Vector3(-5.8, 1.2, 4.4), 2.4]]},
+			{"doel": "c17_see", "t": 3.4, "do": [["face", 2.6, 0.4], ["hero", "Celebrate", 1.4]]},
+		]},
+	# 3.18: on the bench there is a small boat with a mast and no sail.
+	"c18_toy": {"area": "sails", "state": {"dial": 1, "toy": 0, "tight": 0, "mill": 0}, "hero": Vector3(-6.2, 0.25, 0.4), "hero_turn": 2.3, "doel": Vector3(-3.0, 0.25, 0.6), "doel_turn": -2.4,
+		"view": [Vector3(-4.2, 3.2, 6.8), Vector3(-4.6, 1.7, -1.4), 46.0],
+		"beats": [
+			{"doel": "c18_none", "t": 3.6, "glide": 2.2, "view": [Vector3(-3.6, 2.8, 3.8), Vector3(-4.5, 1.7, -1.4), 42.0], "do": [["spark", Vector3(-4.7, 2.0, -1.0)], ["hero", "LookAround", 1.8]]},
+			{"doel": "c18_make", "t": 3.4, "do": [["hero", "Celebrate", 1.6]]},
+		]},
+	# 3.18, end: the boat lies at the foot of the bridge, and that swings in the wind.
+	"c18_bridge": {"area": "sails", "state": {"dial": 1, "toy": 1, "tight": 0, "mill": 0}, "hero": Vector3(1.0, 0.0, 3.4), "hero_turn": 2.6, "doel": Vector3(0.0, 0.0, 4.2), "doel_turn": 2.6,
+		"view": [Vector3(3.4, 3.0, 10.4), Vector3(3.6, 1.4, -2.0), 46.0],
+		"beats": [
+			{"doel": "c18_look", "t": 3.6, "glide": 2.8, "view": [Vector3(5.2, 2.6, 4.4), Vector3(4.4, 2.0, -7.0), 48.0], "do": [["fly", Vector3(3.6, 1.6, -2.6), 2.6]]},
+			{"doel": "c18_swing", "t": 3.6, "do": [["hero", "LookAround", 1.8]]},
+		]},
+	# 3.19: one's own boat again, and the slack bridge.
+	"c19_boat": {"area": "sails", "state": {"dial": 1, "toy": 1, "tight": 0, "mill": 0}, "hero": Vector3(-2.6, 3.42, -5.2), "hero_turn": 1.5, "doel": Vector3(-3.4, 3.42, -4.4), "doel_turn": 1.4,
+		"view": [Vector3(5.8, 2.2, 1.6), Vector3(3.9, 0.3, -4.6), 44.0],
+		"beats": [
+			{"doel": "c19_ours", "t": 3.6, "do": [["spark", Vector3(3.9, 0.8, -4.2)]]},
+			{"doel": "c19_swings", "t": 4.0, "glide": 3.0, "view": [Vector3(-6.4, 6.4, -2.4), Vector3(1.6, 4.4, -7.8), 48.0], "do": [["hero", "LookAround", 2.0]]},
+		]},
+	# 3.19, end: at the mill; so much wind, and its arms are rolled up.
+	"c19_mill": {"area": "sails", "state": {"dial": 1, "toy": 1, "tight": 1, "mill": 0}, "hero": Vector3(12.0, 3.42, -6.8), "hero_turn": 2.4, "doel": Vector3(13.2, 3.42, -6.2), "doel_turn": 2.8,
+		"view": [Vector3(9.4, 5.6, 0.6), Vector3(14.0, 6.0, -9.0), 48.0],
+		"beats": [
+			{"doel": "c19_still", "t": 4.0, "glide": 2.4, "view": [Vector3(11.0, 6.0, 0.4), Vector3(14.8, 8.4, -9.4), 48.0], "do": [["hero", "LookAround", 2.0]]},
+			{"doel": "c19_in", "t": 3.2, "glide": 1.8, "view": [Vector3(12.0, 5.4, -1.4), Vector3(14.8, 5.0, -9.4), 46.0], "do": [["walk", Vector3(14.6, 3.42, -6.8), 2.0]]},
+		]},
+	# 3.20: inside the mill; the small boat on the bench gives the idea.
+	"c20_inside": {"area": "mill", "state": {"still": 1}, "hero": Vector3(1.7, 0.0, -0.1), "hero_turn": 2.2, "doel": Vector3(0.6, 0.0, 0.9), "doel_turn": 2.2,
+		"view": [Vector3(-0.6, 3.2, 7.8), Vector3(0.6, 2.1, -1.6), 48.0],
+		"beats": [
+			{"doel": "c20_boat", "t": 3.6, "glide": 2.2, "view": [Vector3(3.0, 2.7, 4.4), Vector3(3.1, 1.5, -1.4), 44.0], "do": [["hero", "LookAround", 1.8]]},
+			{"doel": "c20_went", "t": 3.6, "do": [["spark", Vector3(3.3, 1.7, -1.2)]]},
+			{"doel": "c20_try", "t": 3.6, "glide": 1.8, "view": [Vector3(-0.6, 3.0, 6.8), Vector3(0.0, 2.0, -1.4), 46.0], "do": [["hero", "Celebrate", 1.4]]},
+		]},
+	"c20_turns": {"area": "mill", "state": {"still": 1}, "hero": Vector3(-2.4, 0.0, 1.8), "hero_turn": 2.6, "doel": Vector3(2.6, 0.0, 2.0), "doel_turn": -2.6,
+		"view": [Vector3(0.0, 3.2, 7.6), Vector3(0.0, 2.5, -1.4), 48.0], "then": "c20_out",
+		"crank": {"line": "c20_lever", "turns": 6, "act": ["pace", 0.0, 0.5]},
+		"beats": [
+			{"t": 3.0, "glide": 2.2, "view": [Vector3(-0.8, 3.2, 5.0), Vector3(-1.4, 3.6, -2.0), 48.0], "do": [["pace", 1.0, 2.0], ["sound", "impact"], ["hero", "Celebrate", 1.8]]},
+		]},
+	"c20_out": {"area": "sails", "state": {"dial": 1, "toy": 1, "tight": 1, "mill": 0, "arms": 4}, "hero": Vector3(12.6, 3.42, -5.8), "hero_turn": 2.6, "doel": Vector3(13.8, 3.42, -5.4), "doel_turn": 2.8,
+		"view": [Vector3(11.4, 5.4, 3.4), Vector3(14.8, 8.6, -8.4), 48.0],
+		"beats": [
+			{"doel": "c20_design", "t": 4.4, "do": [["blow", 0.7, 3.0], ["sound", "open"]]},
+			{"doel": "c20_goes", "t": 4.4, "glide": 3.0, "view": [Vector3(10.6, 6.0, 3.6), Vector3(14.8, 8.2, -8.6), 52.0], "do": [["blow", 1.6, 2.4], ["hero", "Celebrate", 2.0], ["sound", "coin"]]},
+			{"t": 4.0, "glide": 4.0, "view": [Vector3(1.4, 15.0, 26.0), Vector3(1.8, 3.2, -3.0), 46.0], "do": [["sound", "sparkle"]]},
+		]},
+	# 3.20, the last look: evening over the sea, and somewhere a soft light.
+	"c20_sea": {"area": "sails", "state": {"dial": 1, "toy": 1, "tight": 1, "mill": 1}, "mood": "evening", "hero": Vector3(18.6, 3.42, -6.0), "hero_turn": 1.9, "doel": Vector3(19.4, 3.42, -5.0), "doel_turn": 1.9,
+		"props": {"isle": ["isle_misty", Vector3(78.0, -1.0, -44.0), 1.5, -0.8]},
+		"view": [Vector3(14.4, 5.8, -0.6), Vector3(20.0, 4.4, -7.6), 46.0],
+		"beats": [
+			{"doel": "c20_far", "t": 4.4, "glide": 3.4, "view": [Vector3(15.4, 5.9, -1.6), Vector3(40.0, 3.6, -20.0), 42.0], "do": [["hero", "LookAround", 2.0], ["glow", Vector3(76.0, 7.0, -42.0), 9.0, "FFE9A0"]]},
+			{"doel": "c20_next", "t": 3.2, "do": [["hero", "Celebrate", 1.4]]},
+		]},
 }

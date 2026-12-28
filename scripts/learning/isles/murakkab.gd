@@ -8,10 +8,14 @@ const PREFIX := "mk_"
 const PAGES := {
 	15: ["با جا سا صا طا لا", "لب فب كب مب هب يب", "تج حج شج ضج ظج غج", "قد كد مد ند هد ئد", "ثر خر سر صر طر عر", "فس كس لس مس هس يس", "بص جص سص صص طص عص", "فغ كغ لغ مغ هغ يغ", "تق حق شق ضك ظك غك", "قم كم مم نه هه ئه"],
 	16: ["بصل برق تين تمر ثمر", "جبل جسر حشر حطب خلق", "سكن سمك شفع شمس صلح", "صبر ضحك ضيف طلب طفل", "ظلم ظمأ علق عمل غسل", "غرق فتح فضل قلم قول", "كسب لله لعن مطر مكر", "نفس نظر هلك يوم يسر"],
-	17: ["الله محمد رسول مقيم", "سميع لطيف حميد عليم", "ثقلت يتلو لعلك جعلن", "قميص معين مبرر نجوم"],
+	17: ["الله محمد رسول مقيم", "سميع لطيف حميد عليم", "ثقلت يتلو لعلك جعلن", "قميص معين مبرر نجوم", "نعمة محبة فجوة زينة", "عقاب ظلام صاحب محيط", "شديد عزيز قدمت سيرت", "وجوه وعدك موتى معزل"],
+	18: ["احجار سلطان اشجار اموال", "قطمير فقراء صلوات سبحان", "فئتان تذكرة مهيمن فعدلك", "فتحنا تضليل عليكم يومئذ", "قائلون ينفعكم اسمعيل مستقيم", "يسئلون يفعلون تجعلون تسبقون", "ابراهيم نجعلهما للمتقين للعلمين", "فتستجيبون ليستخلفنكم"],
 }
-## Letters that are written in another way than in the alphabet.
-const ALSO := {"أ": "29_hamza", "إ": "29_hamza", "ؤ": "29_hamza", "ئ": "29_hamza", "ء": "29_hamza", "ى": "28_ya", "ة": "03_ta"}
+## Letters that are written in another way than in the alphabet: the round ta, the ya without dots, a hamza on its seat. They keep the name (and the recording) of their letter, and
+## one sees them as they are written ("03_ta@round": sign ة, name তা).
+const SIGNS := {"03_ta@round": "ة", "28_ya@short": "ى", "29_hamza@seat": "ئ", "29_hamza@alif": "أ", "29_hamza@low": "إ", "29_hamza@waw": "ؤ"}
+## Those that do not hold the hand of the letter on their left (the six; a hamza that stands alone holds nobody's).
+const OPEN := ["01_alif", "08_dal", "09_dhal", "10_ra", "11_zay", "26_waw", "29_hamza", "29_hamza@alif", "29_hamza@low", "29_hamza@waw", "03_ta@round", "28_ya@short"]
 
 static var _cache: Dictionary = {}
 static var _by_char: Dictionary = {}
@@ -51,7 +55,7 @@ static func entry(id: String) -> Dictionary:
 	var ids := letters_of(text)
 	var names: Array[String] = []
 	for one in ids:
-		names.append(str(ListenManager.get_letter(one).get("bangla", "")))
+		names.append(str(ListenManager.get_letter(ListenManager.base_id(one)).get("bangla", "")))
 	_cache[id] = {"id": id, "letter": text, "letters": ids, "bangla": ", ".join(names), "kind": "murakkab", "page": int(part[0]), "row": int(part[1]), "place": int(part[2])}
 	return _cache[id]
 
@@ -71,7 +75,9 @@ static func letters_of(written: String) -> Array[String]:
 	if _by_char.is_empty():
 		for one: Dictionary in ListenManager.get_all_letters():
 			_by_char[str(one["letter"])] = str(one["id"])
-		_by_char.merge(ALSO, true)
+		_by_char["ء"] = "29_hamza"
+		for id: String in SIGNS:
+			_by_char[SIGNS[id]] = id
 	var out: Array[String] = []
 	for c in written:
 		if _by_char.has(c):
@@ -79,9 +85,20 @@ static func letters_of(written: String) -> Array[String]:
 	return out
 
 
+## How a letter of a murakkab looks when it stands alone.
+static func sign_of(id: String) -> String:
+	return SIGNS[id] if SIGNS.has(id) else str(ListenManager.get_letter(id).get("letter", ""))
+
+
 ## Which shape each letter has in it ("initial" ...).
 static func forms(id: String) -> Array[String]:
-	return ListenManager.forms_in_word(letters(id))
+	var ids := letters(id)
+	var out: Array[String] = []
+	for i in ids.size():
+		var before := i > 0 and not OPEN.has(ids[i - 1]) and ids[i] != "29_hamza"
+		var after := i < ids.size() - 1 and not OPEN.has(ids[i]) and ids[i + 1] != "29_hamza"
+		out.append("medial" if before and after else ("final" if before else ("initial" if after else "isolated")))
+	return out
 
 
 ## Where a letter does not hold the hand of the next one on its left (after which letter, 0 = the first): the rule of the six letters.

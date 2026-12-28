@@ -514,4 +514,8 @@ Advice: stay with Godot.
 - What stands before a camera is found only by looking: put big plants behind the place, never between it and the front (z > 5). A game whose eye travels hides whole kinds with `hides`.
 - A picture that is loaded for the first time while something draws comes out white: load it when the node is made.
 - Children (rayhan, student_boy ...) have no clip "give", "pour", "carry" ...: only idle, look, talk, wave, walk, sit. A missing clip is an error in every frame.
+- The games of stage 3 take any number of letters; what changes is told in `set` (`items`, `at`, `lights`, `line`, `game_title`). A new place to play is one line in `SEEN_FROM` and one in `STANDS` (`mk_game.gd`).
+- A big model whose walls come out brown: the soft shadow is baked at the corners only. Set `m.baked = True` for buildings with large flat walls.
+- `tools/godot/voice_list.tscn` must not run while `learning_world_check` runs (it reads the list): one false failure came from that.
+- A finale (`isle_finale`): `crank` tells what the handle does, `then` goes on in another place; the level is saved before it.
 - After a change by script run `script_check` (5 s) before a whole level: a wrong indent cost three minutes twice.
