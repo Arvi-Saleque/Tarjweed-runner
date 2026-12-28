@@ -7,11 +7,16 @@ const Ways = preload("res://scripts/learning/town/shape_ways.gd")
 const Dots = preload("res://scripts/learning/town/shape_dots.gd")
 const SKY := Rect2(400, 300, 800, 440)
 
+## Told by the level: when the letter shines, the child also says where this face sits.
+var ask_room := false
 var _plan: Array[String] = []
+var _rooms: Array[Tile] = []
 var _stars: Array = []                 # [place, begins a new line]
 var _got := 0
 var _pic: Control
 var _letter: Label
+var _k := 1.0                          # how large the font is here (1: size 100), and where its text begins
+var _from := Vector2.ZERO
 var _t := 0.0
 
 
@@ -49,6 +54,7 @@ func _start_round(question: Dictionary) -> void:
 	_busy = false
 	_got = 0
 	_stars.clear()
+	clear(_rooms)
 	if is_instance_valid(_letter):
 		_letter.queue_free()
 	_letter = null
@@ -62,6 +68,8 @@ func _start_round(question: Dictionary) -> void:
 	var ink := LessonCard.ink_of(font, bare, 100)
 	var k := minf(SKY.size.x / ink.size.x, SKY.size.y / ink.size.y)
 	var box := Rect2(SKY.get_center() - ink.size * k * 0.5, ink.size * k)
+	_k = k
+	_from = box.position - ink.position * k
 	var fresh := true
 	for p: Array in Ways.of(item):
 		if p.is_empty():
@@ -127,6 +135,8 @@ func _light() -> void:
 	mark(item, true)
 	_doel.call("hide_help")
 	_letter = make_letter(letter_text(item), SKY.get_center(), SKY.size * Vector2(0.86, 0.86), Color("FFE27A"))
+	_letter.add_theme_font_size_override("font_size", int(100.0 * _k))   # (exactly over its stars)
+	_letter.position = _from
 	_letter.modulate.a = 0.0
 	board.add_child(_letter)
 	create_tween().tween_property(_letter, "modulate:a", 1.0, 0.5)
@@ -134,8 +144,47 @@ func _light() -> void:
 	joy(SKY.get_center())
 	var on := create_tween()
 	on.tween_interval(2.4)
+	on.tween_callback(_ask_rooms if ask_room else _round_done)
+
+
+func _ask_rooms() -> void:
+	_round_locked = false
+	_retask("এটা কোন ঘরে বসে?")
+	_doel.call("say", "sh_ask_where", "", 2.6)
+	for i in 3:
+		var form := FORMS[i + 1]
+		var room := new_room(form, Vector2(1040.0 - 240.0 * i, 726.0), Vector2(136, 160), false)
+		var word := Kit.label(ROOM_NAMES[form], 28, Kit.GREEN)
+		word.position = Vector2(4, 74)
+		word.size = Vector2(128, 44)
+		room.add_child(word)
+		room.pressed.connect(_on_room.bind(room))
+		room.hop()
+		_rooms.append(room)
+
+
+func _on_room(room: Tile) -> void:
+	if _round_locked:
+		return
+	var item := str(_current["correct"])
+	if str(room.get_meta("form")) != ListenManager.form_of(item):
+		mark(item, false, ListenManager.form_item(ListenManager.base_id(item), str(room.get_meta("form"))), "place")
+		room.shake()
+		_doel.call("say", "sh_look_arm", "", 2.6)
+		return
+	_round_locked = true
+	mark(item, true, "", "place")
+	room.glow = 1.0
+	room.queue_redraw()
+	joy(room.middle())
+	var on := create_tween()
+	on.tween_interval(1.4)
 	on.tween_callback(_round_done)
 
 
 func right_move() -> Array:
+	if not _rooms.is_empty() and not _busy and not _round_locked:
+		for room in _rooms:
+			if str(room.get_meta("form")) == ListenManager.form_of(str(_current["correct"])):
+				return ["tap", room.middle(), Vector2.ZERO]
 	return ["tap", _stars[_got][0], Vector2.ZERO] if not _busy and not _round_locked and _got < _stars.size() else ["", Vector2.ZERO, Vector2.ZERO]
