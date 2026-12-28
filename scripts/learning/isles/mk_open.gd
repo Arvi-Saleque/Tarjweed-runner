@@ -12,7 +12,8 @@ signal _opened
 
 func _ready() -> void:
 	game_title = "ভেতরে কে আছে?"
-	eye = SHED
+	if at.is_empty():
+		at = "shed"
 	super._ready()
 	rounds_total = items.size()
 

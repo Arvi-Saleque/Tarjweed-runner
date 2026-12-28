@@ -25,6 +25,9 @@ func _build() -> void:
 	place.hide_things = told.get("hide", [])
 	place.garden = int(told.get("garden", -1))
 	place.pieces = int(told.get("pieces", -1))
+	place.decks = int(told.get("decks", -1))
+	place.timber = int(told.get("timber", -1))
+	place.mist = bool(told.get("mist", false))
 	place.setup(stage, area)
 	if told.get("indoors", false):
 		TownArea.CoralIsle.indoors(place)
@@ -189,6 +192,10 @@ func _act(act: Array) -> void:
 				beat.tween_interval(maxf(0.01, ((act[1] as Array).size() - i) * float(act[4]) + 0.3))
 		"card":                        # ["card", middle on the board, seconds]: an envelope comes, opens, and in it is a card the children made
 			_show_card(act[1], act[2])
+		"clear":                       # ["clear", seconds]: the mist goes
+			for one in get_tree().get_nodes_in_group("isle_mist"):
+				var look := (one as MeshInstance3D).material_override as ShaderMaterial
+				create_tween().tween_method(func(f: float) -> void: look.set_shader_parameter("strong", f), 0.62, 0.0, act[1])
 		"spin":                        # ["spin", prop, axis, speed]: it turns from now on
 			stage.call("spin", _props[act[1]], act[2], act[3])
 		"grow":                        # ["grow", prop, seconds]: it comes up out of nothing

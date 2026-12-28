@@ -2,12 +2,15 @@ extends "res://scripts/learning/isles/mk_game.gd"
 ## নিজে নিজে - what the child knows of the murakkab by itself: Doel is silent, nothing is pointed at, no clock. Kinds of question:
 ##   whole    names are heard: which murakkab is it?       parts  a murakkab is seen: which letters are in it?
 ##   first, last   which letter does it begin (end) with?  missing  one letter is hidden and the names are heard: which one is it?
+##   read     a murakkab is seen: the child says the names itself, then listens whether it was so (nothing is counted)
 ##   order    names are heard: where do the letters stand in that order (from the right)?
 
 var kinds: Array = ["whole", "parts", "first", "missing"]
 ## Murakkab that must be asked (told by the level).
 var sure: Array = []
 var mixed: Array = []
+## Not a check but practice: one may try again, Doel helps, and _right_one() shows something.
+var practice := false
 var _asked: Array = []
 var _tiles: Array[Tile] = []
 var _show: Array = []
@@ -60,6 +63,15 @@ func _start_round(_question: Dictionary) -> void:
 	var item: String = _asked[_round - 1][1]
 	var ids := Murakkab.letters(item)
 	match kind:
+		"read":
+			task("নিজে হরফের নাম বলো")
+			_show.append(word(item, Vector2(MID, 424), Vector2(460, 280), 290.0))
+			var ear := Tile.new().setup(CHIP, Vector2(190, 190))
+			ear.put(Vector2(MID, 760))
+			ear.add_child(Kit.pic("i_sound", Vector2(104, 104), Vector2(43, 40)))
+			board.add_child(ear)
+			ear.pressed.connect(_listen.bind(ear))
+			_tiles.append(ear)
 		"whole":
 			task("যেটা শুনছ, সেটা ছোঁও")
 			var bag: Array[String] = [item]
@@ -133,17 +145,52 @@ func _ask_again() -> void:
 		return
 	var kind: String = _asked[_round - 1][0]
 	if _round == 1 and _clock - _round_started < 1.0:
-		_doel.call("say", "sh_check", "", 2.6)
-	if kind in ["whole", "order", "missing"]:
+		_doel.call("say", "sh_check" if not practice else "mk_store", "", 2.6)
+	if kind == "read":
+		_doel.call("say_next", "mk_read", "", 3.4)
+	elif kind in ["whole", "order", "missing"]:
 		name_it(str(_asked[_round - 1][1]))
 	else:
 		_doel.call("say_next", {"parts": "mk_ask_parts", "first": "mk_ask_first", "last": "mk_ask_last"}[kind], "", 2.4)
 
 
-func _pick(tile: Tile) -> void:
+## The names, after the child has said them.
+func _listen(ear: Tile) -> void:
 	if _busy or _round_locked:
 		return
 	_round_locked = true
+	ear.hop()
+	await name_all(_show[0])
+	joy(Vector2(MID, 424))
+	await wait(1.0)
+	_round_done()
+
+
+## (Practice: something of the game's own for a right answer.)
+func _right_one(_tile: Tile) -> void:
+	pass
+
+
+func _choice_control(_item: String) -> Control:
+	for tile in _tiles:
+		if is_instance_valid(tile) and str(tile.get_meta("answer", "")) == _answer_now():
+			return tile
+	return null
+
+
+func _pick(tile: Tile) -> void:
+	if _busy or _round_locked:
+		return
+	if practice and str(tile.get_meta("answer")) != _answer_now():
+		var other := str(tile.get_meta("answer"))
+		mark(_asked[_round - 1][1], false, other if Murakkab.is_item(other) else "")
+		tile.shake()
+		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
+		if _round_misses >= 2:
+			_give_hint()
+		return
+	_round_locked = true
+	_doel.call("hide_help")
 	var item: String = _asked[_round - 1][1]
 	var taken := str(tile.get_meta("answer"))
 	var right := taken == _answer_now()
@@ -152,6 +199,7 @@ func _pick(tile: Tile) -> void:
 		AudioManager.play_coin_sound()
 		_joy_at(board.get_transform() * tile.middle())
 		stage.call("act", _child3d, "Celebrate", 1.2)
+		_right_one(tile)
 	else:
 		_missed.append(item)
 		if Murakkab.is_item(taken):
@@ -164,7 +212,7 @@ func _pick(tile: Tile) -> void:
 
 func _finish() -> void:
 	SaveManager.save_now()
-	finished.emit({"stars": 3 if _mistakes == 0 else (2 if _mistakes < 3 else 1), "mistakes": _mistakes, "hints": 0, "rounds": rounds_total, "slips": _slips, "missed": _missed, "mixed": mixed})
+	finished.emit({"stars": 3 if _mistakes == 0 else (2 if _mistakes < 3 else 1), "mistakes": _mistakes, "hints": _hints_total, "rounds": maxi(1, rounds_total - _asked.filter(func(one: Array) -> bool: return one[0] == "read").size()), "slips": _slips, "missed": _missed, "mixed": mixed})
 	queue_free()
 
 
@@ -172,6 +220,6 @@ func right_move() -> Array:
 	if _busy or _round_locked or _round < 1:
 		return ["", Vector2.ZERO, Vector2.ZERO]
 	for tile in _tiles:
-		if str(tile.get_meta("answer")) == _answer_now():
+		if _asked[_round - 1][0] == "read" or str(tile.get_meta("answer", "")) == _answer_now():
 			return ["tap", tile.middle(), Vector2.ZERO]
 	return ["", Vector2.ZERO, Vector2.ZERO]

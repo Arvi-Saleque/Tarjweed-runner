@@ -16,6 +16,14 @@ func _ready() -> void:
 		done[int(n)] = 3
 	if what != "town_arrival":
 		page.set("preview", done if not done.is_empty() else {0: 0})
+	if what == "coral":                    # (the island shows what is saved)
+		for n: int in done:
+			preload("res://scripts/learning/journey.gd").complete(preload("res://scripts/learning/curriculum.gd").STAGE3[n - 1], 3)
+			for item: String in preload("res://scripts/learning/curriculum.gd").STAGE3[n - 1]["new"]:
+				for k in 1 + hash(item) % 3:
+					preload("res://scripts/learning/mastery.gd").record(item, "visual", true, false, "", true, "t%d" % k)
+		if done.has(4):
+			preload("res://scripts/learning/isles/isle_plan.gd").win_part(1)
 	add_child(page)
 	await get_tree().create_timer(1.0).timeout
 	if OS.has_environment("T_TAP"):
