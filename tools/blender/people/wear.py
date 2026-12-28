@@ -287,6 +287,8 @@ PEOPLE = {
     "visitor_woman": dict(face="woman", skin="fair", wear=visitor_woman, hold=[], girth=(1.18, 1.22, 1.18), size=.95, smile=.5),
     "student_boy": dict(face="child", skin="wheat", wear=student_boy, hold=[("book", "tool_l")], size=1.0, smile=.4),
     "student_girl": dict(face="child", skin="fair", wear=student_girl, hold=[("book", "tool_l")], size=.98, girl=True, smile=.4),
+    # Rayhan of the tree village (stage 3): the game's own boy in a light green dress, no book in his hand.
+    "rayhan": dict(face="child", skin="wheat", wear=lambda a, h, t: student_boy(a, h, t, (.66, .86, .72)), hold=[], size=1.02, smile=.6),
     "visitor_child": dict(face="child", skin="wheat", wear=visitor_child, hold=[("balloon", "hang_r")], size=.88, girl=True, smile=.6),
     # Always on the carpet of the maktab: their clothes lie in the lap (maktab_moves.lap).
     "maktab_imam": dict(face="man", skin="fair", wear=imam, hold=[], girth=(1.34, 1.36, 1.30), size=1.03, smile=.95, soft=.12, sits=True),

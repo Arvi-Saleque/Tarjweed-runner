@@ -27,6 +27,7 @@ func _ready() -> void:
 	game_title = "পানির নিচে গোয়েন্দা"
 	first_line = "mk_deep"
 	task_text = "শুনে কাঠটা খোঁজো"
+	veil = BUBBLE
 	eye = [Vector3(1.6, 4.6, 14.6), Vector3(6.4, 0.2, 3.4), 40.0]
 	hero_at = Vector3(2.7, 0.0, 5.0)
 	hero_turn = 0.4
@@ -50,39 +51,26 @@ func _start_round(question: Dictionary) -> void:
 	var places := PLACES.slice(0, 3) if _round % 2 else [PLACES[3], PLACES[4], PLACES[5]]
 	spots.assign(places)
 	super._start_round(question)
-	for one in _things:
-		var cover := Control.new()
-		cover.name = "Cover"
-		cover.size = one.size
-		cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		one.add_child(cover)
-		for k in 9:
-			var b := TextureRect.new()
-			b.texture = BUBBLE
-			b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			b.size = Vector2.ONE * [120.0, 96.0, 130.0][k % 3]
-			b.position = Vector2(one.size.x * (0.14 + 0.18 * (k % 5)), one.size.y * (0.28 if k < 5 else 0.72)) - b.size * 0.5
-			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cover.add_child(b)
-		(one.get_node("Word") as Control).modulate.a = 0.0
 	for one: Array in _fish:
 		board.move_child(one[0], -1)
 
 
-func _pick(tile: Tile) -> void:
-	if _busy or _round_locked:
-		return
-	if tile.has_node("Cover"):             # (first the bubbles go up)
-		var cover := tile.get_node("Cover") as Control
-		cover.name = "Gone"
-		AudioManager.play_ui_sound(AudioManager.ui_sparkle)
-		var up := cover.create_tween().set_parallel()
-		up.tween_property(cover, "position:y", -150.0, 0.6)
-		up.tween_property(cover, "modulate:a", 0.0, 0.6)
-		up.chain().tween_callback(cover.queue_free)
-		create_tween().tween_property(tile.get_node("Word"), "modulate:a", 1.0, 0.35)
-		return
-	super._pick(tile)
+## Bubbles, a heap of them.
+func _cover(one: Tile) -> void:
+	var cover := Control.new()
+	cover.name = "Cover"
+	cover.size = one.size
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	one.add_child(cover)
+	for k in 9:
+		var b := TextureRect.new()
+		b.texture = BUBBLE
+		b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		b.size = Vector2.ONE * [120.0, 96.0, 130.0][k % 3]
+		b.position = Vector2(one.size.x * (0.14 + 0.18 * (k % 5)), one.size.y * (0.28 if k < 5 else 0.72)) - b.size * 0.5
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cover.add_child(b)
+	(one.get_node("Word") as Control).modulate.a = 0.0
 
 
 func _taken(id: String, tile: Tile) -> void:

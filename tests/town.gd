@@ -8,7 +8,8 @@ func _ready() -> void:
 	preload("res://scripts/story/hero_profile.gd").save_profile("bd_salwar", 1, "")
 	var page := Control.new()
 	var what := OS.get_environment("T_AREA") if OS.has_environment("T_AREA") else "port"
-	page.set_script(load("res://scripts/learning/isles/isle_page.gd") if what == "coral" else load("res://scripts/learning/town/%s.gd" % (what if what in ["town_map", "town_arrival"] else "town_page")))
+	var isle: bool = not preload("res://scripts/learning/isles/isle_plan.gd").area(what).is_empty()
+	page.set_script(load("res://scripts/learning/isles/isle_page.gd") if isle else load("res://scripts/learning/town/%s.gd" % (what if what in ["town_map", "town_arrival"] else "town_page")))
 	if not what.begins_with("town_"):
 		page.set("area", what)
 	var done := {}
@@ -16,14 +17,15 @@ func _ready() -> void:
 		done[int(n)] = 3
 	if what != "town_arrival":
 		page.set("preview", done if not done.is_empty() else {0: 0})
-	if what == "coral":                    # (the island shows what is saved)
+	if isle:                               # (the island shows what is saved)
 		for n: int in done:
 			preload("res://scripts/learning/journey.gd").complete(preload("res://scripts/learning/curriculum.gd").STAGE3[n - 1], 3)
 			for item: String in preload("res://scripts/learning/curriculum.gd").STAGE3[n - 1]["new"]:
 				for k in 1 + hash(item) % 3:
 					preload("res://scripts/learning/mastery.gd").record(item, "visual", true, false, "", true, "t%d" % k)
-		if done.has(4):
-			preload("res://scripts/learning/isles/isle_plan.gd").win_part(1)
+		for n: int in done:
+			if n % 4 == 0:
+				preload("res://scripts/learning/isles/isle_plan.gd").win_part(n / 4)
 	add_child(page)
 	await get_tree().create_timer(1.0).timeout
 	if OS.has_environment("T_TAP"):
@@ -32,6 +34,7 @@ func _ready() -> void:
 		page.call("open_book")
 		if OS.get_environment("T_BOOK") == "words":
 			page.get_node("Book").set("spread", "words")
+			page.get_node("Book").set("leaf_no", int(OS.get_environment("T_LEAF")))
 			page.get_node("Book").call("show_spread")
 	await get_tree().create_timer(float(OS.get_environment("T_AT")) if OS.has_environment("T_AT") else 1.5).timeout
 	var vp := (page.get("_stage") as Object).get("viewport") as SubViewport

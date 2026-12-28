@@ -83,6 +83,7 @@ static func area_of(number: int) -> String:
 ## The quarter of the level that is played now.
 static func area_now() -> String:
 	if str(preload("res://scripts/learning/mission_session.gd").active.get("id", "")).begins_with("s3_"):
-		return "coral"                       # (stage 3: IslePlan)
+		var isles := preload("res://scripts/learning/isles/isle_plan.gd")      # (stage 3)
+		return isles.area_of(maxi(1, preload("res://scripts/learning/premium/game_frame.gd").level))
 	var level: int = preload("res://scripts/learning/premium/game_frame.gd").level
 	return area_of(level) if level > 0 else str(AREAS[0]["id"])

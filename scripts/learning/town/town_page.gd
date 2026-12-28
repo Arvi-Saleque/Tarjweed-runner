@@ -81,10 +81,15 @@ func _won() -> void:
 			show.tween_callback((_order[_current] as MapNode).unlock)
 			show.tween_interval(0.8)
 			show.tween_callback(_map.walk_to.bind(_current))
-		elif _current < 0 and i == _missions.size() - 1 and before < Journey.PASS_STARS and area != "feast" and plan == Plan:
-			show.tween_interval(2.6)           # (the quarter is done: out to the town, where the next one has opened)
-			show.tween_callback(town_requested.emit)
+		elif _current < 0 and i == _missions.size() - 1 and before < Journey.PASS_STARS and area != "feast":
+			show.tween_interval(2.6)
+			show.tween_callback(_area_done)
 		return
+
+
+## The quarter is done: out to the town, where the next one has opened.
+func _area_done() -> void:
+	town_requested.emit()
 
 
 func _open_mission(entry: Dictionary) -> void:

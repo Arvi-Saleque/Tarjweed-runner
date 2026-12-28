@@ -230,9 +230,14 @@ static func live(place: Node3D, t: float) -> void:
 
 
 ## The way from level to level as a row of round stones: gold as far as one has come.
+const GONE := [0.0, 0.42, 0.72, 0.99, 1.0]        # how much of the way is gold after so many levels
 static func dots(place: Node3D, gone: float) -> void:
+	lay_dots(place, WAY, gone)
+
+
+static func lay_dots(place: Node3D, way: Array[Vector2], gone: float) -> void:
 	var curve := Curve3D.new()
-	for p in WAY:
+	for p in way:
 		curve.add_point(Vector3(p.x, 0.03, p.y))
 	var many := 34
 	var row := MultiMeshInstance3D.new()

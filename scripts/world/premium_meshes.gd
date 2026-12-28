@@ -49,6 +49,7 @@ const MODELS: Array[String] = [
 	"isle_rim_1", "isle_rim_2", "isle_rim_3", "isle_rim_4", "isle_rim_5", "isle_rim_6", "isle_rim_7",
 	"letter_gate", "letter_gate_water", "letter_gate_sky", "letter_badge", "star_coin", "road_bridge", "bump_hay", "bump_pots", "bump_basket", "bump_branch", "bump_puddle", "bump_log", "bump_float",
 	"isle_land", "isle_jetty", "isle_plank", "isle_shed", "isle_arches", "isle_reef", "isle_reef_b", "isle_wreck", "isle_bridge", "isle_misty", "isle_dolphin", "isle_star", "isle_toolbox", "isle_boards", "isle_crane", "isle_crank", "isle_net", "isle_cart", "isle_span", "isle_deck", "isle_farshore", "isle_gear",
+	"wood_land", "wood_tree", "wood_arm", "wood_basket", "wood_fruit", "wood_station", "wood_wheel", "wood_hang", "wood_falls", "wood_squirrel", "wood_logs",
 	"library", "lighthouse", "tea_mound", "tea_fall", "windmill", "windmill_sails",
 	"town_far", "town_gate", "town_stall", "town_house_a", "town_house_b", "town_arcade", "town_pier", "town_wheel", "town_boat", "town_quay", "town_square", "town_pot",
 	"town_blooms", "town_climber", "town_cypress", "town_book_pile", "town_box", "town_box_open", "town_lamp", "town_flags", "town_hills", "town_hill", "town_rowboat", "town_banks",
