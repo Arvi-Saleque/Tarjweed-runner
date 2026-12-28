@@ -472,3 +472,9 @@ Advice: stay with Godot.
 - `Model.frame(a, b, points, W, H, ...)` in Blender takes the width of the band, not the height of a wall; `arch_wall` makes a wall with a door in it.
 - Forgetting is not not-knowing: a memory game writes nothing down against a letter (`shape_orbs`).
 - Hamza sits on several seats at one place, so no game asks "hamza in the middle"; it is only asked whose face it is.
+- Stage 2's runs go through the town (`town_run.gd`): `ListenManager.mission_run["town"]` names the quarter, `"town_next"` the one its last level
+  comes into, `"cargo"` what the ride carries. Look at a run with `RUN_TOWN=market RUN_RIDES=boat RUN_WANT=road tests/run_p3.tscn`.
+- `tests/town_look.tscn` (`LOOK_AREAS=port,market LOOK_DIR=...`) photographs a quarter from three sides. Look there for a bare field at the edge.
+- A workshop inside is `town_workshop` with other furniture (`bindery`, `pottery`, `sealery`); a game goes there by `"area"` in its set.
+- What a child has made is shown again by `own_things.gd` (reward page, bicycle, village), never by a stock picture.
+- A test that ends without its summary line did not pass: it ran out of time. Run it in parts (`LEARN_PARTS`, `QAIDA_PARTS`, `S2_PART=0/3`).

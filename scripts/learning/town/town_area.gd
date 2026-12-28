@@ -65,6 +65,9 @@ const FOLK := {
 		["craftsman", Vector3(-1.4, 0, -3.6), "stay", {"face": 10, "size": 1.42, "clips": ["fold", "fold", "look", "talk"]}, true],
 		["mother", Vector3(7.2, 0, -3.4), "stay", {"face": -30, "size": 1.38, "clips": ["look", "idle"]}, false],
 	],
+	"sealery": [
+		["book_elder", Vector3(5.2, 0, -2.8), "stay", {"face": -20, "size": 1.42, "clips": ["look", "talk", "fold", "idle"]}, true],
+	],
 	"bindery": [
 		["craftsman", Vector3(5.1, 0, -2.9), "stay", {"face": -20, "size": 1.42, "clips": ["fold", "fold", "look", "talk"]}, true],
 		["student_boy", Vector3(-6.6, 0, -4.4), "stay", {"face": 30, "size": 1.4, "clips": ["look", "idle"]}, false],
@@ -237,6 +240,17 @@ const THINGS := {
 		["village", "town_clay", -7.4, 1.4, 0.95, 0.4],
 		["village", "town_pot", 9.4, 2.0, 0.9, 0.0],
 	],
+	"sealery": [                # (inside the seal maker's shop, 2.9)
+		["village", "town_workshop", 0.0, 0.0, 1.0, 0.0],
+		["village", "town_seal_stall", 5.4, -2.2, 1.12, -0.30],
+		["village", "town_cupboard", -6.4, -1.8, 1.15, 0.40],
+		["village", "town_star_desk", -2.6, -3.2, 1.05, 0.15],
+		["village", "town_scrolls", 1.2, -3.8, 1.0, 0.0],
+		["village", "magnifier", -4.2, -2.4, 1.5, 0.4, 0.9],
+		["village", "town_starlamp", -8.8, 0.6, 1.0, 0.4],
+		["village", "town_starlamp", 9.2, 0.6, 1.0, -0.4],
+		["village", "hall_rug", 0.0, 2.6, 1.55, 0.0, 0.01],
+	],
 	"bindery": [                # (inside the binder's shop, 2.6)
 		["village", "town_workshop", 0.0, 0.0, 1.0, 0.0],
 		["village", "town_binder_stall", 5.4, -2.2, 1.12, -0.30],
@@ -340,7 +354,7 @@ func setup(new_stage: Control, which: String) -> void:
 		var node := stage.call("add_village" if one[0] == "village" else "add_nature", one[1], Vector3(one[2], one[6] if one.size() > 6 else 0.0, one[3]), one[4], one[5], self) as Node3D
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_garden_dry", "town_terrace", "town_workshop", "town_planet", "town_library"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	call("_fill_" + area)
-	if area not in ["stars", "library", "workshop", "bindery", "pottery", "dome"]:
+	if area not in ["stars", "library", "workshop", "bindery", "pottery", "sealery", "dome"]:
 		stage.call("add_clouds", 5, 26.0, -84.0)
 	add_folk((FOLK[area] as Array).filter(func(one: Array) -> bool: return garden != 0 or one[0] != "butterfly"))
 	hero = stage.call("add_hero", Vector3.ZERO, 0.0, ["Idle"] as Array[String], HERO_SIZE)
@@ -364,6 +378,13 @@ func _fill_pottery() -> void:
 	stage.env.ambient_light_color = Color(1.0, 0.90, 0.80)      # (the fire warms the room)
 	add_glow(Vector3(-5.3, 1.1, -1.4), Vector2(3.4, 3.4), Color("FF9A3C"), false, null, 0.9)
 	stage.call("spin", put("town_clay", Vector3(-2.7, 0.92, -2.9), 1.0), Vector3.UP, 2.4)
+
+
+func _fill_sealery() -> void:
+	call("_fill_workshop")
+	stage.env.ambient_light_color = Color(0.94, 0.90, 0.92)
+	for x: float in [-8.8, 9.2]:
+		add_glow(Vector3(x, 1.0, 0.9), Vector2(3.0, 3.0), Color("FFB84D"), false, null, 0.8)
 
 
 func _fill_bindery() -> void:
@@ -461,6 +482,9 @@ func _fill_library() -> void:
 
 static func garden_now() -> int:
 	var Journey := preload("res://scripts/learning/journey.gd")
+	var step := preload("res://scripts/learning/mission_session.gd")
+	if str(step.active.get("id", "")) == "s2_l10" and step.results.has("shape_gates"):
+		return 1
 	for i in [3, 2, 1]:
 		if Journey.is_passed("s2_l%d" % (9 + i)):
 			return i

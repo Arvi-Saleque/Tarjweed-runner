@@ -49,6 +49,10 @@ func _build_board() -> void:
 	add_picture(WOOD, Rect2(330, 222, 1000, 668))
 	var map := add_picture(PAPER, Rect2(400, 268, 700, 480))
 	map.rotation = -0.03
+	var lines := Control.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.draw.connect(_draw_map.bind(lines))
+	map.add_child(lines)
 	add_picture(preload("res://assets/premium/ui/play/T_TownLetter.webp"), Rect2(930, 470, 330, 205)).rotation = 0.09
 	add_picture(preload("res://assets/premium/ui/rewards/R_compass.png"), Rect2(1090, 250, 150, 150))
 	add_picture(preload("res://assets/premium/ui/rewards/R_town_kitab.png"), Rect2(360, 700, 180, 180))
@@ -63,6 +67,30 @@ func _build_board() -> void:
 	_big.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glass.add_child(_big)
 	add_picture(GLASS, Rect2(Vector2.ZERO, GLASS_SIZE), _glass)
+
+
+## The old map on the parchment (700 x 480): a river, roads, houses, hills, no writing.
+func _draw_map(on: Control) -> void:
+	var ink := Color(0.45, 0.28, 0.13, 0.42)
+	for side: float in [-9.0, 9.0]:
+		var river := PackedVector2Array()
+		for k in 40:
+			var f := k / 39.0
+			river.append(Vector2(40.0 + 620.0 * f, 330.0 - 190.0 * f + 38.0 * sin(f * 9.0) + side))
+		on.draw_polyline(river, Color(0.24, 0.48, 0.56, 0.45), 4.0, true)
+	for road: Array in [[Vector2(90, 90), Vector2(300, 170), Vector2(360, 400)], [Vector2(300, 170), Vector2(600, 380)]]:
+		for i in road.size() - 1:
+			on.draw_dashed_line(road[i], road[i + 1], ink, 4.0, 16.0)
+	for at: Vector2 in [Vector2(90, 90), Vector2(150, 110), Vector2(360, 400), Vector2(410, 385), Vector2(600, 380)]:
+		on.draw_rect(Rect2(at - Vector2(15, 12), Vector2(30, 24)), ink, false, 3.0)
+		on.draw_polyline(PackedVector2Array([at + Vector2(-20, -12), at + Vector2(0, -30), at + Vector2(20, -12)]), ink, 3.0, true)
+	for at: Vector2 in [Vector2(470, 80), Vector2(530, 66), Vector2(590, 84)]:
+		on.draw_polyline(PackedVector2Array([at + Vector2(-34, 24), at + Vector2(0, -24), at + Vector2(34, 24)]), ink, 4.0, true)
+	for w: float in [0.0, PI * 0.25]:
+		for k in 4:
+			var a := w + k * PI * 0.5
+			on.draw_line(Vector2(210, 380), Vector2(210, 380) + Vector2.from_angle(a) * (44.0 if w == 0.0 else 26.0), ink, 4.0, true)
+	on.draw_arc(Vector2(210, 380), 30.0, 0.0, TAU, 28, ink, 3.0, true)
 
 
 func _make_question(_count: int) -> Dictionary:
@@ -196,6 +224,13 @@ func _take() -> void:
 	fly.tween_property(print_, "position", Vector2(1362, 236 + 92 * (_got.size() - 1)), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
 	fly.tween_interval(0.5)
 	fly.tween_callback(_round_done)
+
+
+## (Nor on what is won already, at the right.)
+func _word_rects() -> Array[Rect2]:
+	var out := super._word_rects()
+	out.append(Rect2(1355, 230, 120, 100.0 * _got.size()))
+	return out
 
 
 func _choice_control(item: String) -> Control:

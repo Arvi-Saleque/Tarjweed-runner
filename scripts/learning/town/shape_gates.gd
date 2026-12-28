@@ -16,6 +16,7 @@ var _show: Array[float] = [0.0, 0.0, 0.0]   # how green each bed is now
 var _ground: Control
 var _flow := [0.0, 0.0, 0.0]
 var _t := 0.0
+var _guests: Control
 
 
 func _ready() -> void:
@@ -42,6 +43,15 @@ func _build_board() -> void:              # (no tray: the answers stand on the g
 		_beds.append(bed)
 		_sluices.append(add_picture(BOARD_, Rect2(X[i] - 72, GATE_Y + 118, 144, 200)))
 		add_picture(GATE, Rect2(X[i] - 128, GATE_Y + 58, 256, 283))
+	_guests_layer()
+
+
+func _guests_layer() -> void:
+	_guests = Control.new()
+	_guests.size = BASE_SIZE
+	_guests.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_guests.draw.connect(_draw_all_guests)
+	board.add_child(_guests)
 
 
 func _draw_ground() -> void:
@@ -66,6 +76,39 @@ func _draw_ground() -> void:
 			for k in 7:
 				var g := fmod(k / 7.0 + _t * 0.8, 1.0)
 				_ground.draw_circle(top + Vector2(-36.0 + 12.0 * k, 104.0 * g), 5.0, Color(1, 1, 1, 0.8), true, -1.0, true)
+
+
+## Who comes when a bed is green again: butterflies to the flowers, mangoes in the tree, birds to the water.
+func _draw_all_guests() -> void:
+	for i in 3:
+		if _show[i] < 0.95:
+			continue
+		for k in 3:
+			var turn := _t * (0.9 + 0.2 * k) + k * 2.1
+			match i:
+				0:
+					var at := Vector2(X[0], 690) + Vector2(sin(turn) * 105.0, cos(turn * 1.3) * 52.0)
+					var flap := absf(sin(_t * 9.0 + k)) * 11.0 + 3.0
+					for side: float in [-1.0, 1.0]:
+						_guests.draw_circle(at + Vector2(side * flap, -4), 9.0, [Color("FF9A3C"), Color("6BB8F0"), Color("F06AA8")][k], true, -1.0, true)
+						_guests.draw_circle(at + Vector2(side * flap * 0.8, 6), 6.0, Color("FFE9A8"), true, -1.0, true)
+					_guests.draw_line(at - Vector2(0, 8), at + Vector2(0, 9), Color("3A2A1A"), 3.5, true)
+				1:
+					var at := Vector2(X[1] - 52 + 52 * k, 706 + 18.0 * (k % 2)) + Vector2(sin(_t * 1.4 + k) * 2.0, 0)
+					_guests.draw_line(at - Vector2(0, 22), at, Color("4F6B2A"), 3.0, true)
+					_guests.draw_circle(at + Vector2(0, 8), 13.0, Color("F2A62E"), true, -1.0, true)
+					_guests.draw_circle(at + Vector2(-3, 14), 9.0, Color("F7C84A"), true, -1.0, true)
+				2:
+					var dip := maxf(0.0, sin(_t * 1.8 + k * 1.9)) * 9.0
+					var at := Vector2(X[2] - 78 + 78 * k, 826.0)
+					var c: Color = [Color("8A6A4A"), Color("5B7FA6"), Color("8A6A4A")][k]
+					_guests.draw_line(at, at + Vector2(0, 16), Color("5A4020"), 3.0, true)
+					_guests.draw_circle(at - Vector2(0, 8), 15.0, c, true, -1.0, true)
+					_guests.draw_colored_polygon(PackedVector2Array([at + Vector2(10, -12), at + Vector2(34, -20), at + Vector2(12, 0)]), c.darkened(0.2))
+					var head := at + Vector2(-11, -22 + dip)
+					_guests.draw_circle(head, 10.0, c.lightened(0.12), true, -1.0, true)
+					_guests.draw_colored_polygon(PackedVector2Array([head + Vector2(-8, -3), head + Vector2(-19, 2), head + Vector2(-8, 5)]), Color("F2A62E"))
+					_guests.draw_circle(head + Vector2(-3, -2), 2.4, Color("20160C"), true, -1.0, true)
 
 
 func _start_round(question: Dictionary) -> void:
@@ -108,6 +151,7 @@ func _process(delta: float) -> void:
 	if _ground == null:
 		return
 	_ground.queue_redraw()
+	_guests.queue_redraw()
 	for i in _beds.size():
 		var g: float = _show[i]
 		_beds[i].modulate = DRY.lerp(Color.WHITE, g)

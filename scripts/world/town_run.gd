@@ -71,6 +71,9 @@ static func plan(plan_of: Dictionary, root: Node3D, chunk_index: int, chunk_leng
 		if arch_z >= 0.0 or absf(arch_z + 15.0) > 2.5:
 			_add(plan_of, "town_lamp", Vector3(side * (5.0 + out), 0.0, -15.0), face, 1.15)
 		_add(plan_of, "town_cypress", Vector3(side * (9.8 + out), 0.0, -chunk_length * 0.02), 0.0, rng.randf_range(0.9, 1.15))
+		# The garden's canal drives its water wheels.
+		if canal and it.get("green", false) and posmod(chunk_index + (2 if side > 0.0 else 0), 4) == 1:
+			_add(plan_of, "town_wheel", Vector3(side * 7.0, 2.3, -chunk_length * 0.86), face, 0.95)
 		if canal:
 			_add(plan_of, "shapla", Vector3(side * rng.randf_range(4.6, 5.7), 0.02, -rng.randf() * chunk_length), rng.randf() * TAU)
 			if posmod(chunk_index + (1 if side > 0.0 else 0), 3) == 0 and arch_z >= 0.0:

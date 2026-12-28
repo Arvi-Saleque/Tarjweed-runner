@@ -115,6 +115,8 @@ static func pot_node(size: float = 1.0) -> Node3D:
 
 ## A picture of a keepsake that is the child's own work (null: it has none, or never made it). `on` keeps the little stage alive.
 static func picture(on: Node, look: String) -> Texture2D:
+	if look == "c_s2_l09":
+		return _seal(on)
 	if look != "c_s2_l08" or not pot().has("glaze"):
 		return null
 	var view := SubViewport.new()
@@ -139,4 +141,32 @@ static func picture(on: Node, look: String) -> Texture2D:
 	air.environment.ambient_light_energy = 0.75
 	view.add_child(air)
 	view.add_child(pot_node(1.0 - 0.28 * float(pot().get("tall", 0.0))))
+	return view.get_texture()
+
+
+## The child's own seal: its wax, its letter.
+static func _seal(on: Node) -> Texture2D:
+	var mine: Variant = SaveManager.get_setting("my_seal", {})
+	if not mine is Dictionary or not (mine as Dictionary).has("item"):
+		return null
+	var view := SubViewport.new()
+	view.size = Vector2i(384, 384)
+	view.transparent_bg = true
+	on.add_child(view)
+	var wax := TextureRect.new()
+	wax.texture = load("res://assets/premium/ui/play/T_TownWax%s.webp" % ["", "B", "C"][clampi(int(mine.get("wax", 0)), 0, 2)])
+	wax.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wax.size = Vector2(384, 384)
+	view.add_child(wax)
+	var text := str(ListenManager.get_letter(str(mine["item"])).get("letter", ""))
+	var ink: Rect2 = preload("res://scripts/learning/premium/lesson_card.gd").ink_of(UITheme.font_arabic, text, 100)
+	var big := floorf(100.0 * minf(176.0 / maxf(1.0, ink.size.x), 154.0 / maxf(1.0, ink.size.y)))
+	var word := Label.new()
+	word.text = text
+	word.text_direction = Control.TEXT_DIRECTION_RTL
+	word.add_theme_font_override("font", UITheme.font_arabic)
+	word.add_theme_font_size_override("font_size", int(big))
+	word.add_theme_color_override("font_color", Color("14392B"))
+	word.position = Vector2(192, 192) - ink.get_center() * big / 100.0
+	view.add_child(word)
 	return view.get_texture()

@@ -166,6 +166,7 @@ const TALES := {
 	# 2.9, end: down the lane stands the gate of the garden (2.10).
 	"l09_end": {"area": "crafts", "hero": Vector3(3.6, 0.0, 2.6), "hero_turn": 0.6, "doel": Vector3(2.4, 0.0, 3.2), "doel_turn": 0.0,
 		"view": [Vector3(3.4, 3.0, 9.4), Vector3(5.4, 1.6, 0.0), 36.0],
+		"props": {"gate": ["town_bloom_arch", Vector3(1.6, 0.0, -7.6), 1.25, 0.0]},
 		"beats": [
 			{"who": "সিলমোহর চাচা", "says": "t09_gate", "t": 5.4, "do": [["person", "book_elder", "wave"], ["hero", "Celebrate", 2.0]]},
 			{"doel": "t09_go", "t": 4.4, "view": [Vector3(1.6, 3.6, 10.4), Vector3(1.8, 1.8, -8.0), 40.0], "glide": 2.0, "do": [["fly", Vector3(1.9, 1.6, -2.0), 1.6], ["walk", Vector3(1.6, 0.0, -2.6), 3.4], ["sound", "open"]]},

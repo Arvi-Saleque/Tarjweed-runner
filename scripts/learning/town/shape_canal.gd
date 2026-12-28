@@ -14,6 +14,7 @@ var _wheel: TextureRect
 var _length := 0.0
 var _run := 0.0                        # how far the water has come (0..1)
 var _t := 0.0
+var _plants: Array = []
 
 
 func _ready() -> void:
@@ -71,14 +72,40 @@ func _line(points: PackedVector2Array, color: Color, wide: float) -> void:
 
 func _draw_ground() -> void:
 	var lawn := StyleBoxFlat.new()
-	lawn.bg_color = Color("C9B46C").lerp(Color("7DBB4A"), float(_built) / rounds_total)      # (the grass grows green as the water comes)
+	lawn.bg_color = Color("C9B46C").lerp(Color("8FC255"), smoothstep(0.88, 1.0, _run))
 	lawn.border_color = Color("8C6A33")
 	lawn.set_border_width_all(10)
 	lawn.set_corner_radius_all(34)
 	_ground.draw_style_box(lawn, FIELD)
-	for i in 26:
-		var p := FIELD.position + Vector2(40.0 + 137.0 * (i % 8) + 60.0 * (i / 8 % 2), 60.0 + 112.0 * (i / 8))
-		_ground.draw_circle(p, 9.0, lawn.bg_color.darkened(0.10))
+	# Where the water has come the earth drinks: grass spreads from the channel, and what grew there blooms again.
+	if _plants.is_empty():
+		_plant()
+	for one: Array in _plants:
+		var wet := smoothstep(float(one[1]), float(one[1]) + 0.10, _run)
+		if wet > 0.0:
+			_ground.draw_circle(one[0], minf(74.0, _to_edge(one[0]) - 9.0) * wet, Color(0.49, 0.73, 0.29, 0.62), true, -1.0, true)
+	for i in _plants.size():
+		var p: Vector2 = _plants[i][0]
+		var wet := smoothstep(float(_plants[i][1]) + 0.04, float(_plants[i][1]) + 0.16, _run)
+		var leaf := Color("9A8238").lerp(Color("2F8F3A"), wet)
+		var sway := sin(_t * 1.6 + i) * 3.0 * wet
+		for k in 3:                        # three blades, bent when dry
+			var tip := p + Vector2((k - 1) * lerpf(17.0, 11.0, wet) + sway, -lerpf(7.0, 26.0, wet) + absf(k - 1.0) * 5.0)
+			_ground.draw_line(p, tip, leaf, 6.0, true)
+		if wet > 0.3:
+			var c: Color = [Color("F06AA8"), Color("FFC93C"), Color("FF7F50"), Color("8E6BE8")][i % 4]
+			var head := p + Vector2(sway, -30.0)
+			for k in 5:
+				_ground.draw_circle(head + Vector2.from_angle(TAU * k / 5.0 + i) * 8.0 * wet, 6.5 * wet, c, true, -1.0, true)
+			_ground.draw_circle(head, 5.0 * wet, Color("FFF4C2"), true, -1.0, true)
+	if _run > 0.95:                        # butterflies come
+		for k in 3:
+			var at := Vector2(820, 420) + Vector2(sin(_t * 0.6 + k * 2.1) * 380.0, cos(_t * 0.9 + k * 1.7) * 130.0)
+			var flap := absf(sin(_t * 9.0 + k)) * 13.0 + 3.0
+			for side: float in [-1.0, 1.0]:
+				_ground.draw_circle(at + Vector2(side * flap, -5), 10.0, [Color("FF9A3C"), Color("6BB8F0"), Color("F06AA8")][k], true, -1.0, true)
+				_ground.draw_circle(at + Vector2(side * flap * 0.8, 7), 7.0, [Color("FFC93C"), Color("A8DBFA"), Color("FFB3D2")][k], true, -1.0, true)
+			_ground.draw_line(at - Vector2(0, 10), at + Vector2(0, 11), Color("3A2A1A"), 4.0, true)
 	var from := 0.0
 	var pieces: Array = []
 	for i in GAPS.size():                  # the stones that are there
@@ -110,6 +137,27 @@ func _draw_ground() -> void:
 	_ground.draw_circle(PATH[0] - Vector2(6, 0), 44.0, Color("5CC3E0"), true, -1.0, true)
 
 
+func _to_edge(p: Vector2) -> float:
+	return minf(minf(p.x - FIELD.position.x, FIELD.end.x - p.x), minf(p.y - FIELD.position.y, FIELD.end.y - p.y))
+
+
+## Plants beside the channel: [place, how far the water must have come for them].
+func _plant() -> void:
+	for i in 64:
+		var p := FIELD.position + Vector2(60.0 + 118.0 * (i % 9) + 50.0 * (i / 9 % 2), 62.0 + 62.0 * (i / 9))
+		if not FIELD.grow(-34.0).has_point(p) or p.distance_to(show_at) < 130.0 or p.distance_to(_wheel.position + Vector2(110, 110)) < 128.0:
+			continue
+		var near := INF
+		var when := 0.0
+		for k in 101:
+			var d := _point(k / 100.0).distance_to(p)
+			if d < near:
+				near = d
+				when = k / 100.0
+		if near > 56.0:
+			_plants.append([p, when])
+
+
 func _start_round(question: Dictionary) -> void:
 	super(question)
 	_ground.queue_redraw()
@@ -135,8 +183,8 @@ func _all_done() -> float:
 		AudioManager.play_ui_sound(AudioManager.ui_sparkle)
 		_doel.call("say", "sh_canal_done", "", 3.0)
 		joy(Vector2(420, 560)))
-	turn.tween_property(_wheel, "rotation", -0.7, 1.8).set_trans(Tween.TRANS_BACK)
-	return 3.4
+	turn.tween_property(_wheel, "rotation", -TAU, 3.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	return 4.6
 
 
 func _process(delta: float) -> void:
