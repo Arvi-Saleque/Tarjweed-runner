@@ -108,4 +108,24 @@ const TALES := {
 			{"who": "বই চাচা", "says": "t06_who", "t": 4.4, "do": [["spark", Vector3(4.6, 0.5, 2.6)]]},
 			{"doel": "t06_next", "t": 3.2, "do": [["hero", "Celebrate", 1.8], ["fly", Vector3(3.4, 2.2, 2.6), 1.2]]},
 		]},
+	# 2.7, start: the carver knows his own work.
+	"l07_open": {"area": "crafts", "hero": Vector3(-2.2, 0.0, 3.0), "hero_turn": -0.8, "doel": Vector3(-0.9, 0.0, 3.5), "doel_turn": PI,
+		"view": [Vector3(-0.6, 4.2, 14.0), Vector3(-1.6, 1.8, 0.0), 38.0],
+		"props": {"wood": ["town_seal_wood", Vector3(-1.4, 0.0, 3.4), 0.8, 0.2]},
+		"beats": [
+			{"t": 1.7, "do": [["walk", Vector3(-4.0, 0.0, 2.4), 1.5], ["move", "wood", Vector3(-5.0, 0.0, 2.2), 1.5]]},
+			{"who": "কাঠমিস্ত্রি চাচা", "says": "t07_know", "t": 5.6, "view": [Vector3(-3.4, 3.0, 9.4), Vector3(-5.6, 1.6, 0.0), 36.0], "do": [["person", "scribe", "talk"], ["spark", Vector3(-5.0, 0.6, 2.2)]]},
+			{"doel": "t07_can", "t": 2.8, "do": [["hero", "Think", 1.8]]},
+			{"who": "কাঠমিস্ত্রি চাচা", "says": "t07_yes", "t": 4.6, "do": [["person", "scribe", "talk"], ["hero", "Celebrate", 1.8]]},
+		]},
+	# 2.7, end: thanks; and then pots break next door (2.8).
+	"l07_end": {"area": "crafts", "hide": ["town_vases"], "hero": Vector3(-4.0, 0.0, 2.4), "hero_turn": -0.6, "doel": Vector3(-2.8, 0.0, 3.0), "doel_turn": PI,
+		"view": [Vector3(-3.4, 3.0, 9.4), Vector3(-5.4, 1.6, 0.0), 36.0],
+		"props": {"a": ["town_vases", Vector3(1.6, 1.6, -0.6), 0.9, 0.2], "cat": ["town_box", Vector3(0, -30, 0), 1.0, 0.0]},
+		"folk": [["cat", Vector3(3.3, 0.0, 1.6), "stay", {"face": -40, "size": 2.2, "clips": ["sit", "stretch"]}, true]],
+		"beats": [
+			{"who": "কাঠমিস্ত্রি চাচা", "says": "t07_thanks", "t": 5.0, "do": [["person", "scribe", "talk"], ["hero", "Celebrate", 2.4], ["sound", "coin"]]},
+			{"t": 0.7, "view": [Vector3(0.8, 3.0, 9.4), Vector3(0.6, 1.0, -0.4), 38.0], "glide": 0.8, "do": [["move", "a", Vector3(1.6, 0.0, 0.2), 0.45]]},
+			{"doel": "t07_crash", "t": 4.0, "do": [["sound", "impact"], ["fly", Vector3(-0.2, 0.0, 1.6), 1.2], ["hero", "Think", 2.4]]},
+		]},
 }

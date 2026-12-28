@@ -106,7 +106,7 @@ func _book() -> void:
 				for row: Array in (Tables.TABLES[told["table"]] as Array).slice(int(told.get("from_row", 0)), int(told.get("from_row", 0)) + int(told.get("many_rows", 4))):
 					for item: String in row:
 						asked["%s %s" % [told["table"], item]] = true
-			if step == "shape_ink":
+			if step in ["shape_ink", "shape_carve"]:
 				for item: String in told["only"]:
 					check(not Ways.of(item).is_empty(), "%s: the pen knows its way over %s" % [entry["id"], item])
 		check((entry["steps"] as Array)[-1] == "celebrate" and (entry["steps"] as Array).has("shape_check"), "%s is checked and ends in joy" % entry["id"])
@@ -160,11 +160,14 @@ func _in_order() -> void:
 
 
 func _play_all() -> void:
+	var just := OS.get_environment("S2_LEVEL")      # (S2_LEVEL=s2_l07: the games of that level only)
 	var part := OS.get_environment("S2_PART").split("/") if OS.has_environment("S2_PART") else PackedStringArray(["0", "1"])
 	var k := 0
 	for entry in Curriculum.STAGE2:
+		if not just.is_empty() and entry["id"] != just:
+			continue
 		for step: String in entry["steps"]:
-			if not (MissionScreen.ACTIVITIES.has(step) and step != "shape_ink"):
+			if not (MissionScreen.ACTIVITIES.has(step) and not step in ["shape_ink", "shape_carve"]):
 				continue
 			k += 1
 			if k % int(part[1]) == int(part[0]):
@@ -176,7 +179,7 @@ func _count_known(a_day: int) -> void:
 	for i in Curriculum.STAGE2.size():
 		Mastery.day_offset = i / a_day
 		for step: String in Curriculum.STAGE2[i]["steps"]:
-			if MissionScreen.ACTIVITIES.has(step) and step != "shape_ink":
+			if MissionScreen.ACTIVITIES.has(step) and not step in ["shape_ink", "shape_carve"]:
 				await _clumsy(Curriculum.STAGE2[i], step)
 	var states := {}
 	var asked := {}

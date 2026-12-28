@@ -5,7 +5,8 @@ const INKS: Array[Color] = [Color("2A1A12"), Color("0B4F6B"), Color("7A1F1A"), C
 
 
 func _ready() -> void:
-	colours = INKS
+	if colours == COLOURS:
+		colours = INKS
 	super._ready()
 	game_title = "তুলির টানে হরফ"
 
