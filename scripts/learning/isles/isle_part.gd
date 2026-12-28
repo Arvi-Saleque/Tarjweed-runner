@@ -13,6 +13,8 @@ const GIFTS := {
 		"view": [Vector3(15.6, 5.4, 2.4), Vector3(13.9, 3.5, -4.4), 38.0], "says": "c8_thanks", "doel_says": "c8_together", "state": {"cable": 1, "bridge": 1}},
 	3: {"who": "", "model": "isle_wheel3", "size": 0.62, "at": Vector3(-6.0, 1.05, 7.4), "giver": [], "hero": [Vector3(-7.2, 0.0, 7.2), 0.75], "doel": Vector3(-8.3, 0.0, 8.0),
 		"view": [Vector3(-4.6, 2.9, 12.6), Vector3(-5.6, 1.3, 6.6), 40.0], "says": "c12_part", "doel_says": "c12_third", "state": {"bed": 1, "wheel": 1, "spokes": 1, "water": 1}},
+	4: {"who": "", "area": "clock", "model": "isle_gear4", "size": 0.60, "at": Vector3(41.6, 1.35, -0.6), "giver": [], "hero": [Vector3(40.2, 0.0, 0.0), 0.8], "doel": Vector3(39.0, 0.0, 0.8), "opens": true,
+		"view": [Vector3(39.8, 2.9, 5.2), Vector3(41.2, 1.5, -1.2), 42.0], "says": "c16_part", "doel_says": "c16_four", "state": {"dusk": 1}},
 }
 
 ## Told by the level: the island the part is from.
@@ -28,7 +30,7 @@ func _build() -> void:
 	TownArea.next_decks = int(gift.get("decks", -1))
 	TownArea.next_state = (gift.get("state", {}) as Dictionary).duplicate()
 	place = TownArea.new()
-	place.setup(stage, str(Plan.AREAS[island - 1]["id"]))
+	place.setup(stage, str(gift.get("area", Plan.AREAS[island - 1]["id"])))
 	stage.call("look", gift["view"][0], gift["view"][1], gift["view"][2])
 	place.hero.position = gift["hero"][0]
 	place.hero.rotation.y = gift["hero"][1]
@@ -48,6 +50,10 @@ func _play() -> void:
 			who["home"] = who["pos"]
 			who["yaw"] = gift["giver"][1]
 	await _wait(0.7)
+	if gift.get("opens", false):           # (the door of the small compartment goes open first)
+		create_tween().tween_property(place.own["door"], "rotation:y", -1.9, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		AudioManager.play_ui_sound(AudioManager.ui_open)
+		await _wait(0.9)
 	if not str(gift["who"]).is_empty():
 		place.act(gift["who"], "give" if gift["who"] == "hakim" else "wave")      # (the children have no clip for giving)
 	_wheel.visible = true

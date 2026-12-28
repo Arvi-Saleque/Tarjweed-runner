@@ -31,7 +31,7 @@ func _asked() -> int:
 ## The line that asks for it.
 func _asks() -> String:
 	var many := Murakkab.letters(str(_current["correct"])).size()
-	return "mk_ask_first" if _asked() == 0 else ("mk_ask_last" if _asked() == many - 1 else ["", "mk_ask_second", "mk_ask_third"][_asked()])
+	return "mk_ask_first" if _asked() == 0 else ("mk_ask_last" if _asked() == many - 1 else "mk_ask_nth_%d" % (_asked() + 1))
 
 
 func _start_round(question: Dictionary) -> void:
@@ -68,7 +68,7 @@ func _play() -> void:
 	var item := str(_current["correct"])
 	var ids := Murakkab.letters(item)
 	var right := ids[_asked()]
-	task({"mk_ask_first": "প্রথমে কোন হরফ?", "mk_ask_last": "শেষে কোন হরফ?", "mk_ask_second": "দ্বিতীয় হরফ কোনটা?", "mk_ask_third": "তৃতীয় হরফ কোনটা?"}[_asks()])
+	task(["প্রথমে কোন হরফ?", "দ্বিতীয় হরফ কোনটা?", "তৃতীয় হরফ কোনটা?", "চতুর্থ হরফ কোনটা?", "পঞ্চম হরফ কোনটা?", "ষষ্ঠ হরফ কোনটা?", "সপ্তম হরফ কোনটা?"][_asked()] if _asked() < ids.size() - 1 else "শেষে কোন হরফ?")
 	_doel.call("say", _asks(), "", 2.2)
 	var bag: Array[String] = [right]
 	bag.append_array(rivals(right, ids, 2))

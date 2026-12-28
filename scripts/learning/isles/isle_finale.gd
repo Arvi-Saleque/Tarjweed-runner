@@ -31,6 +31,26 @@ func _play() -> void:
 		_handle.queue_free()
 		_handle = null
 		stage.call("act", place.hero, "Celebrate", 1.8)
+	var on := str((tales[tale] as Dictionary).get("then", ""))
+	if on.is_empty():
+		await super._play()
+		return
+	for beat: Dictionary in tales[tale]["beats"]:      # (the first half here, the second in the other place)
+		if _over or not is_inside_tree():
+			return
+		if beat.has("view"):
+			_look(stage, _view, beat["view"], float(beat.get("glide", 2.2)))
+			_view = beat["view"]
+		for act: Array in beat.get("do", []):
+			_act(act)
+		await _wait(float(beat.get("t", 3.0)))
+	if _over or not is_inside_tree():
+		return
+	stage.queue_free()
+	_props.clear()
+	tale = on
+	_build()
+	move_child(stage, 0)
 	await super._play()
 
 

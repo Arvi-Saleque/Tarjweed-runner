@@ -4,6 +4,8 @@ extends "res://scripts/learning/isles/mk_check.gd"
 
 const LINE := Color("1F5E8C")
 const PARTS := ["posts", "ropes", "hangers", "deck", "winch"]
+## Which plan: "bridge" (3.8) or "clock" (3.14).
+var plan := "bridge"
 var _sheet: Control
 var _have := 0
 var _part := 0.0
@@ -11,14 +13,15 @@ var _part := 0.0
 
 func _ready() -> void:
 	practice = true
-	practice_line = "mk_plan"
+	practice_line = "mk_plan" if plan == "bridge" else "mk_plan_" + plan
 	super._ready()
 	assessment = false
 	game_title = "অসম্পূর্ণ নকশা"
 
 
 func _build_scene() -> void:
-	TownArea.next_state = {"cable": 1, "bridge": 0}
+	if plan == "bridge":
+		TownArea.next_state = {"cable": 1, "bridge": 0}
 	super._build_scene()
 
 
@@ -68,7 +71,7 @@ func _right_one(_tile: Tile) -> void:
 	_part = 0.0
 	ink.queue_redraw()
 	if _round == rounds_total and is_inside_tree():
-		await say("mk_plan_done", 2.4)
+		await say("mk_plan_done" if plan == "bridge" else "mk_plan_" + plan + "_done", 2.4)
 	else:
 		await wait(0.7)
 	_sheet.visible = false
@@ -87,7 +90,36 @@ func _curve(f: float, low: float) -> Vector2:
 	return Vector2(lerpf(170.0, 830.0, f), low + 110.0 * sin(f * PI))
 
 
+## The water clock from the side: bowl above, outlet with drops, bowl below, float, dial with its pointer.
+func _draw_clock(ink: Control) -> void:
+	for x: float in [330.0, 590.0]:
+		ink.draw_line(Vector2(x, 130), Vector2(x, 520), Color(LINE, 0.55), 9.0, true)
+	ink.draw_line(Vector2(290, 524), Vector2(630, 524), Color(LINE, 0.55), 14.0, true)
+	for one: Array in [[0, 190.0], [2, 390.0]]:
+		var c := Vector2(460, one[1])
+		ink.draw_arc(c, 104.0, 0.0, PI, 34, _hue(one[0]), 9.0, true)
+		ink.draw_line(c - Vector2(110, 0), c + Vector2(110, 0), _hue(one[0]), 7.0, true)
+		if _far(one[0]) > 0.0:
+			var wet := PackedVector2Array()
+			for k in 19:
+				wet.append(c + Vector2.from_angle(0.22 + (PI - 0.44) * k / 18.0) * 94.0)
+			ink.draw_colored_polygon(wet, Color(0.30, 0.68, 0.90, 0.75 * _far(one[0])))
+	ink.draw_line(Vector2(460, 294), Vector2(460, 314), _hue(1), 13.0, true)
+	for k in 3:
+		ink.draw_circle(Vector2(460, 330 + 22 * k), 6.0, Color(Color("3FA9DC"), lerpf(0.15, 1.0, _far(1))), true, -1.0, true)
+	ink.draw_line(Vector2(410, 414), Vector2(510, 414), Color(Color("E0A02A"), lerpf(0.18, 1.0, _far(3))), 17.0, true)
+	ink.draw_line(Vector2(500, 410), Vector2(500, 350), Color(Color("E0A02A"), lerpf(0.18, 1.0, _far(3))), 7.0, true)
+	var d := Vector2(760, 300)
+	ink.draw_arc(d, 82.0, 0.0, TAU, 44, _hue(4), 9.0, true)
+	for k in 12:
+		ink.draw_circle(d + Vector2.from_angle(TAU * k / 12.0) * 62.0, 4.5, _hue(4), true, -1.0, true)
+	ink.draw_line(d, d + Vector2.from_angle(-PI * 0.5 + _far(4) * 1.1) * 52.0, _hue(4), 9.0, true)
+
+
 func _draw_plan(ink: Control) -> void:
+	if plan == "clock":
+		_draw_clock(ink)
+		return
 	var up := 230.0
 	var down := 340.0
 	for x: float in [170.0, 830.0]:            # the posts and the banks

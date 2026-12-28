@@ -196,6 +196,12 @@ func _act(act: Array) -> void:
 			_show_card(act[1], act[2])
 		"folk":                        # ["folk", [who, where, how ...]]: somebody comes
 			preload("res://scripts/learning/stage/stage_life.gd").add(place.life, act[1])
+		"doors":                       # ["doors", how far, seconds]: the gate of the town of machines (GearsIsle.doors)
+			create_tween().tween_method(func(f: float) -> void: TownArea.GearsIsle.doors(place, f), 0.0 if float(act[1]) > 0.0 else 1.0, float(act[1]), act[2])
+		"town":                        # ["town", how far, seconds]: that town wakes up (GearsIsle.town)
+			create_tween().tween_method(func(f: float) -> void: TownArea.GearsIsle.town(place, f), float(place.own["town"]), float(act[1]), act[2])
+		"works":                       # ["works", pace, seconds]: the works in its tower (ClockIsle.works)
+			create_tween().tween_method(func(f: float) -> void: TownArea.ClockIsle.works(place, f), float(place.own["pace"]), float(act[1]), act[2])
 		"hub":                         # ["hub", turns, seconds]: the great wheel of the valley is turned by hand and runs out
 			var hub := place.own["hub"] as Node3D
 			create_tween().tween_property(hub, "rotation:z", hub.rotation.z + TAU * float(act[1]), act[2]).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

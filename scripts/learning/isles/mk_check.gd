@@ -9,6 +9,8 @@ extends "res://scripts/learning/isles/mk_game.gd"
 var kinds: Array = ["whole", "parts", "first", "missing"]
 ## Murakkab that must be asked (told by the level).
 var sure: Array = []
+## Rows [page, number] of a whole island, for its great test (told by the level).
+var span: Array = []
 var mixed: Array = []
 ## Not a check but practice: one may try again, Doel helps, and _right_one() shows something.
 var practice := false
@@ -21,9 +23,10 @@ var _hole := 0
 
 
 func _ready() -> void:
-	game_title = "নিজে নিজে"
+	if game_title.is_empty():
+		game_title = "নিজে নিজে"
 	clean_board = true
-	assessment = true
+	assessment = not practice
 	super._ready()
 	var pool: Array[String] = fresh.duplicate()
 	pool.shuffle()
@@ -41,6 +44,17 @@ func _ready() -> void:
 				if not take.has(one):
 					take.append(one)
 					break
+	if not span.is_empty():                # (the test of an island: from all its rows, what is known least first, some of the new ones always)
+		var all: Array[String] = []
+		for row_: Array in span:
+			all.append_array(Murakkab.row(row_[0], row_[1]))
+		all.shuffle()
+		all.sort_custom(func(a: String, b: String) -> bool: return Mastery.score(a) < Mastery.score(b))
+		take.clear()
+		take.append_array(pool.slice(0, 2))
+		for one in all:
+			if not take.has(one) and take.size() < kinds.size():
+				take.append(one)
 	take = take.slice(0, kinds.size())
 	while take.size() < kinds.size():
 		take.append(pool[take.size() % pool.size()])
@@ -111,8 +125,8 @@ func _start_round(_question: Dictionary) -> void:
 			for i in ids.size():             # (the ways it could be: open after the first letter, after the second ..., nowhere)
 				_add(_hands_tile(ids, i, Vector2(MID + ((ids.size() - 1) * 0.5 - i) * 340.0, 766.0)), str(i))
 		"first", "last", "missing", "middle":
-			_hole = 0 if kind == "first" else (ids.size() - 1 if kind == "last" else (ids.size() / 2 if kind == "middle" else randi() % ids.size()))
-			task({"middle": "মাঝের হরফ কোনটা?", "first": "প্রথম হরফ কোনটা?", "last": "শেষ হরফ কোনটা?", "missing": "কোন হরফটা নেই?"}[kind])
+			_hole = 0 if kind == "first" else (ids.size() - 1 if kind == "last" else (1 + randi() % (ids.size() - 2) if kind == "middle" and ids.size() > 2 else randi() % ids.size()))
+			task({"middle": "মাঝের হরফ কোনটা?" if ids.size() == 3 else ["", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম"][_hole] + " হরফ কোনটা?", "first": "প্রথম হরফ কোনটা?", "last": "শেষ হরফ কোনটা?", "missing": "কোন হরফটা নেই?"}[kind])
 			var face := word(item, Vector2(MID, 424), Vector2(420, 260), 260.0)
 			_show.append(face)
 			if kind == "missing":
@@ -186,7 +200,7 @@ func _ask_again() -> void:
 	elif kind in ["whole", "order", "missing"]:
 		name_it(str(_asked[_round - 1][1]))
 	else:
-		_doel.call("say_next", {"parts": "mk_ask_parts", "middle": "mk_ask_middle", "gap": "mk_ask_gap", "first": "mk_ask_first", "last": "mk_ask_last"}[kind], "", 2.4)
+		_doel.call("say_next", {"parts": "mk_ask_parts", "middle": "mk_ask_middle" if Murakkab.letters(str(_asked[_round - 1][1])).size() == 3 else "mk_ask_nth_%d" % (_hole + 1), "gap": "mk_ask_gap", "first": "mk_ask_first", "last": "mk_ask_last"}[kind], "", 2.4)
 
 
 ## The names, after the child has said them.

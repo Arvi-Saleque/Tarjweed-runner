@@ -269,10 +269,85 @@ const TALES := {
 			{"t": 3.8, "glide": 3.4, "view": [Vector3(-0.6, 13.0, 23.0), Vector3(-0.8, 1.6, -2.4), 44.0], "do": [["water", 5.0, 0.6], ["sound", "sparkle"]]},
 		]},
 	# 3.12, the last look: beyond the hills there is a town with a great clock.
-	"c12_clock": {"area": "falls", "state": {"bed": 1, "wheel": 1, "spokes": 1, "water": 1, "clock": 1}, "hero": Vector3(12.0, 5.0, -8.0), "hero_turn": 2.4, "doel": Vector3(11.2, 5.0, -7.0), "doel_turn": 2.4,
+	"c12_clock": {"area": "falls", "hide": ["tree_round", "wood_falls"], "state": {"bed": 1, "wheel": 1, "spokes": 1, "water": 1, "clock": 1}, "hero": Vector3(12.0, 5.0, -8.0), "hero_turn": 2.4, "doel": Vector3(11.2, 5.0, -7.0), "doel_turn": 2.4,
 		"view": [Vector3(7.6, 8.6, -0.8), Vector3(14.6, 6.4, -12.0), 48.0],
 		"beats": [
-			{"doel": "c12_clock", "t": 4.4, "glide": 3.0, "view": [Vector3(10.0, 8.0, -2.6), Vector3(28.0, 8.2, -28.0), 40.0], "do": [["hero", "LookAround", 2.0]]},
+			{"doel": "c12_clock", "t": 4.4, "glide": 3.0, "view": [Vector3(11.0, 11.0, -3.0), Vector3(34.0, 11.4, -44.0), 40.0], "do": [["hero", "LookAround", 2.0]]},
 			{"doel": "c12_town", "t": 3.6, "do": [["hero", "Celebrate", 1.6], ["fly", Vector3(13.6, 6.8, -10.0), 2.0]]},
+		]},
+	# 3.13: over the bridge from the valley to a town whose great gate is shut.
+	"c13_gate": {"area": "gears", "state": {"gate": 0, "giant": 0, "tower": 0}, "hero": Vector3(-13.6, 0.0, 8.6), "hero_turn": 2.7, "doel": Vector3(-12.2, 0.0, 8.8), "doel_turn": 2.9,
+		"view": [Vector3(-9.0, 5.2, 16.4), Vector3(-6.0, 3.6, -2.0), 48.0],
+		"beats": [
+			{"doel": "c13_shut", "t": 3.8, "glide": 3.0, "view": [Vector3(-10.4, 3.4, 13.0), Vector3(-11.4, 2.9, 2.6), 46.0], "do": [["walk", Vector3(-12.6, 0.0, 6.4), 2.0], ["fly", Vector3(-10.6, 0.8, 6.2), 2.0]]},
+			{"doel": "c13_lights", "t": 3.6, "glide": 1.8, "view": [Vector3(-11.0, 3.4, 9.6), Vector3(-11.6, 3.7, 2.6), 44.0], "do": [["spark", Vector3(-11.6, 4.1, 3.8)]]},
+		]},
+	# 3.13, end: open. Behind it a workshop; the clock on the tower still stands.
+	"c13_inside": {"area": "gears", "state": {"gate": 1, "giant": 0, "tower": 0}, "hero": Vector3(-11.6, 0.0, 5.4), "hero_turn": PI, "doel": Vector3(-10.4, 0.0, 5.6), "doel_turn": PI,
+		"view": [Vector3(-11.4, 3.4, 11.8), Vector3(-11.0, 2.2, 1.0), 46.0],
+		"beats": [
+			{"doel": "c13_open", "t": 3.6, "do": [["hero", "Celebrate", 1.6]]},
+			{"t": 2.4, "glide": 2.6, "view": [Vector3(-13.6, 2.7, 8.4), Vector3(-6.0, 2.3, -6.0), 38.0], "do": [["walk", Vector3(-10.8, 0.0, 0.8), 2.4], ["fly", Vector3(-9.2, 1.0, 0.2), 2.2]]},
+			{"doel": "c13_shop", "t": 3.8, "do": [["face", 2.4, 0.5], ["hero", "LookAround", 1.8]]},
+		]},
+	# 3.14: in the workshop the blue book opens at a leaf one has not seen yet: a clock that goes with water.
+	"c14_book": {"area": "gears", "state": {"gate": 1, "giant": 0, "tower": 0}, "hero": Vector3(-4.8, 0.0, -1.7), "hero_turn": 0.7, "doel": Vector3(-1.4, 0.0, -1.2), "doel_turn": -1.0,
+		"view": [Vector3(-3.0, 3.2, 3.6), Vector3(-3.4, 1.7, -3.4), 46.0],
+		"props": {"table": ["low_table", Vector3(-3.3, 0.0, -2.3), 1.75], "book": ["town_open_book", Vector3(-3.3, 0.98, -2.4), 0.9, 0.0]},
+		"beats": [
+			{"doel": "c14_plan", "t": 3.6, "glide": 2.0, "view": [Vector3(-3.0, 2.7, 1.6), Vector3(-3.3, 1.6, -2.6), 42.0], "do": [["spark", Vector3(-3.3, 1.7, -2.2)], ["sound", "sparkle"]]},
+			{"doel": "c14_who", "t": 4.4, "do": [["hero", "LookAround", 1.8]]},
+			{"doel": "c14_water", "t": 4.4, "do": [["hero", "Celebrate", 1.6]]},
+		]},
+	# 3.14, end: over the canal something huge stands still, a wheel, an empty axle, a small red tram.
+	"c14_wheel": {"area": "gears", "state": {"gate": 1, "giant": 0, "tower": 0}, "hero": Vector3(-2.6, 0.0, -1.6), "hero_turn": 1.5, "doel": Vector3(-1.4, 0.0, -0.8), "doel_turn": 1.4,
+		"view": [Vector3(-3.4, 3.6, 4.4), Vector3(-1.0, 1.7, -2.0), 46.0],
+		"beats": [
+			{"t": 2.8, "glide": 3.0, "view": [Vector3(0.4, 4.4, 6.6), Vector3(12.0, 2.3, -3.0), 50.0], "do": [["fly", Vector3(3.6, 3.4, 0.4), 2.6]]},
+			{"doel": "c14_still", "t": 3.8},
+			{"doel": "c14_go", "t": 3.4, "do": [["hero", "Celebrate", 1.4]]},
+		]},
+	# 3.15: by the tram. One wheel is missing.
+	"c15_tram": {"area": "gears", "state": {"gate": 1, "giant": 0, "tower": 0}, "hero": Vector3(8.6, 0.0, 3.4), "hero_turn": 1.9, "doel": Vector3(9.6, 0.0, 4.4), "doel_turn": 1.8,
+		"view": [Vector3(6.6, 5.0, 12.6), Vector3(12.8, 1.6, -0.6), 48.0],
+		"beats": [
+			{"doel": "c15_why", "t": 3.6, "do": [["hero", "LookAround", 2.0]]},
+			{"doel": "c15_gone", "t": 3.8, "glide": 2.2, "view": [Vector3(12.6, 3.9, 5.0), Vector3(15.6, 3.0, -4.2), 44.0], "do": [["fly", Vector3(15.6, 3.4, -1.8), 1.8]]},
+		]},
+	# 3.15, end: before the clock tower. Its hands do not move.
+	"c15_tower": {"area": "gears", "state": {"gate": 1, "giant": 1, "tower": 0}, "hero": Vector3(8.6, 0.0, -3.6), "hero_turn": 2.8, "doel": Vector3(9.6, 0.0, -3.0), "doel_turn": 2.9,
+		"view": [Vector3(5.4, 3.2, 3.4), Vector3(10.0, 3.2, -9.0), 48.0],
+		"beats": [
+			{"doel": "c15_there", "t": 3.0, "do": [["hero", "Celebrate", 1.6]]},
+			{"doel": "c15_still", "t": 4.0, "glide": 2.4, "view": [Vector3(7.0, 5.0, 0.6), Vector3(11.4, 8.6, -10.4), 46.0], "do": [["fly", Vector3(10.6, 5.6, -6.0), 2.2]]},
+		]},
+	# 3.16: inside the tower.
+	"c16_hall": {"area": "clock", "state": {"still": 1}, "hero": Vector3(-3.6, 0.0, 3.4), "hero_turn": 2.4, "doel": Vector3(-2.4, 0.0, 4.0), "doel_turn": 2.6,
+		"view": [Vector3(-1.0, 3.6, 9.6), Vector3(0.0, 3.6, -2.0), 50.0],
+		"beats": [
+			{"doel": "c16_big", "t": 3.4, "glide": 2.8, "view": [Vector3(0.4, 3.4, 8.2), Vector3(0.2, 4.2, -3.0), 50.0], "do": [["hero", "LookAround", 2.4]]},
+			{"doel": "c16_how", "t": 3.6, "glide": 1.8, "view": [Vector3(-0.6, 3.4, 7.0), Vector3(0.0, 1.9, 0.0), 46.0], "do": [["fly", Vector3(0.0, 2.6, 1.6), 1.6]]},
+		]},
+	# 3.16: the lever, and the whole town goes again.
+	"c16_goes": {"area": "clock", "state": {"still": 1}, "hero": Vector3(3.0, 0.0, 2.6), "hero_turn": 3.6, "doel": Vector3(-3.0, 0.0, 2.6), "doel_turn": 2.6,
+		"view": [Vector3(0.0, 3.6, 8.6), Vector3(0.2, 3.5, -2.4), 50.0], "then": "c16_town",
+		"crank": {"line": "c16_lever", "turns": 6, "act": ["works", 0.0, 0.5]},
+		"beats": [
+			{"t": 3.4, "glide": 2.4, "view": [Vector3(-1.4, 4.2, 6.4), Vector3(0.0, 4.6, -4.0), 48.0], "do": [["works", 1.0, 2.0], ["sound", "impact"], ["hero", "Celebrate", 1.8]]},
+		]},
+	"c16_town": {"area": "gears", "state": {"gate": 1, "giant": 1, "tower": 0, "dusk": 1}, "hero": Vector3(9.4, 1.2, -8.2), "hero_turn": 0.2, "doel": Vector3(10.8, 1.2, -7.8), "doel_turn": 0.2,
+		"view": [Vector3(9.0, 6.4, -1.0), Vector3(11.4, 8.8, -10.2), 46.0],
+		"beats": [
+			{"doel": "c16_runs", "t": 3.8, "glide": 3.2, "view": [Vector3(8.4, 7.4, 1.4), Vector3(11.4, 8.4, -10.2), 48.0], "do": [["town", 1.4, 1.6], ["sound", "sparkle"]]},
+			{"t": 3.4, "glide": 2.4, "view": [Vector3(5.4, 3.4, 8.6), Vector3(8.6, 1.4, -1.0), 46.0], "do": [["town", 3.0, 1.6], ["sound", "open"]]},
+			{"t": 3.2, "glide": 2.4, "view": [Vector3(8.0, 6.8, 13.4), Vector3(12.4, 1.8, -2.0), 46.0], "do": [["town", 4.0, 0.8]]},
+			{"doel": "c16_all", "t": 5.0, "glide": 4.0, "view": [Vector3(0.6, 14.4, 25.6), Vector3(0.8, 3.0, -2.6), 46.0], "do": [["town", 5.0, 1.0], ["sound", "coin"]]},
+		]},
+	# 3.16, the last look: over the evening sea there lies another island.
+	"c16_sea": {"area": "clock", "state": {"dusk": 1}, "hero": Vector3(39.6, 0.0, 0.0), "hero_turn": PI, "doel": Vector3(38.4, 0.0, 0.4), "doel_turn": PI,
+		"view": [Vector3(39.6, 2.9, 5.4), Vector3(38.6, 1.4, -4.0), 46.0],
+		"beats": [
+			{"t": 2.4, "glide": 3.0, "view": [Vector3(39.2, 3.0, 3.6), Vector3(26.0, -2.0, -60.0), 42.0], "do": [["hero", "LookAround", 2.0]]},
+			{"doel": "c16_next", "t": 4.0},
 		]},
 }
