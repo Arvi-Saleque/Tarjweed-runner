@@ -23,6 +23,10 @@ func _build() -> void:
 	place.hide_things = told.get("hide", [])
 	place.garden = int(told.get("garden", -1))
 	place.setup(stage, area)
+	if told.get("dark", false):              # a room without light: blue, not black
+		stage.env.ambient_light_color = Color(0.36, 0.42, 0.72)
+		stage.env.ambient_light_energy = 0.55
+		stage.sun.light_energy = 0.12
 	place.hero.position = told.get("hero", Vector3(-3.4, 0.0, 2.4))
 	place.hero.rotation.y = float(told.get("hero_turn", 0.5))
 	place.doel.position = told.get("doel", Vector3(-1.9, 0.0, 3.0))
@@ -110,15 +114,15 @@ func _act(act: Array) -> void:
 			place.doel.rotation.y = 0.0 if (act[1] as Vector3).x > place.doel.position.x else PI
 			_glide_to(place.doel, act[1], act[2], 1.4)
 		"glyph":                       # ["glyph", text, middle on the board, how tall]: a letter lights up in the air
-			var label := write(act[1], act[2], Vector2(act[3], act[3]), Color("FFE27A"))
+			var label := write(act[1], act[2], Vector2(act[3], act[3]), act[4] if act.size() > 4 else Color("FFE27A"))
 			label.reparent(_root)
 			label.modulate.a = 0.0
 			create_tween().tween_property(label, "modulate:a", 1.0, 0.8)
 		"picture":                     # ["picture", keepsake, middle on the board, size, seconds]: a thing is held up for a while
 			var shown := TextureRect.new()
-			shown.texture = load("res://assets/premium/ui/rewards/R_%s.png" % act[1])
+			shown.texture = load(act[1] if str(act[1]).begins_with("res://") else "res://assets/premium/ui/rewards/R_%s.png" % act[1])
 			shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			shown.size = Vector2(act[3], act[3])
+			shown.size = act[3] if act[3] is Vector2 else Vector2(act[3], act[3])
 			shown.position = (act[2] as Vector2) - shown.size * 0.5
 			shown.pivot_offset = shown.size * 0.5
 			shown.scale = Vector2.ONE * 0.2

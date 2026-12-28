@@ -295,4 +295,19 @@ const TALES := {
 			{"doel": "t17_path", "t": 5.0, "view": [Vector3(-3.0, 3.0, 8.0), Vector3(-5.4, 1.8, -1.6), 38.0], "do": [["hero", "Celebrate", 2.2], ["spark", Vector3(-6.2, 1.8, -1.0)], ["sound", "open"], ["fly", Vector3(-4.4, 0.8, 0.8), 1.6]]},
 			{"who": "বই চাচা", "says": "t17_lamp", "t": 6.0, "view": [Vector3(-2.6, 2.8, 7.6), Vector3(-3.4, 1.6, 0.0), 38.0], "do": [["show", "lamp"], ["move", "lamp", Vector3(-2.2, 0.9, 2.8), 1.4, 0.5], ["person", "scribe", "talk"], ["spark", Vector3(-2.4, 1.6, 2.8)], ["sound", "sparkle"]]},
 		]},
+	"l18_open": {"area": "library", "dark": true, "hide": ["town_scrolls"], "hero": Vector3(0.6, 0.0, 5.4), "hero_turn": PI, "doel": Vector3(1.8, 0.0, 5.6), "doel_turn": 0.0,
+		"view": [Vector3(0.0, 3.6, 12.4), Vector3(-0.8, 2.0, 0.0), 40.0],
+		"props": {"lamp": ["town_bluelamp", Vector3(-0.5, 0.0, 4.6), 0.8, 0.0, "bright"]},
+		"beats": [
+			{"doel": "t18_dark", "t": 4.8, "do": [["walk", Vector3(0.4, 0.0, 2.2), 3.0], ["move", "lamp", Vector3(-0.7, 0.9, 1.6), 3.0], ["fly", Vector3(1.8, 0.6, 2.4), 2.4]]},
+			{"doel": "t18_room", "t": 4.6, "view": [Vector3(-1.0, 3.0, 7.6), Vector3(-2.0, 1.8, -2.4), 40.0], "do": [["move", "lamp", Vector3(-1.4, 1.2, -0.6), 2.0], ["hero", "Celebrate", 2.0], ["spark", Vector3(-2.0, 1.8, -2.2)], ["sound", "sparkle"]]},
+		]},
+	"l18_end": {"area": "library", "hide": ["town_scrolls"], "hero": Vector3(-0.2, 0.0, 1.8), "hero_turn": 0.2, "doel": Vector3(1.2, 0.0, 2.4), "doel_turn": PI,
+		"folk": [["scribe", Vector3(-2.2, 0, 0.6), "stay", {"face": 14, "size": 1.42, "clips": ["talk", "idle"]}, false]],
+		"view": [Vector3(-0.6, 3.6, 10.6), Vector3(-0.8, 2.2, 0.0), 40.0],
+		"beats": [
+			{"doel": "t18_map", "t": 5.4, "do": [["hero", "Think", 2.4], ["sound", "sparkle"], ["picture", "res://assets/premium/ui/play/T_PaperBed.webp", Vector2(1250, 470), Vector2(600, 400), 12.0], ["glyph", "ا", Vector2(1420, 390), 84.0, Color("8A5200")], ["glyph", "د", Vector2(1250, 390), 84.0, Color("1B66A8")], ["glyph", "ذ", Vector2(1080, 390), 84.0, Color("6B3FA0")],
+				["glyph", "ر", Vector2(1420, 550), 84.0, Color("1E7A3C")], ["glyph", "ز", Vector2(1250, 550), 84.0, Color("B04A12")], ["glyph", "و", Vector2(1080, 550), 84.0, Color("A8285A")]]},
+			{"who": "বই চাচা", "says": "t18_six", "t": 5.8, "do": [["person", "scribe", "talk"], ["hero", "Celebrate", 2.2], ["bird", "WingCelebrate", 1.4]]},
+		]},
 }
