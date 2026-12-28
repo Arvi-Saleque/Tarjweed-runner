@@ -228,4 +228,17 @@ const TALES := {
 			{"who": "তারা চাচা", "says": "t13_thanks", "t": 5.2, "do": [["person", "scribe", "wave"], ["hero", "Celebrate", 2.6], ["sound", "coin"], ["spark", Vector3(-3.4, 1.8, 2.8)]]},
 			{"doel": "t13_blink", "t": 5.0, "view": [Vector3(0.0, 3.0, 13.0), Vector3(1.0, 7.4, -10.0), 44.0], "do": [["hero", "Think", 2.6], ["spark", Vector3(-1.6, 7.6, -3.0)], ["spark", Vector3(2.4, 8.4, -3.0)], ["sound", "sparkle"]]},
 		]},
+	"l14_open": {"area": "stars", "hero": Vector3(-4.6, 0.0, 2.6), "hero_turn": 0.6, "doel": Vector3(-3.2, 0.0, 3.2), "doel_turn": 0.0,
+		"view": [Vector3(-3.4, 3.8, 12.4), Vector3(-4.4, 1.9, 0.0), 40.0],
+		"beats": [
+			{"who": "তারা চাচা", "says": "t14_model", "t": 5.2, "do": [["person", "scribe", "talk"], ["spark", Vector3(-2.55, 2.4, -0.8)], ["spark", Vector3(-6.4, 1.8, -0.4)], ["sound", "sparkle"], ["hero", "Think", 2.6]]},
+			{"who": "তারা চাচা", "says": "t14_two", "t": 4.8, "view": [Vector3(-2.4, 3.2, 8.6), Vector3(-3.4, 1.8, -1.6), 38.0], "do": [["spark", Vector3(-2.2, 1.6, -0.8)], ["spark", Vector3(-3.0, 2.2, -0.8)]]},
+			{"doel": "t14_go", "t": 3.0, "do": [["hero", "Celebrate", 2.0], ["bird", "WingCelebrate", 1.4]]},
+		]},
+	"l14_end": {"area": "stars", "hero": Vector3(-3.6, 0.0, 3.0), "hero_turn": 2.7, "doel": Vector3(-2.2, 0.0, 3.6), "doel_turn": 0.0,
+		"view": [Vector3(-4.0, 3.8, 13.0), Vector3(-2.6, 2.2, 0.0), 40.0],
+		"beats": [
+			{"doel": "t14_clear", "t": 4.8, "view": [Vector3(-6.0, 3.0, 12.4), Vector3(13.0, 6.4, -36.0), 32.0], "do": [["fly", Vector3(-1.2, 1.6, 1.6), 1.6], ["hero", "Celebrate", 2.2], ["sound", "sparkle"]]},
+			{"who": "তারা চাচা", "says": "t14_moon", "t": 5.6, "view": [Vector3(-6.0, 3.4, 10.0), Vector3(16.4, 8.0, -36.0), 17.0]},
+		]},
 }
