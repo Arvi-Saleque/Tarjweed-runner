@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -431,6 +431,16 @@ def town_moonball(name="town_moonball", lit=False):
     return m
 
 
+def arch_wall(m, w, ow, oh, H, deep, tint, rim, y=0.0, n=9):
+    """A wall w wide and H high that looks to -y, with a pointed opening ow wide and oh high through it, and a rim round the opening."""
+    a = arch(0, ow, 0, oh, n); top = lambda x: (x, y, H)
+    for (x0, z0), (x1, z1) in zip(a, a[1:]):
+        if abs(x0 - x1) > 1e-6: both(m, [(x0, y, z0), (x1, y, z1), top(x1), top(x0)], "white", tint)
+        m.face([(x0, y, z0), (x0, y + deep, z0), (x1, y + deep, z1), (x1, y, z1)][::-1], Q4, "white", mul(tint, .82), True)
+    for s in (-1, 1): both(m, [(s * ow / 2, y, 0), (s * w / 2, y, 0), top(s * w / 2), top(s * ow / 2)][::s], "white", tint)
+    m.frame((-w / 2, y - .02), (w / 2, y - .02), [(x + w / 2, z) for x, z in a], .20, .12, rim, "white")
+
+
 def town_planet():
     """The inside of the house of the stars, 20 m wide: a round hall with open arches to the night, a dark blue dome of eight fields with golden ribs, a floor with a great star."""
     m = Model("town_planet"); R = 9.4; n = 12; H = 5.0; NI = (.10, .15, .40); F = [(.40, .46, .72), (.46, .52, .78)]; span = math.pi * 1.24
@@ -440,8 +450,8 @@ def town_planet():
     star(m, (0, 0, .015), (1, 0, 0), (0, 1, 0), 3.0, SAND_L, GOLD, 8); star(m, (0, 0, .03), (1, 0, 0), (0, 1, 0), 1.6, NIGHT, GOLD, 8)
     for i in range(n):
         t = -span / 2 + span * (i + .5) / n; w = 2 * R * math.sin(span / n / 2); m.push((R * math.sin(t), R * math.cos(t), 0), rot=-t)
-        fr = arch(w / 2, w - .5, 0, 4.1, 8); m.frame((-w / 2, 0), (w / 2, 0), fr, H, .30, SAND_L, "white"); m.box((0, -.10, .30), (w, .34, .60), "white", NIGHT, .02); star(m, (0, -.275, .32), (1, 0, 0), (0, 0, 1), .22, SAND_L, GOLD); m.box((0, -.08, .66), (w, .42, .12), "white", SAND_L, .02); m.box((0, -.06, H + .10), (w + .05, .5, .30), "white", GOLD, .03)
-        for s in (-1, 1): star(m, (s * w * .36, -.17, 4.35), (1, 0, 0), (0, 0, 1), .20, TEAL, GOLD)
+        arch_wall(m, w, w - 1.0, 4.1, H, .3, (.80, .74, .74), GOLD); m.box((0, -.10, .30), (w, .34, .60), "white", NIGHT, .02); star(m, (0, -.275, .32), (1, 0, 0), (0, 0, 1), .22, SAND_L, GOLD); m.box((0, -.08, .66), (w, .42, .12), "white", SAND_L, .02); m.box((0, -.06, H + .10), (w + .05, .5, .30), "white", GOLD, .03)
+        for s in (-1, 1): star(m, (s * w * .33, -.04, 4.35), (1, 0, 0), (0, 0, 1), .24, TEAL, GOLD)
         m.pop()
     for i in range(n + 1): t = -span / 2 + span * i / n; m.lathe(((R - .1) * math.sin(t), (R - .1) * math.cos(t), 0), [(.32, 0), (.32, .3), (.20, .45), (.18, 3.6), (.30, 3.8), (.30, 4.0), (.20, 4.1), (.20, 5.0)], 9, "white", [SAND_D, SAND_D, SAND_L, SAND_L, GOLD, GOLD, SAND_L])
     k = 9; dome = lambda j, t: ((R + .1) * math.cos(j / k * math.pi / 2) * math.sin(t), (R + .1) * math.cos(j / k * math.pi / 2) * math.cos(t), H + .2 + 4.6 * math.sin(j / k * math.pi / 2)); rnd = random.Random(5)
@@ -476,9 +486,19 @@ def town_library():
         m.box((s * 7.6, 2.2, 2.5), (8.0, 4.0, 5.0), "white", SAND_L, 0); m.box((s * 7.6, 2.1, 5.1), (8.3, 4.4, .34), "white", GOLD, .03); m.box((s * 7.6, 2.1, .3), (8.2, 4.3, .6), "white", SAND_D, .02)
         for k in range(3): x = s * 7.6 + (k - 1) * 2.5; opening(m, x, 1.0, 1.3, 2.9, .20, LIT, TEAL, 8, .10, .18); star(m, (x, .19, 4.5), (1, 0, 0), (0, 0, 1), .30, TEAL, GOLD)
         m.lathe((s * 11.9, .6, 0), [(.95, 0), (.95, .5), (.72, .7), (.66, 6.4), (.92, 6.7), (.92, 7.0), (.70, 7.1), (.80, 7.7), (.62, 8.5), (.26, 9.2), (.07, 9.6), (.10, 9.8), (0, 10.2)], 14, "white", [SAND_D, SAND_D, SAND_L, SAND_L, GOLD, GOLD, TEAL, TEAL_L, TEAL, TEAL, GOLD, GOLD])
-    fr = arch(3.6, 4.0, 0, 5.2, 12); m.push((0, 0, .66)); m.frame((-3.6, .0), (3.6, .0), fr, 7.0, 1.3, SAND_L, "white"); m.pop(); m.box((0, .0, 7.86), (7.6, 1.7, .40), "white", GOLD, .03)
+    m.push((0, 0, .66)); arch_wall(m, 7.2, 3.5, 5.3, 7.1, 1.2, SAND_L, GOLD, -.6, 12); m.pop(); m.box((-3.55, .3, 4.2), (.12, 1.8, 7.1), "white", SAND_L, 0); m.box((3.55, .3, 4.2), (.12, 1.8, 7.1), "white", SAND_L, 0); m.box((0, .0, 7.86), (7.6, 1.7, .40), "white", GOLD, .03)
     for s in (-1, 1): m.box((s * 3.15, -.70, 4.1), (.62, .16, 6.7), "white", TEAL, .02); [star(m, (s * 3.15, -.79, 1.4 + .82 * k), (1, 0, 0), (0, 0, 1), .24, SAND_L, GOLD) for k in range(7)]
-    [star(m, ((k - 3) * .74, -.66, 7.05), (1, 0, 0), (0, 0, 1), .26, TEAL, GOLD) for k in range(7)]; m.box((0, 2.9, 3.6), (4.6, .1, 6.2), "white", (.98, .80, .46), 0); m.lathe((0, 3.6, 7.4), [(3.7, 0), (3.7, 1.0), (3.5, 1.1), (3.75, 1.9), (3.5, 3.1), (2.5, 4.4), (1.1, 5.3), (.2, 5.8), (.28, 6.1), (0, 6.9)], 26, "white", [SAND_L, GOLD, TEAL, TEAL_L, TEAL, TEAL, TEAL, GOLD, GOLD])
+    [star(m, ((k - 3) * .74, -.66, 7.05), (1, 0, 0), (0, 0, 1), .26, TEAL, GOLD) for k in range(7)]; m.box((0, 1.9, 3.8), (6.8, .1, 6.6), "white", (.98, .80, .46), 0); [m.box((0, 1.78, 1.5 + 1.05 * k), (4.4, .3, .10), "wood", OAK, 0) for k in range(5)]; [books(m, -2.1, 2.1, 1.72, 1.55 + 1.05 * k, .7, random.Random(k)) for k in range(4)]; m.lathe((0, 3.6, 7.4), [(3.7, 0), (3.7, 1.0), (3.5, 1.1), (3.75, 1.9), (3.5, 3.1), (2.5, 4.4), (1.1, 5.3), (.2, 5.8), (.28, 6.1), (0, 6.9)], 26, "white", [SAND_L, GOLD, TEAL, TEAL_L, TEAL, TEAL, TEAL, GOLD, GOLD])
+    return m
+
+
+def town_bluelamp(name="town_bluelamp"):
+    """The blue lantern of the hidden room, 1.2 m high: brass ribs round glass of a clear blue, a ring to hold it by."""
+    m = Model(name); B = (.30, .78, 1.0); BL = (.66, .94, 1.0); m.lathe((0, 0, 0), [(.42, 0), (.44, .08), (.30, .15), (.26, .20)], 18, "white", [GOLD, mul(GOLD, .86), GOLD]); m.lathe((0, 0, .20), [(.26, 0), (.40, .20), (.42, .34), (.34, .54), (.24, .60)], 18, "white", [B, BL, BL, B], blend=False); m.lathe((0, 0, .80), [(.27, 0), (.30, .04), (.20, .12), (.10, .18), (.05, .22), (0, .24)], 18, "white", [GOLD, GOLD, TEAL, GOLD, GOLD])
+    for i in range(8):
+        t = math.tau * i / 8; c, s = math.cos(t), math.sin(t); P = [(.27, .20), (.415, .40), (.435, .54), (.355, .74), (.255, .80)]; [m.pole((r0 * c, r0 * s, z0), (r1 * c, r1 * s, z1), .022, strip="white", tint=GOLD, n=5) for (r0, z0), (r1, z1) in zip(P, P[1:])]
+        u = t + math.pi / 8; star(m, (.425 * math.cos(u), .425 * math.sin(u), .47), (-math.sin(u), math.cos(u), 0), (0, 0, 1), .09, (1, 1, 1), BL, 6)
+    for i in range(14): a, b = math.tau * i / 14, math.tau * (i + 1) / 14; m.pole((.11 * math.cos(a), 0, 1.13 + .11 * math.sin(a)), (.11 * math.cos(b), 0, 1.13 + .11 * math.sin(b)), .02, strip="white", tint=GOLD, n=6)
     return m
 
 

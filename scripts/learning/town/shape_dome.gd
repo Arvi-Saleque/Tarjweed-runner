@@ -1,0 +1,101 @@
+extends "res://scripts/learning/town/shape_build.gd"
+## তারার গম্বুজ (2.16) - the eight fields of the dome are dark, one for every letter of Qaida page 12 and one more for hamza on its seats. Each right answer lights a field with
+## its stars; when all shine the eye goes up into the real dome above. (Stars only, no signs of the zodiac.)
+
+const Lamp = preload("res://scripts/learning/town/shape_lamp.gd")
+const RIBS := preload("res://assets/premium/ui/play/T_TownDomeframe.webp")
+const FOOT_ := Vector2(830, 684)
+const FAR := 435.0
+
+var _sky: Control
+var _ribs: TextureRect
+var _lit: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var _spots: Array = []                  # for each field its stars, as [how far round, how far out]
+var _t := 0.0
+
+
+func _ready() -> void:
+	game_title = "তারার গম্বুজ"
+	first_line = "sh_dome"
+	show_at = Vector2(830, 584)
+	show_size = 150.0
+	super._ready()
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	for i in 8:
+		var some: Array = []
+		for k in 5:
+			some.append(Vector2(dice.randf_range(0.18, 0.82), 0.36 + 0.13 * k + dice.randf_range(-0.03, 0.03)))
+		_spots.append(some)
+	# One question for each letter, about the face that is known least; hamza twice.
+	_plan.clear()
+	for letter: String in letters:
+		if letter == "29_hamza":
+			continue
+		var faces: Array[String] = []
+		for form in ListenManager.real_forms(letter):
+			faces.append(ListenManager.form_item(letter, form))
+		faces.shuffle()
+		faces.sort_custom(func(a: String, b: String) -> bool: return Mastery.score(a) < Mastery.score(b))
+		_plan.append([["room", "who", "where"][_plan.size() % 3], faces[0]])
+	_plan.append(["who", "29_hamza@medial"])
+	_plan.append(["who", ["29_hamza@initial_alif", "29_hamza@final_waw"].pick_random()])
+	rounds_total = _plan.size()
+
+
+func _build_thing() -> void:
+	_sky = Control.new()
+	_sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sky.draw.connect(_draw_sky)
+	board.add_child(_sky)
+	_ribs = add_picture(RIBS, Rect2(350, 216, 960, 485))
+
+
+## A place in field i: `side` 0..1 across it, `far` 0..1 from the foot to the rim. The first field is at the right.
+static func at_(i: int, side: float, far: float) -> Vector2:
+	return FOOT_ + Vector2.from_angle(-PI * (i + side) / 8.0) * FAR * far
+
+
+func _draw_sky() -> void:
+	for i in 8:
+		var f := _lit[i]
+		var field := PackedVector2Array([FOOT_])
+		var tint := PackedColorArray([Color("0A0E22").lerp(Color("4A66C8"), f)])
+		for k in 9:
+			field.append(at_(i, k / 8.0, 1.0))
+			tint.append(Color("060918").lerp(Color("14226A"), f))
+		_sky.draw_polygon(field, tint)
+		if f <= 0.0:
+			continue
+		var some: Array = _spots[i]
+		for k in 4:
+			_sky.draw_line(at_(i, some[k].x, some[k].y), at_(i, some[k + 1].x, some[k + 1].y), Color(0.9, 0.88, 0.7, 0.55 * f), 3.0, true)
+		for k in 5:
+			Lamp.star_at(_sky, at_(i, some[k].x, some[k].y), (11.0 + 2.5 * sin(_t * 2.5 + k + i)) * f, Color("FFE58A"))
+		for k in 14:
+			_sky.draw_circle(at_(i, fmod(k * 0.37 + i * 0.13, 1.0), 0.28 + fmod(k * 0.23 + i * 0.31, 0.68)), 1.6 + k % 2, Color(1, 1, 0.92, 0.7 * f), true, -1.0, true)
+
+
+func _grow(i: int, from: Vector2) -> void:
+	send(str(_current["correct"]), from, at_(i, 0.5, 0.62), 0.45, func(tile: Tile) -> void:
+		create_tween().tween_property(tile, "modulate:a", 0.0, 0.5).finished.connect(tile.queue_free)
+		AudioManager.play_ui_sound(AudioManager.ui_sparkle)
+		create_tween().tween_method(func(f: float) -> void: _lit[i] = f, 0.0, 1.0, 0.7)
+		joy(at_(i, 0.5, 0.62)))
+
+
+func _all_done() -> float:
+	var on := create_tween()
+	on.tween_interval(1.8)
+	on.tween_callback(func() -> void: _doel.call("say", "sh_dome_done", "", 3.6))
+	on.tween_property(board, "modulate:a", 0.0, 0.6)
+	on.parallel().tween_method(func(f: float) -> void:
+		stage.call("look", Vector3(0.0, 5.2, 15.4).lerp(Vector3(0.0, 2.2, 8.0), f), Vector3(0.0, 1.0, 0.0).lerp(Vector3(0.0, 7.4, -4.0), f), lerpf(40.0, 58.0, f)), 0.0, 1.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return 5.4
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	_t += delta
+	if _sky:
+		_sky.queue_redraw()

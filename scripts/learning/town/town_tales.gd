@@ -256,4 +256,27 @@ const TALES := {
 			{"who": "তারা চাচা", "says": "t15_thanks", "t": 5.2, "do": [["person", "scribe", "wave"], ["hero", "Celebrate", 2.6], ["sound", "coin"], ["spark", Vector3(1.6, 2.4, 2.8)]]},
 			{"doel": "t15_sign", "t": 5.6, "view": [Vector3(0.4, 3.2, 9.4), Vector3(1.0, 2.0, 0.0), 38.0], "do": [["fly", Vector3(0.2, 0.6, 3.4), 1.4], ["hero", "Think", 2.6], ["glyph", "ء", Vector2(610, 350), 120.0], ["sound", "sparkle"]]},
 		]},
+	"l16_open": {"area": "dome", "garden": 0, "hero": Vector3(-1.8, 0.0, 6.4), "hero_turn": PI, "doel": Vector3(-0.4, 0.0, 6.6), "doel_turn": 0.0,
+		"view": [Vector3(0.0, 3.6, 14.6), Vector3(0.0, 3.6, 0.0), 46.0],
+		"beats": [
+			{"who": "তারা চাচা", "says": "t16_in", "t": 5.8, "view": [Vector3(0.4, 3.4, 11.4), Vector3(0.0, 2.6, 0.0), 42.0], "do": [["walk", Vector3(-1.9, 0.0, 1.6), 3.0], ["fly", Vector3(2.4, 0.0, 1.8), 2.2], ["person", "scribe", "wave"], ["spark", Vector3(0.3, 2.6, -1.6)]]},
+			{"who": "তারা চাচা", "says": "t16_off", "t": 5.2, "do": [["person", "scribe", "talk"], ["hero", "Think", 2.6], ["sound", "impact"]]},
+			{"doel": "t16_we", "t": 4.4, "view": [Vector3(0.4, 3.0, 9.6), Vector3(0.0, 1.8, 0.0), 40.0], "do": [["hero", "Celebrate", 2.0], ["bird", "WingCelebrate", 1.4]]},
+		]},
+	"l16_mid": {"area": "dome", "hero": Vector3(-1.4, 0.0, 2.6), "hero_turn": 0.4, "doel": Vector3(-2.8, 0.0, 3.2), "doel_turn": 0.0,
+		"folk": [["visitor_man", Vector3(3.6, 0, 1.4), "stay", {"face": -40, "size": 1.42, "clips": ["wave", "talk", "idle"]}, true]],
+		"view": [Vector3(0.2, 3.4, 11.8), Vector3(0.0, 2.2, 0.0), 42.0],
+		"props": {"mail": ["envelope", Vector3(2.5, 1.35, 1.9), 1.3, 0.2]},
+		"beats": [
+			{"who": "ডাকপিয়ন", "says": "t16_post", "t": 4.2, "do": [["person", "visitor_man", "wave"], ["hero", "Celebrate", 1.8], ["spark", Vector3(2.5, 1.6, 2.0)], ["sound", "sparkle"]]},
+			{"who": "তারা চাচা", "says": "t16_call", "t": 5.4, "view": [Vector3(0.2, 3.0, 9.4), Vector3(0.0, 1.8, 0.0), 40.0], "do": [["move", "mail", Vector3(-0.3, 1.5, 3.4), 1.2, 0.6], ["person", "scribe", "talk"], ["hero", "Think", 2.2]]},
+		]},
+	"l16_end": {"area": "threshold", "hide": ["word_bab"], "hero": Vector3(-1.6, 0.0, 5.4), "hero_turn": PI, "doel": Vector3(0.2, 0.0, 5.8), "doel_turn": 0.0,
+		"view": [Vector3(0.0, 4.4, 17.0), Vector3(0.0, 4.6, -6.0), 44.0],
+		"props": {"door": ["word_bab", Vector3(0.0, 0.64, -8.45), 3.3, 0.0]},
+		"beats": [
+			{"doel": "t16_dawn", "t": 4.6, "do": [["person", "book_elder", "wave"], ["walk", Vector3(-1.4, 0.0, -1.2), 4.0], ["fly", Vector3(1.0, 0.4, 0.4), 2.6]]},
+			{"doel": "t16_door", "t": 5.4, "view": [Vector3(0.0, 3.2, 6.6), Vector3(0.0, 3.2, -9.0), 42.0], "do": [["hero", "Celebrate", 2.2], ["spark", Vector3(0.0, 3.4, -7.6)], ["sound", "sparkle"]]},
+			{"t": 2.8, "view": [Vector3(0.0, 3.0, 3.4), Vector3(0.0, 3.2, -9.0), 38.0], "do": [["sound", "open"], ["hide", "door"], ["spark", Vector3(0.0, 2.6, -7.4)], ["walk", Vector3(-0.4, 0.0, -5.2), 2.6]]},
+		]},
 }

@@ -366,9 +366,9 @@ const STAGE2: Array[Dictionary] = [
 			"shape_ink": {"only": ["27_ha@initial", "28_ya@medial", "28_ya@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["27_ha", "28_ya"]}}},
 	{"id": "s2_l16", "world": "joined", "chapter": 10, "title": "রহস্যময় আকাশ", "kind": "festival", "chapter_end": true,
 		"new": ["29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": ["28_ya@initial", "28_ya@medial", "28_ya@final", "27_ha@initial", "27_ha@medial", "27_ha@final"],
-		"steps": ["face_meet", "shape_rooms", "shape_find", "shape_blot", "shape_fix", "shape_gap", "run", "shape_check", "book_page", "celebrate"],
-		"ride": "car", "check": 7, "scene": "field", "set": {"face_meet": {"what": "hamza"}, "shape_rooms": {"only": ["29_hamza"]}, "shape_find": {"only": ["29_hamza"]}, "shape_blot": {"only": ["29_hamza", "28_ya", "27_ha"]}, "shape_fix": {"only": ["29_hamza", "28_ya"]},
-			"shape_check": {"rounds_total": 7}, "book_page": {"letters": ["29_hamza"]}}},
+		"steps": ["tale_open", "face_meet", "shape_rooms", "shape_seat", "shape_rings", "shape_dome", "run", "shape_check", "book_page", "tale_mid", "tale_end", "celebrate"],
+		"ride": "car", "check": 8, "scene": "field", "set": {"tale_open": {"tale": "l16_open"}, "tale_mid": {"tale": "l16_mid"}, "tale_end": {"tale": "l16_end"}, "face_meet": {"what": "hamza", "area": "dome"}, "shape_rooms": {"only": ["29_hamza"], "area": "dome"}, "shape_seat": {"only": ["29_hamza"], "area": "dome"}, "shape_rings": {"only": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya", "29_hamza"], "area": "dome"}, "shape_dome": {"only": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya", "29_hamza"], "area": "dome"},
+			"shape_check": {"rounds_total": 8, "only": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya", "29_hamza"]}, "book_page": {"letters": ["29_hamza"]}}},
 	# The great library: both tables of Qaida page 13, the six friends, and the first five rows of page 14.
 	{"id": "s2_l17", "world": "joined", "chapter": 11, "title": "বন্ধ আলমারি", "kind": "treasure",
 		"new": ["22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final", "24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final", "27_ha@initial", "27_ha@medial", "27_ha@final", "28_ya@initial", "28_ya@medial", "28_ya@final", "29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": [],

@@ -54,6 +54,16 @@ func _touch_face(i: int) -> void:
 	(_tiles[i].get("picture") as Control).modulate = Color(1.0, 0.92, 0.62)
 	_tiles[i].call("hop")
 	ListenManager.play_letter_sound(NAMES[what])
+	if what == "hamza":                    # the hamza itself glows for a moment, its seat does not
+		var box := _tiles[i].size
+		var spot: Array = preload("res://scripts/learning/town/shape_seat.gd").hamza_in(FACES[what][i][0], box * 0.5, box * 0.58)
+		var halo := Control.new()
+		halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		halo.draw.connect(func() -> void:
+			halo.draw_circle(spot[0], spot[1], Color(1.0, 0.78, 0.2, 0.45), true, -1.0, true)
+			halo.draw_arc(spot[0], spot[1], 0.0, TAU, 40, Color(0.93, 0.60, 0.10, 0.95), 5.0, true))
+		_tiles[i].add_child(halo)
+		create_tween().tween_property(halo, "modulate:a", 0.0, 0.8).set_delay(2.4).finished.connect(halo.queue_free)
 
 
 func right_move() -> Array:
