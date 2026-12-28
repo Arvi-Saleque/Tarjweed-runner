@@ -17,4 +17,16 @@ const TALES := {
 			{"doel": "t01_box", "t": 3.6, "view": [Vector3(1.6, 3.0, 9.8), Vector3(2.0, 1.1, 0.6), 38.0], "do": [["sound", "impact"], ["fly", Vector3(2.2, 0.92, 1.0), 1.0], ["hero", "Think", 2.4]]},
 			{"who": "বই চাচা", "says": "t01_come", "t": 3.8, "glide": 1.6, "view": [Vector3(-1.4, 3.2, 12.6), Vector3(-1.9, 1.0, 0.0), 40.0], "do": [["person", "book_elder", "wave"], ["hero", "Celebrate", 1.6]]},
 		]},
+	# 2.2, end: the boatman calls from the river, his boat has no sails (2.3).
+	"l02_end": {"area": "port", "hero": Vector3(-0.8, 0.0, 2.6), "hero_turn": 0.6, "doel": Vector3(0.6, 0.0, 3.2), "doel_turn": 0.0,
+		"view": [Vector3(-0.6, 4.0, 13.0), Vector3(-0.4, 1.6, 0.0), 38.0],
+		"props": {"boat": ["town_rowboat", Vector3(6.4, -0.42, 5.6), 1.15, -0.35, "bob"]},
+		"folk": [["boatman", Vector3(6.4, 0.10, 5.6), "stay", {"face": -50, "size": 1.45, "clips": ["look", "wave", "talk"]}, true]],
+		"beats": [
+			{"t": 0.8, "do": [["hero", "Celebrate", 1.4]]},
+			{"who": "মাঝি চাচা", "says": "t02_call", "t": 3.2},
+			{"doel": "t02_who", "t": 3.4, "do": [["hero", "Think", 2.0]]},
+			{"doel": "t02_boat", "t": 4.0, "view": [Vector3(3.2, 3.2, 14.4), Vector3(4.4, 1.0, 3.0), 38.0], "do": [["walk", Vector3(2.4, 0.0, 3.6), 1.8], ["fly", Vector3(3.8, 0.0, 4.4), 1.4], ["person", "boatman", "wave"]]},
+			{"t": 0.8, "do": [["person", "boatman", "talk"]]},
+		]},
 }

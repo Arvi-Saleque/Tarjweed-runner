@@ -59,10 +59,33 @@ def ui_box():
     slab(m, -.72, .22, .72, 1.24, -.10, .1, .18, GOLD); slab(m, -.64, .30, .64, 1.16, -.14, .1, .14, CREAM_); return m
 
 
+def ui_chest():
+    """A great shut chest from the front, 11 x 6: a round lid, golden bands. The four locks hang on its middle band (ui_lock)."""
+    m = Model("ui_chest"); W, H = 5.5, 3.5; n = 18; lid = [(-W, H)] + [(-W + .55 - .55 * math.cos(math.pi / 2 * i / 6), H + 1.45 + .75 * math.sin(math.pi / 2 * i / 6)) for i in range(7)] + [(W - .55 + .55 * math.sin(math.pi / 2 * i / 6), H + 1.45 + .75 * math.cos(math.pi / 2 * i / 6)) for i in range(7)] + [(W, H)]
+    flat(m, lid, .1, mul(OAK, .74)); slab(m, -W, 0, W, H, 0, .5, .12, mul(OAK, .82))
+    for k in range(1, 5): m.box((0, -.02, H * k / 5 - .05), (2 * W - .3, .04, .045), "white", mul(OAK, .60), 0)
+    for k in range(1, 3): m.box((0, .08, H + .72 * k), (2 * W - .5, .04, .045), "white", mul(OAK, .56), 0)
+    for x in (-W + .28, W - .28): m.box((x, -.06, H / 2), (.56, .12, H), "white", GOLD, .05); m.box((x, .02, H + .82), (.56, .12, 1.7), "white", GOLD, .05); [star(m, (x, -.16, z), (1, 0, 0), (0, 0, 1), .15, OAK_D) for z in (.4, 1.75, 3.1)]
+    m.box((0, -.10, H - .02), (2 * W + .16, .20, .46), "white", GOLD, .08); m.box((0, -.08, .16), (2 * W + .1, .16, .34), "white", GOLD, .08)
+    for i in range(23): star(m, (-W + .5 + (2 * W - 1) * i / 22, -.22, H - .02), (1, 0, 0), (0, 0, 1), .10, SAND_L, OAK_D, 6)
+    star(m, (0, .04, H + 1.15), (1, 0, 0), (0, 0, 1), .62, GOLD, TEAL, 8); return m
+
+
+def ui_lock(is_open=False):
+    """A golden lock with a cream plate for a letter, 2.4 x 3.4; open, its bow stands up."""
+    m = Model("ui_lock_open" if is_open else "ui_lock"); up = .42 if is_open else 0; r = .70; bow = [(-r, 2.0 + (up if not is_open else .75)), (-r, 2.45 + up)] + [(-r * math.cos(math.pi * i / 14), 2.45 + up + r * math.sin(math.pi * i / 14)) for i in range(15)] + [(r, 2.0)]
+    for a, b in zip(bow, bow[1:]): m.pole((a[0], .1, a[1]), (b[0], .1, b[1]), .15, strip="white", tint=(.80, .84, .88), n=8)
+    slab(m, -1.2, 0, 1.2, 2.25, 0, .4, .34, GOLD); slab(m, -1.08, .12, 1.08, 2.13, -.05, .1, .28, mul(GOLD, .82) if not is_open else TEAL); slab(m, -.96, .24, .96, 2.01, -.10, .1, .22, CREAM_); return m
+
+
+def ui_lock_open(): return ui_lock(True)
+
+
 PAPER = (1.0, .96, .84)
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]; os.makedirs(out, exist_ok=True)
-    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62)}.items():
+    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98)}.items():
+        if len(sys.argv) > sys.argv.index("--") + 2 and f.__name__ not in sys.argv[sys.argv.index("--") + 2:]: continue
         reset(); m = f(); m.build(); sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x, sc.render.resolution_y = w, h
         l = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); l.data.energy = 2.6; l.data.color = (1, .97, .90); l.rotation_euler = (.75, .25, 0); sc.collection.objects.link(l); wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .55
         c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); c.data.type = 'ORTHO'; c.data.ortho_scale = max(x * 1.03, z * 1.03 * max(1, 1)) if w >= h else z * 1.03; c.location = (0, -20, z / 2 - (.25 if f is ui_book else 0) + (.08 if f is ui_book else 0)); c.rotation_euler = (math.pi / 2, 0, 0); sc.collection.objects.link(c); sc.camera = c; sc.eevee.taa_render_samples = 32; sc.render.filepath = os.path.join(out, m.name + ".png"); bpy.ops.render.render(write_still=True); print("UI", m.name)
