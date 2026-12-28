@@ -43,6 +43,15 @@ void fragment() {
 }
 """
 
+## What lies over the sheet, and what takes it off (the dust of 2.15 has its own).
+var paper: Texture2D = PAPER
+var paper_tint := Color.WHITE
+var cloth: Texture2D = RAG
+var cloth_size := Vector2(210, 168)
+var cover_code: String = INK_SHADER
+var wipe_task := "আঙুল ঘষে কালি মোছো"
+var wipe_line := "sh_blot"
+var most := 5
 ## Told by the level: when the letter is known, its room is asked for as well.
 var ask_room: bool = true
 var _leaf: Tile
@@ -64,24 +73,24 @@ func _ready() -> void:
 		for form in ListenManager.real_forms(letter):
 			_plan.append(ListenManager.form_item(letter, form))
 	_plan.shuffle()
-	rounds_total = mini(5, _plan.size())
+	rounds_total = mini(most, _plan.size())
 
 
 func _build_board() -> void:
-	add_picture(PAPER, PAPER_AT)
+	add_picture(paper, PAPER_AT).modulate = paper_tint
 	_ink = ColorRect.new()
 	_ink.position = INK_AT.position
 	_ink.size = INK_AT.size
 	_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var look := ShaderMaterial.new()
 	look.shader = Shader.new()
-	look.shader.code = INK_SHADER
+	look.shader.code = cover_code
 	_mask = Image.create(CELLS.x, CELLS.y, false, Image.FORMAT_L8)
 	_mask_look = ImageTexture.create_from_image(_mask)
 	look.set_shader_parameter("wiped", _mask_look)
 	_ink.material = look
 	board.add_child(_ink)
-	_rag = add_picture(RAG, Rect2(1090, 700, 210, 168))
+	_rag = add_picture(cloth, Rect2(Vector2(1090, 868.0 - cloth_size.y), cloth_size))
 
 
 func _make_question(_count: int) -> Dictionary:
@@ -94,7 +103,7 @@ func _start_round(question: Dictionary) -> void:
 		_leaf.queue_free()
 	_busy = false
 	_part = "wipe"
-	_retask("আঙুল ঘষে কালি মোছো")
+	_retask(wipe_task)
 	_leaf = Tile.new().setup(PAPER, Vector2(10, 10))
 	_leaf.picture.visible = false
 	_leaf.size = Vector2(430, 300)
@@ -120,7 +129,7 @@ func _start_round(question: Dictionary) -> void:
 
 func _ask_again() -> void:
 	match _part:
-		"wipe": ask("sh_blot", "", 3.0)
+		"wipe": ask(wipe_line, "", 3.0)
 		"who": ask("sh_whose", "", 2.4)
 		"where": ask("sh_ask_where", "", 2.4)
 

@@ -38,6 +38,8 @@ func _build() -> void:
 		node.visible = not (one.size() > 4 and one[4] == "hidden")
 		if one.size() > 4 and one[4] == "bob":
 			stage.call("bob", node, 0.05, 0.9)
+		if one.size() > 4 and one[4] == "bright":
+			place.add_glow(one[1] + Vector3(0.0, 2.0, -0.4), Vector2(8.0, 8.0), Color("FFF2C0"), false, null, 0.55)
 		_props[id] = node
 
 
@@ -107,6 +109,11 @@ func _act(act: Array) -> void:
 		"fly":
 			place.doel.rotation.y = 0.0 if (act[1] as Vector3).x > place.doel.position.x else PI
 			_glide_to(place.doel, act[1], act[2], 1.4)
+		"glyph":                       # ["glyph", text, middle on the board, how tall]: a letter lights up in the air
+			var label := write(act[1], act[2], Vector2(act[3], act[3]), Color("FFE27A"))
+			label.reparent(_root)
+			label.modulate.a = 0.0
+			create_tween().tween_property(label, "modulate:a", 1.0, 0.8)
 		"spark":
 			place.sparkle(act[1], 18)
 		"sound":

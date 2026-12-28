@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -428,6 +428,57 @@ def town_moonball(name="town_moonball", lit=False):
         for k, q, t in ((1, .006, mul(A, .96)), (.76, .010, mul(A, .72))): m.face([c + d * (r + q) + (u * math.cos(math.tau * j / 12) + v * math.sin(math.tau * j / 12)) * w * k for j in range(12)], [(.5, .5)] * 12, "white", t)
     n = 18
     for i in range(n): a, b = -.3 + (math.pi + .6) * i / n, -.3 + (math.pi + .6) * (i + 1) / n; m.pole(c + Vector((.84 * math.cos(a), 0, -.84 * math.sin(a))), c + Vector((.84 * math.cos(b), 0, -.84 * math.sin(b))), .045, strip="white", tint=GOLD, n=7)
+    return m
+
+
+def town_planet():
+    """The inside of the house of the stars, 20 m wide: a round hall with open arches to the night, a dark blue dome of eight fields with golden ribs, a floor with a great star."""
+    m = Model("town_planet"); R = 9.4; n = 12; H = 5.0; NI = (.10, .15, .40); F = [(.40, .46, .72), (.46, .52, .78)]; span = math.pi * 1.24
+    for j in range(7):
+        r0, r1 = j * 1.7, (j + 1) * 1.7
+        for i in range(24): a, b = math.tau * i / 24, math.tau * (i + 1) / 24; p = lambda r, t: (r * math.cos(t), r * math.sin(t), 0); q = [p(r0, a), p(r1, a), p(r1, b), p(r0, b)]; m.face(q if j else q[1:], Q4 if j else Q4[1:], "white", F[(i + j) % 2])
+    star(m, (0, 0, .015), (1, 0, 0), (0, 1, 0), 3.0, SAND_L, GOLD, 8); star(m, (0, 0, .03), (1, 0, 0), (0, 1, 0), 1.6, NIGHT, GOLD, 8)
+    for i in range(n):
+        t = -span / 2 + span * (i + .5) / n; w = 2 * R * math.sin(span / n / 2); m.push((R * math.sin(t), R * math.cos(t), 0), rot=-t)
+        fr = arch(w / 2, w - .5, 0, 4.1, 8); m.frame((-w / 2, 0), (w / 2, 0), fr, H, .30, SAND_L, "white"); m.box((0, -.10, .30), (w, .34, .60), "white", NIGHT, .02); star(m, (0, -.275, .32), (1, 0, 0), (0, 0, 1), .22, SAND_L, GOLD); m.box((0, -.08, .66), (w, .42, .12), "white", SAND_L, .02); m.box((0, -.06, H + .10), (w + .05, .5, .30), "white", GOLD, .03)
+        for s in (-1, 1): star(m, (s * w * .36, -.17, 4.35), (1, 0, 0), (0, 0, 1), .20, TEAL, GOLD)
+        m.pop()
+    for i in range(n + 1): t = -span / 2 + span * i / n; m.lathe(((R - .1) * math.sin(t), (R - .1) * math.cos(t), 0), [(.32, 0), (.32, .3), (.20, .45), (.18, 3.6), (.30, 3.8), (.30, 4.0), (.20, 4.1), (.20, 5.0)], 9, "white", [SAND_D, SAND_D, SAND_L, SAND_L, GOLD, GOLD, SAND_L])
+    k = 9; dome = lambda j, t: ((R + .1) * math.cos(j / k * math.pi / 2) * math.sin(t), (R + .1) * math.cos(j / k * math.pi / 2) * math.cos(t), H + .2 + 4.6 * math.sin(j / k * math.pi / 2)); rnd = random.Random(5)
+    for i in range(16):
+        a, b = -span / 2 + span * i / 16, -span / 2 + span * (i + 1) / 16
+        for j in range(k): c0, c1 = mix((.20, .28, .62), NI, j / k), mix((.20, .28, .62), NI, (j + 1) / k); m.face([dome(j, a), dome(j, b), dome(j + 1, b), dome(j + 1, a)][::-1], Q4, "white", [c0, c0, c1, c1][::-1])
+        if i % 2 == 0:
+            for j in range(k): m.pole(Vector(dome(j, a)) * .995, Vector(dome(j + 1, a)) * .995, .07, strip="white", tint=GOLD, n=5)
+    for i in range(70):
+        t = rnd.uniform(-span / 2, span / 2); j = rnd.uniform(.4, k - 1.5); p = Vector(dome(j, t)); d = (Vector((0, 0, H)) - p).normalized(); u = d.cross(Vector((0, 0, 1))).normalized(); star(m, p + d * .09, -u, u.cross(d) * -1, rnd.uniform(.06, .16), (1, .92, .62), None, 5)
+    return m
+
+
+def town_orrery():
+    """A machine of the sky, 3 m high: a blue and green earth in three golden rings on a carved foot (the rings stand still here; the game turns the whole)."""
+    m = Model("town_orrery"); m.lathe((0, 0, 0), [(1.0, 0), (1.0, .14), (.80, .20), (.80, .34), (.40, .44), (.22, .70), (.14, .90)], 22, "white", [GOLD, mul(GOLD, .86), NIGHT, GOLD, GOLD, mul(GOLD, .9)]); c = Vector((0, 0, 1.90)); r = .60; n = 12
+    m.lathe(c - Vector((0, 0, r)), [(r * math.sin(math.pi * i / n), r - r * math.cos(math.pi * i / n)) for i in range(n + 1)], 24, "white", [(.20, .50, .82)] * (n + 1), blend=True); rnd = random.Random(9)
+    for i in range(15):
+        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-.8, .8))).normalized(); u = d.orthogonal().normalized(); v = d.cross(u); w = rnd.uniform(.12, .26); m.face([c + d * (r + .012) + (u * math.cos(math.tau * j / 9) + v * math.sin(math.tau * j / 9)) * w * rnd.uniform(.7, 1.1) for j in range(9)], [(.5, .5)] * 9, "white", rnd.choice([(.38, .72, .38), (.52, .76, .40), (.82, .76, .52)]))
+    for R_, ax, ay in ((.86, .3, 0), (1.02, -.5, .5), (1.16, 1.25, .2)):
+        m.push(tuple(c), rx=ax, ry=ay); k = 34
+        for i in range(k): a, b = math.tau * i / k, math.tau * (i + 1) / k; m.pole((R_ * math.cos(a), R_ * math.sin(a), 0), (R_ * math.cos(b), R_ * math.sin(b), 0), .028, strip="white", tint=GOLD, n=6)
+        for i in range(2): a = math.pi * i + R_ * 3; m.lathe((R_ * math.cos(a), R_ * math.sin(a), -.09), [(0, 0), (.07, .03), (.09, .09), (.07, .15), (0, .18)], 8, "white", (1, .92, .6))
+        m.pop()
+    return m
+
+
+def town_library():
+    """The great library from outside, 24 m wide: broad steps, a portal 4 m wide (empty: its door is a model of its own), two wings with lit windows, a turquoise dome."""
+    m = Model("town_library"); LIT = (1.0, .84, .48); [m.box((0, -2.2 + .55 * i, .11 + .22 * i), (9.0 - .5 * i, 4.4 - 1.1 * i, .22), "white", (SAND_L, SAND)[i % 2], .02) for i in range(3)]
+    for s in (-1, 1):
+        m.box((s * 7.6, 2.2, 2.5), (8.0, 4.0, 5.0), "white", SAND_L, 0); m.box((s * 7.6, 2.1, 5.1), (8.3, 4.4, .34), "white", GOLD, .03); m.box((s * 7.6, 2.1, .3), (8.2, 4.3, .6), "white", SAND_D, .02)
+        for k in range(3): x = s * 7.6 + (k - 1) * 2.5; opening(m, x, 1.0, 1.3, 2.9, .20, LIT, TEAL, 8, .10, .18); star(m, (x, .19, 4.5), (1, 0, 0), (0, 0, 1), .30, TEAL, GOLD)
+        m.lathe((s * 11.9, .6, 0), [(.95, 0), (.95, .5), (.72, .7), (.66, 6.4), (.92, 6.7), (.92, 7.0), (.70, 7.1), (.80, 7.7), (.62, 8.5), (.26, 9.2), (.07, 9.6), (.10, 9.8), (0, 10.2)], 14, "white", [SAND_D, SAND_D, SAND_L, SAND_L, GOLD, GOLD, TEAL, TEAL_L, TEAL, TEAL, GOLD, GOLD])
+    fr = arch(3.6, 4.0, 0, 5.2, 12); m.push((0, 0, .66)); m.frame((-3.6, .0), (3.6, .0), fr, 7.0, 1.3, SAND_L, "white"); m.pop(); m.box((0, .0, 7.86), (7.6, 1.7, .40), "white", GOLD, .03)
+    for s in (-1, 1): m.box((s * 3.15, -.70, 4.1), (.62, .16, 6.7), "white", TEAL, .02); [star(m, (s * 3.15, -.79, 1.4 + .82 * k), (1, 0, 0), (0, 0, 1), .24, SAND_L, GOLD) for k in range(7)]
+    [star(m, ((k - 3) * .74, -.66, 7.05), (1, 0, 0), (0, 0, 1), .26, TEAL, GOLD) for k in range(7)]; m.box((0, 2.9, 3.6), (4.6, .1, 6.2), "white", (.98, .80, .46), 0); m.lathe((0, 3.6, 7.4), [(3.7, 0), (3.7, 1.0), (3.5, 1.1), (3.75, 1.9), (3.5, 3.1), (2.5, 4.4), (1.1, 5.3), (.2, 5.8), (.28, 6.1), (0, 6.9)], 26, "white", [SAND_L, GOLD, TEAL, TEAL_L, TEAL, TEAL, TEAL, GOLD, GOLD])
     return m
 
 
