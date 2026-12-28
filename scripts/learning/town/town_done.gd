@@ -21,6 +21,8 @@ var _panel: Control
 var _spots: Array[Control] = []
 var _view: Array = Map.EYE
 var _page_at := 0.0
+const NIGHT_GRASS := Color(0.62, 0.70, 0.86)
+var _unlit: Array[Node3D] = []        # lamps that wait for their quarter
 var _is_lit: Dictionary = {}           # the quarters that shine
 var _seen := false                     # a quarter has been looked at from near
 var _near := -1                        # the quarter that is looked at (-1: the whole town)
@@ -29,9 +31,17 @@ var _near := -1                        # the quarter that is looked at (-1: the 
 func _night_town() -> void:
 	place = TownAir.build(stage, true)
 	stage.call("set_mood", "night")
-	stage.env.ambient_light_color = Color(0.52, 0.58, 0.86)
-	stage.env.ambient_light_energy = 0.9
-	stage.sun.light_energy = 0.36
+	stage.env.ambient_light_color = Color(0.36, 0.44, 0.76)      # moonlight: blue, and dark enough that a lit quarter is seen to be lit
+	stage.env.ambient_light_energy = 0.72
+	stage.sun.light_color = Color("9FB8FF")
+	stage.sun.light_energy = 0.30
+	_unlit.clear()
+	for node in place.get_children() + stage.world.get_children():      # the lamps of the quarters wait until their quarter lights up; the grass is blue-grey
+		if node is MeshInstance3D and node.has_meta("strong"):
+			node.visible = false
+			_unlit.append(node)
+		elif node is MeshInstance3D and str(node.get_meta("kind", "")) == "town_map_land":
+			TownAir.tint(node, NIGHT_GRASS)
 	stage._sky_material.ground_horizon_color = Color("22305A")      # (night to the edge of the world, not dark grass)
 	stage._sky_material.ground_bottom_color = Color("101B3C")
 	_is_lit.clear()
@@ -60,6 +70,16 @@ func _light(i: int, at_once: bool = false) -> void:
 	for k in 7:
 		lamps.append(at + Vector3(2.7 * cos(k * 0.9), 0.4 + 0.3 * (k % 2), 1.9 * sin(k * 0.9)))
 	place.add_glows(lamps, 1.7)
+	for lamp_ in _unlit:                     # its own lamps, and a window in each of its houses
+		if is_instance_valid(lamp_) and _nearest(lamp_.position) == i:
+			lamp_.visible = true
+	var windows: Array = []
+	for one: Array in Map.THINGS:
+		if str(one[1]) in HOUSES and _nearest(Vector3(one[2], 0.0, one[3])) == i:
+			for side: float in [-0.5, 0.5]:
+				windows.append(Vector3(float(one[2]) + side * 1.5 * float(one[4]), 1.7 * float(one[4]) + 0.5, float(one[3]) + 1.7 * float(one[4])))
+	if not windows.is_empty():
+		place.add_glows(windows, 1.9)
 	if at_once:
 		return
 	big.scale = Vector3.ONE * 0.1
@@ -71,6 +91,18 @@ func _light(i: int, at_once: bool = false) -> void:
 	out.chain().tween_callback(wave.queue_free)
 	place.sparkle(at + Vector3(0.0, 1.6, 0.0), 14)
 	AudioManager.play_ui_sound(AudioManager.ui_sparkle)
+
+
+const HOUSES := ["town_house_a", "town_house_b", "town_house_c", "town_stall", "town_ink_stall", "town_binder_stall", "town_wood_stall", "town_arcade", "town_pavilion"]
+
+
+## The quarter that lies nearest.
+func _nearest(at: Vector3) -> int:
+	var best := 0
+	for i in 6:
+		if _at(i).distance_squared_to(at) < _at(best).distance_squared_to(at):
+			best = i
+	return best
 
 
 ## A little light runs along the road to the next quarter, and the lamps of the road stay on behind it.
@@ -97,18 +129,13 @@ func _road_light(i: int, at_once: bool = false) -> void:
 	run.tween_callback(runner.queue_free)
 
 
-## All that can shine shines: the dome over the town, a window in every house, and the night is a little brighter.
+## All that can shine shines: the dome over the town, and the night is a little brighter.
 func _crown() -> void:
 	for i in 6:
 		if not _is_lit.has(i):
 			return
 	place.add_glow(Vector3(-0.5, 7.4, -14.6), Vector2(13.0, 11.0), Color("FFCF70"), false, null, 0.8)
-	var windows: Array = []
-	for one: Array in Map.THINGS:
-		if str(one[1]) in ["town_house_a", "town_house_b", "town_house_c", "town_stall", "town_ink_stall", "town_binder_stall", "town_wood_stall", "town_arcade", "town_pavilion"]:
-			windows.append(Vector3(one[2], 1.6 * float(one[4]) + 0.4, float(one[3]) + 0.8))
-	place.add_glows(windows, 1.9)
-	create_tween().tween_property(stage.env, "ambient_light_energy", 1.12, 1.2)
+	create_tween().tween_property(stage.env, "ambient_light_energy", 0.79, 1.2)
 
 
 func _celebrate() -> void:

@@ -30,7 +30,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	GraphicsSettings.set_level("low")
 	HeroProfile.save_profile("bd_salwar", 0, "")
-	var all: Array[Callable] = [_saved_first, _whole, _skips_a, _skips_b, _again, _left, _numbers, _children, _quiet, _held, _map]
+	var all: Array[Callable] = [_saved_first, _whole, _skips_a, _skips_b, _again, _left, _numbers, _children, _quiet, _held, _map, _voices]
 	var part := OS.get_environment("FW_PART").split("/") if OS.has_environment("FW_PART") else PackedStringArray(["0", "1"])
 	for i in all.size():
 		if i % int(part[1]) == int(part[0]):
@@ -159,7 +159,7 @@ func _whole() -> void:
 	var was := _earned()
 	var scene := _show()
 	var t0 := Time.get_ticks_msec()
-	check(await _until(func() -> bool: return _page(scene), 90.0), "the show comes to its last page by itself")
+	check(await _until(func() -> bool: return _page(scene), 120.0), "the show comes to its last page by itself")
 	print("whole show: %.1f s" % (float(scene.get("_t")) ))
 	check(_worlds(scene) == 1, "one world lives at a time")
 	check((scene.get("_is_lit") as Dictionary).size() == 6, "all six quarters shine")
@@ -210,7 +210,7 @@ func _skips_a() -> void:
 
 
 func _skips_b() -> void:
-	await _skips([18.0, 22.0, 26.0, 29.8, 31.5, 34.0, 38.5, 41.0])
+	await _skips([18.0, 22.0, 26.0, 31.0, 36.0, 39.0, 42.5, 46.0, 50.0, 52.5])
 
 
 ## The farewell again and again.
@@ -289,7 +289,7 @@ func _children() -> void:
 		HeroProfile.save_profile(wear, 1, "")
 		check(HeroProfile.get_outfit() == wear, "%s is a real outfit" % wear)
 		var scene := _show()
-		await _wait(14.0)
+		await _wait(20.0)
 		var port: Node3D = scene.get("place")
 		check(port.get("hero") != null and is_instance_valid(port.get("hero")), "%s stands there" % wear)
 		var hero: Node3D = port.get("hero")
@@ -302,7 +302,7 @@ func _children() -> void:
 
 ## Without voices (they are not recorded yet) and without sound.
 func _quiet() -> void:
-	for id: String in ["fw_thanks", "fw_kids", "fw_again", "fw_light", "fw_go", "fw_sky", "fw_hint", "town_done", "fw_door1", "fw_door2", "fw_book", "fw_better"]:
+	for id: String in ["fw_thanks", "fw_kids", "fw_again", "fw_gift", "fw_teach", "fw_bye", "fw_go", "fw_sky1", "fw_sky2", "fw_hint", "town_done", "fw_door1", "fw_door2", "fw_book", "fw_better"]:
 		check(not VoiceLines.text(id).is_empty(), "%s has words" % id)
 	var on: bool = AudioManager.get("_sfx_enabled")
 	AudioManager.set("_sfx_enabled", false)
@@ -310,7 +310,7 @@ func _quiet() -> void:
 	var scene := _show()
 	await _wait(3.0)
 	check(not (scene.get("_water") as AudioStreamPlayer).playing, "sound off: no water")
-	check(await _until(func() -> bool: return _page(scene), 90.0), "and the show goes on to its end")
+	check(await _until(func() -> bool: return _page(scene), 120.0), "and the show goes on to its end")
 	await _end(scene)
 	AudioManager.set("_sfx_enabled", on)
 	scene = _show(true)
@@ -332,10 +332,44 @@ func _held() -> void:
 	await get_tree().create_timer(6.0, true).timeout
 	check(is_equal_approx(t, float(scene.get("_t"))), "held: it stands still")
 	get_tree().paused = false
-	check(await _until(func() -> bool: return _page(scene), 90.0), "and comes to its end afterwards")
+	check(await _until(func() -> bool: return _page(scene), 120.0), "and comes to its end afterwards")
 	check(_worlds(scene) == 1, "with one world")
 	await _end(scene)
 	process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## When the recordings come: a line that is longer than its time is heard to its end, and only then the next one stands there.
+func _voices() -> void:
+	_child()
+	Engine.time_scale = 2.0
+	var long := AudioStreamWAV.new()          # five seconds of nothing, instead of a voice
+	long.format = AudioStreamWAV.FORMAT_8_BITS
+	long.mix_rate = 8000
+	var quiet := PackedByteArray()
+	quiet.resize(8000 * 5)
+	long.data = quiet
+	var scene := _show()
+	var words := func() -> String:
+		var teller := scene.get("_teller") as Control
+		if teller == null or not is_instance_valid(teller):
+			return ""
+		var labels := teller.find_children("*", "Label", false, false)
+		return (labels[0] as Label).text if not labels.is_empty() else ""
+	for pair: Array in [["fw_again", "fw_gift"], ["fw_gift", "fw_teach"], ["fw_teach", "fw_bye"]]:
+		var now := VoiceLines.text(pair[0])
+		var next := VoiceLines.text(pair[1])
+		check(await _until(func() -> bool: return words.call() == now, 30.0), "%s is said" % pair[0])
+		VoiceLines.play_stream(long)
+		await _until(func() -> bool: return VoiceLines.is_playing(), 2.0)
+		var early := false
+		while VoiceLines.is_playing():
+			early = early or words.call() == next
+			await get_tree().process_frame
+		check(not early, "%s waits until %s was heard" % [pair[1], pair[0]])
+	_press(scene, "Skip")
+	await get_tree().process_frame
+	check(not VoiceLines.is_playing(), "» ends the voice too")
+	await _end(scene)
 
 
 ## From the map of the town.

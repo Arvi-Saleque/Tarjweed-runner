@@ -96,6 +96,12 @@ func _say_low(who: String, id: String, seconds: float, me: int) -> bool:
 	return me == _show and not _over and is_inside_tree()
 
 
+## The words go, and nobody speaks for a moment.
+func _breath(seconds: float, me: int) -> bool:
+	_hush_teller()
+	return await _after(seconds, me)
+
+
 func _tw() -> Tween:
 	var tween := create_tween()
 	_tweens.append(tween)
@@ -209,10 +215,21 @@ func _harbour(me: int) -> void:
 		port.say_hello(kind)
 	if not await _say_low("ছোট বন্ধুরা", "fw_again", 2.6, me):
 		return
-	_glance([Vector3(1.4, 2.5, 11.6), Vector3(0.7, 1.5, 3.2), 35.0], 3.2)
+	_glance([Vector3(1.4, 2.5, 11.6), Vector3(0.7, 1.5, 3.2), 35.0], 7.0)
 	port.act("scribe", "talk")
 	_show_gift()
-	if not await _say_low("বই চাচা", "fw_light", 3.4, me):
+	if not await _say_low("বই চাচা", "fw_gift", 2.8, me):
+		return
+	if not await _breath(0.35, me):
+		return
+	if not await _say_low("বই চাচা", "fw_teach", 2.8, me):
+		return
+	if not await _breath(0.35, me):
+		return
+	port.act("scribe", "wave")
+	if not await _say_low("বই চাচা", "fw_bye", 1.7, me):
+		return
+	if not await _breath(0.3, me):
 		return
 	Stage3D.act(port.doel, "WingCelebrate", 1.6, "Idle")
 	_glance([Vector3(9.6, 3.6, 16.4), Vector3(4.2, 1.5, 4.4), 38.0], 3.0)
@@ -335,7 +352,7 @@ func _lights(me: int) -> void:
 
 func _sky(me: int) -> void:
 	_glance([Vector3(0.8, 7.0, 24.0), Vector3(0.8, 20.0, -42.0), 46.0], 1.5)
-	if not await _after(1.0, me):
+	if not await _after(0.7, me):
 		return
 	var letter: Control = StarLetter.new().setup(LETTER, Vector2(300, 330))
 	letter.position = Vector2(650, 150)
@@ -343,16 +360,23 @@ func _sky(me: int) -> void:
 	_root.add_child(letter)
 	_root.move_child(letter, 0)
 	_guests.append(letter)
-	_tw().tween_property(letter, "modulate:a", 1.0, 0.4)
-	var draw := _tw()
-	draw.tween_interval(0.3)
-	draw.tween_property(letter, "joined", 1.0, 1.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	draw.tween_callback(func() -> void: AudioManager.play_ui_sound(AudioManager.ui_sparkle))
-	draw.tween_property(letter, "lit", 1.0, 0.6)
+	var draw := _tw()                        # (Doel begins to speak, and then the stars come and are joined)
+	draw.tween_interval(0.9)
+	draw.tween_property(letter, "modulate:a", 1.0, 0.6)
+	draw.tween_property(letter, "joined", 1.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_bird_over()
-	if not await _say_low("দোয়েল", "fw_sky", 4.0, me):
+	if not await _say_low("দোয়েল", "fw_sky1", 4.4, me):
 		return
-	_hush_teller()
+	if not await _breath(0.3, me):
+		return
+	var glow := _tw()                        # (and with "today" the whole letter shines)
+	glow.tween_interval(0.3)
+	glow.tween_callback(func() -> void: AudioManager.play_ui_sound(AudioManager.ui_sparkle))
+	glow.tween_property(letter, "lit", 1.0, 1.0).set_trans(Tween.TRANS_SINE)
+	if not await _say_low("দোয়েল", "fw_sky2", 3.6, me):
+		return
+	if not await _breath(1.3, me):           # quiet: only the letter and the water
+		return
 	_tw().tween_property(letter, "modulate:a", 0.0, 0.6)
 	_glance(Map.EYE, 1.8)
 	await _after(1.5, me)
@@ -417,8 +441,8 @@ func _hint(me: int) -> void:
 	var bird: Node3D = stage.call("add_doel", out + Vector3(1.0, 2.2, 1.4), 2.6)
 	Stage3D.play_anim(bird, ["Fly"] as Array[String])
 	var ahead := Vector3.LEFT
-	place.put("town_island", out + ahead * 41.0 + Vector3(0, -1.2, -5.0), 0.62, PI * 0.5)
-	var far: MeshInstance3D = place.add_glow(out + ahead * 38.0 + Vector3(0.0, 2.2, 2.0), Vector2(8.0, 8.0), Color("FFC266"), false, null, 0.0)
+	_far_island(out + ahead * 66.0)
+	var far: MeshInstance3D = place.add_glow(out + ahead * 62.0 + Vector3(0.0, 1.7, -9.5), Vector2(7.0, 7.0), Color("FFC266"), false, null, 0.0)
 	far.rotation.y = PI * 0.5                # (these lights are flat: it turns its face to the boat)
 	_cut([out - ahead * 9.0 + Vector3(3.4, 3.4, 1.6), out + ahead * 14.0 + Vector3(0, 2.0, 0), 40.0], [out - ahead * 7.4 + Vector3(2.4, 3.0, 1.0), out + ahead * 20.0 + Vector3(0, 2.6, 0), 34.0], 7.0)
 	_tw().tween_property(boat, "position", out + ahead * 5.0, 9.0)
@@ -438,11 +462,30 @@ func _hint(me: int) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_sparkle)
 	if not await _say_low("দোয়েল", "t24_new", 3.6, me):
 		return
-	var glow := far.material_override as ShaderMaterial
-	_tw().tween_method(func(f: float) -> void: glow.set_shader_parameter("strong", f), 0.0, 1.0, 1.4)
+	var to_us: Vector3 = stage.camera.position - far.position      # its light on the water, towards whoever looks
+	var path: MeshInstance3D = place.add_glow(Vector3(far.position.x + to_us.x * 0.24, out.y + 0.04, far.position.z + to_us.z * 0.24), Vector2(1.7, 30.0), Color("FFB054"), true, null, 0.0)
+	path.rotation = Vector3(-PI * 0.5, atan2(to_us.x, to_us.z), 0.0)
+	_tw().tween_method(func(f: float) -> void:
+		(far.material_override as ShaderMaterial).set_shader_parameter("strong", f)
+		(path.material_override as ShaderMaterial).set_shader_parameter("strong", 0.55 * f), 0.0, 1.0, 1.8)
 	if not await _say_low("দোয়েল", "fw_hint", 4.0, me):
 		return
 	_end(finished)
+
+
+## Far out, more guessed than seen: the island is one soft shape without a single edge of its own, mist lies before its foot, and the sea goes on behind it.
+func _far_island(at: Vector3) -> void:
+	stage.call("add_water", Vector3(-150.0, -0.56, at.z), Vector2(200.0, 260.0), false, Color("0C1638"), Color("16234E"), false)
+	var island: Node3D = place.put("town_island", at + Vector3(0.0, -1.2, -4.0), 0.60, PI * 0.5)
+	var haze := StandardMaterial3D.new()
+	haze.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	haze.albedo_color = Color("26365F")
+	for part_: Node in island.find_children("*", "MeshInstance3D", true, false) + [island]:
+		if part_ is MeshInstance3D:
+			(part_ as MeshInstance3D).material_override = haze
+	for one: Array in [[17.0, 0.2, 150.0, 3.4, 0.30], [6.0, 0.4, 110.0, 5.0, 0.42], [3.0, 1.6, 78.0, 7.0, 0.30], [-6.0, 2.6, 140.0, 13.0, 0.26]]:     # [before it, height, wide, tall, strong]
+		var mist: MeshInstance3D = place.add_glow(at + Vector3(one[0], one[1], -2.0), Vector2(one[2], one[3]), Color("6E86C4"), false, null, one[4])
+		mist.rotation.y = PI * 0.5
 
 
 # --- every frame ----------------------------------------------------------------------------------

@@ -52,19 +52,49 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## A light that fades out softly to nothing (one small picture for all of them: no rim is seen, and it costs one draw).
+static var _soft: GradientTexture2D
+
+
+static func soft() -> GradientTexture2D:
+	if _soft == null:
+		var ramp := Gradient.new()
+		ramp.offsets = PackedFloat32Array([0.0, 0.18, 0.45, 0.72, 1.0])
+		ramp.colors = PackedColorArray([Color(1, 1, 1, 1.0), Color(1, 1, 1, 0.52), Color(1, 1, 1, 0.16), Color(1, 1, 1, 0.035), Color(1, 1, 1, 0.0)])
+		_soft = GradientTexture2D.new()
+		_soft.gradient = ramp
+		_soft.fill = GradientTexture2D.FILL_RADIAL
+		_soft.fill_from = Vector2(0.5, 0.5)
+		_soft.fill_to = Vector2(1.0, 0.5)
+		_soft.width = 96
+		_soft.height = 96
+	return _soft
+
+
+func _light(at: Vector2, r: float, color: Color) -> void:
+	draw_texture_rect(soft(), Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, color)
+
+
 func _draw() -> void:
 	var fade := 1.0 - lit
+	if lit > 0.0:                            # round the whole letter only a breath of light, along its own way
+		for line in _lines:
+			for i in range(0, line.size(), 3):
+				_light(line[i], 46.0, Color(1.0, 0.86, 0.50, (0.075 + 0.02 * sin(_t * 1.4 + i)) * lit))
 	for line in _lines:
 		var many := int(joined * (line.size() - 1))
 		if many > 0:
-			draw_polyline(line.slice(0, many + 1), Color(1.0, 0.80, 0.30, 0.28 * fade), 22.0, true)
-			draw_polyline(line.slice(0, many + 1), Color(1.0, 0.92, 0.60, fade), 7.0, true)
+			var done := line.slice(0, many + 1)
+			for one: Array in [[15.0, 0.07], [9.0, 0.13], [4.0, 0.95]]:      # a thin golden stroke with a soft edge
+				draw_polyline(done, Color(1.0, 0.86, 0.50, one[1] * fade), one[0], true)
+			if joined < 1.0:                 # the point of the pen
+				_light(done[-1], 34.0, Color(1.0, 0.94, 0.72, 0.9))
 		for i in range(0, line.size(), 5):
 			var on := i <= many and joined > 0.0
-			var r := (13.0 if on else 8.0) * (1.0 + 0.16 * sin(_t * 3.0 + i))
-			if on:
-				draw_circle(line[i], r * 2.1, Color(1.0, 0.88, 0.45, 0.22 * fade), true, -1.0, true)
+			var beat := 0.5 + 0.5 * sin(_t * (1.7 + 0.23 * (i % 7)) + i * 1.9)       # (every star shimmers in its own time)
+			var r := (9.0 + 3.0 * beat) if on else (6.0 + 1.6 * beat)
+			_light(line[i], r * (3.6 if on else 2.6), Color(1.0, 0.88, 0.52, (0.45 + 0.40 * beat) * fade) if on else Color(0.78, 0.86, 1.0, 0.35 + 0.25 * beat))
 			var star := PackedVector2Array()
-			for k in 10:
-				star.append(line[i] + Vector2.from_angle(-PI * 0.5 + PI * k / 5.0) * (r if k % 2 == 0 else r * 0.48))
-			draw_colored_polygon(star, Color(1.0, 0.86, 0.42, fade) if on else Color(0.86, 0.91, 1.0, 0.9 * fade))
+			for k in 8:                      # four fine points
+				star.append(line[i] + Vector2.from_angle(-PI * 0.5 + PI * k / 4.0) * (r * 1.25 if k % 2 == 0 else r * 0.34))
+			draw_colored_polygon(star, Color(1.0, 0.95, 0.76, fade) if on else Color(0.90, 0.94, 1.0, 0.70 + 0.30 * beat))

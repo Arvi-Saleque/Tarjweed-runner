@@ -40,6 +40,7 @@ func _fill() -> void:
 	for one: Array in Map.THINGS:
 		var node := put(one[1], Vector3(one[2], one[6] if one.size() > 6 else 0.05, one[3]), one[4], one[5])
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.set_meta("kind", one[1])
 	for i in Map.TREES.size():
 		var tree: Array = Map.TREES[i]
 		stage.call("add_nature", "tree_round" if i % 3 else "mango", Vector3(tree[0], 0.0, tree[1]), float(tree[2]) * 0.62, float(i), self)
