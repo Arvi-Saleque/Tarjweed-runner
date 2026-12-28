@@ -41,12 +41,14 @@ func _ready() -> void:
 	for letter in letters:
 		for form in ListenManager.real_forms(letter):
 			items.append(ListenManager.form_item(letter, form))
+	if not kinds.has("who") and letters.size() > 1:      # (hamza sits on several seats at one place: it is only asked whose it is)
+		items = items.filter(func(item: String) -> bool: return ListenManager.base_id(item) != "29_hamza")
 	items.shuffle()
 	items.sort_custom(func(a: String, b: String) -> bool: return Mastery.score(a) < Mastery.score(b))
 	for i in rounds:
 		var item := items[i % items.size()]
 		var kind: String = kinds[i % kinds.size()]
-		if kind != "who" and not ListenManager.is_connector(item):
+		if kind != "who" and (not ListenManager.is_connector(item) or letters.size() > 1 and ListenManager.base_id(item) == "29_hamza"):
 			kind = "who"
 		_plan.append([kind, item])
 	rounds_total = rounds
