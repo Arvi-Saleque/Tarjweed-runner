@@ -40,6 +40,15 @@ func _play() -> void:
 		_open(i)
 		await _wait(1.7)
 	await _say("box_3", 4.6)
+	for one: Array in [["box_ask_1", 0], ["box_ask_3", 2]]:   # (whom do the dots belong to? A wrong box only shakes its sign)
+		_wanted = one[1]
+		_doel.call("say", one[0], "", 3.0)
+		while _wanted >= 0 and not _over:
+			await _wait_for_touch()
+		if _over:
+			return
+		place.call("cheer", "Celebrate", 1.2)
+		await _wait(1.6)
 	# Away with the wind: all their faces fly about.
 	for one in _signs:
 		var fly := create_tween()
@@ -52,6 +61,39 @@ func _play() -> void:
 
 
 var _calls := false
+var _wanted := -1
+
+
+## The test's bot asks for this.
+func right_move() -> Array:
+	if not _can_touch:
+		return ["", Vector2.ZERO, Vector2.ZERO]
+	return ["tap", _on_board(stage, BOXES[_next_box if _wanted < 0 else _wanted] + Vector3(0.0, 0.7, 0.4)), Vector2.ZERO]
+
+
+var board: Control:
+	get: return _root
+
+
+func _try_touch(at: Vector2) -> void:
+	if _wanted < 0:
+		super(at)
+		return
+	for i in 3:
+		if absf(_on_board(stage, BOXES[i]).x - at.x) > 130.0:
+			continue
+		ListenManager.play_letter_sound(str(letters[i]))
+		var sign_ := _signs[i]
+		if i != _wanted:
+			var shake := create_tween()
+			for a: float in [0.12, -0.10, 0.0]:
+				shake.tween_property(sign_, "rotation", a, 0.09)
+			_doel.call("say", "sh_look_dots", "", 2.4)
+			return
+		_wanted = -1
+		sign_.call("hop")
+		AudioManager.play_coin_sound()
+		_touched.emit(at)
 
 
 func _open(i: int) -> void:

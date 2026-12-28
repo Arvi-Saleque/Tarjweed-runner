@@ -25,6 +25,8 @@ func _build() -> void:
 	place.hero.rotation.y = float(told.get("hero_turn", 0.5))
 	place.doel.position = told.get("doel", Vector3(-1.9, 0.0, 3.0))
 	place.doel.rotation.y = float(told.get("doel_turn", 0.0))
+	for one: Array in told.get("folk", []):
+		preload("res://scripts/learning/stage/stage_life.gd").add(place.life, one)
 	_view = told.get("view", WIDE)
 	stage.call("look", _view[0], _view[1], _view[2])
 	for id: String in told.get("props", {}):

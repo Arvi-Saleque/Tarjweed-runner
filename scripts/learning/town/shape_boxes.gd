@@ -6,6 +6,8 @@ const BOX := preload("res://assets/premium/ui/play/T_TownBox.webp")
 
 ## Told by the level: the shapes go by their rooms (start, middle, end) and not by their letters.
 var by_room: bool = false
+## Told by the level: the boxes stand on the landing themselves, and the shapes come out of a boat.
+var real: bool = false
 var _boxes: Array[Tile] = []
 var _tile: Tile
 var _queue: Array[String] = []
@@ -23,6 +25,10 @@ func _ready() -> void:
 
 
 func _build_board() -> void:
+	letters.sort()                     # (as in the book, the first at the right)
+	if real:
+		_build_landing()
+		return
 	super._build_board()
 	if by_room:
 		rope(700.0, MID - 330.0, MID + 330.0)
@@ -43,6 +49,32 @@ func _build_board() -> void:
 		_boxes.append(box)
 
 
+## Three or four open boxes on the stones, each with its sign; the boat lies at the right.
+func _build_landing() -> void:
+	stage.call("look", Vector3(0.0, 4.2, 12.4), Vector3(0.0, 1.5, 0.0), 40.0)
+	place.hero.position = Vector3(-5.0, 0.0, 3.0)
+	place.doel.position = Vector3(5.3, 0.0, 3.4)
+	var gap := 2.9 if letters.size() < 4 else 2.3
+	var boat := place.put("town_rowboat", Vector3(7.9, -0.42, 6.0), 0.9, 0.5, stage.world) as Node3D
+	stage.call("bob", boat, 0.05, 0.9)
+	for i in letters.size():
+		var at := Vector3(((letters.size() - 1) * 0.5 - i) * gap, 0.0, 2.6)
+		place.put("town_box_open", at, 2.05 if letters.size() < 4 else 1.7, 0.0, stage.world)
+		var front: Vector2 = stage.call("project", at + Vector3(0.0, 0.55, 0.75))
+		var top: Vector2 = stage.call("project", at + Vector3(0.0, 1.9, 0.0))
+		var wide := absf((stage.call("project", at + Vector3(1.1, 0.5, 0.7)) as Vector2).x - front.x) * 2.0
+		var box := Tile.new().setup(CHIP, Vector2(wide, front.y - top.y + 90.0))
+		box.put(Vector2(front.x, (front.y + top.y) * 0.5 + 20.0))
+		box.item = letters[i]
+		box.picture.position = Vector2(wide * 0.5 - 68.0, box.size.y - 152.0)
+		box.picture.size = Vector2(136, 136)
+		var sign_ := make_letter(letter_text(letters[i]), box.picture.position + Vector2(68, 68), Vector2(82, 72), Kit.INK)
+		box.add_child(sign_)
+		box.pressed.connect(_into.bind(box))
+		board.add_child(box)
+		_boxes.append(box)
+
+
 func _make_question(_count: int) -> Dictionary:
 	return {"correct": _queue[_round - 1], "choices": letters}
 
@@ -53,7 +85,13 @@ func _start_round(question: Dictionary) -> void:
 	_tile = new_tile(str(question["correct"]), Vector2(MID, 408), 226.0 if not by_room else 196.0)
 	_tile.carries = true
 	_tile.scale = Vector2.ONE * 0.2
-	create_tween().tween_property(_tile, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	create_tween().tween_property(_tile, "scale", Vector2.ONE, 0.35 if not real else 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if real:                           # (out of the boat, in a bow)
+		_busy = true
+		var from := (stage.call("project", Vector3(7.4, 0.4, 6.0)) as Vector2) - _tile.size * 0.5
+		var fly := create_tween()
+		fly.tween_method(func(f: float) -> void: _tile.position = from.lerp(_tile.home, f) + Vector2(0.0, -150.0 * sin(PI * f)), 0.0, 1.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		fly.tween_callback(func() -> void: _busy = false)
 	_tile.pressed.connect(func() -> void: _tile.hop())
 	_tile.dropped.connect(func(at: Vector2) -> void:
 		for box in _boxes:

@@ -51,6 +51,7 @@ const DEFS := {
 	"m_festival": ["milestone", "হরফের রাজ্যে মহাউৎসব", "১৭টা মিশন শেষে", "nagordola"],
 	"gold_paint": ["cosmetic", "সোনালি রং", "একটা এলাকার সব হরফ ভালো করে চিনলে", "paint"],
 	"c_s2_l01": ["collect", "রহস্যময় বই", "", "town_kitab"],
+	"c_s2_l02": ["collect", "সোনালি চাবি", "", "key"],
 	"c_w1_m01": ["collect", "সাঁকোর বাঁশ", "", "stick"],
 	"c_w1_m02": ["collect", "হাটের চিঠি", "", "letter"],
 	"c_w1_m03": ["collect", "সোনালি আতশকাচ", "", "magnifier"],
