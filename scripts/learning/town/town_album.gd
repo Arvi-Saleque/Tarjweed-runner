@@ -26,24 +26,138 @@ func _play() -> void:
 	_doel.call("set_bubble_width", 460.0)
 	await _say("t24_album", 3.4)
 	await open_book(Vector2(800, 760))
+	_can_touch = true                        # (a touch turns the leaf at once)
+	_touch.mouse_filter = Control.MOUSE_FILTER_STOP
+	_touched.connect(func(_at: Vector2) -> void: _turned = true)
 	for i in range(0, PAGES.size(), 2):
 		if _over:
 			return
-		var leaf := Control.new()
-		leaf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		book.add_child(leaf)
-		AudioManager.play_ui_sound(AudioManager.ui_open)
+		var leaf := _leaf()
 		_memory(leaf, PAGES[i], 1084.0)
-		await _wait(1.3)
+		if not _turned:
+			await _look_at_it(1.3)
 		if _over:
 			return
 		_memory(leaf, PAGES[i + 1], 516.0)
-		await _wait(2.0)
-		create_tween().tween_property(leaf, "modulate:a", 0.0, 0.3)
+		_turned = false
+		await _look_at_it(2.2)
+		_turned = false
+		_turn_away(leaf)
 		await _wait(0.32)
-		leaf.queue_free()
-	place.call("cheer", "Celebrate", 2.0)
+	_can_touch = false
+	_touch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _over or not is_inside_tree():
+		return
+	await _last_page()
+	if _over or not is_inside_tree():
+		return
+	await _shut_it()
 	_end(finished)
+
+
+var _turned := false
+
+
+## Waits, or until the child touches the book.
+func _look_at_it(seconds: float) -> void:
+	var till := _t + seconds
+	while _t < till and not _turned and not _over and is_inside_tree():
+		await get_tree().process_frame
+
+
+func _leaf() -> Control:
+	var leaf := Control.new()
+	leaf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	leaf.pivot_offset = Vector2(800, 460)
+	book.add_child(leaf)
+	AudioManager.play_sfx(load("res://assets/Audio/Gameplay/rpg_audio/cloth%d.ogg" % [1, 3].pick_random()), 0.1)
+	return leaf
+
+
+## The leaf turns over to the right (as in a book that is read from the right).
+func _turn_away(leaf: Control) -> void:
+	var go := create_tween().set_parallel()
+	go.tween_property(leaf, "scale:x", 0.1, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	go.tween_property(leaf, "modulate:a", 0.0, 0.3)
+	go.chain().tween_callback(leaf.queue_free)
+
+
+## The last page: whose book it is.
+func _last_page() -> void:
+	var leaf := _leaf()
+	for one: Array in [["আমার", 62, 262.0, 1084.0, Color("B7791F")], ["জ্ঞানের নগরী", 74, 352.0, 1084.0, Kit.GREEN], ["কত কিছু শিখলাম,", 48, 300.0, 516.0, Kit.GREEN], ["কত বন্ধু পেলাম!", 48, 372.0, 516.0, Kit.GREEN]]:
+		var line := Kit.label(one[0], one[1], one[4])
+		line.position = Vector2(float(one[3]) - 270.0, one[2])
+		line.size = Vector2(540, 96)
+		leaf.add_child(line)
+	for i in 6:                              # the signs of the six quarters
+		var sign_ := _picture(load("res://assets/premium/ui/rewards/R_%s.png" % preload("res://scripts/learning/town/last_wheel.gd").FIELDS[i][0]), 104.0)
+		sign_.position = Vector2(860.0 + 160.0 * (i % 3), 480.0 + 112.0 * (i / 3)) if i < 3 else Vector2(300.0 + 160.0 * (i % 3), 480.0)
+		sign_.pivot_offset = Vector2(52, 52)
+		sign_.scale = Vector2.ZERO
+		leaf.add_child(sign_)
+		create_tween().tween_property(sign_, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.2 + 0.12 * i)
+	VoiceLines.play("fw_book")
+	await _heard(3.8)
+
+
+## The book shuts in the cover the child gave it, its own seal comes on and glows for a moment; then the child takes it along.
+func _shut_it() -> void:
+	AudioManager.play_impact()
+	var gone := create_tween()
+	gone.tween_property(book, "scale", Vector2(0.05, 0.92), 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	gone.tween_callback(book.hide)
+	await _wait(0.36)
+	if _over or not is_inside_tree():
+		return
+	var rays := ShapeGame.Rays.new()
+	rays.size = Vector2(1500, 1500)
+	rays.position = Vector2(800, 465)
+	rays.scale = Vector2.ZERO
+	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(rays)
+	_root.move_child(rays, _doel.get_index())
+	var own := MyBook.picture(Vector2(760, 431))
+	own.position = Vector2(420, 250)
+	own.pivot_offset = Vector2(380, 215)
+	own.scale = Vector2(0.05, 1.0)
+	_root.add_child(own)
+	_root.move_child(own, _doel.get_index())
+	create_tween().tween_property(own, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await _wait(0.7)
+	if _over or not is_inside_tree():
+		return
+	var wax := _seal(200.0)
+	wax.position = Vector2(280, 115)
+	wax.pivot_offset = Vector2(100, 100)
+	wax.scale = Vector2.ONE * 1.8
+	own.add_child(wax)
+	var press := create_tween()
+	press.tween_property(wax, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	press.tween_property(wax, "modulate", Color(1.5, 1.38, 1.05), 0.5)      # (it glows, and is itself again)
+	press.parallel().tween_property(rays, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	press.tween_property(wax, "modulate", Color.WHITE, 0.8)
+	AudioManager.play_coin_sound()
+	place.call("cheer", "Celebrate", 2.6)
+	await _say("t24_seal", 3.4)
+	if _over or not is_inside_tree():
+		return
+	var take := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	take.tween_property(rays, "scale", Vector2.ZERO, 0.4)
+	take.tween_property(own, "position", _on_board(stage, place.hero.position + Vector3(0.3, 1.0, 0.4)) - own.pivot_offset, 0.7)
+	take.tween_property(own, "scale", Vector2.ONE * 0.16, 0.7)
+	await _wait(1.0)
+
+
+## The child's own seal (2.9), so large.
+func _seal(wide: float) -> TextureRect:
+	var kept: Variant = SaveManager.get_setting(Seal.KEY, {})
+	var item := str((kept as Dictionary).get("item", "18_ain@initial")) if kept is Dictionary else "18_ain@initial"
+	var wax := _picture(Seal.PRINTS[clampi(int((kept as Dictionary).get("wax", 0)) if kept is Dictionary else 0, 0, 2)], wide)
+	var face := write(str(ListenManager.get_letter(item).get("letter", "")), Vector2.ZERO, Vector2(wide * 0.45, wide * 0.39))
+	face.reparent(wax, false)
+	face.position += Vector2(wide, wide) * 0.5
+	return wax
 
 
 func _memory(leaf: Control, one: Array, x: float) -> void:
@@ -54,12 +168,7 @@ func _memory(leaf: Control, one: Array, x: float) -> void:
 		"*book":
 			shown = MyBook.picture(Vector2(420, 238))
 		"*seal":
-			var kept: Variant = SaveManager.get_setting(Seal.KEY, {})
-			var item := str((kept as Dictionary).get("item", "18_ain@initial")) if kept is Dictionary else "18_ain@initial"
-			shown = _picture(Seal.PRINTS[clampi(int((kept as Dictionary).get("wax", 0)) if kept is Dictionary else 0, 0, 2)], 250.0)
-			var face := write(str(ListenManager.get_letter(item).get("letter", "")), Vector2.ZERO, Vector2(112, 98))
-			face.reparent(shown, false)
-			face.position += Vector2(125, 125)
+			shown = _seal(250.0)
 		_:
 			shown = _picture(load("res://assets/premium/ui/rewards/R_%s.png" % one[0]), 290.0)
 	var where := str(one[2])

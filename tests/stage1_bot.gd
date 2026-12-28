@@ -40,6 +40,16 @@ func _ready() -> void:
 	if OS.has_environment("S1_DONE"):   # a child that has finished the whole stage plays again
 		for entry in Curriculum.STAGE1:
 			Journey.complete(entry, 3)
+	if OS.has_environment("S1_KNOWN"):   # (for a film of an ending: a child who has met every shape on two days, and has made its own book and seal)
+		var knows := preload("res://scripts/learning/mastery.gd")
+		for day in 2:
+			knows.day_offset = day - 1
+			for level: Dictionary in Curriculum.STAGE2:
+				for item: String in level["new"]:
+					for k in 3:
+						knows.record(item, "visual", (hash(item) + day + k) % 7 != 0, false, "", true, "film%d" % (k + day))
+		knows.day_offset = 0
+		SaveManager.set_setting("my_book", {"color": 1})
 	if OS.has_environment("S1_ONLY"):
 		_levels = _levels.slice(0, maxi(1, int(OS.get_environment("S1_ONLY"))))
 	var old := get_tree().current_scene
@@ -161,7 +171,7 @@ func _process(delta: float) -> void:
 	if _seen.is_empty() or _seen[-1] != step:
 		_seen.append(step)
 		_step_at = _t
-		print("  %s: %s at %.0f s" % [_levels[0], step, _t])
+		print("  %s: %s at %.0f s (frame %d)" % [_levels[0], step, _t, Engine.get_process_frames()])
 	if _t > (900.0 if OS.has_environment("S1_MISS") else 420.0):
 		check(false, "%s goes on (stands still at %s)" % [_levels[0], step])
 		_over()
@@ -488,6 +498,8 @@ func play(want: String, game: Control) -> void:
 			var go := game.find_child("Go", true, false) as Button
 			if go:
 				_tap_control(go)
+			elif want == "town_album" and OS.has_environment("S1_SLOW"):
+				pass                             # (in a film the leaves turn by themselves)
 			elif bool(game.get("_can_touch")):
 				_tap(game.get("_root").position + game.call("_on_board", game.get("_yard_stage"), (game.get("_grain") as Node3D).position) * game.get("_root").scale.x)
 			elif bool(game.get("_gesture").get("active")):

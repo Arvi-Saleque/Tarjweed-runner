@@ -486,3 +486,12 @@ Advice: stay with Godot.
 - A known thing comes back larger instead of a new one: the friends' sprites got wider bellies and an own hat each, and four games became easier to read at once.
 - "Mastered" needs two days by design. A film made in one sitting shows 0; say so on the page, never bend the number.
 - Show the owner of a polish only what was polished: pictures, short clips where movement matters, one file.
+
+### Learned in the grand farewell
+- Save first, then celebrate. Whatever long thing comes after the last question, the level is kept before its first picture; the celebration only shows what was won.
+- A show that can be passed over: every wait asks "is this still my performance?" (a running number), every tween is kept in a list, every guest on the board too. Then one function ends it at any moment.
+- One 3D world at a time: the next one is built behind a dark veil, the old one is gone before.
+- `add_glow` is a flat card that looks at +z: seen from the side it is a line. Turn it, or use `add_glows` (it turns itself to the eye, and many are one draw).
+- Check a carried thing in every pose: the boatman's wave lifts an oar before the camera.
+- A film window that is minimised (Win+D, "Show desktop") is not drawn: the picture stands still while the game goes on, and what waits for a picture (writing) waits for ever. Keep the window open while filming, and look for frozen pictures afterwards (`ffmpeg ... freezedetect=n=0.0001:d=4`).
+- A tint of things made by `put()`: they hang on `stage.world`, not on the place.

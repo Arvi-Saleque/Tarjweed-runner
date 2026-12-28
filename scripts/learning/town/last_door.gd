@@ -11,6 +11,7 @@ var _lamps: Control
 var _lit := 0
 var _light: Control                    # what shines behind the door
 var _beam := 0.0
+var _open := false
 
 
 func _ready() -> void:
@@ -41,7 +42,7 @@ func _build_thing() -> void:
 	_lamps.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lamps.draw.connect(func() -> void:
 		for i in _lit:
-			if _door.texture != OPEN:
+			if not _open:
 				var keyhole := AT.get_center() + Vector2(0, 40)      # every lit lamp sends a ray to the lock
 				var way := (keyhole - lamp(i)).normalized()
 				var wide := Vector2(-way.y, way.x)
@@ -80,13 +81,22 @@ func _all_done() -> float:
 		_lamps.queue_redraw(), 0.0, 1.0, 0.5)
 	on.tween_property(_door, "scale", Vector2(1.03, 0.95), 0.12)
 	on.tween_callback(func() -> void:
-		_door.texture = OPEN
+		_open = true
+		var open := add_picture(OPEN, AT)        # (it comes through softly: no jump from shut to open)
+		open.pivot_offset = _door.pivot_offset
+		board.move_child(open, _door.get_index() + 1)
+		open.modulate.a = 0.0
+		open.scale = Vector2(0.97, 1.0)
+		var wide := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		wide.tween_property(open, "modulate:a", 1.0, 0.7)
+		wide.tween_property(open, "scale", Vector2.ONE, 0.9)
 		_lamps.queue_redraw()
 		create_tween().tween_property(_door, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		create_tween().tween_property(_light, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_wash()
+		_shine()
 		AudioManager.play_ui_sound(AudioManager.ui_open)
-		_doel.call("say", "sh_lastdoor_done", "", 3.4)
+		_doel.call("say", "fw_door1", "", 2.2)
+		_doel.call("say_next", "fw_door2", "", 3.2)
 		joy(AT.get_center()))
 	on.tween_interval(1.4)
 	on.tween_property(board, "pivot_offset", Vector2(830, 470), 0.0)
@@ -95,15 +105,40 @@ func _all_done() -> float:
 	return 6.0
 
 
-## Golden light over everything for a moment.
-func _wash() -> void:
-	var gold := ColorRect.new()
-	gold.color = Color(1.0, 0.88, 0.52, 0.0)
-	gold.position = Vector2(-800, -450)
-	gold.size = Vector2(3200, 1800)
-	gold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(gold)
-	var go := create_tween()
-	go.tween_property(gold, "color:a", 0.55, 0.25)
-	go.tween_property(gold, "color:a", 0.0, 1.0)
-	go.tween_callback(gold.queue_free)
+## A warm light that spreads from the door and stays near it (never a flash: everything can still be seen), grains of gold that float out of it, the head of the
+## game goes, the child looks up, and Doel flies once round.
+func _shine() -> void:
+	var glow := Shine.new()
+	glow.position = AT.get_center() + Vector2(0, 50)
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	board.add_child(glow)
+	create_tween().tween_property(glow, "much", 1.0, 1.1).set_trans(Tween.TRANS_SINE)
+	for id: Control in [_edge_top, _edge_left, _edge_right, _tray]:
+		if is_instance_valid(id):
+			create_tween().tween_property(id, "modulate:a", 0.0, 0.8)
+	if _child3d:
+		create_tween().tween_property(_child3d, "rotation:y", PI * 0.42, 0.6).set_trans(Tween.TRANS_SINE)
+	if _doel3d:
+		var from := _doel3d.position
+		var turn := _doel3d.rotation.y
+		Stage3D.play_anim(_doel3d, ["Fly"] as Array[String])
+		var fly := create_tween()
+		fly.tween_method(func(f: float) -> void:
+			var a := TAU * f
+			_doel3d.position = from + Vector3(-1.9 * (1.0 - cos(a)), 1.5 * sin(PI * f), -1.5 * sin(a))
+			_doel3d.rotation.y = turn + a, 0.0, 1.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+class Shine extends Control:
+	var much := 0.0
+	var _t := 0.0
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+	func _draw() -> void:
+		for k in 7:
+			draw_circle(Vector2.ZERO, (150.0 + 62.0 * k) * (0.5 + 0.5 * much), Color(1.0, 0.86, 0.46, 0.055 * much))
+		for k in 26:
+			var age := fposmod(_t * 0.28 + k * 0.618, 1.0)
+			var at := Vector2.from_angle(-PI * (0.08 + 0.84 * fposmod(k * 0.381, 1.0))) * (70.0 + 420.0 * age) + Vector2(18.0 * sin(_t * 1.3 + k), 120.0 - 40.0 * age)
+			draw_circle(at, 3.0 + 3.0 * absf(sin(k * 1.7)), Color(1.0, 0.90, 0.52, sin(PI * age) * 0.9 * much), true, -1.0, true)

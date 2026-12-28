@@ -118,12 +118,38 @@ func _build() -> void:
 		AudioManager.play_ui_sound(AudioManager.ui_click)
 		closed.emit())
 	_root.add_child(back)
+	if _state("feast") == "done":              # the stage is over: its farewell can be seen again
+		var again: Button = Kit.PillButton.new().setup("বিদায়ের মুহূর্ত আবার দেখি", "blue", Vector2(560, 96), 34)
+		again.name = "Farewell"
+		again.position = Vector2(30, 786)
+		again.pressed.connect(show_farewell)
+		_root.add_child(again)
 	for id: String in AT:
 		if _state(id) == "current":
 			_at = id
 	_hero.position = AT[_at]
 	_doel.position = AT[_at] + Vector3(1.5, 0.1, 0.5)
 	_doel.rotation.y = PI
+
+
+## The farewell of the town once more, over the map (which stands still meanwhile). It changes nothing that is saved.
+func show_farewell() -> void:
+	if has_node("Farewell"):
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	var show_ := Control.new()
+	show_.set_script(load("res://scripts/learning/town/town_farewell.gd"))
+	show_.name = "Farewell"
+	show_.set("replay", true)
+	for way: String in ["finished", "closed"]:
+		show_.connect(way, func() -> void:
+			_stage.freeze(false)
+			_stage.visible = true
+			_root.visible = true)
+	_stage.freeze(true)
+	_stage.visible = false
+	_root.visible = false
+	add_child(show_)
 
 
 func _stars(number: int) -> int:

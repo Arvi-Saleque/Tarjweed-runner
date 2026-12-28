@@ -16,7 +16,7 @@ var _want := ""
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	preload("res://scripts/settings/graphics_settings.gd").set_level(OS.get_environment("P_GFX") if OS.has_environment("P_GFX") else "high")
-	preload("res://scripts/story/hero_profile.gd").save_profile("bd_salwar", 0, "")
+	preload("res://scripts/story/hero_profile.gd").save_profile(OS.get_environment("P_WEAR") if OS.has_environment("P_WEAR") else "bd_salwar", 0, "")
 	if OS.has_environment("P_DONE"):         # as if the levels of the stage were done with three stars (only to see the last pages)
 		for one in Curriculum.STAGE2:
 			preload("res://scripts/learning/journey.gd").complete(one, 3)
@@ -57,6 +57,8 @@ func _process(delta: float) -> void:
 		_shots += 1
 		var stage: Variant = game.get("stage") if is_instance_valid(game) else null
 		if stage is Control:
+			if OS.has_environment("P_MEASURE"):
+				print("MEASURE %.1f s: %d draws, %d triangles, %d MB of pictures, %d MB in all" % [_t, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576])
 			print("DRAWS %d" % (stage.get("viewport") as SubViewport).get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))
 		get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [OS.get_environment("P_OUT"), _want, _shots])
 	if _t > 240.0:

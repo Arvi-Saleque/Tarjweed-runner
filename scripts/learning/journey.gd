@@ -256,6 +256,14 @@ static func place(id: String) -> Dictionary:
 	return kept if kept is Dictionary and str((kept as Dictionary).get("id", "")) == id else {}
 
 
+## The level is over: nothing to go on with.
+static func forget_place(id: String) -> void:
+	var data := _data()
+	if str((data.get("place", {}) as Dictionary).get("id", "")) == id:
+		data.erase("place")
+		_save(data)
+
+
 ## The child finished a mission. Saves its stars and returns the rewards
 ## that are new: [ids].
 static func complete(entry: Dictionary, result_stars: int, weak_before: Array[String] = []) -> Array[String]:
