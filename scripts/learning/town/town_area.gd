@@ -395,6 +395,10 @@ var basket: Node3D
 var basket_rope: MeshInstance3D
 var basket_held := false
 static var next_lift: int = -1
+## What an island of stage 3 has already been given back by the child ({"cable": 1 ...}; what does not stand here is as saved), and things of its own that move.
+var state: Dictionary = {}
+static var next_state: Dictionary = {}
+var own: Dictionary = {}
 var leap := Vector3(12.6, 0.0, 12.0)
 var _at: int = 0
 var _walk: Array = []     # [from, to, seconds gone, seconds]
@@ -409,6 +413,9 @@ func setup(new_stage: Control, which: String) -> void:
 	if next_pieces >= 0:
 		pieces = next_pieces
 		next_pieces = -1
+	if not next_state.is_empty():
+		state = next_state
+		next_state = {}
 	if next_lift >= 0:
 		lift = next_lift
 		next_lift = -1

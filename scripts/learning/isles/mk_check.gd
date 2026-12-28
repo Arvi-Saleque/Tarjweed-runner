@@ -11,6 +11,7 @@ var sure: Array = []
 var mixed: Array = []
 ## Not a check but practice: one may try again, Doel helps, and _right_one() shows something.
 var practice := false
+var practice_line := "mk_store"
 var _asked: Array = []
 var _tiles: Array[Tile] = []
 var _show: Array = []
@@ -145,7 +146,7 @@ func _ask_again() -> void:
 		return
 	var kind: String = _asked[_round - 1][0]
 	if _round == 1 and _clock - _round_started < 1.0:
-		_doel.call("say", "sh_check" if not practice else "mk_store", "", 2.6)
+		_doel.call("say", "sh_check" if not practice else practice_line, "", 2.6)
 	if kind == "read":
 		_doel.call("say_next", "mk_read", "", 3.4)
 	elif kind in ["whole", "order", "missing"]:
@@ -199,7 +200,7 @@ func _pick(tile: Tile) -> void:
 		AudioManager.play_coin_sound()
 		_joy_at(board.get_transform() * tile.middle())
 		stage.call("act", _child3d, "Celebrate", 1.2)
-		_right_one(tile)
+		await _right_one(tile)
 	else:
 		_missed.append(item)
 		if Murakkab.is_item(taken):

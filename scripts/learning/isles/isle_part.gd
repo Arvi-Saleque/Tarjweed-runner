@@ -1,11 +1,17 @@
 extends "res://scripts/learning/stages/scene.gd"
-## IslePart - Hakim Chacha gives the first part of the great bridge (3.4): a golden wheel with a turquoise stone. The blue book opens and the part sets itself into the
-## first of eight places. It is won once; who plays the level again sees the book as it is.
+## IslePart - somebody gives a part of the great bridge at the end of an island (Hakim Chacha a golden wheel in 3.4, Rayhan a golden pulley in 3.8). The blue book opens and
+## the part sets itself into its place among eight. It is won once; who plays the level again sees the book as it is.
 
 const TownArea = preload("res://scripts/learning/town/town_area.gd")
 const IsleBook = preload("res://scripts/learning/isles/isle_book.gd")
 const Plan = preload("res://scripts/learning/isles/isle_plan.gd")
-const HAKIM := "হাকিম চাচা"
+## Island -> who gives what, where, and what is said (the giver, then Doel).
+const GIFTS := {
+	1: {"who": "hakim", "name": "হাকিম চাচা", "model": "isle_gear", "size": 0.62, "at": Vector3(13.6, 0.95, -0.7), "giver": [Vector3(14.6, 0.0, -1.3), -0.75], "hero": [Vector3(12.5, 0.0, -1.0), 0.9], "doel": Vector3(11.3, 0.0, -0.3),
+		"view": [Vector3(15.9, 3.1, 5.0), Vector3(13.3, 1.1, -1.4), 38.0], "says": "c4_part", "doel_says": "c4_first", "decks": 6},
+	2: {"who": "rayhan", "name": "রায়হান", "model": "isle_pulley", "size": 0.66, "at": Vector3(14.0, 3.35, -3.9), "giver": [Vector3(15.0, 2.45, -4.3), -0.75], "hero": [Vector3(13.0, 2.5, -4.2), 0.9], "doel": Vector3(11.9, 2.5, -3.6),
+		"view": [Vector3(15.6, 5.4, 2.4), Vector3(13.9, 3.5, -4.4), 38.0], "says": "c8_thanks", "doel_says": "c8_together", "state": {"cable": 1, "bridge": 1}},
+}
 
 ## Told by the level: the island the part is from.
 var island: int = 1
@@ -15,36 +21,41 @@ var _wheel: Node3D
 
 
 func _build() -> void:
+	var gift: Dictionary = GIFTS[island]
 	stage = _stage()
-	TownArea.next_decks = 6
+	TownArea.next_decks = int(gift.get("decks", -1))
+	TownArea.next_state = (gift.get("state", {}) as Dictionary).duplicate()
 	place = TownArea.new()
-	place.setup(stage, "coral")
-	stage.call("look", Vector3(15.9, 3.1, 5.0), Vector3(13.3, 1.1, -1.4), 38.0)
-	place.hero.position = Vector3(12.5, 0.0, -1.0)
-	place.hero.rotation.y = 0.9
-	place.doel.position = Vector3(11.3, 0.0, -0.3)
-	_wheel = place.put("isle_gear", Vector3(13.6, 0.95, -0.7), 0.62, -0.5)
+	place.setup(stage, str(Plan.AREAS[island - 1]["id"]))
+	stage.call("look", gift["view"][0], gift["view"][1], gift["view"][2])
+	place.hero.position = gift["hero"][0]
+	place.hero.rotation.y = gift["hero"][1]
+	place.doel.position = gift["doel"]
+	if not (place.life.get("list") as Array).any(func(one: Dictionary) -> bool: return one["kind"] == gift["who"]):
+		preload("res://scripts/learning/stage/stage_life.gd").add(place.life, [gift["who"], gift["giver"][0], "stay", {"face": rad_to_deg(gift["giver"][1]), "size": 1.42, "clips": ["look", "wave"]}, true])
+	_wheel = place.put(gift["model"], gift["at"], gift["size"], -0.5 if island == 1 else 0.3)
 	_wheel.visible = false
 
 
 func _play() -> void:
+	var gift: Dictionary = GIFTS[island]
 	_doel.set("show_bird", false)
 	for who: Dictionary in place.life.get("list"):
-		if who["kind"] == "hakim":
-			who["pos"] = Vector3(14.6, 0.0, -1.3)
+		if who["kind"] == gift["who"]:
+			who["pos"] = gift["giver"][0]
 			who["home"] = who["pos"]
-			who["yaw"] = -0.75
+			who["yaw"] = gift["giver"][1]
 	await _wait(0.7)
-	place.act("hakim", "give")
+	place.act(gift["who"], "give" if gift["who"] == "hakim" else "wave")      # (the children have no clip for giving)
 	_wheel.visible = true
-	place.add_glow(Vector3(13.6, 1.35, -0.9), Vector2(2.6, 2.6), Color("FFD97A"), false, null, 0.8)
-	place.sparkle(Vector3(13.6, 1.4, -0.7), 18)
+	place.add_glow(gift["at"] + Vector3(0.0, 0.4, -0.2), Vector2(2.6, 2.6), Color("FFD97A"), false, null, 0.8)
+	place.sparkle(gift["at"] + Vector3(0.0, 0.45, 0.0), 18)
 	AudioManager.play_ui_sound(AudioManager.ui_sparkle)
 	var full := _wheel.scale
 	_wheel.scale = full * 0.05
 	create_tween().tween_property(_wheel, "scale", full, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	stage.call("act", place.hero, "Celebrate", 1.8)
-	await _tell(HAKIM, "c4_part", 5.2)
+	await _tell(gift["name"], gift["says"], 5.2)
 	_hush_teller()
 	if _over or not is_inside_tree():
 		return
@@ -64,6 +75,6 @@ func _play() -> void:
 	await _wait(2.6 if fresh else 1.0)
 	_doel.call("set_home", Vector2(250, 800))
 	_doel.set("bubble_offset", Vector2(-190, -150))
-	await _caption("দোয়েল", "c4_first", 3.6)
+	await _caption("দোয়েল", gift["doel_says"], 3.6)
 	await _wait(0.4)
 	_end(finished)

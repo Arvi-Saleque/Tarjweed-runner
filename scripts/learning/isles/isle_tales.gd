@@ -151,4 +151,50 @@ const TALES := {
 			{"who": "রায়হান", "says": "c6_wheel", "t": 3.6, "do": [["person", "rayhan", "talk"]]},
 			{"doel": "c6_go", "t": 3.6, "do": [["fly", Vector3(3.6, 5.2, -1.2), 2.2]]},
 		]},
+	# 3.7: down from the tree with Rayhan to the station with the red roof; its axle is empty.
+	"c07_station": {"area": "bamboo", "lift": 1, "state": {"cable": 0, "bridge": 0}, "hero": Vector3(5.9, 0.0, 3.6), "hero_turn": 1.6, "doel": Vector3(5.0, 0.0, 4.6), "doel_turn": 0.0,
+		"view": [Vector3(6.6, 3.6, 12.6), Vector3(8.4, 1.5, 0.8), 42.0],
+		"folk": [["rayhan", Vector3(7.4, 0.0, 3.3), "stay", {"face": 60, "size": 1.42, "clips": ["look", "talk", "wave"]}, true]],
+		"props": {"squirrel": ["wood_squirrel", Vector3(11.6, 0.0, 3.4), 1.5, 0.4]},
+		"beats": [
+			{"who": "রায়হান", "says": "c7_here", "t": 3.4, "glide": 2.0, "view": [Vector3(8.2, 2.9, 7.6), Vector3(9.6, 1.6, 0.4), 42.0], "do": [["person", "rayhan", "talk"]]},
+			{"doel": "c7_look", "t": 3.2, "glide": 1.6, "view": [Vector3(6.6, 3.6, 12.6), Vector3(8.4, 1.3, 0.8), 42.0], "do": [["hero", "LookAround", 2.2]]},
+			{"doel": "c7_tail", "t": 3.6, "do": [["turn", "squirrel", -1.6, 0.3], ["move", "squirrel", Vector3(5.4, 0.0, 5.8), 2.6, 0.5], ["fly", Vector3(5.2, 0.4, 6.4), 2.2]]},
+		]},
+	# 3.7, between its two halves: across the rafts, between the stones, there it lies.
+	"c07_found": {"area": "bamboo", "lift": 1, "state": {"cable": 0, "bridge": 0}, "hero": Vector3(-0.5, 0.0, 4.6), "hero_turn": 1.3, "doel": Vector3(3.2, 0.0, 5.6), "doel_turn": -2.0,
+		"view": [Vector3(4.6, 2.6, 10.8), Vector3(1.6, 0.9, 3.8), 42.0],
+		"folk": [["rayhan", Vector3(2.7, 0.0, 3.6), "stay", {"face": -60, "size": 1.42, "clips": ["look", "wave", "talk"]}, true]],
+		"props": {"wheel": ["wood_wheel", Vector3(0.7, 0.36, 3.7), 1.0, 0.5], "leaf": ["fern", Vector3(0.5, 0.0, 4.2), 1.0, 0.0], "squirrel": ["wood_squirrel", Vector3(1.2, 0.0, 2.6), 1.5, 0.6]},
+		"beats": [
+			{"t": 1.4, "do": [["hero", "LookAround", 1.4]]},
+			{"doel": "c7_found", "t": 3.6, "do": [["spark", Vector3(0.7, 0.9, 3.9)], ["sound", "sparkle"], ["move", "wheel", Vector3(1.3, 0.62, 4.5), 0.9, 0.5], ["hero", "Celebrate", 1.8]]},
+			{"who": "রায়হান", "says": "c7_back", "t": 3.2, "do": [["person", "rayhan", "wave"]]},
+		]},
+	# 3.7, end: on the cliff on the other side; Rayhan comes by the cable too, and there hangs the broken bridge.
+	"c07_far": {"area": "bamboo", "lift": 1, "state": {"cable": 1, "bridge": 0}, "hero": Vector3(12.9, 2.5, -4.6), "hero_turn": 1.9, "doel": Vector3(13.9, 2.5, -3.9), "doel_turn": 0.6,
+		"view": [Vector3(10.6, 6.4, 3.4), Vector3(12.6, 3.6, -5.0), 46.0],
+		"folk": [["rayhan", Vector3(11.7, 2.5, -4.0), "stay", {"face": 90, "size": 1.42, "clips": ["look", "wave", "talk"]}, true]],
+		"beats": [
+			{"t": 1.2, "do": [["person", "rayhan", "wave"], ["hero", "Wave", 1.4]]},
+			{"who": "রায়হান", "says": "c7_far", "t": 4.0, "glide": 2.6, "view": [Vector3(14.6, 6.6, 3.0), Vector3(17.6, 2.4, -7.2), 48.0], "do": [["person", "rayhan", "talk"]]},
+			{"doel": "c7_two", "t": 3.8, "glide": 1.8, "view": [Vector3(10.8, 5.6, 2.4), Vector3(13.2, 3.2, -5.0), 46.0], "do": [["hero", "Celebrate", 1.6], ["person", "rayhan", "wave"]]},
+		]},
+	# 3.8: what one sees from the cliff: the middle of the bridge lies in the gorge.
+	"c08_low": {"area": "bamboo", "lift": 1, "state": {"cable": 1, "bridge": 0}, "hero": Vector3(13.0, 2.5, -4.5), "hero_turn": 2.0, "doel": Vector3(14.0, 2.5, -3.8), "doel_turn": 0.8,
+		"view": [Vector3(11.0, 6.2, 3.0), Vector3(14.0, 3.0, -5.6), 46.0],
+		"folk": [["rayhan", Vector3(11.8, 2.5, -4.0), "stay", {"face": 80, "size": 1.42, "clips": ["talk", "look", "wave"]}, true]],
+		"beats": [
+			{"who": "রায়হান", "says": "c8_low", "t": 4.0, "glide": 2.4, "view": [Vector3(16.4, 6.2, 1.8), Vector3(18.0, 1.2, -7.4), 46.0], "do": [["person", "rayhan", "talk"]]},
+			{"doel": "c8_ropes", "t": 3.6, "glide": 1.6, "view": [Vector3(11.0, 6.2, 3.0), Vector3(14.0, 3.0, -5.6), 46.0], "do": [["hero", "Celebrate", 1.4]]},
+		]},
+	# 3.8, end: the first people go over; the mist goes away, and there are falls, a rainbow and a great wheel that stands still.
+	"c08_falls": {"area": "bamboo", "lift": 1, "state": {"cable": 1, "bridge": 1, "far": 1}, "hero": Vector3(13.4, 2.5, -4.2), "hero_turn": 1.9, "doel": Vector3(14.3, 2.5, -3.5), "doel_turn": 0.9,
+		"view": [Vector3(14.4, 6.2, 2.6), Vector3(18.2, 2.6, -7.2), 48.0],
+		"folk": [["rayhan", Vector3(12.4, 2.5, -3.6), "stay", {"face": 90, "size": 1.42, "clips": ["wave", "look", "wave"]}, true], ["mother", Vector3(14.2, 2.35, -6.75), "stay", {"face": 95, "size": 1.42, "clips": ["look"]}, true], ["student_boy", Vector3(13.4, 2.45, -6.6), "stay", {"face": 95, "size": 1.36, "clips": ["wave"]}, true]],
+		"beats": [
+			{"t": 3.4, "do": [["dash", "mother", Vector3(20.6, 1.85, -7.5), 6.0], ["dash", "student_boy", Vector3(18.4, 1.68, -7.2), 5.0], ["hero", "Wave", 1.6], ["person", "rayhan", "wave"], ["sound", "coin"]]},
+			{"t": 4.2, "glide": 3.4, "view": [Vector3(15.6, 6.6, 1.0), Vector3(34.0, 5.2, -22.0), 46.0], "do": [["clear", 2.6], ["sound", "sparkle"], ["face", 2.2, 0.6]]},
+			{"doel": "c8_go", "t": 4.0, "do": [["hero", "Celebrate", 1.8], ["fly", Vector3(19.6, 5.4, -4.6), 2.6]]},
+		]},
 }

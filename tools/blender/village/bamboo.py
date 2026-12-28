@@ -5,10 +5,11 @@ from kit import *
 from town import both, star, lamp, Q4, OAK, OAK_D, TEAL, TEAL_L, GOLD, LEAFS
 from coral import rock, tie, seg, inside, ROCK, ROPE, ROPE_D, PLANK, REDROOF, BEACH, BEACH_D
 
-ALL = ["wood_land", "wood_tree", "wood_arm", "wood_basket", "wood_fruit", "wood_station", "wood_wheel", "wood_hang", "wood_falls", "wood_squirrel", "wood_logs"]
+ALL = ["wood_land", "wood_tree", "wood_arm", "wood_basket", "wood_fruit", "wood_station", "wood_wheel", "wood_hang", "wood_falls", "wood_squirrel", "wood_logs", "wood_bits", "wood_deck", "wood_cabin", "wood_mast", "wood_winch", "isle_pulley"]
 GRASS = [(.30, .58, .20), (.38, .68, .24), (.46, .74, .28)]; EARTH = (.88, .72, .46); BAM = (.62, .78, .30); STRAW = (.90, .74, .42); MOSS = (.44, .62, .26)
-SHORE = [(-13, 8.4), (-8, 9.4), (-3, 8.4), (1.0, 9.2), (6, 9.6), (12, 9.4), (18, 8), (22, 3), (23, -6), (20, -15), (8, -19), (-6, -18), (-14, -13), (-17, -5), (-15.5, 2)]
+SHORE = [(-13, 8.4), (-8, 9.4), (-3, 8.4), (1.0, 9.2), (6, 9.6), (12, 9.4), (18, 8), (24, 4), (27.5, -5), (26, -15), (8, -19), (-6, -18), (-14, -13), (-17, -5), (-15.5, 2)]
 STREAM = [(8.6, -10.6), (6.8, -6.2), (5.4, -1.8), (4.8, 3.0), (3.4, 11)]
+GORGE = [(18.2, -21), (18.3, -7), (19.0, -1.5), (23.5, 4.5), (28, 8)]   # the sea runs in under the hanging bridge
 WAY = [(-13.4, 7.0), (-10.4, 5.4), (-7.6, 4.0), (-3.6, 2.8), (.6, 2.0), (3.2, 1.9), (6.4, 2.2), (9.4, 2.6), (12.4, .8), (13.2, -2.6), (12.4, -5.8)]
 TREE = (-4.6, 4.6)                        # the great tree, x and y here
 
@@ -24,16 +25,16 @@ def height(x, z):
     p = Vector((x, z)); S = [Vector(q) for q in SHORE]; d = min(seg(p, a, b) for a, b in zip(S, S[1:] + S[:1])) * (1 if inside(p, SHORE) else -1)
     h = -.02 - .55 * ease((1.4 - d) / 2.4) - max(0, -d - .8) * .42
     up = 2.6 * ease((x - 8.6) / 2.2) * ease((-1.2 - z) / 3.4) + 2.4 * ease((-10.5 - z) / 3.0) * ease((abs(x - 8.6) - 2.0) / 2.0) + 1.0 * ease((-8.5 - z) / 3) * ease((3 - x) / 6)
-    s = line(p, [Vector(q) for q in STREAM]); h += up * ease(d / 2); return max(-1.7, h - (h + 1.15) * (1 - ease((s - 1.0) / 1.0)) if s < 2.0 else h)
+    s = line(p, [Vector(q) for q in STREAM]); h += up * ease(d / 2); g = line(p, [Vector(q) for q in GORGE]); h -= (h + 1.5) * (1 - ease((g - 2.3) / 1.5)) if h > -1.5 and g < 3.8 else 0; return max(-1.7, h - (h + 1.15) * (1 - ease((s - 1.0) / 1.0)) if s < 2.0 else h)
 
 
 def wood_land():
     """The island, 44 x 30 m: a sandy way through the green, a stream that has cut itself in, a cliff on the right behind for the hanging bridge."""
-    m = Model("wood_land"); W = [Vector(p) for p in WAY]; R = [Vector(p) for p in STREAM]; st = .85; X0, X1, Z0, Z1 = -20, 25, -21, 13; N, K = int((X1 - X0) / st), int((Z1 - Z0) / st); H, C = {}, {}
+    m = Model("wood_land"); W = [Vector(p) for p in WAY]; R = [Vector(p) for p in STREAM]; st = .85; X0, X1, Z0, Z1 = -20, 30, -21, 13; N, K = int((X1 - X0) / st), int((Z1 - Z0) / st); H, C = {}, {}
     for i in range(N + 1):
         for j in range(K + 1):
             x, z = X0 + st * i, Z0 + st * j; p = Vector((x, z)); h = height(x, z); H[i, j] = h; n = math.sin(x * .8 + 1.7 * math.sin(z * .6)) * math.cos(z * .7); w = line(p, W); s = line(p, R)
-            g = mix(GRASS[0], GRASS[2], .5 + .5 * n); g = mix(EARTH, g, ease((w - .95 - .2 * n) / .8)); g = mix((.60, .60, .54), g, ease((s - 1.5) / .8)); C[i, j] = mix((.42, .80, .74), mix(BEACH_D, g, ease((h + .30) / .22)), ease((h + .75) / .3))
+            g = mix(GRASS[0], GRASS[2], .5 + .5 * n); g = mix(EARTH, g, ease((w - .95 - .2 * n) / .8)); g = mix((.60, .60, .54), g, ease((min(s, line(p, [Vector(q) for q in GORGE]) - 1.6) - 1.5) / .8)); C[i, j] = mix((.42, .80, .74), mix(BEACH_D, g, ease((h + .30) / .22)), ease((h + .75) / .3))
     for i in range(N):
         for j in range(K):
             q = [(i, j + 1), (i + 1, j + 1), (i + 1, j), (i, j)]
@@ -155,7 +156,6 @@ def wood_hang():
         while k < b: m.box((k, 0, z(k)), (.34, 1.5, .07), "wood", r.choice(PLANK), .015, tilt=(0, .09 * math.cos(math.pi * k / 10) * 3), along="y"); k += .42
         for s in (-1, 1):
             for i in range(7): t0, t1 = a + (b - a) * i / 7, a + (b - a) * (i + 1) / 7; m.pole((t0, s * .85, z(t0) + 1.0), (t1, s * .85, z(t1) + 1.0), .04, strip="white", tint=ROPE if i % 2 else ROPE_D, n=5, caps=False); m.pole((t0, s * .80, z(t0)), (t0, s * .85, z(t0) + 1.0), .025, strip="white", tint=ROPE, n=4, caps=False)
-    for x, d in ((3.4, .3), (6.6, -.3)): m.box((x + d, .1, z(x) - .5), (.32, 1.3, .07), "wood", PLANK[1], .01, tilt=(.5, .9), along="y"); m.pole((x, -.8, z(x) + 1), (x + d, -.7, z(x) - .8), .03, strip="white", tint=ROPE, n=5)
     return m
 
 
@@ -182,3 +182,67 @@ def wood_squirrel():
 def wood_logs():
     """Two fallen logs with moss and a small sign post of bamboo beside them."""
     m = Model("wood_logs"); m.pole((-1.1, 0, .20), (1.1, .15, .20), .20, tint=OAK_D, n=9); m.pole((-.7, .45, .17), (1.2, .55, .17), .17, tint=mul(OAK_D, 1.15), n=9); [m.lathe((x, .02, .34), [(.18, 0), (.12, .06), (0, .08)], 7, "white", MOSS, squash=.7) for x in (-.6, .3)]; return m
+
+
+HANG = lambda x: -.9 * math.sin(math.pi * x / 10)
+
+
+def wood_bits():
+    """What hangs down where the bridge is broken (same origin as wood_hang); it goes when the bridge is mended."""
+    m = Model("wood_bits"); z = HANG
+    for x, d in ((3.4, .3), (6.6, -.3)): m.box((x + d, .1, z(x) - .5), (.32, 1.3, .07), "wood", PLANK[1], .01, tilt=(.5, .9), along="y"); m.pole((x, -.8, z(x) + 1), (x + d, -.7, z(x) - .8), .03, strip="white", tint=ROPE, n=5)
+    return m
+
+
+def wood_deck():
+    """The middle of the hanging bridge, 3.2 m, new boards and ropes; its origin is where it hangs when it is whole (x 3.4 to 6.6 of wood_hang)."""
+    m = Model("wood_deck"); z = HANG; k = 3.55
+    while k < 6.6: m.box((k, 0, z(k)), (.34, 1.5, .07), "wood", mul(PLANK[int(k * 7) % 4], 1.12), .015, tilt=(0, .27 * math.cos(math.pi * k / 10)), along="y"); k += .42
+    for s in (-1, 1):
+        for i in range(6): t0, t1 = 3.4 + 3.2 * i / 6, 3.4 + 3.2 * (i + 1) / 6; m.pole((t0, s * .85, z(t0) + 1.0), (t1, s * .85, z(t1) + 1.0), .045, strip="white", tint=mul(ROPE, 1.08) if i % 2 else ROPE, n=5, caps=False); m.pole((t0, s * .80, z(t0)), (t0, s * .85, z(t0) + 1.0), .028, strip="white", tint=ROPE, n=4, caps=False)
+        for t in (3.4, 6.6): tie(m, t, s * .85, z(t) + .95, .07)
+    return m
+
+
+def wood_cabin():
+    """The hanging cabin of the cable way: a round bamboo basket one can stand in, its floor 3.3 m under the cable; roof of straw, some new boards aboard. Origin: on the cable."""
+    m = Model("wood_cabin"); n = 16; F, B = -3.3, -2.45; lv = [(.92, F), (1.08, F + .28), (1.14, F + .60), (1.10, B)]; P = lambda i, l: (lv[l][0] * math.cos(math.tau * i / n), lv[l][0] * math.sin(math.tau * i / n), lv[l][1])
+    for l in range(3):
+        for i in range(n): c = mul(STRAW, (.84, 1.0)[(i + l) % 2]); both(m, [P(i, l), P(i + 1, l), P(i + 1, l + 1), P(i, l + 1)], "bamboo", c, mul(c, .75), [(0, 0), (.3, 0), (.3, 1), (0, 1)])
+    m.lathe((0, 0, F - .05), [(.0, 0), (.94, 0), (.94, .08), (0, .08)], n, "wood", OAK)
+    for l, w in ((0, .07), (3, .085)):
+        for i in range(n): m.pole(P(i, l), P(i + 1, l), w, strip="bamboo", tint=BAM, n=6, caps=False)
+    for i in range(6):
+        a = math.tau * (i + .5) / 6; Q = [(1.12 * math.cos(a), 1.12 * math.sin(a), B), (1.16 * math.cos(a), 1.16 * math.sin(a), -1.6), (.98 * math.cos(a), .98 * math.sin(a), -.95), (.30 * math.cos(a), .30 * math.sin(a), -.48)]
+        for u, v in zip(Q, Q[1:]): m.pole(u, v, .06, strip="bamboo", tint=mul(BAM, 1.08), n=6, caps=False)
+        m.lathe(Q[0], [(.09, -.08), (.10, 0), (.09, .08)], 7, "white", ROPE)
+    for l, (r0, z0, r1, z1) in enumerate(((1.28, -1.06, .70, -.68), (.76, -.72, .10, -.42))):
+        for i in range(n): a, b = math.tau * i / n, math.tau * (i + 1) / n; q = [(r0 * math.cos(a), r0 * math.sin(a), z0), (r0 * math.cos(b), r0 * math.sin(b), z0), (r1 * math.cos(b), r1 * math.sin(b), z1), (r1 * math.cos(a), r1 * math.sin(a), z1)]; both(m, q, "bamboo", mul(STRAW, (.90, 1.04)[i % 2]), mul(STRAW, .6), [(0, 0), (.3, 0), (.3, 1), (0, 1)])
+    m.box((0, 0, -.28), (.10, .34, .42), "white", (.18, .52, .36), .02); [m.lathe((0, s * .18, -.10), [(0, -.02), (.05, 0), (0, .02)], 8, "white", GOLD) for s in (-1, 1)]
+    m.push((0, 0, .02), rx=math.pi / 2); m.lathe((0, 0, -.12), [(.05, 0), (.30, 0), (.30, .05), (.23, .08), (.23, .16), (.30, .19), (.30, .24), (.05, .24)], 18, "wood", OAK); m.pop()
+    for k in range(4): m.box((-.42, .40 - .04 * (k % 2), F + .12 + .11 * k), (.86, .34, .10), "wood", PLANK[k % 4], .015, along="x")
+    for x in (-.66, -.18): m.pole((x, .20, F + .08), (x, .60, F + .54), .03, strip="white", tint=ROPE, n=5)
+    return m
+
+
+def wood_mast():
+    """A mast that carries the cable, 6 m high, with an arm; the cable lies at the origin of x and y, 6 m up."""
+    m = Model("wood_mast"); m.box((0, .8, .15), (.9, .9, .3), "white", (.62, .62, .66), .06); m.pole((0, .8, 0), (0, .8, 6.3), .17, .13, tint=OAK_D, n=9); m.pole((0, .95, 6.1), (0, -.25, 6.1), .09, tint=OAK, n=7); m.pole((0, .8, 5.0), (0, .15, 6.05), .07, tint=OAK, n=6); m.lathe((0, .8, 6.3), [(.18, 0), (.18, .06), (0, .22)], 9, "tin", REDROOF); [m.lathe((0, .8, z), [(.19, 0), (.20, .05), (.19, .10)], 9, "white", ROPE) for z in (1.5, 1.62, 4.0)]
+    m.push((0, 0, 6.0), rx=math.pi / 2); m.lathe((0, 0, -.07), [(.04, 0), (.17, 0), (.12, .07), (.17, .14), (.04, .14)], 12, "wood", OAK); m.pop(); return m
+
+
+def wood_winch():
+    """The stand of a winch, .95 m to its axle (which is isle_crank): two cheeks on a sledge with iron at the corners."""
+    m = Model("wood_winch"); m.box((0, 0, .10), (1.5, 1.05, .20), "wood", OAK_D, .04)
+    for s in (-1, 1): m.box((s * .66, 0, .60), (.20, .60, .90), "wood", OAK, .05); m.box((s * .66, 0, 1.0), (.22, .34, .26), "wood", mul(OAK, 1.1), .06); m.box((s * .66, -.31, .30), (.24, .04, .22), "white", (.44, .46, .52), .01); [m.lathe((s * .66, y, .20), [(.06, 0), (.05, .05), (0, .07)], 7, "white", (.62, .64, .70)) for y in (-.42, .42)]
+    return m
+
+
+def isle_pulley():
+    """The second part of the great bridge: a golden pulley in its fork with an emerald, 1.4 m high, flat to the front (-y)."""
+    m = Model("isle_pulley"); m.push((0, 0, .60), rx=math.pi / 2); m.lathe((0, 0, -.12), [(.15, 0), (.52, 0), (.52, .06), (.43, .10), (.43, .14), (.52, .18), (.52, .24), (.15, .24)], 36, "white", GOLD); m.lathe((0, 0, .12), [(.46, 0), (.44, .02), (.38, .02), (.36, 0)], 36, "white", (1, .90, .55))
+    m.lathe((0, 0, -.16), [(0, .44), (.13, .47), (.19, .41), (.19, .05), (.13, 0), (0, .02)], 8, "white", [(.72, 1, .82), (.36, .96, .58), (.06, .62, .34), (.06, .62, .34), (.36, .96, .58), (.72, 1, .82)]); m.pop()
+    for s in (-1, 1): m.box((0, s * .19, .88), (.20, .05, .80), "white", mul(GOLD, .92), .02); m.lathe((0, s * .19, 1.02), [(0, -.045), (.05, 0), (0, .045)], 8, "white", (1, .94, .66))
+    m.box((0, 0, 1.28), (.26, .46, .10), "white", mul(GOLD, .95), .03); n = 14
+    for i in range(n): a, b = math.tau * i / n, math.tau * (i + 1) / n; m.pole((.15 * math.cos(a), 0, 1.47 + .15 * math.sin(a)), (.15 * math.cos(b), 0, 1.47 + .15 * math.sin(b)), .042, strip="white", tint=GOLD, n=7, caps=False)
+    m.baked = True; return m

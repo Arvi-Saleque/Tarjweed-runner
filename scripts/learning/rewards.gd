@@ -53,6 +53,8 @@ const DEFS := {
 	"c_s3_l01": ["collect", "প্রথম সংযোগ", "", "isle_link"],
 	"c_s3_l02": ["collect", "ছোট্ট কারিগর", "", "isle_mallet"],
 	"c_s3_l03": ["collect", "কাঠ উদ্ধারকারী", "", "isle_planks"],
+	"c_s3_l07": ["collect", "রহস্য সন্ধানী", "", "isle_lens"],
+	"c_s3_l08": ["collect", "ঝুলন্ত সেতুর বন্ধু", "", "isle_hang"],
 	"c_s3_l05": ["collect", "বন গোয়েন্দা", "", "isle_leaf"],
 	"c_s3_l06": ["collect", "লিফট কারিগর", "", "isle_lift"],
 	"c_s3_l04": ["collect", "ছোট্ট সেতু নির্মাতা", "", "isle_bridge"],
