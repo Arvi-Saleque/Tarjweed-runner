@@ -133,7 +133,7 @@ func _words() -> void:
 			continue
 		for hit in code.search_all(FileAccess.get_file_as_string("res://scripts/learning/town/" + file)):
 			var id := hit.get_string(1)
-			if id.begins_with("town_") and preload("res://scripts/world/premium_meshes.gd").has_kind(id) or id.ends_with("_"):
+			if id.begins_with("town_") and preload("res://scripts/world/premium_meshes.gd").has_kind(id) or id.ends_with("_") or ResourceLoader.exists("res://assets/premium/ui/rewards/R_%s.png" % id):
 				continue
 			if id in ["word_kitab", "word_bab", "word_qalam", "word_tawila", "town_page", "town_area", "town_map", "town_plan", "town_requested", "town_certificate"]:
 				continue

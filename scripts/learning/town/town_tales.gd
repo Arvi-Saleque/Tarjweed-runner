@@ -354,4 +354,20 @@ const TALES := {
 			{"who": "বই চাচা", "says": "t21_star", "t": 5.2, "do": [["picture", "res://assets/premium/ui/play/T_TownBigstar.webp", Vector2(1130, 300), 300.0, 4.0], ["person", "scribe", "wave"], ["hero", "Celebrate", 2.6], ["spark", Vector3(7.2, 4.6, -1.6)], ["spark", Vector3(6.4, 4.0, -1.6)], ["sound", "coin"]]},
 			{"doel": "t21_next", "t": 4.8, "view": [Vector3(-1.0, 3.8, 12.0), Vector3(-3.4, 2.0, 0.0), 42.0], "do": [["fly", Vector3(-2.4, 0.4, 2.6), 1.6], ["hero", "Celebrate", 2.0], ["sound", "sparkle"]]},
 		]},
+	"l22_open": {"area": "feast", "hero": Vector3(-4.6, 0.0, 3.2), "hero_turn": 0.6, "doel": Vector3(-3.2, 0.0, 4.0), "doel_turn": 0.0,
+		"folk": [["scribe", Vector3(-1.8, 0, 1.2), "stay", {"face": -24, "size": 1.42, "clips": ["talk", "look", "idle"]}, false]],
+		"view": [Vector3(-1.4, 4.4, 14.6), Vector3(-1.8, 2.2, 0.0), 42.0],
+		"props": {"machine": ["town_machine", Vector3(0.6, 0.0, 1.6), 1.1, -0.35], "lamp": ["town_starlamp", Vector3(-6.4, 0.0, 1.6), 0.9, 0.0]},
+		"beats": [
+			{"who": "আবিষ্কারক চাচা", "says": "t22_help", "t": 5.8, "view": [Vector3(-1.8, 3.4, 10.6), Vector3(-2.0, 1.7, 0.0), 40.0], "do": [["person", "scribe", "talk"], ["hero", "Think", 2.8], ["spark", Vector3(0.6, 2.4, 2.2)]]},
+			{"doel": "t22_we", "t": 3.8, "do": [["hero", "Celebrate", 2.2], ["bird", "WingCelebrate", 1.6], ["picture", "magnifier", Vector2(1010, 420), 240.0, 2.4]]},
+		]},
+	"l22_end": {"area": "feast", "hero": Vector3(-1.6, 0.0, 2.8), "hero_turn": 0.3, "doel": Vector3(-3.0, 0.0, 3.4), "doel_turn": 0.0,
+		"folk": [["scribe", Vector3(-0.2, 0, 1.6), "stay", {"face": -20, "size": 1.42, "clips": ["talk", "wave", "idle"]}, false]],
+		"view": [Vector3(-0.6, 3.8, 12.4), Vector3(-0.6, 2.0, 0.0), 42.0],
+		"beats": [
+			{"who": "আবিষ্কারক চাচা", "says": "t22_badge", "t": 5.4, "do": [["person", "scribe", "wave"], ["hero", "Celebrate", 2.8], ["picture", "town_badge", Vector2(1040, 420), 300.0, 3.6], ["sound", "coin"]]},
+			{"doel": "t22_kids", "t": 4.6, "view": [Vector3(1.6, 3.2, 9.4), Vector3(2.6, 1.2, 0.0), 38.0], "do": [["person", "maktab_girl", "wave"], ["person", "maktab_boy", "wave"], ["person", "student_boy", "wave"]]},
+			{"doel": "t22_you", "t": 4.0, "view": [Vector3(-1.4, 2.9, 8.0), Vector3(-1.6, 1.6, 0.0), 38.0], "do": [["hero", "Celebrate", 2.4], ["bird", "WingCelebrate", 1.6], ["sound", "sparkle"]]},
+		]},
 }
