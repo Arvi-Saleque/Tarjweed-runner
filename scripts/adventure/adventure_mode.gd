@@ -81,6 +81,18 @@ const CAMERA := {
 ## A test or a screenshot can force a mode for one run without saving it.
 static var override_mode: String = ""
 static var override_place: String = ""
+static var override_town: String = ""
+
+const TownRun = preload("res://scripts/world/town_run.gd")
+const TownPlan = preload("res://scripts/learning/town/town_plan.gd")
+
+
+## The quarter of the town of books this run goes through (a mission of
+## stage 2), "" for every other run.
+static func town() -> String:
+	if not GameManager.is_adventure_world():
+		return ""
+	return override_town if not override_town.is_empty() else str(ListenManager.mission_run.get("town", ""))
 
 
 static func get_mode() -> String:
@@ -155,12 +167,16 @@ static func get_place_name(place: String, short: bool = false) -> String:
 
 ## The ScenePlace id the world builds for this run ("" = follow the stage).
 static func scene_place() -> String:
+	if not town().is_empty():
+		return "town_canal" if get_mode() == BOAT else "town"
 	if not is_vehicle():
 		return ""
 	return str(PLACES.get(get_place(), {}).get("scene", ""))
 
 
 static func scene_time() -> String:
+	if not town().is_empty():
+		return str(TownRun.look(town())["time"])
 	if not is_vehicle():
 		return ""
 	return str(PLACES.get(get_place(), {}).get("time", ""))
@@ -170,10 +186,12 @@ static func scene_time() -> String:
 ## Marine Drive is a paved road with lines; the other places keep their
 ## earth paths.
 static func paved_road() -> bool:
-	return is_vehicle() and get_place() == "marine_drive"
+	return is_vehicle() and get_place() == "marine_drive" and town().is_empty()
 
 
 static func sign_text() -> String:
+	if not town().is_empty():
+		return str(TownPlan.area(town()).get("name", ""))
 	if not is_vehicle():
 		return ""
 	return get_place_name(get_place())

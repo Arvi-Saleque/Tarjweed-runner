@@ -13,6 +13,7 @@ const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const WaterPlaces = preload("res://scripts/world/water_places.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const RoadFX = preload("res://scripts/world/road_fx.gd")
+const TownRun = preload("res://scripts/world/town_run.gd")
 
 ## Marine Drive's paved road (the car's place).
 const ASPHALT_COLOR: Color = Color(0.30, 0.31, 0.33)
@@ -80,6 +81,9 @@ func _create_ground() -> void:
 	if ScenePlace.is_water_place():
 		# (A little wider and higher than its place, or the seam to the bank shows as a line.)
 		_put(_get_box(Vector3(path_width + 0.12, 0.2, chunk_length)), WaterPlaces.water_material(ScenePlace.current_place()), [road_at + Vector3(0, -0.015, 0)])
+		return
+	if ScenePlace.is_town():
+		_put(road, RoadFX.street(), [road_at])
 		return
 	if AdventureMode.paved_road():
 		_put(road, RoadFX.asphalt(), [road_at])
@@ -333,6 +337,8 @@ func _land() -> String:
 	if SundarbansZone.is_zone(chunk_index):
 		return "sundarbans"
 	var place: String = ScenePlace.current_place()
+	if ScenePlace.is_town():
+		return "town_green" if TownRun.look(AdventureMode.town()).get("green", false) else "town"
 	return place if NatureMeshes.LANDS.has(place) else "village"
 
 
@@ -341,7 +347,7 @@ func _create_side_terrain() -> void:
 		return
 	var terrain_width: float = 40.0
 	var material: Material = NatureMeshes.land_material(_land(), 0.0 if AdventureMode.paved_road() else ROAD_EDGE)
-	if ScenePlace.is_water_place():
+	if ScenePlace.is_water_place() or ScenePlace.is_town():
 		material = NatureMeshes.land_material(_land())
 	if ScenePlace.current_place() == ScenePlace.PLACE_HAOR:
 		material = WaterPlaces.water_material(ScenePlace.PLACE_HAOR)
@@ -352,6 +358,13 @@ func _create_side_terrain() -> void:
 
 func _create_path_edges() -> void:
 	if not _generator:
+		return
+	if ScenePlace.is_town():
+		# The kerb of the street, or the edge of the quay (its foot in the water).
+		var quay := ScenePlace.is_water_place()
+		var x := TownRun.WATER_X + 0.35 if quay else path_width * 0.5 + 0.18
+		_put(_get_box(Vector3(0.7 if quay else 0.36, 0.5, chunk_length)), RoadFX.kerbstone(),
+			[Vector3(-x, 0.02 if quay else -0.13, -chunk_length / 2.0), Vector3(x, 0.02 if quay else -0.13, -chunk_length / 2.0)])
 		return
 	if not _is_cyber_theme() and not AdventureMode.paved_road():
 		return   # no hard line: the road ends in ragged grass

@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook", "town_house_c", "town_passage", "town_bridge"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -660,3 +660,41 @@ def town_map_land():
         if k == "library": continue
         m.lathe((x, y, 0), [(3.5, 0), (3.5, .09), (3.3, .10), (0, .10)], 30, "white", [SAND_D, SAND_L, NIGHT_L if k == "stars" else PAVE[0]], squash=.80); m.push((x, y, 0), scale=(1, .8, 1)); n = 10; [m.face([(1.1 * math.cos(math.tau * i / n), 1.1 * math.sin(math.tau * i / n), .108), (3.2 * math.cos(math.tau * i / n), 3.2 * math.sin(math.tau * i / n), .108), (3.2 * math.cos(math.tau * i / n + .02), 3.2 * math.sin(math.tau * i / n + .02), .108), (1.1 * math.cos(math.tau * i / n + .06), 1.1 * math.sin(math.tau * i / n + .06), .108)], Q4, "white", SAND_D) for i in range(n)]; m.pop()
     return m
+
+
+def town_house_c(): return house("town_house_c", 5.0, 4.2, 8.4, 3, 7)
+
+
+def over(name, w, ow, oh, H, D, hump):
+    """What goes over a street or a canal: a wall w wide with an opening ow wide and oh high through it from front to back, a walk on top with railings, lamps in it.
+    hump: how much higher the walk is in the middle than at its ends."""
+    m = Model(name); y0 = D / 2; n = 12; r = ow / 2; rise = oh * .52; hs = oh - rise
+    a = [(-r, 0)] + [(-r * math.cos(math.pi * i / n), hs + rise * math.sin(math.pi * i / n)) for i in range(n + 1)] + [(r, 0)]
+    top = lambda x: H + hump * (1 - min(1, abs(x) / (w / 2)) ** 1.6)
+    for s in (-1, 1):
+        for (x0, z0), (x1, z1) in zip(a, a[1:]):
+            if abs(x0 - x1) > 1e-6: q = [(x0, s * y0, z0), (x1, s * y0, z1), (x1, s * y0, top(x1)), (x0, s * y0, top(x0))]; m.face(q if s < 0 else q[::-1], Q4, "white", [SAND, SAND, SAND_L, SAND_L])
+        for e in (-1, 1):
+            q = [(e * r, s * y0, 0), (e * w / 2, s * y0, 0), (e * w / 2, s * y0, top(w / 2)), (e * r, s * y0, top(r))]; m.face(q if s * e < 0 else q[::-1], Q4, "white", [SAND_D, SAND_D, SAND_L, SAND_L])
+            star(m, (e * (r + (w / 2 - r) / 2), s * (y0 + .02), H * .55), (-s, 0, 0), (0, 0, 1), min(.55, (w / 2 - r) * .36), TEAL, GOLD)
+        P = [(x * 1.0, z) for x, z in a[1:-1]]                                                      # the stones round the opening, every other one teal
+        for i, ((x0, z0), (x1, z1)) in enumerate(zip(P, P[1:])):
+            u = lambda x, z: (x * 1.075, z + (.42 if z > hs + .1 else .06)); (c, d), (e, f) = u(x0, z0), u(x1, z1); q = [(x0, s * (y0 + .06), z0), (x1, s * (y0 + .06), z1), (e, s * (y0 + .06), f), (c, s * (y0 + .06), d)]; m.face(q if s < 0 else q[::-1], Q4, "white", TEAL if i % 2 else SAND_L)
+    for (x0, z0), (x1, z1) in zip(a, a[1:]): m.face([(x0, -y0, z0), (x0, y0, z0), (x1, y0, z1), (x1, -y0, z1)], Q4, "white", mul(SAND_D, .92))
+    for e in (-1, 1): q = [(e * w / 2, -y0, 0), (e * w / 2, y0, 0), (e * w / 2, y0, top(w / 2)), (e * w / 2, -y0, top(w / 2))]; m.face(q if e > 0 else q[::-1], Q4, "white", [SAND_D, SAND_D, SAND, SAND])
+    k = 14; X = [-w / 2 + w * i / k for i in range(k + 1)]
+    for x0, x1 in zip(X, X[1:]):
+        m.face([(x0, -y0, top(x0)), (x1, -y0, top(x1)), (x1, y0, top(x1)), (x0, y0, top(x0))], Q4, "white", SAND_L)
+        for s in (-1, 1): t = math.atan2(top(x1) - top(x0), x1 - x0); m.box(((x0 + x1) / 2, s * y0, (top(x0) + top(x1)) / 2 + .30), (math.hypot(x1 - x0, top(x1) - top(x0)) + .03, .26, .60), "white", SAND, 0, tilt=(0, -t)); m.box(((x0 + x1) / 2, s * y0, (top(x0) + top(x1)) / 2 + .64), (math.hypot(x1 - x0, top(x1) - top(x0)) + .03, .38, .12), "white", SAND_L, 0, tilt=(0, -t))
+    for s in (-1, 1): lamp(m, s * r * .62, 0, hs + rise * .60, 1.5, .5); [petals(m, (x, s * (y0 + .12), top(x) + .56), (.8, .28, .42), 6, random.Random(int(x * 9) + s), big=.22, round_=6) for x in (-w * .36, w * .36)]
+    return m
+
+
+def town_passage():
+    """A walk on an arch from house to house over the street, the opening 9 m wide and 6 m high."""
+    return over("town_passage", 13.0, 9.0, 6.0, 6.7, 2.2, 0.0)
+
+
+def town_bridge():
+    """A humped stone bridge over the canal, the opening 13 m wide and 5.6 m high."""
+    return over("town_bridge", 21.0, 13.0, 5.6, 3.9, 3.0, 2.5)

@@ -96,6 +96,7 @@ func _start(ride: String) -> void:
 	AdventureMode.override_mode = mode
 	AdventureMode.override_place = ride.get_slice("@", 1) if "@" in ride else ""
 	GameManager.current_mode = "listen"
+	AdventureMode.override_town = _env("RUN_TOWN", "")   # a quarter of the town of books
 	GameManager.current_visual_theme = "nature"
 	GameManager.current_listen_stage = int(STAGE_OF.get(ride.get_slice(":", 1) if ":" in ride else "village", 1))
 	GameManager.current_listen_level = int(_env("RUN_STEP", "3"))

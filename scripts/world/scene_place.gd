@@ -27,7 +27,11 @@ const PLACE_FAIR: String = "fair"
 ## guava orchards of Barishal and the wide water of Tanguar Haor.
 const PLACE_GUAVA: String = "guava"
 const PLACE_HAOR: String = "haor"
-const WATER_PLACES: Array[String] = [PLACE_GUAVA, PLACE_HAOR]
+## Stage 2's missions run through the town of books (TownRun): its streets,
+## and its canal for the boat.
+const PLACE_TOWN: String = "town"
+const PLACE_TOWN_CANAL: String = "town_canal"
+const WATER_PLACES: Array[String] = [PLACE_GUAVA, PLACE_HAOR, PLACE_TOWN_CANAL]
 
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 
@@ -116,6 +120,10 @@ static func current_time() -> String:
 static func has_paddy() -> bool:
 	var place: String = current_place()
 	return place == PLACE_CLASSIC or place == PLACE_VILLAGE
+
+
+static func is_town() -> bool:
+	return current_place().begins_with(PLACE_TOWN)
 
 
 static func is_dark() -> bool:

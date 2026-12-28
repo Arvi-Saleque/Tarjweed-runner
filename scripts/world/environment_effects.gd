@@ -181,6 +181,9 @@ const PLACE_AIR: Dictionary = {
 	# Tanguar Haor: a huge pale sky and its mirror.
 	"haor": {"sky_top": Color(0.24, 0.54, 0.88), "sky_horizon": Color(0.92, 0.92, 0.90), "fog_color": Color(0.84, 0.91, 0.95),
 		"fog_density_base": 0.0022, "fog_density_max": 0.0040, "ambient_color": Color(0.82, 0.88, 0.96)},
+	# The town of books: a clear warm sky over pale stone.
+	"town": {"sky_top": Color(0.14, 0.48, 0.86), "sky_horizon": Color(0.96, 0.92, 0.80), "fog_color": Color(0.94, 0.90, 0.80),
+		"fog_density_base": 0.0024, "fog_density_max": 0.0044, "exposure": 0.94},
 	"sundarbans": {"fog_color": Color(0.70, 0.78, 0.62), "fog_density_base": 0.0060, "sky_horizon": Color(0.86, 0.86, 0.66)},
 }
 
@@ -386,7 +389,7 @@ static func get_time_preset() -> Dictionary:
 	var preset: Dictionary = TIME_PRESETS.get(time, {})
 	if preset.is_empty() or time == "night" or time == "evening":
 		return preset
-	return preset.merged(PLACE_AIR.get(ScenePlace.current_place(), {}), true)
+	return preset.merged(PLACE_AIR.get("town" if ScenePlace.is_town() else ScenePlace.current_place(), {}), true)
 
 
 static func _get_time_sky(time: String, preset: Dictionary) -> Sky:

@@ -391,10 +391,11 @@ func _check_run_life() -> void:
 	var mode: String = GameManager.current_mode
 	GameManager.current_mode = "listen"
 	var total := 0
-	for place in ["village", "ghat", "tea", "sundarbans", "fair", "beach", "guava", "haor"]:
-		AdventureMode.set("override_mode", "boat" if place in ["guava", "haor"] else "runner")
+	for place in ["village", "ghat", "tea", "sundarbans", "fair", "beach", "guava", "haor", "town", "town_canal"]:
+		AdventureMode.set("override_mode", "boat" if place in ["guava", "haor", "town_canal"] else "runner")
+		AdventureMode.set("override_town", {"town": "market", "town_canal": "port"}.get(place, ""))
 		AdventureMode.set("override_place", {"guava": "guava_canal", "haor": "haor"}.get(place, ""))
-		SaveManager.set_setting("scene_place", place if not place in ["guava", "haor"] else "stage")
+		SaveManager.set_setting("scene_place", place if not place in ["guava", "haor", "town", "town_canal"] else "stage")
 		GameManager.set_meta(ListenManager.NEXT_TRACK_Z_KEY, -40.0)
 		var road := Node3D.new()
 		road.set_script(load("res://scripts/world/world_generator.gd"))
@@ -426,9 +427,10 @@ func _check_run_life() -> void:
 		await _frames(1)
 	AdventureMode.set("override_mode", "")
 	AdventureMode.set("override_place", "")
+	AdventureMode.set("override_town", "")
 	SaveManager.set_setting("scene_place", keep)
 	GameManager.current_mode = mode
-	print("script_check: %d living things beside eight roads, none of them on it" % total)
+	print("script_check: %d living things beside ten roads, none of them on it" % total)
 
 
 ## Every village model is there, light enough, and ready to be joined with the

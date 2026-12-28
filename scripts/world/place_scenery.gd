@@ -291,7 +291,9 @@ static func add_sign(root: Node3D, place: String, view_range: float) -> void:
 	var sign_root := Node3D.new()
 	sign_root.name = "PlaceSign"
 	sign_root.position = Vector3(side * 5.4, 0.0, -3.0)
-	if place == "guava":
+	if place == "town":
+		sign_root.position = Vector3(side * 5.6, 0.0, -3.0)
+	elif place in ["guava", "town_canal"]:
 		sign_root.position = Vector3(side * 7.6, 0.0, -3.0)
 	elif place == "haor":
 		# On a bamboo post standing in the water.
