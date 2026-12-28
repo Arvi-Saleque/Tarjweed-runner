@@ -14,10 +14,11 @@ func _build() -> void:
 	stage = _stage()
 	place = TownArea.new()
 	place.setup(stage, "coral")
-	stage.call("look", Vector3(-0.6, 2.5, -6.0), Vector3(-2.4, 1.3, -1.4), 48.0)
+	stage.call("look", Vector3(-0.5, 2.7, -6.6), Vector3(-2.5, 1.35, -1.4), 50.0)
+	TownArea.CoralIsle.indoors(place)
 	place.hero.position = Vector3(-3.5, 0.1, -2.5)
 	place.hero.rotation.y = 1.2
-	place.doel.position = Vector3(-0.35, 1.38, -2.1)
+	place.doel.position = Vector3(-5.35, 1.12, -2.3)
 	place.put("low_table", Vector3(-1.9, 0.1, -2.5), 1.7)
 	place.put("town_box_open", Vector3(-2.35, 1.42, -2.45), 0.62, PI)
 	place.put("town_open_book", Vector3(-1.3, 1.02, -2.5), 0.34, PI)

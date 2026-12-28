@@ -13,7 +13,7 @@ signal _did
 
 func _ready() -> void:
 	game_title = "হরফের বন্ধুত্ব"
-	if fresh.size() > 0 and str(line) == "mk_two_lam_ba":
+	if str(line) == "mk_two_lam_ba":
 		eye = SHED
 	super._ready()
 	rounds_total = items.size()
@@ -25,6 +25,7 @@ func _build_board() -> void:
 
 func _start_round(question: Dictionary) -> void:
 	_busy = true
+	_help_offered = true                   # (the story goes by itself: nothing to help with until the finger is asked for)
 	if is_instance_valid(_word):
 		_word.queue_free()
 	_word = word(str(question["correct"]), Vector2(MID, 520), Vector2(520, 300), 300.0)
@@ -82,10 +83,14 @@ func _ask(what: String, words: String) -> void:
 	_doel.call("say", "mk_open_it" if what == "open" else "mk_join_it", "", 2.4)
 	_want = what
 	_busy = false
+	_help_offered = false
+	_round_started = _clock
 	_word.call("listen", true)
 	await _did
 	_word.call("listen", false)
 	_busy = true
+	_help_offered = true
+	_doel.call("hide_help")
 	if what == "open":
 		AudioManager.play_ui_sound(AudioManager.ui_open)
 		await (_word.call("apart", 0.8) as Tween).finished

@@ -350,7 +350,7 @@ func _create_side_terrain() -> void:
 	if ScenePlace.is_water_place() or ScenePlace.is_town():
 		material = NatureMeshes.land_material(_land())
 	if ScenePlace.current_place() == ScenePlace.PLACE_HAOR or ScenePlace.is_water_place() and ScenePlace.is_town() and TownRun.on_coast():
-		material = WaterPlaces.water_material(ScenePlace.PLACE_HAOR)
+		material = WaterPlaces.water_material(ScenePlace.current_place())
 	var x := path_width / 2.0 + terrain_width / 2.0
 	_put(_get_box(Vector3(terrain_width, 0.18, chunk_length)), material,
 		[Vector3(-x, -0.11, -chunk_length / 2.0), Vector3(x, -0.11, -chunk_length / 2.0)])

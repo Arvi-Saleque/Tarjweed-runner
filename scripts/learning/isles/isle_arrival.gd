@@ -8,7 +8,7 @@ const LONG := 21.0
 ## The way of the boat: from far out to near the jetty.
 const FROM := Vector3(3.0, 0.0, 46.0)
 const TO := Vector3(-3.4, 0.0, 21.5)
-const NIGHT := {"top": Color("0B1638"), "low": Color("22305A"), "sun": Color("8FA6E8"), "sun_e": 0.45, "amb": Color(0.40, 0.48, 0.80), "amb_e": 0.75, "deep": Color("0A2145"), "shallow": Color("1D4272")}
+const NIGHT := {"top": Color("0B1638"), "low": Color("22305A"), "sun": Color("8FA6E8"), "sun_e": 0.28, "amb": Color(0.34, 0.42, 0.78), "amb_e": 0.50, "deep": Color("0A2145"), "shallow": Color("1D4272")}
 const DAWN := {"top": Color("6C86D8"), "low": Color("FFC9B0"), "sun": Color("FFD2A8"), "sun_e": 0.9, "amb": Color(0.92, 0.82, 0.86), "amb_e": 0.85, "deep": Color("1F6A93"), "shallow": Color("7CC4CC")}
 
 var stage: Control
@@ -34,19 +34,20 @@ func _build() -> void:
 	stage.world.add_child(_boat)
 	var hull := place.put("town_rowboat", Vector3.ZERO, 1.0, 0.0, _boat) as Node3D
 	hull.set("cast_shadow", GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	place.put("town_bluebook", Vector3(0.55, 0.78, -0.2), 1.3, 0.4, _boat)
+	place.put("town_bluebook", Vector3(0.62, 0.74, -0.5), 0.72, 0.5, _boat)
 	place.hero.reparent(_boat, false)
 	place.hero.position = Vector3(-0.45, 0.34, 0.35)
 	place.hero.rotation.y = PI - 0.18
-	Stage3D.play_anim(place.hero, ["Sit", "Idle"] as Array[String])
+	Stage3D.play_anim(place.hero, ["Sit"] as Array[String])
+	place.set("_bored", 999.0)
 	place.doel.reparent(_boat, false)
-	place.doel.position = Vector3(0.0, 1.02, -3.4)
+	place.doel.position = Vector3(-1.18, 1.12, -1.7)
 	place.doel.rotation.y = PI * 0.5
 	_stars = Node3D.new()
 	stage.world.add_child(_stars)
 	place.add_stars(_stars)
 	for one: Array in [[-18.0, 2.2, 13.0, 34.0], [4.0, 1.8, 11.0, 40.0], [20.0, 2.4, 9.0, 32.0], [-34.0, 4.0, -20.0, 60.0], [10.0, 4.6, -22.0, 70.0]]:
-		_mist.append(place.add_glow(Vector3(one[0], one[1], one[2]), Vector2(one[3], 11.0), Color("C6D6EE"), false, null, 0.55))
+		_mist.append(place.add_glow(Vector3(one[0], one[1], one[2]), Vector2(one[3], 11.0), Color("C6D6EE"), false, null, 0.8))
 	_lamp = place.add_glow(Vector3(-16.9, 8.1, -2.6), Vector2(7.0, 7.0), Color("FFC65A"), false, null, 1.0)
 	_set_light(0.0)
 	_go(0.0)
@@ -77,7 +78,7 @@ func _set_light(f: float) -> void:
 		var gone := smoothstep(0.7, 1.8, f)
 		_mist[i].visible = gone < 0.98
 		_mist[i].scale = Vector3.ONE * (1.0 + 0.9 * gone)
-		_fade(_mist[i], 0.55 * (1.0 - gone))
+		_fade(_mist[i], 0.8 * (1.0 - gone))
 	_fade(_lamp, 1.0 - 0.75 * smoothstep(0.9, 1.9, f))
 
 

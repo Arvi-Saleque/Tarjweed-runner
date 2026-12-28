@@ -26,6 +26,8 @@ func _build() -> void:
 	place.garden = int(told.get("garden", -1))
 	place.pieces = int(told.get("pieces", -1))
 	place.setup(stage, area)
+	if told.get("indoors", false):
+		TownArea.CoralIsle.indoors(place)
 	if told.has("mood"):
 		stage.call("set_mood", told["mood"])
 		if told["mood"] == "night":
@@ -138,6 +140,8 @@ func _act(act: Array) -> void:
 			var go := create_tween()
 			go.tween_property(place.hero, "position", act[1], act[2])
 			go.tween_callback(func() -> void: Stage3D.play_anim(place.hero, ["Idle"] as Array[String]))
+		"face":                        # ["face", angle, seconds]: the child turns to somebody
+			create_tween().tween_property(place.hero, "rotation:y", act[1], act[2])
 		"fly":
 			place.doel.rotation.y = 0.0 if (act[1] as Vector3).x > place.doel.position.x else PI
 			_glide_to(place.doel, act[1], act[2], 1.4)

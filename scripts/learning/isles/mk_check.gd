@@ -112,10 +112,10 @@ func _add(tile: Tile, answer: String) -> void:
 
 ## Letters side by side as they are read, the first at the right.
 func _row_tile(ids: Array, at: Vector2) -> Tile:
-	var tile := Tile.new().setup(PLANK, Vector2(320, 168))
+	var tile := Tile.new().setup(PLANK, Vector2(330, 170))
 	tile.put(at)
 	for i in ids.size():
-		tile.add_child(make_letter(letter_text(ids[i]), Vector2(tile.size.x * 0.5 + ((ids.size() - 1) * 0.5 - i) * 118.0, tile.size.y * 0.5), Vector2(92, 104), Kit.INK))
+		tile.add_child(make_letter(letter_text(ids[i]), Vector2(tile.size.x * 0.5 + ((ids.size() - 1) * 0.5 - i) * 104.0, tile.size.y * 0.5), Vector2(84, 92), Kit.INK))
 	board.add_child(tile)
 	return tile
 

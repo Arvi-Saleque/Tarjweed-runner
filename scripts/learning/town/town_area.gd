@@ -652,10 +652,14 @@ func _side(i: int) -> float:
 
 
 func _stand(i: int) -> Vector3:
+	if area == "coral":                    # (the map looks down from higher up: in front of the number, not behind it)
+		return node_point(i) + Vector3(2.0 * _side(i), 0.0, 1.0)
 	return node_point(i) + Vector3(1.62 * _side(i), 0.0, 0.05)
 
 
 func _perch(i: int) -> Vector3:
+	if area == "coral":
+		return node_point(i) + Vector3(3.0 * _side(i), 0.02, 1.5)
 	return node_point(i) + Vector3(2.62 * _side(i), 0.02, 0.75)
 
 

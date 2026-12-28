@@ -84,7 +84,6 @@ func _ready() -> void:
 	resized.connect(func() -> void: KidUI.fit_root(self, _root))
 	KidUI.fit_root(self, _root)
 	show_spread()
-	_root.pivot_offset = MIDDLE
 	KidUI.pop_in(book)
 
 

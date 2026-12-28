@@ -9,7 +9,7 @@ const WATER := -0.55
 const DEEP := Color("0A86A6")
 const SHALLOW := Color("52D6CF")
 ## How the map looks at the island: eye, at, angle.
-const EYE := [Vector3(-0.6, 14.6, 23.6), Vector3(-0.6, 0.0, -0.9), 42.0]
+const EYE := [Vector3(-1.2, 14.6, 23.8), Vector3(-1.2, 0.0, -0.9), 42.5]
 ## The jetty: where it leaves the shore, its deck, and its six missing pieces, from the land outwards.
 const JETTY := Vector3(-7.4, 0.0, 4.6)
 const DECK := 0.33
@@ -40,9 +40,9 @@ const THINGS := [
 	["nature", "bush", -9.4, -5.8, 1.7, 0.6], ["nature", "fern", 2.9, 1.6, 1.4, 0.0], ["nature", "fern", -9.6, 3.2, 1.3, 1.0], ["nature", "fern", 7.6, -4.6, 1.5, 2.0], ["nature", "flower_yellow", 11.6, -0.4, 1.4, 0.0], ["nature", "flower_yellow", -11.6, 1.4, 1.4, 1.0],
 	["nature", "rock_a", 4.4, -0.6, 1.1, 0.0], ["nature", "rock_c", -11.4, 2.6, 1.0, 1.0], ["nature", "rock_b", 7.6, 4.0, 0.9, 0.4, -0.2],
 ]
-const SPOTS := [[Vector3(-6.9, 0, 4.1), 1.0], [Vector3(-1.5, 0, 2.3), -1.0], [Vector3(5.7, 0, 2.7), -1.0], [Vector3(11.6, 0, -2.6), -1.0]]
+const SPOTS := [[Vector3(-6.9, 0, 4.0), 1.0], [Vector3(-0.9, 0, 1.9), -1.0], [Vector3(5.7, 0, 2.3), -1.0], [Vector3(11.6, 0, -2.6), -1.0]]
 const FOLK := [
-	["hakim", Vector3(0.4, 0.1, -1.9), "stay", {"face": 10, "size": 1.42, "clips": ["look", "fold", "talk", "idle"]}, true],
+	["hakim", Vector3(0.4, 0.1, -1.9), "stay", {"face": 10, "size": 1.72, "clips": ["look", "fold", "talk", "idle"]}, true],
 	["seagull", Vector3(-8.72, 1.30, 13.8), "stay", {"size": 1.3, "clips": ["idle"]}, false],
 	["crab", Vector3(2.6, 0, 5.0), "stay", {"size": 1.5, "clips": ["idle", "walk"]}, false],
 ]
@@ -79,6 +79,15 @@ static func set_up(place: Node3D) -> void:
 	place.add_child(fish)
 	place.fish = fish
 	place.dolphin = place.put("isle_dolphin", Vector3(13.0, -4.0, 10.5), 0.95)
+
+
+## Under the roof of the shed it is shady: warm light from its lanterns, so that faces are clear.
+static func indoors(place: Node3D) -> void:
+	var env: Environment = place.stage.env
+	env.ambient_light_color = Color(1.0, 0.93, 0.84)
+	env.ambient_light_energy = 1.45
+	for x: float in [-3.6, -1.2]:
+		place.add_glow(Vector3(x, 2.45, -1.9), Vector2(1.5, 1.5), Color("FFC65A"), false, null, 0.8)
 
 
 ## The middle of missing piece k of the jetty (0 = nearest to the land).

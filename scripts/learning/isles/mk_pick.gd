@@ -16,7 +16,7 @@ func _ready() -> void:
 
 ## One thing with a murakkab on it.
 func _thing(id: String, at: Vector2) -> Tile:
-	return word_tile(id, at, Vector2(320, 150), PLANK, Vector2(0.62, 0.74))
+	return word_tile(id, at, Vector2(326, 168), PLANK, Vector2(0.54, 0.58))
 
 
 ## The right one was taken: what is seen. The round goes on when this is over.

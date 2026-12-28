@@ -19,6 +19,7 @@ func _ready() -> void:
 	game_title = "গিয়ারের কারখানা"
 	first_line = "mk_gears"
 	show_model = 0
+	made_hue = Color("FFF1C9")
 	eye = SHED
 	chip_art = COG
 	chip_size = 184.0

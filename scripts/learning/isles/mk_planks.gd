@@ -9,10 +9,10 @@ func _ready() -> void:
 	game_title = "ছোট্ট নির্মাতা"
 	first_line = "mk_planks"
 	task_text = "ঠিক তক্তাটা বসাও"
-	eye = [Vector3(-7.4, 7.4, 20.6), Vector3(-7.4, -1.7, 8.2), 38.0]
-	hero_at = Vector3(-8.0, CoralIsle.DECK, 12.9)
-	hero_turn = PI - 0.5
-	doel_at = Vector3(-6.4, CoralIsle.DECK, 13.2)
+	eye = [Vector3(0.6, 6.6, 17.6), Vector3(-6.2, -0.1, 8.4), 40.0]
+	hero_at = Vector3(-7.9, CoralIsle.DECK, 12.5)
+	hero_turn = PI - 0.9
+	doel_at = Vector3(-6.7, CoralIsle.DECK, 13.5)
 	super._ready()
 
 

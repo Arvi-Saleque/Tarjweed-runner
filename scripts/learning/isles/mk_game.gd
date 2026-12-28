@@ -7,8 +7,8 @@ const Murakkab = preload("res://scripts/learning/isles/murakkab.gd")
 const MkWord = preload("res://scripts/learning/isles/mk_word.gd")
 const CoralIsle = preload("res://scripts/learning/isles/coral_isle.gd")
 const PAPER := preload("res://assets/premium/ui/play/T_PaperBed.webp")
-const PLANK := preload("res://assets/premium/ui/play/T_TownPlank.webp")
-const SHED := [Vector3(-2.4, 2.5, -5.6), Vector3(-5.4, 1.5, 3.0), 50.0]
+const PLANK := preload("res://assets/premium/ui/play/T_IslePlank.webp")
+const SHED := [Vector3(-0.5, 2.7, -6.6), Vector3(-2.9, 1.5, -0.6), 52.0]
 ## Letters that look alike: a wrong answer is made of these first, so that the child has to look.
 const LIKE := {"02_ba": ["03_ta", "25_nun", "28_ya"], "05_jim": ["06_hha", "07_kha"], "06_hha": ["05_jim", "07_kha"], "12_sin": ["13_shin", "14_sad"], "14_sad": ["15_dad", "16_taa"], "16_taa": ["17_zaa", "14_sad"],
 	"23_lam": ["01_alif", "22_kaf"], "01_alif": ["23_lam", "10_ra"], "20_fa": ["21_qaf", "19_ghain"], "22_kaf": ["23_lam", "08_dal"], "24_mim": ["26_waw", "20_fa"], "27_ha": ["24_mim", "06_hha"], "28_ya": ["02_ba", "03_ta"],
@@ -19,9 +19,9 @@ const LIKE := {"02_ba": ["03_ta", "25_nun", "28_ya"], "05_jim": ["06_hha", "07_k
 var items: Array = []
 ## Where the island is seen from (told by the game).
 var eye: Array = [Vector3(-3.0, 5.2, 17.0), Vector3(-5.6, 0.8, 6.4), 40.0]
-var hero_at := Vector3(-8.0, CoralIsle.DECK, 5.0)
+var hero_at := Vector3(-8.0, CoralIsle.DECK, 12.0)
 var hero_turn := 0.35
-var doel_at := Vector3(-3.4, 0.0, 4.4)
+var doel_at := Vector3(-6.9, CoralIsle.DECK, 13.3)
 var fresh: Array[String] = []            # new in this level
 var known: Array[String] = []            # from the levels before
 var _open := false
@@ -47,6 +47,11 @@ func _under_head() -> bool:
 func _build_scene() -> void:
 	super._build_scene()
 	stage.call("look", eye[0], eye[1], eye[2])
+	if eye == SHED:                        # (in the shed of Hakim Chacha: outside lies what one has mended)
+		CoralIsle.indoors(place)
+		hero_at = Vector3(1.0, 0.1, -1.4)
+		hero_turn = PI + 0.3
+		doel_at = Vector3(-5.35, 1.12, -2.3)
 	place.hero.position = hero_at
 	place.hero.rotation.y = hero_turn
 	_doel3d.position = doel_at
@@ -61,8 +66,8 @@ func sheet(at: Rect2) -> TextureRect:
 	return add_picture(PAPER, at)
 
 
-func word(id: String, at: Vector2, room: Vector2, most: float = 420.0, parent: Control = null) -> Control:
-	var node: Control = MkWord.new().setup(id, room, most)
+func word(id: String, at: Vector2, room: Vector2, most: float = 420.0, parent: Control = null, hue: Color = MkWord.INK) -> Control:
+	var node: Control = MkWord.new().setup(id, room, most, hue)
 	node.position = at - room * 0.5
 	(parent if parent else board).add_child(node)
 	return node
@@ -149,6 +154,15 @@ func name_all(node: Control) -> void:
 	if is_instance_valid(node):
 		for i in (node.get("letters") as Array).size():
 			node.call("paint", i, MkWord.INK)
+
+
+## (Doel's words keep off the writing too.)
+func _word_rects() -> Array[Rect2]:
+	var out := super._word_rects()
+	for one in board.get_children():
+		if one is MkWord and (one as Control).visible:
+			out.append(board.get_transform() * Rect2((one as Control).position, (one as Control).size))
+	return out
 
 
 ## The words of the pill under the title.

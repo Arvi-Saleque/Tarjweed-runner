@@ -2,7 +2,7 @@ extends "res://scripts/learning/isles/mk_game.gd"
 ## হাত ধরো বন্ধু - a murakkab is heard name by name, and the child makes it: the letters are taken from the row below, the first one to the right place. Each
 ## changes into its joined shape as it takes hold of the other. The first round shows what is to come; later the ear is enough.
 
-const ROOM := Vector2(210, 210)
+const PLACE := Vector2(210, 210)
 ## What a set of letters is made on (told by a game built on this one).
 var slots_at := Vector2(MID, 420.0)
 var slot_gap := 250.0
@@ -12,6 +12,7 @@ var chip_size := 168.0
 var first_line := "mk_make_first"
 var show_model := 1                      # so many rounds have a small picture of the whole
 var done_wait := 1.5
+var made_hue := MkWord.INK
 var _slots: Array[Tile] = []
 var _chips: Array[Tile] = []
 var _next := 0
@@ -42,9 +43,9 @@ func _start_round(question: Dictionary) -> void:
 	_next = 0
 	var item := str(question["correct"])
 	var ids := Murakkab.letters(item)
-	task("কোন কোন হরফ? শোনো, বসাও")
+	task("শুনে হরফ বসাও")
 	for i in ids.size():
-		var slot := Tile.new().setup(chip_art, ROOM)
+		var slot := Tile.new().setup(chip_art, PLACE)
 		slot.still = true
 		slot.modulate = Color(1, 1, 1, 0.42)
 		slot.put(slots_at + Vector2(((ids.size() - 1) * 0.5 - i) * slot_gap, 0.0))
@@ -135,7 +136,7 @@ func _join() -> void:
 	await wait(0.55)
 	if not is_inside_tree():
 		return
-	_made = word(item, slots_at, Vector2(420, 230), 230.0)
+	_made = word(item, slots_at, Vector2(420, 230), 230.0, null, made_hue)
 	_made.set("gap", slot_gap)
 	_made.call("set_apart", 1.0)
 	for slot in _slots:

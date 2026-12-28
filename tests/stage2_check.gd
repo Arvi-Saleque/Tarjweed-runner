@@ -207,7 +207,7 @@ var _wrong := 0
 var _games := 0
 
 func _clumsy(entry: Dictionary, step: String) -> void:
-	GameFrame.level = int(str(entry["id"]).trim_prefix("s2_l"))
+	GameFrame.level = int(str(entry["id"]).get_slice("_l", 1))
 	_result = null
 	var game := Control.new()
 	game.set_script(load(MissionScreen.ACTIVITIES[step]))

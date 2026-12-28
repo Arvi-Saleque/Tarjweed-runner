@@ -57,7 +57,7 @@ func setup(id: String, room: Vector2, most: float = 420.0, hue: Color = INK) -> 
 		_hue.append(hue)
 		piece.clip_contents = true
 		piece.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var left := _spans[i].x - (PAD * big if i == letters.size() - 1 else 0.0)
+		var left := _spans[i].x - (PAD * big if i == letters.size() - 1 else 1.0)       # (a hair under its neighbour: no seam)
 		var right := _spans[i].y + (PAD * big if i == 0 else 0.0)
 		piece.from = Vector2(left, -0.35 * tall)
 		piece.size = Vector2(right - left, tall * 1.7)

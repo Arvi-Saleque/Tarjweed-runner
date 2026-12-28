@@ -3,8 +3,8 @@ extends "res://scripts/learning/stages/scene.gd"
 ## in the shed itself: outside lie the jetty one has mended, the boat and the sea.
 
 const TownArea = preload("res://scripts/learning/town/town_area.gd")
-const VIEW := [Vector3(0.9, 2.6, -6.3), Vector3(-3.4, 1.25, 0.6), 52.0]
-const THINGS := {"gears": Vector3(-3.35, 1.5, -2.2), "handle": Vector3(-1.75, 1.35, -1.9), "wheel": Vector3(-0.2, 1.45, -2.2)}
+const VIEW := [Vector3(-0.9, 2.7, -6.6), Vector3(-2.5, 1.35, -0.6), 52.0]
+const THINGS := {"gears": Vector3(-3.35, 1.5, -2.2), "handle": Vector3(-1.75, 1.75, -1.7), "wheel": Vector3(-0.2, 1.45, -2.2)}
 
 var stage: Control
 var place: Node3D
@@ -20,16 +20,17 @@ func _build() -> void:
 	place = TownArea.new()
 	place.setup(stage, "coral")
 	stage.call("look", VIEW[0], VIEW[1], VIEW[2])
+	TownArea.CoralIsle.indoors(place)
 	place.hero.position = Vector3(-4.6, 0.1, -3.4)
 	place.hero.rotation.y = 1.0
-	place.doel.position = Vector3(-2.6, 1.22, -2.6)
+	place.doel.position = Vector3(-5.35, 1.12, -2.3)
 	place.put("low_table", Vector3(-3.35, 0.1, -2.2), 1.35)
 	place.put("low_table", Vector3(-0.2, 0.1, -2.2), 1.35)
 	for one: Array in [[-0.32, 0.0, 0.52, 1.0], [0.30, 0.18, 0.40, -1.3]]:
 		var cog := place.put("town_gear", THINGS["gears"] + Vector3(one[0], one[1], 0.0), one[2], 0.0) as Node3D
 		_gears.append([cog, one[3]])
-	_handle = place.put("town_pulley", Vector3(-1.75, 0.1, -1.9), 0.62) as Node3D
-	_weight = place.put("jute_bag", Vector3(-1.45, 0.1, -1.6), 0.55) as Node3D
+	_handle = place.put("town_pulley", Vector3(-1.75, 2.75, -1.7), 0.42) as Node3D
+	_weight = place.put("jute_bag", Vector3(-1.75, 0.55, -1.7), 0.6) as Node3D
 	place.put("town_pier", THINGS["wheel"] + Vector3(0.0, -0.66, 0.0), 0.22)
 	_wheel = place.put("town_wheel", THINGS["wheel"], 0.21) as Node3D
 	place.put("magnifier", Vector3(-3.9, 0.86, -1.8), 0.4, 0.6)
@@ -43,7 +44,7 @@ func _play() -> void:
 	_doel.call("set_bubble_width", 460.0)
 	for who: Dictionary in place.life.get("list"):
 		if who["kind"] == "hakim":
-			who["pos"] = Vector3(0.95, 0.1, -3.0)
+			who["pos"] = Vector3(0.55, 0.1, -3.4)
 			who["home"] = who["pos"]
 			who["yaw"] = deg_to_rad(-120.0)
 	await _tell("হাকিম চাচা", "c2_touch", 3.6)
@@ -68,6 +69,14 @@ func _play() -> void:
 	_end(finished)
 
 
+## (For the bot of the tests: what it should touch now.)
+func touch_here() -> Vector2:
+	for id: String in THINGS:
+		if not _done.has(id):
+			return _on_board(stage, THINGS[id])
+	return Vector2(800, 450)
+
+
 func _work(id: String) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	place.sparkle(THINGS[id], 10)
@@ -82,8 +91,8 @@ func _work(id: String) -> void:
 				stage.call("spin", _wheel, Vector3.BACK, 1.4)
 	if id == "handle":
 		var up := _weight.create_tween()
-		up.tween_property(_weight, "position:y", 1.05, 0.9).set_trans(Tween.TRANS_SINE)
-		up.tween_property(_weight, "position:y", 0.1, 0.9).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		up.tween_property(_weight, "position:y", 1.35, 0.9).set_trans(Tween.TRANS_SINE)
+		up.tween_property(_weight, "position:y", 0.55, 0.9).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	_done[id] = true
 
 

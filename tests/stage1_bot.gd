@@ -27,7 +27,7 @@ func _ready() -> void:
 		return
 	if OS.has_environment("S1_SPEED"):
 		Engine.time_scale = float(OS.get_environment("S1_SPEED"))
-	for entry in Curriculum.STAGE1 + (Curriculum.STAGE2 if Curriculum.stage2_on() else []):
+	for entry in Curriculum.STAGE1 + (Curriculum.STAGE2 if Curriculum.stage2_on() else []) + (Curriculum.STAGE3 if Curriculum.stage3_on() else []):
 		_levels.append(str(entry["id"]))
 	if OS.has_environment("S1_FROM"):
 		for before in _levels.slice(0, _levels.find(OS.get_environment("S1_FROM"))):
