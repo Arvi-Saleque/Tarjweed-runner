@@ -135,7 +135,7 @@ func _words() -> void:
 			var id := hit.get_string(1)
 			if id.begins_with("town_") and preload("res://scripts/world/premium_meshes.gd").has_kind(id) or id.ends_with("_"):
 				continue
-			if id in ["word_kitab", "word_qalam", "word_tawila", "town_page", "town_area", "town_map", "town_plan", "town_requested", "town_certificate"]:
+			if id in ["word_kitab", "word_bab", "word_qalam", "word_tawila", "town_page", "town_area", "town_map", "town_plan", "town_requested", "town_certificate"]:
 				continue
 			check(seen.has(id), "%s says %s, and it has words" % [file, id])
 	for entry in Curriculum.STAGE2:

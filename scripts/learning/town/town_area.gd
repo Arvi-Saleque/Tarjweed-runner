@@ -54,6 +54,13 @@ const FOLK := {
 		["scribe", Vector3(-3.15, 0, -3.4), "stay", {"face": 12, "size": 1.42, "clips": ["look", "talk", "idle"]}, true],
 		["visitor_woman", Vector3(8.4, 0, -9.4), "stay", {"face": -20, "size": 1.4, "clips": ["look", "idle"]}, false],
 	],
+	"dome": [
+		["scribe", Vector3(-4.3, 0, -2.2), "stay", {"face": 18, "size": 1.42, "clips": ["look", "talk", "idle"]}, true],
+	],
+	"threshold": [
+		["book_elder", Vector3(3.9, 0, -4.2), "stay", {"face": -16, "size": 1.46, "clips": ["wave", "look", "idle"]}, true],
+		["visitor_man", Vector3(-7.0, 0, -2.0), "stay", {"face": 40, "size": 1.42, "clips": ["look", "idle"]}, false],
+	],
 	"workshop": [
 		["scribe", Vector3(-3.1, 0, -2.6), "stay", {"face": 14, "size": 1.42, "clips": ["fold", "look", "talk", "idle"]}, true],
 	],
@@ -179,6 +186,25 @@ const THINGS := {
 		["nature", "tree_round", -12.0, -16.0, 1.6, 0.0],
 		["nature", "tree_round", 12.6, -17.0, 1.6, 1.0],
 	],
+	"dome": [                   # (inside the house of the stars, 2.16)
+		["village", "town_planet", 0.0, 0.0, 1.0, 0.0],
+		["village", "town_star_globe", -7.0, -1.6, 1.0, 0.3],
+		["village", "town_astrolabe", 6.4, -2.6, 1.05, -0.3],
+		["village", "town_starlamp", -2.4, -5.4, 1.0, 0.0],
+		["village", "town_starlamp", 3.0, -5.4, 1.0, 0.0],
+	],
+	"threshold": [              # (before the great library, at sunrise)
+		["village", "town_square", 0.0, 4.0, 1.0, 0.0],
+		["village", "town_square", 0.0, -16.0, 1.0, 0.0],
+		["village", "town_library", 0.0, -9.0, 1.0, 0.0],
+		["village", "town_cypress", -14.6, -8.0, 1.5, 0.0],
+		["village", "town_cypress", 14.6, -8.0, 1.5, 0.0],
+		["village", "town_blooms", -6.6, -4.6, 1.1, 0.3],
+		["village", "town_blooms", 7.4, -4.6, 1.1, 1.3],
+		["village", "town_lamp", -4.8, -2.4, 1.0, 0.0],
+		["village", "town_lamp", 5.6, -1.6, 1.0, 0.0],
+		["village", "town_hills", 0.0, -96.0, 1.2, 0.0],
+	],
 	"workshop": [               # (inside, behind the garden: only games and tales go there)
 		["village", "town_workshop", 0.0, 0.0, 1.0, 0.0],
 		["village", "town_machine", 3.0, -3.4, 1.25, -0.12],
@@ -266,9 +292,9 @@ func setup(new_stage: Control, which: String) -> void:
 			one = one.duplicate()
 			one[1] = str(one[1]) + "_dry"
 		var node := stage.call("add_village" if one[0] == "village" else "add_nature", one[1], Vector3(one[2], one[6] if one.size() > 6 else 0.0, one[3]), one[4], one[5], self) as Node3D
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_garden_dry", "town_terrace", "town_workshop"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_garden_dry", "town_terrace", "town_workshop", "town_planet", "town_library"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	call("_fill_" + area)
-	if area not in ["stars", "library", "workshop"]:
+	if area not in ["stars", "library", "workshop", "dome"]:
 		stage.call("add_clouds", 5, 26.0, -84.0)
 	add_folk((FOLK[area] as Array).filter(func(one: Array) -> bool: return garden != 0 or one[0] != "butterfly"))
 	hero = stage.call("add_hero", Vector3.ZERO, 0.0, ["Idle"] as Array[String], HERO_SIZE)
@@ -307,6 +333,27 @@ func _fill_garden() -> void:
 	for one: Array in [[-0.42, 1.62, 1.0, 0.9], [0.10, 2.05, 0.72, -1.25]]:
 		var at := Vector3(7.0, 0.12, -1.25) + Vector3(one[0], one[1], 0.46).rotated(Vector3.UP, -0.30)
 		stage.call("spin", put("town_gear", at, one[2], -0.30), Vector3.BACK, one[3] if garden > 2 else 0.0)
+
+
+func _fill_dome() -> void:
+	stage.call("set_mood", "night")
+	stage.call("add_ground", Color("24452F"), Vector2(220, 220), -4.0)
+	stage.env.ambient_light_color = Color(0.70, 0.70, 0.92)
+	stage.env.ambient_light_energy = 1.15
+	stage.sun.light_energy = 0.6
+	add_stars(self)
+	if not hide_things.has("town_orrery"):
+		stage.call("spin", put("town_orrery", Vector3(0.3, 0.0, -2.6), 1.35), Vector3.UP, 0.5 if garden != 0 else 0.0)
+	for at: Vector3 in [Vector3(-2.4, 0.7, -5.2), Vector3(3.0, 0.7, -5.2)]:
+		add_glow(at, Vector2(3.2, 3.2), Color("FFC65A"), false, null, 0.7)
+
+
+func _fill_threshold() -> void:
+	stage.call("set_mood", "morning")
+	stage.sun.light_color = Color("FFD9A0")
+	stage.call("add_ground", Color("7DBB4A"), Vector2(160, 160), -0.06)
+	if not hide_things.has("word_bab"):
+		put("word_bab", Vector3(0.0, 0.64, -8.45), 3.3)
 
 
 func _fill_workshop() -> void:
