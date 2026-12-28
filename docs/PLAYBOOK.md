@@ -526,3 +526,7 @@ Advice: stay with Godot.
 - `tools/godot/voice_list.tscn` must not run while `learning_world_check` runs (it reads the list): one false failure came from that.
 - A finale (`isle_finale`): `crank` tells what the handle does, `then` goes on in another place; the level is saved before it.
 - After a change by script run `script_check` (5 s) before a whole level: a wrong indent cost three minutes twice.
+- A tile that has faded away (`modulate.a` 0) still took touches and came to the front, over the next game. `ShapeGame.Tile._has_point` now refuses them; do not hide a control of another kind by its alpha alone.
+- Film every level and look at all the sheets one after the other: the child cut off at the edge, a hedge or a pillar before the eye, a bird in the lens, Doel's old words beside a new question were all missed by the tests.
+- Where the child stands at a place: about 0.7 of the half breadth to the left of the middle, 7 to 9 m before the eye; then face and feet are in the picture beside the paper.
+- `S1_FROM` in a film gives the parts of the islands before it too (`stage1_bot.gd`), else the blue book shows 1/8 on the fourth island.
