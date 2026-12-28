@@ -260,6 +260,12 @@ def craftsman(arm, head, tone): return book_elder(arm, head, tone, (.52, .36, .2
 def scribe(arm, head, tone): return book_elder(arm, head, tone, (.20, .34, .52), (.98, .95, .88), (.99, .98, .95), GREY, .10)
 
 
+def hakim(arm, head, tone):
+    """Hakim Chacha of stage 3, an old boat builder (made up): the game's own old man with his cap, in a brown leather apron."""
+    rows = low = stout(LONG, .016)
+    return panjabi(arm, (.97, .94, .86), trim=None, cotton=(.96, .94, .90)) + skin_parts(arm, tone) + [P.ears(arm, head, ("body", tone)), white_hair(head), tupi(head), beard(head, .06, GREY, 1.1), moustache(head, GREY, 1.15), apron(arm, rows, (.52, .32, .19), low)] + sandals(arm, tone)
+
+
 # hold: [(tool, bone)] ; size: height factor; girth: (width, depth) of the body, limbs
 PEOPLE = {
     "farmer": dict(face="man", skin="dark", wear=farmer, hold=[("sickle", "tool_r")], girth=(1.32, 1.24, 1.30), size=1.0),
@@ -276,6 +282,7 @@ PEOPLE = {
     "book_elder": dict(face="old", skin="wheat", wear=book_elder, hold=[], girth=(1.34, 1.36, 1.30), size=1.0, brow=GREY, smile=.7),
     "craftsman": dict(face="man", skin="brown", wear=craftsman, hold=[], girth=(1.36, 1.32, 1.36), size=1.0, smile=.6),
     "scribe": dict(face="old", skin="fair", wear=scribe, hold=[], girth=(1.24, 1.26, 1.20), size=.97, brow=GREY, smile=.5),
+    "hakim": dict(face="old", skin="wheat", wear=hakim, hold=[], girth=(1.38, 1.36, 1.34), size=1.0, brow=GREY, smile=.75),
     "visitor_man": dict(face="man", skin="wheat", wear=visitor_man, hold=[], girth=(1.32, 1.28, 1.30), size=1.01, smile=.5),
     "visitor_woman": dict(face="woman", skin="fair", wear=visitor_woman, hold=[], girth=(1.18, 1.22, 1.18), size=.95, smile=.5),
     "student_boy": dict(face="child", skin="wheat", wear=student_boy, hold=[("book", "tool_l")], size=1.0, smile=.4),

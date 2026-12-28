@@ -43,7 +43,7 @@ const PEOPLE_DIR := "res://assets/premium/people/"
 ## Everybody in the village -> how tall (1 = the model's own size), and the skeleton.
 const PEOPLE := {"farmer": 1.0, "boatman": 1.02, "fisherman": 1.0, "imam": 1.03, "mother": 0.95, "shopkeeper": 0.98, "tea_seller": 0.99, "tea_worker": 0.94,
 	"fruit_seller": 0.99, "elder": 0.96, "station_master": 1.03, "visitor_man": 1.01, "visitor_woman": 0.95, "student_boy": 1.0, "student_girl": 0.98, "visitor_child": 0.88,
-	"book_elder": 1.0, "craftsman": 1.0, "scribe": 0.97,
+	"book_elder": 1.0, "craftsman": 1.0, "scribe": 0.97, "hakim": 1.0,
 	"maktab_imam": 1.03, "maktab_boy": 1.0, "maktab_boy_b": 0.97, "maktab_girl": 0.98, "maktab_girl_b": 0.96}
 const CHILDREN: Array[String] = ["student_boy", "student_girl", "visitor_child", "maktab_boy", "maktab_boy_b", "maktab_girl", "maktab_girl_b"]
 ## Boats are moved and drawn with the rest -> how far the model must turn to look ahead (+Z).
