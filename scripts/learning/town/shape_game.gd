@@ -34,6 +34,8 @@ var others: Array[String] = []         # known letters that may stand among them
 var only: Array = []
 var board: Control
 var _busy := false
+## What was taken for what at the first try, as [asked, taken]: the four parts of the last check hand it on (MissionScreen).
+var wrong_pairs: Array = []
 var _hand_on: Control                  # the hand of the first time shows this
 
 
@@ -284,6 +286,7 @@ func mark(item: String, right: bool, chosen: String = "", side: String = "") -> 
 		return
 	Mastery.record(item, "visual" if not _round_missed else Mastery.SKILL_PRACTICE, false, _round_hinted, chosen, not _round_missed, activity_id)
 	if not _round_missed:
+		wrong_pairs.append([item, chosen if not chosen.is_empty() else item])
 		_round_missed = true
 		_mistakes += 1
 		_count(ListenManager.base_id(item), false)

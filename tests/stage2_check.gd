@@ -109,7 +109,7 @@ func _book() -> void:
 			if step in ["shape_ink", "shape_carve"]:
 				for item: String in told["only"]:
 					check(not Ways.of(item).is_empty(), "%s: the pen knows its way over %s" % [entry["id"], item])
-		check((entry["steps"] as Array)[-1] == "celebrate" and (entry["steps"] as Array).has("shape_check"), "%s is checked and ends in joy" % entry["id"])
+		check((entry["steps"] as Array)[-1] == "celebrate" and ((entry["steps"] as Array).has("shape_check") or (entry["steps"] as Array).has("last_door")), "%s is checked and ends in joy" % entry["id"])
 	for page: String in PAGES:
 		for letter: String in PAGES[page]:
 			check(taught.has(letter), "%s is taught in its four rooms" % letter)

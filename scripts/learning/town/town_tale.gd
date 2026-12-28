@@ -23,6 +23,12 @@ func _build() -> void:
 	place.hide_things = told.get("hide", [])
 	place.garden = int(told.get("garden", -1))
 	place.setup(stage, area)
+	if told.has("mood"):
+		stage.call("set_mood", told["mood"])
+		if told["mood"] == "night":
+			stage.env.ambient_light_color = Color(0.52, 0.58, 0.86)
+			stage.env.ambient_light_energy = 0.95
+			stage.sun.light_energy = 0.5
 	if told.get("dark", false):              # a room without light: blue, not black
 		stage.env.ambient_light_color = Color(0.36, 0.42, 0.72)
 		stage.env.ambient_light_energy = 0.55
@@ -118,6 +124,17 @@ func _act(act: Array) -> void:
 			label.reparent(_root)
 			label.modulate.a = 0.0
 			create_tween().tween_property(label, "modulate:a", 1.0, 0.8)
+		"words":                       # ["words", text, y]: a line of joy on a cream pill, it stays
+			var wide: float = Kit.font().get_string_size(act[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 54).x + 120.0
+			var pill := Kit.patch("pill_cream", Vector2(wide, 120), Vector2(800.0 - wide * 0.5, act[2]))
+			var line := Kit.label(act[1], 54, Kit.GREEN)
+			line.size = Vector2(wide, 86)
+			line.position = Vector2(0, 16)
+			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			pill.add_child(line)
+			pill.modulate.a = 0.0
+			_root.add_child(pill)
+			create_tween().tween_property(pill, "modulate:a", 1.0, 0.9)
 		"picture":                     # ["picture", keepsake, middle on the board, size, seconds]: a thing is held up for a while
 			var shown := TextureRect.new()
 			shown.texture = load(act[1] if str(act[1]).begins_with("res://") else "res://assets/premium/ui/rewards/R_%s.png" % act[1])
