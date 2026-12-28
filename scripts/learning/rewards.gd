@@ -59,6 +59,7 @@ const DEFS := {
 	"c_s2_l07": ["collect", "কাঠের দরজা", "", "town_door"],
 	"c_s2_l08": ["collect", "নিজের হাতের পাত্র", "", "pot"],
 	"c_s2_l09": ["collect", "নিজের সিলমোহর", "", "town_seal"],
+	"c_s2_l10": ["collect", "পানির চাকা", "", "town_wheel"],
 	"c_w1_m01": ["collect", "সাঁকোর বাঁশ", "", "stick"],
 	"c_w1_m02": ["collect", "হাটের চিঠি", "", "letter"],
 	"c_w1_m03": ["collect", "সোনালি আতশকাচ", "", "magnifier"],

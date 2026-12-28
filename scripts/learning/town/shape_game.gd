@@ -147,7 +147,16 @@ func _build_scene() -> void:
 	board.size = BASE_SIZE
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(board)
+	if _under_head() and not frame_steps.is_empty():
+		board.scale = Vector2.ONE * 0.872      # (y 212 .. 900 becomes 300 .. 900, the middle stays the middle)
+		board.position = Vector2(102.4, 115.2)
 	_build_board()
+
+
+## In a level the row of steps pushes the task down to y 300. A game that uses its board from y 212 on says true here, and is
+## made a little smaller, so that nothing of it lies under the task. (Not for games whose things follow points of the 3D place.)
+func _under_head() -> bool:
+	return false
 
 
 ## The things of the game on the board (the open book by itself).
@@ -169,7 +178,7 @@ func _word_rects() -> Array[Rect2]:
 	var out := super._word_rects()
 	for one in board.get_children():
 		if one is Tile and (one as Tile).visible:
-			out.append(Rect2((one as Tile).position, (one as Tile).size))
+			out.append(board.get_transform() * Rect2((one as Tile).position, (one as Tile).size))
 	return out
 
 
@@ -284,7 +293,7 @@ func joy(at: Vector2 = Vector2(800, 480)) -> void:
 	AudioManager.play_coin_sound()
 	stage.call("act", _child3d, "Celebrate", 1.5)
 	stage.call("act", _doel3d, "WingCelebrate", 1.2)
-	_joy_at(at)
+	_joy_at(board.get_transform() * at)
 
 
 func name_it(item: String) -> void:

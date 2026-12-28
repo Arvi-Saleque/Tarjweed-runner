@@ -21,6 +21,7 @@ func _build() -> void:
 	stage = _stage()
 	place = TownArea.new()
 	place.hide_things = told.get("hide", [])
+	place.garden = int(told.get("garden", -1))
 	place.setup(stage, area)
 	place.hero.position = told.get("hero", Vector3(-3.4, 0.0, 2.4))
 	place.hero.rotation.y = float(told.get("hero_turn", 0.5))

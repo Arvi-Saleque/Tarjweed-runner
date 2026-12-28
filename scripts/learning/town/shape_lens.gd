@@ -41,6 +41,10 @@ func _ready() -> void:
 	rounds_total = _asked.size()
 
 
+func _under_head() -> bool:
+	return true
+
+
 func _build_board() -> void:
 	add_picture(WOOD, Rect2(330, 222, 1000, 668))
 	var map := add_picture(PAPER, Rect2(400, 268, 700, 480))

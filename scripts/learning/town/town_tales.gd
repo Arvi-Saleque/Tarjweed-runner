@@ -166,4 +166,20 @@ const TALES := {
 			{"who": "সিলমোহর চাচা", "says": "t09_gate", "t": 5.4, "do": [["person", "book_elder", "wave"], ["hero", "Celebrate", 2.0]]},
 			{"doel": "t09_go", "t": 4.4, "view": [Vector3(1.6, 3.6, 10.4), Vector3(1.8, 1.8, -8.0), 40.0], "glide": 2.0, "do": [["fly", Vector3(1.9, 1.6, -2.0), 1.6], ["walk", Vector3(1.6, 0.0, -2.6), 3.4], ["sound", "open"]]},
 		]},
+	# 2.10, start: the garden is dry, the wheel stands still.
+	"l10_open": {"area": "garden", "garden": 0, "hero": Vector3(0.4, 0.0, 6.4), "hero_turn": PI, "doel": Vector3(1.8, 0.0, 6.0), "doel_turn": PI,
+		"view": [Vector3(0.4, 4.6, 16.0), Vector3(0.0, 1.8, 0.0), 40.0],
+		"beats": [
+			{"doel": "t10_dry", "t": 5.2, "do": [["walk", Vector3(2.8, 0.0, 2.6), 3.2], ["fly", Vector3(1.4, 0.0, 2.8), 1.8]]},
+			{"who": "আবিষ্কারক চাচা", "says": "t10_why", "t": 5.6, "view": [Vector3(4.6, 3.2, 9.6), Vector3(6.4, 1.6, -2.0), 38.0], "do": [["person", "scribe", "talk"], ["hero", "Think", 2.8]]},
+			{"doel": "t10_can", "t": 4.0, "do": [["hero", "Celebrate", 1.8]]},
+		]},
+	# 2.10, end: green again; only the fountain is still (2.11).
+	"l10_end": {"area": "garden", "garden": 1, "hero": Vector3(2.8, 0.0, 2.6), "hero_turn": -0.4, "doel": Vector3(1.4, 0.0, 3.0), "doel_turn": PI,
+		"view": [Vector3(-1.0, 4.4, 15.0), Vector3(-2.0, 1.8, 0.0), 40.0],
+		"beats": [
+			{"who": "আবিষ্কারক চাচা", "says": "t10_thanks", "t": 5.0, "do": [["person", "scribe", "wave"], ["hero", "Celebrate", 2.6], ["sound", "coin"]]},
+			{"doel": "t10_fountain", "t": 5.4, "view": [Vector3(0.6, 3.6, 8.6), Vector3(0.0, 1.0, -3.6), 38.0], "do": [["fly", Vector3(0.6, 1.0, -0.6), 1.6], ["walk", Vector3(1.8, 0.0, 1.0), 1.6], ["spark", Vector3(0.0, 0.9, -2.4)]]},
+			{"t": 0.6, "do": [["spark", Vector3(-0.8, 0.9, -2.8)]]},
+		]},
 }

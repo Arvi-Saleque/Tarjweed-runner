@@ -33,6 +33,10 @@ func _ready() -> void:
 	rounds_total = _rows.size()
 
 
+func _under_head() -> bool:
+	return area in ["market", "library"]
+
+
 func _build_board() -> void:
 	var wide: int = (_rows[0] as Array).size()
 	_shelf = area in ["market", "library"]

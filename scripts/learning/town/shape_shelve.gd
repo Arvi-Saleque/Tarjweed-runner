@@ -11,6 +11,10 @@ func _ready() -> void:
 	super._ready()
 
 
+func _under_head() -> bool:
+	return true
+
+
 func _build_board() -> void:
 	pass
 

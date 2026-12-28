@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -142,18 +142,22 @@ def town_aqueduct():
     m.panel((0, -.7, 0), (1, 0, 0), (0, 0, 1), [(-10.5, 0), (10.5, 0), (10.5, 5.25), (-10.5, 5.25)], [hole(a) for a in A], "plaster", SAND, 3.0, None, grad=(SAND_D, SAND_L)); m.baked = True; return m
 
 
-def town_fountain():
+def town_fountain(dry=False):
     """The great fountain, 5.4 m wide: a tiled basin, two bowls, arcs of water."""
-    m = Model("town_fountain"); n = 28; W1, W2 = (.80, .96, 1.0), (.52, .86, .95); m.lathe((0, 0, 0), [(2.72, 0), (2.72, .10), (2.60, .10), (2.60, .72), (2.74, .72), (2.74, .86), (2.42, .86), (2.42, .66), (0, .66)], n, "white", [SAND_D, SAND_D, TEAL, SAND_L, SAND_L, SAND_L, SAND_L, W2])
+    m = Model("town_fountain_dry" if dry else "town_fountain"); n = 28; W1, W2 = ((.80, .96, 1.0), (.52, .86, .95)) if not dry else (SAND, mul(SAND_D, .84)); m.lathe((0, 0, 0), [(2.72, 0), (2.72, .10), (2.60, .10), (2.60, .72), (2.74, .72), (2.74, .86), (2.42, .86), (2.42, .66), (0, .66)], n, "white", [SAND_D, SAND_D, TEAL, SAND_L, SAND_L, SAND_L, SAND_L, W2])
     for i in range(24): t = math.tau * i / 24; star(m, (2.615 * math.cos(t), 2.615 * math.sin(t), .41), (-math.sin(t), math.cos(t), 0), (0, 0, 1), .27, SAND_L, GOLD)
     m.lathe((0, 0, .6), [(.60, 0), (.42, .22), (.34, .8), (.50, .96), (1.35, 1.14), (1.46, 1.26), (1.46, 1.36), (1.30, 1.36), (1.25, 1.28), (.24, 1.28), (.20, 1.9), (.30, 2.02), (.74, 2.14), (.80, 2.24), (.80, 2.30), (.68, 2.30), (.12, 2.24), (.09, 2.6), (0, 2.66)], 22, "white", [SAND_L, TEAL, SAND_L, SAND_L, TEAL, GOLD, SAND_L, SAND_L, W2, TEAL, SAND_L, TEAL_L, GOLD, SAND_L, SAND_L, W2, GOLD, GOLD])
     def jet(p, d, r, h, wide):                                                                        # one arc of water, a flat band
         P = [Vector(p) + Vector((d[0] * r * f, d[1] * r * f, h * 4 * f * (1 - f) * .55 - (p[2] - .68) * f * f)) for f in (k / 8 for k in range(9))]; s = Vector((-d[1], d[0], 0)) * wide
         for k in range(8): c = mix((1, 1, 1), W1, k / 8); both(m, [P[k] - s, P[k] + s, P[k + 1] + s * 1.1, P[k + 1] - s * 1.1], "white", c, c)
+    if dry: return m
     for i in range(10): t = math.tau * i / 10; jet((1.40 * math.cos(t), 1.40 * math.sin(t), 1.96), (math.cos(t), math.sin(t)), .72, .30, .055)
     for i in range(8): t = math.tau * (i + .5) / 8; jet((.10 * math.cos(t), .10 * math.sin(t), 3.24), (math.cos(t), math.sin(t)), .95, 1.0, .035)
     for i in range(12): t = math.tau * i / 12; m.lathe((2.02 * math.cos(t), 2.02 * math.sin(t), .665), [(.26, 0), (.20, .012), (0, .012)], 8, "white", (1, 1, 1))
     return m
+
+
+def town_fountain_dry(): return town_fountain(True)
 
 
 def town_pavilion():
@@ -200,9 +204,9 @@ def town_bloom_arch():
     return m
 
 
-def town_garden():
+def town_garden(dry=False):
     """The ground of the garden: a round paved place in grass, a path to the back, the stone edge of a canal on the left (its water is the game's)."""
-    m = Model("town_garden"); rnd = random.Random(15); G = [(.42, .70, .26), (.52, .78, .32), (.46, .74, .28)]; edge = lambda y: -7.6 - .5 * math.sin(y * .22) if y < 26 else -99
+    m = Model("town_garden_dry" if dry else "town_garden"); rnd = random.Random(15); G = [(.42, .70, .26), (.52, .78, .32), (.46, .74, .28)] if not dry else [(.76, .64, .36), (.82, .71, .42), (.72, .62, .34)]; edge = lambda y: -7.6 - .5 * math.sin(y * .22) if y < 26 else -99
     for i in range(16):
         for j in range(12):
             x0, y0 = -8 + 4 * i - 0, -8 + 5 * j; x1, y1 = x0 + 4, y0 + 5; q = [(max(x0, edge(y0)) if i == 0 else x0, y0), (x1, y0), (x1, y1), (max(x0, edge(y1)) if i == 0 else x0, y1)]; m.face([(a, b, -.02) for a, b in q], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + j + 2) % 3], G[(i + j + 1) % 3]])
@@ -210,6 +214,19 @@ def town_garden():
         for j in range(12): x0, y0 = -16 - 4 * i, -8 + 5 * j; m.face([(x0 - 4, y0, -.02), (x0, y0, -.02), (x0, y0 + 5, -.02), (x0 - 4, y0 + 5, -.02)], Q4, "white", [G[(i + j) % 3], G[(i + j + 1) % 3], G[(i + j + 2) % 3], G[(i + j + 1) % 3]])
     m.face([(-7.5, -8, -.005), (15, -8, -.005), (15, 3.2, -.005), (-7.3, 3.2, -.005)], Q4, "white", (.58, .44, .30)); inn = lambda x, y: -7.3 < x < 14.6 and y < 3.2 and not math.hypot(x, y - 3.6) < 3.35; paving(m, inn, -8, 15, -8, 3.2, rnd, 1.15, .78); paving(m, lambda x, y: abs(x - 4.2 - .25 * (y - 3)) < 1.3, 1, 14, 3.4, 30, rnd, 1.5, 1.2, .004)
     edge_stones(m, [(edge(y) + .12, y) for y in range(26, -9, -3)], 0, rnd, size=1.2, fine=0); edge_stones(m, [(-16 - .1, y) for y in range(-8, 27, 5)], 0, rnd, size=2.2, fine=0); return m
+
+
+def town_garden_dry(): return town_garden(True)
+
+
+def town_blooms_dry():
+    """The flower bush of the garden before the water comes: its leaves hang, no flower is open."""
+    m = Model("town_blooms_dry"); rnd = random.Random(12)
+    for i in range(70):
+        a, r = rnd.uniform(0, math.tau), rnd.uniform(0, 1) ** .6; h = .62 * (1 - r * r) + .10; p = Vector((.95 * r * math.cos(a), .75 * r * math.sin(a), h)); d = Vector((math.cos(a), math.sin(a), 0)); s = Vector((-d.y, d.x, 0)) * rnd.uniform(.05, .09); q = p + d * rnd.uniform(.10, .18) + Vector((0, 0, .04)); e = q + d * .07 - Vector((0, 0, rnd.uniform(.16, .28))); c = rnd.choice([(.62, .50, .24), (.70, .56, .28), (.54, .46, .22), (.50, .52, .24)])
+        both(m, [p - s * .5, q - s, q + s, p + s * .5], "white", c, mul(c, .8)); both(m, [q - s, e, q + s], "white", mul(c, .88), mul(c, .7))
+    for i in range(9): a = math.tau * i / 9 + .3; m.pole((0, 0, 0), (.5 * math.cos(a), .4 * math.sin(a), .45), .016, strip="white", tint=(.48, .36, .20), n=4, caps=False)
+    return m
 
 
 def town_terrace():

@@ -228,6 +228,9 @@ const SPOTS := {
 }
 
 var area: String = "port"
+## How far the garden has come: 0 dry and still, 1 the wheel turns and it is green, 2 the fountain plays, 3 the machine runs too. -1: as far as the
+## child has brought it (a tale may say another).
+var garden: int = -1
 ## Models that are not to stand there (a game or a scene puts its own).
 var hide_things: Array = []
 var hero: Node3D
@@ -246,15 +249,20 @@ func setup(new_stage: Control, which: String) -> void:
 	stage.call("set_mood", "clear")
 	stage.sun.rotation_degrees = Vector3(-42.0, -38.0, 0.0)
 	stage.sun.light_color = Color("FFE9C2")
+	if area == "garden" and garden < 0:
+		garden = garden_now()
 	for one: Array in (THINGS[area] as Array) + (STREET if area in ["market", "crafts"] else []):
 		if hide_things.has(one[1]):
 			continue
+		if area == "garden" and (garden < 1 and one[1] in ["town_garden", "town_blooms"] or garden < 2 and one[1] == "town_fountain"):
+			one = one.duplicate()
+			one[1] = str(one[1]) + "_dry"
 		var node := stage.call("add_village" if one[0] == "village" else "add_nature", one[1], Vector3(one[2], one[6] if one.size() > 6 else 0.0, one[3]), one[4], one[5], self) as Node3D
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_terrace"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_garden_dry", "town_terrace"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	call("_fill_" + area)
 	if area not in ["stars", "library"]:
 		stage.call("add_clouds", 5, 26.0, -84.0)
-	add_folk(FOLK[area])
+	add_folk((FOLK[area] as Array).filter(func(one: Array) -> bool: return garden != 0 or one[0] != "butterfly"))
 	hero = stage.call("add_hero", Vector3.ZERO, 0.0, ["Idle"] as Array[String], HERO_SIZE)
 	doel = stage.call("add_doel", Vector3.ZERO, DOEL_SIZE)
 	stage.call("add_blob_shadow", doel, 0.26, true)
@@ -285,10 +293,10 @@ func _fill_crafts() -> void:
 func _fill_garden() -> void:
 	surface = -0.55
 	stage.call("add_water", Vector3(-11.8, -0.55, -6.0), Vector2(12.0, 60.0), false, Color("0E7F96"), Color("49C4C0"), false)
-	stage.call("spin", put("town_wheel", Vector3(-9.4, 1.95, -2.6), 1.15, 0.55), Vector3.BACK, 0.55)
+	stage.call("spin", put("town_wheel", Vector3(-9.4, 1.95, -2.6), 1.15, 0.55), Vector3.BACK, 0.55 if garden > 0 else 0.0)
 	for one: Array in [[-0.42, 1.62, 1.0, 0.9], [0.10, 2.05, 0.72, -1.25]]:
 		var at := Vector3(7.0, 0.12, -1.25) + Vector3(one[0], one[1], 0.46).rotated(Vector3.UP, -0.30)
-		stage.call("spin", put("town_gear", at, one[2], -0.30), Vector3.BACK, one[3])
+		stage.call("spin", put("town_gear", at, one[2], -0.30), Vector3.BACK, one[3] if garden > 2 else 0.0)
 
 
 func _fill_stars() -> void:
@@ -326,6 +334,14 @@ func _fill_library() -> void:
 	stage.call("set_mood", "morning")
 	for x: float in [-6.2, 6.2, -3.2, 3.2]:
 		add_glow(Vector3(x, 5.0, -1.2 if absf(x) > 4.0 else -4.4), Vector2(3.0, 3.0), Color("FFC65A"), false, null, 0.55)
+
+
+static func garden_now() -> int:
+	var Journey := preload("res://scripts/learning/journey.gd")
+	for i in [3, 2, 1]:
+		if Journey.is_passed("s2_l%d" % (9 + i)):
+			return i
+	return 0
 
 
 func ground(_x: float, _z: float) -> float:
