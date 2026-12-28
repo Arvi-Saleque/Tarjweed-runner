@@ -272,6 +272,12 @@ const ACTIVITIES := {
 	"mk_wagons": "res://scripts/learning/isles/mk_wagons.gd",
 	"mk_scoops": "res://scripts/learning/isles/mk_scoops.gd",
 	"mk_whirl": "res://scripts/learning/isles/mk_whirl.gd",
+	"mk_stones": "res://scripts/learning/isles/mk_stones.gd",
+	"mk_tunnel": "res://scripts/learning/isles/mk_tunnel.gd",
+	"mk_echo": "res://scripts/learning/isles/mk_echo.gd",
+	"mk_spokes": "res://scripts/learning/isles/mk_spokes.gd",
+	"mk_maze": "res://scripts/learning/isles/mk_maze.gd",
+	"mk_gate": "res://scripts/learning/isles/mk_gate.gd",
 	"mk_leaves": "res://scripts/learning/isles/mk_leaves.gd",
 	"mk_discs": "res://scripts/learning/isles/mk_discs.gd",
 	"mk_climb": "res://scripts/learning/isles/mk_climb.gd",
@@ -367,12 +373,13 @@ const SCENES := {
 	"isle_mid": "res://scripts/learning/isles/isle_tale.gd",
 	"isle_end": "res://scripts/learning/isles/isle_tale.gd",
 	"shed_play": "res://scripts/learning/isles/shed_play.gd",
+	"isle_finale": "res://scripts/learning/isles/isle_finale.gd",
 	"isle_lifter": "res://scripts/learning/isles/isle_lifter.gd",
 	"isle_blueprint": "res://scripts/learning/isles/isle_blueprint.gd",
 	"isle_part": "res://scripts/learning/isles/isle_part.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
-const STAGE_LINES := {"mk_meet": "", "mk_make": "", "mk_open": "", "mk_planks": "", "mk_lens": "", "mk_gears": "", "mk_check": "", "mk_deep": "", "mk_crane": "", "mk_store": "", "mk_bridge": "", "mk_open_b": "", "mk_rafts": "", "mk_cable": "", "mk_ride": "", "mk_ropes": "", "mk_plan": "", "mk_winch": "", "mk_hands": "", "mk_canal": "", "mk_wagons": "", "mk_scoops": "", "mk_whirl": "", "mk_leaves": "", "mk_discs": "", "mk_climb": "", "mk_baskets": "", "mk_lift": "", "shape_hands": "", "last_river": "", "last_wheel": "", "last_six": "", "last_door": "", "shape_prize": "", "shape_class": "", "shape_desks": "", "shape_asker": "", "shape_together": "", "shape_family": "", "shape_thinker": "", "shape_secret": "", "shape_chest": "", "shape_clock": "", "shape_span": "", "shape_mybook": "", "shape_table_2": "", "shape_table_3": "", "shape_hide": "", "shape_shake": "", "shape_train": "", "shape_search": "", "shape_pull": "", "shape_blue": "", "shape_keys": "", "shape_lift": "", "shape_dials": "", "shape_seat": "", "shape_rings": "", "shape_dome": "", "shape_rover": "", "shape_dust": "", "shape_beam": "", "shape_orbs": "", "shape_glide": "", "shape_sky": "", "shape_scope": "", "shape_skymap": "", "shape_gears": "", "shape_tubes": "", "shape_lamp": "", "shape_tinker": "", "shape_deep": "", "shape_bubbles": "", "shape_fountain": "", "shape_canal": "", "shape_paddles": "", "shape_gates": "", "shape_lens": "", "shape_seal": "", "shape_letter": "", "shape_mend": "", "shape_potter": "", "shape_paint": "", "shape_carve": "carve_write", "shape_maze": "", "shape_door": "", "shape_covers": "", "shape_press": "", "shape_mosaic": "", "shape_shelve": "", "shape_trolley": "", "shape_buyers": "", "shape_slip": "", "shape_sails": "", "shape_sew": "", "shape_fish": "", "shape_count": "", "shape_locks": "", "shape_leaves": "", "shape_rooms": "", "shape_find": "", "shape_pairs": "", "shape_fix": "", "shape_check": "sh_check", "shape_dots": "", "shape_boxes": "", "shape_boats": "", "shape_shelf": "", "shape_table": "", "shape_gap": "", "shape_blot": "", "shape_odd": "", "shape_pot": "", "shape_wheel": "", "shape_stamp": "", "shape_sum": "", "shape_stars": "", "shape_moon": "", "shape_judge": "", "shape_dots_2": "", "shape_ink": "pen_write", "signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_six": "", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
+const STAGE_LINES := {"mk_meet": "", "mk_make": "", "mk_open": "", "mk_planks": "", "mk_lens": "", "mk_gears": "", "mk_check": "", "mk_deep": "", "mk_crane": "", "mk_store": "", "mk_bridge": "", "mk_open_b": "", "mk_rafts": "", "mk_cable": "", "mk_ride": "", "mk_ropes": "", "mk_plan": "", "mk_winch": "", "mk_hands": "", "mk_canal": "", "mk_wagons": "", "mk_scoops": "", "mk_whirl": "", "mk_stones": "", "mk_tunnel": "", "mk_echo": "", "mk_spokes": "", "mk_maze": "", "mk_gate": "", "mk_leaves": "", "mk_discs": "", "mk_climb": "", "mk_baskets": "", "mk_lift": "", "shape_hands": "", "last_river": "", "last_wheel": "", "last_six": "", "last_door": "", "shape_prize": "", "shape_class": "", "shape_desks": "", "shape_asker": "", "shape_together": "", "shape_family": "", "shape_thinker": "", "shape_secret": "", "shape_chest": "", "shape_clock": "", "shape_span": "", "shape_mybook": "", "shape_table_2": "", "shape_table_3": "", "shape_hide": "", "shape_shake": "", "shape_train": "", "shape_search": "", "shape_pull": "", "shape_blue": "", "shape_keys": "", "shape_lift": "", "shape_dials": "", "shape_seat": "", "shape_rings": "", "shape_dome": "", "shape_rover": "", "shape_dust": "", "shape_beam": "", "shape_orbs": "", "shape_glide": "", "shape_sky": "", "shape_scope": "", "shape_skymap": "", "shape_gears": "", "shape_tubes": "", "shape_lamp": "", "shape_tinker": "", "shape_deep": "", "shape_bubbles": "", "shape_fountain": "", "shape_canal": "", "shape_paddles": "", "shape_gates": "", "shape_lens": "", "shape_seal": "", "shape_letter": "", "shape_mend": "", "shape_potter": "", "shape_paint": "", "shape_carve": "carve_write", "shape_maze": "", "shape_door": "", "shape_covers": "", "shape_press": "", "shape_mosaic": "", "shape_shelve": "", "shape_trolley": "", "shape_buyers": "", "shape_slip": "", "shape_sails": "", "shape_sew": "", "shape_fish": "", "shape_count": "", "shape_locks": "", "shape_leaves": "", "shape_rooms": "", "shape_find": "", "shape_pairs": "", "shape_fix": "", "shape_check": "sh_check", "shape_dots": "", "shape_boxes": "", "shape_boats": "", "shape_shelf": "", "shape_table": "", "shape_gap": "", "shape_blot": "", "shape_odd": "", "shape_pot": "", "shape_wheel": "", "shape_stamp": "", "shape_sum": "", "shape_stars": "", "shape_moon": "", "shape_judge": "", "shape_dots_2": "", "shape_ink": "pen_write", "signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_six": "", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
 	"water_leaves": "", "water_trace": "water_write", "lost_signs": "lost_signs",
 	"boat_ghats": "ghat_two", "boat_row": "row_start", "bamboo_load": "load_start", "clay_trace": "clay_write",
 	"glow_find": "", "garden_walk": "walk_night", "light_trace": "light_write", "lamps": "lamps_start",
@@ -595,7 +602,7 @@ func _show_step(step: String) -> void:
 	MissionSession.step = step
 	if mission.has("steps") and step != "celebrate":
 		Journey.keep_place(str(mission["id"]), step, MissionSession.results)
-		if step == SAVE_FIRST:
+		if SAVE_FIRST.has(step):
 			_save_early()
 	_clear()
 	_update_dots(step)
@@ -624,7 +631,7 @@ func _show_step(step: String) -> void:
 
 ## A long farewell comes after the last question: the level is saved before it begins, so that whoever is called away in the middle has lost nothing. What
 ## was won is kept with the place, and the celebration shows it afterwards (it saves nothing a second time).
-const SAVE_FIRST := "town_farewell"
+const SAVE_FIRST := ["town_farewell", "isle_finale"]
 
 
 func _save_early() -> void:
@@ -635,7 +642,7 @@ func _save_early() -> void:
 	var was := {"was_passed": Journey.is_done(id) and Journey.is_passed(id), "best_before": Journey.stars(id)}
 	var won := Journey.complete(mission, stars, MissionSession.weak_before)
 	MissionSession.results["saved"] = {"stars": stars, "before": was, "won": won}
-	Journey.keep_place(id, SAVE_FIRST, MissionSession.results)
+	Journey.keep_place(id, MissionSession.step, MissionSession.results)
 	SaveManager.save_now()
 
 

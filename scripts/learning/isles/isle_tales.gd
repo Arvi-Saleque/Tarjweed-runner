@@ -228,4 +228,51 @@ const TALES := {
 			{"t": 3.6, "glide": 3.6, "view": [Vector3(2.4, 4.6, 12.2), Vector3(8.6, 1.9, -1.6), 46.0], "do": [["fly", Vector3(6.6, 1.6, 3.2), 3.2]]},
 			{"doel": "c10_way", "t": 4.0, "glide": 2.0, "view": [Vector3(5.6, 3.2, 7.6), Vector3(9.4, 1.9, -1.6), 42.0], "do": [["spark", Vector3(9.6, 2.2, 0.0)], ["sound", "sparkle"]]},
 		]},
+	# 3.11: before the fall. Behind the water there is a way.
+	"c11_secret": {"area": "falls", "state": {"bed": 1, "wheel": 1, "water": 0, "stones": 0}, "hero": Vector3(1.0, 0.0, 1.6), "hero_turn": 1.6, "doel": Vector3(0.2, 0.0, 2.6), "doel_turn": 1.4,
+		"view": [Vector3(1.0, 4.6, 12.6), Vector3(7.4, 1.6, -1.0), 47.0],
+		"beats": [
+			{"doel": "c11_secret", "t": 4.0, "glide": 3.0, "view": [Vector3(3.6, 3.8, 9.8), Vector3(8.4, 1.6, -1.6), 45.0], "do": [["walk", Vector3(3.2, 0.0, 2.8), 1.8], ["fly", Vector3(4.6, 1.2, 3.6), 2.0]]},
+			{"doel": "c11_stones", "t": 3.6, "do": [["hero", "LookAround", 2.0]]},
+		]},
+	# 3.11: inside: still water, lanterns, a small boat with a vest in it.
+	"c11_boat": {"area": "cave", "hero": Vector3(-4.6, 0.05, 2.4), "hero_turn": 1.2, "doel": Vector3(-3.6, 0.05, 3.2), "doel_turn": 0.8,
+		"view": [Vector3(-1.4, 3.2, 8.2), Vector3(-1.6, 1.4, -2.0), 50.0],
+		"props": {"boat": ["town_rowboat", Vector3(-1.4, -0.46, 1.6), 0.95, 1.45, "bob"], "vest": ["life_vest", Vector3(-3.4, 0.12, 1.4), 1.0, 0.3]},
+		"beats": [
+			{"doel": "c11_inside", "t": 3.8, "do": [["hero", "LookAround", 2.4]]},
+			{"doel": "c11_vest", "t": 3.8, "do": [["spark", Vector3(-3.4, 0.6, 1.4)], ["hero", "Celebrate", 1.6]]},
+		]},
+	# 3.11, end: the landing; a wheel of brass without spokes, and steps up to the light.
+	"c11_wheel": {"area": "cave", "state": {"spoke": 0}, "hero": Vector3(37.2, 0.05, -1.4), "hero_turn": 2.4, "doel": Vector3(38.4, 0.05, -0.8), "doel_turn": 2.6,
+		"view": [Vector3(38.0, 3.6, 6.0), Vector3(40.4, 1.8, -4.4), 48.0],
+		"beats": [
+			{"doel": "c11_wheel", "t": 3.8, "glide": 2.4, "view": [Vector3(38.2, 2.8, 2.6), Vector3(39.8, 1.6, -4.6), 46.0], "do": [["walk", Vector3(37.3, 0.05, -3.0), 1.4], ["spark", Vector3(39.4, 1.7, -4.2)]]},
+			{"doel": "c11_broken", "t": 4.0, "do": [["fly", Vector3(40.8, 1.4, -3.6), 1.4], ["hero", "LookAround", 2.0]]},
+		]},
+	# 3.12: at the wheel under the earth.
+	"c12_look": {"area": "cave", "state": {"spoke": 0}, "hero": Vector3(37.2, 0.05, -2.8), "hero_turn": 2.0, "doel": Vector3(41.0, 0.05, -2.6), "doel_turn": -2.4,
+		"view": [Vector3(38.4, 3.4, 5.0), Vector3(40.4, 1.8, -4.6), 48.0],
+		"beats": [
+			{"doel": "c12_three", "t": 4.0, "glide": 2.0, "view": [Vector3(38.6, 2.6, 1.6), Vector3(39.6, 1.6, -4.6), 46.0], "do": [["hero", "LookAround", 2.0]]},
+			{"doel": "c12_up", "t": 4.0, "glide": 1.8, "view": [Vector3(38.4, 3.4, 4.4), Vector3(41.8, 2.6, -5.6), 48.0]},
+		]},
+	# 3.12, the end of the valley's trouble: the child turns the wheel, and the water goes from the gate over the wheel of 3.10 into the channel of 3.9.
+	"c12_water": {"area": "falls", "state": {"bed": 1, "wheel": 1, "spokes": 1, "water": 0}, "hero": Vector3(5.0, 5.0, -6.6), "hero_turn": 2.7, "doel": Vector3(6.3, 5.0, -6.0), "doel_turn": 2.9,
+		"view": [Vector3(4.4, 8.4, -0.8), Vector3(7.0, 6.2, -8.8), 48.0],
+		"crank": {"line": "c12_turn", "turns": 8, "act": ["water", 0.0, 0.55]},
+		"beats": [
+			{"t": 3.0, "glide": 2.6, "view": [Vector3(0.8, 8.8, 5.6), Vector3(2.4, 4.6, -6.0), 48.0], "do": [["water", 1.0, 2.2], ["sound", "open"]]},
+			{"t": 3.4, "glide": 2.4, "view": [Vector3(-1.4, 4.8, 9.0), Vector3(-6.6, 2.7, -1.8), 47.0], "do": [["water", 2.05, 0.8], ["sound", "sparkle"]]},
+			{"doel": "c12_first", "t": 4.6, "glide": 2.2, "view": [Vector3(-2.4, 5.6, 14.4), Vector3(-1.8, 0.7, 4.2), 43.0], "do": [["water", 3.0, 2.6]]},
+			{"doel": "c12_bloom", "t": 5.0, "do": [["water", 4.0, 2.8], ["sound", "coin"], ["folk", ["butterfly", Vector3(-3.0, 1.2, 5.0), "flit", {"size": 1.9, "flowers": [Vector3(-4.4, 1.0, 4.4), Vector3(-2.2, 1.0, 6.4), Vector3(0.6, 1.0, 4.8)]}, true]], ["folk", ["butterfly", Vector3(0.0, 1.4, 6.0), "flit", {"size": 1.7, "flowers": [Vector3(1.4, 1.0, 6.0), Vector3(-0.4, 1.0, 4.2), Vector3(-3.4, 1.0, 6.0)]}, true]]]},
+			{"t": 3.8, "glide": 3.4, "view": [Vector3(-0.6, 13.0, 23.0), Vector3(-0.8, 1.6, -2.4), 44.0], "do": [["water", 5.0, 0.6], ["sound", "sparkle"]]},
+		]},
+	# 3.12, the last look: beyond the hills there is a town with a great clock.
+	"c12_clock": {"area": "falls", "state": {"bed": 1, "wheel": 1, "spokes": 1, "water": 1, "clock": 1}, "hero": Vector3(12.0, 5.0, -8.0), "hero_turn": 2.4, "doel": Vector3(11.2, 5.0, -7.0), "doel_turn": 2.4,
+		"view": [Vector3(7.6, 8.6, -0.8), Vector3(14.6, 6.4, -12.0), 48.0],
+		"beats": [
+			{"doel": "c12_clock", "t": 4.4, "glide": 3.0, "view": [Vector3(10.0, 8.0, -2.6), Vector3(28.0, 8.2, -28.0), 40.0], "do": [["hero", "LookAround", 2.0]]},
+			{"doel": "c12_town", "t": 3.6, "do": [["hero", "Celebrate", 1.6], ["fly", Vector3(13.6, 6.8, -10.0), 2.0]]},
+		]},
 }

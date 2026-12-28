@@ -77,6 +77,8 @@ static func set_up(place: Node3D) -> void:
 		place.add_glow(Vector3(one[0], one[1], one[2]), Vector2(one[3], one[4]), Color("E8F8FA"), false, null, 0.42)
 	for x: float in [-2.5, 2.5]:
 		place.add_glow(CAVE + Vector3(x, 2.2, 1.0), Vector2(1.9, 1.9), Color("FFC65A"), false, null, 0.85)
+	for k in 5 if _done(place, "stones", "s3_l11") else 0:
+		place.put("vale_stone", STONES[k], 1.0, k * 1.3)
 	if place.state.has("clock"):
 		_city(place)
 
