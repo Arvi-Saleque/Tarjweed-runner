@@ -114,6 +114,19 @@ func _act(act: Array) -> void:
 			label.reparent(_root)
 			label.modulate.a = 0.0
 			create_tween().tween_property(label, "modulate:a", 1.0, 0.8)
+		"picture":                     # ["picture", keepsake, middle on the board, size, seconds]: a thing is held up for a while
+			var shown := TextureRect.new()
+			shown.texture = load("res://assets/premium/ui/rewards/R_%s.png" % act[1])
+			shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			shown.size = Vector2(act[3], act[3])
+			shown.position = (act[2] as Vector2) - shown.size * 0.5
+			shown.pivot_offset = shown.size * 0.5
+			shown.scale = Vector2.ONE * 0.2
+			shown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_root.add_child(shown)
+			var up := create_tween()
+			up.tween_property(shown, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			up.tween_property(shown, "modulate:a", 0.0, 0.5).set_delay(act[4])
 		"spark":
 			place.sparkle(act[1], 18)
 		"sound":
