@@ -111,6 +111,7 @@ class ItemCard extends Kit.PressButton:
 			if small >= 15:
 				var under := Kit.label(note, small, SOFT)
 				under.name = "Note"
+				under.clip_text = true   # (else it first grows as wide as its words were, and stands off the middle)
 				under.position = Vector2(4, box.y - 45.0 * grow)
 				under.size = Vector2(box.x - 8.0, 32.0 * grow)
 				face.add_child(under)
