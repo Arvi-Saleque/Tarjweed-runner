@@ -12,8 +12,13 @@ var pace := 0.5
 var _along := 0.6
 
 
-static func build(into: Control) -> Node3D:
+## `still`: seen from above in the evening, as the map shows it, and nobody flies (2.21).
+var still := false
+
+
+static func build(into: Control, stands: bool = false) -> Node3D:
 	var here := new() as Node3D
+	here.set("still", stands)
 	here.set("stage", into)
 	into.world.add_child(here)
 	here.call("_fill")
@@ -26,10 +31,11 @@ func ground(_x: float, _z: float) -> float:
 
 func _fill() -> void:
 	_low = GraphicsSettings.get_level() == "low"
-	stage.call("set_mood", "night")
-	stage.env.ambient_light_color = Color(0.52, 0.58, 0.86)
-	stage.env.ambient_light_energy = 0.72
-	stage.sun.light_energy = 0.36
+	stage.call("set_mood", "night" if not still else "evening")
+	if not still:
+		stage.env.ambient_light_color = Color(0.52, 0.58, 0.86)
+		stage.env.ambient_light_energy = 0.72
+		stage.sun.light_energy = 0.36
 	stage.call("add_water", Vector3(0.0, -0.5, 0.0), Vector2(150.0, 130.0), false, Color("0B3A66"), Color("2C7FA8"), false)
 	for one: Array in Map.THINGS:
 		var node := put(one[1], Vector3(one[2], one[6] if one.size() > 6 else 0.05, one[3]), one[4], one[5])
@@ -47,6 +53,10 @@ func _fill() -> void:
 	add_stars(self)
 	bright(put("crescent", Vector3(20.0, 17.0, -56.0), 4.0), 1.0)
 	stage.call("join_still", self)
+	if still:
+		stage.call("look", Map.EYE[0], Map.EYE[1], Map.EYE[2])
+		add_effects()
+		return
 	rig = Node3D.new()
 	add_child(rig)
 	stage.camera.fov = 46.0
