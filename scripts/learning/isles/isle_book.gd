@@ -181,9 +181,8 @@ func _words() -> void:
 			seen += int(met)
 			well += int(good)
 			var right := i < 3                   # (the row begins on the right leaf)
-			var at := Vector2((1262.0 - 148.0 * i) if right else (640.0 - 148.0 * (i - 3)), 316.0 + 116.0 * (number - 1))
+			var at := Vector2((1262.0 - 148.0 * i) if right else (640.0 - 148.0 * (i - 3)), 306.0 + 112.0 * (number - 1))
 			var tile := Button.new()
-			tile.flat = true
 			tile.focus_mode = Control.FOCUS_NONE
 			tile.size = Vector2(136, 106)
 			tile.position = at - tile.size * 0.5
@@ -206,6 +205,6 @@ func _words() -> void:
 					word.call("hop")
 					ListenManager.play_letter_sound(ids[i]))
 	var sum := Kit.label("দেখা হয়েছে %sটা · ভালো চিনি %sটা" % [KidUI.bn(seen), KidUI.bn(well)], 32, Color("6B4A1E"))
-	sum.position = Vector2(500, 742)
+	sum.position = Vector2(500, 706)
 	sum.size = Vector2(600, 50)
 	_leaf.add_child(sum)

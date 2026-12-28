@@ -32,6 +32,13 @@ func _build() -> void:
 	_right.add_child(book)
 
 
+## (The island is seen from high up: smaller numbers than in the streets of the town, so that the child beside them is seen.)
+func _place_nodes() -> void:
+	super()
+	for node in _order:
+		node.scale = Vector2.ONE * 0.98
+
+
 func open_book() -> void:
 	if has_node("Book"):
 		return

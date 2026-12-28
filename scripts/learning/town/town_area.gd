@@ -377,6 +377,12 @@ var eye_x: float = 0.0
 var pieces: int = -1
 ## The next island that is set up has so many pieces (a game says it before it builds its place).
 static var next_pieces: int = -1
+## The same for the sections of the first bridge (0 to 6); and whether the timber lies recovered in the cart (-1: as saved).
+var decks: int = -1
+static var next_decks: int = -1
+var timber: int = -1
+## Mist lies over the shore beyond the bridge although that is whole (a tale lets it go).
+var mist := false
 var fish: MultiMeshInstance3D
 var dolphin: Node3D
 var sea: ShaderMaterial
@@ -394,6 +400,9 @@ func setup(new_stage: Control, which: String) -> void:
 	if next_pieces >= 0:
 		pieces = next_pieces
 		next_pieces = -1
+	if next_decks >= 0:
+		decks = next_decks
+		next_decks = -1
 	_low = GraphicsSettings.get_level() == "low"
 	stage.call("set_mood", "clear")
 	stage.sun.rotation_degrees = Vector3(-42.0, -38.0, 0.0)
@@ -653,13 +662,13 @@ func _side(i: int) -> float:
 
 func _stand(i: int) -> Vector3:
 	if area == "coral":                    # (the map looks down from higher up: in front of the number, not behind it)
-		return node_point(i) + Vector3(2.0 * _side(i), 0.0, 1.0)
+		return node_point(i) + Vector3(2.3 * _side(i), 0.0, 1.0)
 	return node_point(i) + Vector3(1.62 * _side(i), 0.0, 0.05)
 
 
 func _perch(i: int) -> Vector3:
 	if area == "coral":
-		return node_point(i) + Vector3(3.0 * _side(i), 0.02, 1.5)
+		return node_point(i) + Vector3(3.5 * _side(i), 0.02, 1.5)
 	return node_point(i) + Vector3(2.62 * _side(i), 0.02, 0.75)
 
 

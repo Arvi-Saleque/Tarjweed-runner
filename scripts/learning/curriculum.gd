@@ -424,6 +424,19 @@ const STAGE3: Array[Dictionary] = [
 		"ride": "runner", "check": 6, "scene": "river", "set": {"isle_open": {"tale": "c02_walk"}, "run": {"focus": ["mk_15_1_1", "mk_15_1_3", "mk_15_1_6"], "needed": 3}, "isle_mid": {"tale": "c02_jazari"},
 			"mk_meet": {"items": ["mk_15_2_1"], "line": "mk_two_lam_ba", "after": "mk_ba_last", "count": true}, "mk_open": {"items": ["mk_15_2_2", "mk_15_2_3", "mk_15_2_4", "mk_15_2_5", "mk_15_2_6"]},
 			"mk_check": {"kinds": ["whole", "first", "missing", "parts", "whole", "order"]}, "isle_end": {"tale": "c02_end"}}},
+	{"id": "s3_l03", "world": "murakkab", "chapter": 40, "title": "হারানো কাঠের সন্ধানে", "kind": "treasure",
+		"new": ["mk_15_3_1", "mk_15_3_2", "mk_15_3_3", "mk_15_3_4", "mk_15_3_5", "mk_15_3_6"], "review": ["mk_15_1_1", "mk_15_1_2", "mk_15_1_4", "mk_15_1_6", "mk_15_2_1", "mk_15_2_2", "mk_15_2_3", "mk_15_2_4", "mk_15_2_5", "mk_15_2_6"],
+		"steps": ["isle_open", "run", "mk_meet", "mk_deep", "mk_open", "mk_crane", "mk_store", "mk_check", "isle_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "river", "set": {"isle_open": {"tale": "c03_open"}, "run": {"focus": ["mk_15_1_2", "mk_15_2_1", "mk_15_2_4"], "needed": 3},
+			"mk_meet": {"items": ["mk_15_3_1"], "at": "cove", "after": "mk_jim_last"}, "mk_deep": {"items": ["mk_15_3_1", "mk_15_3_2", "mk_15_3_3"]}, "mk_open": {"items": ["mk_15_3_4", "mk_15_3_5", "mk_15_3_6"], "side": "turn", "at": "cove"},
+			"mk_crane": {"items": ["mk_15_3_4", "mk_15_3_5", "mk_15_3_6"]}, "mk_store": {"kinds": ["parts", "whole", "last", "order", "first"]},
+			"mk_check": {"kinds": ["whole", "first", "parts", "missing", "last", "whole"], "at": "cove"}, "isle_end": {"tale": "c03_end"}}},
+	{"id": "s3_l04", "world": "murakkab", "chapter": 40, "title": "প্রথম সেতু নির্মাণ", "kind": "bridge", "chapter_end": true,
+		"new": ["mk_15_4_1", "mk_15_4_2", "mk_15_4_3", "mk_15_4_4", "mk_15_4_5", "mk_15_4_6"], "review": ["mk_15_1_3", "mk_15_1_5", "mk_15_1_6", "mk_15_2_1", "mk_15_2_2", "mk_15_2_5", "mk_15_2_6", "mk_15_3_1", "mk_15_3_2", "mk_15_3_3", "mk_15_3_4", "mk_15_3_5", "mk_15_3_6"],
+		"steps": ["run", "isle_open", "mk_meet", "mk_open", "mk_bridge", "mk_check", "isle_mid", "isle_part", "isle_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "river", "set": {"run": {"focus": ["mk_15_1_5", "mk_15_2_5", "mk_15_3_3"], "needed": 3}, "isle_open": {"tale": "c04_plan"},
+			"mk_meet": {"items": ["mk_15_4_1"], "at": "bridge", "after": "mk_dal_last"}, "mk_open": {"items": ["mk_15_4_2", "mk_15_4_3", "mk_15_4_4", "mk_15_4_5", "mk_15_4_6"], "at": "bridge"},
+			"mk_check": {"kinds": ["whole", "missing", "parts", "order", "first", "whole", "read", "read"], "sure": ["mk_15_4_6"], "at": "bridge"}, "isle_mid": {"tale": "c04_cross"}, "isle_part": {"island": 1}, "isle_end": {"tale": "c04_bamboo"}}},
 ]
 static var _stage1 := -1
 static var _stage3 := -1

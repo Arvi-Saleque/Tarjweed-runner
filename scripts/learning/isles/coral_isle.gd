@@ -26,27 +26,38 @@ const THINGS := [
 	["village", "isle_arches", -50.0, 22.0, 1.4, 1.45, -0.6],
 	["village", "isle_misty", 27.0, -36.0, 1.25, -0.25, -0.5],
 	["village", "isle_wreck", 9.4, 2.0, 0.92, -0.35, -0.05],
-	["village", "isle_boards", 5.4, 0.2, 0.85, 0.3],
-	["village", "isle_bridge", 13.2, -4.6, 1.0, 0.16, -0.05],
+	["village", "isle_span", 13.2, -4.6, 1.0, 0.16, -0.05], ["village", "isle_farshore", 27.4, -6.9, 1.0, 0.16, -0.02],
+	["nature", "bamboo", 30.6, -10.6, 1.5, 0.0, 0.5], ["nature", "bamboo", 33.4, -9.4, 1.7, 1.0, 0.5], ["nature", "bamboo", 31.2, -4.2, 1.5, 2.0, 0.5], ["nature", "bamboo", 34.6, -5.2, 1.8, 3.0, 0.6], ["nature", "bamboo", 36.0, -8.6, 1.9, 4.0, 0.6],
+	["nature", "bush", 29.4, -9.2, 1.5, 0.0, 0.3], ["nature", "bush_pink", 29.8, -4.6, 1.5, 1.0, 0.3], ["nature", "fern", 28.8, -5.2, 1.4, 1.0, 0.2], ["nature", "fern", 28.6, -8.6, 1.4, 2.0, 0.2],
 	["village", "town_timber", -7.0, -2.2, 0.8, 0.5],
 	["village", "isle_reef", 5.4, 9.4, 1.15, 0.0, -0.62], ["village", "isle_reef_b", 8.6, 8.2, 1.0, 1.0, -0.62], ["village", "isle_reef", 12.4, 7.2, 1.1, 2.2, -0.62], ["village", "isle_reef_b", 1.6, 10.2, 0.95, 2.0, -0.62],
 	["village", "isle_reef_b", -12.4, 7.2, 0.95, 0.6, -0.62], ["village", "isle_reef", -3.4, 9.6, 0.8, 1.2, -0.62], ["village", "isle_reef", -11.0, 12.6, 1.0, 2.6, -0.62],
 	["village", "isle_star", -0.2, 5.2, 1.1, 0.4], ["village", "isle_star", 12.2, 3.2, 1.0, 2.0],
 	["nature", "coconut", -10.4, 2.0, 1.10, 0.4], ["nature", "coconut_b", -8.2, -3.8, 1.25, 2.0], ["nature", "coconut", 3.9, -3.2, 1.30, 1.2], ["nature", "coconut_b", 5.8, -5.0, 1.20, 3.0], ["nature", "coconut", 9.4, -6.0, 1.25, 4.1],
-	["nature", "coconut", -12.2, -6.4, 1.25, 5.0], ["nature", "coconut_b", 1.6, -9.4, 1.35, 0.8, 0.6], ["nature", "coconut", -4.0, -9.8, 1.35, 2.6, 0.8], ["nature", "coconut_b", 12.8, 0.8, 1.05, 1.9],
+	["nature", "coconut", -12.2, -6.4, 1.25, 5.0], ["nature", "coconut_b", 1.6, -9.4, 1.35, 0.8, 0.6], ["nature", "coconut", -4.0, -9.8, 1.35, 2.6, 0.8], ["nature", "coconut_b", 8.6, -3.4, 1.05, 1.9],
 	["nature", "tree_round", -7.4, -8.4, 1.15, 0.0, 0.3], ["nature", "tree_round", 6.4, -9.0, 1.2, 1.4], ["nature", "tree_round", 2.0, -12.0, 1.1, 2.0], ["nature", "mango", -1.6, -11.6, 0.85, 0.0, 1.0],
 	["nature", "bush_pink", -8.8, 2.4, 1.5, 0.0], ["nature", "bush_pink", 3.6, 0.4, 1.5, 1.0], ["nature", "bush_pink", 4.8, -1.8, 1.8, 2.0], ["nature", "bush_pink", -12.8, -1.0, 1.7, 3.0], ["nature", "bush_pink", 8.0, -3.2, 1.6, 0.6],
 	["nature", "bush_pink", -13.6, -4.4, 1.6, 0.2, 0.5], ["nature", "bush_pink", 13.0, -7.4, 1.6, 1.8], ["nature", "bush", -11.0, -0.8, 1.5, 0.0], ["nature", "bush", 6.8, -2.8, 1.6, 1.0], ["nature", "bush", 11.0, -6.8, 1.6, 2.0],
 	["nature", "bush", -9.4, -5.8, 1.7, 0.6], ["nature", "fern", 2.9, 1.6, 1.4, 0.0], ["nature", "fern", -9.6, 3.2, 1.3, 1.0], ["nature", "fern", 7.6, -4.6, 1.5, 2.0], ["nature", "flower_yellow", 11.6, -0.4, 1.4, 0.0], ["nature", "flower_yellow", -11.6, 1.4, 1.4, 1.0],
-	["nature", "rock_a", 4.4, -0.6, 1.1, 0.0], ["nature", "rock_c", -11.4, 2.6, 1.0, 1.0], ["nature", "rock_b", 7.6, 4.0, 0.9, 0.4, -0.2],
+	["nature", "rock_a", 4.4, -0.6, 1.1, 0.0], ["nature", "rock_c", -11.4, 2.6, 1.0, 1.0], ["nature", "rock_b", 9.8, 4.5, 0.9, 0.4, -0.2],
 ]
-const SPOTS := [[Vector3(-6.9, 0, 4.0), 1.0], [Vector3(-0.9, 0, 1.9), -1.0], [Vector3(5.7, 0, 2.3), -1.0], [Vector3(11.6, 0, -2.6), -1.0]]
+const SPOTS := [[Vector3(-6.9, 0, 4.0), 1.0], [Vector3(-0.9, 0, 1.9), -1.0], [Vector3(5.9, 0, 2.3), -1.0], [Vector3(11.4, 0, -2.4), 1.0]]
 const FOLK := [
 	["hakim", Vector3(0.4, 0.1, -1.9), "stay", {"face": 10, "size": 1.72, "clips": ["look", "fold", "talk", "idle"]}, true],
 	["seagull", Vector3(-8.72, 1.30, 13.8), "stay", {"size": 1.3, "clips": ["idle"]}, false],
 	["crab", Vector3(2.6, 0, 5.0), "stay", {"size": 1.5, "clips": ["idle", "walk"]}, false],
 ]
-const NO_SHADOW := ["isle_land", "isle_arches", "isle_misty", "isle_reef", "isle_reef_b", "isle_star"]
+## The crane in the cove (3.3), where its rope hangs, and the cart beside it.
+const CRANE := Vector3(6.3, -0.14, 4.9)
+const HOOK := Vector3(6.3, 3.2, 8.24)
+const CART := Vector3(3.3, 0.0, 3.9)
+## The first bridge: where it begins, its turn, its six sections; and the crane there (3.4).
+const BRIDGE := Vector3(13.2, -0.05, -4.6)
+const BRIDGE_TURN := 0.16
+const BRIDGE_CRANE := Vector3(15.0, 0.0, -2.1)
+const BRIDGE_HOOK := Vector3(18.2, 4.0, -2.9)
+const DECKS := 6
+const NO_SHADOW := ["isle_land", "isle_farshore", "isle_arches", "isle_misty", "isle_reef", "isle_reef_b", "isle_star"]
 
 
 static func set_up(place: Node3D) -> void:
@@ -60,6 +71,21 @@ static func set_up(place: Node3D) -> void:
 		place.pieces = PIECES if Journey.is_passed("s3_l01") else 0
 	for k in place.pieces:
 		place.put("isle_plank", piece_at(k), 1.0)
+	if place.decks < 0:
+		place.decks = DECKS if Journey.is_passed("s3_l04") else 0
+	for k in place.decks:
+		place.put("isle_deck", deck_at(k), 1.0, BRIDGE_TURN)
+	if place.decks < DECKS or place.mist:  # (beyond the broken bridge everything lies in the mist)
+		for one: Array in [[29.0, 2.2, -2.6, 13.0, 7.5], [32.0, 3.2, -1.6, 15.0, 9.0], [26.0, 1.4, -3.4, 9.0, 4.6]]:
+			place.add_glow(Vector3(one[0], one[1], one[2]), Vector2(one[3], one[4]), Color("E4F1F4"), false, null, 0.62).add_to_group("isle_mist")
+	if place.timber < 0:
+		place.timber = 1 if Journey.is_passed("s3_l03") else 0
+	if place.timber == 0:
+		place.put("isle_boards", Vector3(5.4, 0.0, 0.2), 0.85, 0.3)
+		for one: Array in [[8.6, 7.0, 0.4], [5.0, 7.7, -0.5], [10.9, 6.2, 1.1]]:
+			stage.call("bob", place.put("isle_plank", Vector3(one[0], WATER - 0.03, one[1]), 0.72, one[2]), 0.04, 0.8, one[0])
+	elif place.decks < DECKS:              # what was saved waits in the cart beside the bridge
+		loaded_cart(place, Vector3(12.0, 0.0, -1.0), 2.5)
 	var fish := MultiMeshInstance3D.new()     # small bright fish near the reefs: one draw
 	fish.multimesh = MultiMesh.new()
 	fish.multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -93,6 +119,59 @@ static func indoors(place: Node3D) -> void:
 ## The middle of missing piece k of the jetty (0 = nearest to the land).
 static func piece_at(k: int) -> Vector3:
 	return JETTY + Vector3(0.0, 0.225, 2.76 + 0.766 * k)
+
+
+## The middle of section k of the bridge, its deck.
+static func deck_at(k: int) -> Vector3:
+	return BRIDGE + Vector3(4.45 + 0.95 * (k + 0.5), 1.07, 0.0).rotated(Vector3.UP, BRIDGE_TURN)
+
+
+## The cart with six boards in it.
+static func loaded_cart(place: Node3D, at: Vector3, turn: float) -> Node3D:
+	var cart := place.put("isle_cart", at, 0.9, turn) as Node3D
+	for k in 6:
+		place.put("isle_plank", Vector3(-0.1 + 0.05 * (k % 3), 0.70 + 0.12 * (k / 2), 0.28 if k % 2 else -0.28), 0.72, 0.06 * (k % 3 - 1), cart)
+	return cart
+
+
+## The wooden crane stands there, with its drum ("crank" is its meta).
+static func crane(place: Node3D, at_bridge: bool) -> void:
+	var at := BRIDGE_CRANE if at_bridge else CRANE
+	var turn := PI * 0.5 + 0.14 if at_bridge else 0.0
+	place.put("isle_crane", at, 1.0, turn)
+	var pivot := Node3D.new()
+	pivot.position = at
+	pivot.rotation.y = turn
+	place.add_child(pivot)
+	place.set_meta("crank", place.put("isle_crank", Vector3(0.0, 1.05, -0.15), 1.0, 0.0, pivot))
+	if not at_bridge:
+		place.put("isle_cart", CART, 0.9, 0.0)
+
+
+static func rope(place: Node3D) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var line := CylinderMesh.new()
+	line.top_radius = 0.035
+	line.bottom_radius = 0.035
+	line.height = 1.0
+	line.radial_segments = 6
+	line.rings = 0
+	node.mesh = line
+	node.material_override = place.stage.call("plain", Color("D9B26A"))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	place.add_child(node)
+	return node
+
+
+## The rope runs from here to there.
+static func stretch(node: MeshInstance3D, from: Vector3, to: Vector3) -> void:
+	var way := to - from
+	node.visible = way.length() > 0.05
+	if not node.visible:
+		return
+	var up := way.normalized()
+	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
+	node.transform = Transform3D(Basis(side, up * way.length(), side.cross(up)), (from + to) * 0.5)
 
 
 ## Light water over the sand all round the shore, going out into the deep: one soft ring.

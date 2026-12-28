@@ -87,7 +87,7 @@ static func overview() -> Dictionary:
 	var done := 0
 	var all := 0
 	for w in Curriculum.MISSION_WORLDS:
-		if Curriculum.is_world_available(w):
+		if Journey.world_unlocked(w):   # (what this child can play, not all that is made)
 			done += Journey.done_count(w)
 			all += Curriculum.missions_of(w).size()
 	return {"world": world, "world_name": str(Curriculum.world(world).get("name", "")),

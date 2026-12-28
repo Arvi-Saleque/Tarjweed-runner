@@ -17,6 +17,14 @@ const LIKE := {"02_ba": ["03_ta", "25_nun", "28_ya"], "05_jim": ["06_hha", "07_k
 
 ## Told by the level: the murakkab of this game (else those that are new in the level).
 var items: Array = []
+## Told by the level: where on the island this game is played, so that it stays where the story is.
+var at: String = ""
+const SEEN_FROM := {
+	"shed": SHED,
+	"cove": [Vector3(3.0, 4.9, 16.4), Vector3(5.7, 0.5, 4.8), 42.0],
+	"bridge": [Vector3(13.4, 5.2, 7.4), Vector3(18.6, 0.6, -5.0), 42.0],
+}
+const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], "bridge": [Vector3(13.0, 0.0, -0.2), 0.3, Vector3(15.3, 0.0, 0.2)]}
 ## Where the island is seen from (told by the game).
 var eye: Array = [Vector3(-3.0, 5.2, 17.0), Vector3(-5.6, 0.8, 6.4), 40.0]
 var hero_at := Vector3(-8.0, CoralIsle.DECK, 12.0)
@@ -37,6 +45,12 @@ func _ready() -> void:
 				known.append(id)
 	if items.is_empty():
 		items = fresh.duplicate()
+	if SEEN_FROM.has(at):
+		eye = SEEN_FROM[at]
+		if STANDS.has(at):
+			hero_at = STANDS[at][0]
+			hero_turn = STANDS[at][1]
+			doel_at = STANDS[at][2]
 	super._ready()
 
 

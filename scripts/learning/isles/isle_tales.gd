@@ -61,4 +61,52 @@ const TALES := {
 			{"doel": "c2_look", "t": 4.4, "glide": 2.8, "view": [Vector3(5.0, 3.0, 9.6), Vector3(8.2, 0.8, 1.2), 40.0], "do": [["fly", Vector3(6.4, 0.9, 3.0), 2.0]]},
 			{"t": 1.2},
 		]},
+	# 3.3: out of the shed, along the beach to the cove; boards lie on the sand and swim in the water.
+	"c03_open": {"area": "coral", "timber": 0, "decks": 0, "hero": Vector3(-2.6, 0.0, 1.9), "hero_turn": 1.1, "doel": Vector3(-3.6, 0.0, 2.6), "doel_turn": 0.0,
+		"view": [Vector3(-1.4, 3.0, 9.6), Vector3(-1.2, 1.0, 0.8), 40.0],
+		"props": {"box": ["isle_toolbox", Vector3(-1.9, 0.0, 2.4), 0.62, 0.2]},
+		"beats": [
+			{"t": 1.0, "do": [["dash", "hakim", Vector3(-0.9, 0.0, 1.5), 0.9, 0.9]]},
+			{"who": HAKIM, "says": "c3_storm", "t": 4.4, "glide": 3.0, "view": [Vector3(1.6, 3.8, 12.6), Vector3(5.6, 0.7, 3.2), 42.0], "do": [["person", "hakim", "talk"]]},
+			{"doel": "c3_find", "t": 3.4, "do": [["hero", "Celebrate", 1.6], ["fly", Vector3(3.4, 0.9, 4.0), 2.0]]},
+			{"t": 2.2, "do": [["walk", Vector3(1.8, 0.0, 3.0), 2.2], ["dash", "hakim", Vector3(3.0, 0.0, 2.0), 2.2, 0.3]]},
+		]},
+	# 3.3, end: six boards in the cart; the broken bridge waits.
+	"c03_end": {"area": "coral", "timber": 1, "decks": 0, "hero": Vector3(10.4, 0.0, -0.4), "hero_turn": 0.6, "doel": Vector3(9.4, 0.0, 0.4), "doel_turn": 0.0,
+		"view": [Vector3(15.4, 3.6, 5.6), Vector3(11.7, 0.9, -1.2), 40.0],
+		"beats": [
+			{"t": 0.9, "do": [["dash", "hakim", Vector3(13.4, 0.0, -0.4), 0.8, -0.8], ["hero", "Celebrate", 1.6]]},
+			{"who": HAKIM, "says": "c3_all", "t": 3.4, "do": [["person", "hakim", "talk"], ["sound", "coin"], ["spark", Vector3(12.0, 1.3, -1.0)]]},
+			{"doel": "c3_bridge", "t": 4.0, "glide": 2.8, "view": [Vector3(11.2, 4.0, 6.4), Vector3(18.8, 1.2, -5.0), 42.0], "do": [["fly", Vector3(14.0, 1.2, -3.0), 2.2]]},
+			{"t": 1.2},
+		]},
+	# 3.4: the cart has come to the bridge; the plan stands in the blue book.
+	"c04_plan": {"area": "coral", "timber": 1, "decks": 0, "hero": Vector3(11.0, 0.0, 0.2), "hero_turn": 0.9, "doel": Vector3(10.0, 0.0, 0.8), "doel_turn": 0.0,
+		"view": [Vector3(15.8, 3.7, 6.2), Vector3(12.3, 0.9, -0.6), 40.0],
+		"props": {"book": ["town_open_book", Vector3(12.9, 0.0, 0.5), 0.62, -0.5, "hidden"]},
+		"beats": [
+			{"t": 1.0, "do": [["dash", "hakim", Vector3(14.0, 0.0, 0.1), 0.9, -0.9]]},
+			{"who": HAKIM, "says": "c4_plan", "t": 4.6, "do": [["person", "hakim", "talk"], ["grow", "book", 0.7], ["glow", Vector3(12.9, 0.9, 0.2), 2.2, "8FD8FF"], ["sound", "open"]]},
+			{"doel": "c4_look", "t": 3.6, "glide": 2.4, "view": [Vector3(13.6, 5.2, 6.8), Vector3(19.8, 0.8, -5.4), 42.0], "do": [["fly", Vector3(16.6, 1.6, -4.4), 2.0], ["hero", "Think", 2.0]]},
+		]},
+	# 3.4: the bridge is whole; the two friends run across.
+	"c04_cross": {"area": "coral", "timber": 1, "decks": 6, "hero": Vector3(13.4, 0.0, -2.0), "hero_turn": 1.5, "doel": Vector3(12.4, 0.0, -1.2), "doel_turn": 0.0,
+		"view": [Vector3(13.6, 4.4, 5.6), Vector3(18.6, 1.0, -5.2), 42.0],
+		"folk": [["student_boy", Vector3(12.6, 0.0, -4.0), "stay", {"face": 80, "size": 1.42, "clips": ["look", "wave"]}, true], ["student_girl", Vector3(11.8, 0.0, -4.8), "stay", {"face": 80, "size": 1.42, "clips": ["wave", "look"]}, true]],
+		"beats": [
+			{"t": 0.9, "do": [["dash", "hakim", Vector3(14.4, 0.0, -2.0), 0.8, 1.6], ["spark", Vector3(20.4, 1.6, -5.8)], ["sound", "sparkle"]]},
+			{"who": HAKIM, "says": "c4_done", "t": 4.4, "do": [["person", "hakim", "wave"], ["hero", "Celebrate", 2.2]]},
+			{"who": "ছোট বন্ধুরা", "says": "c4_cross", "t": 4.4, "glide": 2.6, "view": [Vector3(16.0, 3.6, 2.6), Vector3(20.4, 1.1, -5.8), 42.0], "do": [["dash", "student_boy", Vector3(20.0, 1.05, -5.75), 4.0, 0.0], ["dash", "student_girl", Vector3(18.8, 1.05, -5.55), 4.2, 0.0]]},
+			{"t": 1.0, "do": [["person", "student_boy", "wave"], ["person", "student_girl", "wave"]]},
+		]},
+	# 3.4, end: along the bridge; the mist goes, and there is the island of the bamboo.
+	"c04_bamboo": {"area": "coral", "timber": 1, "decks": 6, "mist": true, "hero": Vector3(17.6, 1.05, -5.3), "hero_turn": 1.72, "doel": Vector3(18.8, 1.6, -5.0), "doel_turn": 0.0,
+		"view": [Vector3(12.8, 3.4, -3.0), Vector3(20.0, 1.5, -5.8), 42.0],
+		"folk": [["butterfly", Vector3(27.6, 1.6, -5.6), "flit", {"size": 1.8, "flowers": [Vector3(27.6, 1.6, -5.6), Vector3(29.4, 1.8, -4.6), Vector3(28.4, 1.4, -8.2)]}, true]],
+		"beats": [
+			{"t": 2.8, "glide": 3.4, "view": [Vector3(17.6, 4.1, -3.6), Vector3(30.0, 1.9, -7.8), 46.0], "do": [["walk", Vector3(24.4, 0.98, -6.42), 4.0], ["fly", Vector3(24.8, 1.9, -5.9), 3.0], ["clear", 3.4]]},
+			{"doel": "c4_bamboo", "t": 3.8, "do": [["hero", "LookAround", 2.0]]},
+			{"doel": "c4_go", "t": 3.6, "do": [["hero", "Celebrate", 1.8]]},
+			{"t": 0.8},
+		]},
 }
