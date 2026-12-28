@@ -45,11 +45,13 @@ const THINGS := [
 	["nature", "fern", -11.0, 1.6, 1.4, 0.0], ["nature", "fern", -5.4, 0.4, 1.4, 1.0], ["nature", "fern", 10.0, 2.0, 1.3, 2.0], ["nature", "fern", -0.4, 0.6, 1.2, 3.0], ["nature", "bush", -15.4, 0.0, 1.5, 0.0], ["nature", "bush", 13.8, -1.8, 1.6, 1.0],
 ]
 const SPOTS := [[Vector3(-10.6, 0, 4.0), 1.0], [Vector3(2.8, 0, 2.2), 1.0], [Vector3(-2.2, 8.0, -4.2), 1.0], [Vector3(13.2, 12.6, -9.4), 1.0]]
+## The way of the egrets: behind the mountains, so that they never fly close before the eye.
+const BEHIND := [Vector3(28.0, 17.0, -28.0), Vector3(20.0, 17.0, -23.0), Vector3(4.0, 17.0, -21.0), Vector3(-12.0, 17.0, -23.0), Vector3(-20.0, 17.0, -28.0), Vector3(-12.0, 17.0, -33.0), Vector3(4.0, 17.0, -35.0), Vector3(20.0, 17.0, -33.0)]
 const FOLK := [
 	["butterfly", Vector3(-7.4, 1.4, 0.4), "flit", {"size": 1.6, "flowers": [Vector3(-7.4, 1.4, 0.4), Vector3(-2.6, 1.2, 0.4), Vector3(-14.6, 1.2, 3.4)]}, false],
-	["egret", Vector3(21, 10.5, -6), "soar", {"path": [Vector3(21.0, 10.5, -6.0), Vector3(16.0, 10.5, 0.0), Vector3(4.0, 10.5, 2.5), Vector3(-8.0, 10.5, 0.0), Vector3(-13.0, 10.5, -6.0), Vector3(-8.0, 10.5, -12.0), Vector3(4.0, 10.5, -14.5), Vector3(16.0, 10.5, -12.0)], "along": 20.0, "pace": 3.4, "size": 1.5, "aside": Vector3(0.0, 0.2, -0.0)}, false],
-	["egret", Vector3(21, 10.5, -6), "soar", {"path": [Vector3(21.0, 10.5, -6.0), Vector3(16.0, 10.5, 0.0), Vector3(4.0, 10.5, 2.5), Vector3(-8.0, 10.5, 0.0), Vector3(-13.0, 10.5, -6.0), Vector3(-8.0, 10.5, -12.0), Vector3(4.0, 10.5, -14.5), Vector3(16.0, 10.5, -12.0)], "along": 22.0, "pace": 3.4, "size": 1.5, "aside": Vector3(1.6, 0.2, -1.2)}, false],
-	["egret", Vector3(21, 10.5, -6), "soar", {"path": [Vector3(21.0, 10.5, -6.0), Vector3(16.0, 10.5, 0.0), Vector3(4.0, 10.5, 2.5), Vector3(-8.0, 10.5, 0.0), Vector3(-13.0, 10.5, -6.0), Vector3(-8.0, 10.5, -12.0), Vector3(4.0, 10.5, -14.5), Vector3(16.0, 10.5, -12.0)], "along": 18.0, "pace": 3.4, "size": 1.5, "aside": Vector3(-1.6, 0.2, 1.2)}, false],
+	["egret", Vector3(28, 17.0, -28), "soar", {"path": BEHIND, "along": 20.0, "pace": 3.4, "size": 1.5, "aside": Vector3(0.0, 0.2, -0.0)}, false],
+	["egret", Vector3(28, 17.0, -28), "soar", {"path": BEHIND, "along": 22.0, "pace": 3.4, "size": 1.5, "aside": Vector3(1.6, 0.2, -1.2)}, false],
+	["egret", Vector3(28, 17.0, -28), "soar", {"path": BEHIND, "along": 18.0, "pace": 3.4, "size": 1.5, "aside": Vector3(-1.6, 0.2, 1.2)}, false],
 ]
 const NO_SHADOW := ["cloud_land", "cloud_spire", "wood_falls", "cloud_hall", "glow_tree"]
 ## [place, size, turn]

@@ -560,12 +560,12 @@ const TALES := {
 			{"doel": "c27_near", "t": 3.2, "do": [["hero", "Celebrate", 1.6]]},
 		]},
 	# 3.28: the page of the blue book and the great compass are the same.
-	"c28_book": {"area": "cloud", "state": {"path": 1, "lift": 1, "car": 1, "compass": 0, "hour": 1.0}, "hero": Vector3(13.4, 13.3, -11.0), "hero_turn": 3.6, "doel": Vector3(14.6, 13.3, -10.4), "doel_turn": 3.0,
+	"c28_book": {"area": "cloud", "state": {"path": 1, "lift": 1, "car": 1, "compass": 0, "hour": 1.0}, "hero": Vector3(14.0, 13.3, -9.9), "hero_turn": 3.83, "doel": Vector3(15.3, 13.3, -10.2), "doel_turn": 3.6,
 		"view": [Vector3(14.4, 16.0, -5.6), Vector3(14.2, 15.2, -13.6), 48.0],
 		"props": {"open": ["town_open_book", Vector3(12.6, 14.36, -11.6), 0.40, 0.5]},
 		"beats": [
-			{"doel": "c28_same", "t": 3.8, "glide": 2.2, "view": [Vector3(14.6, 15.8, -7.6), Vector3(13.4, 14.8, -13.0), 44.0], "do": [["spark", Vector3(12.6, 14.8, -11.4)], ["sound", "sparkle"], ["picture", "isle_rose", Vector2(330, 330), 260, 3.0]]},
-			{"doel": "c28_shows", "t": 4.0, "glide": 2.2, "view": [Vector3(15.0, 16.0, -7.8), Vector3(15.0, 15.5, -14.2), 48.0], "do": [["hero", "Celebrate", 1.6]]},
+			{"doel": "c28_same", "t": 3.8, "glide": 2.2, "view": [Vector3(15.7, 16.1, -4.4), Vector3(14.0, 15.1, -12.0), 44.0], "do": [["spark", Vector3(12.6, 14.8, -11.4)], ["sound", "sparkle"], ["picture", "isle_rose", Vector2(330, 330), 260, 3.0]]},
+			{"doel": "c28_shows", "t": 4.0, "glide": 2.2, "view": [Vector3(16.0, 16.1, -4.9), Vector3(14.8, 15.6, -14.2), 46.0], "do": [["hero", "Celebrate", 1.6]]},
 		]},
 	# 3.28: the compass awakes; the needle comes to rest, the mark for the eighth island lights up.
 	"c28_wakes": {"area": "cloud", "state": {"path": 1, "lift": 1, "car": 1, "compass": 0, "hour": 1.0, "rings": 1}, "hero": Vector3(13.3, 13.3, -12.7), "hero_turn": 2.3, "doel": Vector3(16.9, 13.3, -12.4), "doel_turn": -2.4,
