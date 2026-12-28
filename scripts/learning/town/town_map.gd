@@ -136,7 +136,7 @@ func _state(id: String) -> String:
 	var many: int = (Plan.area(id)["levels"] as Array).size()
 	if _stars(first + many) >= Journey.PASS_STARS:
 		return "done"
-	return "current" if first == 0 or _stars(first) >= Journey.PASS_STARS else "locked"
+	return "current" if first == 0 or preload("res://scripts/learning/curriculum.gd").stage2_open() or _stars(first) >= Journey.PASS_STARS else "locked"
 
 
 func _fit() -> void:

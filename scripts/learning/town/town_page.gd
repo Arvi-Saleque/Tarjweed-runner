@@ -40,7 +40,7 @@ func _ready() -> void:
 	_build()
 	resized.connect(_fit)
 	_fit()
-	_selected = maxi(_current, 0)
+	_selected = _current if _current >= 0 else (_missions.size() - 1 if _stars(_missions.size() - 1) > 0 else 0)
 	_map.stand_at(_selected)
 	_show_selected()
 	if preview.is_empty():
@@ -79,6 +79,9 @@ func _won() -> void:
 			show.tween_callback((_order[_current] as MapNode).unlock)
 			show.tween_interval(0.8)
 			show.tween_callback(_map.walk_to.bind(_current))
+		elif _current < 0 and i == _missions.size() - 1 and before < Journey.PASS_STARS and area != "feast":
+			show.tween_interval(2.6)           # (the quarter is done: out to the town, where the next one has opened)
+			show.tween_callback(town_requested.emit)
 		return
 
 

@@ -448,3 +448,18 @@ Advice: stay with Godot.
 - Grounded: https://www.gamesradar.com/behind-the-tiny-biomes-and-giant-bugs-of-obsidians-grounded
 - Play: https://support.google.com/googleplay/android-developer/answer/10075896 , https://support.google.com/googleplay/android-developer/answer/9893335
 - Godot 4.6: https://docs.godotengine.org/en/4.6/tutorials/performance/optimizing_3d_performance.html , .../gpu_optimization.html , .../pipeline_compilations.html , https://docs.godotengine.org/en/4.6/tutorials/rendering/renderers.html
+
+## Lessons of stage 2 (night of 2026-12-28)
+
+- All shapes of a letter have one name. A question says the room too ("মাঝে", then the name), or shows it; never the sound alone.
+- A joined shape is drawn with a kashida, and the font keeps that arm as a piece of its own: `Letters3D.parts` counted it as a dot
+  until 2.13 stood still. Count dots after every change there (ba 1, ta 2, shin 3, ya 2, ha 0).
+- Every game says its own next right move (`right_move()`), so one bot plays all levels, and `stage2_check` plays them with a clumsy
+  child. A new game without `right_move()` cannot be tested.
+- New line ids: look for doubles. `gift_1` was already a line of a true story, and the bookseller said it.
+- A film copy of the project (git worktree) needs the `.import` files and `.godot` too: copy the folders, `git checkout` is not enough.
+- A single town model stays under 10,000 triangles (`script_check`): far windows are flat shapes, far trees two blobs.
+- Look for shapes that mean something else: a post with a bar became a cross, a red and golden book a mushaf.
+- A bot that starts at level N does not show that a child gets there. All 24 levels passed one by one, and still nobody could go from 2.1
+  to 2.2: unlocking looked at the old World 2 list. `stage2_check` now goes through the stage in order from an empty save (`_in_order`).
+  Look at the last picture of a film too: the grey lock was in it.

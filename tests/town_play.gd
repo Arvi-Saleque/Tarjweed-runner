@@ -47,6 +47,9 @@ func _process(delta: float) -> void:
 	if OS.has_environment("P_OUT") and _t >= _next:
 		_next += float(OS.get_environment("P_EVERY")) if OS.has_environment("P_EVERY") else 3.0
 		_shots += 1
+		var stage: Variant = game.get("stage") if is_instance_valid(game) else null
+		if stage is Control:
+			print("DRAWS %d" % (stage.get("viewport") as SubViewport).get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))
 		get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [OS.get_environment("P_OUT"), _want, _shots])
 	if _t > 240.0:
 		print("STUCK %s after %d moves" % [_want, _moves])

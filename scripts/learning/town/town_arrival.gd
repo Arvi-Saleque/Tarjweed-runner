@@ -108,6 +108,8 @@ func _fill() -> void:
 	hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hero = _stage.add_hero(Vector3.ZERO, PI, ["Sit", "Idle"] as Array[String], 1.5)
 	_hero.reparent(_boat, false)
+	for part: MeshInstance3D in _hero.find_children("*", "MeshInstance3D", true, false):   # (her back is near to the eye: no steps of her own shadow on it)
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hero.position = Vector3(-0.72, 0.34, 0.35)
 	_hero.rotation.y = PI - 0.30
 	_doel = _stage.add_doel(Vector3.ZERO, 3.0)

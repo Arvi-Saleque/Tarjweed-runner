@@ -136,7 +136,7 @@ static func is_unlocked(id: String) -> bool:
 		return false
 	if not world_unlocked(world):
 		return false
-	if index == 0:
+	if index == 0 or id.begins_with("s2_") and Curriculum.stage2_open():
 		return true
 	if ListenManager.is_all_unlocked() or is_done(id):
 		return true
@@ -156,6 +156,8 @@ static func next_mission_id(world: String = "letters") -> String:
 static func world_done(world: String = "letters") -> bool:
 	if world == Curriculum.WORLD_LETTERS and Curriculum.stage1_on() and (was_open_before() or is_passed(str(Curriculum.STAGE1[-1]["id"]))):
 		return true   # (levels that came in between later do not shut again what was open)
+	if world == Curriculum.WORLD_JOINED and Curriculum.stage2_on() and is_passed(str(Curriculum.W2_MISSIONS[-1]["id"])):
+		return true   # (a child from before stage 2 keeps what World 2 had opened)
 	return next_mission_id(world).is_empty()
 
 
