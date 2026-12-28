@@ -14,7 +14,8 @@ var _queue: Array[String] = []
 
 
 func _ready() -> void:
-	game_title = "যার বাক্স তার কাছে" if not by_room else "যার ঘর তার কাছে"
+	if game_title.is_empty():
+		game_title = "যার বাক্স তার কাছে" if not by_room else "যার ঘর তার কাছে"
 	super._ready()
 	for letter in letters:
 		for form in ListenManager.real_forms(letter):

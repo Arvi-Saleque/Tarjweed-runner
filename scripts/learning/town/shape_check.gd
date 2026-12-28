@@ -22,6 +22,10 @@ func _ready() -> void:
 	var kinds := ["room", "where", "who"] if letters.size() > 1 else ["room", "where", "room"]
 	for i in rounds_total:
 		var item: String = items[i % items.size()]
+		var side := Mastery.weaker_side(item)      # (what is known less of this shape: whose it is, or where it sits)
+		if letters.size() > 1 and not side.is_empty() and i % 3 != 0:
+			_asked.append(["where" if side == "place" else "who", item] if ListenManager.is_connector(item) else ["who", item])
+			continue
 		_asked.append([kinds[i % 3] if ListenManager.is_connector(item) else "who", item])
 
 
@@ -88,7 +92,7 @@ func _on_pick(taken: String, tile: Tile) -> void:
 	_round_locked = true
 	var item: String = _asked[_round - 1][1]
 	var right := taken == item
-	mark(item, right, "" if right else taken)
+	mark(item, right, "" if right else taken, {"where": "place", "who": "name"}.get(_asked[_round - 1][0], ""))
 	if right:
 		AudioManager.play_coin_sound()
 		_joy_at(tile.middle())
