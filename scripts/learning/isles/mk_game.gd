@@ -66,7 +66,7 @@ const SEEN_FROM := {
 	"glow_dock": [Vector3(-9.4, 3.8, 15.6), Vector3(-8.2, 2.3, 3.6), 46.0],
 	"glow_house": [Vector3(4.4, 3.4, 13.4), Vector3(6.6, 2.2, 3.4), 46.0],
 	"lake": [Vector3(0.6, 3.8, 9.4), Vector3(0.4, 1.7, -2.4), 48.0],
-	"shore": [Vector3(-3.8, 3.3, 5.0), Vector3(-5.2, 2.5, -5.2), 50.0],
+	"shore": [Vector3(-1.6, 3.3, 3.6), Vector3(-3.0, 2.5, -5.2), 50.0],
 	"crystal": [Vector3(0.0, 3.0, 7.6), Vector3(0.0, 2.1, -4.0), 50.0],
 	"lantern": [Vector3(0.0, 3.5, 8.6), Vector3(0.0, 2.6, -2.0), 48.0],
 	# the island of clouds
