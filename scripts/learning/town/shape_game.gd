@@ -85,6 +85,10 @@ class Tile extends Control:
 		scale = Vector2.ONE * 1.18
 		create_tween().tween_property(self, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+	## What has faded away takes no touch: once touched it would come to the front, unseen, and lie over what is played next.
+	func _has_point(point: Vector2) -> bool:
+		return modulate.a > 0.1 and Rect2(Vector2.ZERO, size).has_point(point)
+
 	func _gui_input(event: InputEvent) -> void:
 		if still:
 			return

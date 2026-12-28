@@ -241,6 +241,8 @@ func _clumsy(entry: Dictionary, step: String) -> void:
 			_act(game, move)
 	_games += 1
 	_wrong += int((_result as Dictionary).get("mistakes", 0)) if _result != null else 0
+	if _result == null and is_instance_valid(game):
+		print("it waits for %s: round %s, solving %s, locked %s" % [game.call("right_move"), game.get("_round"), game.get("_solving"), game.get("_round_locked")])
 	check(_result != null, "%s comes to its end under clumsy hands (%d turns)" % [what, turns])
 	if is_instance_valid(game) and not game.is_queued_for_deletion():
 		game.queue_free()
