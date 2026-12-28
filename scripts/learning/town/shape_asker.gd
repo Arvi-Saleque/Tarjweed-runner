@@ -130,7 +130,13 @@ func _take_answer(tile: Tile) -> void:
 	_friend.put(Vector2(1500, 758))
 	board.add_child(_friend)
 	var go := create_tween()
-	go.tween_property(_friend, "position:x", 970.0, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# It hops to the board, between the letter and the room, and holds its answer up there.
+	for k in 4:
+		var x := lerpf(1415.0, 765.0, (k + 1) / 4.0)
+		var y := lerpf(636.0, 512.0, (k + 1) / 4.0)
+		go.tween_property(_friend, "position", Vector2(x + 80.0, y - 46.0), 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		go.tween_property(_friend, "position", Vector2(x, y), 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		go.tween_callback(AudioManager.play_ui_sound.bind(AudioManager.ui_click))
 	go.tween_callback(func() -> void: _doel.call("say", "sh_asker_friend", "", 2.4))
 	go.tween_interval(1.0)
 	go.tween_callback(_friend_says)
@@ -138,9 +144,12 @@ func _take_answer(tile: Tile) -> void:
 
 func _friend_says() -> void:
 	clear(_tiles)
-	var claim := new_tile(_said, Vector2(840, 758), 176.0)
+	var claim := new_tile(_said, _friend.middle() + Vector2(0, 30), 168.0)
 	claim.still = true
-	claim.hop()
+	claim.scale = Vector2.ONE * 0.4
+	var lift := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	lift.tween_property(claim, "position", Vector2(850, 416) - claim.size * 0.5, 0.45)
+	lift.tween_property(claim, "scale", Vector2.ONE, 0.45)
 	_tiles.append(claim)
 	_part = 4
 	_busy = false

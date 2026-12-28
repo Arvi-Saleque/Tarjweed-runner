@@ -34,7 +34,7 @@ func _fill() -> void:
 	stage.call("set_mood", "night" if not still else "evening")
 	if not still:
 		stage.env.ambient_light_color = Color(0.52, 0.58, 0.86)
-		stage.env.ambient_light_energy = 0.72
+		stage.env.ambient_light_energy = 0.86
 		stage.sun.light_energy = 0.36
 	stage.call("add_water", Vector3(0.0, -0.5, 0.0), Vector2(150.0, 130.0), false, Color("0B3A66"), Color("2C7FA8"), false)
 	for one: Array in Map.THINGS:
@@ -50,6 +50,12 @@ func _fill() -> void:
 	put("town_boat", Vector3(3.0, -0.45, 15.6), 0.56, 2.0)
 	for one: Vector3 in LIGHTS:
 		add_glow(one, Vector2(2.7, 2.7), Color("FFC65A"), false, null, 0.85)
+	if not still:                        # a lit window at every house, moonlight on the water
+		for one: Array in Map.THINGS:
+			if str(one[1]) in ["town_house_a", "town_house_b", "town_house_c", "town_stall", "town_ink_stall", "town_binder_stall", "town_hill", "town_fountain"]:
+				add_glow(Vector3(one[2], 1.5 * float(one[4]) + 0.3, float(one[3]) + 0.9), Vector2(2.0, 2.0) * (1.0 if one[1] != "town_hill" else 4.0), Color("FFC05A") if one[1] != "town_fountain" else Color("8FE8FF"), false, null, 0.9)
+		for k in 7:
+			add_glow(Vector3(13.0 + 3.0 * k, -0.3, -16.0 - 6.0 * k), Vector2(9.0 + 1.6 * k, 2.2), Color("DCE8FF"), false, null, 0.35)
 	add_stars(self)
 	bright(put("crescent", Vector3(20.0, 17.0, -56.0), 4.0), 1.0)
 	stage.call("join_still", self)

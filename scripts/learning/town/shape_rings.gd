@@ -50,12 +50,13 @@ func _build_board() -> void:
 	board.add_child(hold_)
 	_over = Control.new()
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_over.draw.connect(func() -> void:       # a light on the inner ring for every round that is done
-		for k in 6:
-			var at := AT + Vector2.from_angle(-PI * 0.5 + TAU * k / 6.0 + _t * 0.15) * 155.0
-			if k < _built:
-				_over.draw_circle(at, 22.0, Color(1.0, 0.86, 0.4, 0.35), true, -1.0, true)
-			Lamp.star_at(_over, at, 15.0, Color("FFD75A") if k < _built else Color(0.45, 0.52, 0.80)))
+	_over.draw.connect(func() -> void:
+		for k in 24:                       # brass studs and a bright edge
+			var a := TAU * k / 24.0 + _turn
+			_over.draw_circle(AT + Vector2.from_angle(a) * 318.0, 6.5, Color("8A5A14"), true, -1.0, true)
+			_over.draw_circle(AT + Vector2.from_angle(a) * 318.0 - Vector2(1.5, 2.0), 4.0, Color("FFE9A8"), true, -1.0, true)
+		_over.draw_arc(AT, 306.0, -2.5, -0.9, 40, Color(1.0, 0.97, 0.80, 0.55), 8.0, true)
+		_draw_lights())
 	board.add_child(_over)
 	add_picture(HAND, Rect2(AT.x - 46, 208, 92, 84))
 	_ok = Kit.RoundButton.new().setup("green", 150.0, "s_check", 0.62)
@@ -63,6 +64,14 @@ func _build_board() -> void:
 	_ok.position = Vector2(1230, 650)
 	_ok.pressed.connect(_press_ok)
 	board.add_child(_ok)
+
+
+func _draw_lights() -> void:
+	for k in 6:                            # a light on the inner ring for every round that is done
+		var at := AT + Vector2.from_angle(-PI * 0.5 + TAU * k / 6.0 + _t * 0.15) * 155.0
+		if k < _built:
+			_over.draw_circle(at, 22.0, Color(1.0, 0.86, 0.4, 0.35), true, -1.0, true)
+		Lamp.star_at(_over, at, 15.0, Color("FFD75A") if k < _built else Color(0.45, 0.52, 0.80))
 
 
 func _part() -> int:                       # 0 the same face, 1 the letter's other face, 2 hamza
@@ -137,7 +146,7 @@ func _go_to(to: float, seconds: float) -> void:
 	if _glide:
 		_glide.kill()
 	_glide = create_tween()
-	_glide.tween_property(self, "_turn", to, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_glide.tween_property(self, "_turn", to, seconds + 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)      # (it falls into its notch)
 	_glide.tween_callback(func() -> void: AudioManager.play_ui_sound(AudioManager.ui_click))
 
 
@@ -185,6 +194,10 @@ func _keeps_tile() -> bool:
 func _grow(_i: int, from: Vector2) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	joy(from)
+	# The great machine behind answers: a light runs over to it.
+	place.sparkle(Vector3(0.3, 2.7, -2.0), 20)
+	var light: MeshInstance3D = place.add_glow(Vector3(0.3, 2.6, -1.6), Vector2(7.0, 7.0), Color("FFD98A"), false, null, 0.8)
+	create_tween().tween_callback(light.queue_free).set_delay(1.3)
 	send(str(_current["correct"]), from, AT, 1.0)
 	create_tween().tween_property(self, "_turn", _turn + TAU * 0.5, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 

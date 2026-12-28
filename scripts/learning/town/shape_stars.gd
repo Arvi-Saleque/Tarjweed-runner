@@ -39,6 +39,9 @@ func _build_board() -> void:
 	night.size = Vector2(2800, 1800)
 	night.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_child(night)
+	if area == "stars":                    # the eye goes up over the wall: a clear sky behind the stars
+		stage.call("look", Vector3(0.0, 4.2, 13.6), Vector3(0.0, 9.0, -8.0), 44.0)
+		night.color = Color(0.03, 0.06, 0.20, 0.30)
 	_pic = Control.new()
 	_pic.size = BASE_SIZE
 	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -92,7 +95,7 @@ func _ask_again() -> void:
 func _paint() -> void:
 	for i in range(1, _got):
 		if not _stars[i][1]:
-			_pic.draw_line(_stars[i - 1][0], _stars[i][0], Color(1.0, 0.84, 0.36, 0.35), 26.0, true)
+			_pic.draw_line(_stars[i - 1][0], _stars[i][0], Color(1.0, 0.80, 0.30, 0.30), 26.0, true)
 			_pic.draw_line(_stars[i - 1][0], _stars[i][0], Color(1.0, 0.92, 0.60), 10.0, true)
 	for i in _stars.size():
 		var at: Vector2 = _stars[i][0]

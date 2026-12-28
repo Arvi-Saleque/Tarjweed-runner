@@ -17,6 +17,7 @@ var _bolts: Array[TextureRect] = []
 var _ok: Button
 var _arrows: Array[Tile] = []
 var _drag := INF
+var _rims: Array[Control] = []
 var _moved := 0.0
 
 
@@ -31,7 +32,7 @@ func _ready() -> void:
 func _build_board() -> void:
 	add_picture(FRONT, Rect2(330, 214, 1000, 452))
 	for i in 6:                              # the bolts below, one goes with every right face
-		_bolts.append(add_picture(BOLT, Rect2(388.0 + 150.0 * (5 - i), 690, 140, 37)))
+		_bolts.append(add_picture(BOLT, Rect2(380.0 + 152.0 * (5 - i), 676, 150, 52)))
 	_ok = Kit.RoundButton.new().setup("green", 140.0, "s_check", 0.62)
 	_ok.name = "Ok"
 	_ok.position = Vector2(760, 746)
@@ -60,6 +61,7 @@ func _start_round(question: Dictionary) -> void:
 ## A lock with so many drums; the faces of each are chosen for the question it will have.
 func _make_lock(many: int) -> void:
 	clear(_windows)
+	_rims.clear()
 	clear(_arrows)
 	_drums.clear()
 	_faces.clear()
@@ -98,6 +100,20 @@ func _make_lock(many: int) -> void:
 			face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			letter_on(face, one)
 			drum.add_child(face)
+		var rims := Control.new()          # a milled brass rim at both sides: it runs with the drum
+		rims.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rims.draw.connect(func() -> void:
+			for x: float in [0.0, 206.0]:
+				rims.draw_rect(Rect2(x, 0, 30, 352), Color("C98A1E"))
+				rims.draw_rect(Rect2(x + 4, 0, 9, 352), Color("FFE08A"))
+				for n in 17:
+					var g := fposmod(n / 17.0 - _roll[k] * 0.25, 1.0)
+					var y := 176.0 - 176.0 * cos(g * PI)
+					rims.draw_rect(Rect2(x, y - 2.0, 30, 2.0 + 5.0 * sin(g * PI)), Color(0.42, 0.25, 0.05, 0.75))
+			rims.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(236, 0), Vector2(236, 70), Vector2(0, 70)]), PackedColorArray([Color(0, 0, 0, 0.45), Color(0, 0, 0, 0.45), Color(0, 0, 0, 0), Color(0, 0, 0, 0)]))
+			rims.draw_polygon(PackedVector2Array([Vector2(0, 282), Vector2(236, 282), Vector2(236, 352), Vector2(0, 352)]), PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.45), Color(0, 0, 0, 0.45)])))
+		window.add_child(rims)
+		_rims.append(rims)
 		_windows.append(window)
 		_drums.append(drum)
 	for a in 2:                              # one step on, one step back
@@ -178,6 +194,7 @@ func _press_ok() -> void:
 	joy(_windows[_now()].position + _windows[_now()].size * 0.5)
 	var bolt := _bolts[_round - 1]
 	var go := create_tween()
+	bolt.modulate = Color(1.5, 1.4, 1.0)
 	go.tween_property(bolt, "position:x", bolt.position.x + 60.0, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
 	go.parallel().tween_property(bolt, "modulate:a", 0.0, 0.5)
 	go.tween_interval(0.9)
@@ -195,6 +212,18 @@ func _process(delta: float) -> void:
 		for k in _roll.size():
 			_roll[k] = lerpf(_roll[k], float(_want[k]), 1.0 - exp(-10.0 * delta))
 	_hang()
+	for rim in _rims:
+		if is_instance_valid(rim):
+			rim.queue_redraw()
+
+
+## (Doel's words lie on no drum.)
+func _word_rects() -> Array[Rect2]:
+	var out := super._word_rects()
+	for window in _windows:
+		if is_instance_valid(window):
+			out.append(board.get_transform() * Rect2(window.position, window.size))
+	return out
 
 
 func _choice_control(_item: String) -> Control:

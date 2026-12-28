@@ -64,8 +64,10 @@ func _turn_key(i: int) -> void:
 	var key := _key
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	var go := create_tween()
-	go.tween_property(key, "scale:x", 0.18, 0.18)
-	go.tween_property(key, "scale:x", 0.72, 0.18)
+	key.pivot_offset = Vector2(53, 172)
+	go.tween_property(key, "position:y", key.position.y + 12.0, 0.14)      # (in to the end)
+	go.tween_property(key, "rotation", PI * 0.5, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+	go.tween_callback(AudioManager.play_impact)
 	go.tween_property(key, "modulate:a", 0.0, 0.25)
 	go.tween_callback(func() -> void:
 		key.queue_free()
@@ -75,6 +77,20 @@ func _turn_key(i: int) -> void:
 		drawer.pivot_offset = BOX * 0.5
 		drawer.scale = Vector2.ONE * 0.94
 		create_tween().tween_property(drawer, "scale", Vector2.ONE * 1.03, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var papers := Control.new()        # old papers and rolls lie in it
+		papers.position = _mid(i)
+		papers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		papers.draw.connect(func() -> void:
+			for k in 3:
+				var at := Vector2([-104.0, 74.0, 86.0][k] + 6.0 * (i % 3), [-28.0, -36.0, -8.0][k])
+				papers.draw_set_transform(at, [-0.16, 0.20, -0.08][k] * (1.0 if i % 2 == 0 else -1.0), Vector2.ONE)
+				papers.draw_rect(Rect2(-2, -10, 58, 21), Color("C9AE78"))
+				papers.draw_rect(Rect2(-2, -10, 58, 9), Color("F6E8C4"))
+				papers.draw_circle(Vector2(56, 0.5), 10.5, Color("E4CC96"), true, -1.0, true)
+				papers.draw_arc(Vector2(56, 0.5), 5.5, 0.0, TAU, 16, Color("9A7440"), 2.0, true)
+				papers.draw_rect(Rect2(22, -11, 8, 23), [Color("B4442E"), Color("1F8A80"), Color("6B4FA8")][(k + i) % 3])
+			papers.draw_set_transform(Vector2.ZERO))
+		board.add_child(papers)
 		var tablet := new_tile(str(_current["correct"]), _mid(i) + Vector2(0, -14), 104.0)
 		tablet.still = true
 		tablet.hop()

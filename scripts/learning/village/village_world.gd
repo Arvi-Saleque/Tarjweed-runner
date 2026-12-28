@@ -806,6 +806,24 @@ func _build_night() -> void:
 
 ## "morning", "day", "evening", "night", "cloudy" or "rain".
 func set_time(kind: String) -> void:
+	if _own_sky:
+		_own_sky.queue_free()
+		_own_sky = null
+	if kind == "own_night":                # a night with the sky the child has painted in the town of books (2.14)
+		set_time("night")
+		if OwnThings.has_sky():
+			_own_sky = MeshInstance3D.new()
+			var sheet := QuadMesh.new()
+			sheet.size = Vector2(150.0, 62.4)
+			_own_sky.mesh = sheet
+			var look := StandardMaterial3D.new()
+			look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			look.disable_fog = true
+			look.albedo_texture = OwnThings.sky(self, Vector2i(1024, 426), Vector2i(1024, 426))
+			_own_sky.material_override = look
+			_own_sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			stage.world.add_child(_own_sky)
+		return
 	time_of_day = kind
 	stage.call("set_mood", {"day": "clear", "cloudy": "rain"}.get(kind, kind))
 	# Clear colours, as in the learning places.
@@ -841,7 +859,16 @@ func set_time(kind: String) -> void:
 		(_water.material_override as ShaderMaterial).set_shader_parameter("sky", stage.env.fog_light_color)
 
 
+var _own_sky: MeshInstance3D
+
+
 func _process(delta: float) -> void:
+	if _own_sky:                           # (far behind everything, wherever the eye goes)
+		var eye: Camera3D = stage.camera
+		var ahead := -eye.global_basis.z
+		ahead.y = 0.0
+		_own_sky.global_position = eye.global_position + ahead.normalized() * 92.0 + Vector3(0.0, 16.0, 0.0)
+		_own_sky.global_basis = Basis.looking_at(ahead.normalized())
 	t += delta
 	for i in range(_glows.size() - 1, -1, -1):
 		if not is_instance_valid(_glows[i]):

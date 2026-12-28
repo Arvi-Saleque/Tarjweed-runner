@@ -117,6 +117,8 @@ static func pot_node(size: float = 1.0) -> Node3D:
 static func picture(on: Node, look: String) -> Texture2D:
 	if look == "c_s2_l09":
 		return _seal(on)
+	if look == "c_s2_l14":
+		return sky(on, Vector2i(384, 160), Vector2i(384, 384)) if has_sky() else null
 	if look != "c_s2_l08" or not pot().has("glaze"):
 		return null
 	var view := SubViewport.new()
@@ -169,4 +171,28 @@ static func _seal(on: Node) -> Texture2D:
 	word.add_theme_color_override("font_color", Color("14392B"))
 	word.position = Vector2(192, 192) - ink.get_center() * big / 100.0
 	view.add_child(word)
+	return view.get_texture()
+
+
+static func has_sky() -> bool:
+	var mine: Variant = SaveManager.get_setting("my_sky", {})
+	return mine is Dictionary and not (mine as Dictionary).is_empty()
+
+
+## The night the child has painted (2.14), `size` large, in the middle of a picture `room` large, with a golden rim if there is room for one.
+static func sky(on: Node, size: Vector2i, room: Vector2i) -> Texture2D:
+	var view := SubViewport.new()
+	view.size = room
+	view.transparent_bg = true
+	on.add_child(view)
+	var at := Vector2(room - size) * 0.5
+	if room.y > size.y:
+		var rim := Panel.new()
+		rim.add_theme_stylebox_override("panel", preload("res://scripts/ui/kid_ui.gd").make_style(Color("F2B63C"), Color("8A5A14"), 4, 14, 0))
+		rim.position = at + Vector2(0, -8)
+		rim.size = Vector2(size) + Vector2(0, 16)
+		view.add_child(rim)
+	var pic: Control = (load("res://scripts/learning/town/shape_sky.gd") as GDScript).call("picture", Vector2(size) - (Vector2(16, 0) if room.y > size.y else Vector2.ZERO), room.y == size.y)
+	pic.position = at + (Vector2(8, 0) if room.y > size.y else Vector2.ZERO)
+	view.add_child(pic)
 	return view.get_texture()

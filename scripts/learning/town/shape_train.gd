@@ -5,6 +5,9 @@ extends "res://scripts/learning/town/shape_hide.gd"
 const ENGINE := preload("res://assets/premium/ui/play/T_TownEngine.webp")
 const WAGON := preload("res://assets/premium/ui/play/T_TownWagon.webp")
 
+const WAGONS := 496.0
+const WIDE := 300.0
+
 var _train: Control
 var _wheels := 0.0
 var _smoke: Array = []                 # [at, how old]
@@ -12,10 +15,10 @@ var _air: Control
 
 
 func _ready() -> void:
-	super._ready()
 	game_title = "বইয়ের ট্রেন"
+	super._ready()
 	first_line = "sh_train"
-	answer_size = Vector2(178, 255)
+	answer_size = Vector2(178, 254)
 	_plan = _six_plan(1)
 
 
@@ -38,9 +41,9 @@ func _build_board() -> void:
 	_train = Control.new()
 	_train.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_child(_train)
-	add_picture(ENGINE, Rect2(300, 648, 280, 213), _train)
+	add_picture(ENGINE, Rect2(214, 646, 286, 218), _train)
 	for k in 3:
-		add_picture(WAGON, Rect2(590.0 + 236.0 * k, 722, 236, 139), _train)
+		add_picture(WAGON, Rect2(WAGONS + WIDE * k, 576, WIDE, 290), _train)
 	_air = Control.new()
 	_air.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_air.draw.connect(func() -> void:
@@ -63,10 +66,11 @@ func _look_behind(_i: int) -> void:
 
 
 func _grow(i: int, from: Vector2) -> void:
-	var seat := Vector2(590.0 + 236.0 * (i / 2) + (74.0 if i % 2 == 0 else 162.0), 700.0)
-	send(str(_current["correct"]), from, seat, 0.52, func(tile: Tile) -> void:
+	var seat := Vector2(WAGONS + WIDE * (i / 2) + WIDE * (0.262 if i % 2 == 0 else 0.738), 660.0)
+	send(str(_current["correct"]), from, seat, 0.77, func(tile: Tile) -> void:
 		tile.reparent(_train)
-		_train.move_child(tile, 0)             # (it sits behind the side of its wagon)
+		_train.move_child(tile, 0)             # (it sits behind its window)
+		_sit(tile)
 		AudioManager.play_impact()
 		joy(seat)
 		_puff(3))
@@ -74,15 +78,23 @@ func _grow(i: int, from: Vector2) -> void:
 
 func _puff(n: int) -> void:
 	for k in n:
-		_smoke.append([Vector2(368.0 + _train.position.x + randf_range(-10, 10), 640.0 - 22.0 * k), 0.12 * k])
+		_smoke.append([Vector2(290.0 + _train.position.x + randf_range(-10, 10), 640.0 - 22.0 * k), 0.12 * k])
 
 
 func _all_done() -> float:
 	var go := create_tween()
 	go.tween_interval(1.3)
 	go.tween_callback(func() -> void: _doel.call("say", "sh_train_done", "", 3.0))
-	go.tween_property(_train, "position:x", -1500.0, 3.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	return 4.0
+	for i in 6:                              # everybody jumps once more, the engine puffs, and off they go
+		go.tween_callback(func() -> void:
+			AudioManager.play_ui_sound(AudioManager.ui_click)
+			if i < _found.size():
+				_jump(_found[i])
+			_puff(1))
+		go.tween_interval(0.13)
+	go.tween_callback(func() -> void: joy(Vector2(MID, 640)))
+	go.tween_property(_train, "position:x", -1700.0, 3.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	return 4.8
 
 
 func _process(delta: float) -> void:

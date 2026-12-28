@@ -33,11 +33,18 @@ func _build_board() -> void:
 	_sparks = Control.new()
 	_sparks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sparks.draw.connect(func() -> void:
+		for one in _answers:               # every ball the same: a soft light within, a bright rim of glass
+			if is_instance_valid(one):
+				var r := one.size.x * 0.5
+				for k in 3:
+					_sparks.draw_circle(one.middle(), r * (0.78 - 0.16 * k), Color(0.62, 0.86, 1.0, 0.07 if _shown else 0.11), true, -1.0, true)
+				_sparks.draw_arc(one.middle(), r * 0.90, -2.7, -1.5, 24, Color(1, 1, 1, 0.65), 7.0, true)
+				_sparks.draw_arc(one.middle(), r * 0.90, 0.5, 1.3, 18, Color(0.70, 0.92, 1.0, 0.45), 6.0, true)
 		for one in _answers:
 			if is_instance_valid(one):
 				for k in 9:
 					var a := _t * (0.5 + 0.09 * k) + k * 2.1
-					_sparks.draw_circle(one.middle() + Vector2(cos(a), 0.62 * sin(a * 1.3)) * (40.0 + 7.0 * k), 3.0 + k % 3, Color(1.0, 0.88, 0.5, 0.75 if not _shown else 0.3), true, -1.0, true))
+					_sparks.draw_circle(one.middle() + Vector2(cos(a), 0.62 * sin(a * 1.3)) * ((86.0 if _shown else 30.0) + 4.0 * k), 3.0 + k % 3, Color(1.0, 0.88, 0.5, 0.8 if not _shown else 0.45), true, -1.0, true))
 	board.add_child(_sparks)
 
 
@@ -69,7 +76,7 @@ func _start_round(question: Dictionary) -> void:
 		var plate := add_picture(PLATE, Rect2(Vector2(wide, wide) * 0.20, Vector2(wide, wide) * 0.60), orb)
 		orb.letter = make_letter(letter_text(items[i]), Vector2(wide, wide) * 0.5, Vector2(wide * 0.40, wide * 0.34), Kit.INK)
 		orb.add_child(orb.letter)
-		orb.move_child(orb.picture, -1)
+		orb.move_child(orb.picture, 1)       # (plate, glass, letter: the letter stands clear)
 		orb.set_meta("plate", plate)
 		orb.put(at)
 		orb.pressed.connect(_answer_tile.bind(orb))

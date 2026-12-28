@@ -23,13 +23,13 @@ func _play() -> void:
 	place.doel.position = Vector3(5.6, 0.0, 4.4)
 	place.doel.rotation.y = PI
 	await open_book(Vector2(800, 700))
-	var box := 164.0 if what == "hamza" else 210.0
+	var box := 178.0 if what == "hamza" else 210.0
 	for one: Array in FACES[what]:
 		var tile: Control = ShapeGame.Tile.new().setup(ShapeGame.TILE, Vector2(box, box))
 		tile.position = Vector2(one[1], one[2]) - Vector2(box, box) * 0.5
 		tile.mouse_filter = Control.MOUSE_FILTER_STOP
 		book.add_child(tile)
-		var face := write(one[0], Vector2.ZERO, Vector2(box, box) * Vector2(0.58, 0.58))
+		var face := write(one[0], Vector2.ZERO, Vector2(box, box) * Vector2(0.66, 0.66))
 		face.reparent(tile, false)
 		face.position += Vector2(box, box) * 0.5
 		var i := _tiles.size()
@@ -56,7 +56,7 @@ func _touch_face(i: int) -> void:
 	ListenManager.play_letter_sound(NAMES[what])
 	if what == "hamza":                    # the hamza itself glows for a moment, its seat does not
 		var box := _tiles[i].size
-		var spot: Array = preload("res://scripts/learning/town/shape_seat.gd").hamza_in(FACES[what][i][0], box * 0.5, box * 0.58)
+		var spot: Array = preload("res://scripts/learning/town/shape_seat.gd").hamza_in(FACES[what][i][0], box * 0.5, box * 0.66)
 		var halo := Control.new()
 		halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		halo.draw.connect(func() -> void:

@@ -32,7 +32,7 @@ func _play() -> void:
 			for form: String in COLUMN:
 				if form == "isolated" or ListenManager.real_forms(page[i]).has(form):
 					var item: String = ListenManager.form_item(page[i], form)
-					write(str(ListenManager.get_letter(item).get("letter", "")), Vector2(COLUMN[form], 262.0 + 74.0 * i), Vector2(120, 52), Color("14532D"))
+					write(str(ListenManager.get_letter(item).get("letter", "")), Vector2(COLUMN[form], 292.0 + 69.0 * i), Vector2(120, 52), Color("14532D"), 60.0)
 		await _wait(3.4)
 	place.call("cheer", "Celebrate", 2.6)
 	place.sparkle(Vector3(-3.0, 3.0, 2.0), 30)
@@ -45,6 +45,13 @@ func _play() -> void:
 	for old in book.get_children():
 		create_tween().tween_property(old, "modulate:a", 0.0, 0.4)
 	var own: Control = preload("res://scripts/learning/town/shape_mybook.gd").picture(Vector2(760, 431))
+	var rays := ShapeGame.Rays.new()
+	rays.size = Vector2(1500, 1500)
+	rays.position = Vector2(800, 465)
+	rays.scale = Vector2.ZERO
+	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(rays)
+	create_tween().tween_property(rays, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	own.position = Vector2(420, 250)
 	own.pivot_offset = Vector2(380, 215)
 	own.scale = Vector2(0.1, 1.0)
@@ -71,5 +78,12 @@ func _play() -> void:
 	face.modulate.a = 1.0
 	create_tween().tween_property(wax, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	AudioManager.play_coin_sound()
+	# It sways in the light, large, so that everybody sees it.
+	wax.reparent(own)
+	place.call("cheer", "Celebrate", 2.6)
+	var sway := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	sway.tween_property(own, "scale", Vector2.ONE * 1.12, 0.6)
+	for a: float in [0.035, -0.035, 0.0]:
+		sway.tween_property(own, "rotation", a, 0.8)
 	await _say("t24_seal", 4.0)
 	_end(finished)

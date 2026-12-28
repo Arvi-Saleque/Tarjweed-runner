@@ -39,6 +39,16 @@ func _build_board() -> void:              # (no tray: the answers stand on the s
 		wood.bg_color = Color("4A3630")
 		case_.draw_style_box(wood, NICHE))
 	board.add_child(case_)
+	for k in 2:                              # books above and below the board, so that the shelf is a shelf
+		var row := Control.new()
+		row.clip_contents = true
+		row.position = Vector2(800, 382 if k == 0 else 700)
+		row.size = Vector2(524, 0 if k == 0 else 156)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		board.add_child(row)
+		add_picture(WALL, Rect2(0, -20, 524, 600), row)
+	var lamp := add_picture(preload("res://assets/premium/ui/play/T_TownBluelamp.webp"), Rect2(NICHE.position + Vector2(214, 196), Vector2(84, 116)))
+	lamp.z_index = 0
 	add_picture(DESK, Rect2(NICHE.position + Vector2(0, 160), Vector2(480, 320)))
 	for k in 3:                              # three parts of the wall of books, the right one goes first
 		var wall := Control.new()
@@ -55,6 +65,9 @@ func _build_board() -> void:              # (no tray: the answers stand on the s
 		cog.modulate = Color(0.75, 0.68, 0.60)
 		_cogs.append(cog)
 	add_picture(PLANK, Rect2(800, 654, 524, 40))
+	board.move_child(lamp, board.get_child_count() - 1)
+	for wall in _walls:
+		wall.move_to_front()
 
 
 func _thing_with(item: String, i: int) -> Tile:

@@ -19,6 +19,7 @@ var _last := Vector2.ZERO
 var _arrow: Control
 var _got := 0
 var _t := 0.0
+var _falling: Control
 
 
 func _ready() -> void:
@@ -49,6 +50,17 @@ func _build_board() -> void:
 	_pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pan.draw.connect(_draw_night)
 	hole.add_child(_pan)
+	var falling := Control.new()
+	falling.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	falling.draw.connect(func() -> void:
+		var g := fmod(_t, 7.0) / 0.9          # (one every seven seconds, high up, never over a tablet for long)
+		if g < 1.0:
+			var from := Vector2(300.0 + fmod(floorf(_t / 7.0) * 613.0, 1200.0), 60.0)
+			var at := from + Vector2(330.0, 120.0) * g
+			for k in 10:
+				falling.draw_circle(at - Vector2(13.0, 4.7) * k, 5.0 - 0.45 * k, Color(1.0, 0.96, 0.78, (1.0 - k / 10.0) * (1.0 - g)), true, -1.0, true))
+	_pan.add_child(falling)
+	_falling = falling
 	add_picture(EYE, Rect2(AT - Vector2(350, 350), Vector2(700, 700)))
 	add_picture(MAP, Rect2(322, 700, 186, 186))
 	_arrow = Control.new()
@@ -83,8 +95,15 @@ func _draw_night() -> void:
 	_pan.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(LAND.x, 0), LAND, Vector2(0, LAND.y)]), PackedColorArray([Color("0A1036"), Color("0A1036"), Color("4A5CA8"), Color("4A5CA8")]))
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 7
+	for k in 26:                         # a pale band right across, thick with small stars
+		var g := k / 25.0
+		_pan.draw_circle(Vector2(LAND.x * g, 430.0 - 330.0 * g + 40.0 * sin(k * 0.9)), 92.0 + 26.0 * sin(k * 1.7), Color(0.62, 0.66, 1.0, 0.035), true, -1.0, true)
+	for k in 170:
+		var g := dice.randf()
+		_pan.draw_circle(Vector2(LAND.x * g, 430.0 - 330.0 * g + dice.randfn(0.0, 58.0)), dice.randf_range(0.8, 1.9), Color(0.86, 0.90, 1.0, dice.randf_range(0.25, 0.75)), true, -1.0, true)
 	for k in 150:
-		_pan.draw_circle(Vector2(dice.randf() * LAND.x, dice.randf() * 520.0), dice.randf_range(1.2, 3.6), Color(1, 1, 0.9, dice.randf_range(0.3, 0.9)), true, -1.0, true)
+		var tint: Color = [Color(1, 1, 0.92), Color(0.78, 0.88, 1.0), Color(1.0, 0.86, 0.70)][k % 3]
+		_pan.draw_circle(Vector2(dice.randf() * LAND.x, dice.randf() * 520.0), dice.randf_range(1.2, 3.8), Color(tint, dice.randf_range(0.35, 0.95)), true, -1.0, true)
 	for k in 11:
 		Lamp.star_at(_pan, Vector2(90.0 + 177.0 * k, 70.0 + fmod(k * 271.0, 380.0)), 13.0, Color("FFE9A0"))
 	_pan.draw_circle(Vector2(1460, 120), 58.0, Color("FFF2C8"), true, -1.0, true)
@@ -176,6 +195,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _arrow:
 		_arrow.queue_redraw()
+		_falling.queue_redraw()
 
 
 func right_move() -> Array:

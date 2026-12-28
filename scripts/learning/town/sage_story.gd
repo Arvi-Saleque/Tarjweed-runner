@@ -8,7 +8,7 @@ const PARTS := {
 	"who": [["sage_who_1", ""], ["sage_who_2", "numbers"], ["sage_who_3", ""], ["sage_who_4", "book"]],
 	"count": [["sage_count_1", ""], ["sage_count_2", "numbers"], ["sage_count_3", "book"]],
 	"jabr": [["sage_jabr_1", "book"], ["sage_jabr_2", ""], ["sage_jabr_3", ""]],
-	"land": [["sage_land_1", ""], ["sage_land_2", "numbers"], ["sage_land_3", ""]],
+	"land": [["sage_land_1", ""], ["sage_land_2", "field"], ["sage_land_3", ""]],
 	"sky": [["sage_sky_1", ""], ["sage_sky_2", "star"], ["sage_sky_3", ""]],
 	"map": [["sage_map_1", "book"], ["sage_map_2", ""], ["sage_map_3", ""]],
 	"place": [["sage_place_1", "place"], ["sage_place_2", "place"], ["sage_place_3", ""]],
@@ -77,6 +77,42 @@ func _show(what: String) -> void:
 		"place":
 			_word("১", 170, Vector2(1150, 480), Kit.GREEN)
 			_word("১০", 170, Vector2(500, 480), Kit.GREEN)
+		"field":                       # a field, a rope laid along it, and the parts it is shared in
+			var land := Control.new()
+			land.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			book.add_child(land)
+			var f := [0.0]
+			land.draw.connect(func() -> void:
+				var at := Rect2(400, 300, 800, 420)
+				land.draw_rect(at, Color("8FC255"))
+				for i in 4:
+					for k in 5:
+						for j in 5:
+							var p := at.position + Vector2(200.0 * i + 24.0 + 38.0 * j, 50.0 + 80.0 * k)
+							land.draw_line(p, p + Vector2(0, -16), Color("4E8A2F"), 5.0)
+				var shown := float(f[0])
+				for i in range(1, 4):
+					if shown > 0.5 + 0.1 * i:
+						land.draw_line(at.position + Vector2(200.0 * i, 0), at.position + Vector2(200.0 * i, 420), Color("6B4423"), 9.0)
+				var far := minf(1.0, shown * 2.0)
+				land.draw_line(at.position + Vector2(0, 452), at.position + Vector2(800.0 * far, 452), Color("C98A3C"), 12.0, true)
+				for i in 9:
+					if far >= i / 8.0:
+						land.draw_circle(at.position + Vector2(100.0 * i, 452), 11.0, Color("8A4A10"), true, -1.0, true)
+				for i in 4:
+					if shown > 0.62 + 0.1 * i:
+						land.draw_circle(at.position + Vector2(100.0 + 200.0 * i, 200), 58.0, Color("FFFBEA"), true, -1.0, true))
+			var run := create_tween()
+			run.tween_method(func(k: float) -> void:
+				f[0] = k
+				land.queue_redraw(), 0.0, 1.0, 4.0)
+			for i in 4:
+				var word := Kit.label(["১", "২", "৩", "৪"][i], 74, Kit.GREEN)
+				word.position = Vector2(400.0 + 200.0 * i, 436)
+				word.size = Vector2(200, 110)
+				word.modulate.a = 0.0
+				book.add_child(word)
+				create_tween().tween_property(word, "modulate:a", 1.0, 0.3).set_delay(2.6 + 0.4 * i)
 		"book":
 			var pic := Kit.pic("star", Vector2(220, 220), Vector2(490, 400))
 			book.add_child(pic)

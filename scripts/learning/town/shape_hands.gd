@@ -37,7 +37,7 @@ func _first_time_hand() -> bool:
 func _build_board() -> void:
 	super._build_board()
 	for form in FORMS:
-		var slot := new_room(form, Vector2(MID + 330.0 - 220.0 * FORMS.find(form), 268.0), Vector2(128, 154))
+		var slot := new_room(form, Vector2(MID + 330.0 - 220.0 * FORMS.find(form), 300.0), Vector2(128, 154))
 		(slot.get_node("Name") as Label).add_theme_font_size_override("font_size", 30)
 		(slot.get_node("Name") as Label).position.y = 148.0
 		slot.still = true

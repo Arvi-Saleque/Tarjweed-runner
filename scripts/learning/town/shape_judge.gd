@@ -79,6 +79,38 @@ func _ask_again() -> void:
 		ask({"initial": "sh_judge_start", "medial": "sh_judge_middle", "final": "sh_judge_end"}[ListenManager.form_of(item)], item, 2.6)
 
 
+## What Doel feels: a sign over her head for a moment, and she hops (glad) or shakes herself (oh!).
+func _feel(sign_: String, color: Color, glad: bool) -> void:
+	var over: Vector2 = stage.call("project", _doel3d.global_position + Vector3(0.0, 1.5, 0.0))
+	var at := board.get_transform().affine_inverse() * over
+	var mark_ := Control.new()
+	mark_.position = at
+	mark_.scale = Vector2.ONE * 0.2
+	mark_.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark_.draw.connect(func() -> void:
+		mark_.draw_circle(Vector2.ZERO, 44.0, Color("7A4A08"), true, -1.0, true)
+		mark_.draw_circle(Vector2.ZERO, 38.0, color, true, -1.0, true)
+		mark_.draw_string(Kit.font(), Vector2(-60, 20), sign_, HORIZONTAL_ALIGNMENT_CENTER, 120, 58, Color("5A3A08")))
+	board.add_child(mark_)
+	var show_ := create_tween()
+	show_.tween_property(mark_, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	show_.tween_interval(1.1)
+	show_.tween_property(mark_, "modulate:a", 0.0, 0.25)
+	show_.tween_callback(mark_.queue_free)
+	stage.call("act", _doel3d, "WingCelebrate" if glad else "Surprise", 1.3)
+	var foot := _doel3d.position
+	var turn := _doel3d.rotation.y
+	var go := create_tween()
+	if glad:                                 # up, once round, and down
+		go.tween_property(_doel3d, "position:y", foot.y + 0.9, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		go.parallel().tween_property(_doel3d, "rotation:y", turn + TAU, 0.7)
+		go.tween_property(_doel3d, "position:y", foot.y, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		go.tween_property(_doel3d, "rotation:y", turn, 0.0)
+	else:
+		for a: float in [0.35, -0.35, 0.2, 0.0]:
+			go.tween_property(_doel3d, "rotation:y", turn + a, 0.09)
+
+
 func _is_right() -> bool:
 	return _plan[_round - 1][0] == _plan[_round - 1][1]
 
@@ -98,6 +130,7 @@ func _say(value: bool) -> void:
 		_well(item)
 		return
 	_fixing = true
+	_feel("!", Color("FFD75A"), false)
 	clear(_tiles)
 	_retask("দোয়েলকে ঠিকটা দেখাও")
 	_doel.call("say", "sh_judge_thanks", "", 2.4)
@@ -132,6 +165,7 @@ func _well(item: String) -> void:
 	room.hop()
 	name_it(item)
 	joy(room.middle())
+	_feel("♥" if Kit.font().has_char("♥".unicode_at(0)) else "!", Color("B9F2C4"), true)
 	var on := create_tween()
 	on.tween_interval(1.9)
 	on.tween_callback(_round_done)

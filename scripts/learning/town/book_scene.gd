@@ -126,10 +126,10 @@ func through_the_book(inwards: bool) -> void:
 
 
 ## A letter as large as `room`, its ink in the middle of `at` (on the book).
-func write(text: String, at: Vector2, room: Vector2, color: Color = Kit.INK) -> Label:
+func write(text: String, at: Vector2, room: Vector2, color: Color = Kit.INK, most: float = 999.0) -> Label:
 	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
 	var ink := LessonCard.ink_of(font, text, 100)
-	var big := maxf(24.0, floorf(100.0 * minf(room.x / maxf(1.0, ink.size.x), room.y / maxf(1.0, ink.size.y)) / 6.0) * 6.0)
+	var big := minf(most, maxf(24.0, floorf(100.0 * minf(room.x / maxf(1.0, ink.size.x), room.y / maxf(1.0, ink.size.y)) / 6.0) * 6.0))
 	var label := Label.new()
 	label.text = text
 	label.text_direction = Control.TEXT_DIRECTION_RTL

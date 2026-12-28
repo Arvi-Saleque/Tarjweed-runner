@@ -54,7 +54,7 @@ func _framed(item: String, wide: float) -> Tile:
 	var tile := Tile.new().setup(FRAME, Vector2(wide, wide))
 	tile.item = item
 	add_picture(PLATE, Rect2(tile.size * 0.09, tile.size * 0.82), tile)
-	tile.letter = make_letter(letter_text(item), tile.size * 0.5, tile.size * 0.46, Kit.INK)
+	tile.letter = make_letter(letter_text(item), tile.size * 0.5, tile.size * 0.55, Kit.INK)
 	tile.add_child(tile.letter)
 	return tile
 
@@ -85,7 +85,7 @@ func _grow(i: int, from: Vector2) -> void:
 	_big.still = true
 	_big.put(from)
 	_big.scale = Vector2.ONE * 0.7
-	var spot := hamza_in(letter_text(item), Vector2(200, 200), Vector2(184, 184))
+	var spot := hamza_in(letter_text(item), Vector2(200, 200), Vector2(220, 220))
 	var halo := Control.new()
 	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	halo.draw.connect(func() -> void:

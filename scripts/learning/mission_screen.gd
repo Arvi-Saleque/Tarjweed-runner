@@ -332,6 +332,7 @@ const SCENES := {
 	"town_half": "res://scripts/learning/town/town_half.gd",
 	"town_end": "res://scripts/learning/town/town_end.gd",
 	"town_certificate": "res://scripts/learning/town/town_certificate.gd",
+	"town_done": "res://scripts/learning/town/town_done.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
 const STAGE_LINES := {"shape_hands": "", "last_river": "", "last_wheel": "", "last_six": "", "last_door": "", "shape_prize": "", "shape_class": "", "shape_desks": "", "shape_asker": "", "shape_together": "", "shape_family": "", "shape_thinker": "", "shape_secret": "", "shape_chest": "", "shape_clock": "", "shape_span": "", "shape_mybook": "", "shape_table_2": "", "shape_table_3": "", "shape_hide": "", "shape_shake": "", "shape_train": "", "shape_search": "", "shape_pull": "", "shape_blue": "", "shape_keys": "", "shape_lift": "", "shape_dials": "", "shape_seat": "", "shape_rings": "", "shape_dome": "", "shape_rover": "", "shape_dust": "", "shape_beam": "", "shape_orbs": "", "shape_glide": "", "shape_sky": "", "shape_scope": "", "shape_skymap": "", "shape_gears": "", "shape_tubes": "", "shape_lamp": "", "shape_tinker": "", "shape_deep": "", "shape_bubbles": "", "shape_fountain": "", "shape_canal": "", "shape_paddles": "", "shape_gates": "", "shape_lens": "", "shape_seal": "", "shape_letter": "", "shape_mend": "", "shape_potter": "", "shape_paint": "", "shape_carve": "carve_write", "shape_maze": "", "shape_door": "", "shape_covers": "", "shape_press": "", "shape_mosaic": "", "shape_shelve": "", "shape_trolley": "", "shape_buyers": "", "shape_slip": "", "shape_sails": "", "shape_sew": "", "shape_fish": "", "shape_count": "", "shape_locks": "", "shape_leaves": "", "shape_rooms": "", "shape_find": "", "shape_pairs": "", "shape_fix": "", "shape_check": "sh_check", "shape_dots": "", "shape_boxes": "", "shape_boats": "", "shape_shelf": "", "shape_table": "", "shape_gap": "", "shape_blot": "", "shape_odd": "", "shape_pot": "", "shape_wheel": "", "shape_stamp": "", "shape_sum": "", "shape_stars": "", "shape_moon": "", "shape_judge": "", "shape_dots_2": "", "shape_ink": "pen_write", "signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_six": "", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
@@ -535,8 +536,9 @@ func _build_frame() -> void:
 
 func _update_dots(current: String) -> void:
 	GameFrame.fill_steps(_dots, _steps, current)
-	for i in _steps.size():
-		(_dots.get_child(_dots.get_child_count() - _steps.size() + i) as Control).tooltip_text = str(STEP_NAMES.get(_steps[i], _steps[i]))
+	for dot: Control in _dots.get_children():      # (a long way shows only some of its steps)
+		if dot.has_meta("step"):
+			dot.tooltip_text = str(STEP_NAMES.get(dot.get_meta("step"), dot.get_meta("step")))
 
 
 func _clear() -> void:

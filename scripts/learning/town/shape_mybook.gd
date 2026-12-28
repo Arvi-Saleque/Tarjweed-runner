@@ -6,6 +6,7 @@ const KEY := "my_book"
 const Seal = preload("res://scripts/learning/town/shape_seal.gd")
 const COVER := preload("res://assets/premium/ui/play/T_TownBigcover.webp")
 const PATTERN := preload("res://assets/premium/ui/play/T_TownPattern.webp")
+const OPEN := preload("res://assets/premium/ui/play/T_TownBook.webp")
 const LEAF := preload("res://assets/premium/ui/rewards/R_page.png")
 const COLOURS: Array[Color] = [Color(1.0, 1.0, 1.0), Color(0.9, 0.78, 1.9), Color(2.9, 0.66, 1.45), Color(5.2, 1.45, 0.45)]     # (the picture is teal: these make it blue, plum and orange)
 const AT := Rect2(480, 226, 700, 397)
@@ -13,6 +14,7 @@ const AT := Rect2(480, 226, 700, 397)
 var _pots: Array[Tile] = []
 var _book: Control
 var _cover: TextureRect
+var _leaves: Control                   # the open book, before it has a cover
 var _seal: Tile
 var _colour := -1
 var _part := 0                         # 0 the leaves come, 1 choose, 2 seal, 3 done
@@ -39,13 +41,17 @@ func _build_board() -> void:
 func _start_round(_question: Dictionary) -> void:
 	_busy = false
 	_retask("পাতাগুলো জড়ো হচ্ছে")
+	_leaves = add_picture(OPEN, AT, _book)
+	_leaves.pivot_offset = AT.size * 0.5
 	for k in 8:                              # the leaves of all quarters fly together
 		var leaf := add_picture(LEAF, Rect2(Vector2(200 + 180 * k, 860 if k % 2 else 180), Vector2(120, 120)), _book)
 		leaf.pivot_offset = Vector2(60, 60)
 		var come := create_tween()
 		come.tween_interval(0.14 * k)
 		come.tween_property(leaf, "position", AT.get_center() - Vector2(60 - 6 * k, 60 - 3 * k), 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		come.parallel().tween_property(leaf, "scale", Vector2(3.2, 2.4), 0.7)
+		come.parallel().tween_property(leaf, "scale", Vector2(1.5, 1.5), 0.7)
+		come.tween_property(leaf, "modulate:a", 0.0, 0.25)
+		come.parallel().tween_property(_leaves, "scale", Vector2.ONE * (1.03 if k % 2 else 0.99), 0.08)
 		come.tween_callback(func() -> void: AudioManager.play_ui_sound(AudioManager.ui_click))
 	var on := create_tween()
 	on.tween_interval(2.1)
@@ -79,8 +85,11 @@ func _choose(i: int) -> void:
 		_cover = add_picture(COVER, AT)
 		add_picture(PATTERN, Rect2(AT.position + Vector2(29, 38), Vector2(618, 320)), _cover).position = Vector2(29, 38)
 		_cover.pivot_offset = AT.size * 0.5
-		_cover.scale = Vector2(0.1, 1.0)
-		create_tween().tween_property(_cover, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_cover.scale = Vector2(0.0, 1.0)     # the open book folds up, and its cover turns to the front
+		var shut := create_tween()
+		shut.tween_property(_leaves, "scale", Vector2(0.0, 1.0), 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		shut.tween_callback(AudioManager.play_impact)
+		shut.tween_property(_cover, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_cover.self_modulate = COLOURS[i]
 	joy(AT.get_center())
 	if _part == 1:
@@ -124,8 +133,20 @@ func _press() -> void:
 		joy(AT.get_center())
 		SaveManager.set_setting(KEY, {"color": _colour})
 		_retask("এটা তোমার বই!")
-		_ask_again())
-	go.tween_interval(1.0)
+		_ask_again()
+		_seal.reparent(_cover))
+	go.tween_interval(0.7)
+	# The book turns once round in its beauty (its back is plain), and the seal comes to the front again.
+	var show_front := func(front: bool) -> void:
+		for part: CanvasItem in _cover.get_children():
+			part.visible = front
+		_cover.flip_h = not front
+	for front: bool in [false, true]:
+		go.tween_property(_cover, "scale:x", 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		go.tween_callback(show_front.bind(front))
+		go.tween_property(_cover, "scale:x", 1.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	go.tween_callback(func() -> void: joy(AT.get_center()))
+	go.tween_interval(0.4)
 	go.tween_callback(func() -> void:
 		_go_on = Kit.PillButton.new().setup("চলো", "green", Vector2(230, 100), 46, "s_arrow", true)
 		_go_on.name = "Go"

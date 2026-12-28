@@ -5,27 +5,32 @@ extends "res://scripts/learning/town/shape_build.gd"
 const PALS := [preload("res://assets/premium/ui/play/T_TownPalA.webp"), preload("res://assets/premium/ui/play/T_TownPalB.webp"), preload("res://assets/premium/ui/play/T_TownPalC.webp"),
 	preload("res://assets/premium/ui/play/T_TownPalD.webp"), preload("res://assets/premium/ui/play/T_TownPalE.webp"), preload("res://assets/premium/ui/play/T_TownPalF.webp")]
 const SIX: Array[String] = ["01_alif", "08_dal", "09_dhal", "10_ra", "11_zay", "26_waw"]
-## [picture, size, where it stands (its foot)]
+## [picture, size]: they stand in one row; below them is the shelf where the found friends sit.
 const PLACES := [
-	[preload("res://assets/premium/ui/play/T_TownClock.webp"), Vector2(176, 192), Vector2(1220, 424)], [preload("res://assets/premium/ui/play/T_TownBox.webp"), Vector2(196, 172), Vector2(960, 424)],
-	[preload("res://assets/premium/ui/play/T_TownBluelamp.webp"), Vector2(134, 186), Vector2(710, 424)], [preload("res://assets/premium/ui/play/T_TownStairs.webp"), Vector2(182, 198), Vector2(450, 424)],
-	[preload("res://assets/premium/ui/play/T_TownCurtain.webp"), Vector2(170, 204), Vector2(1090, 650)], [preload("res://assets/premium/ui/play/T_TownStarglobe.webp"), Vector2(160, 200), Vector2(580, 650)],
+	[preload("res://assets/premium/ui/play/T_TownClock.webp"), Vector2(168, 184)], [preload("res://assets/premium/ui/play/T_TownBox.webp"), Vector2(188, 165)],
+	[preload("res://assets/premium/ui/play/T_TownBluelamp.webp"), Vector2(130, 181)], [preload("res://assets/premium/ui/play/T_TownStairs.webp"), Vector2(172, 187)],
+	[preload("res://assets/premium/ui/play/T_TownCurtain.webp"), Vector2(155, 186)], [preload("res://assets/premium/ui/play/T_TownStarglobe.webp"), Vector2(148, 185)],
 ]
+const PLANK := preload("res://assets/premium/ui/play/T_TownPlank.webp")
+const SHELF_Y := 642.0
+const SEAT := Vector2(140, 200)
 
 var _places: Array[Tile] = []
 var _open := false
 var _t := 0.0
+var _found: Array[Tile] = []           # the friends that sit on the shelf (or in the train)
 
 
 func _ready() -> void:
-	game_title = "লুকোচুরি"
+	if game_title.is_empty():               # (the train and the stage have their own)
+		game_title = "লুকোচুরি"
 	rounds = 6
 	kinds = ["room"]
 	first_line = "sh_hide"
 	hides = ["town_scrolls"]
-	answer_size = Vector2(156, 224)
-	letter_at = Vector2(0.5, 0.70)
-	letter_room = Vector2(0.37, 0.23)
+	answer_size = Vector2(155, 221)
+	letter_at = Vector2(0.5, 0.73)
+	letter_room = Vector2(0.50, 0.28)
 	tray_at = Rect2(420, 686, 820, 200)
 	gap = 270.0
 	super._ready()
@@ -56,12 +61,19 @@ func _build_board() -> void:
 	for i in PLACES.size():
 		var one: Array = PLACES[i]
 		var place_ := Tile.new().setup(one[0], one[1])
-		place_.position = (one[2] as Vector2) - Vector2((one[1] as Vector2).x * 0.5, (one[1] as Vector2).y)
+		place_.position = Vector2(_column(i), 408.0) - Vector2((one[1] as Vector2).x * 0.5, (one[1] as Vector2).y)
 		place_.home = place_.position
 		place_.pivot_offset = Vector2((one[1] as Vector2).x * 0.5, (one[1] as Vector2).y)
 		place_.pressed.connect(_look_behind.bind(i))
 		board.add_child(place_)
 		_places.append(place_)
+	for i in 6:                            # who is still missing: six pale shadows on a shelf
+		add_picture(PALS[i], Rect2(Vector2(_column(i), SHELF_Y) - SEAT * Vector2(0.5, 1.0), SEAT)).modulate = Color(0.10, 0.05, 0.02, 0.42)
+	add_picture(PLANK, Rect2(200, SHELF_Y - 8.0, 1260, 24))
+
+
+func _column(i: int) -> float:
+	return MID + 530.0 - 212.0 * i
 
 
 func _start_round(question: Dictionary) -> void:
@@ -105,16 +117,34 @@ func _look_behind(i: int) -> void:
 
 
 func _grow(i: int, from: Vector2) -> void:
-	var there := _places[i]
-	send(str(_current["correct"]), from, there.home + Vector2(there.size.x * 0.5 + 62.0, there.size.y - 62.0), 0.62, func(tile: Tile) -> void:
-		AudioManager.play_coin_sound()
-		joy(tile.middle()))
+	send(str(_current["correct"]), from, Vector2(_column(i), SHELF_Y - SEAT.y * 0.5), SEAT.x / answer_size.x, func(tile: Tile) -> void:
+		joy(tile.middle())
+		_sit(tile))
+
+
+## A friend that has found its place: it jumps for joy, and from then on it sways a little.
+func _sit(tile: Tile) -> void:
+	_found.append(tile)
+	_jump(tile)
+
+
+func _jump(tile: Tile) -> void:
+	var up := create_tween()
+	var foot := tile.position.y
+	for h: float in [34.0, 16.0]:
+		up.tween_property(tile, "position:y", foot - h, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		up.tween_property(tile, "position:y", foot, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 
 func _all_done() -> float:
 	var on := create_tween()
 	on.tween_interval(1.4)
 	on.tween_callback(func() -> void: _doel.call("say", "sh_hide_done", "", 2.8))
+	for i in 6:                              # all six are there: one after the other jumps
+		on.tween_callback(func() -> void:
+			if i < _found.size():
+				_jump(_found[i]))
+		on.tween_interval(0.14)
 	return 2.6
 
 
@@ -127,6 +157,8 @@ func _process(delta: float) -> void:
 		if calls:
 			_places[i].rotation = 0.045 * sin(_t * 13.0) * maxf(0.0, sin(_t * 2.0))
 		_places[i].queue_redraw()
+	for k in _found.size():
+		_found[k].rotation = 0.045 * sin(_t * 2.4 + k * 1.3)
 
 
 func _choice_control(item: String) -> Control:

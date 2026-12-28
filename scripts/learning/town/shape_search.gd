@@ -25,7 +25,7 @@ void fragment() {
 	float left = 1.0;
 	float warm = 0.0;
 	for (int i = 0; i < 7; i++) {
-		float near = smoothstep(lights[i].z, lights[i].z * 0.55, distance(at, lights[i].xy)) * lights[i].w;
+		float near = smoothstep(lights[i].z * 1.12, lights[i].z * 0.36, distance(at, lights[i].xy)) * lights[i].w;
 		left *= 1.0 - near;
 		warm += near;
 	}
@@ -162,12 +162,13 @@ func _shine() -> void:
 	while lights.size() < 7:
 		lights.append(Vector4(-9999.0, -9999.0, 1.0, 0.0))
 	(_night.material as ShaderMaterial).set_shader_parameter("lights", lights)
-	_lamp.position = _at + Vector2(62, 40)
+	_lamp.position = _at + Vector2(62, 40 + 5.0 * sin(_t * 1.7))
+	_lamp.rotation = clampf((_aim - _at).x * 0.0016, -0.28, 0.28)
 
 
 func _process(delta: float) -> void:
 	super(delta)
 	_t += delta
 	if _night:
-		_at = _at.lerp(_aim, 1.0 - exp(-9.0 * delta))
+		_at = _at.lerp(_aim, 1.0 - exp(-6.0 * delta))
 		_shine()

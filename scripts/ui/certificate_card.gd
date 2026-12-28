@@ -199,7 +199,7 @@ func _lay_numbers(area: Rect2) -> void:
 	var all := [[letters.x, 29, "হরফের সঙ্গে পরিচয়"], [letters.y, 29, "হরফ ভালো করে চেনে"], [levels, many, "লেভেল শেষ"], [stars, 3 * (many - 1), "তারা"]]
 	if stage == Certificates.STAGE2:
 		var town: Array = preload("res://scripts/learning/town/town_certificate.gd").progress()
-		all = [[town[0], town[2], "চেহারার সঙ্গে পরিচয়"], [town[1], town[2], "চেহারা ভালো করে চেনে"], [town[3], town[4], "লেভেল শেষ"], [town[5], 3 * int(town[4]), "তারা"]]
+		all = [[town[0], town[2], "চেহারার সঙ্গে পরিচয়"], [town[1], town[2], "চেহারা ভালো করে চেনে" if town[1] >= town[2] else "ভালো চেনে (আলাদা দিনে খেললে বাড়ে)"], [town[3], town[4], "লেভেল শেষ"], [town[5], 3 * int(town[4]), "তারা"]]
 	for i in 4:
 		var tile := Panel.new()
 		tile.name = "Number_%d" % i

@@ -81,14 +81,19 @@ func _start_round(question: Dictionary) -> void:
 	_busy = false
 	_retask("নাম শুনে নুকতা দাও")
 	var item := str(question["correct"])
-	_face = new_tile("", Vector2(MID, 430), 262.0)
+	_face = new_tile("", Vector2(MID, 430), 290.0)
 	_face.still = true
 	_face.letter = make_letter(bare(item), _face.size * 0.5, _face.size * Vector2(0.62, 0.42), Kit.INK)
 	_face.add_child(_face.letter)
-	var kinds := letters.duplicate()
+	# Two letters of the level can have the same dots (ذ and ز): such dots lie there once, and they are those of the letter that is called.
+	var kinds: Array[String] = [ListenManager.base_id(item)]
+	for one in letters:
+		if not kinds.any(func(k: String) -> bool: return DOTS[k].slice(1) == DOTS[one].slice(1)):
+			kinds.append(one)
 	kinds.shuffle()
+	var big := 206.0 if kinds.size() > 3 else 232.0
 	for i in kinds.size():
-		var chip := new_tile("", Vector2(MID + (i - (kinds.size() - 1) * 0.5) * 262.0, 744.0), 206.0, CHIP)
+		var chip := new_tile("", Vector2(MID + (i - (kinds.size() - 1) * 0.5) * (big + 56.0), 744.0), big, CHIP)
 		chip.set_meta("letter", kinds[i])
 		chip.carries = true
 		var dots := Dots.new()

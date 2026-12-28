@@ -19,6 +19,7 @@ var _full := false
 var _lit: Array[float] = []
 var _joined := 0.0
 var _touched := {}
+var _linked := false
 var _t := 0.0
 
 
@@ -56,6 +57,13 @@ func _build_board() -> void:
 		tile.pressed.connect(one[3])
 		board.add_child(tile)
 		_things.append(tile)
+	var link: Button = Kit.PillButton.new().setup("সব একসাথে", "blue", Vector2(300, 92), 40)
+	link.name = "Link"
+	link.position = Vector2(1130, 640)
+	link.pressed.connect(func() -> void:
+		if not _round_locked:
+			_together(not _linked))
+	board.add_child(link)
 	_go_on = Kit.PillButton.new().setup("চলো", "green", Vector2(230, 100), 46, "s_arrow", true)
 	_go_on.name = "Go"
 	_go_on.position = Vector2(715, 780)
@@ -73,6 +81,35 @@ func _start_round(_question: Dictionary) -> void:
 
 func _ask_again() -> void:
 	ask("sh_tinker", "", 4.0)
+
+
+## All together: the crank turns the gears, they open the water, the water feeds the lamp, the lamp makes the sky. Touched again: rest.
+func _together(on: bool) -> void:
+	_linked = on
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	if not on:
+		create_tween().tween_property(self, "_speed", 0.0, 0.8)
+		if _full:
+			_open()
+		if not _lit.is_empty():
+			while _lit.size() < 8:
+				_lit.append(1.0)
+			_shine()
+		return
+	var run := create_tween()
+	run.tween_callback(func() -> void:
+		create_tween().tween_property(_things[0], "rotation", _things[0].rotation + TAU * 1.5, 1.6)
+		create_tween().tween_property(self, "_speed", 3.0, 1.2))
+	run.tween_interval(1.3)
+	run.tween_callback(func() -> void:
+		if _linked and not _full:
+			_open())
+	run.tween_interval(1.5)
+	for k in 2:
+		run.tween_callback(func() -> void:
+			if _linked and _lit.size() < 8:
+				_shine())
+		run.tween_interval(0.9)
 
 
 func _turn() -> void:
