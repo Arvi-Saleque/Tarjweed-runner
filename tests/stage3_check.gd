@@ -185,5 +185,6 @@ func _games_of_all() -> void:
 				k += 1
 				if k % int(part[1]) == int(part[0]):
 					preload("res://scripts/learning/mission_session.gd").active = entry
+					_patience = 2400 if step == "mk_memories" else 900      # (seven games in one)
 					await _clumsy(entry, step)
 	print("the clumsy child made %d mistakes in %d games" % [_wrong, _games])

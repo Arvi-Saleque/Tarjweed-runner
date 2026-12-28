@@ -205,6 +205,8 @@ func _count_known(a_day: int) -> void:
 var _result: Variant
 var _wrong := 0
 var _games := 0
+## How often a game is touched before it counts as one that never ends.
+var _patience := 900
 
 func _clumsy(entry: Dictionary, step: String) -> void:
 	GameFrame.level = int(str(entry["id"]).get_slice("_l", 1))
@@ -224,7 +226,7 @@ func _clumsy(entry: Dictionary, step: String) -> void:
 	add_child(game)
 	var what := "%s %s" % [entry["id"], step]
 	var turns := 0
-	while _result == null and turns < 900:
+	while _result == null and turns < _patience:
 		turns += 1
 		await get_tree().create_timer(0.35).timeout
 		if _result != null or not is_instance_valid(game):
