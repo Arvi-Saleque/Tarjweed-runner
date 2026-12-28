@@ -339,4 +339,19 @@ const TALES := {
 			{"who": "বই চাচা", "says": "t20_whole", "t": 5.8, "view": [Vector3(0.4, 3.2, 10.0), Vector3(0.4, 2.2, -3.0), 42.0], "do": [["person", "book_elder", "wave"], ["hero", "Celebrate", 2.6], ["picture", "bag_book", Vector2(800, 330), 220.0, 3.4], ["sound", "coin"], ["spark", Vector3(-3.0, 4.0, -3.0)], ["spark", Vector3(3.4, 4.2, -3.0)]]},
 			{"doel": "t20_feast", "t": 4.4, "do": [["hero", "Celebrate", 2.2], ["bird", "WingCelebrate", 2.0], ["spark", Vector3(0.0, 5.0, -3.0)], ["sound", "sparkle"]]},
 		]},
+	"l21_open": {"area": "feast", "hero": Vector3(-2.6, 0.0, 3.4), "hero_turn": 0.8, "doel": Vector3(-1.2, 0.0, 4.2), "doel_turn": 0.0,
+		"folk": [["scribe", Vector3(-0.2, 0, 0.9), "stay", {"face": -20, "size": 1.42, "clips": ["talk", "look", "idle"]}, false]],
+		"view": [Vector3(0.0, 4.6, 15.4), Vector3(1.2, 2.2, 0.0), 42.0],
+		"props": {"chest": ["gift_chest", Vector3(1.6, 0.0, 2.6), 1.5, -0.2]},
+		"beats": [
+			{"who": "বই চাচা", "says": "t21_chest", "t": 6.2, "view": [Vector3(0.0, 3.4, 10.8), Vector3(0.4, 1.7, 0.0), 40.0], "do": [["person", "scribe", "talk"], ["hero", "Think", 2.8], ["spark", Vector3(1.6, 1.6, 2.8)]]},
+			{"doel": "t21_go", "t": 4.6, "do": [["hero", "Celebrate", 2.2], ["bird", "WingCelebrate", 1.6], ["sound", "sparkle"]]},
+		]},
+	"l21_end": {"area": "feast", "hero": Vector3(0.6, 0.0, 2.8), "hero_turn": 2.2, "doel": Vector3(-0.8, 0.0, 3.4), "doel_turn": 0.0,
+		"folk": [["scribe", Vector3(2.0, 0, 2.2), "stay", {"face": 40, "size": 1.42, "clips": ["talk", "wave", "idle"]}, false]],
+		"view": [Vector3(3.2, 4.0, 11.6), Vector3(4.6, 2.4, 0.0), 42.0],
+		"beats": [
+			{"who": "বই চাচা", "says": "t21_star", "t": 5.2, "do": [["picture", "res://assets/premium/ui/play/T_TownBigstar.webp", Vector2(1130, 300), 300.0, 4.0], ["person", "scribe", "wave"], ["hero", "Celebrate", 2.6], ["spark", Vector3(7.2, 4.6, -1.6)], ["spark", Vector3(6.4, 4.0, -1.6)], ["sound", "coin"]]},
+			{"doel": "t21_next", "t": 4.8, "view": [Vector3(-1.0, 3.8, 12.0), Vector3(-3.4, 2.0, 0.0), 42.0], "do": [["fly", Vector3(-2.4, 0.4, 2.6), 1.6], ["hero", "Celebrate", 2.0], ["sound", "sparkle"]]},
+		]},
 }

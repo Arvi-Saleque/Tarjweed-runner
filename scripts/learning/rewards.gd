@@ -70,6 +70,7 @@ const DEFS := {
 	"c_s2_l18": ["collect", "নীল লণ্ঠন", "", "town_bluelamp"],
 	"c_s2_l19": ["collect", "বইয়ের ট্রেন", "", "train"],
 	"c_s2_l20": ["collect", "নিজের বই", "", "bag_book"],
+	"c_s2_l21": ["collect", "নগরীর ছয় চাবি", "", "town_keys"],
 	"c_w1_m01": ["collect", "সাঁকোর বাঁশ", "", "stick"],
 	"c_w1_m02": ["collect", "হাটের চিঠি", "", "letter"],
 	"c_w1_m03": ["collect", "সোনালি আতশকাচ", "", "magnifier"],
