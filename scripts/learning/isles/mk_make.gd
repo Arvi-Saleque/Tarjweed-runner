@@ -26,6 +26,8 @@ var _step := 250.0
 var _place := 210.0
 var _made: Control
 var _model: Tile
+## A name of Allah is never put together out of pieces: it stands there whole, and the letter that is heard and touched begins to shine in it.
+var _whole := false
 
 
 func _ready() -> void:
@@ -51,12 +53,15 @@ func _start_round(question: Dictionary) -> void:
 	_next = 0
 	var item := str(question["correct"])
 	var ids := Murakkab.letters(item)
-	task("শুনে হরফ বসাও")
+	_whole = MkWord.WHOLE.has(item)
+	task("শুনে হরফ ছোঁও" if _whole else "শুনে হরফ বসাও")
 	if ids.size() > 4 and slots_at.y == 420.0:      # (so many places need the whole breadth: under the small picture of the whole)
 		slots_at.y = 506.0
 	_step = minf(slot_gap, slots_room / ids.size())
 	_place = minf(place_size, _step - 12.0)
-	for i in ids.size():
+	if _whole:
+		_made = word(item, slots_at, Vector2(minf(slots_room - 20.0, 210.0 * ids.size()), place_size * 1.1), place_size * 1.1, null, made_hue)
+	for i in 0 if _whole else ids.size():
 		var slot := Tile.new().setup(chip_art, Vector2(_place, _place))
 		slot.still = true
 		slot.modulate = Color(1, 1, 1, 0.42)
@@ -64,7 +69,7 @@ func _start_round(question: Dictionary) -> void:
 		board.add_child(slot)
 		_slots.append(slot)
 	_light_slot()
-	if _round <= show_model:
+	if _round <= show_model and not _whole:
 		_model = word_tile(item, Vector2(MID + 400.0, 330.0), Vector2(150, 150))
 		_model.still = true
 		_model.modulate.a = 0.92
@@ -122,10 +127,16 @@ func _take(chip: Tile) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_release)
 	chip.still = true
 	chip.carries = false
-	var slot := _slots[_next]
-	create_tween().tween_property(chip, "position", slot.middle() - chip.size * 0.5, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var to: Vector2 = _made.position + (_made.call("middle_of", _next) as Vector2) if _whole else _slots[_next].middle()
+	create_tween().tween_property(chip, "position", to - chip.size * 0.5, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_chips.erase(chip)
-	slot.set_meta("chip", chip)
+	if _whole:
+		_made.call("paint", _next, MkWord.SHINE)
+		var gone := chip.create_tween()
+		gone.tween_property(chip, "modulate:a", 0.0, 0.3)
+		gone.tween_callback(chip.queue_free)
+	else:
+		_slots[_next].set_meta("chip", chip)
 	_next += 1
 	_light_slot()
 	if _next == ids.size():
@@ -149,9 +160,10 @@ func _join() -> void:
 	await wait(0.55)
 	if not is_inside_tree():
 		return
-	_made = word(item, slots_at, Vector2(minf(slots_room - 20.0, 210.0 * _slots.size()), place_size * 1.1), place_size * 1.1, null, made_hue)
-	_made.set("gap", _step)
-	_made.call("set_apart", 1.0)
+	if not _whole:
+		_made = word(item, slots_at, Vector2(minf(slots_room - 20.0, 210.0 * _slots.size()), place_size * 1.1), place_size * 1.1, null, made_hue)
+		_made.set("gap", _step)
+		_made.call("set_apart", 1.0)
 	for slot in _slots:
 		var chip: Tile = slot.get_meta("chip")
 		chip.letter.visible = false
@@ -160,7 +172,10 @@ func _join() -> void:
 	for chip in _chips:
 		create_tween().tween_property(chip, "modulate:a", 0.0, 0.3)
 	AudioManager.play_ui_sound(AudioManager.ui_sparkle)
-	await (_made.call("join", 0.8) as Tween).finished
+	if _whole:
+		await wait(0.4)
+	else:
+		await (_made.call("join", 0.8) as Tween).finished
 	if not is_inside_tree():
 		return
 	_made.call("hop")

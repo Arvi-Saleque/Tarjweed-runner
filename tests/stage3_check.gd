@@ -133,6 +133,17 @@ func _names_stay_whole() -> void:
 	other.call("set_apart", 1.0)
 	check(float(other.get("k")) == 1.0, "another one comes apart")
 	other.free()
+	var game := Control.new()              # (nor are they put together out of single letters)
+	game.set_script(load("res://scripts/learning/isles/mk_make.gd"))
+	game.set("items", ["mk_17_2_1", "mk_17_1_4"])
+	game.set("mission_mode", true)
+	add_child(game)
+	for one: Array in [["mk_17_2_1", 0], ["mk_17_1_4", 4]]:
+		game.set("_current", {"correct": one[0]})
+		game.set("_round", 1)
+		game.call("_start_round", {"correct": one[0]})
+		check((game.get("_slots") as Array).size() == one[1], "%s is made in %d places" % one)
+	game.queue_free()
 
 
 ## What the last island chooses (Revision), and the light of the mirrors.
