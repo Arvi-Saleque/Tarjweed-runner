@@ -43,7 +43,7 @@ func _ready() -> void:
 ## A fresh child who has done every level of the stage with so many stars.
 func _child(stars: int = 3, last: bool = true) -> void:
 	SaveManager.set_setting(Journey.KEY, {})
-	SaveManager.set_setting("town_farewell_seen", false)
+	SaveManager.set_setting("stage2_farewell_seen", false)
 	for level: Dictionary in Curriculum.STAGE2:
 		if last or level != Curriculum.STAGE2[-1]:
 			Journey.complete(level, stars)
@@ -147,7 +147,7 @@ func _saved_first() -> void:
 	check((screen.call("get_new_rewards") as Array).size() > 0, "and what was won is shown")
 	check(int(((SaveManager.get_setting(Journey.KEY, {}) as Dictionary)["missions"] as Dictionary)[id]["plays"]) == plays, "nothing is counted twice")
 	check(Journey.place(id).is_empty(), "the place is free again")
-	check(bool(SaveManager.get_setting("town_farewell_seen", false)), "it was seen")
+	check(bool(SaveManager.get_setting("stage2_farewell_seen", false)), "it was seen")
 	screen.queue_free()
 	MissionSession.clear()
 	await _wait(0.5)
@@ -252,7 +252,7 @@ func _left() -> void:
 		await _wait(5.0)
 		check(not is_instance_valid(scene), "%.1f s: back ends it" % when)
 		check(ends == ["closed"], "%.1f s: once: %s" % [when, ends])
-		check(not bool(SaveManager.get_setting("town_farewell_seen", false)), "%.1f s: it comes again next time" % when)
+		check(not bool(SaveManager.get_setting("stage2_farewell_seen", false)), "%.1f s: it comes again next time" % when)
 		scene = _show()
 		await _wait(when)
 		scene.queue_free()                     # (taken away without a word)
@@ -342,7 +342,7 @@ func _held() -> void:
 func _map() -> void:
 	_child()
 	var was := _earned()
-	SaveManager.set_setting("town_farewell_seen", true)
+	SaveManager.set_setting("stage2_farewell_seen", true)
 	var map := Control.new()
 	map.set_script(load("res://scripts/learning/town/town_map.gd"))
 	add_child(map)

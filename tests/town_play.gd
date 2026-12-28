@@ -57,6 +57,8 @@ func _process(delta: float) -> void:
 		_shots += 1
 		var stage: Variant = game.get("stage") if is_instance_valid(game) else null
 		if stage is Control:
+			if OS.has_environment("P_MEASURE"):
+				print("MEASURE %.1f s: %d draws, %d triangles, %d MB of pictures, %d MB in all" % [_t, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576])
 			print("DRAWS %d" % (stage.get("viewport") as SubViewport).get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))
 		get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [OS.get_environment("P_OUT"), _want, _shots])
 	if _t > 240.0:

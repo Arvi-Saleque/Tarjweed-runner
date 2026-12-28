@@ -5,7 +5,7 @@ extends "res://scripts/learning/town/town_area.gd"
 ## Who has come: [kind, where, looks (degrees), size, waves]. All of them were met in the levels.
 const CROWD := [
 	["student_girl", Vector3(1.5, 0, 4.7), 40, 1.42, true], ["visitor_child", Vector3(0.45, 0, 5.15), 45, 1.42, true], ["student_boy", Vector3(-0.7, 0, 4.7), 45, 1.42, true],
-	["scribe", Vector3(0.7, 0, 3.0), 40, 1.42, true], ["boatman", Vector3(-1.7, 0, 3.4), 50, 1.42, true], ["mother", Vector3(2.0, 0, 2.7), 30, 1.42, true], ["elder", Vector3(-0.7, 0, 2.3), 40, 1.42, false],
+	["scribe", Vector3(0.7, 0, 3.0), 40, 1.42, true], ["craftsman", Vector3(-1.7, 0, 3.4), 50, 1.42, true], ["mother", Vector3(2.0, 0, 2.7), 30, 1.42, true], ["elder", Vector3(-0.7, 0, 2.3), 40, 1.42, false],
 ]
 ## The way of the boat over the water, and how it lies at the quay.
 const WAY: Array[Vector3] = [Vector3(7.7, 0, 6.3), Vector3(10.4, 0, 7.6), Vector3(15.5, 0, 7.6), Vector3(22.0, 0, 5.0), Vector3(30.0, 0, 0.0), Vector3(40.0, 0, -7.0)]

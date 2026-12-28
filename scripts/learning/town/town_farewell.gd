@@ -10,7 +10,7 @@ const Harbour = preload("res://scripts/learning/town/farewell_harbour.gd")
 const StarLetter = preload("res://scripts/learning/town/star_letter.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
 const WATER_SOUND := preload("res://assets/Audio/ambience/night_water.ogg")
-const SEEN := "town_farewell_seen"
+const SEEN := "stage2_farewell_seen"
 const LEVEL := "s2_l24"
 const LETTER := "23_lam"               # the letter the child joined out of stars in 2.13
 

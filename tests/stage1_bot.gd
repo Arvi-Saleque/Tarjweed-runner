@@ -40,6 +40,16 @@ func _ready() -> void:
 	if OS.has_environment("S1_DONE"):   # a child that has finished the whole stage plays again
 		for entry in Curriculum.STAGE1:
 			Journey.complete(entry, 3)
+	if OS.has_environment("S1_KNOWN"):   # (for a film of an ending: a child who has met every shape on two days, and has made its own book and seal)
+		var knows := preload("res://scripts/learning/mastery.gd")
+		for day in 2:
+			knows.day_offset = day - 1
+			for level: Dictionary in Curriculum.STAGE2:
+				for item: String in level["new"]:
+					for k in 3:
+						knows.record(item, "visual", (hash(item) + day + k) % 7 != 0, false, "", true, "film%d" % (k + day))
+		knows.day_offset = 0
+		SaveManager.set_setting("my_book", {"color": 1})
 	if OS.has_environment("S1_ONLY"):
 		_levels = _levels.slice(0, maxi(1, int(OS.get_environment("S1_ONLY"))))
 	var old := get_tree().current_scene
