@@ -12,6 +12,8 @@ var _old: Array[TextureRect] = []
 var _pegs: Control
 var _angle := 0.0
 var _speed := 0.0
+var _bulb: Control
+var _on := 0.0
 
 
 func _ready() -> void:
@@ -46,6 +48,19 @@ func _build_thing() -> void:
 		old.pivot_offset = Vector2(78, 78)
 		old.modulate = Color(0.80, 0.70, 0.56)
 		_old.append(old)
+	_bulb = Control.new()                  # a little lamp of glass in the middle: dark, then lit
+	_bulb.position = Vector2(830, 318)
+	_bulb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bulb.draw.connect(func() -> void:
+		var glass := Color("4A3A2E").lerp(Color("FFE27A"), _on)
+		if _on > 0.0:
+			for k in 4:
+				_bulb.draw_circle(Vector2.ZERO, (52.0 + 22.0 * k) * _on, Color(1.0, 0.86, 0.36, 0.13), true, -1.0, true)
+		_bulb.draw_circle(Vector2(0, 4), 40.0, Color("8A5A14"), true, -1.0, true)
+		_bulb.draw_circle(Vector2(0, 0), 36.0, Color("F2B63C"), true, -1.0, true)
+		_bulb.draw_circle(Vector2(0, 0), 28.0, glass, true, -1.0, true)
+		_bulb.draw_circle(Vector2(-9, -10), 7.0, Color(1, 1, 1, 0.35 + 0.5 * _on), true, -1.0, true))
+	board.add_child(_bulb)
 	_pegs = Control.new()
 	_pegs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pegs.draw.connect(func() -> void:
@@ -67,6 +82,14 @@ static func turn_of(i: int, angle: float) -> float:
 	for k in i:
 		angle = 2.0 * (peg(k + 1) - peg(k)).angle() + PI + PI / 12.0 - angle
 	return angle
+
+
+## The old gears shine again when they turn.
+var old_glow := 0.0:
+	set(value):
+		old_glow = value
+		for one in _old:
+			one.modulate = Color(0.80, 0.70, 0.56).lerp(Color.WHITE, value)
 
 
 func _grow(i: int, from: Vector2) -> void:
@@ -92,7 +115,11 @@ func _all_done() -> float:
 		_doel.call("say", "sh_gears_done", "", 3.0)
 		AudioManager.play_ui_sound(AudioManager.ui_open))
 	on.tween_property(self, "_speed", 2.4, 1.0)
-	return 2.6
+	on.parallel().tween_method(func(f: float) -> void:
+		_on = f
+		_bulb.queue_redraw(), 0.0, 1.0, 0.5)
+	on.parallel().tween_property(self, "old_glow", 1.0, 0.8)
+	return 3.4
 
 
 func _process(delta: float) -> void:

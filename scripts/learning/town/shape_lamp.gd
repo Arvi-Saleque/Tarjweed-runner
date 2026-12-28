@@ -76,10 +76,17 @@ func _grow(i: int, from: Vector2) -> void:
 func _all_done() -> float:
 	var on := create_tween()
 	on.tween_interval(1.4)
-	on.tween_property(_night, "color:a", 0.86, 0.9)
+	on.tween_property(_night, "color:a", 0.90, 1.2)
+	on.parallel().tween_callback(func() -> void:
+		stage.call("act", _child3d, "Celebrate", 3.0)
+		stage.call("act", _doel3d, "WingCelebrate", 2.0)
+		# The eye goes up to the ceiling with the child's.
+		var eye: Camera3D = stage.get("camera")
+		if eye:
+			create_tween().tween_property(eye, "rotation:x", eye.rotation.x + 0.16, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT))
 	on.parallel().tween_property(self, "_joined", 1.0, 1.4)
 	on.tween_callback(func() -> void: _doel.call("say", "sh_lamp_done", "", 3.4))
-	return 5.0
+	return 6.0
 
 
 func _process(delta: float) -> void:

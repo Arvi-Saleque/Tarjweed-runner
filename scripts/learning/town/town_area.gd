@@ -264,7 +264,14 @@ const THINGS := {
 	"workshop": [               # (inside, behind the garden: only games and tales go there)
 		["village", "town_workshop", 0.0, 0.0, 1.0, 0.0],
 		["village", "town_machine", 3.0, -3.4, 1.25, -0.12],
-		["village", "town_star_globe", -6.4, -1.9, 1.0, 0.3],
+		["village", "town_star_globe", -4.2, -3.0, 0.9, 0.3],
+		["village", "town_workbench", -7.4, -1.4, 1.05, 0.62],
+		["village", "town_boiler", 7.2, -2.6, 1.05, -0.45],
+		["village", "town_skytube", 0.2, -4.4, 1.0, 0.5],
+		["village", "town_pulley", -2.6, 0.2, 0.9, 0.12, 7.4],
+		["village", "town_pulley", 4.6, 0.4, 0.8, -0.2, 7.4],
+		["village", "town_lamp", 9.8, 1.4, 0.9, 0.0],
+		["village", "hall_rug", 0.0, 2.9, 1.35, 0.0, 0.01],
 	],
 	"library": [
 		["village", "town_hall_in", 0.0, 0.0, 1.0, 0.0],

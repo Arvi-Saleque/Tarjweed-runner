@@ -162,6 +162,8 @@ func _act(act: Array) -> void:
 			var up := create_tween()
 			up.tween_property(shown, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			up.tween_property(shown, "modulate:a", 0.0, 0.5).set_delay(act[4])
+		"glow":                        # ["glow", at, size, colour]: something shines there from now on
+			place.add_glow(act[1], Vector2.ONE * float(act[2]), Color(act[3]), false, null, 0.9)
 		"spark":
 			place.sparkle(act[1], 18)
 		"sound":

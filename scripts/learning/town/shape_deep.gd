@@ -44,9 +44,11 @@ func _build_scene() -> void:
 	_build_board()
 
 
-func _build_header() -> void:              # (nobody stands down here: Doel looks in from the side)
+func _build_header() -> void:              # (nobody stands down here: Doel sits in the boat)
 	super._build_header()
-	(func() -> void: _doel.set("show_bird", true)).call_deferred()
+	(func() -> void:
+		_doel.set("show_bird", true)
+		_doel.set("bubble_offset", Vector2(150, 40))).call_deferred()
 
 
 func _build_board() -> void:
@@ -149,6 +151,9 @@ func _grow(i: int, from: Vector2) -> void:
 	go.parallel().tween_property(_cargo, "scale", Vector2.ONE * 0.25, 0.35)
 	go.tween_callback(func() -> void:
 		_cargo.queue_free()
+		var kept := add_picture(TILE, Rect2(34.0 + 22.0 * (i % 5), 26.0 - 20.0 * (i / 5), 30, 30), _boat)      # (it lies on the deck now)
+		kept.rotation = 0.12 * (i % 3 - 1)
+		AudioManager.play_impact()
 		if i == rounds_total - 1:
 			_doel.call("say", "sh_deep_done", "", 2.8))
 	go.tween_interval(2.8 if i == rounds_total - 1 else 0.3)
@@ -164,5 +169,7 @@ func _process(delta: float) -> void:
 	_boat.position = Vector2(lerpf(_boat.position.x, _tip.x - 150.0, 1.0 - exp(-4.0 * delta)), DECK - 92.0 + 4.0 * sin(_t * 1.6))
 	_claw.position = _tip - Vector2(88, 72) + Vector2(3.0 * sin(_t * 1.3), 4.0 * sin(_t * 1.9))
 	board.get_node("Rope").queue_redraw()
+	if not _doel.get("_pointing"):          # (she rides along)
+		_doel.call("set_home", board.get_transform() * (_boat.position + Vector2(222, 8)), 0.52)
 	if is_instance_valid(_cargo) and _cargo.get_meta("held", false):
 		_cargo.position = _tip + Vector2(-89, 36)

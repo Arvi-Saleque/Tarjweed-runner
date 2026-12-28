@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook", "town_house_c", "town_passage", "town_bridge", "town_timber", "town_toys", "town_pot_rack"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook", "town_house_c", "town_passage", "town_bridge", "town_timber", "town_toys", "town_pot_rack", "town_workbench", "town_boiler", "town_pulley"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -738,3 +738,53 @@ def town_pot_rack():
             else: m.lathe((x, 0, z + .04), [(.28 * s, 0), (.46 * s, .30 * s), (.50 * s, .62 * s), (.36 * s, .98 * s), (.20 * s, 1.14 * s), (.28 * s, 1.30 * s), (.20 * s, 1.28 * s), (0, 1.1 * s)], 14, "white", [d, c, c, c, c, SAND_L if c != WET else c, d])
             x += s + .10
     m.box((0, 0, 2.52), (3.1, .74, .06), "wood", OAK, .02); return m
+
+
+COPPER = (.92, .52, .30); COPPER_D = (.70, .34, .20); STEEL = (.62, .68, .74)
+
+
+def little_gear(m, x, y, z, r, c, flat=False):
+    """A gear that hangs at a wall (its face to -y), or lies on a table."""
+    k = 10
+    for i in range(k):
+        a = math.tau * i / k; p = (x + r * 1.08 * math.cos(a), y, z + r * 1.08 * math.sin(a)) if not flat else (x + r * 1.08 * math.cos(a), y + r * 1.08 * math.sin(a), z); m.box(p, (.26 * r, .07, .26 * r) if not flat else (.26 * r, .26 * r, .07), "white", c, .01, rot=a if flat else 0, tilt=(0, 0) if flat else (0, -a))
+    a, b = ((x, y - .035, z), (x, y + .035, z)) if not flat else ((x, y, z - .035), (x, y, z + .035)); m.pole(a, b, r, strip="white", tint=c, n=18)
+    a, b = ((x, y - .05, z), (x, y + .02, z)) if not flat else ((x, y, z - .02), (x, y, z + .05)); m.pole(a, b, r * .62, strip="white", tint=mul(c, .74), n=16); m.pole((a[0], a[1] - (0 if flat else .012), a[2]), (b[0], b[1], b[2] + (.012 if flat else 0)), r * .20, strip="white", tint=mul(c, 1.15), n=10)
+
+
+def town_workbench():
+    """The inventor's bench: a thick table with drawers, a vice, hammer and saw, a half made flying toy, gears, rolled drawings, a board of tools behind it, 4 m wide."""
+    m = Model("town_workbench"); m.box((0, 0, 1.0), (4.0, 1.2, .14), "wood", mul(OAK, 1.12), .03, u_m=1.6)
+    for s in (-1, 1): m.box((s * 1.55, .05, .48), (.78, 1.0, .94), "wood", OAK, .03); [m.box((s * 1.55, -.47, .24 + .28 * k), (.66, .04, .24), "wood", mul(OAK, 1.2), .02) for k in range(3)]; [m.pole((s * 1.55, -.52, .24 + .28 * k), (s * 1.55, -.48, .24 + .28 * k), .045, strip="white", tint=GOLD, n=8) for k in range(3)]
+    m.box((0, .62, 2.1), (4.0, .08, 2.1), "wood", mul(OAK, .92), .02, u_m=1.6); m.box((0, .56, 3.18), (4.1, .12, .10), "white", GOLD, .02)
+    for i, (x, h) in enumerate(((-1.75, .7), (-1.5, .62), (-1.25, .74))): m.box((x, .55, 2.55 - h / 2), (.07, .04, h), "wood", OAK_D, .01); m.box((x, .54, 2.62), ((.26, .10, .16)[i], .06, (.12, .24, .14)[i]), "white", STEEL, .01)            # hammer, chisel, mallet
+    m.face([(-.95, .56, 2.75), (-.30, .56, 2.35), (-.30, .56, 2.62), (-.95, .56, 2.85)][::-1], Q4, "white", STEEL); m.box((-1.02, .55, 2.78), (.16, .05, .26), "wood", OAK_D, .02)                                                          # a saw
+    little_gear(m, .32, .54, 2.55, .30, GOLD); little_gear(m, .86, .54, 2.30, .20, COPPER); little_gear(m, .78, .54, 2.78, .16, STEEL)
+    m.box((1.55, .55, 2.35), (.86, .03, 1.1), "white", (.20, .40, .66), .01); [m.pole((1.55 + .24 * math.cos(math.tau * i / 14), .52, 2.45 + .24 * math.sin(math.tau * i / 14)), (1.55 + .24 * math.cos(math.tau * (i + 1) / 14), .52, 2.45 + .24 * math.sin(math.tau * (i + 1) / 14)), .012, strip="white", tint=PAPER, n=4) for i in range(14)]; [m.box((1.55, .52, 1.96 + .08 * k), (.6 - .1 * k, .01, .02), "white", PAPER, 0) for k in range(3)]
+    m.push((0, 0, 1.07)); m.box((-1.6, -.42, .12), (.34, .22, .24), "white", STEEL, .03); m.pole((-1.6, -.80, .14), (-1.6, -.50, .14), .035, strip="white", tint=STEEL, n=8); m.pole((-1.76, -.78, .14), (-1.44, -.78, .14), .022, strip="white", tint=GOLD, n=6)      # the vice
+    m.pole((-.55, -.05, .0), (-.55, -.05, .42), .03, strip="white", tint=GOLD, n=6); m.box((-.55, -.05, .50), (.16, .62, .14), "wood", mul(OAK, 1.35), .04)                                        # a bird of wood, half made: body, one wing on, one lying there
+    m.face([(-.55, .02, .56), (-.55, -.18, .56), (.12, -.26, .74), (.12, .0, .74)], Q4, "white", (.94, .88, .70)); m.face([(-.55, .02, .56), (-.55, -.18, .56), (.12, -.26, .74), (.12, .0, .74)][::-1], Q4, "white", mul((.94, .88, .70), .8)); m.face([(-1.15, -.42, .02), (-.62, -.50, .02), (-.62, -.30, .02), (-1.15, -.24, .02)], Q4, "white", (.94, .88, .70)); m.pole((-.55, -.36, .50), (-.55, -.50, .48), .05, .01, strip="white", tint=GOLD, n=8)
+    little_gear(m, .62, -.28, .04, .17, COPPER, True); little_gear(m, .98, -.12, .04, .12, GOLD, True)
+    for k, (y, r) in enumerate(((-.05, .07), (.12, .07), (.03, .07))): m.pole((1.05, y, .08 + .13 * (k == 2)), (1.85, y + .08, .08 + .13 * (k == 2)), r, strip="white", tint=PAPER, n=10)
+    m.pop(); return m
+
+
+def town_boiler():
+    """A copper tank on legs with a gauge and a little window of water, pipes that go up and along, a turbine wheel, 3 m wide, 4 m high."""
+    m = Model("town_boiler"); [m.pole((.62 * math.cos(a), .5 * math.sin(a), 0), (.5 * math.cos(a), .4 * math.sin(a), .8), .06, strip="white", tint=OAK_D, n=6) for a in (.6, 2.5, 3.8, 5.6)]
+    m.lathe((0, 0, .7), [(0, 0), (.42, .04), (.70, .24), (.74, .40), (.78, .42), (.78, .52), (.74, .54), (.74, 1.30), (.78, 1.32), (.78, 1.42), (.74, 1.44), (.66, 1.70), (.36, 1.94), (.16, 2.0), (.16, 2.2), (0, 2.2)], 24, "white", [COPPER_D, COPPER_D, COPPER, COPPER, GOLD, GOLD, COPPER, COPPER, COPPER, GOLD, GOLD, COPPER, COPPER, mul(COPPER, 1.1), GOLD, GOLD])
+    m.pole((0, -.80, 1.95), (0, -.72, 1.95), .22, strip="white", tint=GOLD, n=18); m.pole((0, -.815, 1.95), (0, -.80, 1.95), .17, strip="white", tint=PAPER, n=18); m.box((.04, -.825, 2.0), (.03, .01, .16), "white", (.86, .24, .20), 0, tilt=(0, .5))
+    m.box((0, -.77, 1.40), (.24, .06, .50), "white", GOLD, .03); m.box((0, -.80, 1.36), (.16, .03, .34), "white", (.36, .78, .92), .02)
+    def pipe(P, r=.085):
+        for a, b in zip(P, P[1:]): m.pole(a, b, r, strip="white", tint=COPPER, n=10, caps=False); d = (Vector(b) - Vector(a)).normalized() * .07; m.pole(tuple(Vector(b) - d), tuple(Vector(b) + d), r * 1.35, strip="white", tint=GOLD, n=10)
+    pipe([(0, 0, 2.8), (0, 0, 3.7), (1.5, 0, 3.7), (1.5, 0, 1.5)]); pipe([(-.7, 0, 1.5), (-1.3, 0, 1.5), (-1.3, 0, 3.9)]); m.pole((1.5, -.16, 1.3), (1.5, .16, 1.3), .10, strip="white", tint=GOLD, n=10)
+    for i in range(8): a = math.tau * i / 8; m.box((1.5 + .27 * math.cos(a), 0, 1.3 + .27 * math.sin(a)), (.34, .24, .05), "white", mul(COPPER, .9 + .2 * (i % 2)), .01, tilt=(0, -a + .5))
+    m.box((1.5, .2, .62), (.12, .12, 1.24), "wood", OAK_D, .02); m.lathe((-1.3, -.0, 2.6), [(.10, 0), (.17, .04), (.17, .14), (.10, .18)], 12, "white", GOLD); return m
+
+
+def town_pulley():
+    """What hangs from the beams: a bar with two wheels, a rope over them, a hook with a big gear, a basket, 3.4 m wide; its top is at z 0."""
+    m = Model("town_pulley"); m.box((0, 0, -.12), (3.4, .16, .18), "wood", OAK_D, .03); ROPE = (.88, .72, .46)
+    for x in (-1.1, 1.1): m.box((x, 0, -.40), (.10, .24, .44), "white", GOLD, .02); m.pole((x, -.07, -.60), (x, .07, -.60), .26, strip="white", tint=mul(OAK, 1.2), n=18); m.pole((x, -.09, -.60), (x, .09, -.60), .08, strip="white", tint=GOLD, n=10)
+    m.pole((-.84, 0, -.60), (.84, 0, -.60), .03, strip="white", tint=ROPE, n=5, caps=False); m.pole((-1.36, 0, -.60), (-1.36, 0, -1.9), .03, strip="white", tint=ROPE, n=5, caps=False); m.pole((1.36, 0, -.60), (1.36, 0, -1.4), .03, strip="white", tint=ROPE, n=5, caps=False)
+    little_gear(m, -1.36, 0, -2.25, .34, GOLD); m.lathe((1.36, 0, -1.95), [(0, 0), (.24, 0), (.32, .30), (.35, .34), (.30, .34), (.22, .06), (0, .06)], 14, "white", [mul(ROPE, .8), mul(ROPE, .8), ROPE, ROPE, ROPE, mul(ROPE, .7), mul(ROPE, .7)]); [m.pole((1.36, 0, -1.4), (1.36 + s * .32, 0, -1.62), .02, strip="white", tint=ROPE, n=4) for s in (-1, 1)]; return m

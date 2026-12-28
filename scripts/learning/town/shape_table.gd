@@ -22,6 +22,10 @@ var _box := 112.0
 var _shelf := false
 var _big: Tile                         # the book that is asked for, large beside the answers
 const CASE := preload("res://assets/premium/ui/play/T_TownCase.webp")
+## In the garden the table is a wall of the fountain: under every row that is known water runs. In the workshop it is the drawing of a
+## machine: every row that is known adds a part.
+var _wall: Control
+var _known: Array[float] = []
 const PLANK := preload("res://assets/premium/ui/play/T_TownPlank.webp")
 const COVERS := [preload("res://assets/premium/ui/play/T_TownCoverA.webp"), preload("res://assets/premium/ui/play/T_TownCoverB.webp"), preload("res://assets/premium/ui/play/T_TownCoverC.webp"), preload("res://assets/premium/ui/play/T_TownCoverD.webp")]
 
@@ -43,16 +47,99 @@ func _build_board() -> void:
 	if _shelf:
 		_build_case(wide)
 		return
-	super._build_board()
+	if area in ["garden", "workshop"]:
+		_wall = Control.new()
+		_wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_wall.draw.connect(_draw_wall if area == "garden" else _draw_blueprint)
+		board.add_child(_wall)
+	else:
+		super._build_board()
 	_box = minf(100.0, 376.0 / _rows.size())
 	for r in _rows.size():
 		var row: Array[Tile] = []
 		for c in wide:
 			var cell := new_tile(_rows[r][c], Vector2(MID + ((wide - 1) * 0.5 - c) * (_box + 26.0), 292.0 + _box * 0.5 + r * (_box + 5.0)), _box)
 			cell.still = true
-			cell.modulate = Color(1, 1, 1, 0.55)
+			cell.modulate = Color(1, 1, 1, 0.55 if _wall == null else 0.80)
 			row.append(cell)
 		_cells.append(row)
+
+
+func _row_y(r: int) -> float:
+	return 292.0 + _box + r * (_box + 5.0) + 2.5
+
+
+func _draw_wall() -> void:
+	var at := BOOK_AT
+	_wall.draw_style_box(KidUI.make_style(Color("0F7F7C"), Color("F2C14E"), 10, 30, 0), at)
+	_wall.draw_style_box(KidUI.make_style(Color("15938D"), Color("E9F6EE"), 5, 22, 0), at.grow(-20.0))
+	for i in 9:                            # little stars of the glaze along both rims
+		for y: float in [at.position.y + 34.0, at.end.y - 34.0]:
+			_wall.draw_colored_polygon(_star(Vector2(at.position.x + 95.0 + 125.0 * i, y), 11.0), Color("BFE9DC"))
+	for r in _rows.size():
+		var y := _row_y(r)
+		var from := Vector2(at.end.x - 60.0, y)
+		_wall.draw_line(from, Vector2(at.position.x + 60.0, y), Color("0A5450"), 13.0, true)
+		var f: float = _known[r] if r < _known.size() else 0.0
+		if f > 0.0:
+			var to := from.lerp(Vector2(at.position.x + 60.0, y), f)
+			_wall.draw_line(from, to, Color("5CC3E0"), 10.0, true)
+			for k in 14:
+				var g := fmod(k / 14.0 + _clock * 0.12, 1.0)
+				if g < f:
+					_wall.draw_circle(from.lerp(Vector2(at.position.x + 60.0, y), g), 3.6, Color(1, 1, 1, 0.9), true, -1.0, true)
+			for k in 5:                    # it leaps out at the end
+				var g := fmod(k / 5.0 + _clock * 0.9, 1.0) * f
+				_wall.draw_circle(Vector2(at.position.x + 60.0 - 44.0 * g, y - 60.0 * g * (1.0 - g) + 26.0 * g * g), 5.0, Color("BDEBF7"), true, -1.0, true)
+
+
+static func _star(c: Vector2, r: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for k in 16:
+		out.append(c + Vector2.from_angle(TAU * k / 16.0) * (r if k % 2 == 0 else r * 0.62))
+	return out
+
+
+func _draw_blueprint() -> void:
+	var at := BOOK_AT
+	_wall.draw_style_box(KidUI.make_style(Color("24508C"), Color("C98A4B"), 12, 18, 0), at)
+	for i in range(1, 24):
+		_wall.draw_line(Vector2(at.position.x + 50.0 * i, at.position.y + 12.0), Vector2(at.position.x + 50.0 * i, at.end.y - 12.0), Color(1, 1, 1, 0.09), 2.0)
+	for i in range(1, 13):
+		_wall.draw_line(Vector2(at.position.x + 12.0, at.position.y + 50.0 * i), Vector2(at.end.x - 12.0, at.position.y + 50.0 * i), Color(1, 1, 1, 0.09), 2.0)
+	# The machine of the next games, drawn on both sides of the table: gears, pipe, lamp, stars.
+	var left := at.position.x + 92.0
+	var right := at.end.x - 92.0
+	for r in _rows.size():
+		var f: float = _known[r] if r < _known.size() else 0.0
+		var ink := Color(1, 1, 1, 0.22).lerp(Color("FFE08A"), f)
+		var y := 292.0 + _box * 0.5 + r * (_box + 5.0)
+		var turn := _clock * 1.2 * f
+		for x: float in [left, right]:
+			match r % 4:
+				0:
+					_wall.draw_arc(Vector2(x, y), 26.0, 0.0, TAU, 32, ink, 4.0, true)
+					for k in 8:
+						var d := Vector2.from_angle(TAU * k / 8.0 + turn)
+						_wall.draw_line(Vector2(x, y) + d * 26.0, Vector2(x, y) + d * 38.0, ink, 7.0, true)
+				1:
+					_wall.draw_rect(Rect2(x - 14.0, y - 38.0, 28.0, 76.0), ink, false, 4.0)
+					_wall.draw_rect(Rect2(x - 10.0, y + 34.0 - 60.0 * f, 20.0, 60.0 * f), Color(0.55, 0.85, 1.0, 0.65))
+				2:
+					_wall.draw_polyline(PackedVector2Array([Vector2(x - 20, y + 32), Vector2(x - 24, y - 16), Vector2(x, y - 38), Vector2(x + 24, y - 16), Vector2(x + 20, y + 32), Vector2(x - 20, y + 32)]), ink, 4.0, true)
+					_wall.draw_colored_polygon(_star(Vector2(x, y + 4), 13.0), ink)
+				3:
+					for k in 3:
+						_wall.draw_colored_polygon(_star(Vector2(x - 26.0 + 26.0 * k, y + 16.0 * (k % 2)), 9.0 + 2.0 * sin(_clock * 3.0 + k) * f), ink)
+		if r > 0:
+			for x: float in [left, right]:
+				_wall.draw_line(Vector2(x, y - _box * 0.5 - 8.0), Vector2(x, y - _box * 0.5 + 6.0), ink, 4.0, true)
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _wall:
+		_wall.queue_redraw()
 
 
 ## Four (or five) shelves; the books stand on them from the right to the left.
@@ -125,7 +212,7 @@ func _next_cell() -> void:
 	var cell: Tile = _cells[_round - 1][_at]
 	cell.modulate = Color.WHITE
 	cell.move_to_front()
-	cell.scale = Vector2.ONE * 1.16
+	cell.scale = Vector2.ONE * (1.16 if _wall == null else 1.32)
 	cell.glow = 1.0
 	cell.queue_redraw()
 	var item := _item()
@@ -241,6 +328,11 @@ func _pick(right: bool, tile: Tile, taken: String) -> void:
 		if is_instance_valid(_big):
 			_big.queue_free()
 		joy(Vector2(MID, 420))
+		if _wall:                          # (this row's water runs, or its part of the drawing lights up)
+			_known.append(0.0)
+			var n := _known.size() - 1
+			create_tween().tween_method(func(f: float) -> void: _known[n] = f, 0.0, 1.0, 1.2)
+			AudioManager.play_ui_sound(AudioManager.ui_sparkle)
 		var row := create_tween()
 		for one: Tile in _cells[_round - 1]:
 			row.tween_callback(one.hop)

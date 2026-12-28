@@ -60,7 +60,8 @@ func _start_round(question: Dictionary) -> void:
 
 func _grow(i: int, from: Vector2) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_sparkle)
-	joy(from)
+	_burst(from, 20, 150.0)
+	create_tween().tween_callback(joy.bind(from + Vector2(0, -120))).set_delay(0.35)      # (stars beside the letter, not on it)
 	var plate := new_tile(str(_current["correct"]), from, 150.0)
 	plate.still = true
 	var fall := create_tween()
@@ -81,12 +82,38 @@ func _on_air(event: InputEvent) -> void:
 		return
 	for one: Array in _small:
 		if (one[0] as Vector2).distance_to(event.position) < float(one[1]) + 26.0:
+			_burst((one[0] as Vector2) + _air.position, 8, 60.0)
 			one[0] = Vector2(randf_range(100, 1740), 780.0)
 			AudioManager.play_ui_sound(AudioManager.ui_click)
 			return
 
 
+## A bubble is gone: drops fly off and fall.
+func _burst(at: Vector2, many: int, far: float) -> void:
+	var drops := Control.new()
+	drops.position = at
+	drops.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	board.add_child(drops)
+	var f := [0.0]
+	drops.draw.connect(func() -> void:
+		var k: float = f[0]
+		drops.draw_arc(Vector2.ZERO, far * (0.75 + 0.35 * k), 0.0, TAU, 40, Color(0.75, 0.94, 1.0, 0.7 * (1.0 - k)), 7.0 * (1.0 - k) + 1.0, true)
+		for i in many:
+			var way := Vector2.from_angle(TAU * i / many + 0.3 * sin(i * 5.0)) * far * (0.7 + 0.5 * absf(sin(i * 2.3)))
+			drops.draw_circle(way * (0.6 + 0.7 * k) + Vector2(0, 210.0 * k * k), (4.0 + 5.0 * absf(sin(i * 1.7))) * (1.0 - 0.6 * k), Color(0.62, 0.88, 0.98, 1.0 - k), true, -1.0, true))
+	var run := create_tween()
+	run.tween_method(func(k: float) -> void:
+		f[0] = k
+		drops.queue_redraw(), 0.0, 1.0, 0.75)
+	run.tween_callback(drops.queue_free)
+
+
 func _draw_air() -> void:
+	for k in 12:                           # the fountain breathes: small ones come up out of its basin all the time
+		var g := fmod(k * 0.083 + _t * 0.16, 1.0)
+		var r := 7.0 + 5.0 * (k % 3)
+		var at := WELL - _air.position + Vector2(70.0 * sin(k * 2.4) * (0.4 + g), -150.0 * g)
+		_air.draw_texture_rect(BUBBLE, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1, 1, 1, 1.0 - g))
 	for one: Array in _small:
 		var r: float = one[1]
 		_air.draw_texture_rect(BUBBLE, Rect2((one[0] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0), false)
