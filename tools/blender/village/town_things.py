@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -58,6 +58,11 @@ def lattice_panel(m, x, z, w, h, y=0.0, n=3):
     m.box((x, y, z + h / 2), (w, .06, h), "wood", mul(OAK, 1.05), .012); m.box((x, y - .032, z + h / 2), (w - .12, .012, h - .12), "white", mul(OAK_D, .72), 0); a = (w - .14) / n; k = max(1, round((h - .14) / a))
     for i in range(n):
         for j in range(k): star(m, (x + (i - (n - 1) / 2) * a, y - .045, z + h / 2 + (j - (k - 1) / 2) * (h - .14) / k), (1, 0, 0), (0, 0, 1), a * .52, mul(OAK, 1.25), OAK_D)
+
+
+def town_seal():
+    """A golden seal with a wooden handle, lying slantwise, .5 m."""
+    m = Model("town_seal"); m.push((0, 0, .17), ry=1.05); m.lathe((0, 0, -.24), [(0, 0), (.17, 0), (.19, .03), (.17, .09), (.08, .13), (.06, .17), (.09, .20)], 18, "white", GOLD); m.lathe((0, 0, -.04), [(.06, 0), (.10, .10), (.07, .20), (.10, .30), (.08, .38), (0, .42)], 14, "white", (.52, .24, .14)); star(m, (0, -.005, -.245), (1, 0, 0), (0, 1, 0), .13, (1, .93, .66), GOLD, 8); m.pop(); return m
 
 
 def town_seal_wood():
