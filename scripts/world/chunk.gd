@@ -82,7 +82,7 @@ func _create_ground() -> void:
 		# (A little wider and higher than its place, or the seam to the bank shows as a line.)
 		_put(_get_box(Vector3(path_width + 0.12, 0.2, chunk_length)), WaterPlaces.water_material(ScenePlace.current_place()), [road_at + Vector3(0, -0.015, 0)])
 		return
-	if ScenePlace.is_town():
+	if ScenePlace.is_town() and not TownRun.on_coast():
 		_put(road, RoadFX.street(), [road_at])
 		return
 	if AdventureMode.paved_road():
@@ -349,8 +349,8 @@ func _create_side_terrain() -> void:
 	var material: Material = NatureMeshes.land_material(_land(), 0.0 if AdventureMode.paved_road() else ROAD_EDGE)
 	if ScenePlace.is_water_place() or ScenePlace.is_town():
 		material = NatureMeshes.land_material(_land())
-	if ScenePlace.current_place() == ScenePlace.PLACE_HAOR:
-		material = WaterPlaces.water_material(ScenePlace.PLACE_HAOR)
+	if ScenePlace.current_place() == ScenePlace.PLACE_HAOR or ScenePlace.is_water_place() and ScenePlace.is_town() and TownRun.on_coast():
+		material = WaterPlaces.water_material(ScenePlace.current_place())
 	var x := path_width / 2.0 + terrain_width / 2.0
 	_put(_get_box(Vector3(terrain_width, 0.18, chunk_length)), material,
 		[Vector3(-x, -0.11, -chunk_length / 2.0), Vector3(x, -0.11, -chunk_length / 2.0)])
@@ -359,6 +359,8 @@ func _create_side_terrain() -> void:
 func _create_path_edges() -> void:
 	if not _generator:
 		return
+	if ScenePlace.is_town() and TownRun.on_coast():
+		return   # (sand on both sides, or open water)
 	if ScenePlace.is_town():
 		# The kerb of the street, or the edge of the quay (its foot in the water).
 		var quay := ScenePlace.is_water_place()

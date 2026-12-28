@@ -1,0 +1,190 @@
+extends "res://scripts/learning/isles/mk_game.gd"
+## হাত ধরো বন্ধু - a murakkab is heard name by name, and the child makes it: the letters are taken from the row below, the first one to the right place. Each
+## changes into its joined shape as it takes hold of the other. The first round shows what is to come; later the ear is enough.
+
+const PLACE := Vector2(210, 210)
+## What a set of letters is made on (told by a game built on this one).
+var slots_at := Vector2(MID, 420.0)
+var slot_gap := 250.0
+var chips_y := 756.0
+var chip_art: Texture2D = TILE
+var chip_size := 168.0
+var first_line := "mk_make_first"
+var show_model := 1                      # so many rounds have a small picture of the whole
+var done_wait := 1.5
+var made_hue := MkWord.INK
+var _slots: Array[Tile] = []
+var _chips: Array[Tile] = []
+var _next := 0
+var _made: Control
+var _model: Tile
+
+
+func _ready() -> void:
+	if game_title.is_empty():
+		game_title = "হাত ধরো বন্ধু"
+	super._ready()
+	rounds_total = items.size()
+
+
+func _build_board() -> void:
+	sheet(Rect2(330, 240, 1000, 390))
+	add_picture(preload("res://assets/premium/ui/play/T_TownTray.webp"), Rect2(330, 660, 1000, 214))
+
+
+func _start_round(question: Dictionary) -> void:
+	clear(_slots)
+	clear(_chips)
+	if is_instance_valid(_made):
+		_made.queue_free()
+	if is_instance_valid(_model):
+		_model.queue_free()
+	_busy = false
+	_next = 0
+	var item := str(question["correct"])
+	var ids := Murakkab.letters(item)
+	task("শুনে হরফ বসাও")
+	for i in ids.size():
+		var slot := Tile.new().setup(chip_art, PLACE)
+		slot.still = true
+		slot.modulate = Color(1, 1, 1, 0.42)
+		slot.put(slots_at + Vector2(((ids.size() - 1) * 0.5 - i) * slot_gap, 0.0))
+		board.add_child(slot)
+		_slots.append(slot)
+	_light_slot()
+	if _round <= show_model:
+		_model = word_tile(item, Vector2(MID + 400.0, 330.0), Vector2(150, 150))
+		_model.still = true
+		_model.modulate.a = 0.92
+	var bag: Array[String] = ids.duplicate()
+	bag.append_array(rivals(ids[0], ids, 1))
+	bag.append_array(rivals(ids[-1], bag, 1))
+	bag.shuffle()
+	for i in bag.size():
+		var chip := new_tile(bag[i], Vector2(MID + ((bag.size() - 1) * 0.5 - i) * 226.0, chips_y), chip_size, chip_art)
+		chip.carries = true
+		chip.pressed.connect(_take.bind(chip))
+		chip.dropped.connect(func(at: Vector2) -> void:
+			if at.y < chips_y - 110.0:
+				_take(chip)
+			else:
+				chip.go_home())
+		_chips.append(chip)
+	_lines(item)
+
+
+## What is said when a round begins.
+func _lines(item: String) -> void:
+	if _round == 1:
+		_doel.call("say", first_line, "", 3.6)
+	elif item == "mk_15_1_6":
+		_doel.call("say", "mk_lam_alif_1", "", 4.2)
+
+
+func _light_slot() -> void:
+	for i in _slots.size():
+		_slots[i].glow = 1.0 if i == _next else 0.0
+		_slots[i].queue_redraw()
+
+
+func _take(chip: Tile) -> void:
+	if _busy or _round_locked:
+		return
+	var item := str(_current["correct"])
+	var ids := Murakkab.letters(item)
+	if chip.item != ids[_next]:
+		mark(item, false, _with_letter(ids, chip.item))
+		chip.go_home()
+		chip.shake()
+		if ids.has(chip.item):
+			_doel.call("say", "mk_other_place", "", 2.6)     # (right letter, but it comes later)
+		else:
+			_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
+		name_it(ids[_next])
+		if _round_misses >= 2:
+			_give_hint()
+		return
+	_doel.call("hide_help")
+	name_it(chip.item)
+	AudioManager.play_ui_sound(AudioManager.ui_release)
+	chip.still = true
+	chip.carries = false
+	var slot := _slots[_next]
+	create_tween().tween_property(chip, "position", slot.middle() - chip.size * 0.5, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_chips.erase(chip)
+	slot.set_meta("chip", chip)
+	_next += 1
+	_light_slot()
+	if _next == ids.size():
+		_round_locked = true
+		mark(item, true)
+		_join.call_deferred()
+
+
+## For the look back: the murakkab one would have made with that letter, when there is one.
+func _with_letter(ids: Array[String], wrong: String) -> String:
+	for other in fresh + known:
+		var theirs := Murakkab.letters(other)
+		if theirs.size() == ids.size() and theirs[_next] == wrong:
+			return other
+	return ""
+
+
+## The letters let go of their tiles, take hands and are one.
+func _join() -> void:
+	var item := str(_current["correct"])
+	await wait(0.55)
+	if not is_inside_tree():
+		return
+	_made = word(item, slots_at, Vector2(420, 230), 230.0, null, made_hue)
+	_made.set("gap", slot_gap)
+	_made.call("set_apart", 1.0)
+	for slot in _slots:
+		var chip: Tile = slot.get_meta("chip")
+		chip.letter.visible = false
+		for one: Control in [slot, chip]:
+			create_tween().tween_property(one, "modulate:a", 0.0, 0.35)
+	for chip in _chips:
+		create_tween().tween_property(chip, "modulate:a", 0.0, 0.3)
+	AudioManager.play_ui_sound(AudioManager.ui_sparkle)
+	await (_made.call("join", 0.8) as Tween).finished
+	if not is_inside_tree():
+		return
+	_made.call("hop")
+	joy(slots_at)
+	if item == "mk_15_1_6":
+		await say("mk_lam_alif_2", 2.2)
+	await hear(item)
+	_done(item)
+	await wait(done_wait)
+	if _round == rounds_total:
+		await _all_done()
+	for slot in _slots:
+		if slot.has_meta("chip") and is_instance_valid(slot.get_meta("chip")):
+			(slot.get_meta("chip") as Node).queue_free()
+	_round_done()
+
+
+## Something of the game's own happens for every murakkab made.
+func _done(_item: String) -> void:
+	pass
+
+
+## And something when all are made.
+func _all_done() -> void:
+	pass
+
+
+func _choice_control(_item: String) -> Control:
+	var ids := Murakkab.letters(str(_current.get("correct", "")))
+	for chip in _chips:
+		if is_instance_valid(chip) and _next < ids.size() and chip.item == ids[_next]:
+			return chip
+	return null
+
+
+func right_move() -> Array:
+	if _busy or _round_locked or _round == 0:
+		return ["", Vector2.ZERO, Vector2.ZERO]
+	var chip := _choice_control("") as Tile
+	return ["tap", chip.middle(), Vector2.ZERO] if chip else ["", Vector2.ZERO, Vector2.ZERO]

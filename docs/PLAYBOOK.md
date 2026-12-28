@@ -495,3 +495,17 @@ Advice: stay with Godot.
 - Check a carried thing in every pose: the boatman's wave lifts an oar before the camera.
 - A film window that is minimised (Win+D, "Show desktop") is not drawn: the picture stands still while the game goes on, and what waits for a picture (writing) waits for ever. Keep the window open while filming, and look for frozen pictures afterwards (`ffmpeg ... freezedetect=n=0.0001:d=4`).
 - A tint of things made by `put()`: they hang on `stage.world`, not on the place.
+
+### Stage 3 (lost islands), learned on 2026-12-28
+
+- One place for a whole island: map, tales, games and the way in are the same
+  `TownArea` ("coral") seen from other sides. What one sees from the boat is
+  what one walks to, and a mended thing is mended everywhere.
+- A joined word is cut where the font's own glyphs end (`MkWord.spans`), not by
+  a guess: each letter can shine, be touched and move away.
+- A murakkab's sound is an `AudioStreamPlaylist` of the owner's letter
+  recordings, so gates, cards and games need nothing new.
+- In the run a plant has its "kit_..." name (`NatureMeshes.ALIAS`); a plain
+  model name draws nothing and only warns.
+- A prompt is checked against the scan before building: one of twelve was wrong.
+- "dash" in a tale turns in radians, `face` of the folk list in degrees.

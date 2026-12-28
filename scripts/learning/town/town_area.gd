@@ -6,6 +6,7 @@ extends "res://scripts/learning/activities/place_stage.gd"
 signal arrived
 
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
+const CoralIsle = preload("res://scripts/learning/isles/coral_isle.gd")   # (stage 3: area "coral")
 const HERO_SIZE := 1.62
 const DOEL_SIZE := 2.9
 const WALK := 3.4
@@ -372,6 +373,14 @@ var garden: int = -1
 var hide_things: Array = []
 var hero: Node3D
 var eye_x: float = 0.0
+## Only on the coral island: how many pieces of the jetty are mended (-1: as the child has left it), its fish, its dolphin and where that leaps.
+var pieces: int = -1
+## The next island that is set up has so many pieces (a game says it before it builds its place).
+static var next_pieces: int = -1
+var fish: MultiMeshInstance3D
+var dolphin: Node3D
+var sea: ShaderMaterial
+var leap := Vector3(12.6, 0.0, 12.0)
 var _at: int = 0
 var _walk: Array = []     # [from, to, seconds gone, seconds]
 var _bored: float = 5.0
@@ -382,29 +391,44 @@ func setup(new_stage: Control, which: String) -> void:
 	stage = new_stage
 	area = which
 	stage.world.add_child(self)
+	if next_pieces >= 0:
+		pieces = next_pieces
+		next_pieces = -1
 	_low = GraphicsSettings.get_level() == "low"
 	stage.call("set_mood", "clear")
 	stage.sun.rotation_degrees = Vector3(-42.0, -38.0, 0.0)
 	stage.sun.light_color = Color("FFE9C2")
 	if area == "garden" and garden < 0:
 		garden = garden_now()
-	for one: Array in (THINGS[area] as Array) + (STREET if area in ["market", "crafts"] else []):
+	for one: Array in (_things() as Array) + (STREET if area in ["market", "crafts"] else []):
 		if hide_things.has(one[1]):
 			continue
 		if area == "garden" and (garden < 1 and one[1] in ["town_garden", "town_blooms"] or garden < 2 and one[1] == "town_fountain"):
 			one = one.duplicate()
 			one[1] = str(one[1]) + "_dry"
 		var node := stage.call("add_village" if one[0] == "village" else "add_nature", one[1], Vector3(one[2], one[6] if one.size() > 6 else 0.0, one[3]), one[4], one[5], self) as Node3D
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_garden_dry", "town_terrace", "town_workshop", "town_planet", "town_library", "town_stoneroom"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in CoralIsle.NO_SHADOW or one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_garden_dry", "town_terrace", "town_workshop", "town_planet", "town_library", "town_stoneroom"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	call("_fill_" + area)
 	if area not in ["stars", "library", "workshop", "bindery", "pottery", "sealery", "hidden", "dome"]:
 		stage.call("add_clouds", 5, 26.0, -84.0)
-	add_folk((FOLK[area] as Array).filter(func(one: Array) -> bool: return garden != 0 or one[0] != "butterfly"))
+	add_folk((CoralIsle.FOLK if area == "coral" else FOLK[area] as Array).filter(func(one: Array) -> bool: return garden != 0 or one[0] != "butterfly"))
 	hero = stage.call("add_hero", Vector3.ZERO, 0.0, ["Idle"] as Array[String], HERO_SIZE)
 	doel = stage.call("add_doel", Vector3.ZERO, DOEL_SIZE)
 	stage.call("add_blob_shadow", doel, 0.26, true)
 	add_effects()
 	stage.call("join_still", self)
+
+
+func _things() -> Array:
+	return CoralIsle.THINGS if area == "coral" else THINGS[area]
+
+
+func _spots() -> Array:
+	return CoralIsle.SPOTS if area == "coral" else SPOTS[area]
+
+
+func _fill_coral() -> void:
+	CoralIsle.set_up(self)
 
 
 func _fill_port() -> void:
@@ -566,18 +590,19 @@ func ground(_x: float, _z: float) -> float:
 func frame(box: Vector2) -> void:
 	# A squarer screen sees as much from side to side, and more above and below.
 	var wide := box.x / maxf(1.0, box.y)
-	var fov := float(EYE[2])
+	var eye: Array = CoralIsle.EYE if area == "coral" else EYE
+	var fov := float(eye[2])
 	if wide < 16.0 / 9.0:
 		fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) * 0.5) * (16.0 / 9.0) / wide))
-	stage.call("look", EYE[0], EYE[1], fov)
+	stage.call("look", eye[0], eye[1], fov)
 
 
 func count() -> int:
-	return (SPOTS[area] as Array).size()
+	return _spots().size()
 
 
 func node_point(i: int) -> Vector3:
-	return SPOTS[area][i][0]
+	return _spots()[i][0]
 
 
 func spot(p: Vector3) -> Vector2:
@@ -623,14 +648,18 @@ func fling(_pixels: float) -> void:
 
 
 func _side(i: int) -> float:
-	return SPOTS[area][i][1]
+	return _spots()[i][1]
 
 
 func _stand(i: int) -> Vector3:
+	if area == "coral":                    # (the map looks down from higher up: in front of the number, not behind it)
+		return node_point(i) + Vector3(2.0 * _side(i), 0.0, 1.0)
 	return node_point(i) + Vector3(1.62 * _side(i), 0.0, 0.05)
 
 
 func _perch(i: int) -> Vector3:
+	if area == "coral":
+		return node_point(i) + Vector3(3.0 * _side(i), 0.02, 1.5)
 	return node_point(i) + Vector3(2.62 * _side(i), 0.02, 0.75)
 
 
@@ -667,6 +696,8 @@ func cheer(clip: String, seconds: float) -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
+	if area == "coral":
+		CoralIsle.live(self, _t)
 	if hero == null:
 		return
 	if not _walk.is_empty():

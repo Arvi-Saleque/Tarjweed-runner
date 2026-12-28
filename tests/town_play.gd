@@ -18,15 +18,16 @@ func _ready() -> void:
 	preload("res://scripts/settings/graphics_settings.gd").set_level(OS.get_environment("P_GFX") if OS.has_environment("P_GFX") else "high")
 	preload("res://scripts/story/hero_profile.gd").save_profile(OS.get_environment("P_WEAR") if OS.has_environment("P_WEAR") else "bd_salwar", 0, "")
 	if OS.has_environment("P_DONE"):         # as if the levels of the stage were done with three stars (only to see the last pages)
-		for one in Curriculum.STAGE2:
+		for one in Curriculum.STAGE2 + Curriculum.STAGE3:
 			preload("res://scripts/learning/journey.gd").complete(one, 3)
 	Engine.time_scale = float(OS.get_environment("P_SPEED")) if OS.has_environment("P_SPEED") else 1.0
 	_want = OS.get_environment("P_WANT")
 	var level := {}
-	for one in Curriculum.STAGE2:
+	for one in Curriculum.STAGE2 + Curriculum.STAGE3:
 		if one["id"] == (OS.get_environment("P_LEVEL") if OS.has_environment("P_LEVEL") else "s2_l01"):
 			level = one
-	preload("res://scripts/learning/premium/game_frame.gd").level = int(str(level["id"]).trim_prefix("s2_l"))
+	preload("res://scripts/learning/premium/game_frame.gd").level = int(str(level["id"]).get_slice("_l", 1))
+	preload("res://scripts/learning/mission_session.gd").active = level
 	game = Control.new()
 	game.set_script(load(str(MissionScreen.ACTIVITIES.get(_want, MissionScreen.SCENES.get(_want, "")))))
 	if MissionScreen.ACTIVITIES.has(_want):
@@ -78,7 +79,7 @@ func _process(delta: float) -> void:
 	elif game.get("_can_touch") == true:
 		_wait = 1.0
 		_moves += 1
-		game.call("_try_touch", Vector2(800, 450))
+		game.call("_try_touch", game.call("touch_here") if game.has_method("touch_here") else Vector2(800, 450))
 
 
 func _do(move: Array) -> void:

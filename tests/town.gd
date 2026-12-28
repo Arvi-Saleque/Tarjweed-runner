@@ -8,7 +8,7 @@ func _ready() -> void:
 	preload("res://scripts/story/hero_profile.gd").save_profile("bd_salwar", 1, "")
 	var page := Control.new()
 	var what := OS.get_environment("T_AREA") if OS.has_environment("T_AREA") else "port"
-	page.set_script(load("res://scripts/learning/town/%s.gd" % (what if what in ["town_map", "town_arrival"] else "town_page")))
+	page.set_script(load("res://scripts/learning/isles/isle_page.gd") if what == "coral" else load("res://scripts/learning/town/%s.gd" % (what if what in ["town_map", "town_arrival"] else "town_page")))
 	if not what.begins_with("town_"):
 		page.set("area", what)
 	var done := {}
@@ -20,6 +20,11 @@ func _ready() -> void:
 	await get_tree().create_timer(1.0).timeout
 	if OS.has_environment("T_TAP"):
 		page.call("choose", OS.get_environment("T_TAP")) if what == "town_map" else page.call("select", int(OS.get_environment("T_TAP")))
+	if OS.has_environment("T_BOOK"):
+		page.call("open_book")
+		if OS.get_environment("T_BOOK") == "words":
+			page.get_node("Book").set("spread", "words")
+			page.get_node("Book").call("show_spread")
 	await get_tree().create_timer(float(OS.get_environment("T_AT")) if OS.has_environment("T_AT") else 1.5).timeout
 	var vp := (page.get("_stage") as Object).get("viewport") as SubViewport
 	print("DRAWS %d  TRIS %d  %s %s" % [vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME), what, OS.get_environment("T_LEVEL")])

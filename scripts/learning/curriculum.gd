@@ -407,7 +407,26 @@ const STAGE2: Array[Dictionary] = [
 		"steps": ["tale_open", "last_river", "last_wheel", "last_six", "last_door", "town_end", "town_album", "town_certificate", "shape_prize", "town_farewell", "celebrate"],
 		"ride": "car", "check": 20, "scene": "fair", "set": {"tale_open": {"tale": "l24_open"}}},
 ]
+## Stage 3, the lost islands (docs/stages/STAGE-03.md), as far as it is built. Its items are joined letters (Murakkab, "mk_15_1_1"); seen only with "-- --stage3".
+const WORLD_MURAKKAB := "murakkab"
+const MURAKKAB_INFO := {"id": "murakkab", "num": 3, "name": "হারানো দ্বীপপুঞ্জ", "topic": "মুরাক্কাব: যুক্ত হরফ", "type": "murakkab", "status": STATUS_PLAYABLE, "color": Color("2FBFB4")}
+const MURAKKAB_CHAPTERS: Array[Dictionary] = [{"num": 40, "name": "প্রবাল দ্বীপ", "stage": 2, "scene": "river"}]
+const STAGE3: Array[Dictionary] = [
+	{"id": "s3_l01", "world": "murakkab", "chapter": 40, "title": "রহস্যময় দ্বীপে প্রথম পদার্পণ", "kind": "delivery",
+		"new": ["mk_15_1_1", "mk_15_1_2", "mk_15_1_3", "mk_15_1_4", "mk_15_1_5", "mk_15_1_6"], "review": ["02_ba@initial", "05_jim@initial", "12_sin@initial", "01_alif@final"],
+		"steps": ["isle_arrival", "run", "isle_open", "mk_meet", "mk_make", "mk_planks", "mk_check", "isle_end", "celebrate"],
+		"ride": "boat", "check": 5, "scene": "river", "set": {"run": {"focus": ["02_ba@initial", "05_jim@initial", "12_sin@initial"], "needed": 3}, "isle_open": {"tale": "c01_jetty"},
+			"mk_meet": {"items": ["mk_15_1_1"], "line": "mk_two_ba"}, "mk_make": {"items": ["mk_15_1_2", "mk_15_1_3", "mk_15_1_4", "mk_15_1_5", "mk_15_1_6"]},
+			"mk_check": {"kinds": ["whole", "parts", "first", "parts", "missing"], "sure": ["mk_15_1_6"]}, "isle_end": {"tale": "c01_end"}}},
+	{"id": "s3_l02", "world": "murakkab", "chapter": 40, "title": "বৃদ্ধ কারিগর ও নীল বই", "kind": "treasure",
+		"new": ["mk_15_2_1", "mk_15_2_2", "mk_15_2_3", "mk_15_2_4", "mk_15_2_5", "mk_15_2_6"], "review": ["mk_15_1_1", "mk_15_1_2", "mk_15_1_3", "mk_15_1_4", "mk_15_1_5", "mk_15_1_6"],
+		"steps": ["isle_open", "run", "shed_play", "isle_mid", "mk_meet", "mk_open", "mk_lens", "mk_gears", "isle_blueprint", "mk_check", "isle_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "river", "set": {"isle_open": {"tale": "c02_walk"}, "run": {"focus": ["mk_15_1_1", "mk_15_1_3", "mk_15_1_6"], "needed": 3}, "isle_mid": {"tale": "c02_jazari"},
+			"mk_meet": {"items": ["mk_15_2_1"], "line": "mk_two_lam_ba", "after": "mk_ba_last", "count": true}, "mk_open": {"items": ["mk_15_2_2", "mk_15_2_3", "mk_15_2_4", "mk_15_2_5", "mk_15_2_6"]},
+			"mk_check": {"kinds": ["whole", "first", "missing", "parts", "whole", "order"]}, "isle_end": {"tale": "c02_end"}}},
+]
 static var _stage1 := -1
+static var _stage3 := -1
 static var _stage2 := -1
 
 
@@ -421,6 +440,17 @@ static func stage2_on() -> bool:
 	if _stage2 < 0:
 		_stage2 = int(OS.get_cmdline_user_args().has("--stage2") or OS.has_environment("STAGE2"))
 	return _stage2 == 1
+
+
+## Stage 3 is shown (a preview for the owner and the tests).
+static func stage3_on() -> bool:
+	if _stage3 < 0:
+		_stage3 = int(OS.get_cmdline_user_args().has("--stage3") or OS.has_environment("STAGE3"))
+	return _stage3 == 1
+
+
+static func stage3_open() -> bool:
+	return stage3_on() and OS.get_cmdline_user_args().has("--open")
 
 
 ## Stage 1 stands in the place of World 1's old missions. The old ones stay in the code for the saves that
@@ -906,6 +936,8 @@ static func missions_of(world_id: String) -> Array[Dictionary]:
 	match world_id:
 		WORLD_JOINED:
 			return STAGE2 if stage2_on() else W2_MISSIONS
+		WORLD_MURAKKAB:
+			return STAGE3
 		WORLD_MUQ:
 			return W3_MISSIONS
 		WORLD_HARAKAT:
@@ -923,6 +955,8 @@ static func chapters_of(world_id: String) -> Array[Dictionary]:
 	match world_id:
 		WORLD_JOINED:
 			return W2_CHAPTERS
+		WORLD_MURAKKAB:
+			return MURAKKAB_CHAPTERS
 		WORLD_MUQ:
 			return W3_CHAPTERS
 		WORLD_HARAKAT:
@@ -942,7 +976,7 @@ const MISSION_WORLDS: Array[String] = ["letters", "joined", "harakat", "tanween"
 
 ## Every World's missions, World 1 first.
 static func all_mission_lists() -> Array:
-	return [STAGE1 if stage1_on() else MISSIONS, STAGE2 if stage2_on() else W2_MISSIONS, W4_MISSIONS, W5_MISSIONS, W6_MISSIONS, W7_MISSIONS, W3_MISSIONS]
+	return [STAGE1 if stage1_on() else MISSIONS, STAGE2 if stage2_on() else W2_MISSIONS, W4_MISSIONS, W5_MISSIONS, W6_MISSIONS, W7_MISSIONS, W3_MISSIONS] + ([STAGE3] if stage3_on() else [])
 
 
 static func revision_template(world_id: String) -> Dictionary:
@@ -983,6 +1017,8 @@ static func revision_activities(world_id: String) -> Array[String]:
 static func world_of_id(id: String) -> String:
 	if id.begins_with("w2_") or id.begins_with("s2_") or id == "revision_w2":
 		return WORLD_JOINED
+	if id.begins_with("s3_"):
+		return WORLD_MURAKKAB
 	if id.begins_with("w3_") or id == "revision_w3":
 		return WORLD_MUQ
 	if id.begins_with("w4_") or id == "revision_w4":
@@ -1063,7 +1099,7 @@ static func world(id: String) -> Dictionary:
 	for entry in WORLDS:
 		if str(entry["id"]) == id:
 			return entry
-	return {}
+	return MURAKKAB_INFO if id == WORLD_MURAKKAB else {}
 
 
 static func mission(id: String) -> Dictionary:
@@ -1071,7 +1107,7 @@ static func mission(id: String) -> Dictionary:
 		for entry: Dictionary in list:
 			if str(entry["id"]) == id:
 				return entry
-	for entry in STAGE1 + MISSIONS + STAGE2 + W2_MISSIONS:   # (whichever of the two is not shown now)
+	for entry in STAGE1 + MISSIONS + STAGE2 + W2_MISSIONS + STAGE3:   # (whichever of the two is not shown now)
 		if str(entry["id"]) == id:
 			return entry
 	return {}
@@ -1087,7 +1123,7 @@ static func mission_index(id: String) -> int:
 
 
 static func chapter(num: int) -> Dictionary:
-	for entry in CHAPTERS + W2_CHAPTERS + W3_CHAPTERS + W4_CHAPTERS + W5_CHAPTERS + W6_CHAPTERS + W7_CHAPTERS:
+	for entry in CHAPTERS + W2_CHAPTERS + W3_CHAPTERS + W4_CHAPTERS + W5_CHAPTERS + W6_CHAPTERS + W7_CHAPTERS + MURAKKAB_CHAPTERS:
 		if int(entry["num"]) == num:
 			return entry
 	return {}

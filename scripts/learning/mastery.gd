@@ -510,6 +510,8 @@ static func _confusable_qaida(item_id: String, pool: Array[String]) -> Array[Str
 static func world_of(id: String) -> String:
 	if id.contains("@"):
 		return "joined"
+	if id.begins_with("mk_"):
+		return "murakkab"
 	if id.begins_with("wd_"):
 		return "mashq_harakat"
 	if id.contains("^"):

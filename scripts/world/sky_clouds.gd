@@ -47,6 +47,13 @@ func _ready() -> void:
 
 ## The land where the road ends: hills or woods in the haze, one draw call.
 func _add_horizon() -> void:
+	if place.begins_with("town") and preload("res://scripts/world/town_run.gd").on_coast():
+		# What one saw from the boat: the lighthouse, the arches of the great bridge, an island in the mist.
+		var far := Color(0.95, 0.98, 1.0) * Color(tint.r, tint.g, tint.b)
+		_add_cards("Horizon", PremiumMeshes.get_mesh("isle_arches"), [[Transform3D(Basis.from_scale(Vector3.ONE * 3.2), Vector3(-46.0, -1.0, -170.0)), far]])
+		_add_cards("Hills", PremiumMeshes.get_mesh("isle_misty"), [[Transform3D(Basis.from_scale(Vector3.ONE * 3.6), Vector3(58.0, -1.0, -190.0)), far]])
+		_add_cards("Light", PremiumMeshes.get_mesh("lighthouse"), [[Transform3D(Basis.from_scale(Vector3.ONE * 2.2), Vector3(14.0, -1.0, -176.0)), far]])
+		return
 	if place.begins_with("town"):
 		# The town on its hill at the end of the street, blue hills behind.
 		var haze := Color(0.93, 0.97, 1.0) * Color(tint.r, tint.g, tint.b)

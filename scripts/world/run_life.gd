@@ -650,6 +650,8 @@ func _fill_town(chunk_index: int, out: float = 0.0) -> void:
 
 
 func _fill_town_canal(chunk_index: int) -> void:
+	if TownRun.on_coast():
+		return   # (the open sea of stage 3: nobody walks there)
 	_fill_town(chunk_index, 2.7)
 	if posmod(chunk_index, 3) == 0:
 		_ducks(Vector3((1.0 if posmod(chunk_index, 6) == 0 else -1.0) * 5.3, 0.0, _z(5.0)), 2.0, 0.4, _many(1, 2, 3))

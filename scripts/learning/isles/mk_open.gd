@@ -1,0 +1,118 @@
+extends "res://scripts/learning/isles/mk_game.gd"
+## ভেতরে কে আছে? - a joined word lies there whole; a touch opens it and its letters are named from the right. Then it closes again, and the child says which
+## letter came first (or last).
+
+## Told by the level: "first", "last" or "turn" (they take turns).
+var side: String = "first"
+var _word: Control
+var _shut := true
+var _tiles: Array[Tile] = []
+signal _opened
+
+
+func _ready() -> void:
+	game_title = "ভেতরে কে আছে?"
+	eye = SHED
+	super._ready()
+	rounds_total = items.size()
+
+
+func _build_board() -> void:
+	sheet(Rect2(380, 236, 900, 400))
+
+
+func _asked() -> int:
+	var many := Murakkab.letters(str(_current["correct"])).size()
+	return 0 if side == "first" or side == "turn" and _round % 2 == 1 else many - 1
+
+
+func _start_round(question: Dictionary) -> void:
+	clear(_tiles)
+	if is_instance_valid(_word):
+		_word.queue_free()
+	_busy = true
+	_shut = true
+	_word = word(str(question["correct"]), Vector2(MID, 430), Vector2(480, 250), 260.0)
+	_word.set("gap", 330.0)
+	_word.connect("touched", func(_i: int) -> void:
+		if _shut:
+			_shut = false
+			_opened.emit())
+	_word.call("hop")
+	_play.call_deferred()
+
+
+func _play() -> void:
+	task("ছুঁয়ে খুলে দেখো")
+	if _round == 1:
+		_doel.call("say", "mk_open_it", "", 2.4)
+	_word.call("listen", true)
+	await _opened
+	if not is_inside_tree():
+		return
+	_word.call("listen", false)
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	await (_word.call("apart", 0.7) as Tween).finished
+	await name_all(_word)
+	if not is_inside_tree():
+		return
+	await (_word.call("join", 0.5) as Tween).finished
+	var item := str(_current["correct"])
+	var ids := Murakkab.letters(item)
+	var right := ids[_asked()]
+	task("প্রথমে কোন হরফ?" if _asked() == 0 else "শেষে কোন হরফ?")
+	_doel.call("say", "mk_ask_first" if _asked() == 0 else "mk_ask_last", "", 2.2)
+	var bag: Array[String] = [right]
+	bag.append_array(rivals(right, ids, 2))
+	bag.shuffle()
+	for i in bag.size():
+		var tile := new_tile(bag[i], Vector2(MID + (1 - i) * 270.0, 766), 196.0)
+		tile.pressed.connect(_pick.bind(tile))
+		_tiles.append(tile)
+	_round_started = _clock
+	_busy = false
+
+
+func _pick(tile: Tile) -> void:
+	if _busy or _round_locked:
+		return
+	var item := str(_current["correct"])
+	var ids := Murakkab.letters(item)
+	if tile.item != ids[_asked()]:
+		mark(item, false, "")
+		tile.shake()
+		name_it(tile.item)
+		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
+		if _round_misses >= 2:
+			_give_hint()
+		return
+	_round_locked = true
+	mark(item, true)
+	_doel.call("hide_help")
+	_word.call("paint", _asked(), MkWord.SHINE)
+	tile.hop()
+	joy(tile.middle())
+	await hear(tile.item)
+	await wait(0.7)
+	_round_done()
+
+
+func _ask_again() -> void:
+	if not _busy and _round >= 1:
+		_doel.call("say", "mk_ask_first" if _asked() == 0 else "mk_ask_last", "", 2.2)
+
+
+func _choice_control(_item: String) -> Control:
+	var ids := Murakkab.letters(str(_current.get("correct", "")))
+	for tile in _tiles:
+		if is_instance_valid(tile) and tile.item == ids[_asked()]:
+			return tile
+	return null
+
+
+func right_move() -> Array:
+	if _shut and is_instance_valid(_word) and _word.mouse_filter == Control.MOUSE_FILTER_STOP:
+		return ["tap", _word.position + (_word.call("middle_of", 0) as Vector2), Vector2.ZERO]
+	if _busy or _round_locked or _round == 0 or _tiles.is_empty():
+		return ["", Vector2.ZERO, Vector2.ZERO]
+	return ["tap", (_choice_control("") as Tile).middle(), Vector2.ZERO]

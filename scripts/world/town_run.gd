@@ -19,11 +19,44 @@ const QUARTERS := {
 	"garden": {"time": "morning", "shops": ["town_pavilion", "town_fountain", "town_bloom_arch"], "small": ["town_blooms", "town_blooms", "town_pot"], "green": true},
 	"stars": {"time": "evening", "shops": ["town_star_globe", "town_astrolabe", "town_star_globe"], "small": ["town_starlamp", "town_star_desk", "town_blooms"]},
 	"library": {"time": "afternoon", "shops": ["town_binder_stall", "town_scrolls", "town_ink_stall"], "small": ["town_book_pile", "town_open_book", "town_blooms"]},
+	# (stage 3, the first island: no street but a sandy way along the sea; for the boat the open water)
+	"coral": {"time": "morning", "shops": [], "small": [], "coast": true},
 	"feast": {"time": "evening", "shops": ["town_stall", "town_wood_stall", "town_ink_stall"], "small": ["town_starlamp", "town_blooms", "town_book_pile"], "flags": true},
 }
 ## Who keeps which shop.
 const KEEPERS := {"town_stall": "fruit_seller", "town_ink_stall": "elder", "town_binder_stall": "shopkeeper", "town_wood_stall": "shopkeeper", "town_seal_stall": "elder"}
 const HOUSES: Array[String] = ["town_house_c", "town_house_a", "town_house_b", "town_house_a", "town_house_c", "town_house_b", "town_house_a"]
+
+
+## The run goes along the coast of an island now, not through the town.
+static func on_coast() -> bool:
+	return bool(look(preload("res://scripts/adventure/adventure_mode.gd").town()).get("coast", false))
+
+
+static func _coast(plan_of: Dictionary, rng: RandomNumberGenerator, chunk_index: int, chunk_length: float, level: String, boat: bool) -> void:
+	var palms: Array[String] = ["kit_palm_tall", "kit_palm_bend"]
+	for side: float in [-1.0, 1.0]:
+		var sea := boat or side > 0.0           # (on foot the land is on the left, the water on the right)
+		if not sea:
+			for i in 2 if level == "low" else 4:
+				var z := -chunk_length * (i + 0.5) / (2.0 if level == "low" else 4.0) + rng.randf_range(-2.0, 2.0)
+				_add(plan_of, palms[(i + chunk_index) % 2], Vector3(-rng.randf_range(8.0, 10.5), 0.0, z), rng.randf() * TAU, rng.randf_range(1.0, 1.3))
+				_add(plan_of, "kit_bush_a" if i % 2 else "kit_bush_b", Vector3(-rng.randf_range(6.4, 7.4), 0.0, z - 3.0), rng.randf() * TAU, rng.randf_range(1.3, 1.8))
+			if posmod(chunk_index, 3) == 1:
+				_add(plan_of, "isle_shed", Vector3(-13.6, 0.0, -chunk_length * 0.5), PI * 0.5, 0.9)
+			elif posmod(chunk_index, 3) == 2:
+				_add(plan_of, "town_timber", Vector3(-7.4, 0.0, -chunk_length * 0.3), 0.6, 0.9)
+			_add(plan_of, "isle_star", Vector3(-4.9, 0.0, -chunk_length * rng.randf()), rng.randf() * TAU, 1.0)
+			continue
+		var from := 7.0 if boat else 8.6
+		for i in 1 if level == "low" else 2:
+			_add(plan_of, "isle_reef" if (i + chunk_index) % 2 else "isle_reef_b", Vector3(side * rng.randf_range(from, from + 5.0), -0.12, -chunk_length * (i + rng.randf()) / 2.0), rng.randf() * TAU, rng.randf_range(0.9, 1.3))
+		if posmod(chunk_index + (1 if side > 0.0 else 0), 3) == 0:
+			for spot: Array in [[13.6, 0.4, 1.3], [16.4, 0.5, 1.7], [14.8, 0.6, 1.0]]:      # an islet of rocks with a palm on it
+				_add(plan_of, "kit_rock_large_a" if spot[2] < 1.5 else "kit_rock_large_c", Vector3(side * float(spot[0]), -0.2, -chunk_length * float(spot[1])), rng.randf() * TAU, float(spot[2]) * 0.8)
+			_add(plan_of, palms[chunk_index % 2], Vector3(side * 15.4, 0.2, -chunk_length * 0.5), rng.randf() * TAU, 1.1)
+		elif posmod(chunk_index, 4) == 2 and side > 0.0:
+			_add(plan_of, "town_boat", Vector3(side * 17.0, -0.1, -chunk_length * 0.5), rng.randf_range(-0.6, 0.6), 1.2)
 
 
 static func look(quarter: String) -> Dictionary:
@@ -39,6 +72,11 @@ static func plan(plan_of: Dictionary, root: Node3D, chunk_index: int, chunk_leng
 	if chunk_index >= NEXT_FROM and not next.is_empty():
 		it = look(next)
 	plan_of["clear"].append(PlaceScenery._rect(-44.0, 44.0, 1.0, -chunk_length - 1.0))
+	if it.get("coast", false):
+		if not canal:
+			PlaceScenery._add_plane(root, "Sea", 8.0, 48.0, chunk_length, 0.02, NatureFX.get_water_material("town"))
+		_coast(plan_of, rng, chunk_index, chunk_length, level, canal)
+		return
 	# On the canal everything stands further out, behind the quay's edge.
 	var out: float = 2.6 if canal else 0.0
 	var arch_z := _free_z(gate_zs, chunk_length) if posmod(chunk_index, 4) == 2 else 1.0
