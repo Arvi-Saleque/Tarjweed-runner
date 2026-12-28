@@ -313,8 +313,8 @@ const STAGE2: Array[Dictionary] = [
 			"shape_check": {"rounds_total": 8}, "book_page": {"letters": ["02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "12_sin", "13_shin"]}}},
 	{"id": "s2_l06", "world": "joined", "chapter": 7, "title": "হারানো বইয়ের মলাট", "kind": "treasure", "chapter_end": true,
 		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final", "05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final", "07_kha@initial", "07_kha@medial", "07_kha@final", "12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final"], "review": [],
-		"steps": ["word_meet", "shape_gap", "shape_table", "shape_boxes", "shape_pairs", "run", "shape_check", "celebrate"],
-		"ride": "bike", "check": 9, "scene": "market", "set": {"word_meet": {"words": ["kitab", "qalam"]}, "shape_table": {"table": "9.2"}, "shape_boxes": {"only": ["05_jim", "07_kha", "12_sin", "13_shin"]},
+		"steps": ["tale_open", "shape_covers", "shape_table", "word_meet", "shape_press", "shape_mosaic", "run", "shape_check", "tale_end", "celebrate"],
+		"ride": "bike", "check": 9, "scene": "market", "set": {"tale_open": {"tale": "l06_open"}, "tale_end": {"tale": "l06_end"}, "word_meet": {"words": ["kitab", "qalam"]}, "shape_table": {"table": "9.2"},
 			"shape_check": {"rounds_total": 9}}},
 	# The street of the makers: Qaida page 10.
 	{"id": "s2_l07", "world": "joined", "chapter": 8, "title": "কাঠের নকশা", "kind": "bridge",

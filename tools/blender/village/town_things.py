@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -58,6 +58,11 @@ def lattice_panel(m, x, z, w, h, y=0.0, n=3):
     m.box((x, y, z + h / 2), (w, .06, h), "wood", mul(OAK, 1.05), .012); m.box((x, y - .032, z + h / 2), (w - .12, .012, h - .12), "white", mul(OAK_D, .72), 0); a = (w - .14) / n; k = max(1, round((h - .14) / a))
     for i in range(n):
         for j in range(k): star(m, (x + (i - (n - 1) / 2) * a, y - .045, z + h / 2 + (j - (k - 1) / 2) * (h - .14) / k), (1, 0, 0), (0, 0, 1), a * .52, mul(OAK, 1.25), OAK_D)
+
+
+def town_seal_wood():
+    """The carved piece out of the old book: a small panel that stands."""
+    m = Model("town_seal_wood"); lattice_panel(m, 0, 0, .86, .86, 0, 2); m.box((0, .06, .05), (.5, .22, .10), "wood", OAK_D, .02); star(m, (0, -.07, .43), (1, 0, 0), (0, 0, 1), .26, GOLD, OAK_D); return m
 
 
 def town_wood_stall():
