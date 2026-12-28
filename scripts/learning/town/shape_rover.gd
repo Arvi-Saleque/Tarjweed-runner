@@ -12,6 +12,11 @@ var _turn := 0.0
 var _to: Tile
 var _held := false
 var _dust := 0.0
+var _rolled := 0.0
+var _marked := 0.0
+var _t2 := 0.0
+var _lean := 0.0
+var _go_on: Button
 
 
 func _ready() -> void:
@@ -103,12 +108,32 @@ func _grow(i: int, from: Vector2) -> void:
 		tile.queue_free()
 		AudioManager.play_impact()
 		joy(box)
+		var kept: Node3D = place.put("town_seal_wood", Vector3(-0.26 + 0.26 * (i % 3), 1.10 + 0.17 * (i / 3), 0.66), 0.30, 0.2 * (i % 3 - 1), place.body)      # (the tablets pile up in the box)
+		kept.rotation.x = -PI * 0.5
 		if i == rounds_total - 1:
 			_doel.call("say", "sh_rover_done", "", 2.8))
 
 
 func _all_done() -> float:
 	return 1.8
+
+
+## All six are found: now the child may drive about as it likes, until it presses the green button.
+func _round_done() -> void:
+	if _built < rounds_total or _go_on:
+		super()
+		return
+	_round_locked = false
+	_busy = false
+	_retask("যেখানে খুশি চালাও")
+	_go_on = Kit.PillButton.new().setup("চলো", "green", Vector2(230, 100), 46, "s_arrow", true)
+	_go_on.name = "Go"
+	_go_on.position = Vector2(1330, 770)
+	_go_on.pressed.connect(func() -> void:
+		if not _round_locked:
+			_round_locked = true
+			_round_done())
+	board.add_child(_go_on)
 
 
 func _process(delta: float) -> void:
@@ -121,6 +146,10 @@ func _process(delta: float) -> void:
 		_at += way.normalized() * step
 		_turn = lerp_angle(_turn, atan2(-way.x, -way.y), 1.0 - exp(-7.0 * delta))
 		_dust += delta
+		_rolled += step
+		if _rolled - _marked > 0.26:
+			_marked = _rolled
+			place.mark(_at, _turn)
 		if _dust > 0.09:
 			_dust = 0.0
 			var back := Vector3(_at.x + sin(_turn) * 0.9, 0.0, _at.y + cos(_turn) * 0.9)
@@ -140,8 +169,19 @@ func _process(delta: float) -> void:
 	var ahead := Vector2(-sin(_turn), -cos(_turn)) * 0.7
 	var side := Vector2(cos(_turn), -sin(_turn)) * 0.5
 	place.car.rotation = Vector3(atan2(place.ground(_at.x + ahead.x, _at.y + ahead.y) - place.ground(_at.x - ahead.x, _at.y - ahead.y), 1.4), _turn, atan2(place.ground(_at.x + side.x, _at.y + side.y) - place.ground(_at.x - side.x, _at.y - side.y), 1.0))
+	# Wheels turn, the body rocks on its springs, Doel leans against the bend.
+	for wheel: Node3D in place.wheels:
+		wheel.rotation.x = -_rolled / 0.33 * (1.0 if wheel.position.x > 0.0 else -1.0)
+	var fast := clampf(way.length(), 0.0, 1.0)
+	_t2 += delta
+	place.body.position.y = 0.035 * fast * sin(_t2 * 17.0) + 0.012 * sin(_t2 * 2.0)
+	place.body.rotation.z = 0.030 * fast * sin(_t2 * 11.0)
+	_lean = lerpf(_lean, clampf(wrapf(atan2(-way.x, -way.y) - _turn, -PI, PI), -0.6, 0.6) * fast, 1.0 - exp(-5.0 * delta))
+	_doel3d.rotation.x = -_lean * 0.7
 	_ground.queue_redraw()
 
 
 func right_move() -> Array:
+	if _go_on:
+		return ["tap", _go_on.position + _go_on.size * 0.5, Vector2.ZERO] if not _round_locked else ["", Vector2.ZERO, Vector2.ZERO]
 	return ["", Vector2.ZERO, Vector2.ZERO] if _to != null else super()

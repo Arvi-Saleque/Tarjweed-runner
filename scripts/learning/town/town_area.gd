@@ -444,6 +444,15 @@ func _fill_dome() -> void:
 	add_stars(self)
 	if not hide_things.has("town_orrery"):
 		stage.call("spin", put("town_orrery", Vector3(0.3, 0.0, -2.6), 1.35), Vector3.UP, 0.5 if garden != 0 else 0.0)
+	if garden == 0:                        # (the great machine sleeps: only the two lamps are lit)
+		stage.env.ambient_light_energy = 0.62
+		stage.sun.light_energy = 0.3
+	else:
+		for k in 8:                        # warm light along the foot of the arches, and under the machine
+			var a := lerpf(-1.75, 1.75, k / 7.0)
+			add_glow(Vector3(sin(a) * 8.2, 0.9, -cos(a) * 8.2), Vector2(3.4, 2.6), Color("FFB850"), false, null, 0.5)
+		add_glow(Vector3(0.3, 0.25, -1.4), Vector2(6.4, 2.4), Color("8FD8FF"), false, null, 0.55)
+		add_glow(Vector3(0.3, 2.7, -2.9), Vector2(5.6, 5.6), Color("6FB8FF"), false, null, 0.35)
 	for at: Vector3 in [Vector3(-2.4, 0.7, -5.2), Vector3(3.0, 0.7, -5.2)]:
 		add_glow(at, Vector2(3.2, 3.2), Color("FFC65A"), false, null, 0.7)
 

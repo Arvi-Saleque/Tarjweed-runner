@@ -11,6 +11,7 @@ const Y := 452.0
 const FROM := Vector2(1290, 310)
 const TO := Vector2(376, 326)
 
+var _night: ColorRect
 var _beam: Control
 var _mirrors: Array[TextureRect] = []
 var _moon: TextureRect
@@ -34,6 +35,7 @@ func _ready() -> void:
 
 func _build_board() -> void:              # (no tray: the answers are the signs under the mirrors)
 	var night := ColorRect.new()
+	_night = night
 	night.color = Color(0.02, 0.04, 0.14, 0.40)
 	night.position = Vector2(-600, -400)
 	night.size = Vector2(2800, 1800)
@@ -91,9 +93,56 @@ func _all_done() -> float:
 	return 3.0
 
 
+## At last the moon itself stands there, bright, and may be turned with a finger.
+func _round_done() -> void:
+	if _built < rounds_total or _go_on:
+		super()
+		return
+	_retask("আঙুলে চাঁদটা ঘোরাও")
+	for one in board.get_children():
+		if one is Control and one != _night:
+			create_tween().tween_property(one, "modulate:a", 0.0, 0.5)
+			(one as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ball: Node3D = place.put("town_moonball", Vector3(0.0, 0.0, 4.6), 1.75, 0.0, stage.world)
+	place.add_glow(Vector3(0.0, 2.3, 3.4), Vector2(8.0, 8.0), Color("FFF2C0"), false, null, 0.55)
+	place.sparkle(Vector3(0.0, 2.4, 5.6), 26)
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	var hold_ := Control.new()
+	hold_.position = Vector2(440, 215)
+	hold_.size = Vector2(780, 540)
+	hold_.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseMotion and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT:
+			ball.rotation.y += (event as InputEventMouseMotion).relative.x * 0.012)
+	board.add_child(hold_)
+	create_tween().tween_property(ball, "rotation:y", 1.4, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_go_on = Kit.PillButton.new().setup("চলো", "green", Vector2(230, 100), 46, "s_arrow", true)
+	_go_on.name = "Go"
+	_go_on.position = Vector2(1080, 780)
+	_go_on.pressed.connect(func() -> void:
+		if _go_on.visible:
+			_go_on.visible = false
+			_round_done())
+	board.add_child(_go_on)
+
+
+var _go_on: Button
+
+
+func right_move() -> Array:
+	if _go_on:
+		return ["tap", _go_on.position + _go_on.size * 0.5, Vector2.ZERO] if _go_on.visible else ["", Vector2.ZERO, Vector2.ZERO]
+	return super()
+
+
 func _draw_beam() -> void:
 	for k in 5:
 		_beam.draw_circle(TO, 120.0 + 34.0 * k, Color(1.0, 0.95, 0.75, 0.085 * _bright), true, -1.0, true)
+	# The ways the light could take, as pale dots: lamp, mirror, moon.
+	for x: float in X:
+		for one: Array in [[FROM, Vector2(x, Y)], [Vector2(x, Y), TO]]:
+			for k in 11:
+				var g := fmod(k / 11.0 + _t * 0.05, 1.0)
+				_beam.draw_circle((one[0] as Vector2).lerp(one[1], g), 3.4, Color(1.0, 0.93, 0.66, 0.26), true, -1.0, true)
 	if _run <= 0.0:
 		return
 	var mid := Vector2(X[_on], Y)
@@ -102,6 +151,12 @@ func _draw_beam() -> void:
 			var end: Vector2 = (one[0] as Vector2).lerp(one[1], one[2])
 			for wide: Array in [[34.0, 0.18], [18.0, 0.40], [7.0, 0.95]]:
 				_beam.draw_line(one[0], end, Color(1.0, 0.92, 0.60, wide[1]), wide[0], true)
+			for k in 6:                    # sparks that run along it
+				var g := fmod(k / 6.0 + _t * 1.3, 1.0)
+				if g < float(one[2]):
+					_beam.draw_circle((one[0] as Vector2).lerp(one[1], g), 9.0, Color(1, 1, 0.92, 0.95), true, -1.0, true)
+	if _run > 1.0:
+		_beam.draw_circle(mid, 60.0, Color(1.0, 0.95, 0.70, 0.45), true, -1.0, true)
 
 
 func _process(delta: float) -> void:
@@ -110,4 +165,5 @@ func _process(delta: float) -> void:
 	if _beam == null:
 		return
 	_beam.queue_redraw()
+	_night.color.a = lerpf(0.52, 0.04, _bright)      # (the whole terrace grows lighter with the moon)
 	_moon.modulate = Color(0.42, 0.46, 0.66).lerp(Color(1.0, 0.99, 0.92), _bright)

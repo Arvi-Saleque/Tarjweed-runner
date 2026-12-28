@@ -261,7 +261,8 @@ const TALES := {
 		"props": {"moon": ["town_moonball", Vector3(1.6, 0.0, 1.4), 1.7, -0.2, "bright"], "car": ["town_rover", Vector3(-3.7, 0.0, 2.6), 0.9, 0.6]},
 		"beats": [
 			{"who": "তারা চাচা", "says": "t15_thanks", "t": 5.2, "do": [["person", "scribe", "wave"], ["hero", "Celebrate", 2.6], ["sound", "coin"], ["spark", Vector3(1.6, 2.4, 2.8)]]},
-			{"doel": "t15_sign", "t": 5.6, "view": [Vector3(0.4, 3.2, 9.4), Vector3(1.0, 2.0, 0.0), 38.0], "do": [["fly", Vector3(0.2, 0.6, 3.4), 1.4], ["hero", "Think", 2.6], ["glyph", "ء", Vector2(610, 350), 120.0], ["sound", "sparkle"]]},
+			{"doel": "t15_sign", "t": 5.6, "view": [Vector3(0.4, 3.2, 9.4), Vector3(1.0, 2.0, 0.0), 38.0], "do": [["fly", Vector3(0.2, 0.6, 3.4), 1.4], ["hero", "Think", 2.6], ["glyph", "ء", Vector2(610, 350), 170.0], ["sound", "sparkle"]]},
+			{"t": 3.6, "view": [Vector3(3.6, 3.2, 9.4), Vector3(6.6, 2.6, -2.0), 38.0], "do": [["pulse", [Vector3(3.4, 2.4, 0.6), Vector3(5.0, 3.0, -0.6), Vector3(6.9, 4.2, -1.4)], 1.8, "FFE27A", 0.5], ["fly", Vector3(5.0, 1.4, 1.2), 1.4], ["hero", "Celebrate", 2.0]]},
 		]},
 	"l16_open": {"area": "dome", "garden": 0, "hero": Vector3(-1.8, 0.0, 6.4), "hero_turn": PI, "doel": Vector3(-0.4, 0.0, 6.6), "doel_turn": 0.0,
 		"view": [Vector3(0.0, 3.6, 14.6), Vector3(0.0, 3.6, 0.0), 46.0],
@@ -283,8 +284,8 @@ const TALES := {
 		"props": {"door": ["word_bab", Vector3(0.0, 0.64, -8.45), 3.3, 0.0]},
 		"beats": [
 			{"doel": "t16_dawn", "t": 4.6, "do": [["person", "book_elder", "wave"], ["walk", Vector3(-1.4, 0.0, -1.2), 4.0], ["fly", Vector3(1.0, 0.4, 0.4), 2.6]]},
-			{"doel": "t16_door", "t": 5.4, "view": [Vector3(0.0, 3.2, 6.6), Vector3(0.0, 3.2, -9.0), 42.0], "do": [["hero", "Celebrate", 2.2], ["spark", Vector3(0.0, 3.4, -7.6)], ["sound", "sparkle"]]},
-			{"t": 2.8, "view": [Vector3(0.0, 3.0, 3.4), Vector3(0.0, 3.2, -9.0), 38.0], "do": [["sound", "open"], ["hide", "door"], ["spark", Vector3(0.0, 2.6, -7.4)], ["walk", Vector3(-0.4, 0.0, -5.2), 2.6]]},
+			{"doel": "t16_door", "t": 5.4, "view": [Vector3(0.0, 3.2, 6.6), Vector3(0.0, 3.2, -9.0), 42.0], "do": [["pulse", [Vector3(1.05, 4.3, -7.9), Vector3(0.40, 4.3, -7.9), Vector3(-0.40, 4.3, -7.9), Vector3(-1.05, 4.3, -7.9), Vector3(1.05, 2.4, -7.9), Vector3(0.40, 2.4, -7.9), Vector3(-0.40, 2.4, -7.9), Vector3(-1.05, 2.4, -7.9)], 1.2, "FFE27A", 0.14], ["hero", "Celebrate", 2.2], ["spark", Vector3(0.0, 3.4, -7.6)], ["sound", "sparkle"]]},
+			{"t": 2.8, "view": [Vector3(0.0, 3.0, 3.4), Vector3(0.0, 3.2, -9.0), 38.0], "do": [["sound", "open"], ["hide", "door"], ["glow", Vector3(0.0, 3.4, -8.6), 7.0, "FFD98A"], ["spark", Vector3(0.0, 2.6, -7.4)], ["walk", Vector3(-0.4, 0.0, -5.2), 2.6]]},
 		]},
 	"l17_open": {"area": "library", "hero": Vector3(-1.6, 0.0, 5.0), "hero_turn": PI, "doel": Vector3(-0.2, 0.0, 5.4), "doel_turn": 0.0,
 		"folk": [["scribe", Vector3(-3.9, 0, -0.6), "stay", {"face": 20, "size": 1.42, "clips": ["look", "idle"]}, false]],

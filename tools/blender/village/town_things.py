@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook", "town_house_c", "town_passage", "town_bridge", "town_timber", "town_toys", "town_pot_rack", "town_workbench", "town_boiler", "town_pulley", "town_tower"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook", "town_house_c", "town_passage", "town_bridge", "town_timber", "town_toys", "town_pot_rack", "town_workbench", "town_boiler", "town_pulley", "town_tower", "town_rover_body", "town_rover_wheel"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -411,21 +411,25 @@ def town_moonfield():
     return m
 
 
-def town_rover():
+def town_rover(name="town_rover", wheels=True):
     """A toy car for the model of the moon, 2 m long (front to -y): a wooden boat of a body on six brass wheels, a lantern in front, a box for tablets behind."""
-    m = Model("town_rover"); m.box((0, 0, .62), (1.0, 1.9, .26), "wood", OAK, .08); m.box((0, -.10, .80), (.92, 1.0, .16), "white", TEAL, .05); m.box((0, .62, .98), (.92, .66, .44), "wood", mul(OAK, 1.1), .03); m.box((0, .62, 1.21), (.78, .52, .02), "white", OAK_D, 0); [star(m, (0, .955, .98), (-1, 0, 0), (0, 0, 1), .15, SAND_L, GOLD)]; m.box((0, .98, .62), (.9, .10, .14), "white", GOLD, .02); m.box((0, -.98, .62), (.9, .10, .14), "white", GOLD, .02)
+    m = Model(name); m.box((0, 0, .62), (1.0, 1.9, .26), "wood", OAK, .08); m.box((0, -.10, .80), (.92, 1.0, .16), "white", TEAL, .05); m.box((0, .62, .98), (.92, .66, .44), "wood", mul(OAK, 1.1), .03); m.box((0, .62, 1.21), (.78, .52, .02), "white", OAK_D, 0); [star(m, (0, .955, .98), (-1, 0, 0), (0, 0, 1), .15, SAND_L, GOLD)]; m.box((0, .98, .62), (.9, .10, .14), "white", GOLD, .02); m.box((0, -.98, .62), (.9, .10, .14), "white", GOLD, .02)
     for s in (-1, 1):
         star(m, (s * .515, -.1, .62), (0, s, 0), (0, 0, 1), .11, SAND_L, GOLD)
-        for y in (-.68, 0, .68): m.push((s * .60, y, .30), ry=s * math.pi / 2); m.lathe((0, 0, -.10), [(0, 0), (.30, 0), (.32, .05), (.32, .15), (.30, .20), (.20, .20), (.18, .16), (.08, .16), (.07, .24), (0, .24)], 14, "white", [OAK_D, OAK_D, (.30, .24, .22), OAK_D, GOLD, GOLD, mul(GOLD, .8), GOLD, GOLD]); m.pop()
+        for y in (-.68, 0, .68) if wheels else (): m.push((s * .60, y, .30), ry=s * math.pi / 2); m.lathe((0, 0, -.10), [(0, 0), (.30, 0), (.32, .05), (.32, .15), (.30, .20), (.20, .20), (.18, .16), (.08, .16), (.07, .24), (0, .24)], 14, "white", [OAK_D, OAK_D, (.30, .24, .22), OAK_D, GOLD, GOLD, mul(GOLD, .8), GOLD, GOLD]); m.pop()
     m.pole((0, -.80, .74), (0, -.80, 1.12), .035, strip="white", tint=GOLD, n=6); m.lathe((0, -.80, 1.10), [(.05, 0), (.13, .04), (.13, .22), (.08, .30), (0, .36)], 8, "white", [GOLD, (1, .90, .56), GOLD, GOLD]); m.pole((0, .12, .84), (0, -.14, 1.10), .03, strip="white", tint=GOLD, n=6); m.push((0, -.15, 1.12), rx=.7); m.lathe((0, 0, 0), [(.18, 0), (.20, .025), (.18, .05), (.14, .025), (.18, 0)], 14, "white", OAK_D); m.pop(); return m
 
 
 def town_moonball(name="town_moonball", lit=False):
     """A ball of the moon on a brass foot, 2 m high: grey with round spots, as the learned man drew it."""
     m = Model(name); m.lathe((0, 0, 0), [(.62, 0), (.62, .10), (.46, .16), (.46, .26), (.16, .36), (.12, .56)], 22, "white", [GOLD, mul(GOLD, .85), TEAL, GOLD, GOLD]); r = .74; c = Vector((0, 0, 1.26)); n = 14; A = (.84, .85, .92); m.lathe(c - Vector((0, 0, r)), [(r * math.sin(math.pi * i / n), r - r * math.cos(math.pi * i / n)) for i in range(n + 1)], 26, "white", [mul(A, .84 + .20 * i / n) for i in range(n + 1)], blend=True); rnd = random.Random(3)
-    for i in range(26):
-        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, .5), rnd.uniform(-1, 1))).normalized(); u = d.orthogonal().normalized(); v = d.cross(u); w = rnd.uniform(.05, .15)
-        for k, q, t in ((1, .006, mul(A, .96)), (.76, .010, mul(A, .72))): m.face([c + d * (r + q) + (u * math.cos(math.tau * j / 12) + v * math.sin(math.tau * j / 12)) * w * k for j in range(12)], [(.5, .5)] * 12, "white", t)
+    def spot(d, w, layers, k=12, rough=0.0):
+        u = d.orthogonal().normalized(); v = d.cross(u); e = [1 + rough * rnd.uniform(-1, 1) for _ in range(k)]
+        for f, q, t in layers: m.face([c + d * (r + q) + (u * math.cos(math.tau * j / k) + v * math.sin(math.tau * j / k)) * w * f * e[j] for j in range(k)], [(.5, .5)] * k, "white", t)
+    way = lambda: Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized()
+    for i in range(7): spot(way(), rnd.uniform(.14, .20), ((1, -.016, mul(A, .80)), (.8, -.004, mul(A, .74))), 14, .16)                  # the dark seas
+    for i in range(64): spot(way(), rnd.uniform(.03, .13), ((1, .008, mul(A, 1.10)), (.80, .012, mul(A, .66)), (.52, .015, mul(A, .80))))        # craters: bright rim, dark bowl, lit floor
+    for i in range(16): d = way(); p = c + d * (r + .012); m.box(tuple(p), (rnd.uniform(.02, .05),) * 3, "white", mul(A, rnd.uniform(.7, 1.0)), .006, rot=rnd.uniform(0, 3))
     n = 18
     for i in range(n): a, b = -.3 + (math.pi + .6) * i / n, -.3 + (math.pi + .6) * (i + 1) / n; m.pole(c + Vector((.84 * math.cos(a), 0, -.84 * math.sin(a))), c + Vector((.84 * math.cos(b), 0, -.84 * math.sin(b))), .045, strip="white", tint=GOLD, n=7)
     return m
@@ -802,3 +806,14 @@ def town_tower():
         for z in (-8.2, -4.7): opening(m, x, z, 1.3, 2.7, -.02, (1.0, .82, .44), SAND_L, 7, .10, .20); m.box((x, -.10, z + 1.3), (.07, .05, 2.6), "white", OAK_D, 0); m.box((x, -.10, z + 1.2), (1.2, .05, .07), "white", OAK_D, 0)
     for s in (-1, 1): m.box((-5.0 + s * 1.7, -.20, -4.9), (.30, .36, 8.2), "wood", OAK, .02); m.pole((-5.0 + s * 1.2, -1.25, .0), (-5.0 + s * 1.2, -1.25, -9), .035, strip="white", tint=(.88, .72, .46), n=5)
     return m
+
+
+def town_rover_body(): return town_rover("town_rover_body", False)
+
+
+def town_rover_wheel():
+    """One wheel of the moon car, its middle at 0, its axle along x (the outer side at +x)."""
+    m = Model("town_rover_wheel"); m.push((0, 0, 0), ry=math.pi / 2); m.lathe((0, 0, -.10), [(0, 0), (.30, 0), (.32, .05), (.32, .15), (.30, .20), (.20, .20), (.18, .16), (.08, .16), (.07, .24), (0, .24)], 14, "white", [OAK_D, OAK_D, (.30, .24, .22), OAK_D, GOLD, GOLD, mul(GOLD, .8), GOLD, GOLD])
+    for i in range(6): a = math.tau * i / 6; m.box((.13 * math.cos(a), .13 * math.sin(a), .095), (.15, .04, .03), "white", GOLD, 0, rot=a)
+    for i in range(12): a = math.tau * i / 12; m.box((.325 * math.cos(a), .325 * math.sin(a), 0), (.035, .06, .17), "white", OAK_D, 0, rot=a)
+    m.pop(); return m
