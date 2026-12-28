@@ -488,6 +488,8 @@ func play(want: String, game: Control) -> void:
 			var go := game.find_child("Go", true, false) as Button
 			if go:
 				_tap_control(go)
+			elif want == "town_album" and OS.has_environment("S1_SLOW"):
+				pass                             # (in a film the leaves turn by themselves)
 			elif bool(game.get("_can_touch")):
 				_tap(game.get("_root").position + game.call("_on_board", game.get("_yard_stage"), (game.get("_grain") as Node3D).position) * game.get("_root").scale.x)
 			elif bool(game.get("_gesture").get("active")):
