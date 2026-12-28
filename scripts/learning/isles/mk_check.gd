@@ -109,6 +109,8 @@ func _start_round(_question: Dictionary) -> void:
 	clear(_tiles)
 	clear(_show)
 	_busy = false
+	if _round > 1 and str(_doel.get("last_line")).begins_with("mk_"):      # (what she asked before does not stand beside the new question)
+		_doel.call("hush")
 	var kind: String = _asked[_round - 1][0]
 	var item: String = _asked[_round - 1][1]
 	var ids := Murakkab.letters(item)
@@ -257,8 +259,6 @@ func _ask_again() -> void:
 	var kind: String = _asked[_round - 1][0]
 	if _round == 1 and _clock - _round_started < 1.0:
 		_doel.call("say", "sh_check" if not practice else practice_line, "", 2.6)
-	elif str(_doel.get("last_line")).begins_with("mk_"):      # (what she asked before does not stand beside the new question)
-		_doel.call("hush")
 	if kind == "read":
 		_doel.call("say_next", "mk_read", "", 3.4)
 	elif kind in ["whole", "order", "missing"]:
