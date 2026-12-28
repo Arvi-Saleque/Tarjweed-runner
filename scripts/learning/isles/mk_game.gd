@@ -99,9 +99,9 @@ const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], 
 	"lift": [Vector3(-2.5, 4.72, -2.5), 0.9, Vector3(-3.9, 5.58, -1.55)]}
 ## Where the island is seen from (told by the game).
 var eye: Array = [Vector3(-3.0, 5.2, 17.0), Vector3(-5.6, 0.8, 6.4), 40.0]
-var hero_at := Vector3(-8.0, CoralIsle.DECK, 12.0)
+var hero_at := Vector3(-7.3, CoralIsle.DECK, 11.9)
 var hero_turn := 0.35
-var doel_at := Vector3(-6.9, CoralIsle.DECK, 13.3)
+var doel_at := Vector3(-7.95, CoralIsle.DECK, 12.2)
 var fresh: Array[String] = []            # new in this level
 var known: Array[String] = []            # from the levels before
 var _open := false
