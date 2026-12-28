@@ -95,6 +95,10 @@ func _act(act: Array) -> void:
 			_glide_to(_props[act[1]], act[2], act[3], act[4] if act.size() > 4 else 0.0)
 		"turn":
 			create_tween().tween_property(_props[act[1]], "rotation:y", act[2], act[3])
+		"rise":                        # ["rise", prop, seconds]: it unfolds upward (the sails go up)
+			var up_: Node3D = _props[act[1]]
+			var full := up_.scale
+			create_tween().tween_method(func(f: float) -> void: up_.scale = Vector3(full.x, full.y * f, full.z), 0.30, 1.0, act[2]).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		"person":
 			place.call("act", act[1], act[2])
 		"board":                       # (they stand in the boat now and go where it goes)

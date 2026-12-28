@@ -48,6 +48,7 @@ const TALES := {
 		"props": {"boat": ["town_boat", Vector3(6.4, -0.46, 5.6), 1.15, 0.0, "bob"], "books": ["town_book_pile", Vector3(4.7, 0.10, 5.6), 0.62, 0.0]},
 		"folk": [["boatman", Vector3(7.7, 0.16, 6.25), "stay", {"face": -30, "size": 1.35, "clips": ["look", "wave", "talk"]}, true]],
 		"beats": [
+			{"t": 1.9, "do": [["rise", "boat", 1.5], ["person", "boatman", "wave"], ["sound", "open"], ["spark", Vector3(6.4, 3.6, 5.6)], ["fly", Vector3(5.4, 4.7, 5.7), 1.5]]},
 			{"who": "মাঝি চাচা", "says": "t03_thanks", "t": 4.8, "do": [["person", "boatman", "wave"], ["hero", "Celebrate", 2.0], ["sound", "coin"]]},
 			{"t": 1.6, "do": [["walk", Vector3(5.7, 0.14, 6.25), 1.5], ["fly", Vector3(4.6, 1.15, 6.1), 1.3]]},
 			{"doel": "t03_go", "t": 4.2, "do": [["board", "boat", ["hero", "bird", "boatman"]], ["move", "boat", Vector3(17.0, -0.46, 5.0), 4.6], ["move", "books", Vector3(15.3, 0.10, 5.0), 4.6], ["hero", "Celebrate", 2.0], ["sound", "open"]]},

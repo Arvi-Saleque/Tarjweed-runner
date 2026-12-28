@@ -20,6 +20,7 @@ class Pen extends Control:
 
 
 var _pen: Pen
+var _pot: TextureRect
 
 
 func _ready() -> void:
@@ -27,8 +28,22 @@ func _ready() -> void:
 	game_title = "কলমে লিখি"
 	_pen = Pen.new()
 	_pen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pen.visible = false
 	_slate.add_child(_pen)
+	_pot = TextureRect.new()
+	_pot.texture = preload("res://assets/premium/ui/play/T_TownInkpot.webp")
+	_pot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pot.size = Vector2(130, 150)
+	_pot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pot.position = _slate.size - Vector2(104, 166)
+	_slate.add_child(_pot)
+	_rest()
+
+
+## Nobody writes: the pen stands in the pot of ink.
+func _rest() -> void:
+	_pen.position = _pot.position + Vector2(62, 74)
+	_pen.visible = true
+	_pot.move_to_front()
 
 
 func _place_stage_of_pond() -> Control:
@@ -58,5 +73,8 @@ func _on_canvas_input(event: InputEvent) -> void:
 	super._on_canvas_input(event)
 	if event is InputEventMouse and _showing < 0.0:
 		_pen.position = (event as InputEventMouse).position
-		_pen.visible = event is InputEventMouseButton and (event as InputEventMouseButton).pressed or event is InputEventMouseMotion and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT
-		_pen.move_to_front()
+		var writes: bool = event is InputEventMouseButton and (event as InputEventMouseButton).pressed or event is InputEventMouseMotion and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT
+		if writes:
+			_pen.move_to_front()
+		else:
+			_rest()

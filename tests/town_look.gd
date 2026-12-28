@@ -1,0 +1,21 @@
+extends Control
+## Pictures of the quarters of the town of books as the games see them: LOOK_AREAS=port,market LOOK_DIR=... (needs a window)
+func _ready() -> void:
+	var Stage3D: GDScript = load("res://scripts/learning/stage/stage3d.gd")
+	for area: String in OS.get_environment("LOOK_AREAS").split(","):
+		var stage: Control = Stage3D.new()
+		stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(stage)
+		stage.size = get_viewport().get_visible_rect().size
+		var place: Node3D = load("res://scripts/learning/town/town_area.gd").new()
+		place.call("setup", stage, area)
+		var views := [[Vector3(0.0, 4.9, 16.4), Vector3(0.0, 2.15, 0.0), 40.0], [Vector3(-0.6, 4.2, 14.0), Vector3(-1.6, 1.8, 0.0), 38.0], [Vector3(2.4, 3.8, 15.6), Vector3(4.2, 1.9, 2.6), 40.0]]
+		for i in views.size():
+			stage.call("look", views[i][0], views[i][1], views[i][2])
+			await get_tree().create_timer(0.7).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [OS.get_environment("LOOK_DIR"), area, i])
+			print("DRAWS %s %d: %d" % [area, i, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+		stage.queue_free()
+		await get_tree().process_frame
+	get_tree().quit()

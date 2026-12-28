@@ -62,6 +62,69 @@ func _written() -> Array[Rect2]:
 	return out
 
 
+## Into the story and out of it again (every tale of a scholar): the old book opens in golden light and one goes in through its
+## pages; at the end one comes out and it shuts. Covers the whole picture, so the scene behind may change its view.
+func through_the_book(inwards: bool) -> void:
+	var veil := Control.new()
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(veil)
+	var night := ColorRect.new()
+	night.color = Color("123B45")
+	night.position = Vector2(-800, -450)
+	night.size = Vector2(3200, 1800)
+	night.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.add_child(night)
+	var light := ShapeGame.Rays.new()
+	light.size = Vector2(1500, 1500)
+	light.position = Vector2(800, 450)
+	light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.add_child(light)
+	var shut := Kit.pic("i_book", Vector2(420, 420), Vector2(590, 240))
+	shut.texture = preload("res://assets/premium/ui/rewards/R_town_kitab.png")
+	var leaf := Kit.pic("i_book", Vector2(1260, 655), Vector2(170, 122))
+	leaf.texture = ShapeGame.BOOK
+	for one: Control in [shut, leaf]:
+		one.pivot_offset = one.size * 0.5
+		veil.add_child(one)
+	var dust := Control.new()                      # golden grains that rise from the pages
+	dust.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.add_child(dust)
+	var clock := [0.0]
+	dust.draw.connect(func() -> void:
+		for k in 40:
+			var age := fposmod(float(clock[0]) * 0.55 + k * 0.6180, 1.0)
+			var at := Vector2(800.0 + sin(k * 2.4) * (120.0 + 560.0 * age), 520.0 - 460.0 * age + 60.0 * cos(k * 1.7))
+			dust.draw_circle(at, 3.0 + 5.0 * absf(sin(k * 1.3 + float(clock[0]) * 3.0)), Color(1.0, 0.86, 0.42, sin(PI * age))))
+	var open := func(k: float) -> void:            # 0 shut .. 1 open, 1 .. 2 through the pages
+		var o := clampf(k, 0.0, 1.0)
+		shut.modulate.a = 1.0 - smoothstep(0.25, 0.5, o)
+		leaf.modulate.a = smoothstep(0.25, 0.5, o)
+		leaf.scale = Vector2(lerpf(0.25, 0.8, smoothstep(0.2, 1.0, o)), 0.8) * (1.0 + 2.6 * pow(maxf(0.0, k - 1.0), 2.0))
+		shut.scale = Vector2(1.0 - 0.6 * o, 1.0) * (0.8 + 0.2 * o)
+		light.modulate.a = smoothstep(0.1, 0.7, o)
+		veil.modulate.a = 1.0 - smoothstep(1.55, 2.0, k)
+	var tick := func(k: float) -> void:
+		clock[0] = float(clock[0]) + get_process_delta_time()
+		dust.queue_redraw()
+		open.call(k)
+	open.call(0.0 if inwards else 2.0)
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	var go := create_tween()
+	if inwards:
+		go.tween_method(tick, 0.0, 1.0, 1.1).set_trans(Tween.TRANS_SINE)
+		go.tween_method(tick, 1.0, 1.0, 0.7)
+		go.tween_method(tick, 1.0, 2.0, 0.9).set_trans(Tween.TRANS_SINE)
+	else:
+		go.tween_method(tick, 2.0, 1.0, 0.7).set_trans(Tween.TRANS_SINE)
+		go.tween_method(tick, 1.0, 0.0, 0.9).set_trans(Tween.TRANS_SINE)
+		go.tween_method(tick, 0.0, 0.0, 0.3)
+	go.tween_callback(func() -> void:
+		if inwards:
+			veil.queue_free())
+	await _wait(2.75 if inwards else 1.95)
+
+
 ## A letter as large as `room`, its ink in the middle of `at` (on the book).
 func write(text: String, at: Vector2, room: Vector2, color: Color = Kit.INK) -> Label:
 	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font

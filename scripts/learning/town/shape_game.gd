@@ -182,7 +182,7 @@ func _word_rects() -> Array[Rect2]:
 	var out := super._word_rects()
 	for one in board.get_children():
 		if one is Tile and (one as Tile).visible:
-			out.append(board.get_transform() * Rect2((one as Tile).position, (one as Tile).size))
+			out.append(board.get_transform() * Rect2((one as Tile).position, (one as Tile).size + Vector2(0, 50.0 if one.has_node("Name") else 0.0)))   # (nor on the name under a room)
 	return out
 
 

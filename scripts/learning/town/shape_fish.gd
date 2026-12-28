@@ -144,6 +144,7 @@ func _process(delta: float) -> void:
 		var tile: Tile = one["tile"]
 		var over: Vector2 = stage.call("project", node.position + Vector3(0.0, 2.35, 0.0))
 		tile.position = over - tile.size * 0.5
+		tile.position.y = maxf(tile.position.y, 318.0)      # (never behind the words above)
 		tile.modulate.a = clampf(up * 3.0 - 1.6, 0.0, 1.0)
 
 
