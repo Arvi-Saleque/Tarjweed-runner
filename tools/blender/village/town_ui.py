@@ -423,10 +423,39 @@ def ui_valve():
     m.push((0, -.1, 1), rx=math.pi / 2); m.lathe((0, 0, 0), [(.26, 0), (.26, .06), (.16, .14), (0, .16)], 18, "white", [TEAL, TEAL, GOLD]); m.pop(); return m
 
 
+def ring_(m, c, r0, r1, y0, y1, tint, n=64):
+    """A flat ring in front, its face at y0, its inner side seen a little."""
+    P = lambda i, r, y: (c[0] + r * math.cos(math.tau * i / n), y, c[1] + r * math.sin(math.tau * i / n))
+    for i in range(n): m.face([P(i, r0, y0), P(i, r1, y0), P(i + 1, r1, y0), P(i + 1, r0, y0)], Q4, "white", [mul(tint, .92), tint, tint, mul(tint, .92)])
+
+
+def ui_scope():
+    """The round eye of the sky tube, 4 across, 3 of it open: rings of brass and turquoise with stars."""
+    m = Model("ui_scope"); c = (0, 2); ring_(m, c, 1.50, 2.0, .1, .2, mul(GOLD, .70)); ring_(m, c, 1.88, 1.98, 0, .1, GOLD); ring_(m, c, 1.62, 1.88, .02, .1, TEAL); ring_(m, c, 1.54, 1.62, 0, .1, GOLD); ring_(m, c, 1.50, 1.54, .01, .1, OAK_D)
+    for i in range(24): t = math.tau * i / 24; star(m, (1.75 * math.cos(t), -.02, 2 + 1.75 * math.sin(t)), (1, 0, 0), (0, 0, 1), .095 if i % 2 else .06, SAND_L, GOLD, 8)
+    return m
+
+
+def ui_skymap():
+    """The round map of the sky, 4 across: a golden ring with stars, its field dark and empty, eight golden rays."""
+    m = Model("ui_skymap"); c = (0, 2); ring_(m, c, 0, 1.62, .1, .2, (.30, .22, .18)); ring_(m, c, 1.62, 2.0, .05, .1, mul(GOLD, .74)); ring_(m, c, 1.92, 1.99, 0, .1, GOLD); ring_(m, c, 1.66, 1.92, .02, .1, NIGHT); ring_(m, c, 1.60, 1.66, 0, .1, GOLD)
+    for i in range(16): t = math.tau * (i + .5) / 16; star(m, (1.79 * math.cos(t), -.02, 2 + 1.79 * math.sin(t)), (1, 0, 0), (0, 0, 1), .10 if i % 2 else .06, (1, .88, .5), GOLD, 5)
+    for i in range(8): t = math.tau * i / 8; m.pole((0, .06, 2), (1.62 * math.cos(t), .06, 2 + 1.62 * math.sin(t)), .018, strip="white", tint=mul(GOLD, .8), n=5)
+    return m
+
+
+def ui_skyslice():
+    """An eighth of the map with its point down, 1.4 x 1.7: night blue, a golden rim, five stars joined (no sign of anything)."""
+    m = Model("ui_skyslice"); n = 10; A = math.pi / 8; q = lambda r, k: [(0, .04 + (1.62 - r) * .9)] + [(r * math.sin(-A * k + 2 * A * k * i / n), .02 + r * math.cos(-A * k + 2 * A * k * i / n)) for i in range(n + 1)]
+    flat(m, q(1.62, 1.0), .05, GOLD); flat(m, q(1.56, .92), .0, NIGHT); S = [(-.34, 1.36), (-.05, 1.44), (.30, 1.30), (.10, 1.12), (-.16, 1.10)]
+    for a, b in zip(S, S[1:]): m.pole((a[0], -.02, a[1]), (b[0], -.02, b[1]), .010, strip="white", tint=(.86, .80, .56), n=4)
+    [star(m, (x, -.05, z), (1, 0, 0), (0, 0, 1), .07, (1, .90, .55), None, 5) for x, z in S]; return m
+
+
 PAPER = (1.0, .96, .84)
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]; os.makedirs(out, exist_ok=True)
-    for f, (w, h, x, z) in {ui_starlamp: (400, 520, 1.2, 1.56), ui_cog: (360, 360, 3, 3), ui_cogface: (260, 260, 2, 2), ui_cogboard: (1300, 588, 10.4, 4.7), ui_tube: (240, 532, 1.8, 4), ui_valve: (260, 260, 2, 2), ui_claw: (380, 380, 2.5, 2.5), ui_claw_shut: (380, 380, 2.5, 2.5), ui_skiff: (700, 280, 5.2, 2.08), ui_fountain: (1300, 600, 10.4, 4.8), ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2), ui_rag: (300, 240, 3.0, 2.4), ui_case: (1100, 580, 13.4, 7.05), ui_plank: (1000, 36, 12.5, .45), ui_cover: (240, 306, 2.24, 2.86), ui_cover_b: (240, 306, 2.24, 2.86), ui_cover_c: (240, 306, 2.24, 2.86), ui_cover_d: (240, 306, 2.24, 2.86), ui_rack: (372, 516, 3.44, 4.76), ui_cart: (360, 200, 3.1, 1.7), ui_tray: (1230, 306, 12.3, 3.05), ui_press: (640, 680, 6.3, 6.7), ui_press_plate: (430, 320, 4.2, 3.12), ui_crank: (300, 300, 3.0, 3.0), ui_pattern: (1024, 512, 8.0, 4.0), ui_bigcover: (980, 556, 9.7, 5.5), ui_door: (900, 640, 9.0, 6.4), ui_doorframe: (1150, 760, 11.5, 7.6), ui_doortile: (192, 248, 1.5, 1.94), ui_chisel: (320, 320, 3.0, 3.0), ui_potbig: (780, 560, 7.5, 5.2), ui_shard: (240, 200, 2.0, 1.64), ui_bowl: (220, 150, 2.0, 1.32), ui_bowlpaint: (220, 150, 2.0, 1.32), ui_wax: (260, 260, 2.4, 2.4), ui_waxblank: (260, 260, 2.4, 2.4), ui_wax_b: (260, 260, 2.4, 2.4), ui_wax_c: (260, 260, 2.4, 2.4), ui_waxblank_b: (260, 260, 2.4, 2.4), ui_waxblank_c: (260, 260, 2.4, 2.4), ui_letter: (900, 560, 9.1, 5.65), ui_gardenmap: (800, 500, 8.1, 5.05), ui_glass: (420, 420, 4.1, 4.1), ui_waterwheel: (680, 680, 5.7, 5.7), ui_paddle: (260, 196, 2.24, 1.66), ui_canaltile: (220, 220, 2.04, 2.04), ui_gate: (380, 420, 3.3, 3.5), ui_sluice: (230, 320, 1.94, 2.65), ui_sealhead: (240, 392, 2.2, 3.6)}.items():
+    for f, (w, h, x, z) in {ui_scope: (760, 760, 4, 4), ui_skymap: (640, 640, 4, 4), ui_skyslice: (300, 370, 1.4, 1.72), ui_starlamp: (400, 520, 1.2, 1.56), ui_cog: (360, 360, 3, 3), ui_cogface: (260, 260, 2, 2), ui_cogboard: (1300, 588, 10.4, 4.7), ui_tube: (240, 532, 1.8, 4), ui_valve: (260, 260, 2, 2), ui_claw: (380, 380, 2.5, 2.5), ui_claw_shut: (380, 380, 2.5, 2.5), ui_skiff: (700, 280, 5.2, 2.08), ui_fountain: (1300, 600, 10.4, 4.8), ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2), ui_rag: (300, 240, 3.0, 2.4), ui_case: (1100, 580, 13.4, 7.05), ui_plank: (1000, 36, 12.5, .45), ui_cover: (240, 306, 2.24, 2.86), ui_cover_b: (240, 306, 2.24, 2.86), ui_cover_c: (240, 306, 2.24, 2.86), ui_cover_d: (240, 306, 2.24, 2.86), ui_rack: (372, 516, 3.44, 4.76), ui_cart: (360, 200, 3.1, 1.7), ui_tray: (1230, 306, 12.3, 3.05), ui_press: (640, 680, 6.3, 6.7), ui_press_plate: (430, 320, 4.2, 3.12), ui_crank: (300, 300, 3.0, 3.0), ui_pattern: (1024, 512, 8.0, 4.0), ui_bigcover: (980, 556, 9.7, 5.5), ui_door: (900, 640, 9.0, 6.4), ui_doorframe: (1150, 760, 11.5, 7.6), ui_doortile: (192, 248, 1.5, 1.94), ui_chisel: (320, 320, 3.0, 3.0), ui_potbig: (780, 560, 7.5, 5.2), ui_shard: (240, 200, 2.0, 1.64), ui_bowl: (220, 150, 2.0, 1.32), ui_bowlpaint: (220, 150, 2.0, 1.32), ui_wax: (260, 260, 2.4, 2.4), ui_waxblank: (260, 260, 2.4, 2.4), ui_wax_b: (260, 260, 2.4, 2.4), ui_wax_c: (260, 260, 2.4, 2.4), ui_waxblank_b: (260, 260, 2.4, 2.4), ui_waxblank_c: (260, 260, 2.4, 2.4), ui_letter: (900, 560, 9.1, 5.65), ui_gardenmap: (800, 500, 8.1, 5.05), ui_glass: (420, 420, 4.1, 4.1), ui_waterwheel: (680, 680, 5.7, 5.7), ui_paddle: (260, 196, 2.24, 1.66), ui_canaltile: (220, 220, 2.04, 2.04), ui_gate: (380, 420, 3.3, 3.5), ui_sluice: (230, 320, 1.94, 2.65), ui_sealhead: (240, 392, 2.2, 3.6)}.items():
         if len(sys.argv) > sys.argv.index("--") + 2 and f.__name__ not in sys.argv[sys.argv.index("--") + 2:]: continue
         reset(); m = f(); m.build(); sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x, sc.render.resolution_y = w, h
         l = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); l.data.energy = 2.6; l.data.color = (1, .97, .90); l.rotation_euler = (.75, .25, 0); sc.collection.objects.link(l); wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .55

@@ -54,6 +54,9 @@ const FOLK := {
 		["scribe", Vector3(-3.15, 0, -3.4), "stay", {"face": 12, "size": 1.42, "clips": ["look", "talk", "idle"]}, true],
 		["visitor_woman", Vector3(8.4, 0, -9.4), "stay", {"face": -20, "size": 1.4, "clips": ["look", "idle"]}, false],
 	],
+	"workshop": [
+		["scribe", Vector3(-3.1, 0, -2.6), "stay", {"face": 14, "size": 1.42, "clips": ["fold", "look", "talk", "idle"]}, true],
+	],
 	"library": [
 		["book_elder", Vector3(4.55, 0, -4.6), "stay", {"face": -10, "size": 1.42, "clips": ["look", "talk", "wave", "idle"]}, true],
 		["student_girl", Vector3(-4.6, 0, -6.2), "stay", {"face": 20, "size": 1.4, "clips": ["look", "idle"]}, false],
@@ -176,6 +179,11 @@ const THINGS := {
 		["nature", "tree_round", -12.0, -16.0, 1.6, 0.0],
 		["nature", "tree_round", 12.6, -17.0, 1.6, 1.0],
 	],
+	"workshop": [               # (inside, behind the garden: only games and tales go there)
+		["village", "town_workshop", 0.0, 0.0, 1.0, 0.0],
+		["village", "town_machine", 3.0, -3.4, 1.25, -0.12],
+		["village", "town_star_globe", -6.4, -1.9, 1.0, 0.3],
+	],
 	"library": [
 		["village", "town_hall_in", 0.0, 0.0, 1.0, 0.0],
 		["village", "town_cupboard", -6.3, -2.0, 1.12, 0.34],
@@ -258,9 +266,9 @@ func setup(new_stage: Control, which: String) -> void:
 			one = one.duplicate()
 			one[1] = str(one[1]) + "_dry"
 		var node := stage.call("add_village" if one[0] == "village" else "add_nature", one[1], Vector3(one[2], one[6] if one.size() > 6 else 0.0, one[3]), one[4], one[5], self) as Node3D
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_garden_dry", "town_terrace"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_garden_dry", "town_terrace", "town_workshop"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	call("_fill_" + area)
-	if area not in ["stars", "library"]:
+	if area not in ["stars", "library", "workshop"]:
 		stage.call("add_clouds", 5, 26.0, -84.0)
 	add_folk((FOLK[area] as Array).filter(func(one: Array) -> bool: return garden != 0 or one[0] != "butterfly"))
 	hero = stage.call("add_hero", Vector3.ZERO, 0.0, ["Idle"] as Array[String], HERO_SIZE)
@@ -299,6 +307,15 @@ func _fill_garden() -> void:
 	for one: Array in [[-0.42, 1.62, 1.0, 0.9], [0.10, 2.05, 0.72, -1.25]]:
 		var at := Vector3(7.0, 0.12, -1.25) + Vector3(one[0], one[1], 0.46).rotated(Vector3.UP, -0.30)
 		stage.call("spin", put("town_gear", at, one[2], -0.30), Vector3.BACK, one[3] if garden > 2 else 0.0)
+
+
+func _fill_workshop() -> void:
+	stage.call("set_mood", "morning")
+	stage.env.ambient_light_energy = 0.95
+	for one: Array in [[-0.42, 1.62, 1.0, 0.9], [0.10, 2.05, 0.72, -1.25]]:
+		stage.call("spin", put("town_gear", Vector3(3.0, 0.0, -3.4) + (Vector3(one[0], one[1], 0.46) * 1.25).rotated(Vector3.UP, -0.12), one[2] * 1.25, -0.12), Vector3.BACK, one[3] if garden != 2 else 0.0)
+	for x: float in [-5.0, 0.0, 5.0]:
+		add_glow(Vector3(x, 6.0, -1.4), Vector2(2.6, 2.6), Color("FFC65A"), false, null, 0.55)
 
 
 func _fill_stars() -> void:

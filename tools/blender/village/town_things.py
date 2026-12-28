@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -328,6 +328,59 @@ def town_hall_in():
         m.pop()
     for i in range(n + 1): t = -math.pi * .58 + math.pi * 1.16 * i / n; m.lathe(((R - .25) * math.sin(t), (R - .25) * math.cos(t) - 1.0, 0), [(.40, 0), (.40, .35), (.26, .50), (.24, 3.5), (.38, 3.75), (.38, 4.0), (.24, 4.2), (.22, 6.6), (.36, 6.85), (.36, 7.1), (.22, 7.2), (.20, 9.2)], 10, "white", [SAND_D, SAND_D, SAND_L, SAND_L, GOLD, GOLD, SAND_L, SAND_L, GOLD, GOLD, SAND_L])
     for x, y in ((-6.2, 1.2), (6.2, 1.2), (-3.2, 4.4), (3.2, 4.4)): lamp(m, x, y, 5.4, 2.0, 2.2)
+    return m
+
+
+def town_workshop():
+    """The inventor's workshop from inside, 19 m wide: a floor of planks, a plastered back wall with two pointed windows, drawings of machines, shelves of glass, beams and lamps."""
+    m = Model("town_workshop"); rnd = random.Random(12); W = 9.6; D = 5.6; H = 8.4; WALL = (.93, .80, .60); SKY_ = (.62, .86, .96)
+    for i in range(22):
+        x = -13.2 + 1.2 * i; m.face([(x + .015, -9, 0), (x + 1.185, -9, 0), (x + 1.185, D + .4, 0), (x + .015, D + .4, 0)], [(0, 0), (.6, 0), (.6, 6), (0, 6)], "wood", mul(OAK, rnd.uniform(.94, 1.10)))
+    m.face([(-14, -9.2, -.02), (14, -9.2, -.02), (14, 6.4, -.02), (-14, 6.4, -.02)], Q4, "white", OAK_D)
+    def wall(u):                                                                                       # a wall in the plane y = 0, u wide, looks to -y
+        m.face([(-u / 2, 0, 0), (u / 2, 0, 0), (u / 2, 0, H), (-u / 2, 0, H)], Q4, "white", [mul(WALL, .86), mul(WALL, .86), WALL, WALL]); m.box((0, -.06, .62), (u, .12, 1.24), "wood", OAK, 0, u_m=1.6); m.box((0, -.12, 1.28), (u, .22, .12), "white", GOLD, .02); m.box((0, -.10, H - .95), (u, .20, .30), "white", TEAL, .02)
+        for i in range(int(u / .62)): star(m, (-u / 2 + .31 + .62 * i, -.215, H - .95), (1, 0, 0), (0, 0, 1), .11, SAND_L, GOLD, 5)
+    def shelf(x, z, w, seed):                                                                         # glass, jars and books on a board
+        r = random.Random(seed); m.box((x, -.34, z), (w, .56, .10), "wood", mul(OAK, 1.1), .02); [m.pole((x + s * (w / 2 - .2), -.04, z - .42), (x + s * (w / 2 - .2), -.50, z - .06), .045, tint=OAK_D, n=6) for s in (-1, 1)]; q = x - w / 2 + .22
+        while q < x + w / 2 - .2:
+            k = r.randrange(4); c = r.choice([(.30, .76, .90), (.62, .48, .86), (.42, .78, .52), (.96, .66, .32)])
+            if k < 2: m.lathe((q, -.34, z + .05), [(0, 0), (.15, 0), (.18, .16), (.12, .30), (.05, .38), (.05, .52), (.07, .54), (0, .54)], 10, "white", [c, c, c, (.86, .96, 1), (.86, .96, 1), GOLD, GOLD]); q += .46
+            elif k == 2: m.lathe((q, -.34, z + .05), [(0, 0), (.14, 0), (.17, .10), (.17, .34), (.12, .40), (.14, .46), (0, .46)], 10, "white", [CLAY_D, CLAY, CLAY, CLAY, GOLD, GOLD]); q += .44
+            else: books(m, q - .1, q + .62, -.30, z + .05, .46, r); q += .92
+    def sheet(x, z, w, h, what):                                                                      # a drawing of a machine: circles, lines, stars
+        m.box((x, -.03, z), (w, .03, h), "white", PAPER, 0); m.box((x, -.05, z), (w - .10, .01, h - .10), "white", mul(PAPER, 1.0), 0); I = (.24, .38, .60)
+        def ring(cx, cz, r):
+            for i in range(12): a, b = math.tau * i / 12, math.tau * (i + 1) / 12; m.pole((cx + r * math.cos(a), -.075, cz + r * math.sin(a)), (cx + r * math.cos(b), -.075, cz + r * math.sin(b)), .014, strip="white", tint=I, n=4)
+        if what: ring(x - w * .16, z + h * .10, h * .24); ring(x + w * .20, z - h * .14, h * .15); ring(x - w * .16, z + h * .10, h * .06); m.pole((x - w * .16, -.075, z + h * .10), (x + w * .20, -.075, z - h * .14), .014, strip="white", tint=I, n=4)
+        else: ring(x, z, h * .30); [star(m, (x + a * w, -.08, z + b * h), (1, 0, 0), (0, 0, 1), .07, I, None, 5) for a, b in ((-.16, .12), (.10, .18), (.18, -.08), (-.05, -.16))]
+        [m.lathe((x + s * (w / 2 - .06), -.07, z + h / 2 - .06), [(0, -.03), (.035, 0), (0, .03)], 6, "white", GOLD) for s in (-1, 1)]
+    m.push((0, D, 0)); wall(14.0)
+    for x in (-4.3, 4.3): opening(m, x, 1.9, 2.5, 4.6, -.02, SKY_, SAND_L, 9, .12, .26); m.pole((x, -.12, 1.9), (x, -.12, 6.3), .05, strip="white", tint=OAK_D, n=6); m.pole((x - 1.2, -.12, 3.6), (x + 1.2, -.12, 3.6), .05, strip="white", tint=OAK_D, n=6)
+    shelf(0, 5.35, 4.4, 5); sheet(-1.35, 3.95, 1.5, 1.7, True); sheet(1.35, 3.95, 1.5, 1.7, False); m.pop()
+    for s in (-1, 1): m.push((s * 8.55, D - 3.1, 0), rot=-s * 1.12); wall(7.4); shelf(-.2, 3.0, 5.2, 7 + s); shelf(-.2, 4.5, 5.2, 9 + s); shelf(-.2, 6.0, 5.2, 11 + s); m.pop()
+    for x in (-6.4, -2.15, 2.15, 6.4): m.box((x, -1.0, H - .1), (.42, 14, .46), "wood", OAK_D, .03, u_m=1.6)
+    m.box((0, 1.6, H - .55), (19, .40, .42), "wood", OAK, .03, u_m=1.6)
+    for x in (-5.0, 0.0, 5.0): m.pole((x, 1.6, 6.5), (x, 1.6, H - .7), .02, strip="white", tint=GOLD, n=5); m.lathe((x, 1.6, 5.75), [(0, 0), (.16, .04), (.24, .14), (.24, .56), (.10, .74), (.03, .84)], 8, "white", [GOLD, GOLD, (1, .84, .46), GOLD, GOLD])
+    return m
+
+
+def town_skytube():
+    """The tube to look at the sky with (there is no glass in it), 2 m high: a brass tube with turquoise bands on three wooden legs."""
+    m = Model("town_skytube")
+    for i in range(3): t = math.tau * i / 3 + .5; m.pole((.10 * math.cos(t), .10 * math.sin(t), 1.12), (.62 * math.cos(t), .62 * math.sin(t), 0), .055, strip="wood", tint=OAK, n=8)
+    m.lathe((0, 0, 1.02), [(0, 0), (.16, .02), (.18, .12), (.10, .22), (.10, .34), (0, .34)], 14, "white", [GOLD, GOLD, TEAL, GOLD, GOLD]); m.push((0, 0, 1.45), rx=.95)
+    m.lathe((0, 0, -.85), [(.10, 0), (.13, 0), (.13, .10), (.10, .10), (.11, .62), (.15, .62), (.15, .74), (.13, .74), (.15, 1.36), (.20, 1.36), (.21, 1.62), (.17, 1.62), (.16, 1.40), (0, 1.36)], 20, "white", [GOLD, GOLD, GOLD, mul(GOLD, .92), TEAL, TEAL, TEAL, mul(GOLD, .92), GOLD, GOLD, GOLD, OAK_D, NIGHT]); m.pop()
+    return m
+
+
+def town_lift():
+    """A wooden lift for two, 2.4 m wide: a floor, a carved rail, four golden posts, ropes up to a beam with a wheel."""
+    m = Model("town_lift"); m.box((0, 0, .12), (2.4, 1.9, .20), "wood", OAK, .04, u_m=1.6); m.box((0, 0, .02), (2.1, 1.6, .10), "white", GOLD, 0)
+    for x in (-1.1, 1.1):
+        for y in (-.85, .85): m.lathe((x, y, .22), [(.09, 0), (.07, .1), (.06, 2.5), (.10, 2.6), (.06, 2.7)], 8, "white", [GOLD, OAK, GOLD, GOLD])
+        m.box((x, 0, .92), (.08, 1.7, .10), "wood", OAK_D, .02); m.box((x, 0, .58), (.05, 1.6, .50), "white", TEAL, 0); [star(m, (x * 1.03, -.5 + .5 * j, .58), (0, 1 if x > 0 else -1, 0), (0, 0, 1), .16, SAND_L, GOLD) for j in range(3)]
+    m.box((0, .85, .92), (2.2, .08, .10), "wood", OAK_D, .02); m.box((0, .85, .58), (2.1, .05, .50), "white", TEAL, 0); [star(m, (-.75 + .5 * j, .82, .58), (1, 0, 0), (0, 0, 1), .16, SAND_L, GOLD) for j in range(4)]; m.box((0, 0, 2.95), (2.5, 2.0, .12), "wood", OAK, .03)
+    [m.pole((x, 0, 3.0), (x, 0, 14), .035, strip="white", tint=OAK_D, n=5) for x in (-.7, .7)]
     return m
 
 

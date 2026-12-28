@@ -3,6 +3,8 @@ extends "res://scripts/learning/town/shape_game.gd"
 ## turn: which face has the letter in this room; whose face is this; and where does this face sit (the book asks both on pages 9 to 14).
 
 var mixed: Array = []                  # [asked, taken] for the look back, as in LearningCheck
+## Told by the level: the letters are pairs of brothers, and every pair is asked equally often.
+var by_pair := false
 var _tiles: Array[Tile] = []
 var _show: Array = []
 var _asked: Array = []                 # [kind, item]
@@ -19,6 +21,13 @@ func _ready() -> void:
 			items.append(ListenManager.form_item(letter, form))
 	items.shuffle()
 	items.sort_custom(func(a: String, b: String) -> bool: return Mastery.score(a) < Mastery.score(b))
+	if by_pair:
+		var heaps: Array = []
+		for k in range(0, letters.size(), 2):
+			heaps.append(items.filter(func(it: String) -> bool: return ListenManager.base_id(it) in letters.slice(k, k + 2)))
+		items.clear()
+		for i in rounds_total:
+			items.append(heaps[i % heaps.size()][i / heaps.size()])
 	var kinds := ["room", "where", "who"] if letters.size() > 1 else ["room", "where", "room"]
 	for i in rounds_total:
 		var item: String = items[i % items.size()]

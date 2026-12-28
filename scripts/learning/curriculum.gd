@@ -345,9 +345,9 @@ const STAGE2: Array[Dictionary] = [
 			"shape_check": {"rounds_total": 8}, "book_page": {"letters": ["14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf"]}}},
 	{"id": "s2_l12", "world": "joined", "chapter": 9, "title": "আবিষ্কারকের যন্ত্র", "kind": "delivery", "chapter_end": true,
 		"new": ["14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final", "16_taa@initial", "16_taa@medial", "16_taa@final", "17_zaa@initial", "17_zaa@medial", "17_zaa@final", "18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final", "20_fa@initial", "20_fa@medial", "20_fa@final", "21_qaf@initial", "21_qaf@medial", "21_qaf@final"], "review": [],
-		"steps": ["word_meet", "shape_sum", "shape_table", "shape_boxes", "shape_odd", "run", "shape_check", "celebrate"],
-		"ride": "runner", "check": 9, "scene": "river", "set": {"word_meet": {"words": ["kursi", "kitab"], "questions": ["hudhud", "gift"]}, "shape_table": {"table": "11.2"}, "shape_boxes": {"only": ["14_sad", "16_taa", "18_ain", "20_fa"]}, "shape_odd": {"only": ["18_ain", "19_ghain"]},
-			"shape_check": {"rounds_total": 9}}},
+		"steps": ["tale_open", "shape_table", "shape_gears", "word_meet", "shape_tubes", "shape_lamp", "shape_tinker", "run", "shape_check", "book_page", "tale_end", "town_half", "celebrate"],
+		"ride": "runner", "check": 8, "scene": "river", "set": {"tale_open": {"tale": "l12_open"}, "tale_end": {"tale": "l12_end"}, "word_meet": {"words": ["kursi", "kitab"], "questions": ["hudhud", "gift"]}, "shape_table": {"table": "11.2"}, "shape_gears": {"area": "workshop"}, "shape_tubes": {"area": "workshop"}, "shape_lamp": {"area": "workshop"}, "shape_tinker": {"area": "workshop"},
+			"shape_check": {"rounds_total": 8, "by_pair": true}, "book_page": {"letters": ["14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf"]}}},
 	# The tower of the stars: Qaida page 12.
 	{"id": "s2_l13", "world": "joined", "chapter": 10, "title": "আকাশের মানচিত্র", "kind": "plane",
 		"new": ["22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final"], "review": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final"],

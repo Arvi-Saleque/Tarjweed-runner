@@ -198,4 +198,19 @@ const TALES := {
 			{"doel": "t11_box", "t": 4.4, "do": [["hide", "box"], ["show", "open"], ["show", "gear_a"], ["show", "gear_b"], ["move", "gear_a", Vector3(-0.6, 1.5, 1.8), 1.0], ["move", "gear_b", Vector3(0.6, 1.75, 1.8), 1.2], ["fly", Vector3(-1.9, 0.0, 2.6), 1.2], ["sound", "open"], ["spark", Vector3(0.0, 1.2, 1.7)]]},
 			{"who": "আবিষ্কারক চাচা", "says": "t11_gears", "t": 5.4, "do": [["person", "scribe", "talk"], ["hero", "Celebrate", 2.2], ["turn", "gear_a", 3.0, 3.0], ["turn", "gear_b", -3.0, 3.0]]},
 		]},
+	"l12_open": {"area": "workshop", "garden": 2, "hero": Vector3(-7.4, 0.0, 0.0), "hero_turn": 1.2, "doel": Vector3(-6.4, 0.0, 2.4), "doel_turn": 0.0,
+		"view": [Vector3(-0.6, 4.0, 13.4), Vector3(-0.8, 2.9, 0.0), 40.0],
+		"props": {"lamp": ["town_starlamp", Vector3(0.2, 0.0, -1.2), 1.0, 0.0]},
+		"beats": [
+			{"who": "আবিষ্কারক চাচা", "says": "t12_room", "t": 5.0, "do": [["walk", Vector3(-4.7, 0.0, 1.5), 2.4], ["fly", Vector3(-1.6, 0.0, 2.4), 2.0], ["person", "scribe", "wave"]]},
+			{"who": "আবিষ্কারক চাচা", "says": "t12_machine", "t": 6.4, "view": [Vector3(1.4, 3.2, 8.2), Vector3(1.6, 1.8, -2.4), 38.0], "do": [["person", "scribe", "talk"], ["spark", Vector3(0.2, 1.4, -1.2)]]},
+			{"doel": "t12_we", "t": 4.2, "view": [Vector3(-1.0, 3.6, 11.4), Vector3(-1.2, 2.2, 0.0), 38.0], "do": [["hero", "Celebrate", 2.0], ["bird", "WingCelebrate", 1.4]]},
+		]},
+	"l12_end": {"area": "workshop", "garden": 3, "hero": Vector3(-0.9, 0.0, 1.6), "hero_turn": 0.3, "doel": Vector3(-2.6, 0.0, 2.4), "doel_turn": 0.0,
+		"view": [Vector3(0.0, 3.8, 12.4), Vector3(0.0, 2.4, 0.0), 40.0],
+		"props": {"lamp": ["town_starlamp", Vector3(1.0, 0.0, 0.4), 1.0, 0.0]},
+		"beats": [
+			{"who": "আবিষ্কারক চাচা", "says": "t12_thanks", "t": 5.2, "do": [["person", "scribe", "wave"], ["hero", "Celebrate", 2.6], ["sound", "coin"], ["spark", Vector3(3.0, 2.6, -2.6)]]},
+			{"doel": "t12_gift", "t": 4.2, "view": [Vector3(0.2, 2.8, 7.8), Vector3(0.0, 1.3, 0.6), 38.0], "do": [["move", "lamp", Vector3(0.6, 0.0, 1.9), 1.2, 0.5], ["bird", "WingCelebrate", 1.4], ["spark", Vector3(0.6, 1.6, 1.9)], ["sound", "sparkle"]]},
+		]},
 }
