@@ -35,8 +35,7 @@ func _start_round(question: Dictionary) -> void:
 
 
 func _taken(id: String, tile: Tile) -> void:
-	for i in 2:
-		(tile.get_node("Word") as Control).call("paint", i, MkWord.SHINE)
+	shine(tile)
 	await hear(id)
 	var next := Vector3(2.4 - 1.5 * _round, 0.0, 4.6 - 0.9 * _round)      # (it does not know the answers, only the way)
 	var from := _scout.position

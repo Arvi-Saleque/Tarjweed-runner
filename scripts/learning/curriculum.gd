@@ -410,7 +410,7 @@ const STAGE2: Array[Dictionary] = [
 ## Stage 3, the lost islands (docs/stages/STAGE-03.md), as far as it is built. Its items are joined letters (Murakkab, "mk_15_1_1"); seen only with "-- --stage3".
 const WORLD_MURAKKAB := "murakkab"
 const MURAKKAB_INFO := {"id": "murakkab", "num": 3, "name": "হারানো দ্বীপপুঞ্জ", "topic": "মুরাক্কাব: যুক্ত হরফ", "type": "murakkab", "status": STATUS_PLAYABLE, "color": Color("2FBFB4")}
-const MURAKKAB_CHAPTERS: Array[Dictionary] = [{"num": 40, "name": "প্রবাল দ্বীপ", "stage": 2, "scene": "river"}, {"num": 41, "name": "ফিসফিসে বাঁশবন", "stage": 4, "scene": "forest"}]
+const MURAKKAB_CHAPTERS: Array[Dictionary] = [{"num": 40, "name": "প্রবাল দ্বীপ", "stage": 2, "scene": "river"}, {"num": 41, "name": "ফিসফিসে বাঁশবন", "stage": 4, "scene": "forest"}, {"num": 42, "name": "হাজার ঝরনার উপত্যকা", "stage": 4, "scene": "forest"}]
 const STAGE3: Array[Dictionary] = [
 	{"id": "s3_l01", "world": "murakkab", "chapter": 40, "title": "রহস্যময় দ্বীপে প্রথম পদার্পণ", "kind": "delivery",
 		"new": ["mk_15_1_1", "mk_15_1_2", "mk_15_1_3", "mk_15_1_4", "mk_15_1_5", "mk_15_1_6"], "review": ["02_ba@initial", "05_jim@initial", "12_sin@initial", "01_alif@final"],
@@ -461,6 +461,17 @@ const STAGE3: Array[Dictionary] = [
 		"ride": "runner", "check": 7, "scene": "forest", "set": {"isle_open": {"tale": "c08_low"}, "mk_open": {"items": ["mk_15_9_1", "mk_15_9_2", "mk_15_9_3"], "at": "cliff", "side": "turn"}, "mk_ropes": {"items": ["mk_15_9_4", "mk_15_9_5", "mk_15_9_6", "mk_15_9_1", "mk_15_9_2"]},
 			"mk_plan": {"kinds": ["missing", "last", "parts", "first", "whole"], "sure": ["mk_15_9_3", "mk_15_9_4", "mk_15_9_5", "mk_15_9_6", "mk_15_9_2"], "at": "cliff"}, "mk_open_b": {"items": ["mk_15_10_1", "mk_15_10_2", "mk_15_10_3"], "at": "cliff", "side": "turn"},
 			"mk_winch": {"items": ["mk_15_10_4", "mk_15_10_5", "mk_15_10_6", "mk_15_10_3"]}, "mk_check": {"kinds": ["whole", "parts", "first", "missing", "last", "whole", "read"], "at": "cliff"}, "isle_part": {"island": 2}, "isle_end": {"tale": "c08_falls"}}},
+	{"id": "s3_l09", "world": "murakkab", "chapter": 42, "title": "শুকিয়ে যাওয়া বাগান", "kind": "treasure",
+		"new": ["mk_16_1_1", "mk_16_1_2", "mk_16_1_3", "mk_16_1_4", "mk_16_1_5", "mk_16_2_1", "mk_16_2_2", "mk_16_2_3", "mk_16_2_4", "mk_16_2_5"], "review": ["mk_15_5_1", "mk_15_5_3", "mk_15_5_6", "mk_15_6_1", "mk_15_6_4", "mk_15_7_1", "mk_15_7_3", "mk_15_8_2", "mk_15_8_4", "mk_15_9_1", "mk_15_9_2", "mk_15_9_3", "mk_15_10_1", "mk_15_10_2", "mk_15_10_3", "mk_15_10_4", "mk_15_10_5", "mk_15_10_6"],
+		"steps": ["isle_open", "run", "mk_meet", "mk_hands", "mk_open", "mk_canal", "mk_open_b", "mk_wagons", "mk_check", "isle_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "forest", "set": {"isle_open": {"tale": "c09_dry"}, "run": {"focus": ["mk_15_9_1", "mk_15_9_2", "mk_15_10_2"], "needed": 3}, "mk_meet": {"items": ["mk_16_1_1"], "line": "mk_three"}, "mk_hands": {"items": ["mk_16_1_2"]},
+			"mk_open": {"items": ["mk_16_1_3", "mk_16_1_4", "mk_16_1_5"], "side": "turn"}, "mk_canal": {"items": ["mk_16_1_1", "mk_16_1_3", "mk_16_1_4", "mk_16_1_5", "mk_16_1_2"]}, "mk_open_b": {"items": ["mk_16_2_1", "mk_16_2_2", "mk_16_2_3"], "side": "turn"}, "mk_wagons": {"items": ["mk_16_2_1", "mk_16_1_2", "mk_16_2_4", "mk_16_2_5"]},
+			"mk_check": {"kinds": ["whole", "parts", "gap", "middle", "missing", "whole"]}, "isle_end": {"tale": "c09_wheel"}}},
+	{"id": "s3_l10", "world": "murakkab", "chapter": 42, "title": "থেমে যাওয়া পানির চাকা", "kind": "delivery",
+		"new": ["mk_16_3_1", "mk_16_3_2", "mk_16_3_3", "mk_16_3_4", "mk_16_3_5", "mk_16_4_1", "mk_16_4_2", "mk_16_4_3", "mk_16_4_4", "mk_16_4_5"], "review": ["mk_15_10_1", "mk_15_10_4", "mk_15_10_5", "mk_15_10_6", "mk_15_9_3", "mk_15_9_5", "mk_16_1_1", "mk_16_1_2", "mk_16_1_3", "mk_16_1_4", "mk_16_1_5", "mk_16_2_1", "mk_16_2_2", "mk_16_2_3", "mk_16_2_4", "mk_16_2_5"],
+		"steps": ["isle_open", "isle_lifter", "mk_open", "mk_scoops", "mk_open_b", "mk_whirl", "mk_make", "mk_check", "isle_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "forest", "set": {"isle_open": {"tale": "c10_mill"}, "mk_open": {"items": ["mk_16_3_1", "mk_16_3_2", "mk_16_3_3"], "side": "turn", "at": "mill"}, "mk_scoops": {"items": ["mk_16_3_4", "mk_16_3_5", "mk_16_3_1", "mk_16_3_3", "mk_16_3_2"]}, "mk_open_b": {"items": ["mk_16_4_1", "mk_16_4_2", "mk_16_4_3"], "side": "turn", "at": "mill"},
+			"mk_whirl": {"items": ["mk_16_4_4", "mk_16_4_5", "mk_16_4_1", "mk_16_4_3", "mk_16_3_5"]}, "mk_make": {"items": ["mk_16_4_2", "mk_16_4_4", "mk_16_4_5"], "at": "mill"}, "mk_check": {"kinds": ["whole", "order", "middle", "missing", "gap", "parts", "read"], "at": "mill"}, "isle_end": {"tale": "c10_cave"}}},
 ]
 static var _stage1 := -1
 static var _stage3 := -1

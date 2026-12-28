@@ -194,6 +194,11 @@ func _act(act: Array) -> void:
 				beat.tween_interval(maxf(0.01, ((act[1] as Array).size() - i) * float(act[4]) + 0.3))
 		"card":                        # ["card", middle on the board, seconds]: an envelope comes, opens, and in it is a card the children made
 			_show_card(act[1], act[2])
+		"hub":                         # ["hub", turns, seconds]: the great wheel of the valley is turned by hand and runs out
+			var hub := place.own["hub"] as Node3D
+			create_tween().tween_property(hub, "rotation:z", hub.rotation.z + TAU * float(act[1]), act[2]).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		"water":                       # ["water", how far, seconds]: the water of the valley comes (FallsIsle.water)
+			create_tween().tween_method(func(f: float) -> void: TownArea.FallsIsle.water(place, f), float(place.own["water"]), float(act[1]), act[2])
 		"clear":                       # ["clear", seconds]: the mist goes
 			for one in get_tree().get_nodes_in_group("isle_mist"):
 				var look := (one as MeshInstance3D).material_override as ShaderMaterial

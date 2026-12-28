@@ -12,6 +12,7 @@ signal _opened
 
 func _ready() -> void:
 	game_title = "ভেতরে কে আছে?"
+	clean_board = true
 	if at.is_empty() and GameFrame.level <= 4:
 		at = "shed"
 	super._ready()
@@ -24,7 +25,13 @@ func _build_board() -> void:
 
 func _asked() -> int:
 	var many := Murakkab.letters(str(_current["correct"])).size()
-	return 0 if side == "first" or side == "turn" and _round % 2 == 1 else many - 1
+	return 0 if side == "first" else (many - 1 if side == "last" else (_round - 1) % many)
+
+
+## The line that asks for it.
+func _asks() -> String:
+	var many := Murakkab.letters(str(_current["correct"])).size()
+	return "mk_ask_first" if _asked() == 0 else ("mk_ask_last" if _asked() == many - 1 else ["", "mk_ask_second", "mk_ask_third"][_asked()])
 
 
 func _start_round(question: Dictionary) -> void:
@@ -34,7 +41,7 @@ func _start_round(question: Dictionary) -> void:
 	_busy = true
 	_shut = true
 	_word = word(str(question["correct"]), Vector2(MID, 430), Vector2(480, 250), 260.0)
-	_word.set("gap", 330.0)
+	_word.set("gap", minf(330.0, 780.0 / (_word.get("letters") as Array).size()))
 	_word.connect("touched", func(_i: int) -> void:
 		if _shut:
 			_shut = false
@@ -61,8 +68,8 @@ func _play() -> void:
 	var item := str(_current["correct"])
 	var ids := Murakkab.letters(item)
 	var right := ids[_asked()]
-	task("প্রথমে কোন হরফ?" if _asked() == 0 else "শেষে কোন হরফ?")
-	_doel.call("say", "mk_ask_first" if _asked() == 0 else "mk_ask_last", "", 2.2)
+	task({"mk_ask_first": "প্রথমে কোন হরফ?", "mk_ask_last": "শেষে কোন হরফ?", "mk_ask_second": "দ্বিতীয় হরফ কোনটা?", "mk_ask_third": "তৃতীয় হরফ কোনটা?"}[_asks()])
+	_doel.call("say", _asks(), "", 2.2)
 	var bag: Array[String] = [right]
 	bag.append_array(rivals(right, ids, 2))
 	bag.shuffle()
@@ -100,7 +107,7 @@ func _pick(tile: Tile) -> void:
 
 func _ask_again() -> void:
 	if not _busy and _round >= 1:
-		_doel.call("say", "mk_ask_first" if _asked() == 0 else "mk_ask_last", "", 2.2)
+		_doel.call("say", _asks(), "", 2.2)
 
 
 func _choice_control(_item: String) -> Control:

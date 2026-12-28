@@ -19,7 +19,8 @@ func _ready() -> void:
 	var mine := items.duplicate()
 	mine.shuffle()
 	for i in 5:                            # (first letter, last letter in no fixed turn, so that it is no pattern)
-		_asked.append([mine[i % mine.size()], [0, 1, 0, 0, 1][i]])
+		var many := Murakkab.letters(mine[i % mine.size()]).size()
+		_asked.append([mine[i % mine.size()], [0, 1, 0, 0, 1][i] if many == 2 else i % many])
 	_asked.shuffle()
 	rounds_total = _asked.size()
 

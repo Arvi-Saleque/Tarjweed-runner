@@ -7,6 +7,8 @@ extends RefCounted
 const PREFIX := "mk_"
 const PAGES := {
 	15: ["با جا سا صا طا لا", "لب فب كب مب هب يب", "تج حج شج ضج ظج غج", "قد كد مد ند هد ئد", "ثر خر سر صر طر عر", "فس كس لس مس هس يس", "بص جص سص صص طص عص", "فغ كغ لغ مغ هغ يغ", "تق حق شق ضك ظك غك", "قم كم مم نه هه ئه"],
+	16: ["بصل برق تين تمر ثمر", "جبل جسر حشر حطب خلق", "سكن سمك شفع شمس صلح", "صبر ضحك ضيف طلب طفل", "ظلم ظمأ علق عمل غسل", "غرق فتح فضل قلم قول", "كسب لله لعن مطر مكر", "نفس نظر هلك يوم يسر"],
+	17: ["الله محمد رسول مقيم", "سميع لطيف حميد عليم", "ثقلت يتلو لعلك جعلن", "قميص معين مبرر نجوم"],
 }
 ## Letters that are written in another way than in the alphabet.
 const ALSO := {"أ": "29_hamza", "إ": "29_hamza", "ؤ": "29_hamza", "ئ": "29_hamza", "ء": "29_hamza", "ى": "28_ya", "ة": "03_ta"}
@@ -80,6 +82,16 @@ static func letters_of(written: String) -> Array[String]:
 ## Which shape each letter has in it ("initial" ...).
 static func forms(id: String) -> Array[String]:
 	return ListenManager.forms_in_word(letters(id))
+
+
+## Where a letter does not hold the hand of the next one on its left (after which letter, 0 = the first): the rule of the six letters.
+static func gaps(id: String) -> Array[int]:
+	var out: Array[int] = []
+	var shapes := forms(id)
+	for i in shapes.size() - 1:
+		if shapes[i] in ["final", "isolated"]:
+			out.append(i)
+	return out
 
 
 ## Page and row are known, so what has been met is what stands in the levels that are done.

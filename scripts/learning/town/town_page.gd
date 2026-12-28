@@ -113,6 +113,10 @@ func _build() -> void:
 	super()
 	var title := (_root.get_node("Ribbon") as Control).get_node("Title") as Label
 	title.text = str(plan.area(area)["name"])
+	var big := 58
+	while big > 36 and Kit.font().get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 450.0:      # (it stays on the ribbon)
+		big -= 2
+	title.add_theme_font_size_override("font_size", big)
 	_close_button.visible = false     # (one way back: the arrow, to the whole town)
 	for i in _order.size():
 		var node := _order[i] as MapNode
