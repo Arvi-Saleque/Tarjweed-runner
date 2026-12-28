@@ -161,10 +161,57 @@ def ui_cart():
     return m
 
 
+def ui_tray():
+    """A long wooden tray for the answers, 12.3 x 3: a rim of oak, green cloth in it."""
+    m = Model("ui_tray"); slab(m, -6.1, 0, 6.1, 2.95, 0, .4, .55, OAK_D); slab(m, -6.0, .12, 6.0, 2.88, -.06, .1, .50, OAK); slab(m, -5.72, .34, 5.72, 2.64, -.04, .1, .40, mul(OAK_D, .8)); slab(m, -5.66, .38, 5.66, 2.60, -.10, .1, .38, (.08, .36, .36))
+    for x in (-5.86, 5.86): star(m, (x, -.12, 1.48), (1, 0, 0), (0, 0, 1), .13, GOLD, OAK_D, 6)
+    return m
+
+
+def ui_press():
+    """The binder's press from the front, 6 x 6.4: two posts, a beam, the table; screw and plate are ui_press_plate, the wheel is ui_crank."""
+    m = Model("ui_press"); m.box((0, 0, .45), (6.2, .6, .9), "white", OAK, .08); m.box((0, -.32, .45), (5.8, .04, .14), "white", mul(OAK, .7), 0); [star(m, (x, -.34, .45), (1, 0, 0), (0, 0, 1), .18, GOLD, OAK_D) for x in (-2.2, 0, 2.2)]
+    for s in (-1, 1): m.box((s * 2.45, 0, 3.0), (.62, .5, 4.4), "white", mul(OAK, .92), .07); m.box((s * 2.45, -.27, 3.0), (.20, .04, 3.8), "white", mul(OAK, .68), 0); m.lathe((s * 2.45, 0, 5.7), [(.0, .75), (.22, .62), (.30, .40), (.20, .16), (.34, .06), (.34, -.04)], 14, "white", GOLD)
+    m.box((0, 0, 5.05), (5.7, .56, .86), "white", OAK, .10); star(m, (-1.3, -.32, 5.05), (1, 0, 0), (0, 0, 1), .26, GOLD, OAK_D); star(m, (1.3, -.32, 5.05), (1, 0, 0), (0, 0, 1), .26, GOLD, OAK_D); m.box((0, -.05, 5.05), (.9, .7, 1.0), "white", GOLD, .08); return m
+
+
+def ui_press_plate():
+    """The screw with the plate that presses, 4.2 x 3."""
+    m = Model("ui_press_plate"); m.pole((0, .1, .5), (0, .1, 3.0), .26, strip="white", tint=(.86, .66, .30), n=14)
+    for k in range(9): m.lathe((0, .1, .62 + .26 * k), [(.26, 0), (.34, .06), (.26, .13)], 14, "white", GOLD)
+    m.box((0, 0, .30), (4.1, .5, .52), "white", mul(OAK, 1.08), .07); m.box((0, -.02, .62), (1.1, .5, .22), "white", GOLD, .05); return m
+
+
+def ui_crank():
+    """A golden wheel with a wooden knob, 3 x 3."""
+    m = Model("ui_crank"); n = 28; P = lambda i, r: (r * math.cos(math.tau * i / n), 0, 1.5 + r * math.sin(math.tau * i / n))
+    for i in range(n): m.pole(P(i, 1.18), P(i + 1, 1.18), .15, strip="white", tint=GOLD, n=8)
+    for k in range(3): a = math.tau * k / 6; m.pole((1.15 * math.cos(a), 0, 1.5 + 1.15 * math.sin(a)), (-1.15 * math.cos(a), 0, 1.5 - 1.15 * math.sin(a)), .09, strip="white", tint=mul(GOLD, .88), n=8)
+    m.push((0, -.1, 1.5), rx=math.pi / 2); m.lathe((0, 0, -.12), [(0, 0), (.32, 0), (.36, .10), (.22, .26), (0, .28)], 18, "white", [GOLD, GOLD, (1, .9, .55), GOLD, OAK_D]); m.pop(); m.lathe((1.02, -.3, 2.1), [(0, -.24), (.20, -.18), (.26, 0), (.20, .18), (0, .24)], 14, "white", (.66, .22, .16)); return m
+
+
+def ui_pattern():
+    """The golden ornament of a cover, 8 x 4: stars and leaves on dark green, one picture that the game cuts into eight."""
+    m = Model("ui_pattern"); flat(m, [(-4, 0), (4, 0), (4, 4), (-4, 4)], .1, (.09, .36, .38)); rnd = random.Random(3)
+    for x0, z0, x1, z1 in ((-3.9, .10, 3.9, .18), (-3.9, 3.82, 3.9, 3.90), (-3.9, .10, -3.82, 3.9), (3.82, .10, 3.9, 3.9)): flat(m, [(x0, z0), (x1, z0), (x1, z1), (x0, z1)], .02, GOLD)
+    for cx in (-2, 2):
+        star(m, (cx, 0, 2), (1, 0, 0), (0, 0, 1), 1.02, GOLD, (.09, .36, .38), 8); star(m, (cx, -.03, 2), (1, 0, 0), (0, 0, 1), .56, (1, .92, .62), (.80, .42, .24), 8)
+        for k in range(8): a = math.tau * k / 8 + math.pi / 8; star(m, (cx + 1.5 * math.cos(a), 0, 2 + 1.5 * math.sin(a)), (1, 0, 0), (0, 0, 1), .22, (1, .92, .62), GOLD, 6)
+    for k in range(5): z = .45 + .78 * k; star(m, (0, 0, z), (1, 0, 0), (0, 0, 1), .30 if k % 2 == 0 else .20, GOLD, (.80, .42, .24), 8)
+    for s in (-1, 1):
+        for k in range(5): z = .45 + .78 * k; star(m, (s * 3.62, 0, z), (1, 0, 0), (0, 0, 1), .16, GOLD, None, 6)
+    return m
+
+
+def ui_bigcover():
+    """A great book from the front, lying open to be mended, 9.6 x 5.4; the ornament is put on its middle (8 x 4)."""
+    m = Model("ui_bigcover"); slab(m, -4.7, -.02, 4.6, 5.2, .15, .3, .12, PAPER); slab(m, -4.8, 0, 4.8, 5.4, 0, .2, .22, (.12, .46, .48)); m.box((4.55, -.04, 2.7), (.46, .12, 5.4), "white", (.08, .34, .36), .06); slab(m, -4.42, .52, 4.02, 4.88, -.03, .1, .10, (.07, .28, .30)); return m
+
+
 PAPER = (1.0, .96, .84)
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]; os.makedirs(out, exist_ok=True)
-    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2), ui_rag: (300, 240, 3.0, 2.4), ui_case: (1100, 580, 13.4, 7.05), ui_plank: (1000, 36, 12.5, .45), ui_cover: (240, 306, 2.24, 2.86), ui_cover_b: (240, 306, 2.24, 2.86), ui_cover_c: (240, 306, 2.24, 2.86), ui_cover_d: (240, 306, 2.24, 2.86), ui_rack: (372, 516, 3.44, 4.76), ui_cart: (360, 200, 3.1, 1.7)}.items():
+    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2), ui_rag: (300, 240, 3.0, 2.4), ui_case: (1100, 580, 13.4, 7.05), ui_plank: (1000, 36, 12.5, .45), ui_cover: (240, 306, 2.24, 2.86), ui_cover_b: (240, 306, 2.24, 2.86), ui_cover_c: (240, 306, 2.24, 2.86), ui_cover_d: (240, 306, 2.24, 2.86), ui_rack: (372, 516, 3.44, 4.76), ui_cart: (360, 200, 3.1, 1.7), ui_tray: (1230, 306, 12.3, 3.05), ui_press: (640, 680, 6.3, 6.7), ui_press_plate: (430, 320, 4.2, 3.12), ui_crank: (300, 300, 3.0, 3.0), ui_pattern: (1024, 512, 8.0, 4.0), ui_bigcover: (980, 556, 9.7, 5.5)}.items():
         if len(sys.argv) > sys.argv.index("--") + 2 and f.__name__ not in sys.argv[sys.argv.index("--") + 2:]: continue
         reset(); m = f(); m.build(); sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x, sc.render.resolution_y = w, h
         l = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); l.data.energy = 2.6; l.data.color = (1, .97, .90); l.rotation_euler = (.75, .25, 0); sc.collection.objects.link(l); wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .55

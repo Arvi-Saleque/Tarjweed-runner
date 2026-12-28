@@ -90,4 +90,22 @@ const TALES := {
 			{"who": "বই চাচা", "says": "t05_mark", "t": 5.4, "do": [["person", "book_elder", "wave"], ["hero", "Celebrate", 2.2], ["sound", "coin"]]},
 			{"doel": "t05_book", "t": 4.0, "view": [Vector3(0.4, 2.4, 7.6), Vector3(0.0, 0.9, 0.4), 36.0], "do": [["fly", Vector3(0.7, 0.75, 0.8), 1.2], ["walk", Vector3(-0.8, 0.0, 1.6), 1.4], ["spark", Vector3(0.7, 0.8, 0.8)]]},
 		]},
+	# 2.6, start: the old book has no cover; the binder's shop is next door.
+	"l06_open": {"area": "market", "hero": Vector3(-0.6, 0.0, 2.2), "hero_turn": -0.4, "doel": Vector3(0.9, 0.0, 2.8), "doel_turn": PI,
+		"view": [Vector3(-0.4, 3.0, 9.4), Vector3(-1.4, 1.6, -1.4), 38.0],
+		"props": {"old": ["word_kitab", Vector3(0.5, 0.0, 1.2), 1.1, 0.3]},
+		"beats": [
+			{"who": "বই চাচা", "says": "t06_old", "t": 4.4, "do": [["person", "book_elder", "talk"], ["hero", "Think", 2.4]]},
+			{"doel": "t06_go", "t": 4.2, "view": [Vector3(3.0, 3.2, 10.4), Vector3(4.8, 1.6, -0.4), 38.0], "do": [["walk", Vector3(3.6, 0.0, 2.2), 2.0], ["fly", Vector3(4.8, 1.9, 1.6), 1.5]]},
+		]},
+	# 2.6, end: a carved piece of wood falls out of the book: somebody in the street of the makers has cut it (2.7).
+	"l06_end": {"area": "market", "hero": Vector3(2.6, 0.0, 2.4), "hero_turn": 0.6, "doel": Vector3(4.0, 0.0, 3.0), "doel_turn": 0.0,
+		"view": [Vector3(3.0, 3.0, 9.6), Vector3(4.2, 1.4, -0.2), 38.0],
+		"props": {"book": ["word_kitab", Vector3(3.6, 0.0, 1.6), 1.2, -0.2], "wood": ["town_seal_wood", Vector3(3.6, 1.2, 1.7), 0.9, 0.0, "hidden"]},
+		"beats": [
+			{"t": 0.7, "do": [["hero", "Celebrate", 1.4]]},
+			{"doel": "t06_wood", "t": 3.8, "do": [["show", "wood"], ["sound", "open"], ["move", "wood", Vector3(4.6, 0.0, 2.6), 0.9, 1.0], ["hero", "Think", 2.4]]},
+			{"who": "বই চাচা", "says": "t06_who", "t": 4.4, "do": [["spark", Vector3(4.6, 0.5, 2.6)]]},
+			{"doel": "t06_next", "t": 3.2, "do": [["hero", "Celebrate", 1.8], ["fly", Vector3(3.4, 2.2, 2.6), 1.2]]},
+		]},
 }

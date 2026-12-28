@@ -19,7 +19,8 @@ var _t := 0.0
 
 
 func _ready() -> void:
-	game_title = "হারানো পাতা"
+	if game_title.is_empty():
+		game_title = "হারানো পাতা"
 	super._ready()
 	for letter in letters:
 		_asked.append_array(all_forms(letter))
