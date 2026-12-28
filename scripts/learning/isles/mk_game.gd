@@ -24,8 +24,13 @@ const NTH: Array[String] = ["প্রথম", "দ্বিতীয়", "ত�
 const MANY: Array[String] = ["", "একটা", "দুটো", "তিনটা", "চারটা", "পাঁচটা", "ছয়টা", "সাতটা", "আটটা", "নয়টা", "দশটা"]
 ## This game writes on clean leaves only.
 var clean_board := false
+## The handle the child turns now (crank), else null.
+var crank_handle: Control
+signal _cranked
 ## Told by the level: the murakkab of this game (else those that are new in the level).
 var items: Array = []
+## Told by the wall of memories (3.29): the island this game is played on, when it is not the one of the level.
+var isle: String = ""
 ## Told by the level: where on the island this game is played, so that it stays where the story is.
 var at: String = ""
 const SEEN_FROM := {
@@ -64,6 +69,17 @@ const SEEN_FROM := {
 	"shore": [Vector3(-3.8, 3.3, 5.0), Vector3(-5.2, 2.5, -5.2), 50.0],
 	"crystal": [Vector3(0.0, 3.0, 7.6), Vector3(0.0, 2.1, -4.0), 50.0],
 	"lantern": [Vector3(0.0, 3.5, 8.6), Vector3(0.0, 2.6, -2.0), 48.0],
+	# the island of clouds
+	"cloud_dock": [Vector3(-9.4, 3.7, 14.6), Vector3(-8.4, 2.8, 2.6), 46.0],
+	"cloud_yard": [Vector3(4.8, 4.0, 12.4), Vector3(5.0, 3.6, -1.0), 50.0],
+	"cloud_station": [Vector3(-2.0, 11.2, 3.6), Vector3(-3.4, 10.6, -6.0), 50.0],
+	"cloud_top": [Vector3(15.0, 16.4, -6.4), Vector3(15.0, 16.0, -14.0), 50.0],
+	# the island of inventions
+	"wall": [Vector3(-5.6, 3.1, 19.2), Vector3(-7.4, 2.75, 11.4), 44.0],
+	"workshop": [Vector3(-6.9, 3.3, 5.6), Vector3(-10.0, 2.5, -1.0), 47.0],
+	"reading": [Vector3(6.9, 3.4, 5.8), Vector3(10.0, 2.6, -1.0), 47.0],
+	"great_book": [Vector3(0.0, 7.6, 8.8), Vector3(0.0, 2.0, -2.6), 48.0],
+	"great_book_front": [Vector3(0.4, 3.6, 9.2), Vector3(0.2, 2.5, 0.0), 54.0],
 	"lift": [Vector3(3.4, 8.2, 5.6), Vector3(-1.7, 6.1, -3.0), 48.0],
 }
 const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], "bridge": [Vector3(13.0, 0.0, -0.2), 0.3, Vector3(15.3, 0.0, 0.2)],
@@ -76,6 +92,10 @@ const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], 
 	"bridge_foot": [Vector3(-5.6, 3.42, -7.4), 0.1, Vector3(-1.4, 3.42, -4.4)], "mill_panel": [Vector3(-3.0, 0.0, 1.6), 0.7, Vector3(3.0, 0.0, 1.6)],
 	"glow_dock": [Vector3(-12.9, 0.32, 7.6), 0.7, Vector3(-6.2, 0.43, 6.0)], "glow_house": [Vector3(3.6, 0.43, 4.6), 1.2, Vector3(7.4, 0.43, 6.4)], "lake": [Vector3(-4.0, 0.43, 5.2), 2.6, Vector3(4.6, 0.43, 4.2)],
 	"shore": [Vector3(-7.0, 0.30, -3.0), 0.8, Vector3(-4.0, 0.30, -2.4)], "crystal": [Vector3(-4.0, 0.07, 2.4), 0.8, Vector3(-2.8, 0.07, 3.0)], "lantern": [Vector3(-3.2, 0.0, 1.8), 0.7, Vector3(3.2, 0.0, 2.0)],
+	"cloud_dock": [Vector3(-12.7, 0.32, 7.4), 0.7, Vector3(-5.8, 0.0, 5.0)], "cloud_yard": [Vector3(0.9, 0.0, 3.4), 0.6, Vector3(9.4, 0.0, 3.4)],
+	"cloud_station": [Vector3(-6.0, 8.0, -2.9), 0.6, Vector3(-0.8, 8.0, -3.0)], "cloud_top": [Vector3(12.5, 13.3, -11.2), 0.6, Vector3(17.6, 13.3, -11.0)],
+	"wall": [Vector3(-10.6, 0.0, 14.0), 0.6, Vector3(-4.6, 0.0, 13.6)], "workshop": [Vector3(-11.4, 0.0, 2.2), 0.8, Vector3(-6.6, 0.0, 1.6)], "reading": [Vector3(6.7, 0.0, 1.0), 0.6, Vector3(10.8, 0.0, 2.8)],
+	"great_book": [Vector3(-5.4, 0.0, 3.6), 2.4, Vector3(5.4, 0.0, 3.6)], "great_book_front": [Vector3(-3.4, 0.0, 4.9), 0.7, Vector3(-2.2, 0.0, 6.4)],
 	"lift": [Vector3(-2.5, 4.72, -2.5), 0.9, Vector3(-3.9, 5.58, -1.55)]}
 ## Where the island is seen from (told by the game).
 var eye: Array = [Vector3(-3.0, 5.2, 17.0), Vector3(-5.6, 0.8, 6.4), 40.0]
@@ -88,7 +108,7 @@ var _open := false
 
 
 func _ready() -> void:
-	area = IslePlan.area_of(maxi(1, GameFrame.level))
+	area = isle if not isle.is_empty() else IslePlan.area_of(maxi(1, GameFrame.level))
 	if at.begins_with("cave"):
 		area = "cave"
 	elif at.begins_with("clock"):
@@ -101,6 +121,10 @@ func _ready() -> void:
 		area = "lantern"
 	if area == "glow" and at.is_empty() and not get("eye_own"):
 		at = "glow_dock"
+	if area == "invent" and at.is_empty() and not get("eye_own"):
+		at = "wall"
+	if area == "cloud" and at.is_empty() and not get("eye_own"):
+		at = "cloud_dock"
 	if area == "sails" and at.is_empty() and not get("eye_own"):
 		at = "dock"
 	if area == "gears" and at.is_empty() and not get("eye_own"):
@@ -115,6 +139,9 @@ func _ready() -> void:
 				fresh.append(id)
 			else:
 				known.append(id)
+	if get("personal") is Array and not (get("personal") as Array).is_empty() and not get("kinds"):      # (3.31: from the list of this child)
+		var told: Array = get("personal")
+		items = preload("res://scripts/learning/isles/revision.gd").list(told[0], told[1], int(told[2]) == 0).slice(told[2], int(told[2]) + 4)
 	if items.is_empty():
 		items = fresh.duplicate()
 	if SEEN_FROM.has(at):
@@ -150,6 +177,28 @@ func _build_scene() -> void:
 
 func _build_board() -> void:
 	pass
+
+
+## A handle at `middle`; after every quarter turn `each` is told how far it is (0 .. 1). Goes on when it has been turned `turns` quarters.
+func crank(turns: int, middle: Vector2, each: Callable) -> void:
+	crank_handle = preload("res://scripts/learning/isles/crank.gd").new().setup(210.0)
+	crank_handle.position = middle - Vector2(105, 105)
+	board.add_child(crank_handle)
+	var done := [0]
+	crank_handle.connect("quarter", func() -> void:
+		if done[0] >= turns:
+			return
+		done[0] += 1
+		each.call(float(done[0]) / turns)
+		if done[0] == turns:
+			get_tree().create_timer(0.7).timeout.connect(func() -> void: _cranked.emit()))
+	await _cranked
+	crank_handle.queue_free()
+	crank_handle = null
+
+
+func crank_move() -> Array:
+	return ["tap", crank_handle.position + crank_handle.size * 0.5, Vector2.ZERO]
 
 
 ## A sheet that the letters lie on.
@@ -275,7 +324,7 @@ func task(text: String) -> void:
 
 
 func _make_question(_count: int) -> Dictionary:
-	return {"correct": str(items[(_round - 1) % items.size()]), "choices": []}
+	return {"correct": str(items[(_round - 1) % items.size()]) if not items.is_empty() else "", "choices": []}
 
 
 func _ask_again() -> void:

@@ -3,6 +3,8 @@ extends "res://scripts/learning/isles/mk_game.gd"
 ## changes into its joined shape as it takes hold of the other. The first round shows what is to come; later the ear is enough.
 
 ## What a set of letters is made on (told by a game built on this one).
+## Told by the level: [list of Revision, how many it holds, from which on].
+var personal: Array = []
 var slots_at := Vector2(MID, 420.0)
 var slot_gap := 250.0
 var place_size := 210.0

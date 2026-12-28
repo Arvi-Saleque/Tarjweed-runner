@@ -32,6 +32,12 @@ func _build() -> void:
 	book.add_child(cover)
 	book.pressed.connect(open_book)
 	_right.add_child(book)
+	if area == "invent" and Journey.is_passed("s3_l32"):      # (the living book is the child's own toy from now on)
+		var toy: Button = Kit.PillButton.new().setup("জীবন্ত বই", "blue", Vector2(300, 100), 40, "", true)
+		toy.name = "Living"
+		toy.position = Vector2(1276, 640)
+		toy.pressed.connect(open_living)
+		_right.add_child(toy)
 	for step: int in [-1, 1]:
 		var other := _island(step)
 		if other.is_empty():
@@ -68,6 +74,20 @@ func _place_nodes() -> void:
 	super()
 	for node in _order:
 		node.scale = Vector2.ONE * 0.98
+
+
+func open_living() -> void:
+	if has_node("LivingBook"):
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	var living: Control = preload("res://scripts/learning/isles/isle_living.gd").new()
+	living.name = "LivingBook"
+	living.set("free", true)
+	for how: String in ["finished", "closed"]:
+		living.connect(how, func() -> void:
+			if is_instance_valid(living):
+				living.queue_free())
+	add_child(living)
 
 
 func open_book() -> void:

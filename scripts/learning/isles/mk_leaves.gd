@@ -6,6 +6,8 @@ const LEAVES := preload("res://assets/premium/ui/play/T_IsleLeaves.webp")
 const SIGN := preload("res://assets/premium/ui/play/T_IsleSign.webp")
 const PLACES := [Vector2(520, 420), Vector2(1100, 470), Vector2(800, 690), Vector2(560, 700), Vector2(1140, 720), Vector2(850, 420)]
 var _scout: Node3D
+## Every one of the first two once more (not in the short game of a memory, 3.29).
+var more := true
 
 
 func _ready() -> void:
@@ -16,7 +18,8 @@ func _ready() -> void:
 		at = "stream"
 	veil = LEAVES
 	super._ready()
-	items = items + [items[0], items[1 % items.size()]]
+	if more:
+		items = items + [items[0], items[1 % items.size()]]
 	rounds_total = items.size()
 
 

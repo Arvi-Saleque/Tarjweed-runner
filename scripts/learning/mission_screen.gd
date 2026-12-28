@@ -300,6 +300,27 @@ const ACTIVITIES := {
 	"mk_lake": "res://scripts/learning/isles/mk_lake.gd",
 	"mk_crystals": "res://scripts/learning/isles/mk_crystals.gd",
 	"mk_mirrors": "res://scripts/learning/isles/mk_mirrors.gd",
+	"mk_groups": "res://scripts/learning/isles/mk_groups.gd",
+	"mk_mist": "res://scripts/learning/isles/mk_mist.gd",
+	"mk_way": "res://scripts/learning/isles/mk_way.gd",
+	"mk_crate": "res://scripts/learning/isles/mk_crate.gd",
+	"mk_differ": "res://scripts/learning/isles/mk_differ.gd",
+	"mk_ascend": "res://scripts/learning/isles/mk_ascend.gd",
+	"mk_sky": "res://scripts/learning/isles/mk_sky.gd",
+	"mk_dial": "res://scripts/learning/isles/mk_dial.gd",
+	"mk_memories": "res://scripts/learning/isles/mk_memories.gd",
+	"mk_install": "res://scripts/learning/isles/mk_install.gd",
+	"mk_teach": "res://scripts/learning/isles/mk_teach.gd",
+	"mk_alone": "res://scripts/learning/isles/mk_alone.gd",
+	"mk_key_plan": "res://scripts/learning/isles/mk_keymaker.gd",
+	"mk_key_frame": "res://scripts/learning/isles/mk_keymaker.gd",
+	"mk_key_gems": "res://scripts/learning/isles/mk_keymaker.gd",
+	"mk_key_shaft": "res://scripts/learning/isles/mk_keymaker.gd",
+	"mk_exam_1": "res://scripts/learning/isles/mk_check.gd",
+	"mk_exam_2": "res://scripts/learning/isles/mk_check.gd",
+	"mk_exam_3": "res://scripts/learning/isles/mk_check.gd",
+	"mk_exam_4": "res://scripts/learning/isles/mk_make.gd",
+	"mk_exam_5": "res://scripts/learning/isles/mk_alone.gd",
 	"mk_leaves": "res://scripts/learning/isles/mk_leaves.gd",
 	"mk_discs": "res://scripts/learning/isles/mk_discs.gd",
 	"mk_climb": "res://scripts/learning/isles/mk_climb.gd",
@@ -316,6 +337,12 @@ const ACTIVITIES := {
 }
 ## What is told, not played (StageScene).
 const SCENES := {
+	"isle_living": "res://scripts/learning/isles/isle_living.gd",
+	"isle_done": "res://scripts/learning/isles/isle_done.gd",
+	"isle_open_b": "res://scripts/learning/isles/isle_finale.gd",
+	"isle_open_c": "res://scripts/learning/isles/isle_tale.gd",
+	"isle_open_d": "res://scripts/learning/isles/isle_tale.gd",
+	"isle_reveal": "res://scripts/learning/isles/isle_reveal.gd",
 	"opening": "res://scripts/learning/stages/opening.gd",
 	"story_book": "res://scripts/learning/stages/story_book.gd",
 	"story_who": "res://scripts/learning/stages/story_who.gd",
@@ -401,7 +428,7 @@ const SCENES := {
 	"isle_part": "res://scripts/learning/isles/isle_part.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
-const STAGE_LINES := {"mk_meet": "", "mk_make": "", "mk_open": "", "mk_planks": "", "mk_lens": "", "mk_gears": "", "mk_check": "", "mk_deep": "", "mk_crane": "", "mk_store": "", "mk_bridge": "", "mk_open_b": "", "mk_rafts": "", "mk_cable": "", "mk_ride": "", "mk_ropes": "", "mk_plan": "", "mk_winch": "", "mk_hands": "", "mk_canal": "", "mk_wagons": "", "mk_scoops": "", "mk_whirl": "", "mk_stones": "", "mk_tunnel": "", "mk_echo": "", "mk_spokes": "", "mk_maze": "", "mk_gate": "", "mk_quiz": "", "mk_lamps": "", "mk_lock": "", "mk_clock": "", "mk_fit": "", "mk_tram": "", "mk_rings": "", "mk_fault": "", "mk_ribbon": "", "mk_wind": "", "mk_sew": "", "mk_hoist": "", "mk_sailing": "", "mk_tight": "", "mk_cross": "", "mk_pull": "", "mk_hide": "", "mk_path": "", "mk_petals": "", "mk_lake": "", "mk_crystals": "", "mk_mirrors": "", "mk_leaves": "", "mk_discs": "", "mk_climb": "", "mk_baskets": "", "mk_lift": "", "shape_hands": "", "last_river": "", "last_wheel": "", "last_six": "", "last_door": "", "shape_prize": "", "shape_class": "", "shape_desks": "", "shape_asker": "", "shape_together": "", "shape_family": "", "shape_thinker": "", "shape_secret": "", "shape_chest": "", "shape_clock": "", "shape_span": "", "shape_mybook": "", "shape_table_2": "", "shape_table_3": "", "shape_hide": "", "shape_shake": "", "shape_train": "", "shape_search": "", "shape_pull": "", "shape_blue": "", "shape_keys": "", "shape_lift": "", "shape_dials": "", "shape_seat": "", "shape_rings": "", "shape_dome": "", "shape_rover": "", "shape_dust": "", "shape_beam": "", "shape_orbs": "", "shape_glide": "", "shape_sky": "", "shape_scope": "", "shape_skymap": "", "shape_gears": "", "shape_tubes": "", "shape_lamp": "", "shape_tinker": "", "shape_deep": "", "shape_bubbles": "", "shape_fountain": "", "shape_canal": "", "shape_paddles": "", "shape_gates": "", "shape_lens": "", "shape_seal": "", "shape_letter": "", "shape_mend": "", "shape_potter": "", "shape_paint": "", "shape_carve": "carve_write", "shape_maze": "", "shape_door": "", "shape_covers": "", "shape_press": "", "shape_mosaic": "", "shape_shelve": "", "shape_trolley": "", "shape_buyers": "", "shape_slip": "", "shape_sails": "", "shape_sew": "", "shape_fish": "", "shape_count": "", "shape_locks": "", "shape_leaves": "", "shape_rooms": "", "shape_find": "", "shape_pairs": "", "shape_fix": "", "shape_check": "sh_check", "shape_dots": "", "shape_boxes": "", "shape_boats": "", "shape_shelf": "", "shape_table": "", "shape_gap": "", "shape_blot": "", "shape_odd": "", "shape_pot": "", "shape_wheel": "", "shape_stamp": "", "shape_sum": "", "shape_stars": "", "shape_moon": "", "shape_judge": "", "shape_dots_2": "", "shape_ink": "pen_write", "signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_six": "", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
+const STAGE_LINES := {"mk_meet": "", "mk_make": "", "mk_open": "", "mk_planks": "", "mk_lens": "", "mk_gears": "", "mk_check": "", "mk_deep": "", "mk_crane": "", "mk_store": "", "mk_bridge": "", "mk_open_b": "", "mk_rafts": "", "mk_cable": "", "mk_ride": "", "mk_ropes": "", "mk_plan": "", "mk_winch": "", "mk_hands": "", "mk_canal": "", "mk_wagons": "", "mk_scoops": "", "mk_whirl": "", "mk_stones": "", "mk_tunnel": "", "mk_echo": "", "mk_spokes": "", "mk_maze": "", "mk_gate": "", "mk_quiz": "", "mk_lamps": "", "mk_lock": "", "mk_clock": "", "mk_fit": "", "mk_tram": "", "mk_rings": "", "mk_fault": "", "mk_ribbon": "", "mk_wind": "", "mk_sew": "", "mk_hoist": "", "mk_sailing": "", "mk_tight": "", "mk_cross": "", "mk_pull": "", "mk_memories": "", "mk_install": "", "mk_teach": "", "mk_alone": "", "mk_key_plan": "", "mk_key_frame": "", "mk_key_gems": "", "mk_key_shaft": "", "mk_exam_1": "", "mk_exam_2": "", "mk_exam_3": "", "mk_exam_4": "", "mk_exam_5": "", "mk_groups": "", "mk_mist": "", "mk_way": "", "mk_crate": "", "mk_differ": "", "mk_ascend": "", "mk_sky": "", "mk_dial": "", "mk_hide": "", "mk_path": "", "mk_petals": "", "mk_lake": "", "mk_crystals": "", "mk_mirrors": "", "mk_leaves": "", "mk_discs": "", "mk_climb": "", "mk_baskets": "", "mk_lift": "", "shape_hands": "", "last_river": "", "last_wheel": "", "last_six": "", "last_door": "", "shape_prize": "", "shape_class": "", "shape_desks": "", "shape_asker": "", "shape_together": "", "shape_family": "", "shape_thinker": "", "shape_secret": "", "shape_chest": "", "shape_clock": "", "shape_span": "", "shape_mybook": "", "shape_table_2": "", "shape_table_3": "", "shape_hide": "", "shape_shake": "", "shape_train": "", "shape_search": "", "shape_pull": "", "shape_blue": "", "shape_keys": "", "shape_lift": "", "shape_dials": "", "shape_seat": "", "shape_rings": "", "shape_dome": "", "shape_rover": "", "shape_dust": "", "shape_beam": "", "shape_orbs": "", "shape_glide": "", "shape_sky": "", "shape_scope": "", "shape_skymap": "", "shape_gears": "", "shape_tubes": "", "shape_lamp": "", "shape_tinker": "", "shape_deep": "", "shape_bubbles": "", "shape_fountain": "", "shape_canal": "", "shape_paddles": "", "shape_gates": "", "shape_lens": "", "shape_seal": "", "shape_letter": "", "shape_mend": "", "shape_potter": "", "shape_paint": "", "shape_carve": "carve_write", "shape_maze": "", "shape_door": "", "shape_covers": "", "shape_press": "", "shape_mosaic": "", "shape_shelve": "", "shape_trolley": "", "shape_buyers": "", "shape_slip": "", "shape_sails": "", "shape_sew": "", "shape_fish": "", "shape_count": "", "shape_locks": "", "shape_leaves": "", "shape_rooms": "", "shape_find": "", "shape_pairs": "", "shape_fix": "", "shape_check": "sh_check", "shape_dots": "", "shape_boxes": "", "shape_boats": "", "shape_shelf": "", "shape_table": "", "shape_gap": "", "shape_blot": "", "shape_odd": "", "shape_pot": "", "shape_wheel": "", "shape_stamp": "", "shape_sum": "", "shape_stars": "", "shape_moon": "", "shape_judge": "", "shape_dots_2": "", "shape_ink": "pen_write", "signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_six": "", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
 	"water_leaves": "", "water_trace": "water_write", "lost_signs": "lost_signs",
 	"boat_ghats": "ghat_two", "boat_row": "row_start", "bamboo_load": "load_start", "clay_trace": "clay_write",
 	"glow_find": "", "garden_walk": "walk_night", "light_trace": "light_write", "lamps": "lamps_start",
@@ -653,7 +680,7 @@ func _show_step(step: String) -> void:
 
 ## A long farewell comes after the last question: the level is saved before it begins, so that whoever is called away in the middle has lost nothing. What
 ## was won is kept with the place, and the celebration shows it afterwards (it saves nothing a second time).
-const SAVE_FIRST := ["town_farewell", "isle_finale"]
+const SAVE_FIRST := ["town_farewell", "isle_finale", "isle_living"]
 
 
 func _save_early() -> void:
@@ -947,6 +974,15 @@ func _launch_activity(step: String, activity: String) -> void:
 			sum["mixed"] = (sum.get("mixed", []) as Array) + pairs
 			sum["missed"] = (sum.get("missed", []) as Array) + pairs.map(func(one: Array) -> Variant: return one[0])
 			sum["stars"] = 3 if sum["mistakes"] < 2 else (2 if sum["mistakes"] < 6 else 1)
+			MissionSession.results["check"] = sum
+		elif activity in ["mk_memories", "mk_install"]:      # (3.29: the games of the memories; 3.32 asks nothing more)
+			MissionSession.results["check"] = result
+		elif activity.begins_with("mk_key_") or activity.begins_with("mk_exam_"):      # (3.30 the four parts of the key, 3.31 the five parts of the last reading: together they are the check)
+			var sum: Dictionary = (MissionSession.results.get("check", {}) as Dictionary).duplicate(true) if activity not in ["mk_key_plan", "mk_exam_1"] else {}
+			for key: String in ["mistakes", "rounds", "hints", "slips"]:
+				sum[key] = int(sum.get(key, 0)) + int(result.get(key, 0))
+			for key: String in ["mixed", "missed"]:
+				sum[key] = (sum.get(key, []) as Array) + (result.get(key, []) as Array)
 			MissionSession.results["check"] = sum
 		elif activity == "light_final":    # (the check of its level)
 			MissionSession.results["check"] = result.merged({"missed": game.call("to_see_again")})
