@@ -369,7 +369,48 @@ func _pick(right: bool, tile: Tile, taken: String) -> void:
 			row.tween_callback(one.hop)
 			row.tween_interval(0.10)
 		row.tween_interval(1.0)
+		if _fills_book() and _round == rounds_total:
+			row.tween_callback(_show_book)
+			row.tween_interval(1.4 + 0.75 * _rows.size() + 1.2)
 		row.tween_callback(_round_done))
+
+
+## In the library (2.20) the great table is the book that was never finished: after every part of the table it is seen open, and its new rows are written into it.
+func _fills_book() -> bool:
+	return table == "14" and area == "library"
+
+
+func _show_book() -> void:
+	const PAGE := Vector2(470, 118)         # one row of seven, and how the rows stand on the two pages
+	var book := Control.new()
+	book.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	book.size = Vector2(1140, 600)
+	book.position = Vector2(MID, 556) - book.size * 0.5
+	book.pivot_offset = book.size * 0.5
+	book.scale = Vector2.ONE * 0.2
+	board.add_child(book)
+	add_picture(BOOK, Rect2(Vector2.ZERO, book.size), book)
+	var all: Array = Tables.TABLES["14"]
+	AudioManager.play_ui_sound(AudioManager.ui_open)
+	create_tween().tween_property(book, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for r in 5:                              # (the first three rows on the right page, the others on the left)
+		var page := Rect2(Vector2(book.size.x * 0.5 + 50.0 if r < 3 else 50.0, 76.0 + (r % 3) * 154.0), PAGE)
+		for c in 7:
+			var at := Vector2(page.end.x - page.size.x * (c + 0.5) / 7.0, page.get_center().y)
+			var line := ColorRect.new()          # an empty place
+			line.color = Color(0.70, 0.56, 0.32, 0.45)
+			line.position = at + Vector2(-24, 44)
+			line.size = Vector2(48, 5)
+			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			book.add_child(line)
+			if r >= from_row + _rows.size():
+				continue
+			var letter := make_letter(letter_text(all[r][c]), at, Vector2(58, 78), Kit.INK if r < from_row else Color("0F7B3E"))
+			book.add_child(letter)
+			if r >= from_row:
+				letter.modulate.a = 0.0
+				create_tween().tween_property(letter, "modulate:a", 1.0, 0.25).set_delay(0.7 + 0.75 * (r - from_row) + 0.09 * c)
+	joy(Vector2(MID, 330))
 
 
 func _choice_control(_letter: String) -> Control:

@@ -4,7 +4,7 @@ extends "res://scripts/learning/town/shape_build.gd"
 
 const TownSpan = preload("res://scripts/learning/town/town_span.gd")
 const LANES := [2.9, 0.0, -2.9]
-const STEP := 3.5
+const STEP := 3.65
 
 var _pale: Array[Node3D] = []
 var _x := 0.0                          # where the child stands now
@@ -66,7 +66,7 @@ func _start_round(question: Dictionary) -> void:
 func _hang() -> void:
 	for i in _answers.size():
 		if is_instance_valid(_answers[i]) and i < _pale.size() and not _round_locked:
-			var at: Vector2 = stage.call("project", _pale[i].position + Vector3(1.42, 1.75, -0.9))
+			var at: Vector2 = stage.call("project", _pale[i].position + Vector3(1.42, 2.55, -0.9))
 			_answers[i].position = at - _answers[i].size * 0.5
 			_answers[i].home = _answers[i].position
 	_marks.queue_redraw()
@@ -101,8 +101,10 @@ func _grow(i: int, from: Vector2) -> void:
 	for n in _pale.size():
 		if n != k:
 			go.parallel().tween_property(_pale[n], "position:y", -9.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	go.tween_callback(func() -> void: _walk(Vector3(LANES[k], 0.0, piece.position.z), 1.1))
-	go.tween_interval(1.2)
+	go.tween_callback(func() -> void: _walk(Vector3(LANES[k], 0.0, piece.position.z), 1.0, 0.75))
+	go.tween_interval(1.0)
+	go.tween_property(piece, "position:y", -0.16, 0.10)      # the piece gives way a little under the feet, and carries
+	go.tween_property(piece, "position:y", 0.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if i == rounds_total - 1:
 		go.tween_callback(func() -> void: _walk(Vector3(0.0, 0.0, -24.0), 1.8))
 		go.tween_interval(1.7)
@@ -113,13 +115,22 @@ func _grow(i: int, from: Vector2) -> void:
 	go.tween_callback(_round_done)
 
 
-func _walk(to: Vector3, seconds: float) -> void:
+func _walk(to: Vector3, seconds: float, jump: float = 0.0) -> void:
 	var hero: Node3D = place.hero
 	var way := to - hero.position
 	Stage3D.play_anim(hero, ["Walk"] as Array[String])
 	create_tween().tween_property(hero, "rotation:y", atan2(way.x, way.z), 0.2)
 	var go := create_tween()
-	go.tween_property(hero, "position", to, seconds)
+	var from := hero.position
+	go.tween_method(func(f: float) -> void:      # (over the gap it jumps, and lands softly)
+		var g := clampf((f - 0.25) / 0.6, 0.0, 1.0)
+		hero.position = from.lerp(to, f) + Vector3.UP * jump * 4.0 * g * (1.0 - g), 0.0, 1.0, seconds)
+	if jump > 0.0:
+		go.tween_callback(func() -> void:
+			AudioManager.play_impact()
+			place.sparkle(to + Vector3(0.0, 0.2, 0.3), 12))
+		go.tween_property(hero, "scale:y", hero.scale.y * 0.90, 0.08)
+		go.tween_property(hero, "scale:y", hero.scale.y, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	go.tween_callback(func() -> void: Stage3D.play_anim(hero, ["Idle"] as Array[String]))
 	_x = to.x
 	_z = to.z

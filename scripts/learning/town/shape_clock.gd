@@ -5,12 +5,14 @@ extends "res://scripts/learning/town/shape_rings.gd"
 const CLOCK := preload("res://assets/premium/ui/play/T_TownClock.webp")
 const HAND_ := preload("res://assets/premium/ui/play/T_TownClockhand.webp")
 const COG_ := preload("res://assets/premium/ui/play/T_TownCog.webp")
+const KITAB := preload("res://assets/premium/ui/rewards/R_town_kitab.png")
 const LEAF := preload("res://assets/premium/ui/rewards/R_page.png")
 const FACE_AT := Vector2(830, 538)
 const RING := 164.0
 
 var _hand: TextureRect
 var _cogs: Array[TextureRect] = []
+var _rush := 0.0                       # after a right answer the wheels run fast for a moment
 
 
 func _ready() -> void:
@@ -32,7 +34,7 @@ func _ready() -> void:
 
 func _build_board() -> void:
 	for one: Array in [[Vector2(470, 380), 150.0], [Vector2(420, 510), 110.0], [Vector2(1190, 390), 150.0], [Vector2(1240, 520), 110.0], [Vector2(480, 640), 130.0], [Vector2(1180, 650), 130.0]]:
-		var cog := add_picture(COG_, Rect2((one[0] as Vector2) - Vector2.ONE * float(one[1]) * 0.5, Vector2.ONE * float(one[1])))
+		var cog := add_picture(COG_, Rect2((one[0] as Vector2) - Vector2.ONE * float(one[1]) * 0.64, Vector2.ONE * float(one[1]) * 1.28))
 		cog.pivot_offset = cog.size * 0.5
 		cog.modulate = Color(0.62, 0.56, 0.50)
 		_cogs.append(cog)
@@ -130,6 +132,11 @@ func _grow(_i: int, from: Vector2) -> void:
 	var plate := send(str(_current["correct"]), from, FACE_AT, 1.0)
 	create_tween().tween_property(plate, "modulate:a", 0.0, 0.4).set_delay(1.1)
 	_middle = null
+	_rush = 1.0
+	var cog := _cogs[mini(_built, _cogs.size()) - 1]      # the wheel that wakes now jumps
+	cog.scale = Vector2.ONE * 1.45
+	create_tween().tween_property(cog, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	place.sparkle(Vector3(0.3, 2.7, -2.0), 14)
 	create_tween().tween_property(self, "_turn", _turn + TAU, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
@@ -145,13 +152,33 @@ func _all_done() -> float:
 			leaf.scale = Vector2.ONE * 0.3
 			var up := create_tween().set_parallel()
 			up.tween_property(leaf, "position", Vector2(600.0 + 330.0 * k, 560), 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			up.tween_property(leaf, "scale", Vector2.ONE * 1.5, 0.8))
-	return 3.4
+			up.tween_property(leaf, "scale", Vector2.ONE * 1.5, 0.8)
+			var into := create_tween()             # and both go into the book that waits for them
+			into.tween_interval(1.7 + 0.35 * k)
+			into.tween_property(leaf, "position", FACE_AT - Vector2(65, 65), 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			into.parallel().tween_property(leaf, "scale", Vector2.ONE * 0.5, 0.5)
+			into.parallel().tween_property(leaf, "rotation", 0.0, 0.5)
+			into.tween_callback(leaf.hide)
+		var book := add_picture(KITAB, Rect2(FACE_AT - Vector2(150, 150), Vector2(300, 300)))
+		book.pivot_offset = Vector2(150, 150)
+		book.scale = Vector2.ZERO
+		board.move_child(book, _hand.get_index() + 1)
+		var come := create_tween()
+		come.tween_interval(1.0)
+		come.tween_property(book, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		for k in 2:
+			come.tween_interval(0.62 if k == 0 else 0.10)
+			come.tween_callback(AudioManager.play_impact)
+			come.tween_property(book, "scale", Vector2(1.14, 0.92), 0.10)
+			come.tween_property(book, "scale", Vector2.ONE, 0.16)
+		come.tween_callback(joy.bind(FACE_AT)))
+	return 4.6
 
 
 func _process(delta: float) -> void:
 	super(delta)
+	_rush = maxf(0.0, _rush - delta * 0.55)
 	for k in _cogs.size():                   # one wheel more turns with every right answer
 		if k < _built:
-			_cogs[k].rotation += delta * (1.2 if k % 2 == 0 else -1.6)
+			_cogs[k].rotation += delta * (1.2 if k % 2 == 0 else -1.6) * (1.0 + 5.0 * _rush)
 			_cogs[k].modulate = _cogs[k].modulate.lerp(Color.WHITE, 1.0 - exp(-3.0 * delta))

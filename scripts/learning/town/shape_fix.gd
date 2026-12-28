@@ -156,9 +156,28 @@ func _on_tile(tile: Tile) -> void:
 		letter_on(room, want)
 		room.hop()
 		name_it(want)
-		joy(room.middle()))
-	go.tween_interval(2.2)
+		joy(room.middle())
+		if scribe:
+			_show_large(want, room))
+	go.tween_interval(3.0 if scribe else 2.2)
 	go.tween_callback(_round_done)
+
+
+## The corrected letter comes forward once, large, and goes back into its room.
+func _show_large(item: String, room: Tile) -> void:
+	var big := new_tile(item, room.middle(), 330.0)
+	big.still = true
+	big.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	big.scale = Vector2.ONE * 0.3
+	big.glow = 1.0
+	var mid := Vector2(MID, 560.0)
+	var go := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	go.tween_property(big, "position", mid - big.size * 0.5, 0.4)
+	go.parallel().tween_property(big, "scale", Vector2.ONE, 0.4)
+	go.tween_interval(1.3)
+	go.tween_property(big, "position", room.middle() - big.size * 0.5, 0.4).set_ease(Tween.EASE_IN_OUT)
+	go.parallel().tween_property(big, "scale", Vector2.ONE * 0.3, 0.4)
+	go.tween_callback(big.queue_free)
 
 
 func _choice_control(_letter: String) -> Control:
