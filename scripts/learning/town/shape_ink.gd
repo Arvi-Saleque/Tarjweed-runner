@@ -25,7 +25,7 @@ var _pot: TextureRect
 
 
 func _ready() -> void:
-	if area == "stars" or area.is_empty() and preload("res://scripts/learning/town/town_plan.gd").area_now() == "stars":
+	if preload("res://scripts/learning/town/town_plan.gd").area_now() == "stars":
 		_starry = true
 		if colours == COLOURS:
 			colours = [Color("1B2A6B"), Color("A8700A"), Color("0B4F6B"), Color("5B2A86")] as Array[Color]      # (night blue and gold)

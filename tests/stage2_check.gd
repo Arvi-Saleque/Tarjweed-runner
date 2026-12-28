@@ -160,6 +160,13 @@ func _in_order() -> void:
 
 
 func _play_all() -> void:
+	# Every step has a script that can be made (writing and carving are not played here, so nobody else would see them broken).
+	for entry in Curriculum.STAGE2:
+		for step: String in entry["steps"]:
+			var path := str(MissionScreen.ACTIVITIES.get(step, MissionScreen.SCENES.get(step, "")))
+			if not path.is_empty():
+				var script := load(path) as GDScript
+				check(script != null and script.can_instantiate(), "%s: %s can be made" % [entry["id"], step])
 	var just := OS.get_environment("S2_LEVEL")      # (S2_LEVEL=s2_l07: the games of that level only)
 	var part := OS.get_environment("S2_PART").split("/") if OS.has_environment("S2_PART") else PackedStringArray(["0", "1"])
 	var k := 0

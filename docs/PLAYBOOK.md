@@ -478,3 +478,11 @@ Advice: stay with Godot.
 - A workshop inside is `town_workshop` with other furniture (`bindery`, `pottery`, `sealery`); a game goes there by `"area"` in its set.
 - What a child has made is shown again by `own_things.gd` (reward page, bicycle, village), never by a stock picture.
 - A test that ends without its summary line did not pass: it ran out of time. Run it in parts (`LEARN_PARTS`, `QAIDA_PARTS`, `S2_PART=0/3`).
+
+### Learned in the polish of 2.11 to 2.24
+- Two answers that look the same must never stand side by side with only one of them right. Take the choices by what is **seen** (dots and side), not by the letter behind them.
+- `Kit.patch()` is a scaled NinePatchRect: words put into it shrink, and setting its `scale` breaks its size. Put patch and words into one plain Control and move or scale that.
+- The people of the maktab (`maktab_*`) are made sitting: they have no walk. Who has to come nearer is a `student_*` or `visitor_child`; the seated rejoice with `maktab_joy`.
+- A known thing comes back larger instead of a new one: the friends' sprites got wider bellies and an own hat each, and four games became easier to read at once.
+- "Mastered" needs two days by design. A film made in one sitting shows 0; say so on the page, never bend the number.
+- Show the owner of a polish only what was polished: pictures, short clips where movement matters, one file.
