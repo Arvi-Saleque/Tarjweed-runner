@@ -121,13 +121,16 @@ func _start_round(question: Dictionary) -> void:
 			_retask({"initial": "শুরুর চেহারাটা দাও", "medial": "মাঝের চেহারাটা দাও", "final": "শেষের চেহারাটা দাও"}.get(form.get_slice("_", 0), "ঠিক চেহারাটা দাও"))
 			choices = [item]
 			for other in brothers(letter):
-				if choices.size() < 2 and ListenManager.real_forms(other).has(form):
+				if choices.size() < 2 and (form == "isolated" or ListenManager.real_forms(other).has(form)):
 					choices.append(ListenManager.form_item(other, form))
 			var elsewhere := ListenManager.real_forms(letter).filter(func(f: String) -> bool: return f != form)
 			elsewhere.shuffle()
 			for f: String in elsewhere:
 				if choices.size() < 3:
 					choices.append(ListenManager.form_item(letter, f))
+			for other in brothers(letter):       # (a friend of the six has no other faces: one more letter stands there)
+				if choices.size() < 3 and (form == "isolated" or ListenManager.real_forms(other).has(form)) and not choices.has(ListenManager.form_item(other, form)):
+					choices.append(ListenManager.form_item(other, form))
 	choices.shuffle()
 	for i in choices.size():
 		var tile := _thing_with(choices[i], i)

@@ -310,4 +310,18 @@ const TALES := {
 				["glyph", "ر", Vector2(1420, 550), 84.0, Color("1E7A3C")], ["glyph", "ز", Vector2(1250, 550), 84.0, Color("B04A12")], ["glyph", "و", Vector2(1080, 550), 84.0, Color("A8285A")]]},
 			{"who": "বই চাচা", "says": "t18_six", "t": 5.8, "do": [["person", "scribe", "talk"], ["hero", "Celebrate", 2.2], ["bird", "WingCelebrate", 1.4]]},
 		]},
+	"l19_open": {"area": "library", "hide": ["town_scrolls"], "hero": Vector3(0.8, 0.0, 2.2), "hero_turn": -0.3, "doel": Vector3(2.2, 0.0, 2.8), "doel_turn": PI,
+		"folk": [["scribe", Vector3(-1.6, 0, 0.4), "stay", {"face": 14, "size": 1.42, "clips": ["talk", "look", "idle"]}, false]],
+		"view": [Vector3(0.2, 4.2, 13.2), Vector3(0.0, 2.4, 0.0), 42.0],
+		"beats": [
+			{"who": "বই চাচা", "says": "t19_map", "t": 5.6, "view": [Vector3(0.2, 3.4, 10.0), Vector3(-0.2, 2.0, 0.0), 40.0], "do": [["person", "scribe", "talk"], ["hero", "Think", 2.6], ["spark", Vector3(-6.0, 1.8, -1.0)], ["spark", Vector3(4.6, 1.8, -3.0)]]},
+			{"doel": "t19_seek", "t": 4.4, "do": [["hero", "Celebrate", 2.0], ["bird", "WingCelebrate", 1.4]]},
+		]},
+	"l19_end": {"area": "library", "hero": Vector3(0.0, 0.0, 1.6), "hero_turn": 0.4, "doel": Vector3(4.4, 0.0, 1.6), "doel_turn": PI,
+		"folk": [["scribe", Vector3(-1.9, 0, 0.6), "stay", {"face": 24, "size": 1.42, "clips": ["talk", "wave", "idle"]}, false]],
+		"view": [Vector3(1.0, 3.6, 10.8), Vector3(1.0, 1.9, -0.6), 40.0],
+		"beats": [
+			{"who": "বই চাচা", "says": "t19_all", "t": 5.2, "do": [["person", "scribe", "talk"], ["hero", "Celebrate", 2.4], ["spark", Vector3(2.35, 2.2, -1.2)], ["sound", "coin"]]},
+			{"doel": "t19_book", "t": 5.4, "view": [Vector3(2.4, 3.0, 8.0), Vector3(3.6, 1.6, -1.4), 40.0], "do": [["spark", Vector3(6.2, 2.0, -1.0)], ["spark", Vector3(5.4, 2.4, -1.0)], ["sound", "sparkle"], ["fly", Vector3(5.0, 0.8, 0.8), 1.4]]},
+		]},
 }

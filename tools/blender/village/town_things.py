@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -499,6 +499,13 @@ def town_bluelamp(name="town_bluelamp"):
         t = math.tau * i / 8; c, s = math.cos(t), math.sin(t); P = [(.27, .20), (.415, .40), (.435, .54), (.355, .74), (.255, .80)]; [m.pole((r0 * c, r0 * s, z0), (r1 * c, r1 * s, z1), .022, strip="white", tint=GOLD, n=5) for (r0, z0), (r1, z1) in zip(P, P[1:])]
         u = t + math.pi / 8; star(m, (.425 * math.cos(u), .425 * math.sin(u), .47), (-math.sin(u), math.cos(u), 0), (0, 0, 1), .09, (1, 1, 1), BL, 6)
     for i in range(14): a, b = math.tau * i / 14, math.tau * (i + 1) / 14; m.pole((.11 * math.cos(a), 0, 1.13 + .11 * math.sin(a)), (.11 * math.cos(b), 0, 1.13 + .11 * math.sin(b)), .02, strip="white", tint=GOLD, n=6)
+    return m
+
+
+def town_lightstep():
+    """One piece of the bridge of light, 3 x 2.6 m: a slab of clear turquoise with a bright seam, brass rails at both sides."""
+    m = Model("town_lightstep"); m.box((0, 0, -.07), (2.9, 2.6, .10), "white", (.42, .90, .96), .02); [m.box((0, y, -.015), (2.7, .05, .012), "white", (.92, 1, 1), 0) for y in (-1.22, -.4, .4, 1.22)]; m.box((0, 0, -.16), (2.7, 2.5, .06), "white", (.26, .66, .82), 0)
+    for s in (-1, 1): m.box((s * 1.42, 0, 0), (.12, 2.6, .12), "white", GOLD, .02); m.pole((s * 1.42, -1.3, .62), (s * 1.42, 1.3, .62), .045, strip="white", tint=GOLD, n=7); [m.lathe((s * 1.42, y, 0), [(.07, 0), (.045, .08), (.045, .56), (.08, .62), (.05, .70), (0, .74)], 8, "white", [GOLD, GOLD, GOLD, (1, .9, .55), GOLD]) for y in (-1.1, 0, 1.1)]
     return m
 
 

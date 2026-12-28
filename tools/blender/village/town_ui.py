@@ -601,9 +601,78 @@ def ui_desk():
 
 
 PAPER = (1.0, .96, .84)
+
+
+PALS = [(.98, .80, .26), (.38, .66, .96), (.72, .50, .90), (.46, .80, .40), (.98, .60, .30), (.98, .52, .66)]
+
+
+def pal(c, name):
+    """A roll of coloured paper with a friendly face and little arms, 1.5 x 2.3; on its belly a cream field for its letter."""
+    m = Model(name); r = .55; h = 2.05; m.push((0, 0, .08)); m.lathe((0, 0, 0), [(r, 0), (r * 1.04, .10), (r, .18), (r, h - .22), (r * 1.10, h - .10), (r * 1.06, h), (r * .80, h), (r * .78, h - .08), (r * .52, h - .06), (r * .50, h), (r * .28, h), (0, h - .06)], 26, "white", [GOLD, GOLD, c, mul(c, 1.06), mul(c, 1.12), mul(c, .7), PAPER, mul(c, 1.05), mul(c, 1.12), mul(c, .7), c])
+    oval = lambda x, z, w, k, y: [(x + w * math.cos(math.tau * j / 16), y, z + k * math.sin(math.tau * j / 16)) for j in range(16)]; face = lambda x, z, w, k, y, tint: m.face(oval(x, z, w, k, y), [(.5, .5)] * 16, "white", tint); Y = -r - .02
+    slab(m, -.40, .22, .40, .98, Y - .02, .1, .16, GOLD); slab(m, -.35, .27, .35, .93, Y - .05, .1, .13, CREAM_)
+    for s in (-1, 1):
+        face(s * .19, 1.45, .115, .155, Y, (1, 1, 1)); face(s * .17, 1.44, .075, .110, Y - .01, (.12, .08, .08)); face(s * .15, 1.49, .028, .034, Y - .02, (1, 1, 1)); face(s * .36, 1.24, .085, .055, Y, mix(c, (1, .35, .40), .6))
+        m.pole((s * r * .92, -.1, .86), (s * (r + .22), -.2, 1.10), .05, strip="white", tint=mul(c, .84), n=7); m.lathe((s * (r + .25), -.2, 1.06), [(0, 0), (.09, .06), (.09, .14), (0, .20)], 9, "white", (1, 1, 1))
+    n = 10; [m.pole((-.13 + .26 * j / n, Y, 1.20 - .07 * math.sin(math.pi * j / n)), (-.13 + .26 * (j + 1) / n, Y, 1.20 - .07 * math.sin(math.pi * (j + 1) / n)), .020, strip="white", tint=(.40, .12, .12), n=5) for j in range(n)]; m.pop(); return m
+
+
+def ui_pal_a(): return pal(PALS[0], "ui_pal_a")
+def ui_pal_b(): return pal(PALS[1], "ui_pal_b")
+def ui_pal_c(): return pal(PALS[2], "ui_pal_c")
+def ui_pal_d(): return pal(PALS[3], "ui_pal_d")
+def ui_pal_e(): return pal(PALS[4], "ui_pal_e")
+def ui_pal_f(): return pal(PALS[5], "ui_pal_f")
+
+
+def ui_clock():
+    """The great clock of the library, 6.6 x 7.2: a turquoise front with golden pillars, a round face whose eight fields are empty, a drawer below."""
+    m = Model("ui_clock"); slab(m, -3.3, 0, 3.3, 6.5, .5, .4, .5, OAK_D); slab(m, -3.2, .1, 3.2, 6.4, .42, .1, .46, TEAL)
+    for s in (-1, 1): m.lathe((s * 2.98, .1, .1), [(.24, 0), (.24, .2), (.16, .3), (.16, 5.7), (.24, 5.8), (.24, 6.0), (.10, 6.2), (0, 6.5)], 12, "white", [GOLD, GOLD, GOLD, mul(GOLD, 1.05), GOLD, GOLD, GOLD]); [star(m, (s * 2.35, .38, z), (1, 0, 0), (0, 0, 1), .30, SAND_L, GOLD, 8) for z in (1.35, 6.0)]
+    c = (0, 3.78); ring_(m, c, 0, 2.62, .30, .1, (.96, .90, .76)); ring_(m, c, 2.44, 2.66, .22, .1, GOLD); ring_(m, c, 1.08, 1.20, .24, .1, GOLD); ring_(m, c, 0, 1.08, .26, .1, TEAL); star(m, (0, .22, 3.78), (1, 0, 0), (0, 0, 1), .98, TEAL_L, GOLD, 8); star(m, (0, .20, 3.78), (1, 0, 0), (0, 0, 1), .58, GOLD, TEAL, 8)
+    slab(m, -1.7, .18, 1.7, .98, .30, .1, .10, OAK); [star(m, (x, .26, .58), (1, 0, 0), (0, 0, 1), .22, GOLD, TEAL, 8) for x in (-1.2, -.6, .6, 1.2)]; m.lathe((0, .22, .48), [(0, 0), (.11, .05), (.11, .15), (0, .20)], 10, "white", GOLD); m.lathe((0, .3, 6.46), [(.5, 0), (.36, .16), (.12, .30), (.16, .44), (0, .74)], 12, "white", [GOLD, TEAL, GOLD, GOLD]); return m
+
+
+def ui_clockhand():
+    """The hand of the clock, .7 x 2.6, its axle at .35 from below; it points up."""
+    m = Model("ui_clockhand"); flat(m, [(-.10, .35), (-.20, 1.55), (0, 2.55), (.20, 1.55), (.10, .35)], .02, mul(GOLD, .72)); flat(m, [(-.06, .35), (-.13, 1.55), (0, 2.38), (.13, 1.55), (.06, .35)], 0, (1, .84, .36)); m.push((0, 0, .35), rx=math.pi / 2); m.lathe((0, 0, 0), [(.33, 0), (.33, .05), (.22, .12), (0, .14)], 20, "white", [GOLD, GOLD, (1, .92, .6)]); m.pop(); return m
+
+
+def ui_curtain():
+    """A turquoise curtain on a golden pole, 2.6 x 3.2."""
+    m = Model("ui_curtain"); n = 26; W = 1.2
+    for i in range(n): x0, x1 = -W + 2 * W * i / n, -W + 2 * W * (i + 1) / n; s = lambda x: mul(TEAL, .78 + .30 * (.5 + .5 * math.sin(x * 11))); z = lambda x: .08 + .06 * math.sin(x * 5); m.face([(x0, 0, z(x0)), (x1, 0, z(x1)), (x1, 0, 2.95), (x0, 0, 2.95)], Q4, "white", [s(x0), s(x1), s(x1), s(x0)]); m.face([(x0, -.01, z(x0) + .14), (x1, -.01, z(x1) + .14), (x1, -.01, z(x1) + .24), (x0, -.01, z(x0) + .24)], Q4, "white", GOLD)
+    m.pole((-1.28, -.05, 3.0), (1.28, -.05, 3.0), .06, strip="white", tint=GOLD, n=8); [m.lathe((s * 1.28, -.05, 2.9), [(0, 0), (.10, .05), (.10, .14), (0, .20)], 10, "white", GOLD) for s in (-1, 1)]; return m
+
+
+def ui_stairs():
+    """A little library ladder of steps with a rail, 2.6 x 2.8."""
+    m = Model("ui_stairs")
+    for i in range(6): m.box((-1.0 + .40 * i, 0, .20 + .36 * i), (.44, .7, .10), "wood", OAK, .02); m.box((-1.0 + .40 * i, .2, .10 + .18 * i), (.40, .3, .20 + .36 * i), "white", mul(TEAL, .86), 0); star(m, (-1.0 + .40 * i, .02, .10 + .14 * i), (1, 0, 0), (0, 0, 1), .09, SAND_L, GOLD, 8)
+    m.pole((-1.2, -.3, .95), (1.2, -.3, 2.75), .05, strip="white", tint=GOLD, n=8); [m.pole((-1.0 + .40 * i, -.3, .24 + .36 * i), (-1.0 + .40 * i, -.3, 1.06 + .345 * i), .03, strip="white", tint=GOLD, n=6) for i in range(6)]; return m
+
+
+def ui_starglobe(): import town_things; m = town_things.town_star_globe(); m.name = "ui_starglobe"; return m
+
+
+def ui_engine():
+    """The little book train of the library: a wooden engine, 2.8 x 2.2, its front to the left."""
+    m = Model("ui_engine"); m.box((.1, 0, .62), (2.5, .8, .22), "wood", OAK_D, .04); m.push((-.45, 0, 1.12), ry=-math.pi / 2); m.lathe((0, 0, -.62), [(0, 0), (.42, 0), (.44, .06), (.40, .10), (.40, 1.16), (.46, 1.20), (.46, 1.30), (0, 1.34)], 20, "white", [TEAL, GOLD, GOLD, TEAL, GOLD, GOLD, GOLD]); m.pop(); m.box((.80, 0, 1.30), (.90, .8, 1.16), "wood", OAK, .04); m.box((.80, -.42, 1.48), (.52, .02, .50), "white", (.60, .88, .94), 0); m.box((.80, 0, 1.94), (1.14, .96, .14), "white", TEAL, .04); star(m, (.80, -.43, .98), (1, 0, 0), (0, 0, 1), .16, SAND_L, GOLD, 8)
+    m.lathe((-.72, 0, 1.48), [(.12, 0), (.12, .34), (.20, .42), (.20, .50), (0, .50)], 12, "white", [GOLD, TEAL, GOLD, OAK_D]); m.lathe((-.20, 0, 1.50), [(.12, 0), (.12, .10), (0, .22)], 10, "white", GOLD); flat(m, [(-1.55, .16), (-1.12, .16), (-1.12, .60)], -.3, GOLD)
+    for x in (-.72, .06, .84): m.push((x, -.44, .34), rx=math.pi / 2); m.lathe((0, 0, 0), [(.34, 0), (.34, .06), (.25, .08), (.25, .05), (.08, .05), (.08, .10), (0, .10)], 18, "white", [GOLD, GOLD, mul(GOLD, .8), OAK, GOLD, GOLD]); m.pop()
+    return m
+
+
+def ui_wagon():
+    """A wagon of the book train, 2.4 x 1.4, open above."""
+    m = Model("ui_wagon"); m.box((0, 0, .84), (2.1, .8, .84), "wood", OAK, .04); m.box((0, -.41, .84), (1.8, .02, .58), "white", TEAL, 0); m.box((0, 0, 1.28), (2.24, .9, .10), "white", GOLD, .03); m.box((0, 0, .42), (2.2, .86, .10), "white", GOLD, .03); [star(m, (x, -.43, .84), (1, 0, 0), (0, 0, 1), .20, SAND_L, GOLD, 8) for x in (-.55, 0, .55)]; m.box((-1.16, 0, .50), (.18, .2, .10), "white", OAK_D, 0); m.box((1.16, 0, .50), (.18, .2, .10), "white", OAK_D, 0)
+    for x in (-.62, .62): m.push((x, -.44, .30), rx=math.pi / 2); m.lathe((0, 0, 0), [(.30, 0), (.30, .06), (.22, .08), (.22, .05), (.07, .05), (.07, .10), (0, .10)], 18, "white", [GOLD, GOLD, mul(GOLD, .8), OAK, GOLD, GOLD]); m.pop()
+    return m
+
+
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]; os.makedirs(out, exist_ok=True)
-    for f, (w, h, x, z) in {ui_bluelamp: (260, 360, .95, 1.27), ui_drawer: (420, 240, 2.9, 1.65), ui_drawer_open: (420, 240, 2.9, 1.65), ui_keyplate: (240, 430, 1.4, 2.52), ui_floors: (720, 820, 5.8, 6.6), ui_cage: (300, 356, 1.6, 1.95), ui_drum: (300, 500, 2.12, 3.5), ui_bolt: (300, 80, 1.9, .5), ui_desk: (780, 520, 6, 4), ui_dial: (800, 800, 6.6, 6.6), ui_pointer: (180, 165, 1.2, 1.1), ui_domeframe: (1200, 606, 10.4, 5.25), ui_moonball: (360, 400, 1.8, 2.04), ui_mirror: (320, 320, 2, 2), ui_mirrorstand: (352, 352, 2.2, 2.2), ui_brush: (300, 300, 2, 2), ui_orbbase: (420, 200, 2.2, 1), ui_ring: (460, 460, 3, 3), ui_skyframe: (1300, 588, 10.4, 4.7), ui_moon: (260, 260, 2, 2), ui_hills: (600, 216, 5, 1.8), ui_streak: (360, 168, 3, 1.4), ui_scope: (760, 760, 4, 4), ui_skymap: (640, 640, 4, 4), ui_skyslice: (300, 370, 1.4, 1.72), ui_starlamp: (400, 520, 1.2, 1.56), ui_cog: (360, 360, 3, 3), ui_cogface: (260, 260, 2, 2), ui_cogboard: (1300, 588, 10.4, 4.7), ui_tube: (240, 532, 1.8, 4), ui_valve: (260, 260, 2, 2), ui_claw: (380, 380, 2.5, 2.5), ui_claw_shut: (380, 380, 2.5, 2.5), ui_skiff: (700, 280, 5.2, 2.08), ui_fountain: (1300, 600, 10.4, 4.8), ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2), ui_rag: (300, 240, 3.0, 2.4), ui_case: (1100, 580, 13.4, 7.05), ui_plank: (1000, 36, 12.5, .45), ui_cover: (240, 306, 2.24, 2.86), ui_cover_b: (240, 306, 2.24, 2.86), ui_cover_c: (240, 306, 2.24, 2.86), ui_cover_d: (240, 306, 2.24, 2.86), ui_rack: (372, 516, 3.44, 4.76), ui_cart: (360, 200, 3.1, 1.7), ui_tray: (1230, 306, 12.3, 3.05), ui_press: (640, 680, 6.3, 6.7), ui_press_plate: (430, 320, 4.2, 3.12), ui_crank: (300, 300, 3.0, 3.0), ui_pattern: (1024, 512, 8.0, 4.0), ui_bigcover: (980, 556, 9.7, 5.5), ui_door: (900, 640, 9.0, 6.4), ui_doorframe: (1150, 760, 11.5, 7.6), ui_doortile: (192, 248, 1.5, 1.94), ui_chisel: (320, 320, 3.0, 3.0), ui_potbig: (780, 560, 7.5, 5.2), ui_shard: (240, 200, 2.0, 1.64), ui_bowl: (220, 150, 2.0, 1.32), ui_bowlpaint: (220, 150, 2.0, 1.32), ui_wax: (260, 260, 2.4, 2.4), ui_waxblank: (260, 260, 2.4, 2.4), ui_wax_b: (260, 260, 2.4, 2.4), ui_wax_c: (260, 260, 2.4, 2.4), ui_waxblank_b: (260, 260, 2.4, 2.4), ui_waxblank_c: (260, 260, 2.4, 2.4), ui_letter: (900, 560, 9.1, 5.65), ui_gardenmap: (800, 500, 8.1, 5.05), ui_glass: (420, 420, 4.1, 4.1), ui_waterwheel: (680, 680, 5.7, 5.7), ui_paddle: (260, 196, 2.24, 1.66), ui_canaltile: (220, 220, 2.04, 2.04), ui_gate: (380, 420, 3.3, 3.5), ui_sluice: (230, 320, 1.94, 2.65), ui_sealhead: (240, 392, 2.2, 3.6)}.items():
+    for f, (w, h, x, z) in {**{f: (300, 430, 1.62, 2.32) for f in (ui_pal_a, ui_pal_b, ui_pal_c, ui_pal_d, ui_pal_e, ui_pal_f)}, ui_clock: (900, 980, 6.7, 7.3), ui_clockhand: (110, 400, .72, 2.62), ui_curtain: (300, 360, 2.72, 3.26), ui_stairs: (330, 360, 2.6, 2.84), ui_starglobe: (320, 400, 2.2, 2.75), ui_engine: (420, 320, 2.9, 2.2), ui_wagon: (360, 212, 2.42, 1.42), ui_bluelamp: (260, 360, .95, 1.27), ui_drawer: (420, 240, 2.9, 1.65), ui_drawer_open: (420, 240, 2.9, 1.65), ui_keyplate: (240, 430, 1.4, 2.52), ui_floors: (720, 820, 5.8, 6.6), ui_cage: (300, 356, 1.6, 1.95), ui_drum: (300, 500, 2.12, 3.5), ui_bolt: (300, 80, 1.9, .5), ui_desk: (780, 520, 6, 4), ui_dial: (800, 800, 6.6, 6.6), ui_pointer: (180, 165, 1.2, 1.1), ui_domeframe: (1200, 606, 10.4, 5.25), ui_moonball: (360, 400, 1.8, 2.04), ui_mirror: (320, 320, 2, 2), ui_mirrorstand: (352, 352, 2.2, 2.2), ui_brush: (300, 300, 2, 2), ui_orbbase: (420, 200, 2.2, 1), ui_ring: (460, 460, 3, 3), ui_skyframe: (1300, 588, 10.4, 4.7), ui_moon: (260, 260, 2, 2), ui_hills: (600, 216, 5, 1.8), ui_streak: (360, 168, 3, 1.4), ui_scope: (760, 760, 4, 4), ui_skymap: (640, 640, 4, 4), ui_skyslice: (300, 370, 1.4, 1.72), ui_starlamp: (400, 520, 1.2, 1.56), ui_cog: (360, 360, 3, 3), ui_cogface: (260, 260, 2, 2), ui_cogboard: (1300, 588, 10.4, 4.7), ui_tube: (240, 532, 1.8, 4), ui_valve: (260, 260, 2, 2), ui_claw: (380, 380, 2.5, 2.5), ui_claw_shut: (380, 380, 2.5, 2.5), ui_skiff: (700, 280, 5.2, 2.08), ui_fountain: (1300, 600, 10.4, 4.8), ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2), ui_rag: (300, 240, 3.0, 2.4), ui_case: (1100, 580, 13.4, 7.05), ui_plank: (1000, 36, 12.5, .45), ui_cover: (240, 306, 2.24, 2.86), ui_cover_b: (240, 306, 2.24, 2.86), ui_cover_c: (240, 306, 2.24, 2.86), ui_cover_d: (240, 306, 2.24, 2.86), ui_rack: (372, 516, 3.44, 4.76), ui_cart: (360, 200, 3.1, 1.7), ui_tray: (1230, 306, 12.3, 3.05), ui_press: (640, 680, 6.3, 6.7), ui_press_plate: (430, 320, 4.2, 3.12), ui_crank: (300, 300, 3.0, 3.0), ui_pattern: (1024, 512, 8.0, 4.0), ui_bigcover: (980, 556, 9.7, 5.5), ui_door: (900, 640, 9.0, 6.4), ui_doorframe: (1150, 760, 11.5, 7.6), ui_doortile: (192, 248, 1.5, 1.94), ui_chisel: (320, 320, 3.0, 3.0), ui_potbig: (780, 560, 7.5, 5.2), ui_shard: (240, 200, 2.0, 1.64), ui_bowl: (220, 150, 2.0, 1.32), ui_bowlpaint: (220, 150, 2.0, 1.32), ui_wax: (260, 260, 2.4, 2.4), ui_waxblank: (260, 260, 2.4, 2.4), ui_wax_b: (260, 260, 2.4, 2.4), ui_wax_c: (260, 260, 2.4, 2.4), ui_waxblank_b: (260, 260, 2.4, 2.4), ui_waxblank_c: (260, 260, 2.4, 2.4), ui_letter: (900, 560, 9.1, 5.65), ui_gardenmap: (800, 500, 8.1, 5.05), ui_glass: (420, 420, 4.1, 4.1), ui_waterwheel: (680, 680, 5.7, 5.7), ui_paddle: (260, 196, 2.24, 1.66), ui_canaltile: (220, 220, 2.04, 2.04), ui_gate: (380, 420, 3.3, 3.5), ui_sluice: (230, 320, 1.94, 2.65), ui_sealhead: (240, 392, 2.2, 3.6)}.items():
         if len(sys.argv) > sys.argv.index("--") + 2 and f.__name__ not in sys.argv[sys.argv.index("--") + 2:]: continue
         reset(); m = f(); m.build(); sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x, sc.render.resolution_y = w, h
         l = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); l.data.energy = 2.6; l.data.color = (1, .97, .90); l.rotation_euler = (.75, .25, 0); sc.collection.objects.link(l); wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .55
