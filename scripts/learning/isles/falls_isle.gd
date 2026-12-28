@@ -176,10 +176,11 @@ static func _rainbow(place: Node3D, strong: float) -> void:
 
 ## Far away, as the end of 3.12 shows it: a town with a great clock.
 static func _city(place: Node3D) -> void:
-	place.put("town_far", Vector3(46.0, 0.0, -46.0), 1.1, -0.6)
-	for one: Array in [[38.0, 6.0, -40.0, 3.4], [45.0, 9.0, -44.0, 4.6]]:
-		var cog := place.put("town_gear", Vector3(one[0], one[1], one[2]), one[3], -0.6) as Node3D
-		place.stage.call("spin", cog, Vector3.BACK, 0.2)
+	place.put("town_hills", Vector3(40.0, -2.0, -78.0), 1.2, -0.4)
+	place.put("gear_tower", Vector3(36.0, 3.0, -44.0), 1.5, -0.5)
+	for one: Array in [[27.0, 7.6, -40.0, 1.3, 0.3], [46.5, 7.2, -47.0, 1.7, -0.25]]:
+		var cog := place.put("gear_big", Vector3(one[0], one[1], one[2]), one[3], -0.5) as Node3D
+		cog.rotation.z = one[4]
 
 
 static func live(place: Node3D, t: float) -> void:

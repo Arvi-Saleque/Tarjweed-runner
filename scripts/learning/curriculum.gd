@@ -410,7 +410,7 @@ const STAGE2: Array[Dictionary] = [
 ## Stage 3, the lost islands (docs/stages/STAGE-03.md), as far as it is built. Its items are joined letters (Murakkab, "mk_15_1_1"); seen only with "-- --stage3".
 const WORLD_MURAKKAB := "murakkab"
 const MURAKKAB_INFO := {"id": "murakkab", "num": 3, "name": "হারানো দ্বীপপুঞ্জ", "topic": "মুরাক্কাব: যুক্ত হরফ", "type": "murakkab", "status": STATUS_PLAYABLE, "color": Color("2FBFB4")}
-const MURAKKAB_CHAPTERS: Array[Dictionary] = [{"num": 40, "name": "প্রবাল দ্বীপ", "stage": 2, "scene": "river"}, {"num": 41, "name": "ফিসফিসে বাঁশবন", "stage": 4, "scene": "forest"}, {"num": 42, "name": "হাজার ঝরনার উপত্যকা", "stage": 4, "scene": "forest"}]
+const MURAKKAB_CHAPTERS: Array[Dictionary] = [{"num": 40, "name": "প্রবাল দ্বীপ", "stage": 2, "scene": "river"}, {"num": 41, "name": "ফিসফিসে বাঁশবন", "stage": 4, "scene": "forest"}, {"num": 42, "name": "হাজার ঝরনার উপত্যকা", "stage": 4, "scene": "forest"}, {"num": 43, "name": "যন্ত্রনগরী", "stage": 5, "scene": "market"}]
 const STAGE3: Array[Dictionary] = [
 	{"id": "s3_l01", "world": "murakkab", "chapter": 40, "title": "রহস্যময় দ্বীপে প্রথম পদার্পণ", "kind": "delivery",
 		"new": ["mk_15_1_1", "mk_15_1_2", "mk_15_1_3", "mk_15_1_4", "mk_15_1_5", "mk_15_1_6"], "review": ["02_ba@initial", "05_jim@initial", "12_sin@initial", "01_alif@final"],
@@ -484,6 +484,31 @@ const STAGE3: Array[Dictionary] = [
 		"ride": "runner", "check": 7, "scene": "forest", "set": {"isle_open": {"tale": "c12_look"}, "mk_open": {"items": ["mk_16_7_1", "mk_16_7_2", "mk_16_7_3"], "side": "turn", "at": "cave_land"}, "mk_spokes": {"kinds": ["parts", "missing", "order", "middle", "whole"], "sure": ["mk_16_7_1", "mk_16_7_2", "mk_16_7_3", "mk_16_7_4", "mk_16_7_5"]},
 			"mk_maze": {"items": ["mk_16_7_4", "mk_16_7_5", "mk_16_7_1", "mk_16_7_3"]}, "mk_open_b": {"items": ["mk_16_8_1", "mk_16_8_2", "mk_16_8_4"], "side": "turn", "at": "gate"}, "mk_gate": {"items": ["mk_16_8_3", "mk_16_8_4", "mk_16_8_5"]},
 			"mk_check": {"kinds": ["whole", "parts", "gap", "middle", "order", "missing", "read"], "at": "gate"}, "isle_finale": {"tale": "c12_water"}, "isle_part": {"island": 3}, "isle_end": {"tale": "c12_clock"}}},
+	{"id": "s3_l13", "world": "murakkab", "chapter": 43, "title": "বন্ধ যন্ত্রনগরীর দরজা", "kind": "treasure",
+		"new": ["mk_17_1_1", "mk_17_1_2", "mk_17_1_3", "mk_17_1_4"], "review": ["mk_16_1_1", "mk_16_1_2", "mk_16_1_3", "mk_16_1_4", "mk_16_1_5", "mk_16_5_1", "mk_16_5_2", "mk_16_5_4", "mk_16_6_1", "mk_16_6_2", "mk_16_6_3", "mk_16_6_4", "mk_16_6_5", "mk_16_7_1", "mk_16_7_4", "mk_16_7_5", "mk_16_8_1", "mk_16_8_2", "mk_16_8_3", "mk_16_8_4", "mk_16_8_5"],
+		"steps": ["run", "isle_open", "mk_open", "mk_lamps", "mk_lock", "mk_quiz", "mk_check", "isle_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "market", "set": {"run": {"focus": ["mk_16_6_2", "mk_16_6_5", "mk_16_8_4"], "needed": 3}, "isle_open": {"tale": "c13_gate"}, "mk_open": {"items": ["mk_17_1_4", "mk_17_1_3"], "side": "turn", "at": "town_gate"},
+			"mk_lamps": {"items": ["mk_17_1_1", "mk_17_1_2", "mk_17_1_3", "mk_17_1_4"], "at": "town_gate"}, "mk_lock": {"items": ["mk_17_1_4", "mk_17_1_3", "mk_17_1_2"]},
+			"mk_quiz": {"practice": true, "practice_line": "mk_where_is", "game_title": "কোন হরফ কোথায়?", "kinds": ["first", "gap", "middle", "last"], "sure": ["mk_17_1_3"]},
+			"mk_check": {"kinds": ["whole", "first", "middle", "whole", "last", "read"]}, "isle_end": {"tale": "c13_inside"}}},
+	{"id": "s3_l14", "world": "murakkab", "chapter": 43, "title": "আল-জাজারির নকশা", "kind": "delivery",
+		"new": ["mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4"], "review": ["mk_16_3_1", "mk_16_3_2", "mk_16_3_3", "mk_16_3_4", "mk_16_3_5", "mk_16_4_1", "mk_16_4_3", "mk_16_8_1", "mk_16_8_2", "mk_16_8_3", "mk_17_1_1", "mk_17_1_2", "mk_17_1_3", "mk_17_1_4"],
+		"steps": ["isle_open", "mk_open", "mk_plan", "mk_clock", "mk_check", "isle_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "market", "set": {"isle_open": {"tale": "c14_book"}, "mk_open": {"items": ["mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4"], "side": "turn", "at": "shop"},
+			"mk_plan": {"plan": "clock", "game_title": "নকশার হারানো অংশ", "kinds": ["first", "middle", "last", "whole", "middle"], "sure": ["mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4"], "at": "shop"}, "mk_clock": {"items": ["mk_17_2_2", "mk_17_2_4", "mk_17_2_1", "mk_17_2_3"]},
+			"mk_check": {"kinds": ["whole", "first", "last", "middle", "whole", "read"], "at": "shop"}, "isle_end": {"tale": "c14_wheel"}}},
+	{"id": "s3_l15", "world": "murakkab", "chapter": 43, "title": "বিশাল গিয়ারের রহস্য", "kind": "delivery",
+		"new": ["mk_17_3_1", "mk_17_3_2", "mk_17_3_3", "mk_17_3_4"], "review": ["mk_16_2_1", "mk_16_2_2", "mk_16_2_3", "mk_16_2_4", "mk_16_2_5", "mk_16_6_1", "mk_16_6_3", "mk_16_6_4", "mk_16_8_2", "mk_16_8_4", "mk_16_8_5", "mk_17_1_3", "mk_17_1_4", "mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4"],
+		"steps": ["isle_open", "mk_open", "mk_lamps", "mk_fit", "mk_tram", "mk_check", "isle_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "market", "set": {"isle_open": {"tale": "c15_tram"}, "mk_open": {"items": ["mk_17_3_1", "mk_17_3_2", "mk_17_3_3", "mk_17_3_4"], "side": "turn", "at": "giant"},
+			"mk_lamps": {"items": ["mk_17_3_2", "mk_17_3_4"], "at": "giant", "lights": "box", "line": "mk_tools", "game_title": "হারানো চাকা"}, "mk_fit": {"items": ["mk_17_3_1", "mk_17_3_3", "mk_17_3_4"]},
+			"mk_tram": {"items": ["mk_17_3_2", "mk_17_3_4", "mk_17_1_4", "mk_17_3_1"]}, "mk_check": {"kinds": ["whole", "parts", "missing", "middle", "gap", "read"], "at": "giant"}, "isle_end": {"tale": "c15_tower"}}},
+	{"id": "s3_l16", "world": "murakkab", "chapter": 43, "title": "যন্ত্রনগরী আবার সচল", "kind": "bridge",
+		"new": ["mk_17_4_1", "mk_17_4_2", "mk_17_4_3", "mk_17_4_4"], "review": ["mk_16_5_2", "mk_16_5_3", "mk_16_7_1", "mk_16_7_4", "mk_17_1_1", "mk_17_1_2", "mk_17_1_3", "mk_17_1_4", "mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4", "mk_17_3_1", "mk_17_3_2", "mk_17_3_3", "mk_17_3_4"],
+		"steps": ["isle_open", "mk_open", "mk_rings", "mk_fault", "mk_check", "isle_finale", "isle_part", "isle_end", "celebrate"],
+		"ride": "runner", "check": 8, "scene": "market", "set": {"isle_open": {"tale": "c16_hall"}, "mk_open": {"items": ["mk_17_4_1", "mk_17_4_2", "mk_17_4_3", "mk_17_4_4"], "side": "turn", "at": "clock_desk"}, "mk_rings": {"items": ["mk_17_4_1", "mk_17_4_2", "mk_17_4_3", "mk_17_4_4"]},
+			"mk_fault": {"items": ["mk_17_4_1", "mk_17_4_2", "mk_17_3_1", "mk_17_3_4"], "at": "clock_desk"}, "mk_check": {"game_title": "ঘড়ির শেষ পরীক্ষা", "kinds": ["whole", "parts", "missing", "order", "middle", "whole", "gap", "read"], "span": [[17, 1], [17, 2], [17, 3], [17, 4]], "at": "clock_desk"},
+			"isle_finale": {"tale": "c16_goes"}, "isle_part": {"island": 4}, "isle_end": {"tale": "c16_sea"}}},
 ]
 static var _stage1 := -1
 static var _stage3 := -1

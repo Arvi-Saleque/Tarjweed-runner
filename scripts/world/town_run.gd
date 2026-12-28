@@ -24,6 +24,8 @@ const QUARTERS := {
 	# (the second one: a path through the bamboo)
 	"falls": {"time": "morning", "shops": [], "small": [], "coast": true, "wood": true, "green": true, "open": true},
 	"bamboo": {"time": "morning", "shops": [], "small": [], "coast": true, "wood": true, "green": true},
+	# (stage 3, the fourth island: the streets of the town of machines)
+	"gears": {"time": "noon", "shops": ["town_wood_stall", "town_fountain", "town_wood_stall"], "small": ["town_pot", "town_blooms", "town_vases"]},
 	"feast": {"time": "evening", "shops": ["town_stall", "town_wood_stall", "town_ink_stall"], "small": ["town_starlamp", "town_blooms", "town_book_pile"], "flags": true},
 }
 ## Who keeps which shop.

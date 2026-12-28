@@ -1,0 +1,154 @@
+extends "res://scripts/learning/isles/mk_game.gd"
+## চার আলোর রহস্য (3.13) and its sisters - a whole murakkab stands on a clean leaf all the time. Letter by letter, from the right, the child finds what is in it: each right letter shines
+## in the writing and lights one of the lights of the place (four over the gate; the parts in the toolbox of 3.15; five fireflies of the later islands). Nothing is ever broken here.
+
+const GearsIsle = preload("res://scripts/learning/isles/gears_isle.gd")
+var line := "mk_lamps"
+var lights := "gate"                       # which lights: "gate" (over the doors), "box" (brass wheels that rise out of the toolbox), "row" (golden buttons)
+var _word: Control
+var _tiles: Array[Tile] = []
+var _row: Control
+var _next := 0
+
+
+func _ready() -> void:
+	if game_title.is_empty():
+		game_title = "আলোর রহস্য"
+	clean_board = true
+	super._ready()
+	rounds_total = items.size()
+
+
+func _build_board() -> void:
+	sheet(Rect2(380, 300 if lights == "gate" else 232, 900, 330))
+	_row = Control.new()
+	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row.draw.connect(_draw_row)
+	board.add_child(_row)
+
+
+func _start_round(question: Dictionary) -> void:
+	clear(_tiles)
+	if is_instance_valid(_word):
+		_word.queue_free()
+	_next = 0
+	_busy = false
+	if lights == "gate":
+		GearsIsle.unlight(place)
+	_word = word(str(question["correct"]), Vector2(MID, 465 if lights == "gate" else 397), Vector2(700, 250), 290.0)
+	_word.call("hop")
+	_ask_letter()
+	if _round == 1:
+		_doel.call("say", line, "", 3.6)
+
+
+## The next letter: which one is it?
+func _ask_letter() -> void:
+	clear(_tiles)
+	var ids := Murakkab.letters(str(_current["correct"]))
+	task(["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম"][_next] + " হরফ কোনটা?")
+	var bag: Array[String] = [ids[_next]]
+	bag.append_array(rivals(ids[_next], [], 2))
+	bag.shuffle()
+	for i in bag.size():
+		var tile := new_tile(bag[i], Vector2(MID + (1 - i) * 250.0, 770), 184.0)
+		tile.pressed.connect(_pick.bind(tile))
+		_tiles.append(tile)
+	_row.queue_redraw()
+
+
+func _pick(tile: Tile) -> void:
+	if _busy or _round_locked:
+		return
+	var item := str(_current["correct"])
+	var ids := Murakkab.letters(item)
+	if tile.item != ids[_next]:
+		mark(item, false, "")
+		tile.shake()
+		name_it(tile.item)
+		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
+		if _round_misses >= 2:
+			_give_hint()
+		return
+	_busy = true
+	_doel.call("hide_help")
+	tile.hop()
+	_word.call("paint", _next, MkWord.SHINE)
+	_light(_next)
+	AudioManager.play_ui_sound(AudioManager.ui_sparkle)
+	await hear(tile.item)
+	if not is_inside_tree():
+		return
+	_next += 1
+	_row.queue_redraw()
+	if _next < ids.size():
+		_busy = false
+		_round_started = _clock
+		_ask_letter()
+		return
+	_round_locked = true
+	mark(item, true)
+	clear(_tiles)
+	joy(Vector2(MID, 420))
+	for i in ids.size():
+		_word.call("paint", i, MkWord.INK)
+	await hear(item)
+	await _all_lit()
+	_round_done()
+
+
+func _light(k: int) -> void:
+	if lights == "gate":
+		GearsIsle.light(place, k)
+	elif lights == "box":
+		place.sparkle(GearsIsle.BOX + Vector3(0.0, 1.2, 0.4), 12)
+
+
+## All letters of a murakkab are found (a game may let something happen in its place).
+func _all_lit() -> void:
+	if lights == "gate":
+		var cog := place.own["cog0"] as Node3D
+		var other := place.own["cog1"] as Node3D
+		cog.create_tween().tween_property(cog, "rotation:z", cog.rotation.z + 0.7, 0.7)
+		other.create_tween().tween_property(other, "rotation:z", other.rotation.z - 0.7, 0.7)
+		AudioManager.play_impact()
+	await wait(0.9)
+	if _round == rounds_total and is_inside_tree():
+		await say(line + "_done", 2.8)
+
+
+## The row of lights under the writing: round golden buttons, lit from the right.
+func _draw_row() -> void:
+	if lights == "gate" or _current.is_empty():
+		return
+	var many := Murakkab.letters(str(_current["correct"])).size()
+	for i in many:
+		var c := Vector2(MID + ((many - 1) * 0.5 - i) * 104.0, 616.0)
+		var on := i < _next
+		if on:
+			_row.draw_circle(c, 50.0, Color(1.0, 0.84, 0.36, 0.35), true, -1.0, true)
+		_row.draw_circle(c, 39.0, Color("9A6A1E"), true, -1.0, true)
+		_row.draw_circle(c - Vector2(0, 3), 35.0, Color("FFD75E") if on else Color("C99A44"), true, -1.0, true)
+		_row.draw_circle(c - Vector2(0, 3), 25.0, Color("FFF3B8") if on else Color("DDB667"), true, -1.0, true)
+		for k in 8:
+			_row.draw_line(c - Vector2(0, 3) + Vector2.from_angle(TAU * k / 8.0) * 9.0, c - Vector2(0, 3) + Vector2.from_angle(TAU * k / 8.0) * 19.0, Color("B57A12"), 4.0, true)
+
+
+func _ask_again() -> void:
+	if _round >= 1 and not _busy:
+		name_it(Murakkab.letters(str(_current.get("correct", "")))[_next])
+
+
+func _choice_control(_item: String) -> Control:
+	var ids := Murakkab.letters(str(_current.get("correct", "")))
+	for tile in _tiles:
+		if is_instance_valid(tile) and _next < ids.size() and tile.item == ids[_next]:
+			return tile
+	return null
+
+
+func right_move() -> Array:
+	if _busy or _round_locked or _round == 0:
+		return ["", Vector2.ZERO, Vector2.ZERO]
+	var tile := _choice_control("") as Tile
+	return ["tap", tile.middle(), Vector2.ZERO] if tile else ["", Vector2.ZERO, Vector2.ZERO]
