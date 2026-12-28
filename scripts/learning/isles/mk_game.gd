@@ -16,6 +16,10 @@ const LIKE := {"02_ba": ["03_ta", "25_nun", "28_ya"], "05_jim": ["06_hha", "07_k
 	"03_ta": ["04_tha", "02_ba"], "13_shin": ["12_sin", "04_tha"], "15_dad": ["14_sad", "17_zaa"], "17_zaa": ["16_taa", "15_dad"], "19_ghain": ["18_ain", "20_fa"],
 	"21_qaf": ["20_fa", "03_ta"], "25_nun": ["02_ba", "03_ta"], "29_hamza": ["18_ain", "28_ya"], "08_dal": ["09_dhal", "10_ra"]}
 
+## The names of Allah and of His Messenger: they stand only on clean leaves, in the book or on a panel, never on things that are carried, trodden on or broken.
+const CLEAN := ["mk_16_7_2", "mk_17_1_1", "mk_17_1_2", "mk_17_1_3", "mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4"]
+## This game writes on clean leaves only.
+var clean_board := false
 ## Told by the level: the murakkab of this game (else those that are new in the level).
 var items: Array = []
 ## Told by the level: where on the island this game is played, so that it stays where the story is.
@@ -30,10 +34,19 @@ const SEEN_FROM := {
 	"deck": [Vector3(-2.4, 8.4, 4.6), Vector3(-4.2, 5.4, -4.0), 46.0],
 	"station": [Vector3(9.4, 3.9, 11.6), Vector3(9.3, 0.7, 0.4), 46.0],
 	"cliff": [Vector3(15.4, 6.8, 5.4), Vector3(17.0, 1.7, -6.6), 47.0],
+	# the valley of the falls
+	"garden": [Vector3(-2.0, 5.2, 15.8), Vector3(-1.4, 0.9, 4.4), 44.0],
+	"mill": [Vector3(-1.4, 4.6, 9.4), Vector3(-6.2, 2.1, -1.6), 47.0],
+	"pool": [Vector3(3.6, 4.2, 10.8), Vector3(8.0, 1.3, -1.2), 46.0],
+	"gate": [Vector3(4.0, 8.8, -0.6), Vector3(7.4, 6.0, -8.8), 48.0],
+	"cave_water": [Vector3(0.0, 2.7, 7.4), Vector3(0.0, 1.7, -4.0), 50.0],
+	"cave_land": [Vector3(-1.4, 3.6, 5.6), Vector3(0.9, 1.6, -4.4), 50.0],
 	"lift": [Vector3(3.4, 8.2, 5.6), Vector3(-1.7, 6.1, -3.0), 48.0],
 }
 const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], "bridge": [Vector3(13.0, 0.0, -0.2), 0.3, Vector3(15.3, 0.0, 0.2)],
 	"wood": [Vector3(-12.2, 0.0, 6.6), 0.5, Vector3(-5.4, 0.0, 6.0)], "stream": [Vector3(-0.4, 0.0, 4.4), 0.4, Vector3(6.8, 0.0, 4.6)], "deck": [Vector3(-6.6, 4.72, -2.5), 0.3, Vector3(-2.4, 5.58, -2.1)], "station": [Vector3(5.9, 0.0, 4.0), 0.6, Vector3(12.8, 0.0, 4.0)], "cliff": [Vector3(12.2, 2.5, -4.1), 1.0, Vector3(21.4, 3.2, -6.0)],
+	"garden": [Vector3(-6.2, 0.0, 8.6), 0.6, Vector3(4.4, 0.0, 9.0)], "mill": [Vector3(-8.4, 0.0, 4.9), 0.9, Vector3(-1.6, 0.0, 2.6)], "pool": [Vector3(3.0, 0.0, 3.2), 0.9, Vector3(11.8, 0.3, 3.4)], "gate": [Vector3(4.6, 5.0, -7.6), 0.9, Vector3(10.9, 5.0, -7.2)],
+	"cave_water": [Vector3(-3.4, 0.05, 1.6), 0.7, Vector3(3.6, 0.6, 1.0)], "cave_land": [Vector3(-3.2, 0.05, -1.2), 0.7, Vector3(3.0, 0.05, -0.6)],
 	"lift": [Vector3(-2.5, 4.72, -2.5), 0.9, Vector3(-3.9, 5.58, -1.55)]}
 ## Where the island is seen from (told by the game).
 var eye: Array = [Vector3(-3.0, 5.2, 17.0), Vector3(-5.6, 0.8, 6.4), 40.0]
@@ -47,6 +60,10 @@ var _open := false
 
 func _ready() -> void:
 	area = IslePlan.area_of(maxi(1, GameFrame.level))
+	if at.begins_with("cave"):
+		area = "cave"
+	if area == "falls" and at.is_empty() and not get("eye_own"):
+		at = "garden"
 	if area == "bamboo" and at.is_empty() and not get("eye_own"):
 		at = "wood"
 	for id in pool_override:
@@ -104,6 +121,13 @@ func word(id: String, at: Vector2, room: Vector2, most: float = 420.0, parent: C
 	return node
 
 
+## Every letter on the tile shines.
+func shine(tile: Tile) -> void:
+	var face := tile.get_node("Word") as Control
+	for i in (face.get("letters") as Array).size():
+		face.call("paint", i, MkWord.SHINE)
+
+
 ## A tile that bears a murakkab.
 func word_tile(id: String, at: Vector2, box: Vector2, art: Texture2D = TILE, room := Vector2(0.66, 0.56)) -> Tile:
 	var tile := Tile.new().setup(art, box)
@@ -132,7 +156,7 @@ func rivals(letter: String, but: Array, many: int) -> Array[String]:
 func rival_words(id: String, many: int) -> Array[String]:
 	var mine := Murakkab.letters(id)
 	var bag: Array[String] = []
-	bag.assign((fresh + known).filter(func(one: String) -> bool: return one != id))
+	bag.assign((fresh + known).filter(func(one: String) -> bool: return one != id and (clean_board or not CLEAN.has(one))))
 	bag.shuffle()
 	bag.sort_custom(func(a: String, b: String) -> bool: return _shared(a, mine) > _shared(b, mine))
 	return bag.slice(0, many)

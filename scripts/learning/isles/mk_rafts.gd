@@ -31,8 +31,7 @@ func _process(delta: float) -> void:
 
 
 func _taken(id: String, tile: Tile) -> void:
-	for i in 2:
-		(tile.get_node("Word") as Control).call("paint", i, MkWord.SHINE)
+	shine(tile)
 	_things.erase(tile)
 	_way.append(tile)
 	tile.still = true

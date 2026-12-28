@@ -6,6 +6,8 @@ extends "res://scripts/learning/isles/mk_game.gd"
 var slots_at := Vector2(MID, 420.0)
 var slot_gap := 250.0
 var place_size := 210.0
+var slots_room := 960.0                  # so much room there is for all places together
+var chips_room := 960.0
 var chips_y := 756.0
 var chip_art: Texture2D = TILE
 var chip_size := 168.0
@@ -16,6 +18,8 @@ var made_hue := MkWord.INK
 var _slots: Array[Tile] = []
 var _chips: Array[Tile] = []
 var _next := 0
+var _step := 250.0
+var _place := 210.0
 var _made: Control
 var _model: Tile
 
@@ -44,11 +48,13 @@ func _start_round(question: Dictionary) -> void:
 	var item := str(question["correct"])
 	var ids := Murakkab.letters(item)
 	task("শুনে হরফ বসাও")
+	_step = minf(slot_gap, slots_room / ids.size())
+	_place = minf(place_size, _step - 12.0)
 	for i in ids.size():
-		var slot := Tile.new().setup(chip_art, Vector2(place_size, place_size))
+		var slot := Tile.new().setup(chip_art, Vector2(_place, _place))
 		slot.still = true
 		slot.modulate = Color(1, 1, 1, 0.42)
-		slot.put(slots_at + Vector2(((ids.size() - 1) * 0.5 - i) * slot_gap, 0.0))
+		slot.put(slots_at + Vector2(((ids.size() - 1) * 0.5 - i) * _step, 0.0))
 		board.add_child(slot)
 		_slots.append(slot)
 	_light_slot()
@@ -60,8 +66,9 @@ func _start_round(question: Dictionary) -> void:
 	bag.append_array(rivals(ids[0], ids, 1))
 	bag.append_array(rivals(ids[-1], bag, 1))
 	bag.shuffle()
+	var step := minf(chip_size + 56.0, chips_room / bag.size())
 	for i in bag.size():
-		var chip := new_tile(bag[i], Vector2(MID + ((bag.size() - 1) * 0.5 - i) * (chip_size + 56.0), chips_y), chip_size, chip_art)
+		var chip := new_tile(bag[i], Vector2(MID + ((bag.size() - 1) * 0.5 - i) * step, chips_y), minf(chip_size, step - 14.0), chip_art)
 		chip.carries = true
 		chip.pressed.connect(_take.bind(chip))
 		chip.dropped.connect(func(at: Vector2) -> void:
@@ -76,7 +83,7 @@ func _start_round(question: Dictionary) -> void:
 ## What is said when a round begins.
 func _lines(item: String) -> void:
 	if _round == 1:
-		_doel.call("say", first_line, "", 3.6)
+		_doel.call("say", "mk_make_all" if first_line == "mk_make_first" and Murakkab.letters(item).size() > 2 else first_line, "", 3.6)
 	elif item == "mk_15_1_6":
 		_doel.call("say", "mk_lam_alif_1", "", 4.2)
 
@@ -136,8 +143,8 @@ func _join() -> void:
 	await wait(0.55)
 	if not is_inside_tree():
 		return
-	_made = word(item, slots_at, Vector2(420, place_size * 1.1), place_size * 1.1, null, made_hue)
-	_made.set("gap", slot_gap)
+	_made = word(item, slots_at, Vector2(minf(slots_room - 20.0, 210.0 * _slots.size()), place_size * 1.1), place_size * 1.1, null, made_hue)
+	_made.set("gap", _step)
 	_made.call("set_apart", 1.0)
 	for slot in _slots:
 		var chip: Tile = slot.get_meta("chip")

@@ -197,4 +197,35 @@ const TALES := {
 			{"t": 4.2, "glide": 3.4, "view": [Vector3(15.6, 6.6, 1.0), Vector3(34.0, 5.2, -22.0), 46.0], "do": [["clear", 2.6], ["sound", "sparkle"], ["face", 2.2, 0.6]]},
 			{"doel": "c8_go", "t": 4.0, "do": [["hero", "Celebrate", 1.8], ["fly", Vector3(19.6, 5.4, -4.6), 2.6]]},
 		]},
+	# 3.9: over the hanging bridge into the valley: water everywhere, and one garden that withers.
+	"c09_dry": {"area": "falls", "state": {"bed": 0, "wheel": 0, "water": 0}, "hero": Vector3(-14.2, 0.5, 9.0), "hero_turn": 1.7, "doel": Vector3(-12.8, 0.1, 8.8), "doel_turn": 0.0,
+		"view": [Vector3(-20.0, 4.6, 16.4), Vector3(-7.0, 2.4, 1.0), 48.0],
+		"beats": [
+			{"doel": "c9_water", "t": 3.6, "glide": 3.4, "view": [Vector3(-15.6, 4.2, 15.0), Vector3(-4.0, 2.2, 0.0), 48.0], "do": [["walk", Vector3(-9.6, 0.0, 7.4), 3.4], ["fly", Vector3(-8.0, 0.4, 7.4), 2.8]]},
+			{"doel": "c9_why", "t": 4.2, "glide": 2.2, "view": [Vector3(-4.4, 4.6, 14.0), Vector3(-1.8, 0.5, 5.2), 42.0], "do": [["walk", Vector3(-7.2, 0.0, 6.6), 1.2], ["hero", "LookAround", 2.4]]},
+		]},
+	# 3.9, end: the way is right, but nothing comes; one follows it up, and there stands the great wheel.
+	"c09_wheel": {"area": "falls", "state": {"bed": 1, "wheel": 0, "water": 0}, "hero": Vector3(-6.4, 0.0, 7.0), "hero_turn": 1.2, "doel": Vector3(-6.6, 0.0, 8.2), "doel_turn": 0.6,
+		"view": [Vector3(-3.6, 4.8, 13.8), Vector3(-2.0, 0.5, 4.8), 42.0],
+		"beats": [
+			{"doel": "c9_where", "t": 4.0, "do": [["hero", "LookAround", 2.4]]},
+			{"t": 3.6, "glide": 3.4, "view": [Vector3(-1.0, 4.2, 9.4), Vector3(-7.4, 2.8, -2.4), 48.0], "do": [["walk", Vector3(-3.0, 0.0, 1.4), 2.8], ["fly", Vector3(-2.0, 1.0, 2.4), 2.6]]},
+			{"doel": "c9_wheel", "t": 3.6, "do": [["face", -2.3, 0.4], ["hero", "Celebrate", 1.6]]},
+		]},
+	# 3.10: at the great wheel. Half of its vessels are gone.
+	"c10_mill": {"area": "falls", "state": {"bed": 1, "wheel": 0, "water": 0}, "hero": Vector3(-3.0, 0.0, 1.4), "hero_turn": -2.0, "doel": Vector3(-2.0, 0.0, 2.6), "doel_turn": -2.2,
+		"view": [Vector3(-1.0, 4.0, 9.2), Vector3(-6.8, 2.5, -1.8), 46.0],
+		"beats": [
+			{"doel": "c10_stands", "t": 3.6, "do": [["hero", "LookAround", 2.2]]},
+			{"doel": "c10_missing", "t": 3.6, "glide": 2.0, "view": [Vector3(-3.6, 3.4, 4.8), Vector3(-7.4, 2.4, -1.8), 46.0], "do": [["fly", Vector3(-5.6, 3.4, 0.8), 1.6]]},
+		]},
+	# 3.10, end: turned by hand it goes, and stops again: there is no water. Doel looks for where it should come from.
+	"c10_cave": {"area": "falls", "state": {"bed": 1, "wheel": 1, "water": 0}, "hero": Vector3(-3.0, 0.0, 1.2), "hero_turn": -2.0, "doel": Vector3(-2.0, 0.0, 2.4), "doel_turn": -2.2,
+		"view": [Vector3(-1.0, 4.0, 9.2), Vector3(-6.8, 2.5, -1.8), 46.0],
+		"beats": [
+			{"t": 3.4, "do": [["hub", 1.4, 3.2], ["hero", "Celebrate", 1.4], ["sound", "open"]]},
+			{"doel": "c10_stops", "t": 3.8},
+			{"t": 3.6, "glide": 3.6, "view": [Vector3(2.4, 4.6, 12.2), Vector3(8.6, 1.9, -1.6), 46.0], "do": [["fly", Vector3(6.6, 1.6, 3.2), 3.2]]},
+			{"doel": "c10_way", "t": 4.0, "glide": 2.0, "view": [Vector3(5.6, 3.2, 7.6), Vector3(9.4, 1.9, -1.6), 42.0], "do": [["spark", Vector3(9.6, 2.2, 0.0)], ["sound", "sparkle"]]},
+		]},
 }

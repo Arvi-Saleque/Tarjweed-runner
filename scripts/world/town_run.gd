@@ -22,6 +22,7 @@ const QUARTERS := {
 	# (stage 3, the first island: no street but a sandy way along the sea; for the boat the open water)
 	"coral": {"time": "morning", "shops": [], "small": [], "coast": true},
 	# (the second one: a path through the bamboo)
+	"falls": {"time": "morning", "shops": [], "small": [], "coast": true, "wood": true, "green": true, "open": true},
 	"bamboo": {"time": "morning", "shops": [], "small": [], "coast": true, "wood": true, "green": true},
 	"feast": {"time": "evening", "shops": ["town_stall", "town_wood_stall", "town_ink_stall"], "small": ["town_starlamp", "town_blooms", "town_book_pile"], "flags": true},
 }
@@ -31,13 +32,20 @@ const HOUSES: Array[String] = ["town_house_c", "town_house_a", "town_house_b", "
 
 
 ## The path through the bamboo wood: canes close by the way, ferns and flowers under them, here and there timber, a squirrel, a basket.
-static func _wood(plan_of: Dictionary, rng: RandomNumberGenerator, chunk_index: int, chunk_length: float, level: String) -> void:
+static func _wood(plan_of: Dictionary, rng: RandomNumberGenerator, chunk_index: int, chunk_length: float, level: String, open_: bool = false) -> void:
 	var many := 4 if level == "low" else 6
 	for side: float in [-1.0, 1.0]:
+		if open_:                              # (the valley: rocks, trees and falls that come down beside the way)
+			if posmod(chunk_index + (1 if side > 0.0 else 0), 2) == 0:
+				_add(plan_of, "wood_falls", Vector3(side * 17.0, -0.6, -chunk_length * 0.5), -side * PI * 0.5, 1.0)
+			else:
+				_add(plan_of, "kit_tree_a" if side > 0.0 else "kit_tree_c", Vector3(side * 11.0, 0.0, -chunk_length * 0.4), rng.randf() * TAU, 1.0)
+			_add(plan_of, "kit_rock_large_a", Vector3(side * 8.8, -0.2, -chunk_length * rng.randf()), rng.randf() * TAU, rng.randf_range(0.6, 0.9))
 		for i in many:
 			var z := -chunk_length * (i + rng.randf_range(0.2, 0.8)) / many
-			_add(plan_of, "bamboo", Vector3(side * rng.randf_range(7.4, 9.0), 0.0, z), rng.randf() * TAU, rng.randf_range(1.1, 1.4))
-			if level != "low":
+			if not open_:
+				_add(plan_of, "bamboo", Vector3(side * rng.randf_range(7.4, 9.0), 0.0, z), rng.randf() * TAU, rng.randf_range(1.1, 1.4))
+			if level != "low" and not open_:
 				_add(plan_of, "bamboo", Vector3(side * rng.randf_range(11.5, 14.5), 0.0, z - 1.5), rng.randf() * TAU, rng.randf_range(1.4, 1.8))
 			if i % 2 == 0:
 				_add(plan_of, "fern", Vector3(side * rng.randf_range(5.0, 5.9), 0.0, z - 1.0), rng.randf() * TAU, rng.randf_range(1.0, 1.4))
@@ -100,7 +108,7 @@ static func plan(plan_of: Dictionary, root: Node3D, chunk_index: int, chunk_leng
 	plan_of["clear"].append(PlaceScenery._rect(-44.0, 44.0, 1.0, -chunk_length - 1.0))
 	if it.get("coast", false):
 		if it.get("wood", false):
-			_wood(plan_of, rng, chunk_index, chunk_length, level)
+			_wood(plan_of, rng, chunk_index, chunk_length, level, it.get("open", false))
 			return
 		if not canal:
 			PlaceScenery._add_plane(root, "Sea", 8.0, 48.0, chunk_length, 0.02, NatureFX.get_water_material("town"))

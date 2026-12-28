@@ -29,7 +29,7 @@ func _start_round(question: Dictionary) -> void:
 	if is_instance_valid(_word):
 		_word.queue_free()
 	_word = word(str(question["correct"]), Vector2(MID, 520), Vector2(520, 300), 300.0)
-	_word.set("gap", 380.0)
+	_word.set("gap", minf(380.0, 860.0 / (_word.get("letters") as Array).size()))
 	_word.connect("touched", _on_touch)
 	_story.call_deferred()
 
@@ -45,7 +45,7 @@ func _story() -> void:
 		await name_all(_word)
 	else:
 		_word.call("set_apart", 1.0)
-		task("দুটো হরফ")
+		task(["", "", "দুটো হরফ", "তিনটা হরফ", "চারটা হরফ"][(_word.get("letters") as Array).size()])
 		_word.call("hop")
 		await say(line, 2.8)
 		await name_all(_word)

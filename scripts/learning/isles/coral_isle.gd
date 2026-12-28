@@ -235,10 +235,10 @@ static func dots(place: Node3D, gone: float) -> void:
 	lay_dots(place, WAY, gone)
 
 
-static func lay_dots(place: Node3D, way: Array[Vector2], gone: float) -> void:
+static func lay_dots(place: Node3D, way: Array, gone: float) -> void:
 	var curve := Curve3D.new()
-	for p in way:
-		curve.add_point(Vector3(p.x, 0.03, p.y))
+	for p: Variant in way:                 # (on flat ground two numbers are enough)
+		curve.add_point(p if p is Vector3 else Vector3(p.x, 0.03, p.y))
 	var many := 34
 	var row := MultiMeshInstance3D.new()
 	row.multimesh = MultiMesh.new()

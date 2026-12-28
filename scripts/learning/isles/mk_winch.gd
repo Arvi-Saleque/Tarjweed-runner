@@ -25,6 +25,8 @@ func _ready() -> void:
 	chips_y = 798.0
 	chip_size = 142.0
 	show_model = 0
+	slots_room = 520.0
+	chips_room = 830.0
 	done_wait = 0.3
 	super._ready()
 
