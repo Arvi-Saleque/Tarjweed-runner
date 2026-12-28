@@ -182,4 +182,20 @@ const TALES := {
 			{"doel": "t10_fountain", "t": 5.4, "view": [Vector3(0.6, 3.6, 8.6), Vector3(0.0, 1.0, -3.6), 38.0], "do": [["fly", Vector3(0.6, 1.0, -0.6), 1.6], ["walk", Vector3(1.8, 0.0, 1.0), 1.6], ["spark", Vector3(0.0, 0.9, -2.4)]]},
 			{"t": 0.6, "do": [["spark", Vector3(-0.8, 0.9, -2.8)]]},
 		]},
+	"l11_open": {"area": "garden", "garden": 1, "hero": Vector3(2.8, 0.0, 2.6), "hero_turn": -0.4, "doel": Vector3(1.4, 0.0, 3.0), "doel_turn": PI,
+		"view": [Vector3(-1.0, 4.4, 15.0), Vector3(-1.0, 1.8, 0.0), 40.0],
+		"beats": [
+			{"doel": "t11_deep", "t": 4.6, "view": [Vector3(0.6, 3.8, 8.8), Vector3(0.0, 0.9, -3.6), 38.0], "do": [["fly", Vector3(1.6, 1.0, -0.4), 1.6], ["walk", Vector3(2.6, 0.0, 0.6), 1.8], ["spark", Vector3(0.0, 0.9, -2.4)]]},
+			{"who": "আবিষ্কারক চাচা", "says": "t11_storm", "t": 5.0, "do": [["spark", Vector3(-1.4, 0.9, -2.6)], ["person", "scribe", "talk"], ["hero", "Think", 2.4]]},
+			{"doel": "t11_boat", "t": 4.0, "do": [["hero", "Celebrate", 1.8], ["spark", Vector3(1.0, 0.9, -2.4)]]},
+		]},
+	"l11_end": {"area": "garden", "garden": 2, "hero": Vector3(3.1, 0.0, 1.4), "hero_turn": -0.5, "doel": Vector3(-3.2, 0.0, 1.4), "doel_turn": 0.0,
+		"view": [Vector3(0.4, 4.4, 14.4), Vector3(0.0, 1.8, 0.0), 40.0],
+		"props": {"box": ["town_box", Vector3(0.0, 0.1, -1.7), 0.9, 0.0, "hidden"], "open": ["town_box_open", Vector3(0.0, 0.0, 1.6), 0.9, 0.0, "hidden"], "gear_a": ["town_gear", Vector3(-0.4, 0.7, 1.6), 0.42, 0.0, "hidden"], "gear_b": ["town_gear", Vector3(0.4, 0.7, 1.7), 0.34, 0.0, "hidden"]},
+		"beats": [
+			{"who": "আবিষ্কারক চাচা", "says": "t11_thanks", "t": 5.0, "do": [["person", "scribe", "wave"], ["hero", "Celebrate", 2.6], ["sound", "coin"]]},
+			{"t": 1.9, "view": [Vector3(0.4, 3.4, 9.0), Vector3(0.0, 1.0, 0.0), 38.0], "do": [["show", "box"], ["spark", Vector3(0.0, 1.0, -1.7)], ["move", "box", Vector3(0.0, 0.0, 1.6), 1.6, 1.6], ["hero", "Think", 1.6]]},
+			{"doel": "t11_box", "t": 4.4, "do": [["hide", "box"], ["show", "open"], ["show", "gear_a"], ["show", "gear_b"], ["move", "gear_a", Vector3(-0.6, 1.5, 1.8), 1.0], ["move", "gear_b", Vector3(0.6, 1.75, 1.8), 1.2], ["fly", Vector3(-1.9, 0.0, 2.6), 1.2], ["sound", "open"], ["spark", Vector3(0.0, 1.2, 1.7)]]},
+			{"who": "আবিষ্কারক চাচা", "says": "t11_gears", "t": 5.4, "do": [["person", "scribe", "talk"], ["hero", "Celebrate", 2.2], ["turn", "gear_a", 3.0, 3.0], ["turn", "gear_b", -3.0, 3.0]]},
+		]},
 }

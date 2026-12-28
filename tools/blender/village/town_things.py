@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -193,6 +193,14 @@ def town_gear():
     ring(.30, .42, 24, GOLD); ring(0.02, .11, 12, mul(GOLD, .9), -T * 1.4, T * 1.4)
     for i in range(n): t = math.tau * i / n; m.push((0, 0, 0), ry=-t); m.box((.46, 0, 0), (.10, 2 * T, .12), "white", GOLD, .012); m.pop()
     for i in range(6): t = math.tau * i / 6; m.push((0, 0, 0), ry=-t); m.box((.20, 0, 0), (.24, T * 1.3, .055), "white", mul(GOLD, .94), 0); m.pop()
+    return m
+
+
+def town_starlamp(name="town_starlamp"):
+    """The inventor's star lamp, 1.5 m high: a brass drum cut through with stars, warm light behind them, a round eye at the top that throws the light up."""
+    m = Model(name); W = (1.0, .86, .46); m.lathe((0, 0, 0), [(.56, 0), (.58, .10), (.44, .18), (.40, .26), (.46, .32)], 20, "white", [GOLD, mul(GOLD, .86), GOLD, TEAL]); m.lathe((0, 0, .32), [(.44, 0), (.44, .66)], 20, "white", mul(OAK_D, 1.05)); m.lathe((0, 0, .98), [(.50, 0), (.52, .07), (.44, .14), (.34, .24), (.20, .32), (.20, .44), (.27, .48), (.27, .54), (.19, .54), (0, .50)], 20, "white", [GOLD, GOLD, TEAL, GOLD, GOLD, GOLD, GOLD, W, W])
+    for i in range(10):
+        t = math.tau * (i + .25) / 10; c, s = math.cos(t), math.sin(t); star(m, (.448 * c, .448 * s, .65 + (.17 if i % 2 else -.15)), (-s, c, 0), (0, 0, 1), .15 if i % 2 else .12, W, W, 8 if i % 2 else 5); m.pole((.455 * math.cos(t + .314), .455 * math.sin(t + .314), .32), (.455 * math.cos(t + .314), .455 * math.sin(t + .314), .98), .022, strip="white", tint=GOLD, n=6)
     return m
 
 

@@ -355,10 +355,78 @@ def ui_bowl():
 def ui_bowlpaint(): m = Model("ui_bowlpaint"); m.push((0, 0, .1), rx=.42); m.lathe((0, 0, .60), [(0, .05), (.4, .05), (.84, .02)], 28, "white", (1, 1, 1)); m.pop(); return m
 
 
+def ui_claw(shut=False):
+    """A brass claw on its eye, 2.4 x 2.4; the rope is drawn by the game."""
+    m = Model("ui_claw_shut" if shut else "ui_claw"); m.lathe((0, 0, 1.55), [(.14, 0), (.34, .06), (.38, .22), (.26, .36), (.20, .50), (.12, .62), (.16, .70), (.10, .82), (0, .84)], 18, "white", [mul(GOLD, .8), GOLD, (1, .9, .55), GOLD, OAK_D, GOLD, GOLD, GOLD])
+    for s, y in ((-1, 0), (1, 0), (0, -.3)):
+        P = [(0, 1.62), (.62, 1.52), (.98, 1.10), (1.02, .62), (.74, .16)] if not shut else [(0, 1.62), (.56, 1.48), (.80, 1.10), (.76, .72), (.42, .40)]
+        if s == 0: P = [(0, 1.60), (0, 1.30), (0, 1.0), (0, .7), (0, .42)]
+        for k, ((x0, z0), (x1, z1)) in enumerate(zip(P, P[1:])): m.pole((s * x0, y * (k > 0) - .1, z0), (s * x1, y - .1, z1), .115 - .018 * k, strip="white", tint=mul(GOLD, (1.0, 1.08, .96, .86)[k]), n=10)
+        m.lathe((s * P[1][0], y - .12, P[1][1] - .14), [(0, 0), (.13, .05), (.17, .14), (.13, .23), (0, .28)], 10, "white", OAK_D)
+    return m
+
+
+def ui_claw_shut(): return ui_claw(True)
+
+
+def ui_skiff():
+    """The little salvage boat from its side, 5 x 2: a wooden hull, a house with a round window, the drum of the rope below its middle."""
+    m = Model("ui_skiff"); H = [(-2.35, 1.02), (-1.95, .34), (-1.2, .12), (1.2, .12), (2.0, .34), (2.45, 1.10)]; flat(m, H, 0, OAK); flat(m, [(-2.22, .84), (-2.12, .66), (2.10, .66), (2.26, .86)], -.03, TEAL); flat(m, [(-2.42, 1.0), (-2.36, .88), (2.40, .94), (2.50, 1.10)], -.05, GOLD)
+    slab(m, -1.25, 1.02, .75, 1.86, .1, .2, .16, SAND_L); slab(m, -1.40, 1.76, .92, 1.96, .05, .2, .09, TEAL)
+    for x in (-.85, .30): m.push((x, .04, 1.40), rx=math.pi / 2); m.lathe((0, 0, 0), [(.26, 0), (.26, .06), (.19, .08), (0, .08)], 18, "white", [GOLD, GOLD, (.56, .86, .92)]); m.pop()
+    m.pole((1.4, 0, 1.0), (1.4, 0, 1.85), .06, strip="white", tint=OAK_D, n=8); m.lathe((1.4, 0, 1.78), [(0, 0), (.13, .06), (.16, .15), (.10, .26), (0, .30)], 10, "white", (1, .80, .36)); m.lathe((0, -.1, -.02), [(0, 0), (.20, 0), (.24, .10), (.20, .20), (0, .20)], 14, "white", GOLD); return m
+
+
+def ui_fountain():
+    """The great fountain from the front, 10.4 x 4.8: a long basin with eight round fields for letters, two bowls above; the water is drawn by the game."""
+    m = Model("ui_fountain"); m.lathe((0, 1.0, 1.9), [(1.5, 0.00), (.9, 0.07), (.62, 0.20), (.50, 0.61), (.72, 0.75), (2.35, 0.97), (2.52, 1.06), (2.52, 1.17), (2.30, 1.17), (.44, 1.18), (.30, 1.70), (.44, 1.81), (1.16, 1.97), (1.26, 2.05), (1.26, 2.14), (1.12, 2.14), (.22, 2.14), (.15, 2.45), (.24, 2.54), (.14, 2.68), (0, 2.77)], 34, "white", [SAND_L, SAND, SAND_L, SAND_L, TEAL, GOLD, SAND_L, SAND_L, (.44, .80, .90), SAND_L, SAND_L, TEAL, GOLD, SAND_L, SAND_L, (.44, .80, .90), GOLD, GOLD, GOLD, GOLD])
+    slab(m, -5.1, 0, 5.1, .34, .0, .6, .12, SAND_D); slab(m, -4.9, .20, 4.9, 1.98, .05, .5, .16, SAND_L); slab(m, -4.78, .40, 4.78, 1.74, .0, .1, .12, TEAL); slab(m, -5.1, 1.78, 5.1, 2.08, -.05, .7, .13, SAND_L); slab(m, -4.96, 1.98, 4.96, 2.06, -.08, .1, .03, GOLD)
+    for i in range(8):
+        x = (i - 3.5) * 1.18; m.push((x, -.02, 1.07), rx=math.pi / 2); m.lathe((0, 0, 0), [(.56, 0), (.56, .08), (.49, .11), (.46, .05), (0, .05)], 30, "white", [mul(GOLD, .86), GOLD, mul(OAK_D, .9), mul(OAK_D, .72)]); m.pop()
+        if i < 7: star(m, (x + .59, -.06, .56), (1, 0, 0), (0, 0, 1), .11, SAND_L, GOLD, 6); star(m, (x + .59, -.06, 1.58), (1, 0, 0), (0, 0, 1), .11, SAND_L, GOLD, 6)
+    return m
+
+
+def ui_starlamp(): import town_things; return town_things.town_starlamp("ui_starlamp")
+
+
+def ui_cog():
+    """A brass gear with twelve teeth from the front, 3 across, its middle open: the cream field (ui_cogface) does not turn with it."""
+    m = Model("ui_cog"); n = 12; P = []
+    for i in range(n):
+        for a, r in ((-.27, 1.18), (-.17, 1.46), (.17, 1.46), (.27, 1.18)): t = math.tau * (i + a) / n; P.append((r * math.cos(t), 1.5 + r * math.sin(t)))
+    for k, (x0, z0) in enumerate(P): x1, z1 = P[(k + 1) % len(P)]; m.face([(0, 0, 1.5), (x0, 0, z0), (x1, 0, z1)][::-1], Q4[:3], "white", GOLD); m.face([(x0, 0, z0), (x1, 0, z1), (x1, .3, z1), (x0, .3, z0)], Q4, "white", mul(GOLD, .74), True)
+    m.push((0, 0, 1.5), rx=math.pi / 2); m.lathe((0, 0, 0), [(1.10, 0), (1.06, .05), (.98, .02), (0, .02)], 40, "white", [(1, .92, .6), mul(GOLD, .8), mul(GOLD, .9)]); m.pop(); [star(m, (1.02 * math.cos(math.tau * (i + .5) / 6), -.07, 1.5 + 1.02 * math.sin(math.tau * (i + .5) / 6)), (1, 0, 0), (0, 0, 1), .07, OAK_D, None, 6) for i in range(6)]; return m
+
+
+def ui_cogface(): m = Model("ui_cogface"); m.push((0, 0, 1), rx=math.pi / 2); m.lathe((0, 0, 0), [(.96, 0), (.96, .06), (.88, .09), (.86, .05), (0, .05)], 40, "white", [TEAL, TEAL, GOLD, CREAM_]); m.pop(); return m
+
+
+def ui_cogboard():
+    """The wooden front of the machine, 10.4 x 4.7: a carved frame, a dark field in it for the gears."""
+    m = Model("ui_cogboard"); slab(m, -5.2, 0, 5.2, 4.7, .1, .4, .3, OAK_D); slab(m, -5.1, .10, 5.1, 4.6, .05, .1, .26, OAK); slab(m, -4.72, .46, 4.72, 4.24, .0, .1, .2, GOLD); slab(m, -4.64, .54, 4.64, 4.16, -.02, .1, .18, mul(OAK_D, .62))
+    for i in range(17): x = -4.8 + .6 * i; [star(m, (x, -.03, z), (1, 0, 0), (0, 0, 1), .11, SAND_L, GOLD, 8) for z in (.28, 4.42)]
+    return m
+
+
+def ui_tube():
+    """A glass pipe between two brass feet, 1.8 x 4; its middle is empty, the water stands behind it."""
+    m = Model("ui_tube"); [m.box((0, 0, z), (1.76, .5, .30), "white", GOLD, .07) for z in (.17, 3.83)]; [m.box((0, -.05, z), (1.54, .5, .16), "white", mul(GOLD, .82), .05) for z in (.40, 3.60)]
+    for x, w, c in ((-.68, .07, (.70, .88, .94)), (.68, .07, (.62, .82, .90)), (-.46, .10, (.97, 1, 1))): m.box((x, 0, 2.0 if w < .1 else 2.35), (w, .05, 3.1 if w < .1 else 1.7), "white", c, .02)
+    return m
+
+
+def ui_valve():
+    """A brass hand wheel from the front, 2 across."""
+    m = Model("ui_valve"); n = 30; P = lambda i, r: (r * math.cos(math.tau * i / n), 0, 1 + r * math.sin(math.tau * i / n)); [m.pole(P(i, .84), P(i + 1, .84), .12, strip="white", tint=GOLD, n=8) for i in range(n)]
+    for k in range(5): a = math.tau * k / 5 + .3; m.pole((0, 0, 1), (.8 * math.cos(a), 0, 1 + .8 * math.sin(a)), .08, strip="white", tint=mul(GOLD, .9), n=8)
+    m.push((0, -.1, 1), rx=math.pi / 2); m.lathe((0, 0, 0), [(.26, 0), (.26, .06), (.16, .14), (0, .16)], 18, "white", [TEAL, TEAL, GOLD]); m.pop(); return m
+
+
 PAPER = (1.0, .96, .84)
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]; os.makedirs(out, exist_ok=True)
-    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2), ui_rag: (300, 240, 3.0, 2.4), ui_case: (1100, 580, 13.4, 7.05), ui_plank: (1000, 36, 12.5, .45), ui_cover: (240, 306, 2.24, 2.86), ui_cover_b: (240, 306, 2.24, 2.86), ui_cover_c: (240, 306, 2.24, 2.86), ui_cover_d: (240, 306, 2.24, 2.86), ui_rack: (372, 516, 3.44, 4.76), ui_cart: (360, 200, 3.1, 1.7), ui_tray: (1230, 306, 12.3, 3.05), ui_press: (640, 680, 6.3, 6.7), ui_press_plate: (430, 320, 4.2, 3.12), ui_crank: (300, 300, 3.0, 3.0), ui_pattern: (1024, 512, 8.0, 4.0), ui_bigcover: (980, 556, 9.7, 5.5), ui_door: (900, 640, 9.0, 6.4), ui_doorframe: (1150, 760, 11.5, 7.6), ui_doortile: (192, 248, 1.5, 1.94), ui_chisel: (320, 320, 3.0, 3.0), ui_potbig: (780, 560, 7.5, 5.2), ui_shard: (240, 200, 2.0, 1.64), ui_bowl: (220, 150, 2.0, 1.32), ui_bowlpaint: (220, 150, 2.0, 1.32), ui_wax: (260, 260, 2.4, 2.4), ui_waxblank: (260, 260, 2.4, 2.4), ui_wax_b: (260, 260, 2.4, 2.4), ui_wax_c: (260, 260, 2.4, 2.4), ui_waxblank_b: (260, 260, 2.4, 2.4), ui_waxblank_c: (260, 260, 2.4, 2.4), ui_letter: (900, 560, 9.1, 5.65), ui_gardenmap: (800, 500, 8.1, 5.05), ui_glass: (420, 420, 4.1, 4.1), ui_waterwheel: (680, 680, 5.7, 5.7), ui_paddle: (260, 196, 2.24, 1.66), ui_canaltile: (220, 220, 2.04, 2.04), ui_gate: (380, 420, 3.3, 3.5), ui_sluice: (230, 320, 1.94, 2.65), ui_sealhead: (240, 392, 2.2, 3.6)}.items():
+    for f, (w, h, x, z) in {ui_starlamp: (400, 520, 1.2, 1.56), ui_cog: (360, 360, 3, 3), ui_cogface: (260, 260, 2, 2), ui_cogboard: (1300, 588, 10.4, 4.7), ui_tube: (240, 532, 1.8, 4), ui_valve: (260, 260, 2, 2), ui_claw: (380, 380, 2.5, 2.5), ui_claw_shut: (380, 380, 2.5, 2.5), ui_skiff: (700, 280, 5.2, 2.08), ui_fountain: (1300, 600, 10.4, 4.8), ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2), ui_rag: (300, 240, 3.0, 2.4), ui_case: (1100, 580, 13.4, 7.05), ui_plank: (1000, 36, 12.5, .45), ui_cover: (240, 306, 2.24, 2.86), ui_cover_b: (240, 306, 2.24, 2.86), ui_cover_c: (240, 306, 2.24, 2.86), ui_cover_d: (240, 306, 2.24, 2.86), ui_rack: (372, 516, 3.44, 4.76), ui_cart: (360, 200, 3.1, 1.7), ui_tray: (1230, 306, 12.3, 3.05), ui_press: (640, 680, 6.3, 6.7), ui_press_plate: (430, 320, 4.2, 3.12), ui_crank: (300, 300, 3.0, 3.0), ui_pattern: (1024, 512, 8.0, 4.0), ui_bigcover: (980, 556, 9.7, 5.5), ui_door: (900, 640, 9.0, 6.4), ui_doorframe: (1150, 760, 11.5, 7.6), ui_doortile: (192, 248, 1.5, 1.94), ui_chisel: (320, 320, 3.0, 3.0), ui_potbig: (780, 560, 7.5, 5.2), ui_shard: (240, 200, 2.0, 1.64), ui_bowl: (220, 150, 2.0, 1.32), ui_bowlpaint: (220, 150, 2.0, 1.32), ui_wax: (260, 260, 2.4, 2.4), ui_waxblank: (260, 260, 2.4, 2.4), ui_wax_b: (260, 260, 2.4, 2.4), ui_wax_c: (260, 260, 2.4, 2.4), ui_waxblank_b: (260, 260, 2.4, 2.4), ui_waxblank_c: (260, 260, 2.4, 2.4), ui_letter: (900, 560, 9.1, 5.65), ui_gardenmap: (800, 500, 8.1, 5.05), ui_glass: (420, 420, 4.1, 4.1), ui_waterwheel: (680, 680, 5.7, 5.7), ui_paddle: (260, 196, 2.24, 1.66), ui_canaltile: (220, 220, 2.04, 2.04), ui_gate: (380, 420, 3.3, 3.5), ui_sluice: (230, 320, 1.94, 2.65), ui_sealhead: (240, 392, 2.2, 3.6)}.items():
         if len(sys.argv) > sys.argv.index("--") + 2 and f.__name__ not in sys.argv[sys.argv.index("--") + 2:]: continue
         reset(); m = f(); m.build(); sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x, sc.render.resolution_y = w, h
         l = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); l.data.energy = 2.6; l.data.color = (1, .97, .90); l.rotation_euler = (.75, .25, 0); sc.collection.objects.link(l); wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .55

@@ -291,6 +291,8 @@ func _fill_crafts() -> void:
 
 
 func _fill_garden() -> void:
+	if garden < 2 and not hide_things.has("town_fountain"):   # still water in the basin
+		stage.call("add_water", Vector3(0.0, 0.70, -3.6), Vector2(4.84, 4.84), true, Color("0E7F96"), Color("49C4C0"), false)
 	surface = -0.55
 	stage.call("add_water", Vector3(-11.8, -0.55, -6.0), Vector2(12.0, 60.0), false, Color("0E7F96"), Color("49C4C0"), false)
 	stage.call("spin", put("town_wheel", Vector3(-9.4, 1.95, -2.6), 1.15, 0.55), Vector3.BACK, 0.55 if garden > 0 else 0.0)
