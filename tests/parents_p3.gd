@@ -359,7 +359,7 @@ func _walk_pages(kind: String) -> void:
 				await get_tree().process_frame
 				await get_tree().process_frame
 				var holder: Control = top.get("_page")
-				if Curriculum.is_world_available(world):
+				if Curriculum.is_world_available(world) and Journey.world_unlocked(world):
 					var counts := Report.counts(Report.items_of(world))
 					_check("%s: %s: the numbers add up to its items" % [kind, world], int(counts["good"]) + int(counts["practice"]) + int(counts["new"]) == Curriculum.world_items(world).size() and _text(holder).contains(KidUI.bn(int(counts["new"]))))
 					_check("%s: %s: cards to touch" % [kind, world], holder.find_children("Item_*", "Button", true, false).size() >= mini(14, Curriculum.world_items(world).size()))

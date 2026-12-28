@@ -34,6 +34,11 @@ func _fill() -> void:
 	show_world(Journey.current_world() if world.is_empty() else world)
 
 
+## Open to this child: made, and it has come so far (or the grown-ups have opened everything).
+static func _is_open(id: String) -> bool:
+	return Curriculum.is_world_available(id) and Journey.world_unlocked(id)
+
+
 func show_world(id: String) -> void:
 	world = id
 	for key: String in _tabs:
@@ -42,7 +47,7 @@ func show_world(id: String) -> void:
 			old.free()
 		var on := key == id
 		face.add_child(Kit.patch("pill_green" if on else "pill_cream", TAB + Vector2(14, 30 if on else 18), Vector2(-7, -8 if on else -5)))
-		var open := Curriculum.is_world_available(key)
+		var open := _is_open(key)
 		var word := Kit.label(str(Report.SHORT[key]), 33, Color.WHITE if on else (Kit.INK if open else Color("8A8574")))
 		word.size = TAB - Vector2(0 if open else 56, 6)
 		face.add_child(word)
@@ -61,10 +66,10 @@ func show_world(id: String) -> void:
 	var info: Dictionary = Curriculum.world(id)
 	_page.add_child(words(str(info.get("name", "")), 46, Rect2(0, 0, 620, 64)))
 	_page.add_child(words(str(info.get("topic", "")), 30, Rect2(0, 58, 700, 44), SOFT))
-	if not Curriculum.is_world_available(id):
+	if not _is_open(id):
 		var made := str(info.get("status", "")) == Curriculum.STATUS_PLAYABLE
 		_page.add_child(Kit.pic("i_lock", Vector2(150, 150), Vector2(_page.size.x * 0.5 - 75.0, 210)))
-		var soon := words("এই পাঠ এখনো শিশুদের জন্য খোলেনি।" if made else "এই পাঠ এখনো তৈরি হচ্ছে।", 40, Rect2(0, 380, _page.size.x, 70), SOFT, false)
+		var soon := words(Journey.why_shut(id) if made else "এই পাঠ এখনো তৈরি হচ্ছে।", 40, Rect2(0, 380, _page.size.x, 70), SOFT, false)
 		soon.name = "Closed"
 		_page.add_child(soon)
 		return

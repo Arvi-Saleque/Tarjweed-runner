@@ -305,6 +305,8 @@ func _status(id: String) -> Array:
 		return ["শীঘ্রই", "এই রাজ্য এখনো তৈরি হচ্ছে।", Color("7A7466"), "soon"]
 	var done := Journey.done_count(id)
 	var progress := "%s/%sটা অভিযান শেষ" % [KidUI.bn(done), KidUI.bn(missions.size())]
+	if Curriculum.is_world_available(id) and not Journey.world_unlocked(id):
+		return ["তালা", Journey.why_shut(id), Color("7A7466"), "closed"]
 	if Curriculum.is_world_open(id):
 		return ["খোলা", "খোলা · %s" % progress, Color("1E7D3A"), "done" if done >= missions.size() else "open"]
 	if Curriculum.is_world_preview(id):
