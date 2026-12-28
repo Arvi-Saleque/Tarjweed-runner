@@ -48,6 +48,8 @@ func _start_round(question: Dictionary) -> void:
 	var item := str(question["correct"])
 	var ids := Murakkab.letters(item)
 	task("শুনে হরফ বসাও")
+	if ids.size() > 4 and slots_at.y == 420.0:      # (so many places need the whole breadth: under the small picture of the whole)
+		slots_at.y = 506.0
 	_step = minf(slot_gap, slots_room / ids.size())
 	_place = minf(place_size, _step - 12.0)
 	for i in ids.size():

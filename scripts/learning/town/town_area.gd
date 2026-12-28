@@ -12,10 +12,13 @@ const GearsIsle = preload("res://scripts/learning/isles/gears_isle.gd")
 const ClockIsle = preload("res://scripts/learning/isles/clock_isle.gd")
 const SailsIsle = preload("res://scripts/learning/isles/sails_isle.gd")
 const MillIsle = preload("res://scripts/learning/isles/mill_isle.gd")
+const GlowIsle = preload("res://scripts/learning/isles/glow_isle.gd")
+const CrystalIsle = preload("res://scripts/learning/isles/crystal_isle.gd")
+const LanternIsle = preload("res://scripts/learning/isles/lantern_isle.gd")
 const FallsIsle = preload("res://scripts/learning/isles/falls_isle.gd")
 const BambooIsle = preload("res://scripts/learning/isles/bamboo_isle.gd")
 ## The islands of stage 3: each has its own table of things, its places and its life.
-const ISLES := {"coral": CoralIsle, "bamboo": BambooIsle, "falls": FallsIsle, "cave": CaveIsle, "gears": GearsIsle, "clock": ClockIsle, "sails": SailsIsle, "mill": MillIsle}
+const ISLES := {"coral": CoralIsle, "bamboo": BambooIsle, "falls": FallsIsle, "cave": CaveIsle, "gears": GearsIsle, "clock": ClockIsle, "sails": SailsIsle, "mill": MillIsle, "glow": GlowIsle, "crystal": CrystalIsle, "lantern": LanternIsle}
 const HERO_SIZE := 1.62
 const DOEL_SIZE := 2.9
 const WALK := 3.4
@@ -443,7 +446,7 @@ func setup(new_stage: Control, which: String) -> void:
 		var node := stage.call("add_village" if one[0] == "village" else "add_nature", one[1], Vector3(one[2], one[6] if one.size() > 6 else 0.0, one[3]), one[4], one[5], self) as Node3D
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if ISLES.has(area) and one[1] in ISLES[area].NO_SHADOW or one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_garden_dry", "town_terrace", "town_workshop", "town_planet", "town_library", "town_stoneroom"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	call("_fill_" + area if not ISLES.has(area) else "_fill_isle")
-	if area not in ["stars", "library", "workshop", "bindery", "pottery", "sealery", "hidden", "dome"]:
+	if area not in ["stars", "library", "workshop", "bindery", "pottery", "sealery", "hidden", "dome", "glow", "crystal", "lantern"]:
 		stage.call("add_clouds", 5, 26.0, -84.0)
 	add_folk((ISLES[area].FOLK if ISLES.has(area) else FOLK[area] as Array).filter(func(one: Array) -> bool: return garden != 0 or one[0] != "butterfly"))
 	hero = stage.call("add_hero", Vector3.ZERO, 0.0, ["Idle"] as Array[String], HERO_SIZE)

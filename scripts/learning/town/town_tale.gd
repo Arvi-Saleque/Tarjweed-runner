@@ -204,6 +204,19 @@ func _act(act: Array) -> void:
 			create_tween().tween_method(func(f: float) -> void: TownArea.GearsIsle.doors(place, f), 0.0 if float(act[1]) > 0.0 else 1.0, float(act[1]), act[2])
 		"town":                        # ["town", how far, seconds]: that town wakes up (GearsIsle.town)
 			create_tween().tween_method(func(f: float) -> void: TownArea.GearsIsle.town(place, f), float(place.own["town"]), float(act[1]), act[2])
+		"cave":                        # ["cave", k]: crystal k of the cave lights up (CrystalIsle.light)
+			TownArea.CrystalIsle.light(place, act[1])
+		"lamps":                       # ["lamps", seconds between]: the lamps of the walk go on one after the other
+			for k in TownArea.GlowIsle.LAMPS.size():
+				create_tween().tween_callback(TownArea.GlowIsle.lamp.bind(place, k)).set_delay(0.05 + k * float(act[1]))
+		"shine":                       # ["shine", how far, seconds]: the great lantern in its room (LanternIsle.shine)
+			create_tween().tween_method(func(f: float) -> void:
+				place.own["alight"] = f
+				TownArea.LanternIsle.shine(place, f), float(place.own.get("alight", 0.0)), float(act[1]), act[2])
+		"great":                       # ["great", how far, seconds]: the same one, seen from the lagoon (GlowIsle.great_light)
+			create_tween().tween_method(func(f: float) -> void:
+				place.own["alight"] = f
+				TownArea.GlowIsle.great_light(place, f), float(place.own.get("alight", 0.0)), float(act[1]), act[2])
 		"works":                       # ["works", pace, seconds]: the works in its tower (ClockIsle.works)
 			create_tween().tween_method(func(f: float) -> void: TownArea.ClockIsle.works(place, f), float(place.own["pace"]), float(act[1]), act[2])
 		"hub":                         # ["hub", turns, seconds]: the great wheel of the valley is turned by hand and runs out

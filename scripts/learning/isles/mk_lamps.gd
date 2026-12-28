@@ -4,9 +4,13 @@ extends "res://scripts/learning/isles/mk_game.gd"
 
 const SailsIsle = preload("res://scripts/learning/isles/sails_isle.gd")
 const HUES: Array[Color] = [Color("E2483F"), Color("F2B32E"), Color("3FA66A"), Color("2F9FD8"), Color("8E5BD0"), Color("F07FB0"), Color("E98B3A")]
+const LanternIsle = preload("res://scripts/learning/isles/lantern_isle.gd")
+const FLY := preload("res://assets/premium/ui/play/T_GlowFly.webp")
+const BUD := preload("res://assets/premium/ui/play/T_GlowBud.webp")
+const LILY := preload("res://assets/premium/ui/play/T_GlowLily.webp")
 const GearsIsle = preload("res://scripts/learning/isles/gears_isle.gd")
 var line := "mk_lamps"
-var lights := "gate"                       # which lights: "gate" (over the doors), "box" (brass wheels that rise out of the toolbox), "row" (golden buttons), "ribbon" (a ribbon unfolds for every letter), "cloth" (a roll of cloth), "lantern" (a lantern by the bridge for every whole murakkab)
+var lights := "gate"                       # which lights: "gate" (over the doors), "box" (brass wheels that rise out of the toolbox), "row" (golden buttons), "ribbon" (a ribbon unfolds for every letter), "cloth" (a roll of cloth), "lantern" (a lantern by the bridge for every whole murakkab), "flies" (golden buttons, a fire fly comes to each), "lily" (buds that open), "keys" (the buttons before the great lantern)
 var _word: Control
 var _tiles: Array[Tile] = []
 var _row: Control
@@ -48,7 +52,7 @@ func _start_round(question: Dictionary) -> void:
 func _ask_letter() -> void:
 	clear(_tiles)
 	var ids := Murakkab.letters(str(_current["correct"]))
-	task(["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম"][_next] + " হরফ কোনটা?")
+	task(NTH[_next] + " হরফ কোনটা?")
 	var bag: Array[String] = [ids[_next]]
 	bag.append_array(rivals(ids[_next], [], 2))
 	bag.shuffle()
@@ -104,6 +108,10 @@ func _light(k: int) -> void:
 		GearsIsle.light(place, k)
 	elif lights == "box":
 		place.sparkle(GearsIsle.BOX + Vector3(0.0, 1.2, 0.4), 12)
+	elif lights == "lily":
+		GlowIsle.bloom(place, (k + 5 * (_round - 1)) % 8)
+	elif lights == "keys":
+		LanternIsle.key(place, k)
 
 
 ## All letters of a murakkab are found (a game may let something happen in its place).
@@ -130,6 +138,12 @@ func _draw_row() -> void:
 	if lights in ["ribbon", "cloth"]:
 		_draw_cloth(many)
 		return
+	if lights == "lily":
+		for i in many:
+			var art := LILY if i < _next else BUD
+			var wide := 150.0 if i < _next else 124.0
+			_row.draw_texture_rect(art, Rect2(MID + ((many - 1) * 0.5 - i) * 160.0 - wide * 0.5, 648.0 - wide * art.get_height() / art.get_width(), wide, wide * art.get_height() / art.get_width()), false)
+		return
 	for i in many:
 		var c := Vector2(MID + ((many - 1) * 0.5 - i) * 104.0, 616.0)
 		var on := i < _next
@@ -140,6 +154,8 @@ func _draw_row() -> void:
 		_row.draw_circle(c - Vector2(0, 3), 25.0, Color("FFF3B8") if on else Color("DDB667"), true, -1.0, true)
 		for k in 8:
 			_row.draw_line(c - Vector2(0, 3) + Vector2.from_angle(TAU * k / 8.0) * 9.0, c - Vector2(0, 3) + Vector2.from_angle(TAU * k / 8.0) * 19.0, Color("B57A12"), 4.0, true)
+		if on and lights == "flies":
+			_row.draw_texture_rect(FLY, Rect2(c + Vector2(-36.0 + 8.0 * sin(_clock * 2.1 + i), -82.0 + 6.0 * sin(_clock * 3.0 + i * 1.7)), Vector2(72, 72)), false)
 
 
 ## A ribbon (or a roll of cloth) for every letter: it comes loose when the letter is found.
@@ -174,7 +190,7 @@ func _draw_cloth(many: int) -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	if lights == "ribbon" and _row:
+	if lights in ["ribbon", "flies"] and _row:
 		_row.queue_redraw()
 
 

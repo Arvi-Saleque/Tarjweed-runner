@@ -5,6 +5,8 @@ extends "res://scripts/learning/isles/mk_game.gd"
 ## Told by the level: what Doel says over the two letters; a line for the end; ask how many letters there are.
 var line: String = "mk_two"
 var after: String = ""
+## Which letter shines while that is said (-1: the last, 99: none).
+var shows := -1
 var count := false
 var _word: Control
 var _want := ""                          # "open" | "join": what the finger is to do now
@@ -45,7 +47,7 @@ func _story() -> void:
 		await name_all(_word)
 	else:
 		_word.call("set_apart", 1.0)
-		task(["", "", "দুটো হরফ", "তিনটা হরফ", "চারটা হরফ"][(_word.get("letters") as Array).size()])
+		task(MANY[(_word.get("letters") as Array).size()] + " হরফ")
 		_word.call("hop")
 		await say(line, 2.8)
 		await name_all(_word)
@@ -57,7 +59,8 @@ func _story() -> void:
 		await name_all(_word)
 	await _ask("join", "আবার জুড়ে দাও")
 	if not after.is_empty():
-		_word.call("paint", (_word.get("letters") as Array).size() - 1, MkWord.SHINE)
+		if shows < 99:
+			_word.call("paint", posmod(shows, (_word.get("letters") as Array).size()), MkWord.SHINE)
 		await say(after, 3.2)
 	await hear(item)
 	if is_inside_tree():
