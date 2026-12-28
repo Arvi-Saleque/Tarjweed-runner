@@ -297,8 +297,8 @@ const STAGE2: Array[Dictionary] = [
 			"shape_ink": {"only": ["03_ta@initial", "04_tha@medial", "03_ta@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["03_ta", "04_tha"]}}},
 	{"id": "s2_l03", "world": "joined", "chapter": 6, "title": "হারানো পাল", "kind": "delivery",
 		"new": ["05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final", "07_kha@initial", "07_kha@medial", "07_kha@final"], "review": ["02_ba", "03_ta", "04_tha"],
-		"steps": ["sage_story", "shape_rooms", "shape_find", "shape_dots", "shape_boats", "shape_pairs", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
-		"ride": "boat", "check": 7, "scene": "river", "set": {"sage_story": {"part": "who"}, "shape_ink": {"only": ["05_jim@initial", "06_hha@medial", "07_kha@final"]},
+		"steps": ["tale_open", "shape_rooms", "shape_sails", "shape_sew", "sage_story", "shape_count", "shape_fish", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "boat", "check": 7, "scene": "river", "set": {"tale_open": {"tale": "l03_open"}, "tale_end": {"tale": "l03_end"}, "shape_rooms": {"meet_only": true}, "sage_story": {"part": "who"}, "shape_ink": {"only": ["05_jim@initial", "06_hha@medial", "07_kha@final"]},
 			"shape_check": {"rounds_total": 7}, "book_page": {"letters": ["05_jim", "06_hha", "07_kha"]}}},
 	# The book market: Qaida page 8 to its end, and both tables of page 9.
 	{"id": "s2_l04", "world": "joined", "chapter": 7, "title": "কালির রহস্য", "kind": "treasure",

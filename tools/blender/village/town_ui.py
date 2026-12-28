@@ -81,10 +81,38 @@ def ui_lock(is_open=False):
 def ui_lock_open(): return ui_lock(True)
 
 
+def ui_sail():
+    """A sail that floats: canvas tied to its yard, a cream patch for a letter, 4 x 3.2."""
+    m = Model("ui_sail"); n = 12; C = (.97, .90, .74); D = (.86, .74, .54); e = [(-1.95 + 3.9 * i / n, .34 + .10 * math.sin(math.pi * 3 * i / n)) for i in range(n + 1)]; top = [(.42, 2.95), (-.42, 2.95)]
+    flat(m, e + top, .1, C)
+    for s, k in ((-1, .55), (1, .55)): flat(m, [(s * .42, 2.95), (s * 1.95, .34), (s * 1.42, .30)], .06, mul(D, 1.05)); m.pole((s * .40, .02, 2.9), (s * 1.98, .02, .22), .07, tint=OAK_D, n=6)
+    m.pole((-2.05, -.05, .22), (2.05, -.05, .22), .15, tint=OAK, n=8)
+    for x in (-1.5, -.5, .5, 1.5): m.box((x, -.12, .22), (.16, .22, .42), "white", (.90, .74, .44), .04)
+    m.lathe((0, .05, 2.85), [(.10, 0), (.30, .10), (.34, .22), (.16, .32), (0, .34)], 12, "white", (.90, .74, .44)); slab(m, -1.02, .56, 1.02, 2.12, -.02, .1, .30, mul(D, .92)); slab(m, -.94, .64, .94, 2.04, -.07, .1, .26, CREAM_); return m
+
+
+def ui_cloth(tint=(.95, .46, .26)):
+    """One breadth of a sail, 2.4 x 3: striped cloth with a cream patch sewn on for a letter."""
+    m = Model("ui_cloth"); slab(m, -1.2, 0, 1.2, 3.0, 0, .2, .06, tint)
+    for x in (-1.02, 1.02): m.box((x, -.03, 1.5), (.05, .02, 2.9), "white", mul(tint, .78), 0)
+    for z in (.18, 2.82): m.box((0, -.03, z), (2.3, .02, .05), "white", mul(tint, .78), 0)
+    slab(m, -.90, .56, .90, 2.44, -.05, .1, .26, mul(tint, .74)); slab(m, -.82, .64, .82, 2.36, -.10, .1, .22, CREAM_); return m
+
+
+def ui_cloth_b(): m = ui_cloth((1.0, .84, .56)); m.name = "ui_cloth_b"; return m
+
+
+def ui_sign():
+    """A little wooden board with golden nails and a cream field, 3.6 x 2.2."""
+    m = Model("ui_sign"); slab(m, -1.8, 0, 1.8, 2.2, 0, .3, .55, OAK_D); slab(m, -1.70, .10, 1.70, 2.10, -.05, .1, .48, OAK); slab(m, -1.48, .30, 1.48, 1.90, -.10, .1, .36, CREAM_)
+    for s in (-1, 1): m.lathe((s * 1.59, -.16, 1.1), [(0, -.09), (.07, -.06), (.09, 0), (.07, .06), (0, .09)], 10, "white", GOLD)
+    return m
+
+
 PAPER = (1.0, .96, .84)
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]; os.makedirs(out, exist_ok=True)
-    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98)}.items():
+    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2)}.items():
         if len(sys.argv) > sys.argv.index("--") + 2 and f.__name__ not in sys.argv[sys.argv.index("--") + 2:]: continue
         reset(); m = f(); m.build(); sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x, sc.render.resolution_y = w, h
         l = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); l.data.energy = 2.6; l.data.color = (1, .97, .90); l.rotation_euler = (.75, .25, 0); sc.collection.objects.link(l); wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .55

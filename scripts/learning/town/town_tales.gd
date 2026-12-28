@@ -29,4 +29,27 @@ const TALES := {
 			{"doel": "t02_boat", "t": 4.0, "view": [Vector3(3.2, 3.2, 14.4), Vector3(4.4, 1.0, 3.0), 38.0], "do": [["walk", Vector3(2.4, 0.0, 3.6), 1.8], ["fly", Vector3(3.8, 0.0, 4.4), 1.4], ["person", "boatman", "wave"]]},
 			{"t": 0.8, "do": [["person", "boatman", "talk"]]},
 		]},
+	# 2.3, start: the storm has taken the boatman's sails; the golden key opens the little boat.
+	"l03_open": {"area": "port", "hero": Vector3(-0.4, 0.0, 3.2), "hero_turn": 0.9, "doel": Vector3(1.0, 0.0, 3.9), "doel_turn": 0.0,
+		"view": [Vector3(3.2, 3.2, 14.4), Vector3(4.4, 1.0, 3.0), 38.0],
+		"props": {"boat": ["town_rowboat", Vector3(6.4, -0.42, 5.6), 1.15, -0.35, "bob"], "small": ["town_rowboat", Vector3(1.9, -0.44, 8.0), 0.72, 0.12, "bob"],
+			"key": ["res://assets/premium/treasure/key.glb", Vector3(-0.2, 2.6, 3.8), 0.9, 0.0, "hidden"]},
+		"folk": [["boatman", Vector3(6.4, 0.10, 5.6), "stay", {"face": -50, "size": 1.45, "clips": ["look", "talk"]}, true]],
+		"beats": [
+			{"who": "মাঝি চাচা", "says": "t03_lost", "t": 5.4, "do": [["person", "boatman", "talk"], ["hero", "Think", 2.6]]},
+			{"doel": "t03_help", "t": 3.0, "do": [["hero", "Celebrate", 1.4], ["person", "boatman", "wave"]]},
+			{"doel": "t03_key", "t": 3.6, "glide": 1.6, "view": [Vector3(1.4, 4.4, 15.6), Vector3(1.6, 0.6, 4.6), 36.0], "touch": Vector3(1.9, 0.1, 8.0)},
+			{"t": 1.2, "do": [["show", "key"], ["sound", "open"], ["turn", "key", 6.0, 1.1], ["move", "key", Vector3(1.9, 0.5, 8.0), 1.1, 0.8]]},
+			{"doel": "t03_open", "t": 4.6, "do": [["hide", "key"], ["sound", "coin"], ["spark", Vector3(1.9, 0.6, 8.0)], ["hero", "Celebrate", 1.6]]},
+		]},
+	# 2.3, end: three sails stand again, and all go to the market together (2.4).
+	"l03_end": {"area": "port", "hero": Vector3(2.4, 0.0, 3.4), "hero_turn": 1.0, "doel": Vector3(3.6, 0.0, 4.2), "doel_turn": 0.0,
+		"view": [Vector3(2.4, 3.8, 15.6), Vector3(4.2, 1.9, 2.6), 40.0],
+		"props": {"boat": ["town_boat", Vector3(6.4, -0.46, 5.6), 1.15, 0.0, "bob"], "books": ["town_book_pile", Vector3(4.7, 0.10, 5.6), 0.62, 0.0]},
+		"folk": [["boatman", Vector3(7.7, 0.16, 6.25), "stay", {"face": -30, "size": 1.35, "clips": ["look", "wave", "talk"]}, true]],
+		"beats": [
+			{"who": "মাঝি চাচা", "says": "t03_thanks", "t": 4.8, "do": [["person", "boatman", "wave"], ["hero", "Celebrate", 2.0], ["sound", "coin"]]},
+			{"t": 1.6, "do": [["walk", Vector3(5.7, 0.14, 6.25), 1.5], ["fly", Vector3(4.6, 1.15, 6.1), 1.3]]},
+			{"doel": "t03_go", "t": 4.2, "do": [["board", "boat", ["hero", "bird", "boatman"]], ["move", "boat", Vector3(17.0, -0.46, 5.0), 4.6], ["move", "books", Vector3(15.3, 0.10, 5.0), 4.6], ["hero", "Celebrate", 2.0], ["sound", "open"]]},
+		]},
 }

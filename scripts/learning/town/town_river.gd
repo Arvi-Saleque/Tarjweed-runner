@@ -2,10 +2,13 @@ extends "res://scripts/learning/activities/place_stage.gd"
 ## TownRiver - the river of the town, seen from the landing: boats pass between the child and the town on the other bank.
 
 var hero: Node3D
+## Out on the water: no landing in front.
+var open_water: bool = false
 
 
-static func build(into: Control) -> Node3D:
+static func build(into: Control, on_water: bool = false) -> Node3D:
 	var here := new() as Node3D
+	here.set("open_water", on_water)
 	here.set("stage", into)
 	into.world.add_child(here)
 	here.call("_fill")
@@ -25,6 +28,8 @@ func _fill() -> void:
 	stage.call("add_water", Vector3(0.0, -0.5, -12.0), Vector2(170.0, 70.0), false, Color("0E7F96"), Color("49C4C0"), false)
 	for one: Array in [["village", "town_far", 4.0, -62.0, 0.80, 0.0], ["village", "town_hills", 0.0, -96.0, 1.2, 0.0], ["village", "town_quay", 0.0, 11.4, 1.0, 0.0], ["village", "town_pot", -6.8, 7.2, 1.0, 0.0],
 			["village", "town_blooms", 7.6, 8.4, 1.0, 0.0], ["village", "town_lamp", 5.6, 8.0, 1.0, 0.0], ["nature", "lily", -4.6, 5.0, 0.6, 0.0], ["nature", "lily", 5.0, 4.8, 0.6, 1.0]]:
+		if open_water and one[1] in ["town_quay", "town_pot", "town_blooms", "town_lamp"]:
+			continue
 		var node := stage.call("add_village" if one[0] == "village" else "add_nature", one[1], Vector3(one[2], -0.45 if one[1] == "lily" else 0.0, one[3]), one[4], one[5], self) as Node3D
 		if one[1] == "town_quay":
 			node.rotation.y = PI

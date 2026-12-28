@@ -5,6 +5,9 @@ extends "res://scripts/learning/town/shape_game.gd"
 
 const TRAY_Y := 760.0
 
+## Told by the level: only the meeting; another game asks for the places (the sewing, the locks).
+var meet_only: bool = false
+
 var _rooms: Dictionary = {}            # form -> Tile
 var _tiles: Array[Tile] = []
 var _teach: Array[String] = []         # rooms still to be visited with the plain letter
@@ -23,14 +26,14 @@ func _build_board() -> void:
 	super._build_board()
 	for letter in letters:
 		_plan.append([letter, "meet"])
-		if letters.size() < 3:
+		if letters.size() < 3 and not meet_only:
 			_plan.append([letter, "place"])
-	if letters.size() >= 3:
+	if letters.size() >= 3 and not meet_only:
 		var mixed := letters.duplicate()
 		mixed.shuffle()
 		for letter in mixed:
 			_plan.append([letter, "place"])
-	if letters.size() == 1:
+	if letters.size() == 1 and not meet_only:
 		_plan.append([letters[0], "place"])
 	rounds_total = _plan.size()
 	rope(ROOM_Y + 175.0)
