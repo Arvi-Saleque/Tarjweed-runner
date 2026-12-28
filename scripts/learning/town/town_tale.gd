@@ -44,7 +44,7 @@ func _build() -> void:
 	for id: String in told.get("props", {}):
 		var one: Array = told["props"][id]
 		var turn: float = one[3] if one.size() > 3 else 0.0
-		var node: Node3D = stage.call("add_model", one[0], one[1], one[2], turn) if str(one[0]).begins_with("res://") else place.put(one[0], one[1], one[2], turn, stage.world)
+		var node: Node3D = stage.call("add_kit", one[0], one[1], one[2]) if str(one[0]).begins_with("kit_") else stage.call("add_model", one[0], one[1], one[2], turn) if str(one[0]).begins_with("res://") else place.put(one[0], one[1], one[2], turn, stage.world)
 		node.visible = not (one.size() > 4 and one[4] == "hidden")
 		if one.size() > 4 and one[4] == "bob":
 			stage.call("bob", node, 0.05, 0.9)
@@ -162,6 +162,16 @@ func _act(act: Array) -> void:
 			var up := create_tween()
 			up.tween_property(shown, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			up.tween_property(shown, "modulate:a", 0.0, 0.5).set_delay(act[4])
+		"pulse":                       # ["pulse", [places], size, colour, seconds between]: they blink one after the other, three times over
+			for i in (act[1] as Array).size():
+				var light: MeshInstance3D = place.add_glow(act[1][i], Vector2.ONE * float(act[2]), Color(act[3]), false, null, 1.0)
+				light.visible = false
+				var beat := create_tween().set_loops(3)
+				beat.tween_interval(maxf(0.01, i * float(act[4])))
+				beat.tween_callback(func() -> void: light.visible = true)
+				beat.tween_interval(0.42)
+				beat.tween_callback(func() -> void: light.visible = false)
+				beat.tween_interval(maxf(0.01, ((act[1] as Array).size() - i) * float(act[4]) + 0.3))
 		"glow":                        # ["glow", at, size, colour]: something shines there from now on
 			place.add_glow(act[1], Vector2.ONE * float(act[2]), Color(act[3]), false, null, 0.9)
 		"spark":

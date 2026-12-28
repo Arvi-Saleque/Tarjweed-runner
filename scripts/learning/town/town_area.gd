@@ -166,6 +166,21 @@ const THINGS := {
 	],
 	"stars": [
 		["village", "town_terrace", 0.0, 0.0, 1.0, 0.0],
+		["village", "town_tower", 0.0, 7.02, 1.0, 0.0],
+		# The town below, with its lights on.
+		["village", "town_house_c", -17.0, -17.0, 1.2, 0.5, -10.0],
+		["village", "town_house_a", -9.4, -20.0, 1.2, 0.2, -10.0],
+		["village", "town_house_c", 9.0, -20.0, 1.2, -0.2, -10.0],
+		["village", "town_house_a", 17.4, -17.4, 1.2, -0.5, -10.0],
+		["village", "town_house_c", 14.0, -30.0, 1.3, -0.3, -10.0],
+		["village", "town_house_a", -15.0, -30.0, 1.3, 0.3, -10.0],
+		["village", "town_house_c", 25.0, -26.0, 1.3, -0.6, -10.0],
+		["village", "town_house_c", -25.0, -26.0, 1.3, 0.6, -10.0],
+		["village", "town_gate", 0.6, -24.0, 1.1, 0.0, -10.0],
+		["village", "town_cypress", 5.0, -21.0, 1.6, 0.0, -10.0],
+		["village", "town_cypress", -4.6, -21.0, 1.6, 0.0, -10.0],
+		["village", "town_house_a", -14.0, 20.0, 1.2, 2.6, -9.6],
+		["village", "town_house_c", 13.0, 21.0, 1.2, -2.6, -9.6],
 		["village", "town_star_desk", -6.5, -0.9, 1.15, 0.42],
 		["village", "town_star_globe", -2.55, -1.9, 1.10, 0.10],
 		["village", "town_astrolabe", 2.0, -2.1, 1.12, -0.10],
@@ -463,6 +478,8 @@ func _fill_stars() -> void:
 	add_stars(sky)
 	bright(put("crescent", Vector3(16.4, 7.0, -36.0), 3.0), 1.0)
 	add_glow(Vector3(16.4, 8.4, -36.4), Vector2(11.0, 11.0), Color("FFF2C0"), false, null, 0.45)
+	for one: Vector3 in [Vector3(-17.0, -4.6, -14.0), Vector3(-9.4, -5.0, -17.0), Vector3(9.0, -4.6, -17.0), Vector3(17.4, -5.0, -14.4), Vector3(14.0, -4.0, -27.0), Vector3(-15.0, -4.2, -27.0)]:
+		add_glow(one, Vector2(6.0, 5.0), Color("FFB850"), false, null, 0.55)
 	for one: Vector3 in [Vector3(-7.4, -4.6, -47.0), Vector3(-3.0, -5.4, -46.0), Vector3(3.6, -5.0, -46.6), Vector3(7.6, -4.4, -48.0), Vector3(0.0, 1.2, -56.0)]:
 		add_glow(one, Vector2(5.0, 3.6), Color("FFC65A"), false, null, 0.5)
 	var lit: Array = []

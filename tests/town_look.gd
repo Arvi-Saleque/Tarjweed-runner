@@ -50,3 +50,12 @@ func _own() -> void:
 	await get_tree().create_timer(1.2).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(OS.get_environment("LOOK_DIR") + "/village.png")
+	SaveManager.set_setting("my_sky", {"star": [230, 90], "star_big": [560, 100], "cloud": [390, 150], "moon": [760, 100], "firefly": [140, 300], "streak": [120, 60], "hills": [560, 304]})
+	land.call("set_time", "own_night")
+	stage.call("look", jar.position + Vector3(0.6, 2.4, 7.0), jar.position + Vector3(0, 2.6, 0), 42.0)
+	var prize := TextureRect.new()
+	prize.texture = OwnThings.picture(self, "c_s2_l14")
+	add_child(prize)
+	await get_tree().create_timer(1.2).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("LOOK_DIR") + "/village_sky.png")

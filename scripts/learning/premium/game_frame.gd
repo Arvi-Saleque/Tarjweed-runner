@@ -118,6 +118,7 @@ static func fill_steps(row: HBoxContainer, steps: Array, current: String, whole:
 		dot.thing = str(STEP_THINGS.get(step, ""))
 		dot.state = "here" if here else ("done" if reached else "later")
 		dot.custom_minimum_size = (Vector2(90, 90) if long and not whole else Vector2(76, 76)) if here else (Vector2(58, 58) if not long or whole else Vector2(54, 54))
+		dot.set_meta("step", step)
 		row.add_child(dot)
 		if here:
 			reached = false

@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook", "town_house_c", "town_passage", "town_bridge", "town_timber", "town_toys", "town_pot_rack", "town_workbench", "town_boiler", "town_pulley"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook", "town_house_c", "town_passage", "town_bridge", "town_timber", "town_toys", "town_pot_rack", "town_workbench", "town_boiler", "town_pulley", "town_tower"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -788,3 +788,17 @@ def town_pulley():
     for x in (-1.1, 1.1): m.box((x, 0, -.40), (.10, .24, .44), "white", GOLD, .02); m.pole((x, -.07, -.60), (x, .07, -.60), .26, strip="white", tint=mul(OAK, 1.2), n=18); m.pole((x, -.09, -.60), (x, .09, -.60), .08, strip="white", tint=GOLD, n=10)
     m.pole((-.84, 0, -.60), (.84, 0, -.60), .03, strip="white", tint=ROPE, n=5, caps=False); m.pole((-1.36, 0, -.60), (-1.36, 0, -1.9), .03, strip="white", tint=ROPE, n=5, caps=False); m.pole((1.36, 0, -.60), (1.36, 0, -1.4), .03, strip="white", tint=ROPE, n=5, caps=False)
     little_gear(m, -1.36, 0, -2.25, .34, GOLD); m.lathe((1.36, 0, -1.95), [(0, 0), (.24, 0), (.32, .30), (.35, .34), (.30, .34), (.22, .06), (0, .06)], 14, "white", [mul(ROPE, .8), mul(ROPE, .8), ROPE, ROPE, ROPE, mul(ROPE, .7), mul(ROPE, .7)]); [m.pole((1.36, 0, -1.4), (1.36 + s * .32, 0, -1.62), .02, strip="white", tint=ROPE, n=4) for s in (-1, 1)]; return m
+
+
+def town_tower():
+    """The front of the star tower under its terrace, 26 m wide and 9 m high (its top at z 0): courses of blue stone, tall lit windows, a band of stars, a beam with two wheels for the lift."""
+    m = Model("town_tower"); B = [(.36, .42, .64), (.41, .47, .70), (.32, .38, .60)]; rnd = random.Random(3)
+    for j in range(9):
+        z0, z1 = -9 + j, -8 + j; x = -13 - (.9 if j % 2 else 0)
+        while x < 13: a, b = max(x, -13), min(x + 1.8, 13); b > a and m.face([(a + .02, 0, z0 + .02), (b - .02, 0, z0 + .02), (b - .02, 0, z1 - .02), (a + .02, 0, z1 - .02)], Q4, "white", mul(rnd.choice(B), rnd.uniform(.92, 1.08))); x += 1.8
+    m.face([(-13, .05, -9), (13, .05, -9), (13, .05, 0), (-13, .05, 0)], Q4, "white", (.22, .26, .44)); m.box((0, -.12, -.12), (26.4, .5, .30), "white", SAND_L, .04); m.box((0, -.06, -1.0), (26, .14, .90), "white", NIGHT, 0)
+    for i in range(24): star(m, (-12.4 + 1.08 * i, -.15, -1.0), (1, 0, 0), (0, 0, 1), .30, SAND_L, GOLD)
+    for x in (-10.4, -1.2, 2.6, 6.4, 10.2):
+        for z in (-8.2, -4.7): opening(m, x, z, 1.3, 2.7, -.02, (1.0, .82, .44), SAND_L, 7, .10, .20); m.box((x, -.10, z + 1.3), (.07, .05, 2.6), "white", OAK_D, 0); m.box((x, -.10, z + 1.2), (1.2, .05, .07), "white", OAK_D, 0)
+    for s in (-1, 1): m.box((-5.0 + s * 1.7, -.20, -4.9), (.30, .36, 8.2), "wood", OAK, .02); m.pole((-5.0 + s * 1.2, -1.25, .0), (-5.0 + s * 1.2, -1.25, -9), .035, strip="white", tint=(.88, .72, .46), n=5)
+    return m

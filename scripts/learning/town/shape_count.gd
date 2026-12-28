@@ -102,8 +102,15 @@ func _draw_dots() -> void:
 		var side := 1.0 if i == 0 else -1.0
 		var mid := Vector2(HEART.x, _zones[i].middle().y)
 		var at: Array = {0: [], 1: [Vector2.ZERO], 2: [Vector2(-1.2, 0), Vector2(1.2, 0)], 3: [Vector2(-1.2, 0.55 * side), Vector2(1.2, 0.55 * side), Vector2(0, -0.75 * side)]}[many]
-		for one: Vector2 in at:
-			_gem(_dots, mid + one * 27.0, 25.0)
+		for n in at.size():
+			var c: Vector2 = mid + (at[n] as Vector2) * 27.0
+			if n == at.size() - 1 and _star < 1.0:      # (in the tower a dot comes as a little star, then it is a dot like any other)
+				var points := PackedVector2Array()
+				for k in 10:
+					points.append(c + Vector2(0, -90.0 * (1.0 - _star)) + Vector2.from_angle(-PI * 0.5 + PI * k / 5.0 + 3.0 * (1.0 - _star)) * (34.0 if k % 2 == 0 else 16.0))
+				_dots.draw_colored_polygon(points, Color("F2B63C"))
+			else:
+				_gem(_dots, c, 25.0)
 
 
 func _make_question(_count: int) -> Dictionary:
@@ -141,6 +148,9 @@ func _ask_again() -> void:
 	ask("sh_count", str(_current.get("correct", "")), 2.8)
 
 
+var _star := 1.0
+
+
 func _add(i: int) -> void:
 	if _busy or _round_locked:
 		return
@@ -148,6 +158,11 @@ func _add(i: int) -> void:
 	AudioManager.play_impact()
 	_dots.move_to_front()
 	_dots.queue_redraw()
+	if preload("res://scripts/learning/town/town_plan.gd").area_now() == "stars" and _count_in[i] > 0:
+		_star = 0.0
+		create_tween().tween_method(func(f: float) -> void:
+			_star = f
+			_dots.queue_redraw(), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 ## [dots, side] as they lie now; {} when they lie on both sides.

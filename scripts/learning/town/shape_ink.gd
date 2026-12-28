@@ -20,11 +20,32 @@ class Pen extends Control:
 
 
 var _pen: Pen
+var _starry := false
 var _pot: TextureRect
 
 
 func _ready() -> void:
+	if area == "stars" or area.is_empty() and preload("res://scripts/learning/town/town_plan.gd").area_now() == "stars":
+		_starry = true
+		if colours == COLOURS:
+			colours = [Color("1B2A6B"), Color("A8700A"), Color("0B4F6B"), Color("5B2A86")] as Array[Color]      # (night blue and gold)
 	super._ready()
+	if _starry:                            # small golden stars along the edge of the sheet
+		var rim := Control.new()
+		rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rim.draw.connect(func() -> void:
+			var box := Rect2(Vector2.ZERO, _slate.size).grow(-26.0)
+			for i in 34:
+				var g := i / 34.0 * 4.0
+				var k := int(g)
+				var at: Vector2 = [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)][k]
+				var to: Vector2 = [Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y), box.position][k]
+				var points := PackedVector2Array()
+				for n in 10:
+					points.append(at.lerp(to, g - k) + Vector2.from_angle(-PI * 0.5 + PI * n / 5.0) * ((9.0 if i % 2 else 14.0) * (1.0 if n % 2 == 0 else 0.48)))
+				rim.draw_colored_polygon(points, Color("D9A53A") if i % 2 == 0 else Color("3C4E9E")))
+		_slate.add_child(rim)
+		_slate.move_child(rim, 0)
 	game_title = "কলমে লিখি"
 	_pen = Pen.new()
 	_pen.mouse_filter = Control.MOUSE_FILTER_IGNORE

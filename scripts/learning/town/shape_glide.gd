@@ -12,6 +12,9 @@ var _aim := REST
 var _deep := 4.8                       # how far before the eye she flies
 var _held := false
 var _t := 0.0
+var _trail: Control
+var _past: Array[Vector2] = []           # where she was, the newest first
+var _next := 0.0
 
 
 func _ready() -> void:
@@ -48,13 +51,20 @@ func _build_board() -> void:
 	air.size = Vector2(1840, 740)
 	air.gui_input.connect(_on_air.bind(air))
 	board.add_child(air)
+	_trail = Control.new()
+	_trail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_trail.draw.connect(func() -> void:
+		for i in _past.size():
+			var f := 1.0 - float(i) / 22.0
+			_trail.draw_circle(_past[i] + Vector2(7.0 * sin(i * 1.9 + _t * 4.0), 5.0 * i), 9.0 * f, Color(1.0, 0.86, 0.45, 0.5 * f), true, -1.0, true))
+	board.add_child(_trail)
 
 
 func _thing_with(item: String, _i: int) -> Tile:
 	var tile := Tile.new().setup(RING, answer_size)
 	tile.item = item
-	add_picture(PLATE, Rect2(answer_size * 0.22, answer_size * 0.56), tile)
-	tile.letter = make_letter(letter_text(item), answer_size * 0.5, answer_size * Vector2(0.38, 0.32), Kit.INK)
+	add_picture(PLATE, Rect2(answer_size * 0.16, answer_size * 0.68), tile)
+	tile.letter = make_letter(letter_text(item), answer_size * 0.5, answer_size * Vector2(0.48, 0.41), Kit.INK)
 	tile.add_child(tile.letter)
 	return tile
 
@@ -143,4 +153,10 @@ func _process(delta: float) -> void:
 	var to: Vector3 = place.rig.to_local(stage.camera.project_position(seen * Vector2(stage.viewport.size) / BASE_SIZE, _deep))
 	var way := to - _doel3d.position
 	_doel3d.position += way * (1.0 - exp(-6.0 * delta))
-	_doel3d.rotation.x = lerpf(_doel3d.rotation.x, clampf(way.x * 0.9, -0.7, 0.7), 1.0 - exp(-6.0 * delta))
+	_next -= delta
+	if _next <= 0.0 and _trail:
+		_next = 0.04
+		_past.push_front(board.get_transform().affine_inverse() * (stage.call("project", _doel3d.global_position) as Vector2) + Vector2(0, 26))
+		_past = _past.slice(0, 22)
+		_trail.queue_redraw()
+	_doel3d.rotation.x = lerpf(_doel3d.rotation.x, clampf(way.x * 1.5, -0.95, 0.95), 1.0 - exp(-6.0 * delta))

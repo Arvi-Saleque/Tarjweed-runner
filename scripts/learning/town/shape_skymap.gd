@@ -33,8 +33,8 @@ func _ready() -> void:
 func _thing_with(item: String, _i: int) -> Tile:
 	var tile := Tile.new().setup(SLICE, answer_size)
 	tile.item = item
-	add_picture(FACE, Rect2(22, 24, 106, 106), tile)
-	tile.letter = make_letter(letter_text(item), Vector2(75, 77), Vector2(72, 62), Kit.INK)
+	add_picture(FACE, Rect2(12, 14, 126, 126), tile)
+	tile.letter = make_letter(letter_text(item), Vector2(75, 77), Vector2(88, 76), Kit.INK)
 	tile.add_child(tile.letter)
 	return tile
 
@@ -62,10 +62,12 @@ func _grow(i: int, from: Vector2) -> void:
 		piece.pivot_offset = TIP
 		piece.rotation = (i + 0.5) * TAU / 8.0
 		_map.append(piece)
-		var set_ := new_tile("", AT + ray(i) * 116.0, 72.0, FACE)
+		piece.modulate = Color(2.2, 2.0, 1.5)      # (it lights up, and keeps a little of the light)
+		create_tween().tween_property(piece, "modulate", Color(1.28, 1.24, 1.12), 1.4)
+		var set_ := new_tile("", AT + ray(i) * 130.0, 94.0, FACE)
 		set_.still = true
 		set_.item = item
-		set_.letter = make_letter(letter_text(item), set_.size * 0.5, Vector2(50, 42), Kit.INK)
+		set_.letter = make_letter(letter_text(item), set_.size * 0.5, Vector2(66, 56), Kit.INK)
 		set_.add_child(set_.letter)
 		_map.append(set_)
 		AudioManager.play_impact()

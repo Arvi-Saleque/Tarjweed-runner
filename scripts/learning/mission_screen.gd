@@ -535,8 +535,9 @@ func _build_frame() -> void:
 
 func _update_dots(current: String) -> void:
 	GameFrame.fill_steps(_dots, _steps, current)
-	for i in _steps.size():
-		(_dots.get_child(_dots.get_child_count() - _steps.size() + i) as Control).tooltip_text = str(STEP_NAMES.get(_steps[i], _steps[i]))
+	for dot: Control in _dots.get_children():      # (a long way shows only some of its steps)
+		if dot.has_meta("step"):
+			dot.tooltip_text = str(STEP_NAMES.get(dot.get_meta("step"), dot.get_meta("step")))
 
 
 func _clear() -> void:
