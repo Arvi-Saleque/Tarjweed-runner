@@ -5,6 +5,7 @@ extends "res://scripts/learning/town/shape_build.gd"
 const Hide = preload("res://scripts/learning/town/shape_hide.gd")
 const SIGNS := ["dot_box", "rope", "magnifier", "ribbon"]
 const LINES := ["sh_desk_dots", "sh_desk_place", "sh_desk_who", "sh_desk_six"]
+const NAMES := ["নুকতা কোথায়?", "কোন জায়গা?", "কার চেহারা?", "ছয় বন্ধু কারা?"]
 const DOTTED := ["02_ba", "03_ta", "04_tha", "25_nun", "05_jim", "07_kha", "20_fa", "21_qaf", "12_sin", "13_shin"]
 const X := [1250.0, 970.0, 690.0, 410.0]
 
@@ -47,11 +48,42 @@ func _build_board() -> void:
 	super._build_board()
 	_tray.visible = false
 	for i in 4:
-		var desk := new_tile("", Vector2(X[i], 330), 172.0)
-		var sign_ := add_picture(load("res://assets/premium/ui/rewards/R_%s.png" % SIGNS[i]), Rect2(28, 28, 116, 116), desk)
+		var desk := new_tile("", Vector2(X[i], 312), 190.0)
+		var sign_ := add_picture(load("res://assets/premium/ui/rewards/R_%s.png" % SIGNS[i]), Rect2(32, 32, 126, 126), desk)
 		sign_.name = "Sign"
+		_show_trouble(desk, i)
+		var wide := Kit.font().get_string_size(NAMES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 48.0
+		desk.add_child(Kit.patch("pill_cream", Vector2(wide, 62), Vector2(95.0 - wide * 0.5, 168)))
+		var word := Kit.label(NAMES[i], 30, Kit.GREEN)
+		word.position = Vector2(95.0 - wide * 0.5, 172)
+		word.size = Vector2(wide, 46)
+		desk.add_child(word)
 		desk.pressed.connect(_go_to.bind(i))
 		_desks.append(desk)
+
+
+## What somebody is stuck on, as a picture with a question mark: a body without its dots; an empty room; a face without a name; the friends.
+func _show_trouble(desk: Tile, i: int) -> void:
+	var see := Control.new()
+	see.name = "Trouble"
+	see.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desk.add_child(see)
+	match i:
+		0:
+			see.add_child(make_letter("ٮ", Vector2(95, 112), Vector2(104, 50), Kit.INK))
+		1:
+			for k in 3:
+				add_picture(ROOM, Rect2(24 + 49 * k, 52, 46, 56), see)
+		2:
+			see.add_child(make_letter("ـعـ", Vector2(95, 108), Vector2(110, 62), Kit.INK))
+		3:
+			for k in 2:
+				add_picture(Hide.PALS[1 + 3 * k], Rect2(30 + 66 * k, 58, 64, 92), see)
+	(desk.get_node("Sign") as Control).visible = false
+	var ask_ := Kit.label("?", 58, Color("C2410C"))
+	ask_.position = Vector2(45, 14) if i in [0, 2] else (Vector2(45, 100) if i == 1 else Vector2(45, 4))
+	ask_.size = Vector2(100, 60)
+	see.add_child(ask_)
 
 
 func _start_round(question: Dictionary) -> void:
@@ -105,9 +137,13 @@ func _grow(_i: int, from: Vector2) -> void:
 		on.tween_interval(0.7)
 		on.tween_callback(func() -> void:
 			desk.picture.modulate = Color(0.74, 1.0, 0.78)
+			(desk.get_node("Trouble") as Control).visible = false
+			(desk.get_node("Sign") as Control).visible = true
 			(desk.get_node("Sign") as TextureRect).texture = load("res://assets/premium/ui/rewards/R_star.png")
 			desk.hop()
-			place.act(["student_girl", "maktab_boy", "maktab_girl", "student_boy"][_helped[-1]], "wave")
+			var who: String = ["student_girl", "maktab_boy", "maktab_girl", "student_boy"][_helped[-1]]
+			place.act(who, "maktab_joy" if who.begins_with("maktab") else "wave")
+			place.sparkle(Vector3([3.55, 1.35, -0.9, -3.1][_helped[-1]], 1.6, 3.4), 16)
 			AudioManager.play_coin_sound())
 
 

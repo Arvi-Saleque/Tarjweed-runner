@@ -175,7 +175,10 @@ func _won(i: int) -> void:
 	# Whose key it is, and how many there are now.
 	var words := "%s: %s/৬ চাবি" % [PLACES[i][1], ["০", "১", "২", "৩", "৪", "৫", "৬"][_got.size()]]
 	var wide := Kit.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x + 110.0
-	var pill := Kit.patch("pill_cream", Vector2(wide, 112), Vector2(800.0 - wide * 0.5, 690))
+	var pill := Control.new()
+	pill.position = Vector2(800.0 - wide * 0.5, 690)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(Kit.patch("pill_cream", Vector2(wide, 112), Vector2.ZERO))
 	var line := Kit.label(words, 52, Kit.GREEN)
 	line.size = Vector2(wide, 80)
 	line.position = Vector2(0, 14)

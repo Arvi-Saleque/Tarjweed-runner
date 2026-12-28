@@ -4,6 +4,7 @@ extends "res://scripts/learning/town/shape_build.gd"
 
 const WHEEL := preload("res://assets/premium/ui/play/T_TownFeastwheel.webp")
 const STAND := preload("res://assets/premium/ui/play/T_TownWheelstand.webp")
+const Keys = preload("res://scripts/learning/town/town_keys.gd")
 const HAND := preload("res://assets/premium/ui/play/T_TownPointer.webp")
 const AT := Vector2(610, 440)
 const FIELDS := [["town_boat", ["02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha"], "room"], ["town_kitab", ["12_sin", "13_shin", "05_jim", "03_ta"], "who"], ["pot", ["14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain"], "room"],
@@ -16,6 +17,7 @@ var _spun := false
 var _spinning := false
 var _handle: Tile
 var _shown: TextureRect
+var _name: Control                     # the name of the quarter the wheel has stopped at
 var _t := 0.0
 
 
@@ -47,9 +49,10 @@ func _build_thing() -> void:
 	board.add_child(_wheel)
 	add_picture(WHEEL, Rect2(-226, -226, 452, 452), _wheel)
 	for i in 6:
-		var icon := add_picture(load("res://assets/premium/ui/rewards/R_%s.png" % FIELDS[i][0]), Rect2(0, 0, 96, 96), _wheel)
+		var icon := add_picture(CHIP, Rect2(0, 0, 124, 124), _wheel)      # (a white plate behind every sign, so it reads on its field)
 		icon.name = "Icon%d" % i
-		icon.pivot_offset = Vector2(48, 48)
+		icon.pivot_offset = Vector2(62, 62)
+		add_picture(load("res://assets/premium/ui/rewards/R_%s.png" % FIELDS[i][0]), Rect2(17, 17, 90, 90), icon).name = "Sign"
 	add_picture(HAND, Rect2(AT.x - 36, AT.y - 262, 72, 66))
 	_handle = new_tile("", Vector2(1080, 560), 150.0, CHIP)
 	add_picture(preload("res://assets/premium/ui/play/T_TownCrank.webp"), Rect2(27, 27, 96, 96), _handle)
@@ -66,6 +69,8 @@ func _start_round(question: Dictionary) -> void:
 		_face.visible = false
 	if is_instance_valid(_shown):
 		_shown.queue_free()
+	if is_instance_valid(_name):
+		_name.queue_free()
 	_handle.visible = true
 	_retask("হাতল ছুঁয়ে চাকা ঘোরাও")
 
@@ -103,7 +108,16 @@ func _spin() -> void:
 			_face.visible = true
 			_face.hop()
 		else:
-			_shown = add_picture(load("res://assets/premium/ui/rewards/R_%s.png" % FIELDS[i][0]), Rect2(970, 300, 220, 220))
+			_shown = add_picture(load("res://assets/premium/ui/rewards/R_%s.png" % FIELDS[i][0]), Rect2(965, 262, 230, 230))
+		_name = Control.new()
+		_name.position = Vector2(900, 484 if kind_now() == "room" else 214)
+		_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_name.add_child(Kit.patch("pill_cream", Vector2(360, 76), Vector2.ZERO))
+		var words := Kit.label(str(Keys.PLACES[i][1]), 36, Kit.GREEN)
+		words.position = Vector2(0, 8)
+		words.size = Vector2(360, 56)
+		_name.add_child(words)
+		board.add_child(_name)
 		var item := str(_current["correct"])
 		_retask({"where": "এটা কোন ঘরে বসে?", "who": "এটা কার চেহারা?"}.get(kind_now(), {"initial": "শুরুর চেহারাটা দাও", "medial": "মাঝের চেহারাটা দাও", "final": "শেষের চেহারাটা দাও"}.get(ListenManager.form_of(item), "ঠিক চেহারাটা দাও")))
 		_round_started = _clock - 2.0
@@ -115,7 +129,13 @@ func _grow(_i: int, from: Vector2) -> void:
 	var i: int = _order[_round - 1]
 	send(str(_current["correct"]), from, AT + Vector2(0, -160), 0.5, func(tile: Tile) -> void:
 		tile.queue_free()
-		(_wheel.get_node("Icon%d" % i) as TextureRect).modulate = Color(1.0, 1.0, 1.0, 0.35)
+		var plate := _wheel.get_node("Icon%d" % i) as TextureRect
+		plate.self_modulate = Color(1.0, 0.86, 0.42)      # this quarter is done: its plate is gold and wears a star
+		(plate.get_node("Sign") as Control).modulate.a = 0.75
+		add_picture(preload("res://assets/premium/ui/rewards/R_star.png"), Rect2(70, 70, 58, 58), plate)
+		plate.scale = Vector2.ONE * 1.5
+		create_tween().tween_property(plate, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		joy(AT + Vector2(0, -150))
 		AudioManager.play_ui_sound(AudioManager.ui_sparkle))
 
 
@@ -132,7 +152,7 @@ func _process(delta: float) -> void:
 	(_wheel.get_child(0) as Control).pivot_offset = Vector2(226, 226)
 	(_wheel.get_child(0) as Control).rotation = _turn
 	for i in 6:
-		(_wheel.get_node("Icon%d" % i) as Control).position = Vector2.from_angle(-PI * 0.5 + _turn + TAU * i / 6.0) * 132.0 - Vector2(48, 48)
+		(_wheel.get_node("Icon%d" % i) as Control).position = Vector2.from_angle(-PI * 0.5 + _turn + TAU * i / 6.0) * 142.0 - Vector2(62, 62)
 	_handle.glow = 0.6 + 0.4 * sin(_t * 4.0) if not _spun and not _spinning else 0.0
 	_handle.queue_redraw()
 

@@ -47,6 +47,20 @@ func _build_scene() -> void:
 	for x: float in LANES:
 		place.put("town_gate", Vector3(x, -0.6, 0.0), 0.66, 0.0, _gates)
 		place.add_glow(Vector3(x, 2.4, 0.6), Vector2(3.0, 3.0), Color("FFC65A"), false, _gates, 0.7)
+	# What the child knows from the first day comes along with every row of gates: boats with sails, a boat with a lamp, the cargo, lights on the water.
+	for i in 2:
+		var side := 1.0 if i == 0 else -1.0
+		var sail: Node3D = place.put("town_boat", Vector3(side * 9.7, -0.45, -5.0 - 4.0 * i), 0.62, side * 0.35, _gates)
+		stage.call("bob", sail, 0.05, 0.9, float(i))
+		place.put("town_rowboat", Vector3(side * 8.9, -0.42, 5.2 + 1.5 * i), 0.62, side * 0.5, _gates)
+		place.put("town_starlamp" if i == 0 else "town_box", Vector3(side * 8.9, -0.18, 5.2 + 1.5 * i), 0.36, side * 0.4, _gates)
+		if i == 0:
+			place.add_glow(Vector3(8.9, 0.5, 5.4), Vector2(2.6, 2.6), Color("FFC65A"), false, _gates, 0.8)
+	for k in 8:
+		var at := Vector3((7.4 + 0.5 * (k % 3)) * (1.0 if k % 2 else -1.0), -0.34, -10.0 + 2.6 * k)
+		place.add_glow(at, Vector2(1.5, 0.7), Color("FFD37A"), false, _gates, 0.85)
+	for x: float in [-12.0, -12.4, 11.6, 12.0]:   # the lamps of the quay are lit
+		place.add_glow(Vector3(x, 3.1, -4.8 if absf(x) < 12.0 or x == -12.0 else -18.4), Vector2(3.0, 3.0), Color("FFC65A"), false, null, 0.8)
 	_scene3d = stage
 	_doel3d = place.doel
 	board = Control.new()

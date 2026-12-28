@@ -12,7 +12,12 @@ func _ready() -> void:
 		add_child(stage)
 		stage.size = get_viewport().get_visible_rect().size
 		var place: Node3D = load("res://scripts/learning/town/town_area.gd").new()
+		if OS.has_environment("LOOK_BARE"):  # nobody in front, the garden alive: the little scenes of the album (2.24)
+			place.set("garden", 3)
 		place.call("setup", stage, area)
+		if OS.has_environment("LOOK_BARE"):
+			(place.get("hero") as Node3D).visible = false
+			(place.get("doel") as Node3D).visible = false
 		var views := [[Vector3(0.0, 4.9, 16.4), Vector3(0.0, 2.15, 0.0), 40.0], [Vector3(-0.6, 4.2, 14.0), Vector3(-1.6, 1.8, 0.0), 38.0], [Vector3(2.4, 3.8, 15.6), Vector3(4.2, 1.9, 2.6), 40.0]]
 		for i in views.size():
 			stage.call("look", views[i][0], views[i][1], views[i][2])
