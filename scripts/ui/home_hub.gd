@@ -51,6 +51,7 @@ const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
 const WorldSelectScript = preload("res://scripts/ui/world_select.gd")
 const JourneyMapScript = preload("res://scripts/learning/journey_map.gd")
 const TownHomeScript = preload("res://scripts/learning/town/town_home.gd")
+const IsleHomeScript = preload("res://scripts/learning/isles/isle_home.gd")
 const MissionScreenScript = preload("res://scripts/learning/mission_screen.gd")
 const CollectionScreenScript = preload("res://scripts/learning/collection_screen.gd")
 const MyVillageScript = preload("res://scripts/ui/my_village.gd")
@@ -177,6 +178,8 @@ func _ready() -> void:
 		# "মানচিত্র" of the pause menu.
 		_open_map.call_deferred(false, GameManager.open_journey_map_on_menu)
 		GameManager.open_journey_map_on_menu = ""
+	elif Curriculum.stage3_on() and not IsleHomeScript.shown:   # (the preview of stage 3 begins on its islands)
+		_open_map.call_deferred(false, Curriculum.WORLD_MURAKKAB)
 	elif Curriculum.stage2_on() and not TownHomeScript.shown:   # (the preview of stage 2 begins in its town)
 		_open_map.call_deferred(false, Curriculum.WORLD_JOINED)
 	elif GameManager.open_stage_map_on_menu:
@@ -691,7 +694,7 @@ func _open_map(with_sound: bool = true, world: String = "") -> void:
 		AudioManager.play_ui_sound(AudioManager.ui_open)
 	var map := Control.new()
 	map.name = "JourneyMap"
-	map.set_script(JourneyMapScript if not (world == Curriculum.WORLD_JOINED and Curriculum.stage2_on()) else TownHomeScript)
+	map.set_script(IsleHomeScript if world == Curriculum.WORLD_MURAKKAB else (JourneyMapScript if not (world == Curriculum.WORLD_JOINED and Curriculum.stage2_on()) else TownHomeScript))
 	map.set("world_id", world)
 	map.connect("closed", _refresh)
 	map.connect("back_requested", _open_worlds)
@@ -739,13 +742,13 @@ func _go_on(entry: Dictionary) -> void:
 	var world := Curriculum.world_of(entry)
 	var next := Journey.recommended()
 	if bool(entry.get("revision", false)) or not Journey.is_passed(str(entry.get("id", ""))):
-		_open_mission(next)
+		_open_mission(next if world != Curriculum.WORLD_MURAKKAB else entry)
 		return
 	var map := get_node_or_null("JourneyMap")
 	if map:
 		remove_child(map)
 		map.queue_free()
-	if Journey.world_done(world) and not (world == Curriculum.WORLD_JOINED and Curriculum.stage2_on()):
+	if Journey.world_done(world) and world != Curriculum.WORLD_MURAKKAB and not (world == Curriculum.WORLD_JOINED and Curriculum.stage2_on()):
 		JourneyMapScript.return_to = ""
 		_open_worlds(Journey.current_world())
 		return

@@ -7,6 +7,8 @@ const WIDE := [Vector3(0.6, 4.4, 14.0), Vector3(0.0, 1.8, 0.0), 38.0]
 
 ## Told by the level: which tale.
 var tale: String = ""
+## The book of tales it stands in (stage 3 has its own).
+var tales: Dictionary = TownTales.TALES
 var _props: Dictionary = {}
 var _view: Array = WIDE
 var _calls_at := Vector3.INF
@@ -14,7 +16,7 @@ var _riders: Array = []                # [person, boat, place in it]
 
 
 func _build() -> void:
-	var told: Dictionary = TownTales.TALES[tale]
+	var told: Dictionary = tales[tale]
 	area = str(told.get("area", area))
 	if area.is_empty():
 		area = preload("res://scripts/learning/town/town_plan.gd").area_now()
@@ -22,6 +24,7 @@ func _build() -> void:
 	place = TownArea.new()
 	place.hide_things = told.get("hide", [])
 	place.garden = int(told.get("garden", -1))
+	place.pieces = int(told.get("pieces", -1))
 	place.setup(stage, area)
 	if told.has("mood"):
 		stage.call("set_mood", told["mood"])
@@ -58,7 +61,7 @@ func _play() -> void:
 	_doel.call("set_home", Vector2(800, 330))
 	_doel.set("bubble_offset", Vector2(-210, -190))
 	_doel.call("set_bubble_width", 460.0)
-	for beat: Dictionary in TownTales.TALES[tale]["beats"]:
+	for beat: Dictionary in tales[tale]["beats"]:
 		if _over or not is_inside_tree():
 			return
 		if beat.has("view"):
@@ -182,6 +185,14 @@ func _act(act: Array) -> void:
 				beat.tween_interval(maxf(0.01, ((act[1] as Array).size() - i) * float(act[4]) + 0.3))
 		"card":                        # ["card", middle on the board, seconds]: an envelope comes, opens, and in it is a card the children made
 			_show_card(act[1], act[2])
+		"spin":                        # ["spin", prop, axis, speed]: it turns from now on
+			stage.call("spin", _props[act[1]], act[2], act[3])
+		"grow":                        # ["grow", prop, seconds]: it comes up out of nothing
+			var small: Node3D = _props[act[1]]
+			var whole := small.scale
+			small.visible = true
+			small.scale = whole * 0.02
+			create_tween().tween_property(small, "scale", whole, act[2]).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		"glow":                        # ["glow", at, size, colour]: something shines there from now on
 			place.add_glow(act[1], Vector2.ONE * float(act[2]), Color(act[3]), false, null, 0.9)
 		"spark":

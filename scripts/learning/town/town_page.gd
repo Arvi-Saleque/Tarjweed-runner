@@ -7,6 +7,8 @@ const Plan = preload("res://scripts/learning/town/town_plan.gd")
 const TownArea = preload("res://scripts/learning/town/town_area.gd")
 const BIG := 1.52            # a number here against one on the road
 
+## Whose quarters these are (stage 3 has its own plan, IslePlan).
+var plan: GDScript = Plan
 var area: String = "port"
 ## Test only: stars of the levels done, by number; the first one not in it is the next.
 var preview: Dictionary = {}
@@ -19,12 +21,12 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	world_id = "joined"
-	_first = Plan.first(area)
+	_first = plan.first(area)
 	var number := _first
-	for one: Dictionary in Plan.area(area)["levels"]:
+	for one: Dictionary in plan.area(area)["levels"]:
 		number += 1
 		var entry := one.duplicate()
-		entry["id"] = Plan.level_id(number)
+		entry["id"] = plan.level_id(number)
 		_missions.append(entry)
 	_current = -1
 	for i in _missions.size():
@@ -49,16 +51,16 @@ func _ready() -> void:
 
 func _stars(i: int) -> int:
 	var number := _first + i + 1
-	return int(preview.get(number, 0)) if not preview.is_empty() else Journey.stars(Plan.level_id(number))
+	return int(preview.get(number, 0)) if not preview.is_empty() else Journey.stars(plan.level_id(number))
 
 
 ## Back from a level: its stars land, the next lock opens, the hero walks on.
 func _won() -> void:
 	var old := _shown.duplicate()
 	for i in _missions.size():
-		_shown[_first + i + 1] = _stars(i)
+		_shown[plan.level_id(_first + i + 1)] = _stars(i)
 	for i in _missions.size():
-		var before := int(old.get(_first + i + 1, _stars(i)))
+		var before := int(old.get(plan.level_id(_first + i + 1), _stars(i)))
 		if _stars(i) <= before:
 			continue
 		var opens := _current == i + 1 and before < Journey.PASS_STARS
@@ -79,7 +81,7 @@ func _won() -> void:
 			show.tween_callback((_order[_current] as MapNode).unlock)
 			show.tween_interval(0.8)
 			show.tween_callback(_map.walk_to.bind(_current))
-		elif _current < 0 and i == _missions.size() - 1 and before < Journey.PASS_STARS and area != "feast":
+		elif _current < 0 and i == _missions.size() - 1 and before < Journey.PASS_STARS and area != "feast" and plan == Plan:
 			show.tween_interval(2.6)           # (the quarter is done: out to the town, where the next one has opened)
 			show.tween_callback(town_requested.emit)
 		return
@@ -105,7 +107,7 @@ func _state(i: int) -> String:
 func _build() -> void:
 	super()
 	var title := (_root.get_node("Ribbon") as Control).get_node("Title") as Label
-	title.text = str(Plan.area(area)["name"])
+	title.text = str(plan.area(area)["name"])
 	_close_button.visible = false     # (one way back: the arrow, to the whole town)
 	for i in _order.size():
 		var node := _order[i] as MapNode

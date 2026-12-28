@@ -37,6 +37,7 @@ const FamilyPlayScript = preload("res://scripts/family/family_play.gd")
 const MasteryScript = preload("res://scripts/learning/mastery.gd")
 const AgePresetScript = preload("res://scripts/learning/age_preset.gd")
 const QaidaBookScript = preload("res://scripts/learning/qaida_book.gd")
+const MurakkabScript = preload("res://scripts/learning/isles/murakkab.gd")
 const AUDIO_DIR := "res://assets/Audio/letters/"
 const AUDIO_EXTENSIONS: Array[String] = ["ogg", "wav", "mp3"]
 const OLD_PROGRESS_KEY := "listen_stage_progress"   # single 5-level stage (before stages)
@@ -536,9 +537,16 @@ func get_correct_count() -> int:
 func get_letter(letter_id: String) -> Dictionary:
 	if letter_id.contains(ITEM_SEP):
 		return _form_item(letter_id)
+	if letter_id.begins_with("mk_"):       # (joined letters of the Qaida's exercises, stage 3)
+		return MurakkabScript.entry(letter_id)
 	if letter_id.contains(MARK_SEP) or letter_id.begins_with("mq_") or letter_id.begins_with("wd_"):
 		return _qaida_item(letter_id)
 	return _letter_by_id.get(letter_id, {})
+
+
+## The recording of a letter (null when there is none).
+func letter_stream(letter_id: String) -> AudioStream:
+	return _get_letter_stream(letter_id)
 
 
 func has_letter_audio(letter_id: String) -> bool:
@@ -611,6 +619,8 @@ func sound_id(item_id: String) -> String:
 func item_kind(item_id: String) -> String:
 	if item_id.begins_with("wd_"):
 		return "word"
+	if item_id.begins_with("mk_"):
+		return "murakkab"
 	if item_id.contains(ITEM_SEP):
 		return "form"
 	if item_id.contains(MARK_SEP):
@@ -1396,6 +1406,9 @@ func _get_letter_stream(letter_id: String) -> AudioStream:
 	if letter_id.is_empty():
 		return null
 	if _audio_cache.has(letter_id):
+		return _audio_cache[letter_id]
+	if letter_id.begins_with("mk_"):       # (its letters' names, one after the other)
+		_audio_cache[letter_id] = MurakkabScript.sound(letter_id)
 		return _audio_cache[letter_id]
 	var stream: AudioStream = null
 	var qaida_key := QaidaBookScript.audio_key(letter_id) if letter_id != HAMZA["id"] else HAMZA_KEY

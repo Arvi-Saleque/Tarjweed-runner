@@ -1,0 +1,103 @@
+extends RefCounted
+## Murakkab - the joined letters of the Qaida's exercises (printed pages 15 to 18), as data. Only the rows that are built stand here, read
+## from the scan (docs/stages/STAGE-03.md); a new row is one line. A murakkab is an item like a letter ("mk_15_1_1": page, row, place from the right):
+## ListenManager.get_letter knows it, Mastery keeps it, and its sound is the owner's own letter names one after the other. It is
+## never read as a word: no harakat here.
+
+const PREFIX := "mk_"
+const PAGES := {
+	15: ["با جا سا صا طا لا", "لب فب كب مب هب يب", "تج حج شج ضج ظج غج", "قد كد مد ند هد ئد"],
+}
+## Letters that are written in another way than in the alphabet.
+const ALSO := {"أ": "29_hamza", "إ": "29_hamza", "ؤ": "29_hamza", "ئ": "29_hamza", "ء": "29_hamza", "ى": "28_ya", "ة": "03_ta"}
+
+static var _cache: Dictionary = {}
+static var _by_char: Dictionary = {}
+
+
+static func is_item(id: String) -> bool:
+	return id.begins_with(PREFIX)
+
+
+static func row(page: int, number: int) -> Array[String]:
+	var out: Array[String] = []
+	if PAGES.has(page) and number >= 1 and number <= (PAGES[page] as Array).size():
+		for i in str(PAGES[page][number - 1]).split(" ").size():
+			out.append("%s%d_%d_%d" % [PREFIX, page, number, i + 1])
+	return out
+
+
+static func all() -> Array[String]:
+	var out: Array[String] = []
+	for page: int in PAGES:
+		for i in (PAGES[page] as Array).size():
+			out.append_array(row(page, i + 1))
+	return out
+
+
+## {id, letter (the text), letters (ids, right to left), bangla (their names), kind, page, row, place}; {} when there is none.
+static func entry(id: String) -> Dictionary:
+	if _cache.has(id):
+		return _cache[id]
+	var part := id.trim_prefix(PREFIX).split("_")
+	if part.size() != 3 or not PAGES.has(int(part[0])) or int(part[1]) < 1 or int(part[1]) > (PAGES[int(part[0])] as Array).size():
+		return {}
+	var words := str(PAGES[int(part[0])][int(part[1]) - 1]).split(" ")
+	if int(part[2]) < 1 or int(part[2]) > words.size():
+		return {}
+	var text := words[int(part[2]) - 1]
+	var ids := letters_of(text)
+	var names: Array[String] = []
+	for one in ids:
+		names.append(str(ListenManager.get_letter(one).get("bangla", "")))
+	_cache[id] = {"id": id, "letter": text, "letters": ids, "bangla": ", ".join(names), "kind": "murakkab", "page": int(part[0]), "row": int(part[1]), "place": int(part[2])}
+	return _cache[id]
+
+
+static func text(id: String) -> String:
+	return str(entry(id).get("letter", ""))
+
+
+static func letters(id: String) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(entry(id).get("letters", []))
+	return out
+
+
+## The letters of a written murakkab, in the order they are read.
+static func letters_of(written: String) -> Array[String]:
+	if _by_char.is_empty():
+		for one: Dictionary in ListenManager.get_all_letters():
+			_by_char[str(one["letter"])] = str(one["id"])
+		_by_char.merge(ALSO, true)
+	var out: Array[String] = []
+	for c in written:
+		if _by_char.has(c):
+			out.append(_by_char[c])
+	return out
+
+
+## Which shape each letter has in it ("initial" ...).
+static func forms(id: String) -> Array[String]:
+	return ListenManager.forms_in_word(letters(id))
+
+
+## Page and row are known, so what has been met is what stands in the levels that are done.
+static func met(id: String) -> bool:
+	return preload("res://scripts/learning/mastery.gd").attempts(id) > 0
+
+
+## The owner's recordings of the letters' names, one after the other, as one sound. null when one of them is missing.
+static func sound(id: String) -> AudioStream:
+	var list := AudioStreamPlaylist.new()
+	var ids := letters(id)
+	list.stream_count = ids.size()
+	list.loop = false
+	list.shuffle = false
+	list.fade_time = 0.0
+	for i in ids.size():
+		var one: AudioStream = ListenManager.letter_stream(ids[i])
+		if one == null:
+			return null
+		list.set_list_stream(i, one)
+	return list if not ids.is_empty() else null

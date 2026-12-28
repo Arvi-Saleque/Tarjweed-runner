@@ -197,7 +197,7 @@ static func paved_road() -> bool:
 
 static func sign_text() -> String:
 	if not town().is_empty():
-		return str(TownPlan.area(town()).get("name", ""))
+		return str(TownPlan.area(town()).get("name", "প্রবাল দ্বীপ"))
 	if not is_vehicle():
 		return ""
 	return get_place_name(get_place())

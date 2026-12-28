@@ -1,0 +1,59 @@
+extends RefCounted
+## IslePlan - stage 3, the lost islands: eight islands with four levels each (docs/stages/STAGE-03.md). The same questions as
+## TownPlan answers, so the page of the levels serves both. Only the first island is built.
+
+const AREAS: Array[Dictionary] = [
+	{"id": "coral", "name": "প্রবাল দ্বীপ", "levels": [
+		{"title": "রহস্যময় দ্বীপে প্রথম পদার্পণ", "new": ["mk_15_1_1", "mk_15_1_2", "mk_15_1_6"]},
+		{"title": "বৃদ্ধ কারিগর ও নীল বই", "new": ["mk_15_2_1", "mk_15_2_2", "mk_15_2_3"]},
+		{"title": "হারানো কাঠের সন্ধানে", "new": ["mk_15_3_1", "mk_15_3_2", "mk_15_3_3"]},
+		{"title": "প্রথম সেতু নির্মাণ", "new": ["mk_15_4_1", "mk_15_4_2", "mk_15_4_3"]}]},
+]
+## All eight, for the blue book: name, colour.
+const ISLANDS := [["প্রবাল দ্বীপ", "2FBFB4"], ["ফিসফিসে বাঁশবন", "3FA35A"], ["হাজার ঝরনার উপত্যকা", "3C9FD6"], ["যন্ত্রনগরী", "C98A35"], ["নীল স্ফটিকের গুহা", "5B6BD0"], ["মেঘের রাজ্য", "7FB6E0"], ["হারানো দুর্গ", "C49A5C"], ["মহাসেতুর দ্বীপ", "2C5AA0"]]
+const PARTS_KEY := "stage3_parts"
+
+
+static func area(id: String) -> Dictionary:
+	for one in AREAS:
+		if one["id"] == id:
+			return one
+	return {}
+
+
+static func first(id: String) -> int:
+	var before := 0
+	for one in AREAS:
+		if one["id"] == id:
+			break
+		before += (one["levels"] as Array).size()
+	return before
+
+
+static func level_id(number: int) -> String:
+	return "s3_l%02d" % number
+
+
+static func area_of(number: int) -> String:
+	for one in AREAS:
+		number -= (one["levels"] as Array).size()
+		if number <= 0:
+			return str(one["id"])
+	return str(AREAS[-1]["id"])
+
+
+## The parts of the great bridge one has: [1, 3 ...] (the number of the island each came from).
+static func parts() -> Array:
+	var kept: Variant = SaveManager.get_setting(PARTS_KEY, [])
+	return (kept as Array).map(func(n: Variant) -> int: return int(n)) if kept is Array else []
+
+
+## The part of an island is won once, however often one plays. true: it is new.
+static func win_part(island: int) -> bool:
+	var had := parts()
+	if had.has(island):
+		return false
+	had.append(island)
+	SaveManager.set_setting(PARTS_KEY, had)
+	SaveManager.save_now()
+	return true

@@ -91,6 +91,8 @@ static func _world_of_id(id: String) -> String:
 static func world_unlocked(world: String) -> bool:
 	if world == Curriculum.WORLD_LETTERS:
 		return true
+	if world == Curriculum.WORLD_MURAKKAB:
+		return Curriculum.stage3_on()
 	var index := Curriculum.MISSION_WORLDS.find(world)
 	if index <= 0 or not Curriculum.is_world_available(world):
 		return false
@@ -136,7 +138,7 @@ static func is_unlocked(id: String) -> bool:
 		return false
 	if not world_unlocked(world):
 		return false
-	if index == 0 or id.begins_with("s2_") and Curriculum.stage2_open():
+	if index == 0 or id.begins_with("s2_") and Curriculum.stage2_open() or id.begins_with("s3_") and Curriculum.stage3_open():
 		return true
 	if ListenManager.is_all_unlocked() or is_done(id):
 		return true
@@ -296,7 +298,7 @@ static func complete(entry: Dictionary, result_stars: int, weak_before: Array[St
 			for reward in _mission_rewards(entry):
 				if Rewards.grant(reward):
 					new_rewards.append(reward)
-			if not id.begins_with("s2_"):   # (the village grows with the levels of the village)
+			if not id.begins_with("s2_") and not id.begins_with("s3_"):   # (the village grows with the levels of the village)
 				new_rewards.append_array(Rewards.grant_milestones())
 	# A letter that was weak before and is good now earns its golden star.
 	for letter_id in weak_before:

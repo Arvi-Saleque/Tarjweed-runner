@@ -50,6 +50,8 @@ const DEFS := {
 	"m_lights": ["milestone", "রঙিন আলো", "১৬টা মিশন শেষে", "firefly_jar"],
 	"m_festival": ["milestone", "হরফের রাজ্যে মহাউৎসব", "১৭টা মিশন শেষে", "nagordola"],
 	"gold_paint": ["cosmetic", "সোনালি রং", "একটা এলাকার সব হরফ ভালো করে চিনলে", "paint"],
+	"c_s3_l01": ["collect", "প্রথম সংযোগ", "", "isle_link"],
+	"c_s3_l02": ["collect", "ছোট্ট কারিগর", "", "isle_mallet"],
 	"c_s2_l01": ["collect", "রহস্যময় বই", "", "town_kitab"],
 	"c_s2_l02": ["collect", "সোনালি চাবি", "", "key"],
 	"c_s2_l03": ["collect", "পালতোলা নৌকা", "", "town_boat"],
@@ -350,7 +352,7 @@ static func look_of(id: String) -> String:
 static func collection_ids() -> Array[String]:
 	var out: Array[String] = []
 	for id in DEFS.keys():
-		if str(id).begins_with("c_") and (Curriculum.stage1_on() or not str(id).begins_with("c_s1_")) and (Curriculum.stage2_on() or has(str(id)) or not str(id).begins_with("c_s2_")):
+		if str(id).begins_with("c_") and (Curriculum.stage1_on() or not str(id).begins_with("c_s1_")) and (Curriculum.stage2_on() or has(str(id)) or not str(id).begins_with("c_s2_")) and (Curriculum.stage3_on() or has(str(id)) or not str(id).begins_with("c_s3_")):
 			out.append(str(id))
 	out.sort()
 	if Curriculum.stage1_on():   # (its levels stand first, in their order)

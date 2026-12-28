@@ -54,7 +54,7 @@ static func set_up(place: Node3D) -> void:
 	place.surface = WATER
 	stage.sun.rotation_degrees = Vector3(-46.0, -34.0, 0.0)
 	stage.sun.light_color = Color("FFF0D2")
-	stage.call("add_water", Vector3(0.0, WATER, -10.0), Vector2(190.0, 150.0), false, DEEP, SHALLOW, false)
+	place.sea = (stage.call("add_water", Vector3(0.0, WATER, -10.0), Vector2(190.0, 150.0), false, DEEP, SHALLOW, false) as MeshInstance3D).material_override
 	_shallows(place)
 	if place.pieces < 0:
 		place.pieces = PIECES if Journey.is_passed("s3_l01") else 0

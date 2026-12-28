@@ -1,0 +1,165 @@
+extends "res://scripts/learning/town/shape_game.gd"
+## MkGame - what the games of stage 3 share. A murakkab is learned in six steps: look, take apart, name, join, think, read alone.
+## Names are heard from right to left in the owner's voice (its letters' recordings one after the other); it is never read as a word.
+## Everything that can be carried can also be tapped. The place is the island itself (TownArea "coral"), seen from where the story is.
+
+const Murakkab = preload("res://scripts/learning/isles/murakkab.gd")
+const MkWord = preload("res://scripts/learning/isles/mk_word.gd")
+const CoralIsle = preload("res://scripts/learning/isles/coral_isle.gd")
+const PAPER := preload("res://assets/premium/ui/play/T_PaperBed.webp")
+const PLANK := preload("res://assets/premium/ui/play/T_TownPlank.webp")
+const SHED := [Vector3(-2.4, 2.5, -5.6), Vector3(-5.4, 1.5, 3.0), 50.0]
+## Letters that look alike: a wrong answer is made of these first, so that the child has to look.
+const LIKE := {"02_ba": ["03_ta", "25_nun", "28_ya"], "05_jim": ["06_hha", "07_kha"], "06_hha": ["05_jim", "07_kha"], "12_sin": ["13_shin", "14_sad"], "14_sad": ["15_dad", "16_taa"], "16_taa": ["17_zaa", "14_sad"],
+	"23_lam": ["01_alif", "22_kaf"], "01_alif": ["23_lam", "10_ra"], "20_fa": ["21_qaf", "19_ghain"], "22_kaf": ["23_lam", "08_dal"], "24_mim": ["26_waw", "20_fa"], "27_ha": ["24_mim", "06_hha"], "28_ya": ["02_ba", "03_ta"],
+	"03_ta": ["04_tha", "02_ba"], "13_shin": ["12_sin", "04_tha"], "15_dad": ["14_sad", "17_zaa"], "17_zaa": ["16_taa", "15_dad"], "19_ghain": ["18_ain", "20_fa"],
+	"21_qaf": ["20_fa", "03_ta"], "25_nun": ["02_ba", "03_ta"], "29_hamza": ["18_ain", "28_ya"], "08_dal": ["09_dhal", "10_ra"]}
+
+## Told by the level: the murakkab of this game (else those that are new in the level).
+var items: Array = []
+## Where the island is seen from (told by the game).
+var eye: Array = [Vector3(-3.0, 5.2, 17.0), Vector3(-5.6, 0.8, 6.4), 40.0]
+var hero_at := Vector3(-8.0, CoralIsle.DECK, 5.0)
+var hero_turn := 0.35
+var doel_at := Vector3(-3.4, 0.0, 4.4)
+var fresh: Array[String] = []            # new in this level
+var known: Array[String] = []            # from the levels before
+var _open := false
+
+
+func _ready() -> void:
+	area = "coral"
+	for id in pool_override:
+		if Murakkab.is_item(id):
+			if (MissionSession.active.get("new", []) as Array).has(id) or MissionSession.active.is_empty():
+				fresh.append(id)
+			else:
+				known.append(id)
+	if items.is_empty():
+		items = fresh.duplicate()
+	super._ready()
+
+
+func _under_head() -> bool:
+	return true
+
+
+func _build_scene() -> void:
+	super._build_scene()
+	stage.call("look", eye[0], eye[1], eye[2])
+	place.hero.position = hero_at
+	place.hero.rotation.y = hero_turn
+	_doel3d.position = doel_at
+
+
+func _build_board() -> void:
+	pass
+
+
+## A sheet that the letters lie on.
+func sheet(at: Rect2) -> TextureRect:
+	return add_picture(PAPER, at)
+
+
+func word(id: String, at: Vector2, room: Vector2, most: float = 420.0, parent: Control = null) -> Control:
+	var node: Control = MkWord.new().setup(id, room, most)
+	node.position = at - room * 0.5
+	(parent if parent else board).add_child(node)
+	return node
+
+
+## A tile that bears a murakkab.
+func word_tile(id: String, at: Vector2, box: Vector2, art: Texture2D = TILE, room := Vector2(0.66, 0.56)) -> Tile:
+	var tile := Tile.new().setup(art, box)
+	tile.put(at)
+	tile.item = id
+	var face := word(id, box * 0.5, box * room, 200.0, tile)
+	face.name = "Word"
+	board.add_child(tile)
+	return tile
+
+
+## Letters that may stand beside `letter` as wrong answers: alike first, never one of `but`.
+func rivals(letter: String, but: Array, many: int) -> Array[String]:
+	var out: Array[String] = []
+	var bag: Array = (LIKE.get(letter, []) as Array).duplicate()
+	bag.shuffle()
+	var more := ["02_ba", "12_sin", "24_mim", "10_ra", "18_ain", "22_kaf"]
+	more.shuffle()
+	for one: String in bag + more:
+		if out.size() < many and one != letter and not but.has(one) and not out.has(one):
+			out.append(one)
+	return out
+
+
+## Other murakkab beside `id`: those that share a letter with it first.
+func rival_words(id: String, many: int) -> Array[String]:
+	var mine := Murakkab.letters(id)
+	var bag: Array[String] = []
+	bag.assign((fresh + known).filter(func(one: String) -> bool: return one != id))
+	bag.shuffle()
+	bag.sort_custom(func(a: String, b: String) -> bool: return _shared(a, mine) > _shared(b, mine))
+	return bag.slice(0, many)
+
+
+func _shared(id: String, mine: Array[String]) -> int:
+	var n := 0
+	var here := Murakkab.letters(id)
+	for i in mini(here.size(), mine.size()):
+		n += int(here[i] == mine[i]) * 2 + int((LIKE.get(mine[i], []) as Array).has(here[i]))
+	return n
+
+
+func names_of(id: String) -> String:
+	return str(Murakkab.entry(id).get("bangla", ""))
+
+
+func wait(seconds: float) -> void:
+	if is_inside_tree():
+		await get_tree().create_timer(seconds).timeout
+
+
+## Doel says a line; goes on when it was heard (or can be read).
+func say(line: String, seconds: float = 2.6) -> void:
+	if not is_inside_tree():
+		return
+	_doel.call("say", line, "", seconds)
+	await wait(seconds)
+	while is_inside_tree() and VoiceLinesScript.is_playing():
+		await get_tree().process_frame
+
+
+## The recording of a letter (or of a murakkab, name by name), heard to its end.
+func hear(id: String) -> void:
+	if not is_inside_tree():
+		return
+	name_it(id)
+	var stream := ListenManager.letter_stream(id)
+	await wait((stream.get_length() if stream else 0.8) + 0.15)
+
+
+## One letter after the other is named and shines.
+func name_all(node: Control) -> void:
+	for i in (node.get("letters") as Array).size():
+		if not is_instance_valid(node) or not is_inside_tree():
+			return
+		node.call("paint", i, MkWord.SHINE)
+		await hear(node.get("letters")[i])
+	await wait(0.2)
+	if is_instance_valid(node):
+		for i in (node.get("letters") as Array).size():
+			node.call("paint", i, MkWord.INK)
+
+
+## The words of the pill under the title.
+func task(text: String) -> void:
+	_retask(text)
+
+
+func _make_question(_count: int) -> Dictionary:
+	return {"correct": str(items[(_round - 1) % items.size()]), "choices": []}
+
+
+func _ask_again() -> void:
+	if _round >= 1 and not _busy:
+		name_it(str(_current.get("correct", "")))

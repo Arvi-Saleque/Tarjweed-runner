@@ -375,8 +375,11 @@ var hero: Node3D
 var eye_x: float = 0.0
 ## Only on the coral island: how many pieces of the jetty are mended (-1: as the child has left it), its fish, its dolphin and where that leaps.
 var pieces: int = -1
+## The next island that is set up has so many pieces (a game says it before it builds its place).
+static var next_pieces: int = -1
 var fish: MultiMeshInstance3D
 var dolphin: Node3D
+var sea: ShaderMaterial
 var leap := Vector3(12.6, 0.0, 12.0)
 var _at: int = 0
 var _walk: Array = []     # [from, to, seconds gone, seconds]
@@ -388,6 +391,9 @@ func setup(new_stage: Control, which: String) -> void:
 	stage = new_stage
 	area = which
 	stage.world.add_child(self)
+	if next_pieces >= 0:
+		pieces = next_pieces
+		next_pieces = -1
 	_low = GraphicsSettings.get_level() == "low"
 	stage.call("set_mood", "clear")
 	stage.sun.rotation_degrees = Vector3(-42.0, -38.0, 0.0)
