@@ -11,6 +11,8 @@ var _told: Dictionary = {}
 
 func _play() -> void:
 	_told = (tales[tale] as Dictionary).get("crank", {})
+	for act: Array in (tales[tale] as Dictionary).get("starts", []):
+		_act(act)
 	if not _told.is_empty():
 		_doel.set("show_bird", false)
 		_doel.call("set_home", Vector2(800, 330))

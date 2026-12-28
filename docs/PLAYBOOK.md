@@ -514,6 +514,13 @@ Advice: stay with Godot.
 - What stands before a camera is found only by looking: put big plants behind the place, never between it and the front (z > 5). A game whose eye travels hides whole kinds with `hides`.
 - A picture that is loaded for the first time while something draws comes out white: load it when the node is made.
 - Children (rayhan, student_boy ...) have no clip "give", "pour", "carry" ...: only idle, look, talk, wave, walk, sit. A missing clip is an error in every frame.
+- Turquoise, blue and other clear roofs: use the "white" strip with a tint. The "tiles" strip is reddish and turns them nearly black.
+- A flat ring or disc must be drawn with its face to the front: Blender's picture shows both sides, the phone only one (`plate` in cloud.py).
+- A model that is far below or above its origin (a cable car, a crate on a rope) is not seen in the model sheet: look at it in the game.
+- Before a new scene is looked at, run `--import`; else its models are simply not there.
+- A camera inside a court must stand on this side of the gate: check what stands between the eye and the child.
+- Long murakkab: the whole stays joined and in sight, only the light moves from group to group (`mk_groups`).
+- A game may be played inside another one (`mk_memories`): it only needs `isle`, `items` and the frame's settings; the outer stage is frozen meanwhile.
 - The games of stage 3 take any number of letters; what changes is told in `set` (`items`, `at`, `lights`, `line`, `game_title`). A new place to play is one line in `SEEN_FROM` and one in `STANDS` (`mk_game.gd`).
 - A big model whose walls come out brown: the soft shadow is baked at the corners only. Set `m.baked = True` for buildings with large flat walls.
 - `tools/godot/voice_list.tscn` must not run while `learning_world_check` runs (it reads the list): one false failure came from that.

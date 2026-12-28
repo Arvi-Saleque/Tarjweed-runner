@@ -204,6 +204,33 @@ func _act(act: Array) -> void:
 			create_tween().tween_method(func(f: float) -> void: TownArea.GearsIsle.doors(place, f), 0.0 if float(act[1]) > 0.0 else 1.0, float(act[1]), act[2])
 		"town":                        # ["town", how far, seconds]: that town wakes up (GearsIsle.town)
 			create_tween().tween_method(func(f: float) -> void: TownArea.GearsIsle.town(place, f), float(place.own["town"]), float(act[1]), act[2])
+		"mist":                        # ["mist", how thick, seconds]: over the path of the island of clouds (CloudIsle.mist)
+			create_tween().tween_method(func(f: float) -> void:
+				place.own["thick"] = f
+				TownArea.CloudIsle.mist(place, f), float(place.own.get("thick", 1.0)), float(act[1]), act[2])
+		"wake":                        # ["wake", how far, seconds]: the needle of the great compass makes up its mind (CloudIsle)
+			create_tween().tween_method(func(f: float) -> void: place.own["awake"] = f, float(place.own["awake"]), float(act[1]), act[2])
+		"mark":                        # ["mark"]: the way to the eighth island shows on its rim
+			TownArea.CloudIsle.mark(place)
+		"ride":                        # ["ride", how far, seconds]: the cable car goes (CloudIsle.car)
+			create_tween().tween_method(func(f: float) -> void:
+				place.own["ride_f"] = f
+				TownArea.CloudIsle.car(place, f), float(place.own.get("ride_f", 0.0)), float(act[1]), act[2]).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		"book":                        # ["book", how far, seconds]: the giant book opens (InventIsle.book)
+			create_tween().tween_method(func(f: float) -> void: TownArea.InventIsle.book(place, f), float(place.own["open"]), float(act[1]), act[2]).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		"key":                         # ["key", at, size]: the star key of the child is there (InventIsle.key)
+			place.own["starkey"] = TownArea.InventIsle.key(place, act[1], act[2])
+		"keyto":                       # ["keyto", at, seconds]: it goes there
+			create_tween().tween_property(place.own["starkey"], "position", act[1], act[2]).set_trans(Tween.TRANS_CUBIC)
+		"turnkey":                     # ["turnkey", how far, seconds]: it is turned in the lock (1: a quarter)
+			create_tween().tween_property(place.own["starkey"], "rotation:z", -PI * 0.5 * float(act[1]), act[2])
+		"nokey":
+			(place.own["starkey"] as Node3D).visible = false
+		"minis":                       # ["minis", seconds between]: the seven islands rise out of the book
+			for k in 7:
+				create_tween().tween_method(func(f: float) -> void: TownArea.InventIsle.mini_isle(place, k, f), 0.0, 1.0, 0.8).set_delay(0.01 + k * float(act[1])).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		"steps":                       # the steps to the great book light up (InventIsle.steps)
+			TownArea.InventIsle.steps(place)
 		"cave":                        # ["cave", k]: crystal k of the cave lights up (CrystalIsle.light)
 			TownArea.CrystalIsle.light(place, act[1])
 		"lamps":                       # ["lamps", seconds between]: the lamps of the walk go on one after the other

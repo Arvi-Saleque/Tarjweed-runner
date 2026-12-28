@@ -4,14 +4,19 @@ extends "res://scripts/learning/isles/mk_game.gd"
 ##   first, last   which letter does it begin (end) with?  missing  one letter is hidden and the names are heard: which one is it?
 ##   read     a murakkab is seen: the child says the names itself, then listens whether it was so (nothing is counted)
 ##   middle   (three letters) which one stands between the others?   gap  where does one letter not hold the hand of the next?
+##   wrong    its letters lie under it, one of them is not right: which one?
+##   twice    which letter stands in it more than once?
 ##   order    names are heard: where do the letters stand in that order (from the right)?
 
+const Revision = preload("res://scripts/learning/isles/revision.gd")
 var kinds: Array = ["whole", "parts", "first", "missing"]
 ## Murakkab that must be asked (told by the level).
 var sure: Array = []
 ## Rows [page, number] of a whole island, for its great test (told by the level).
 var span: Array = []
 var mixed: Array = []
+## Told by the last island: [list of Revision, how many it holds, from which on] - the murakkab this child needs, instead of those of the level.
+var personal: Array = []
 ## Not a check but practice: one may try again, Doel helps, and _right_one() shows something.
 var practice := false
 var practice_line := "mk_store"
@@ -56,20 +61,40 @@ func _ready() -> void:
 		for one in all:
 			if not take.has(one) and take.size() < kinds.size():
 				take.append(one)
+	if not personal.is_empty():
+		take = Revision.list(personal[0], personal[1], int(personal[2]) == 0).slice(personal[2], int(personal[2]) + kinds.size())
 	take = take.slice(0, kinds.size())
+	if pool.is_empty():
+		pool = known.duplicate()
 	while take.size() < kinds.size():
 		take.append(pool[take.size() % pool.size()])
-	take.shuffle()
+	if personal.is_empty():
+		take.shuffle()
 	for i in kinds.size():
 		var one: String = take[i]
 		if kinds[i] == "gap" and Murakkab.gaps(one).size() != 1:
 			var open_ones := (fresh + known).filter(func(id: String) -> bool: return Murakkab.gaps(id).size() == 1 and Murakkab.letters(id).size() > 2)
 			one = open_ones.pick_random() if not open_ones.is_empty() else one
 		var kind: String = kinds[i]
-		if CLEAN.has(one) and kind in ["parts", "order", "missing", "gap"]:      # (these names are never shown with a letter wrong, missing or out of place)
+		if kind == "twice" and twins(one).is_empty():
+			var many := (fresh + known).filter(func(id: String) -> bool: return not twins(id).is_empty())
+			one = many.pick_random() if not many.is_empty() else one
+		if Murakkab.letters(one).size() > 7 and kind in ["parts", "order", "gap"]:      # (so long a one is never set beside itself three times)
+			kind = "missing"
+		if CLEAN.has(one) and kind in ["parts", "order", "missing", "gap", "wrong"]:      # (these names are never shown with a letter wrong, missing or out of place)
 			kind = "whole" if i % 2 else "first"
 		_asked.append([kind, one])
 	rounds_total = _asked.size()
+
+
+## The letters that stand in it more than once.
+static func twins(id: String) -> Array:
+	var ids := Murakkab.letters(id)
+	var out: Array = []
+	for one in ids:
+		if ids.count(one) > 1 and not out.has(one):
+			out.append(one)
+	return out
 
 
 func _make_question(_count: int) -> Dictionary:
@@ -93,7 +118,7 @@ func _start_round(_question: Dictionary) -> void:
 	match kind:
 		"read":
 			task("নিজে হরফের নাম বলো")
-			_show.append(word(item, Vector2(MID, 424), Vector2(460, 280), 290.0))
+			_show.append(word(item, Vector2(MID, 424), Vector2(860 if long else 460, 280), 290.0))
 			var ear := Tile.new().setup(CHIP, Vector2(190, 190))
 			ear.put(Vector2(MID, 760))
 			ear.add_child(Kit.pic("i_sound", Vector2(104, 104), Vector2(43, 40)))
@@ -123,6 +148,23 @@ func _start_round(_question: Dictionary) -> void:
 			rows.shuffle()
 			for i in rows.size():
 				_add(_row_tile(rows[i], Vector2(MID, (582.0 if kind == "parts" else 400.0) + (112.0 if kind == "parts" else 150.0) * i) if long else Vector2(MID + (1 - i) * 340.0, 766.0 if kind == "parts" else 560.0)), ",".join(rows[i]))
+		"wrong":
+			task("কোন হরফটা ভুল? ছোঁও")
+			_show.append(word(item, Vector2(MID, 424), Vector2(820 if ids.size() > 6 else 560, 250), 260.0))
+			_hole = randi() % ids.size()
+			var room := minf(186.0, 1000.0 / ids.size())
+			for i in ids.size():
+				_add(new_tile(rivals(ids[_hole], ids, 1)[0] if i == _hole else ids[i], Vector2(MID + ((ids.size() - 1) * 0.5 - i) * room, 766), room - 14.0), str(i))
+		"twice":
+			task("কোন হরফটা একবারের বেশি আছে?")
+			_show.append(word(item, Vector2(MID, 424), Vector2(760 if long else 420, 260), 260.0))
+			var bag: Array = [_answer_now()]
+			for one: String in ids:
+				if bag.size() < 3 and not bag.has(one) and ids.count(one) == 1:
+					bag.append(one)
+			bag.shuffle()
+			for i in bag.size():
+				_add(new_tile(bag[i], Vector2(MID + ((bag.size() - 1) * 0.5 - i) * 270.0, 766), 196.0), bag[i])
 		"gap":
 			task("হাত ধরেনি কোথায়?")
 			_show.append(word(item, Vector2(MID, 366 if long else 424), Vector2(560, 200) if long else Vector2(420, 260), 260.0))
@@ -140,7 +182,7 @@ func _start_round(_question: Dictionary) -> void:
 		"first", "last", "missing", "middle":
 			_hole = 0 if kind == "first" else (ids.size() - 1 if kind == "last" else (1 + randi() % (ids.size() - 2) if kind == "middle" and ids.size() > 2 else randi() % ids.size()))
 			task({"middle": "মাঝের হরফ কোনটা?" if ids.size() == 3 else NTH[_hole] + " হরফ কোনটা?", "first": "প্রথম হরফ কোনটা?", "last": "শেষ হরফ কোনটা?", "missing": "কোন হরফটা নেই?"}[kind])
-			var face := word(item, Vector2(MID, 424), Vector2(420, 260), 260.0)
+			var face := word(item, Vector2(MID, 424), Vector2(820 if ids.size() > 6 else (620 if long else 420), 260), 260.0)
 			_show.append(face)
 			if kind == "missing":
 				face.call("show_letter", _hole, false)
@@ -203,6 +245,8 @@ func _answer_now() -> String:
 	match str(_asked[_round - 1][0]):
 		"whole": return str(_asked[_round - 1][1])
 		"parts", "order": return ",".join(ids)
+		"wrong": return str(_hole)
+		"twice": return str(twins(str(_asked[_round - 1][1]))[0])
 		"gap": return str((Murakkab.gaps(str(_asked[_round - 1][1])) + [ids.size() - 1])[0])
 	return ids[_hole]
 
@@ -218,7 +262,7 @@ func _ask_again() -> void:
 	elif kind in ["whole", "order", "missing"]:
 		name_it(str(_asked[_round - 1][1]))
 	else:
-		_doel.call("say_next", {"parts": "mk_ask_parts", "middle": "mk_ask_middle" if Murakkab.letters(str(_asked[_round - 1][1])).size() == 3 else "mk_ask_nth_%d" % (_hole + 1), "gap": "mk_ask_gap", "first": "mk_ask_first", "last": "mk_ask_last"}[kind], "", 2.4)
+		_doel.call("say_next", {"parts": "mk_ask_parts", "wrong": "mk_ask_wrong", "twice": "mk_ask_twice", "middle": "mk_ask_middle" if Murakkab.letters(str(_asked[_round - 1][1])).size() == 3 else "mk_ask_nth_%d" % (_hole + 1), "gap": "mk_ask_gap", "first": "mk_ask_first", "last": "mk_ask_last"}[kind], "", 2.4)
 
 
 ## The names, after the child has said them.

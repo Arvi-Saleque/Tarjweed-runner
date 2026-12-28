@@ -8,7 +8,7 @@ from bamboo import MOSS, ease, line
 from gears import BRASS
 
 ALL = ["cloud_land", "cloud_spire", "cloud_pine", "cloud_station", "cloud_gondola", "cloud_inside", "cloud_lift", "cloud_gate", "cloud_rails", "cloud_hoist", "cloud_crate", "cloud_drum", "cloud_sign", "cloud_arrow",
-    "cloud_panel", "cloud_hall", "cloud_stand", "cloud_dial", "cloud_ring_a", "cloud_ring_b", "cloud_ring_c", "cloud_needle", "cloud_marker", "cloud_book", "isle_rudder"]
+    "cloud_panel", "cloud_hall", "cloud_stand", "cloud_dial", "cloud_ring_a", "cloud_ring_b", "cloud_ring_c", "cloud_needle", "cloud_marker", "cloud_book", "cloud_axle", "cloud_mast", "isle_rudder"]
 GRASS = [(.34, .60, .26), (.44, .68, .30), (.54, .76, .36)]; PINKS = [(1.0, .52, .74), (.96, .40, .66), (1.0, .72, .86)]; RED = (.76, .15, .17); RED_L = (.88, .24, .22); IVORY = (.98, .95, .90); MARBLE = (.93, .91, .94); CRAG = [(.58, .57, .62), (.66, .64, .68), (.52, .52, .58)]
 SHORE = [(-17, 5.4), (-13, 6.6), (-8, 6.2), (-3, 5.6), (2, 5.0), (6, 4.4), (10, 3.4), (14, 2.0), (19, -2), (22, -9), (20, -19), (8, -20), (-6, -17), (-16, -14), (-19, -6), (-18.4, 1)]
 LOW_A = [(-11.6, -2.6), (-6, -2.0), (-1, -2.2), (2.6, -3.0), (3.0, -8), (1, -13), (-6, -14.4), (-12.6, -12), (-13.4, -7)]        # the plateau of the station, 8 m up
@@ -77,7 +77,7 @@ def cloud_station():
     m = Model("cloud_station"); m.box((0, 0, .12), (7.0, 5.0, .30), "white", (.80, .77, .76), .06); m.box((3.9, 0, .10), (1.6, 3.4, .24), "wood", PLANK[0], .03, along="y"); [redpost(m, x, y, .26, 3.5) for x in (-2.9, 0, 2.9) for y in (-2.0, 2.0)]
     m.box((-1.4, 2.0, 1.85), (3.0, .16, 3.1), "white", mul(RED, 1.02)); m.box((-2.9, 0, 1.85), (.16, 4.0, 3.1), "white", mul(RED, .94)); A = arch(-1.4, 1.2, 1.1, 1.6, 7); m.face([(x, 1.90, z) for x, z in A][::-1], [(.5, .5)] * len(A), "white", (1, .82, .46)); [m.pole((x, 1.88, z), (u, 1.88, v), .07, strip="white", tint=GOLD, n=6, caps=False) for (x, z), (u, v) in zip(A, A[1:] + A[:1])]; m.box((-1.4, 1.88, 1.9), (.05, .05, 1.5), "white", GOLD)
     for y in (-2.0, 2.0): m.box((0, y, 3.42), (6.2, .20, .22), "white", GOLD, .03); [m.pole((x, y, 2.9), (x + s * .55, y, 3.35), .06, strip="white", tint=GOLD, n=6) for x, s in ((-2.9, 1), (0, 1), (0, -1), (2.9, -1))]
-    m.gable(0, 0, 7.6, 6.0, 3.5, 5.2, "tiles", mul(TEAL, 1.15), .14, sag=.10, segs=3); [m.pole((s * 3.8, y0, 3.5), (s * 3.8, 0, 5.24), .09, strip="white", tint=GOLD, n=7) for s in (-1, 1) for y0 in (-3.0, 3.0)]; m.pole((-3.9, 0, 5.28), (3.9, 0, 5.28), .11, strip="white", tint=GOLD, n=8); [m.lathe((s * 3.9, 0, 5.25), [(.12, 0), (.16, .12), (.08, .24), (0, .5)], 9, "white", GOLD) for s in (-1, 1)]
+    m.gable(0, 0, 7.6, 6.0, 3.5, 5.2, "white", (.10, .56, .56), .14, sag=.10, segs=3); [m.pole((-3.7 + .62 * k, s * 3.0, 3.56), (-3.7 + .62 * k, 0, 5.28), .035, strip="white", tint=(.16, .66, .64), n=5, caps=False) for k in range(13) for s in (-1, 1)]; [m.pole((s * 3.8, y0, 3.5), (s * 3.8, 0, 5.24), .09, strip="white", tint=GOLD, n=7) for s in (-1, 1) for y0 in (-3.0, 3.0)]; m.pole((-3.9, 0, 5.28), (3.9, 0, 5.28), .11, strip="white", tint=GOLD, n=8); [m.lathe((s * 3.9, 0, 5.25), [(.12, 0), (.16, .12), (.08, .24), (0, .5)], 9, "white", GOLD) for s in (-1, 1)]
     m.push((0, 0, 3.0)); m.lathe((0, 0, -.12), [(.20, 0), (1.15, 0), (1.15, .06), (1.02, .10), (1.02, .16), (1.15, .20), (1.15, .26), (.20, .26)], 26, "white", BRASS); [m.pole((.1 * math.cos(a), .1 * math.sin(a), .16), (1.05 * math.cos(a), 1.05 * math.sin(a), .16), .05, strip="white", tint=GOLD, n=5) for a in [math.tau * k / 6 for k in range(6)]]; m.pole((0, 0, 0), (0, 0, .9), .12, strip="white", tint=(.42, .40, .44), n=8); m.pop()
     m.pole((-3.5, -2.3, .2), (-3.5, -2.3, 6.4), .06, strip="white", tint=GOLD, n=7); both(m, [(-3.5, -2.3, 6.3), (-3.5, -2.3, 5.2), (-5.4, -2.5, 5.9)], "white", RED_L)
     for y in (-2.0,): [m.pole((x, y, .95), (x + 1.4, y, .95), .045, strip="white", tint=GOLD, n=6) for x in (-2.7, -1.4)]; [m.pole((x, y, .28), (x, y, .95), .035, strip="white", tint=GOLD, n=5) for x in (-2.4, -1.9, -1.4, -.9, -.4)]
@@ -119,7 +119,7 @@ def cloud_lift():
     for sx in (-1, 1):
         for sy in (-1, 1): m.pole((sx * .92, sy * .82, 0), (sx * .92, sy * .82, 2.5), .065, strip="white", tint=GOLD, n=8); m.lathe((sx * .92, sy * .82, 2.4), [(.09, 0), (.11, .06), (.08, .14)], 8, "white", GOLD)
         m.box((sx * .92, 0, .46), (.06, 1.6, .84), "wood", OAK, .01); m.pole((sx * .92, -.82, .92), (sx * .92, .82, .92), .055, strip="white", tint=GOLD, n=7)
-    m.box((0, .82, .46), (1.8, .06, .84), "wood", OAK, .01); m.pole((-.92, .82, .92), (.92, .82, .92), .055, strip="white", tint=GOLD, n=7); m.hip(0, 0, 2.4, 2.2, 2.5, 3.05, .5, "tiles", mul(TEAL, 1.15), .10, ridge_tint=GOLD); [m.pole(a, b, .055, strip="white", tint=GOLD, n=6) for a, b in (((-1.2, -1.1, 2.5), (1.2, -1.1, 2.5)), ((-1.2, 1.1, 2.5), (1.2, 1.1, 2.5)), ((-1.2, -1.1, 2.5), (-1.2, 1.1, 2.5)), ((1.2, -1.1, 2.5), (1.2, 1.1, 2.5)))]
+    m.box((0, .82, .46), (1.8, .06, .84), "wood", OAK, .01); m.pole((-.92, .82, .92), (.92, .82, .92), .055, strip="white", tint=GOLD, n=7); m.hip(0, 0, 2.4, 2.2, 2.5, 3.05, .5, "white", (.10, .56, .56), .10, ridge_tint=GOLD); [m.pole(a, b, .055, strip="white", tint=GOLD, n=6) for a, b in (((-1.2, -1.1, 2.5), (1.2, -1.1, 2.5)), ((-1.2, 1.1, 2.5), (1.2, 1.1, 2.5)), ((-1.2, -1.1, 2.5), (-1.2, 1.1, 2.5)), ((1.2, -1.1, 2.5), (1.2, 1.1, 2.5)))]
     m.pole((0, 0, 3.0), (0, 0, 3.4), .07, strip="white", tint=GOLD, n=7); lamp(m, 0, 0, 2.6, 1.1, .1); m.baked = True; return m
 
 
@@ -163,7 +163,7 @@ def plate(m, c, r0, r1, y0, y1, tint, n=40):
     """A flat ring (r0 0: a disc) that looks to -y, from y1 (back) to y0 (front)."""
     P = lambda i, q, y: (c[0] + q * math.cos(math.tau * i / n), y, c[1] + q * math.sin(math.tau * i / n))
     for i in range(n):
-        m.face([P(i, r0, y0), P(i, r1, y0), P(i + 1, r1, y0), P(i + 1, r0, y0)][::-1] if r0 else [P(i + 1, r1, y0), P(i, r1, y0), (c[0], y0, c[1])][::-1], Q4 if r0 else [(.5, .5)] * 3, "white", tint); m.face([P(i, r1, y0), P(i + 1, r1, y0), P(i + 1, r1, y1), P(i, r1, y1)][::1], Q4, "white", mul(tint, .82))
+        m.face([P(i, r0, y0), P(i, r1, y0), P(i + 1, r1, y0), P(i + 1, r0, y0)] if r0 else [P(i + 1, r1, y0), P(i, r1, y0), (c[0], y0, c[1])][::-1], Q4 if r0 else [(.5, .5)] * 3, "white", tint); m.face([P(i, r1, y0), P(i + 1, r1, y0), P(i + 1, r1, y1), P(i, r1, y1)][::1], Q4, "white", mul(tint, .82))
         if r0: m.face([P(i + 1, r0, y0), P(i, r0, y0), P(i, r0, y1), P(i + 1, r0, y1)], Q4, "white", mul(tint, .7))
 
 
@@ -234,7 +234,7 @@ def cloud_needle():
     """The needle of the compass, its pivot at the origin, 1.36 m to its red point (up: north), the other end golden."""
     m = Model("cloud_needle")
     for s, c in ((1, RED_L), (-1, GOLD)):
-        for k, f in ((1, 1.0), (-1, .78)): pts = [(0, -.07, 0), (k * .13, -.02, 0), (0, -.02, s * 1.36)]; m.face(pts if s * k < 0 else pts[::-1], [(.5, .5)] * 3, "white", mul(c, f))
+        for k, f in ((1, 1.0), (-1, .78)): both(m, [(0, -.07, 0), (k * .13, -.02, 0), (0, -.02, s * 1.36)], "white", mul(c, f), mul(c, f))
     m.push((0, -.04, 0), rx=math.pi / 2); m.lathe((0, 0, 0), [(.15, 0), (.15, .05), (.09, .10), (0, .12)], 16, "white", GOLD); m.pop(); m.baked = True; return m
 
 
@@ -246,6 +246,22 @@ def cloud_marker():
 def cloud_book():
     """The reading stand on the summit: a white column with a sloping golden top (1.05 m high) for the blue book."""
     m = Model("cloud_book"); m.lathe((0, 0, 0), [(.40, 0), (.40, .12), (.20, .20), (.16, .7), (.26, .86)], 14, "white", [MARBLE, MARBLE, IVORY, IVORY, GOLD]); m.push((0, 0, 1.0), rx=.42); m.box((0, 0, 0), (1.2, .85, .08), "white", GOLD, .03); m.box((0, -.40, .07), (1.2, .06, .08), "white", GOLD, .02); m.pop(); m.baked = True; return m
+
+
+def cloud_axle():
+    """What bears the great wheel: two frames of beams before and behind it (y -.85 and .85), the axle at (0, 0, 2.6), a trough of stone under it."""
+    m = Model("cloud_axle")
+    for y in (-.85, .85): [m.pole((s * 1.5, y, -.3), (s * .12, y, 2.7), .13, tint=OAK, n=7) for s in (-1, 1)]; m.box((0, y, .9), (2.2, .16, .18), "wood", OAK_D, .02); m.box((0, y, 2.6), (.50, .26, .50), "wood", OAK_D, .04); m.box((0, y, 2.6), (.30, .30, .30), "white", BRASS, .03)
+    [m.box((0, y, .05), (4.6, .3, .5), "white", MARBLE if y > 0 else (.84, .82, .84), .06) for y in (-1.3, 1.3)]; m.face([(-2.3, -1.2, .16), (2.3, -1.2, .16), (2.3, 1.2, .16), (-2.3, 1.2, .16)], Q4, "white", [(.36, .80, .90), (.52, .90, .96), (.36, .80, .90), (.52, .90, .96)]); m.baked = True; return m
+
+
+def cloud_mast():
+    """The mast of the cable way on the summit, red and golden, 4.6 m high, the cable over its wheels at (0, 0, 4.6)."""
+    m = Model("cloud_mast"); m.box((0, 0, .15), (1.7, 1.5, .5), "white", MARBLE, .05); [m.pole((sx * .6, sy * .5, .3), (sx * .26, sy * .22, 4.2), .09, strip="white", tint=RED, n=6) for sx in (-1, 1) for sy in (-1, 1)]
+    for k in range(4): z0, z1 = .5 + .95 * k, 1.45 + .95 * k; w = lambda z: .6 - .34 * (z - .3) / 3.9; [m.pole((-w(z0), sy * w(z0) * .84, z0), (w(z1), sy * w(z1) * .84, z1), .045, strip="white", tint=RED_L, n=5) for sy in (-1, 1)]; [m.pole((-w(z1), sy * w(z1) * .84, z1), (w(z1), sy * w(z1) * .84, z1), .05, strip="white", tint=GOLD, n=5) for sy in (-1, 1)]
+    m.box((0, 0, 4.28), (1.5, .5, .18), "white", GOLD, .03)
+    for s in (-1, 1): m.push((s * .5, .10, 4.44), rx=math.pi / 2); m.lathe((0, 0, 0), [(.05, 0), (.20, 0), (.20, .05), (.15, .08), (.15, .12), (.20, .15), (.20, .20), (.05, .20)], 14, "white", BRASS); m.pop()
+    m.baked = True; return m
 
 
 def isle_rudder():

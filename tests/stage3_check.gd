@@ -87,6 +87,8 @@ static func rows_of(level: int) -> Array:
 		return [[15, 2 * level - 7], [15, 2 * level - 6]]
 	if level <= 12:
 		return [[16, 2 * level - 17], [16, 2 * level - 16]]
+	if level > 28:                          # (the last island: nothing new)
+		return []
 	return [[17, level - 12]] if level <= 20 else [[18, level - 20]]
 
 
@@ -103,7 +105,7 @@ func _levels() -> void:
 		for one: Array in rows_of(n + 1):
 			taught.append_array(Murakkab.row(one[0], one[1]))
 		check(entry["new"] == taught, "%s teaches its rows, all of them, in their order" % entry["id"])
-		check(entry["steps"][-1] == "celebrate" and entry["steps"].has("mk_check"), "%s has its check and its end" % entry["id"])
+		check(entry["steps"][-1] == "celebrate" and (entry["steps"].has("mk_check") or n >= 28), "%s has its check and its end" % entry["id"])
 		check(said.has("%s_intro" % entry["id"]) and said.has("%s_done" % entry["id"]), "%s has its words" % entry["id"])
 		for step: String in entry["steps"]:
 			var path := str(MissionScreen.ACTIVITIES.get(step, MissionScreen.SCENES.get(step, "")))

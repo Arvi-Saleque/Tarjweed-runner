@@ -19,6 +19,10 @@ const GIFTS := {
 		"view": [Vector3(0.6, 2.7, 6.6), Vector3(0.6, 1.5, 0.6), 42.0], "says": "c20_part", "doel_says": "c20_five"},
 	6: {"who": "", "area": "lantern", "model": "isle_prism", "size": 0.60, "at": Vector3(1.4, 1.25, 1.5), "giver": [], "hero": [Vector3(-0.1, 0.0, 1.4), 0.7], "doel": Vector3(-1.4, 0.0, 2.1),
 		"view": [Vector3(0.8, 2.8, 6.4), Vector3(0.7, 1.5, 0.2), 42.0], "says": "c24_part", "doel_says": "c24_six"},
+	7: {"who": "", "model": "isle_rudder", "size": 0.56, "at": Vector3(15.6, 14.0, -12.1), "giver": [], "hero": [Vector3(14.2, 13.3, -12.5), 0.6], "doel": Vector3(13.2, 13.3, -11.8),
+		"view": [Vector3(15.2, 15.3, -8.9), Vector3(14.8, 14.7, -13.4), 52.0], "says": "c28_part", "doel_says": "c28_seven", "state": {"path": 1, "lift": 1, "car": 1, "compass": 1, "hour": 1.0}},
+	8: {"who": "", "model": "", "size": 0.62, "at": Vector3(-7.7, 1.45, 3.0), "giver": [], "hero": [Vector3(-9.2, 0.0, 2.6), 0.8], "doel": Vector3(-10.4, 0.0, 3.6),
+		"view": [Vector3(-6.4, 2.9, 8.6), Vector3(-8.4, 1.5, 2.2), 42.0], "says": "c30_place", "doel_says": "c30_eight", "state": {"memories_all": 1, "key": 0, "steps": 0, "alive": 0}},
 }
 
 ## Told by the level: the island the part is from.
@@ -41,7 +45,7 @@ func _build() -> void:
 	place.doel.position = gift["doel"]
 	if not str(gift["who"]).is_empty() and not (place.life.get("list") as Array).any(func(one: Dictionary) -> bool: return one["kind"] == gift["who"]):
 		preload("res://scripts/learning/stage/stage_life.gd").add(place.life, [gift["who"], gift["giver"][0], "stay", {"face": rad_to_deg(gift["giver"][1]), "size": 1.42, "clips": ["look", "wave"]}, true])
-	_wheel = place.put(gift["model"], gift["at"], gift["size"], -0.5 if island == 1 else 0.3)
+	_wheel = place.put(gift["model"], gift["at"], gift["size"], -0.5 if island == 1 else 0.3) if island < 8 else TownArea.InventIsle.key(place, gift["at"], gift["size"])
 	_wheel.visible = false
 
 

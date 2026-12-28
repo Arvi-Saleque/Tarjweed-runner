@@ -4,17 +4,19 @@ extends "res://scripts/learning/isles/mk_game.gd"
 
 const SailsIsle = preload("res://scripts/learning/isles/sails_isle.gd")
 const HUES: Array[Color] = [Color("E2483F"), Color("F2B32E"), Color("3FA66A"), Color("2F9FD8"), Color("8E5BD0"), Color("F07FB0"), Color("E98B3A")]
+const CloudIsle = preload("res://scripts/learning/isles/cloud_isle.gd")
 const LanternIsle = preload("res://scripts/learning/isles/lantern_isle.gd")
 const FLY := preload("res://assets/premium/ui/play/T_GlowFly.webp")
 const BUD := preload("res://assets/premium/ui/play/T_GlowBud.webp")
 const LILY := preload("res://assets/premium/ui/play/T_GlowLily.webp")
 const GearsIsle = preload("res://scripts/learning/isles/gears_isle.gd")
 var line := "mk_lamps"
-var lights := "gate"                       # which lights: "gate" (over the doors), "box" (brass wheels that rise out of the toolbox), "row" (golden buttons), "ribbon" (a ribbon unfolds for every letter), "cloth" (a roll of cloth), "lantern" (a lantern by the bridge for every whole murakkab), "flies" (golden buttons, a fire fly comes to each), "lily" (buds that open), "keys" (the buttons before the great lantern)
+var lights := "gate"                       # which lights: "gate" (over the doors), "box" (brass wheels that rise out of the toolbox), "row" (golden buttons), "ribbon" (a ribbon unfolds for every letter), "cloth" (a roll of cloth), "lantern" (a lantern by the bridge for every whole murakkab), "flies" (golden buttons, a fire fly comes to each), "lily" (buds that open), "keys" (the buttons before the great lantern), "water" (the flume of the lift fills), "star" (a golden star of the cable car, piece by piece; then a handwheel turns it right)
 var _word: Control
 var _tiles: Array[Tile] = []
 var _row: Control
 var _next := 0
+var _turned := 0.0                       # how far the star still stands askew
 
 
 func _ready() -> void:
@@ -38,6 +40,7 @@ func _start_round(question: Dictionary) -> void:
 	if is_instance_valid(_word):
 		_word.queue_free()
 	_next = 0
+	_turned = 0.62 if _round % 2 else -0.62
 	_busy = false
 	if lights == "gate":
 		GearsIsle.unlight(place)
@@ -112,6 +115,10 @@ func _light(k: int) -> void:
 		GlowIsle.bloom(place, (k + 5 * (_round - 1)) % 8)
 	elif lights == "keys":
 		LanternIsle.key(place, k)
+	elif lights == "water":
+		var full := float(rounds_total * Murakkab.letters(str(_current["correct"])).size())
+		var have := (_round - 1) * full / rounds_total + k + 1.0
+		create_tween().tween_method(func(f: float) -> void: CloudIsle.water(place, f), float(place.own["water"]), 0.92 * have / full, 0.8)
 
 
 ## All letters of a murakkab are found (a game may let something happen in its place).
@@ -122,6 +129,21 @@ func _all_lit() -> void:
 		cog.create_tween().tween_property(cog, "rotation:z", cog.rotation.z + 0.7, 0.7)
 		other.create_tween().tween_property(other, "rotation:z", other.rotation.z - 0.7, 0.7)
 		AudioManager.play_impact()
+	if lights == "star":
+		task("চাকা ঘুরিয়ে তারাটা সোজা করো")
+		_doel.call("say", "mk_star_turn", "", 2.6)
+		var from := _turned
+		await crank(4, Vector2(MID, 776), func(f: float) -> void:
+			create_tween().tween_method(func(a: float) -> void:
+				_turned = a
+				_row.queue_redraw(), _turned, from * (1.0 - f), 0.35))
+		if not is_inside_tree():
+			return
+		place.sparkle(Vector3(-3.0, 9.6, -3.0), 14)
+		AudioManager.play_impact()
+	if lights == "water" and _round == rounds_total:
+		create_tween().tween_method(func(f: float) -> void: CloudIsle.water(place, f), float(place.own["water"]), 1.0, 0.8)
+		AudioManager.play_ui_sound(AudioManager.ui_open)
 	if lights == "lantern":
 		SailsIsle.lantern(place, _round - 1)
 		AudioManager.play_ui_sound(AudioManager.ui_open)
@@ -137,6 +159,17 @@ func _draw_row() -> void:
 	var many := Murakkab.letters(str(_current["correct"])).size()
 	if lights in ["ribbon", "cloth"]:
 		_draw_cloth(many)
+		return
+	if lights == "star":
+		var at_ := Vector2(MID, 622.0)
+		_row.draw_circle(at_, 62.0, Color("5E3E22"), true, -1.0, true)
+		_row.draw_circle(at_, 55.0, Color("FFF6DC"), true, -1.0, true)
+		_row.draw_line(at_ - Vector2(0, 62), at_ - Vector2(0, 74), Color("E8A92B"), 9.0, true)
+		for i in many:                        # (from the top on to the right side round, as one writes it)
+			var a := -PI * 0.5 - TAU * i / many + (_turned if _next == many else 0.0)
+			var kite := PackedVector2Array([at_, at_ + Vector2.from_angle(a - PI / many) * 23.0, at_ + Vector2.from_angle(a) * 53.0, at_ + Vector2.from_angle(a + PI / many) * 23.0])
+			_row.draw_colored_polygon(kite, Color("E8A92B") if i < _next else Color(0.45, 0.32, 0.16, 0.16))
+			_row.draw_colored_polygon(PackedVector2Array([kite[0], kite[1], kite[2]]), Color("FFD75E") if i < _next else Color(0, 0, 0, 0.0))
 		return
 	if lights == "lily":
 		for i in many:
@@ -208,6 +241,8 @@ func _choice_control(_item: String) -> Control:
 
 
 func right_move() -> Array:
+	if is_instance_valid(crank_handle):
+		return crank_move()
 	if _busy or _round_locked or _round == 0:
 		return ["", Vector2.ZERO, Vector2.ZERO]
 	var tile := _choice_control("") as Tile

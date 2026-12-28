@@ -21,6 +21,8 @@ const QUARTERS := {
 	"library": {"time": "afternoon", "shops": ["town_binder_stall", "town_scrolls", "town_ink_stall"], "small": ["town_book_pile", "town_open_book", "town_blooms"]},
 	# (stage 3, the first island: no street but a sandy way along the sea; for the boat the open water)
 	"coral": {"time": "morning", "shops": [], "small": [], "coast": true},
+	"cloud": {"time": "morning", "shops": [], "small": [], "coast": true, "wood": true, "green": true, "open": true},
+	"invent": {"time": "evening", "shops": ["town_star_globe", "town_astrolabe", "town_star_globe"], "small": ["town_blooms", "town_starlamp"]},
 	"glow": {"time": "evening", "shops": [], "small": [], "coast": true},
 	"sails": {"time": "morning", "shops": [], "small": [], "coast": true},
 	# (the second one: a path through the bamboo)
