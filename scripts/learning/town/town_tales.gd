@@ -52,4 +52,23 @@ const TALES := {
 			{"t": 1.6, "do": [["walk", Vector3(5.7, 0.14, 6.25), 1.5], ["fly", Vector3(4.6, 1.15, 6.1), 1.3]]},
 			{"doel": "t03_go", "t": 4.2, "do": [["board", "boat", ["hero", "bird", "boatman"]], ["move", "boat", Vector3(17.0, -0.46, 5.0), 4.6], ["move", "books", Vector3(15.3, 0.10, 5.0), 4.6], ["hero", "Celebrate", 2.0], ["sound", "open"]]},
 		]},
+	# 2.4, start: ink has run over the scribe's sheet.
+	"l04_open": {"area": "market", "hero": Vector3(-3.0, 0.0, 2.6), "hero_turn": -0.9, "doel": Vector3(-1.8, 0.0, 3.3), "doel_turn": PI,
+		"view": [Vector3(-0.6, 4.2, 14.0), Vector3(-1.6, 1.8, 0.0), 38.0],
+		"beats": [
+			{"t": 1.6, "do": [["walk", Vector3(-4.1, 0.0, 2.2), 1.4]]},
+			{"who": "লেখক চাচা", "says": "t04_blot", "t": 6.0, "view": [Vector3(-3.4, 3.0, 9.4), Vector3(-5.6, 1.6, 0.0), 36.0], "do": [["person", "scribe", "talk"], ["hero", "Think", 2.8]]},
+			{"doel": "t04_help", "t": 3.6, "do": [["hero", "Celebrate", 1.6]]},
+		]},
+	# 2.4, end: a reed pen for the child; then books fall next door (2.5).
+	"l04_end": {"area": "market", "hero": Vector3(-4.1, 0.0, 2.2), "hero_turn": -0.7, "doel": Vector3(-2.9, 0.0, 3.0), "doel_turn": PI,
+		"view": [Vector3(-3.4, 3.0, 9.4), Vector3(-5.4, 1.6, 0.0), 36.0],
+		"props": {"pen": ["word_qalam", Vector3(-5.5, 1.3, 1.0), 0.8, 0.0], "a": ["town_book_pile", Vector3(-0.6, 5.2, -1.2), 0.9, 0.4, "hidden"], "b": ["town_book_pile", Vector3(0.6, 6.4, -0.6), 0.8, 1.4, "hidden"], "c": ["town_book_pile", Vector3(-1.5, 7.6, -0.4), 0.7, 2.4, "hidden"]},
+		"beats": [
+			{"who": "লেখক চাচা", "says": "t04_pen", "t": 4.6, "do": [["person", "scribe", "talk"], ["move", "pen", Vector3(-3.2, 0.55, 3.2), 1.6, 1.0], ["hero", "Celebrate", 2.4], ["sound", "coin"]]},
+			{"t": 0.7, "view": [Vector3(-0.4, 3.6, 11.6), Vector3(-1.2, 1.7, -0.6), 38.0], "glide": 0.9, "do": [["show", "a"], ["move", "a", Vector3(-0.6, 0.0, 0.2), 0.6]]},
+			{"t": 0.5, "do": [["sound", "impact"], ["show", "b"], ["move", "b", Vector3(0.9, 0.0, 0.8), 0.6]]},
+			{"t": 0.7, "do": [["sound", "impact"], ["show", "c"], ["move", "c", Vector3(-1.9, 0.0, 1.0), 0.6]]},
+			{"doel": "t04_fall", "t": 4.0, "do": [["sound", "impact"], ["fly", Vector3(-0.9, 1.9, 1.8), 1.2], ["hero", "Think", 2.6]]},
+		]},
 }
