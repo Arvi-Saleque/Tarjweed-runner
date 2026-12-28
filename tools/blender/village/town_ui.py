@@ -241,6 +241,58 @@ def ui_chisel():
     m.pole(p(1.2), p(1.5), .16, .20, strip="white", tint=GOLD, n=12); m.pole(p(1.5), p(3.3), .24, .30, strip="white", tint=(.62, .30, .16), n=14); m.pole(p(3.3), p(3.5), .30, .20, strip="white", tint=GOLD, n=14); return m
 
 
+WAX = (.74, .13, .11)
+
+
+def ui_wax(WAX=WAX, name="ui_wax"):
+    """A round of red sealing wax with a ragged rim and a smooth cream middle for a letter, 2.4 x 2.4 (it is always read the right way round)."""
+    m = Model(name); n = 48; e = lambda k, w=.06: [((1.06 * k + w * math.sin(9 * math.tau * i / n) + w * .5 * math.sin(5 * math.tau * i / n + 1)) * math.cos(math.tau * i / n), 1.2 + (1.06 * k + w * math.sin(9 * math.tau * i / n) + w * .5 * math.sin(5 * math.tau * i / n + 1)) * math.sin(math.tau * i / n)) for i in range(n)]
+    flat(m, e(1.03), .05, mul(WAX, .62)); flat(m, e(1.0), 0, WAX); flat(m, [(x - .02, z + .03) for x, z in e(.93, .05)], -.03, mul(WAX, 1.28)); flat(m, e(.88, .045), -.05, WAX); c = lambda r: [(r * math.cos(math.tau * i / n), 1.2 + r * math.sin(math.tau * i / n)) for i in range(n)]; flat(m, c(.80), -.07, mul(WAX, .68)); flat(m, c(.75), -.09, CREAM_); return m
+
+
+def ui_wax_b(): return ui_wax((.16, .36, .66), "ui_wax_b")
+def ui_wax_c(): return ui_wax((.10, .46, .34), "ui_wax_c")
+def ui_waxblank_b(): return ui_waxblank((.16, .36, .66), "ui_waxblank_b")
+def ui_waxblank_c(): return ui_waxblank((.10, .46, .34), "ui_waxblank_c")
+
+
+def ui_waxblank(WAX=WAX, name="ui_waxblank"):
+    """The same wax before the seal has come down on it."""
+    m = Model(name); n = 48; e = lambda k, w=.06: [((1.0 * k + w * math.sin(7 * math.tau * i / n) + w * .6 * math.sin(4 * math.tau * i / n + 2)) * math.cos(math.tau * i / n), 1.2 + (1.0 * k + w * math.sin(7 * math.tau * i / n) + w * .6 * math.sin(4 * math.tau * i / n + 2)) * math.sin(math.tau * i / n)) for i in range(n)]
+    flat(m, e(1.03), .05, mul(WAX, .62)); flat(m, e(1.0), 0, WAX); flat(m, [(x - .06, z + .09) for x, z in e(.62, .03)], -.03, mul(WAX, 1.18)); flat(m, [(x * .5 - .22, 1.2 + (z - 1.2) * .28 + .36) for x, z in e(.62, .02)], -.05, mul(WAX, 1.6)); return m
+
+
+def ui_letter():
+    """A shut letter from its back, 9 x 5.6: old paper, the four flaps meet in the middle."""
+    m = Model("ui_letter"); P = (.95, .86, .66); slab(m, -4.5, 0, 4.5, 5.6, .05, .1, .14, mul(P, .72)); slab(m, -4.44, .06, 4.44, 5.54, 0, .1, .12, P); c = (0, 2.75)
+    for q, k in (([(-4.44, 5.54), (4.44, 5.54), c], 1.05), ([(-4.44, .06), (4.44, .06), c], .97), ([(-4.44, .06), (-4.44, 5.54), c], .90), ([(4.44, .06), (4.44, 5.54), c], .90)): flat(m, q, -.02, mul(P, k))
+    for s in (-1, 1):
+        for z in (.06, 5.54): m.pole((s * 4.44, -.03, z), (0, -.03, 2.75), .018, strip="white", tint=mul(P, .66), n=4, caps=False)
+    return m
+
+
+def ui_gardenmap():
+    """The map that lies in the letter: the garden from above, 8 x 5: the great wheel, water ways, the fountain, flower beds, a bridge."""
+    m = Model("ui_gardenmap"); P = (.96, .88, .68); G = (.62, .76, .46); B = (.36, .68, .76); slab(m, -4, 0, 4, 5, .05, .1, .10, mul(P, .74)); slab(m, -3.92, .08, 3.92, 4.92, 0, .1, .08, P)
+    for x0, z0, x1, z1 in ((-3.4, .5, -1.6, 1.9), (-3.4, 3.1, -1.6, 4.5), (1.3, .5, 3.4, 1.9), (1.3, 3.1, 3.4, 4.5)): slab(m, x0, z0, x1, z1, -.03, .1, .2, G); [star(m, (x0 + .3 + (x1 - x0 - .6) * (i % 4) / 3, -.05, z0 + .35 + (z1 - z0 - .7) * (i // 4) / 1), (1, 0, 0), (0, 0, 1), .16, ((.94, .40, .60), (.98, .78, .30))[i % 2], (1, 1, .8), 6) for i in range(8)]
+    for x0, z0, x1, z1 in ((-3.9, 2.32, 3.9, 2.70), (-1.25, .1, -.87, 4.9), (.70, .1, 1.08, 4.9)): flat(m, [(x0, z0), (x1, z0), (x1, z1), (x0, z1)], -.035, B)
+    n = 30; c = lambda r, x=0: [(x + r * math.cos(math.tau * i / n), 2.5 + r * math.sin(math.tau * i / n)) for i in range(n)]; flat(m, c(.72, -.09), -.05, SAND_L); flat(m, c(.58, -.09), -.06, B); star(m, (-.09, -.08, 2.5), (1, 0, 0), (0, 0, 1), .36, (1, 1, 1), B, 8); flat(m, c(.62, 3.1), -.05, OAK_D); flat(m, c(.50, 3.1), -.06, P); [m.pole((3.1, -.08, 2.5), (3.1 + .6 * math.cos(k * math.pi / 4), -.08, 2.5 + .6 * math.sin(k * math.pi / 4)), .05, tint=OAK, n=5, caps=False) for k in range(8)]
+    return m
+
+
+def ui_glass():
+    """The magnifying glass from the front, 4 x 4, its handle to the lower right; the lens is open (the game shows what is in it)."""
+    m = Model("ui_glass"); n = 40; c = (-.55, 2.55); P = lambda i, r: (c[0] + r * math.cos(math.tau * i / n), 0, c[1] + r * math.sin(math.tau * i / n))
+    for i in range(n): m.pole(P(i, 1.26), P(i + 1, 1.26), .13, strip="white", tint=GOLD, n=8); m.pole(P(i, 1.40), P(i + 1, 1.40), .05, strip="white", tint=mul(GOLD, .72), n=6)
+    d = Vector((.707, 0, -.707)); a = Vector((c[0], 0, c[1])); m.pole(a + d * 1.38, a + d * 1.75, .16, strip="white", tint=mul(GOLD, .86), n=12); m.pole(a + d * 1.75, a + d * 3.2, .20, .25, strip="white", tint=(.52, .26, .15), n=14); m.pole(a + d * 3.2, a + d * 3.34, .26, .18, strip="white", tint=GOLD, n=14); return m
+
+
+def ui_sealhead():
+    """A seal seen from below at a slant, its face cream for a letter, 2.2 x 3.6, the handle above."""
+    m = Model("ui_sealhead"); n = 40; c = lambda r: [(r * math.cos(math.tau * i / n), 1.05 + r * math.sin(math.tau * i / n)) for i in range(n)]; m.lathe((0, .8, 1.7), [(.42, 0), (.30, .20), (.22, .36), (.34, .60), (.38, .90), (.30, 1.20), (.36, 1.45), (.26, 1.72), (0, 1.80)], 20, "white", [GOLD, GOLD, GOLD, (.55, .27, .15), (.60, .30, .17), (.55, .27, .15), (.60, .30, .17), (.55, .27, .15), (.55, .27, .15)])
+    flat(m, c(1.05), 0, mul(GOLD, .78)); flat(m, c(.99), -.03, GOLD); flat(m, c(.84), -.05, mul(GOLD, .70)); flat(m, c(.79), -.07, CREAM_); [star(m, (.915 * math.cos(math.tau * i / 16), -.05, 1.05 + .915 * math.sin(math.tau * i / 16)), (1, 0, 0), (0, 0, 1), .06, SAND_L, None, 5) for i in range(16)]; return m
+
+
 CLAY = (.86, .46, .28)
 
 
@@ -273,7 +325,7 @@ def ui_bowlpaint(): m = Model("ui_bowlpaint"); m.push((0, 0, .1), rx=.42); m.lat
 PAPER = (1.0, .96, .84)
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]; os.makedirs(out, exist_ok=True)
-    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2), ui_rag: (300, 240, 3.0, 2.4), ui_case: (1100, 580, 13.4, 7.05), ui_plank: (1000, 36, 12.5, .45), ui_cover: (240, 306, 2.24, 2.86), ui_cover_b: (240, 306, 2.24, 2.86), ui_cover_c: (240, 306, 2.24, 2.86), ui_cover_d: (240, 306, 2.24, 2.86), ui_rack: (372, 516, 3.44, 4.76), ui_cart: (360, 200, 3.1, 1.7), ui_tray: (1230, 306, 12.3, 3.05), ui_press: (640, 680, 6.3, 6.7), ui_press_plate: (430, 320, 4.2, 3.12), ui_crank: (300, 300, 3.0, 3.0), ui_pattern: (1024, 512, 8.0, 4.0), ui_bigcover: (980, 556, 9.7, 5.5), ui_door: (900, 640, 9.0, 6.4), ui_doorframe: (1150, 760, 11.5, 7.6), ui_doortile: (192, 248, 1.5, 1.94), ui_chisel: (320, 320, 3.0, 3.0), ui_potbig: (780, 560, 7.5, 5.2), ui_shard: (240, 200, 2.0, 1.64), ui_bowl: (220, 150, 2.0, 1.32), ui_bowlpaint: (220, 150, 2.0, 1.32)}.items():
+    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2), ui_rag: (300, 240, 3.0, 2.4), ui_case: (1100, 580, 13.4, 7.05), ui_plank: (1000, 36, 12.5, .45), ui_cover: (240, 306, 2.24, 2.86), ui_cover_b: (240, 306, 2.24, 2.86), ui_cover_c: (240, 306, 2.24, 2.86), ui_cover_d: (240, 306, 2.24, 2.86), ui_rack: (372, 516, 3.44, 4.76), ui_cart: (360, 200, 3.1, 1.7), ui_tray: (1230, 306, 12.3, 3.05), ui_press: (640, 680, 6.3, 6.7), ui_press_plate: (430, 320, 4.2, 3.12), ui_crank: (300, 300, 3.0, 3.0), ui_pattern: (1024, 512, 8.0, 4.0), ui_bigcover: (980, 556, 9.7, 5.5), ui_door: (900, 640, 9.0, 6.4), ui_doorframe: (1150, 760, 11.5, 7.6), ui_doortile: (192, 248, 1.5, 1.94), ui_chisel: (320, 320, 3.0, 3.0), ui_potbig: (780, 560, 7.5, 5.2), ui_shard: (240, 200, 2.0, 1.64), ui_bowl: (220, 150, 2.0, 1.32), ui_bowlpaint: (220, 150, 2.0, 1.32), ui_wax: (260, 260, 2.4, 2.4), ui_waxblank: (260, 260, 2.4, 2.4), ui_wax_b: (260, 260, 2.4, 2.4), ui_wax_c: (260, 260, 2.4, 2.4), ui_waxblank_b: (260, 260, 2.4, 2.4), ui_waxblank_c: (260, 260, 2.4, 2.4), ui_letter: (900, 560, 9.1, 5.65), ui_gardenmap: (800, 500, 8.1, 5.05), ui_glass: (420, 420, 4.1, 4.1), ui_sealhead: (240, 392, 2.2, 3.6)}.items():
         if len(sys.argv) > sys.argv.index("--") + 2 and f.__name__ not in sys.argv[sys.argv.index("--") + 2:]: continue
         reset(); m = f(); m.build(); sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x, sc.render.resolution_y = w, h
         l = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); l.data.energy = 2.6; l.data.color = (1, .97, .90); l.rotation_euler = (.75, .25, 0); sc.collection.objects.link(l); wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .55

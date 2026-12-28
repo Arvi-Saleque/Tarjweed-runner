@@ -329,8 +329,8 @@ const STAGE2: Array[Dictionary] = [
 			"shape_ink": {"only": ["16_taa@initial", "17_zaa@medial", "16_taa@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["16_taa", "17_zaa"]}}},
 	{"id": "s2_l09", "world": "joined", "chapter": 8, "title": "গোপন সিলমোহর", "kind": "treasure", "chapter_end": true,
 		"new": ["18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final"], "review": ["05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final"],
-		"steps": ["sage_story", "shape_rooms", "shape_stamp", "shape_blot", "shape_dots", "shape_fix", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
-		"ride": "runner", "check": 7, "scene": "tea", "set": {"sage_story": {"part": "jabr"}, "shape_rooms": {"only": ["18_ain", "19_ghain"]}, "shape_stamp": {"only": ["18_ain", "19_ghain"]}, "shape_blot": {"only": ["18_ain", "19_ghain", "05_jim", "06_hha"]}, "shape_dots": {"only": ["18_ain", "19_ghain"]},
+		"steps": ["tale_open", "shape_rooms", "shape_lens", "shape_seal", "sage_story", "shape_stamp", "shape_count", "shape_letter", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "tea", "set": {"tale_open": {"tale": "l09_open"}, "tale_end": {"tale": "l09_end"}, "sage_story": {"part": "jabr"}, "shape_rooms": {"only": ["18_ain", "19_ghain"], "meet_only": true}, "shape_lens": {"only": ["18_ain", "19_ghain"]}, "shape_seal": {"only": ["18_ain", "19_ghain"]}, "shape_stamp": {"only": ["18_ain", "19_ghain"]}, "shape_count": {"only": ["07_kha", "15_dad", "18_ain", "17_zaa", "19_ghain", "06_hha"]}, "shape_letter": {"only": ["18_ain", "19_ghain"]},
 			"shape_ink": {"only": ["18_ain@initial", "19_ghain@medial", "18_ain@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["18_ain", "19_ghain"]}}},
 	# The garden of machines: the end of Qaida page 10, and both tables of page 11.
 	{"id": "s2_l10", "world": "joined", "chapter": 9, "title": "পানির চাকা", "kind": "bridge",
