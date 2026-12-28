@@ -6,6 +6,8 @@ var _rooms: Dictionary = {}
 var _tiles: Array[Tile] = []
 var _bad: String = ""                  # the room with the wrong face
 var _found := false
+## Told by the level: the plain letter has its room too (four rooms); the first round is then about two of them only.
+var with_alone: bool = false
 
 
 func _ready() -> void:
@@ -17,10 +19,10 @@ func _ready() -> void:
 
 func _build_board() -> void:
 	super._build_board()
-	rope(ROOM_Y + 175.0, MID - 350.0, MID + 350.0)
-	for i in 3:
-		var form: String = FORMS[i + 1]
-		var room := new_room(form, Vector2(MID + 350.0 - 350.0 * i, ROOM_Y))
+	rope(ROOM_Y + 175.0, MID - 350.0 if not with_alone else ROOM_X["final"], MID + 350.0 if not with_alone else ROOM_X["initial"])
+	for i in (4 if with_alone else 3):
+		var form: String = FORMS[i if with_alone else i + 1]
+		var room := new_room(form, Vector2(MID + 350.0 - 350.0 * i, ROOM_Y) if not with_alone else Vector2(ROOM_X[form], ROOM_Y))
 		room.pressed.connect(_on_room.bind(form))
 		_rooms[form] = room
 
@@ -33,15 +35,37 @@ func _start_round(question: Dictionary) -> void:
 	var before := _bad
 	while _bad == before:
 		_bad = FORMS[randi_range(1, 3)]
-	for form: String in _rooms:
+	var few := with_alone and _round == 1
+	var beside: String = FORMS.filter(func(f: String) -> bool: return f != _bad and f != "isolated").pick_random()
+	_busy = true
+	var lay := create_tween()          # (Doel sets them in, one after the other)
+	for form in FORMS:
+		if not _rooms.has(form):
+			continue
 		var there := form
 		if form == _bad:
 			there = [["medial", "final"], ["initial", "final"], ["initial", "medial"]][FORMS.find(form) - 1].pick_random()
-		letter_on(_rooms[form], ListenManager.form_item(letter, there))
+		var room: Tile = _rooms[form]
+		letter_on(room, "")
+		room.still = few and form != _bad and form != beside
+		room.modulate.a = 0.35 if room.still else 1.0
+		if room.still:
+			continue
+		lay.tween_callback(func() -> void:
+			letter_on(room, ListenManager.form_item(letter, there))
+			room.hop()
+			AudioManager.play_impact())
+		lay.tween_interval(0.35)
+	lay.tween_callback(func() -> void:
+		_busy = false
+		_round_started = _clock)
 	_retask("কোন ঘরে ভুল হরফ বসেছে?")
 
 
 func _ask_again() -> void:
+	if with_alone and _round == 1 and not _round_missed and not _found:
+		_doel.call("say", "sh_fix_doel", "", 3.6)
+		return
 	ask("sh_fix_find" if not _found else ROOM_ASKS[_bad], "" if not _found else str(_current.get("correct", "")), 3.0)
 
 
