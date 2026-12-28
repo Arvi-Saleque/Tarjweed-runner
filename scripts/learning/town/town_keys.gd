@@ -5,6 +5,7 @@ extends "res://scripts/learning/stages/scene.gd"
 const TownAir = preload("res://scripts/learning/town/town_air.gd")
 const Map = preload("res://scripts/learning/town/town_map.gd")
 const Tile = preload("res://scripts/learning/town/shape_game.gd").Tile
+const Rays = preload("res://scripts/learning/town/shape_game.gd").Rays
 const CHIP := preload("res://assets/premium/ui/play/T_TownChip.webp")
 const KEY := "my_six_keys"
 const ROUNDS := 3
@@ -27,6 +28,7 @@ var _slots: Array[Control] = []
 var _got: Array = []
 var _game: Control
 var _busy := false
+var _marks: Array[Control] = []        # a star over every quarter whose key is won
 ## What a test touches (the board of the game that is played, or this one).
 var board: Control:
 	get:
@@ -48,8 +50,8 @@ func _more() -> void:
 		var slot := TextureRect.new()
 		slot.texture = KEYS[i]
 		slot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		slot.size = Vector2(56, 102)
-		slot.position = Vector2(484 + 115 * i, 22)
+		slot.size = Vector2(66, 120)
+		slot.position = Vector2(480 + 115 * i, 13)
 		slot.pivot_offset = slot.size * 0.5
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(slot)
@@ -71,6 +73,15 @@ func _more() -> void:
 		spot.add_child(label)
 		spot.connect("pressed", _go_to.bind(i))
 		spot.visible = false
+		var mark := TextureRect.new()
+		mark.texture = preload("res://assets/premium/ui/rewards/R_star.png")
+		mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mark.size = Vector2(104, 104)
+		mark.position = Vector2(14, 14)
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.visible = false
+		spot.add_child(mark)
+		_marks.append(mark)
 		_root.add_child(spot)
 		_spots.append(spot)
 	_show_keys()
@@ -80,6 +91,7 @@ func _show_keys() -> void:
 	for i in 6:
 		var have := _got.has(PLACES[i][0])
 		_slots[i].modulate = Color.WHITE if have else Color(0.25, 0.22, 0.20, 0.28)
+		_marks[i].visible = have
 		_spots[i].modulate = Color(0.72, 1.0, 0.76) if have else Color.WHITE
 
 
@@ -88,7 +100,7 @@ func _play() -> void:
 	_doel.call("set_home", Vector2(1420, 640))
 	await _wait(0.4)
 	_doel.call("say", "sh_keys_six" if _got.is_empty() else "sh_keys_more", "", 4.6)
-	while _got.size() < 6 and not _over:
+	while (_got.size() < 6 or _busy) and not _over:
 		await _wait(0.2)
 	if _over:
 		return
@@ -141,6 +153,13 @@ func _back() -> void:
 
 func _won(i: int) -> void:
 	_back()
+	_busy = true                             # (first the key is seen, then the next place can be touched)
+	var light := Rays.new()
+	light.size = Vector2(1000, 1000)
+	light.position = Vector2(800, 440)
+	light.scale = Vector2.ZERO
+	light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(light)
 	_got.append(PLACES[i][0])
 	SaveManager.set_setting(KEY, _got)
 	SaveManager.save_now()
@@ -153,18 +172,41 @@ func _won(i: int) -> void:
 	key.scale = Vector2.ONE * 0.2
 	key.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(key)
+	# Whose key it is, and how many there are now.
+	var words := "%s: %s/৬ চাবি" % [PLACES[i][1], ["০", "১", "২", "৩", "৪", "৫", "৬"][_got.size()]]
+	var wide := Kit.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x + 110.0
+	var pill := Kit.patch("pill_cream", Vector2(wide, 112), Vector2(800.0 - wide * 0.5, 690))
+	var line := Kit.label(words, 52, Kit.GREEN)
+	line.size = Vector2(wide, 80)
+	line.position = Vector2(0, 14)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pill.add_child(line)
+	_root.add_child(pill)
 	AudioManager.play_coin_sound()
 	if _got.size() < 6:
 		_doel.call("say", "sh_keys_one", "", 2.6)
 	var go := create_tween()
 	go.tween_property(key, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	go.tween_interval(0.8)
+	go.parallel().tween_property(light, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	go.tween_property(key, "rotation", 0.10, 0.22).set_trans(Tween.TRANS_SINE)
+	go.tween_property(key, "rotation", -0.10, 0.36).set_trans(Tween.TRANS_SINE)
+	go.tween_property(key, "rotation", 0.0, 0.22).set_trans(Tween.TRANS_SINE)
+	go.tween_interval(0.9)
+	go.tween_property(light, "scale", Vector2.ZERO, 0.3)
 	go.tween_property(key, "position", _slots[i].position + _slots[i].size * 0.5 - key.pivot_offset, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	go.parallel().tween_property(key, "scale", Vector2.ONE * 0.24, 0.5)
+	go.parallel().tween_property(key, "scale", Vector2.ONE * 0.286, 0.5)
 	go.tween_callback(func() -> void:
 		key.queue_free()
+		light.queue_free()
 		_show_keys()
+		_slots[i].scale = Vector2.ONE * 1.6
+		create_tween().tween_property(_slots[i], "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		AudioManager.play_impact())
+	go.tween_interval(0.7)
+	go.tween_property(pill, "modulate:a", 0.0, 0.25)
+	go.tween_callback(func() -> void:
+		pill.queue_free()
+		_busy = false)
 
 
 func _process(delta: float) -> void:

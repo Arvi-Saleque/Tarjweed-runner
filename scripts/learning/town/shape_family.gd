@@ -129,6 +129,16 @@ func _lay(face: Tile, k: int) -> void:
 	var go := create_tween()
 	go.tween_property(face, "position", to - face.size * 0.5, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	go.parallel().tween_property(face, "scale", Vector2.ONE * 0.92, 0.3)
+	if there == 1:                           # both faces of this letter are here: tray, letter and faces rejoice together
+		go.tween_callback(func() -> void:
+			joy(_trays[k].middle())
+			_heads[k].picture.modulate = Color(1.0, 0.94, 0.62)
+			var turn := create_tween()
+			for tile: Tile in [_heads[k]] + _faces.filter(func(one: Tile) -> bool: return one.get_meta("tray", -1) == k):
+				var small := tile.scale
+				turn.tween_property(tile, "scale", small * 1.2, 0.12).set_trans(Tween.TRANS_SINE)
+				turn.tween_property(tile, "scale", small, 0.14).set_trans(Tween.TRANS_SINE)
+			_trays[k].shake())
 	_left -= 1
 	if _left > 0:
 		return

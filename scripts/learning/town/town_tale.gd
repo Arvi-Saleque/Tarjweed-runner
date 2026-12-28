@@ -85,6 +85,7 @@ func _play() -> void:
 
 
 ## ["show"|"hide", prop] ["move", prop, to, seconds, (hop)] ["turn", prop, angle, seconds] ["person", who, clip] ["hero"|"bird", clip, seconds]
+## ["dash", who, to, seconds, (how it stands there)]
 ## ["board", prop, ["hero", "bird", a person ...]]
 ## ["walk", to, seconds] ["fly", to, seconds] ["spark", at] ["sound", "impact"|"open"|"sparkle"|"coin"]
 func _act(act: Array) -> void:
@@ -108,7 +109,11 @@ func _act(act: Array) -> void:
 					place.life.call("play", one, "walk")
 					create_tween().tween_method(func(f: float) -> void:
 						one["pos"] = from_.lerp(act[2], f)
-						one["home"] = one["pos"], 0.0, 1.0, act[3])
+						one["home"] = one["pos"], 0.0, 1.0, act[3]).finished.connect(func() -> void:
+							if act.size() > 4:
+								one["wait"] = 0.0
+								one["yaw"] = float(act[4])
+								place.call("act", one["kind"], "wave"))
 		"person":
 			place.call("act", act[1], act[2])
 		"board":                       # (they stand in the boat now and go where it goes)

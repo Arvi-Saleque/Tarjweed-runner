@@ -55,10 +55,20 @@ func _build_board() -> void:
 	else:
 		super._build_board()
 	_box = minf(100.0, 376.0 / _rows.size())
+	var gap := Vector2(26, 5)
+	var top := 292.0
+	if _wall == null and _rows.size() <= 2:   # few rows: they are large, and stand in the middle of the room over the answers
+		_box = 140.0
+		gap = Vector2(12, 24)
+		top = 502.0 - (_rows.size() * (_box + gap.y) - gap.y) * 0.5
 	for r in _rows.size():
 		var row: Array[Tile] = []
 		for c in wide:
-			var cell := new_tile(_rows[r][c], Vector2(MID + ((wide - 1) * 0.5 - c) * (_box + 26.0), 292.0 + _box * 0.5 + r * (_box + 5.0)), _box)
+			var cell := new_tile(_rows[r][c], Vector2(MID + ((wide - 1) * 0.5 - c) * (_box + gap.x), top + _box * 0.5 + r * (_box + gap.y)), _box)
+			if _box > 100.0:
+				cell.letter.queue_free()
+				cell.letter = make_letter(letter_text(_rows[r][c]), cell.size * 0.5, cell.size * Vector2(0.74, 0.66), Kit.INK)
+				cell.add_child(cell.letter)
 			cell.still = true
 			cell.modulate = Color(1, 1, 1, 0.55 if _wall == null else 0.80)
 			row.append(cell)

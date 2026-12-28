@@ -8,6 +8,7 @@ var _out: Tile
 var _tiles: Array[Tile] = []
 var _signs: Array = []
 var _plan: Array[String] = []
+var _showing := false                  # an example is being shown
 
 
 func _ready() -> void:
@@ -26,6 +27,53 @@ func _make_question(_count: int) -> Dictionary:
 
 
 func _start_round(question: Dictionary) -> void:
+	if _round == 1 and not _showing:
+		_showing = true
+		_busy = true
+		_show_how(question)
+		return
+	_lay_out(question)
+
+
+## Once, before the child does it itself: ب goes into the room of the beginning, and comes out with the face it has there.
+func _show_how(question: Dictionary) -> void:
+	_lay_out({"correct": "02_ba@initial"})
+	_retask("আগে দেখো!")
+	clear(_tiles)
+	_busy = true
+	var go := create_tween()
+	go.tween_interval(0.7)
+	go.tween_callback(func() -> void:
+		_in.hop()
+		name_it("02_ba"))
+	go.tween_interval(0.8)
+	go.tween_callback(_room.hop)
+	go.tween_interval(0.5)
+	go.tween_callback(_in.move_to_front)
+	go.tween_property(_in, "position", Vector2(MID + 24.0, 437.0) - _in.size * 0.5, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	go.parallel().tween_property(_in, "scale", Vector2.ONE * 0.55, 0.7)
+	go.tween_interval(0.45)
+	go.tween_callback(func() -> void:
+		letter_on(_in, "02_ba@initial")      # (in the room it changes)
+		AudioManager.play_ui_sound(AudioManager.ui_sparkle)
+		(_signs[2] as Control).visible = false)
+	go.tween_interval(0.7)
+	go.tween_property(_in, "position", Vector2(MID - 356.0, 432.0) - _in.size * 0.5, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	go.parallel().tween_property(_in, "scale", Vector2.ONE, 0.8)
+	go.tween_callback(func() -> void:
+		_in.visible = false
+		letter_on(_out, "02_ba@initial")
+		_out.hop()
+		joy(_out.middle()))
+	go.tween_interval(1.6)
+	go.tween_callback(func() -> void:
+		_lay_out(question)
+		_showing = false
+		_round_started = _clock
+		_ask_again())
+
+
+func _lay_out(question: Dictionary) -> void:
 	clear(_tiles)
 	clear(_signs)
 	for one: Variant in [_in, _room, _out]:
@@ -69,6 +117,8 @@ func _start_round(question: Dictionary) -> void:
 
 
 func _ask_again() -> void:
+	if _showing:
+		return
 	ask("sh_sum", str(_current.get("correct", "")), 2.6)
 
 
