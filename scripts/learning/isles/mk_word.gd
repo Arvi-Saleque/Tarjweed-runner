@@ -64,7 +64,7 @@ func setup(id: String, room: Vector2, most: float = 420.0, hue: Color = INK) -> 
 		add_child(piece)
 		_pieces.append(piece)
 		var alone := Label.new()
-		alone.text = str(ListenManager.get_letter(letters[i]).get("letter", ""))
+		alone.text = Murakkab.sign_of(letters[i])
 		alone.text_direction = Control.TEXT_DIRECTION_RTL
 		alone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		alone.add_theme_font_override("font", font)

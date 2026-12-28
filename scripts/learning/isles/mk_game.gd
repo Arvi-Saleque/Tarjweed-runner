@@ -14,10 +14,10 @@ const SHED := [Vector3(-0.5, 2.7, -6.6), Vector3(-2.9, 1.5, -0.6), 52.0]
 const LIKE := {"02_ba": ["03_ta", "25_nun", "28_ya"], "05_jim": ["06_hha", "07_kha"], "06_hha": ["05_jim", "07_kha"], "12_sin": ["13_shin", "14_sad"], "14_sad": ["15_dad", "16_taa"], "16_taa": ["17_zaa", "14_sad"],
 	"23_lam": ["01_alif", "22_kaf"], "01_alif": ["23_lam", "10_ra"], "20_fa": ["21_qaf", "19_ghain"], "22_kaf": ["23_lam", "08_dal"], "24_mim": ["26_waw", "20_fa"], "27_ha": ["24_mim", "06_hha"], "28_ya": ["02_ba", "03_ta"],
 	"03_ta": ["04_tha", "02_ba"], "13_shin": ["12_sin", "04_tha"], "15_dad": ["14_sad", "17_zaa"], "17_zaa": ["16_taa", "15_dad"], "19_ghain": ["18_ain", "20_fa"],
-	"21_qaf": ["20_fa", "03_ta"], "25_nun": ["02_ba", "03_ta"], "29_hamza": ["18_ain", "28_ya"], "08_dal": ["09_dhal", "10_ra"]}
+	"21_qaf": ["20_fa", "03_ta"], "25_nun": ["02_ba", "03_ta"], "29_hamza": ["18_ain", "28_ya"], "03_ta@round": ["27_ha", "02_ba"], "28_ya@short": ["25_nun", "02_ba"], "29_hamza@seat": ["28_ya", "25_nun"], "29_hamza@alif": ["23_lam", "18_ain"], "10_ra": ["11_zay", "08_dal"], "11_zay": ["10_ra", "09_dhal"], "26_waw": ["10_ra", "20_fa"], "18_ain": ["19_ghain", "06_hha"], "04_tha": ["03_ta", "13_shin"], "07_kha": ["06_hha", "05_jim"], "09_dhal": ["08_dal", "11_zay"], "08_dal": ["09_dhal", "10_ra"]}
 
-## The names of Allah and of His Messenger: they stand only on clean leaves, in the book or on a panel, never on things that are carried, trodden on or broken.
-const CLEAN := ["mk_16_7_2", "mk_17_1_1", "mk_17_1_2", "mk_17_1_3", "mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4"]
+## The names of Allah (also عزيز and مهيمن, which are among them) and of His prophets: they stand only on clean leaves, in the book or on a panel, never on things that are carried, trodden on or broken.
+const CLEAN := ["mk_17_7_2", "mk_18_3_3", "mk_18_5_3", "mk_18_7_1", "mk_16_7_2", "mk_17_1_1", "mk_17_1_2", "mk_17_1_3", "mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4"]
 ## This game writes on clean leaves only.
 var clean_board := false
 ## Told by the level: the murakkab of this game (else those that are new in the level).
@@ -47,6 +47,12 @@ const SEEN_FROM := {
 	"shop_table": [Vector3(-2.8, 2.9, 4.8), Vector3(-2.9, 1.95, -2.3), 44.0],
 	"giant": [Vector3(9.0, 4.6, 8.8), Vector3(12.6, 2.4, -4.0), 48.0],
 	"clock_desk": [Vector3(0.0, 3.6, 7.8), Vector3(0.0, 2.35, -1.0), 48.0],
+	# the island of sails
+	"dock": [Vector3(-8.0, 3.8, 14.6), Vector3(-8.0, 1.7, 3.6), 44.0],
+	"dial": [Vector3(-9.0, 3.2, 14.0), Vector3(-8.9, 2.45, 4.6), 46.0],
+	"bench": [Vector3(-4.4, 2.9, 5.6), Vector3(-4.6, 1.9, -1.4), 44.0],
+	"bridge_foot": [Vector3(-7.8, 6.6, -0.6), Vector3(0.2, 5.0, -8.6), 48.0],
+	"mill_panel": [Vector3(0.0, 3.0, 7.2), Vector3(0.1, 1.9, -1.0), 46.0],
 	"lift": [Vector3(3.4, 8.2, 5.6), Vector3(-1.7, 6.1, -3.0), 48.0],
 }
 const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], "bridge": [Vector3(13.0, 0.0, -0.2), 0.3, Vector3(15.3, 0.0, 0.2)],
@@ -55,6 +61,8 @@ const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], 
 	"cave_water": [Vector3(-3.4, 0.05, 1.6), 0.7, Vector3(3.6, 0.6, 1.0)], "cave_land": [Vector3(36.9, 0.05, -2.0), 0.7, Vector3(43.0, 0.05, -1.8)],
 	"town_gate": [Vector3(-14.6, 0.0, 6.4), 0.6, Vector3(-7.4, 0.0, 6.2)], "shop": [Vector3(-8.4, 0.0, -1.0), 0.5, Vector3(-1.4, 0.0, -1.0)], "shop_table": [Vector3(-5.6, 0.0, -1.3), 0.7, Vector3(-0.9, 0.0, -1.2)],
 	"giant": [Vector3(7.7, 0.0, 3.0), 0.5, Vector3(14.6, 0.0, 1.0)], "clock_desk": [Vector3(-3.4, 0.0, 2.6), 0.6, Vector3(3.5, 0.0, 2.4)],
+	"dock": [Vector3(-12.2, 0.32, 7.2), 0.6, Vector3(-4.6, 0.0, 6.0)], "dial": [Vector3(-12.0, 0.32, 6.8), 0.9, Vector3(-6.2, 0.0, 6.4)], "bench": [Vector3(-7.0, 0.25, -0.2), 0.8, Vector3(-2.2, 0.25, 0.4)],
+	"bridge_foot": [Vector3(-5.6, 3.42, -7.4), 0.1, Vector3(-1.4, 3.42, -4.4)], "mill_panel": [Vector3(-3.0, 0.0, 1.6), 0.7, Vector3(3.0, 0.0, 1.6)],
 	"lift": [Vector3(-2.5, 4.72, -2.5), 0.9, Vector3(-3.9, 5.58, -1.55)]}
 ## Where the island is seen from (told by the game).
 var eye: Array = [Vector3(-3.0, 5.2, 17.0), Vector3(-5.6, 0.8, 6.4), 40.0]
@@ -72,6 +80,10 @@ func _ready() -> void:
 		area = "cave"
 	elif at.begins_with("clock"):
 		area = "clock"
+	elif at.begins_with("mill_"):
+		area = "mill"
+	if area == "sails" and at.is_empty() and not get("eye_own"):
+		at = "dock"
 	if area == "gears" and at.is_empty() and not get("eye_own"):
 		at = "town_gate"
 	if area == "falls" and at.is_empty() and not get("eye_own"):
@@ -151,6 +163,11 @@ func word_tile(id: String, at: Vector2, box: Vector2, art: Texture2D = TILE, roo
 	return tile
 
 
+## (A round ta, a hamza on its seat ... are shown as they are written.)
+func letter_text(id: String) -> String:
+	return Murakkab.SIGNS[id] if Murakkab.SIGNS.has(id) else super.letter_text(id)
+
+
 ## Letters that may stand beside `letter` as wrong answers: alike first, never one of `but`.
 func rivals(letter: String, but: Array, many: int) -> Array[String]:
 	var out: Array[String] = []
@@ -159,7 +176,8 @@ func rivals(letter: String, but: Array, many: int) -> Array[String]:
 	var more := ["02_ba", "12_sin", "24_mim", "10_ra", "18_ain", "22_kaf"]
 	more.shuffle()
 	for one: String in bag + more:
-		if out.size() < many and one != letter and not but.has(one) and not out.has(one):
+		var same := func(other: String) -> bool: return ListenManager.base_id(other) == ListenManager.base_id(one)      # (the same name twice would be no fair question)
+		if out.size() < many and ListenManager.base_id(one) != ListenManager.base_id(letter) and not but.any(same) and not out.any(same):
 			out.append(one)
 	return out
 

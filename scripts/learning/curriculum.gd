@@ -410,7 +410,7 @@ const STAGE2: Array[Dictionary] = [
 ## Stage 3, the lost islands (docs/stages/STAGE-03.md), as far as it is built. Its items are joined letters (Murakkab, "mk_15_1_1"); seen only with "-- --stage3".
 const WORLD_MURAKKAB := "murakkab"
 const MURAKKAB_INFO := {"id": "murakkab", "num": 3, "name": "হারানো দ্বীপপুঞ্জ", "topic": "মুরাক্কাব: যুক্ত হরফ", "type": "murakkab", "status": STATUS_PLAYABLE, "color": Color("2FBFB4")}
-const MURAKKAB_CHAPTERS: Array[Dictionary] = [{"num": 40, "name": "প্রবাল দ্বীপ", "stage": 2, "scene": "river"}, {"num": 41, "name": "ফিসফিসে বাঁশবন", "stage": 4, "scene": "forest"}, {"num": 42, "name": "হাজার ঝরনার উপত্যকা", "stage": 4, "scene": "forest"}, {"num": 43, "name": "যন্ত্রনগরী", "stage": 5, "scene": "market"}]
+const MURAKKAB_CHAPTERS: Array[Dictionary] = [{"num": 40, "name": "প্রবাল দ্বীপ", "stage": 2, "scene": "river"}, {"num": 41, "name": "ফিসফিসে বাঁশবন", "stage": 4, "scene": "forest"}, {"num": 42, "name": "হাজার ঝরনার উপত্যকা", "stage": 4, "scene": "forest"}, {"num": 43, "name": "যন্ত্রনগরী", "stage": 5, "scene": "market"}, {"num": 44, "name": "পালের দ্বীপ", "stage": 2, "scene": "river"}]
 const STAGE3: Array[Dictionary] = [
 	{"id": "s3_l01", "world": "murakkab", "chapter": 40, "title": "রহস্যময় দ্বীপে প্রথম পদার্পণ", "kind": "delivery",
 		"new": ["mk_15_1_1", "mk_15_1_2", "mk_15_1_3", "mk_15_1_4", "mk_15_1_5", "mk_15_1_6"], "review": ["02_ba@initial", "05_jim@initial", "12_sin@initial", "01_alif@final"],
@@ -509,6 +509,30 @@ const STAGE3: Array[Dictionary] = [
 		"ride": "runner", "check": 8, "scene": "market", "set": {"isle_open": {"tale": "c16_hall"}, "mk_open": {"items": ["mk_17_4_1", "mk_17_4_2", "mk_17_4_3", "mk_17_4_4"], "side": "turn", "at": "clock_desk"}, "mk_rings": {"items": ["mk_17_4_1", "mk_17_4_2", "mk_17_4_3", "mk_17_4_4"]},
 			"mk_fault": {"items": ["mk_17_4_1", "mk_17_4_2", "mk_17_3_1", "mk_17_3_4"], "at": "clock_desk"}, "mk_check": {"game_title": "ঘড়ির শেষ পরীক্ষা", "kinds": ["whole", "parts", "missing", "order", "middle", "whole", "gap", "read"], "span": [[17, 1], [17, 2], [17, 3], [17, 4]], "at": "clock_desk"},
 			"isle_finale": {"tale": "c16_goes"}, "isle_part": {"island": 4}, "isle_end": {"tale": "c16_sea"}}},
+	{"id": "s3_l17", "world": "murakkab", "chapter": 44, "title": "বাতাসের সংকেত", "kind": "treasure",
+		"new": ["mk_17_5_1", "mk_17_5_2", "mk_17_5_3", "mk_17_5_4"], "review": ["mk_16_6_1", "mk_16_6_5", "mk_16_7_4", "mk_16_7_5", "mk_17_3_1", "mk_17_3_2", "mk_17_3_3", "mk_17_3_4", "mk_17_4_1", "mk_17_4_2", "mk_17_4_3", "mk_17_4_4", "mk_16_8_1", "mk_16_8_3"],
+		"steps": ["isle_open", "run", "mk_meet", "mk_open", "mk_lamps", "mk_ribbon", "mk_wind", "mk_check", "isle_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "river", "set": {"isle_open": {"tale": "c17_sea"}, "run": {"focus": ["mk_17_4_4", "mk_17_3_1", "mk_17_4_3"], "needed": 3}, "mk_meet": {"items": ["mk_17_5_1"], "line": "mk_four", "after": "mk_round_ta"},
+			"mk_open": {"items": ["mk_17_5_2", "mk_17_5_3", "mk_17_5_4"], "side": "turn", "at": "dock"}, "mk_lamps": {"items": ["mk_17_5_1", "mk_17_5_3"], "at": "dock", "lights": "ribbon", "line": "mk_breeze", "game_title": "বাতাসে হরফ"},
+			"mk_ribbon": {"items": ["mk_17_5_1", "mk_17_5_2", "mk_17_5_3", "mk_17_5_4"]}, "mk_wind": {"items": ["mk_17_5_2", "mk_17_5_3", "mk_17_5_4", "mk_17_4_2"]}, "mk_check": {"kinds": ["whole", "last", "gap", "missing", "parts", "read"], "at": "dock"}, "isle_end": {"tale": "c17_shop"}}},
+	{"id": "s3_l18", "world": "murakkab", "chapter": 44, "title": "পালের কারিগর", "kind": "delivery",
+		"new": ["mk_17_6_1", "mk_17_6_2", "mk_17_6_3", "mk_17_6_4"], "review": ["mk_16_5_1", "mk_16_5_3", "mk_17_1_4", "mk_17_3_1", "mk_17_3_2", "mk_17_3_3", "mk_17_3_4", "mk_17_4_1", "mk_17_4_2", "mk_17_4_3", "mk_17_4_4", "mk_17_5_1", "mk_17_5_2", "mk_17_5_3", "mk_17_5_4"],
+		"steps": ["isle_open", "mk_open", "mk_lamps", "mk_sew", "mk_hoist", "mk_sailing", "mk_check", "isle_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "river", "set": {"isle_open": {"tale": "c18_toy"}, "mk_open": {"items": ["mk_17_6_1", "mk_17_6_2", "mk_17_6_3", "mk_17_6_4"], "side": "turn", "at": "bench"},
+			"mk_lamps": {"items": ["mk_17_6_2", "mk_17_6_1"], "at": "bench", "lights": "cloth", "line": "mk_cloth", "game_title": "কাপড় খুঁজি"}, "mk_sew": {"kinds": ["missing", "middle", "last"], "sure": ["mk_17_6_2", "mk_17_6_3", "mk_17_6_4"], "at": "bench"},
+			"mk_hoist": {"items": ["mk_17_6_3", "mk_17_6_2", "mk_17_6_4"]}, "mk_sailing": {"items": ["mk_17_6_1", "mk_17_6_4", "mk_17_6_2", "mk_17_5_3"]}, "mk_check": {"kinds": ["whole", "gap", "missing", "parts", "middle", "read"], "at": "bench"}, "isle_end": {"tale": "c18_bridge"}}},
+	{"id": "s3_l19", "world": "murakkab", "chapter": 44, "title": "দুলতে থাকা সেতু", "kind": "bridge",
+		"new": ["mk_17_7_1", "mk_17_7_2", "mk_17_7_3", "mk_17_7_4"], "review": ["mk_16_6_1", "mk_16_6_2", "mk_17_1_3", "mk_17_1_4", "mk_17_3_1", "mk_17_3_2", "mk_17_4_3", "mk_17_4_4", "mk_17_5_1", "mk_17_5_2", "mk_17_5_3", "mk_17_5_4", "mk_17_6_1", "mk_17_6_2", "mk_17_6_3", "mk_17_6_4"],
+		"steps": ["isle_open", "mk_open", "mk_lamps", "mk_tight", "mk_cross", "mk_check", "isle_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "river", "set": {"isle_open": {"tale": "c19_boat"}, "mk_open": {"items": ["mk_17_7_1", "mk_17_7_2", "mk_17_7_3", "mk_17_7_4"], "side": "turn", "at": "bridge_foot"},
+			"mk_lamps": {"items": ["mk_17_7_1", "mk_17_7_2", "mk_17_7_3", "mk_17_7_4"], "at": "bridge_foot", "lights": "lantern", "line": "mk_lanterns", "game_title": "চারটি লণ্ঠন"}, "mk_tight": {"items": ["mk_17_7_1", "mk_17_7_3", "mk_17_7_4"]}, "mk_cross": {"items": ["mk_17_7_4", "mk_17_7_2", "mk_17_7_1", "mk_17_7_3"]},
+			"mk_check": {"kinds": ["whole", "gap", "parts", "missing", "middle", "read"], "at": "bridge_foot"}, "isle_end": {"tale": "c19_mill"}}},
+	{"id": "s3_l20", "world": "murakkab", "chapter": 44, "title": "পাহাড়ের হাওয়াকল", "kind": "bridge",
+		"new": ["mk_17_8_1", "mk_17_8_2", "mk_17_8_3", "mk_17_8_4"], "review": ["mk_16_6_5", "mk_17_4_1", "mk_17_4_2", "mk_17_5_1", "mk_17_5_2", "mk_17_5_3", "mk_17_5_4", "mk_17_6_1", "mk_17_6_2", "mk_17_6_3", "mk_17_6_4", "mk_17_7_1", "mk_17_7_2", "mk_17_7_3", "mk_17_7_4"],
+		"steps": ["isle_open", "mk_meet", "mk_open", "mk_pull", "mk_fault", "mk_check", "isle_finale", "isle_part", "isle_end", "celebrate"],
+		"ride": "runner", "check": 8, "scene": "river", "set": {"isle_open": {"tale": "c20_inside"}, "mk_meet": {"items": ["mk_17_8_3"], "line": "mk_four", "after": "mk_ya_bare", "at": "mill_panel"}, "mk_open": {"items": ["mk_17_8_1", "mk_17_8_2", "mk_17_8_4"], "side": "turn", "at": "mill_panel"}, "mk_pull": {"items": ["mk_17_8_1", "mk_17_8_2", "mk_17_8_3", "mk_17_8_4"]},
+			"mk_fault": {"items": ["mk_17_8_4", "mk_17_8_2", "mk_17_6_1", "mk_17_7_3"], "at": "mill_panel", "line": "mk_fault", "game_title": "কোন হরফটি আলাদা?"}, "mk_check": {"game_title": "পালের দ্বীপের মহাপরীক্ষা", "kinds": ["whole", "order", "missing", "parts", "gap", "whole", "middle", "read"], "span": [[17, 5], [17, 6], [17, 7], [17, 8]], "at": "mill_panel"},
+			"isle_finale": {"tale": "c20_turns"}, "isle_part": {"island": 5}, "isle_end": {"tale": "c20_sea"}}},
 ]
 static var _stage1 := -1
 static var _stage3 := -1

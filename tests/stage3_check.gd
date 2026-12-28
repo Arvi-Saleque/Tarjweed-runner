@@ -14,7 +14,10 @@ const SCAN := {
 		"03 21, 06 21, 13 21, 15 22, 17 22, 19 22", "21 24, 22 24, 24 24, 25 27, 27 27, 29 27"],
 	16: ["02 14 23, 02 10 21, 03 28 25, 03 24 10, 04 24 10", "05 02 23, 05 12 10, 06 13 10, 06 16 02, 07 23 21", "12 22 25, 12 24 22, 13 20 18, 13 24 12, 14 23 06", "14 02 10, 15 06 22, 15 28 20, 16 23 02, 16 20 23",
 		"17 23 24, 17 24 29, 18 23 21, 18 24 23, 19 12 23", "19 10 21, 20 03 06, 20 15 23, 21 23 24, 21 26 23", "22 12 02, 23 23 27, 23 18 25, 24 16 10, 24 22 10", "25 20 12, 25 17 10, 27 23 22, 28 26 24, 28 12 10"],
-	17: ["01 23 23 27, 24 06 24 08, 10 12 26 23, 24 21 28 24", "12 24 28 18, 23 16 28 20, 06 24 28 08, 18 23 28 24", "04 21 23 03, 28 03 23 26, 23 18 23 22, 05 18 23 25", "21 24 28 14, 24 18 28 25, 24 02 10 10, 25 05 26 24"],
+	17: ["01 23 23 27, 24 06 24 08, 10 12 26 23, 24 21 28 24", "12 24 28 18, 23 16 28 20, 06 24 28 08, 18 23 28 24", "04 21 23 03, 28 03 23 26, 23 18 23 22, 05 18 23 25", "21 24 28 14, 24 18 28 25, 24 02 10 10, 25 05 26 24",
+		"25 18 24 03, 24 06 02 03, 20 05 26 03, 11 28 25 03", "18 21 01 02, 17 23 01 24, 14 01 06 02, 24 06 28 16", "13 08 28 08, 18 11 28 11, 21 08 24 03, 12 28 10 03", "26 05 26 27, 26 18 08 22, 24 26 03 28, 24 18 11 23"],
+	18: ["01 06 05 01 10, 12 23 16 01 25, 01 13 05 01 10, 01 24 26 01 23", "21 16 24 28 10, 20 21 10 01 29, 14 23 26 01 03, 12 02 06 01 25", "20 29 03 01 25, 03 09 22 10 03, 24 27 28 24 25, 20 18 08 23 22", "20 03 06 25 01, 03 15 23 28 23, 18 23 28 22 24, 28 26 24 29 09",
+		"21 01 29 23 26 25, 28 25 20 18 22 24, 01 12 24 18 28 23, 24 12 03 21 28 24", "28 12 29 23 26 25, 28 20 18 23 26 25, 03 05 18 23 26 25, 03 12 02 21 26 25", "01 02 10 01 27 28 24, 25 05 18 23 27 24 01, 23 23 24 03 21 28 25, 23 23 18 23 24 28 25", "20 03 12 03 05 28 02 26 25, 23 28 12 03 07 23 20 25 22 24"],
 }
 
 
@@ -48,13 +51,14 @@ func _row(page: int, r: int) -> void:
 		check(short == scan[i], "%s is %s in the book, not %s" % [ids[i], scan[i], short])
 		var entry: Dictionary = ListenManager.get_letter(ids[i])
 		check(str(entry.get("letter", "")) == Murakkab.text(ids[i]) and not str(entry.get("bangla", "")).is_empty(), "%s is known as an item" % ids[i])
-		var shapes: Array[String] = []         # (after one of the six that do not join to the left a letter begins anew)
-		for k in letters.size():
-			var from_right := k > 0 and not letters[k - 1].left(2) in ["01", "08", "09", "10", "11", "26", "29"]
-			var to_left := k < letters.size() - 1 and not letters[k].left(2) in ["01", "08", "09", "10", "11", "26", "29"]
+		var shapes: Array[String] = []         # (after one of the six that do not join to the left a letter begins anew; a hamza alone holds nobody)
+		var written := Murakkab.text(ids[i])
+		for k in written.length():
+			var from_right := k > 0 and not "ادذرزوءأؤىة".contains(written[k - 1]) and written[k] != "ء"
+			var to_left := k < written.length() - 1 and not "ادذرزوءأؤىة".contains(written[k]) and written[k + 1] != "ء"
 			shapes.append("medial" if from_right and to_left else "final" if from_right else "initial" if to_left else "isolated")
-		if page == 15:
-			shapes = ["initial", "final"]        # (the hamza of this page sits on a tooth, it joins)
+		for k in letters.size():
+			check(Murakkab.sign_of(letters[k]) == written[k], "%s: letter %d is seen as it is written" % [ids[i], k])
 		check(Murakkab.forms(ids[i]) == shapes, "%s has the shapes %s, not %s" % [ids[i], shapes, Murakkab.forms(ids[i])])
 		var sound := ListenManager.letter_stream(ids[i])
 		var long := 0.0

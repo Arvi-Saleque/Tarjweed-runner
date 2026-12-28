@@ -2,9 +2,11 @@ extends "res://scripts/learning/isles/mk_game.gd"
 ## চার আলোর রহস্য (3.13) and its sisters - a whole murakkab stands on a clean leaf all the time. Letter by letter, from the right, the child finds what is in it: each right letter shines
 ## in the writing and lights one of the lights of the place (four over the gate; the parts in the toolbox of 3.15; five fireflies of the later islands). Nothing is ever broken here.
 
+const SailsIsle = preload("res://scripts/learning/isles/sails_isle.gd")
+const HUES: Array[Color] = [Color("E2483F"), Color("F2B32E"), Color("3FA66A"), Color("2F9FD8"), Color("8E5BD0"), Color("F07FB0"), Color("E98B3A")]
 const GearsIsle = preload("res://scripts/learning/isles/gears_isle.gd")
 var line := "mk_lamps"
-var lights := "gate"                       # which lights: "gate" (over the doors), "box" (brass wheels that rise out of the toolbox), "row" (golden buttons)
+var lights := "gate"                       # which lights: "gate" (over the doors), "box" (brass wheels that rise out of the toolbox), "row" (golden buttons), "ribbon" (a ribbon unfolds for every letter), "cloth" (a roll of cloth), "lantern" (a lantern by the bridge for every whole murakkab)
 var _word: Control
 var _tiles: Array[Tile] = []
 var _row: Control
@@ -112,6 +114,9 @@ func _all_lit() -> void:
 		cog.create_tween().tween_property(cog, "rotation:z", cog.rotation.z + 0.7, 0.7)
 		other.create_tween().tween_property(other, "rotation:z", other.rotation.z - 0.7, 0.7)
 		AudioManager.play_impact()
+	if lights == "lantern":
+		SailsIsle.lantern(place, _round - 1)
+		AudioManager.play_ui_sound(AudioManager.ui_open)
 	await wait(0.9)
 	if _round == rounds_total and is_inside_tree():
 		await say(line + "_done", 2.8)
@@ -122,6 +127,9 @@ func _draw_row() -> void:
 	if lights == "gate" or _current.is_empty():
 		return
 	var many := Murakkab.letters(str(_current["correct"])).size()
+	if lights in ["ribbon", "cloth"]:
+		_draw_cloth(many)
+		return
 	for i in many:
 		var c := Vector2(MID + ((many - 1) * 0.5 - i) * 104.0, 616.0)
 		var on := i < _next
@@ -132,6 +140,42 @@ func _draw_row() -> void:
 		_row.draw_circle(c - Vector2(0, 3), 25.0, Color("FFF3B8") if on else Color("DDB667"), true, -1.0, true)
 		for k in 8:
 			_row.draw_line(c - Vector2(0, 3) + Vector2.from_angle(TAU * k / 8.0) * 9.0, c - Vector2(0, 3) + Vector2.from_angle(TAU * k / 8.0) * 19.0, Color("B57A12"), 4.0, true)
+
+
+## A ribbon (or a roll of cloth) for every letter: it comes loose when the letter is found.
+func _draw_cloth(many: int) -> void:
+	for i in many:
+		var c := Vector2(MID + ((many - 1) * 0.5 - i) * 176.0, 616.0)
+		var hue := HUES[i % HUES.size()]
+		var on := i < _next
+		if lights == "ribbon":
+			_row.draw_line(c + Vector2(-66, -36), c + Vector2(-66, 44), Color("9A6A3E"), 9.0, true)
+			if on:
+				var top := PackedVector2Array()
+				var low := PackedVector2Array()
+				for k in 15:
+					var y := 9.0 * sin(k * 0.62 - _clock * 5.0 + i) * k / 14.0
+					top.append(c + Vector2(-62 + 9.4 * k, -32 + y))
+					low.append(c + Vector2(-62 + 9.4 * k, 8 + y))
+				low.reverse()
+				_row.draw_colored_polygon(top + low, hue)
+			else:
+				_row.draw_circle(c + Vector2(-58, -14), 17.0, hue.darkened(0.25), true, -1.0, true)
+				_row.draw_circle(c + Vector2(-58, -14), 8.0, hue.lightened(0.2), true, -1.0, true)
+		else:
+			var long := 118.0 if on else 24.0
+			_row.draw_rect(Rect2(c + Vector2(-60, -20), Vector2(long, 46)), hue)
+			for k in 3:
+				_row.draw_rect(Rect2(c + Vector2(-60, -14 + 14 * k), Vector2(long, 5)), hue.lightened(0.28))
+			_row.draw_circle(c + Vector2(-60, 3), 27.0, hue.darkened(0.18), true, -1.0, true)
+			for r: float in [19.0, 11.0]:
+				_row.draw_arc(c + Vector2(-60, 3), r, 0.0, TAU, 26, hue.lightened(0.25), 4.0, true)
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if lights == "ribbon" and _row:
+		_row.queue_redraw()
 
 
 func _ask_again() -> void:

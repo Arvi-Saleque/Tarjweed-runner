@@ -15,12 +15,12 @@ func _ready() -> void:
 		if OS.has_environment("LOOK_BARE"):  # nobody in front, the garden alive: the little scenes of the album (2.24)
 			place.set("garden", 3)
 		if OS.has_environment("LOOK_FULL"):  # an island of stage 3 with everything mended
-			place.set("state", {"bed": 1, "wheel": 1, "spokes": 1, "water": 1, "cable": 1, "bridge": 1, "gate": 1, "giant": 1, "tower": 1})
+			place.set("state", {"bed": 1, "wheel": 1, "spokes": 1, "water": 1, "cable": 1, "bridge": 1, "gate": 1, "giant": 1, "tower": 1, "dial": 1, "toy": 1, "tight": 1, "mill": 1})
 		place.call("setup", stage, area)
 		if OS.has_environment("LOOK_BARE"):
 			(place.get("hero") as Node3D).visible = false
 			(place.get("doel") as Node3D).visible = false
-		var views: Array = [] if area in ["coral", "bamboo", "falls", "cave", "gears", "clock"] else [[Vector3(0.0, 4.9, 16.4), Vector3(0.0, 2.15, 0.0), 40.0], [Vector3(-0.6, 4.2, 14.0), Vector3(-1.6, 1.8, 0.0), 38.0], [Vector3(2.4, 3.8, 15.6), Vector3(4.2, 1.9, 2.6), 40.0]]
+		var views: Array = [] if area in ["coral", "bamboo", "falls", "cave", "gears", "clock", "sails", "mill"] else [[Vector3(0.0, 4.9, 16.4), Vector3(0.0, 2.15, 0.0), 40.0], [Vector3(-0.6, 4.2, 14.0), Vector3(-1.6, 1.8, 0.0), 38.0], [Vector3(2.4, 3.8, 15.6), Vector3(4.2, 1.9, 2.6), 40.0]]
 		if area == "coral":
 			place.call("stand_at", 1)
 			place.call("frame", stage.size)
@@ -43,6 +43,13 @@ func _ready() -> void:
 				[Vector3(9.8, 4.4, 8.0), Vector3(13.8, 2.6, -4.0), 48.0], [Vector3(4.4, 4.0, 4.6), Vector3(11.0, 5.4, -10.0), 50.0], [Vector3(-3.0, 4.0, 13.4), Vector3(1.6, 0.6, 3.0), 48.0]]
 		if area == "clock":
 			views = [[Vector3(0.0, 4.0, 9.4), Vector3(0.0, 3.0, -2.0), 48.0], [Vector3(-2.6, 3.0, 5.4), Vector3(0.4, 1.7, 0.4), 44.0], [Vector3(38.4, 2.8, 5.6), Vector3(41.0, 1.6, -2.0), 46.0]]
+		if area == "sails":
+			place.call("stand_at", 1)
+			place.call("frame", stage.size)
+			views = [[Vector3(1.4, 16.2, 26.6), Vector3(1.4, 2.0, -3.0), 43.0], [Vector3(-13.4, 3.6, 13.0), Vector3(-9.0, 1.8, 3.0), 46.0], [Vector3(-4.4, 3.2, 7.4), Vector3(-4.6, 1.8, -1.0), 46.0],
+				[Vector3(-5.6, 6.2, -1.6), Vector3(2.0, 4.2, -8.0), 50.0], [Vector3(9.6, 6.6, 3.4), Vector3(14.6, 7.6, -9.0), 50.0], [Vector3(3.0, 3.2, 10.6), Vector3(5.2, 1.6, -4.0), 48.0]]
+		if area == "mill":
+			views = [[Vector3(0.0, 3.4, 8.4), Vector3(0.0, 2.2, -1.6), 48.0], [Vector3(-0.8, 2.8, 4.4), Vector3(1.2, 1.7, -1.4), 46.0]]
 		for i in views.size():
 			stage.call("look", views[i][0], views[i][1], views[i][2])
 			await get_tree().create_timer(0.7).timeout
