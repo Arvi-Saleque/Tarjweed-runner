@@ -22,10 +22,10 @@ func _play() -> void:
 	_doel.call("say", "town_page_1", "", 3.6)
 	await _heard(2.6)
 	var rows := letters.size()
-	var tall := minf(196.0, 520.0 / rows)
+	var tall := minf(196.0, 496.0 / rows)
 	for i in rows:
 		var letter := str(letters[i])
-		var y := 505.0 + (i - (rows - 1) * 0.5) * tall
+		var y := 520.0 + (i - (rows - 1) * 0.5) * tall
 		for form: String in ShapeGame.FORMS:
 			if _over:
 				return

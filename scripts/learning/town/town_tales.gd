@@ -71,4 +71,23 @@ const TALES := {
 			{"t": 0.7, "do": [["sound", "impact"], ["show", "c"], ["move", "c", Vector3(-1.9, 0.0, 1.0), 0.6]]},
 			{"doel": "t04_fall", "t": 4.0, "do": [["sound", "impact"], ["fly", Vector3(-0.9, 1.9, 1.8), 1.2], ["hero", "Think", 2.6]]},
 		]},
+	# 2.5, start: the bookseller's books lie all over the place.
+	"l05_open": {"area": "market", "hero": Vector3(-3.6, 0.0, 3.4), "hero_turn": 0.9, "doel": Vector3(-2.4, 0.0, 3.9), "doel_turn": 0.0,
+		"view": [Vector3(-0.4, 3.8, 12.4), Vector3(-1.0, 1.7, -0.6), 38.0],
+		"props": {"a": ["town_book_pile", Vector3(-0.8, 0.0, 0.6), 0.9, 0.4], "b": ["town_book_pile", Vector3(1.0, 0.0, 0.2), 0.8, 1.4], "c": ["town_book_pile", Vector3(-2.2, 4.4, -0.6), 0.8, 2.4], "d": ["town_book_pile", Vector3(2.2, 5.0, 0.8), 0.7, 0.9]},
+		"beats": [
+			{"t": 0.6, "do": [["move", "c", Vector3(-2.2, 0.0, 0.2), 0.6]]},
+			{"t": 0.6, "do": [["sound", "impact"], ["move", "d", Vector3(2.2, 0.0, 0.8), 0.6], ["hero", "Think", 1.6]]},
+			{"who": "বই চাচা", "says": "t05_fall", "t": 5.0, "view": [Vector3(-0.8, 3.0, 8.8), Vector3(-1.6, 1.6, -1.4), 38.0], "do": [["sound", "impact"], ["person", "book_elder", "talk"]]},
+			{"doel": "t05_help", "t": 3.2, "do": [["hero", "Celebrate", 1.6], ["fly", Vector3(-1.6, 1.4, 2.2), 1.0]]},
+			{"doel": "t05_shelf", "t": 4.4, "do": [["walk", Vector3(-1.4, 0.0, 2.0), 1.6]]},
+		]},
+	# 2.5, end: a ribbon for the child's book; and an old book without its cover (2.6).
+	"l05_end": {"area": "market", "hero": Vector3(-3.0, 0.0, 1.8), "hero_turn": 0.7, "doel": Vector3(-1.6, 0.0, 2.6), "doel_turn": 0.0,
+		"view": [Vector3(-1.0, 3.0, 9.4), Vector3(-1.8, 1.6, -1.4), 38.0],
+		"props": {"old": ["town_book_pile", Vector3(0.7, 0.0, 0.8), 0.62, 0.5]},
+		"beats": [
+			{"who": "বই চাচা", "says": "t05_mark", "t": 5.4, "do": [["person", "book_elder", "wave"], ["hero", "Celebrate", 2.2], ["sound", "coin"]]},
+			{"doel": "t05_book", "t": 4.0, "view": [Vector3(0.4, 2.4, 7.6), Vector3(0.0, 0.9, 0.4), 36.0], "do": [["fly", Vector3(0.7, 0.75, 0.8), 1.2], ["walk", Vector3(-0.8, 0.0, 1.6), 1.4], ["spark", Vector3(0.7, 0.8, 0.8)]]},
+		]},
 }

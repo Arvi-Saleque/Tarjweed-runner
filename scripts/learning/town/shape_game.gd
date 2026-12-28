@@ -205,6 +205,22 @@ func new_tile(item: String, at: Vector2, box: float = 172.0, art: Texture2D = TI
 	return tile
 
 
+## Which hands a room holds, for a child that cannot read its name: a ball with its arms, on the upper rim of the room.
+class HandsMark extends Control:
+	var form: String = "isolated"
+	func _draw() -> void:
+		var c := size * 0.5
+		for side: float in [1.0, -1.0]:
+			if form == "medial" or form == ("final" if side > 0.0 else "initial"):
+				var to := c + Vector2(side * size.x * 0.40, 0.0)
+				draw_line(c, to, Color("7A4A08"), 9.0, true)
+				draw_line(c, to, Color("FFE39A"), 5.0, true)
+				draw_circle(to, 7.0, Color("7A4A08"), true, -1.0, true)
+				draw_circle(to, 4.8, Color("FFE39A"), true, -1.0, true)
+		draw_circle(c, 11.0, Color("7A4A08"), true, -1.0, true)
+		draw_circle(c, 8.4, Color("FFFDF0"), true, -1.0, true)
+
+
 ## A room of the table with its name under it.
 func new_room(form: String, at: Vector2, box: Vector2 = ROOM_SIZE, named: bool = true) -> Tile:
 	var room := Tile.new().setup(ROOM, box)
@@ -212,6 +228,13 @@ func new_room(form: String, at: Vector2, box: Vector2 = ROOM_SIZE, named: bool =
 	room.home = room.position
 	room.set_meta("form", form)
 	board.add_child(room)
+	if FORMS.has(form):
+		var hands := HandsMark.new()
+		hands.form = form
+		hands.size = Vector2(minf(110.0, box.x * 0.6), 26)
+		hands.position = Vector2((box.x - hands.size.x) * 0.5, box.y * 0.078 - 13.0)
+		hands.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		room.add_child(hands)
 	if named:
 		var word := Kit.label(ROOM_NAMES[form], 38, Kit.GREEN)
 		word.position = Vector2(0, box.y - 2.0)

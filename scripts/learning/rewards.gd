@@ -54,6 +54,7 @@ const DEFS := {
 	"c_s2_l02": ["collect", "সোনালি চাবি", "", "key"],
 	"c_s2_l03": ["collect", "পালতোলা নৌকা", "", "town_boat"],
 	"c_s2_l04": ["collect", "খাগের কলম", "", "town_qalam"],
+	"c_s2_l05": ["collect", "বইয়ের ফিতা", "", "ribbon"],
 	"c_w1_m01": ["collect", "সাঁকোর বাঁশ", "", "stick"],
 	"c_w1_m02": ["collect", "হাটের চিঠি", "", "letter"],
 	"c_w1_m03": ["collect", "সোনালি আতশকাচ", "", "magnifier"],

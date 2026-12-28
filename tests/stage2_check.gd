@@ -14,6 +14,7 @@ const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const MissionScreen = preload("res://scripts/learning/mission_screen.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 const Tables = preload("res://scripts/learning/town/qaida_tables.gd")
+const ShapeTable = preload("res://scripts/learning/town/shape_table.gd")
 const Ways = preload("res://scripts/learning/town/shape_ways.gd")
 const Plan = preload("res://scripts/learning/town/town_plan.gd")
 const GameFrame = preload("res://scripts/learning/premium/game_frame.gd")
@@ -69,6 +70,15 @@ func _book() -> void:
 			got.sort()
 			want.sort()
 			check(got == want, "page %s table %s has every shape once" % [page, t])
+	for page in ["9", "11", "13"]:         # (the book asks for the name and the place: each shape both ways in its two tables)
+		var ways := {}
+		for t: String in [page + ".1", page + ".2"]:
+			for r in (Tables.TABLES[t] as Array).size():
+				for c in (Tables.TABLES[t][r] as Array).size():
+					var item: String = Tables.TABLES[t][r][c]
+					ways[item] = (ways.get(item, []) as Array) + [ShapeTable.place_asked(t, r, c)]
+		for item: String in ways:
+			check(ways[item].size() == 2 and ways[item][0] != ways[item][1], "page %s: %s is asked by name and by place" % [page, item])
 	var boxes := 0
 	for row: Array in Tables.TABLES["14"]:
 		check(row.size() == 7, "page 14: seven boxes in a row")

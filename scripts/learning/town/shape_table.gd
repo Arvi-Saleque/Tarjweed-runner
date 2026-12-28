@@ -2,6 +2,9 @@ extends "res://scripts/learning/town/shape_game.gd"
 ## বইয়ের টেবিল - an exercise table of the Qaida, exactly as it is printed: the child goes through it box by box, from the right to the
 ## left, and for each box does what the book asks: whose shape is it, and where does it sit. The two questions take turns. A box that
 ## is known shines and says its name. One row is one round.
+## The book has every shape twice, in two tables: what was asked in the first (whose, or where), the second does not ask again, it asks
+## the other. So every shape is known both ways. In the great table of page 14 the side that is known less is asked.
+## In the market and the library the table is a bookcase: every box is a book that stands crooked until it is known.
 
 const Tables = preload("res://scripts/learning/town/qaida_tables.gd")
 
@@ -16,6 +19,11 @@ var _choices: Array[Tile] = []
 var _at := 0
 var _place_asked := false
 var _box := 112.0
+var _shelf := false
+var _big: Tile                         # the book that is asked for, large beside the answers
+const CASE := preload("res://assets/premium/ui/play/T_TownCase.webp")
+const PLANK := preload("res://assets/premium/ui/play/T_TownPlank.webp")
+const COVERS := [preload("res://assets/premium/ui/play/T_TownCoverA.webp"), preload("res://assets/premium/ui/play/T_TownCoverB.webp"), preload("res://assets/premium/ui/play/T_TownCoverC.webp"), preload("res://assets/premium/ui/play/T_TownCoverD.webp")]
 
 
 func _ready() -> void:
@@ -26,8 +34,12 @@ func _ready() -> void:
 
 
 func _build_board() -> void:
-	super._build_board()
 	var wide: int = (_rows[0] as Array).size()
+	_shelf = area in ["market", "library"]
+	if _shelf:
+		_build_case(wide)
+		return
+	super._build_board()
 	_box = minf(100.0, 376.0 / _rows.size())
 	for r in _rows.size():
 		var row: Array[Tile] = []
@@ -37,6 +49,52 @@ func _build_board() -> void:
 			cell.modulate = Color(1, 1, 1, 0.55)
 			row.append(cell)
 		_cells.append(row)
+
+
+## Four (or five) shelves; the books stand on them from the right to the left.
+func _build_case(wide: int) -> void:
+	add_picture(CASE, Rect2(290, 214, 1080, 452))
+	var tall := 384.0 / _rows.size()
+	for r in _rows.size():
+		var row: Array[Tile] = []
+		var foot := 252.0 + tall * (r + 1)
+		for c in wide:
+			var book := Tile.new().setup(COVERS[(r + c * 2) % 4], Vector2(minf(124.0, 900.0 / wide), tall * 0.90))
+			book.position = Vector2(MID + ((wide - 1) * 0.5 - c) * minf(152.0, 990.0 / wide) - book.size.x * 0.5, foot - book.size.y)
+			book.home = book.position
+			_on_cover(book, _rows[r][c])
+			book.still = true
+			book.modulate = Color(0.80, 0.78, 0.76, 0.92)
+			book.rotation = 0.10 if (r + c) % 2 == 0 else -0.09
+			board.add_child(book)
+			row.append(book)
+		add_picture(PLANK, Rect2(322, foot - 4.0, 1016, 22))
+		_cells.append(row)
+
+
+func _on_cover(book: Tile, item: String, color: Color = Kit.INK) -> void:
+	book.item = item
+	book.letter = make_letter(letter_text(item), book.size * Vector2(0.455, 0.555), book.size * Vector2(0.62, 0.52), color)
+	book.add_child(book.letter)
+
+
+## Whether the box at row r, column c of a table is asked for its place (else for its letter).
+static func place_asked(of: String, r: int, c: int) -> bool:
+	if of.ends_with(".2"):
+		var first: Array = Tables.TABLES[of.trim_suffix("2") + "1"]
+		for one in first.size():
+			var at: int = (first[one] as Array).find(Tables.TABLES[of][r][c])
+			if at >= 0:
+				return (at + one + 1) % 2 != 0
+	return (c + r + 1) % 2 == 0
+
+
+func _asks_place(item: String) -> bool:
+	if table == "14":
+		var side := Mastery.weaker_side(item)
+		if not side.is_empty():
+			return side == "place"
+	return place_asked(table, from_row + _round - 1, _at)
 
 
 func _make_question(_count: int) -> Dictionary:
@@ -66,13 +124,24 @@ func _next_cell() -> void:
 	cell.scale = Vector2.ONE * 1.16
 	cell.glow = 1.0
 	cell.queue_redraw()
-	_place_asked = (_at + _round) % 2 == 0
 	var item := _item()
+	_place_asked = _asks_place(item)
+	if _shelf:
+		cell.rotation = 0.0
+		if is_instance_valid(_big):
+			_big.queue_free()
+		_big = Tile.new().setup(cell.picture.texture, Vector2(158, 202))
+		_big.put(Vector2(470, 778))
+		_big.still = true
+		_big.letter = make_letter(letter_text(item), _big.size * Vector2(0.455, 0.555), _big.size * Vector2(0.60, 0.44), Kit.INK)
+		_big.add_child(_big.letter)
+		board.add_child(_big)
+		_big.hop()
 	var letter := ListenManager.base_id(item)
 	if _place_asked:
 		_retask("এটা কোন ঘরে বসে?")
 		for i in 3:
-			var room := new_room(FORMS[i + 1], Vector2(MID + 230.0 - 230.0 * i, 720.0), Vector2(132, 150), false)
+			var room := new_room(FORMS[i + 1], Vector2(MID + 230.0 - 230.0 * i + (110.0 if _shelf else 0.0), 700.0 if _shelf else 720.0), Vector2(132, 150), false)
 			var word := Kit.label(ROOM_NAMES[FORMS[i + 1]], 27, Kit.GREEN)
 			word.position = Vector2(3, 62)
 			word.size = Vector2(126, 44)
@@ -88,7 +157,7 @@ func _next_cell() -> void:
 				names.append(other)
 		names.shuffle()
 		for i in names.size():
-			var tile := new_tile(names[i], Vector2(MID + (i - (names.size() - 1) * 0.5) * 210.0, 790.0), 146.0, CHIP)
+			var tile := new_tile(names[i], Vector2(MID + (i - (names.size() - 1) * 0.5) * 210.0 + (110.0 if _shelf else 0.0), 776.0 if _shelf else 790.0), 146.0, CHIP)
 			tile.pressed.connect(_pick.bind(names[i] == letter, tile, names[i]))
 			_choices.append(tile)
 
@@ -128,20 +197,21 @@ func _pick(right: bool, tile: Tile, taken: String) -> void:
 		return
 	var item := _item()
 	if not right:
-		mark(item, false, taken)
+		mark(item, false, taken, "place" if _place_asked else "name")
 		tile.shake()
 		_ask_again()
 		if _round_misses >= 2:
 			_give_hint()
 		return
-	mark(item, true)
+	mark(item, true, "", "place" if _place_asked else "name")
 	_busy = true
 	_doel.call("hide_help")
 	var cell: Tile = _cells[_round - 1][_at]
 	cell.glow = 0.0
 	cell.queue_redraw()
 	cell.letter.add_theme_color_override("font_color", Color("0F7B3E"))
-	cell.picture.modulate = Color(1.0, 0.94, 0.70)
+	if not _shelf:
+		cell.picture.modulate = Color(1.0, 0.94, 0.70)
 	name_it(item)
 	AudioManager.play_coin_sound()
 	var on := create_tween()
@@ -154,6 +224,8 @@ func _pick(right: bool, tile: Tile, taken: String) -> void:
 			return
 		_round_locked = true
 		clear(_choices)
+		if is_instance_valid(_big):
+			_big.queue_free()
 		joy(Vector2(MID, 420))
 		var row := create_tween()
 		for one: Tile in _cells[_round - 1]:
