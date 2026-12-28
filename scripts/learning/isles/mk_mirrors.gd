@@ -74,6 +74,7 @@ func _right_one(_tile: Tile) -> void:
 	var view: Array = PLACES[at]["eye"]
 	stage.call("look", view[0], view[1], view[2])
 	task("আলোটা স্ফটিকে ফেলো")
+	_doel.call("hush")                     # (her question about the letters is over)
 	if _round <= 2 and at == "crystal":
 		_doel.call("say", "mk_mirror_turn" if _round == 1 else "mk_mirror_again", "", 3.2)
 	elif at == "lantern" and _round == 1:
