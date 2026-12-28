@@ -22,7 +22,7 @@ const AREAS: Array[Dictionary] = [
 		{"title": "আবিষ্কারকের যন্ত্র", "page": 11}]},
 	{"id": "stars", "name": "তারা দেখার মিনার", "levels": [
 		{"title": "আকাশের মানচিত্র", "new": ["22_kaf", "23_lam"]},
-		{"title": "তারায় আঁকা হরফ", "new": ["24_mim", "25_nun"]},
+		{"title": "তারার সংকেত", "new": ["24_mim", "25_nun"]},
 		{"title": "চাঁদের রহস্য", "new": ["27_ha", "28_ya"]},
 		{"title": "রহস্যময় আকাশ", "new": ["29_hamza"]}]},
 	{"id": "library", "name": "বড় পাঠাগার", "levels": [
