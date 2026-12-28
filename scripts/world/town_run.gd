@@ -34,14 +34,14 @@ static func on_coast() -> bool:
 
 
 static func _coast(plan_of: Dictionary, rng: RandomNumberGenerator, chunk_index: int, chunk_length: float, level: String, boat: bool) -> void:
-	var palms: Array[String] = ["coconut", "coconut_b"]
+	var palms: Array[String] = ["kit_palm_tall", "kit_palm_bend"]
 	for side: float in [-1.0, 1.0]:
 		var sea := boat or side > 0.0           # (on foot the land is on the left, the water on the right)
 		if not sea:
 			for i in 2 if level == "low" else 4:
 				var z := -chunk_length * (i + 0.5) / (2.0 if level == "low" else 4.0) + rng.randf_range(-2.0, 2.0)
 				_add(plan_of, palms[(i + chunk_index) % 2], Vector3(-rng.randf_range(8.0, 10.5), 0.0, z), rng.randf() * TAU, rng.randf_range(1.0, 1.3))
-				_add(plan_of, "bush_pink" if i % 2 else "bush", Vector3(-rng.randf_range(6.4, 7.4), 0.0, z - 3.0), rng.randf() * TAU, rng.randf_range(1.2, 1.7))
+				_add(plan_of, "kit_bush_a" if i % 2 else "kit_bush_b", Vector3(-rng.randf_range(6.4, 7.4), 0.0, z - 3.0), rng.randf() * TAU, rng.randf_range(1.3, 1.8))
 			if posmod(chunk_index, 3) == 1:
 				_add(plan_of, "isle_shed", Vector3(-13.6, 0.0, -chunk_length * 0.5), PI * 0.5, 0.9)
 			elif posmod(chunk_index, 3) == 2:
@@ -53,7 +53,7 @@ static func _coast(plan_of: Dictionary, rng: RandomNumberGenerator, chunk_index:
 			_add(plan_of, "isle_reef" if (i + chunk_index) % 2 else "isle_reef_b", Vector3(side * rng.randf_range(from, from + 5.0), -0.12, -chunk_length * (i + rng.randf()) / 2.0), rng.randf() * TAU, rng.randf_range(0.9, 1.3))
 		if posmod(chunk_index + (1 if side > 0.0 else 0), 3) == 0:
 			for spot: Array in [[13.6, 0.4, 1.3], [16.4, 0.5, 1.7], [14.8, 0.6, 1.0]]:      # an islet of rocks with a palm on it
-				_add(plan_of, "rock_a" if spot[2] < 1.5 else "rock_c", Vector3(side * float(spot[0]), -0.2, -chunk_length * float(spot[1])), rng.randf() * TAU, float(spot[2]) * 1.6)
+				_add(plan_of, "kit_rock_large_a" if spot[2] < 1.5 else "kit_rock_large_c", Vector3(side * float(spot[0]), -0.2, -chunk_length * float(spot[1])), rng.randf() * TAU, float(spot[2]) * 0.8)
 			_add(plan_of, palms[chunk_index % 2], Vector3(side * 15.4, 0.2, -chunk_length * 0.5), rng.randf() * TAU, 1.1)
 		elif posmod(chunk_index, 4) == 2 and side > 0.0:
 			_add(plan_of, "town_boat", Vector3(side * 17.0, -0.1, -chunk_length * 0.5), rng.randf_range(-0.6, 0.6), 1.2)

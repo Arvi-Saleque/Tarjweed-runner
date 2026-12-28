@@ -4,7 +4,8 @@ import math, random
 from kit import *
 from town import both, star, hull, petals, lamp, Q4, OAK, OAK_D, TEAL, TEAL_L, GOLD, LEAFS, PINKS, SAND_L
 
-ALL = ["isle_land", "isle_jetty", "isle_plank", "isle_shed", "isle_arches", "isle_reef", "isle_reef_b", "isle_wreck", "isle_bridge", "isle_misty", "isle_dolphin", "isle_star", "isle_toolbox", "isle_boards"]
+ALL = ["isle_land", "isle_jetty", "isle_plank", "isle_shed", "isle_arches", "isle_reef", "isle_reef_b", "isle_wreck", "isle_bridge", "isle_misty", "isle_dolphin", "isle_star", "isle_toolbox", "isle_boards",
+    "isle_crane", "isle_crank", "isle_net", "isle_cart", "isle_span", "isle_deck", "isle_farshore", "isle_gear"]
 BEACH = (1.0, .92, .72); BEACH_D = (.93, .80, .56); GRASS = [(.40, .68, .24), (.50, .76, .30), (.58, .82, .34)]; ROCK = [(.66, .66, .70), (.74, .73, .76), (.58, .58, .64)]; ROPE = (.93, .78, .50); ROPE_D = (.80, .62, .36)
 PLANK = [(.86, .60, .36), (.80, .54, .31), (.90, .65, .40), (.76, .50, .29)]; REDROOF = (.88, .26, .20)
 # the shore (x, z of the game), round the island
@@ -234,3 +235,97 @@ def isle_toolbox():
     m = Model("isle_toolbox"); [m.box(c, s, "wood", OAK, .02) for c, s in (((0, 0, .05), (1.3, .62, .10)), ((0, -.29, .30), (1.3, .06, .50)), ((0, .29, .30), (1.3, .06, .50)), ((-.62, 0, .42), (.07, .62, .74)), ((.62, 0, .42), (.07, .62, .74)))]
     m.pole((-.66, 0, .86), (.66, 0, .86), .055, tint=OAK_D, n=8); [m.box((sx * .60, sy * .29, .12), (.16, .10, .20), "white", GOLD, .02) for sx in (-1, 1) for sy in (-1, 1)]; star(m, (0, -.325, .32), (1, 0, 0), (0, 0, 1), .15, GOLD, OAK_D)
     m.pole((-.25, .05, .2), (-.32, .05, .95), .04, tint=mul(OAK, 1.2), n=6); m.box((-.33, .05, 1.0), (.36, .17, .18), "wood", mul(RED, .85), .03); m.box((.12, -.08, .56), (.12, .03, .86), "white", (1, .80, .30), .01, tilt=(0, .12)); m.pole((.38, .08, .2), (.44, .08, .82), .035, tint=TEAL, n=6); m.box((.45, .08, .92), (.18, .08, .20), "white", (.96, .90, .74), .02); return m
+
+
+# -- 3.03 and 3.04: timber out of the water, and the first bridge ------------
+
+def isle_crane():
+    """A wooden crane worked by hand, 4 m high: its arm reaches 3.1 m out along -y; the rope hangs from (0, -3.1, 3.75). The drum (isle_crank) sits at (0, .15, 1.05)."""
+    m = Model("isle_crane"); m.box((0, .1, .10), (1.9, 1.9, .20), "wood", OAK_D, .03)
+    for s in (-1, 1): m.box((s * .80, .1, .28), (.22, 1.9, .18), "wood", OAK, .03); m.box((s * .62, .15, .68), (.14, .50, .95), "wood", OAK, .03); m.box((s * .86, .95, .24), (.26, .26, .16), "white", (.52, .54, .60), .03); m.box((s * .86, -.75, .24), (.26, .26, .16), "white", (.52, .54, .60), .03)
+    m.box((0, .72, 2.05), (.34, .34, 3.75), "wood", mul(OAK, 1.05), .04); m.box((0, -1.05, 3.92), (.30, 4.5, .32), "wood", OAK, .04, along="y")
+    for a, b in (((0, .55, 2.35), (0, -1.15, 3.80)), ((-.75, .1, .35), (-.12, .66, 1.7)), ((.75, .1, .35), (.12, .66, 1.7))): m.pole(a, b, .10, tint=OAK_D, n=6)
+    for z in (1.6, 3.55): m.box((0, .72, z), (.40, .40, .12), "white", GOLD, .02)
+    for y in (-3.1, .72): m.push((0, y, 4.12), ry=math.pi / 2); m.lathe((0, 0, -.09), [(.10, 0), (.26, .0), (.20, .05), (.20, .13), (.26, .18), (.10, .18)], 16, "white", mul(OAK, 1.2)); m.pop()
+    P = [(0, .15, 1.30), (0, .72, 4.36), (0, -3.1, 4.38), (0, -3.34, 4.12), (0, -3.34, 3.75)]
+    for a, b in zip(P, P[1:]): m.pole(a, b, .035, strip="white", tint=ROPE, n=5, caps=False)
+    return m
+
+
+def isle_crank():
+    """The drum with its rope and the handle, turned about x; its axle at the origin."""
+    m = Model("isle_crank"); m.pole((-.80, 0, 0), (.95, 0, 0), .06, tint=OAK_D, n=8)
+    for s in (-1, 1): m.push((s * .48, 0, 0), ry=math.pi / 2); m.lathe((0, 0, -.05), [(0, 0), (.42, 0), (.42, .10), (0, .10)], 16, "wood", OAK); m.pop()
+    for k in range(8): m.push((-.36 + .103 * k, 0, 0), ry=math.pi / 2); m.lathe((0, 0, -.05), [(.24, 0), (.31, .03), (.31, .07), (.24, .10)], 14, "white", ROPE if k % 2 else ROPE_D); m.pop()
+    m.pole((.95, 0, 0), (.95, 0, .52), .06, tint=(.52, .54, .60), strip="white", n=6); m.pole((.92, 0, .50), (1.35, 0, .50), .055, tint=mul(OAK, 1.2), n=8); return m
+
+
+def isle_net():
+    """The sling: a ring, four ropes and a shallow net 1.9 m wide; it hangs from the origin."""
+    m = Model("isle_net"); n = 8; m.push((0, 0, -.12), rx=math.pi / 2)
+    for i in range(10): a, b = math.tau * i / 10, math.tau * (i + 1) / 10; m.pole((.11 * math.cos(a), .11 * math.sin(a), 0), (.11 * math.cos(b), .11 * math.sin(b), 0), .03, strip="white", tint=(.42, .44, .50), n=5, caps=False)
+    m.pop(); rim = [(.95 * math.cos(math.tau * i / n), .62 * math.sin(math.tau * i / n), -1.25) for i in range(n)]; low = [(.48 * math.cos(math.tau * (i + .5) / n), .32 * math.sin(math.tau * (i + .5) / n), -1.52) for i in range(n)]
+    for i in range(0, n, 2): m.pole((0, 0, -.24), rim[i], .032, strip="white", tint=ROPE, n=5, caps=False)
+    for i in range(n): m.pole(rim[i], rim[(i + 1) % n], .04, strip="white", tint=ROPE_D, n=5, caps=False); m.pole(rim[i], low[i], .025, strip="white", tint=ROPE, n=4, caps=False); m.pole(rim[(i + 1) % n], low[i], .025, strip="white", tint=ROPE, n=4, caps=False); m.pole(low[i], low[(i + 1) % n], .025, strip="white", tint=ROPE, n=4, caps=False)
+    return m
+
+
+def isle_cart():
+    """The cart, 2.6 m long along x, its shaft at -x; the floor .62 up."""
+    m = Model("isle_cart"); m.box((0, 0, .62), (2.4, 1.25, .10), "wood", OAK, .02)
+    for s in (-1, 1): [m.box((0, s * .62, .82 + .21 * k), (2.4, .07, .19), "wood", PLANK[k + 1], .015) for k in range(2)]; [m.box((x, s * .66, .88), (.10, .08, .56), "wood", OAK_D, .015) for x in (-1.1, 0, 1.1)]
+    for s in (-1, 1): [m.box((s * 1.2, 0, .82 + .21 * k), (.07, 1.25, .19), "wood", PLANK[k], .015) for k in range(2)]
+    for x in (-.78, .78):
+        m.pole((x, -.82, .42), (x, .82, .42), .05, tint=OAK_D, n=6)
+        for s in (-1, 1):
+            m.push((x, s * .78, .42), rx=math.pi / 2); q = 12
+            for i in range(q): a = math.tau * (i + .5) / q; m.push((.36 * math.cos(a), .36 * math.sin(a), 0), rot=a); m.box((0, 0, 0), (.10, .20, .10), "wood", mul(OAK_D, 1.1), .01); m.pop()
+            for i in range(6): a = math.tau * i / 6; m.pole((0, 0, 0), (.34 * math.cos(a), .34 * math.sin(a), 0), .03, tint=OAK, n=5, caps=False)
+            m.lathe((0, 0, -.08), [(0, 0), (.09, 0), (.09, .16), (0, .16)], 8, "white", GOLD); m.pop()
+    m.pole((-1.2, .2, .60), (-2.3, .06, .80), .045, tint=OAK, n=6); m.pole((-1.2, -.2, .60), (-2.3, -.06, .80), .045, tint=OAK, n=6); m.pole((-2.3, -.34, .80), (-2.3, .34, .80), .045, tint=OAK_D, n=6); return m
+
+
+def span_z(x): return .22 + .85 * math.sin(min(1, x / 4.0) * math.pi / 2) if x < 7.3 else .22 + .85 * math.sin(min(1, (14.6 - x) / 4.0) * math.pi / 2)
+
+
+def isle_span():
+    """The first bridge, 14.6 m along x to the shore of the bamboo: both ends stand, the storm took its middle from 4.45 to 10.15 (six places of .95, isle_deck, 1.07 up)."""
+    m = Model("isle_span"); rnd = random.Random(16); X = [0, 2.2, 4.3, 7.3, 10.3, 12.4, 14.6]
+    for i, x in enumerate(X):
+        for s in (-1, 1):
+            if i == 3: m.pole((x, s * 1.05, -2.2), (x, s * 1.05, .95), .16, tint=OAK_D, n=8); continue
+            z = span_z(x); m.pole((x, s * 1.32, -2.2), (x, s * 1.32, z + .95), .16, .15, tint=OAK_D, n=8); m.lathe((x, s * 1.32, z + .95), [(.17, 0), (.18, .10), (.12, .16), (0, .18)], 9, "white", (.93, .93, .95)); tie(m, x, s * 1.32, z + .60, .155)
+    for a, b in ((0, 4.45), (10.15, 14.6)):
+        k = a + .19
+        while k < b: m.box((k, 0, span_z(k)), (.37, 2.5, .10), "wood", rnd.choice(PLANK), .015, tilt=(0, -math.atan2(span_z(k + .1) - span_z(k - .1), .2)), along="y"); k += .385
+    for a, b in zip(X, X[1:]):
+        for s in (-1, 1):
+            if a in (4.3, 7.3): m.pole((a, s * .95, .96), (b, s * .95, .96), .09, tint=OAK_D, n=6); continue
+            m.pole((a, s * 1.0, span_z(a) - .12), (b, s * 1.0, span_z(b) - .12), .09, tint=OAK_D, n=6); Q = lambda t: (a + (b - a) * t, s * 1.32, span_z(a) + (span_z(b) - span_z(a)) * t + .74 - .24 * math.sin(math.pi * t)); [m.pole(Q(i / 5), Q((i + 1) / 5), .04, strip="white", tint=ROPE if i % 2 else ROPE_D, n=5, caps=False) for i in range(5)]
+    m.box((4.62, .5, 1.0), (.5, .3, .08), "wood", PLANK[3], .01, rot=.3, tilt=(.1, .3)); m.box((9.95, -.4, 1.0), (.5, .3, .08), "wood", PLANK[1], .01, rot=-.4, tilt=(0, -.3)); return m
+
+
+def isle_deck():
+    """One new section of the bridge, .95 x 2.5 m, with a post and a piece of rope on both sides; its deck at 0."""
+    m = Model("isle_deck"); [m.box((-.32 + .32 * k, 0, 0), (.30, 2.5, .11), "wood", mul(PLANK[k], 1.05), .02, along="y") for k in range(3)]
+    for s in (-1, 1):
+        m.box((0, s * .9, -.10), (.95, .14, .12), "wood", OAK_D, .02); m.pole((0, s * 1.24, -.05), (0, s * 1.24, .72), .055, tint=OAK, n=6); m.pole((-.475, s * 1.24, .66), (.475, s * 1.24, .66), .04, strip="white", tint=ROPE, n=5, caps=False)
+    return m
+
+
+def isle_farshore():
+    """The shore of the bamboo island where the first bridge comes to land: a green bank on rocks, 13 m wide; its edge at x 0, the way in along +x."""
+    m = Model("isle_farshore"); rnd = random.Random(44); n, k = 13, 9; H = lambda x, y: max(-1.4, .22 * min(1, max(0, (x + .4) / .9)) + (0 if x > -.2 else (x + .2) * 1.3) + 1.1 * max(0, abs(y) - 2.0) / 5 * min(1, max(0, x / 3)) - max(0, abs(y) - 5.2) * 1.1 * (1 if x < 5 else .3))
+    P = lambda i, j: (-1.6 + 1.05 * i, -6.8 + 1.7 * j); G = [(.36, .62, .24), (.44, .70, .28), (.32, .56, .22)]
+    for i in range(n):
+        for j in range(k - 1):
+            q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; m.face([(x, y, H(x, y)) for x, y in q], Q4, "white", [mix(BEACH_D, GRASS[0], .1) if abs(y) < 1.4 else G[int(abs(x * 3 + y * 5)) % 3] for x, y in q], True)
+    for x, y, r in ((-.6, -3.2, 1.0), (-.4, 3.0, 1.1), (-.9, -5.2, 1.3), (-.8, 5.0, 1.2), (.6, 2.3, .6), (.8, -2.4, .6), (3.0, 6.6, 1.3), (3.4, -6.6, 1.2)): rock(m, x, y, -.9, r, rnd, mix(rnd.choice(ROCK), (.42, .58, .34), .28))
+    m.baked = True; return m
+
+
+def isle_gear():
+    """The first part of the great bridge: a golden wheel with teeth and a turquoise stone, 1.2 m across, flat to the front (-y)."""
+    m = Model("isle_gear"); m.push((0, 0, .62), rx=math.pi / 2); n = 12; m.lathe((0, 0, -.09), [(.17, 0), (.46, 0), (.46, .18), (.17, .18)], 36, "white", GOLD)
+    for i in range(n): a = math.tau * i / n; m.push((.52 * math.cos(a), .52 * math.sin(a), 0), rot=a); m.box((0, 0, 0), (.16, .15, .16), "white", mul(GOLD, 1.03), .02); m.pop()
+    m.lathe((0, 0, .09), [(.44, 0), (.42, .025), (.36, .025), (.34, 0)], 36, "white", (1, .90, .55)); m.lathe((0, 0, -.12), [(.0, .22), (.12, .25), (.18, .20), (.18, .04), (.12, 0), (0, .02)], 24, "white", [(.70, 1, .97), (.42, 1, .94), (.16, .84, .80), (.16, .84, .80), (.42, 1, .94), (.70, 1, .97)], blend=True); m.pop(); m.baked = True; return m

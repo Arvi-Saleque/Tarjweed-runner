@@ -52,6 +52,11 @@ func _build_scene() -> void:
 		hero_at = Vector3(1.0, 0.1, -1.4)
 		hero_turn = PI + 0.3
 		doel_at = Vector3(-5.35, 1.12, -2.3)
+		for who: Dictionary in place.life.get("list"):
+			if who["kind"] == "hakim":         # (he works at the side, not between the eye and the child)
+				who["pos"] = Vector3(-4.3, 0.1, 1.6)
+				who["home"] = who["pos"]
+				who["yaw"] = PI
 	place.hero.position = hero_at
 	place.hero.rotation.y = hero_turn
 	_doel3d.position = doel_at

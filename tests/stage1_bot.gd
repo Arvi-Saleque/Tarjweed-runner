@@ -426,6 +426,10 @@ func medals(game: Control) -> void:
 
 ## One move in the scene or game `want`, as a child that knows everything would make it.
 func play(want: String, game: Control) -> void:
+	if game.has_method("touch_here"):      # (a scene of stage 3 that says what wants to be touched)
+		if bool(game.get("_can_touch")):
+			_tap(game.get("_root").position + (game.call("touch_here") as Vector2) * game.get("_root").scale.x)
+		return
 	if game.has_method("right_move"):      # (the games of stage 2 say themselves what is right)
 		var move: Array = game.call("right_move")
 		if move[0] == "":
