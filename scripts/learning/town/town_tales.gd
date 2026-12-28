@@ -128,4 +128,25 @@ const TALES := {
 			{"t": 0.7, "view": [Vector3(0.8, 3.0, 9.4), Vector3(0.6, 1.0, -0.4), 38.0], "glide": 0.8, "do": [["move", "a", Vector3(1.6, 0.0, 0.2), 0.45]]},
 			{"doel": "t07_crash", "t": 4.0, "do": [["sound", "impact"], ["fly", Vector3(-0.2, 0.0, 1.6), 1.2], ["hero", "Think", 2.4]]},
 		]},
+	# 2.8, start: the cat has run through the pots.
+	"l08_open": {"area": "crafts", "hide": ["town_vases"], "hero": Vector3(0.6, 0.0, 2.6), "hero_turn": -0.5, "doel": Vector3(2.0, 0.0, 3.2), "doel_turn": PI,
+		"view": [Vector3(0.6, 3.6, 12.0), Vector3(-0.4, 1.6, -0.6), 38.0],
+		"props": {"a": ["town_vases", Vector3(-3.4, 0.0, 0.6), 0.9, 1.2]},
+		"folk": [["cat", Vector3(2.6, 0.0, 1.0), "stay", {"face": 220, "size": 2.0, "clips": ["sit", "sit", "stretch"]}, true]],
+		"beats": [
+			{"who": "কুমোর চাচা", "says": "t08_oh", "t": 5.8, "view": [Vector3(-0.4, 3.0, 9.0), Vector3(-1.2, 1.5, -1.4), 38.0], "do": [["person", "craftsman", "look"], ["hero", "Think", 2.8]]},
+			{"doel": "t08_help", "t": 4.0, "do": [["hero", "Celebrate", 1.8], ["fly", Vector3(-0.4, 1.4, 1.4), 1.0]]},
+		]},
+	# 2.8, end: water for the cat (no letter on its bowl, no question asked), and a golden seal in an old pot (2.9).
+	"l08_end": {"area": "crafts", "hide": ["town_vases"], "hero": Vector3(-1.6, 0.0, 3.2), "hero_turn": 0.9, "doel": Vector3(-0.4, 0.0, 3.9), "doel_turn": 0.0,
+		"view": [Vector3(0.6, 2.8, 9.4), Vector3(0.4, 1.0, 1.0), 36.0],
+		"props": {"bowl": ["res://assets/premium/village/pot_clay.glb", Vector3(1.0, 0.0, 3.4), 0.62, 0.0], "drop": ["water_drop", Vector3(1.0, 1.6, 3.4), 1.6, 0.0, "hidden"], "seal": ["town_seal", Vector3(-1.2, 1.7, 0.4), 1.5, 0.2, "hidden"]},
+		"folk": [["cat", Vector3(2.5, 0.0, 3.0), "stay", {"face": -80, "size": 2.2, "clips": ["sit", "stretch", "sit"]}, true]],
+		"beats": [
+			{"who": "কুমোর চাচা", "says": "t08_cat", "t": 4.4, "do": [["person", "craftsman", "talk"]]},
+			{"doel": "t08_bowl", "t": 2.6, "touch": Vector3(1.0, 0.4, 3.4)},
+			{"t": 0.9, "do": [["show", "drop"], ["move", "drop", Vector3(1.0, 0.25, 3.4), 0.7]]},
+			{"doel": "t08_kind", "t": 3.6, "do": [["hide", "drop"], ["spark", Vector3(1.0, 0.4, 3.4)], ["sound", "sparkle"], ["hero", "Celebrate", 2.0]]},
+			{"who": "কুমোর চাচা", "says": "t08_seal", "t": 4.8, "view": [Vector3(-0.6, 3.0, 9.0), Vector3(-1.2, 1.5, -0.4), 36.0], "do": [["show", "seal"], ["move", "seal", Vector3(-0.2, 1.1, 2.2), 1.2, 0.8], ["sound", "coin"], ["spark", Vector3(-0.2, 1.3, 2.2)], ["hero", "Think", 2.4]]},
+		]},
 }
