@@ -162,7 +162,7 @@ func _build_scene() -> void:
 	stage.call("look", eye[0], eye[1], eye[2])
 	if eye == SHED:                        # (in the shed of Hakim Chacha: outside lies what one has mended)
 		CoralIsle.indoors(place)
-		hero_at = Vector3(1.0, 0.1, -1.4)
+		hero_at = Vector3(0.45, 0.1, -1.95)
 		hero_turn = PI + 0.3
 		doel_at = Vector3(-5.35, 1.12, -2.3)
 		for who: Dictionary in place.life.get("list"):
