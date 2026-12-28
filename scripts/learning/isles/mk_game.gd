@@ -5,6 +5,7 @@ extends "res://scripts/learning/town/shape_game.gd"
 
 const Murakkab = preload("res://scripts/learning/isles/murakkab.gd")
 const MkWord = preload("res://scripts/learning/isles/mk_word.gd")
+const GlowIsle = preload("res://scripts/learning/isles/glow_isle.gd")
 const CoralIsle = preload("res://scripts/learning/isles/coral_isle.gd")
 const IslePlan = preload("res://scripts/learning/isles/isle_plan.gd")
 const PAPER := preload("res://assets/premium/ui/play/T_PaperBed.webp")
@@ -18,6 +19,9 @@ const LIKE := {"02_ba": ["03_ta", "25_nun", "28_ya"], "05_jim": ["06_hha", "07_k
 
 ## The names of Allah (also عزيز and مهيمن, which are among them) and of His prophets: they stand only on clean leaves, in the book or on a panel, never on things that are carried, trodden on or broken.
 const CLEAN := ["mk_17_7_2", "mk_18_3_3", "mk_18_5_3", "mk_18_7_1", "mk_16_7_2", "mk_17_1_1", "mk_17_1_2", "mk_17_1_3", "mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4"]
+## "First" to "tenth", and how many there are.
+const NTH: Array[String] = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম"]
+const MANY: Array[String] = ["", "একটা", "দুটো", "তিনটা", "চারটা", "পাঁচটা", "ছয়টা", "সাতটা", "আটটা", "নয়টা", "দশটা"]
 ## This game writes on clean leaves only.
 var clean_board := false
 ## Told by the level: the murakkab of this game (else those that are new in the level).
@@ -53,6 +57,13 @@ const SEEN_FROM := {
 	"bench": [Vector3(-4.4, 2.9, 5.6), Vector3(-4.6, 1.9, -1.4), 44.0],
 	"bridge_foot": [Vector3(-7.8, 6.6, -0.6), Vector3(0.2, 5.0, -8.6), 48.0],
 	"mill_panel": [Vector3(0.0, 3.0, 7.2), Vector3(0.1, 1.9, -1.0), 46.0],
+	# the island of fire flies
+	"glow_dock": [Vector3(-9.4, 3.8, 15.6), Vector3(-8.2, 2.3, 3.6), 46.0],
+	"glow_house": [Vector3(4.4, 3.4, 13.4), Vector3(6.6, 2.2, 3.4), 46.0],
+	"lake": [Vector3(0.6, 3.8, 9.4), Vector3(0.4, 1.7, -2.4), 48.0],
+	"shore": [Vector3(-3.8, 3.3, 5.0), Vector3(-5.2, 2.5, -5.2), 50.0],
+	"crystal": [Vector3(0.0, 3.0, 7.6), Vector3(0.0, 2.1, -4.0), 50.0],
+	"lantern": [Vector3(0.0, 3.5, 8.6), Vector3(0.0, 2.6, -2.0), 48.0],
 	"lift": [Vector3(3.4, 8.2, 5.6), Vector3(-1.7, 6.1, -3.0), 48.0],
 }
 const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], "bridge": [Vector3(13.0, 0.0, -0.2), 0.3, Vector3(15.3, 0.0, 0.2)],
@@ -63,6 +74,8 @@ const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], 
 	"giant": [Vector3(7.7, 0.0, 3.0), 0.5, Vector3(14.6, 0.0, 1.0)], "clock_desk": [Vector3(-3.4, 0.0, 2.6), 0.6, Vector3(3.5, 0.0, 2.4)],
 	"dock": [Vector3(-12.2, 0.32, 7.2), 0.6, Vector3(-4.6, 0.0, 6.0)], "dial": [Vector3(-12.0, 0.32, 6.8), 0.9, Vector3(-6.2, 0.0, 6.4)], "bench": [Vector3(-7.0, 0.25, -0.2), 0.8, Vector3(-2.2, 0.25, 0.4)],
 	"bridge_foot": [Vector3(-5.6, 3.42, -7.4), 0.1, Vector3(-1.4, 3.42, -4.4)], "mill_panel": [Vector3(-3.0, 0.0, 1.6), 0.7, Vector3(3.0, 0.0, 1.6)],
+	"glow_dock": [Vector3(-12.9, 0.32, 7.6), 0.7, Vector3(-6.2, 0.43, 6.0)], "glow_house": [Vector3(3.6, 0.43, 4.6), 1.2, Vector3(7.4, 0.43, 6.4)], "lake": [Vector3(-4.0, 0.43, 5.2), 2.6, Vector3(4.6, 0.43, 4.2)],
+	"shore": [Vector3(-7.0, 0.30, -3.0), 0.8, Vector3(-4.0, 0.30, -2.4)], "crystal": [Vector3(-4.0, 0.07, 2.4), 0.8, Vector3(-2.8, 0.07, 3.0)], "lantern": [Vector3(-3.2, 0.0, 1.8), 0.7, Vector3(3.2, 0.0, 2.0)],
 	"lift": [Vector3(-2.5, 4.72, -2.5), 0.9, Vector3(-3.9, 5.58, -1.55)]}
 ## Where the island is seen from (told by the game).
 var eye: Array = [Vector3(-3.0, 5.2, 17.0), Vector3(-5.6, 0.8, 6.4), 40.0]
@@ -82,6 +95,12 @@ func _ready() -> void:
 		area = "clock"
 	elif at.begins_with("mill_"):
 		area = "mill"
+	elif at.begins_with("crystal"):
+		area = "crystal"
+	elif at.begins_with("lantern"):
+		area = "lantern"
+	if area == "glow" and at.is_empty() and not get("eye_own"):
+		at = "glow_dock"
 	if area == "sails" and at.is_empty() and not get("eye_own"):
 		at = "dock"
 	if area == "gears" and at.is_empty() and not get("eye_own"):

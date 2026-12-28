@@ -68,7 +68,7 @@ func _play() -> void:
 	var item := str(_current["correct"])
 	var ids := Murakkab.letters(item)
 	var right := ids[_asked()]
-	task(["প্রথমে কোন হরফ?", "দ্বিতীয় হরফ কোনটা?", "তৃতীয় হরফ কোনটা?", "চতুর্থ হরফ কোনটা?", "পঞ্চম হরফ কোনটা?", "ষষ্ঠ হরফ কোনটা?", "সপ্তম হরফ কোনটা?"][_asked()] if _asked() < ids.size() - 1 else "শেষে কোন হরফ?")
+	task(("প্রথমে কোন হরফ?" if _asked() == 0 else NTH[_asked()] + " হরফ কোনটা?") if _asked() < ids.size() - 1 else "শেষে কোন হরফ?")
 	_doel.call("say", _asks(), "", 2.2)
 	var bag: Array[String] = [right]
 	bag.append_array(rivals(right, ids, 2))

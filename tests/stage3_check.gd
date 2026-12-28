@@ -87,7 +87,7 @@ static func rows_of(level: int) -> Array:
 		return [[15, 2 * level - 7], [15, 2 * level - 6]]
 	if level <= 12:
 		return [[16, 2 * level - 17], [16, 2 * level - 16]]
-	return [[17, level - 12]]
+	return [[17, level - 12]] if level <= 20 else [[18, level - 20]]
 
 
 func _levels() -> void:

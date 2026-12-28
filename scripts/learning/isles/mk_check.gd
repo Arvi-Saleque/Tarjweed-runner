@@ -20,6 +20,7 @@ var _tiles: Array[Tile] = []
 var _show: Array = []
 var _missed: Array[String] = []
 var _hole := 0
+var _paper: TextureRect
 
 
 func _ready() -> void:
@@ -76,7 +77,7 @@ func _make_question(_count: int) -> Dictionary:
 
 
 func _build_board() -> void:
-	sheet(Rect2(330, 236, 1000, 390))
+	_paper = sheet(Rect2(330, 236, 1000, 390))
 
 
 func _start_round(_question: Dictionary) -> void:
@@ -86,6 +87,9 @@ func _start_round(_question: Dictionary) -> void:
 	var kind: String = _asked[_round - 1][0]
 	var item: String = _asked[_round - 1][1]
 	var ids := Murakkab.letters(item)
+	var long := ids.size() > 4               # (five letters and more: the rows lie one under the other, each as broad as the leaf)
+	_paper.size.y = 270.0 if long and kind in ["parts", "gap"] else 390.0
+	_paper.visible = not (long and kind == "order")
 	match kind:
 		"read":
 			task("নিজে হরফের নাম বলো")
@@ -102,11 +106,11 @@ func _start_round(_question: Dictionary) -> void:
 			bag.append_array(rival_words(item, 2))
 			bag.shuffle()
 			for i in bag.size():
-				_add(word_tile(bag[i], Vector2(MID + (1 - i) * 300.0, 520), Vector2(250, 250)), bag[i])
+				_add(word_tile(bag[i], Vector2(MID + (1 - i) * (350.0 if long else 300.0), 520), Vector2(330, 240) if long else Vector2(250, 250), TILE if not long else PAPER, Vector2(0.66, 0.56) if not long else Vector2(0.76, 0.70)), bag[i])
 		"parts", "order":
 			task("ভেতরে কোন কোন হরফ?" if kind == "parts" else "শোনো, কোন সারিটা ঠিক?")
 			if kind == "parts":
-				_show.append(word(item, Vector2(MID, 424), Vector2(420, 260), 260.0))
+				_show.append(word(item, Vector2(MID, 366 if long else 424), Vector2(560, 200) if long else Vector2(420, 260), 260.0))
 			var rows: Array = [ids.duplicate()]
 			var back := ids.duplicate()
 			back.reverse()
@@ -118,15 +122,24 @@ func _start_round(_question: Dictionary) -> void:
 			rows.append(third if kind == "parts" else other)
 			rows.shuffle()
 			for i in rows.size():
-				_add(_row_tile(rows[i], Vector2(MID + (1 - i) * 340.0, 766.0 if kind == "parts" else 560.0)), ",".join(rows[i]))
+				_add(_row_tile(rows[i], Vector2(MID, (582.0 if kind == "parts" else 400.0) + (112.0 if kind == "parts" else 150.0) * i) if long else Vector2(MID + (1 - i) * 340.0, 766.0 if kind == "parts" else 560.0)), ",".join(rows[i]))
 		"gap":
 			task("হাত ধরেনি কোথায়?")
-			_show.append(word(item, Vector2(MID, 424), Vector2(420, 260), 260.0))
-			for i in ids.size():             # (the ways it could be: open after the first letter, after the second ..., nowhere)
+			_show.append(word(item, Vector2(MID, 366 if long else 424), Vector2(560, 200) if long else Vector2(420, 260), 260.0))
+			if long:                         # (three of the ways are enough)
+				var ways := range(ids.size())
+				var fit := int(_answer_now())
+				ways.erase(fit)
+				ways.shuffle()
+				ways = [fit, ways[0], ways[1]]
+				ways.shuffle()
+				for k in 3:
+					_add(_hands_tile(ids, ways[k], Vector2(MID, 582.0 + 112.0 * k)), str(ways[k]))
+			for i in 0 if long else ids.size():             # (the ways it could be: open after the first letter, after the second ..., nowhere)
 				_add(_hands_tile(ids, i, Vector2(MID + ((ids.size() - 1) * 0.5 - i) * 340.0, 766.0)), str(i))
 		"first", "last", "missing", "middle":
 			_hole = 0 if kind == "first" else (ids.size() - 1 if kind == "last" else (1 + randi() % (ids.size() - 2) if kind == "middle" and ids.size() > 2 else randi() % ids.size()))
-			task({"middle": "মাঝের হরফ কোনটা?" if ids.size() == 3 else ["", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম"][_hole] + " হরফ কোনটা?", "first": "প্রথম হরফ কোনটা?", "last": "শেষ হরফ কোনটা?", "missing": "কোন হরফটা নেই?"}[kind])
+			task({"middle": "মাঝের হরফ কোনটা?" if ids.size() == 3 else NTH[_hole] + " হরফ কোনটা?", "first": "প্রথম হরফ কোনটা?", "last": "শেষ হরফ কোনটা?", "missing": "কোন হরফটা নেই?"}[kind])
 			var face := word(item, Vector2(MID, 424), Vector2(420, 260), 260.0)
 			_show.append(face)
 			if kind == "missing":
@@ -154,28 +167,33 @@ func _add(tile: Tile, answer: String) -> void:
 ## The letters alone in a row with their hands: a golden band where two hold each other, a gap where they do not (after letter `open`; the last number: nowhere).
 func _hands_tile(ids: Array, open: int, at: Vector2) -> Tile:
 	var tile := _row_tile(ids, at)
+	var foot := tile.size.y - (18.0 if ids.size() < 5 else 12.0)
 	var band := Control.new()
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	band.draw.connect(func() -> void:
 		for i in ids.size() - 1:
-			var step := 104.0 if ids.size() == 2 else 288.0 / ids.size()
+			var step := _row_step(ids.size())
 			var x := tile.size.x * 0.5 + ((ids.size() - 1) * 0.5 - i - 0.5) * step
 			if i != open:
-				band.draw_line(Vector2(x - 30, 132), Vector2(x + 30, 132), Color("E8A92B"), 12.0, true)
+				band.draw_line(Vector2(x - 30, foot), Vector2(x + 30, foot), Color("E8A92B"), 12.0, true)
 			else:
-				band.draw_line(Vector2(x - 34, 132), Vector2(x - 20, 132), Color("9A8259"), 9.0, true)
-				band.draw_line(Vector2(x + 20, 132), Vector2(x + 34, 132), Color("9A8259"), 9.0, true))
+				band.draw_line(Vector2(x - 34, foot), Vector2(x - 20, foot), Color("9A8259"), 9.0, true)
+				band.draw_line(Vector2(x + 20, foot), Vector2(x + 34, foot), Color("9A8259"), 9.0, true))
 	tile.add_child(band)
 	return tile
 
 
 ## Letters side by side as they are read, the first at the right.
+func _row_step(many: int) -> float:
+	return 104.0 if many == 2 else (288.0 / many if many < 5 else 640.0 / many)
+
+
 func _row_tile(ids: Array, at: Vector2) -> Tile:
-	var step := 104.0 if ids.size() == 2 else 288.0 / ids.size()      # (three and more: a leaf, there the whole breadth can be written on)
-	var tile := Tile.new().setup(PLANK if ids.size() == 2 else PAPER, Vector2(330, 170 if ids.size() == 2 else 150))
+	var step := _row_step(ids.size())      # (three and more: a leaf, there the whole breadth can be written on)
+	var tile := Tile.new().setup(PLANK if ids.size() == 2 else PAPER, Vector2(330, 170 if ids.size() == 2 else 150) if ids.size() < 5 else Vector2(740, 104 if _asked[_round - 1][0] != "order" else 134))
 	tile.put(at)
 	for i in ids.size():
-		tile.add_child(make_letter(letter_text(ids[i]), Vector2(tile.size.x * 0.5 + ((ids.size() - 1) * 0.5 - i) * step, tile.size.y * 0.5), Vector2(minf(84.0, step * 0.88), 92), Kit.INK))
+		tile.add_child(make_letter(letter_text(ids[i]), Vector2(tile.size.x * 0.5 + ((ids.size() - 1) * 0.5 - i) * step, tile.size.y * 0.5), Vector2(minf(84.0, step * 0.88), minf(92.0, tile.size.y - 32.0)), Kit.INK))
 	board.add_child(tile)
 	return tile
 
@@ -217,7 +235,8 @@ func _listen(ear: Tile) -> void:
 
 ## (Practice: something of the game's own for a right answer.)
 func _right_one(_tile: Tile) -> void:
-	pass
+	if place and place.own.has("cheer"):   # (the place itself has something that answers: the lamps before the cave of 3.22)
+		(place.own["cheer"] as Callable).call()
 
 
 func _choice_control(_item: String) -> Control:
