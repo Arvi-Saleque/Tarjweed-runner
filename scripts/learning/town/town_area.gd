@@ -61,6 +61,14 @@ const FOLK := {
 		["book_elder", Vector3(3.9, 0, -4.2), "stay", {"face": -16, "size": 1.46, "clips": ["wave", "look", "idle"]}, true],
 		["visitor_man", Vector3(-7.0, 0, -2.0), "stay", {"face": 40, "size": 1.42, "clips": ["look", "idle"]}, false],
 	],
+	"pottery": [
+		["craftsman", Vector3(-1.4, 0, -3.6), "stay", {"face": 10, "size": 1.42, "clips": ["fold", "fold", "look", "talk"]}, true],
+		["mother", Vector3(7.2, 0, -3.4), "stay", {"face": -30, "size": 1.38, "clips": ["look", "idle"]}, false],
+	],
+	"bindery": [
+		["craftsman", Vector3(5.1, 0, -2.9), "stay", {"face": -20, "size": 1.42, "clips": ["fold", "fold", "look", "talk"]}, true],
+		["student_boy", Vector3(-6.6, 0, -4.4), "stay", {"face": 30, "size": 1.4, "clips": ["look", "idle"]}, false],
+	],
 	"workshop": [
 		["scribe", Vector3(-3.1, 0, -2.6), "stay", {"face": 14, "size": 1.42, "clips": ["fold", "look", "talk", "idle"]}, true],
 	],
@@ -123,6 +131,9 @@ const THINGS := {
 		["village", "town_potter", -1.55, -2.0, 1.15, 0.1],
 		["village", "town_vases", -3.75, -1.9, 1.05, 0.25],
 		["village", "town_vases", 1.15, -3.0, 0.85, -0.6],
+		["village", "town_timber", -9.6, 1.0, 1.05, 0.62],
+		["village", "town_toys", 3.5, -2.9, 0.90, -0.30],
+		["village", "town_pot_rack", -4.9, -7.0, 1.0, 0.30],
 		["village", "town_seal_stall", 6.9, -0.8, 1.12, -0.42],
 	],
 	"garden": [
@@ -214,6 +225,27 @@ const THINGS := {
 		["village", "town_lamp", -4.8, -2.4, 1.0, 0.0],
 		["village", "town_lamp", 5.6, -1.6, 1.0, 0.0],
 		["village", "town_hills", 0.0, -96.0, 1.2, 0.0],
+	],
+	"pottery": [                # (inside the potter's shop, 2.8)
+		["village", "town_workshop", 0.0, 0.0, 1.0, 0.0],
+		["village", "town_kiln", -5.6, -3.2, 1.25, 0.30],
+		["village", "town_pot_rack", 5.2, -3.0, 1.15, -0.26],
+		["village", "town_pot_rack", 0.9, -4.6, 1.05, 0.0],
+		["village", "town_vases", 8.0, -0.8, 1.05, -0.5],
+		["village", "town_vases", -8.4, -0.6, 0.95, 0.7],
+		["village", "town_potter", -2.7, -2.9, 1.0, 0.2],
+		["village", "town_clay", -7.4, 1.4, 0.95, 0.4],
+		["village", "town_pot", 9.4, 2.0, 0.9, 0.0],
+	],
+	"bindery": [                # (inside the binder's shop, 2.6)
+		["village", "town_workshop", 0.0, 0.0, 1.0, 0.0],
+		["village", "town_binder_stall", 5.4, -2.2, 1.12, -0.30],
+		["village", "town_cupboard", -6.6, -1.6, 1.15, 0.40],
+		["village", "town_book_pile", -4.0, -1.8, 1.20, 0.3],
+		["village", "town_book_pile", 1.6, -3.2, 1.30, -0.4],
+		["village", "town_scrolls", -1.6, -3.8, 0.90, 0.2],
+		["village", "hall_rug", 0.0, 2.6, 1.55, 0.0, 0.01],
+		["village", "town_pot", 9.0, 1.2, 1.0, 0.0],
 	],
 	"workshop": [               # (inside, behind the garden: only games and tales go there)
 		["village", "town_workshop", 0.0, 0.0, 1.0, 0.0],
@@ -308,7 +340,7 @@ func setup(new_stage: Control, which: String) -> void:
 		var node := stage.call("add_village" if one[0] == "village" else "add_nature", one[1], Vector3(one[2], one[6] if one.size() > 6 else 0.0, one[3]), one[4], one[5], self) as Node3D
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if one[1] in ["town_far", "town_quay", "town_hills", "town_square", "town_garden", "town_garden_dry", "town_terrace", "town_workshop", "town_planet", "town_library"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	call("_fill_" + area)
-	if area not in ["stars", "library", "workshop", "dome"]:
+	if area not in ["stars", "library", "workshop", "bindery", "pottery", "dome"]:
 		stage.call("add_clouds", 5, 26.0, -84.0)
 	add_folk((FOLK[area] as Array).filter(func(one: Array) -> bool: return garden != 0 or one[0] != "butterfly"))
 	hero = stage.call("add_hero", Vector3.ZERO, 0.0, ["Idle"] as Array[String], HERO_SIZE)
@@ -325,6 +357,17 @@ func _fill_port() -> void:
 	stage.call("bob", _boat, 0.05, 0.9)
 	for one: Array in [[5.6, 6.3, 0.5], [6.6, 5.9, 0.42], [-6.8, 6.8, 0.5], [8.6, 4.9, 0.5]]:
 		stage.call("add_nature", "lily", Vector3(one[0], -0.50, one[1]), one[2], one[0])
+
+
+func _fill_pottery() -> void:
+	call("_fill_workshop")
+	stage.env.ambient_light_color = Color(1.0, 0.90, 0.80)      # (the fire warms the room)
+	add_glow(Vector3(-5.3, 1.1, -1.4), Vector2(3.4, 3.4), Color("FF9A3C"), false, null, 0.9)
+	stage.call("spin", put("town_clay", Vector3(-2.7, 0.92, -2.9), 1.0), Vector3.UP, 2.4)
+
+
+func _fill_bindery() -> void:
+	call("_fill_workshop")
 
 
 func _fill_market() -> void:
@@ -373,7 +416,7 @@ func _fill_threshold() -> void:
 func _fill_workshop() -> void:
 	stage.call("set_mood", "morning")
 	stage.env.ambient_light_energy = 0.95
-	for one: Array in [[-0.42, 1.62, 1.0, 0.9], [0.10, 2.05, 0.72, -1.25]]:
+	for one: Array in ([[-0.42, 1.62, 1.0, 0.9], [0.10, 2.05, 0.72, -1.25]] if area == "workshop" else []):
 		stage.call("spin", put("town_gear", Vector3(3.0, 0.0, -3.4) + (Vector3(one[0], one[1], 0.46) * 1.25).rotated(Vector3.UP, -0.12), one[2] * 1.25, -0.12), Vector3.BACK, one[3] if garden != 2 else 0.0)
 	for x: float in [-5.0, 0.0, 5.0]:
 		add_glow(Vector3(x, 6.0, -1.4), Vector2(2.6, 2.6), Color("FFC65A"), false, null, 0.55)

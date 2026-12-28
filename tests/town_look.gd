@@ -1,6 +1,10 @@
 extends Control
 ## Pictures of the quarters of the town of books as the games see them: LOOK_AREAS=port,market LOOK_DIR=... (needs a window)
 func _ready() -> void:
+	if OS.has_environment("LOOK_OWN"):      # the child's own things, as the reward page shows them
+		await _own()
+		get_tree().quit()
+		return
 	var Stage3D: GDScript = load("res://scripts/learning/stage/stage3d.gd")
 	for area: String in OS.get_environment("LOOK_AREAS").split(","):
 		var stage: Control = Stage3D.new()
@@ -19,3 +23,16 @@ func _ready() -> void:
 		stage.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()
+
+
+func _own() -> void:
+	var OwnThings: GDScript = load("res://scripts/learning/town/own_things.gd")
+	for i in 4:
+		SaveManager.set_setting("my_pot", {"tall": 0.25 * i, "wide": 0.8 - 0.2 * i, "neck": 0.7, "glaze": i, "pattern": i + 1, "medals": [["16_taa@initial", 1], ["17_zaa@medial", 4], ["16_taa@final", 0], ["17_zaa@initial", 3]]})
+		var show := TextureRect.new()
+		show.texture = OwnThings.picture(self, "c_s2_l08")
+		show.position = Vector2(310 * i, 150)
+		add_child(show)
+	await get_tree().create_timer(0.8).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("LOOK_DIR") + "/own.png")

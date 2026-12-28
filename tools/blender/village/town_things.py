@@ -6,7 +6,7 @@ from town import *
 from town import Q4, both
 
 ALL = ["town_ink_stall", "town_binder_stall", "town_wood_stall", "town_seal_stall", "town_kiln", "town_potter", "town_clay", "town_vases", "town_aqueduct", "town_fountain", "town_pavilion", "town_machine",
-    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook", "town_house_c", "town_passage", "town_bridge"]
+    "town_gear", "town_bloom_arch", "town_garden", "town_terrace", "town_star_desk", "town_star_globe", "town_astrolabe", "town_dome", "town_hall_in", "town_cupboard", "town_secret", "town_scrolls", "town_seal_wood", "town_seal", "town_fountain_dry", "town_garden_dry", "town_blooms_dry", "town_open_book", "town_puzzle", "town_board", "town_stage", "town_map_land", "town_starlamp", "town_workshop", "town_skytube", "town_lift", "town_moonfield", "town_rover", "town_moonball", "town_planet", "town_orrery", "town_library", "town_bluelamp", "town_lightstep", "town_island", "town_bluebook", "town_house_c", "town_passage", "town_bridge", "town_timber", "town_toys", "town_pot_rack"]
 CLAY = (.86, .50, .32); CLAY_D = (.70, .38, .24); NIGHT = (.12, .20, .46); NIGHT_L = (.24, .36, .68); GLASS = (.66, .90, .96); MAROON = (.62, .16, .20); PAPER = (1.0, .94, .78)
 
 
@@ -698,3 +698,43 @@ def town_passage():
 def town_bridge():
     """A humped stone bridge over the canal, the opening 13 m wide and 5.6 m high."""
     return over("town_bridge", 21.0, 13.0, 5.6, 3.9, 3.0, 2.5)
+
+
+def town_timber():
+    """The carver's timber: logs in a pile between two posts, planks that lean, a saw horse, 3.4 m wide."""
+    m = Model("town_timber"); BARK = (.50, .33, .22); CUT = (.94, .74, .48)
+    for row, (n, z) in enumerate(((5, .22), (4, .59), (3, .96))):
+        for i in range(n):
+            x = (i - (n - 1) / 2) * .44 - .5; m.pole((x, -.95, z), (x, .95, z), .21, strip="white", tint=mul(BARK, .9 + .08 * ((i + row) % 3)), n=10)
+            for r, c in ((.17, CUT), (.11, mul(CUT, .84)), (.06, CUT)): flat_ring(m, x, -.965 - (.17 - r) * .05, z, r, c)
+    for x in (-1.75, .75): m.pole((x, -.5, 0), (x, -.5, 1.5), .06, tint=OAK_D, n=6)
+    for i in range(4): m.box((1.25 + .17 * i, .30 + .05 * i, 1.15), (.15, .08, 2.4), "wood", mul(OAK, 1.0 + .06 * (i % 3)), .01, tilt=(-.20, 0))
+    return m
+
+
+def flat_ring(m, x, y, z, r, c, n=12): m.face([(x + r * math.cos(math.tau * i / n), y, z + r * math.sin(math.tau * i / n)) for i in range(n)], [(.5, .5)] * n, "white", c)
+
+
+def town_toys():
+    """A low table with wooden toys: a horse on wheels, a little cart, a tower of blocks, a spinning top, 2.4 m wide."""
+    m = Model("town_toys"); R = (.92, .34, .28); B = (.20, .52, .72); Y = (.98, .78, .30); G = (.36, .66, .38)
+    m.box((0, 0, .72), (2.4, 1.0, .10), "wood", mul(OAK, 1.15), .03); [m.box((x, y, .34), (.12, .12, .68), "wood", OAK_D, .02) for x in (-1.05, 1.05) for y in (-.36, .36)]; m.push((0, 0, .77))
+    m.push((-.72, -.02, 0)); m.box((0, 0, .15), (.62, .26, .05), "white", R, .01); [m.pole((x, y - .03, .10), (x, y + .03, .10), .10, strip="white", tint=Y, n=12) for x in (-.22, .22) for y in (-.15, .15)]   # the horse
+    [m.box((x, y, .30), (.07, .06, .28), "wood", mul(OAK, 1.3), .01) for x in (-.17, .17) for y in (-.07, .07)]; m.box((0, 0, .50), (.46, .20, .20), "wood", mul(OAK, 1.3), .05); m.box((.24, 0, .68), (.13, .14, .32), "wood", mul(OAK, 1.3), .04, tilt=(0, .35)); m.box((.35, 0, .83), (.26, .13, .13), "wood", mul(OAK, 1.3), .04); m.box((.17, 0, .74), (.05, .08, .34), "white", OAK_D, .01, tilt=(0, .35)); m.box((-.27, 0, .50), (.05, .05, .26), "white", OAK_D, .01, tilt=(0, .3)); m.box((0, 0, .61), (.20, .22, .04), "white", B, .01); m.pop()
+    for i, (c, s) in enumerate(((B, .30), (Y, .25), (R, .20), (G, .15))): m.box((.06, .02, .15 + .27 * i - .012 * i * i), (s, s, s), "white", c, .02, rot=.3 * i)
+    m.push((.70, 0, 0)); m.box((0, 0, .22), (.56, .32, .18), "white", G, .02); [m.pole((x, y - .03, .12), (x, y + .03, .12), .12, strip="white", tint=R, n=12) for x in (-.18, .18) for y in (-.19, .19)]; [m.box((-.16 + .16 * k, 0, .36), (.13, .20, .12), "white", (Y, B, R)[k], .02) for k in range(3)]; m.pop()
+    m.lathe((.40, -.36, 0), [(0, 0), (.03, .04), (.14, .14), (.14, .18), (.03, .22), (.03, .30), (0, .30)], 14, "white", [Y, R, R, Y, B, B]); m.pop(); return m
+
+
+def town_pot_rack():
+    """The potter's drying rack: three boards full of jars and bowls, some grey and wet, some burnt, 3 m wide."""
+    m = Model("town_pot_rack"); rnd = random.Random(4); WET = (.62, .50, .42)
+    for s in (-1, 1): [m.box((s * 1.45, y, 1.25), (.10, .10, 2.5), "wood", OAK_D, .02) for y in (-.28, .28)]
+    for k, z in enumerate((.32, 1.08, 1.84)):
+        m.box((0, 0, z), (3.0, .70, .08), "wood", mul(OAK, 1.1), .02); x = -1.22
+        while x < 1.25:
+            s = rnd.uniform(.30, .46); c = rnd.choice((CLAY, CLAY, WET, (.90, .60, .42), TEAL)); d = mul(c, .8)
+            if rnd.random() < .32: m.lathe((x, 0, z + .04), [(.10 * s / .4, 0), (.20 * s / .4, .10), (.25 * s / .4, .20), (.22 * s / .4, .20), (.10 * s / .4, .07), (0, .07)], 14, "white", [d, c, c, d, d])
+            else: m.lathe((x, 0, z + .04), [(.28 * s, 0), (.46 * s, .30 * s), (.50 * s, .62 * s), (.36 * s, .98 * s), (.20 * s, 1.14 * s), (.28 * s, 1.30 * s), (.20 * s, 1.28 * s), (0, 1.1 * s)], 14, "white", [d, c, c, c, c, SAND_L if c != WET else c, d])
+            x += s + .10
+    m.box((0, 0, 2.52), (3.1, .74, .06), "wood", OAK, .02); return m

@@ -96,6 +96,9 @@ func _start(ride: String) -> void:
 	AdventureMode.override_mode = mode
 	AdventureMode.override_place = ride.get_slice("@", 1) if "@" in ride else ""
 	GameManager.current_mode = "listen"
+	if _env("RUN_CARGO", "") == "my_pot":
+		SaveManager.set_setting("my_pot", {"tall": 0.4, "wide": 0.8, "neck": 0.7, "glaze": 0, "pattern": 2, "medals": [["16_taa@initial", 1], ["17_zaa@medial", 4]]})
+	AdventureMode.override_cargo = _env("RUN_CARGO", "")
 	AdventureMode.override_town = _env("RUN_TOWN", "")   # a quarter of the town of books
 	GameManager.current_visual_theme = "nature"
 	GameManager.current_listen_stage = int(STAGE_OF.get(ride.get_slice(":", 1) if ":" in ride else "village", 1))

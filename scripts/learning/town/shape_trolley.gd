@@ -5,6 +5,9 @@ extends "res://scripts/learning/town/shape_game.gd"
 
 const CART := preload("res://assets/premium/ui/play/T_TownCart.webp")
 const Table = preload("res://scripts/learning/town/shape_table.gd")
+const RACK := preload("res://assets/premium/ui/play/T_TownRack.webp")
+const WHEELS := [44.7, 185.3]
+const WHEEL_Y := 103.6
 const START := Vector2(830, 800)
 const GATE := Vector2(224, 276)
 
@@ -12,6 +15,8 @@ var _gates: Array[Tile] = []
 var _rails: Control
 var _cart: Control
 var _book: Tile
+var _wheels: Control
+var _turned := 0.0
 var _way := 1
 var _plan: Array[String] = []
 
@@ -43,6 +48,7 @@ func _build_board() -> void:
 	_rails.draw.connect(_draw_rails)
 	board.add_child(_rails)
 	for i in 3:
+		add_picture(RACK, Rect2(830.0 + 400.0 * (1 - i) - 168.0, 176.0, 336.0, 400.0))      # (the bookcase the cart brings the book to)
 		var gate := new_room(FORMS[i + 1], Vector2(830.0 + 400.0 * (1 - i), 236.0), GATE)
 		var word := gate.get_node("Name") as Label
 		word.add_theme_color_override("font_color", Color.WHITE)
@@ -56,6 +62,13 @@ func _build_board() -> void:
 	_cart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_child(_cart)
 	add_picture(CART, Rect2(Vector2.ZERO, _cart.size), _cart)
+	_wheels = Control.new()
+	_wheels.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cart.add_child(_wheels)
+	_wheels.draw.connect(func() -> void:
+		for x: float in WHEELS:
+			for k in 4:
+				_wheels.draw_line(Vector2(x, WHEEL_Y), Vector2(x, WHEEL_Y) + Vector2.from_angle(_turned + k * PI * 0.5) * 13.0, Color("4B3A2A"), 4.0, true))
 
 
 func _make_question(_count: int) -> Dictionary:
@@ -87,7 +100,7 @@ func _ask_again() -> void:
 
 ## A point of way i (0 at the right) at f, and how large things are there.
 func _at_way(i: int, f: float) -> Vector2:
-	var to := Vector2(830.0 + 400.0 * (1 - i), 574.0)
+	var to := Vector2(830.0 + 400.0 * (1 - i), 612.0)
 	var a := START + Vector2(0, -120)
 	var b := to + Vector2(0, 130)
 	return START.bezier_interpolate(a, b, to, f)
@@ -95,6 +108,9 @@ func _at_way(i: int, f: float) -> Vector2:
 
 func _roll(f: float) -> void:
 	var at := _at_way(_way, f)
+	_turned = f * 26.0 * (1.0 if _way > 0 else -1.0)
+	if _wheels:
+		_wheels.queue_redraw()
 	_cart.scale = Vector2.ONE * lerpf(1.0, 0.62, f)
 	_cart.position = at - _cart.pivot_offset + Vector2(0, 6)
 

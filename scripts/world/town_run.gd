@@ -8,12 +8,14 @@ const PlaceScenery = preload("res://scripts/world/place_scenery.gd")
 const NatureFX = preload("res://scripts/world/nature_fx.gd")
 
 const WATER_X := 6.2
+## The last level of a quarter comes into the next one from this piece of road on.
+const NEXT_FROM := 12
 ## Quarter (TownPlan's ids) -> time of day, shops by the street, small things
 ## between them.
 const QUARTERS := {
 	"port": {"time": "morning", "shops": ["town_stall", "town_stall", "town_ink_stall"], "small": ["town_vases", "town_blooms", "town_pot"]},
 	"market": {"time": "noon", "shops": ["town_stall", "town_ink_stall", "town_binder_stall"], "small": ["town_book_pile", "town_blooms", "town_scrolls"], "flags": true},
-	"crafts": {"time": "afternoon", "shops": ["town_wood_stall", "town_seal_stall", "town_wood_stall"], "small": ["town_vases", "town_potter", "town_pot", "town_kiln"]},
+	"crafts": {"time": "afternoon", "shops": ["town_wood_stall", "town_seal_stall", "town_wood_stall"], "small": ["town_timber", "town_vases", "town_toys", "town_pot", "town_kiln", "town_pot_rack"]},
 	"garden": {"time": "morning", "shops": ["town_pavilion", "town_fountain", "town_bloom_arch"], "small": ["town_blooms", "town_blooms", "town_pot"], "green": true},
 	"stars": {"time": "evening", "shops": ["town_star_globe", "town_astrolabe", "town_star_globe"], "small": ["town_starlamp", "town_star_desk", "town_blooms"]},
 	"library": {"time": "afternoon", "shops": ["town_binder_stall", "town_scrolls", "town_ink_stall"], "small": ["town_book_pile", "town_open_book", "town_blooms"]},
@@ -33,6 +35,9 @@ static func plan(plan_of: Dictionary, root: Node3D, chunk_index: int, chunk_leng
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5381 * (chunk_index + 7)
 	var it := look(quarter)
+	var next := str(ListenManager.mission_run.get("town_next", ""))
+	if chunk_index >= NEXT_FROM and not next.is_empty():
+		it = look(next)
 	plan_of["clear"].append(PlaceScenery._rect(-44.0, 44.0, 1.0, -chunk_length - 1.0))
 	# On the canal everything stands further out, behind the quay's edge.
 	var out: float = 2.6 if canal else 0.0

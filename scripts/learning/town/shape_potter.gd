@@ -3,8 +3,9 @@ extends "res://scripts/learning/town/shape_game.gd"
 ## and inwards and it gets a neck. There is no right or wrong; three little wishes show what the hand can do, then the child goes on as long as it
 ## likes. The jar is kept ("my_pot"): it is painted next, and it stands in the child's own village one day.
 
-const JAR := "res://assets/premium/village/pot_clay.glb"
-const KEY := "my_pot"
+const OwnThings = preload("res://scripts/learning/town/own_things.gd")
+const JAR := OwnThings.JAR
+const KEY := OwnThings.POT_KEY
 const AT := Vector3(0.0, 1.62, 4.2)
 const WISHES := ["tall", "wide", "neck"]
 
@@ -13,6 +14,8 @@ var _skin: MeshInstance3D
 var _form := {"tall": 0.0, "wide": 0.0, "neck": 0.0}
 var _shown := {"tall": 0.0, "wide": 0.0, "neck": 0.0}
 var _done: Button
+var _fresh: Button
+var _speed := 5.0
 var _grip := Vector2.INF
 var _hand := ""                        # what this stroke changes
 var _t := 0.0
@@ -29,13 +32,8 @@ static func kept() -> Dictionary:
 static func jar(on: Control, at: Vector3, size: float, pot: Dictionary, color: Color, gloss: float = 0.35) -> Node3D:
 	var node := on.call("add_model", JAR, at, size) as Node3D
 	var skin := node.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var clay := StandardMaterial3D.new()
-	clay.albedo_color = color
-	clay.roughness = 1.0 - gloss
-	clay.metallic_specular = 0.45
-	skin.material_override = clay
-	for k: String in ["tall", "wide", "neck"]:
-		skin.set("blend_shapes/" + k, float(pot.get(k, 0.0)))
+	skin.material_override = OwnThings.clay(pot, color, gloss)
+	OwnThings.form(skin, pot)
 	node.set_meta("skin", skin)
 	return node
 
@@ -67,6 +65,15 @@ func _build_board() -> void:
 			_well_done())
 	_done.visible = false
 	board.add_child(_done)
+	_fresh = Kit.PillButton.new().setup("নতুন করে", "cream", Vector2(270, 92), 40)
+	_fresh.position = Vector2(1120, 632)
+	_fresh.pressed.connect(func() -> void:       # (the clay is a lump again)
+		if not _round_locked:
+			AudioManager.play_ui_sound(AudioManager.ui_click)
+			for k: String in _form:
+				_form[k] = 0.0)
+	_fresh.visible = false
+	board.add_child(_fresh)
 
 
 func _make_question(_count: int) -> Dictionary:
@@ -77,6 +84,7 @@ func _start_round(_question: Dictionary) -> void:
 	_busy = false
 	_retask(["আঙুল উপরে টানো", "পাশে টেনে চওড়া করো", "উপরে ভেতরের দিকে টানো", "যেমন খুশি গড়ো"][_round - 1])
 	_done.visible = _round == 4
+	_fresh.visible = _round == 4
 
 
 func _ask_again() -> void:
@@ -123,7 +131,7 @@ func _well_done() -> void:
 		SaveManager.set_setting(KEY, pot)
 		_doel.call("say", "sh_pot_done", "", 2.8)
 	var on := create_tween()
-	on.tween_interval(1.4 if _round < 4 else 2.8)
+	on.tween_interval(1.4 if _round < 4 else 3.6)
 	on.tween_callback(_round_done)
 
 
@@ -132,7 +140,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _jar == null:
 		return
-	_jar.rotation.y += delta * 5.0
+	# (done: the wheel runs out slowly, so that the jar shows itself from all sides)
+	_speed = lerpf(_speed, 1.3 if _round == 4 and _round_locked else 5.0, minf(1.0, delta * 3.0))
+	_jar.rotation.y += delta * _speed
 	for k: String in _form:
 		_shown[k] = lerpf(float(_shown[k]), float(_form[k]), minf(1.0, delta * 9.0))
 		_skin.set("blend_shapes/" + k, float(_shown[k]) + (0.02 * sin(_t * 9.0) if _grip != Vector2.INF else 0.0))

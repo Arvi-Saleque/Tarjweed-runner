@@ -1020,6 +1020,9 @@ func _launch_run() -> void:
 	if str(mission.get("id", "")).begins_with("s2_"):
 		# Stage 2 runs through the quarter of the town its story is in.
 		ListenManager.mission_run["town"] = TownPlan.AREAS[clampi(int(mission.get("chapter", 6)) - 6, 0, 6)]["id"]
+		if mission.get("chapter_end", false) and int(mission["chapter"]) < 12:
+			ListenManager.mission_run["town_next"] = TownPlan.AREAS[int(mission["chapter"]) - 5]["id"]
+	ListenManager.mission_run["cargo"] = str(mission.get("cargo", ""))
 	ListenManager.mission_result = {}
 	if _with_bird():
 		ListenManager.mission_run["bird"] = true

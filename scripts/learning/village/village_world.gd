@@ -13,6 +13,7 @@ extends Node
 ## The time of day follows the clock (or the child's choice).
 
 const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
+const OwnThings = preload("res://scripts/learning/town/own_things.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const VillagePieces = preload("res://scripts/story/village_pieces.gd")
 const PlaceMeshes = preload("res://scripts/world/place_meshes.gd")
@@ -706,8 +707,11 @@ func build_piece(id: String) -> Node3D:
 			(stage.call("add_village", "bridge_bamboo", Vector3.ZERO, 1.0, 0.0, root) as Node3D).scale = BRIDGE_SCALE
 		"tubewell":
 			_thing("tubewell", Vector3.ZERO, 1.0, 0.0, root)
-		"pot":
-			_thing("clay_pots", Vector3.ZERO, 0.85, 0.0, root)
+		"pot":                         # (the jar the child has made itself, once there is one)
+			if OwnThings.pot().has("glaze"):
+				root.add_child(OwnThings.pot_node(1.15))
+			else:
+				_thing("clay_pots", Vector3.ZERO, 0.85, 0.0, root)
 		"fence":
 			stage.call("add_village", "fence", Vector3.ZERO, 1.0, 0.0, root)
 		"cow":

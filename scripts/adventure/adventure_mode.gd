@@ -82,6 +82,7 @@ const CAMERA := {
 static var override_mode: String = ""
 static var override_place: String = ""
 static var override_town: String = ""
+static var override_cargo: String = ""
 
 const TownRun = preload("res://scripts/world/town_run.gd")
 const TownPlan = preload("res://scripts/learning/town/town_plan.gd")
@@ -163,6 +164,11 @@ static func set_place(mode: String, place: String) -> void:
 static func get_place_name(place: String, short: bool = false) -> String:
 	var info: Dictionary = PLACES.get(place, {})
 	return str(info.get("short" if short else "name", ""))
+
+
+## What the ride carries in the story of this mission (a model of the village set), "" for nothing.
+static func cargo() -> String:
+	return override_cargo if not override_cargo.is_empty() else str(ListenManager.mission_run.get("cargo", ""))
 
 
 ## The ScenePlace id the world builds for this run ("" = follow the stage).

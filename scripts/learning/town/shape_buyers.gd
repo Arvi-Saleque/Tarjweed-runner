@@ -4,6 +4,7 @@ extends "res://scripts/learning/town/shape_game.gd"
 
 const Table = preload("res://scripts/learning/town/shape_table.gd")
 const StageLife = preload("res://scripts/learning/stage/stage_life.gd")
+const COUNTER := preload("res://assets/premium/ui/play/T_TownCounter.webp")
 const WHO := ["visitor_man", "student_girl", "mother", "student_boy", "visitor_woman", "farmer"]
 const FROM := Vector3(9.0, 0.0, 0.2)
 const STAND := Vector3(0.0, 0.0, 0.9)
@@ -11,6 +12,7 @@ const STAND := Vector3(0.0, 0.0, 0.9)
 var _books: Array[Tile] = []
 var _buyer: Dictionary = {}
 var _asked: Array[String] = []
+var _carried: Array = []               # [book, who]
 
 
 func _ready() -> void:
@@ -28,18 +30,7 @@ func _build_board() -> void:
 	stage.call("look", Vector3(0.0, 3.5, 10.6), Vector3(0.0, 1.45, 0.0), 40.0)
 	place.hero.position = Vector3(-3.7, 0.0, 3.4)
 	place.doel.position = Vector3(3.9, 0.0, 3.8)
-	var top := Panel.new()                 # the table of the stall, near to the child
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("A9683A")
-	style.border_color = Color("6B3D1D")
-	style.border_width_top = 16
-	style.corner_radius_top_left = 30
-	style.corner_radius_top_right = 30
-	top.add_theme_stylebox_override("panel", style)
-	top.position = Vector2(-400, 650)
-	top.size = Vector2(2400, 460)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board.add_child(top)
+	add_picture(COUNTER, Rect2(-240, 628, 2080, 416))      # the counter of the shop, near to the child
 
 
 func _make_question(_count: int) -> Dictionary:
@@ -125,18 +116,31 @@ func _give(book: Tile) -> void:
 	_doel.call("hide_help")
 	name_it(item)
 	var who := _buyer
-	var to: Vector2 = stage.call("project", STAND + Vector3(0.0, 1.5, 0.3))
+	var to: Vector2 = stage.call("project", STAND + Vector3(0.0, 0.95, 0.35))
 	var go := create_tween()
 	go.tween_property(book, "position", to - book.size * 0.5, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
 	go.parallel().tween_property(book, "scale", Vector2.ONE * 0.45, 0.6)
 	go.tween_callback(func() -> void:
-		book.visible = false
+		_carried = [book, who]
 		place.life.call("play", who, "wave")
 		joy(to))
 	go.tween_interval(1.3)
 	go.tween_callback(func() -> void:
-		_walk(who, STAND, Vector3(-9.5, 0.0, 0.0), 2.2, func() -> void: who["pos"] = Vector3(0, -50, 0))
+		_walk(who, STAND, Vector3(-9.5, 0.0, 0.0), 2.2, func() -> void:
+			who["pos"] = Vector3(0, -50, 0)
+			if is_instance_valid(book):
+				book.queue_free())
+		_books.erase(book)
 		_round_done())
+
+
+## The book goes with whoever has got it.
+func _process(delta: float) -> void:
+	super(delta)
+	if not _carried.is_empty() and is_instance_valid(_carried[0]):
+		var book: Tile = _carried[0]
+		book.scale = Vector2.ONE * 0.34
+		book.position = (stage.call("project", (_carried[1]["pos"] as Vector3) + Vector3(0.0, 1.05, 0.35)) as Vector2) - book.size * 0.5
 
 
 func _choice_control(item: String) -> Control:

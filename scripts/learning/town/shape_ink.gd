@@ -75,6 +75,7 @@ func _on_canvas_input(event: InputEvent) -> void:
 		_pen.position = (event as InputEventMouse).position
 		var writes: bool = event is InputEventMouseButton and (event as InputEventMouseButton).pressed or event is InputEventMouseMotion and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT
 		if writes:
+			_pen.visible = true
 			_pen.move_to_front()
 		else:
 			_rest()

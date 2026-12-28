@@ -116,7 +116,18 @@ func _all_done() -> float:
 		for leaf in _leaves:
 			leaf.scale.x = lerpf(1.0, 0.16, f)
 			leaf.modulate = Color.WHITE.lerp(Color(0.72, 0.62, 0.52), f), 0.0, 1.0, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	return 4.6
+	# Light falls out, and Doel is the first one in.
+	open.tween_callback(func() -> void:
+		var light := Rays.new()
+		light.size = Vector2(900, 900)
+		light.position = FOOT - Vector2(0, 3.0 * U)
+		light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		light.modulate.a = 0.0
+		board.add_child(light)
+		create_tween().tween_property(light, "modulate:a", 0.8, 0.5)
+		stage.call("act", _doel3d, "WingCelebrate", 1.6)
+		stage.call("act", _child3d, "Celebrate", 1.8))
+	return 5.2
 
 
 func _process(delta: float) -> void:

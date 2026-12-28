@@ -140,7 +140,12 @@ func _next_cell() -> void:
 		_big.letter = make_letter(letter_text(item), _big.size * Vector2(0.455, 0.555), _big.size * Vector2(0.60, 0.44), Kit.INK)
 		_big.add_child(_big.letter)
 		board.add_child(_big)
-		_big.hop()
+		# It comes forward out of its place on the shelf.
+		_big.position = cell.middle() - _big.size * 0.5
+		_big.scale = Vector2.ONE * 0.5
+		var out := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		out.tween_property(_big, "position", _big.home, 0.4)
+		out.tween_property(_big, "scale", Vector2.ONE, 0.4)
 	var letter := ListenManager.base_id(item)
 	if _place_asked:
 		_retask("এটা কোন ঘরে বসে?")
@@ -218,6 +223,11 @@ func _pick(right: bool, tile: Tile, taken: String) -> void:
 		cell.picture.modulate = Color(1.0, 0.94, 0.70)
 	name_it(item)
 	AudioManager.play_coin_sound()
+	if is_instance_valid(_big):            # (and goes back to it, straight now)
+		var home := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		home.tween_property(_big, "position", cell.middle() - _big.size * 0.5, 0.45).set_delay(0.3)
+		home.tween_property(_big, "scale", Vector2.ONE * 0.5, 0.45).set_delay(0.3)
+		home.tween_property(_big, "modulate:a", 0.0, 0.15).set_delay(0.7)
 	var on := create_tween()
 	on.tween_property(cell, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	on.tween_interval(0.75)
