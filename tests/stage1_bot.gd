@@ -508,7 +508,7 @@ func play(want: String, game: Control) -> void:
 				if _err(game, (game.get("_boards") as Array).filter(func(b: Control) -> bool: return b != game.get("_boards")[k])):
 					return
 				_tap_control(game.get("_boards")[k])
-		"sand_trace", "ant_letters", "water_trace", "clay_trace", "light_trace", "wood_trace", "ink_trace", "leaf_trace", "sky_trace", "window_trace", "sugar_trace", "shape_ink":
+		"sand_trace", "ant_letters", "water_trace", "clay_trace", "light_trace", "wood_trace", "ink_trace", "leaf_trace", "sky_trace", "window_trace", "sugar_trace", "shape_ink", "shape_carve":
 			if bool(game.get("_round_locked")) or float(game.get("_showing")) >= 0.0 or not bool(game.get("_mask_ready")):
 				return
 			var from: Vector2 = game.get("_root").position + (game.SLATE_RECT.position) * game.get("_root").scale.x

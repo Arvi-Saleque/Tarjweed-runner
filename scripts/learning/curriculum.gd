@@ -319,9 +319,9 @@ const STAGE2: Array[Dictionary] = [
 	# The street of the makers: Qaida page 10.
 	{"id": "s2_l07", "world": "joined", "chapter": 8, "title": "কাঠের নকশা", "kind": "bridge",
 		"new": ["14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final"], "review": ["12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final"],
-		"steps": ["sage_story", "shape_rooms", "shape_odd", "shape_dots", "shape_find", "shape_fix", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
-		"ride": "runner", "check": 7, "scene": "tea", "set": {"sage_story": {"part": "count"}, "shape_rooms": {"only": ["14_sad", "15_dad"]}, "shape_odd": {"only": ["14_sad", "15_dad"]}, "shape_dots": {"only": ["14_sad", "15_dad"]},
-			"shape_ink": {"only": ["14_sad@initial", "15_dad@medial", "14_sad@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["14_sad", "15_dad"]}}},
+		"steps": ["tale_open", "shape_rooms", "shape_carve", "shape_maze", "sage_story", "shape_odd", "shape_find", "shape_door", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "tea", "set": {"tale_open": {"tale": "l07_open"}, "tale_end": {"tale": "l07_end"}, "sage_story": {"part": "count"}, "shape_rooms": {"only": ["14_sad", "15_dad"], "meet_only": true}, "shape_odd": {"only": ["14_sad", "15_dad"]}, "shape_find": {"only": ["14_sad", "12_sin", "13_shin"]}, "shape_door": {"only": ["14_sad", "15_dad"]},
+			"shape_carve": {"only": ["14_sad@initial", "15_dad@medial", "14_sad@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["14_sad", "15_dad"]}}},
 	{"id": "s2_l08", "world": "joined", "chapter": 8, "title": "মাটির কারিগর", "kind": "delivery",
 		"new": ["16_taa@initial", "16_taa@medial", "16_taa@final", "17_zaa@initial", "17_zaa@medial", "17_zaa@final"], "review": ["14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final"],
 		"steps": ["word_meet", "shape_rooms", "shape_pot", "shape_dots", "shape_gap", "shape_pairs", "shape_ink", "run", "shape_check", "book_page", "celebrate"],

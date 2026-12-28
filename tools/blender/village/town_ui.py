@@ -208,10 +208,43 @@ def ui_bigcover():
     m = Model("ui_bigcover"); slab(m, -4.7, -.02, 4.6, 5.2, .15, .3, .12, PAPER); slab(m, -4.8, 0, 4.8, 5.4, 0, .2, .22, (.12, .46, .48)); m.box((4.55, -.04, 2.7), (.46, .12, 5.4), "white", (.08, .34, .36), .06); slab(m, -4.42, .52, 4.02, 4.88, -.03, .1, .10, (.07, .28, .30)); return m
 
 
+def ui_door():
+    """The great library's door, 9 x 6.4: two leaves of carved wood with eight hollows for tiles (the game cuts it in the middle)."""
+    m = Model("ui_door"); W, H = 4.5, 6.4; slab(m, -W, 0, W, H, 0, .4, .10, mul(OAK, .80)); slab(m, -W + .22, .22, W - .22, H - .22, -.03, .1, .08, mul(OAK, .62))
+    for s in (-1, 1):
+        m.box((s * W / 2, -.06, H - .52), (W - .7, .06, .46), "white", TEAL, .04); [star(m, (s * W / 2 + (k - 2) * .72, -.12, H - .52), (1, 0, 0), (0, 0, 1), .19, GOLD, SAND_L, 8) for k in range(5)]
+        m.box((s * W / 2, -.06, .50), (W - .7, .06, .40), "white", TEAL, .04); [star(m, (s * W / 2 + (k - 2) * .72, -.12, .50), (1, 0, 0), (0, 0, 1), .17, GOLD, SAND_L, 8) for k in range(5)]
+        m.box((s * .10, -.10, H / 2), (.14, .12, H - .2), "white", GOLD, .03); m.lathe((s * .42, -.22, H / 2 - .1), [(0, -.16), (.14, -.10), (.17, 0), (.14, .10), (0, .16)], 14, "white", GOLD)
+        for k in range(2):
+            for r in range(2): x = s * (1.36 + 1.86 * k); z = 1.92 + 2.42 * r; slab(m, x - .80, z - 1.02, x + .80, z + 1.02, -.07, .05, .20, GOLD); slab(m, x - .72, z - .94, x + .72, z + .94, -.10, .05, .16, (.30, .18, .11))
+    return m
+
+
+def ui_doorframe():
+    """The gate round it, 11.4 x 7.6: sand stone, a band of turquoise tiles; the hole is for the door."""
+    m = Model("ui_doorframe"); W, H = 4.5, 6.4; X = 5.6
+    for s in (-1, 1):
+        m.box((s * (W + X) / 2, -.2, H / 2 + .4), (X - W, .5, H + .8), "white", SAND, .06); m.box((s * (W + X) / 2, -.47, H / 2 + .4), (.62, .04, H + .3), "white", TEAL, .02); [star(m, (s * (W + X) / 2, -.52, .7 + .92 * k), (1, 0, 0), (0, 0, 1), .27, SAND_L, GOLD, 8) for k in range(7)]
+    m.box((0, -.2, H + .55), (2 * X + .2, .5, 1.10), "white", SAND, .06); m.box((0, -.47, H + .55), (2 * W + .8, .04, .66), "white", TEAL, .02); [star(m, (x * .92, -.52, H + .55), (1, 0, 0), (0, 0, 1), .27, SAND_L, GOLD, 8) for x in range(-5, 6)]
+    return m
+
+
+def ui_doortile():
+    """A tile of pale wood for a hollow of the door, 1.5 x 1.94."""
+    m = Model("ui_doortile"); slab(m, -.75, 0, .75, 1.94, 0, .2, .18, GOLD); slab(m, -.68, .07, .68, 1.87, -.04, .1, .15, (.93, .74, .48)); slab(m, -.56, .32, .56, 1.62, -.08, .1, .14, CREAM_); star(m, (0, -.09, 1.745), (1, 0, 0), (0, 0, 1), .09, GOLD, OAK_D, 6); star(m, (0, -.09, .195), (1, 0, 0), (0, 0, 1), .09, GOLD, OAK_D, 6); return m
+
+
+def ui_chisel():
+    """The carver's chisel, lying slantwise, its edge at the lower left; 3 x 3."""
+    m = Model("ui_chisel"); a = Vector((-1.4, 0, .1)); d = Vector((.70, 0, .714)); p = lambda t: tuple(a + d * t); n = Vector((-d.z, 0, d.x)); q = lambda t, w: tuple(a + d * t + n * w)
+    m.face([q(0, .02), q(.25, -.19), q(1.25, -.16), q(1.25, .16), q(.25, .19)][::-1], [(.5, .5)] * 5, "white", (.82, .86, .90)); m.face([q(0, .02), q(.25, -.19), q(.42, -.18), q(.30, .19)][::-1], Q4, "white", (.97, .98, 1.0))
+    m.pole(p(1.2), p(1.5), .16, .20, strip="white", tint=GOLD, n=12); m.pole(p(1.5), p(3.3), .24, .30, strip="white", tint=(.62, .30, .16), n=14); m.pole(p(3.3), p(3.5), .30, .20, strip="white", tint=GOLD, n=14); return m
+
+
 PAPER = (1.0, .96, .84)
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]; os.makedirs(out, exist_ok=True)
-    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2), ui_rag: (300, 240, 3.0, 2.4), ui_case: (1100, 580, 13.4, 7.05), ui_plank: (1000, 36, 12.5, .45), ui_cover: (240, 306, 2.24, 2.86), ui_cover_b: (240, 306, 2.24, 2.86), ui_cover_c: (240, 306, 2.24, 2.86), ui_cover_d: (240, 306, 2.24, 2.86), ui_rack: (372, 516, 3.44, 4.76), ui_cart: (360, 200, 3.1, 1.7), ui_tray: (1230, 306, 12.3, 3.05), ui_press: (640, 680, 6.3, 6.7), ui_press_plate: (430, 320, 4.2, 3.12), ui_crank: (300, 300, 3.0, 3.0), ui_pattern: (1024, 512, 8.0, 4.0), ui_bigcover: (980, 556, 9.7, 5.5)}.items():
+    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2), ui_rag: (300, 240, 3.0, 2.4), ui_case: (1100, 580, 13.4, 7.05), ui_plank: (1000, 36, 12.5, .45), ui_cover: (240, 306, 2.24, 2.86), ui_cover_b: (240, 306, 2.24, 2.86), ui_cover_c: (240, 306, 2.24, 2.86), ui_cover_d: (240, 306, 2.24, 2.86), ui_rack: (372, 516, 3.44, 4.76), ui_cart: (360, 200, 3.1, 1.7), ui_tray: (1230, 306, 12.3, 3.05), ui_press: (640, 680, 6.3, 6.7), ui_press_plate: (430, 320, 4.2, 3.12), ui_crank: (300, 300, 3.0, 3.0), ui_pattern: (1024, 512, 8.0, 4.0), ui_bigcover: (980, 556, 9.7, 5.5), ui_door: (900, 640, 9.0, 6.4), ui_doorframe: (1150, 760, 11.5, 7.6), ui_doortile: (192, 248, 1.5, 1.94), ui_chisel: (320, 320, 3.0, 3.0)}.items():
         if len(sys.argv) > sys.argv.index("--") + 2 and f.__name__ not in sys.argv[sys.argv.index("--") + 2:]: continue
         reset(); m = f(); m.build(); sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x, sc.render.resolution_y = w, h
         l = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); l.data.energy = 2.6; l.data.color = (1, .97, .90); l.rotation_euler = (.75, .25, 0); sc.collection.objects.link(l); wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .55
