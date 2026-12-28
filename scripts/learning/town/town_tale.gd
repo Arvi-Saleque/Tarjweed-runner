@@ -194,6 +194,8 @@ func _act(act: Array) -> void:
 				beat.tween_interval(maxf(0.01, ((act[1] as Array).size() - i) * float(act[4]) + 0.3))
 		"card":                        # ["card", middle on the board, seconds]: an envelope comes, opens, and in it is a card the children made
 			_show_card(act[1], act[2])
+		"folk":                        # ["folk", [who, where, how ...]]: somebody comes
+			preload("res://scripts/learning/stage/stage_life.gd").add(place.life, act[1])
 		"hub":                         # ["hub", turns, seconds]: the great wheel of the valley is turned by hand and runs out
 			var hub := place.own["hub"] as Node3D
 			create_tween().tween_property(hub, "rotation:z", hub.rotation.z + TAU * float(act[1]), act[2]).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

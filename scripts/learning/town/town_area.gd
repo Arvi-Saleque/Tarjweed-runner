@@ -7,10 +7,11 @@ signal arrived
 
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const CoralIsle = preload("res://scripts/learning/isles/coral_isle.gd")
+const CaveIsle = preload("res://scripts/learning/isles/cave_isle.gd")
 const FallsIsle = preload("res://scripts/learning/isles/falls_isle.gd")
 const BambooIsle = preload("res://scripts/learning/isles/bamboo_isle.gd")
 ## The islands of stage 3: each has its own table of things, its places and its life.
-const ISLES := {"coral": CoralIsle, "bamboo": BambooIsle, "falls": FallsIsle}
+const ISLES := {"coral": CoralIsle, "bamboo": BambooIsle, "falls": FallsIsle, "cave": CaveIsle}
 const HERO_SIZE := 1.62
 const DOEL_SIZE := 2.9
 const WALK := 3.4

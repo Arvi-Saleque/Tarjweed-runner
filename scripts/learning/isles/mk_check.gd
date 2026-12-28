@@ -50,7 +50,10 @@ func _ready() -> void:
 		if kinds[i] == "gap" and Murakkab.gaps(one).size() != 1:
 			var open_ones := (fresh + known).filter(func(id: String) -> bool: return Murakkab.gaps(id).size() == 1 and Murakkab.letters(id).size() > 2)
 			one = open_ones.pick_random() if not open_ones.is_empty() else one
-		_asked.append([kinds[i], one])
+		var kind: String = kinds[i]
+		if CLEAN.has(one) and kind in ["parts", "order", "missing", "gap"]:      # (these names are never shown with a letter wrong, missing or out of place)
+			kind = "whole" if i % 2 else "first"
+		_asked.append([kind, one])
 	rounds_total = _asked.size()
 
 
@@ -141,22 +144,24 @@ func _hands_tile(ids: Array, open: int, at: Vector2) -> Tile:
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	band.draw.connect(func() -> void:
 		for i in ids.size() - 1:
-			var x := tile.size.x * 0.5 + ((ids.size() - 1) * 0.5 - i - 0.5) * 104.0
+			var step := 104.0 if ids.size() == 2 else 288.0 / ids.size()
+			var x := tile.size.x * 0.5 + ((ids.size() - 1) * 0.5 - i - 0.5) * step
 			if i != open:
-				band.draw_line(Vector2(x - 30, 146), Vector2(x + 30, 146), Color("E8A92B"), 13.0, true)
+				band.draw_line(Vector2(x - 30, 132), Vector2(x + 30, 132), Color("E8A92B"), 12.0, true)
 			else:
-				band.draw_line(Vector2(x - 34, 146), Vector2(x - 20, 146), Color("9A8259"), 9.0, true)
-				band.draw_line(Vector2(x + 20, 146), Vector2(x + 34, 146), Color("9A8259"), 9.0, true))
+				band.draw_line(Vector2(x - 34, 132), Vector2(x - 20, 132), Color("9A8259"), 9.0, true)
+				band.draw_line(Vector2(x + 20, 132), Vector2(x + 34, 132), Color("9A8259"), 9.0, true))
 	tile.add_child(band)
 	return tile
 
 
 ## Letters side by side as they are read, the first at the right.
 func _row_tile(ids: Array, at: Vector2) -> Tile:
-	var tile := Tile.new().setup(PLANK, Vector2(maxf(330.0, 40.0 + 100.0 * ids.size()), 170))
+	var step := 104.0 if ids.size() == 2 else 288.0 / ids.size()      # (three and more: a leaf, there the whole breadth can be written on)
+	var tile := Tile.new().setup(PLANK if ids.size() == 2 else PAPER, Vector2(330, 170 if ids.size() == 2 else 150))
 	tile.put(at)
 	for i in ids.size():
-		tile.add_child(make_letter(letter_text(ids[i]), Vector2(tile.size.x * 0.5 + ((ids.size() - 1) * 0.5 - i) * 104.0, tile.size.y * 0.5), Vector2(84, 92), Kit.INK))
+		tile.add_child(make_letter(letter_text(ids[i]), Vector2(tile.size.x * 0.5 + ((ids.size() - 1) * 0.5 - i) * step, tile.size.y * 0.5), Vector2(minf(84.0, step * 0.88), 92), Kit.INK))
 	board.add_child(tile)
 	return tile
 
