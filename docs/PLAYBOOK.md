@@ -509,3 +509,9 @@ Advice: stay with Godot.
   model name draws nothing and only warns.
 - A prompt is checked against the scan before building: one of twelve was wrong.
 - "dash" in a tale turns in radians, `face` of the folk list in degrees.
+- A new island is one file (`bamboo_isle.gd`: THINGS, SPOTS, FOLK, EYE, WAY, GONE, set_up, live, dots) in `TownArea.ISLES`, one entry in `IslePlan.AREAS`, one quarter in `TownRun.QUARTERS`. What the child has mended is asked through `place.state` ({"cable": 0}); without it the save answers.
+- The same game twice in a level: a second name for it in `ACTIVITIES` ("mk_open_b"), because `set` is kept by step name.
+- What stands before a camera is found only by looking: put big plants behind the place, never between it and the front (z > 5). A game whose eye travels hides whole kinds with `hides`.
+- A picture that is loaded for the first time while something draws comes out white: load it when the node is made.
+- Children (rayhan, student_boy ...) have no clip "give", "pour", "carry" ...: only idle, look, talk, wave, walk, sit. A missing clip is an error in every frame.
+- After a change by script run `script_check` (5 s) before a whole level: a wrong indent cost three minutes twice.

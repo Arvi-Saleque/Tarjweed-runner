@@ -449,6 +449,18 @@ const STAGE3: Array[Dictionary] = [
 		"ride": "runner", "check": 6, "scene": "forest", "set": {"mk_climb": {"items": ["mk_15_5_1", "mk_15_5_4", "mk_15_5_6"]}, "isle_open": {"tale": "c06_meet"},
 			"mk_meet": {"items": ["mk_15_6_1"], "at": "deck", "after": "mk_sin_last"}, "mk_baskets": {"items": ["mk_15_6_1", "mk_15_6_2", "mk_15_6_3"]}, "mk_open": {"items": ["mk_15_6_4", "mk_15_6_5", "mk_15_6_6"], "at": "deck", "side": "turn"},
 			"mk_lift": {"items": ["mk_15_6_4", "mk_15_6_5", "mk_15_6_6"]}, "mk_check": {"kinds": ["first", "parts", "whole", "last", "missing", "whole", "read"], "at": "deck"}, "isle_end": {"tale": "c06_view"}}},
+	{"id": "s3_l07", "world": "murakkab", "chapter": 41, "title": "হারানো দড়ির চাকা", "kind": "treasure",
+		"new": ["mk_15_7_1", "mk_15_7_2", "mk_15_7_3", "mk_15_7_4", "mk_15_7_5", "mk_15_7_6", "mk_15_8_1", "mk_15_8_2", "mk_15_8_3", "mk_15_8_4", "mk_15_8_5", "mk_15_8_6"], "review": ["mk_15_1_3", "mk_15_1_4", "mk_15_2_2", "mk_15_2_5", "mk_15_3_2", "mk_15_4_1", "mk_15_4_6", "mk_15_5_1", "mk_15_5_2", "mk_15_5_3", "mk_15_5_4", "mk_15_5_5", "mk_15_5_6", "mk_15_6_1", "mk_15_6_2", "mk_15_6_3", "mk_15_6_4", "mk_15_6_5", "mk_15_6_6"],
+		"steps": ["isle_open", "mk_lens", "mk_open", "mk_rafts", "isle_mid", "mk_open_b", "mk_cable", "mk_ride", "mk_check", "isle_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "forest", "set": {"isle_open": {"tale": "c07_station"}, "mk_lens": {"items": ["mk_15_7_1", "mk_15_7_2", "mk_15_7_3"], "at": "stream"}, "mk_open": {"items": ["mk_15_7_4", "mk_15_7_5", "mk_15_7_6"], "at": "stream", "side": "turn"},
+			"mk_rafts": {"items": ["mk_15_7_4", "mk_15_7_1", "mk_15_7_5", "mk_15_7_6"]}, "isle_mid": {"tale": "c07_found"}, "mk_open_b": {"items": ["mk_15_8_1", "mk_15_8_2", "mk_15_8_3"], "at": "station", "side": "turn"}, "mk_cable": {"items": ["mk_15_8_4", "mk_15_8_5", "mk_15_8_6"]},
+			"mk_ride": {"items": ["mk_15_8_1", "mk_15_7_2", "mk_15_8_5", "mk_15_7_6"]}, "mk_check": {"kinds": ["whole", "parts", "last", "missing", "whole", "read"], "at": "cliff"}, "isle_end": {"tale": "c07_far"}}},
+	{"id": "s3_l08", "world": "murakkab", "chapter": 41, "title": "ঝুলন্ত সেতু উদ্ধার", "kind": "bridge",
+		"new": ["mk_15_9_1", "mk_15_9_2", "mk_15_9_3", "mk_15_9_4", "mk_15_9_5", "mk_15_9_6", "mk_15_10_1", "mk_15_10_2", "mk_15_10_3", "mk_15_10_4", "mk_15_10_5", "mk_15_10_6"], "review": ["mk_15_1_6", "mk_15_2_3", "mk_15_2_5", "mk_15_3_3", "mk_15_3_4", "mk_15_4_2", "mk_15_4_4", "mk_15_5_1", "mk_15_5_3", "mk_15_5_5", "mk_15_6_1", "mk_15_6_2", "mk_15_6_6", "mk_15_7_1", "mk_15_7_2", "mk_15_7_3", "mk_15_7_4", "mk_15_7_5", "mk_15_7_6", "mk_15_8_1", "mk_15_8_2", "mk_15_8_3", "mk_15_8_4", "mk_15_8_5", "mk_15_8_6"],
+		"steps": ["isle_open", "mk_open", "mk_ropes", "mk_plan", "mk_open_b", "mk_winch", "mk_check", "isle_part", "isle_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "forest", "set": {"isle_open": {"tale": "c08_low"}, "mk_open": {"items": ["mk_15_9_1", "mk_15_9_2", "mk_15_9_3"], "at": "cliff", "side": "turn"}, "mk_ropes": {"items": ["mk_15_9_4", "mk_15_9_5", "mk_15_9_6", "mk_15_9_1", "mk_15_9_2"]},
+			"mk_plan": {"kinds": ["missing", "last", "parts", "first", "whole"], "sure": ["mk_15_9_3", "mk_15_9_4", "mk_15_9_5", "mk_15_9_6", "mk_15_9_2"], "at": "cliff"}, "mk_open_b": {"items": ["mk_15_10_1", "mk_15_10_2", "mk_15_10_3"], "at": "cliff", "side": "turn"},
+			"mk_winch": {"items": ["mk_15_10_4", "mk_15_10_5", "mk_15_10_6", "mk_15_10_3"]}, "mk_check": {"kinds": ["whole", "parts", "first", "missing", "last", "whole", "read"], "at": "cliff"}, "isle_part": {"island": 2}, "isle_end": {"tale": "c08_falls"}}},
 ]
 static var _stage1 := -1
 static var _stage3 := -1

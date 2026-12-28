@@ -29,6 +29,7 @@ func _build() -> void:
 	place.timber = int(told.get("timber", -1))
 	place.mist = bool(told.get("mist", false))
 	place.lift = int(told.get("lift", -1))
+	place.state = told.get("state", {})
 	place.setup(stage, area)
 	if told.get("indoors", false):
 		TownArea.CoralIsle.indoors(place)
