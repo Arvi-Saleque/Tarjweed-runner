@@ -213,4 +213,19 @@ const TALES := {
 			{"who": "আবিষ্কারক চাচা", "says": "t12_thanks", "t": 5.2, "do": [["person", "scribe", "wave"], ["hero", "Celebrate", 2.6], ["sound", "coin"], ["spark", Vector3(3.0, 2.6, -2.6)]]},
 			{"doel": "t12_gift", "t": 4.2, "view": [Vector3(0.2, 2.8, 7.8), Vector3(0.0, 1.3, 0.6), 38.0], "do": [["move", "lamp", Vector3(0.6, 0.0, 1.9), 1.2, 0.5], ["bird", "WingCelebrate", 1.4], ["spark", Vector3(0.6, 1.6, 1.9)], ["sound", "sparkle"]]},
 		]},
+	"l13_open": {"area": "stars", "hero": Vector3(-5.3, -5.8, 8.3), "hero_turn": 0.4, "doel": Vector3(-4.5, -5.8, 8.6), "doel_turn": 0.0,
+		"view": [Vector3(-4.2, 1.0, 18.0), Vector3(-4.6, -1.8, 7.0), 40.0],
+		"props": {"lift": ["town_lift", Vector3(-5.0, -6.0, 8.3), 1.0, 0.0]},
+		"beats": [
+			{"doel": "t13_up", "t": 5.4, "view": [Vector3(-3.4, 4.4, 16.6), Vector3(-3.6, 1.6, 2.0), 40.0], "glide": 4.6, "do": [["board", "lift", ["hero", "bird"]], ["move", "lift", Vector3(-5.0, -0.2, 8.3), 4.6], ["sound", "open"]]},
+			{"who": "তারা চাচা", "says": "t13_wind", "t": 5.4, "view": [Vector3(-1.4, 3.6, 9.2), Vector3(-5.0, 1.7, -1.0), 42.0], "do": [["person", "scribe", "look"], ["walk", Vector3(1.6, 0.2, -7.0), 2.4], ["fly", Vector3(3.2, 0.2, -5.6), 2.0], ["spark", Vector3(-6.4, 1.8, -0.6)], ["spark", Vector3(-4.6, 3.4, -0.6)]]},
+			{"who": "তারা চাচা", "says": "t13_tube", "t": 5.0, "do": [["person", "scribe", "talk"], ["hero", "Celebrate", 2.2]]},
+		]},
+	"l13_end": {"area": "stars", "hero": Vector3(-1.2, 0.0, 3.0), "hero_turn": 0.2, "doel": Vector3(0.6, 0.0, 3.8), "doel_turn": PI,
+		"view": [Vector3(-1.6, 4.0, 13.4), Vector3(-2.4, 2.0, 0.0), 40.0],
+		"props": {"tube": ["town_skytube", Vector3(-3.4, 0.0, 2.6), 1.15, 0.4]},
+		"beats": [
+			{"who": "তারা চাচা", "says": "t13_thanks", "t": 5.2, "do": [["person", "scribe", "wave"], ["hero", "Celebrate", 2.6], ["sound", "coin"], ["spark", Vector3(-3.4, 1.8, 2.8)]]},
+			{"doel": "t13_blink", "t": 5.0, "view": [Vector3(0.0, 3.0, 13.0), Vector3(1.0, 7.4, -10.0), 44.0], "do": [["hero", "Think", 2.6], ["spark", Vector3(-1.6, 7.6, -3.0)], ["spark", Vector3(2.4, 8.4, -3.0)], ["sound", "sparkle"]]},
+		]},
 }

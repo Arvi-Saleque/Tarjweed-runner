@@ -351,8 +351,8 @@ const STAGE2: Array[Dictionary] = [
 	# The tower of the stars: Qaida page 12.
 	{"id": "s2_l13", "world": "joined", "chapter": 10, "title": "আকাশের মানচিত্র", "kind": "plane",
 		"new": ["22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final"], "review": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final"],
-		"steps": ["sage_story", "shape_rooms", "shape_stars", "shape_find", "shape_gap", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
-		"ride": "runner", "check": 7, "scene": "field", "set": {"sage_story": {"part": "sky"}, "shape_rooms": {"only": ["22_kaf", "23_lam"]}, "shape_stars": {"only": ["22_kaf", "23_lam"]}, "shape_ink": {"only": ["22_kaf@initial", "23_lam@medial", "23_lam@final"]},
+		"steps": ["tale_open", "shape_rooms", "shape_scope", "sage_story", "shape_stars", "shape_skymap", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "field", "set": {"tale_open": {"tale": "l13_open"}, "tale_end": {"tale": "l13_end"}, "sage_story": {"part": "sky"}, "shape_rooms": {"only": ["22_kaf", "23_lam"], "meet_only": true}, "shape_scope": {"only": ["22_kaf", "23_lam"]}, "shape_stars": {"only": ["22_kaf", "23_lam"], "ask_room": true}, "shape_skymap": {"only": ["22_kaf", "23_lam"], "beside": {"22_kaf": ["21_qaf"], "23_lam": ["01_alif"]}}, "shape_ink": {"only": ["22_kaf@initial", "23_lam@medial", "23_lam@final"]},
 			"shape_check": {"rounds_total": 7}, "book_page": {"letters": ["22_kaf", "23_lam"]}}},
 	{"id": "s2_l14", "world": "joined", "chapter": 10, "title": "তারায় আঁকা হরফ", "kind": "fireflies",
 		"new": ["24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final"], "review": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final"],

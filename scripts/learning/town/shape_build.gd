@@ -10,6 +10,8 @@ const Table = preload("res://scripts/learning/town/shape_table.gd")
 const TRAY := preload("res://assets/premium/ui/play/T_TownTray.webp")
 const ASKS := {"room": "", "who": "sh_ask_who_is", "where": "sh_ask_where"}
 
+## Told by the level: letters that stand beside one although they are no brothers of its body (ق beside ك, ا beside ل).
+var beside: Dictionary = {}
 ## Told by the level.
 var kinds: Array = ["room", "who", "where"]
 var rounds: int = 8
@@ -26,6 +28,7 @@ var done_wait: float = 1.6
 
 var _answers: Array[Tile] = []
 var _face: Tile
+var _tray: TextureRect
 var _plan: Array = []                  # [kind, item]
 var _built := 0
 ## Set by _grow when the child has something to do before it goes on (turn a wheel); the game itself then calls _round_done.
@@ -55,7 +58,7 @@ func _under_head() -> bool:
 
 func _build_board() -> void:
 	_build_thing()
-	add_picture(TRAY, tray_at)
+	_tray = add_picture(TRAY, tray_at)
 
 
 ## The thing that is built, with nothing done yet.
@@ -171,13 +174,28 @@ func _thing_with(item: String, _i: int) -> Tile:
 	return tile
 
 
+## Whether the child has met the faces of this letter: what a later level teaches does not stand among the answers before.
+static func shapes_met(letter: String) -> bool:
+	var now: int = preload("res://scripts/learning/premium/game_frame.gd").level
+	var levels: Array = preload("res://scripts/learning/curriculum.gd").STAGE2
+	for i in levels.size():
+		if (levels[i]["new"] as Array).any(func(item: String) -> bool: return ListenManager.base_id(item) == letter):
+			return now <= 0 or i + 1 <= now
+	return true
+
+
 ## The letters that are easily taken for this one, those of the level first.
 func brothers(letter: String) -> Array[String]:
 	var out: Array[String] = []
+	for one: String in beside.get(letter, []):
+		out.append(one)
+	if not out.is_empty():
+		out.append_array(letters.filter(func(l: String) -> bool: return l != letter))
+		return out
 	for family: Array in Table.FAMILIES:
 		if family.has(letter):
 			for other: String in family:
-				if other != letter:
+				if other != letter and shapes_met(other):
 					out.append(other)
 	out.shuffle()
 	out.sort_custom(func(a: String, b: String) -> bool: return int(letters.has(a)) > int(letters.has(b)))
