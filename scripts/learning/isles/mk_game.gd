@@ -93,7 +93,7 @@ const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], 
 	"glow_dock": [Vector3(-12.9, 0.32, 7.6), 0.7, Vector3(-6.2, 0.43, 6.0)], "glow_house": [Vector3(1.45, 0.43, 4.1), 0.7, Vector3(9.7, 0.43, 6.2)], "lake": [Vector3(-1.75, 0.43, 4.8), 0.5, Vector3(3.3, 0.43, 4.4)],
 	"shore": [Vector3(-7.0, 0.30, -3.0), 0.8, Vector3(-4.0, 0.30, -2.4)], "crystal": [Vector3(-3.3, 0.07, 2.0), 0.8, Vector3(-3.6, 0.07, 3.2)], "lantern": [Vector3(-3.2, 0.0, 1.8), 0.7, Vector3(3.2, 0.0, 2.0)],
 	"cloud_dock": [Vector3(-12.7, 0.32, 7.4), 0.7, Vector3(-5.8, 0.0, 5.0)], "cloud_yard": [Vector3(0.9, 0.0, 3.4), 0.6, Vector3(9.4, 0.0, 3.4)],
-	"cloud_station": [Vector3(-6.0, 8.0, -2.9), 0.6, Vector3(-0.8, 8.0, -3.0)], "cloud_top": [Vector3(12.5, 13.3, -11.2), 0.6, Vector3(17.6, 13.3, -11.0)],
+	"cloud_station": [Vector3(-6.45, 8.0, -2.75), 0.6, Vector3(-0.8, 8.0, -3.0)], "cloud_top": [Vector3(12.5, 13.3, -11.2), 0.6, Vector3(17.6, 13.3, -11.0)],
 	"wall": [Vector3(-10.6, 0.0, 14.0), 0.6, Vector3(-4.6, 0.0, 13.6)], "workshop": [Vector3(-11.4, 0.0, 2.2), 0.8, Vector3(-6.6, 0.0, 1.6)], "reading": [Vector3(6.7, 0.0, 1.0), 0.6, Vector3(10.8, 0.0, 2.8)],
 	"great_book": [Vector3(-5.6, 0.0, 0.8), 1.9, Vector3(5.4, 0.0, 3.6)], "great_book_front": [Vector3(-3.4, 0.0, 4.9), 0.7, Vector3(-2.2, 0.0, 6.4)],
 	"lift": [Vector3(-2.5, 4.72, -2.5), 0.9, Vector3(-3.9, 5.58, -1.55)]}
