@@ -6,6 +6,7 @@ extends "res://scripts/learning/town/shape_game.gd"
 const Murakkab = preload("res://scripts/learning/isles/murakkab.gd")
 const MkWord = preload("res://scripts/learning/isles/mk_word.gd")
 const CoralIsle = preload("res://scripts/learning/isles/coral_isle.gd")
+const IslePlan = preload("res://scripts/learning/isles/isle_plan.gd")
 const PAPER := preload("res://assets/premium/ui/play/T_PaperBed.webp")
 const PLANK := preload("res://assets/premium/ui/play/T_IslePlank.webp")
 const SHED := [Vector3(-0.5, 2.7, -6.6), Vector3(-2.9, 1.5, -0.6), 52.0]
@@ -23,8 +24,14 @@ const SEEN_FROM := {
 	"shed": SHED,
 	"cove": [Vector3(3.0, 4.9, 16.4), Vector3(5.7, 0.5, 4.8), 42.0],
 	"bridge": [Vector3(13.4, 5.2, 7.4), Vector3(18.6, 0.6, -5.0), 42.0],
+	# the bamboo wood
+	"wood": [Vector3(-10.6, 4.4, 14.6), Vector3(-6.8, 1.9, 0.0), 44.0],
+	"stream": [Vector3(3.4, 4.6, 12.4), Vector3(3.0, 1.0, 0.0), 46.0],
+	"deck": [Vector3(-2.4, 8.4, 4.6), Vector3(-4.2, 5.4, -4.0), 46.0],
+	"lift": [Vector3(3.4, 8.2, 5.6), Vector3(-1.7, 6.1, -3.0), 48.0],
 }
-const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], "bridge": [Vector3(13.0, 0.0, -0.2), 0.3, Vector3(15.3, 0.0, 0.2)]}
+const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], "bridge": [Vector3(13.0, 0.0, -0.2), 0.3, Vector3(15.3, 0.0, 0.2)],
+	"wood": [Vector3(-12.2, 0.0, 6.6), 0.5, Vector3(-5.4, 0.0, 6.0)], "stream": [Vector3(-0.4, 0.0, 4.4), 0.4, Vector3(6.8, 0.0, 4.6)], "deck": [Vector3(-6.6, 4.72, -2.5), 0.3, Vector3(-2.4, 5.58, -2.1)], "lift": [Vector3(-2.5, 4.72, -2.5), 0.9, Vector3(-3.9, 5.58, -1.55)]}
 ## Where the island is seen from (told by the game).
 var eye: Array = [Vector3(-3.0, 5.2, 17.0), Vector3(-5.6, 0.8, 6.4), 40.0]
 var hero_at := Vector3(-8.0, CoralIsle.DECK, 12.0)
@@ -36,7 +43,9 @@ var _open := false
 
 
 func _ready() -> void:
-	area = "coral"
+	area = IslePlan.area_of(maxi(1, GameFrame.level))
+	if area == "bamboo" and at.is_empty() and not get("eye_own"):
+		at = "wood"
 	for id in pool_override:
 		if Murakkab.is_item(id):
 			if (MissionSession.active.get("new", []) as Array).has(id) or MissionSession.active.is_empty():

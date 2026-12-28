@@ -129,7 +129,7 @@ func setup(stage: Control, report: Dictionary) -> Control:
 	if level.begins_with("s2_l"):
 		place = preload("res://scripts/learning/town/town_party.gd").build_town(stage, "threshold" if level == "s2_l16" else preload("res://scripts/learning/town/town_plan.gd").area_of(int(level.trim_prefix("s2_l"))))      # (2.16 ends at dawn before the library: no way back into the night)
 	elif level.begins_with("s3_"):
-		place = preload("res://scripts/learning/town/town_party.gd").build_town(stage, "coral")
+		place = preload("res://scripts/learning/town/town_party.gd").build_town(stage, preload("res://scripts/learning/isles/isle_plan.gd").area_of(int(level.get_slice("_l", 1))))
 	else:
 		place = Place.build(stage, focus if not focus.is_empty() else Place.last_of(report["mission"]))
 	for id: String in won:

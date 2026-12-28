@@ -12,7 +12,7 @@ signal _opened
 
 func _ready() -> void:
 	game_title = "ভেতরে কে আছে?"
-	if at.is_empty():
+	if at.is_empty() and GameFrame.level <= 4:
 		at = "shed"
 	super._ready()
 	rounds_total = items.size()

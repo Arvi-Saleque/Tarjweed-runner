@@ -18,12 +18,17 @@ func _ready() -> void:
 		if OS.has_environment("LOOK_BARE"):
 			(place.get("hero") as Node3D).visible = false
 			(place.get("doel") as Node3D).visible = false
-		var views: Array = [] if area == "coral" else [[Vector3(0.0, 4.9, 16.4), Vector3(0.0, 2.15, 0.0), 40.0], [Vector3(-0.6, 4.2, 14.0), Vector3(-1.6, 1.8, 0.0), 38.0], [Vector3(2.4, 3.8, 15.6), Vector3(4.2, 1.9, 2.6), 40.0]]
+		var views: Array = [] if area in ["coral", "bamboo"] else [[Vector3(0.0, 4.9, 16.4), Vector3(0.0, 2.15, 0.0), 40.0], [Vector3(-0.6, 4.2, 14.0), Vector3(-1.6, 1.8, 0.0), 38.0], [Vector3(2.4, 3.8, 15.6), Vector3(4.2, 1.9, 2.6), 40.0]]
 		if area == "coral":
 			place.call("stand_at", 1)
 			place.call("frame", stage.size)
 			views = [[Vector3(-0.6, 14.6, 23.6), Vector3(-0.6, 0.0, -0.9), 42.0], [Vector3(-6.4, 3.0, 23.0), Vector3(-5.0, 2.2, 0.0), 44.0], [Vector3(-3.0, 5.2, 17.0), Vector3(-6.6, 0.4, 7.4), 40.0],
 				[Vector3(0.4, 2.2, -5.4), Vector3(-6.4, 1.2, 6.0), 46.0], [Vector3(-9.0, 2.8, 9.4), Vector3(-2.6, 1.6, 0.0), 42.0], [Vector3(6.0, 3.4, 12.0), Vector3(10.0, 1.0, 0.0), 42.0]]
+		if area == "bamboo":
+			place.call("stand_at", 1)
+			place.call("frame", stage.size)
+			views = [[Vector3(-0.4, 15.4, 25.2), Vector3(-0.4, 0.6, -1.8), 42.5], [Vector3(-14.6, 3.2, 13.6), Vector3(-7.0, 2.4, 0.0), 44.0], [Vector3(2.6, 3.4, 9.6), Vector3(-3.6, 4.2, -4.0), 48.0],
+				[Vector3(3.6, 7.6, 3.6), Vector3(-2.6, 5.4, -3.6), 44.0], [Vector3(2.2, 7.4, -0.8), Vector3(10.4, 1.2, -2.0), 50.0], [Vector3(5.6, 5.0, 5.4), Vector3(17.0, 2.8, -9.0), 46.0]]
 		for i in views.size():
 			stage.call("look", views[i][0], views[i][1], views[i][2])
 			await get_tree().create_timer(0.7).timeout

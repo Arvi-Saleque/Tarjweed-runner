@@ -8,7 +8,14 @@ const MkWord = preload("res://scripts/learning/isles/mk_word.gd")
 const IslePlan = preload("res://scripts/learning/isles/isle_plan.gd")
 const IsleTales = preload("res://scripts/learning/isles/isle_tales.gd")
 ## The four rows as the names of their letters, written down apart from the game's own text.
-const SCAN := [["02 01", "05 01", "12 01", "14 01", "16 01", "23 01"], ["23 02", "20 02", "22 02", "24 02", "27 02", "28 02"], ["03 05", "06 05", "13 05", "15 05", "17 05", "19 05"], ["21 08", "22 08", "24 08", "25 08", "27 08", "29 08"]]
+const SCAN := {
+	15: ["02 01, 05 01, 12 01, 14 01, 16 01, 23 01", "23 02, 20 02, 22 02, 24 02, 27 02, 28 02", "03 05, 06 05, 13 05, 15 05, 17 05, 19 05", "21 08, 22 08, 24 08, 25 08, 27 08, 29 08",
+		"04 10, 07 10, 12 10, 14 10, 16 10, 18 10", "20 12, 22 12, 23 12, 24 12, 27 12, 28 12", "02 14, 05 14, 12 14, 14 14, 16 14, 18 14", "20 19, 22 19, 23 19, 24 19, 27 19, 28 19",
+		"03 21, 06 21, 13 21, 15 22, 17 22, 19 22", "21 24, 22 24, 24 24, 25 27, 27 27, 29 27"],
+	16: ["02 14 23, 02 10 21, 03 28 25, 03 24 10, 04 24 10", "05 02 23, 05 12 10, 06 13 10, 06 16 02, 07 23 21", "12 22 25, 12 24 22, 13 20 18, 13 24 12, 14 23 06", "14 02 10, 15 06 22, 15 28 20, 16 23 02, 16 20 23",
+		"17 23 24, 17 24 29, 18 23 21, 18 24 23, 19 12 23", "19 10 21, 20 03 06, 20 15 23, 21 23 24, 21 26 23", "22 12 02, 23 23 27, 23 18 25, 24 16 10, 24 22 10", "25 20 12, 25 17 10, 27 23 22, 28 26 24, 28 12 10"],
+	17: ["01 23 23 27, 24 06 24 08, 10 12 26 23, 24 21 28 24", "12 24 28 18, 23 16 28 20, 06 24 28 08, 18 23 28 24"],
+}
 
 
 func _ready() -> void:
@@ -25,33 +32,58 @@ func _ready() -> void:
 
 
 func _data() -> void:
-	for r in SCAN.size():
-		var ids := Murakkab.row(15, r + 1)
-		check(ids.size() == 6, "row %d has six" % (r + 1))
-		for i in ids.size():
-			var letters := Murakkab.letters(ids[i])
-			var short := " ".join(letters.map(func(l: String) -> String: return l.left(2)))
-			check(short == SCAN[r][i], "%s is %s in the book, not %s" % [ids[i], SCAN[r][i], short])
-			var entry: Dictionary = ListenManager.get_letter(ids[i])
-			check(str(entry.get("letter", "")) == Murakkab.text(ids[i]) and not str(entry.get("bangla", "")).is_empty(), "%s is known as an item" % ids[i])
-			check(Murakkab.forms(ids[i]) == (["initial", "final"] as Array[String]), "%s joins: start and end" % ids[i])
-			var sound := ListenManager.letter_stream(ids[i])
-			var long := 0.0
-			for l in letters:
-				long += ListenManager.letter_stream(l).get_length()
-			check(sound != null and absf(sound.get_length() - long) < 0.05, "%s sounds as its letters' names one after the other" % ids[i])
-			check(Mastery.world_of(ids[i]) == Curriculum.WORLD_MURAKKAB, "%s belongs to stage 3" % ids[i])
-			var word: Control = MkWord.new().setup(ids[i], Vector2(500, 300))
-			add_child(word)
-			var spans: Array = word.get("_spans")
-			check(spans[0].x >= spans[1].y - 0.6 and spans[0].y > spans[0].x and spans[1].y > spans[1].x, "%s: the first letter lies at the right, both have room" % ids[i])
-			for k in 2:
-				check(word.call("letter_at", word.call("middle_of", k)) == k, "%s: a finger on letter %d finds it" % [ids[i], k])
-			word.call("set_apart", 1.0)
-			for k in 2:
-				check(word.call("letter_at", word.call("middle_of", k)) == k, "%s, apart: a finger on letter %d finds it" % [ids[i], k])
-			word.free()
-	check(ListenManager.get_letter("mk_15_9_1").is_empty() and ListenManager.get_letter("mk_99_1_1").is_empty(), "what is not in the book is nothing")
+	for page: int in Murakkab.PAGES:
+		for r in (Murakkab.PAGES[page] as Array).size():
+			_row(page, r)
+	check(ListenManager.get_letter("mk_15_11_1").is_empty() and ListenManager.get_letter("mk_99_1_1").is_empty(), "what is not in the book is nothing")
+
+
+func _row(page: int, r: int) -> void:
+	var ids := Murakkab.row(page, r + 1)
+	var scan: PackedStringArray = str(SCAN[page][r]).split(", ")
+	check(ids.size() == scan.size(), "page %d, row %d has %d" % [page, r + 1, scan.size()])
+	for i in ids.size():
+		var letters := Murakkab.letters(ids[i])
+		var short := " ".join(letters.map(func(l: String) -> String: return l.left(2)))
+		check(short == scan[i], "%s is %s in the book, not %s" % [ids[i], scan[i], short])
+		var entry: Dictionary = ListenManager.get_letter(ids[i])
+		check(str(entry.get("letter", "")) == Murakkab.text(ids[i]) and not str(entry.get("bangla", "")).is_empty(), "%s is known as an item" % ids[i])
+		var shapes: Array[String] = []         # (after one of the six that do not join to the left a letter begins anew)
+		for k in letters.size():
+			var from_right := k > 0 and not letters[k - 1].left(2) in ["01", "08", "09", "10", "11", "26", "29"]
+			var to_left := k < letters.size() - 1 and not letters[k].left(2) in ["01", "08", "09", "10", "11", "26", "29"]
+			shapes.append("medial" if from_right and to_left else "final" if from_right else "initial" if to_left else "isolated")
+		if page == 15:
+			shapes = ["initial", "final"]        # (the hamza of this page sits on a tooth, it joins)
+		check(Murakkab.forms(ids[i]) == shapes, "%s has the shapes %s, not %s" % [ids[i], shapes, Murakkab.forms(ids[i])])
+		var sound := ListenManager.letter_stream(ids[i])
+		var long := 0.0
+		for l in letters:
+			long += ListenManager.letter_stream(l).get_length()
+		check(sound != null and absf(sound.get_length() - long) < 0.05, "%s sounds as its letters' names one after the other" % ids[i])
+		check(Mastery.world_of(ids[i]) == Curriculum.WORLD_MURAKKAB, "%s belongs to stage 3" % ids[i])
+		var word: Control = MkWord.new().setup(ids[i], Vector2(500, 300))
+		add_child(word)
+		var spans: Array = word.get("_spans")
+		check(spans.size() == letters.size(), "%s: every letter has its piece" % ids[i])
+		for k in spans.size():
+			check(spans[k].y > spans[k].x + 1.0 and (k == 0 or spans[k - 1].x >= spans[k].y - 0.6), "%s: letter %d has room, left of the one before" % [ids[i], k])
+		for apart: float in [0.0, 1.0]:
+			word.call("set_apart", apart)
+			for k in letters.size():
+				check(word.call("letter_at", word.call("middle_of", k)) == k, "%s, %s: a finger on letter %d finds it" % [ids[i], apart, k])
+		word.free()
+
+
+## The rows of the book a level teaches (the numbers of the plan).
+static func rows_of(level: int) -> Array:
+	if level <= 6:
+		return [[15, level]]
+	if level <= 8:
+		return [[15, 2 * level - 7], [15, 2 * level - 6]]
+	if level <= 12:
+		return [[16, 2 * level - 17], [16, 2 * level - 16]]
+	return [[17, level - 12]]
 
 
 func _levels() -> void:
@@ -63,7 +95,10 @@ func _levels() -> void:
 	for n in Curriculum.STAGE3.size():
 		var entry: Dictionary = Curriculum.STAGE3[n]
 		check(entry["id"] == IslePlan.level_id(n + 1), "level %d stands at its place" % (n + 1))
-		check(entry["new"] == Murakkab.row(15, n + 1), "%s teaches row %d, all of it, in its order" % [entry["id"], n + 1])
+		var taught: Array = []
+		for one: Array in rows_of(n + 1):
+			taught.append_array(Murakkab.row(one[0], one[1]))
+		check(entry["new"] == taught, "%s teaches its rows, all of them, in their order" % entry["id"])
 		check(entry["steps"][-1] == "celebrate" and entry["steps"].has("mk_check"), "%s has its check and its end" % entry["id"])
 		check(said.has("%s_intro" % entry["id"]) and said.has("%s_done" % entry["id"]), "%s has its words" % entry["id"])
 		for step: String in entry["steps"]:

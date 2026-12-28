@@ -21,6 +21,8 @@ const QUARTERS := {
 	"library": {"time": "afternoon", "shops": ["town_binder_stall", "town_scrolls", "town_ink_stall"], "small": ["town_book_pile", "town_open_book", "town_blooms"]},
 	# (stage 3, the first island: no street but a sandy way along the sea; for the boat the open water)
 	"coral": {"time": "morning", "shops": [], "small": [], "coast": true},
+	# (the second one: a path through the bamboo)
+	"bamboo": {"time": "morning", "shops": [], "small": [], "coast": true, "wood": true, "green": true},
 	"feast": {"time": "evening", "shops": ["town_stall", "town_wood_stall", "town_ink_stall"], "small": ["town_starlamp", "town_blooms", "town_book_pile"], "flags": true},
 }
 ## Who keeps which shop.
@@ -28,7 +30,31 @@ const KEEPERS := {"town_stall": "fruit_seller", "town_ink_stall": "elder", "town
 const HOUSES: Array[String] = ["town_house_c", "town_house_a", "town_house_b", "town_house_a", "town_house_c", "town_house_b", "town_house_a"]
 
 
-## The run goes along the coast of an island now, not through the town.
+## The path through the bamboo wood: canes close by the way, ferns and flowers under them, here and there timber, a squirrel, a basket.
+static func _wood(plan_of: Dictionary, rng: RandomNumberGenerator, chunk_index: int, chunk_length: float, level: String) -> void:
+	var many := 4 if level == "low" else 6
+	for side: float in [-1.0, 1.0]:
+		for i in many:
+			var z := -chunk_length * (i + rng.randf_range(0.2, 0.8)) / many
+			_add(plan_of, "bamboo", Vector3(side * rng.randf_range(7.4, 9.0), 0.0, z), rng.randf() * TAU, rng.randf_range(1.1, 1.4))
+			if level != "low":
+				_add(plan_of, "bamboo", Vector3(side * rng.randf_range(11.5, 14.5), 0.0, z - 1.5), rng.randf() * TAU, rng.randf_range(1.4, 1.8))
+			if i % 2 == 0:
+				_add(plan_of, "fern", Vector3(side * rng.randf_range(5.0, 5.9), 0.0, z - 1.0), rng.randf() * TAU, rng.randf_range(1.0, 1.4))
+			else:
+				_add(plan_of, "kit_bush_a" if (i + chunk_index) % 4 == 1 else "kit_bush_b", Vector3(side * rng.randf_range(5.6, 6.6), 0.0, z), rng.randf() * TAU, rng.randf_range(1.0, 1.4))
+		match posmod(chunk_index + (2 if side > 0.0 else 0), 4):
+			0:
+				_add(plan_of, "wood_logs", Vector3(side * 5.8, 0.0, -chunk_length * 0.35), rng.randf_range(-0.4, 0.4), 0.9)
+				_add(plan_of, "wood_squirrel", Vector3(side * 5.0, 0.0, -chunk_length * 0.35 + 1.6), -side * 1.2, 1.3)
+			1:
+				_add(plan_of, "kit_rock_large_a", Vector3(side * 6.0, -0.1, -chunk_length * 0.6), rng.randf() * TAU, 0.6)
+				_add(plan_of, "banana", Vector3(side * 7.0, 0.0, -chunk_length * 0.2), rng.randf() * TAU, 1.2)
+			2:
+				_add(plan_of, "wood_fruit", Vector3(side * 5.2, 0.0, -chunk_length * 0.5), rng.randf() * TAU, 1.2)
+
+
+## The run goes along the coast of an island now, or through its wood, not through the town.
 static func on_coast() -> bool:
 	return bool(look(preload("res://scripts/adventure/adventure_mode.gd").town()).get("coast", false))
 
@@ -73,6 +99,9 @@ static func plan(plan_of: Dictionary, root: Node3D, chunk_index: int, chunk_leng
 		it = look(next)
 	plan_of["clear"].append(PlaceScenery._rect(-44.0, 44.0, 1.0, -chunk_length - 1.0))
 	if it.get("coast", false):
+		if it.get("wood", false):
+			_wood(plan_of, rng, chunk_index, chunk_length, level)
+			return
 		if not canal:
 			PlaceScenery._add_plane(root, "Sea", 8.0, 48.0, chunk_length, 0.02, NatureFX.get_water_material("town"))
 		_coast(plan_of, rng, chunk_index, chunk_length, level, canal)

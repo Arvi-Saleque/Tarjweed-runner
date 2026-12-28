@@ -109,4 +109,46 @@ const TALES := {
 			{"doel": "c4_go", "t": 3.6, "do": [["hero", "Celebrate", 1.8]]},
 			{"t": 0.8},
 		]},
+	# 3.5: over the bridge of 3.4 into the wood; from somewhere comes a knocking.
+	"c05_enter": {"area": "bamboo", "lift": 0, "hero": Vector3(-14.2, 0.35, 7.4), "hero_turn": 1.8, "doel": Vector3(-12.8, 0.0, 7.4), "doel_turn": 0.0,
+		"view": [Vector3(-20.6, 3.4, 13.0), Vector3(-10.0, 1.8, 3.4), 44.0],
+		"beats": [
+			{"t": 2.4, "do": [["walk", Vector3(-11.2, 0.0, 5.9), 2.4], ["fly", Vector3(-10.0, 0.0, 5.8), 2.0]]},
+			{"doel": "c5_sound", "t": 3.6, "glide": 3.0, "view": [Vector3(-14.4, 3.0, 11.4), Vector3(-7.4, 2.6, 0.4), 44.0], "do": [["sound", "impact"], ["hero", "LookAround", 2.2]]},
+			{"t": 0.7, "do": [["sound", "impact"]]},
+			{"doel": "c5_find", "t": 2.8, "do": [["sound", "impact"], ["hero", "Celebrate", 1.4]]},
+		]},
+	# 3.5, end: the knocking is a basket that swings against a great tree, and in the tree there is a village.
+	"c05_found": {"area": "bamboo", "lift": 0, "hero": Vector3(-1.4, 0.0, 3.6), "hero_turn": PI - 0.3, "doel": Vector3(-0.2, 0.0, 4.0), "doel_turn": PI,
+		"view": [Vector3(1.4, 2.3, 10.4), Vector3(-2.2, 1.7, -1.0), 46.0],
+		"folk": [["rayhan", Vector3(-3.6, 4.72, -1.62), "stay", {"face": 10, "size": 1.42, "clips": ["wave", "look", "wave"]}, true]],
+		"beats": [
+			{"t": 1.0, "do": [["sound", "impact"]]},
+			{"t": 2.8, "glide": 3.0, "view": [Vector3(1.0, 3.4, 9.6), Vector3(-3.2, 5.4, -3.6), 50.0], "do": [["sound", "impact"], ["hero", "LookAround", 2.4], ["fly", Vector3(-1.2, 4.2, 1.4), 2.4]]},
+			{"doel": "c5_basket", "t": 4.2, "do": [["sound", "impact"], ["hero", "Celebrate", 1.6]]},
+			{"who": "রায়হান", "says": "c5_help", "t": 4.0, "glide": 1.8, "view": [Vector3(-1.0, 5.6, 6.4), Vector3(-3.4, 5.3, -2.4), 40.0], "do": [["person", "rayhan", "wave"]]},
+			{"t": 0.8, "do": [["person", "rayhan", "wave"]]},
+		]},
+	# 3.6: up on the balcony; the rope of the lift has slipped off.
+	"c06_meet": {"area": "bamboo", "lift": 0, "hero": Vector3(-4.9, 4.72, -1.75), "hero_turn": 1.35, "doel": Vector3(-5.9, 5.58, -1.5), "doel_turn": 0.0,
+		"view": [Vector3(-1.2, 6.9, 4.8), Vector3(-3.4, 5.5, -2.6), 42.0],
+		"folk": [["rayhan", Vector3(-3.1, 4.72, -1.95), "stay", {"face": -60, "size": 1.42, "clips": ["look", "talk", "wave"]}, true]],
+		"props": {"box": ["isle_toolbox", Vector3(-4.3, 4.72, -1.35), 0.5, 0.2, "hidden"]},
+		"beats": [
+			{"who": "রায়হান", "says": "c6_name", "t": 3.6, "do": [["person", "rayhan", "wave"], ["hero", "Wave", 1.8]]},
+			{"who": "রায়হান", "says": "c6_rope", "t": 3.4, "glide": 1.8, "view": [Vector3(3.6, 6.6, 3.4), Vector3(-1.4, 4.8, -2.8), 44.0], "do": [["person", "rayhan", "talk"]]},
+			{"who": "রায়হান", "says": "c6_fruit", "t": 3.6, "do": [["person", "rayhan", "talk"]]},
+			{"doel": "c6_box", "t": 4.0, "glide": 1.6, "view": [Vector3(-1.2, 6.9, 4.8), Vector3(-3.8, 5.4, -2.2), 42.0], "do": [["show", "box"], ["spark", Vector3(-4.3, 5.1, -1.35)], ["sound", "open"], ["hero", "Celebrate", 1.6]]},
+		]},
+	# 3.6, end: the fruit is up; from the balcony one sees the station of the cable way (3.7).
+	"c06_view": {"area": "bamboo", "lift": 1, "hero": Vector3(-2.7, 4.72, -2.2), "hero_turn": 1.2, "doel": Vector3(-1.9, 5.58, -1.9), "doel_turn": 0.0,
+		"view": [Vector3(2.4, 7.0, 4.4), Vector3(-2.2, 5.0, -2.8), 44.0],
+		"folk": [["rayhan", Vector3(-3.9, 4.72, -1.62), "stay", {"face": 60, "size": 1.42, "clips": ["look", "wave", "talk"]}, true], ["student_girl", Vector3(-4.9, 4.72, -1.62), "stay", {"face": 60, "size": 1.36, "clips": ["wave", "look"]}, true]],
+		"props": {"fruit": ["wood_fruit", Vector3(-2.2, 4.80, -1.7), 1.1, 0.0]},
+		"beats": [
+			{"who": "রায়হান", "says": "c6_thanks", "t": 4.4, "do": [["person", "rayhan", "wave"], ["person", "student_girl", "wave"], ["hero", "Celebrate", 2.0], ["sound", "coin"]]},
+			{"who": "রায়হান", "says": "c6_cable", "t": 4.6, "glide": 3.0, "view": [Vector3(-0.8, 7.3, -0.6), Vector3(9.4, 1.6, -0.4), 48.0], "do": [["face", 1.75, 0.5], ["person", "rayhan", "talk"]]},
+			{"who": "রায়হান", "says": "c6_wheel", "t": 3.6, "do": [["person", "rayhan", "talk"]]},
+			{"doel": "c6_go", "t": 3.6, "do": [["fly", Vector3(3.6, 5.2, -1.2), 2.2]]},
+		]},
 }

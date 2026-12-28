@@ -50,6 +50,10 @@ func _add_horizon() -> void:
 	if place.begins_with("town") and preload("res://scripts/world/town_run.gd").on_coast():
 		# What one saw from the boat: the lighthouse, the arches of the great bridge, an island in the mist.
 		var far := Color(0.95, 0.98, 1.0) * Color(tint.r, tint.g, tint.b)
+		if preload("res://scripts/world/town_run.gd").look(preload("res://scripts/adventure/adventure_mode.gd").town()).get("wood", false):      # (hills with a fall)
+			_add_cards("Horizon", PremiumMeshes.get_mesh("town_hills"), [[Transform3D(Basis.from_scale(Vector3.ONE * 2.4), Vector3(0.0, -2.0, -180.0)), far]])
+			_add_cards("Hills", PremiumMeshes.get_mesh("wood_falls"), [[Transform3D(Basis.from_scale(Vector3.ONE * 4.2), Vector3(-17.0, -2.0, -150.0)), far]])
+			return
 		_add_cards("Horizon", PremiumMeshes.get_mesh("isle_arches"), [[Transform3D(Basis.from_scale(Vector3.ONE * 3.2), Vector3(-46.0, -1.0, -170.0)), far]])
 		_add_cards("Hills", PremiumMeshes.get_mesh("isle_misty"), [[Transform3D(Basis.from_scale(Vector3.ONE * 3.6), Vector3(58.0, -1.0, -190.0)), far]])
 		_add_cards("Light", PremiumMeshes.get_mesh("lighthouse"), [[Transform3D(Basis.from_scale(Vector3.ONE * 2.2), Vector3(14.0, -1.0, -176.0)), far]])

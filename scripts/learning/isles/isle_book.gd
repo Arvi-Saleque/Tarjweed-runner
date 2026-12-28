@@ -18,6 +18,8 @@ const MIDDLE := Vector2(800, 452)
 
 ## "parts" or "words": the spread it opens at.
 var spread: String = "parts"
+## Which leaf of the murakkab: [page of the Qaida, first row, last row].
+var leaf_no := 0
 ## Only shown inside a story: no buttons.
 var bare := false
 ## A part that has just been won flies in by itself (land_part).
@@ -78,7 +80,8 @@ func _ready() -> void:
 		turn.position = Vector2(1430, 720)
 		turn.pressed.connect(func() -> void:
 			AudioManager.play_ui_sound(AudioManager.ui_open)
-			spread = "words" if spread == "parts" else "parts"
+			leaf_no = 0 if spread == "parts" else leaf_no + 1
+			spread = "words" if leaf_no < _leaves().size() else "parts"
 			show_spread())
 		_root.add_child(turn)
 	resized.connect(func() -> void: KidUI.fit_root(self, _root))
@@ -130,6 +133,9 @@ func _islands() -> void:
 		slot.position = Vector2(864.0 + 126.0 * (i % 4), 330.0 + 176.0 * (i / 4)) - Vector2(4, 0)
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.set_meta("won", parts.has(i + 1))
+		var own := "res://assets/premium/ui/rewards/R_isle_part%d.png" % (i + 1)
+		if ResourceLoader.exists(own):       # (loaded here: a picture first loaded while drawing comes out white)
+			slot.set_meta("own", load(own))
 		slot.draw.connect(_draw_slot.bind(slot, i))
 		_leaf.add_child(slot)
 		_slots.append(slot)
@@ -138,6 +144,9 @@ func _islands() -> void:
 func _draw_slot(slot: Control, i: int) -> void:
 	var box := Rect2(Vector2(5, 5), Vector2(120, 120))
 	if slot.get_meta("won"):
+		if slot.has_meta("own"):
+			slot.draw_texture_rect(slot.get_meta("own"), Rect2(Vector2(-3, -3), Vector2(136, 136)), false)
+			return
 		slot.draw_texture_rect(COG, box, false)
 		slot.draw_circle(Vector2(65, 65), 25.0, Color("17877F"), true, -1.0, true)
 		slot.draw_circle(Vector2(65, 65), 19.0, Color("35C9BD"), true, -1.0, true)
@@ -168,23 +177,40 @@ func land_part(island: int) -> void:
 				(one as Label).text = "মহাসেতুর যন্ত্রাংশ  %s/৮" % KidUI.bn(Plan.parts().size()))
 
 
+## The leaves of the murakkab, as far as one has come (the first is always there).
+func _leaves() -> Array:
+	var out: Array = []
+	for page: int in Murakkab.PAGES:
+		var rows := (Murakkab.PAGES[page] as Array).size()
+		var step := 5 if page == 15 else 4
+		for from in range(1, rows + 1, step):
+			var leaf := [page, from, mini(rows, from + step - 1)]
+			if out.is_empty() or range(leaf[1], int(leaf[2]) + 1).any(func(n: int) -> bool: return Murakkab.row(page, n).any(Murakkab.met)):
+				out.append(leaf)
+	return out
+
+
 func _words() -> void:
+	var leaf: Array = _leaves()[mini(leaf_no, _leaves().size() - 1)]
 	_head("মুরাক্কাব", 490)
-	_head("কায়দার পাতা ১৫", 1112)
+	_head("কায়দার পাতা %s" % KidUI.bn(leaf[0]), 1112)
 	var seen := 0
 	var well := 0
-	for number in range(1, 5):
-		var ids := Murakkab.row(15, number)
+	var tall := 92.0 if leaf[0] == 15 else 112.0
+	for number in range(leaf[1], int(leaf[2]) + 1):
+		var ids := Murakkab.row(leaf[0], number)
+		var half := ceili(ids.size() / 2.0)
+		var wide := 148.0 if half > 2 else 210.0
 		for i in ids.size():
 			var met := Murakkab.met(ids[i])
 			var good: bool = met and Mastery.state(ids[i]) in [Mastery.STATE_GOOD, Mastery.STATE_MASTERED]
 			seen += int(met)
 			well += int(good)
-			var right := i < 3                   # (the row begins on the right leaf)
-			var at := Vector2((1262.0 - 148.0 * i) if right else (640.0 - 148.0 * (i - 3)), 306.0 + 112.0 * (number - 1))
+			var right := i < half                # (the row begins on the right leaf)
+			var at := Vector2((1262.0 - wide * i) if right else (640.0 - wide * (i - half)), 296.0 + tall * (number - int(leaf[1])))
 			var tile := Button.new()
 			tile.focus_mode = Control.FOCUS_NONE
-			tile.size = Vector2(136, 106)
+			tile.size = Vector2(wide - 12.0, tall - 6.0)
 			tile.position = at - tile.size * 0.5
 			var paper := StyleBoxFlat.new()
 			paper.bg_color = Color("FFFBEA") if met else Color(0.55, 0.45, 0.30, 0.13)
@@ -196,11 +222,11 @@ func _words() -> void:
 			tile.disabled = not met
 			_leaf.add_child(tile)
 			if met:
-				var word: Control = MkWord.new().setup(ids[i], Vector2(100, 70), 80.0)
-				word.position = Vector2(18, 18)
+				var word: Control = MkWord.new().setup(ids[i], tile.size - Vector2(30, 30), 80.0)
+				word.position = Vector2(15, 15)
 				tile.add_child(word)
 				if good:
-					tile.add_child(Kit.pic("star", Vector2(36, 36), Vector2(104, -10)))
+					tile.add_child(Kit.pic("star", Vector2(36, 36), Vector2(tile.size.x - 32.0, -10)))
 				tile.pressed.connect(func() -> void:
 					word.call("hop")
 					ListenManager.play_letter_sound(ids[i]))

@@ -410,7 +410,7 @@ const STAGE2: Array[Dictionary] = [
 ## Stage 3, the lost islands (docs/stages/STAGE-03.md), as far as it is built. Its items are joined letters (Murakkab, "mk_15_1_1"); seen only with "-- --stage3".
 const WORLD_MURAKKAB := "murakkab"
 const MURAKKAB_INFO := {"id": "murakkab", "num": 3, "name": "হারানো দ্বীপপুঞ্জ", "topic": "মুরাক্কাব: যুক্ত হরফ", "type": "murakkab", "status": STATUS_PLAYABLE, "color": Color("2FBFB4")}
-const MURAKKAB_CHAPTERS: Array[Dictionary] = [{"num": 40, "name": "প্রবাল দ্বীপ", "stage": 2, "scene": "river"}]
+const MURAKKAB_CHAPTERS: Array[Dictionary] = [{"num": 40, "name": "প্রবাল দ্বীপ", "stage": 2, "scene": "river"}, {"num": 41, "name": "ফিসফিসে বাঁশবন", "stage": 4, "scene": "forest"}]
 const STAGE3: Array[Dictionary] = [
 	{"id": "s3_l01", "world": "murakkab", "chapter": 40, "title": "রহস্যময় দ্বীপে প্রথম পদার্পণ", "kind": "delivery",
 		"new": ["mk_15_1_1", "mk_15_1_2", "mk_15_1_3", "mk_15_1_4", "mk_15_1_5", "mk_15_1_6"], "review": ["02_ba@initial", "05_jim@initial", "12_sin@initial", "01_alif@final"],
@@ -437,6 +437,18 @@ const STAGE3: Array[Dictionary] = [
 		"ride": "runner", "check": 7, "scene": "river", "set": {"run": {"focus": ["mk_15_1_5", "mk_15_2_5", "mk_15_3_3"], "needed": 3}, "isle_open": {"tale": "c04_plan"},
 			"mk_meet": {"items": ["mk_15_4_1"], "at": "bridge", "after": "mk_dal_last"}, "mk_open": {"items": ["mk_15_4_2", "mk_15_4_3", "mk_15_4_4", "mk_15_4_5", "mk_15_4_6"], "at": "bridge"},
 			"mk_check": {"kinds": ["whole", "missing", "parts", "order", "first", "whole", "read", "read"], "sure": ["mk_15_4_6"], "at": "bridge"}, "isle_mid": {"tale": "c04_cross"}, "isle_part": {"island": 1}, "isle_end": {"tale": "c04_bamboo"}}},
+	{"id": "s3_l05", "world": "murakkab", "chapter": 41, "title": "বাঁশবনের গোপন পথ", "kind": "treasure",
+		"new": ["mk_15_5_1", "mk_15_5_2", "mk_15_5_3", "mk_15_5_4", "mk_15_5_5", "mk_15_5_6"], "review": ["mk_15_1_6", "mk_15_2_2", "mk_15_2_4", "mk_15_3_1", "mk_15_3_3", "mk_15_3_6", "mk_15_4_1", "mk_15_4_2", "mk_15_4_3", "mk_15_4_4", "mk_15_4_5", "mk_15_4_6"],
+		"steps": ["isle_open", "run", "mk_meet", "mk_leaves", "mk_open", "mk_discs", "mk_check", "isle_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "forest", "set": {"isle_open": {"tale": "c05_enter"}, "run": {"focus": ["mk_15_4_1", "mk_15_3_1", "mk_15_4_5"], "needed": 3},
+			"mk_meet": {"items": ["mk_15_5_1"], "after": "mk_ra_last"}, "mk_leaves": {"items": ["mk_15_5_1", "mk_15_5_2", "mk_15_5_3"]}, "mk_open": {"items": ["mk_15_5_4", "mk_15_5_5", "mk_15_5_6"], "side": "turn"},
+			"mk_discs": {"items": ["mk_15_5_4", "mk_15_5_5", "mk_15_5_6"]}, "mk_check": {"kinds": ["whole", "parts", "first", "missing", "last", "whole"]}, "isle_end": {"tale": "c05_found"}}},
+	{"id": "s3_l06", "world": "murakkab", "chapter": 41, "title": "গাছের ওপর ছোট্ট গ্রাম", "kind": "delivery",
+		"new": ["mk_15_6_1", "mk_15_6_2", "mk_15_6_3", "mk_15_6_4", "mk_15_6_5", "mk_15_6_6"], "review": ["mk_15_1_3", "mk_15_2_3", "mk_15_3_2", "mk_15_4_3", "mk_15_4_6", "mk_15_5_1", "mk_15_5_2", "mk_15_5_3", "mk_15_5_4", "mk_15_5_5", "mk_15_5_6"],
+		"steps": ["mk_climb", "isle_open", "mk_meet", "mk_baskets", "mk_open", "mk_lift", "mk_check", "isle_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "forest", "set": {"mk_climb": {"items": ["mk_15_5_1", "mk_15_5_4", "mk_15_5_6"]}, "isle_open": {"tale": "c06_meet"},
+			"mk_meet": {"items": ["mk_15_6_1"], "at": "deck", "after": "mk_sin_last"}, "mk_baskets": {"items": ["mk_15_6_1", "mk_15_6_2", "mk_15_6_3"]}, "mk_open": {"items": ["mk_15_6_4", "mk_15_6_5", "mk_15_6_6"], "at": "deck", "side": "turn"},
+			"mk_lift": {"items": ["mk_15_6_4", "mk_15_6_5", "mk_15_6_6"]}, "mk_check": {"kinds": ["first", "parts", "whole", "last", "missing", "whole", "read"], "at": "deck"}, "isle_end": {"tale": "c06_view"}}},
 ]
 static var _stage1 := -1
 static var _stage3 := -1
