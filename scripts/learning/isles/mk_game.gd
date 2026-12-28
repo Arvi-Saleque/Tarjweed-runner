@@ -95,7 +95,7 @@ const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], 
 	"cloud_dock": [Vector3(-12.7, 0.32, 7.4), 0.7, Vector3(-5.8, 0.0, 5.0)], "cloud_yard": [Vector3(0.9, 0.0, 3.4), 0.6, Vector3(9.4, 0.0, 3.4)],
 	"cloud_station": [Vector3(-6.0, 8.0, -2.9), 0.6, Vector3(-0.8, 8.0, -3.0)], "cloud_top": [Vector3(12.5, 13.3, -11.2), 0.6, Vector3(17.6, 13.3, -11.0)],
 	"wall": [Vector3(-10.6, 0.0, 14.0), 0.6, Vector3(-4.6, 0.0, 13.6)], "workshop": [Vector3(-11.4, 0.0, 2.2), 0.8, Vector3(-6.6, 0.0, 1.6)], "reading": [Vector3(6.7, 0.0, 1.0), 0.6, Vector3(10.8, 0.0, 2.8)],
-	"great_book": [Vector3(-5.4, 0.0, 3.6), 2.4, Vector3(5.4, 0.0, 3.6)], "great_book_front": [Vector3(-3.4, 0.0, 4.9), 0.7, Vector3(-2.2, 0.0, 6.4)],
+	"great_book": [Vector3(-5.6, 0.0, 0.8), 1.9, Vector3(5.4, 0.0, 3.6)], "great_book_front": [Vector3(-3.4, 0.0, 4.9), 0.7, Vector3(-2.2, 0.0, 6.4)],
 	"lift": [Vector3(-2.5, 4.72, -2.5), 0.9, Vector3(-3.9, 5.58, -1.55)]}
 ## Where the island is seen from (told by the game).
 var eye: Array = [Vector3(-3.0, 5.2, 17.0), Vector3(-5.6, 0.8, 6.4), 40.0]

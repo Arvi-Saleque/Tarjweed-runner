@@ -615,12 +615,12 @@ const TALES := {
 	"c30_light": {"area": "invent", "state": {"memories_all": 1, "key": 0, "steps": 0, "alive": 0}, "hero": Vector3(-5.6, 0.0, 5.2), "hero_turn": 2.2, "doel": Vector3(-6.8, 0.0, 6.0), "doel_turn": 2.2,
 		"view": [Vector3(-7.4, 3.6, 10.6), Vector3(-2.6, 1.8, 0.0), 48.0],
 		"beats": [
-			{"doel": "c30_done", "t": 4.0, "glide": 2.4, "view": [Vector3(-6.4, 4.2, 9.0), Vector3(0.0, 1.8, -3.6), 48.0], "do": [["key", Vector3(-4.7, 2.7, 4.6), 0.5], ["glow", Vector3(-4.7, 2.7, 4.7), 2.0, "FFF1B0"], ["glow", Vector3(0.0, 2.6, -1.6), 4.6, "FFE9A0"], ["sound", "sparkle"], ["hero", "Celebrate", 1.8]]},
-			{"doel": "c30_there", "t": 4.4, "glide": 3.0, "view": [Vector3(4.0, 4.0, 9.0), Vector3(10.2, 2.4, -1.0), 48.0], "do": [["glow", Vector3(10.3, 3.4, 0.0), 4.4, "FFC65A"], ["glow", Vector3(9.0, 2.8, 1.4), 3.0, "FFC65A"], ["sound", "open"]]},
+			{"doel": "c30_done", "t": 4.0, "glide": 2.4, "view": [Vector3(-6.4, 4.2, 8.4), Vector3(0.0, 1.8, -3.6), 48.0], "do": [["key", Vector3(-4.7, 2.7, 4.6), 0.5], ["glow", Vector3(-4.7, 2.7, 4.7), 2.0, "FFF1B0"], ["glow", Vector3(0.0, 2.6, -1.6), 4.6, "FFE9A0"], ["sound", "sparkle"], ["hero", "Celebrate", 1.8]]},
+			{"doel": "c30_there", "t": 4.4, "glide": 3.0, "view": [Vector3(-0.6, 3.9, 6.2), Vector3(10.2, 2.4, -1.0), 42.0], "do": [["glow", Vector3(10.3, 3.4, 0.0), 4.4, "FFC65A"], ["glow", Vector3(9.0, 2.8, 1.4), 3.0, "FFC65A"], ["sound", "open"]]},
 		]},
 	# 3.31: into the last library.
 	"c31_library": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 0, "alive": 0}, "hero": Vector3(4.6, 0.0, 4.8), "hero_turn": 2.0, "doel": Vector3(3.4, 0.0, 5.6), "doel_turn": 2.0,
-		"view": [Vector3(3.6, 3.6, 10.4), Vector3(9.4, 2.0, -0.4), 48.0],
+		"view": [Vector3(1.6, 3.6, 7.4), Vector3(9.4, 2.0, -0.4), 48.0],
 		"beats": [
 			{"t": 2.6, "do": [["walk", Vector3(7.4, 0.0, 2.6), 2.4], ["fly", Vector3(9.0, 0.0, 3.2), 2.2]]},
 			{"doel": "c31_alone", "t": 4.0, "glide": 2.0, "view": [Vector3(6.4, 3.2, 7.4), Vector3(9.8, 2.1, -0.8), 46.0], "do": [["hero", "Celebrate", 1.6]]},
