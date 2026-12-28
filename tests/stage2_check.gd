@@ -102,7 +102,7 @@ func _book() -> void:
 			if step == "shape_rooms":
 				for letter: String in told.get("only", entry["new"].map(func(i: String) -> String: return ListenManager.base_id(i))):
 					taught[letter] = true
-			if step == "shape_table":
+			if step.begins_with("shape_table"):
 				for row: Array in (Tables.TABLES[told["table"]] as Array).slice(int(told.get("from_row", 0)), int(told.get("from_row", 0)) + int(told.get("many_rows", 4))):
 					for item: String in row:
 						asked["%s %s" % [told["table"], item]] = true
