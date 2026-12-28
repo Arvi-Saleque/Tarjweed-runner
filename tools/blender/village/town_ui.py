@@ -109,10 +109,19 @@ def ui_sign():
     return m
 
 
+def ui_rag():
+    """A soft white cloth to wipe with, seen from above, 3 x 2.4."""
+    m = Model("ui_rag"); rnd = random.Random(5); n = 40; e = [(math.cos(math.tau * i / n) * (1.36 + .10 * math.sin(5 * math.tau * i / n + .6)), 1.2 + math.sin(math.tau * i / n) * (1.02 + .10 * math.sin(7 * math.tau * i / n))) for i in range(n)]
+    for k in range(9):
+        f, g = 1 - k / 9, 1 - (k + 1) / 9; a = [(x * f, 1.2 + (z - 1.2) * f) for x, z in e]; b = [(x * g, 1.2 + (z - 1.2) * g) for x, z in e]; y = lambda q, i: -.34 * (1 - q ** 2.6) - .07 * math.sin(6 * math.tau * i / n + 5 * q) * q
+        for i in range(n): j = (i + 1) % n; q = [(a[i][0], y(f, i), a[i][1]), (a[j][0], y(f, j), a[j][1]), (b[j][0], y(g, j), b[j][1]), (b[i][0], y(g, i), b[i][1])]; m.face(q, Q4, "white", mul((1.0, .98, .95), .90 + .12 * math.sin(6 * math.tau * i / n + 5 * f) * f), True)
+    return m
+
+
 PAPER = (1.0, .96, .84)
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]; os.makedirs(out, exist_ok=True)
-    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2)}.items():
+    for f, (w, h, x, z) in {ui_room: (420, 518, 3.0, 3.7), ui_tile: (360, 360, 3, 3), ui_chip: (300, 300, 3, 3), ui_book: (1520, 800, 15.2, 7.8), ui_box: (480, 420, 3.0, 2.62), ui_chest: (1180, 640, 11.3, 6.0), ui_lock: (264, 374, 2.5, 3.55), ui_lock_open: (264, 374, 2.5, 3.98), ui_sail: (480, 384, 4.2, 3.36), ui_cloth: (300, 375, 2.4, 3.0), ui_cloth_b: (300, 375, 2.4, 3.0), ui_sign: (432, 264, 3.6, 2.2), ui_rag: (300, 240, 3.0, 2.4)}.items():
         if len(sys.argv) > sys.argv.index("--") + 2 and f.__name__ not in sys.argv[sys.argv.index("--") + 2:]: continue
         reset(); m = f(); m.build(); sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x, sc.render.resolution_y = w, h
         l = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); l.data.energy = 2.6; l.data.color = (1, .97, .90); l.rotation_euler = (.75, .25, 0); sc.collection.objects.link(l); wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .55

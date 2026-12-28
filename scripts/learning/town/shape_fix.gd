@@ -8,17 +8,26 @@ var _bad: String = ""                  # the room with the wrong face
 var _found := false
 ## Told by the level: the plain letter has its room too (four rooms); the first round is then about two of them only.
 var with_alone: bool = false
+## Told by the level: the scribe lays out four faces on his sheet, and one is wrong: it belongs into another room, or it has the dots of
+## another letter (only true letters are shown).
+var scribe: bool = false
+var _wrong := ""                       # the wrong face
+const PAPER := preload("res://assets/premium/ui/play/T_PaperBed.webp")
 
 
 func _ready() -> void:
-	game_title = "কে ভুল ঘরে?"
+	game_title = "কে ভুল ঘরে?" if not scribe else "লেখকের ভুল"
+	with_alone = with_alone or scribe
 	super._ready()
 	letters.assign(letters.filter(func(l: String) -> bool: return ListenManager.is_connector(l)))
-	rounds_total = clampi(letters.size() + 1, 3, 4)
+	rounds_total = clampi(letters.size() + 1, 3, 4) if not scribe else 5
 
 
 func _build_board() -> void:
-	super._build_board()
+	if scribe:
+		add_picture(PAPER, Rect2(255, 226, 1150, 662))
+	else:
+		super._build_board()
 	rope(ROOM_Y + 175.0, MID - 350.0 if not with_alone else ROOM_X["final"], MID + 350.0 if not with_alone else ROOM_X["initial"])
 	for i in (4 if with_alone else 3):
 		var form: String = FORMS[i if with_alone else i + 1]
@@ -35,7 +44,7 @@ func _start_round(question: Dictionary) -> void:
 	var before := _bad
 	while _bad == before:
 		_bad = FORMS[randi_range(1, 3)]
-	var few := with_alone and _round == 1
+	var few := with_alone and not scribe and _round == 1
 	var beside: String = FORMS.filter(func(f: String) -> bool: return f != _bad and f != "isolated").pick_random()
 	_busy = true
 	var lay := create_tween()          # (Doel sets them in, one after the other)
@@ -45,6 +54,9 @@ func _start_round(question: Dictionary) -> void:
 		var there := form
 		if form == _bad:
 			there = [["medial", "final"], ["initial", "final"], ["initial", "medial"]][FORMS.find(form) - 1].pick_random()
+			_wrong = ListenManager.form_item(letter, there)
+			if scribe and _round % 2 == 1 and not _twin(letter).is_empty():   # (this time it is the dots)
+				_wrong = ListenManager.form_item(_twin(letter), form)
 		var room: Tile = _rooms[form]
 		letter_on(room, "")
 		room.still = few and form != _bad and form != beside
@@ -52,7 +64,7 @@ func _start_round(question: Dictionary) -> void:
 		if room.still:
 			continue
 		lay.tween_callback(func() -> void:
-			letter_on(room, ListenManager.form_item(letter, there))
+			letter_on(room, ListenManager.form_item(letter, form) if form != _bad else _wrong)
 			room.hop()
 			AudioManager.play_impact())
 		lay.tween_interval(0.35)
@@ -64,7 +76,8 @@ func _start_round(question: Dictionary) -> void:
 
 func _ask_again() -> void:
 	if with_alone and _round == 1 and not _round_missed and not _found:
-		_doel.call("say", "sh_fix_doel", "", 3.6)
+		_doel.call("say", "sh_fix_doel" if not scribe else "sh_fix_scribe", "", 3.8)
+		name_it(str(_current.get("correct", "")))
 		return
 	ask("sh_fix_find" if not _found else ROOM_ASKS[_bad], "" if not _found else str(_current.get("correct", "")), 3.0)
 
@@ -91,13 +104,24 @@ func _on_room(form: String) -> void:
 	var items: Array[String] = []
 	for f in ["initial", "medial", "final"]:
 		items.append(ListenManager.form_item(letter, f))
+	if scribe and not _twin(letter).is_empty():
+		items.append(ListenManager.form_item(_twin(letter), _bad))
 	items.shuffle()
-	for i in 3:
-		var tile := new_tile(items[i], Vector2(MID + (i - 1) * 240.0, 760.0))
+	for i in items.size():
+		var tile := new_tile(items[i], Vector2(MID + (i - (items.size() - 1) * 0.5) * (240.0 if items.size() < 4 else 206.0), 760.0))
 		tile.carries = true
 		tile.pressed.connect(_on_tile.bind(tile))
 		tile.dropped.connect(_on_drop.bind(tile))
 		_tiles.append(tile)
+
+
+## The letter with the same body and other dots ("": none).
+func _twin(letter: String) -> String:
+	const Dots = preload("res://scripts/learning/town/shape_dots.gd")
+	if not Dots.DOTS.has(letter):
+		return ""
+	var out: Array = Dots.DOTS.keys().filter(func(id: String) -> bool: return id != letter and Dots.DOTS[id][0] == Dots.DOTS[letter][0] and not id in ["25_nun", "28_ya"])
+	return "" if out.is_empty() else str(out[posmod(_round, out.size())])
 
 
 func _on_drop(at: Vector2, tile: Tile) -> void:
@@ -116,7 +140,9 @@ func _on_tile(tile: Tile) -> void:
 		mark(want, false, tile.item)
 		tile.go_home()
 		tile.shake()
-		_doel.call("say", "sh_look_arm", "", 3.0)
+		if ListenManager.base_id(tile.item) != ListenManager.base_id(want):
+			name_it(tile.item)
+		_doel.call("say", "sh_look_arm" if ListenManager.base_id(tile.item) == ListenManager.base_id(want) else "sh_look_dots", "", 3.0)
 		return
 	mark(want, true)
 	_round_locked = true
@@ -139,7 +165,7 @@ func _choice_control(_letter: String) -> Control:
 	if not _found:
 		return _rooms.get(_bad)
 	for tile in _tiles:
-		if ListenManager.form_of(tile.item) == _bad:
+		if tile.item == ListenManager.form_item(str(_current["correct"]), _bad):
 			return tile
 	return null
 

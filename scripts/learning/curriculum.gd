@@ -303,8 +303,8 @@ const STAGE2: Array[Dictionary] = [
 	# The book market: Qaida page 8 to its end, and both tables of page 9.
 	{"id": "s2_l04", "world": "joined", "chapter": 7, "title": "কালির রহস্য", "kind": "treasure",
 		"new": ["12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final"], "review": ["05_jim@initial", "05_jim@medial", "05_jim@final", "02_ba@initial", "02_ba@medial", "02_ba@final"],
-		"steps": ["shape_blot", "shape_rooms", "shape_find", "six_meet", "shape_dots", "shape_gap", "shape_ink", "run", "shape_check", "book_page", "celebrate"],
-		"ride": "runner", "check": 7, "scene": "market", "set": {"shape_blot": {"only": ["12_sin", "13_shin", "05_jim", "02_ba"]}, "shape_rooms": {"only": ["12_sin", "13_shin"]}, "shape_dots": {"only": ["12_sin", "13_shin"]},
+		"steps": ["tale_open", "shape_rooms", "shape_blot", "shape_count", "six_meet", "shape_slip", "shape_gap", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "market", "set": {"tale_open": {"tale": "l04_open"}, "tale_end": {"tale": "l04_end"}, "shape_count": {"only": ["12_sin", "13_shin"]}, "shape_slip": {"scribe": true, "only": ["12_sin", "03_ta", "13_shin", "05_jim", "07_kha"]}, "shape_blot": {"only": ["12_sin", "13_shin", "05_jim", "02_ba"]}, "shape_rooms": {"only": ["12_sin", "13_shin"]}, "shape_dots": {"only": ["12_sin", "13_shin"]},
 			"shape_ink": {"only": ["12_sin@initial", "13_shin@medial", "12_sin@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["12_sin", "13_shin"]}}},
 	{"id": "s2_l05", "world": "joined", "chapter": 7, "title": "এলোমেলো দোকান", "kind": "delivery",
 		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final", "05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final", "07_kha@initial", "07_kha@medial", "07_kha@final", "12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final"], "review": [],

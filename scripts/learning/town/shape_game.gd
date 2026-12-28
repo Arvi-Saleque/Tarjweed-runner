@@ -238,8 +238,11 @@ func rope(y: float, from: float = ROOM_X["final"], to: float = ROOM_X["initial"]
 
 # Marks and joy -------------------------------------------------------------------
 
-## The child's answer about one shape. `chosen`: what was taken instead.
-func mark(item: String, right: bool, chosen: String = "") -> void:
+## The child's answer about one shape. `chosen`: what was taken instead. `side`: what was asked, "name" (whose is it?) or
+## "place" (where does it sit?); the book asks both, so both are kept apart (Mastery.note_side).
+func mark(item: String, right: bool, chosen: String = "", side: String = "") -> void:
+	if not side.is_empty() and (not right or not _round_missed) and not _round_hinted:
+		Mastery.note_side(item, side, right)
 	if right:
 		if not _round_missed:
 			_count(ListenManager.base_id(item), true)

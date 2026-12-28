@@ -118,6 +118,30 @@ static func all_records() -> Dictionary:
 	return _data().get("letters", {})
 
 
+## One shape, two things to know (Qaida pages 9 to 14): whose it is ("name") and where it sits ("place"). Kept as [right, wrong].
+static func note_side(letter_id: String, side: String, right: bool) -> void:
+	var data := _data()
+	var letters: Dictionary = data.get("letters", {})
+	var rec: Dictionary = (letters.get(letter_id, {}) as Dictionary).duplicate(true) if letters.get(letter_id, {}) is Dictionary else {}
+	if rec.is_empty():
+		rec = _blank()
+	var kept: Array = rec.get(side, [0, 0]) if rec.get(side, []) is Array and (rec.get(side, []) as Array).size() == 2 else [0, 0]
+	rec[side] = [int(kept[0]) + int(right), int(kept[1]) + int(not right)]
+	letters[letter_id] = rec
+	data["letters"] = letters
+	_save()
+
+
+## The side of this shape that is known less (""): "name" or "place"; never asked counts as not known.
+static func weaker_side(letter_id: String) -> String:
+	var rec: Variant = (_data().get("letters", {}) as Dictionary).get(letter_id, {})
+	var sum := {}
+	for side in ["name", "place"]:
+		var kept: Variant = (rec as Dictionary).get(side, [0, 0]) if rec is Dictionary else [0, 0]
+		sum[side] = int(kept[0]) - 2 * int(kept[1])
+	return "" if sum["name"] == sum["place"] else ("name" if sum["name"] < sum["place"] else "place")
+
+
 ## The child answered a question about `letter_id`.
 ##   skill    audio (heard it, found it) / visual (saw it, matched it) / practice
 ##   correct  the first try was right
