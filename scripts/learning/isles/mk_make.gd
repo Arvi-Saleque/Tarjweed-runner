@@ -183,6 +183,8 @@ func _join() -> void:
 
 
 func _aside(alpha: float) -> void:
+	if alpha == 0.0 and is_instance_valid(_made):      # (what was made has been seen and heard; without its paper it would stand over the place)
+		create_tween().tween_property(_made, "modulate:a", 0.0, 0.3)
 	for one in board.get_children():
 		if one is TextureRect:
 			create_tween().tween_property(one, "modulate:a", alpha, 0.3)
