@@ -103,6 +103,19 @@ static func world_unlocked(world: String) -> bool:
 	return world_done(Curriculum.MISSION_WORLDS[index - 1])
 
 
+## What to tell the grown-ups about a World that this child cannot play yet ("" when it is open to it). That a World is made
+## and its recordings are approved (Curriculum.is_world_open) does not mean that this child has come so far.
+static func why_shut(world: String) -> String:
+	if world_unlocked(world):
+		return ""
+	var index := Curriculum.MISSION_WORLDS.find(world)
+	if index < 1 or not Curriculum.is_world_available(world):
+		return "এই পাঠ এখনো শিশুদের জন্য খোলেনি।"
+	if index == 1 and Curriculum.stage1_on() and not Curriculum.STAGE2_READY:
+		return "এই পাঠ নতুন করে বানানো হচ্ছে, পরে খুলবে।"
+	return "আগে “%s” শেষ হলে খুলবে।" % str(Curriculum.world(Curriculum.MISSION_WORLDS[index - 1]).get("name", ""))
+
+
 ## Stage 2 stood open to this child before it was shut (Curriculum.STAGE2_READY): it had finished World 1 as it was then, or
 ## the stage when level 1.21 was its last (its mark "a7" is not there), or has played in a later World. Nobody loses that.
 static func was_open_before() -> bool:

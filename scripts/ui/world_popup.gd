@@ -38,7 +38,7 @@ func _fill() -> void:
 	else:
 		rows.append(["অবস্থা", "এই রাজ্য এখনো তৈরি হচ্ছে।"])
 	if str(status[3]) == "closed":
-		rows.append(["অবস্থা", "শিক্ষকের আরবি রেকর্ডিং যাচাই হলেই শিশুদের জন্য খুলবে।"])
+		rows.append(["অবস্থা", str(status[1])])
 	var y := 78.0
 	for row: Array in rows:
 		panel.add_child(_journey.call("line", str(row[0]), 28, Rect2(590, y, 600, 40), Color("8A5A10")))
