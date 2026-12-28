@@ -36,3 +36,17 @@ func _own() -> void:
 	await get_tree().create_timer(0.8).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(OS.get_environment("LOOK_DIR") + "/own.png")
+	# The same jar put down in "আমার গ্রাম" by the child.
+	var stage: Control = (load("res://scripts/learning/stage/stage3d.gd") as GDScript).new()
+	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(stage)
+	stage.size = get_viewport().get_visible_rect().size
+	var land: Node = (load("res://scripts/learning/village/village_world.gd") as GDScript).new()
+	stage.add_child(land)
+	land.call("setup", stage)
+	land.call("set_time", "morning")
+	var jar: Node3D = land.call("add_piece", "pot", 740.0, 400.0)
+	stage.call("look", jar.position + Vector3(0.6, 2.4, 5.0), jar.position + Vector3(0, 0.7, 0), 38.0)
+	await get_tree().create_timer(1.2).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("LOOK_DIR") + "/village.png")
