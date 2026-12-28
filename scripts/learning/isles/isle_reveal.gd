@@ -6,7 +6,6 @@ const Plan = preload("res://scripts/learning/isles/isle_plan.gd")
 const BOOK := preload("res://assets/premium/ui/play/T_TownBook.webp")
 ## The way over the two pages, from the lower left to the upper right.
 const PLACES: Array[Vector2] = [Vector2(300, 660), Vector2(420, 470), Vector2(360, 290), Vector2(620, 330), Vector2(680, 590), Vector2(920, 640), Vector2(980, 380), Vector2(1270, 330)]
-const PICTURES := ["isle_link", "isle_leaf", "isle_wheel", "isle_clock", "isle_mill", "isle_lantern", "isle_compass"]
 var stage: Control
 var place: Node3D
 var _map: Control
@@ -34,8 +33,8 @@ func _play() -> void:
 	_map.position.y = -52.0
 	_map.scale = Vector2.ONE * 0.92
 	_root.add_child(_map)
-	for i in PICTURES.size():
-		var own := "res://assets/premium/ui/rewards/R_%s.png" % PICTURES[i]
+	for i in 7:
+		var own := "res://assets/premium/ui/play/T_Memo%d.webp" % (i + 1)
 		if ResourceLoader.exists(own):
 			var pic := TextureRect.new()
 			pic.texture = load(own)

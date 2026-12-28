@@ -9,6 +9,7 @@ func _ready() -> void:
 	first_line = "mk_haul"
 	at = "cloud_station"
 	show_model = 9
+	shows_place = true
 	super._ready()
 
 

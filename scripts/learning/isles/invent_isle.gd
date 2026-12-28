@@ -7,7 +7,7 @@ const Journey = preload("res://scripts/learning/journey.gd")
 const FallsIsle = preload("res://scripts/learning/isles/falls_isle.gd")
 const SailsIsle = preload("res://scripts/learning/isles/sails_isle.gd")
 const WATER := -0.75
-const EYE := [Vector3(0.0, 20.5, 32.5), Vector3(0.0, 1.0, -1.0), 41.0]
+const EYE := [Vector3(0.0, 21.5, 33.5), Vector3(0.0, -2.0, 2.0), 43.0]
 const SHOP := Vector3(-10.6, 0.0, -1.6)
 const SHOP_TURN := 0.55
 const LIB := Vector3(10.6, 0.0, -1.6)
@@ -33,8 +33,10 @@ const THINGS := [
 	["village", "cloud_spire", -46.0, -50.0, 2.4, 0.3, -1.2], ["village", "cloud_spire", -62.0, -40.0, 1.9, 2.0, -1.2], ["village", "isle_misty", 54.0, -56.0, 1.5, -0.4, -1.0],
 	["village", "town_rowboat", 5.6, 18.4, 1.0, 1.4, -0.55],
 ]
-const SPOTS := [[Vector3(1.6, 0.0, 13.0), 1.0], [Vector3(-7.4, 0.0, 3.4), 1.0], [Vector3(7.4, 0.0, 3.4), 1.0], [Vector3(0.0, 0.0, 5.2), 1.0]]
-const FOLK := []
+const SPOTS := [[Vector3(1.6, 0.0, 12.0), 1.0], [Vector3(-7.4, 0.0, 3.4), 1.0], [Vector3(7.4, 0.0, 3.4), 1.0], [Vector3(0.0, 1.25, 1.0), 1.0]]
+const FOLK := [
+	["butterfly", Vector3(-6.2, 1.2, -9.4), "flit", {"size": 1.5, "flowers": [Vector3(-6.2, 1.3, -9.4), Vector3(6.4, 1.3, -9.4), Vector3(-12.0, 1.3, -8.6)]}, false],
+]
 const NO_SHADOW := ["inv_land", "cloud_spire", "isle_misty"]
 
 

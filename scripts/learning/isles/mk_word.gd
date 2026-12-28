@@ -9,6 +9,9 @@ const INK := Color("2B2320")
 const SHINE := Color("0E8F6B")
 const PAD := 0.35                        # how much of a font size a letter may reach over its own end
 
+## The names of Allah among the murakkab (الله لله سميع لطيف حميد عليم عزيز مهيمن): their letters shine and are named one by one, but the name itself never comes apart.
+const WHOLE := ["mk_17_1_1", "mk_16_7_2", "mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4", "mk_17_7_2", "mk_18_3_3"]
+
 ## A letter of it was touched (0 = the first one read, the right one).
 signal touched(i: int)
 
@@ -97,7 +100,7 @@ static func spans(line: TextLine, count: int) -> Array[Vector2]:
 
 
 func set_apart(f: float) -> void:
-	k = clampf(f, 0.0, 1.0)
+	k = clampf(f, 0.0, 1.0) if not WHOLE.has(item) else 0.0
 	var n := letters.size()
 	var mid := size * 0.5
 	for i in n:

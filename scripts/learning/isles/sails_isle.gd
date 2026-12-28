@@ -40,7 +40,11 @@ const THINGS := [
 	["nature", "fern", -9.0, 2.0, 1.4, 0.0], ["nature", "fern", 1.0, 3.0, 1.2, 1.0], ["nature", "fern", 10.4, -3.0, 1.5, 2.0], ["nature", "fern", 14.0, 0.6, 1.5, 3.0], ["nature", "fern", -6.4, -5.8, 1.3, 4.0, 3.4], ["nature", "fern", 13.0, -13.0, 1.4, 5.0, 3.4],
 ]
 const SPOTS := [[Vector3(-11.2, 0, 4.4), 1.0], [Vector3(-4.6, 0, 3.4), 1.0], [Vector3(-0.8, 3.45, -5.6), 1.0], [Vector3(12.6, 3.45, -6.6), 1.0]]
-const FOLK := []
+const FOLK := [
+	["butterfly", Vector3(-7.0, 1.2, 3.0), "flit", {"size": 1.6, "flowers": [Vector3(-7.0, 0.9, 3.0), Vector3(-14.6, 1.2, 2.0), Vector3(-3.6, 4.4, -6.4)]}, false],
+	["egret", Vector3(18, 13.0, -12), "soar", {"path": [Vector3(18.0, 13.0, -12.0), Vector3(13.3, 13.0, -6.3), Vector3(2.0, 13.0, -4.0), Vector3(-9.3, 13.0, -6.3), Vector3(-14.0, 13.0, -12.0), Vector3(-9.3, 13.0, -17.7), Vector3(2.0, 13.0, -20.0), Vector3(13.3, 13.0, -17.7)], "along": 20.0, "pace": 3.4, "size": 1.5, "aside": Vector3(0.0, 0.2, -0.0)}, false],
+	["egret", Vector3(18, 13.0, -12), "soar", {"path": [Vector3(18.0, 13.0, -12.0), Vector3(13.3, 13.0, -6.3), Vector3(2.0, 13.0, -4.0), Vector3(-9.3, 13.0, -6.3), Vector3(-14.0, 13.0, -12.0), Vector3(-9.3, 13.0, -17.7), Vector3(2.0, 13.0, -20.0), Vector3(13.3, 13.0, -17.7)], "along": 22.0, "pace": 3.4, "size": 1.5, "aside": Vector3(1.6, 0.2, -1.2)}, false],
+]
 const NO_SHADOW := ["sail_shop", "sail_land", "town_hills", "gear_tower", "gear_shop", "gear_gate", "wood_falls"]
 
 

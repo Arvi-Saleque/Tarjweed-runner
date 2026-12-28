@@ -37,6 +37,9 @@ func _play() -> void:
 	if on.is_empty():
 		await super._play()
 		return
+	_doel.set("show_bird", false)
+	_doel.call("set_home", Vector2(800, 330))
+	_doel.set("bubble_offset", Vector2(-210, -190))
 	for beat: Dictionary in tales[tale]["beats"]:      # (the first half here, the second in the other place)
 		if _over or not is_inside_tree():
 			return
@@ -45,7 +48,10 @@ func _play() -> void:
 			_view = beat["view"]
 		for act: Array in beat.get("do", []):
 			_act(act)
-		await _wait(float(beat.get("t", 3.0)))
+		if beat.has("doel"):
+			await _say(beat["doel"], float(beat.get("t", 3.0)))
+		else:
+			await _wait(float(beat.get("t", 3.0)))
 	if _over or not is_inside_tree():
 		return
 	stage.queue_free()

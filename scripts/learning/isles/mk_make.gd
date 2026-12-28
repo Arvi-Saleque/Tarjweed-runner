@@ -17,6 +17,8 @@ var first_line := "mk_make_first"
 var show_model := 1                      # so many rounds have a small picture of the whole
 var done_wait := 1.5
 var made_hue := MkWord.INK
+## What was made does something in the place itself: paper and tray step aside meanwhile, so that it is seen.
+var shows_place := false
 var _slots: Array[Tile] = []
 var _chips: Array[Tile] = []
 var _next := 0
@@ -166,14 +168,24 @@ func _join() -> void:
 	if item == "mk_15_1_6":
 		await say("mk_lam_alif_2", 2.2)
 	await hear(item)
+	if shows_place:
+		_aside(0.0)
 	await _done(item)
 	await wait(done_wait)
 	if _round == rounds_total:
 		await _all_done()
+	elif shows_place:
+		_aside(1.0)
 	for slot in _slots:
 		if slot.has_meta("chip") and is_instance_valid(slot.get_meta("chip")):
 			(slot.get_meta("chip") as Node).queue_free()
 	_round_done()
+
+
+func _aside(alpha: float) -> void:
+	for one in board.get_children():
+		if one is TextureRect:
+			create_tween().tween_property(one, "modulate:a", alpha, 0.3)
 
 
 ## Something of the game's own happens for every murakkab made.

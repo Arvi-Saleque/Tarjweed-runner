@@ -27,6 +27,7 @@ func _ready() -> void:
 	slots_room = 520.0
 	chips_room = 830.0
 	done_wait = 0.4
+	shows_place = true
 	super._ready()
 
 

@@ -13,6 +13,7 @@ const Plan = preload("res://scripts/learning/isles/isle_plan.gd")
 const InventIsle = preload("res://scripts/learning/isles/invent_isle.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
 const BOOK := preload("res://assets/premium/ui/play/T_TownBook.webp")
+const MEMOS: Array[Texture2D] = [preload("res://assets/premium/ui/play/T_Memo1.webp"), preload("res://assets/premium/ui/play/T_Memo2.webp"), preload("res://assets/premium/ui/play/T_Memo3.webp"), preload("res://assets/premium/ui/play/T_Memo4.webp"), preload("res://assets/premium/ui/play/T_Memo5.webp"), preload("res://assets/premium/ui/play/T_Memo6.webp"), preload("res://assets/premium/ui/play/T_Memo7.webp")]
 const COG := preload("res://assets/premium/ui/play/T_TownCog.webp")
 const PAGE := Rect2(130, 120, 1340, 720)
 const MIDDLE := Vector2(800, 452)
@@ -37,9 +38,15 @@ class Sea extends Control:
 		draw_circle(c, 88.0, Color("BFE9E6"), true, -1.0, true)
 		draw_circle(c, 80.0, Color("8ED3D2"), true, -1.0, true)
 		draw_circle(c + Vector2(0, 26), 46.0, Color("D9C08A"), true, -1.0, true)
-		for k in 3:                        # the great bridge in the middle: broken arches
-			draw_arc(c + Vector2(-46.0 + 46.0 * k, 16.0), 21.0, PI, TAU, 18, Color("7C8496") if mine.size() < 8 else Color("E8A92B"), 9.0, true)
-		draw_line(c + Vector2(-78, -8), c + Vector2(78, -8), Color("7C8496") if mine.size() < 8 else Color("E8A92B"), 8.0, true)
+		# the great machine in the middle: a shut book with a star for the key; whole and golden when all eight parts are there
+		var gold := Color("E8A92B")
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-46, -30), c + Vector2(46, -30), c + Vector2(52, 34), c + Vector2(-52, 34)]), Color("2A4FA8") if mine.size() < 8 else Color("2F66D8"))
+		draw_polyline(PackedVector2Array([c + Vector2(-46, -30), c + Vector2(46, -30), c + Vector2(52, 34), c + Vector2(-52, 34), c + Vector2(-46, -30)]), gold, 6.0, true)
+		for k in 8:
+			var a := TAU * k / 8.0
+			var on := k < mine.size()
+			draw_colored_polygon(PackedVector2Array([c + Vector2.from_angle(a - 0.39) * 9.0, c + Vector2.from_angle(a) * 24.0, c + Vector2.from_angle(a + 0.39) * 9.0]), gold if on else Color(1, 1, 1, 0.30))
+		draw_circle(c, 8.0, gold, true, -1.0, true)
 
 
 func _ready() -> void:
@@ -111,7 +118,7 @@ func _head(text: String, x: float, wide: float = 520.0) -> void:
 func _islands() -> void:
 	_head("আটটি দ্বীপ", 490)
 	var parts: Array = Plan.parts().filter(func(n: int) -> bool: return n != hide_part)
-	_head("মহাসেতুর যন্ত্রাংশ  %s/৮" % KidUI.bn(parts.size()), 1112)
+	_head("মহাযন্ত্রের অংশ  %s/৮" % KidUI.bn(parts.size()), 1112)
 	var sea := Sea.new()
 	sea.mine = parts
 	sea.size = Vector2(200, 200)
@@ -120,12 +127,23 @@ func _islands() -> void:
 	_leaf.add_child(sea)
 	for i in 8:
 		var a := -PI * 0.5 + TAU * i / 8.0
-		var isle := Kit.pic("disc_gold", Vector2(86, 86), Vector2(490, 500) + Vector2(cos(a) * 226.0, sin(a) * 208.0) - Vector2(43, 43))
-		isle.modulate = Color(Plan.ISLANDS[i][1]).lerp(Color.WHITE, 0.25) if i == 0 or parts.has(i) else Color(0.70, 0.72, 0.76)
-		var number := Kit.label(KidUI.bn(i + 1), 42, Color.WHITE, Color(0, 0, 0, 0.4))
-		number.position = Vector2(0, 8)
-		number.size = Vector2(86, 64)
-		isle.add_child(number)
+		var seen: bool = i == 0 or parts.has(i)      # (one has been there: its picture; else only its number in the mist)
+		var at_ := Vector2(490, 500) + Vector2(cos(a) * 232.0, sin(a) * 206.0)
+		var isle := Kit.pic("disc_gold" if seen else "disc_cream", Vector2(112, 112) if seen else Vector2(84, 84), at_ - (Vector2(56, 56) if seen else Vector2(42, 42)))
+		if seen and i < 7:
+			var face := TextureRect.new()
+			face.texture = MEMOS[i]
+			face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			face.size = Vector2(92, 92)
+			face.position = Vector2(10, 8)
+			face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			isle.add_child(face)
+		else:
+			var number := Kit.label(KidUI.bn(i + 1), 42 if not seen else 50, Color("8A7B62") if not seen else Color.WHITE, Color(1, 1, 1, 0.6) if not seen else Color(0, 0, 0, 0.4))
+			number.position = Vector2(0, 6)
+			number.size = Vector2(84, 64) if not seen else Vector2(112, 88)
+			isle.add_child(number)
+			isle.modulate.a = 1.0 if seen else 0.75
 		_leaf.add_child(isle)
 	for i in 8:
 		var slot := Control.new()
@@ -176,8 +194,8 @@ func land_part(island: int) -> void:
 	fly.tween_callback(func() -> void:
 		AudioManager.play_impact()
 		for one in _leaf.get_children():
-			if one is Label and (one as Label).text.begins_with("মহাসেতুর"):
-				(one as Label).text = "মহাসেতুর যন্ত্রাংশ  %s/৮" % KidUI.bn(Plan.parts().size()))
+			if one is Label and (one as Label).text.begins_with("মহাযন্ত্রের"):
+				(one as Label).text = "মহাযন্ত্রের অংশ  %s/৮" % KidUI.bn(Plan.parts().size()))
 
 
 ## The leaves of the murakkab, as far as one has come (the first is always there).

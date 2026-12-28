@@ -27,6 +27,8 @@ func _ready() -> void:
 	preload("res://scripts/story/hero_profile.gd").save_profile("bd_salwar", 0, "")
 	_data()
 	_levels()
+	_names_stay_whole()
+	_choices()
 	_saves()
 	Engine.time_scale = 8.0
 	await _games_of_all()
@@ -117,6 +119,46 @@ func _levels() -> void:
 		for beat: Dictionary in IsleTales.TALES[tale]["beats"]:
 			for key: String in ["doel", "says"]:
 				check(not beat.has(key) or said.has(beat[key]), "%s: the line %s is written" % [tale, beat.get(key, "")])
+
+
+## A name of Allah is never taken apart, whatever a game asks of it.
+func _names_stay_whole() -> void:
+	var MkWord: GDScript = load("res://scripts/learning/isles/mk_word.gd")
+	for id: String in MkWord.get_script_constant_map()["WHOLE"]:
+		var node: Control = MkWord.new().setup(id, Vector2(600, 260), 200.0)
+		node.call("set_apart", 1.0)
+		check(float(node.get("k")) == 0.0, "%s stays whole" % id)
+		node.free()
+	var other: Control = MkWord.new().setup("mk_15_2_1", Vector2(600, 260), 200.0)
+	other.call("set_apart", 1.0)
+	check(float(other.get("k")) == 1.0, "another one comes apart")
+	other.free()
+
+
+## What the last island chooses (Revision), and the light of the mirrors.
+func _choices() -> void:
+	var Revision: GDScript = load("res://scripts/learning/isles/revision.gd")
+	var got: Array = Revision.call("pick", 14)
+	var once := {}
+	for id: String in got:
+		once[id] = true
+	check(got.size() == 14 and once.size() == 14, "fourteen for the key, none of them twice")
+	for _i in 60:                          # (it is drawn by lot: it must never come out short)
+		if (Revision.call("exam") as Array).size() != 20:
+			check(false, "the last library always finds its twenty")
+			break
+	var twenty: Array = Revision.call("exam")
+	once.clear()
+	for id: String in twenty:
+		once[id] = true
+	var long: Array = twenty.map(func(id: String) -> int: return Murakkab.letters(id).size())
+	check(twenty.size() == 20 and once.size() == 20, "twenty for the last library, none of them twice")
+	check(long.has(2) and long.has(3) and long.has(4) and long.has(5) and long.max() >= 9, "short ones and long ones are among them")
+	check(twenty.has("mk_15_1_6") and twenty.any(func(id: String) -> bool: return Murakkab.letters(id).has("03_ta@round")), "lam-alif and the round ta too")
+	var Mirrors: GDScript = load("res://scripts/learning/isles/mk_mirrors.gd")
+	var right: float = Mirrors.call("turn_for", Vector2(0, 0), Vector2(4, 0), Vector2(4, -4))
+	check((Mirrors.call("path_of", Vector2(0, 0), Vector2(1, 0), [[Vector2(4, 0), right]], Vector2(4, -4)) as Array)[-1] == Vector2(4, -4), "a mirror that stands right throws the light on the crystal")
+	check((Mirrors.call("path_of", Vector2(0, 0), Vector2(1, 0), [[Vector2(4, 0), right + PI * 0.25]], Vector2(4, -4)) as Array)[-1] != Vector2(4, -4), "one that stands askew does not")
 
 
 func _saves() -> void:

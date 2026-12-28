@@ -226,6 +226,12 @@ func _act(act: Array) -> void:
 			create_tween().tween_property(place.own["starkey"], "rotation:z", -PI * 0.5 * float(act[1]), act[2])
 		"nokey":
 			(place.own["starkey"] as Node3D).visible = false
+		"parts":                       # ["parts", seconds]: the blue book lies open for a while: what has been won, and what is missing
+			var open_: Control = preload("res://scripts/learning/isles/isle_book.gd").new()
+			open_.set("bare", true)
+			add_child(open_)
+			move_child(open_, _root.get_index())
+			create_tween().tween_callback(open_.queue_free).set_delay(float(act[1]))
 		"minis":                       # ["minis", seconds between]: the seven islands rise out of the book
 			for k in 7:
 				create_tween().tween_method(func(f: float) -> void: TownArea.InventIsle.mini_isle(place, k, f), 0.0, 1.0, 0.8).set_delay(0.01 + k * float(act[1])).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
