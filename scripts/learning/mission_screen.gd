@@ -228,6 +228,11 @@ const ACTIVITIES := {
 	"shape_desks": "res://scripts/learning/town/shape_desks.gd",
 	"shape_asker": "res://scripts/learning/town/shape_asker.gd",
 	"shape_together": "res://scripts/learning/town/shape_together.gd",
+	"last_river": "res://scripts/learning/town/last_river.gd",
+	"last_wheel": "res://scripts/learning/town/last_wheel.gd",
+	"last_six": "res://scripts/learning/town/last_six.gd",
+	"last_door": "res://scripts/learning/town/last_door.gd",
+	"shape_prize": "res://scripts/learning/town/shape_prize.gd",
 	"shape_canal": "res://scripts/learning/town/shape_canal.gd",
 	"shape_paddles": "res://scripts/learning/town/shape_paddles.gd",
 	"shape_gates": "res://scripts/learning/town/shape_gates.gd",
@@ -322,12 +327,13 @@ const SCENES := {
 	"word_meet": "res://scripts/learning/town/word_meet.gd",
 	"face_meet": "res://scripts/learning/town/face_meet.gd",
 	"town_keys": "res://scripts/learning/town/town_keys.gd",
+	"town_album": "res://scripts/learning/town/town_album.gd",
 	"town_half": "res://scripts/learning/town/town_half.gd",
 	"town_end": "res://scripts/learning/town/town_end.gd",
 	"town_certificate": "res://scripts/learning/town/town_certificate.gd",
 }
 ## What Doel says as a game of a stage begins (else its act_ line).
-const STAGE_LINES := {"shape_hands": "", "shape_class": "", "shape_desks": "", "shape_asker": "", "shape_together": "", "shape_family": "", "shape_thinker": "", "shape_secret": "", "shape_chest": "", "shape_clock": "", "shape_span": "", "shape_mybook": "", "shape_table_2": "", "shape_table_3": "", "shape_hide": "", "shape_shake": "", "shape_train": "", "shape_search": "", "shape_pull": "", "shape_blue": "", "shape_keys": "", "shape_lift": "", "shape_dials": "", "shape_seat": "", "shape_rings": "", "shape_dome": "", "shape_rover": "", "shape_dust": "", "shape_beam": "", "shape_orbs": "", "shape_glide": "", "shape_sky": "", "shape_scope": "", "shape_skymap": "", "shape_gears": "", "shape_tubes": "", "shape_lamp": "", "shape_tinker": "", "shape_deep": "", "shape_bubbles": "", "shape_fountain": "", "shape_canal": "", "shape_paddles": "", "shape_gates": "", "shape_lens": "", "shape_seal": "", "shape_letter": "", "shape_mend": "", "shape_potter": "", "shape_paint": "", "shape_carve": "carve_write", "shape_maze": "", "shape_door": "", "shape_covers": "", "shape_press": "", "shape_mosaic": "", "shape_shelve": "", "shape_trolley": "", "shape_buyers": "", "shape_slip": "", "shape_sails": "", "shape_sew": "", "shape_fish": "", "shape_count": "", "shape_locks": "", "shape_leaves": "", "shape_rooms": "", "shape_find": "", "shape_pairs": "", "shape_fix": "", "shape_check": "sh_check", "shape_dots": "", "shape_boxes": "", "shape_boats": "", "shape_shelf": "", "shape_table": "", "shape_gap": "", "shape_blot": "", "shape_odd": "", "shape_pot": "", "shape_wheel": "", "shape_stamp": "", "shape_sum": "", "shape_stars": "", "shape_moon": "", "shape_judge": "", "shape_dots_2": "", "shape_ink": "pen_write", "signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_six": "", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
+const STAGE_LINES := {"shape_hands": "", "last_river": "", "last_wheel": "", "last_six": "", "last_door": "", "shape_prize": "", "shape_class": "", "shape_desks": "", "shape_asker": "", "shape_together": "", "shape_family": "", "shape_thinker": "", "shape_secret": "", "shape_chest": "", "shape_clock": "", "shape_span": "", "shape_mybook": "", "shape_table_2": "", "shape_table_3": "", "shape_hide": "", "shape_shake": "", "shape_train": "", "shape_search": "", "shape_pull": "", "shape_blue": "", "shape_keys": "", "shape_lift": "", "shape_dials": "", "shape_seat": "", "shape_rings": "", "shape_dome": "", "shape_rover": "", "shape_dust": "", "shape_beam": "", "shape_orbs": "", "shape_glide": "", "shape_sky": "", "shape_scope": "", "shape_skymap": "", "shape_gears": "", "shape_tubes": "", "shape_lamp": "", "shape_tinker": "", "shape_deep": "", "shape_bubbles": "", "shape_fountain": "", "shape_canal": "", "shape_paddles": "", "shape_gates": "", "shape_lens": "", "shape_seal": "", "shape_letter": "", "shape_mend": "", "shape_potter": "", "shape_paint": "", "shape_carve": "carve_write", "shape_maze": "", "shape_door": "", "shape_covers": "", "shape_press": "", "shape_mosaic": "", "shape_shelve": "", "shape_trolley": "", "shape_buyers": "", "shape_slip": "", "shape_sails": "", "shape_sew": "", "shape_fish": "", "shape_count": "", "shape_locks": "", "shape_leaves": "", "shape_rooms": "", "shape_find": "", "shape_pairs": "", "shape_fix": "", "shape_check": "sh_check", "shape_dots": "", "shape_boxes": "", "shape_boats": "", "shape_shelf": "", "shape_table": "", "shape_gap": "", "shape_blot": "", "shape_odd": "", "shape_pot": "", "shape_wheel": "", "shape_stamp": "", "shape_sum": "", "shape_stars": "", "shape_moon": "", "shape_judge": "", "shape_dots_2": "", "shape_ink": "pen_write", "signs": "", "sugar_dots": "sugar_start", "dew_dots": "dew_start", "dot_make": "make_start", "bubble_dots": "bubble_start", "ant_store": "store_start", "ant_letters": "ants_write", "duck_cross": "duck_start", "odd_one": "odd_start", "lantern_find": "lantern_start", "missing_one": "missing_start", "page_dots": "page_dots", "page_tan": "", "page_six": "", "page_find": "page_find", "page_fill": "page_fill", "page_read": "page_read", "page_hard": "page_hard", "dot_fix": "", "dot_board": "dots_body", "sand_trace": "sand_write", "three_fish": "", "three_ghats": "ghat_start", "ant_path": "path_start", "ant_food": "food_start",
 	"water_leaves": "", "water_trace": "water_write", "lost_signs": "lost_signs",
 	"boat_ghats": "ghat_two", "boat_row": "row_start", "bamboo_load": "load_start", "clay_trace": "clay_write",
 	"glow_find": "", "garden_walk": "walk_night", "light_trace": "light_write", "lamps": "lamps_start",
@@ -845,6 +851,15 @@ func _launch_activity(step: String, activity: String) -> void:
 		MissionSession.results[step] = result
 		if activity == "shape_check":      # (the check of the levels of stage 2)
 			MissionSession.results["check"] = result
+		elif activity.begins_with("last_"):   # (2.24: four games together are its check, twenty questions)
+			var sum: Dictionary = (MissionSession.results.get("check", {}) as Dictionary).duplicate(true) if activity != "last_river" else {}
+			for key: String in ["mistakes", "rounds", "hints", "slips"]:
+				sum[key] = int(sum.get(key, 0)) + int(result.get(key, 0))
+			var pairs: Array = game.get("wrong_pairs")
+			sum["mixed"] = (sum.get("mixed", []) as Array) + pairs
+			sum["missed"] = (sum.get("missed", []) as Array) + pairs.map(func(one: Array) -> Variant: return one[0])
+			sum["stars"] = 3 if sum["mistakes"] < 2 else (2 if sum["mistakes"] < 6 else 1)
+			MissionSession.results["check"] = sum
 		elif activity == "light_final":    # (the check of its level)
 			MissionSession.results["check"] = result.merged({"missed": game.call("to_see_again")})
 		elif activity == "look_again":

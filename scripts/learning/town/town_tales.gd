@@ -383,4 +383,23 @@ const TALES := {
 			{"who": "ছোট বন্ধুরা", "says": "t23_card", "t": 5.2, "do": [["person", "maktab_girl", "wave"], ["person", "maktab_boy", "wave"], ["person", "maktab_girl_b", "wave"], ["person", "student_boy", "wave"], ["picture", "letter", Vector2(1010, 360), 260.0, 3.2], ["hero", "Celebrate", 2.6], ["sound", "coin"]]},
 			{"doel": "t23_badge", "t": 5.2, "do": [["fly", Vector3(-0.8, 1.5, 3.0), 1.2], ["picture", "town_teach", Vector2(1010, 400), 290.0, 3.4], ["hero", "Celebrate", 2.4], ["spark", Vector3(0.4, 2.4, 3.0)], ["sound", "sparkle"]]},
 		]},
+	"l24_open": {"area": "feast", "hero": Vector3(0.6, 0.0, 3.0), "hero_turn": 0.5, "doel": Vector3(-1.0, 0.0, 3.8), "doel_turn": 0.0,
+		"folk": [["scribe", Vector3(2.4, 0, 2.2), "stay", {"face": -30, "size": 1.42, "clips": ["talk", "wave", "idle"]}, false]],
+		"view": [Vector3(1.6, 4.8, 16.0), Vector3(2.0, 2.6, 0.0), 42.0],
+		"props": {"book": ["word_kitab", Vector3(1.6, 0.0, 3.4), 1.0, -0.3]},
+		"beats": [
+			{"who": "বই চাচা", "says": "t24_first", "t": 6.2, "view": [Vector3(2.2, 3.4, 10.8), Vector3(2.4, 1.9, 0.0), 40.0], "do": [["person", "scribe", "talk"], ["hero", "Think", 2.6], ["spark", Vector3(1.6, 1.4, 3.6)], ["sound", "sparkle"]]},
+			{"doel": "t24_four", "t": 4.6, "do": [["hero", "Celebrate", 2.4], ["bird", "WingCelebrate", 1.8], ["spark", Vector3(6.0, 4.6, -1.0)]]},
+		]},
+	"l24_end": {"area": "port", "mood": "night", "hide": ["town_boat", "town_hills"], "hero": Vector3(3.4, 0.0, 4.6), "hero_turn": 0.6, "doel": Vector3(4.6, 0.0, 5.4), "doel_turn": PI,
+		"folk": [["scribe", Vector3(1.8, 0, 3.6), "stay", {"face": 40, "size": 1.42, "clips": ["talk", "wave", "idle"]}, false]],
+		"view": [Vector3(3.0, 4.0, 14.2), Vector3(2.8, 2.0, 0.0), 42.0],
+		"props": {"boat": ["town_rowboat", Vector3(6.6, -0.42, 5.4), 1.2, -0.2, "bob"], "island": ["town_island", Vector3(46.0, -1.4, -74.0), 1.0, 0.0], "gift": ["town_bluebook", Vector3(2.4, 0.9, 4.2), 0.55, 0.4, "hidden"], "la": ["town_starlamp", Vector3(0.4, 0.0, 5.0), 0.8, 0.0, "bright"], "lb": ["town_starlamp", Vector3(4.9, 0.0, 2.2), 0.8, 0.0]},
+		"beats": [
+			{"doel": "t24_remember", "t": 6.4, "do": [["hero", "Think", 2.8], ["bird", "WingCelebrate", 1.4]]},
+			{"who": "বই চাচা", "says": "t24_gift", "t": 6.4, "view": [Vector3(3.0, 3.2, 11.0), Vector3(3.0, 1.6, 0.0), 40.0], "do": [["person", "scribe", "wave"], ["picture", "letter", Vector2(980, 420), 230.0, 3.2], ["hero", "Celebrate", 2.2], ["sound", "coin"]]},
+			{"t": 2.4, "do": [["walk", Vector3(6.5, 0.0, 5.6), 1.6], ["fly", Vector3(7.4, 0.5, 5.0), 1.4]]},
+			{"doel": "t24_new", "t": 6.4, "view": [Vector3(12.6, 3.4, 12.6), Vector3(14.6, 1.2, -4.0), 42.0], "glide": 4.6, "do": [["board", "boat", ["hero", "bird"]], ["move", "boat", Vector3(15.2, -0.42, -1.6), 6.0], ["turn", "boat", -0.5, 2.6], ["picture", "town_bluebook", Vector2(560, 400), 300.0, 4.4], ["sound", "sparkle"]]},
+			{"t": 6.0, "view": [Vector3(19.0, 3.6, 4.0), Vector3(40.0, 5.6, -60.0), 38.0], "glide": 4.0, "do": [["move", "boat", Vector3(23.0, -0.42, -14.0), 6.0], ["person", "scribe", "wave"], ["words", "আলহামদুলিল্লাহ! জ্ঞানের নগরী সম্পন্ন হয়েছে।", 150.0], ["sound", "coin"]]},
+		]},
 }

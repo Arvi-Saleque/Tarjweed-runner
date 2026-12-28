@@ -463,3 +463,12 @@ Advice: stay with Godot.
 - A bot that starts at level N does not show that a child gets there. All 24 levels passed one by one, and still nobody could go from 2.1
   to 2.2: unlocking looked at the old World 2 list. `stage2_check` now goes through the stage in order from an empty save (`_in_order`).
   Look at the last picture of a film too: the grey lock was in it.
+- A game is first looked at inside its level's own head (`town_play`, `heads.sh`): the row of steps pushes the task down, and what stood free alone
+  lies under it there. `_under_head()` makes a board a little smaller.
+- Measure a drag by the finger's place (`global_position`), not by `relative`: a finger may begin on a thing that lies on what is dragged, and
+  a thing that moves under the finger has no measure of its own.
+- What is placed by `project()` stands at the corner for the first frame. Hide it until it stands right: the bot, and a quick child, touch it there.
+- A new told scene goes into `SCENES`, a game into `ACTIVITIES` (mission_screen.gd). In the wrong list the level stands still after it.
+- `Model.frame(a, b, points, W, H, ...)` in Blender takes the width of the band, not the height of a wall; `arch_wall` makes a wall with a door in it.
+- Forgetting is not not-knowing: a memory game writes nothing down against a letter (`shape_orbs`).
+- Hamza sits on several seats at one place, so no game asks "hamza in the middle"; it is only asked whose face it is.

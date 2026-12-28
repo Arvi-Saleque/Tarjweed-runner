@@ -39,4 +39,37 @@ func _play() -> void:
 	place.sparkle(Vector3(3.0, 3.2, 2.0), 30)
 	await _say("end_2", 5.0)
 	await _say("end_3", 5.0)
+	if _over or not is_inside_tree():
+		return
+	# The last leaf is full: the book is shut, in the cover the child gave it, and with its own seal.
+	for old in book.get_children():
+		create_tween().tween_property(old, "modulate:a", 0.0, 0.4)
+	var own: Control = preload("res://scripts/learning/town/shape_mybook.gd").picture(Vector2(760, 431))
+	own.position = Vector2(420, 250)
+	own.pivot_offset = Vector2(380, 215)
+	own.scale = Vector2(0.1, 1.0)
+	_root.add_child(own)
+	AudioManager.play_impact()
+	create_tween().tween_property(own, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await _wait(1.0)
+	if _over or not is_inside_tree():
+		return
+	const Seal := preload("res://scripts/learning/town/shape_seal.gd")
+	var kept: Variant = SaveManager.get_setting(Seal.KEY, {})
+	var item := str((kept as Dictionary).get("item", "18_ain@initial")) if kept is Dictionary else "18_ain@initial"
+	var wax := TextureRect.new()
+	wax.texture = Seal.PRINTS[clampi(int((kept as Dictionary).get("wax", 0)) if kept is Dictionary else 0, 0, 2)]
+	wax.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wax.size = Vector2(200, 200)
+	wax.position = Vector2(690, 356)
+	wax.pivot_offset = Vector2(100, 100)
+	wax.scale = Vector2.ONE * 1.8
+	_root.add_child(wax)
+	var face := write(str(ListenManager.get_letter(item).get("letter", "")), Vector2.ZERO, Vector2(92, 80))
+	face.reparent(wax, false)
+	face.position += Vector2(100, 100)
+	face.modulate.a = 1.0
+	create_tween().tween_property(wax, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	AudioManager.play_coin_sound()
+	await _say("t24_seal", 4.0)
 	_end(finished)
