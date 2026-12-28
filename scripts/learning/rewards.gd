@@ -72,6 +72,7 @@ const DEFS := {
 	"c_s2_l20": ["collect", "নিজের বই", "", "bag_book"],
 	"c_s2_l21": ["collect", "নগরীর ছয় চাবি", "", "town_keys"],
 	"c_s2_l22": ["collect", "ছোট্ট গবেষকের ব্যাজ", "", "town_badge"],
+	"c_s2_l23": ["collect", "ছোট্ট শিক্ষকের ব্যাজ", "", "town_teach"],
 	"c_w1_m01": ["collect", "সাঁকোর বাঁশ", "", "stick"],
 	"c_w1_m02": ["collect", "হাটের চিঠি", "", "letter"],
 	"c_w1_m03": ["collect", "সোনালি আতশকাচ", "", "magnifier"],

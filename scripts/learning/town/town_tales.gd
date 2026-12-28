@@ -370,4 +370,17 @@ const TALES := {
 			{"doel": "t22_kids", "t": 4.6, "view": [Vector3(1.6, 3.2, 9.4), Vector3(2.6, 1.2, 0.0), 38.0], "do": [["person", "maktab_girl", "wave"], ["person", "maktab_boy", "wave"], ["person", "student_boy", "wave"]]},
 			{"doel": "t22_you", "t": 4.0, "view": [Vector3(-1.4, 2.9, 8.0), Vector3(-1.6, 1.6, 0.0), 38.0], "do": [["hero", "Celebrate", 2.4], ["bird", "WingCelebrate", 1.6], ["sound", "sparkle"]]},
 		]},
+	"l23_open": {"area": "feast", "hero": Vector3(-0.4, 0.0, 3.0), "hero_turn": 0.8, "doel": Vector3(0.6, 0.0, 4.2), "doel_turn": 0.0,
+		"folk": [["scribe", Vector3(-1.9, 0, 1.6), "stay", {"face": 40, "size": 1.42, "clips": ["talk", "wave", "idle"]}, false]],
+		"view": [Vector3(0.6, 4.0, 13.4), Vector3(0.8, 2.0, 0.0), 42.0],
+		"beats": [
+			{"who": "বই চাচা", "says": "t23_ask", "t": 5.8, "view": [Vector3(0.6, 3.2, 9.8), Vector3(0.8, 1.6, 0.0), 40.0], "do": [["person", "scribe", "talk"], ["hero", "Think", 2.4], ["person", "maktab_girl", "wave"], ["person", "maktab_boy", "wave"]]},
+			{"doel": "t23_me", "t": 3.6, "do": [["fly", Vector3(2.4, 0.0, 1.8), 1.4], ["hero", "Celebrate", 2.2], ["sound", "sparkle"]]},
+		]},
+	"l23_end": {"area": "feast", "hero": Vector3(0.2, 0.0, 2.6), "hero_turn": 0.9, "doel": Vector3(-1.2, 0.0, 3.2), "doel_turn": 0.0,
+		"view": [Vector3(1.0, 3.6, 11.2), Vector3(1.2, 1.8, 0.0), 40.0],
+		"beats": [
+			{"who": "ছোট বন্ধুরা", "says": "t23_card", "t": 5.2, "do": [["person", "maktab_girl", "wave"], ["person", "maktab_boy", "wave"], ["person", "maktab_girl_b", "wave"], ["person", "student_boy", "wave"], ["picture", "letter", Vector2(1010, 360), 260.0, 3.2], ["hero", "Celebrate", 2.6], ["sound", "coin"]]},
+			{"doel": "t23_badge", "t": 5.2, "do": [["fly", Vector3(-0.8, 1.5, 3.0), 1.2], ["picture", "town_teach", Vector2(1010, 400), 290.0, 3.4], ["hero", "Celebrate", 2.4], ["spark", Vector3(0.4, 2.4, 3.0)], ["sound", "sparkle"]]},
+		]},
 }
