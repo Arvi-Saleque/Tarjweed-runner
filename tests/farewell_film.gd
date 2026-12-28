@@ -27,7 +27,7 @@ func _ready() -> void:
 			_over.draw_arc(_ring, 26.0 + 60.0 * _age, 0.0, TAU, 40, Color(1.0, 0.85, 0.3, 1.0 - _age), 7.0, true))
 	add_child(_over)
 	if low:
-		await get_tree().create_timer(50.0).timeout
+		await get_tree().create_timer(62.0).timeout
 		get_tree().quit()
 		return
 	for one: Array in [[7.0, "Skip"], [5.0, "Again"], [15.0, "Skip"], [5.0, "Again"], [32.0, "Skip"], [4.0, "Round"], [2.5, "Go"], [9.5, ""]]:

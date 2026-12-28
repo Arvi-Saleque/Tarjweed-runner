@@ -493,3 +493,5 @@ Advice: stay with Godot.
 - One 3D world at a time: the next one is built behind a dark veil, the old one is gone before.
 - `add_glow` is a flat card that looks at +z: seen from the side it is a line. Turn it, or use `add_glows` (it turns itself to the eye, and many are one draw).
 - Check a carried thing in every pose: the boatman's wave lifts an oar before the camera.
+- A film window that is minimised (Win+D, "Show desktop") is not drawn: the picture stands still while the game goes on, and what waits for a picture (writing) waits for ever. Keep the window open while filming, and look for frozen pictures afterwards (`ffmpeg ... freezedetect=n=0.0001:d=4`).
+- A tint of things made by `put()`: they hang on `stage.world`, not on the place.
