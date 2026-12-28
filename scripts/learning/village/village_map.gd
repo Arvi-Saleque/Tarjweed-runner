@@ -17,6 +17,8 @@ const RIVER: Array[Vector3] = [Vector3(-46, -35, 4.2), Vector3(-30, -30, 3.7), V
 const BRIDGE := [Vector3(16.5, 0.0, -15.5), 0.899, 3.2]
 const RAIL_Z := -49.2
 const START := Vector3(10.4, 0.0, 9.8)
+## The reading room the child has built (level 1.19): middle, turn, size.
+const LIBRARY := [Vector3(17.1, 0.0, 16.0), -0.35, 0.46]
 
 ## Every step of the village story and where it stands: the middle of its scene (as in
 ## CelebrationPlace.SCENES, so that the village shows just what the celebration showed), turn, size.

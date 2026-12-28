@@ -28,7 +28,7 @@ func _build() -> void:
 	_sky.call("add_effects")
 	for one: Array in [["fair_tent", Vector3(-9.0, -5.95, -15.0), 1.1], ["fair_tent", Vector3(-11.8, -5.95, -17.0), 0.9], ["station", Vector3(6.4, -5.95, -13.0), 0.85]]:
 		_sky.call("put", one[0], one[1], one[2], 0.0, _sky)
-	_kite = Kite.build(_sky, 1.7)
+	_kite = Kite.mine(_sky, 1.7)
 
 
 func _more() -> void:
@@ -63,7 +63,8 @@ func _play() -> void:
 		_look(_rail_stage, [Vector3(-3.4, 2.6, 10.6), Vector3(0.6, 1.6, 0.0), 44.0], [Vector3(1.4, 2.4, 9.8), Vector3(0.4, 1.4, 0.0), 44.0], 5.0)
 		create_tween().tween_property(_engine, "position:x", 2.6, 4.4).from(-17.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT))
 	await _wait(3.4)
-	await _say("s112_end_2", 4.4)
+	TrainSet.sound("whistle", 0.02)
+	await _say("s112_end_3", 7.0)
 	if _over:
 		return
 	var go: Button = Kit.PillButton.new().setup("চলো", "green", Vector2(320, 116), 60, "s_arrow", true)

@@ -45,7 +45,7 @@ func _make_place() -> void:
 func _seat() -> void:
 	_doel3d = stage.call("add_doel", Vector3(3.55, 0.2, 5.4), 2.1, 2.75)
 	_doel.call("set_home", Vector2(1370, 640))
-	_doel.set("bubble_offset", Vector2(-90, -260))
+	_doel.set("bubble_offset", Vector2(-560, 165))   # (below: over her stand the letters)
 
 
 func _make_question(count: int) -> Dictionary:
@@ -91,9 +91,8 @@ func _start_round(question: Dictionary) -> void:
 	_guest = Node3D.new()
 	_guest.position = Vector3(0.0, 5.4, 4.6)
 	place.add_child(_guest)
-	var glyph := Letters3D.letter(letter_text(_guest_id), Vector2(1.25, 1.10))
-	_guest.add_child(glyph)
-	create_tween().tween_property(_guest, "position:y", 2.95, 0.8).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	_guest.add_child(Letters3D.sign(stage, letter_text(_guest_id), 0.94))   # (on a plate: green on a green village is hard to see)
+	create_tween().tween_property(_guest, "position:y", 2.52, 0.8).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 
 ## The bare shape.
@@ -106,7 +105,8 @@ func _medal_size() -> float:
 
 
 func _spot(i: int, n: int) -> Transform3D:
-	return Transform3D(Basis(), Vector3((0.5 * (n - 1) - i) * 2.25 + 0.1, 0.2, 4.4))
+	# (small and low enough that the letter which is asked, with its dots, has the room between them and the task)
+	return Transform3D(Basis().scaled(Vector3.ONE * 0.86), Vector3((0.5 * (n - 1) - i) * 2.1 - 0.15, 0.06, 4.4))
 
 
 func _carry(node: Node3D, _i: int, _id: String) -> Node3D:
@@ -122,7 +122,7 @@ func _good(i: int) -> void:
 	stage.call("act", _hero, "Clap", 1.4)
 	stage.call("act", _doel3d, "WingCelebrate", 1.0)
 	var from := _guest.position
-	var to := node.position + Vector3(0.0, 1.18, 0.5)
+	var to := node.position + Vector3(0.0, 1.02, 0.5)
 	var home := create_tween()
 	home.tween_method(func(f: float) -> void:
 		_guest.position = from.lerp(to, f) + Vector3(0.0, 0.5 * sin(PI * f), 0.0)
@@ -140,8 +140,8 @@ func _show_family(head: String, node: Node3D) -> void:
 	var all: Array = _heads[head]
 	for k in all.size():
 		var one := Node3D.new()
-		one.position = Vector3((0.5 * (all.size() - 1) - k) * 0.95, 2.45, 0.3)
+		one.position = Vector3((0.5 * (all.size() - 1) - k) * 0.98 + (0.55 if node.position.x < -1.0 else 0.0), 2.62, 0.3)   # (not before the face of the hero)
 		node.add_child(one)
-		one.add_child(Letters3D.letter(letter_text(all[k]), Vector2(0.80, 0.72), Color("0B6B43") if all[k] != _guest_id else Color("C98A12")))
+		one.add_child(Letters3D.sign(stage, letter_text(all[k]), 0.98 if all[k] == _guest_id else 0.76))   # (the one that came home is the largest)
 		one.scale = Vector3.ONE * 0.05
 		create_tween().tween_property(one, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.15 * k)

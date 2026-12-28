@@ -414,7 +414,6 @@ func _show_selected() -> void:
 	for k in _order.size():
 		(_order[k] as MapNode).mark(k == _selected)
 	var entry := _missions[_selected]
-	var id := str(entry["id"])
 	var open := _can_play(_selected)
 	_number.text = "লেভেল %s" % KidUI.bn(_selected + 1)
 	_title.text = str(entry.get("title", ""))
@@ -433,7 +432,7 @@ func _show_selected() -> void:
 	var face := _go.get("face") as Control
 	(face.get_node("tab_on") as Control).visible = open
 	(face.get_node("tab_off") as Control).visible = not open
-	var again := open and Journey.is_done(id) and _selected != _current
+	var again := open and _state(_selected) == "done"
 	_go_word.text = "আবার খেলি" if again else "চলো"
 	_go_word.add_theme_font_size_override("font_size", 44 if again else 66)
 	_go_word.position = Vector2(18 if again else 36, 0)
@@ -832,6 +831,18 @@ class MapNode extends Button:
 		stars = new_stars
 		show_state(new_state)
 		return self
+
+	## Another number than its place in the row (the quarters of the town count on).
+	func setup_number(number: int) -> void:
+		_digit.text = KidUI.bn(number)
+		_digit.add_theme_font_size_override("font_size", 74 if number < 10 else 62)
+
+	## A picture instead of a number (the quarters on the map of the town).
+	func setup_picture(piece: String) -> void:
+		_digit.visible = false
+		_plate.visible = false
+		_lock.visible = false
+		face.add_child(Kit.pic(piece, size * 0.62, size * 0.17))
 
 	func show_state(new_state: String) -> void:
 		state = new_state

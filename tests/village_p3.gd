@@ -38,6 +38,10 @@ func _run() -> void:
 		GraphicsSettings.set_level(level)
 	GraphicsSettings.apply_rendering(get_tree().root)
 	HeroProfile.save_profile(_env("VIL_HERO", "bd_salwar"), 0, "আয়েশা")
+	if OS.has_environment("VIL_LIBRARY"):   # (the reading room built in level 1.19)
+		SaveManager.set_setting("my_library", [1, 1, 0])
+	if OS.has_environment("VIL_KITE"):   # (the kite made in level 1.12)
+		SaveManager.set_setting("my_kite", [1, 1])
 	if OS.has_environment("VIL_BOX"):
 		_set_box(Vector2i(int(OS.get_environment("VIL_BOX").get_slice("x", 0)), int(OS.get_environment("VIL_BOX").get_slice("x", 1))))
 	for want in OS.get_environment("VIL_WANT").split(","):
@@ -159,6 +163,15 @@ func _views() -> void:
 	await _wait(1.2)
 	await _shot(state + "_0start")
 	print("VIEW start ", _count())
+	if OS.has_environment("VIL_LIBRARY"):
+		_stand(Vector3(14.6, 0, 19.0), -0.2)
+		await _wait(0.8)
+		await _shot(state + "_library")
+		print("VIEW library ", _count())
+		_page.call("_on_area_tapped", "library")
+		await _wait(3.0)
+		await _shot(state + "_library_qaida")
+		return
 	for one: Array in [["1meadow", Vector3(2, 0, 7), 0.0], ["2west", Vector3(-18, 0, -2), 0.5], ["3bridge", Vector3(14.6, 0, -9.6), -0.5], ["4market", Vector3(27, 0, -24), -0.9], ["5north", Vector3(8, 0, -31), 0.2], ["6station", Vector3(24.4, 0, -39), 0.0], ["7south", Vector3(-6, 0, 17), 0.3], ["8bank", Vector3(18, 0, -2), -0.9]]:
 		_stand(one[1], one[2])
 		await _wait(0.6)

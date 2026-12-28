@@ -28,7 +28,7 @@ const LAM := [[0.84, 0.05], [0.89, 0.40], [0.93, 0.74], [0.77, 0.91], [0.44, 0.9
 const MIM := [[0.18, 0.22], [0.33, 0.09], [0.52, 0.06], [0.70, 0.18], [0.92, 0.35], [0.72, 0.41], [0.22, 0.43], [0.08, 0.54], [0.12, 0.78], [0.17, 0.96]]
 const NUN := [[0.86, 0.08], [0.93, 0.38], [0.88, 0.70], [0.62, 0.90], [0.35, 0.945], [0.13, 0.86], [0.05, 0.64], [0.085, 0.36]]
 const WAW := [[0.90, 0.46], [0.81, 0.17], [0.56, 0.06], [0.33, 0.22], [0.31, 0.45], [0.48, 0.60], [0.72, 0.58], [0.90, 0.50], [0.86, 0.74], [0.57, 0.92], [0.30, 0.92], [0.05, 0.83]]
-const HA := [[0.49, 0.05], [0.72, 0.24], [0.92, 0.58], [0.95, 0.90], [0.76, 0.80], [0.67, 0.52], [0.52, 0.30], [0.36, 0.42], [0.33, 0.64], [0.50, 0.80], [0.66, 0.64], [0.62, 0.42], [0.48, 0.30], [0.34, 0.46], [0.34, 0.70], [0.24, 0.86], [0.04, 0.80]]
+const HA := [[0.34, 0.07], [0.60, 0.26], [0.84, 0.48], [0.89, 0.70], [0.68, 0.88], [0.36, 0.91], [0.13, 0.74], [0.17, 0.52], [0.36, 0.34], [0.52, 0.27]]
 const YA := [[0.96, 0.15], [0.80, 0.05], [0.62, 0.18], [0.49, 0.38], [0.66, 0.49], [0.90, 0.56], [0.90, 0.72], [0.64, 0.87], [0.33, 0.94], [0.11, 0.82], [0.055, 0.64], [0.09, 0.47]]
 ## (the head as of ain, then the hand comes back down to the left)
 const HAMZA := [[0.69, 0.36], [0.70, 0.22], [0.52, 0.15], [0.31, 0.25], [0.20, 0.44], [0.27, 0.62], [0.52, 0.69], [0.86, 0.66], [0.52, 0.80], [0.07, 0.93]]
@@ -206,7 +206,7 @@ var _shown_times: Dictionary = {}
 func _find_way(id: String, ink: Rect2) -> void:
 	_way = PackedVector2Array()
 	_dots_at.clear()
-	if not STROKES.has(id) or not ink.has_area():
+	if way_of(id).is_empty() or not ink.has_area():
 		return
 	var part := Letters3D.parts(letter_text(id))
 	var all: AABB = Letters3D.mesh(letter_text(id)).get_aabb()
@@ -223,11 +223,16 @@ func _find_way(id: String, ink: Rect2) -> void:
 		_dots_at.append(at.call(dot[0]))
 
 
+## The points of the hand's way: of a letter, or of a joined shape (ShapeInk).
+static func way_of(id: String) -> Array:
+	return STROKES.get(id, preload("res://scripts/learning/town/shape_ways.gd").of(id))
+
+
 ## The way of the hand in the letter's own box (0..1), soft through its points; one line for every stroke.
 static func strokes_of(id: String) -> Array[PackedVector2Array]:
 	var out: Array[PackedVector2Array] = []
 	var points := PackedVector2Array()
-	for p: Array in (STROKES[id] as Array) + [LIFT]:
+	for p: Array in way_of(id) + [LIFT]:
 		if not p.is_empty():
 			points.append(Vector2(p[0], p[1]))
 			continue
@@ -324,3 +329,7 @@ func _check_done() -> void:
 		_ghost.modulate = Color(0, 0, 0, 0)
 		if _child3d and _scene3d:
 			_scene3d.call("act", _child3d, "Celebrate", 1.4)
+
+
+func _teaches_itself() -> bool:
+	return true   # (the shell shows how a letter is written; a hand that only taps would teach the wrong thing)

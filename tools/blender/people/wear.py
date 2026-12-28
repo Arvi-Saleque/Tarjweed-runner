@@ -245,6 +245,21 @@ def student_girl(arm, head, tone, t=(.42, .66, .62), veil=(.99, .99, .97)):
 def visitor_child(arm, head, tone): f = (.98, .62, .36); fw = O.skirt_weights(arm, calf_follow=.12, hem_z=O.FROCK[-1][0], follow=.75, split=.10); return O.girl_hair(arm, head, ("body", W), ("plain", (.90, .24, .26)), (.6, .3, .2, .2)) + [O.tunic("Frock", O.FROCK, ("print", f), O.CL_BODY, fw), O.orna(arm, ("veil", (1, .90, .62)))] + O.sleeves(arm, "Puff", O.PUFF_SLEEVE, ("print", f), O.CL_SLEEVE, turn=True) + O.sleeves(arm, "Inner", O.INNER_SLEEVE, ("trim", W), COTTON) + O.legs(arm, "Leggings", O.LEGGINGS, ("trim", W), COTTON) + shoes(arm, (.80, .28, .32)) + skin_parts(arm, tone) + [P.ears(arm, head, ("body", tone))]
 
 
+def turban(head, tint):
+    """A thick cloth wound round the head in soft rolls, plain."""
+    p = K.Part("Turban", ("plain", tint), K.const("Head")); K.shell(p, head, lambda lon: .26 + .05 * math.cos(lon), lambda t, lon: .030 + .030 * math.sin(math.pi * min(1, t * 1.1)) + .009 * abs(math.sin(3.2 * math.pi * t + lon * 1.0)), n_lon=26, rows=10, tilt=math.radians(-10), rim=.010, rect=(.1, .3, .3, .3)); return p
+
+
+# The people of the town of books (stage 2). None of them is anybody from history.
+def book_elder(arm, head, tone, vest_=(.46, .28, .20), robe=(.97, .93, .84), cloth=(.99, .97, .92), hair=GREY, long=.085):
+    r = B.KURTA; tw = O.skirt_weights(arm); coat = [(z, x + .010, a + .010, b + .012) for z, x, a, b in r[:8]]
+    return panjabi(arm, robe, trim=None, cotton=(.96, .94, .90)) + skin_parts(arm, tone) + [P.ears(arm, head, ("body", tone)), O.boy_hair(head, ("plain", hair) if min(hair) > .3 else ("body", W)), turban(head, cloth), beard(head, long, hair), moustache(head, hair, 1.0)] + [apron(arm, stout(O.FOTUA, .012), vest_, stout(FULL_LUNGI, .012))] + sandals(arm, tone)
+
+
+def craftsman(arm, head, tone): return book_elder(arm, head, tone, (.52, .36, .24), (.94, .88, .74), (.98, .95, .88), BLACK, .012)
+def scribe(arm, head, tone): return book_elder(arm, head, tone, (.20, .34, .52), (.98, .95, .88), (.99, .98, .95), GREY, .10)
+
+
 # hold: [(tool, bone)] ; size: height factor; girth: (width, depth) of the body, limbs
 PEOPLE = {
     "farmer": dict(face="man", skin="dark", wear=farmer, hold=[("sickle", "tool_r")], girth=(1.32, 1.24, 1.30), size=1.0),
@@ -258,6 +273,9 @@ PEOPLE = {
     "fruit_seller": dict(face="man", skin="brown", wear=fruit_seller, hold=[("fruit_basket", "hang_l")], girth=(1.32, 1.28, 1.30), size=.99, smile=.55),
     "elder": dict(face="old", skin="brown", wear=elder, hold=[("stick", "hang_r")], girth=(1.24, 1.24, 1.18), size=.96, brow=GREY, smile=.45),
     "station_master": dict(face="man", skin="wheat", wear=master, hold=[("flag", "hang_r")], girth=(1.36, 1.38, 1.34), size=1.03),
+    "book_elder": dict(face="old", skin="wheat", wear=book_elder, hold=[], girth=(1.34, 1.36, 1.30), size=1.0, brow=GREY, smile=.7),
+    "craftsman": dict(face="man", skin="brown", wear=craftsman, hold=[], girth=(1.36, 1.32, 1.36), size=1.0, smile=.6),
+    "scribe": dict(face="old", skin="fair", wear=scribe, hold=[], girth=(1.24, 1.26, 1.20), size=.97, brow=GREY, smile=.5),
     "visitor_man": dict(face="man", skin="wheat", wear=visitor_man, hold=[], girth=(1.32, 1.28, 1.30), size=1.01, smile=.5),
     "visitor_woman": dict(face="woman", skin="fair", wear=visitor_woman, hold=[], girth=(1.18, 1.22, 1.18), size=.95, smile=.5),
     "student_boy": dict(face="child", skin="wheat", wear=student_boy, hold=[("book", "tool_l")], size=1.0, smile=.4),

@@ -197,6 +197,40 @@ func _tell(who: String, id: String, seconds: float) -> void:
 	await _heard(seconds)
 
 
+## Words low on the picture, on a slim pill, so that the faces stay free: for scenes that move. Goes on when it was heard (or read).
+func _caption(who: String, id: String, seconds: float) -> void:
+	if _over or not is_inside_tree():
+		return
+	_hush_teller()
+	_doel.call("hush")
+	var words := VoiceLines.text(id)
+	var wide := minf(1360.0, Kit.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 130.0)
+	_teller = Control.new()
+	_teller.size = Vector2(wide, 104)
+	_teller.position = Vector2(800.0 - wide * 0.5, 772)
+	_teller.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_teller.add_child(Kit.patch("pill_cream", _teller.size, Vector2.ZERO))
+	var line := Kit.label(words, 40)
+	line.position = Vector2(0, 16)
+	line.size = Vector2(wide, 68)
+	_teller.add_child(line)
+	if who != "":
+		var tag := PanelContainer.new()
+		var style := KidUI.make_style(Kit.GREEN, Kit.GOLD, 3, 20, 2)
+		style.content_margin_left = 22
+		style.content_margin_right = 22
+		tag.add_theme_stylebox_override("panel", style)
+		tag.add_child(Kit.label(who, 27, Color.WHITE))
+		tag.position = Vector2(52, -30)
+		_teller.add_child(tag)
+	_root.add_child(_teller)
+	_root.move_child(_teller, _doel.get_index())
+	_teller.modulate.a = 0.0
+	create_tween().tween_property(_teller, "modulate:a", 1.0, 0.25)
+	VoiceLines.play(id)
+	await _heard(seconds)
+
+
 func _hush_teller() -> void:
 	if _teller and is_instance_valid(_teller):
 		var old := _teller

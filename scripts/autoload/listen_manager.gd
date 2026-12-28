@@ -255,6 +255,9 @@ var _letter_by_id: Dictionary = {}
 ## lists of "all letters" (album, garden, runs) keep the 28. Heard in the owner's own recording for the Qaida.
 const HAMZA := {"id": "29_hamza", "letter": "ء", "bangla": "হামযা"}
 const HAMZA_KEY := "l01_hamza"
+## Hamza has no arms of its own: joined to others it sits on a seat (Qaida page 12). The three first are its rooms in the games;
+## the others are its further faces in the book's tables.
+const HAMZA_FORMS := {"isolated": "ء", "initial": "ئـ", "medial": "ـئـ", "final": "ـئ", "initial_alif": "أ", "final_alif": "ـأ", "final_waw": "ـؤ"}
 
 ## A Learning World mission's run (scripts/learning/mission_screen.gd):
 ## {"focus": [ids], "earlier": [ids], "config": {level config}, "kind": ...}.
@@ -400,6 +403,8 @@ func get_letter_forms(letter_id: String) -> Dictionary:
 	var plain: String = str(get_letter(letter_id).get("letter", ""))
 	if plain.is_empty():
 		return {}
+	if letter_id == str(HAMZA["id"]):
+		return HAMZA_FORMS
 	if NON_CONNECTORS.has(letter_id):
 		return {
 			FORM_ISOLATED: plain,
@@ -691,7 +696,7 @@ func _form_item(item_id: String) -> Dictionary:
 		return _form_cache[item_id]
 	var base := base_id(item_id)
 	var form := form_of(item_id)
-	if not _letter_by_id.has(base) or not real_forms(base).has(form):
+	if not _letter_by_id.has(base) or not (real_forms(base).has(form) or base == str(HAMZA["id"]) and HAMZA_FORMS.has(form)):
 		return {}
 	var entry := get_letter_in_form(base, form)
 	entry["id"] = item_id
@@ -985,7 +990,7 @@ func _on_game_started() -> void:
 	_active = true
 	# Weather for this run (chosen before the first chunks are built, so the
 	# bumps on the path match it: hay in sun, puddles in rain, branches in a storm).
-	run_weather = WeatherChoiceScript.pick_for_run()
+	run_weather = "sun" if mission_run.get("bird", false) else WeatherChoiceScript.pick_for_run()   # (a bird flies in a clear sky)
 	_tutorial = not bool(SaveManager.get_setting(TUTORIAL_KEY, false)) and FamilyPlayScript.mode == FamilyPlayScript.SOLO
 	_tutorial_right = 0
 	_build_pool(GameManager.current_listen_stage, GameManager.current_listen_level)

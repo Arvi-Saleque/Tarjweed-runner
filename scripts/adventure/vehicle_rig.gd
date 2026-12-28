@@ -57,6 +57,8 @@ var _seated: Transform3D
 var _steering: Node3D
 var _level: Array = []
 var _steer_now: float = 0.0
+## Where a mission's cargo rides, and how long it may be: behind the seat (car and bicycle), in the bow.
+const CARGO_AT := {"car": [Vector3(0.0, 0.92, 0.95), 0.95], "bike": [Vector3(0.0, 0.86, 0.52), 0.46], "boat": [Vector3(0.0, 0.42, -1.05), 0.7]}
 var _stroke: float = 0.0
 var _side: float = 1.0
 var _side_now: float = 1.0
@@ -90,6 +92,18 @@ func setup(player: Node3D, player_model: Node3D, preview_info: Dictionary = {}) 
 	_pedals = (vehicle.get_meta("pedals") if vehicle.has_meta("pedals") else null)
 	_paddle = (vehicle.get_meta("paddle") if vehicle.has_meta("paddle") else null)
 	_sail = (vehicle.get_meta("sail") if vehicle.has_meta("sail") else null)
+	if preview_info.is_empty() and CARGO_AT.has(mode) and not AdventureMode.cargo().is_empty():
+		var size: float = CARGO_AT[mode][1]
+		var load_: Node3D
+		if AdventureMode.cargo() == "my_pot":
+			load_ = preload("res://scripts/learning/town/own_things.gd").pot_node(size)
+		else:
+			load_ = MeshInstance3D.new()
+			(load_ as MeshInstance3D).mesh = preload("res://scripts/world/premium_meshes.gd").get_mesh(AdventureMode.cargo())
+			load_.scale = Vector3.ONE * size / maxf(0.1, (load_ as MeshInstance3D).mesh.get_aabb().get_longest_axis_size())
+		load_.name = "Cargo"
+		load_.position = CARGO_AT[mode][0]
+		add_child(load_)
 	if player_model:
 		player_model.add_child(self)
 		_seat_hero(player_model)

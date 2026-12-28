@@ -3,7 +3,7 @@ letters, their ribbons and the spool. A kite stands in the xz plane and looks to
 import math
 from kit import *
 
-ALL = ["kite_star", "kite_a", "kite_b", "kite_c", "kite_d", "kite_ribbon", "kite_spool", "kite_frame", "kite_patch", "gold_star", "kite_bare", "sky_ring"]
+ALL = ["kite_star", "kite_a", "kite_b", "kite_c", "kite_d", "kite_ribbon", "kite_spool", "kite_frame", "kite_patch", "gold_star", "kite_bare", "sky_ring", "kite_stick", "kite_paper_b", "kite_paper_c", "kite_paper_d", "kite_ribbon_b", "kite_ribbon_c"]
 RED, TEAL, GOLD, CANE, CREAM = (.88, .16, .16), (.03, .56, .50), (1, .74, .16), (.86, .68, .36), (1, .95, .82)
 T, B, L, R = (0, .66), (0, -.78), (-.66, .06), (.66, .06)
 UV = [(.2, .2), (.8, .2), (.8, .8), (.2, .8)]
@@ -41,8 +41,8 @@ def kite_star(name="kite_star", shine=True):
     sheet(m, [mid[0], mid[1], mid[2], mid[3]], TEAL, n=8); frame(m); shine and star(m, .27, -.030, (0, .0)); return m
 
 
-def letter_kite(name, a, b):
-    m = Model(name); [sheet(m, [p, q, (0, 0)], c) for p, q, c in ((T, R, a), (R, B, mul(a, .92)), (B, L, a), (L, T, mul(a, .92)))]; frame(m)
+def letter_kite(name, a, b, canes=True):
+    m = Model(name); [sheet(m, [p, q, (0, 0)], c) for p, q, c in ((T, R, a), (R, B, mul(a, .92)), (B, L, a), (L, T, mul(a, .92)))]; canes and frame(m)
     for x, z in ((0, .53), (0, -.60), (-.53, .05), (.53, .05)):
         for k in range(5): t = math.tau * k / 5; m.lathe((x + .042 * math.cos(t), bow(x, z) - .022, z + .042 * math.sin(t) - .02), [(0, 0), (.026, .008), (.026, .032), (0, .04)], 7, "white", b)
     return m
@@ -54,10 +54,22 @@ def kite_c(): return letter_kite("kite_c", (.05, .50, .72), CREAM)
 def kite_d(): return letter_kite("kite_d", (.96, .50, .12), CREAM)
 
 
-def kite_ribbon():
+def kite_paper_b(): return letter_kite("kite_paper_b", (.44, .20, .66), GOLD, False)   # (the papers of the kites b, c, d, before they are on a frame)
+def kite_paper_c(): return letter_kite("kite_paper_c", (.05, .50, .72), CREAM, False)
+def kite_paper_d(): return letter_kite("kite_paper_d", (.96, .50, .12), CREAM, False)
+
+
+def kite_stick():
+    """One split cane of a kite, 1.44 m along z, its middle at the origin."""
+    m = Model("kite_stick"); m.pole((0, 0, -.72), (0, 0, .72), .030, .026, tint=CANE, n=9); [m.lathe((0, 0, z), [(.029, 0), (.036, .008), (.036, .022), (.029, .03)], 9, "wood", mul(CANE, .8)) for z in (-.42, -.02, .38)]; return m
+
+
+def kite_ribbon_b(): return kite_ribbon("kite_ribbon_b", GOLD, (.52, .26, .74))
+def kite_ribbon_c(): return kite_ribbon("kite_ribbon_c", (.12, .58, .86), (.98, .52, .16))
+def kite_ribbon(name="kite_ribbon", one=RED, two=TEAL):
     """Two ribbons, 1.7 m, hanging from the origin down -z; the breeze moves them in the game (alpha: how loose)."""
-    m = Model("kite_ribbon"); n = 22
-    for s, c, w in ((-1, RED, .055), (1, TEAL, .050)):
+    m = Model(name); n = 22
+    for s, c, w in ((-1, one, .055), (1, two, .050)):
         for k in range(n):
             f = lambda t: (s * (.02 + .10 * t) + .03 * math.sin(t * 6 + s), 0, -1.7 * t * (1 if s < 0 else .86)); a, b = f(k / n), f((k + 1) / n); q = [(a[0] - w, 0, a[2]), (a[0] + w, 0, a[2]), (b[0] + w, 0, b[2]), (b[0] - w, 0, b[2])]
             m.face(q[::-1], UV, "white", [c] * 4, True); m.face([(x, .004, z) for x, _, z in q], UV, "white", [mul(c, .85)] * 4, True)

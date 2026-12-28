@@ -1,0 +1,66 @@
+extends Control
+## Pictures of the quarters of the town of books as the games see them: LOOK_AREAS=port,market LOOK_DIR=... (needs a window)
+func _ready() -> void:
+	if OS.has_environment("LOOK_OWN"):      # the child's own things, as the reward page shows them
+		await _own()
+		get_tree().quit()
+		return
+	var Stage3D: GDScript = load("res://scripts/learning/stage/stage3d.gd")
+	for area: String in OS.get_environment("LOOK_AREAS").split(","):
+		var stage: Control = Stage3D.new()
+		stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(stage)
+		stage.size = get_viewport().get_visible_rect().size
+		var place: Node3D = load("res://scripts/learning/town/town_area.gd").new()
+		if OS.has_environment("LOOK_BARE"):  # nobody in front, the garden alive: the little scenes of the album (2.24)
+			place.set("garden", 3)
+		place.call("setup", stage, area)
+		if OS.has_environment("LOOK_BARE"):
+			(place.get("hero") as Node3D).visible = false
+			(place.get("doel") as Node3D).visible = false
+		var views := [[Vector3(0.0, 4.9, 16.4), Vector3(0.0, 2.15, 0.0), 40.0], [Vector3(-0.6, 4.2, 14.0), Vector3(-1.6, 1.8, 0.0), 38.0], [Vector3(2.4, 3.8, 15.6), Vector3(4.2, 1.9, 2.6), 40.0]]
+		for i in views.size():
+			stage.call("look", views[i][0], views[i][1], views[i][2])
+			await get_tree().create_timer(0.7).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [OS.get_environment("LOOK_DIR"), area, i])
+			print("DRAWS %s %d: %d" % [area, i, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+		stage.queue_free()
+		await get_tree().process_frame
+	get_tree().quit()
+
+
+func _own() -> void:
+	var OwnThings: GDScript = load("res://scripts/learning/town/own_things.gd")
+	for i in 4:
+		SaveManager.set_setting("my_pot", {"tall": 0.25 * i, "wide": 0.8 - 0.2 * i, "neck": 0.7, "glaze": i, "pattern": i + 1, "medals": [["16_taa@initial", 1], ["17_zaa@medial", 4], ["16_taa@final", 0], ["17_zaa@initial", 3]]})
+		var show := TextureRect.new()
+		show.texture = OwnThings.picture(self, "c_s2_l08")
+		show.position = Vector2(310 * i, 150)
+		add_child(show)
+	await get_tree().create_timer(0.8).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("LOOK_DIR") + "/own.png")
+	# The same jar put down in "আমার গ্রাম" by the child.
+	var stage: Control = (load("res://scripts/learning/stage/stage3d.gd") as GDScript).new()
+	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(stage)
+	stage.size = get_viewport().get_visible_rect().size
+	var land: Node = (load("res://scripts/learning/village/village_world.gd") as GDScript).new()
+	stage.add_child(land)
+	land.call("setup", stage)
+	land.call("set_time", "morning")
+	var jar: Node3D = land.call("add_piece", "pot", 740.0, 400.0)
+	stage.call("look", jar.position + Vector3(0.6, 2.4, 5.0), jar.position + Vector3(0, 0.7, 0), 38.0)
+	await get_tree().create_timer(1.2).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("LOOK_DIR") + "/village.png")
+	SaveManager.set_setting("my_sky", {"star": [230, 90], "star_big": [560, 100], "cloud": [390, 150], "moon": [760, 100], "firefly": [140, 300], "streak": [120, 60], "hills": [560, 304]})
+	land.call("set_time", "own_night")
+	stage.call("look", jar.position + Vector3(0.6, 2.4, 7.0), jar.position + Vector3(0, 2.6, 0), 42.0)
+	var prize := TextureRect.new()
+	prize.texture = OwnThings.picture(self, "c_s2_l14")
+	add_child(prize)
+	await get_tree().create_timer(1.2).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("LOOK_DIR") + "/village_sky.png")

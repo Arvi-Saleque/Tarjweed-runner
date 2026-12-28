@@ -30,6 +30,7 @@ const KEY := "my_village"
 const MAX_PIECES := 40
 const TILES_PER_PAGE := 8
 const TILE_SIZE := Vector2(146, 140)
+const OwnThings = preload("res://scripts/learning/town/own_things.gd")
 const TIMES := [["morning", "ভোর"], ["day", "দিন"], ["evening", "বিকেল"], ["night", "রাত"], ["cloudy", "মেঘলা"], ["rain", "বৃষ্টি"]]
 
 var _root: Control
@@ -415,11 +416,13 @@ class VillageView extends Control:
 		touched_thing.emit(str(found["kind"]))
 		if found["kind"] == "spot":
 			tapped_area.emit(str(found["id"]))
+		if found["kind"] == "library":
+			tapped_area.emit("library")
 		if found["kind"] == "ground":
 			tapped_empty.emit()
 			world.fx.call("ring", to, 0.7, 0.7)
 		if to != Vector3.INF:
-			world.hero.call("go_to", _before(to, {"spot": 2.6, "tree": 2.0, "creature": 0.9}.get(found["kind"], 0.0)), to if found["kind"] != "ground" else Vector3.INF)
+			world.hero.call("go_to", _before(to, {"spot": 2.6, "library": 2.4, "tree": 2.0, "creature": 0.9}.get(found["kind"], 0.0)), to if found["kind"] != "ground" else Vector3.INF)
 
 	## A place before a thing, on the side one looks from: there the hero is not behind it.
 	func _before(at: Vector3, far: float) -> Vector3:
@@ -686,24 +689,29 @@ func _build_sky() -> void:
 	_sky.size = Vector2(310, 356)
 	_sky.add_child(Kit.patch("panel", _sky.size + Vector2(30, 34), Vector2(-15, -12)))
 	_right.add_child(_sky)
-	for k in TIMES.size():
+	var times: Array = TIMES.duplicate()
+	if OwnThings.has_sky():                # (the sky painted in 2.14; "রাত" is the usual one again)
+		times.append(["own_night", "আমার আকাশ"])
+		_sky.size.y += 108.0
+		(_sky.get_child(0) as Control).size.y += 108.0
+	for k in times.size():
 		var chip: Button = Kit.CardButton.new().setup(Vector2(126, 98), false)
-		chip.name = "Time_" + str(TIMES[k][0])
+		chip.name = "Time_" + str(times[k][0])
 		chip.position = Vector2(20 + 142 * (k % 2), 20 + 108 * (k / 2))
 		var face := chip.get("face") as Control
 		var picture := TextureRect.new()
-		picture.texture = CollectibleArt.picture("sky_" + str(TIMES[k][0]))
+		picture.texture = CollectibleArt.picture("sky_" + str(times[k][0]).trim_prefix("own_"))
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		picture.position = Vector2(34, 2)
 		picture.size = Vector2(58, 58)
 		face.add_child(picture)
-		var word := Kit.label(str(TIMES[k][1]), 24)
+		var word := Kit.label(str(times[k][1]), 24 if str(times[k][1]).length() < 8 else 19)
 		word.position = Vector2(0, 56)
 		word.size = Vector2(126, 38)
 		face.add_child(word)
-		chip.pressed.connect(_set_time.bind(str(TIMES[k][0])))
+		chip.pressed.connect(_set_time.bind(str(times[k][0])))
 		_sky.add_child(chip)
 
 
@@ -716,7 +724,7 @@ func _toggle_sky() -> void:
 func _set_time(kind: String) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	_view.set_time(kind)
-	_picture(_right.get_node("Weather") as Button, "sky_" + kind, 82.0)
+	_picture(_right.get_node("Weather") as Button, "sky_" + kind.trim_prefix("own_"), 82.0)
 	_sky.visible = false
 
 
@@ -937,6 +945,15 @@ func _on_letter_tapped(letter_id: String) -> void:
 
 
 func _on_area_tapped(id: String) -> void:
+	if id == "library":                    # the child's own reading room: its door opens on the Qaida
+		_say("আমাদের পাঠাগার! চলো, পড়ি।")
+		await get_tree().create_timer(1.6).timeout
+		if is_inside_tree() and not has_node("MyQaida"):
+			var page := Control.new()
+			page.name = "MyQaida"
+			page.set_script(load("res://scripts/learning/my_qaida.gd"))
+			add_child(page)
+		return
 	var step: Array = VillageStory.entry(id)
 	if not step.is_empty():
 		_say(str(step[2]))

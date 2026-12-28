@@ -67,6 +67,13 @@ var mission_mode: bool = false
 var assessment: bool = false
 ## In a level of a stage: only its own letters stand on the cards, and what was not asked yet comes first.
 var known_only: bool = false
+## What is asked is no letter but something Doel says ("two dots above"): question id -> her line.
+## Such answers are no proof of any letter: they are not written into Mastery.
+var asks: Dictionary = {}
+## The last rounds of a game about dots: [Doel's line, the right letter, the others...]. She asks for the
+## letter by its dots, never by its name.
+var dot_asks: Array = []
+var _dot_ask: Array = []
 ## Which skill a right answer shows (Mastery.SKILL_*).
 var skill: String = "audio"
 ## The opening line Doel says (VoiceLines id), "" for none.
@@ -124,10 +131,15 @@ func way() -> String:
 	return "way_" + str(SAME_WAY.get(activity_id, activity_id))
 
 
+## The game has a hand of its own (`_hand`) that shows just what is to be done: two hands at once would confuse.
+func _teaches_itself() -> bool:
+	return get("_hand") is Control
+
+
 ## The first time: a hand shows where to listen, then that a thing is touched or moved. It
 ## goes to every choice in turn (or shows the move, see GestureLayer), never to the answer.
 func _show_first_time() -> void:
-	if assessment or Tutorial.seen("game_" + activity_id):
+	if assessment or _teaches_itself() or Tutorial.seen("game_" + activity_id):
 		return
 	var parts := [{"at": _listen_place, "seconds": 3.2}, {"at": _first_places}]
 	_first_hand = FirstTime.offer(_root, way(), parts, Vector2(1372, 134))
@@ -172,6 +184,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(PlayClock.new())
+	dot_asks = dot_asks.duplicate()   # (a level's own list is not to be used up)
 	_pool = pool_override.duplicate() if not pool_override.is_empty() else ListenManager.get_reached_letter_ids()
 	if activity_id.is_empty():
 		activity_id = str(get_script().resource_path.get_file().get_basename())
@@ -272,9 +285,10 @@ func _answer(letter_id: String) -> bool:
 	var is_right: bool = letter_id == correct_id
 	var quick: bool = not _round_missed and _clock - _sound_at < QUICK_TAP
 	if is_right:
-		if not _round_missed:
+		if not _round_missed and asks.is_empty():
 			_count(correct_id, true)
-		Mastery.record(correct_id, skill if not _round_missed else Mastery.SKILL_PRACTICE, true, _round_hinted, "", not _round_missed, activity_id, quick)
+		if asks.is_empty():
+			Mastery.record(correct_id, skill if not _round_missed else Mastery.SKILL_PRACTICE, true, _round_hinted, "", not _round_missed, activity_id, quick)
 		_round_locked = true
 		_doel.call("hide_help")
 		_doel.call("set_mood", "cheer", 1.2)
@@ -282,11 +296,13 @@ func _answer(letter_id: String) -> bool:
 			_doel.call("say", VoiceLinesScript.pick_right(), "", 1.6)
 		AudioManager.play_coin_sound()
 	else:
-		Mastery.record(correct_id, skill if not _round_missed else Mastery.SKILL_PRACTICE, false, _round_hinted, letter_id, not _round_missed, activity_id, quick)
+		if asks.is_empty():
+			Mastery.record(correct_id, skill if not _round_missed else Mastery.SKILL_PRACTICE, false, _round_hinted, letter_id, not _round_missed, activity_id, quick)
 		if not _round_missed:
 			_round_missed = true
 			_mistakes += 1
-			_count(correct_id, false)
+			if asks.is_empty():
+				_count(correct_id, false)
 		_round_misses += 1
 		_doel.call("set_mood", "think", 1.4)
 		if _child3d and _scene3d:
@@ -316,7 +332,7 @@ func _waiting_for_sound() -> bool:
 func _too_early() -> bool:
 	if not _waiting_for_sound():
 		return false
-	if _clock < _sound_at:
+	if _clock < _sound_at and asks.is_empty():
 		_doel.call("hush")
 		ListenManager.play_letter_sound(str(_current.get("correct", "")))
 		_sound_at = _clock
@@ -474,7 +490,7 @@ func _next_round() -> void:
 		_doel.call("go_home")
 		_doel.call("hide_help")
 	_current = _make_question(_choice_count())
-	if mission_mode:
+	if mission_mode and asks.is_empty():
 		MissionSession.asked.append(str(_current.get("correct", "")))
 	_start_round(_current)
 	# Doel stays on top of the round's things (so it can point at them).
@@ -485,6 +501,15 @@ func _next_round() -> void:
 
 func _say_current() -> void:
 	var correct_id: String = str(_current.get("correct", ""))
+	if not asks.is_empty():
+		_name_hint.visible = false
+		if asks.has(correct_id):
+			_doel.call("say_next", str(asks[correct_id]), "", 2.6)
+		return
+	if not _dot_ask.is_empty():   # (the letter's name would be the answer)
+		_name_hint.visible = false
+		_doel.call("say_next", str(_dot_ask[0]), "", 3.0)
+		return
 	# The letter waits for Doel's spoken line; taps before it sounds are not counted.
 	var wait: float = ListenManager.doel_voice_left()
 	_sound_at = _clock + wait
@@ -501,10 +526,22 @@ func _say_current() -> void:
 	_name_hint.visible = not has_audio
 
 
+## The next question about dots, when only those are left ({}: not yet).
+func _next_dot_ask() -> Dictionary:
+	_dot_ask = []
+	if dot_asks.is_empty() or rounds_total - _round >= dot_asks.size():
+		return {}
+	_dot_ask = dot_asks.pop_front()
+	var those: Array[String] = []
+	those.assign(_dot_ask.slice(1))
+	those.shuffle()
+	return {"correct": str(_dot_ask[1]), "choices": those}
+
+
 func _make_question(count: int) -> Dictionary:
 	var correct_id: String = _pick_correct()
 	var choices: Array[String] = [correct_id]
-	if randf() < LOOK_ALIKE_CHANCE:
+	if count > 1 and randf() < LOOK_ALIKE_CHANCE:   # (where there is room for one letter only, it is the right one)
 		var twins: Array[String] = []
 		for other in Mastery.confusable(correct_id, _pool):
 			if _fits_choice(other, choices):

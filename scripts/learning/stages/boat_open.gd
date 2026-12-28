@@ -4,7 +4,6 @@ extends "res://scripts/learning/stages/scene.gd"
 
 const Canal = preload("res://scripts/learning/activities/canal_stage.gd")
 const RowBoat = preload("res://scripts/learning/stage/row_boat.gd")
-const WordCard = preload("res://scripts/learning/stages/word_card.gd")
 const WIDE := [Vector3(-3.4, 2.6, 9.2), Vector3(1.2, 0.9, -0.5), 42.0]
 const NEAR := [Vector3(-1.2, 1.75, 4.9), Vector3(0.5, 0.75, 0.4), 40.0]
 const AWAY := [Vector3(2.6, 2.3, 3.9), Vector3(-3.6, 0.6, -2.4), 42.0]

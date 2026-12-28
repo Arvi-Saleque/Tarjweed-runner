@@ -1,26 +1,26 @@
 extends "res://scripts/learning/stages/scene.gd"
-## The bullock cart of the fair, for the last three levels.
-##   part "lost"  (level 1.15 begins): it stands at the parting, and there is no sign.
-##   part "wait"  (level 1.15 ends): the cart stands ready before the village; tomorrow it goes.
-##   part "choose" (level 1.17): two ways. If the child takes the one by the ants' house the cart stops far
+## The bullock cart of the fair, for the last level.
+##   part "choose" (level 1.21): two ways. If the child takes the one by the ants' house the cart stops far
 ##                 from it, Doel shows the ants, and the child chooses again. No ant is ever harmed.
-##   part "cross" (level 1.17): the cart rolls over the child's own bridge.
+##   part "cross" (level 1.21): the cart rolls over the child's own bridge, two children after it; the ants' house by the road is safe.
 
 const Canal = preload("res://scripts/learning/activities/canal_stage.gd")
 const Garden = preload("res://scripts/learning/activities/garden_stage.gd")
 const BridgeSpan = preload("res://scripts/learning/stage/bridge_span.gd")
 const Letters3D = preload("res://scripts/learning/stages/letters3d.gd")
 const SIGNS := [["27_ha", Vector3(3.1, 0.0, 11.4), -0.25], ["29_hamza", Vector3(-3.1, 0.0, 11.4), 0.25], ["28_ya", Vector3(0.0, 0.0, 8.0), 0.0]]
+const HOUSE := Vector3(0.1, 0.2, 4.3)      # the ants', by the bridge
 const LEFT := Vector3(-2.9, 0.0, 7.2)      # by the ants
 const RIGHT := Vector3(2.9, 0.0, 7.2)      # to the bridge
 
-var part: String = "wait"
+var part: String = "choose"
 var _my: Control
 var _place: Node3D
 var _cart: Node3D
 var _wheels: Array[Node3D] = []
 var _ox: Dictionary
 var _maker: Dictionary
+var _kids: Array[Dictionary] = []      # they come along to the fair (cross)
 var _hero: Node3D
 var _last: float = 0.0
 var _picked: String = ""
@@ -41,21 +41,30 @@ func _build() -> void:
 		_make_cart(Vector3(BridgeSpan.AT.x, 0.2, 7.6), 0.80)
 		_hero = _place.call("add_hero", Vector3(-4.6, 0.2, 4.6), 2.0, 1.20)
 		_my.call("add_doel", Vector3(-5.6, 0.2, 5.0), 1.8, 0.4)
+		var life: Node = _place.get("life")
+		for k in 2:
+			_kids.append(life.call("add", ["student_girl", "student_boy"][k], Vector3(BridgeSpan.AT.x, 0.2, _behind(k) + 7.6), "stay", {"size": 1.05, "yaw": PI, "clips": ["look", "idle"]}))
+		_place.call("put", "pop_mound", HOUSE, 1.5, 0.3, _place)
+		for k in 6:
+			var row: Array[Vector3] = []
+			for f in 4:
+				var x := 2.5 - 0.38 * k - 0.12 * f
+				row.append(HOUSE + Vector3(x, 0.03, 0.45 + 0.22 * x))
+			life.call("add", "ant", row[0], "route", {"path": row, "walk": "carry", "pause": [0.3, 1.0], "size": 0.28, "far": false})
+		life.call("ready_up")
 		return
 	Garden.bare = Rect2(-5.4, 8.6, 10.8, 7.0)
 	_place = Garden.build(_my, false, true)
 	Garden.bare = Rect2()
 	_make_cart(Vector3(0.0, 0.0, 14.4), 0.80)
-	_hero = _place.call("add_hero", Vector3(4.1 if part == "choose" else 3.7, 0.0, 13.0), 0.5, 1.15)
-	_my.call("add_doel", Vector3(3.2 if part == "choose" else 2.75, 0.0, 13.9), 1.8, 0.6)
-	if part != "lost":
-		for i in 3:
-			_place.call("put", "sign_pole", SIGNS[i][1], 1.15, SIGNS[i][2], _place)
-			var plate := Letters3D.sign(_my, str(ListenManager.get_letter(SIGNS[i][0])["letter"]), 1.0)
-			_place.add_child(plate)
-			plate.transform = Transform3D(Basis(Vector3.UP, SIGNS[i][2]), (SIGNS[i][1] as Vector3) + Basis(Vector3.UP, SIGNS[i][2]) * Vector3(0.0, 1.34, 0.15))
-	if part == "choose":
-		_ants()
+	_hero = _place.call("add_hero", Vector3(4.1, 0.0, 13.0), 0.5, 1.15)
+	_my.call("add_doel", Vector3(3.2, 0.0, 13.9), 1.8, 0.6)
+	for i in 3:
+		_place.call("put", "sign_pole", SIGNS[i][1], 1.15, SIGNS[i][2], _place)
+		var plate := Letters3D.sign(_my, str(ListenManager.get_letter(SIGNS[i][0])["letter"]), 1.0)
+		_place.add_child(plate)
+		plate.transform = Transform3D(Basis(Vector3.UP, SIGNS[i][2]), (SIGNS[i][1] as Vector3) + Basis(Vector3.UP, SIGNS[i][2]) * Vector3(0.0, 1.34, 0.15))
+	_ants()
 	_place.get("life").call("ready_up")
 
 
@@ -93,7 +102,7 @@ func _drive(points: Array[Vector3], seconds: float) -> void:
 		curve.add_point(points[i], -way, way)
 	var long := curve.get_baked_length()
 	var life: Node = _place.get("life")
-	for one: Dictionary in [_ox, _maker]:
+	for one: Dictionary in [_ox, _maker] + _kids:
 		life.call("play", one, "walk")
 		one["wait"] = 99.0
 	var size: float = _cart.scale.x
@@ -117,11 +126,20 @@ func _drive(points: Array[Vector3], seconds: float) -> void:
 		var side := Vector3(way.z, 0.0, -way.x).normalized() * (0.0 if part == "cross" else 1.3)
 		_maker["pos"] = Vector3(at.x, 0.0, at.z) + side + (Vector3(0.0, 0.0, 2.2) if part == "cross" else Vector3.ZERO)
 		_maker["pos"] = Vector3(_maker["pos"].x, _high(_maker["pos"]), _maker["pos"].z)
-		_maker["yaw"] = atan2(way.x, way.z), 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE)
+		_maker["yaw"] = atan2(way.x, way.z)
+		for k in _kids.size():
+			var there := Vector3(at.x + 0.3 * (2 * k - 1), 0.0, at.z + _behind(k))
+			_kids[k]["pos"] = Vector3(there.x, _high(there), there.z)
+			_kids[k]["yaw"] = _maker["yaw"], 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE)
 	await go.finished
 	if is_inside_tree():
-		for one: Dictionary in [_ox, _maker]:
+		for one: Dictionary in [_ox, _maker] + _kids:
 			life.call("play", one, "idle")
+
+
+## How far behind the axle a child walks.
+func _behind(k: int) -> float:
+	return 3.5 + 1.0 * k
 
 
 func _high(at: Vector3) -> float:
@@ -136,35 +154,10 @@ func _play() -> void:
 	_doel.call("set_home", Vector2(1080, 480))
 	_doel.set("bubble_offset", Vector2(-60, -330))
 	match part:
-		"lost":
-			await _part_wait("cart_lost", "cart_lost_2")
-		"wait":
-			await _part_wait("cart_wait", "cart_wait_2")
 		"choose":
 			await _part_choose()
 		"cross":
 			await _part_cross()
-
-
-func _go_button() -> void:
-	if _over:
-		return
-	var go: Button = Kit.PillButton.new().setup("চলো", "green", Vector2(320, 116), 60, "s_arrow", true)
-	go.name = "Go"
-	go.position = Vector2(640, 744)
-	go.pressed.connect(func() -> void: _end(finished))
-	_root.add_child(go)
-	KidUI.breathe(go, 0.03, 1.6)
-
-
-func _part_wait(told: String, said: String) -> void:
-	_look(_my, [Vector3(4.6, 3.0, 19.6), Vector3(0.0, 1.2, 11.0), 42.0], [Vector3(2.4, 2.4, 18.8), Vector3(0.7, 1.2, 12.0), 42.0], 3.4)
-	await _wait(1.8)
-	await _tell("মিস্ত্রি", told, 5.6)
-	_hush_teller()
-	_my.call("act", _hero, "Celebrate" if part == "wait" else "Wave", 1.8)
-	await _say(said, 3.6)
-	_go_button()
 
 
 const ANTS := [Vector3(-2.0, 1.35, 10.2), Vector3(-2.5, 0.25, 7.0), 42.0]
@@ -238,7 +231,10 @@ func _part_cross() -> void:
 	if _over:
 		return
 	_my.call("act", _hero, "Celebrate", 2.0)
-	await _tell("মিস্ত্রি", "cross_done", 4.6)
+	await _wait(1.0)
+	await _change(_my, _my, Color("FFF6DC"), func() -> void:   # (a cut: the bridge stands between)
+		_look(_my, [Vector3(2.7, 2.1, 7.9), Vector3(-0.7, 0.10, 2.4), 44.0], [Vector3(2.1, 1.7, 7.0), Vector3(-0.5, -0.05, 2.6), 42.0], 6.0))
+	await _tell("মিস্ত্রি", "cart_thanks", 5.6)
 	_hush_teller()
 	if not _over:
 		_end(finished)

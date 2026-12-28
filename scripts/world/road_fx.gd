@@ -152,6 +152,37 @@ void fragment() {
 }
 """
 
+## The streets of the town of books (stage 2): worn stone slabs, laid in rows
+## across the road. "kerb" draws the same stone in one long row.
+const STREET_SHADER: String = """
+shader_type spatial;
+uniform vec3 pale : source_color = vec3(0.90, 0.80, 0.64);
+uniform vec3 warm : source_color = vec3(0.80, 0.66, 0.50);
+uniform vec3 joint : source_color = vec3(0.60, 0.47, 0.34);
+uniform vec2 slab = vec2(1.0, 0.8);
+uniform float scroll = 0.0;
+uniform float wet = 0.0;
+uniform vec3 sky_tint : source_color = vec3(0.6, 0.66, 0.75);
+varying vec3 world_pos;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 p = vec2(world_pos.x + 0.5, mod(world_pos.z - scroll, 4000.0)) / slab;
+	p.x += 0.5 * mod(floor(p.y), 2.0);
+	vec2 cell = floor(p);
+	vec2 f = abs(fract(p) - 0.5) * slab;
+	float edge = min(slab.x * 0.5 - f.x, slab.y * 0.5 - f.y);
+	// Far away the joints are finer than a pixel: they fade into the stone.
+	float far = smoothstep(14.0, 46.0, length(VERTEX));
+	vec3 stone = mix(pale, warm, hash(cell) * 0.8);
+	vec3 col = mix(mix(joint, stone, smoothstep(0.015, 0.05, edge)), mix(pale, warm, 0.45), far);
+	ALBEDO = col * mix(1.0, 0.70, wet);
+	ROUGHNESS = mix(0.92, 0.35, wet);
+	SPECULAR = mix(0.15, 0.5, wet);
+	EMISSION = sky_tint * pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 4.0) * wet * 0.3;
+}
+"""
+
 static var _cache: Dictionary = {}
 
 
@@ -168,6 +199,18 @@ static func _material(key: String, code: String) -> ShaderMaterial:
 
 static func asphalt() -> ShaderMaterial:
 	return _material("asphalt", ASPHALT_SHADER)
+
+
+static func street() -> ShaderMaterial:
+	return _material("street", STREET_SHADER)
+
+
+static func kerbstone() -> ShaderMaterial:
+	var material := _material("kerbstone", STREET_SHADER)
+	material.set_shader_parameter("pale", Color(0.98, 0.91, 0.76))
+	material.set_shader_parameter("warm", Color(0.92, 0.82, 0.64))
+	material.set_shader_parameter("slab", Vector2(40.0, 1.6))
+	return material
 
 
 static func kerb() -> ShaderMaterial:

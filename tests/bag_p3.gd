@@ -111,6 +111,11 @@ func _save(kind: String) -> void:
 
 # =============================================================================
 
+## The card of what level n of the first World leaves.
+func _thing(n: int) -> String:
+	return "Thing_" + Rewards.keepsake(str(Curriculum.missions_of("letters")[n - 1]["id"]))
+
+
 func _pages() -> void:
 	for kind in ["part", "empty", "full"]:
 		_save(kind)
@@ -129,12 +134,12 @@ func _pages() -> void:
 			await _wait(0.4)
 			await _shot("friends_heard")
 			_press("Tab_things")
-			_press("Thing_c_w1_m10")
+			_press(_thing(10))
 			await _wait(0.8)
 			await _shot("thing_won")
 			_page.get_node("ThingPopup").call("close")
 			await _wait(0.4)
-			_press("Thing_c_w1_m13")
+			_press(_thing(13))
 			await _wait(0.8)
 			await _shot("thing_locked")
 
@@ -397,9 +402,9 @@ func _film() -> void:
 	await _wait(1.0)
 	_show(Collection.new())
 	await _wait(2.0)
-	await _touch("Thing_c_w1_m11", 2.6)
+	await _touch(_thing(11), 2.6)
 	await _touch("Close", 0.6, _page.get_node("ThingPopup"))
-	await _touch("Thing_c_w1_m13", 2.2)
+	await _touch(_thing(13), 2.2)
 	await _touch("Close", 0.6, _page.get_node("ThingPopup"))
 	await _touch("Back", 1.6)
 	await _touch("Next", 1.2)

@@ -5,6 +5,7 @@ extends "res://scripts/learning/activities/tap_activity.gd"
 ##   listen - a letter is said; find it (Mastery skill "audio")
 ##   look   - a letter is shown on top; find the same shape among
 ##            look-alikes, without a sound (skill "visual")
+##   dots   - Doel asks for a letter by its dots ("two dots above"); only in levels that say so (dot_asks)
 ## A miss is still gentle (the letter is said again, the child tries again),
 ## but only the first try counts.
 ##
@@ -71,6 +72,11 @@ func _place_words() -> void:
 
 
 func _make_question(count: int) -> Dictionary:
+	var by_dots := _next_dot_ask()
+	if not by_dots.is_empty():
+		_kind_now = "dots"
+		skill = Mastery.SKILL_VISUAL
+		return by_dots
 	# Every other question looks instead of listens (the first one listens).
 	_kind_now = "look" if _round % 2 == 0 else "listen"
 	skill = Mastery.SKILL_VISUAL if _kind_now == "look" else Mastery.SKILL_AUDIO
@@ -111,7 +117,7 @@ func _start_round(question: Dictionary) -> void:
 	if looks:
 		_target_label = make_letter(letter_text(correct), TARGET.size * 0.5, TARGET.size * Vector2(0.72, 0.76))
 		_target_card.add_child(_target_label)
-	_retask("এমনটা আর কোথায়?" if looks else "শুনে ঠিকটা ছোঁও")
+	_retask("এমনটা আর কোথায়?" if looks else (("টান বুঝে ছোঁও" if str(_dot_ask[0]).begins_with("check_tan") else "নুকতা দেখে ছোঁও") if _kind_now == "dots" else "শুনে ঠিকটা ছোঁও"))
 	_again.call("mute", looks)
 
 
@@ -136,7 +142,7 @@ func _say_current() -> void:
 
 ## ("আরেকবার শোনো" makes no sense where nothing was said.)
 func _miss_line() -> String:
-	return "try_again_2" if _kind_now == "look" else super._miss_line()
+	return "try_again_2" if _kind_now != "listen" else super._miss_line()
 
 
 func _item_size() -> Vector2:

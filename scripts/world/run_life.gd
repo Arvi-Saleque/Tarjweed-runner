@@ -14,6 +14,7 @@ extends Node3D
 
 const Animals = preload("res://scripts/world/animals.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const TownRun = preload("res://scripts/world/town_run.gd")
 const ScenePlace = preload("res://scripts/world/scene_place.gd")
 const SundarbansZone = preload("res://scripts/world/sundarbans_zone.gd")
 const PaddyFieldScript = preload("res://scripts/world/paddy_field.gd")
@@ -41,6 +42,8 @@ const FOLK := {
 	"fair": ["shopkeeper", "tea_seller", "fruit_seller", "mother", "visitor_man", "visitor_woman", "visitor_child", "student_boy", "student_girl", "elder", "goat"],
 	"beach": ["fisherman", "boatman", "visitor_man", "visitor_woman", "visitor_child", "seagull", "crab", "sail_boat", "sea_boat"],
 	"guava": ["fruit_seller", "boatman", "farmer", "mother", "visitor_man", "duck", "duckling", "egret", "fish", "market_boat", "boat"],
+	"town": ["shopkeeper", "fruit_seller", "mother", "elder", "visitor_man", "visitor_woman", "visitor_child", "student_boy", "student_girl", "sparrow", "cat"],
+	"town_canal": ["shopkeeper", "boatman", "mother", "elder", "visitor_man", "visitor_woman", "visitor_child", "student_boy", "student_girl", "duck", "duckling", "fish"],
 	"haor": ["fisherman", "boatman", "mother", "duck", "duckling", "egret", "fish", "boat", "sail_boat"],
 }
 
@@ -623,6 +626,34 @@ func _fill_fair(chunk_index: int) -> void:
 # -----------------------------------------------------------------------------
 # Barishal: the floating market
 # -----------------------------------------------------------------------------
+
+## The town of books: a keeper by each shop, readers with a teacher, families
+## and children on their way along the houses.
+func _fill_town(chunk_index: int, out: float = 0.0) -> void:
+	var i := chunk_index
+	for key: String in TownRun.KEEPERS:
+		for entry: Array in _plan["items"].get(key, []):
+			var at: Vector3 = (entry[0] as Transform3D).origin
+			var road := -signf(at.x)
+			i += 1
+			if _level == "low" and i % 2 == 1:
+				continue
+			_stand(TownRun.KEEPERS[key], at + Vector3(road * 1.0, 0.0, 2.7), ["give", "talk", "look", "salam"], -25.0)
+			if _roll([0.0, 0.4, 0.6][_many(0, 1, 2)]):
+				_stand(_pick(["visitor_woman", "student_girl", "student_boy", "mother"]), at + Vector3(road * 2.0, 0.0, 0.4), ["look", "talk", "idle"], 160.0)
+	var side := 1.0 if posmod(chunk_index, 2) == 0 else -1.0
+	var company: Array = [["mother", "visitor_child"], ["student_boy", "student_girl"], ["visitor_man", "visitor_child"], ["visitor_woman", "student_girl"]]
+	_along_road(company[posmod(chunk_index, 4)], side * (VERGE_X + 0.4 + out), "hand", "look", 6.0)
+	if _level != "low" and posmod(chunk_index, 3) == 1:
+		_stand("elder", Vector3(-side * (6.4 + out), 0.0, -8.0), ["talk", "look"], 20.0)
+		_stand("student_boy", Vector3(-side * (6.2 + out), 0.0, -6.9), ["look", "talk"], 170.0)
+
+
+func _fill_town_canal(chunk_index: int) -> void:
+	_fill_town(chunk_index, 2.7)
+	if posmod(chunk_index, 3) == 0:
+		_ducks(Vector3((1.0 if posmod(chunk_index, 6) == 0 else -1.0) * 5.3, 0.0, _z(5.0)), 2.0, 0.4, _many(1, 2, 3))
+
 
 func _fill_guava(chunk_index: int) -> void:
 	var boats := _take("market_boat")

@@ -105,10 +105,25 @@ static func parts(text: String) -> Dictionary:
 	for piece: int in boxes:
 		if body < 0 or (boxes[piece] as AABB).size.length() > (boxes[body] as AABB).size.length():
 			body = piece
+	# A joined shape: the arm (kashida) lies beside the body as a piece of its own. It is no dot; it belongs to the body.
+	if text.contains("\u0640"):
+		var more := true
+		while more:
+			more = false
+			for piece: int in boxes.keys():
+				var arm: AABB = boxes[piece]
+				var whole: AABB = boxes[body]
+				var middle := arm.get_center()
+				if piece != body and (middle.x < whole.position.x or middle.x > whole.end.x) and middle.y > whole.position.y and middle.y < whole.end.y and arm.size.x > arm.size.y:
+					boxes[body] = whole.merge(arm)
+					boxes.erase(piece)
+					up[piece] = body
+					more = true
+					break
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for t in range(0, index.size(), 3):
-		if top.call(own[index[t]]) == body:
+		if top.call(own[index[t]]) == top.call(body):
 			for k in 3:
 				tool.set_normal(normals[index[t + k]])
 				tool.add_vertex(points[index[t + k]])

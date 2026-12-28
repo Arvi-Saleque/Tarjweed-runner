@@ -160,85 +160,267 @@ const MISSIONS: Array[Dictionary] = [
 ## when stage1_on() (a preview until all 17 are made); the ids are new, so nothing saved is touched.
 const STAGE1: Array[Dictionary] = [
 	{"id": "s1_l01", "chapter": 1, "title": "রহস্যময় চিনির দানা", "kind": "treasure",
-		"new": ["01_alif", "02_ba"], "review": [], "steps": ["opening", "signs", "sand_trace", "run", "check", "celebrate"],
-		"ride": "runner", "check": 4, "scene": "field", "set": {"signs": {"feather": true}}},
+		"new": ["01_alif", "02_ba"], "review": [], "steps": ["opening", "story_who", "sugar_dots", "signs", "sand_trace", "run", "check", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "field", "set": {"signs": {"feather": true},
+			"check": {"dot_asks": [["check_dots", "02_ba", "01_alif"], ["check_bare", "01_alif", "02_ba"]]}}},
 	{"id": "s1_l02", "chapter": 1, "title": "নুকতার রহস্য", "kind": "delivery",
-		"new": ["03_ta", "04_tha"], "review": ["02_ba"], "steps": ["signs", "dot_board", "sand_trace", "run", "check", "celebrate"],
-		"ride": "runner", "check": 5, "scene": "field", "set": {"dot_board": {"finale": true}}},
+		"new": ["03_ta", "04_tha"], "review": ["02_ba"], "steps": ["signs", "dew_dots", "dot_make", "dot_fix", "sand_trace", "run", "check", "birds_end", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "field", "set": {"signs": {"only": ["03_ta", "04_tha"]}, "dot_fix": {"finale": true}, "sand_trace": {"only": ["03_ta", "04_tha"]},
+			"check": {"dot_asks": [["check_1b", "02_ba", "03_ta", "04_tha"], ["check_3a", "04_tha", "02_ba", "03_ta"]]}}},
 	{"id": "s1_l03", "chapter": 1, "title": "পুকুরের তিন মাছ", "kind": "treasure",
-		"new": ["05_jim", "06_hha", "07_kha"], "review": [], "steps": ["three_fish", "dot_board", "sand_trace", "three_ghats", "check", "celebrate"],
-		"ride": "boat", "check": 5, "scene": "river", "set": {"dot_board": {"where": "pond"}}},
+		"new": ["05_jim", "06_hha", "07_kha"], "review": [], "steps": ["story_birds", "three_fish", "bubble_dots", "sand_trace", "three_ghats", "check", "celebrate"],
+		"ride": "boat", "check": 7, "scene": "river", "set": {"three_fish": {"dot_asks": [["check_1a", "07_kha", "05_jim", "06_hha"], ["check_1b", "05_jim", "06_hha", "07_kha"]]},
+			"check": {"dot_asks": [["check_bare", "06_hha", "05_jim", "07_kha"], ["check_1a", "07_kha", "05_jim", "06_hha"]]}}},
 	{"id": "s1_l04", "chapter": 1, "gift": "jackfruit_tree", "title": "পিঁপড়ার সতর্কবার্তা", "kind": "festival",
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha"],
-		"steps": ["story_book", "ant_path", "ant_food", "memory", "dot_board", "check", "ending", "celebrate"],
-		"ride": "runner", "check": 6, "scene": "field"},
+		"steps": ["story_book", "ant_path", "ant_food", "ant_store", "ant_letters", "check", "ending", "celebrate"],
+		"ride": "runner", "check": 8, "scene": "field", "set": {"ant_letters": {"only": ["02_ba", "04_tha", "05_jim"]},
+			"check": {"dot_asks": [["check_2a", "03_ta", "04_tha", "02_ba"], ["check_bare", "01_alif", "05_jim", "07_kha"]]}}},
 	{"id": "s1_l05", "chapter": 1, "title": "খালের ধারে নতুন পথ", "kind": "bridge",
 		"new": ["08_dal", "09_dhal"], "review": ["05_jim", "07_kha"],
-		"steps": ["canal_open", "water_leaves", "dot_board", "water_trace", "lost_signs", "check", "canal_end", "celebrate"],
-		"ride": "boat", "check": 6, "scene": "river", "set": {"water_leaves": {"only": ["08_dal", "09_dhal"]},
-			"dot_board": {"where": "canal", "only": ["08_dal", "09_dhal"]}, "water_trace": {"only": ["08_dal", "09_dhal"]},
+		"steps": ["canal_open", "water_leaves", "dot_make", "duck_cross", "water_trace", "lost_signs", "check", "canal_end", "celebrate"],
+		"ride": "boat", "check": 7, "scene": "river", "set": {"water_leaves": {"only": ["08_dal", "09_dhal"]},
+			"dot_make": {"where": "canal", "only": ["08_dal", "09_dhal"], "line_done": "make_pair"}, "duck_cross": {"only": ["08_dal", "09_dhal"], "extra": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha"]},
+			"check": {"dot_asks": [["check_bare", "08_dal", "09_dhal", "05_jim"], ["check_1a", "09_dhal", "08_dal", "05_jim"]]}, "water_trace": {"only": ["08_dal", "09_dhal"]},
 			"lost_signs": {"only": ["08_dal", "09_dhal"], "extra": ["05_jim", "07_kha"]}}},
 	{"id": "s1_l06", "chapter": 1, "title": "নৌকায় বাঁশ আনতে যাই", "kind": "delivery",
 		"new": ["10_ra", "11_zay"], "review": ["08_dal", "09_dhal"],
-		"steps": ["boat_open", "water_leaves", "boat_ghats", "boat_row", "bamboo_load", "dot_board", "clay_trace", "check", "boat_end", "celebrate"],
-		"ride": "boat", "check": 6, "scene": "river", "set": {"water_leaves": {"only": ["10_ra", "11_zay"], "meet_only": true, "dusk": 0.15},
+		"steps": ["boat_open", "water_leaves", "boat_ghats", "boat_row", "bamboo_load", "odd_one", "clay_trace", "check", "boat_end", "celebrate"],
+		"ride": "boat", "check": 7, "scene": "river", "set": {"water_leaves": {"only": ["10_ra", "11_zay"], "meet_only": true, "dusk": 0.15},
 			"boat_ghats": {"only": ["10_ra", "11_zay"]}, "boat_row": {"only": ["10_ra", "11_zay"]}, "bamboo_load": {"only": ["08_dal", "09_dhal", "10_ra", "11_zay"]},
-			"dot_board": {"where": "canal", "only": ["10_ra", "11_zay"], "dusk": 0.55}, "clay_trace": {"only": ["10_ra", "11_zay"], "dusk": 0.65}}},
+			"odd_one": {"pairs": [["10_ra", "08_dal"], ["11_zay", "09_dhal"]], "dusk": 0.45}, "check": {"dot_asks": [["check_1a", "11_zay", "10_ra", "08_dal"]]}, "clay_trace": {"only": ["10_ra", "11_zay"], "dusk": 0.65}}},
 	{"id": "s1_l07", "chapter": 1, "title": "জোনাকির আলোর অভিযান", "kind": "festival",
 		"new": ["12_sin", "13_shin"], "review": ["08_dal", "09_dhal", "10_ra", "11_zay"],
-		"steps": ["night_open", "glow_find", "dot_board", "garden_walk", "light_trace", "lamps", "check", "night_end", "celebrate"],
-		"ride": "runner", "check": 6, "scene": "river", "set": {"glow_find": {"only": ["12_sin", "13_shin"]}, "dot_board": {"where": "canal", "only": ["12_sin", "13_shin"], "night": 1.0},
-			"garden_walk": {"only": ["12_sin", "13_shin"], "by_night": true}, "light_trace": {"only": ["12_sin", "13_shin"]}, "lamps": {"fresh": ["12_sin", "13_shin"]}}},
+		"steps": ["night_open", "glow_find", "odd_one", "lantern_find", "light_trace", "lamps", "check", "night_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "river", "set": {"glow_find": {"only": ["12_sin", "13_shin"]}, "odd_one": {"pairs": [["13_shin", "04_tha"], ["12_sin", "13_shin"]], "night": 1.0},
+			"check": {"dot_asks": [["check_bare", "12_sin", "13_shin", "11_zay"], ["check_3a", "13_shin", "12_sin", "09_dhal"]]}, "light_trace": {"only": ["12_sin", "13_shin"]}, "lamps": {"fresh": ["12_sin", "13_shin"]}}},
 	{"id": "s1_l08", "chapter": 1, "title": "স্বপ্নের বাঁশের সাঁকো", "kind": "bridge",
 		"new": ["14_sad", "15_dad"], "review": ["12_sin", "13_shin", "10_ra", "11_zay"],
-		"steps": ["bridge_open", "deck_find", "dot_board", "rope_bind", "bridge_build", "wood_trace", "teacher", "check", "bridge_end", "celebrate"],
-		"ride": "car", "check": 6, "scene": "river", "set": {"deck_find": {"only": ["14_sad", "15_dad"]}, "dot_board": {"where": "canal", "only": ["14_sad", "15_dad"]},
-			"wood_trace": {"only": ["14_sad", "15_dad"]}, "teacher": {"rounds_total": 4}}},
+		"steps": ["bridge_open", "deck_find", "odd_one", "rope_bind", "bridge_build", "wood_trace", "missing_one", "check", "bridge_end", "celebrate"],
+		"ride": "car", "check": 7, "scene": "river", "set": {"deck_find": {"only": ["14_sad", "15_dad"]}, "odd_one": {"pairs": [["14_sad", "12_sin"], ["15_dad", "13_shin"]]},
+			"check": {"dot_asks": [["check_1a", "15_dad", "14_sad", "13_shin"]]},
+			"wood_trace": {"only": ["14_sad", "15_dad"]}}},
 	{"id": "s1_l09", "chapter": 1, "gift": "lotus_pond", "title": "ছোট্ট পিঁপড়ার বড় শিক্ষা", "kind": "festival",
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad"],
 		"steps": ["story_two", "good_deeds", "families", "garden_walk", "check", "bridge_cross", "fifteen", "celebrate"],
 		"ride": "runner", "check": 10, "scene": "field", "set": {"garden_walk": {"line": "walk_garden"}}},
 	{"id": "s1_l10", "chapter": 1, "title": "মেলার রহস্যময় নকশা", "kind": "treasure",
 		"new": ["16_taa", "17_zaa"], "review": ["14_sad", "15_dad"],
-		"steps": ["map_open", "map_draw", "dot_board", "garden_walk", "ink_trace", "check", "map_end", "celebrate"],
-		"ride": "bike", "check": 6, "scene": "field", "set": {"map_draw": {"only": ["16_taa", "17_zaa"]}, "dot_board": {"where": "garden", "only": ["16_taa", "17_zaa"]},
-			"garden_walk": {"fair": true, "line": "walk_fair"}, "ink_trace": {"only": ["16_taa", "17_zaa"]}}},
+		"steps": ["map_open", "story_hudhud", "know_hudhud", "map_draw", "dot_make", "ink_trace", "check", "map_end", "celebrate"],
+		"ride": "bike", "check": 7, "scene": "field", "set": {"map_draw": {"only": ["16_taa", "17_zaa"]}, "dot_make": {"where": "garden", "only": ["16_taa", "17_zaa"], "line_done": "make_pair"},
+			"check": {"dot_asks": [["check_1a", "17_zaa", "16_taa", "14_sad"]]},
+			"ink_trace": {"only": ["16_taa", "17_zaa"]}}},
 	{"id": "s1_l11", "chapter": 1, "title": "আমবাগানের দরজা", "kind": "delivery",
 		"new": ["18_ain", "19_ghain"], "review": ["16_taa", "17_zaa", "05_jim", "07_kha"],
-		"steps": ["gate_open", "mango_tags", "dot_board", "basket_sort", "leaf_trace", "run", "check", "kite_found", "celebrate"],
-		"ride": "bike", "check": 6, "scene": "field", "set": {"mango_tags": {"only": ["18_ain", "19_ghain"]}, "dot_board": {"where": "garden", "only": ["18_ain", "19_ghain"]},
+		"steps": ["gate_open", "story_news", "mango_tags", "dot_hunt", "run", "basket_sort", "leaf_trace", "check", "kite_found", "celebrate"],
+		"ride": "bike", "check": 7, "scene": "field", "set": {"mango_tags": {"only": ["18_ain", "19_ghain"]}, "run": {"bird": true},
+			"check": {"dot_asks": [["check_1a", "19_ghain", "18_ain", "05_jim"]]},
 			"leaf_trace": {"only": ["18_ain", "19_ghain"]}}},
 	{"id": "s1_l12", "chapter": 1, "gift": "swing", "title": "আকাশে রঙিন ঘুড়ি", "kind": "festival",
 		"new": ["20_fa", "21_qaf"], "review": ["18_ain", "19_ghain", "16_taa", "17_zaa"],
-		"steps": ["kite_make", "kite_letters", "dot_board", "kite_fly", "sky_trace", "cloud", "check", "sky_view", "celebrate"],
-		"ride": "plane", "check": 6, "scene": "field", "set": {"kite_letters": {"only": ["20_fa", "21_qaf"]}, "dot_board": {"where": "garden", "only": ["20_fa", "21_qaf"]},
-			"sky_trace": {"only": ["20_fa", "21_qaf"]}, "cloud": {"rounds_total": 4}}},
+		"steps": ["story_sun", "kite_letters", "kite_make", "kite_fly", "sky_trace", "check", "sky_view", "celebrate"],
+		"ride": "plane", "check": 7, "scene": "field", "set": {"kite_letters": {"only": ["20_fa", "21_qaf"], "meet_only": true}, "kite_fly": {"only": ["20_fa", "21_qaf"], "beside": ["19_ghain"], "dots_last": true},
+			"check": {"dot_asks": [["check_2a", "21_qaf", "20_fa", "19_ghain"], ["check_1a", "20_fa", "21_qaf", "18_ain"]]},
+			"sky_trace": {"only": ["20_fa", "21_qaf"]}}},
 	{"id": "s1_l13", "chapter": 1, "title": "মেলার রেলগাড়ি", "kind": "delivery",
 		"new": ["22_kaf", "23_lam"], "review": ["20_fa", "21_qaf", "01_alif", "18_ain"],
-		"steps": ["station_open", "coach_letters", "train", "window_trace", "run", "check", "train_end", "celebrate"],
-		"ride": "car", "check": 6, "scene": "field", "set": {"coach_letters": {"only": ["22_kaf", "23_lam"]}, "train": {"rounds_total": 4}, "window_trace": {"only": ["22_kaf", "23_lam"]}}},
+		"steps": ["story_letter", "coach_letters", "post_man", "rail_ways", "window_trace", "check", "train_end", "celebrate"],
+		"ride": "car", "check": 7, "scene": "field", "set": {"coach_letters": {"only": ["22_kaf", "23_lam"], "meet_only": true}, "post_man": {"only": ["22_kaf", "23_lam"], "beside": ["21_qaf"]},
+			"rail_ways": {"only": ["22_kaf", "23_lam"], "beside": ["21_qaf"], "hard": ["18_ain", "19_ghain", "16_taa", "17_zaa", "05_jim", "06_hha", "07_kha", "20_fa"]},
+			"check": {"dot_asks": [["check_bare", "22_kaf", "20_fa", "21_qaf"]]}, "window_trace": {"only": ["22_kaf", "23_lam"]}}},
 	{"id": "s1_l14", "chapter": 1, "title": "মেলার মিষ্টির দোকান", "kind": "delivery",
-		"new": ["24_mim", "25_nun", "26_waw"], "review": ["22_kaf", "23_lam", "20_fa", "21_qaf"],
-		"steps": ["sweet_open", "sweet_letters", "shop", "sack_close", "sugar_trace", "memory", "check", "sweet_end", "celebrate"],
-		"ride": "runner", "check": 6, "scene": "fair", "set": {"sweet_letters": {"only": ["24_mim", "25_nun", "26_waw"]}, "shop": {"rounds_total": 4},
-			"sugar_trace": {"only": ["24_mim", "25_nun", "26_waw"]}, "sweet_end": {"done": true}}},
+		"new": ["24_mim", "25_nun", "26_waw"], "review": ["22_kaf", "23_lam", "20_fa", "21_qaf", "02_ba"],
+		"steps": ["story_council", "sweet_letters", "sweet_make", "sweet_shop", "sugar_trace", "check", "sweet_gift", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "fair", "set": {"sweet_letters": {"only": ["24_mim", "25_nun", "26_waw"], "meet_only": true}, "sweet_make": {"only": ["24_mim", "25_nun", "26_waw"]},
+			"sweet_shop": {"turns": [["visitor_child", ["24_mim"], ["24_mim", "25_nun", "26_waw"], "see"], ["farmer", ["25_nun", "26_waw"], ["24_mim", "25_nun", "26_waw"], "hear"],
+				["student_girl", ["25_nun"], ["25_nun", "02_ba", "26_waw"], "see"], ["elder", ["26_waw", "21_qaf"], ["24_mim", "26_waw", "21_qaf"], "hear"]]},
+			"check": {"dot_asks": [["check_1a", "25_nun", "24_mim", "26_waw"]]}, "sugar_trace": {"only": ["24_mim", "25_nun", "26_waw"]}}},
 	{"id": "s1_l15", "chapter": 1, "gift": "palm_tree", "title": "তিন পথের নিশান", "kind": "festival",
-		"new": ["27_ha", "29_hamza", "28_ya"], "review": ["24_mim", "25_nun", "26_waw", "22_kaf"],
-		"steps": ["cart_lost", "flag_letters", "wood_trace", "way_flags", "run", "check", "cart_wait", "celebrate"],
-		"ride": "runner", "check": 6, "scene": "field", "set": {"cart_lost": {"part": "lost"}, "flag_letters": {"only": ["27_ha", "29_hamza", "28_ya"]},
-			"wood_trace": {"only": ["27_ha", "29_hamza", "28_ya"], "line": "flag_paint"}, "way_flags": {"only": ["27_ha", "29_hamza", "28_ya"], "extra": ["24_mim", "26_waw"]}}},
+		"new": ["27_ha", "29_hamza", "28_ya"], "review": ["24_mim", "25_nun", "26_waw", "22_kaf", "01_alif", "02_ba"],
+		"steps": ["story_gift", "flag_letters", "flag_make", "wood_trace", "cart_ride", "check", "letters29", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "field", "set": {"flag_letters": {"only": ["27_ha", "29_hamza", "28_ya"], "meet_only": true}, "flag_make": {"only": ["27_ha", "29_hamza", "28_ya"]},
+			"wood_trace": {"only": ["27_ha", "29_hamza", "28_ya"], "line": "flag_paint"},
+			"cart_ride": {"turns": [[["27_ha", "29_hamza"], ["27_ha", "29_hamza"]], [["29_hamza", "01_alif"], ["29_hamza", "01_alif", "28_ya"]], [["28_ya"], ["28_ya", "02_ba", "25_nun"]], []],
+				"hard": ["05_jim", "06_hha", "07_kha", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf"]},
+			"check": {"dot_asks": [["check_2b", "28_ya", "27_ha", "25_nun"], ["check_bare", "29_hamza", "28_ya", "25_nun"]]}}},
+	# Four levels by the Qaida's own pages 5, 3 and 6, 7, 7 (docs/stages/STAGE-01-PLUS.md); their ids are later ones, so
+	# that what is saved of the two fair levels stays theirs.
+	{"id": "s1_l19", "chapter": 1, "gift": "firefly_jar", "title": "হরফের নামের টান", "kind": "treasure",
+		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
+		"steps": ["story_throne", "page_tan", "glow_ways", "light_boat", "check", "water_light", "celebrate"],
+		"ride": "boat", "check": 6, "scene": "field", "set": {
+			"check": {"dot_asks": [["check_tan_none", "29_hamza", "02_ba", "05_jim"], ["check_tan_long", "13_shin", "04_tha", "01_alif"], ["check_tan_little", "20_fa", "21_qaf", "29_hamza"],
+				["check_tan_long", "24_mim", "10_ra", "01_alif"], ["check_tan_little", "16_taa", "14_sad", "01_alif"], ["check_tan_none", "01_alif", "28_ya", "23_lam"]]}}},
+	{"id": "s1_l18", "chapter": 1, "gift": "bunting", "title": "নুকতার মহা অভিযান", "kind": "treasure",
+		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
+		"steps": ["story_glass", "page_dots", "dot_wheel", "page_six", "dot_works", "check", "cards_blown", "celebrate"],
+		"ride": "car", "check": 6, "scene": "field", "set": {
+			"check": {"dot_asks": [["check_1a", "25_nun", "02_ba", "21_qaf"], ["check_2b", "28_ya", "03_ta", "02_ba"], ["check_3a", "13_shin", "21_qaf", "12_sin"], ["check_1b", "05_jim", "07_kha", "28_ya"], ["check_bare", "22_kaf", "20_fa", "28_ya"]]}}},
+	{"id": "s1_l20", "chapter": 1, "gift": "bird_house", "title": "এলোমেলো হরফ", "kind": "treasure",
+		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
+		"steps": ["story_wind", "letter_search", "page_find", "wind_maze", "page_read", "check", "library_old", "celebrate"],
+		"ride": "plane", "check": 6, "scene": "field", "set": {"page_find": {"which": 0, "many": 6}, "page_read": {"which": 0}}},
+	{"id": "s1_l21", "chapter": 1, "gift": "lantern_post", "title": "নিজে পড়ি পুরো পাতা", "kind": "delivery",
+		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
+		"steps": ["story_works", "wood_puzzle", "page_fill", "page_read", "library_make", "check", "picture_book", "celebrate"],
+		"ride": "bike", "check": 6, "scene": "field", "set": {"page_fill": {"which": 1, "many": 6}, "page_read": {"which": 1}}},
 	{"id": "s1_l16", "chapter": 1, "title": "মেলার আগের দিন", "kind": "festival",
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
-		"steps": ["fair_day", "families", "garden_walk", "train", "kite_fly", "check", "celebrate"],
-		"ride": "runner", "check": 12, "scene": "fair", "set": {"families": {"wide": true}, "garden_walk": {"fair": true, "line": "walk_fair", "weak_first": true},
-			"train": {"rounds_total": 5}, "kite_fly": {"weak_first": true}}},
-	{"id": "s1_l17", "chapter": 1, "world_end": true, "title": "ছোট্ট পায়ের পথ", "kind": "festival",
+		"steps": ["story_aqsa", "letter_detective", "page_hard", "be_teacher", "check", "fair_eve", "celebrate"],
+		"ride": "runner", "check": 6, "scene": "fair", "set": {"page_hard": {"many": 6},
+			"check": {"dot_asks": [["check_2a", "21_qaf", "20_fa", "09_dhal"], ["check_tan_none", "29_hamza", "05_jim", "02_ba"]]}}},
+	{"id": "s1_l17", "chapter": 1, "gift": "bamboo_bridge", "title": "ছোট্ট পায়ের পথ", "kind": "festival",
 		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
-		"steps": ["way_choose", "run", "cart_cross", "fair_lamps", "check", "fair_lights", "all_letters", "celebrate"],
-		"ride": "runner", "check": 8, "scene": "fair", "set": {"way_choose": {"part": "choose"}, "cart_cross": {"part": "cross"}, "fair_lamps": {"weak_first": true},
-			"all_letters": {"count": 29, "columns": 6, "title": "আমার ২৯ হরফ", "line": "all_letters"}}},
+		"steps": ["story_farewell", "ant_ways", "way_choose", "cart_cross", "light_final", "look_again", "invite", "celebrate"],
+		"ride": "runner", "check": 8, "scene": "fair", "set": {"way_choose": {"part": "choose"}, "cart_cross": {"part": "cross"}}},
+	# The feast at the end of the stage: nothing new and nothing asked ("feast": three stars for being there; the certificate
+	# counts only the stars of the levels before it).
+	{"id": "s1_l22", "chapter": 1, "world_end": true, "feast": true, "title": "হরফের মহোৎসব", "kind": "festival",
+		"new": [], "review": ["01_alif", "02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "08_dal", "09_dhal", "10_ra", "11_zay", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "22_kaf", "23_lam", "24_mim", "25_nun", "26_waw", "27_ha", "29_hamza", "28_ya"],
+		"steps": ["feast_fair", "feast_letters", "feast_story", "feast_certificate", "next_land", "celebrate"],
+		"ride": "runner", "check": 0, "scene": "fair", "set": {}},
+]
+## The second stage is not made anew yet: World "joined" stays shut for a child that comes to it now (Journey.world_unlocked).
+## Whoever had it open before goes on there. When stage 2 is ready: true.
+const STAGE2_READY := false
+## Stage 2, the town of books (docs/stages/STAGE-02.md), as far as it is built. A level says its own steps like the ones of
+## STAGE1; its items are shapes ("02_ba@initial"), and next to them a few letters one knows. It is seen only with "-- --stage2".
+const STAGE2: Array[Dictionary] = [
+	{"id": "s2_l01", "world": "joined", "chapter": 6, "title": "রহস্যময় বই", "kind": "treasure",
+		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final"], "review": ["02_ba", "05_jim", "08_dal", "12_sin", "24_mim", "23_lam"],
+		"steps": ["town_arrival", "book_gift", "shape_hands", "shape_rooms", "shape_leaves", "shape_fix", "shape_pairs", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"cargo": "town_box", "ride": "boat", "check": 6, "scene": "river", "set": {"shape_fix": {"with_alone": true}, "tale_end": {"tale": "l01_end"}, "book_page": {"letters": ["02_ba"]}, "shape_ink": {"only": ["02_ba@initial", "02_ba@medial", "02_ba@final"]}, "shape_check": {"rounds_total": 6}}},
+	{"id": "s2_l02", "world": "joined", "chapter": 6, "title": "তিন ভাইয়ের বাক্স", "kind": "treasure",
+		"new": ["03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final"], "review": ["02_ba@initial", "02_ba@medial", "02_ba@final"],
+		"steps": ["town_quiz", "box_open", "shape_rooms", "shape_count", "shape_boxes", "shape_locks", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "river", "set": {"shape_boxes": {"real": true}, "shape_locks": {"only": ["03_ta", "04_tha"]}, "tale_end": {"tale": "l02_end"}, "box_open": {"letters": ["02_ba", "03_ta", "04_tha"]}, "shape_rooms": {"only": ["03_ta", "04_tha"]},
+			"shape_ink": {"only": ["03_ta@initial", "04_tha@medial", "03_ta@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["03_ta", "04_tha"]}}},
+	{"id": "s2_l03", "world": "joined", "chapter": 6, "title": "হারানো পাল", "kind": "delivery",
+		"new": ["05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final", "07_kha@initial", "07_kha@medial", "07_kha@final"], "review": ["02_ba", "03_ta", "04_tha"],
+		"steps": ["tale_open", "shape_rooms", "shape_sails", "shape_sew", "sage_story", "shape_count", "shape_fish", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"cargo": "town_book_pile", "ride": "boat", "check": 7, "scene": "river", "set": {"tale_open": {"tale": "l03_open"}, "tale_end": {"tale": "l03_end"}, "shape_rooms": {"meet_only": true}, "sage_story": {"part": "who"}, "shape_ink": {"only": ["05_jim@initial", "06_hha@medial", "07_kha@final"]},
+			"shape_check": {"rounds_total": 7}, "book_page": {"letters": ["05_jim", "06_hha", "07_kha"]}}},
+	# The book market: Qaida page 8 to its end, and both tables of page 9.
+	{"id": "s2_l04", "world": "joined", "chapter": 7, "title": "কালির রহস্য", "kind": "treasure",
+		"new": ["12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final"], "review": ["05_jim@initial", "05_jim@medial", "05_jim@final", "02_ba@initial", "02_ba@medial", "02_ba@final"],
+		"steps": ["tale_open", "shape_rooms", "shape_blot", "shape_count", "six_meet", "shape_slip", "shape_gap", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "market", "set": {"tale_open": {"tale": "l04_open"}, "tale_end": {"tale": "l04_end"}, "shape_count": {"only": ["12_sin", "13_shin"]}, "shape_slip": {"scribe": true, "only": ["12_sin", "03_ta", "13_shin", "05_jim", "07_kha"]}, "shape_blot": {"only": ["12_sin", "13_shin", "05_jim", "02_ba"]}, "shape_rooms": {"only": ["12_sin", "13_shin"]}, "shape_dots": {"only": ["12_sin", "13_shin"]},
+			"shape_ink": {"only": ["12_sin@initial", "13_shin@medial", "12_sin@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["12_sin", "13_shin"]}}},
+	{"id": "s2_l05", "world": "joined", "chapter": 7, "title": "এলোমেলো দোকান", "kind": "delivery",
+		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final", "05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final", "07_kha@initial", "07_kha@medial", "07_kha@final", "12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final"], "review": [],
+		"steps": ["tale_open", "shape_table", "shape_shelve", "sage_story", "shape_trolley", "shape_buyers", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"cargo": "town_book_pile", "ride": "car", "check": 8, "scene": "market", "set": {"tale_open": {"tale": "l05_open"}, "tale_end": {"tale": "l05_end"}, "sage_story": {"part": "baghdad"}, "shape_table": {"table": "9.1"},
+			"shape_check": {"rounds_total": 8}, "book_page": {"letters": ["02_ba", "03_ta", "04_tha", "05_jim", "06_hha", "07_kha", "12_sin", "13_shin"]}}},
+	{"id": "s2_l06", "world": "joined", "chapter": 7, "title": "হারানো বইয়ের মলাট", "kind": "treasure", "chapter_end": true,
+		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final", "05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final", "07_kha@initial", "07_kha@medial", "07_kha@final", "12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final"], "review": [],
+		"steps": ["tale_open", "shape_covers", "shape_table", "word_meet", "shape_press", "shape_mosaic", "run", "shape_check", "tale_end", "celebrate"],
+		"cargo": "town_bluebook", "ride": "bike", "check": 9, "scene": "market", "set": {"shape_covers": {"area": "bindery"}, "shape_press": {"area": "bindery"}, "shape_mosaic": {"area": "bindery"}, "tale_open": {"tale": "l06_open"}, "tale_end": {"tale": "l06_end"}, "word_meet": {"words": ["kitab", "qalam"]}, "shape_table": {"table": "9.2"},
+			"shape_check": {"rounds_total": 9}}},
+	# The street of the makers: Qaida page 10.
+	{"id": "s2_l07", "world": "joined", "chapter": 8, "title": "কাঠের নকশা", "kind": "bridge",
+		"new": ["14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final"], "review": ["12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final"],
+		"steps": ["tale_open", "shape_rooms", "shape_carve", "shape_maze", "sage_story", "shape_odd", "shape_find", "shape_door", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "tea", "set": {"tale_open": {"tale": "l07_open"}, "tale_end": {"tale": "l07_end"}, "sage_story": {"part": "count"}, "shape_rooms": {"only": ["14_sad", "15_dad"], "meet_only": true}, "shape_odd": {"only": ["14_sad", "15_dad"]}, "shape_find": {"only": ["14_sad", "12_sin", "13_shin"]}, "shape_door": {"only": ["14_sad", "15_dad"]},
+			"shape_carve": {"only": ["14_sad@initial", "15_dad@medial", "14_sad@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["14_sad", "15_dad"]}}},
+	{"id": "s2_l08", "world": "joined", "chapter": 8, "title": "মাটির কারিগর", "kind": "delivery",
+		"new": ["16_taa@initial", "16_taa@medial", "16_taa@final", "17_zaa@initial", "17_zaa@medial", "17_zaa@final"], "review": ["14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final"],
+		"steps": ["tale_open", "shape_rooms", "shape_mend", "shape_count", "word_meet", "shape_potter", "shape_paint", "shape_gap", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"cargo": "my_pot", "ride": "bike", "check": 7, "scene": "tea", "set": {"tale_open": {"tale": "l08_open"}, "tale_end": {"tale": "l08_end"}, "word_meet": {"words": ["daftar", "kitab"], "questions": ["letter", "gift"]}, "shape_rooms": {"only": ["16_taa", "17_zaa"], "meet_only": true}, "shape_mend": {"area": "pottery", "only": ["16_taa", "17_zaa"]}, "shape_potter": {"area": "pottery", "only": ["16_taa"]}, "shape_paint": {"area": "pottery", "only": ["16_taa", "17_zaa"]}, "shape_count": {"only": ["16_taa", "17_zaa"]},
+			"shape_ink": {"only": ["16_taa@initial", "17_zaa@medial", "16_taa@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["16_taa", "17_zaa"]}}},
+	{"id": "s2_l09", "world": "joined", "chapter": 8, "title": "গোপন সিলমোহর", "kind": "treasure", "chapter_end": true,
+		"new": ["18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final"], "review": ["05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final"],
+		"steps": ["tale_open", "shape_rooms", "shape_lens", "shape_seal", "sage_story", "shape_stamp", "shape_count", "shape_letter", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "tea", "set": {"tale_open": {"tale": "l09_open"}, "tale_end": {"tale": "l09_end"}, "sage_story": {"part": "jabr"}, "shape_rooms": {"only": ["18_ain", "19_ghain"], "meet_only": true}, "shape_lens": {"area": "sealery", "only": ["18_ain", "19_ghain"]}, "shape_seal": {"area": "sealery", "only": ["18_ain", "19_ghain"]}, "shape_stamp": {"only": ["18_ain", "19_ghain"]}, "shape_count": {"only": ["07_kha", "15_dad", "18_ain", "17_zaa", "19_ghain", "06_hha"]}, "shape_letter": {"area": "sealery", "only": ["18_ain", "19_ghain"]},
+			"shape_ink": {"only": ["18_ain@initial", "19_ghain@medial", "18_ain@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["18_ain", "19_ghain"]}}},
+	# The garden of machines: the end of Qaida page 10, and both tables of page 11.
+	{"id": "s2_l10", "world": "joined", "chapter": 9, "title": "পানির চাকা", "kind": "bridge",
+		"new": ["20_fa@initial", "20_fa@medial", "20_fa@final", "21_qaf@initial", "21_qaf@medial", "21_qaf@final"], "review": ["18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final"],
+		"steps": ["tale_open", "shape_rooms", "shape_canal", "shape_count", "shape_paddles", "word_meet", "shape_gates", "shape_gap", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"cargo": "town_pot", "ride": "boat", "check": 8, "scene": "river", "set": {"tale_open": {"tale": "l10_open"}, "tale_end": {"tale": "l10_end"}, "word_meet": {"words": ["haqiba", "kitab"], "questions": ["ant", "letter"]}, "shape_rooms": {"only": ["20_fa", "21_qaf"], "meet_only": true}, "shape_canal": {"only": ["20_fa", "21_qaf"]}, "shape_paddles": {"only": ["20_fa", "21_qaf"]}, "shape_gates": {"only": ["20_fa", "21_qaf"]}, "shape_count": {"only": ["20_fa", "21_qaf"]},
+			"shape_ink": {"only": ["20_fa@initial", "21_qaf@medial", "20_fa@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["20_fa", "21_qaf"]}}},
+	{"id": "s2_l11", "world": "joined", "chapter": 9, "title": "ফোয়ারার রহস্য", "kind": "treasure",
+		"new": ["14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final", "16_taa@initial", "16_taa@medial", "16_taa@final", "17_zaa@initial", "17_zaa@medial", "17_zaa@final", "18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final", "20_fa@initial", "20_fa@medial", "20_fa@final", "21_qaf@initial", "21_qaf@medial", "21_qaf@final"], "review": [],
+		"steps": ["tale_open", "shape_table", "shape_deep", "sage_story", "shape_bubbles", "shape_fountain", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "car", "check": 8, "scene": "river", "set": {"tale_open": {"tale": "l11_open"}, "tale_end": {"tale": "l11_end"}, "sage_story": {"part": "land"}, "shape_table": {"table": "11.1"},
+			"shape_check": {"rounds_total": 8}, "book_page": {"letters": ["14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf"]}}},
+	{"id": "s2_l12", "world": "joined", "chapter": 9, "title": "আবিষ্কারকের যন্ত্র", "kind": "delivery", "chapter_end": true,
+		"new": ["14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final", "16_taa@initial", "16_taa@medial", "16_taa@final", "17_zaa@initial", "17_zaa@medial", "17_zaa@final", "18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final", "20_fa@initial", "20_fa@medial", "20_fa@final", "21_qaf@initial", "21_qaf@medial", "21_qaf@final"], "review": [],
+		"steps": ["tale_open", "shape_table", "shape_gears", "word_meet", "shape_tubes", "shape_lamp", "shape_tinker", "run", "shape_check", "book_page", "tale_end", "town_half", "celebrate"],
+		"ride": "runner", "check": 8, "scene": "river", "set": {"tale_open": {"tale": "l12_open"}, "tale_end": {"tale": "l12_end"}, "word_meet": {"words": ["kursi", "kitab"], "questions": ["hudhud", "gift"]}, "shape_table": {"area": "workshop", "table": "11.2"}, "shape_gears": {"area": "workshop"}, "shape_tubes": {"area": "workshop"}, "shape_lamp": {"area": "workshop"}, "shape_tinker": {"area": "workshop"},
+			"shape_check": {"rounds_total": 8, "by_pair": true}, "book_page": {"letters": ["14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf"]}}},
+	# The tower of the stars: Qaida page 12.
+	{"id": "s2_l13", "world": "joined", "chapter": 10, "title": "আকাশের মানচিত্র", "kind": "plane",
+		"new": ["22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final"], "review": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final"],
+		"steps": ["tale_open", "shape_rooms", "shape_scope", "sage_story", "shape_stars", "shape_skymap", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "field", "set": {"tale_open": {"tale": "l13_open"}, "tale_end": {"tale": "l13_end"}, "sage_story": {"part": "sky"}, "shape_rooms": {"only": ["22_kaf", "23_lam"], "meet_only": true}, "shape_scope": {"only": ["22_kaf", "23_lam"]}, "shape_stars": {"only": ["22_kaf", "23_lam"], "ask_room": true}, "shape_skymap": {"only": ["22_kaf", "23_lam"], "beside": {"22_kaf": ["21_qaf"], "23_lam": ["01_alif"]}}, "shape_ink": {"only": ["22_kaf@initial", "23_lam@medial", "23_lam@final"]},
+			"shape_check": {"rounds_total": 7}, "book_page": {"letters": ["22_kaf", "23_lam"]}}},
+	{"id": "s2_l14", "world": "joined", "chapter": 10, "title": "তারার সংকেত", "kind": "fireflies",
+		"new": ["24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final"], "review": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final"],
+		"steps": ["tale_open", "shape_rooms", "shape_orbs", "shape_count", "word_meet", "shape_glide", "shape_sky", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "bike", "check": 7, "scene": "field", "set": {"tale_open": {"tale": "l14_open"}, "tale_end": {"tale": "l14_end"}, "word_meet": {"words": ["tawila", "kitab"], "questions": ["ant", "gift"]}, "shape_rooms": {"only": ["24_mim", "25_nun"], "meet_only": true}, "shape_orbs": {"only": ["24_mim", "25_nun"]}, "shape_glide": {"only": ["24_mim", "25_nun"]}, "shape_sky": {"only": ["24_mim", "25_nun"]}, "shape_count": {"only": ["25_nun", "02_ba", "03_ta", "04_tha"]},
+			"shape_ink": {"only": ["24_mim@initial", "25_nun@medial", "25_nun@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["24_mim", "25_nun"]}}},
+	{"id": "s2_l15", "world": "joined", "chapter": 10, "title": "চাঁদের রহস্য", "kind": "treasure",
+		"new": ["27_ha@initial", "27_ha@medial", "27_ha@final", "28_ya@initial", "28_ya@medial", "28_ya@final"], "review": ["25_nun@initial", "25_nun@medial", "25_nun@final", "03_ta@initial", "03_ta@medial", "03_ta@final"],
+		"steps": ["tale_open", "shape_rooms", "shape_rover", "face_meet", "shape_dust", "sage_story", "shape_beam", "shape_ink", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "runner", "check": 7, "scene": "field", "set": {"tale_open": {"tale": "l15_open"}, "tale_end": {"tale": "l15_end"}, "sage_story": {"part": "map"}, "face_meet": {"what": "ya"}, "shape_rooms": {"only": ["27_ha", "28_ya"], "meet_only": true}, "shape_rover": {"only": ["27_ha", "28_ya"]}, "shape_dust": {"only": ["27_ha", "28_ya"]}, "shape_beam": {"only": ["27_ha", "28_ya"]},
+			"shape_ink": {"only": ["27_ha@initial", "28_ya@medial", "28_ya@final"]}, "shape_check": {"rounds_total": 7}, "book_page": {"letters": ["27_ha", "28_ya"]}}},
+	{"id": "s2_l16", "world": "joined", "chapter": 10, "title": "রহস্যময় আকাশ", "kind": "festival", "chapter_end": true,
+		"new": ["29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": ["28_ya@initial", "28_ya@medial", "28_ya@final", "27_ha@initial", "27_ha@medial", "27_ha@final"],
+		"steps": ["tale_open", "face_meet", "shape_rooms", "shape_seat", "shape_rings", "shape_dome", "run", "shape_check", "book_page", "tale_mid", "tale_end", "celebrate"],
+		"ride": "car", "check": 8, "scene": "field", "set": {"tale_open": {"tale": "l16_open"}, "tale_mid": {"tale": "l16_mid"}, "tale_end": {"tale": "l16_end"}, "face_meet": {"what": "hamza", "area": "dome"}, "shape_rooms": {"only": ["29_hamza"], "area": "dome"}, "shape_seat": {"only": ["29_hamza"], "area": "dome"}, "shape_rings": {"only": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya", "29_hamza"], "area": "dome"}, "shape_dome": {"only": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya", "29_hamza"], "area": "dome"},
+			"shape_check": {"rounds_total": 8, "only": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya", "29_hamza"]}, "book_page": {"letters": ["29_hamza"]}}},
+	# The great library: both tables of Qaida page 13, the six friends, and the first five rows of page 14.
+	{"id": "s2_l17", "world": "joined", "chapter": 11, "title": "বন্ধ আলমারি", "kind": "treasure",
+		"new": ["22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final", "24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final", "27_ha@initial", "27_ha@medial", "27_ha@final", "28_ya@initial", "28_ya@medial", "28_ya@final", "29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": [],
+		"steps": ["tale_open", "shape_table", "shape_keys", "sage_story", "shape_lift", "shape_dials", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "runner", "check": 8, "scene": "forest", "set": {"tale_open": {"tale": "l17_open"}, "tale_end": {"tale": "l17_end"}, "sage_story": {"part": "place"}, "shape_table": {"table": "13.1"}, "shape_keys": {"only": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya"]}, "shape_lift": {"only": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya"]}, "shape_dials": {"only": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya"]},
+			"shape_check": {"rounds_total": 8}, "book_page": {"letters": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya", "29_hamza"]}}},
+	{"id": "s2_l18", "world": "joined", "chapter": 11, "title": "গোপন পাঠকক্ষ", "kind": "delivery",
+		"new": ["22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final", "24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final", "27_ha@initial", "27_ha@medial", "27_ha@final", "28_ya@initial", "28_ya@medial", "28_ya@final", "29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": [],
+		"steps": ["tale_open", "shape_search", "shape_table", "word_meet", "shape_pull", "shape_blue", "run", "shape_check", "tale_end", "celebrate"],
+		"ride": "bike", "check": 8, "scene": "forest", "set": {"tale_open": {"tale": "l18_open"}, "tale_end": {"tale": "l18_end"}, "word_meet": {"words": ["bab", "kitab"], "questions": ["ant", "letter"]}, "shape_table": {"area": "hidden", "table": "13.2"}, "shape_search": {"area": "hidden", "only": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya"]}, "shape_pull": {"area": "hidden", "only": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya"]}, "shape_blue": {"area": "hidden", "only": ["22_kaf", "23_lam", "24_mim", "25_nun", "27_ha", "28_ya"]}, "shape_check": {"rounds_total": 8}}},
+	{"id": "s2_l19", "world": "joined", "chapter": 11, "title": "হারানো ছয় বন্ধু", "kind": "festival",
+		"new": ["01_alif@final", "08_dal@final", "09_dhal@final", "10_ra@final", "11_zay@final", "26_waw@final"], "review": ["02_ba", "24_mim", "23_lam"],
+		"steps": ["tale_open", "six_meet", "shape_hide", "shape_dots", "sage_story", "shape_shake", "shape_train", "run", "shape_check", "book_page", "tale_end", "celebrate"],
+		"ride": "runner", "check": 8, "scene": "forest", "set": {"tale_open": {"tale": "l19_open"}, "tale_end": {"tale": "l19_end"}, "sage_story": {"part": "name"}, "shape_hide": {"beside": {"01_alif": ["23_lam", "02_ba"], "08_dal": ["09_dhal", "05_jim"], "09_dhal": ["08_dal", "03_ta"], "10_ra": ["11_zay", "24_mim"], "11_zay": ["10_ra", "12_sin"], "26_waw": ["10_ra", "24_mim"]}}, "shape_dots": {"only": ["08_dal", "09_dhal", "10_ra", "11_zay"]}, "shape_train": {"beside": {"01_alif": ["23_lam", "02_ba"], "08_dal": ["09_dhal", "05_jim"], "09_dhal": ["08_dal", "03_ta"], "10_ra": ["11_zay", "24_mim"], "11_zay": ["10_ra", "12_sin"], "26_waw": ["10_ra", "24_mim"]}},
+			"shape_check": {"rounds_total": 8}, "book_page": {"letters": ["01_alif", "08_dal", "09_dhal", "10_ra", "11_zay", "26_waw"]}}},
+	{"id": "s2_l20", "world": "joined", "chapter": 11, "title": "অসম্পূর্ণ বই", "kind": "treasure", "chapter_end": true,
+		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final", "05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final", "07_kha@initial", "07_kha@medial", "07_kha@final", "12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final", "14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final", "16_taa@initial", "16_taa@medial", "16_taa@final", "17_zaa@initial", "17_zaa@medial", "17_zaa@final", "18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final", "20_fa@initial", "20_fa@medial", "20_fa@final", "21_qaf@initial", "21_qaf@medial", "21_qaf@final", "22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final", "24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final", "27_ha@initial", "27_ha@medial", "27_ha@final", "28_ya@initial", "28_ya@medial", "28_ya@final", "29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": [],
+		"steps": ["tale_open", "shape_table", "shape_clock", "shape_table_2", "shape_span", "shape_table_3", "shape_slip", "shape_mybook", "run", "shape_check", "tale_end", "celebrate"],
+		"ride": "car", "check": 10, "scene": "forest", "set": {"tale_open": {"tale": "l20_open"}, "tale_end": {"tale": "l20_end"}, "shape_table": {"table": "14", "from_row": 0, "many_rows": 2}, "shape_table_2": {"table": "14", "from_row": 2, "many_rows": 2}, "shape_table_3": {"table": "14", "from_row": 4, "many_rows": 1}, "shape_slip": {"scribe": true, "only": ["18_ain", "27_ha", "05_jim", "20_fa"]}, "shape_check": {"rounds_total": 10}}},
+	# The feast of knowledge: the other five rows of page 14, and all shapes once more.
+	{"id": "s2_l21", "world": "joined", "chapter": 12, "title": "হরফের মহাধাঁধা", "kind": "festival",
+		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final", "05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final", "07_kha@initial", "07_kha@medial", "07_kha@final", "12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final", "14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final", "16_taa@initial", "16_taa@medial", "16_taa@final", "17_zaa@initial", "17_zaa@medial", "17_zaa@final", "18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final", "20_fa@initial", "20_fa@medial", "20_fa@final", "21_qaf@initial", "21_qaf@medial", "21_qaf@final", "22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final", "24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final", "27_ha@initial", "27_ha@medial", "27_ha@final", "28_ya@initial", "28_ya@medial", "28_ya@final", "29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": [],
+		"steps": ["tale_open", "shape_table", "town_keys", "shape_table_2", "shape_chest", "shape_table_3", "run", "shape_check", "tale_end", "celebrate"],
+		"ride": "boat", "check": 10, "scene": "fair", "set": {"tale_open": {"tale": "l21_open"}, "tale_end": {"tale": "l21_end"}, "shape_table": {"table": "14", "from_row": 5, "many_rows": 2}, "shape_table_2": {"table": "14", "from_row": 7, "many_rows": 2}, "shape_table_3": {"table": "14", "from_row": 9, "many_rows": 1}, "shape_check": {"rounds_total": 10}}},
+	{"id": "s2_l22", "world": "joined", "chapter": 12, "title": "ছোট্ট গবেষক", "kind": "treasure",
+		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final", "05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final", "07_kha@initial", "07_kha@medial", "07_kha@final", "12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final", "14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final", "16_taa@initial", "16_taa@medial", "16_taa@final", "17_zaa@initial", "17_zaa@medial", "17_zaa@final", "18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final", "20_fa@initial", "20_fa@medial", "20_fa@final", "21_qaf@initial", "21_qaf@medial", "21_qaf@final", "22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final", "24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final", "27_ha@initial", "27_ha@medial", "27_ha@final", "28_ya@initial", "28_ya@medial", "28_ya@final", "29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": [],
+		"steps": ["tale_open", "shape_slip", "shape_sum", "shape_family", "sage_story", "shape_thinker", "shape_gap", "shape_secret", "run", "shape_check", "tale_end", "celebrate"],
+		"ride": "runner", "check": 10, "scene": "fair", "set": {"tale_open": {"tale": "l22_open"}, "tale_end": {"tale": "l22_end"}, "sage_story": {"part": "use"}, "shape_slip": {"scribe": true, "only": ["27_ha", "22_kaf", "19_ghain", "02_ba"]}, "shape_sum": {"only": ["18_ain", "27_ha", "05_jim"]}, "shape_gap": {"only": ["24_mim", "21_qaf", "15_dad"]}, "shape_check": {"rounds_total": 10}}},
+	{"id": "s2_l23", "world": "joined", "chapter": 12, "title": "আজ আমি শিক্ষক", "kind": "delivery",
+		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final", "05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final", "07_kha@initial", "07_kha@medial", "07_kha@final", "12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final", "14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final", "16_taa@initial", "16_taa@medial", "16_taa@final", "17_zaa@initial", "17_zaa@medial", "17_zaa@final", "18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final", "20_fa@initial", "20_fa@medial", "20_fa@final", "21_qaf@initial", "21_qaf@medial", "21_qaf@final", "22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final", "24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final", "27_ha@initial", "27_ha@medial", "27_ha@final", "28_ya@initial", "28_ya@medial", "28_ya@final", "29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": [],
+		"steps": ["tale_open", "shape_class", "shape_judge", "shape_desks", "word_meet", "shape_asker", "shape_together", "run", "shape_check", "tale_end", "celebrate"],
+		"ride": "bike", "check": 10, "scene": "fair", "set": {"tale_open": {"tale": "l23_open"}, "tale_end": {"tale": "l23_end"}, "word_meet": {"words": ["kitab", "qalam", "daftar", "haqiba", "kursi", "tawila", "bab", "sabbura"]}, "shape_boxes": {"only": ["02_ba", "03_ta", "25_nun", "28_ya"]}, "shape_find": {"only": ["27_ha", "18_ain", "22_kaf"]},
+			"shape_stars": {"only": ["18_ain", "24_mim"]}, "shape_check": {"rounds_total": 10}}},
+	{"id": "s2_l24", "world": "joined", "chapter": 12, "title": "জ্ঞানের মহোৎসব", "kind": "festival", "chapter_end": true, "world_end": true,
+		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final", "03_ta@initial", "03_ta@medial", "03_ta@final", "04_tha@initial", "04_tha@medial", "04_tha@final", "05_jim@initial", "05_jim@medial", "05_jim@final", "06_hha@initial", "06_hha@medial", "06_hha@final", "07_kha@initial", "07_kha@medial", "07_kha@final", "12_sin@initial", "12_sin@medial", "12_sin@final", "13_shin@initial", "13_shin@medial", "13_shin@final", "14_sad@initial", "14_sad@medial", "14_sad@final", "15_dad@initial", "15_dad@medial", "15_dad@final", "16_taa@initial", "16_taa@medial", "16_taa@final", "17_zaa@initial", "17_zaa@medial", "17_zaa@final", "18_ain@initial", "18_ain@medial", "18_ain@final", "19_ghain@initial", "19_ghain@medial", "19_ghain@final", "20_fa@initial", "20_fa@medial", "20_fa@final", "21_qaf@initial", "21_qaf@medial", "21_qaf@final", "22_kaf@initial", "22_kaf@medial", "22_kaf@final", "23_lam@initial", "23_lam@medial", "23_lam@final", "24_mim@initial", "24_mim@medial", "24_mim@final", "25_nun@initial", "25_nun@medial", "25_nun@final", "27_ha@initial", "27_ha@medial", "27_ha@final", "28_ya@initial", "28_ya@medial", "28_ya@final", "29_hamza@initial", "29_hamza@medial", "29_hamza@final"], "review": [],
+		"steps": ["tale_open", "last_river", "last_wheel", "last_six", "last_door", "town_end", "town_album", "town_certificate", "shape_prize", "town_farewell", "celebrate"],
+		"ride": "car", "check": 20, "scene": "fair", "set": {"tale_open": {"tale": "l24_open"}}},
 ]
 static var _stage1 := -1
+static var _stage2 := -1
+
+
+## Every level of stage 2 is open, to look at any of them ("-- --stage2 --open").
+static func stage2_open() -> bool:
+	return stage2_on() and OS.get_cmdline_user_args().has("--open")
+
+
+## Stage 2 is shown (a preview for the owner and the tests).
+static func stage2_on() -> bool:
+	if _stage2 < 0:
+		_stage2 = int(OS.get_cmdline_user_args().has("--stage2") or OS.has_environment("STAGE2"))
+	return _stage2 == 1
 
 
 ## Stage 1 stands in the place of World 1's old missions. The old ones stay in the code for the saves that
@@ -723,7 +905,7 @@ static func world_of(entry: Dictionary) -> String:
 static func missions_of(world_id: String) -> Array[Dictionary]:
 	match world_id:
 		WORLD_JOINED:
-			return W2_MISSIONS
+			return STAGE2 if stage2_on() else W2_MISSIONS
 		WORLD_MUQ:
 			return W3_MISSIONS
 		WORLD_HARAKAT:
@@ -760,7 +942,7 @@ const MISSION_WORLDS: Array[String] = ["letters", "joined", "harakat", "tanween"
 
 ## Every World's missions, World 1 first.
 static func all_mission_lists() -> Array:
-	return [STAGE1 if stage1_on() else MISSIONS, W2_MISSIONS, W4_MISSIONS, W5_MISSIONS, W6_MISSIONS, W7_MISSIONS, W3_MISSIONS]
+	return [STAGE1 if stage1_on() else MISSIONS, STAGE2 if stage2_on() else W2_MISSIONS, W4_MISSIONS, W5_MISSIONS, W6_MISSIONS, W7_MISSIONS, W3_MISSIONS]
 
 
 static func revision_template(world_id: String) -> Dictionary:
@@ -799,7 +981,7 @@ static func revision_activities(world_id: String) -> Array[String]:
 
 ## The World of a mission id ("w2_m03" -> "joined").
 static func world_of_id(id: String) -> String:
-	if id.begins_with("w2_") or id == "revision_w2":
+	if id.begins_with("w2_") or id.begins_with("s2_") or id == "revision_w2":
 		return WORLD_JOINED
 	if id.begins_with("w3_") or id == "revision_w3":
 		return WORLD_MUQ
@@ -861,9 +1043,9 @@ const ACTIVITY_NAMES := {
 	"map_draw": "নকশার পথ আঁকি", "ink_trace": "তুলির টানে হরফ",
 	"mango_tags": "আমের ডালে হরফ", "basket_sort": "আমের ঝুড়ি", "leaf_trace": "পাতায় লিখি",
 	"kite_letters": "আকাশের দুই হরফ", "kite_fly": "ঘুড়ি ওড়াই", "sky_trace": "আকাশে লিখি",
-	"coach_letters": "ট্রেনের বগিতে হরফ", "window_trace": "কুয়াশার জানালায় লিখি",
-	"sweet_letters": "মিষ্টির বয়ামে হরফ", "sack_close": "চিনির বস্তা ঢাকি", "sugar_trace": "চিনিতে লিখি",
-	"flag_letters": "শেষ তিন নিশান", "way_flags": "পথে নিশান বসাই", "fair_lamps": "মেলার বাতি জ্বালাই",
+	"coach_letters": "ট্রেনের বগিতে হরফ", "post_man": "ছোট্ট ডাকপিয়ন", "rail_ways": "রেললাইনের তিন পথ", "window_trace": "কুয়াশার জানালায় লিখি",
+	"sweet_letters": "মিষ্টির বয়ামে হরফ", "sweet_make": "মিষ্টির কারিগর", "sweet_shop": "নিজের দোকান", "sugar_trace": "চিনিতে লিখি",
+	"flag_letters": "শেষ তিন নিশান", "flag_make": "কাঠের নিশান", "glow_ways": "জোনাকির আলোর পথ", "light_boat": "আলোর নৌকা", "dot_wheel": "নুকতার নাগরদোলা", "dot_works": "নুকতার কারখানা", "cart_ride": "গরুর গাড়ির অভিযান", "fair_lamps": "মেলার বাতি জ্বালাই",
 	"boat_ghats": "সঠিক ঘাট", "boat_row": "নিজে নৌকা চালাই", "bamboo_load": "বাঁশ তুলি নৌকায়", "clay_trace": "কাদামাটিতে লিখি",
 	"water_leaves": "ভাসমান হরফ", "water_trace": "পানিতে লিখি", "lost_signs": "হারানো ফলক",
 }
@@ -889,7 +1071,7 @@ static func mission(id: String) -> Dictionary:
 		for entry: Dictionary in list:
 			if str(entry["id"]) == id:
 				return entry
-	for entry in STAGE1 + MISSIONS:   # (whichever of the two is not shown now)
+	for entry in STAGE1 + MISSIONS + STAGE2 + W2_MISSIONS:   # (whichever of the two is not shown now)
 		if str(entry["id"]) == id:
 			return entry
 	return {}

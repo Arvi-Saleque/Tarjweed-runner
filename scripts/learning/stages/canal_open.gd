@@ -3,7 +3,6 @@ extends "res://scripts/learning/stages/scene.gd"
 ## bamboo on the other side, and two great leaves come floating.
 
 const Canal = preload("res://scripts/learning/activities/canal_stage.gd")
-const WordCard = preload("res://scripts/learning/stages/word_card.gd")
 const NEAR := [Vector3(-2.2, 1.55, 8.3), Vector3(-2.6, 0.95, 2.6), 40.0]
 const FAR := [Vector3(1.4, 2.3, 4.6), Vector3(5.2, 0.9, -8.0), 38.0]
 const HIGH := [Vector3(-0.2, 4.6, 10.4), Vector3(0.0, 0.2, -0.6), 42.0]

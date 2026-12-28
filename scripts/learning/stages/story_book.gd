@@ -21,6 +21,7 @@ const INTO := [Vector3(0.10, 1.62, 4.75), Vector3(-0.35, 1.18, 3.5), 30.0]
 const VALLEY := {"wide": [Vector3(-0.6, 4.6, 10.4), Vector3(0.0, 0.9, -3.0), 42.0], "row": [Vector3(-1.4, 1.6, 6.2), Vector3(-0.2, 0.9, -1.6), 40.0],
 	"caller": [Vector3(0.9, 1.35, 3.0), Vector3(2.4, 0.85, -1.9), 38.0], "home": [Vector3(1.0, 2.0, 3.6), Vector3(3.0, 0.75, -3.2), 42.0], "ask": [Vector3(-0.2, 2.7, 6.6), Vector3(1.4, -0.25, -2.6), 44.0]}
 ## [line, [picture, words, right]...]: pictures by their place on the sheet (tools/godot/story_cards.gd).
+## Picture -1: only words (a name that has no picture), and a fourth: the line in which they are said.
 const QUESTIONS := [
 	["ask14_1", [0, "গাছে", false], [1, "নিজেদের ঘরে", true], [2, "পুকুরে", false]],
 	["ask14_2", [3, "নিরাপদ রাখতে", true], [4, "খেলতে", false], [5, "খাবার খুঁজতে", false]],
@@ -29,6 +30,8 @@ const QUESTIONS := [
 
 var questions: Array = QUESTIONS     # (the second part of the story asks its own: StoryTwo)
 var sheet: String = CARDS_SHEET
+var quiet: bool = false                # a grave story: no chime and no cheering at the answer
+var line_no: String = ""             # what a wrong answer is told (else one of "try again")
 var _maktab: Control
 var _room: Node3D
 var _book: Node3D
@@ -255,20 +258,42 @@ func _ask(number: int) -> void:
 	var line := str(questions[number][0])
 	var bar := Kit.patch("panel", Vector2(1080, 134), Vector2(260, 142))
 	page.add_child(bar)
-	var words := Kit.label(VoiceLines.text(line), 46)
-	words.position = Vector2(290, 150)
+	var words := Kit.label(VoiceLines.text(line), 46 if VoiceLines.text(line).length() < 42 else 40)
+	words.position = Vector2(290, 176)
 	words.size = Vector2(1020, 90)
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if Kit.font().get_string_size(words.text, HORIZONTAL_ALIGNMENT_LEFT, -1, words.get_theme_font_size("font_size")).x > words.size.x:
+		words.add_theme_font_size_override("font_size", 36)      # (a long question stands in two lines, inside its board)
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.add_theme_constant_override("line_spacing", -16)
+		words.position = Vector2(310, 172)
+		words.custom_minimum_size = Vector2(980, 120)
+		words.size = Vector2(980, 120)
+	words.name = "Question"
 	page.add_child(words)
 	VoiceLines.play(line)
-	var order := [1, 2, 3]
+	var many: int = (questions[number] as Array).size() - 1
+	var order := range(1, many + 1)
 	order.shuffle()
 	_cards.clear()
-	for i in 3:
+	for i in many:
 		var one: Array = questions[number][order[i]]
 		var card: Button = Kit.CardButton.new().setup(Vector2(440, 440), false)
-		card.position = Vector2(110.0 + 470.0 * i, 352)
+		card.position = Vector2(580.0 + 470.0 * (i - 0.5 * (many - 1)), 352)
 		var face := card.get("face") as Control
+		if int(one[0]) < 0:
+			card.position.x += 70.0   # (clear of what Doel says at the left)
+			face.add_child(Kit.pic("s_sound_on", Vector2(120, 120), Vector2(160, 56)))
+			var long := str(one[1]).length() > 14   # (a longer answer in two lines)
+			var words_ := Kit.label(str(one[1]), 46 if long else 58)
+			words_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if long else TextServer.AUTOWRAP_OFF
+			words_.position = Vector2(30, 190)
+			words_.custom_minimum_size = Vector2(380, 150)
+			words_.size = Vector2(380, 150)
+			words_.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			face.add_child(words_)
+			_show_card(page, card, i, one)
+			continue
 		var part := AtlasTexture.new()
 		part.atlas = load(sheet)
 		part.region = Rect2((int(one[0]) % 3) * 480, (int(one[0]) / 3) * 360, 480, 360)
@@ -284,16 +309,20 @@ func _ask(number: int) -> void:
 		name_.position = Vector2(10, 330)
 		name_.size = Vector2(420, 80)
 		face.add_child(name_)
-		card.pressed.connect(_choose.bind(i))
-		page.add_child(card)
-		card.pivot_offset = Vector2(220, 220)
-		card.scale = Vector2(0.4, 0.4)
-		create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.12 * i)
-		_cards.append({"button": card, "right": bool(one[2])})
+		_show_card(page, card, i, one)
 	_asking = true
 	await _answered
 	_cards.clear()
 	page.queue_free()
+
+
+func _show_card(page: Control, card: Button, i: int, one: Array) -> void:
+	card.pressed.connect(_choose.bind(i))
+	page.add_child(card)
+	card.pivot_offset = Vector2(220, 220)
+	card.scale = Vector2(0.4, 0.4)
+	create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.12 * i)
+	_cards.append({"button": card, "right": bool(one[2]), "say": str(one[3]) if one.size() > 3 else ""})
 
 
 func _choose(i: int) -> void:
@@ -302,8 +331,9 @@ func _choose(i: int) -> void:
 	var card: Button = _cards[i]["button"]
 	if bool(_cards[i]["right"]):
 		_asking = false
-		AudioManager.play_coin_sound()
-		_doel.call("say", VoiceLines.pick_right(), "", 1.6)
+		if not quiet:
+			AudioManager.play_coin_sound()
+			_doel.call("say", VoiceLines.pick_right(), "", 1.6)
 		for k in _cards.size():
 			if k != i:
 				create_tween().tween_property(_cards[k]["button"], "modulate:a", 0.25, 0.3)
@@ -314,7 +344,7 @@ func _choose(i: int) -> void:
 		joy.tween_callback(func() -> void: _answered.emit())
 		return
 	_misses += 1
-	_doel.call("say", VoiceLines.pick_try_again(), "", 1.8)
+	_doel.call("say", line_no if not line_no.is_empty() else VoiceLines.pick_try_again(), "", 1.8)
 	var no := create_tween()
 	for a: float in [0.05, -0.05, 0.03, 0.0]:
 		no.tween_property(card, "rotation", a, 0.08)
