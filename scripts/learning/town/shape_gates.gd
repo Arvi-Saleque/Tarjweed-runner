@@ -70,22 +70,7 @@ func _draw_ground() -> void:
 
 func _start_round(question: Dictionary) -> void:
 	super(question)
-	# The right sign hangs at a bed that still needs water.
-	var needy := range(3).filter(func(i: int) -> bool: return _wet[i] < 2)
-	needy.sort_custom(func(a: int, b: int) -> bool: return _wet[a] < _wet[b])
-	var at: int = needy[0] if _wet[needy[0]] < _wet[needy[-1]] else needy.pick_random()
-	var right := 0
-	for k in _answers.size():
-		if _right(_answers[k]):
-			right = k
-	var order := range(_answers.size())
-	order.erase(right)
-	order.insert(at, right)
-	for i in _answers.size():
-		var tile := _answers[order[i]]
-		tile.carries = false
-		tile.put(Vector2(X[i], GATE_Y + 48))
-		tile.set_meta("bed", i)
+	stand_where_needed(X, GATE_Y + 48.0, _wet, 2)
 
 
 func _keeps_tile() -> bool:
@@ -93,7 +78,7 @@ func _keeps_tile() -> bool:
 
 
 func _grow(_i: int, from: Vector2) -> void:
-	var i := X.find(X.reduce(func(a: float, b: float) -> float: return a if absf(a - from.x) < absf(b - from.x) else b))
+	var i := nearest(X, from.x)
 	_wet[i] += 1
 	var board_ := _sluices[i]
 	var shut := GATE_Y + 118.0

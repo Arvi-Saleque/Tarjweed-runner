@@ -140,6 +140,28 @@ func _start_round(question: Dictionary) -> void:
 		_answers.append(tile)
 
 
+## The answers stand at fixed places (gates, pipes): the right one at a place that still needs it, so that all are filled in turn.
+func stand_where_needed(xs: Array, y: float, filled: Array[int], cap: int) -> void:
+	var needy := range(xs.size()).filter(func(i: int) -> bool: return filled[i] < cap)
+	needy.sort_custom(func(a: int, b: int) -> bool: return filled[a] < filled[b])
+	var at: int = needy[0] if filled[needy[0]] < filled[needy[-1]] else needy.pick_random()
+	var right := 0
+	for k in _answers.size():
+		if _right(_answers[k]):
+			right = k
+	var order := range(_answers.size())
+	order.erase(right)
+	order.insert(at, right)
+	for i in _answers.size():
+		var tile := _answers[order[i]]
+		tile.carries = false
+		tile.put(Vector2(xs[i], y))
+
+
+static func nearest(xs: Array, x: float) -> int:
+	return xs.find(xs.reduce(func(a: float, b: float) -> float: return a if absf(a - x) < absf(b - x) else b))
+
+
 ## One answer: a thing of the game with the letter on it.
 func _thing_with(item: String, _i: int) -> Tile:
 	var tile := Tile.new().setup(answer_art, answer_size)
