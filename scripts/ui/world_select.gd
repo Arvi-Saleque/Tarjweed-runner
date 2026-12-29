@@ -22,6 +22,8 @@ const PANEL := Rect2(330, 728, 940, 156)
 const BAR := 400.0
 const GO := Vector2(322, 112)
 
+## The Worlds this child sees (Journey.worlds): the three stages, and older ones it has played in.
+var _worlds: Array[String] = Journey.worlds()
 ## The World to show first ("" = the one the child is in): back from its map.
 var first_world: String = ""
 
@@ -58,16 +60,16 @@ func _ready() -> void:
 	_build()
 	resized.connect(_fit)
 	_fit()
-	for i in _numbers.size():
-		_isles.set_state(i, state_of(i))
-	_choose(maxi(0, Curriculum.MISSION_WORLDS.find(first_world if not first_world.is_empty() else Journey.current_world())), true)
+	for i in 7:                                # (an island without a World lies pale in the distance, without a number or a name)
+		_isles.set_state(i, state_of(i) if i < _worlds.size() else "locked")
+	_choose(maxi(0, _worlds.find(first_world if not first_world.is_empty() else Journey.current_world())), true)
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.2)
 
 
 ## "locked", "open", "current" (the one to go on with) or "done".
 func state_of(i: int) -> String:
-	var id := Curriculum.MISSION_WORLDS[i]
+	var id := _worlds[i]
 	if not Journey.world_unlocked(id):
 		return "locked"
 	if Journey.world_done(id):
@@ -88,7 +90,7 @@ func _build() -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			_tap(event.position + taps.position))
 	_root.add_child(taps)
-	for i in Curriculum.MISSION_WORLDS.size():
+	for i in _worlds.size():
 		_root.add_child(_number(i))
 
 	var ribbon := Kit.ribbon("শেখার জগৎ", 660, 62)
@@ -120,7 +122,7 @@ func _number(i: int) -> Button:
 	var d := 98.0 if i < 4 else 88.0
 	var state := state_of(i)
 	var button: Button = Kit.RoundButton.new().setup("cream", d)
-	button.name = "World_%s" % Curriculum.MISSION_WORLDS[i]
+	button.name = "World_%s" % _worlds[i]
 	button.pivot_offset = Vector2(d, d) * 0.5
 	var digit := Kit.label(KidUI.bn(i + 1), int(d * 0.66))
 	digit.size = Vector2(d, d * 0.84)
@@ -141,7 +143,7 @@ func _number(i: int) -> Button:
 			tick.modulate = Color("E89A10")
 			badge.add_child(tick)
 	var stars := 0
-	for mission: Dictionary in Curriculum.missions_of(Curriculum.MISSION_WORLDS[i]):
+	for mission: Dictionary in Curriculum.missions_of(_worlds[i]):
 		stars += Journey.stars(str(mission["id"]))
 	if stars > 0:
 		var pill := Control.new()
@@ -266,13 +268,13 @@ func _choose(i: int, at_once: bool = false) -> void:
 		return
 	_chosen = i
 	_isles.select(i, at_once)
-	var id := Curriculum.MISSION_WORLDS[i]
+	var id := _worlds[i]
 	var open := Journey.world_unlocked(id)
 	_name.text = str(Curriculum.world(id)["name"])
 	_bar.visible = open
 	_hint.visible = not open
 	if not open:
-		_hint.text = "আগে “%s” শেষ করো" % Curriculum.world(Curriculum.MISSION_WORLDS[i - 1])["name"] if Curriculum.is_world_available(id) and not Journey.world_done(Curriculum.MISSION_WORLDS[i - 1]) else "এই জগৎ শিগগিরই আসছে"
+		_hint.text = "আগে “%s” শেষ করো" % Curriculum.world(_worlds[i - 1])["name"] if Curriculum.is_world_available(id) and not Journey.world_done(_worlds[i - 1]) else "এই জগৎ শিগগিরই আসছে"
 	(_go.get("face").get_node("tab_on") as Control).visible = open
 	(_go.get("face").get_node("tab_off") as Control).visible = not open
 	(_go.get("face").get_node("Sign") as TextureRect).texture = Kit.piece("s_arrow" if open else "s_lock")
@@ -292,7 +294,7 @@ func _choose(i: int, at_once: bool = false) -> void:
 func _on_go() -> void:
 	if _leaving:
 		return
-	var id := Curriculum.MISSION_WORLDS[_chosen]
+	var id := _worlds[_chosen]
 	if not Journey.world_unlocked(id):
 		# Still closed: the line says how it opens; it nods at the child.
 		AudioManager.play_ui_sound(AudioManager.ui_release)
@@ -314,7 +316,7 @@ func _arrive() -> void:
 		return
 	_flight.kill()
 	_flight = null
-	world_requested.emit(Curriculum.MISSION_WORLDS[_chosen])
+	world_requested.emit(_worlds[_chosen])
 	_end()
 
 

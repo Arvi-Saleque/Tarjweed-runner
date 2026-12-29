@@ -137,7 +137,7 @@ func _touch(id: String, spot: int, found: bool) -> void:
 
 
 ## One question. `way`: see, hear. Gives back whether it was right at the first touch, alone. (spot -1: the thing as a whole.)
-func _ask(id: String, spot: int, way: String, lie: int, kind: String = "") -> bool:
+func _ask(id: String, spot: int, way: String, lie: int, kind: String = "", exam: bool = false) -> bool:
 	answers += 1
 	today_ += 1
 	var mk := Murakkab.is_item(id)
@@ -160,6 +160,7 @@ func _ask(id: String, spot: int, way: String, lie: int, kind: String = "") -> bo
 		"first": know = know if spot == 0 else (0.35 if spot < 0 and mk else (0.0 if mk else know))
 		"two": know = know if spot in [0, 1] else (0.6 if spot < 0 and mk else (0.0 if mk else know))
 	var help := randf() < float(who["hint"]) + (0.25 * (1.0 - know) if str(who.get("guess", "")) == "" else 0.0)
+	help = help and not exam                   # (in a check nobody helps)
 	var right := randf() < know + (1.0 - know) / lie or help
 	var few := lie < 3 and world != "letters"
 	Mastery.record(id, kind + (":ear" if way == "hear" and kind != Skills.AUDIO else ""), right, help, "", true, "sim%d" % (answers % 4), false, few)
@@ -202,7 +203,7 @@ func _level(entry: Dictionary) -> bool:
 		if ListenManager.get_letter(id).is_empty():
 			continue
 		all += 1
-		good += int(_ask(id, Positions.pick(id, range(Murakkab.letters(id).size())) if Murakkab.is_item(id) else -1, ["see", "hear"][k % 2], 3))
+		good += int(_ask(id, Positions.pick(id, range(Murakkab.letters(id).size())) if Murakkab.is_item(id) else -1, ["see", "hear"][k % 2], 3, "", true))
 	var old: Array = Array(Curriculum.mission_letters(entry)).filter(func(id: String) -> bool: return not (entry["new"] as Array).has(id) and not ListenManager.get_letter(id).is_empty())
 	old.shuffle()
 	for id: String in old.slice(0, 8):         # (in the games of a level those from before stand among the new ones)

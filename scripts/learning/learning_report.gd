@@ -5,6 +5,7 @@ extends RefCounted
 
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
+const Murakkab = preload("res://scripts/learning/isles/murakkab.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
 const PlayLog = preload("res://scripts/learning/play_log.gd")
 const QaidaBook = preload("res://scripts/learning/qaida_book.gd")
@@ -20,7 +21,7 @@ const ENOUGH_TRIES := 3
 const MIXED_FROM := 2
 const PRACTICE_MOST := 5
 ## What each World is about, short, as on the tabs of "সব পাঠ".
-const SHORT := {"letters": "একক হরফ", "joined": "জোড়া হরফ", "muqattaat": "হুরুফে মুকাত্তাআত", "harakat": "হরকত",
+const SHORT := {"letters": "একক হরফ", "joined": "জোড়া হরফ", "murakkab": "মুরাক্কাব", "muqattaat": "হুরুফে মুকাত্তাআত", "harakat": "হরকত",
 	"tanween": "তানবীন", "mashq_harakat": "শব্দ", "khari": "খাড়া হরকত", "madd_leen": "মাদ্দ"}
 
 
@@ -58,14 +59,23 @@ static func right_wrong(id: String) -> Vector2i:
 
 ## Every World with missions, and the first one that is still being made.
 static func worlds() -> Array[String]:
-	var out: Array[String] = Curriculum.MISSION_WORLDS.duplicate()
-	out.append("madd_leen")
+	var out: Array[String] = Journey.worlds().duplicate()
+	if not Curriculum.stage2_on():
+		out.append("madd_leen")
 	return out
 
 
 static func items_of(world: String) -> Array[String]:
 	var out: Array[String] = []
 	if not Curriculum.is_world_available(world):
+		return out
+	if world == Curriculum.WORLD_MURAKKAB:
+		return Murakkab.all()
+	if world == Curriculum.WORLD_JOINED and Curriculum.stage2_on():      # (the shapes its levels teach, each once)
+		for entry: Dictionary in Curriculum.STAGE2:
+			for id: String in entry["new"]:
+				if not out.has(id):
+					out.append(id)
 		return out
 	for item in Curriculum.world_items(world):
 		out.append(str(item["id"]))
@@ -86,7 +96,7 @@ static func overview() -> Dictionary:
 	var next := Journey.next_mission_id(world)
 	var done := 0
 	var all := 0
-	for w in Curriculum.MISSION_WORLDS:
+	for w in Journey.worlds():
 		if Journey.world_unlocked(w):   # (what this child can play, not all that is made)
 			done += Journey.done_count(w)
 			all += Curriculum.missions_of(w).size()
@@ -101,7 +111,7 @@ static func overview() -> Dictionary:
 static func last_lesson() -> String:
 	var best := ""
 	var best_day := -1
-	for world in Curriculum.MISSION_WORLDS:
+	for world in Journey.worlds():
 		for entry in Curriculum.missions_of(world):
 			var on := Journey.day_of(str(entry["id"]))
 			if on >= 0 and on >= best_day:
@@ -220,7 +230,7 @@ static func practice_items(world: String = "") -> Array[String]:
 static func practice_world() -> String:
 	var best := ""
 	var most := 0
-	for world in Curriculum.MISSION_WORLDS:
+	for world in Journey.worlds():
 		var weak := Mastery.weak_letters(PRACTICE_MOST, world).size()
 		if weak >= maxi(most, 1) and Curriculum.is_world_available(world) and items_met(world) >= 3:
 			most = weak
@@ -228,9 +238,9 @@ static func practice_world() -> String:
 	if not best.is_empty():
 		return best
 	var here := Journey.current_world()
-	for i in range(Curriculum.MISSION_WORLDS.find(here), -1, -1):
-		if items_met(Curriculum.MISSION_WORLDS[i]) >= 3:
-			return Curriculum.MISSION_WORLDS[i]
+	for i in range(Journey.worlds().find(here), -1, -1):
+		if items_met(Journey.worlds()[i]) >= 3:
+			return Journey.worlds()[i]
 	return here
 
 

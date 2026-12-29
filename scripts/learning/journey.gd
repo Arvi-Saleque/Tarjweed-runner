@@ -91,18 +91,41 @@ static func _world_of_id(id: String) -> String:
 static func world_unlocked(world: String) -> bool:
 	if world == Curriculum.WORLD_LETTERS:
 		return true
-	if world == Curriculum.WORLD_MURAKKAB:
-		return Curriculum.stage3_on()
+	if Curriculum.stage2_on() or Curriculum.stage3_on():
+		return _stage_open(world)
 	var index := Curriculum.MISSION_WORLDS.find(world)
 	if index <= 0 or not Curriculum.is_world_available(world):
 		return false
 	if ListenManager.is_all_unlocked():
 		return true
-	if index == 1 and Curriculum.stage2_on():
-		return true
-	if index == 1 and Curriculum.stage1_on() and not Curriculum.STAGE2_READY:
-		return was_open_before()
 	return world_done(Curriculum.MISSION_WORLDS[index - 1])
+
+
+## The three stages, one after the other. An older World (harakat ...) is there only for a child that has played in it before: it comes after no stage by itself.
+static func _stage_open(world: String) -> bool:
+	match world:
+		Curriculum.WORLD_JOINED:
+			return Curriculum.stage2_asked() or ListenManager.is_all_unlocked() or was_open_before() or world_done(Curriculum.WORLD_LETTERS)
+		Curriculum.WORLD_MURAKKAB:
+			return Curriculum.stage3_asked() or Curriculum.stage3_on() and (ListenManager.is_all_unlocked() or _played_in(world) or world_done(Curriculum.WORLD_JOINED))
+	return _played_in(world)
+
+
+static func _played_in(world: String) -> bool:
+	return (_data()["missions"] as Dictionary).keys().any(func(id: Variant) -> bool: return _world_of_id(str(id)) == world)
+
+
+## The Worlds this child sees, in order: the stages, and after them the older Worlds it has played in.
+static func worlds() -> Array[String]:
+	if not Curriculum.stage2_on():
+		return Curriculum.MISSION_WORLDS.duplicate()
+	var out: Array[String] = [Curriculum.WORLD_LETTERS, Curriculum.WORLD_JOINED]
+	if Curriculum.stage3_on():
+		out.append(Curriculum.WORLD_MURAKKAB)
+	for world in Curriculum.MISSION_WORLDS.slice(2):
+		if _played_in(world) and Curriculum.is_world_available(world):
+			out.append(world)
+	return out
 
 
 ## What to tell the grown-ups about a World that this child cannot play yet ("" when it is open to it). That a World is made
@@ -110,15 +133,14 @@ static func world_unlocked(world: String) -> bool:
 static func why_shut(world: String) -> String:
 	if world_unlocked(world):
 		return ""
-	var index := Curriculum.MISSION_WORLDS.find(world)
+	var all := worlds()
+	var index := all.find(world)
 	if index < 1 or not Curriculum.is_world_available(world):
 		return "এই পাঠ এখনো শিশুদের জন্য খোলেনি।"
-	if index == 1 and Curriculum.stage1_on() and not Curriculum.STAGE2_READY:
-		return "এই পাঠ নতুন করে বানানো হচ্ছে, পরে খুলবে।"
-	return "আগে “%s” শেষ হলে খুলবে।" % str(Curriculum.world(Curriculum.MISSION_WORLDS[index - 1]).get("name", ""))
+	return "আগে “%s” শেষ হলে খুলবে।" % str(Curriculum.world(all[index - 1]).get("name", ""))
 
 
-## Stage 2 stood open to this child before it was shut (Curriculum.STAGE2_READY): it had finished World 1 as it was then, or
+## Stage 2 stood open to this child in an older version: it had finished World 1 as it was then, or
 ## the stage when level 1.21 was its last (its mark "a7" is not there), or has played in a later World. Nobody loses that.
 static func was_open_before() -> bool:
 	if finished_old_world():
@@ -133,7 +155,9 @@ static func was_open_before() -> bool:
 ## The World the child is in now: the first open one not finished yet.
 static func current_world() -> String:
 	var last := Curriculum.WORLD_LETTERS
-	for world in Curriculum.MISSION_WORLDS:
+	for world in worlds():
+		if Curriculum.stage2_on() and not Curriculum.is_stage(world):      # (the older Worlds are never the way on)
+			break
 		if not world_unlocked(world):
 			break
 		last = world
@@ -199,8 +223,8 @@ static func _known_before(index: int) -> bool:
 ## A revision mission is offered when at least three letters the child has
 ## played are due (same day, 1, 3, 7, 14 days) and one mission is done.
 static func revision_due(world: String = "letters") -> bool:
-	if world == Curriculum.WORLD_LETTERS and Curriculum.stage1_on():
-		return false   # (the stage has its own levels of revision, at their place in the story)
+	if Curriculum.is_stage(world):
+		return false   # (a stage has its own levels of revision, at their place in the story, and beside them the little adventure of the day, see Daily)
 	return done_count(world) >= 1 and Mastery.due_letters(-999999, world).size() >= REVISION_MIN_LETTERS
 
 
@@ -254,6 +278,8 @@ static func recommended(world: String = "") -> Dictionary:
 	if revision_due(world):
 		return build_revision(world)
 	var id := next_mission_id(world)
+	if id.is_empty() and Curriculum.is_stage(world):      # (all is done: its map, where everything can be played again)
+		return Curriculum.missions_of(world)[-1]
 	return Curriculum.mission(id) if not id.is_empty() else build_revision(world)
 
 

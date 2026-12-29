@@ -190,9 +190,9 @@ func _ready() -> void:
 		# "মানচিত্র" of the pause menu.
 		_open_map.call_deferred(false, GameManager.open_journey_map_on_menu)
 		GameManager.open_journey_map_on_menu = ""
-	elif Curriculum.stage3_on() and not IsleHomeScript.shown:   # (the preview of stage 3 begins on its islands)
+	elif Curriculum.stage3_asked() and not IsleHomeScript.shown:   # (the preview of stage 3 begins on its islands)
 		_open_map.call_deferred(false, Curriculum.WORLD_MURAKKAB)
-	elif Curriculum.stage2_on() and not TownHomeScript.shown:   # (the preview of stage 2 begins in its town)
+	elif Curriculum.stage2_asked() and not TownHomeScript.shown:   # (the preview of stage 2 begins in its town)
 		_open_map.call_deferred(false, Curriculum.WORLD_JOINED)
 	elif GameManager.open_stage_map_on_menu:
 		# Back from a level: show where the child is on the map.
@@ -835,6 +835,10 @@ func _go_on(entry: Dictionary) -> void:
 	if map:
 		remove_child(map)
 		map.queue_free()
+	if str(entry.get("id", "")) == str(Curriculum.STAGE2[-1]["id"]) and Curriculum.stage3_on() and Journey.done_count(Curriculum.WORLD_MURAKKAB) == 0:
+		JourneyMapScript.return_to = ""          # (the boat of the farewell sails on: straight to the first of the lost islands)
+		_open_map(false, Curriculum.WORLD_MURAKKAB)
+		return
 	if Journey.world_done(world) and world != Curriculum.WORLD_MURAKKAB and not (world == Curriculum.WORLD_JOINED and Curriculum.stage2_on()):
 		JourneyMapScript.return_to = ""
 		_open_worlds(Journey.current_world())

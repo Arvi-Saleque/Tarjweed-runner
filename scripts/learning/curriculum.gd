@@ -280,11 +280,12 @@ const STAGE1: Array[Dictionary] = [
 		"steps": ["feast_fair", "feast_letters", "feast_story", "feast_certificate", "next_land", "celebrate"],
 		"ride": "runner", "check": 0, "scene": "fair", "set": {}},
 ]
-## The second stage is not made anew yet: World "joined" stays shut for a child that comes to it now (Journey.world_unlocked).
-## Whoever had it open before goes on there. When stage 2 is ready: true.
-const STAGE2_READY := false
+## Stages 2 and 3 are made (2026-12-30): a child goes from stage 1 to 2 to 3 by itself, each opens when the one before it is done (Journey.world_unlocked). "-- --stage2" and "-- --stage3" are for tests and
+## for looking: with them the stage is open without the one before; "--open" opens every level of it.
+const STAGE2_READY := true
+const STAGE3_READY := true
 ## Stage 2, the town of books (docs/stages/STAGE-02.md), as far as it is built. A level says its own steps like the ones of
-## STAGE1; its items are shapes ("02_ba@initial"), and next to them a few letters one knows. It is seen only with "-- --stage2".
+## STAGE1; its items are shapes ("02_ba@initial"), and next to them a few letters one knows.
 const STAGE2: Array[Dictionary] = [
 	{"id": "s2_l01", "world": "joined", "chapter": 6, "title": "রহস্যময় বই", "kind": "treasure",
 		"new": ["02_ba@initial", "02_ba@medial", "02_ba@final"], "review": ["02_ba", "05_jim", "08_dal", "12_sin", "24_mim", "23_lam"],
@@ -594,18 +595,31 @@ static func stage2_open() -> bool:
 	return stage2_on() and OS.get_cmdline_user_args().has("--open")
 
 
-## Stage 2 is shown (a preview for the owner and the tests).
+## Asked for by whoever starts the game (tests, looking at it): open without the stage before.
+static func stage2_asked() -> bool:
+	return OS.get_cmdline_user_args().has("--stage2") or OS.has_environment("STAGE2")
+
+
+static func stage3_asked() -> bool:
+	return OS.get_cmdline_user_args().has("--stage3") or OS.has_environment("STAGE3")
+
+
+## Stage 2 is in the game (not with "--old-world1": the tests of the older pages know the Worlds as they were).
 static func stage2_on() -> bool:
 	if _stage2 < 0:
-		_stage2 = int(OS.get_cmdline_user_args().has("--stage2") or OS.has_environment("STAGE2"))
+		_stage2 = int(stage2_asked() or STAGE2_READY and stage1_on())
 	return _stage2 == 1
 
 
-## Stage 3 is shown (a preview for the owner and the tests).
 static func stage3_on() -> bool:
 	if _stage3 < 0:
-		_stage3 = int(OS.get_cmdline_user_args().has("--stage3") or OS.has_environment("STAGE3"))
+		_stage3 = int(stage3_asked() or STAGE3_READY and stage1_on())
 	return _stage3 == 1
+
+
+## Is this World one of the three stages, with levels of its own and the little adventure for revision?
+static func is_stage(world_id: String) -> bool:
+	return world_id == WORLD_LETTERS and stage1_on() or world_id == WORLD_JOINED and stage2_on() or world_id == WORLD_MURAKKAB and stage3_on()
 
 
 static func stage3_open() -> bool:
@@ -1254,7 +1268,16 @@ const KIND_NAMES := {
 }
 
 
+## The first two as the stages call them.
+const STAGE_INFO := {
+	"letters": {"id": "letters", "num": 1, "name": "হরফের রাজ্য", "topic": "২৯টি আরবি হরফ চেনা", "type": "letter", "status": STATUS_PLAYABLE, "color": Color("4C9A3F")},
+	"joined": {"id": "joined", "num": 2, "name": "জ্ঞানের নগরী", "topic": "হরফের শুরু, মাঝ ও শেষের রূপ", "type": "joined", "status": STATUS_PLAYABLE, "color": Color("2E86AB")},
+}
+
+
 static func world(id: String) -> Dictionary:
+	if STAGE_INFO.has(id) and is_stage(id):
+		return STAGE_INFO[id]
 	for entry in WORLDS:
 		if str(entry["id"]) == id:
 			return entry
@@ -1411,6 +1434,8 @@ static func is_world_open(id: String) -> bool:
 ## Open for children, or (debug builds) shown as a development preview: a
 ## World whose games are built but whose recordings wait for the teacher.
 static func is_world_available(id: String) -> bool:
+	if id == WORLD_MURAKKAB:
+		return stage3_on()
 	if is_world_open(id):
 		return true
 	var info := world(id)

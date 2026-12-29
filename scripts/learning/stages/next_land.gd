@@ -1,7 +1,7 @@
 extends "res://scripts/learning/stages/scene.gd"
 ## The last picture of stage 1 (level 1.22): the next morning. From the child's own village the eye goes back over the river; on the
-## other side lies another land, still pale. Its name is told, and that it comes soon: nothing of its lessons is shown, and
-## it does not open (Curriculum.STAGE2_READY).
+## other side lies another land, still pale. Its name is told: nothing of its lessons is shown, and it opens when this
+## level is over (Journey.world_unlocked).
 
 const Isles = preload("res://scripts/learning/premium/world_isles.gd")
 const HOME := [Vector3(-13.6, 4.4, 9.6), Vector3(-13.6, 1.8, -1.0), 40.0]
@@ -44,7 +44,7 @@ func _play() -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(card)
 	card.add_child(Kit.patch("panel", Vector2(980, 330), Vector2(310, 40)))
-	for line: Array in [["স্টেজ ২", 46, 62.0, Color("8A5A10")], ["হরফের রূপের জগৎ", 86, 118.0, Color("0C5A3A")], ["আমাদের পরবর্তী অভিযান, শীঘ্রই আসছে", 42, 252.0, Color("8A5A10")]]:
+	for line: Array in [["স্টেজ ২", 46, 62.0, Color("8A5A10")], ["জ্ঞানের নগরী", 86, 118.0, Color("0C5A3A")], ["নতুন অভিযান তোমার অপেক্ষায়!", 42, 252.0, Color("8A5A10")]]:
 		var text := Kit.label(line[0], line[1], line[3])
 		text.position = Vector2(330, line[2])
 		text.size = Vector2(940, line[1] * 1.5)

@@ -1432,6 +1432,17 @@ func _thank_for_today() -> void:
 	end.position = Vector2(40, 418)
 	end.pressed.connect(_close)
 	panel.add_child(end)
+	if not Daily.waiting(str(mission["world"])).is_empty():      # (whoever likes: another one. Nothing asks for it)
+		var more: Button = Kit.PillButton.new().setup("আরেকটা", "blue", Vector2(220, 78), 34)
+		more.name = "Another"
+		more.position = Vector2(250, 536)
+		more.pressed.connect(func() -> void:
+			AudioManager.play_ui_sound(AudioManager.ui_click)
+			mission = Daily.open(str(mission["world"]))
+			_steps.assign(mission["steps"])
+			MissionSession.start(mission, [] as Array[String])
+			_show_step(_steps[0]))
+		panel.add_child(more)
 	KidUI.breathe(on, 0.03, 1.6)
 	KidUI.pop_in(panel)
 	_doel.call("say", "revision_done", "", 5.0)

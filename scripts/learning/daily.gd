@@ -16,6 +16,7 @@ const Support = preload("res://scripts/learning/support.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
 const PlayLog = preload("res://scripts/learning/play_log.gd")
+const Rewards = preload("res://scripts/learning/rewards.gd")
 const Positions = preload("res://scripts/learning/isles/mk_positions.gd")
 const Murakkab = preload("res://scripts/learning/isles/murakkab.gd")
 const KEY := "learning_daily"
@@ -418,6 +419,11 @@ static func finish(entry: Dictionary) -> void:
 		data.erase(key)
 	SaveManager.set_setting(KEY, data)
 	PlayLog.add("daily", 1, day)
+	# The old things of the village that came with revisions (lantern post, bird house ...) still do, quietly, as they always did.
+	data["count"] = int(data.get("count", 0)) + 1
+	SaveManager.set_setting(KEY, data)
+	if int(data["count"]) % 5 == 0 and int(data["count"]) / 5 <= Rewards.REVISION_REWARDS.size():
+		Rewards.grant(Rewards.REVISION_REWARDS[int(data["count"]) / 5 - 1])
 	SaveManager.save_now()
 
 
