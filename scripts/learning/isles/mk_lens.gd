@@ -38,13 +38,13 @@ func _start_round(question: Dictionary) -> void:
 		if is_instance_valid(one):
 			(one as Node).queue_free()
 	_busy = false
-	_word = word(str(question["correct"]), Vector2(MID, 530), Vector2(680, 420), 470.0)
+	_word = word(str(question["correct"]), Vector2(765, 540), Vector2(620, 400), 440.0)      # (room at its right for the letter that comes out, and for the glass)
 	_word.connect("touched", _touch)
 	_word.call("listen", true)
 	if _glass == null:
-		_glass = add_picture(GLASS, Rect2(Vector2(1010, 560), GLASS_SIZE))
+		_glass = add_picture(GLASS, Rect2(Vector2(1050, 596), GLASS_SIZE))
 	board.move_child(_glass, -1)
-	_glass.create_tween().tween_property(_glass, "position", Vector2(1010, 560), 0.4)
+	_glass.create_tween().tween_property(_glass, "position", Vector2(1050, 596), 0.4)
 	task("হরফটা কোথায়? ছুঁয়ে দেখাও")
 	_doel.call("say", "mk_lens" if _round == 1 else "mk_where", "", 2.6)
 
@@ -98,7 +98,7 @@ func _touch(i: int) -> void:
 	_found.scale = Vector2.ONE * 0.3
 	var out := create_tween().set_parallel()
 	out.tween_property(_found, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	out.tween_property(_found, "position", Vector2(1180, 330) - _found.size * 0.5, 0.6)
+	out.tween_property(_found, "position", Vector2(1212, 344) - _found.size * 0.5, 0.6)
 	await hear(_letter())
 	await wait(1.0)
 	_round_done()

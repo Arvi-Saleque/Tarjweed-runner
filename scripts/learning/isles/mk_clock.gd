@@ -79,6 +79,7 @@ func _build_board() -> void:
 
 func _done(_item: String) -> void:
 	create_tween().tween_property(_made, "modulate:a", 0.0, 0.3)
+	_put_away(false, 0.0)
 	for one: Node3D in _parts[mini(_round, _parts.size()) - 1]:
 		var home := one.position
 		one.visible = true

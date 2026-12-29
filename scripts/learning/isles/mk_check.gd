@@ -83,6 +83,10 @@ func _ready() -> void:
 			kind = "missing"
 		if CLEAN.has(one) and kind in ["parts", "order", "missing", "gap", "wrong"]:      # (these names are never shown with a letter wrong, missing or out of place)
 			kind = "whole" if i % 2 else "first"
+			if IslePlan.polished():            # (never the same question twice running)
+				var beside: Array = [_asked[-1][0] if i > 0 else "", kinds[i + 1] if i + 1 < kinds.size() else ""]
+				var fit := ["whole", "first", "middle", "last"].filter(func(k: String) -> bool: return not beside.has(k))
+				kind = fit[i % fit.size()]
 		_asked.append([kind, one])
 	rounds_total = _asked.size()
 
@@ -312,7 +316,7 @@ func _pick(tile: Tile) -> void:
 	if right:
 		AudioManager.play_coin_sound()
 		_joy_at(board.get_transform() * tile.middle())
-		stage.call("act", _child3d, "Celebrate", 1.2)
+		cheer(1.2)
 		await _right_one(tile)
 	else:
 		_missed.append(item)

@@ -3,6 +3,7 @@ extends RefCounted
 ## tree, a stream, a cable station and a hanging bridge. One place for its map, tales and games. Models: tools/blender/village/bamboo.py. The island is made up.
 
 const Journey = preload("res://scripts/learning/journey.gd")
+const FallsIsle = preload("res://scripts/learning/isles/falls_isle.gd")
 const WATER := -0.55
 const DEEP := Color("0A86A6")
 const SHALLOW := Color("52D6CF")
@@ -43,7 +44,8 @@ const THINGS := [
 const SPOTS := [[Vector3(-9.2, 0, 4.4), -1.0], [Vector3(-1.6, 0, 2.2), 1.0], [Vector3(8.4, 0, 3.2), -1.0], [Vector3(12.9, 2.3, -4.4), -1.0]]
 const FOLK := [
 	["butterfly", Vector3(-6.0, 1.4, 4.0), "flit", {"size": 1.8, "flowers": [Vector3(-10.8, 1.2, 3.4), Vector3(-4.4, 1.2, 7.8), Vector3(-5.6, 1.0, 5.6)]}, true],
-	["butterfly", Vector3(8.0, 1.6, 4.0), "flit", {"size": 1.7, "flowers": [Vector3(13.4, 1.2, 6.0), Vector3(14.4, 1.3, 3.2), Vector3(2.4, 1.0, 4.0)]}, false],
+	["butterfly", Vector3(8.0, 1.6, 4.0), "flit", {"size": 1.7, "flowers": [Vector3(13.4, 1.2, 6.0), Vector3(14.4, 1.3, 3.2), Vector3(2.4, 1.0, 4.0)]}, true],
+	["butterfly", Vector3(1.0, 1.6, 6.4), "flit", {"size": 1.6, "flowers": [Vector3(1.8, 1.4, -3.6), Vector3(-2.8, 1.0, 6.2), Vector3(3.0, 1.1, 3.6)]}, false],
 ]
 const NO_SHADOW := ["wood_cabin", "wood_land", "wood_falls", "town_hills", "isle_arches", "lighthouse", "isle_span"]
 
@@ -105,12 +107,21 @@ static func _cable_and_bridge(place: Node3D) -> void:
 	raise_deck(place, 1.0 if whole else 0.0)
 
 
-## What lies beyond the bridge (the end of 3.8): falls behind falls, a rainbow, a great wheel that does not turn; the mist before it goes away ("clear").
+## What lies beyond the bridge (the end of 3.8): the valley itself as 3.9 finds it, with its falls, its dry garden and the great wheel that does not turn; the mist before it goes away ("clear").
 static func _far(place: Node3D) -> void:
-	for one: Array in [[34.0, -1.0, -30.0, 1.5, -0.5], [46.0, 1.0, -34.0, 2.0, -0.7], [25.0, -1.0, -38.0, 1.7, -0.3], [57.0, 0.0, -28.0, 1.6, -0.9]]:
-		place.put("wood_falls", Vector3(one[0], one[1], one[2]), one[3], one[4])
-	place.put("town_wheel", Vector3(35.5, 3.0, -21.5), 1.9, -0.55)
-	place.put("town_hills", Vector3(46.0, -2.0, -60.0), 1.5, -0.6)
+	var vale := Node3D.new()
+	vale.position = Vector3(48.0, 0.0, -20.0)
+	vale.rotation.y = -1.12
+	place.add_child(vale)
+	for one: Array in FallsIsle.THINGS:
+		if one[1] == "tree_round" or one[0] == "village" and one[1] not in ["wood_hang", "wood_deck", "town_hills", "vale_steps"]:
+			place.stage.call("add_nature" if one[0] == "nature" else "add_village", one[1], Vector3(one[2], one[6] if one.size() > 6 else 0.0, one[3]), one[4], one[5], vale)
+	place.put("vale_rim", FallsIsle.HUB, 1.0, FallsIsle.HUB_TURN, vale)
+	var flume := place.put("vale_flume", FallsIsle.FLUME, 1.0, FallsIsle.FLUME_TURN, vale) as Node3D
+	flume.scale.x *= FallsIsle.FLUME_LONG
+	for one: String in ["vale_bed0", "vale_dry"]:
+		place.put(one, Vector3.ZERO, 1.0, 0.0, vale)
+	place.put("town_hills", Vector3(90.0, -2.0, -52.0), 1.5, -1.0)
 	var bow := MeshInstance3D.new()
 	var card := QuadMesh.new()
 	card.size = Vector2(38.0, 19.8)
@@ -121,10 +132,10 @@ static func _far(place: Node3D) -> void:
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bow.material_override = paint
 	bow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bow.position = Vector3(40.0, 10.0, -26.0)
-	bow.rotation.y = -0.65
+	bow.position = Vector3(66.0, 9.0, -31.0)
+	bow.rotation.y = -1.0
 	place.add_child(bow)
-	for one: Array in [[29.0, 5.0, -18.0, 30.0, 14.0], [40.0, 6.0, -20.0, 30.0, 16.0], [22.0, 5.0, -26.0, 26.0, 14.0]]:
+	for one: Array in [[31.0, 5.0, -10.0, 30.0, 14.0], [36.0, 6.0, -14.0, 34.0, 16.0], [22.0, 5.0, -26.0, 26.0, 14.0]]:
 		place.add_glow(Vector3(one[0], one[1], one[2]), Vector2(one[3], one[4]), Color("E4F1F4"), false, null, 0.62).add_to_group("isle_mist")
 
 
@@ -178,6 +189,7 @@ static func set_up(place: Node3D) -> void:
 		var small := place.put("wood_squirrel", Vector3(one[0], one[1], one[2]), 1.25, one[0]) as Node3D
 		stage.call("bob", small, 0.03, 2.4, one[0])
 	_cable_and_bridge(place)
+	_leaves(place)
 	if place.state.has("far"):
 		_far(place)
 	for one: Array in [[-7.0, 3.6, 1.0, 5.0], [2.0, 5.0, -4.0, 6.0], [10.0, 5.4, 1.6, 5.0]]:      # light that falls through the leaves
@@ -187,6 +199,50 @@ static func set_up(place: Node3D) -> void:
 		place.add_glow(Vector3(one[0], one[1], one[2]), Vector2(one[3], one[4]), Color("E4F6FA"), false, null, 0.5)
 	for one: Array in [[-1.6, 6.2, -3.4], [-7.5, 6.3, -3.3], [-0.2, 6.2, -3.0], [-9.2, 6.6, -3.1]]:
 		place.add_glow(Vector3(one[0], one[1], one[2]), Vector2(1.7, 1.7), Color("FFC65A"), false, null, 0.75)
+
+
+## Leaves of the bamboo that drift down through the light: one draw for all of them.
+const LEAVES := 16
+
+
+static func _leaves(place: Node3D) -> void:
+	var row := MultiMeshInstance3D.new()
+	row.multimesh = MultiMesh.new()
+	row.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	row.multimesh.use_colors = true
+	var leaf := PrismMesh.new()
+	leaf.size = Vector3(0.09, 0.36, 0.01)
+	row.multimesh.mesh = leaf
+	row.multimesh.instance_count = LEAVES
+	var paint := StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true
+	paint.vertex_color_is_srgb = true
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	row.material_override = paint
+	row.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	row.custom_aabb = AABB(Vector3(-16, -1, -10), Vector3(34, 12, 22))
+	for k in LEAVES:
+		row.multimesh.set_instance_color(k, [Color("A9D64B"), Color("7DBB3C"), Color("D8DE6A")][k % 3])
+	place.add_child(row)
+	place.own["leaves"] = row
+	var small := place.put("wood_squirrel", Vector3.ZERO, 1.35) as Node3D      # one that is busy between two logs
+	place.own["busy"] = small
+
+
+static func _life(place: Node3D, t: float) -> void:
+	var row := place.own["leaves"] as MultiMeshInstance3D
+	for k in LEAVES:
+		var f := fposmod(t * (0.075 + 0.012 * (k % 4)) + k * 0.381, 1.0)
+		var at := Vector3(-14.0 + 28.0 * fposmod(k * 0.618, 1.0), 7.6 * (1.0 - f) - 0.2, -5.0 + 13.0 * fposmod(k * 0.414, 1.0))
+		at += Vector3(0.7 * sin(t * 0.9 + k), 0.0, 0.4 * cos(t * 0.7 + k * 2.0))
+		row.multimesh.set_instance_transform(k, Transform3D(Basis.from_euler(Vector3(1.2 + 0.5 * sin(t * 1.3 + k), t * 0.8 + k, 0.6 * sin(t + k))), at))
+	var a := Vector3(-9.0, 0.46, 7.3)
+	var b := Vector3(-6.2, 0.0, 5.0)
+	var u := fposmod(t, 14.0)                 # over there, a while, and back, a while
+	var on := clampf(u / 2.2, 0.0, 1.0) if u < 7.0 else 1.0 - clampf((u - 7.0) / 2.2, 0.0, 1.0)
+	var small := place.own["busy"] as Node3D
+	small.position = a.lerp(b, on) + Vector3(0.0, 0.34 * absf(sin(on * PI * 4.0)), 0.0)
+	small.rotation.y = atan2(b.x - a.x, b.z - a.z) + (0.0 if u < 7.0 else PI) - PI * 0.5
 
 
 ## Where one stands on the winding stair: f 0 on the ground .. 1 on the balcony, on the middle of its steps.
@@ -202,6 +258,7 @@ static func hang(place: Node3D, y: float, swing: float = 0.0) -> void:
 
 
 static func live(place: Node3D, t: float) -> void:
+	_life(place, t)
 	if place.own.has("cabin") and (place.own["cabin"] as Node3D).visible and not place.own.has("held"):      # (mended: it goes to and fro)
 		ride(place, 0.5 - 0.42 * cos(t * 0.13), 0.03 * sin(t * 1.7))
 		(place.own["wheel"] as Node3D).rotation.z = t * 0.9

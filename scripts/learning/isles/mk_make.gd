@@ -5,6 +5,7 @@ extends "res://scripts/learning/isles/mk_game.gd"
 ## What a set of letters is made on (told by a game built on this one).
 ## Told by the level: [list of Revision, how many it holds, from which on].
 var personal: Array = []
+const TRAY := preload("res://assets/premium/ui/play/T_TownTray.webp")
 var slots_at := Vector2(MID, 420.0)
 var slot_gap := 250.0
 var place_size := 210.0
@@ -39,7 +40,7 @@ func _ready() -> void:
 
 func _build_board() -> void:
 	sheet(Rect2(330, 240, 1000, 390))
-	add_picture(preload("res://assets/premium/ui/play/T_TownTray.webp"), Rect2(330, 660, 1000, 214))
+	add_picture(TRAY, Rect2(330, 660, 1000, 214))
 
 
 func _start_round(question: Dictionary) -> void:
@@ -51,6 +52,8 @@ func _start_round(question: Dictionary) -> void:
 		_model.queue_free()
 	_busy = false
 	_next = 0
+	_put_away(true, 1.0)
+	_put_away(false, 1.0)
 	var item := str(question["correct"])
 	var ids := Murakkab.letters(item)
 	_whole = MkWord.WHOLE.has(item)
@@ -89,6 +92,15 @@ func _start_round(question: Dictionary) -> void:
 				chip.go_home())
 		_chips.append(chip)
 	_lines(item)
+
+
+## The empty tray and leaf do not stay lying there: they go when nothing is on them and come back with the next letters.
+func _put_away(tray: bool, alpha: float) -> void:
+	if not IslePlan.polished():
+		return
+	for one in board.get_children():
+		if one is TextureRect and ((one as TextureRect).texture == TRAY) == tray:
+			create_tween().tween_property(one, "modulate:a", alpha, 0.25)
 
 
 ## What is said when a round begins.
@@ -171,6 +183,7 @@ func _join() -> void:
 			create_tween().tween_property(one, "modulate:a", 0.0, 0.35)
 	for chip in _chips:
 		create_tween().tween_property(chip, "modulate:a", 0.0, 0.3)
+	_put_away(true, 0.0)
 	AudioManager.play_ui_sound(AudioManager.ui_sparkle)
 	if _whole:
 		await wait(0.4)

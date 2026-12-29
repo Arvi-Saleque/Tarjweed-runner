@@ -77,6 +77,12 @@ static func area_of(number: int) -> String:
 	return str(AREAS[-1]["id"])
 
 
+## The levels 3.1 to 3.15 after the owner's second look (2026-12-29). What later levels share with them stays as it was until those are looked at too.
+static func polished() -> bool:
+	var id := str(preload("res://scripts/learning/mission_session.gd").active.get("id", ""))
+	return id.begins_with("s3_l") and int(id.get_slice("_l", 1)) <= 15
+
+
 ## The parts of the great bridge one has: [1, 3 ...] (the number of the island each came from).
 static func parts() -> Array:
 	var kept: Variant = SaveManager.get_setting(PARTS_KEY, [])

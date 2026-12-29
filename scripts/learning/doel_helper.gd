@@ -28,6 +28,7 @@ var _target: Vector2
 var _talk_until: float = 0.0
 var _bubble: PanelContainer
 var _bubble_label: Label
+var _tag: PanelContainer
 var _help: Button
 var _pointing: bool = false
 var last_line: String = ""
@@ -61,6 +62,21 @@ func _ready() -> void:
 		_help.visible = false
 		help_requested.emit())
 	add_child(_help)
+
+
+## Her name stands on her words, as it does for the others who speak (tales and games of stage 3).
+func show_name() -> void:
+	if _tag:
+		return
+	_tag = PanelContainer.new()
+	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := KidUI.make_style(Kit.GREEN, Kit.GOLD, 3, 18, 0)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	_tag.add_theme_stylebox_override("panel", style)
+	_tag.add_child(Kit.label("দোয়েল", 22, Color.WHITE))
+	_tag.visible = false
+	add_child(_tag)
 
 
 ## Says a line now: plays its recording, or shows its text in the bubble.
@@ -214,6 +230,8 @@ func _place_bubble() -> void:
 		if overlap <= 0.0:
 			break
 	_bubble.position = best
+	if _tag:
+		_tag.position = best + Vector2(16, -_tag.size.y * 0.86)
 
 
 ## Doel's face for a while: "cheer" after a right answer, "think" after a miss.
@@ -228,6 +246,8 @@ func _process(delta: float) -> void:
 		var next: Array = _queue.pop_front()
 		_say_now(str(next[0]), str(next[1]), float(next[2]))
 	_pos = _pos.lerp(_target, minf(1.0, delta * 4.0))
+	if _tag:
+		_tag.visible = _bubble.visible
 	if _bubble.visible:
 		_place_bubble()
 		if _t > _talk_until:

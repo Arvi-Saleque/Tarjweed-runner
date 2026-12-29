@@ -83,10 +83,10 @@ const SEEN_FROM := {
 	"lift": [Vector3(3.4, 8.2, 5.6), Vector3(-1.7, 6.1, -3.0), 48.0],
 }
 const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], "bridge": [Vector3(13.0, 0.0, -0.2), 0.3, Vector3(15.3, 0.0, 0.2)],
-	"wood": [Vector3(-12.2, 0.0, 6.6), 0.5, Vector3(-5.4, 0.0, 6.0)], "stream": [Vector3(-0.4, 0.0, 4.4), 0.4, Vector3(6.8, 0.0, 4.6)], "deck": [Vector3(-6.6, 4.72, -2.5), 0.3, Vector3(-2.4, 5.58, -2.1)], "station": [Vector3(5.9, 0.0, 4.0), 0.6, Vector3(12.8, 0.0, 4.0)], "cliff": [Vector3(12.2, 2.5, -4.1), 1.0, Vector3(21.4, 3.2, -6.0)],
+	"wood": [Vector3(-12.2, 0.0, 6.6), 0.5, Vector3(-5.4, 0.0, 6.0)], "stream": [Vector3(-0.4, 0.0, 4.4), 0.4, Vector3(6.8, 0.0, 4.6)], "deck": [Vector3(-6.6, 4.72, -2.5), 0.3, Vector3(-2.4, 5.58, -2.1)], "station": [Vector3(5.9, 0.0, 4.0), 0.6, Vector3(12.6, 0.0, 3.2)], "cliff": [Vector3(12.2, 2.5, -4.1), 1.0, Vector3(21.4, 3.2, -6.0)],
 	"garden": [Vector3(-6.2, 0.0, 8.6), 0.6, Vector3(4.4, 0.0, 9.0)], "mill": [Vector3(-8.4, 0.0, 4.9), 0.9, Vector3(-1.6, 0.0, 2.6)], "pool": [Vector3(3.0, 0.0, 3.2), 0.9, Vector3(11.8, 0.3, 3.4)], "gate": [Vector3(3.5, 5.0, -8.05), 0.9, Vector3(10.9, 5.0, -7.2)],
 	"cave_water": [Vector3(-3.4, 0.05, 1.6), 0.7, Vector3(3.6, 0.6, 1.0)], "cave_land": [Vector3(36.9, 0.05, -2.0), 0.7, Vector3(43.0, 0.05, -1.8)],
-	"town_gate": [Vector3(-14.6, 0.0, 6.4), 0.6, Vector3(-7.4, 0.0, 6.2)], "shop": [Vector3(-7.2, 0.0, -1.6), 0.5, Vector3(-1.4, 0.0, -1.0)], "shop_table": [Vector3(-5.6, 0.0, -1.3), 0.7, Vector3(-0.9, 0.0, -1.2)],
+	"town_gate": [Vector3(-14.6, 0.0, 6.4), 0.6, Vector3(-7.4, 0.0, 6.2)], "shop": [Vector3(-7.2, 0.0, -1.6), 0.5, Vector3(-1.7, 0.0, -2.2)], "shop_table": [Vector3(-5.6, 0.0, -1.3), 0.7, Vector3(-0.2, 0.0, -1.5)],
 	"giant": [Vector3(6.6, 0.0, 3.2), 0.5, Vector3(14.6, 0.0, 1.0)], "clock_desk": [Vector3(-3.4, 0.0, 2.6), 0.6, Vector3(3.5, 0.0, 2.4)],
 	"dock": [Vector3(-12.2, 0.32, 7.2), 0.6, Vector3(-4.6, 0.0, 6.0)], "dial": [Vector3(-12.0, 0.32, 6.8), 0.9, Vector3(-6.2, 0.0, 6.4)], "bench": [Vector3(-7.0, 0.25, -0.2), 0.8, Vector3(-2.2, 0.25, 0.4)],
 	"bridge_foot": [Vector3(-5.6, 3.42, -7.4), 0.1, Vector3(-1.4, 3.42, -4.4)], "mill_panel": [Vector3(-3.0, 0.0, 1.6), 0.7, Vector3(3.0, 0.0, 1.6)],
@@ -151,6 +151,8 @@ func _ready() -> void:
 			hero_turn = STANDS[at][1]
 			doel_at = STANDS[at][2]
 	super._ready()
+	if IslePlan.polished():
+		_doel.call("show_name")
 
 
 func _under_head() -> bool:
@@ -287,6 +289,26 @@ func say(line: String, seconds: float = 2.6) -> void:
 		await get_tree().process_frame
 
 
+## How the child is glad: not always the same way (Doel too).
+const CHEERS: Array[String] = ["Celebrate", "Clap", "Wave", "Victory"]
+var _glad := randi() % 4
+
+
+func cheer(seconds: float = 1.5) -> void:
+	_glad += 1
+	stage.call("act", _child3d, CHEERS[_glad % CHEERS.size()] if IslePlan.polished() else "Celebrate", seconds)
+
+
+func joy(at_: Vector2 = Vector2(800, 480)) -> void:
+	if not IslePlan.polished():
+		super(at_)
+		return
+	AudioManager.play_coin_sound()
+	cheer()
+	stage.call("act", _doel3d, "HappyJump" if _glad % 2 else "WingCelebrate", 1.2)
+	_joy_at(board.get_transform() * at_)
+
+
 ## The recording of a letter (or of a murakkab, name by name), heard to its end.
 func hear(id: String) -> void:
 	if not is_inside_tree():
@@ -302,11 +324,17 @@ func name_all(node: Control) -> void:
 		if not is_instance_valid(node) or not is_inside_tree():
 			return
 		node.call("paint", i, MkWord.SHINE)
+		_on_name(node, i)
 		await hear(node.get("letters")[i])
 	await wait(0.2)
 	if is_instance_valid(node):
 		for i in (node.get("letters") as Array).size():
 			node.call("paint", i, MkWord.INK)
+
+
+## (Letter i of it is being named: a game may show something with it.)
+func _on_name(_node: Control, _i: int) -> void:
+	pass
 
 
 ## (Doel's words keep off the writing too.)

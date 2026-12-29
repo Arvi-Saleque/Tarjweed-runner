@@ -238,6 +238,7 @@ func _clumsy(entry: Dictionary, step: String) -> void:
 			continue
 		var move: Array = game.call("right_move")
 		if move[0] != "":
+			_before_answer(game, what)
 			_act(game, move)
 	_games += 1
 	_wrong += int((_result as Dictionary).get("mistakes", 0)) if _result != null else 0
@@ -247,6 +248,11 @@ func _clumsy(entry: Dictionary, step: String) -> void:
 	if is_instance_valid(game) and not game.is_queued_for_deletion():
 		game.queue_free()
 	await get_tree().process_frame
+
+
+## A question stands there and waits (a test of a later stage may look at it).
+func _before_answer(_game: Control, _what: String) -> void:
+	pass
 
 
 ## Any leaf, room or chip on the board, wherever it is.
