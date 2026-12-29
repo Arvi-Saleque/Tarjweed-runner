@@ -210,8 +210,7 @@ func _ask_hole() -> void:
 	ask.position = _word.position + (_word.call("middle_of", _hole) as Vector2) - Vector2(55, 78)
 	board.add_child(ask)
 	_marks.append(ask)
-	var bag: Array[String] = [ids[_hole]]
-	bag.append_array(rivals(ids[_hole], [], 2))
+	var bag := Questions.letters_for(ids, _hole, true)
 	bag.shuffle()
 	for i in bag.size():
 		var tile := new_tile(bag[i], Vector2(MID + (1 - i) * 250.0, 762), 184.0)

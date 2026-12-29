@@ -8,14 +8,12 @@ const MkWord = preload("res://scripts/learning/isles/mk_word.gd")
 const GlowIsle = preload("res://scripts/learning/isles/glow_isle.gd")
 const CoralIsle = preload("res://scripts/learning/isles/coral_isle.gd")
 const IslePlan = preload("res://scripts/learning/isles/isle_plan.gd")
+const Questions = preload("res://scripts/learning/isles/mk_questions.gd")
+const CurriculumScript = preload("res://scripts/learning/curriculum.gd")
 const PAPER := preload("res://assets/premium/ui/play/T_PaperBed.webp")
 const PLANK := preload("res://assets/premium/ui/play/T_IslePlank.webp")
 const SHED := [Vector3(-0.5, 2.7, -6.6), Vector3(-2.9, 1.5, -0.6), 52.0]
-## Letters that look alike: a wrong answer is made of these first, so that the child has to look.
-const LIKE := {"02_ba": ["03_ta", "25_nun", "28_ya"], "05_jim": ["06_hha", "07_kha"], "06_hha": ["05_jim", "07_kha"], "12_sin": ["13_shin", "14_sad"], "14_sad": ["15_dad", "16_taa"], "16_taa": ["17_zaa", "14_sad"],
-	"23_lam": ["01_alif", "22_kaf"], "01_alif": ["23_lam", "10_ra"], "20_fa": ["21_qaf", "19_ghain"], "22_kaf": ["23_lam", "08_dal"], "24_mim": ["26_waw", "20_fa"], "27_ha": ["24_mim", "06_hha"], "28_ya": ["02_ba", "03_ta"],
-	"03_ta": ["04_tha", "02_ba"], "13_shin": ["12_sin", "04_tha"], "15_dad": ["14_sad", "17_zaa"], "17_zaa": ["16_taa", "15_dad"], "19_ghain": ["18_ain", "20_fa"],
-	"21_qaf": ["20_fa", "03_ta"], "25_nun": ["02_ba", "03_ta"], "29_hamza": ["18_ain", "28_ya"], "03_ta@round": ["27_ha", "02_ba"], "28_ya@short": ["25_nun", "02_ba"], "29_hamza@seat": ["28_ya", "25_nun"], "29_hamza@alif": ["23_lam", "18_ain"], "10_ra": ["11_zay", "08_dal"], "11_zay": ["10_ra", "09_dhal"], "26_waw": ["10_ra", "20_fa"], "18_ain": ["19_ghain", "06_hha"], "04_tha": ["03_ta", "13_shin"], "07_kha": ["06_hha", "05_jim"], "09_dhal": ["08_dal", "11_zay"], "08_dal": ["09_dhal", "10_ra"]}
+const LIKE := Questions.LIKE
 
 ## The names of Allah (also عزيز and مهيمن, which are among them) and of His prophets: they stand only on clean leaves, in the book or on a panel, never on things that are carried, trodden on or broken.
 const CLEAN := ["mk_17_7_2", "mk_18_3_3", "mk_18_5_3", "mk_18_7_1", "mk_16_7_2", "mk_17_1_1", "mk_17_1_2", "mk_17_1_3", "mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4"]
@@ -105,6 +103,7 @@ var doel_at := Vector3(-7.95, CoralIsle.DECK, 12.2)
 var fresh: Array[String] = []            # new in this level
 var known: Array[String] = []            # from the levels before
 var _open := false
+var _met: Array[String] = []
 
 
 func _ready() -> void:
@@ -252,22 +251,22 @@ func rivals(letter: String, but: Array, many: int) -> Array[String]:
 	return out
 
 
-## Other murakkab beside `id`: those that share a letter with it first.
-func rival_words(id: String, many: int) -> Array[String]:
-	var mine := Murakkab.letters(id)
-	var bag: Array[String] = []
-	bag.assign((fresh + known).filter(func(one: String) -> bool: return one != id and (clean_board or not CLEAN.has(one))))
-	bag.shuffle()
-	bag.sort_custom(func(a: String, b: String) -> bool: return _shared(a, mine) > _shared(b, mine))
-	return bag.slice(0, many)
+## Other murakkab beside `id` (MkQuestions.words): chosen so that the first name heard does not give the right one away. `easy`: the first round of a game.
+func rival_words(id: String, many: int, easy: bool = false) -> Array[String]:
+	return Questions.words(id, many, met_words(), easy)
 
 
-func _shared(id: String, mine: Array[String]) -> int:
-	var n := 0
-	var here := Murakkab.letters(id)
-	for i in mini(here.size(), mine.size()):
-		n += int(here[i] == mine[i]) * 2 + int((LIKE.get(mine[i], []) as Array).has(here[i]))
-	return n
+## All murakkab met by now: those of this level and of the levels before it (without the names that stand on clean leaves only, where the thing they would stand on is none).
+func met_words() -> Array[String]:
+	if _met.is_empty():
+		_met.assign(fresh + known)
+		for entry: Dictionary in CurriculumScript.STAGE3.slice(0, maxi(0, GameFrame.level)):
+			for one: String in entry["new"]:
+				if not _met.has(one):
+					_met.append(one)
+		if not clean_board:
+			_met.assign(_met.filter(func(one: String) -> bool: return not CLEAN.has(one)))
+	return _met
 
 
 func names_of(id: String) -> String:

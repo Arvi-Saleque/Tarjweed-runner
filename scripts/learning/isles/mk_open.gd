@@ -80,8 +80,9 @@ func _play() -> void:
 	var right := ids[_asked()]
 	task(("প্রথমে কোন হরফ?" if _asked() == 0 else NTH[_asked()] + " হরফ কোনটা?") if _asked() < ids.size() - 1 else "শেষে কোন হরফ?")
 	_doel.call("say", _asks(), "", 2.2)
-	var bag: Array[String] = [right]
-	bag.append_array(rivals(right, ids, 2))
+	var bag := Questions.letters_for(ids, _asked(), true)      # (its names were all heard just now: another letter of it is among the answers)
+	if _round == 1:                        # (the first round is easy)
+		bag.assign([right] + rivals(right, ids, 2))
 	bag.shuffle()
 	for i in bag.size():
 		var tile := new_tile(bag[i], Vector2(MID + (1 - i) * 270.0, 766), 196.0)
