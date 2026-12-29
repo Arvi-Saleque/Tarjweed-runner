@@ -588,6 +588,7 @@ const STAGE3: Array[Dictionary] = [
 static var _stage1 := -1
 static var _stage3 := -1
 static var _stage2 := -1
+static var _open_worlds := {}
 
 
 ## Every level of stage 2 is open, to look at any of them ("-- --stage2 --open").
@@ -1419,6 +1420,12 @@ static func _qaida_item(world_id: String, item_id: String) -> Dictionary:
 ## A World opens for children only when it is marked playable and every one
 ## of its items is verified with a recording in the game.
 static func is_world_open(id: String) -> bool:
+	if not _open_worlds.has(id):      # (files of the game: the same as long as it runs)
+		_open_worlds[id] = _look_if_open(id)
+	return _open_worlds[id]
+
+
+static func _look_if_open(id: String) -> bool:
 	var info := world(id)
 	if info.is_empty() or str(info.get("status", "")) != STATUS_PLAYABLE:
 		return false

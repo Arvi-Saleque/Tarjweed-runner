@@ -434,12 +434,12 @@ func _old_saves() -> void:
 	check(things.size() == Curriculum.STAGE1.size() and things.keys().all(func(id: String) -> bool: return Rewards.DEFS.has(id)), "every level has a keepsake of its own")
 	var numbers := Rewards.collection_ids().slice(0, Curriculum.STAGE1.size()).map(func(id: String) -> int: return Curriculum.mission_index(Rewards.mission_of(id)) + 1)
 	check(numbers == range(1, Curriculum.STAGE1.size() + 1), "the collection shows them in the order of the levels, each with its number", str(numbers))
-	check(Rewards.collection_ids().all(func(id: String) -> bool: return Curriculum.mission_index(Rewards.mission_of(id)) >= 0), "and nothing in it comes from a mission that is not there")
+	check(Rewards.collection_ids().size() >= 78 and Rewards.collection_ids().all(func(id: String) -> bool: return Curriculum.mission_index(Rewards.mission_of(id)) >= 0), "and nothing in it comes from a mission that is not there")
 	SaveManager.set_setting(Journey.KEY, kept)
 	SaveManager.set_setting(Rewards.KEY, got)
 
 
-## Stage 2 is not ready: a new child stays in stage 1 to its end, whoever was further keeps what was open.
+## A new child stays in stage 1 to its end; then stage 2 opens by itself (Batch 05), never the older Worlds. Whoever was further keeps what was open.
 func _stage2_shut() -> void:
 	SaveManager.set_setting(Journey.KEY, {"missions": {}})
 	SaveManager.set_setting(Rewards.KEY, {})
@@ -450,7 +450,7 @@ func _stage2_shut() -> void:
 	var won := Journey.complete(feast, 3)
 	check(won.has("c_s1_l22") and won.has("village_house") and won.has("m_festival") and not won.has("bamboo_bridge"), "the feast brings its own prizes", str(won))
 	check(Journey.complete(feast, 3).is_empty(), "played once more: none of them twice")
-	check(Journey.world_done("letters") and Journey.current_world() == "letters" and not Journey.world_unlocked("joined") and not Journey.world_unlocked("harakat"), "stage 1 is done, stage 2 stays shut")
+	check(Journey.world_done("letters") and Journey.current_world() == "joined" and Journey.world_unlocked("joined") and str(Journey.recommended().get("id", "")) == "s2_l01" and not Journey.world_unlocked("murakkab") and not Journey.world_unlocked("harakat"), "stage 1 is done: stage 2 opens, nothing after it")
 	check(not Journey.next_mission_id("joined").is_empty() and Journey.recommended().has("id"), "and there is always something to play")
 	var Certificates := preload("res://scripts/family/certificates.gd")
 	SaveManager.set_setting(Certificates.KEY, {str(Certificates.STAGE1): "2026-01-05"})

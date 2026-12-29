@@ -26,12 +26,19 @@ static func _data() -> Dictionary:
 	return data
 
 
+## Only to look at (the kept one itself, no copy): never change it.
+static func _missions() -> Dictionary:
+	var saved: Variant = SaveManager.get_setting(KEY, {})
+	var all: Variant = (saved as Dictionary).get("missions") if saved is Dictionary else null
+	return all if all is Dictionary else {}
+
+
 static func _save(data: Dictionary) -> void:
 	SaveManager.set_setting(KEY, data)
 
 
 static func is_done(id: String) -> bool:
-	return (_data()["missions"] as Dictionary).has(id)
+	return _missions().has(id)
 
 
 ## Stars a mission needs before the next one opens (the check, alone, at
@@ -42,14 +49,14 @@ const PASS_STARS := 2
 
 ## The day a mission was last finished (day number, see Mastery.today), -1: never.
 static func day_of(id: String) -> int:
-	var entry: Variant = (_data()["missions"] as Dictionary).get(id, null)
+	var entry: Variant = _missions().get(id, null)
 	return int((entry as Dictionary).get("day", -1)) if entry is Dictionary else -1
 
 
 ## Done well enough to go on. Missions saved before this rule (no "v")
 ## keep counting as passed, so nobody loses progress.
 static func is_passed(id: String) -> bool:
-	var entry: Variant = (_data()["missions"] as Dictionary).get(id, null)
+	var entry: Variant = _missions().get(id, null)
 	if not (entry is Dictionary):
 		return false
 	var e := entry as Dictionary
@@ -57,13 +64,13 @@ static func is_passed(id: String) -> bool:
 
 
 static func stars(id: String) -> int:
-	var entry: Variant = (_data()["missions"] as Dictionary).get(id, {})
+	var entry: Variant = _missions().get(id, {})
 	return int((entry as Dictionary).get("best", 0)) if entry is Dictionary else 0
 
 
 static func total_stars() -> int:
 	var total := 0
-	for entry in (_data()["missions"] as Dictionary).values():
+	for entry in _missions().values():
 		if entry is Dictionary:
 			total += int((entry as Dictionary).get("best", 0))
 	return total
@@ -72,7 +79,7 @@ static func total_stars() -> int:
 ## Missions passed: in one World ("letters", "joined") or, with "", in all.
 static func done_count(world: String = "") -> int:
 	var n := 0
-	for id in (_data()["missions"] as Dictionary).keys():
+	for id in _missions().keys():
 		if not is_passed(str(id)):
 			continue
 		if world == Curriculum.WORLD_LETTERS and Curriculum.mission_index(str(id)) < 0:
@@ -112,7 +119,7 @@ static func _stage_open(world: String) -> bool:
 
 
 static func _played_in(world: String) -> bool:
-	return (_data()["missions"] as Dictionary).keys().any(func(id: Variant) -> bool: return _world_of_id(str(id)) == world)
+	return _missions().keys().any(func(id: Variant) -> bool: return _world_of_id(str(id)) == world)
 
 
 ## The Worlds this child sees, in order: the stages, and after them the older Worlds it has played in.
@@ -145,7 +152,7 @@ static func why_shut(world: String) -> String:
 static func was_open_before() -> bool:
 	if finished_old_world():
 		return true
-	var missions: Dictionary = _data()["missions"]
+	var missions := _missions()
 	var last: Variant = missions.get("s1_l17", null)
 	if last is Dictionary and is_passed("s1_l17") and not bool((last as Dictionary).get("a7", false)):
 		return true

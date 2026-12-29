@@ -50,7 +50,8 @@ static func today() -> Dictionary:
 
 ## So many things have their day today (or had it already).
 static func waiting() -> int:
-	return Mastery.due_letters(-999999, "*").filter(func(id: String) -> bool: return Report.worlds().has(Mastery.world_of(id))).size()
+	var worlds: Array = Report.worlds()
+	return Mastery.due_letters(-999999, "*").filter(func(id: String) -> bool: return worlds.has(Mastery.world_of(id))).size()
 
 
 # The three stages -------------------------------------------------------------------------------------------------------
@@ -240,8 +241,9 @@ static func together(many: int = 6) -> Array[String]:
 	for one in attention(4):
 		for id: String in (one["items"] as Array).slice(0, 2):
 			take.call(id)
+	var worlds: Array = Report.worlds()
 	for id in Mastery.due_letters(-999999, "*"):
-		if Report.worlds().has(Mastery.world_of(id)) and out.size() < many - 1:      # (one place stays for something it can do)
+		if worlds.has(Mastery.world_of(id)) and out.size() < many - 1:      # (one place stays for something it can do)
 			take.call(id)
 	var known: Array = Mastery.all_records().keys().filter(func(id: String) -> bool: return Mastery.standing(id) in ["steady", "recognised", "developing"])
 	known.shuffle()

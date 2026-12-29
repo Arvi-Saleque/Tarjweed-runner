@@ -258,6 +258,8 @@ static func keepsake(mission_id: String) -> String:
 
 ## The mission or level that leaves this thing (stage 1 gives World 1's old keepsakes in its own order).
 static func mission_of(thing: String) -> String:
+	if thing.begins_with("c_s2_end_"):
+		return "s2_l24"
 	if thing.begins_with("c_w1_m") and Curriculum.stage1_on():
 		return "s1_l%02d" % (STAGE1_KEEPSAKES.find(thing.right(2)) + 1)
 	return thing.substr(2)
@@ -383,7 +385,8 @@ static func collection_ids() -> Array[String]:
 	var out: Array[String] = []
 	for id in DEFS.keys():
 		if str(id).begins_with("c_") and (Curriculum.stage1_on() or not str(id).begins_with("c_s1_")) and (Curriculum.stage2_on() or has(str(id)) or not str(id).begins_with("c_s2_")) and (Curriculum.stage3_on() or has(str(id)) or not str(id).begins_with("c_s3_")):
-			out.append(str(id))
+			if has(str(id)) or not Curriculum.stage2_on() or Curriculum.is_stage(Curriculum.world_of_id(mission_of(str(id)))) and Curriculum.mission_index(mission_of(str(id))) >= 0:      # (keepsakes of the older Worlds: only who has won one sees it)
+				out.append(str(id))
 	out.sort()
 	if Curriculum.stage1_on():   # (its levels stand first, in their order)
 		for i in range(Curriculum.STAGE1.size() - 1, -1, -1):

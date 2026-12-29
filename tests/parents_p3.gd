@@ -107,7 +107,7 @@ func _child(kind: String) -> void:
 						_answer(id, n == 3, "01_alif" if n < 2 else "20_fa", "audio" if n % 2 else "visual")
 			_history([420, 0, 610, 540, 0, 760, 500])
 		"full":
-			for world in Curriculum.MISSION_WORLDS:
+			for world: String in Curriculum.MISSION_WORLDS + [Curriculum.WORLD_MURAKKAB]:
 				for id in Report.items_of(world):
 					for n in 6:
 						Mastery.day_offset = [-60, -58, -55, -48, -34, -2][n]
@@ -251,19 +251,19 @@ func _rules() -> void:
 	var now := Report.overview()
 	_check("new: no mission, no letter, no last lesson", now["done"] == 0 and now["letters"] == 0 and now["words"] == 0 and str(now["last"]).is_empty(), now)
 	_check("new: no practice, no mistake, no pair", Report.practice_entry().is_empty() and Report.most_missed(5).is_empty() and Report.mixed_pairs(5).is_empty())
-	_check("new: every letter is not learnt yet", Report.counts(Report.items_of("letters")) == {"good": 0, "practice": 0, "new": 28}, Report.counts(Report.items_of("letters")))
+	_check("new: every letter is not learnt yet", Report.counts(Report.items_of("letters")) == {"good": 0, "practice": 0, "new": 29}, Report.counts(Report.items_of("letters")))
 	_check("new: no history, no comparison", PlayLog.is_empty() and PlayLog.trend(Mastery.today()).is_empty() and Report.harder_sense().is_empty())
 	_check("new: one piece of advice, the first mission", Report.advice().size() == 1 and str(Report.advice()[0]["text"]).contains("প্রথম মিশন"))
 	await _open()
 	_check("new: the page says practice will come, the button leads on", _page.find_child("Nothing", true, false) != null)
 	(_page.find_child("Start", true, false) as Button).pressed.emit()
-	_check("new: it leads to the first mission", str(_asked.get("id", "")) == "w1_m01", _asked.get("id", ""))
+	_check("new: it leads to the first mission", str(_asked.get("id", "")) == str(Journey.recommended()["id"]) and not str(_asked.get("id", "")).is_empty(), _asked.get("id", ""))
 	await _walk_pages("new")
 
 	# 2 Part of the way, with mistakes.
 	_child("part")
 	now = Report.overview()
-	_check("part: six of seventeen missions", now["done"] == 6 and now["of"] == 17 and now["world"] == "letters", now)
+	_check("part: six of the levels of stage 1", now["done"] == 6 and now["of"] == Curriculum.missions_of("letters").size() and now["world"] == "letters", now)
 	_check("part: the last lesson is the sixth", str(now["last"]) == str(Curriculum.missions_of("letters")[5]["title"]), now["last"])
 	var pairs := Report.mixed_pairs(3)
 	_check("part: ba and ta, four times, both ways added", pairs.size() == 1 and pairs[0]["a"] == "02_ba" and pairs[0]["b"] == "03_ta" and pairs[0]["times"] == 4, pairs)
@@ -282,13 +282,12 @@ func _rules() -> void:
 	_check("part: a week of play is counted", PlayLog.days_played(PlayLog.days(7, PlayLog.today())) == 5)
 	_check("part: this week is better than the one before", PlayLog.trend(PlayLog.today()) == "better")
 	await _open()
-	var letters: Array = _page.get("_cards")
-	_check("part: today's letters lie from right to left", letters.size() == items.size() and letters[0].position.x > letters[1].position.x and str(letters[0].get("item_id")) == items[0])
-	var played := []
-	for card: Control in letters:
-		(card.get("speaker") as Button).pressed.emit()
-		played.append(ListenManager.has_letter_audio(ListenManager.sound_id(str(card.get("item_id")))))
-	_check("part: each one can be heard", not played.has(false), played)
+	(_page.find_child("Start", true, false) as Button).pressed.emit()
+	await _wait(0.5)
+	var things: Array = _top().get("things")
+	_check("part: practice together opens, with the pair in it", things.size() >= 3 and things.size() <= 6 and things.has("02_ba") and things.has("03_ta"), things)
+	_check("part: each one can be heard", things.all(func(id: String) -> bool: return ListenManager.has_letter_audio(ListenManager.sound_id(id))), things)
+	_top().free()
 	await _walk_pages("part")
 
 	# 3 No mistakes; everything done; repeated mistakes; an old save.
@@ -300,14 +299,14 @@ func _rules() -> void:
 	_child("full")
 	now = Report.overview()
 	_check("full: every open mission is done", now["all_done"] == now["all_of"] and int(now["all_of"]) >= 34, now)
-	_check("full: 28 letters known", now["letters"] == 28, now)
+	_check("full: every letter known", now["letters"] == Report.items_of("letters").size(), now)
 	await _open()
 	await _walk_pages("full")
 	_child("mistakes")
 	_check("mistakes: five at most, all weak ones", Report.practice_items().size() == 5, Report.practice_items())
 	_check("mistakes: the worst first in the list", Report.most_missed(5)[0]["wrong"] >= Report.most_missed(5)[4]["wrong"])
 	_child("old")
-	_check("old save: what it knows is there", Report.overview()["done"] == 1 and str(Report.overview()["last"]).is_empty(), Report.overview())
+	_check("old save: what it knows is there", Report.overview()["done"] == 0 and Journey.done_count() == 1 and Mastery.attempts("02_ba") == 7 and str(Report.overview()["last"]).is_empty(), Report.overview())
 	_check("old save: no minutes are made up", PlayLog.is_empty() and PlayLog.since() == PlayLog.today())
 	await _open()
 	await _walk_pages("old")
@@ -345,7 +344,7 @@ func _rules() -> void:
 
 ## Every page opens, shows its text and closes with Back.
 func _walk_pages(kind: String) -> void:
-	for page: Array in [["_open_lessons", "AllLessons"], ["_open_trouble", "TroublePage"], ["_open_history", "HistoryPage"], ["_open_tools", "Tools"]]:
+	for page: Array in [["_open_path", "PathPage"], ["_open_care", "CarePage"], ["_open_lessons", "AllLessons"], ["_open_trouble", "TroublePage"], ["_open_history", "HistoryPage"], ["_open_tools", "Tools"]]:
 		var before := _page.get_child_count()
 		_page.call(page[0])
 		await _wait(0.35)
@@ -361,8 +360,8 @@ func _walk_pages(kind: String) -> void:
 				var holder: Control = top.get("_page")
 				if Curriculum.is_world_available(world) and Journey.world_unlocked(world):
 					var counts := Report.counts(Report.items_of(world))
-					_check("%s: %s: the numbers add up to its items" % [kind, world], int(counts["good"]) + int(counts["practice"]) + int(counts["new"]) == Curriculum.world_items(world).size() and _text(holder).contains(KidUI.bn(int(counts["new"]))))
-					_check("%s: %s: cards to touch" % [kind, world], holder.find_children("Item_*", "Button", true, false).size() >= mini(14, Curriculum.world_items(world).size()))
+					_check("%s: %s: the numbers add up to its items" % [kind, world], int(counts["good"]) + int(counts["practice"]) + int(counts["new"]) == Report.items_of(world).size() and _text(holder).contains(KidUI.bn(int(counts["new"]))))
+					_check("%s: %s: cards to touch" % [kind, world], holder.find_children("Item_*", "Button", true, false).size() >= mini(14, Report.items_of(world).size()))
 				else:
 					_check("%s: %s: said to be closed, no Arabic of it" % [kind, world], holder.find_child("Closed", true, false) != null and holder.find_children("Item_*", "Button", true, false).is_empty())
 		var back := InputEventAction.new()
@@ -477,6 +476,9 @@ func _gate() -> void:
 	gate.set("_typed", str(gate.get("_answer")))
 	gate.call("_check")
 	await _wait(0.3)
+	_check("wipe: then asks what is to go", _page.get_node_or_null("WipePopup") != null and _page.get_node_or_null("ConfirmPopup") == null)
+	(_page.get_node("WipePopup").find_child("Everything", true, false) as Button).pressed.emit()
+	await _wait(0.5)
 	_check("wipe: then says what goes and asks once more", _page.get_node_or_null("ConfirmPopup") != null and Journey.done_count() == 6)
 	(_page.get_node("ConfirmPopup").find_child("No", true, false) as Button).pressed.emit()
 	await _wait(0.4)

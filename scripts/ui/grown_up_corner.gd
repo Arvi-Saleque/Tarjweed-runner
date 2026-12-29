@@ -220,6 +220,10 @@ func _add_child_card() -> void:
 	for i in lines.size():
 		var line := Page.words(lines[i], 24, Rect2(16, 488.0 + 38.0 * float(i), 438, 40), Page.BROWN, false)
 		line.name = "Line_%d" % i
+		var big := 24
+		while big > 17 and Kit.font().get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 436.0:      # (a long name of a level)
+			big -= 1
+		line.add_theme_font_size_override("font_size", big)
 		line.clip_text = true
 		card.add_child(line)
 
