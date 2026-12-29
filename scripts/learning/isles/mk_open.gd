@@ -18,6 +18,7 @@ func _ready() -> void:
 	if at.is_empty() and GameFrame.level <= 4:
 		at = "shed"
 	super._ready()
+	items = Positions.rotate(items, fresh, true)      # (played again: those that were not opened yet)
 	rounds_total = items.size()
 
 

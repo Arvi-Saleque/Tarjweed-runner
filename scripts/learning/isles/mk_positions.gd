@@ -155,12 +155,18 @@ static func practised(id: String) -> bool:
 	return range(Murakkab.letters(id).size()).all(func(s: int) -> bool: return state(id, s) in ["helped", "right", "wrong"])
 
 
+## Any letter of it was answered already.
+static func begun(id: String) -> bool:
+	return range(Murakkab.letters(id).size()).any(func(s: int) -> bool: return state(id, s) in ["helped", "right", "wrong"])
+
+
 ## When a level is played again: a murakkab whose letters were all answered makes room for one of `others` that wants it more. As many as before; the first time nothing changes.
-static func rotate(items: Array, others: Array) -> Array:
+## `soon`: it makes room as soon as one letter was answered (a game that asks but one letter of each).
+static func rotate(items: Array, others: Array, soon: bool = false) -> Array:
 	var out := items.duplicate()
 	var free := others.filter(func(id: String) -> bool: return not items.has(id))
 	free.sort_custom(func(a: String, b: String) -> bool: return need(a) > need(b))
 	for i in out.size():
-		if not free.is_empty() and practised(out[i]) and need(free[0]) > need(out[i]) + 0.5:
+		if not free.is_empty() and (begun(out[i]) if soon else practised(out[i])) and need(free[0]) > need(out[i]) + (0.05 if soon else 0.5):
 			out[i] = free.pop_front()
 	return out

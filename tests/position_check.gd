@@ -266,6 +266,13 @@ func _rotation() -> void:
 		for s in 5:
 			Positions.note(id, s, true, true, false)
 	check(Positions.rotate(told, all) == told, "when all are known it is as it was made")
+	_fresh_save()
+	check(Positions.rotate(told, all, true) == told, "opening: the first time as it was made")
+	for id: String in told:
+		Positions.note(id, 2, true, false, true)
+	next = Positions.rotate(told, all, true)
+	next.sort()
+	check(next == ["mk_18_4_2", "mk_18_4_3"], "opening: the next time the others %s" % [next])
 
 
 # Many sessions of the questions of a level -----------------------------------------------------------------------------

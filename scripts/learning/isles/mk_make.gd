@@ -35,6 +35,8 @@ func _ready() -> void:
 	if game_title.is_empty():
 		game_title = "হাত ধরো বন্ধু"
 	super._ready()
+	if activity_id == "mk_make":           # (the plain game: its sisters build something of their own out of what the level tells them)
+		items = Positions.rotate(items, fresh.filter(func(id: String) -> bool: return not CLEAN.has(id)))
 	rounds_total = items.size()
 
 

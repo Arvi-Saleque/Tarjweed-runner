@@ -21,6 +21,7 @@ var _made: Control
 func _ready() -> void:
 	game_title = "হরফের ছোট্ট ট্রেন"
 	super._ready()
+	items = Positions.rotate(items, fresh.filter(func(id: String) -> bool: return Murakkab.letters(id).size() == 3 and not CLEAN.has(id)))
 	rounds_total = items.size()
 
 

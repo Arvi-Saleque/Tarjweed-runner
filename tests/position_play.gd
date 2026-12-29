@@ -94,7 +94,7 @@ func _begin() -> void:
 
 func _over(result: Dictionary) -> void:
 	game = null
-	_lines.append("STEP|%s|%d|%s|%s|%.1f s|%d touches|%s mistakes|%s hints|%s rounds" % [bot, _now[0], _now[1]["id"], _now[2], _t, _questions, result.get("mistakes"), result.get("hints"), result.get("rounds")])
+	_lines.append("STEP|%s|%d|%s|%s|%.1f s|%d touches|%s mistakes|%s hints|%s rounds|%s" % [bot, _now[0], _now[1]["id"], _now[2], _t, _questions, result.get("mistakes"), result.get("hints"), result.get("rounds"), " ".join(MissionSession.asked.map(func(id: String) -> String: return Murakkab.text(id)))])
 	if _todo.is_empty() or _todo[0][0] != _now[0]:
 		_keep(_now[0])
 	_begin.call_deferred()
