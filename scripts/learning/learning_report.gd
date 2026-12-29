@@ -71,8 +71,8 @@ static func items_of(world: String) -> Array[String]:
 		return out
 	if world == Curriculum.WORLD_MURAKKAB:
 		return Murakkab.all()
-	if world == Curriculum.WORLD_JOINED and Curriculum.stage2_on():      # (the shapes its levels teach, each once)
-		for entry: Dictionary in Curriculum.STAGE2:
+	if world in [Curriculum.WORLD_JOINED, Curriculum.WORLD_LETTERS] and Curriculum.is_stage(world):      # (what its levels teach, each once: 29 letters, the hamza too)
+		for entry: Dictionary in Curriculum.missions_of(world):
 			for id: String in entry["new"]:
 				if not out.has(id):
 					out.append(id)

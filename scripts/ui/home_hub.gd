@@ -585,7 +585,7 @@ func _refresh() -> void:
 	var hint: Array[String] = []
 	var source: Array = next.get("new", []) if not (next.get("new", []) as Array).is_empty() else next.get("review", [])
 	for id in source:
-		if hint.size() >= 4 or str(id) == "*":
+		if hint.size() >= (2 if str(id).begins_with("mk_") else 4) or str(id) == "*":      # (a whole murakkab is long)
 			continue
 		hint.append(str(ListenManager.get_letter(str(id)).get("letter", "")))
 	_play_letters.text = "  ".join(hint) if not FamilyPlay.is_together() else ""

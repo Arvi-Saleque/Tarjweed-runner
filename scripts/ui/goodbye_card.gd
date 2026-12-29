@@ -133,15 +133,16 @@ func _on_corner() -> void:
 func _on_more() -> void:
 	_gate("আজকের জন্য বাড়তি সময়", func() -> void:
 		var ids: Array = PlayTime.MORE.map(func(m: int) -> String: return str(m))
-		var chosen := [""]
+		var chosen := [ids[0], false]             # (how much, and whether "ঠিক আছে" was touched: the red cross gives nothing)
 		var page: Control = ChoicePopup.new("আজকের জন্য বাড়তি সময়", [{"title": "আর কতক্ষণ খেলবে?", "ids": ids, "names": PlayTime.MORE.map(func(m: int) -> String: return PlayTime.get_option_label(m)),
-			"chosen": "", "set": func(id: String) -> void: chosen[0] = id}], "এটা শুধু আজকের জন্য। কাল আবার আগের মতো।")
+			"chosen": ids[0], "set": func(id: String) -> void: chosen[0] = id}], "এটা শুধু আজকের জন্য। কাল আবার আগের মতো।")
 		page.name = "MoreTime"
 		page.connect("closed", func() -> void:
-			if not str(chosen[0]).is_empty():
+			if chosen[1]:
 				PlayTime.give_more(int(chosen[0]))
 				_close(true))
-		add_child(page))
+		add_child(page)
+		(page.find_child("Done", true, false) as Button).button_down.connect(func() -> void: chosen[1] = true))
 
 
 func _gate(about: String, then: Callable) -> void:

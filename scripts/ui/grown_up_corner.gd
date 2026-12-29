@@ -29,6 +29,12 @@ const TroublePage = preload("res://scripts/ui/parents/trouble_page.gd")
 const HistoryPage = preload("res://scripts/ui/parents/history_page.gd")
 const WipePopup = preload("res://scripts/ui/parents/wipe_popup.gd")
 const Report = preload("res://scripts/learning/learning_report.gd")
+const Mastery = preload("res://scripts/learning/mastery.gd")
+const Facts = preload("res://scripts/learning/parent_facts.gd")
+const Daily = preload("res://scripts/learning/daily.gd")
+const PathPage = preload("res://scripts/ui/parents/path_page.gd")
+const CarePage = preload("res://scripts/ui/parents/care_page.gd")
+const TogetherPage = preload("res://scripts/ui/parents/together_page.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
 const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
@@ -51,7 +57,6 @@ var _hall_wait: int = 0
 var _left: Control
 var _right: Control
 var _entry: Dictionary = {}
-var _cards: Array[Control] = []
 
 
 func _init() -> void:
@@ -110,7 +115,7 @@ func _build() -> void:
 	_right.add_child(wheel)
 	_add_child_card()
 	_add_today()
-	var ways: Array = [["Lessons", "i_book", "সব পাঠ", _open_lessons], ["Trouble", "i_pencil", "ভুল ও পরামর্শ", _open_trouble], ["History", "i_chart", "খেলার হিসাব", _open_history]]
+	var ways: Array = [["Path", "i_map", "শেখার পথ", _open_path], ["Care", "s_heart", "যত্ন আর পরামর্শ", _open_care], ["History", "i_chart", "এই সপ্তাহ", _open_history]]
 	for i in ways.size():
 		var way: Button = Kit.PressButton.new()
 		way.name = "Way_%s" % ways[i][0]
@@ -119,7 +124,10 @@ func _build() -> void:
 		var face := way.get("face") as Control
 		way.add_child(face)
 		face.add_child(Kit.patch("pill_cream", way.size + Vector2(12, 14), Vector2(-6, -4)))
-		face.add_child(Kit.pic(str(ways[i][1]), Vector2(66, 66), Vector2(30, 6)))
+		var sign := Kit.pic(str(ways[i][1]), Vector2(66, 66), Vector2(30, 6))
+		if str(ways[i][1]) == "s_heart":
+			sign.modulate = Kit.CORAL
+		face.add_child(sign)
 		var word := Kit.label(str(ways[i][2]), 42)
 		word.position = Vector2(96, 0)
 		word.size = Vector2(320, 78)
@@ -187,14 +195,16 @@ func _add_child_card() -> void:
 	var world := Page.words(str(now["world_name"]), 42, Rect2(40, 239, 390, 70), Kit.INK, false)
 	world.name = "World"
 	card.add_child(world)
-	var missions := Page.words("%sটির মধ্যে %sটি মিশন শেষ" % [KidUI.bn(int(now["of"])), KidUI.bn(int(now["done"]))], 32, Rect2(20, 312, 430, 46), Kit.INK, false)
+	var stage_ := Facts.today()
+	var missions := Page.words("স্টেজ %s: %sটা লেভেলের %sটা শেষ" % [KidUI.bn(int(stage_["stage"])), KidUI.bn(int(now["of"])), KidUI.bn(int(now["done"]))], 32, Rect2(20, 312, 430, 46), Kit.INK, false)
 	missions.name = "Missions"
 	card.add_child(missions)
 	card.add_child(Kit.patch("groove", Vector2(400, 38), Vector2(35, 358)))
 	var share := float(int(now["done"])) / maxf(1.0, float(int(now["of"])))
 	if share > 0.0:
 		card.add_child(Kit.patch("fill", Vector2(maxf(36.0, 388.0 * share), 27), Vector2(41, 364)))
-	var facts := [["star", VehicleCatalog.total_stars(), "তারা"], ["i_book", now["letters"], "হরফ শেখা"], ["i_book2", now["words"], "শব্দ শেখা"]]
+	var knows := func(world_: String) -> int: return Report.items_of(world_).filter(func(id: String) -> bool: return Mastery.standing(id) in ["steady", "recognised"]).size()
+	var facts := [["i_book", knows.call("letters"), "হরফ চেনে"], ["i_book2", knows.call("joined"), "রূপ চেনে"], ["i_photo", knows.call("murakkab"), "মুরাক্কাব"]]      # (known alone, not only played)
 	for i in facts.size():
 		var x := 24.0 + 142.0 * float(i)
 		card.add_child(Kit.pic(str(facts[i][0]), Vector2(46, 46), Vector2(x + 14, 404)))
@@ -202,75 +212,94 @@ func _add_child_card() -> void:
 		value.name = "Fact_%d" % i
 		card.add_child(value)
 		card.add_child(Page.words(str(facts[i][2]), 24, Rect2(x, 446, 138, 34), Page.SOFT, false))
-	var last := str(now["last"])
-	var lines: Array[String] = ["%sসব মিলিয়ে %s / %s মিশন" % ["%s: " % hero_name if not hero_name.is_empty() else "", KidUI.bn(int(now["all_done"])), KidUI.bn(int(now["all_of"]))]]
+	var lines: Array[String] = ["%sখেলায় পাওয়া তারা %s" % ["%s: " % hero_name if not hero_name.is_empty() else "", KidUI.bn(VehicleCatalog.total_stars())]]
 	if not str(now["mission"]).is_empty():
-		lines.append("এখনকার মিশন: %s" % now["mission"])
-	if not last.is_empty():
-		lines.append("শেষ পাঠ: %s" % last)
+		lines.append("এখনকার লেভেল %s: %s" % [KidUI.bn(int(stage_["level"])), now["mission"]])
+	if not str(now["last"]).is_empty():
+		lines.append("শেষ খেলা লেভেল: %s" % now["last"])
 	for i in lines.size():
-		var line := Page.words(lines[i], 26, Rect2(16, 488.0 + 38.0 * float(i), 438, 40), Page.BROWN, false)
+		var line := Page.words(lines[i], 24, Rect2(16, 488.0 + 38.0 * float(i), 438, 40), Page.BROWN, false)
 		line.name = "Line_%d" % i
 		line.clip_text = true
 		card.add_child(line)
 
 
+## Today at a glance: the time (what was played, what is left), six small numbers, the one thing that matters most, and the way to look at something together.
 func _add_today() -> void:
 	var card := _panel(TODAY, "Today")
-	card.add_child(Page.words("আজকের অনুশীলন", 54, Rect2(40, 22, TODAY.size.x - 80.0, 76), Kit.INK, false))
-	_entry = Report.practice_entry()
-	var ready := not _entry.is_empty()
-	var why := Page.words(_why() if ready else "", 31, Rect2(40, 92, TODAY.size.x - 80.0, 48), Page.BROWN, false)
-	why.name = "Why"
-	card.add_child(why)
-	if ready:
-		var items: Array[String] = []
-		items.assign(_entry["review"])
-		var shape: float = LessonPage._shape_of(items[0]) * (0.80 if items.size() > 3 else 1.0)
-		var table := Rect2(800.0 - (TODAY.size.x - 60.0) * 0.5, 146, TODAY.size.x - 60.0, 320)
-		var places := LessonPage.layout(items.size(), shape, table)
-		for i in items.size():
-			var letter: Button = LessonCard.new().setup(items[i], places[i].size)
-			letter.position = places[i].position - Vector2(800.0 - TODAY.size.x * 0.5, 0)
-			letter.connect("asked", _hear.bind(letter))
-			card.add_child(letter)
-			_cards.append(letter)
+	var now := Facts.today()
+	var wide := TODAY.size.x
+	card.add_child(Page.words("আজ", 50, Rect2(34, 8, 200, 70)))
+	var limit := int(now["limit_min"])
+	var played := float(now["played_sec"])
+	var time := Page.words("খেলেছে %s" % Facts.minutes(played), 38, Rect2(150, 16, 500, 58), Kit.GREEN)
+	time.name = "Played"
+	card.add_child(time)
+	card.add_child(Page.words("এর মধ্যে শেখায় %s" % Facts.minutes(float(now["learned_sec"])), 25, Rect2(36, 74, 420, 40), Page.SOFT))
+	card.add_child(Kit.patch("groove", Vector2(470, 40), Vector2(418, 74)))
+	var share := clampf(played / maxf(1.0, float(limit) * 60.0), 0.0, 1.0) if limit > 0 else 0.0
+	if share > 0.0:
+		card.add_child(Kit.patch("fill", Vector2(maxf(34.0, 458.0 * share), 28), Vector2(424, 80)))
+	var left := Page.words("দিনে %s, বাকি %s" % [PlayTime.get_option_label(limit), Facts.minutes(float(now["left_sec"]))] if limit > 0 else "সময়ের সীমা দেওয়া নেই", 27, Rect2(418, 28, 470, 44), Page.BROWN)
+	left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	left.name = "Left"
+	card.add_child(left)
+	if bool(now["played"]):
+		var facts := [["নতুন দেখেছে", now["new"], "i_book"], ["নিজে পেরেছে", now["alone"], "star"], ["সাহায্যে পেরেছে", now["helped"], "i_family"], ["প্রথমবারে ভুল", now["missed"], "i_pencil"], ["ভুল শুধরে নিয়েছে", now["mended"], "i_restore"], ["ঝালাই হয়েছে", now["revised"], "i_book2"]]
+		for i in facts.size():
+			var at := Vector2(28.0 + 290.0 * (i % 3), 128.0 + 98.0 * (i / 3))
+			card.add_child(Kit.patch("row", Vector2(288, 98), at - Vector2(4, 3)))
+			card.add_child(Kit.pic(str(facts[i][2]), Vector2(50, 50), at + Vector2(14, 20)))
+			var value := Page.words(KidUI.bn(int(facts[i][1])), 40, Rect2(at + Vector2(74, 2), Vector2(200, 54)))
+			value.name = "Now_%d" % i
+			card.add_child(value)
+			card.add_child(Page.words(str(facts[i][0]), 23, Rect2(at + Vector2(74, 52), Vector2(206, 36)), Page.SOFT))
 	else:
-		_entry = Journey.recommended()
-		var none := Page.words("কয়েকটা হরফ শেখা হলে এখানে শিশুর জন্য রোজ ৩ থেকে ৫ মিনিটের অনুশীলন তৈরি থাকবে।", 40, Rect2(90, 180, TODAY.size.x - 180.0, 230), Page.SOFT, false, true)
+		var none := Page.words("আজ এখনো খেলা হয়নি। খেললে এখানে আজকের হিসাব আসবে।", 34, Rect2(40, 176, wide - 80.0, 60), Page.SOFT, false)
 		none.name = "Nothing"
 		card.add_child(none)
-	var go: Button = Kit.PillButton.new().setup("অনুশীলন শুরু" if ready else "চলো শিখি", "green", Vector2(760, 116), 60, "s_arrow", true)
+	var care := Facts.attention(1)
+	card.add_child(Kit.patch("row", Vector2(wide - 44.0, 144), Vector2(24, 330)))
+	var heart := Kit.pic("s_heart", Vector2(54, 54), Vector2(42, 368))
+	heart.modulate = Kit.CORAL
+	card.add_child(heart)
+	var first: String = str(care[0]["text"]) if not care.is_empty() else ("%sটা জিনিস আবার দেখার দিন এসেছে।" % KidUI.bn(int(now["waiting"])) if int(now["waiting"]) > 0 else "এখন আলাদা করে যত্ন লাগছে, এমন কিছু দেখা যাচ্ছে না।")
+	var then: String = str(care[0]["help"]) if not care.is_empty() else ("“আজকের ছোট্ট অভিযান” খেললেই অল্প অল্প করে ঝালাই হয়ে যায়।" if int(now["waiting"]) > 0 else "যেমন চলছে, রোজ অল্প করে চলুক।")
+	var tip := Page.words(first, 31, Rect2(112, 338, wide - 160.0, 50))
+	tip.name = "Tip"
+	card.add_child(tip)
+	var help := Page.words(then, 25, Rect2(112, 384, wide - 150.0, 74), Page.BROWN, true, true)
+	help.name = "TipHelp"
+	card.add_child(help)
+	var those := Facts.together()
+	_entry = Report.practice_entry()
+	if _entry.is_empty():
+		_entry = Journey.recommended()
+	var go: Button = Kit.PillButton.new().setup("সন্তানের সাথে অনুশীলন করি" if those.size() >= 3 else "চলো শিখি", "green", Vector2(800, 112), 52, "s_arrow", true)
 	go.name = "Start"
-	go.position = Vector2((TODAY.size.x - 760.0) * 0.5, 484)
+	go.position = Vector2((wide - 800.0) * 0.5, 492)
 	go.pressed.connect(func() -> void:
 		if _closing:
 			return
 		AudioManager.play_ui_sound(AudioManager.ui_click)
-		practice_requested.emit(_entry))
+		if those.size() < 3:
+			practice_requested.emit(_entry)
+			return
+		var together := TogetherPage.new()
+		together.things = those
+		together.connect("play_requested", func() -> void:
+			var entry := Daily.open()
+			practice_requested.emit(entry if not entry.is_empty() else _entry))
+		over(together))
 	card.add_child(go)
 
 
-## Why these ones, in a few words.
-func _why() -> String:
-	var items: Array = _entry["review"]
-	for pair in Report.mixed_pairs(20):
-		if items.has(pair["a"]) and items.has(pair["b"]):
-			return "%s আর %s মাঝে মাঝে গুলিয়ে যায়, তাই আজ পাশাপাশি" % [Report.name_of(pair["a"]), Report.name_of(pair["b"])]
-	if items.any(func(id: String) -> bool: return Report.status(id) == Report.PRACTICE):
-		return "এগুলো আরেকটু অনুশীলন চায়, ৩ থেকে ৫ মিনিট"
-	return "শেখা হরফ ঝালাই, ৩ থেকে ৫ মিনিট"
+func _open_path() -> void:
+	over(PathPage.new())
 
 
-## One card is heard at a time.
-func _hear(card: Button) -> void:
-	for other in _cards:
-		other.call("calm_down")
-	card.call("light_up")
-	ListenManager.play_letter_sound(str(card.get("item_id")))
-	var rest := card.create_tween()
-	rest.tween_interval(1.6)
-	rest.tween_callback(card.call.bind("calm_down"))
+func _open_care() -> void:
+	over(CarePage.new())
 
 
 func _open_lessons() -> void:
