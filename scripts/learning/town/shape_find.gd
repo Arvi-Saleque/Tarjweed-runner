@@ -66,7 +66,7 @@ func _on_leaf(leaf: Tile) -> void:
 		mark(_left[0], false, leaf.item)
 		leaf.shake()
 		name_it(leaf.item)             # (it says who it is)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	mark(leaf.item, true)

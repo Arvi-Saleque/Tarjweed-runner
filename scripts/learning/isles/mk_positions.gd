@@ -156,10 +156,9 @@ static func note(id: String, spot: int, right: bool, alone: bool, ear: bool, tak
 		now[RECENT] = bits if bits < 2 << KEEP else (bits % (1 << KEEP)) + (1 << KEEP)
 		if right:
 			now[WAY] |= 2 if ear else 1
-			var day := posmod(Mastery.today(), 1000)
-			if now[DAYS] == 0 or day != now[DAY]:
-				now[DAYS] += 1
-			now[DAY] = day
+			if now[DAYS] == 0 or due(id, spot):      # (found again before its day: nice, but it neither brings the next day nearer nor puts it off)
+				now[DAYS] = mini(9, now[DAYS] + 1)
+				now[DAY] = posmod(Mastery.today(), 1000)
 		else:
 			now[DAYS] = 0
 	else:
@@ -239,6 +238,21 @@ static func standing(id: String, spot: int) -> String:
 		"wrong": return "revise"
 		"right": return "steady" if steady(id, spot) else ("recognised" if firm(id, spot) else "developing")
 	return ""
+
+
+# When it comes back ------------------------------------------------------------------------------------------------
+
+## The same days as for a letter (Mastery.BOX_DAYS): one day after it was found alone, then three, seven, fourteen, thirty. What was never found alone, or was missed since, has no day: it may
+## come at any time. (Only the last three digits of the day are kept. A clock that was set back shows as a very long time: then it comes back soon, which does no harm.)
+static func due(id: String, spot: int) -> bool:
+	var now := of(id, spot)
+	return now[DAYS] == 0 or waited(id, spot) >= 0
+
+
+## Days since its day came; below nought: so many days are left.
+static func waited(id: String, spot: int) -> int:
+	var now := of(id, spot)
+	return posmod(Mastery.today() - now[DAY], 1000) - Mastery.BOX_DAYS[clampi(now[DAYS], 1, Mastery.BOX_DAYS.size() - 1)] if now[DAYS] > 0 else 0
 
 
 # What to ask next ----------------------------------------------------------------------------------------------------

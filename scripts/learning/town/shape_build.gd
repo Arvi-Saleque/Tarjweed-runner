@@ -33,6 +33,8 @@ var _plan: Array = []                  # [kind, item]
 var _built := 0
 ## Set by _grow when the child has something to do before it goes on (turn a wheel); the game itself then calls _round_done.
 var hold := false
+## The answers stand at three places of the thing itself (gates, pipes): never a fourth.
+var fixed_places := false
 
 
 func _ready() -> void:
@@ -45,7 +47,10 @@ func _ready() -> void:
 		items = items.filter(func(item: String) -> bool: return ListenManager.base_id(item) != "29_hamza")
 	items.shuffle()
 	items.sort_custom(func(a: String, b: String) -> bool: return Mastery.score(a) < Mastery.score(b))
-	for i in rounds:
+	if not just.is_empty():                # (the little adventure of the day: these, in this order)
+		_plan = just.duplicate(true)
+		rounds = just.size()
+	for i in rounds - _plan.size():
 		var item := items[i % items.size()]
 		var kind: String = kinds[i % kinds.size()]
 		if kind != "who" and (not ListenManager.is_connector(item) or letters.size() > 1 and ListenManager.base_id(item) == "29_hamza"):
@@ -100,6 +105,7 @@ func _start_round(question: Dictionary) -> void:
 		_face.still = true
 		_face.hop()
 	var choices: Array[String] = []
+	var want := 3 if graded() else Support.choices(_help, _round * 2 > rounds_total, 4 if not fixed_places and tray_at.size.x / 4.0 >= answer_size.x + 8.0 else 3)
 	match kind:
 		"where":
 			_retask("এটা কোন ঘরে বসে?")
@@ -117,26 +123,28 @@ func _start_round(question: Dictionary) -> void:
 			_retask("এটা কার চেহারা?")
 			choices = [letter]
 			for other in brothers(letter):
-				if choices.size() < 3:
+				if choices.size() < want:
 					choices.append(other)
 		_:
 			_retask({"initial": "শুরুর চেহারাটা দাও", "medial": "মাঝের চেহারাটা দাও", "final": "শেষের চেহারাটা দাও"}.get(form.get_slice("_", 0), "ঠিক চেহারাটা দাও"))
 			choices = [item]
 			for other in brothers(letter):
-				if choices.size() < 2 and (form == "isolated" or ListenManager.real_forms(other).has(form)):
+				if choices.size() < (2 if want > 2 or _round % 2 else 1) and (form == "isolated" or ListenManager.real_forms(other).has(form)):
 					choices.append(ListenManager.form_item(other, form))
 			var elsewhere := ListenManager.real_forms(letter).filter(func(f: String) -> bool: return f != form)
 			elsewhere.shuffle()
 			for f: String in elsewhere:
-				if choices.size() < 3:
+				if choices.size() < want:
 					choices.append(ListenManager.form_item(letter, f))
 			for other in brothers(letter):       # (a friend of the six has no other faces: one more letter stands there)
-				if choices.size() < 3 and (form == "isolated" or ListenManager.real_forms(other).has(form)) and not choices.has(ListenManager.form_item(other, form)):
+				if choices.size() < want and (form == "isolated" or ListenManager.real_forms(other).has(form)) and not choices.has(ListenManager.form_item(other, form)):
 					choices.append(ListenManager.form_item(other, form))
+	_few = choices.size() < 3 and want < 3
 	choices.shuffle()
+	var apart := minf(gap, tray_at.size.x / choices.size())
 	for i in choices.size():
 		var tile := _thing_with(choices[i], i)
-		tile.put(tray_at.get_center() + Vector2(gap * (1 - i), 0.0))
+		tile.put(tray_at.get_center() + Vector2(apart * ((choices.size() - 1) * 0.5 - i), 0.0))
 		tile.carries = true
 		tile.pressed.connect(_answer_tile.bind(tile))
 		tile.dropped.connect(func(at: Vector2) -> void:
@@ -157,13 +165,14 @@ func stand_where_needed(xs: Array, y: float, filled: Array[int], cap: int) -> vo
 	for k in _answers.size():
 		if _right(_answers[k]):
 			right = k
-	var order := range(_answers.size())
-	order.erase(right)
-	order.insert(at, right)
-	for i in _answers.size():
-		var tile := _answers[order[i]]
+	var free := range(xs.size())
+	free.erase(at)
+	if _answers.size() < xs.size():
+		free.shuffle()
+	for k in _answers.size():
+		var tile := _answers[k]
 		tile.carries = false
-		tile.put(Vector2(xs[i], y))
+		tile.put(Vector2(xs[at if k == right else free.pop_front()], y))
 
 
 static func nearest(xs: Array, x: float) -> int:
@@ -256,7 +265,7 @@ func _answer_tile(tile: Tile) -> void:
 		else:
 			name_it(tile.item)
 			_doel.call("say", dots_line(), "", 2.4)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	mark(item, true, "", side)

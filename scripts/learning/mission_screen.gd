@@ -447,7 +447,7 @@ const STEP_NAMES := {"intro": "পরিচয়", "practice": "খেলা", 
 	"check": "নিজে নিজে", "celebrate": "উৎসব"}
 ## Doel's corner (in the maktab her words come from where she sits).
 const DOEL_CORNER := Vector2(110, 800)
-const RUN_NEEDED := {"4-5": 5, "6-7": 6, "8-10": 7}
+const RUN_NEEDED := {"beginner": 5, "standard": 6, "advanced": 7}
 
 var mission: Dictionary = {}
 var _root: Control
@@ -1142,7 +1142,7 @@ func _launch_run() -> void:
 		focus = earlier
 		earlier = []
 	var festival := str(mission.get("kind", "")) == "festival"
-	var needed := int(RUN_NEEDED.get(AgePreset.get_age(), 6)) + (1 if festival else 0)
+	var needed := int(RUN_NEEDED.get(AgePreset.band(), 6)) + (1 if festival else 0)
 	var told: Dictionary = (mission.get("set", {}) as Dictionary).get("run", {})
 	if told.has("focus"):   # (a short run that asks only what the level names)
 		focus.assign(told["focus"])

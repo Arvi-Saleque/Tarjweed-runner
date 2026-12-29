@@ -26,6 +26,7 @@ extends RefCounted
 const QaidaBook = preload("res://scripts/learning/qaida_book.gd")
 const PlayLog = preload("res://scripts/learning/play_log.gd")
 const Skills = preload("res://scripts/learning/skills.gd")
+const Support = preload("res://scripts/learning/support.gd")
 const KEY := "learning_mastery"
 const SKILL_AUDIO := "audio"
 const SKILL_VISUAL := "visual"
@@ -152,6 +153,8 @@ static func weaker_side(letter_id: String) -> String:
 ##   correct  the first try was right
 ##   hinted   Doel showed the way before the answer
 ##   chosen   the letter the child picked instead (for mix-ups)
+##   few       only two answers lay there (Support): right by chance half of the time, so it
+##             counts as found with help
 ##   first_try  only first tries count for revision; retries only teach
 ## One answer. Besides the old counters it keeps, apart:
 ##   ic / ac   right answers given alone (first try, no help) / with help
@@ -161,7 +164,7 @@ static func weaker_side(letter_id: String) -> String:
 ##   quick     taps before the sound could even finish (likely guesses:
 ##             they count for nothing either way)
 static func record(letter_id: String, skill: String, correct: bool, hinted: bool = false,
-		chosen: String = "", first_try: bool = true, activity: String = "", quick: bool = false) -> void:
+		chosen: String = "", first_try: bool = true, activity: String = "", quick: bool = false, few: bool = false) -> void:
 	if letter_id.is_empty() or ListenManager.get_letter(letter_id).is_empty():
 		return
 	var data := _data()
@@ -185,8 +188,11 @@ static func record(letter_id: String, skill: String, correct: bool, hinted: bool
 		data["letters"] = letters
 		_save()
 		return
+	if first_try:
+		Support.note(world_of(letter_id), Skills.kind(skill), letter_id, correct, hinted)
 	if hinted:
 		rec["h"] = int(rec.get("h", 0)) + 1
+	hinted = hinted or few
 	if correct:
 		var alone := first_try and not hinted and skill != SKILL_PRACTICE
 		if alone:
@@ -260,6 +266,12 @@ static func note_rule(letter_id: String, what: String, right: bool) -> void:
 	_save()
 
 
+## Has its day come? A clock that was set forward and back again leaves a day far off: no letter waits longer than its box says.
+static func come(rec: Dictionary, day: int) -> bool:
+	var due := int(rec.get("due", day))
+	return due <= day or due > day + BOX_DAYS[clampi(int(rec.get("box", 0)), 0, BOX_DAYS.size() - 1)]
+
+
 static func _move_box(rec: Dictionary, correct: bool, hinted: bool, day: int) -> void:
 	var box := int(rec.get("box", 0))
 	if not correct:
@@ -270,7 +282,7 @@ static func _move_box(rec: Dictionary, correct: bool, hinted: bool, day: int) ->
 		return
 	# Only a right answer on (or after) its day counts as a revision; box 0
 	# may go to box 1 the same day (the "same day" review).
-	if day >= int(rec.get("due", day)) or box == 0:
+	if come(rec, day) or box == 0:
 		box = mini(box + 1, BOX_DAYS.size() - 1)
 		rec["box"] = box
 		rec["due"] = day + BOX_DAYS[box]
@@ -418,7 +430,7 @@ static func due_letters(day: int = -999999, world: String = "letters") -> Array[
 		var rec: Dictionary = letters[letter_id]
 		if (rec.get("recent", []) as Array).is_empty():
 			continue
-		if int(rec.get("due", day)) <= day:
+		if come(rec, day):
 			rows.append([int(rec.get("due", day)), score(str(letter_id)), str(letter_id)])
 	rows.sort_custom(func(a: Array, b: Array) -> bool:
 		return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))

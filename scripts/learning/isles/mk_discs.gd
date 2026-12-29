@@ -107,7 +107,7 @@ func _try() -> void:
 		_discs[wrong].shake()
 		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
 		name_it(item)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	_round_locked = true

@@ -297,7 +297,7 @@ func _place_card(index: int) -> void:
 		back.tween_property(card, "rotation", 0.0, 0.08)
 		back.tween_property(card, "position", Vector2(470 + 230 * index, 700), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		get_tree().create_timer(0.7).timeout.connect(_say_current)
-		if _round_misses >= 2 and not _round_hinted:
+		if _round_misses >= help_after() and not _round_hinted:
 			_give_hint()
 
 
@@ -342,5 +342,5 @@ func _judge(says_right: bool) -> void:
 		_round_misses += 1
 		_doel.call("say", "teacher_try", "", 1.8)
 		get_tree().create_timer(0.7).timeout.connect(_say_again_after_miss.bind(_round))
-		if _round_misses >= 2 and not _round_hinted:
+		if _round_misses >= help_after() and not _round_hinted:
 			_give_hint()

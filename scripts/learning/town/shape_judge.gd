@@ -123,7 +123,7 @@ func _say(value: bool) -> void:
 		mark(item, false, str(_plan[_round - 1][1]), "", Skills.ERROR)
 		(_yes if value else _no).shake()
 		_doel.call("say", "sh_look_arm", "", 2.8)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	if _is_right():

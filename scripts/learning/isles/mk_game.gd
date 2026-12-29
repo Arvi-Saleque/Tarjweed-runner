@@ -357,7 +357,7 @@ func answered(item: String, spot: int, right: bool, ear: bool = false, help: boo
 	var first := not _touched.has(key)
 	_touched[key] = true
 	if (right or first) and not too_quick():
-		Positions.note(item, spot, right, first and not help and not _pointed, ear, taken)
+		Positions.note(item, spot, right, first and not help and not _pointed and not _few, ear, taken)
 	if right:
 		_pointed = false
 
@@ -365,6 +365,33 @@ func answered(item: String, spot: int, right: bool, ear: bool = false, help: boo
 func _give_hint() -> void:
 	super()
 	_pointed = not assessment
+
+
+func support_world() -> String:
+	return "murakkab"
+
+
+## (The games of the memories in 3.29 are asked for the stars too.)
+func graded() -> bool:
+	return super() or not isle.is_empty() and just.is_empty()
+
+
+## Which of these answers lie there; the right one is the first of `bag`. More help: only two. Less help: a fourth, when `more` has another fair one. For the stars always `bag` as it is.
+func offered(bag: Array, more: Array = []) -> Array:
+	if graded():
+		return bag
+	var out := bag.duplicate()
+	for one: Variant in more:
+		if out.size() < 4 and not out.has(one):
+			out.append(one)
+	out = out.slice(0, Support.choices(_help, _round * 2 > rounds_total, out.size()))
+	_few = out.size() < mini(3, bag.size())
+	return out
+
+
+## One more letter that is a fair wrong answer beside these.
+func one_more(letter: String, but: Array, bag: Array) -> Array:
+	return Questions.alike(letter, but + bag, false).slice(0, 1) if _help >= 3 else []
 
 
 ## The words of the pill under the title.

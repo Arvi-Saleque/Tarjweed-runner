@@ -183,7 +183,7 @@ func _press_ok() -> void:
 	tile.shake()
 	name_it(tile.item)
 	_doel.call("say", dots_line(), "", 2.4)
-	if _round_misses >= 2:
+	if _round_misses >= help_after():
 		_give_hint()
 
 

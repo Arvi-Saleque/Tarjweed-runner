@@ -27,6 +27,8 @@ signal finished(result: Dictionary)
 
 const Mastery = preload("res://scripts/learning/mastery.gd")
 const AgePreset = preload("res://scripts/learning/age_preset.gd")
+const Support = preload("res://scripts/learning/support.gd")
+const SkillsScript = preload("res://scripts/learning/skills.gd")
 const DoelHelperScript = preload("res://scripts/learning/doel_helper.gd")
 const VoiceLinesScript = preload("res://scripts/learning/voice_lines.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
@@ -47,7 +49,6 @@ const COL_BUTTON := Color("2D7A3D")
 const COL_BUTTON_HOVER := Color("37904A")
 const COL_GOLD := Color("E3A41E")
 const COL_SOFT := Color("5F604F")
-const LOOK_ALIKE_CHANCE: float = 0.5
 
 var game_title: String = ""
 ## The mission this game belongs to: its name, its steps and which one this is.
@@ -103,6 +104,12 @@ var _pool: Array[String] = []
 var _recent: Array[String] = []
 var _results: Dictionary = {}   # letter id -> {"right", "wrong"}
 var _round: int = 0
+## How much help this round gives (Support, 0 much .. 4 little).
+var _help: int = 2
+## Only two answers lie there, where the game has three: being right is half luck, so it counts as found with help.
+var _few: bool = false
+## Told by the little adventure of the day (Daily): just these are asked, in this order.
+var just: Array = []
 var _mistakes: int = 0
 ## Hand slips (a drag let go in the wrong place): counted apart, never as a
 ## learning mistake and never in the stars.
@@ -266,9 +273,34 @@ func _start_round(_question: Dictionary) -> void:
 ## the middle age).
 func _choice_count() -> int:
 	var count: int = AgePreset.choices()
-	if count == 3 and _round > 3:
+	var more := 0 if graded() else Support.step(support_world(), SkillsScript.kind(_skill_asked()))
+	count = clampi(count + more, 2, 4)
+	if count == 3 and _round > 3 and more >= 0:
 		count = 4
 	return clampi(count, 2, maxi(2, _pool.size()))
+
+
+## Is this asked for the stars? Then it is asked alike of all children of one age, whatever they did before (Support.conditions).
+func graded() -> bool:
+	return assessment or activity_id.begins_with("last_") or activity_id.begins_with("mk_key_") or activity_id.begins_with("mk_exam_")
+
+
+func support_world() -> String:
+	return Mastery.world_of(_pool[0]) if not _pool.is_empty() else "letters"
+
+
+func _skill_asked() -> String:
+	return skill
+
+
+## 0 much help .. 4 little.
+func support_level() -> int:
+	return clampi(1 + AgePreset.band_number(), 0, Support.MOST) if graded() else Support.level(support_world(), SkillsScript.kind(_skill_asked()))
+
+
+## So many misses until Doel shows the way.
+func help_after() -> int:
+	return Support.MISSES[_help]
 
 
 ## The control showing `letter_id` this round, for Doel to point at.
@@ -312,7 +344,7 @@ func _answer(letter_id: String) -> bool:
 		# Slow down: a short pause, then the right sound again.
 		_doel.call("say", _miss_line(), "", 1.8)
 		get_tree().create_timer(0.7).timeout.connect(_say_again_after_miss.bind(_round))
-		if _round_misses >= 2 and not assessment and not _round_hinted:
+		if _round_misses >= help_after() and not assessment and not _round_hinted:
 			_give_hint()
 	return is_right
 
@@ -454,7 +486,7 @@ func _process(delta: float) -> void:
 		_tick_along()
 	if assessment or _round_locked or _help_offered or _current.is_empty() or _end_panel != null:
 		return
-	if _clock - _round_started > AgePreset.hint_seconds():
+	if _clock - _round_started > Support.HINTS[_help]:
 		_help_offered = true
 		_doel.call("offer_help")
 
@@ -492,6 +524,8 @@ func _next_round() -> void:
 	if _doel:
 		_doel.call("go_home")
 		_doel.call("hide_help")
+	_few = false
+	_help = support_level()
 	_current = _make_question(_choice_count())
 	if mission_mode and asks.is_empty():
 		MissionSession.asked.append(str(_current.get("correct", "")))
@@ -544,7 +578,7 @@ func _next_dot_ask() -> Dictionary:
 func _make_question(count: int) -> Dictionary:
 	var correct_id: String = _pick_correct()
 	var choices: Array[String] = [correct_id]
-	if count > 1 and randf() < LOOK_ALIKE_CHANCE:   # (where there is room for one letter only, it is the right one)
+	if count > 1 and randf() < Support.ALIKE[_help]:   # (where there is room for one letter only, it is the right one)
 		var twins: Array[String] = []
 		for other in Mastery.confusable(correct_id, _pool):
 			if _fits_choice(other, choices):
@@ -581,6 +615,8 @@ func _fits_choice(candidate: String, choices: Array[String], by_sound: bool = tr
 
 ## Due, weak and new letters come up more (Mastery); the last two are skipped.
 func _pick_correct() -> String:
+	if not just.is_empty():
+		return str(just[(_round - 1) % just.size()])
 	var picked: String = Mastery.pick(_pool if not known_only else MissionSession.fresh(_pool), _recent)
 	_recent.append(picked)
 	while _recent.size() > mini(2, _pool.size() - 1):

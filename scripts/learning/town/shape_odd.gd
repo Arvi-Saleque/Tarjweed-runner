@@ -49,7 +49,7 @@ func _pick(tile: Tile) -> void:
 		mark(item, false, tile.item)
 		tile.shake()
 		_doel.call("say", dots_line(), "", 2.6)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	mark(item, true)

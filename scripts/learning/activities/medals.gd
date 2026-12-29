@@ -268,6 +268,8 @@ func _choice_count() -> int:
 
 ## Every letter as often as the others, never thrice running.
 func _pick_correct() -> String:
+	if not just.is_empty():
+		return super()
 	if _order.is_empty():
 		for tries in 20:
 			_order.clear()

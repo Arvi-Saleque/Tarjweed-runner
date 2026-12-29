@@ -131,7 +131,7 @@ func _give(tile: Tile) -> void:
 		tile.go_home()
 		tile.shake()
 		_doel.call("say", "sh_look_arm" if ListenManager.base_id(tile.item) == ListenManager.base_id(item) else dots_line(), "", 2.6)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	mark(item, true)

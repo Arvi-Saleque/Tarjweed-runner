@@ -90,9 +90,10 @@ func _play() -> void:
 	var bag := Questions.letters_for(ids, _asked(), true)      # (its names were all heard just now: another letter of it is among the answers)
 	if _round == 1:                        # (the first round is easy)
 		bag.assign([right] + rivals(right, ids, 2))
+	bag.assign(offered(bag, one_more(right, ids, bag)))
 	bag.shuffle()
 	for i in bag.size():
-		var tile := new_tile(bag[i], Vector2(MID + (1 - i) * 270.0, 766), 196.0)
+		var tile := new_tile(bag[i], Vector2(MID + ((bag.size() - 1) * 0.5 - i) * minf(270.0, 940.0 / bag.size()), 766), 196.0)
 		tile.pressed.connect(_pick.bind(tile))
 		_tiles.append(tile)
 	_round_started = _clock
@@ -128,7 +129,7 @@ func _pick(tile: Tile) -> void:
 		tile.shake()
 		name_it(tile.item)
 		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	_round_locked = true

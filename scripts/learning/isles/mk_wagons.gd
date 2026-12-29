@@ -113,7 +113,7 @@ func _take(chip: Tile) -> void:
 		chip.shake()
 		_doel.call("say", "mk_other_place" if ids.has(chip.item) else VoiceLinesScript.pick_try_again(), "", 2.0)
 		name_it(ids[_next])
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	_doel.call("hide_help")
@@ -202,7 +202,7 @@ func _check() -> void:
 		_doel.call("say", "mk_no_hand" if _held[wrong] else "mk_hold_here", "", 3.0)
 		_seats[wrong].shake()
 		_seats[wrong + 1].shake()
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	_round_locked = true

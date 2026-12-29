@@ -5,8 +5,11 @@ Order: 4A baseline, 4B age bands, 4C adaptive help, 4D spaced revision, 4E daily
 
 | Phase | State |
 |---|---|
-| 4A | baseline running on a frozen copy; both questions answered (below) |
-| 4B - 4I | open |
+| 4A | baseline of the frozen copy (scratchpad b04/old) running; both questions answered (below) |
+| 4B, 4C | WRITTEN, not tested: `scripts/learning/age_preset.gd` (bands), `scripts/learning/support.gd` (new), fed by `Mastery.record`; used in mini_game, shape_build, shape_blot, shape_boxes, mk_game (`offered`), mk_check, mk_lamps, mk_pick, mk_open, mk_groups, mk_make. `just` = what the daily adventure asks |
+| 4D | WRITTEN, not tested: `Mastery.come` (clock), `MkPositions.due/waited` (days of single letters) |
+| 4E, 4F | `scripts/learning/daily.gd` written (choice, build, resume). STILL TO DO: `just` in glow_find (no meeting), lantern_find, three_fish, dot_fix, dot_board, shape_seal (must not overwrite `my_seal`), mission_screen (daily: no level card, no Journey.keep_place, no question when leaving, own end page, Daily.keep/finish), GameFrame.daily, IslePlan.polished for daily, PlayLog.add, ProgressStore.KEYS + learning_daily + learning_support, buttons on Home and the three maps, home_hub._go_on for daily, voice line daily_find and others |
+| 4G - 4I | open |
 
 ## 4A: the two questions about the reports of Batch 03
 - **3.31 "12 graded" against "16 graded + 4 read by oneself"**: the level has five parts of four: `mk_exam_1..3` (questions, 12), `mk_exam_4` (four murakkab put together, graded: 16) and `mk_exam_5` (four read by oneself, not graded).

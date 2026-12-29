@@ -81,6 +81,8 @@ func _ready() -> void:
 		for form in ListenManager.real_forms(letter):
 			_plan.append(ListenManager.form_item(letter, form))
 	_plan.shuffle()
+	if not just.is_empty():
+		_plan.assign(just)
 	rounds_total = mini(most, _plan.size())
 
 
@@ -217,8 +219,9 @@ func _uncovered() -> void:
 	var names: Array[String] = [letter]
 	for other in letters + others:
 		var base := ListenManager.base_id(other)
-		if names.size() < 4 and not names.has(base):
+		if names.size() < (4 if graded() else [2, 3, 4, 4, 4][_help]) and not names.has(base):
 			names.append(base)
+	_few = names.size() < 3
 	names.shuffle()
 	_rag.visible = false
 	if _pot:
@@ -240,7 +243,7 @@ func _pick(tile: Tile) -> void:
 		tile.shake()
 		name_it(tile.item)
 		_doel.call("say", dots_line(), "", 2.6)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	mark(item, true, "", "name")
@@ -255,6 +258,7 @@ func _pick(tile: Tile) -> void:
 
 func _ask_where() -> void:
 	_part = "where"
+	_few = false
 	_busy = false
 	_round_misses = 0
 	_round_started = _clock
@@ -278,7 +282,7 @@ func _place(room: Tile) -> void:
 		mark(item, false, "", "place")
 		room.shake()
 		_doel.call("say", "sh_look_arm", "", 2.8)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	mark(item, true, "", "place")

@@ -332,7 +332,7 @@ func _pick(right: bool, tile: Tile, taken: String) -> void:
 		mark(item, false, taken, "place" if _place_asked else "name")
 		tile.shake()
 		_ask_again()
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	mark(item, true, "", "place" if _place_asked else "name")

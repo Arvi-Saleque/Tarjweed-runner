@@ -66,6 +66,10 @@ func _by_want(ids: Array) -> Array[String]:
 ## one (in the test of an island: the rest) comes from before.
 func choose_questions() -> void:
 	_asked.clear()
+	if not just.is_empty():                # (the little adventure of the day: [kind, murakkab, letter] each)
+		_asked = just.duplicate(true)
+		rounds_total = _asked.size()
+		return
 	var pool := _by_want(fresh)
 	var old := _by_want(known)
 	var take: Array[String] = _by_want(sure)
@@ -191,7 +195,7 @@ func offers(kind: String, item: String, spot: int = -1) -> Array:
 	_hole = spot if spot >= 0 else _spot_for(kind, item)
 	match kind:
 		"whole":
-			return [item] + rival_words(item, 2)
+			return [item] + rival_words(item, 2, practice and not graded() and _help == 0)
 		"parts", "order":
 			return Questions.rows(ids, kind == "order")
 		"chunk":
@@ -240,28 +244,28 @@ func _start_round(_question: Dictionary) -> void:
 			_tiles.append(ear)
 		"whole":
 			task("যেটা শুনছ, সেটা ছোঁও")
-			var bag := offers(kind, item, spot)
+			var bag := offered(offers(kind, item, spot))
 			bag.shuffle()
 			for i in bag.size():
-				_add(word_tile(bag[i], Vector2(MID + (1 - i) * (350.0 if long else 300.0), 520), Vector2(330, 240) if long else Vector2(250, 250), TILE if not long else PAPER, Vector2(0.66, 0.56) if not long else Vector2(0.76, 0.70)), bag[i])
+				_add(word_tile(bag[i], Vector2(MID + ((bag.size() - 1) * 0.5 - i) * (350.0 if long else 300.0), 520), Vector2(330, 240) if long else Vector2(250, 250), TILE if not long else PAPER, Vector2(0.66, 0.56) if not long else Vector2(0.76, 0.70)), bag[i])
 		"parts", "order":
 			task("ভেতরে কোন কোন হরফ?" if kind == "parts" else "শোনো, কোন সারিটা ঠিক?")
 			if kind == "parts":
 				_show.append(word(item, Vector2(MID, 366 if long else 424), Vector2(560, 200) if long else Vector2(420, 260), 260.0))
-			var rows := offers(kind, item, spot)
+			var rows := offered(offers(kind, item, spot))
 			rows.shuffle()
 			for i in rows.size():
-				_add(_row_tile(rows[i], Vector2(MID, (574.0 if kind == "parts" else 394.0) + (124.0 if kind == "parts" else 164.0) * i) if long else Vector2(MID + (1 - i) * 340.0, 766.0 if kind == "parts" else 560.0)), ",".join(rows[i]))
+				_add(_row_tile(rows[i], Vector2(MID, (574.0 if kind == "parts" else 394.0) + (124.0 if kind == "parts" else 164.0) * i) if long else Vector2(MID + ((rows.size() - 1) * 0.5 - i) * 340.0, 766.0 if kind == "parts" else 560.0)), ",".join(rows[i]))
 		"chunk":
 			task("গাঢ় অংশে কোন কোন হরফ?")
-			var parts := offers(kind, item, spot)
+			var parts := offered(offers(kind, item, spot))
 			var whole := word(item, Vector2(MID, 424), Vector2(860, 260), 260.0)
 			for i in ids.size():
 				whole.call("paint", i, MkWord.INK if i >= _hole and i < _hole + 3 else PALE)
 			_show.append(whole)
 			parts.shuffle()
 			for i in parts.size():
-				_add(_row_tile(parts[i], Vector2(MID + (1 - i) * 340.0, 766.0)), ",".join(parts[i]))
+				_add(_row_tile(parts[i], Vector2(MID + ((parts.size() - 1) * 0.5 - i) * 340.0, 766.0)), ",".join(parts[i]))
 		"wrong":
 			task("কোন হরফটা ভুল? ছোঁও")
 			_show.append(word(item, Vector2(MID, 424), Vector2(820 if ids.size() > 6 else 560, 250), 260.0))
@@ -285,6 +289,7 @@ func _start_round(_question: Dictionary) -> void:
 				_add(_hands_tile(ids, ways[i], Vector2(MID, 574.0 + 124.0 * i) if long else Vector2(MID + ((ways.size() - 1) * 0.5 - i) * 340.0, 766.0)), str(ways[i]))
 		"first", "last", "missing", "middle":
 			var bag := offers(kind, item, spot)
+			bag = offered(bag, one_more(ids[_hole], ids, bag))
 			var tinted := kind == "middle" and ids.size() > MOST_COUNTED
 			task({"middle": "রঙিন হরফটা কোনটা?" if tinted else ("মাঝের হরফ কোনটা?" if ids.size() == 3 else NTH[_hole] + " হরফ কোনটা?"), "first": "প্রথম হরফ কোনটা?", "last": "শেষ হরফ কোনটা?", "missing": "কোন হরফটা নেই?"}[kind])
 			var face := word(item, Vector2(MID, 424), Vector2(820 if ids.size() > 6 else (620 if long else 420), 260), 260.0)
@@ -300,7 +305,7 @@ func _start_round(_question: Dictionary) -> void:
 				_show.append(ask)
 			bag.shuffle()
 			for i in bag.size():
-				_add(new_tile(bag[i], Vector2(MID + (1 - i) * 270.0, 766), 196.0), bag[i])
+				_add(new_tile(bag[i], Vector2(MID + ((bag.size() - 1) * 0.5 - i) * minf(270.0, 940.0 / bag.size()), 766), 196.0), bag[i])
 
 
 func _add(tile: Tile, answer: String) -> void:
@@ -448,7 +453,7 @@ func _pick(tile: Tile) -> void:
 		mark(_asked[_round - 1][1], false, other if Murakkab.is_item(other) else "")
 		tile.shake()
 		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	_round_locked = true

@@ -61,9 +61,10 @@ func _ask_letter() -> void:
 	_told = false
 	var bag: Array[String] = [ids[_next]]
 	bag.append_array(rivals(ids[_next], [], 2))
+	bag.assign(offered(bag, one_more(ids[_next], [], bag)))
 	bag.shuffle()
 	for i in bag.size():
-		var tile := new_tile(bag[i], Vector2(MID + (1 - i) * 250.0, 770), 184.0)
+		var tile := new_tile(bag[i], Vector2(MID + ((bag.size() - 1) * 0.5 - i) * minf(250.0, 880.0 / bag.size()), 770), 184.0)
 		tile.pressed.connect(_pick.bind(tile))
 		_tiles.append(tile)
 	_row.queue_redraw()
@@ -80,7 +81,7 @@ func _pick(tile: Tile) -> void:
 		tile.shake()
 		name_it(tile.item)
 		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	_busy = true

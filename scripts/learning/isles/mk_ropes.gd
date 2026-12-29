@@ -109,7 +109,7 @@ func _touch(i: int) -> void:
 		peg.shake()
 		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
 		name_it(ids[due])
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	_doel.call("hide_help")

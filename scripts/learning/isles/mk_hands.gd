@@ -104,7 +104,7 @@ func _input(event: InputEvent) -> void:
 	if not Murakkab.gaps(str(items[0])).has(best):
 		mark(str(items[0]), false, "")
 		_doel.call("say", "mk_hold_here", "", 2.4)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 			_pulse = true
 		return
@@ -201,7 +201,7 @@ func _pick(tile: Tile) -> void:
 		await _hold(tile.item)
 		_doel.call("say", "mk_both_hands", "", 2.8)
 		_busy = false
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	_round_locked = true

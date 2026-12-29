@@ -164,7 +164,7 @@ func _go(i: int) -> void:
 		roll.tween_method(_roll, 0.72, 0.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		roll.tween_callback(func() -> void:
 			_busy = false
-			if _round_misses >= 2:
+			if _round_misses >= help_after():
 				_give_hint())
 		return
 	roll.tween_callback(func() -> void:

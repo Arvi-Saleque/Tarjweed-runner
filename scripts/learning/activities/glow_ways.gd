@@ -283,7 +283,7 @@ func _bad(i: int) -> void:
 		super._bad(i)
 		return
 	create_tween().tween_property(_fly, "position", WAITS, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if _round_misses >= 2:
+	if _round_misses >= help_after():
 		var k := int(str(_current["correct"]))
 		var show := create_tween()
 		show.tween_interval(0.8)

@@ -22,6 +22,8 @@ func _ready() -> void:
 			_queue.append(ListenManager.form_item(letter, form))
 	_queue.shuffle()
 	_queue = _queue.slice(0, 8)
+	if not just.is_empty():
+		_queue.assign(just)
 	rounds_total = _queue.size()
 
 
@@ -122,7 +124,7 @@ func _into(box: Tile) -> void:
 		if not by_room:
 			name_it(box.item)          # (the box says whose it is)
 		_doel.call("say", dots_line() if not by_room else "sh_look_arm", "", 2.6)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	mark(item, true)

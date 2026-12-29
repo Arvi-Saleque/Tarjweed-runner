@@ -60,7 +60,7 @@ func _on_touch(i: int) -> void:
 		get_tree().create_timer(0.9).timeout.connect(func() -> void:
 			if is_instance_valid(node):
 				node.call("paint", i, MkWord.INK))
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			for k in _spot:                # (what is alike shines in both: right behind it they part)
 				for one in _words:
 					one.call("paint", k, MkWord.SHINE)

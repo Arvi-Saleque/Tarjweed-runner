@@ -213,7 +213,7 @@ func _check() -> void:
 		_busy = false
 		_doel.call("say", dots_line(), "", 2.4)
 		name_it(item)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint())
 
 

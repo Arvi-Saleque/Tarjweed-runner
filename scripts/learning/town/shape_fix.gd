@@ -91,7 +91,7 @@ func _on_room(form: String) -> void:
 		mark(ListenManager.form_item(letter, _bad), false, ListenManager.form_item(letter, form), "", Skills.ERROR)
 		room.shake()
 		_doel.call("say", "sh_look_arm", "", 3.0)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	_found = true

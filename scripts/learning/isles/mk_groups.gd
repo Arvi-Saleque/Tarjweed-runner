@@ -6,6 +6,9 @@ extends "res://scripts/learning/isles/mk_game.gd"
 const CloudIsle = preload("res://scripts/learning/isles/cloud_isle.gd")
 const PALE := Color("C9BCA0")
 const CUTS := {5: [3, 2], 6: [3, 3], 7: [4, 3], 9: [3, 3, 3], 10: [3, 3, 4]}
+## With more help smaller pieces, with less help larger ones (never fewer than two letters).
+const SMALL := {5: [3, 2], 6: [2, 2, 2], 7: [3, 2, 2], 9: [3, 3, 3], 10: [3, 3, 2, 2]}
+const LARGE := {5: [5], 6: [3, 3], 7: [4, 3], 9: [5, 4], 10: [5, 5]}
 var line := "mk_groups"
 var _word: Control
 var _tiles: Array[Tile] = []
@@ -35,7 +38,7 @@ func _ids() -> Array[String]:
 
 
 func _cut() -> Array:
-	return CUTS.get(_ids().size(), [_ids().size()])
+	return (CUTS if graded() or _help == 2 else (SMALL if _help < 2 else LARGE)).get(_ids().size(), [_ids().size()])
 
 
 func _from(g: int) -> int:
@@ -145,7 +148,7 @@ func _wrong(tile: Tile, item: String) -> void:
 	tile.shake()
 	name_it(tile.item)
 	_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
-	if _round_misses >= 2:
+	if _round_misses >= help_after():
 		_give_hint()
 
 
@@ -213,9 +216,10 @@ func _ask_hole() -> void:
 	board.add_child(ask)
 	_marks.append(ask)
 	var bag := Questions.letters_for(ids, _hole, true)
+	bag.assign(offered(bag, one_more(ids[_hole], ids, bag)))
 	bag.shuffle()
 	for i in bag.size():
-		var tile := new_tile(bag[i], Vector2(MID + (1 - i) * 250.0, 762), 184.0)
+		var tile := new_tile(bag[i], Vector2(MID + ((bag.size() - 1) * 0.5 - i) * minf(250.0, 880.0 / bag.size()), 762), 184.0)
 		tile.pressed.connect(_pick.bind(tile))
 		_tiles.append(tile)
 	_round_started = _clock

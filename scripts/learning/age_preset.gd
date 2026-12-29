@@ -2,12 +2,16 @@ extends RefCounted
 ## AgePreset - how much help the LEARNING gets, kept apart from how fast
 ## or bumpy the ride is (PlayDifficulty: সহজ / মাঝারি / কঠিন).
 ##
-## Age (set by a grown-up in বড়দের কোণা):
-##   "4-5"  two answers to pick from, Doel offers help soon, every letter
-##          is said twice, the run is a little slower and lane changes
-##          are judged more kindly
-##   "6-7"  three answers (the game as it was)
-##   "8-10" up to four answers, help comes later
+## Age (set by a grown-up in বড়দের কোণা), three bands:
+##   beginner "5-6"   two answers to pick from, Doel offers help soon, every
+##                    letter is said twice, the run is a little slower and
+##                    lane changes are judged more kindly (younger ones too)
+##   standard "7-8"   three answers (the game as it was)
+##   advanced "9-10"  up to four answers, help comes later
+## Before 2026-12-30 the bands were called "4-5", "6-7" and "8-10". What a
+## grown-up has chosen then stays in the save as it is and goes on giving the
+## same help (6-7: standard, 8-10: advanced); nobody's age is guessed anew.
+## From there Support goes one step up or down, by what the child does alone.
 ## Arabic level (separate from age):
 ##   "new"     all letters are new: full introductions
 ##   "some"    knows some letters: shorter introductions
@@ -16,29 +20,46 @@ extends RefCounted
 
 const AGE_KEY := "learning_age"
 const LEVEL_KEY := "learning_arabic_level"
-const AGES: Array[String] = ["4-5", "6-7", "8-10"]
-const AGE_NAMES := {"4-5": "৪–৫ বছর", "6-7": "৬–৭ বছর", "8-10": "৮–১০ বছর"}
+const AGES: Array[String] = ["5-6", "7-8", "9-10"]
+const AGE_NAMES := {"5-6": "৫–৬ বছর", "7-8": "৭–৮ বছর", "9-10": "৯–১০ বছর"}
+const BANDS: Array[String] = ["beginner", "standard", "advanced"]
+const BAND_OF := {"5-6": "beginner", "7-8": "standard", "9-10": "advanced", "4-5": "beginner", "6-7": "standard", "8-10": "advanced"}
+const OLD_NAMES := {"4-5": "৪–৫", "6-7": "৬–৭", "8-10": "৮–১০"}
 const LEVELS: Array[String] = ["new", "some", "reads"]
 const LEVEL_NAMES := {"new": "একদম নতুন", "some": "কিছু হরফ চেনে", "reads": "পড়তে পারে"}
 
 const TABLE := {
-	"4-5": {"choices": 2, "hint_seconds": 6.0, "say_twice": true, "run_speed": 0.88,
+	"beginner": {"choices": 2, "hint_seconds": 6.0, "say_twice": true, "run_speed": 0.88,
 		"lane_grace": 0.45, "rounds": 5, "pairs": 3},
-	"6-7": {"choices": 3, "hint_seconds": 9.0, "say_twice": false, "run_speed": 1.0,
+	"standard": {"choices": 3, "hint_seconds": 9.0, "say_twice": false, "run_speed": 1.0,
 		"lane_grace": 0.32, "rounds": 6, "pairs": 4},
-	"8-10": {"choices": 4, "hint_seconds": 14.0, "say_twice": false, "run_speed": 1.06,
+	"advanced": {"choices": 4, "hint_seconds": 14.0, "say_twice": false, "run_speed": 1.06,
 		"lane_grace": 0.28, "rounds": 7, "pairs": 6},
 }
 
 
+## What was chosen, as it is kept (also one of the old names).
 static func get_age() -> String:
-	var age := str(SaveManager.get_setting(AGE_KEY, "6-7"))
-	return age if AGES.has(age) else "6-7"
+	var age := str(SaveManager.get_setting(AGE_KEY, "7-8"))
+	return age if BAND_OF.has(age) else "7-8"
 
 
 static func set_age(age: String) -> void:
-	if AGES.has(age):
+	if BAND_OF.has(age):
 		SaveManager.set_setting(AGE_KEY, age)
+
+
+static func band() -> String:
+	return BAND_OF[get_age()]
+
+
+static func band_number() -> int:
+	return BANDS.find(band())
+
+
+## Which of AGES the settings show as chosen.
+static func shown_age() -> String:
+	return AGES[band_number()]
 
 
 static func get_level() -> String:
@@ -52,7 +73,7 @@ static func set_level(level: String) -> void:
 
 
 static func value(name: String) -> Variant:
-	return (TABLE[get_age()] as Dictionary).get(name)
+	return (TABLE[band()] as Dictionary).get(name)
 
 
 ## Answers offered in a learning question (2-4). The reads level adds one.
@@ -96,16 +117,16 @@ static func lane_grace() -> float:
 
 ## Gate lanes in a mission run: 2 for the youngest, 3 otherwise.
 static func run_lanes() -> int:
-	return 2 if get_age() == "4-5" else 3
+	return 2 if band() == "beginner" else 3
 
 
 ## Questions in a learning check (the mission's own count, a little more
 ## for readers, a little less for the youngest).
 static func check_questions(base: int) -> int:
-	match get_age():
-		"4-5":
+	match band():
+		"beginner":
 			base = maxi(3, base - 1)
-		"8-10":
+		"advanced":
 			base += 1
 	return base
 

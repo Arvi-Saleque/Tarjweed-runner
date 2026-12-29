@@ -31,10 +31,11 @@ func _start_round(question: Dictionary) -> void:
 	clear(_things)
 	var item := str(question["correct"])
 	var bag: Array[String] = [item]
-	bag.append_array(rival_words(item, spots.size() - 1, _round == 1 and isle.is_empty()))      # (the first round is easy; not when it is asked for the stars, 3.29)
+	bag.append_array(rival_words(item, spots.size() - 1, not graded() and (_round == 1 or _help == 0 or _help == 1 and _round == 2)))      # (the first round is easy; not when it is asked for the stars, 3.29)
+	bag.assign(offered(bag))
 	bag.shuffle()
 	for i in bag.size():
-		var thing := _thing(bag[i], spots[i])
+		var thing := _thing(bag[i], spots[i if bag.size() == spots.size() else i * (spots.size() - 1)])      # (two: the outer places)
 		thing.pressed.connect(_pick.bind(thing))
 		thing.dropped.connect(func(_at: Vector2) -> void: _pick(thing))
 		_things.append(thing)
@@ -76,7 +77,7 @@ func _pick(tile: Tile) -> void:
 		tile.shake()
 		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
 		name_it(item)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	_round_locked = true

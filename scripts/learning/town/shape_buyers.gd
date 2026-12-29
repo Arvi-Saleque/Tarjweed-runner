@@ -108,7 +108,7 @@ func _give(book: Tile) -> void:
 			_doel.call("say", dots_line(), "", 2.4)
 		else:
 			_doel.call("say", "sh_look_arm", "", 2.6)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	mark(item, true)

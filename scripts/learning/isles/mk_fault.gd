@@ -57,7 +57,7 @@ func _point(i: int) -> void:
 		name_it(_row[i].item)
 		_word.call("paint", i, MkWord.SHINE)
 		_doel.call("say", "mk_fault_fine", "", 2.2)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	_found = true
@@ -89,7 +89,7 @@ func _put_right(tile: Tile) -> void:
 		tile.shake()
 		name_it(tile.item)
 		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	_round_locked = true

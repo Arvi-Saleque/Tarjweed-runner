@@ -255,7 +255,7 @@ func _set_in(i: int) -> void:
 		no.tween_property(node, "position", one["own"], 0.2)
 		for a: float in [0.16, -0.13, 0.07, 0.0]:
 			no.tween_property(node, "rotation:z", a, 0.1)
-		if _round_misses >= 2:                 # the sample again
+		if _round_misses >= help_after():                 # the sample again
 			create_tween().tween_property(_sample, "scale", Vector3.ONE * 1.05, 0.4)
 		return
 	one["home"] = true

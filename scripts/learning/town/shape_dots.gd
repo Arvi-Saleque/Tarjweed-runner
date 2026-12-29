@@ -140,7 +140,7 @@ func _give(chip: Tile) -> void:
 			_set_face(was, Kit.INK)
 			_busy = false
 			_ask_again()
-			if _round_misses >= 2:
+			if _round_misses >= help_after():
 				_give_hint())
 		return
 	mark(item, true)

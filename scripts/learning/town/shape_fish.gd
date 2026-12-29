@@ -110,7 +110,7 @@ func _on_fish(i: int) -> void:
 		_doel.call("say", dots_line(), "", 2.4)
 		var dip := create_tween()
 		dip.tween_method(func(f: float) -> void: one["up"] = 1.0 - 0.35 * sin(PI * f), 0.0, 1.0, 0.8)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	mark(item, true)

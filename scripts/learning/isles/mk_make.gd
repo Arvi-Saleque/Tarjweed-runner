@@ -74,13 +74,17 @@ func _start_round(question: Dictionary) -> void:
 		board.add_child(slot)
 		_slots.append(slot)
 	_light_slot()
-	if _round <= show_model and not _whole:
+	var models: int = show_model if graded() else ([9, 2, show_model, show_model, 0][_help] if show_model == 1 else show_model)
+	if _round <= models and not _whole:
 		_model = word_tile(item, Vector2(MID + 400.0, 330.0), Vector2(150, 150))
 		_model.still = true
 		_model.modulate.a = 0.92
 	var bag: Array[String] = ids.duplicate()
 	bag.append_array(rivals(ids[0], ids, 1))
-	bag.append_array(rivals(ids[-1], bag, 1))
+	if graded() or _help > 0:
+		bag.append_array(rivals(ids[-1], bag, 1))
+	if not graded() and _help >= 3 and ids.size() < 5:
+		bag.append_array(rivals(ids[1], bag, 1))
 	bag.shuffle()
 	var step := minf(chip_size + 56.0, chips_room / bag.size())
 	for i in bag.size():
@@ -134,7 +138,7 @@ func _take(chip: Tile) -> void:
 		else:
 			_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
 		name_it(ids[_next])
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	_doel.call("hide_help")

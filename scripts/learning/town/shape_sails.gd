@@ -153,7 +153,7 @@ func _on_sail(i: int) -> void:
 		go.tween_method(func(f: float) -> void: one["at"] = Vector3(LANES[i], -0.5 - 0.9 * sin(PI * f), lerpf(5.4, NEAR, f)), 0.0, 1.0, 1.0)
 		go.tween_callback(func() -> void:
 			_busy = false
-			if _round_misses >= 2:
+			if _round_misses >= help_after():
 				_give_hint())
 		return
 	go.tween_callback(func() -> void:

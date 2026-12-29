@@ -112,7 +112,7 @@ func _pick(tile: Tile) -> void:
 		else:
 			_doel.call("say", "sh_look_arm", "", 2.8)
 		_speed = 0.22                    # (slower for whoever has missed)
-		if _round_misses >= 2:
+		if _round_misses >= help_after():
 			_give_hint()
 		return
 	mark(item, true)

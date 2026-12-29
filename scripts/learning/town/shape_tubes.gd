@@ -27,6 +27,7 @@ func _ready() -> void:
 	answer_size = Vector2(232, 145)
 	letter_room = Vector2(0.60, 0.66)
 	answer_art = preload("res://assets/premium/ui/play/T_TownSign.webp")
+	fixed_places = true
 	super._ready()
 
 
