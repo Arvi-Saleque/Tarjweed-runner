@@ -86,7 +86,7 @@ func _back_key() -> void:
 
 ## How much has been won: empty, part, full.
 func _save(kind: String) -> void:
-	for key in ProgressStore.KEYS:
+	for key in ProgressStore.keys():
 		SaveManager.clear_setting(key)
 	Mastery.reload()
 	Mastery.day_offset = 0

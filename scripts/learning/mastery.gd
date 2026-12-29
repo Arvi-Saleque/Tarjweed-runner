@@ -62,7 +62,28 @@ static func _data() -> Dictionary:
 		_cache = (saved as Dictionary).duplicate(true) if saved is Dictionary else {}
 		if not _cache.has("letters"):
 			_seed(_cache)
+		_mend(_cache)
 	return _cache
+
+
+## What cannot be read is left out, and nothing else with it. A day stands once (see SaveManager.whole_numbers).
+static func _mend(data: Dictionary) -> void:
+	if not data.get("letters") is Dictionary:
+		data["letters"] = {}
+	var letters: Dictionary = data["letters"]
+	for id: Variant in letters.keys():
+		if not letters[id] is Dictionary:
+			letters.erase(id)
+			continue
+		var rec: Dictionary = letters[id]
+		if rec.has("recent") and not rec["recent"] is Array:
+			rec["recent"] = []
+		if rec.get("days") is Array:
+			var days: Array = []
+			for day: Variant in rec["days"]:
+				if not days.has(int(day)):
+					days.append(int(day))
+			rec["days"] = days
 
 
 ## Forget the cached copy (after a test or a save reset).

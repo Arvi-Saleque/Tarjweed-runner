@@ -292,7 +292,7 @@ func _goes_on() -> void:
 	check(Journey.total_stars() == stars and Journey.place("s3_l05")["step"] == "mk_open", "no stars, and the level that was left waits where it was")
 	SaveManager.set_setting("learning_daily", {"day": Mastery.today(), "entry": {"steps": 3}, "served": 7, "last": 1})
 	check(not Daily.open("letters").is_empty(), "a broken one is made anew")
-	check(ProgressStore.KEYS.has("learning_daily") and ProgressStore.KEYS.has("learning_support"), "a wipe takes both along")
+	check(ProgressStore.keys().has("learning_daily") and ProgressStore.keys().has("learning_support"), "a wipe takes both along")
 	var big := JSON.stringify(SaveManager.get_setting("learning_daily")).length() + JSON.stringify(SaveManager.get_setting("learning_support", {})).length()
 	check(big < 12000, "small in the save: %d signs" % big)
 	Past.fresh()

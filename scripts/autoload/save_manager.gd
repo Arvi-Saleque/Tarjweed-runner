@@ -223,7 +223,21 @@ func _read_save_file(path: String) -> Variant:
 		return null
 	if not (json.data is Dictionary):
 		return null
-	return json.data
+	return whole_numbers(json.data)
+
+
+## A file knows no difference between 3 and 3.0 and gives back 3.0 for every number; in a list of whole numbers has(3) then finds nothing. (Until 2026-12-30 the same day was so written down twice for a letter
+## when the game had been closed in between.) What was whole becomes whole again.
+static func whole_numbers(value: Variant) -> Variant:
+	if value is float and is_equal_approx(value, roundf(value)) and absf(value) < 1.0e15:
+		return int(roundf(value))
+	if value is Array:
+		for i in (value as Array).size():
+			value[i] = whole_numbers(value[i])
+	elif value is Dictionary:
+		for key: Variant in value:
+			value[key] = whole_numbers(value[key])
+	return value
 
 
 func _default_data() -> Dictionary:
@@ -303,7 +317,7 @@ func _ensure_defaults() -> void:
 		_data["leaderboard"] = []
 	if not _data.has("unlocked_runners"):
 		_data["unlocked_runners"] = MenuFlowCatalog.DEFAULT_UNLOCKED_RUNNERS.duplicate()
-	if not _data.has("settings"):
+	if not _data.get("settings") is Dictionary:
 		_data["settings"] = {
 			"music_enabled": true,
 			"sfx_enabled": true,

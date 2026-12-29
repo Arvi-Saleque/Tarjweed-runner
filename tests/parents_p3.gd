@@ -72,7 +72,7 @@ func _shot(shot_name: String) -> void:
 # =============================================================================
 
 func _clean() -> void:
-	for key in ProgressStore.KEYS:
+	for key in ProgressStore.keys():
 		SaveManager.clear_setting(key)
 	Mastery.reload()
 	Mastery.day_offset = 0

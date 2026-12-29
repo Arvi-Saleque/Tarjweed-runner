@@ -27,6 +27,7 @@ const Tools = preload("res://scripts/ui/parents/parent_tools.gd")
 const AllLessons = preload("res://scripts/ui/parents/all_lessons.gd")
 const TroublePage = preload("res://scripts/ui/parents/trouble_page.gd")
 const HistoryPage = preload("res://scripts/ui/parents/history_page.gd")
+const WipePopup = preload("res://scripts/ui/parents/wipe_popup.gd")
 const Report = preload("res://scripts/learning/learning_report.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
 const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
@@ -374,11 +375,20 @@ func _ask_wipe() -> void:
 	gate.set_script(ParentGateScript)
 	gate.set("subtitle", "অগ্রগতি মোছার আগে")
 	gate.connect("passed", func() -> void:
-		var sure: Control = ConfirmPopup.new("সব অগ্রগতি মুছে যাবে?",
-			"যা শেখা হয়েছে, তারা, পুরস্কার আর তাতে খোলা জিনিস মুছে যাবে। নাম, চরিত্র আর সেটিংস থাকবে। পরে \"অগ্রগতি ফেরান\" দিয়ে ফেরানো যাবে।", "মুছুন")
-		sure.connect("agreed", _wipe)
-		over(sure))
+		var what: Control = WipePopup.new()
+		what.connect("chosen", _ask_sure)
+		over(what))
 	over(gate)
+
+
+## Once more, with the name of the child: nobody wipes by a slip of the finger.
+func _ask_sure(only_learning: bool) -> void:
+	var who := HeroProfile.get_hero_name()
+	var of := "%s-এর " % who if not who.is_empty() else ""
+	var sure: Control = ConfirmPopup.new("%sশেখার হিসাব মুছবেন?" % of if only_learning else "%sপুরো অভিযান মুছবেন?" % of,
+		"লেভেল আর তারা থাকবে, শুধু শেখার হিসাব নতুন করে শুরু হবে।" if only_learning else "সব লেভেল, তারা, পুরস্কার আর সনদ মুছে গিয়ে একদম প্রথম থেকে শুরু হবে।", "মুছুন")
+	sure.connect("agreed", func() -> void: _start_again(ProgressStore.wipe_learning() if only_learning else ProgressStore.wipe()))
+	over(sure)
 
 
 func _ask_restore() -> void:
@@ -386,10 +396,6 @@ func _ask_restore() -> void:
 		"মোছার আগে যা ছিল সব ফিরে আসবে। এখনকার অগ্রগতি তার জায়গায় রাখা থাকবে।", "ফেরান")
 	sure.connect("agreed", _restore)
 	over(sure)
-
-
-func _wipe() -> void:
-	_start_again(ProgressStore.wipe())
 
 
 func _restore() -> void:
