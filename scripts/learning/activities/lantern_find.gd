@@ -64,7 +64,7 @@ func _start_round(_question: Dictionary) -> void:
 	if _ids.is_empty():
 		_ids = _pool.duplicate()
 		_ids.shuffle()
-		_ids.resize(mini(_ids.size(), PLACES.size()))
+		_ids.resize(mini(_ids.size(), PLACES.size() if _help > 1 else 3))
 		if not _ids.has(str(_current["correct"])):
 			_ids[0] = str(_current["correct"])
 	elif not _ids.has(str(_current["correct"])):

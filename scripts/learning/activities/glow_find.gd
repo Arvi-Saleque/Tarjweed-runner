@@ -14,8 +14,9 @@ var _caught: int = 0
 
 func _ready() -> void:
 	game_title = "জোনাকির হরফ"
-	meet = true
+	meet = just.is_empty()
 	lit = true
+	most_choices = 3
 	line_meet = "glow_meet"
 	line_find = "glow_find"
 	line_apart = "glow_dots"

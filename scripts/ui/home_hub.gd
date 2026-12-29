@@ -50,6 +50,8 @@ const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
 const WorldSelectScript = preload("res://scripts/ui/world_select.gd")
 const JourneyMapScript = preload("res://scripts/learning/journey_map.gd")
+const Daily = preload("res://scripts/learning/daily.gd")
+const DailyButton = preload("res://scripts/learning/premium/daily_button.gd")
 const TownHomeScript = preload("res://scripts/learning/town/town_home.gd")
 const IsleHomeScript = preload("res://scripts/learning/isles/isle_home.gd")
 const MissionScreenScript = preload("res://scripts/learning/mission_screen.gd")
@@ -88,6 +90,7 @@ var _letters_pill: Control
 var _left: Control    # the buttons of the four edges (see _fit)
 var _right: Control
 var _low_left: Control
+var _daily_edge: Control      # (bottom right)
 var _low: Control
 var _shield: Control  # takes every tap while the camera walks
 var _going: bool = false
@@ -236,6 +239,7 @@ func _build() -> void:
 	_right = _edge("Right")
 	_low = _edge("Low")
 	_low_left = _edge("LowLeft")
+	_daily_edge = _edge("LowRight")
 	_build_top_bar()
 	_build_play()
 	_build_modes()
@@ -283,6 +287,7 @@ func _fit() -> void:
 	_right.position.y = -spare
 	_low.position.y = spare
 	_low_left.position = Vector2(_left.position.x, spare)
+	_daily_edge.position = Vector2(_right.position.x, spare)
 
 
 func _build_top_bar() -> void:
@@ -576,6 +581,21 @@ func _refresh() -> void:
 	# The ride picture shows the chosen ride; the chosen one glows in the row.
 	_picture(_ride_button, "%s %s %s" % [mode, VehicleCatalog.current(), HeroProfile.get_outfit() if mode == AdventureMode.RUNNER else ""], mode)
 
+	# The little adventure of the day, at the right.
+	var was := _daily_edge.get_node_or_null("Daily")
+	if was:
+		_daily_edge.remove_child(was)
+		was.queue_free()
+	var daily := DailyButton.make("", 122.0)
+	if daily:
+		daily.position = Vector2(1432, 726)
+		daily.pressed.connect(func() -> void:
+			var entry := Daily.open()
+			if not entry.is_empty():
+				AudioManager.play_ui_sound(AudioManager.ui_open)
+				_open_mission(entry))
+		_daily_edge.add_child(daily)
+
 	# Sound picture.
 	var sound_on := AudioManager.is_music_enabled() or AudioManager.is_sfx_enabled()
 	_sound_button.call("show_sign", "s_sound_on" if sound_on else "s_sound_off")
@@ -739,6 +759,14 @@ func _open_mission(entry: Dictionary) -> Control:
 ## A level is done: to the map, where its stars land, the next lock opens and the hero walks on. Not
 ## passed yet: the same once more. The whole World is done: to the islands.
 func _go_on(entry: Dictionary) -> void:
+	if bool(entry.get("daily", false)):      # (from the little adventure on in the story: the map where it goes on)
+		var open_map := get_node_or_null("JourneyMap")
+		if open_map:
+			remove_child(open_map)
+			open_map.queue_free()
+		JourneyMapScript.return_to = Journey.current_world()
+		_open_map(false, JourneyMapScript.return_to)
+		return
 	var world := Curriculum.world_of(entry)
 	var next := Journey.recommended()
 	if bool(entry.get("revision", false)) or not Journey.is_passed(str(entry.get("id", ""))):

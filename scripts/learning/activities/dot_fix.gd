@@ -13,7 +13,7 @@ func _ready() -> void:
 	skill = Mastery.SKILL_PRACTICE
 	super._ready()
 	game_title = "দোয়েলের ভুল ধরো"
-	rounds_total = 3
+	rounds_total = 3 if just.is_empty() else just.size()
 
 
 func _build_scene() -> void:
@@ -34,6 +34,8 @@ var _bag: Array[String] = []
 
 
 func _pick_correct() -> String:
+	if not just.is_empty():
+		return super()
 	if _bag.is_empty():
 		_bag = _pool.duplicate()
 		_bag.shuffle()

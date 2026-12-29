@@ -68,7 +68,7 @@ func _ready() -> void:
 			keep.append(id)
 	pool_override = keep
 	if mission_mode:
-		rounds_total = 3 if keep.size() <= 2 else AgePreset.rounds_for(keep.size())
+		rounds_total = just.size() if not just.is_empty() else (3 if keep.size() <= 2 else AgePreset.rounds_for(keep.size()))
 	super._ready()
 
 

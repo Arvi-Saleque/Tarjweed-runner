@@ -13,7 +13,8 @@ var _busy: int = -1
 func _ready() -> void:
 	super._ready()
 	game_title = "পুকুরের তিন মাছ"
-	rounds_total = AgePreset.rounds_for(_pool.size())
+	rounds_total = AgePreset.rounds_for(_pool.size()) if just.is_empty() else just.size()
+	_meeting = just.is_empty()
 	if _basket:
 		_basket.visible = false
 
@@ -33,6 +34,8 @@ func _next_round() -> void:
 
 ## Each letter twice, never the same one twice running.
 func _pick_correct() -> String:
+	if not just.is_empty():
+		return super()
 	if _order.is_empty():
 		for tries in 20:
 			_order.assign(_pool + _pool)
@@ -46,7 +49,7 @@ func _pick_correct() -> String:
 
 
 func _choice_count() -> int:
-	return _pool.size()
+	return _pool.size() if just.is_empty() else mini(super(), _pool.size())
 
 
 ## The last ones by their dots, not by their names.

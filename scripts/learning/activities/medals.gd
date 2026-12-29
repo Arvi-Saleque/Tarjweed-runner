@@ -22,6 +22,8 @@ var task_meet: String = "ছুঁয়ে নাম শোনো"
 var task_find: String = "শুনে হরফ ছোঁও"
 ## Always these many choices (0: by age, as elsewhere).
 var choices: int = 0
+## There is no room for more in this place.
+var most_choices: int = 4
 var many: int = 6
 ## Revision: the letters that went worst come first.
 var weak_first: bool = false
@@ -263,7 +265,7 @@ func _tell_apart() -> void:
 # =============================================================================
 
 func _choice_count() -> int:
-	return mini(choices if choices > 0 else super._choice_count(), _pool.size())
+	return mini(choices if choices > 0 else mini(super._choice_count(), most_choices), _pool.size())
 
 
 ## Every letter as often as the others, never thrice running.

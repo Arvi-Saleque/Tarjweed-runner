@@ -28,6 +28,7 @@ const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const TownPlan = preload("res://scripts/learning/town/town_plan.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
+const Daily = preload("res://scripts/learning/daily.gd")
 const AgePreset = preload("res://scripts/learning/age_preset.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
@@ -475,7 +476,9 @@ func _ready() -> void:
 		mission = MissionSession.active
 	if MissionSession.active.get("id", "") != mission.get("id", "") or not MissionSession.is_active():
 		MissionSession.start(mission, Mastery.weak_letters(10, Curriculum.world_of(mission)))
-		if mission.has("steps"):   # a level left half-way goes on where it was
+		if _daily():                # (left half-way: Daily gave only what is left of it)
+			MissionSession.step = ""
+		elif mission.has("steps"):   # a level left half-way goes on where it was
 			var kept := Journey.place(str(mission["id"]))
 			MissionSession.step = str(kept.get("step", ""))
 			MissionSession.results = kept.get("results", {})
@@ -494,7 +497,7 @@ func _ready() -> void:
 	resized.connect(_fit)
 	_fit()
 	var first := not _steps.has(MissionSession.step) or MissionSession.step == _steps[0]
-	if show_level and first and GameFrame.level > 0 and not MissionSession.awaiting_run:
+	if show_level and first and GameFrame.level > 0 and not _daily() and not MissionSession.awaiting_run:
 		MissionSession.step = _steps[0]
 		_level_card()
 		return
@@ -563,6 +566,11 @@ func _at_home() -> bool:
 	return bool(mission.get("home_practice", false))
 
 
+## The little adventure of the day: beside the way, no stars, no prizes, and one may go whenever one likes.
+func _daily() -> bool:
+	return bool(mission.get("daily", false))
+
+
 ## The board of 1600x900 in the middle; the round buttons go out to the edges.
 func _fit() -> void:
 	KidUI.fit_root(self, _root)
@@ -580,6 +588,8 @@ func _fit() -> void:
 func _process(_delta: float) -> void:
 	if _classroom and is_instance_valid(_classroom):
 		_place_doel()
+	if _daily() and _activity != null and is_instance_valid(_activity) and _activity.has_method("rounds_played"):
+		Daily.keep(MissionSession.step, maxi(0, int(_activity.call("rounds_played"))) + int((mission.get("began_at", {}) as Dictionary).get(MissionSession.step, 0)))
 	var covered := _activity != null and is_instance_valid(_activity) and _activity.is_inside_tree()
 	_root.visible = not covered
 	if _classroom and is_instance_valid(_classroom):
@@ -600,7 +610,8 @@ func _place_doel() -> void:
 func _build_frame() -> void:
 	_left = Control.new()
 	_right = Control.new()
-	GameFrame.level = 0 if bool(mission.get("revision", false)) or _at_home() else Curriculum.mission_index(str(mission.get("id", ""))) + 1
+	GameFrame.daily = _daily()
+	GameFrame.level = int(mission.get("level", 1)) if _daily() else 0 if bool(mission.get("revision", false)) or _at_home() else Curriculum.mission_index(str(mission.get("id", ""))) + 1
 	_root.add_child(GameFrame.ribbon(str(mission.get("title", "")), GameFrame.level))
 	for edge: Control in [_left, _right]:
 		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -649,7 +660,7 @@ func _show_step(step: String) -> void:
 	if not _steps.has(step):
 		step = _steps[0]
 	MissionSession.step = step
-	if mission.has("steps") and step != "celebrate":
+	if mission.has("steps") and step != "celebrate" and not _daily():
 		Journey.keep_place(str(mission["id"]), step, MissionSession.results)
 		if SAVE_FIRST.has(step):
 			_save_early()
@@ -1034,6 +1045,9 @@ func _show_scene(step: String) -> void:
 
 ## ← in a level of a stage: out of the level (it asks first), or this step once more.
 func _leave_or_again(step: String) -> void:
+	if _daily():
+		_leave()
+		return
 	_open_classroom()
 	if _steps.find(step) == 0:
 		_leave()
@@ -1261,6 +1275,9 @@ func _stars_won() -> int:
 
 ## The mission is saved first: whoever leaves from the look back loses nothing.
 func _show_celebrate() -> void:
+	if _daily():
+		_thank_for_today()
+		return
 	if _at_home():
 		_thank_at_home()
 		return
@@ -1325,6 +1342,60 @@ func _mend(some: Array, path: String) -> void:
 		on.call())
 	game.connect("closed", on)
 	_frame_game(game, "celebrate")
+
+
+## The little adventure is over: what was met once more, and back to the story (or home). Nothing is counted out, nothing is missing.
+func _thank_for_today() -> void:
+	Daily.finish(mission)
+	_clear()
+	_update_dots("celebrate")
+	_open_classroom()
+	var panel := _make_panel(Rect2(440, 226, 720, 600))
+	panel.name = "Thanks"
+	var great := Kit.label("মাশাআল্লাহ!", 72)
+	great.position = Vector2(20, 26)
+	great.size = Vector2(680, 96)
+	panel.add_child(great)
+	var line := Kit.label("পুরনো বন্ধুদের সাথে আবার দেখা হলো", 38, Color("4A5B4E"))
+	line.position = Vector2(20, 122)
+	line.size = Vector2(680, 56)
+	panel.add_child(line)
+	var tiles: Array[Control] = []
+	var wide := 0.0
+	for one: Dictionary in mission.get("asked", []):
+		var text := str(ListenManager.get_letter(str(one["id"])).get("letter", ""))
+		var box := clampf(66.0 + UITheme.font_arabic.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x, 104.0, 330.0)
+		if wide + box > 650.0:
+			break
+		var tile := KidUI.make_letter_tile(text, Vector2(box, 118), 58, Kit.GOLD)
+		tile.size = Vector2(box, 118)
+		tiles.append(tile)
+		wide += box + 12.0
+	var x := 360.0 + (wide - 12.0) * 0.5
+	for tile in tiles:                       # (as in the book, the first at the right)
+		x -= tile.size.x
+		tile.position = Vector2(x, 208)
+		x -= 12.0
+		panel.add_child(tile)
+	var on: Button = Kit.PillButton.new().setup("গল্পে চলো", "green", Vector2(330, 116), 50, "s_arrow", true)
+	on.name = "Story"
+	on.position = Vector2(364, 418)
+	on.pressed.connect(func() -> void:
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		_finish_session()
+		next_requested.emit())
+	panel.add_child(on)
+	var end: Button = Kit.PillButton.new().setup("শেষ", "green", Vector2(270, 116), 50, "s_check")
+	end.name = "Done"
+	end.position = Vector2(40, 418)
+	end.pressed.connect(_close)
+	panel.add_child(end)
+	KidUI.breathe(on, 0.03, 1.6)
+	KidUI.pop_in(panel)
+	_doel.call("say", "revision_done", "", 5.0)
+	var room := MaktabStage.of(_classroom)
+	if room:
+		room.call("cheer")
 
 
 ## The practice is over: kind words, again or home. (What was answered is kept by Mastery.)
@@ -1498,7 +1569,7 @@ func _finish_session() -> void:
 ## Half-way through, leaving asks first: by a slip of the finger the adventure would
 ## have to begin anew.
 func _sure(then: Callable) -> void:
-	if _at_home() or MissionSession.step in ["intro", "opening", "celebrate"] or not MissionSession.is_active():
+	if _at_home() or _daily() or MissionSession.step in ["intro", "opening", "celebrate"] or not MissionSession.is_active():
 		then.call()
 		return
 	if has_node("ConfirmPopup"):

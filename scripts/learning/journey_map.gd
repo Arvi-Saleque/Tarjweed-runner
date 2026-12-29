@@ -23,6 +23,8 @@ const Kit = preload("res://scripts/ui/kit/kit.gd")
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const MapWorld = preload("res://scripts/learning/premium/map_world.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
+const Daily = preload("res://scripts/learning/daily.gd")
+const DailyButton = preload("res://scripts/learning/premium/daily_button.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
@@ -184,6 +186,7 @@ func _build() -> void:
 	_close_button = close
 	_build_panel()
 	_build_doors()
+	_build_daily()
 	_build_way_back()
 
 
@@ -312,6 +315,19 @@ func _build_doors() -> void:
 		again.add_child(word)
 		_low_right.add_child(again)
 		KidUI.breathe(again, 0.05, 1.6)
+
+
+## The little adventure of the day, for whoever likes: small, at the side, never in front of "চলো".
+func _build_daily() -> void:
+	var button := DailyButton.make(world_id, 104.0)
+	if button == null or _low_right.has_node("PlayNext"):
+		return
+	button.position = Vector2(1464, 720)
+	button.pressed.connect(func() -> void:
+		var entry := Daily.open(world_id)
+		if not entry.is_empty():
+			_open_mission(entry))
+	_low_right.add_child(button)
 
 
 func _new_tag(door: Control) -> void:
@@ -595,7 +611,7 @@ static func _remember(world: String) -> void:
 ## A mission begins. When it was started from a map (or follows one that was),
 ## the map of its own World opens after it, and shows what it brought.
 static func left_for(entry: Dictionary) -> void:
-	if bool(entry.get("revision", false)):
+	if bool(entry.get("revision", false)) or bool(entry.get("daily", false)):
 		return
 	var world := Curriculum.world_of(entry)
 	_remember(world)   # (whatever the level brings from here on, the map will show)

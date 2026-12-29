@@ -202,6 +202,8 @@ static func _from(kept: Dictionary, step: String, at: int) -> Dictionary:
 			else:
 				told[key] = (told[key] as Array).slice(at)
 				told["rounds_total"] = (told[key] as Array).size()
+				told["many"] = told["rounds_total"]
+				entry["began_at"] = {steps[i]: at}
 	entry["steps"] = steps.slice(i)
 	return entry
 
@@ -293,8 +295,6 @@ static func _letters(entry: Dictionary, rows: Array[Dictionary], old: Array) -> 
 	var first := ids.filter(func(id: String) -> bool: return not last.has(id))
 	var find := _other(["glow_find", "lantern_find", "three_fish"], old)
 	var told := {"just": first, "many": first.size(), "rounds_total": first.size()}
-	if find != "three_fish":
-		told["choices"] = 0
 	_add(entry, find, told)
 	if not last.is_empty():
 		var game := _other(["dot_fix", "dot_board"], old)

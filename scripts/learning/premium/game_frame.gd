@@ -58,10 +58,13 @@ const TASKS := {
 
 ## The level that is played now (its number on the map); 0: none (a revision, a game of the play corner).
 static var level: int = 0
+## The little adventure of the day (Daily): the games know how far the child is (level), but no number stands on the ribbon.
+static var daily: bool = false
 
 
 ## The green ribbon with a name that always fits; with a number, a golden disc hangs at its left.
 static func ribbon(text: String, number: int = 0) -> Control:
+	number = 0 if daily else number
 	var made := Kit.ribbon(text, 760, 54)
 	if number > 0:
 		var disc := Kit.pic("disc_gold", Vector2(112, 112), Vector2(4, 2))

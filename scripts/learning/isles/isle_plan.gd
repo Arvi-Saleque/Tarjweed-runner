@@ -79,7 +79,8 @@ static func area_of(number: int) -> String:
 
 ## A level of stage 3 is played now (what it shares with the older stages stays there as it was).
 static func polished() -> bool:
-	return str(preload("res://scripts/learning/mission_session.gd").active.get("id", "")).begins_with("s3_l")
+	var now: Dictionary = preload("res://scripts/learning/mission_session.gd").active
+	return str(now.get("id", "")).begins_with("s3_l") or bool(now.get("daily", false))
 
 
 ## Island -> the level that ends with its part.

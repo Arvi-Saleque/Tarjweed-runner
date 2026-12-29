@@ -49,6 +49,15 @@ static func answer(right: bool, on: int) -> void:
 	_add("right" if right else "wrong", 1, on)
 
 
+## Something else counted by the day ("daily": little adventures finished).
+static func add(what: String, count: int, on: int) -> void:
+	_add(what, count, on)
+
+
+static func count(what: String, on: int) -> int:
+	return int(((_data()["days"] as Dictionary).get(str(on), {}) as Dictionary).get(what, 0))
+
+
 static func _add(what: String, count: int, on: int) -> void:
 	var data := _data()
 	var days: Dictionary = data["days"]

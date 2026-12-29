@@ -159,8 +159,9 @@ func _press_down() -> void:
 		side.parallel().tween_property(copy, "scale", Vector2.ONE * 0.44, 0.5)
 		_made.append(copy)
 		if _built == rounds_total:
-			SaveManager.set_setting(KEY, {"item": item, "wax": _colour})
-			_doel.call("say", "sh_seal_mine", "", 2.8))
+			if just.is_empty():            # (the child's own seal is the one of 2.9)
+				SaveManager.set_setting(KEY, {"item": item, "wax": _colour})
+				_doel.call("say", "sh_seal_mine", "", 2.8))
 	go.tween_interval(0.7 if _built < rounds_total else 2.6)
 	go.tween_callback(_round_done)
 
