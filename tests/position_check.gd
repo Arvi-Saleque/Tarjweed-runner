@@ -47,6 +47,7 @@ func _ready() -> void:
 		_recovery()
 		_first_way()
 		_kinds()
+		_stars()
 		_rotation()
 		_writing()
 		_cost()
@@ -182,6 +183,10 @@ func _help() -> void:
 	_fresh_save()
 	var g: Control = MkGame.new()
 	g.set("_round", 1)
+	g.call("answered", "mk_18_6_2", 5, true)
+	check(Positions.state("mk_18_6_2", 5) == "new", "touched before one can have looked: nothing is written down")
+	g.set("_clock", 9.0)
+	g.set("_touched", {})
 	g.call("answered", "mk_18_6_2", 0, true)
 	check(Positions.state("mk_18_6_2", 0) == "right", "first touch, no help: alone")
 	g.call("answered", "mk_18_6_2", 1, false)
@@ -326,6 +331,28 @@ func _first_way() -> void:
 		check(not Positions.steady(id, 0), "%s: the day of an old answer is not known, so it is no second day" % [one])
 		Positions.open()
 		check(Positions.firm(id, 0), "opening it once more changes nothing")
+
+
+## Stars and what is known are two things.
+func _stars() -> void:
+	var Screen: GDScript = load("res://scripts/learning/mission_screen.gd")
+	var Session: GDScript = load("res://scripts/learning/mission_session.gd")
+	var of := func(rounds: int, mistakes: int, helped: int, fixed: int = 0) -> int: return Screen.stars_for({"check": {"rounds": rounds, "mistakes": mistakes, "helped": helped, "fixed": fixed}})
+	check(of.call(14, 0, 0) == 3 and of.call(14, 2, 0) == 3 and of.call(14, 5, 0) == 2 and of.call(14, 6, 0) == 1 and of.call(5, 1, 0) == 2 and of.call(5, 3, 0) == 1, "without help the stars are as they always were")
+	check(of.call(14, 0, 14) == 2 and of.call(14, 0, 2) == 3 and of.call(14, 0, 3) == 2, "with help one passes; the third star is for what one finds alone")
+	check(of.call(12, 6, 0, 3) == 2 and of.call(12, 6, 0, 0) == 1, "1.21: what was put right helps to pass, as before")
+	# 3.32: three stars for being there, saved before the last pages too; nothing is written down as known
+	_fresh_save()
+	Session.start(Curriculum.mission("s3_l32"), [] as Array[String])
+	Session.results = {"mk_install": {"rounds": 1, "mistakes": 0}}
+	var screen: Control = Screen.new()
+	screen.set("mission", Curriculum.mission("s3_l32"))
+	check(screen.call("_stars_won") == 3, "the finale: three stars")
+	screen.call("_save_early")
+	check(int(Session.results["saved"]["stars"]) == 3 and Journey.stars("s3_l32") == 3 and Journey.is_passed("s3_l32"), "saved early with three stars too, so that the last pages come")
+	check(Mastery.all_records().is_empty(), "and nothing is known by it")
+	screen.free()
+	Session.clear()
 
 
 ## What each question shows, and what is no proof.

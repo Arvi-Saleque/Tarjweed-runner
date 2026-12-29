@@ -356,7 +356,7 @@ func answered(item: String, spot: int, right: bool, ear: bool = false, help: boo
 	var key := "%d %s %d" % [_round, item, spot]
 	var first := not _touched.has(key)
 	_touched[key] = true
-	if right or first:
+	if (right or first) and not too_quick():
 		Positions.note(item, spot, right, first and not help and not _pointed, ear, taken)
 	if right:
 		_pointed = false

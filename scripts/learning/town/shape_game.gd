@@ -326,9 +326,9 @@ func mark(item: String, right: bool, chosen: String = "", side: String = "", as_
 	if right:
 		if not _round_missed and Skills.proves(shows):
 			_count(ListenManager.base_id(item), true)
-		Mastery.record(item, shows if not _round_missed else Mastery.SKILL_PRACTICE, true, _round_hinted, "", not _round_missed, activity_id)
+		Mastery.record(item, shows if not _round_missed else Mastery.SKILL_PRACTICE, true, _round_hinted, "", not _round_missed, activity_id, too_quick())
 		return
-	Mastery.record(item, shows if not _round_missed else Mastery.SKILL_PRACTICE, false, _round_hinted, chosen, not _round_missed, activity_id)
+	Mastery.record(item, shows if not _round_missed else Mastery.SKILL_PRACTICE, false, _round_hinted, chosen, not _round_missed, activity_id, too_quick())
 	if not _round_missed:
 		wrong_pairs.append([item, chosen if not chosen.is_empty() else item])
 		_round_missed = true
@@ -336,6 +336,11 @@ func mark(item: String, right: bool, chosen: String = "", side: String = "", as_
 		_count(ListenManager.base_id(item), false)
 	_round_misses += 1
 	stage.call("act", _child3d, "Think", 1.6)
+
+
+## Touched before one can have looked or listened: that says nothing, neither good nor bad (as in stage 1).
+func too_quick() -> bool:
+	return not _round_missed and _clock - _round_started < QUICK_TAP
 
 
 ## What the question that is open now asks of the child.

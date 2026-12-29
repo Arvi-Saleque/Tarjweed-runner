@@ -35,6 +35,8 @@ var _failed := 0
 var _lines: Array[String] = []
 var _before := {}
 var _firsts := 0
+var _missed_once := {}                  # what went wrong in an earlier play (for the words of the film)
+var _words: Label
 
 
 func env(key: String, other: String) -> String:
@@ -75,6 +77,33 @@ func _ready() -> void:
 	_open.call_deferred()
 
 
+## In a film (LP_CAPTION=1) a line at the foot says what is being done and what was written down.
+func _caption(text: String) -> void:
+	if not OS.has_environment("LP_CAPTION"):
+		return
+	if _words == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 130
+		add_child(layer)
+		_words = Label.new()
+		_words.add_theme_font_override("font", preload("res://fonts/Baloo_Da_2/BalooDa2-SemiBold.ttf"))
+		_words.add_theme_font_size_override("font_size", 27)
+		_words.add_theme_color_override("font_color", Color.WHITE)
+		var back := StyleBoxFlat.new()
+		back.bg_color = Color(0.05, 0.12, 0.2, 0.86)
+		back.set_content_margin_all(8)
+		_words.add_theme_stylebox_override("normal", back)
+		_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		layer.add_child(_words)
+	_words.text = text
+	_words.size = Vector2.ZERO
+	_words.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE)
+
+
+func _what(seen: Dictionary) -> String:
+	return "%s %s %s" % [seen["item"], "place" if seen["skill"] == "place" else seen["kind"], seen.get("spot", "")]
+
+
 func _open() -> void:
 	MissionSession.clear()
 	_t = 0.0
@@ -84,6 +113,7 @@ func _open() -> void:
 	Mastery.day_offset = (_play - 1) if OS.has_environment("LP_DAYS") else 0
 	_before = JSON.parse_string(JSON.stringify(Mastery.all_records()))
 	Journey.keep_place(level, step, {})
+	_caption("প্রথমবার খেলা: ইচ্ছা করে কয়েকটা ভুল করা হবে" if _play == 1 else "আবার খেলা: ভুলগুলো কি এবার নিজে পারে?")
 	screen = Control.new()
 	screen.set_script(MissionScreen)
 	screen.set("mission", Curriculum.mission(level).duplicate(true))
@@ -103,7 +133,7 @@ func _process(delta: float) -> void:
 		_end()
 		return
 	var game: Variant = screen.get("_activity")
-	if MissionSession.step not in [step, "look_again", "celebrate", "mk_exam_2", "mk_exam_3"]:      # (what lies between the check and the stars is not wanted here)
+	if MissionSession.step not in [step, "look_again", "celebrate", "mk_exam_2", "mk_exam_3", "mk_key_frame", "mk_key_gems", "mk_key_shaft"]:      # (what lies between the check and the stars is not wanted here)
 		if is_instance_valid(game):
 			(game as Node).queue_free()
 			screen.set("_activity", null)
@@ -116,6 +146,7 @@ func _process(delta: float) -> void:
 	if MissionSession.step == "celebrate":
 		var page: Variant = screen.get("_lesson")
 		if is_instance_valid(page) and (page as Node).is_inside_tree() and not (page as Node).is_queued_for_deletion():
+			_caption("যাচাইয়ের পরে: যে দুটো গুলিয়েছিল, পাশাপাশি দেখা আর শোনা")
 			if Engine.time_scale > 1.0 or _tried.get("page", 0) >= 4:      # (it looks and listens for a while)
 				_tried["page"] = 0
 				hand.call("_tap_control", page.get("go_button"))
@@ -123,6 +154,7 @@ func _process(delta: float) -> void:
 			return
 		if _over_at < 0.0:
 			_over_at = _t
+			_caption("তারা: যাচাইয়ের প্রথম ছোঁয়া থেকে। \"ভুল থেকে শিখি\" তারা বদলায় না")
 		elif _t - _over_at > (5.0 if Engine.time_scale == 1.0 else 2.0):
 			_judge()
 		return
@@ -227,10 +259,16 @@ func _may_be(seen: Dictionary, said: String, number: int) -> bool:
 
 func _act(game: Control) -> void:
 	var mend: bool = (game.get_script() as Script).resource_path.contains("mend") or (game.get_script() as Script).resource_path.ends_with("look_again.gd")
-	if game.get("_round_locked") == true and game.get("_part") != "meet":
+	if game.get("_round_locked") == true and game.get("_part") != "meet" or game.get("_choosing") == true or is_instance_valid(game.get("crank_handle")):
+		if game.has_method("right_move") and (game.get("_choosing") != null or game.get("crank_handle") != null):      # (answered: a stone wants to be laid, a handle turned; no question is open)
+			hand.call("play", "", game)
+		return
+	if game.has_method("too_quick") and float(game.get("_clock")) - float(game.get("_round_started")) < 0.6:      # (it looks first)
 		return
 	var seen := _look(game)
 	if seen.has("push"):                           # (a page to look at, or to read aloud: a button, no question)
+		if game.get("errors") is Array:
+			_caption("ভুল থেকে শিখি: ঠিকটা দেখানো হচ্ছে (এর জন্য কিছু পাওয়া যায় না)")
 		if Engine.time_scale == 1.0 and game.find_child("Go", true, false) and _tried.get("look", 0) < 2:      # (it looks for a while)
 			_tried["look"] = int(_tried.get("look", 0)) + 1
 			return
@@ -258,6 +296,22 @@ func _act(game: Control) -> void:
 	var take: int = (fit if not fit.is_empty() else left).pick_random()
 	_tried[key] = gone + [says[take]]
 	var helped: bool = game.get("_round_hinted") == true
+	if OS.has_environment("LP_CAPTION") and gone.is_empty() and not _tried.has(key + " told"):
+		_tried[key + " told"] = true
+		var bad: bool = not mend and says[take] != str(seen["right"])
+		var back: bool = not mend and _missed_once.has(_what(seen))
+		if mend:
+			_caption("ভুল থেকে শিখি: অন্যভাবে আবার প্রশ্ন। ঠিক হলেও \"সাহায্যে পেরেছে\" লেখা হবে")
+		elif bad:
+			_caption("এবার ইচ্ছা করে ভুল উত্তর")
+		elif back:
+			_caption("আগের ভুলটা আবার এসেছে")
+		else:
+			_caption("")
+		if bad or back or mend:
+			_wait = 2.2
+			_tried.erase(key)
+			return
 	if game.get("_kind_now") is String:
 		hand.call("_show_finger", ((seen["controls"][take] as Control).get_global_rect() as Rect2).get_center())
 		game.call("_on_item_pressed", take)
@@ -270,6 +324,13 @@ func _act(game: Control) -> void:
 	if gone.is_empty():
 		_firsts += int(number == 1)
 		_first[key + (" again" if _first.has(key) else "")] = {"skill": seen["skill"], "ear": seen["ear"], "item": seen["item"], "right": says[take] == str(seen["right"]), "helped": mend or helped, "mend": mend, "kind": seen["kind"], "spot": seen.get("spot", -1)}
+		if not mend:
+			var good: bool = says[take] == str(seen["right"])
+			if not good:
+				_missed_once[_what(seen)] = true
+				_caption("খাতায় লেখা হলো: নিজে পারেনি। তারা থেকেও একটা প্রশ্ন গেল")
+			elif _missed_once.has(_what(seen)):
+				_caption("এবার নিজে পেরেছে: খাতায় লেখা হলো \"নিজে পেরেছে\", আগের ভুলও থাকল")
 		say("ASK|%s|%s|play %d|%s|%s|%s%s|taken %s|%s%s" % [level, bot, _play, "mend" if mend else "check", seen["kind"], seen["item"], " " + str(seen["spot"]) if seen.has("spot") else "", says[take], "right" if says[take] == str(seen["right"]) else "wrong", " (first question)" if number == 1 else ""])
 
 
@@ -326,7 +387,7 @@ func _judge() -> void:
 	for item: String in _first.values().map(func(one: Dictionary) -> String: return one["item"]):
 		var st := Mastery.state(item)
 		states[st] = int(states.get(st, 0)) + 1
-	say("PLAY|%s|%s|%d|%d questions|%d wrong at the first touch|%d stars|mend %s|states %s|%.0f s" % [level, bot, _play, graded.size(), graded.filter(func(one: Dictionary) -> bool: return not one["right"]).size(), Journey.stars(level) if check_.is_empty() else MissionScreen.stars_for(MissionSession.results), MissionSession.results.get("mend", {}).get("right", "-"), JSON.stringify(states), _t])
+	say("PLAY|%s|%s|%d|%d questions|%d wrong at the first touch|%d stars|mend %s|helped %d|states %s|%.0f s" % [level, bot, _play, graded.size(), graded.filter(func(one: Dictionary) -> bool: return not one["right"]).size(), Journey.stars(level) if check_.is_empty() else MissionScreen.stars_for(MissionSession.results), MissionSession.results.get("mend", {}).get("right", "-"), int(check_.get("helped", 0)), JSON.stringify(states), _t])
 	_play += 1
 	screen.queue_free()
 	screen = null

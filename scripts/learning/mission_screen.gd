@@ -687,7 +687,7 @@ func _save_early() -> void:
 	if MissionSession.results.has("saved"):
 		return
 	var id := str(mission.get("id", ""))
-	var stars := stars_for(MissionSession.results)
+	var stars := _stars_won()
 	var was := {"was_passed": Journey.is_done(id) and Journey.is_passed(id), "best_before": Journey.stars(id)}
 	var won := Journey.complete(mission, stars, MissionSession.weak_before)
 	MissionSession.results["saved"] = {"stars": stars, "before": was, "won": won}
@@ -1254,12 +1254,17 @@ static func stars_for(results: Dictionary) -> int:
 	return clampi(int((results.get("run", {}) as Dictionary).get("stars", 1)), 1, 3)
 
 
+## At a feast (1.22, 3.32) nothing is asked: three stars for being there, and nothing is written down as known.
+func _stars_won() -> int:
+	return 3 if bool(mission.get("feast", false)) else stars_for(MissionSession.results)
+
+
 ## The mission is saved first: whoever leaves from the look back loses nothing.
 func _show_celebrate() -> void:
 	if _at_home():
 		_thank_at_home()
 		return
-	_stars = 3 if bool(mission.get("feast", false)) else stars_for(MissionSession.results)   # (at the feast nothing is asked)
+	_stars = _stars_won()
 	var id := str(mission.get("id", ""))
 	_before = {"was_passed": Journey.is_done(id) and Journey.is_passed(id), "best_before": Journey.stars(id)}
 	if MissionSession.results.has("saved"):
