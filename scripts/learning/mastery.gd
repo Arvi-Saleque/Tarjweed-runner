@@ -25,6 +25,7 @@ extends RefCounted
 
 const QaidaBook = preload("res://scripts/learning/qaida_book.gd")
 const PlayLog = preload("res://scripts/learning/play_log.gd")
+const Skills = preload("res://scripts/learning/skills.gd")
 const KEY := "learning_mastery"
 const SKILL_AUDIO := "audio"
 const SKILL_VISUAL := "visual"
@@ -143,7 +144,11 @@ static func weaker_side(letter_id: String) -> String:
 
 
 ## The child answered a question about `letter_id`.
-##   skill    audio (heard it, found it) / visual (saw it, matched it) / practice
+##   skill    audio (heard it, found it) / visual (saw it, matched it) / practice, or one of the finer
+##             kinds of Skills ("place", "sequence:ear" ...): the ear's count under audio, all others
+##             under visual, and each once more in `sk`, by its kind
+##             self (the child says it has read it: nobody heard it) and shown (it only touched
+##             to hear) are counted by themselves and prove nothing
 ##   correct  the first try was right
 ##   hinted   Doel showed the way before the answer
 ##   chosen   the letter the child picked instead (for mix-ups)
@@ -166,6 +171,13 @@ static func record(letter_id: String, skill: String, correct: bool, hinted: bool
 		rec = _blank()
 	var day := today()
 	rec["last"] = day
+	if skill in [Skills.SELF, Skills.SHOWN]:
+		var own := "sr" if skill == Skills.SELF else "sn"
+		rec[own] = int(rec.get(own, 0)) + 1
+		letters[letter_id] = rec
+		data["letters"] = letters
+		_save()
+		return
 	if quick and first_try and skill != SKILL_PRACTICE:
 		# Tapped before the letter was even heard: no credit, no blame.
 		rec["quick"] = int(rec.get("quick", 0)) + 1
@@ -192,13 +204,14 @@ static func record(letter_id: String, skill: String, correct: bool, hinted: bool
 			rec["days"] = days
 		else:
 			rec["ac"] = int(rec.get("ac", 0)) + 1
-	match skill:
+	match skill if not hinted else SKILL_PRACTICE:      # (what was shown, or found with Doel's help, is practice: neither right nor wrong of the child alone)
 		SKILL_PRACTICE:
 			rec["pr"] = int(rec.get("pr", 0)) + 1
-		SKILL_VISUAL:
-			rec["vr" if correct else "vw"] = int(rec.get("vr" if correct else "vw", 0)) + 1
 		_:
-			rec["ar" if correct else "aw"] = int(rec.get("ar" if correct else "aw", 0)) + 1
+			var key := ("ar" if correct else "aw") if Skills.by_ear(skill) else ("vr" if correct else "vw")
+			rec[key] = int(rec.get(key, 0)) + 1
+			if first_try:
+				_count_kind(rec, Skills.kind(skill), correct)
 	if not correct and not chosen.is_empty() and chosen != letter_id and not ListenManager.get_letter(chosen).is_empty():
 		var conf: Dictionary = rec.get("conf", {}) if rec.get("conf", {}) is Dictionary else {}
 		conf[chosen] = int(conf.get(chosen, 0)) + 1
@@ -212,6 +225,36 @@ static func record(letter_id: String, skill: String, correct: bool, hinted: bool
 			rec["recent"] = recent
 			PlayLog.answer(correct, day)
 		_move_box(rec, correct, hinted, day)
+	letters[letter_id] = rec
+	data["letters"] = letters
+	_save()
+
+
+## How it went alone, by the kind of question: {"place": [right, wrong], ...}. (The same answers as above, only sorted: never add the two.)
+static func _count_kind(rec: Dictionary, what: String, right: bool) -> void:
+	var all: Dictionary = (rec.get("sk", {}) as Dictionary).duplicate() if rec.get("sk", {}) is Dictionary else {}
+	var kept: Array = all.get(what, [0, 0]) if all.get(what, []) is Array and (all.get(what, []) as Array).size() == 2 else [0, 0]
+	all[what] = [int(kept[0]) + int(right), int(kept[1]) + int(not right)]
+	rec["sk"] = all
+
+
+## [right, wrong] alone in one kind of question.
+static func by_kind(letter_id: String, what: String) -> Vector2i:
+	var all: Variant = get_record(letter_id).get("sk", {})
+	var kept: Variant = (all as Dictionary).get(what, []) if all is Dictionary else []
+	return Vector2i(int(kept[0]), int(kept[1])) if kept is Array and (kept as Array).size() == 2 else Vector2i.ZERO
+
+
+## An answer about a rule (who holds the hand of the next?): kept with the letter, but it says nothing about whether the letter itself is known.
+static func note_rule(letter_id: String, what: String, right: bool) -> void:
+	if ListenManager.get_letter(letter_id).is_empty():
+		return
+	var data := _data()
+	var letters: Dictionary = data.get("letters", {})
+	var rec: Dictionary = (letters.get(letter_id, {}) as Dictionary).duplicate(true) if letters.get(letter_id, {}) is Dictionary else {}
+	if rec.is_empty():
+		rec = _blank()
+	_count_kind(rec, what, right)
 	letters[letter_id] = rec
 	data["letters"] = letters
 	_save()
@@ -263,7 +306,7 @@ static func score(letter_id: String) -> int:
 	return clampi(int(round(value * depth * 100.0)), 0, 100)
 
 
-## Good or mastered needs proof, not luck: right answers found alone in at
+## Good or mastered needs proof, not luck: three answers or more, right answers found alone in at
 ## least two different activities, and (for mastered) on two different
 ## days, besides the recent accuracy and the revision box.
 static func state(letter_id: String) -> String:
@@ -276,16 +319,40 @@ static func state(letter_id: String) -> String:
 	var acts := (rec.get("acts", []) as Array).size() if rec.get("acts", []) is Array else 0
 	var days := (rec.get("days", []) as Array).size() if rec.get("days", []) is Array else 0
 	if box >= 4 and acc >= 0.85 and recent.size() >= 5 and acts >= 2 and days >= 2:
-		return STATE_MASTERED
-	if recent.size() >= 3 and acc < 0.6:
+		return STATE_MASTERED if _every_letter(letter_id) else STATE_GOOD
+	if recent.size() >= 3 and acc < 0.6 and recent.slice(-3).has(0):      # (three in a row alone: it is coming back)
 		return STATE_WEAK
 	# Found alone nearly always, in two games and on two days: one slip (which sends it back to box 0, so it comes again
 	# soon) does not make it unknown.
 	if recent.size() >= 6 and acc >= 0.85 and acts >= 2 and days >= 2:
 		return STATE_GOOD
-	if box >= 2 and acc >= 0.7 and (acts >= 2 or int(rec.get("ic", 0)) == 0 and recent.size() >= 5):
+	# (Two lucky touches are no proof: three answers. A letter that was good before this was asked for, and was not played since, stays good.)
+	if box >= 2 and acc >= 0.7 and (recent.size() >= 3 or not rec.has("sk")) and (acts >= 2 or int(rec.get("ic", 0)) == 0 and recent.size() >= 5):
 		return STATE_GOOD
 	return STATE_LEARNING
+
+
+## A murakkab is "mastered" only when each of its letters was found alone too, the last time (MkPositions). Until such answers are kept at all (an older save) it is as it was.
+static func _every_letter(id: String) -> bool:
+	if not id.begins_with("mk_"):
+		return true
+	var positions: GDScript = load("res://scripts/learning/isles/mk_positions.gd")
+	return positions.call("known_or_unasked", id)
+
+
+## The same six steps everywhere: "" (never met), "introduced", "practising", "developing", "recognised", "steady", "revise" (names: MkPositions.STANDINGS). It goes down again when the last answers
+## were wrong, and up again after right ones.
+static func standing(letter_id: String) -> String:
+	var rec := get_record(letter_id)
+	if rec.is_empty():
+		return ""
+	var recent: Array = rec.get("recent", []) if rec.get("recent", []) is Array else []
+	if recent.is_empty():
+		return "practising" if int(rec.get("pr", 0)) + int(rec.get("ac", 0)) + int(rec.get("h", 0)) + int(rec.get("sr", 0)) + attempts(letter_id) > 0 else "introduced"
+	var st := state(letter_id)
+	if st == STATE_WEAK or int(recent[-1]) == 0:
+		return "revise"
+	return {STATE_MASTERED: "steady", STATE_GOOD: "recognised"}.get(st, "developing")
 
 
 ## Pronunciation is checked by a grown-up (or teacher) by ear and kept apart

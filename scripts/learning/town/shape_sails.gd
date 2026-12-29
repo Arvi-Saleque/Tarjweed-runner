@@ -146,7 +146,7 @@ func _on_sail(i: int) -> void:
 			(one["tile"] as Tile).shake()
 			if ListenManager.base_id(one["item"]) != ListenManager.base_id(item):
 				name_it(one["item"])
-				_doel.call("say", "sh_look_dots", "", 2.4)
+				_doel.call("say", dots_line(), "", 2.4)
 			else:
 				_doel.call("say", "sh_look_arm", "", 2.6))
 		go.tween_interval(0.7)

@@ -184,7 +184,7 @@ func _press_ok() -> void:
 			_doel.call("say", "sh_look_arm", "", 2.6)
 		else:
 			name_it(there)
-			_doel.call("say", "sh_look_dots", "", 2.4)
+			_doel.call("say", dots_line(), "", 2.4)
 		return
 	_round_locked = true
 	mark(item, true)

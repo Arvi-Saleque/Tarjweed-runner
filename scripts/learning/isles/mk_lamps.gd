@@ -74,7 +74,7 @@ func _pick(tile: Tile) -> void:
 		return
 	var item := str(_current["correct"])
 	var ids := Murakkab.letters(item)
-	answered(item, _next, tile.item == ids[_next], false, _told)
+	answered(item, _next, tile.item == ids[_next], false, _told, tile.item)
 	if tile.item != ids[_next]:
 		mark(item, false, "")
 		tile.shake()

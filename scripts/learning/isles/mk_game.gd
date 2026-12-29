@@ -351,13 +351,13 @@ func _word_rects() -> Array[Rect2]:
 
 
 ## The child answered which letter stands at `spot` of `item` (MkPositions). `ear`: it had to be heard. `help`: the answer was named or can be copied. Only a first touch without any help counts as
-## found (or missed) alone; what comes after a miss is found with help.
-func answered(item: String, spot: int, right: bool, ear: bool = false, help: bool = false) -> void:
+## found (or missed) alone; what comes after a miss is found with help. `taken`: the letter that was touched instead.
+func answered(item: String, spot: int, right: bool, ear: bool = false, help: bool = false, taken: String = "") -> void:
 	var key := "%d %s %d" % [_round, item, spot]
 	var first := not _touched.has(key)
 	_touched[key] = true
-	if right or first:
-		Positions.note(item, spot, right, first and not help and not _pointed, ear)
+	if (right or first) and not too_quick():
+		Positions.note(item, spot, right, first and not help and not _pointed, ear, taken)
 	if right:
 		_pointed = false
 

@@ -454,7 +454,7 @@ func _touch(i: int) -> void:
 		if one["done"]:
 			return
 		_gild(one)
-		Mastery.record(str(one["what"]), Mastery.SKILL_PRACTICE, true, false, "", true, activity_id, false)
+		Mastery.record(str(one["what"]), "shown", true, false, "", true, activity_id, false)
 		_round_started = _clock
 		_left -= 1
 		_next_group()
@@ -504,7 +504,7 @@ func _read(i: int) -> void:
 	_heard = true
 	_round_started = _clock
 	ListenManager.play_letter_sound(str(_cells[i]["what"]))
-	Mastery.record(str(_cells[i]["what"]), Mastery.SKILL_PRACTICE, true, false, "", true, activity_id, false)
+	Mastery.record(str(_cells[i]["what"]), "shown", true, false, "", true, activity_id, false)
 	_dress(_cells[i], "gold")
 	(_cells[i]["button"] as Button).scale = Vector2.ONE
 	await get_tree().create_timer(0.95).timeout

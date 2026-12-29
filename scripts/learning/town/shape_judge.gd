@@ -120,7 +120,7 @@ func _say(value: bool) -> void:
 		return
 	var item := str(_current["correct"])
 	if value != _is_right():
-		mark(item, false, str(_plan[_round - 1][1]))
+		mark(item, false, str(_plan[_round - 1][1]), "", Skills.ERROR)
 		(_yes if value else _no).shake()
 		_doel.call("say", "sh_look_arm", "", 2.8)
 		if _round_misses >= 2:
@@ -157,9 +157,10 @@ func _say(value: bool) -> void:
 		_tiles.append(tile)
 
 
+## (To say yes to what is right is half a guess: that proves nothing. To find the wrong one and put it right does.)
 func _well(item: String) -> void:
 	_round_locked = true
-	mark(item, true)
+	mark(item, true, "", "", Skills.PRACTICE if _is_right() else Skills.ERROR)
 	_doel.call("hide_help")
 	var room: Tile = _rooms[ListenManager.form_of(item)]
 	room.hop()

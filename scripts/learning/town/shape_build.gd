@@ -238,6 +238,10 @@ func _right(tile: Tile) -> bool:
 	return tile.item == item
 
 
+func skill_now() -> String:
+	return Skills.OF_KIND.get(kind_now(), super())
+
+
 func _answer_tile(tile: Tile) -> void:
 	if _busy or _round_locked:
 		return
@@ -251,7 +255,7 @@ func _answer_tile(tile: Tile) -> void:
 			_doel.call("say", "sh_look_arm", "", 2.6)
 		else:
 			name_it(tile.item)
-			_doel.call("say", "sh_look_dots", "", 2.4)
+			_doel.call("say", dots_line(), "", 2.4)
 		if _round_misses >= 2:
 			_give_hint()
 		return

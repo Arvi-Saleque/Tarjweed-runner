@@ -88,7 +88,7 @@ func _on_room(form: String) -> void:
 	var letter := str(_current["correct"])
 	var room: Tile = _rooms[form]
 	if form != _bad:
-		mark(ListenManager.form_item(letter, _bad), false, ListenManager.form_item(letter, form))
+		mark(ListenManager.form_item(letter, _bad), false, ListenManager.form_item(letter, form), "", Skills.ERROR)
 		room.shake()
 		_doel.call("say", "sh_look_arm", "", 3.0)
 		if _round_misses >= 2:
@@ -142,7 +142,7 @@ func _on_tile(tile: Tile) -> void:
 		tile.shake()
 		if ListenManager.base_id(tile.item) != ListenManager.base_id(want):
 			name_it(tile.item)
-		_doel.call("say", "sh_look_arm" if ListenManager.base_id(tile.item) == ListenManager.base_id(want) else "sh_look_dots", "", 3.0)
+		_doel.call("say", "sh_look_arm" if ListenManager.base_id(tile.item) == ListenManager.base_id(want) else dots_line(), "", 3.0)
 		return
 	mark(want, true)
 	_round_locked = true

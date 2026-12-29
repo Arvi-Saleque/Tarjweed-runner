@@ -62,7 +62,7 @@ func _read() -> void:
 	if _busy or _round_locked or _round == 0:
 		return
 	_round_locked = true
-	preload("res://scripts/learning/mastery.gd").record(str(_current["correct"]), "practice", true, _heard, "", true, "mk_alone")
+	preload("res://scripts/learning/mastery.gd").record(str(_current["correct"]), "self", true, false, "", true, "mk_alone")
 	_doel.call("hide_help")
 	stage.call("act", _child3d, "Celebrate", 1.2)
 	AudioManager.play_ui_sound(AudioManager.ui_sparkle)

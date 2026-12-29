@@ -102,6 +102,7 @@ func _start_round(question: Dictionary) -> void:
 	_new_box()
 	_guest_comes(str(question["correct"]))
 	var sight := _by_sight()
+	skill = Mastery.SKILL_VISUAL if sight else Mastery.SKILL_AUDIO
 	_retask("কার্ড দেখে বয়াম ছোঁও" if sight else task_find)
 	if _round > 1:
 		_doel.call("say", "ss_see" if sight else "ss_hear", "", 3.4)

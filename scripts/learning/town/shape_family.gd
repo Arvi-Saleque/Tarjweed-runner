@@ -113,7 +113,7 @@ func _lay(face: Tile, k: int) -> void:
 		face.go_home()
 		face.shake()
 		name_it(face.item)
-		_doel.call("say", "sh_look_dots", "", 2.4)
+		_doel.call("say", dots_line(), "", 2.4)
 		return
 	_round_missed = false
 	mark(face.item, true, "", "name")

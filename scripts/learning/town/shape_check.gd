@@ -5,6 +5,8 @@ extends "res://scripts/learning/town/shape_game.gd"
 var mixed: Array = []                  # [asked, taken] for the look back, as in LearningCheck
 ## Told by the level: the letters are pairs of brothers, and every pair is asked equally often.
 var by_pair := false
+## Every miss with its kind of question, for what comes after the check: {kind, item, taken}.
+var errors_made: Array = []
 var _tiles: Array[Tile] = []
 var _show: Array = []
 var _asked: Array = []                 # [kind, item]
@@ -77,10 +79,14 @@ func _start_round(_question: Dictionary) -> void:
 	else:
 		_retask("নাম শুনে চেহারাটা ছোঁও")
 		var form := ListenManager.form_of(item)
+		if not _beside(item).is_empty():
+			choices.append(_beside(item))
 		for other in letters + others:
 			if ListenManager.base_id(other) != letter and choices.size() < 4:
 				var same := ListenManager.form_item(ListenManager.base_id(other), form)
 				choices.append(same if letters.has(ListenManager.base_id(other)) and ListenManager.real_forms(other).has(form) else other)
+				if choices.count(choices[-1]) > 1:
+					choices.pop_back()
 	choices.shuffle()
 	for i in choices.size():
 		var tile := new_tile(choices[i], Vector2(MID + (i - (choices.size() - 1) * 0.5) * 250.0, 760.0 if kind == "room" else 580.0), 180.0 if kind == "room" else 224.0)
@@ -88,11 +94,21 @@ func _start_round(_question: Dictionary) -> void:
 		_tiles.append(tile)
 
 
+## A shape that has to stand beside this one ("": none).
+func _beside(_item: String) -> String:
+	return ""
+
+
 func _ask_again() -> void:
 	var kind: String = _asked[_round - 1][0]
 	var item: String = _asked[_round - 1][1]
 	var line: String = {"where": "sh_ask_where", "who": "sh_ask_who"}.get(kind, ROOM_ASKS[ListenManager.form_of(item)])
 	ask(line, item, 2.6)
+
+
+## (Here "who" is asked by the name one hears.)
+func skill_now() -> String:
+	return {"where": Skills.PLACE, "who": Skills.AUDIO}.get(_asked[_round - 1][0], Skills.CONTEXT)
 
 
 func _on_pick(taken: String, tile: Tile) -> void:
@@ -109,6 +125,7 @@ func _on_pick(taken: String, tile: Tile) -> void:
 	else:
 		_missed.append(item)
 		mixed.append([item, taken])
+		errors_made.append({"kind": _asked[_round - 1][0], "item": item, "taken": taken})
 		AudioManager.play_ui_sound(AudioManager.ui_release)
 	tile.hop()
 	var on := create_tween()
@@ -120,7 +137,7 @@ func _finish() -> void:
 	ListenManager.record_letter_results(_results)
 	_results = {}
 	SaveManager.save_now()
-	finished.emit({"stars": 3 if _mistakes == 0 else (2 if _mistakes < 3 else 1), "mistakes": _mistakes, "hints": 0, "rounds": rounds_total, "slips": _slips, "missed": _missed, "mixed": mixed})
+	finished.emit({"stars": 3 if _mistakes == 0 else (2 if _mistakes < 3 else 1), "mistakes": _mistakes, "hints": 0, "rounds": rounds_total, "slips": _slips, "missed": _missed, "mixed": mixed, "errors": errors_made})
 	queue_free()
 
 

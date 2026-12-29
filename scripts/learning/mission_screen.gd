@@ -687,7 +687,7 @@ func _save_early() -> void:
 	if MissionSession.results.has("saved"):
 		return
 	var id := str(mission.get("id", ""))
-	var stars := stars_for(MissionSession.results)
+	var stars := _stars_won()
 	var was := {"was_passed": Journey.is_done(id) and Journey.is_passed(id), "best_before": Journey.stars(id)}
 	var won := Journey.complete(mission, stars, MissionSession.weak_before)
 	MissionSession.results["saved"] = {"stars": stars, "before": was, "won": won}
@@ -974,20 +974,21 @@ func _launch_activity(step: String, activity: String) -> void:
 			MissionSession.results["check"] = result
 		elif activity.begins_with("last_"):   # (2.24: four games together are its check, twenty questions)
 			var sum: Dictionary = (MissionSession.results.get("check", {}) as Dictionary).duplicate(true) if activity != "last_river" else {}
-			for key: String in ["mistakes", "rounds", "hints", "slips"]:
+			for key: String in ["mistakes", "rounds", "hints", "slips", "helped"]:
 				sum[key] = int(sum.get(key, 0)) + int(result.get(key, 0))
 			var pairs: Array = game.get("wrong_pairs")
 			sum["mixed"] = (sum.get("mixed", []) as Array) + pairs
+			sum["errors"] = (sum.get("errors", []) as Array) + pairs.map(func(one: Array) -> Dictionary: return {"kind": "room", "item": one[0], "taken": one[1]})
 			sum["missed"] = (sum.get("missed", []) as Array) + pairs.map(func(one: Array) -> Variant: return one[0])
 			sum["stars"] = 3 if sum["mistakes"] < 2 else (2 if sum["mistakes"] < 6 else 1)
 			MissionSession.results["check"] = sum
-		elif activity in ["mk_memories", "mk_install"]:      # (3.29: the games of the memories; 3.32 asks nothing more)
+		elif activity in ["mk_memories"]:      # (3.29: the games of the memories. 3.32 asks nothing: its stars are the feast's)
 			MissionSession.results["check"] = result
 		elif activity.begins_with("mk_key_") or activity.begins_with("mk_exam_"):      # (3.30 the four parts of the key, 3.31 the five parts of the last reading: together they are the check)
 			var sum: Dictionary = (MissionSession.results.get("check", {}) as Dictionary).duplicate(true) if activity not in ["mk_key_plan", "mk_exam_1"] else {}
-			for key: String in ["mistakes", "rounds", "hints", "slips"]:
+			for key: String in ["mistakes", "rounds", "hints", "slips", "helped"]:
 				sum[key] = int(sum.get(key, 0)) + int(result.get(key, 0))
-			for key: String in ["mixed", "missed"]:
+			for key: String in ["mixed", "missed", "errors"]:
 				sum[key] = (sum.get(key, []) as Array) + (result.get(key, []) as Array)
 			MissionSession.results["check"] = sum
 		elif activity == "light_final":    # (the check of its level)
@@ -1210,6 +1211,7 @@ func _launch_check() -> void:
 	check.set("dot_asks", ((mission.get("set", {}) as Dictionary).get("check", {}) as Dictionary).get("dot_asks", []).duplicate())
 	check.connect("finished", func(result: Dictionary) -> void:
 		result["mixed"] = check.get("mixed")
+		result["errors"] = check.get("errors_made")
 		MissionSession.results["check"] = result
 		_activity = null
 		_next_step())
@@ -1243,12 +1245,18 @@ static func stars_for(results: Dictionary) -> int:
 	var check: Dictionary = results.get("check", {})
 	if not check.is_empty():
 		var rounds := maxi(1, int(check.get("rounds", 1)))
-		var acc := float(rounds - int(check.get("mistakes", 0))) / float(rounds)
+		var helped := int(check.get("helped", 0))      # (Doel showed the way: that is no mistake, but the third star is for what one finds alone)
+		var acc := float(rounds - int(check.get("mistakes", 0)) - helped) / float(rounds)
 		if acc >= 0.85:
 			return 3
-		acc += float(check.get("fixed", 0)) / float(rounds)   # (seen again and right by itself: enough to go on, not for the third star)
+		acc += float(int(check.get("fixed", 0)) + helped) / float(rounds)   # (seen again and right by itself: enough to go on, not for the third star)
 		return 2 if acc >= 0.6 else 1
 	return clampi(int((results.get("run", {}) as Dictionary).get("stars", 1)), 1, 3)
+
+
+## At a feast (1.22, 3.32) nothing is asked: three stars for being there, and nothing is written down as known.
+func _stars_won() -> int:
+	return 3 if bool(mission.get("feast", false)) else stars_for(MissionSession.results)
 
 
 ## The mission is saved first: whoever leaves from the look back loses nothing.
@@ -1256,7 +1264,7 @@ func _show_celebrate() -> void:
 	if _at_home():
 		_thank_at_home()
 		return
-	_stars = 3 if bool(mission.get("feast", false)) else stars_for(MissionSession.results)   # (at the feast nothing is asked)
+	_stars = _stars_won()
 	var id := str(mission.get("id", ""))
 	_before = {"was_passed": Journey.is_done(id) and Journey.is_passed(id), "best_before": Journey.stars(id)}
 	if MissionSession.results.has("saved"):
@@ -1273,11 +1281,50 @@ func _show_celebrate() -> void:
 		SaveManager.save_now()
 	if _steps.has("light_final") and not Journey.is_passed(id):   # (next time only the lanterns, not the whole story)
 		Journey.keep_place(id, "light_final", {})
-	var mixed: Array = (MissionSession.results.get("check", {}) as Dictionary).get("mixed", [])
-	if mixed.is_empty():
+	var some := to_mend((MissionSession.results.get("check", {}) as Dictionary).get("errors", []))
+	if some.is_empty() or MissionSession.results.has("mend"):
 		_show_party()
+	elif str(some[0]["item"]).begins_with("mk_"):
+		_mend(some, "res://scripts/learning/isles/mk_mend.gd")
 	else:
-		_show_review(mixed.slice(0, 3))
+		_show_review(some.map(func(one: Dictionary) -> Array: return [one["item"], one["taken"]]), _mend.bind(some,
+			"res://scripts/learning/town/shape_mend_again.gd" if str(mission.get("id", "")).begins_with("s2_") else "res://scripts/learning/activities/letters_mend.gd"))
+
+
+## At most two mistakes of the check are looked at once more, what is known least first, each thing once. More would be a second test.
+static func to_mend(errors: Array) -> Array:
+	var out: Array = []
+	var some := errors.filter(func(one: Dictionary) -> bool: return not str(one.get("taken", "")).is_empty() and one["taken"] != one["item"])
+	some.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Mastery.score(a["item"]) < Mastery.score(b["item"]))
+	for one: Dictionary in some:
+		if out.size() < 2 and not out.any(func(o: Dictionary) -> bool: return o["item"] == one["item"] or o["item"] == one["taken"] and o["taken"] == one["item"]):
+			out.append(one)
+	return out
+
+
+## One more question about each, asked in another way. The stars are given already and stay as they are.
+func _mend(some: Array, path: String) -> void:
+	_clear()
+	_update_dots("celebrate")
+	var game := Control.new()
+	game.set_script(load(path))
+	game.set("pool_override", _mission_letters())
+	game.set("mission_mode", true)
+	game.set("known_only", true)
+	game.set("intro_line", "")
+	game.set("activity_id", "mend")
+	var told: Dictionary = (mission.get("set", {}) as Dictionary).get("mk_check", {})
+	if told.has("at"):
+		game.set("at", told["at"])
+	game.set("errors", some)
+	var on := func() -> void:
+		_activity = null
+		_show_party()
+	game.connect("finished", func(result: Dictionary) -> void:
+		MissionSession.results["mend"] = result
+		on.call())
+	game.connect("closed", on)
+	_frame_game(game, "celebrate")
 
 
 ## The practice is over: kind words, again or home. (What was answered is kept by Mastery.)

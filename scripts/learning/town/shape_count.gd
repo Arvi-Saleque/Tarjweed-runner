@@ -211,7 +211,7 @@ func _check() -> void:
 		_count_in = [0, 0]
 		_dots.queue_redraw()
 		_busy = false
-		_doel.call("say", "sh_look_dots", "", 2.4)
+		_doel.call("say", dots_line(), "", 2.4)
 		name_it(item)
 		if _round_misses >= 2:
 			_give_hint())

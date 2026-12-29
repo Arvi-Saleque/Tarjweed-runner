@@ -44,6 +44,10 @@ func _ready() -> void:
 		_records()
 		_help()
 		_saves()
+		_recovery()
+		_first_way()
+		_kinds()
+		_stars()
 		_rotation()
 		_writing()
 		_cost()
@@ -145,7 +149,9 @@ func _records() -> void:
 	Positions.note(id, 2, true, true, false)
 	check(Positions.state(id, 2) == "right" and not Positions.firm(id, 2), "found alone once: right, but not firm")
 	Positions.note(id, 2, true, true, true)
-	check(Positions.firm(id, 2) and Positions.of(id, 2)[Positions.WAY] == 3, "found alone twice, by eye and by ear: firm")
+	check(not Positions.firm(id, 2), "twice after a miss: not yet")
+	Positions.note(id, 2, true, true, true)
+	check(Positions.firm(id, 2) and Positions.of(id, 2)[Positions.WAY] == 3, "three times, by eye and by ear: firm")
 	Positions.note(id, 2, false, true, false)
 	check(Positions.state(id, 2) == "wrong" and not Positions.firm(id, 2), "missed again: not firm any more")
 	check([0, 1, 3, 4, 5].all(func(s: int) -> bool: return Positions.state(id, s) == "shown"), "no other letter was touched by it")
@@ -154,7 +160,7 @@ func _records() -> void:
 	check(Positions.of(id, 5)[Positions.RIGHT] == 9 and Positions.of(id, 4)[Positions.RIGHT] == 0, "a count stops at nine and never runs over into its neighbour")
 	Positions.note(id, 6, true, true, false)
 	Positions.note(id, -1, true, true, false)
-	check(str(SaveManager.get_setting(Positions.KEY)["p"][id]).length() == 42, "a place that is not there is not written")
+	check(str(SaveManager.get_setting(Positions.KEY)["p"][id]).length() == 6 * Positions.FIELDS, "a place that is not there is not written")
 	# the same letter twice in one murakkab
 	for double in Murakkab.all().filter(func(one: String) -> bool: return not MkCheck.twins(one).is_empty()):
 		_fresh_save()
@@ -177,12 +183,16 @@ func _help() -> void:
 	_fresh_save()
 	var g: Control = MkGame.new()
 	g.set("_round", 1)
+	g.call("answered", "mk_18_6_2", 5, true)
+	check(Positions.state("mk_18_6_2", 5) == "new", "touched before one can have looked: nothing is written down")
+	g.set("_clock", 9.0)
+	g.set("_touched", {})
 	g.call("answered", "mk_18_6_2", 0, true)
 	check(Positions.state("mk_18_6_2", 0) == "right", "first touch, no help: alone")
 	g.call("answered", "mk_18_6_2", 1, false)
 	g.call("answered", "mk_18_6_2", 1, false)
 	g.call("answered", "mk_18_6_2", 1, true)
-	check(Positions.of("mk_18_6_2", 1).slice(0, 6) == [0, 1, 0, 0, 1, 0], "missed, missed again, then found: one miss, and found with help %s" % [Positions.of("mk_18_6_2", 1)])
+	check(Positions.of("mk_18_6_2", 1).slice(0, 6) == [0, 1, 0, 0, 1, 0] and Positions.recent("mk_18_6_2", 1) == ([false] as Array[bool]), "missed, missed again, then found: one miss, and found with help %s" % [Positions.of("mk_18_6_2", 1)])
 	g.set("_pointed", true)
 	g.call("answered", "mk_18_6_2", 2, true)
 	check(Positions.state("mk_18_6_2", 2) == "helped", "Doel pointed: with help")
@@ -246,9 +256,170 @@ func _saves() -> void:
 	for bad: Variant in [[], "x", {"v": 1}, {"p": []}, {"v": 1, "p": {"mk_16_1_1": "12", "mk_16_1_2": 5, "mk_16_1_3": "abcdefghijklmnopqrstu"}}]:
 		SaveManager.set_setting(Positions.KEY, bad)
 		Positions.open()
-		check(Positions.of("mk_16_1_1", 1) == ([0, 0, 0, 0, 0, 0, 0] as Array[int]) and Positions.of("mk_16_1_3", 1)[0] == 0, "a broken entry counts as nothing: %s" % [bad])
+		check(Positions.of("mk_16_1_1", 1) == ([0, 0, 0, 0, 0, 0, 0, 1, 0, 0] as Array[int]) and Positions.of("mk_16_1_3", 1)[0] == 0, "a broken entry counts as nothing: %s" % [bad])
 		Positions.note("mk_16_1_1", 1, true, true, false)
 		check(Positions.state("mk_16_1_1", 1) == "right", "and can be written anew")
+
+
+## A row of answers given alone: "WWWR".
+func _give(id: String, spot: int, row: String) -> void:
+	for c in row:
+		Positions.note(id, spot, c == "R", true, false)
+
+
+## Old mistakes hold nobody back, old successes carry nobody.
+func _recovery() -> void:
+	var id := "mk_18_6_2"
+	var rows := {
+		"WWWWWWWWW" + "R".repeat(25): [true, "nine wrong, then twenty-five right"], "WWWWWWWWWRRR": [true, "nine wrong, then three right"], "WWWWWWWWWRR": [false, "nine wrong, then two right: not yet"],
+		"WWRWWRRR": [true, "mistakes again and again, then three right"], "RRRRRRRRRR": [true, "always right"], "RRRRRRRRRW": [false, "always right, then wrong: to be looked at again"],
+		"RRRRRRRRRWWW": [false, "it was strong and is not any more"], "RRRRRRRRRWWWRR": [false, "and two right do not bring it back at once"], "RRRRRRRRRWWWRRR": [true, "three do"],
+		"RWRWRWRWRW": [false, "right and wrong in turn"], "RWRWRWRWR": [false, "right and wrong in turn, right the last time"], "R": [false, "right once is no proof"], "WR": [false, "wrong, then right once"], "WRR": [false, "wrong, then right twice: not yet"], "WRRR": [true, "wrong, then right three times"], "RR": [true, "right twice"]}
+	for row: String in rows:
+		_fresh_save()
+		_give(id, 3, row)
+		check(Positions.firm(id, 3) == rows[row][0], "%s: %s (%s, last %s)" % [rows[row][1], "firm" if rows[row][0] else "not firm", row, Positions.recent(id, 3)])
+		check(Positions.recent(id, 3).size() == mini(5, row.length()) and range(mini(5, row.length())).all(func(k: int) -> bool: return Positions.recent(id, 3)[-1 - k] == (row[-1 - k] == "R")), "%s: the last answers are kept in their order" % row)
+		check(Positions.state(id, 3) == ("right" if row.ends_with("R") else "wrong"), "%s: how it went the last time" % row)
+		check(Positions.standing(id, 3) == ("revise" if row.ends_with("W") else ("recognised" if rows[row][0] else "developing")), "%s: %s" % [row, Positions.standing(id, 3)])
+		check([0, 1, 2, 4, 5].all(func(s: int) -> bool: return Positions.state(id, s) == "new"), "%s: its neighbours are untouched" % row)
+	# steady: on two days
+	_fresh_save()
+	_give(id, 0, "RR")
+	check(not Positions.steady(id, 0), "found twice on one day: firm, not steady")
+	Mastery.day_offset = 1
+	_give(id, 0, "R")
+	check(Positions.steady(id, 0) and Positions.standing(id, 0) == "steady", "and on another day: steady")
+	_give(id, 0, "W")
+	check(Positions.standing(id, 0) == "revise" and Positions.of(id, 0)[Positions.DAYS] == 0, "missed: to be looked at again")
+	_give(id, 0, "RRR")
+	check(Positions.firm(id, 0) and not Positions.steady(id, 0), "found again: firm, and steady only after another day")
+	Mastery.day_offset = 0
+	# help is no proof, however often
+	_fresh_save()
+	for _k in 12:
+		Positions.note(id, 1, true, false, true)
+	check(Positions.standing(id, 1) == "practising" and Positions.recent(id, 1).is_empty() and Positions.of(id, 1)[Positions.HELPED] == 9, "twelve times with help: still practising")
+	# what was taken for what
+	_fresh_save()
+	for _k in 3:
+		Positions.note(id, 1, false, true, false, "21_qaf")
+	Positions.note(id, 1, false, true, false, "20_fa")
+	check(Positions.mixes_of("20_fa") == {"21_qaf": 3}, "fa was taken for qaf three times, never for itself")
+
+
+## Saves of Batch 02 (seven digits a letter).
+func _first_way() -> void:
+	var id := "mk_16_1_1"
+	# [right, wrong, last] as they were kept -> [known answers in their order, firm]
+	var cases := [[9, 9, 1, [true], false], [9, 9, 0, [false], false], [0, 9, 0, [false, false, false, false, false], false], [9, 0, 1, [true, true, true, true, true], true], [2, 0, 1, [true, true], true],
+		[5, 1, 1, [true], false], [0, 0, 0, [], false], [1, 0, 1, [true], false]]
+	for one: Array in cases:
+		_fresh_save()
+		var was := "120%d%d%d1" % [one[0], one[1], one[2]]
+		SaveManager.set_setting(Positions.KEY, {"v": 1, "old": ["mk_15_1_1"], "p": {id: was + "0000000" + was, "mk_16_1_2": "12"}})
+		SaveManager.save_now()
+		SaveManager.call("_load_from_disk")
+		check(Positions.recent(id, 0) == Array(one[3], TYPE_BOOL, "", null), "an old save, read before it is changed: %s -> %s" % [one, Positions.recent(id, 0)])
+		Positions.open()
+		check(int(SaveManager.get_setting(Positions.KEY)["v"]) == 2 and Positions.recent(id, 0) == Array(one[3], TYPE_BOOL, "", null) and Positions.recent(id, 2) == Positions.recent(id, 0), "brought over: only what is known for sure %s" % [one])
+		check(Positions.of(id, 0).slice(0, 7) == ([1, 2, 0, one[0], one[1], one[2], 1] as Array[int]), "its counts stay as they were")
+		check(Positions.firm(id, 0) == one[4], "%s: firm %s" % [one, one[4]])
+		check(Positions.state(id, 1) == "new" and Positions.state("mk_15_1_1", 0) == "unknown" and Positions.state("mk_16_1_2", 0) == "new", "what was not known stays unknown")
+		_give(id, 0, "RRR")
+		check(Positions.firm(id, 0), "%s: after three right answers it is firm" % [one])
+		check(not Positions.steady(id, 0), "%s: the day of an old answer is not known, so it is no second day" % [one])
+		Positions.open()
+		check(Positions.firm(id, 0), "opening it once more changes nothing")
+
+
+## Stars and what is known are two things.
+func _stars() -> void:
+	var Screen: GDScript = load("res://scripts/learning/mission_screen.gd")
+	var Session: GDScript = load("res://scripts/learning/mission_session.gd")
+	var of := func(rounds: int, mistakes: int, helped: int, fixed: int = 0) -> int: return Screen.stars_for({"check": {"rounds": rounds, "mistakes": mistakes, "helped": helped, "fixed": fixed}})
+	check(of.call(14, 0, 0) == 3 and of.call(14, 2, 0) == 3 and of.call(14, 5, 0) == 2 and of.call(14, 6, 0) == 1 and of.call(5, 1, 0) == 2 and of.call(5, 3, 0) == 1, "without help the stars are as they always were")
+	check(of.call(14, 0, 14) == 2 and of.call(14, 0, 2) == 3 and of.call(14, 0, 3) == 2, "with help one passes; the third star is for what one finds alone")
+	check(of.call(12, 6, 0, 3) == 2 and of.call(12, 6, 0, 0) == 1, "1.21: what was put right helps to pass, as before")
+	# 3.32: three stars for being there, saved before the last pages too; nothing is written down as known
+	_fresh_save()
+	Session.start(Curriculum.mission("s3_l32"), [] as Array[String])
+	Session.results = {"mk_install": {"rounds": 1, "mistakes": 0}}
+	var screen: Control = Screen.new()
+	screen.set("mission", Curriculum.mission("s3_l32"))
+	check(screen.call("_stars_won") == 3, "the finale: three stars")
+	screen.call("_save_early")
+	check(int(Session.results["saved"]["stars"]) == 3 and Journey.stars("s3_l32") == 3 and Journey.is_passed("s3_l32"), "saved early with three stars too, so that the last pages come")
+	check(Mastery.all_records().is_empty(), "and nothing is known by it")
+	screen.free()
+	Session.clear()
+
+
+## What each question shows, and what is no proof.
+func _kinds() -> void:
+	var id := "mk_16_1_1"
+	_fresh_save()
+	Mastery.record(id, "audio", true, false, "", true, "a")
+	Mastery.record(id, "place", true, false, "", true, "a")
+	Mastery.record(id, "place:ear", false, false, "", true, "a")
+	var rec := Mastery.get_record(id)
+	check([rec["ar"], rec["aw"], rec["vr"], rec["vw"]] == [1, 1, 1, 0], "the ear's answers under the ear, the eye's under the eye")
+	check(Mastery.by_kind(id, "audio") == Vector2i(1, 0) and Mastery.by_kind(id, "place") == Vector2i(1, 1), "and each once by its kind")
+	check(Mastery.attempts(id) == 3 and (rec["recent"] as Array).size() == 3, "three answers are three answers")
+	var before := JSON.stringify(rec["recent"])
+	for how: String in ["self", "shown"]:
+		for _k in 5:
+			Mastery.record(id, how, true, false, "", true, "a")
+	rec = Mastery.get_record(id)
+	check(JSON.stringify(rec["recent"]) == before and Mastery.attempts(id) == 3 and Mastery.alone_and_helped(id) == Vector2i(2, 0) and int(rec["sr"]) == 5 and int(rec["sn"]) == 5, "what the child says of itself, and what it only touched to hear, proves nothing")
+	Mastery.record(id, "audio", true, true, "", true, "a")
+	Mastery.record(id, "audio", false, true, "", true, "a")
+	rec = Mastery.get_record(id)
+	check(Mastery.attempts(id) == 3 and JSON.stringify(rec["recent"]) == before and Mastery.alone_and_helped(id) == Vector2i(2, 1), "with Doel's help: practice, neither right nor wrong alone")
+	Mastery.note_rule("08_dal", "joining", true)
+	check(Mastery.by_kind("08_dal", "joining") == Vector2i(1, 0) and Mastery.attempts("08_dal") == 0 and Mastery.state("08_dal") == "new", "the rule of the hands says nothing about knowing the letter")
+	# a murakkab is mastered only with all its letters
+	_fresh_save()
+	for day in 12:
+		Mastery.day_offset = [0, 1, 4, 11, 25, 60, 61, 62, 63, 64, 65, 66][day]
+		Mastery.record(id, "audio", true, false, "", true, "game%d" % (day % 3))
+	check(Mastery.state(id) == "mastered", "found again and again, no letter ever asked by itself: as before")
+	Positions.note(id, 0, true, true, false)
+	check(Mastery.state(id) == "good", "one letter asked, the others not: not mastered yet")
+	Positions.note(id, 1, true, true, false)
+	Positions.note(id, 2, true, true, false)
+	check(Mastery.state(id) == "mastered" and Mastery.standing(id) == "steady", "all its letters found alone: mastered")
+	Mastery.record(id, "audio", false, false, "", true, "game1")
+	check(Mastery.standing(id) == "revise", "missed: to be looked at again")
+	Mastery.day_offset = 0
+	# two lucky touches are no proof
+	_fresh_save()
+	for day in 2:
+		Mastery.day_offset = [0, 1][day]
+		Mastery.record("02_ba", "audio", true, false, "", true, "game%d" % day)
+	check(Mastery.state("02_ba") == "learning", "right twice, in two games, on two days: still learning")
+	var was: Dictionary = Mastery.get_record("02_ba").duplicate(true)
+	was.erase("sk")
+	SaveManager.set_setting(Mastery.KEY, {"version": 1, "letters": {"02_ba": was}})
+	Mastery.reload()
+	check(Mastery.state("02_ba") == "good", "in an older save the same two answers were good, and stay so")
+	Mastery.day_offset = 4
+	Mastery.record("02_ba", "audio", true, false, "", true, "game1")
+	check(Mastery.state("02_ba") == "good", "three times: good")
+	Mastery.day_offset = 0
+	# ten wrong, then right
+	_fresh_save()
+	for _k in 10:
+		Mastery.record("02_ba", "audio", false, false, "03_ta", true, "a")
+	check(Mastery.state("02_ba") == "weak" and Mastery.standing("02_ba") == "revise", "ten wrong: weak")
+	for _k in 3:
+		Mastery.record("02_ba", "audio", true, false, "", true, "a")
+	check(Mastery.state("02_ba") == "learning" and Mastery.standing("02_ba") == "developing", "then three right in a row: it is coming back")
+	for k in 9:
+		Mastery.day_offset = 1 + k
+		Mastery.record("02_ba", "audio" if k % 2 else "visual", true, false, "", true, "game%d" % (k % 3))
+	check(Mastery.state("02_ba") in ["good", "mastered"], "and with more, in other games and on other days, it is good again (%s)" % Mastery.state("02_ba"))
+	Mastery.day_offset = 0
 
 
 func _rotation() -> void:

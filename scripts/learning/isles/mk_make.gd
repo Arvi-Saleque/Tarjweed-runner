@@ -124,7 +124,7 @@ func _take(chip: Tile) -> void:
 		return
 	var item := str(_current["correct"])
 	var ids := Murakkab.letters(item)
-	answered(item, _next, chip.item == ids[_next], true, _whole or is_instance_valid(_model))      # (a picture of the whole can be copied)
+	answered(item, _next, chip.item == ids[_next], true, _whole or is_instance_valid(_model), chip.item)      # (a picture of the whole can be copied)
 	if chip.item != ids[_next]:
 		mark(item, false, _with_letter(ids, chip.item))
 		chip.go_home()

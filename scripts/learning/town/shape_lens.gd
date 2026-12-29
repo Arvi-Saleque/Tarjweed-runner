@@ -203,7 +203,7 @@ func _take() -> void:
 		_big.shake()
 		if ListenManager.base_id(_under.item) != ListenManager.base_id(item):
 			name_it(_under.item)
-			_doel.call("say", "sh_look_dots", "", 2.4)
+			_doel.call("say", dots_line(), "", 2.4)
 		else:
 			_doel.call("say", "sh_look_arm", "", 2.6)
 		if _round_misses >= 2:

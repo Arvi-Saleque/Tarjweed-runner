@@ -79,16 +79,16 @@ func _judge(says: bool) -> void:
 	var item := str(_current["correct"])
 	var is_so: bool = _claims[_round - 1] == item
 	if says != is_so:
-		mark(item, false, _claims[_round - 1], "name")
+		mark(item, false, _claims[_round - 1], "name", Skills.ERROR)
 		(_yes if says else _no).pivot_offset = Vector2(59, 59)
 		var shake := create_tween()
 		for a: float in [0.12, -0.12, 0.0]:
 			shake.tween_property(_yes if says else _no, "rotation", a, 0.08)
 		name_it(_claims[_round - 1])
-		_doel.call("say", "sh_look_dots", "", 2.6)
+		_doel.call("say", dots_line(), "", 2.6)
 		return
 	if is_so:
-		mark(item, true, "", "name")
+		mark(item, true, "", "", Skills.PRACTICE)      # (yes to what is right: half a guess)
 		_well(item, LEFT_AT)
 		return
 	_fixing = true

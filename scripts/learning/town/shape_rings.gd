@@ -182,7 +182,7 @@ func _press_ok() -> void:
 	mark(str(_current["correct"]), false, tile.item, "name")
 	tile.shake()
 	name_it(tile.item)
-	_doel.call("say", "sh_look_dots", "", 2.4)
+	_doel.call("say", dots_line(), "", 2.4)
 	if _round_misses >= 2:
 		_give_hint()
 

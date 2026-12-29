@@ -579,7 +579,7 @@ const STAGE3: Array[Dictionary] = [
 		"new": [], "review": ALL_MURAKKAB,
 		"steps": ["isle_open", "mk_exam_1", "mk_exam_2", "mk_exam_3", "mk_exam_4", "mk_exam_5", "isle_end", "celebrate"],
 		"ride": "runner", "check": 20, "scene": "market", "set": {"isle_open": {"tale": "c31_library"}, "mk_exam_1": {"game_title": "হরফ চিনি", "kinds": ["first", "middle", "last", "parts"], "personal": ["exam", 20, 0], "at": "reading"}, "mk_exam_2": {"game_title": "শুনে চিনি", "kinds": ["whole", "whole", "whole", "whole"], "personal": ["exam", 20, 4], "at": "reading"}, "mk_exam_3": {"game_title": "ভুল খুঁজে বের করি", "kinds": ["missing", "wrong", "missing", "wrong"], "personal": ["exam", 20, 8], "at": "reading"}, "mk_exam_4": {"game_title": "নিজে তৈরি করি", "personal": ["exam", 20, 12], "at": "reading", "show_model": 0, "first_line": "mk_exam_make"}, "mk_exam_5": {"personal": ["exam", 20, 16], "at": "reading"}, "isle_end": {"tale": "c31_steps"}}},
-	{"id": "s3_l32", "world": "murakkab", "chapter": 47, "title": "জীবন্ত বইয়ের মহাযন্ত্র", "kind": "bridge",
+	{"id": "s3_l32", "feast": true, "world": "murakkab", "chapter": 47, "title": "জীবন্ত বইয়ের মহাযন্ত্র", "kind": "bridge",
 		"new": [], "review": ALL_MURAKKAB,
 		"steps": ["isle_open", "mk_install", "isle_open_b", "isle_living", "isle_open_c", "mk_teach", "isle_open_d", "celebrate", "isle_done", "isle_end"],
 		"ride": "runner", "check": 3, "scene": "market", "set": {"isle_open": {"tale": "c32_all"}, "isle_open_b": {"tale": "c32_key"}, "isle_open_c": {"tale": "c32_jazari"}, "mk_teach": {"items": ["mk_15_2_1"]}, "isle_open_d": {"tale": "c32_friends"}, "isle_end": {"tale": "c32_next"}}},

@@ -21,7 +21,7 @@ const GAMES := [
 var _medals: Array[Tile] = []
 var _game: Control
 var _at := -1
-var _sum := {"mistakes": 0, "hints": 0, "slips": 0, "rounds": 0, "missed": [], "mixed": []}
+var _sum := {"mistakes": 0, "hints": 0, "slips": 0, "rounds": 0, "helped": 0, "missed": [], "mixed": []}
 var _ended := false
 
 
@@ -144,13 +144,13 @@ func _away() -> void:
 func _back(result: Dictionary, k: int) -> void:
 	_game = null
 	stage.call("freeze", false)
-	for key: String in ["mistakes", "hints", "slips", "rounds"]:
+	for key: String in ["mistakes", "hints", "slips", "rounds", "helped"]:
 		_sum[key] = int(_sum[key]) + int(result.get(key, 0))
 	var done := kept()
 	if not done.has(k + 1):
 		done.append(k + 1)
 	SaveManager.set_setting(KEY, done)
-	SaveManager.set_setting(SUM_KEY, {"mistakes": _sum["mistakes"], "hints": _sum["hints"], "slips": _sum["slips"], "rounds": _sum["rounds"]})
+	SaveManager.set_setting(SUM_KEY, {"mistakes": _sum["mistakes"], "hints": _sum["hints"], "slips": _sum["slips"], "rounds": _sum["rounds"], "helped": _sum["helped"]})
 	SaveManager.save_now()
 	_hang()
 	_medals[k].hop()

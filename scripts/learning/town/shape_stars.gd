@@ -171,12 +171,12 @@ func _on_room(room: Tile) -> void:
 		return
 	var item := str(_current["correct"])
 	if str(room.get_meta("form")) != ListenManager.form_of(item):
-		mark(item, false, ListenManager.form_item(ListenManager.base_id(item), str(room.get_meta("form"))), "place")
+		mark(item, false, ListenManager.form_item(ListenManager.base_id(item), str(room.get_meta("form"))), "place", Skills.PLACE)
 		room.shake()
 		_doel.call("say", "sh_look_arm", "", 2.6)
 		return
 	_round_locked = true
-	mark(item, true, "", "place")
+	mark(item, true, "", "place", Skills.PLACE)
 	room.glow = 1.0
 	room.queue_redraw()
 	joy(room.middle())

@@ -121,7 +121,7 @@ func _into(box: Tile) -> void:
 		box.shake()
 		if not by_room:
 			name_it(box.item)          # (the box says whose it is)
-		_doel.call("say", "sh_look_dots" if not by_room else "sh_look_arm", "", 2.6)
+		_doel.call("say", dots_line() if not by_room else "sh_look_arm", "", 2.6)
 		if _round_misses >= 2:
 			_give_hint()
 		return

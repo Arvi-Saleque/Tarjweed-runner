@@ -2,6 +2,7 @@ extends "res://scripts/learning/activities/fair_lamps.gd"
 ## আরেকবার দেখি (level 1.21) - what went wrong at the lanterns, and only that: at most three letters at a time, each on its pole
 ## with the letter it looks like under it. Touched and heard, their dots shine, then one new question for each, without
 ## help. What is wrong again comes back once more. `fixed` counts what was right now at the first touch.
+## The answer was shown a moment ago: so what is right now is kept as found with help (Mastery), never as known. Whether it is known shows later, in another game.
 
 const Detective = preload("res://scripts/learning/activities/letter_detective.gd")
 const GROUP := 3
@@ -82,6 +83,11 @@ func _make_question(_count: int) -> Dictionary:
 			those.append(id)
 	those.shuffle()
 	return {"correct": right, "choices": those}
+
+
+func _start_round(question: Dictionary) -> void:
+	super._start_round(question)
+	_round_hinted = true
 
 
 func _too_early() -> bool:
