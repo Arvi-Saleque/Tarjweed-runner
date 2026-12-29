@@ -10,9 +10,9 @@ Order: 4A baseline, 4B age bands, 4C adaptive help, 4D spaced revision, 4E daily
 | 4D | done: `Mastery.come`, `long_ago`, `MkPositions.due/waited` |
 | 4E, 4F | done: `daily.gd`, button on Home and the three maps, end page, goes on after a restart |
 | 4G | done: lines daily_find, daily_lamps, daily_lamps_done without a recording yet |
-| 4H | `tests/learn_sim.gd`; second round of 15 learners running (scratchpad b04/sim_b) |
-| 4I | 59 of 59 clean on tag `batch04-code`; all games with most and least help running (b04/ages_young.log, ages_old.log) |
-| ZIP | open: ten films (tests/daily_play.tscn with DP_CAPTION), documents, tables |
+| 4H | `tests/learn_sim.gd`; 15 learners, 90 days, 3 ages, 3 seeds, 2 beginnings: done |
+| 4I | 59 of 59 clean on tag `batch04-code`; all games of stages 2 and 3 with most and with least help: 27 of 27 parts each |
+| ZIP | done: `art_source/tajweed-runner-batch04_2026-12-30.zip` |
 
 ## 4A: the two questions about the reports of Batch 03
 - **3.31 "12 graded" against "16 graded + 4 read by oneself"**: the level has five parts of four: `mk_exam_1..3` (questions, 12), `mk_exam_4` (four murakkab put together, graded: 16) and `mk_exam_5` (four read by oneself, not graded).

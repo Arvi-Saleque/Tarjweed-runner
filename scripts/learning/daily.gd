@@ -438,4 +438,17 @@ static func sign_for(world: String = "") -> String:
 		return ""
 	if done_today():
 		return "calm"
-	return "due" if those.any(func(one: String) -> bool: return not waiting(one).is_empty()) else "calm"
+	return "due" if those.any(_something_waits) else "calm"
+
+
+## (Home asks this every time it opens: it stops at the first thing it finds.)
+static func _something_waits(world: String) -> bool:
+	var day := Mastery.today()
+	for id in met(world):
+		if reason(id, day)[0] > 0:
+			return true
+		if world == "murakkab":
+			for s in Murakkab.letters(id).size():
+				if reason_at(id, s, day, day)[0] > 0:
+					return true
+	return false
