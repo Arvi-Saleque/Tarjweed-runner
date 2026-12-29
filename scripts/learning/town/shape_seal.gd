@@ -43,6 +43,11 @@ func _build_thing() -> void:
 	_wax.visible = false
 	_wax.pressed.connect(_press_down)
 	board.add_child(_wax)
+	if not just.is_empty():                # (the little adventure is short: the wax is there already)
+		_colour = randi() % 3
+		_wax.visible = true
+		for pot in _pots:
+			pot.visible = false
 
 
 func _start_round(question: Dictionary) -> void:

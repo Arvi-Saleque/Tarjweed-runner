@@ -1360,23 +1360,29 @@ func _thank_for_today() -> void:
 	line.position = Vector2(20, 122)
 	line.size = Vector2(680, 56)
 	panel.add_child(line)
-	var tiles: Array[Control] = []
-	var wide := 0.0
+	var rows: Array = [[]]                   # (as in the book, the first at the right; what does not fit stands below)
+	var free := 660.0
 	for one: Dictionary in mission.get("asked", []):
 		var text := str(ListenManager.get_letter(str(one["id"])).get("letter", ""))
-		var box := clampf(66.0 + UITheme.font_arabic.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x, 104.0, 330.0)
-		if wide + box > 650.0:
-			break
-		var tile := KidUI.make_letter_tile(text, Vector2(box, 118), 58, Kit.GOLD)
-		tile.size = Vector2(box, 118)
-		tiles.append(tile)
-		wide += box + 12.0
-	var x := 360.0 + (wide - 12.0) * 0.5
-	for tile in tiles:                       # (as in the book, the first at the right)
-		x -= tile.size.x
-		tile.position = Vector2(x, 208)
-		x -= 12.0
-		panel.add_child(tile)
+		var box := clampf(44.0 + UITheme.font_arabic.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x, 96.0, 320.0)
+		if box > free:
+			if rows.size() == 2:
+				break
+			rows.append([])
+			free = 660.0
+		var tile := KidUI.make_letter_tile(text, Vector2(box, 98), 50, Kit.GOLD)
+		(tile.get_node("Letter") as Label).add_theme_font_size_override("font_size", 50)
+		tile.size = Vector2(box, 98)
+		(rows[-1] as Array).append(tile)
+		free -= box + 12.0
+	for r in rows.size():
+		var wide: float = (rows[r] as Array).reduce(func(sum: float, tile: Control) -> float: return sum + tile.size.x + 12.0, -12.0)
+		var x := 360.0 + wide * 0.5
+		for tile: Control in rows[r]:
+			x -= tile.size.x
+			tile.position = Vector2(x, (228.0 if rows.size() == 1 else 188.0) + 108.0 * r)
+			x -= 12.0
+			panel.add_child(tile)
 	var on: Button = Kit.PillButton.new().setup("গল্পে চলো", "green", Vector2(330, 116), 50, "s_arrow", true)
 	on.name = "Story"
 	on.position = Vector2(364, 418)

@@ -583,6 +583,15 @@ static func _confusable_qaida(item_id: String, pool: Array[String]) -> Array[Str
 	return out
 
 
+## A joined shape of this letter that the child has answered before ("": none).
+static func met_shape(letter_id: String) -> String:
+	for form in ListenManager.real_forms(letter_id):
+		var id := ListenManager.form_item(letter_id, form)
+		if attempts(id) > 0:
+			return id
+	return ""
+
+
 ## World of an id: "joined" for a World 2 shape, "muqattaat", "harakat",
 ## "tanween", "mashq_harakat" (words) and "khari" for Worlds 3-7, else
 ## "letters".

@@ -2,6 +2,7 @@ extends "res://scripts/learning/town/shape_game.gd"
 ## কালির রহস্য - the scribe's ink has run over his sheet. The child wipes it away with a cloth, a shape comes out, and it finds whose it is, and
 ## then into which room it belongs. Everything is uncovered before anything is asked: no guessing at a dot that cannot be seen.
 
+const Table = preload("res://scripts/learning/town/shape_table.gd")
 const PAPER := preload("res://assets/premium/ui/play/T_PaperBed.webp")
 const RAG := preload("res://assets/premium/ui/play/T_TownRag.webp")
 const POT := preload("res://assets/premium/ui/play/T_TownInkpot.webp")
@@ -217,7 +218,13 @@ func _uncovered() -> void:
 	_retask("এটা কার চেহারা?")
 	var letter := ListenManager.base_id(str(_current["correct"]))
 	var names: Array[String] = [letter]
-	for other in letters + others:
+	var beside: Array = letters + others
+	if not just.is_empty():                # (the little adventure: those it is taken for stand beside it, not always the same four)
+		beside.shuffle()
+		for family: Array in Table.FAMILIES:
+			if family.has(letter):
+				beside = family.filter(func(one: String) -> bool: return not Mastery.met_shape(one).is_empty()).slice(0, 3) + beside
+	for other: String in beside:
 		var base := ListenManager.base_id(other)
 		if names.size() < (4 if graded() else [2, 3, 4, 4, 4][_help]) and not names.has(base):
 			names.append(base)

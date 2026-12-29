@@ -156,7 +156,7 @@ func _process(delta: float) -> void:
 func _err(game: Control, round_: int) -> bool:
 	var chance := float(env("DP_MISS", "0"))
 	var key := "%s %d" % [MissionSession.step, round_]
-	if chance <= 0.0 or _missed.has(key) or round_ < 1 or bool(game.get("_busy")) or bool(game.get("_round_locked")) or float(game.get("_clock")) - float(game.get("_round_started")) < 1.0:
+	if chance <= 0.0 or _missed.has(key) or round_ < 1 or game.get("_busy") == true or game.get("_round_locked") == true or float(game.get("_clock")) - float(game.get("_round_started")) < 1.0:
 		return false
 	var right := game.call("_choice_control", str((game.get("_current") as Dictionary).get("correct", ""))) as Control
 	var lie: Variant = game.get("_answers") if game.get("_answers") is Array else game.get("_tiles")

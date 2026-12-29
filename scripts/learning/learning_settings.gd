@@ -24,7 +24,7 @@ func _init() -> void:
 			"notes": _age_notes(), "chosen": AgePreset.shown_age(), "set": AgePreset.set_age},
 		{"title": "আরবি কতটা জানে", "ids": AgePreset.LEVELS, "names": AgePreset.LEVELS.map(func(id: String) -> String: return str(AgePreset.LEVEL_NAMES[id])),
 			"notes": LEVEL_NOTES, "chosen": AgePreset.get_level(), "set": AgePreset.set_level},
-	], "এটা শুরুর সাহায্য ঠিক করে। এরপর শিশু নিজে যেমন পারে, খেলা একটু একটু করে মিলিয়ে নেয়।")
+	], "এটা শুরুর সাহায্য। পরে খেলা শিশুর সাথে মিলিয়ে নেয়।")
 	name = "LearningSettings"
 
 

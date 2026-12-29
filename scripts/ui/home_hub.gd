@@ -588,7 +588,7 @@ func _refresh() -> void:
 		was.queue_free()
 	var daily := DailyButton.make("", 122.0)
 	if daily:
-		daily.position = Vector2(1432, 726)
+		daily.position = Vector2(1430, 716)
 		daily.pressed.connect(func() -> void:
 			var entry := Daily.open()
 			if not entry.is_empty():

@@ -303,7 +303,7 @@ func _build_doors() -> void:
 		if info[0] == "village" and (Rewards.has_new("village") or Rewards.has_new("milestone")):
 			_new_tag(door)
 	var advice := Journey.recommended(world_id)
-	if bool(advice.get("revision", false)):
+	if bool(advice.get("revision", false)) and Daily.sign_for(world_id).is_empty():      # (else the little adventure stands there: one button for old friends, not two)
 		var again: Button = Kit.RoundButton.new().setup("purple", 128.0, "s_play", 0.66)
 		again.name = "PlayNext"
 		again.position = Vector2(1440, 712)
@@ -320,9 +320,9 @@ func _build_doors() -> void:
 ## The little adventure of the day, for whoever likes: small, at the side, never in front of "চলো".
 func _build_daily() -> void:
 	var button := DailyButton.make(world_id, 104.0)
-	if button == null or _low_right.has_node("PlayNext"):
+	if button == null:
 		return
-	button.position = Vector2(1464, 720)
+	button.position = Vector2(1442, 716)
 	button.pressed.connect(func() -> void:
 		var entry := Daily.open(world_id)
 		if not entry.is_empty():

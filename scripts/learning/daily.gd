@@ -358,7 +358,7 @@ static func _murakkab(entry: Dictionary, rows: Array[Dictionary], old: Array) ->
 	_add(entry, game, {"just": asks, "practice": true, "rounds_total": asks.size(), "practice_line": "daily_find"} if game == "mk_quiz" else {"just": asks, "isle": "glow", "rounds_total": asks.size()})
 	if not whole.is_empty():
 		var other := _other(["mk_make", "mk_lamps"], old)
-		_add(entry, other, {"items": [whole["id"]], "rounds_total": 1} if other == "mk_make" else {"items": [whole["id"]], "lights": "row", "line": "mk_lamps", "rounds_total": 1})
+		_add(entry, other, {"items": [whole["id"]], "rounds_total": 1} if other == "mk_make" else {"items": [whole["id"]], "lights": "flies", "line": "daily_lamps", "rounds_total": 1})
 
 
 ## Which question fits a letter of a murakkab. Never the kind of the last one again; the ear when only the eye has found it so far, and the other way round.
@@ -372,7 +372,7 @@ static func kind_for(id: String, spot: int, before: String) -> String:
 		fit = [there]
 		if not CLEAN.has(id):
 			fit.append("missing")
-			if Positions.of(id, spot)[Positions.RIGHT] > 0:      # (a wrong letter is only shown where the right one was found before)
+			if many > 2 and Positions.of(id, spot)[Positions.RIGHT] > 0:      # (a wrong letter is only shown where the right one was found before; of two letters it would be half luck)
 				fit.append("wrong")
 			if Positions.of(id, spot)[Positions.WAY] == 1:
 				fit.append("missing")
