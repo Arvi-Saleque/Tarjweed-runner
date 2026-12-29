@@ -669,6 +669,7 @@ func _show_step(step: String) -> void:
 		if SAVE_FIRST.has(step):
 			_save_early()
 	_clear()
+	UITheme.forget_letters()
 	_update_dots(step)
 	match step:
 		"intro":

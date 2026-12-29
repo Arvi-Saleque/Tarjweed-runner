@@ -171,11 +171,13 @@ static func _paint(code: String, more: Dictionary) -> ShaderMaterial:
 
 
 func _still(file: String, material: Material) -> void:
+	if GraphicsSettings.get_level() == "low" and ResourceLoader.exists(DIR + file + "_low.glb"):
+		file += "_low"
 	var root := (load(DIR + file + ".glb") as PackedScene).instantiate()
 	var node := MeshInstance3D.new()
 	node.mesh = (root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 	root.free()
-	node.name = file.to_pascal_case()
+	node.name = file.trim_suffix("_low").to_pascal_case()      # (the games look for it by its name)
 	node.material_override = material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)

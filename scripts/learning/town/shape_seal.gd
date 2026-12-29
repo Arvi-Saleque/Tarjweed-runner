@@ -78,9 +78,9 @@ func _melt() -> void:
 			drop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			drop.position = _wax.middle() - Vector2(0, 230)
 			drop.draw.connect(func() -> void:
-				drop.draw_circle(Vector2.ZERO, 17.0, ink, true, -1.0, true)
+				SmallShapes.circle(drop, Vector2.ZERO, 17.0, ink)
 				drop.draw_colored_polygon(PackedVector2Array([Vector2(-15, -8), Vector2(0, -44), Vector2(15, -8)]), ink)
-				drop.draw_circle(Vector2(-5, -4), 5.0, Color(1, 1, 1, 0.6), true, -1.0, true))
+				SmallShapes.circle(drop, Vector2(-5, -4), 5.0, Color(1, 1, 1, 0.6)))
 			board.add_child(drop)
 			var fall := create_tween()
 			fall.tween_property(drop, "position:y", _wax.middle().y, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

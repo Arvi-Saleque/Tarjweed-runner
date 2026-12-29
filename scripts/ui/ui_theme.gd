@@ -755,3 +755,28 @@ func _get_skin_colors(skin_id: String) -> Dictionary:
 		"overlay": COLOR_OVERLAY,
 		"panel_line": Color(0.718, 0.522, 0.306, 0.45),
 	}
+
+
+# =============================================================================
+# The letters that were drawn
+# =============================================================================
+
+const MOST_SIZES := 14
+
+## A font keeps a picture of every letter in every size it was ever drawn in, for good: after a walk through all levels the Arabic one alone had 60 sizes and 300 MB. Between two games (a step of a level
+## begins, Home opens) those of a font that has gathered many are thrown away; what is still on the screen is drawn anew in the same frame.
+func forget_letters() -> void:
+	var server := TextServerManager.get_primary_interface()
+	var gone := false
+	for font: Font in [font_arabic, font_bangla, preload("res://scripts/ui/kit/kit.gd").font()]:
+		if font == null:
+			continue
+		for rid in font.get_rids():
+			if server.font_get_size_cache_list(rid).size() > MOST_SIZES:
+				server.font_clear_size_cache(rid)
+				gone = true
+	if gone:
+		for font: Font in [font_arabic, font_bangla, preload("res://scripts/ui/kit/kit.gd").font()]:
+			if font:
+				font.emit_changed()
+		get_tree().root.propagate_call("queue_redraw")

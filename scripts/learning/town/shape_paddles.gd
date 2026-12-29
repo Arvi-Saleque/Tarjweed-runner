@@ -48,7 +48,7 @@ func _build_thing() -> void:
 	_slot = Control.new()
 	_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slot.draw.connect(func() -> void:
-		_slot.draw_circle(Vector2.ZERO, 40.0 + 6.0 * sin(_t * 4.0), Color(1.0, 0.85, 0.35, 0.65), true, -1.0, true))
+		SmallShapes.circle(_slot, Vector2.ZERO, 40.0 + 6.0 * sin(_t * 4.0), Color(1.0, 0.85, 0.35, 0.65)))
 	_slot.position = HUB + Vector2(FAR, 0.0)
 	board.add_child(_slot)
 
@@ -127,7 +127,7 @@ func _draw_water() -> void:
 	_water.draw_line(Vector2(x, 258), Vector2(x - 6.0, 660), Color(0.36, 0.76, 0.88, 0.85), wide, true)
 	for k in 12:
 		var f := fmod(k / 12.0 + _t * (0.5 + 0.4 * _speed), 1.0)
-		_water.draw_circle(Vector2(x - 3.0 + sin(k * 5.0) * wide * 0.4, lerpf(262.0, 656.0, f)), 6.0, Color(1, 1, 1, 0.85), true, -1.0, true)
+		SmallShapes.circle(_water, Vector2(x - 3.0 + sin(k * 5.0) * wide * 0.4, lerpf(262.0, 656.0, f)), 6.0, Color(1, 1, 1, 0.85))
 
 
 func _process(delta: float) -> void:

@@ -55,20 +55,20 @@ func _build_thing() -> void:
 		var glass := Color("4A3A2E").lerp(Color("FFE27A"), _on)
 		if _on > 0.0:
 			for k in 4:
-				_bulb.draw_circle(Vector2.ZERO, (52.0 + 22.0 * k) * _on, Color(1.0, 0.86, 0.36, 0.13), true, -1.0, true)
-		_bulb.draw_circle(Vector2(0, 4), 40.0, Color("8A5A14"), true, -1.0, true)
-		_bulb.draw_circle(Vector2(0, 0), 36.0, Color("F2B63C"), true, -1.0, true)
-		_bulb.draw_circle(Vector2(0, 0), 28.0, glass, true, -1.0, true)
-		_bulb.draw_circle(Vector2(-9, -10), 7.0, Color(1, 1, 1, 0.35 + 0.5 * _on), true, -1.0, true))
+				SmallShapes.circle(_bulb, Vector2.ZERO, (52.0 + 22.0 * k) * _on, Color(1.0, 0.86, 0.36, 0.13))
+		SmallShapes.circle(_bulb, Vector2(0, 4), 40.0, Color("8A5A14"))
+		SmallShapes.circle(_bulb, Vector2(0, 0), 36.0, Color("F2B63C"))
+		SmallShapes.circle(_bulb, Vector2(0, 0), 28.0, glass)
+		SmallShapes.circle(_bulb, Vector2(-9, -10), 7.0, Color(1, 1, 1, 0.35 + 0.5 * _on)))
 	board.add_child(_bulb)
 	_pegs = Control.new()
 	_pegs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pegs.draw.connect(func() -> void:
 		for i in rounds:
 			if i >= _wheels.size():
-				_pegs.draw_circle(peg(i), 56.0, Color(0, 0, 0, 0.30 if i > _wheels.size() else 0.44), true, -1.0, true)
-				_pegs.draw_circle(peg(i), 13.0, Color("8A5A14"), true, -1.0, true)
-				_pegs.draw_circle(peg(i), 9.0, Color("F2B63C"), true, -1.0, true))
+				SmallShapes.circle(_pegs, peg(i), 56.0, Color(0, 0, 0, 0.30 if i > _wheels.size() else 0.44))
+				SmallShapes.circle(_pegs, peg(i), 13.0, Color("8A5A14"))
+				SmallShapes.circle(_pegs, peg(i), 9.0, Color("F2B63C")))
 	board.add_child(_pegs)
 
 

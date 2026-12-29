@@ -317,11 +317,11 @@ func _draw_hand(ci: Control, t: float) -> void:
 		var a: Vector2 = stage.call("project", _way(k, 0.0))
 		var b: Vector2 = stage.call("project", _way(k, 1.0))
 		if k == 0:
-			ci.draw_circle(a, 15.0, Color(1.0, 0.93, 0.62, 0.55), true, -1.0, true)
+			SmallShapes.circle(ci, a, 15.0, Color(1.0, 0.93, 0.62, 0.55))
 			ci.draw_arc(a, 24.0, 0.0, TAU, 40, Color(1.0, 0.93, 0.62, 0.7), 4.0, true)
 		else:
 			ci.draw_dashed_line(a, b, Color(1.0, 0.93, 0.62, 0.95), 12.0, 20.0, true, true)
 			for p: Vector2 in [a, b]:
-				ci.draw_circle(p, 11.0, Color(1.0, 0.93, 0.62, 0.9), true, -1.0, true)
+				SmallShapes.circle(ci, p, 11.0, Color(1.0, 0.93, 0.62, 0.9))
 		if _lit[k] > 0.0:
 			Throne.light_line(ci, a, a.lerp(b, _lit[k]), t)

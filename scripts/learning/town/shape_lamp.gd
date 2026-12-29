@@ -39,10 +39,7 @@ func _build_thing() -> void:
 
 
 static func star_at(on: Control, at: Vector2, r: float, color: Color) -> void:
-	var points := PackedVector2Array()
-	for k in 10:
-		points.append(at + Vector2.from_angle(-PI * 0.5 + PI * k / 5.0) * (r if k % 2 == 0 else r * 0.48))
-	on.draw_colored_polygon(points, color)
+	SmallShapes.star(on, at, r, color)
 
 
 ## The beam of the lamp and what it throws on the ceiling.
@@ -50,7 +47,7 @@ static func shine(on: Control, eye: Vector2, lit: Array[float], joined: float, t
 	if joined > 0.0:                     # the whole ceiling is a sky
 		for k in 90:
 			var at := Vector2(fmod(k * 397.0, 2000.0) - 200.0, fmod(k * 211.0, 900.0) - 60.0)
-			on.draw_circle(at, 1.6 + k % 3, Color(1, 1, 0.92, joined * (0.45 + 0.4 * sin(t * 1.4 + k))), true, -1.0, true)
+			SmallShapes.circle(on, at, 1.6 + k % 3, Color(1, 1, 0.92, joined * (0.45 + 0.4 * sin(t * 1.4 + k))))
 	var bright := minf(1.0, lit.size() / 8.0)
 	if bright > 0.0:
 		on.draw_colored_polygon(PackedVector2Array([eye + Vector2(-16, 0), eye + Vector2(16, 0), Vector2(1200, 216), Vector2(460, 216)]), Color(0.72, 0.86, 1.0, 0.05 + 0.10 * bright))

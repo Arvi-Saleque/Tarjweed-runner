@@ -90,7 +90,7 @@ func _grow(i: int, from: Vector2) -> void:
 	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	halo.draw.connect(func() -> void:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
-		halo.draw_circle(spot[0], float(spot[1]) * (1.0 + 0.12 * beat), Color(1.0, 0.82, 0.25, 0.42), true, -1.0, true)
+		SmallShapes.circle(halo, spot[0], float(spot[1]) * (1.0 + 0.12 * beat), Color(1.0, 0.82, 0.25, 0.42))
 		halo.draw_arc(spot[0], float(spot[1]) * (1.05 + 0.12 * beat), 0.0, TAU, 48, Color(0.93, 0.60, 0.10, 0.95), 7.0, true))
 	_big.add_child(halo)
 	_big.move_child(halo, _big.letter.get_index())

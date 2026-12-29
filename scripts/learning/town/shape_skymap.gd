@@ -45,7 +45,7 @@ func _build_thing() -> void:
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.draw.connect(func() -> void:
 		if _built < 8 and _map.size() < 18:
-			_hint.draw_circle(AT + ray(_built) * 116.0, 30.0 + 5.0 * sin(_t * 4.0), Color(1.0, 0.85, 0.35, 0.55), true, -1.0, true))
+			SmallShapes.circle(_hint, AT + ray(_built) * 116.0, 30.0 + 5.0 * sin(_t * 4.0), Color(1.0, 0.85, 0.35, 0.55)))
 	board.add_child(_hint)
 
 

@@ -64,7 +64,7 @@ func _draw_key() -> void:
 			for y: float in [640.0, 676.0]:
 				_show_key.draw_rect(Rect2(1038, y, 46, 14), ink, false, 5.0)
 		return
-	_show_key.draw_circle(HEAD, 262.0, Color(0.36, 0.12, 0.24, 0.92), true, -1.0, true)      # (a velvet cloth on the bench)
+	SmallShapes.circle(_show_key, HEAD, 262.0, Color(0.36, 0.12, 0.24, 0.92))      # (a velvet cloth on the bench)
 	_show_key.draw_arc(HEAD, 262.0, 0.0, TAU, 72, Color("E8A92B"), 9.0, true)
 	if part == "shaft":
 		var y := lerpf(330.0, 0.0, _have)
@@ -83,8 +83,8 @@ func _draw_key() -> void:
 		else:
 			_show_key.draw_polyline(PackedVector2Array([Vector2(0, -30), Vector2(-36, -92), Vector2(0, -186), Vector2(36, -92), Vector2(0, -30)]), Color(1, 1, 1, 0.22), 4.0, true)
 	_show_key.draw_set_transform(Vector2.ZERO)
-	_show_key.draw_circle(HEAD - (Vector2.ZERO if part != "shaft" else Vector2(0, 60)), 26.0, Color("E8A92B"), true, -1.0, true)
-	_show_key.draw_circle(HEAD - (Vector2(3, 3) if part != "shaft" else Vector2(3, 63)), 17.0, Color("FFE08A"), true, -1.0, true)
+	SmallShapes.circle(_show_key, HEAD - (Vector2.ZERO if part != "shaft" else Vector2(0, 60)), 26.0, Color("E8A92B"))
+	SmallShapes.circle(_show_key, HEAD - (Vector2(3, 3) if part != "shaft" else Vector2(3, 63)), 17.0, Color("FFE08A"))
 
 
 func _kite_line(c: Vector2, k: int, ink: Color, s := 1.0) -> void:

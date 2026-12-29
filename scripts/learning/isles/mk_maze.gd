@@ -38,8 +38,8 @@ func _build_board() -> void:
 		for grown: Array in [[84.0, Color("1F6F72")], [68.0, Color("E8A92B")], [60.0, Color("FFF3D2")]]:      # its cover, a golden line, the page
 			page.draw_rect(Rect2(120, 214, 1360, 652).grow(float(grown[0]) * 0.5), grown[1], false, 0.0 + float(grown[0]))
 		for c: Vector2 in [Vector2(92, 192), Vector2(1508, 192), Vector2(92, 880), Vector2(1508, 880)]:
-			page.draw_circle(c, 11.0, Color("2FA79B"), true, -1.0, true)
-			page.draw_circle(c, 5.0, Color("FFE08A"), true, -1.0, true)
+			SmallShapes.circle(page, c, 11.0, Color("2FA79B"))
+			SmallShapes.circle(page, c, 5.0, Color("FFE08A"))
 		for grown: Array in [[16.0, paper], [4.0, Color("E8A92B")]]:
 			page.draw_rect(Rect2(120, 214, 1360, 652).grow(float(grown[0]) * 0.5), grown[1], false, grown[0]))
 	board.add_child(page)
@@ -64,9 +64,9 @@ func _draw_gate() -> void:
 		return
 	var c := _gate_at()
 	var r := 58.0 + 6.0 * sin(_clock * 5.0)
-	_marks.draw_circle(c, r, Color(1.0, 0.98, 0.88, 0.94), true, -1.0, true)
+	SmallShapes.circle(_marks, c, r, Color(1.0, 0.98, 0.88, 0.94))
 	_marks.draw_arc(c, r, 0.0, TAU, 40, Color("E8A92B"), 8.0, true)
-	_marks.draw_circle(c + Vector2(0, 10), 18.0, Color("3FA9DC"), true, -1.0, true)      # a drop
+	SmallShapes.circle(_marks, c + Vector2(0, 10), 18.0, Color("3FA9DC"))      # a drop
 	_marks.draw_colored_polygon(PackedVector2Array([c + Vector2(-16, 3), c + Vector2(0, -28), c + Vector2(16, 3)]), Color("3FA9DC"))
 
 

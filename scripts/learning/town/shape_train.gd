@@ -48,7 +48,7 @@ func _build_board() -> void:
 	_air.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_air.draw.connect(func() -> void:
 		for puff: Array in _smoke:
-			_air.draw_circle(puff[0], 14.0 + 26.0 * float(puff[1]), Color(1, 1, 1, 0.55 * (1.0 - float(puff[1]))), true, -1.0, true))
+			SmallShapes.circle(_air, puff[0], 14.0 + 26.0 * float(puff[1]), Color(1, 1, 1, 0.55 * (1.0 - float(puff[1])))))
 	board.add_child(_air)
 
 

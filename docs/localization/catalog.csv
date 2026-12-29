@@ -1846,7 +1846,7 @@ stage2.writer,লেখক চাচা,Writer,,,scripts/learning/town/town_tale
 stage2.carpenter,কাঠমিস্ত্রি চাচা,Carpenter,,,scripts/learning/town/town_tales.gd
 stage2.potter,কুমোর চাচা,Potter,,,scripts/learning/town/town_tales.gd
 stage2.seal_maker,সিলমোহর চাচা,Seal maker,,,scripts/learning/town/town_tales.gd
-stage2.star_uncle,তারা চাচা,Star uncle,,,scripts/learning/town/town_tales.gd
+stage2.star_uncle,তারা চাচা,Star Uncle,,,scripts/learning/town/town_tales.gd
 stage2.postman,ডাকপিয়ন,Postman,,,scripts/learning/town/town_tales.gd
 stage2.pen,কলম,Pen,,,scripts/learning/town/word_meet.gd
 stage2.notebook,খাতা,Notebook,,,scripts/learning/town/word_meet.gd
@@ -3870,7 +3870,7 @@ certificate.letters_met,হরফের সঙ্গে পরিচয়,Lette
 certificate.letters_known_well,হরফ ভালো করে চেনে,Letters known well,,,scripts/ui/certificate_card.gd
 certificate.levels_finished,লেভেল শেষ,Levels finished,,,scripts/ui/certificate_card.gd
 certificate.shapes_known_well,চেহারা ভালো করে চেনে,Shapes known well,,,scripts/ui/certificate_card.gd
-certificate.known_well_grows_when_you_play_on_diff,ভালো চেনে (আলাদা দিনে খেললে বাড়ে),Known well (grows when you play on different days),,,scripts/ui/certificate_card.gd
+certificate.known_well_grows_when_you_play_on_diff,ভালো চেনে (আলাদা দিনে খেললে বাড়ে),Known well,,,scripts/ui/certificate_card.gd
 certificate.has_completed_stage_1_the_trail_of_tin,"স্টেজ ১, ""ছোট্ট পায়ের পথ"" সম্পন্ন করেছে।","has completed Stage 1, ""The Trail of Tiny Footsteps"".",,,scripts/ui/certificate_card.gd
 certificate.has_completed_stage_2_the_city_of_know,"স্টেজ ২, ""জ্ঞানের নগরী"" সম্পন্ন করেছে।","has completed Stage 2, ""The City of Knowledge"".",,,scripts/ui/certificate_card.gd
 certificate.has_finished_s_and_knows_letters_at_th,"""%s"" শেষ করেছে: শব্দের শুরু, মাঝে আর শেষে অক্ষর চিনতে পারে।","has finished ""%s"" and knows letters at the beginning, in the middle and at the end.",,yes,scripts/ui/certificate_card.gd

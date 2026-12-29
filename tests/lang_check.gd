@@ -1,8 +1,9 @@
 extends "res://tests/audit_questions.gd"
 ## Batch 08: is everything a player sees in English when English is chosen, and does it fit? Every step of the 78 levels and every page of Home, the corner, the maps ... is opened in the language LN_LANG (en). A label that still
 ## shows a Bangla letter fails, and so does a text that is wider than its place; what had no English at all is listed.
-##   LN_PART=0/20  LN_LANG=en|bn  LN_WHAT=levels|pages  LN_SHOTS=<folder>  LN_OUT=<file .txt>      godot --headless --path . res://tests/lang_check.tscn
+##   LN_PART=0/20  LN_LANG=en|bn  LN_WHAT=levels|pages|switch  LN_SHOTS=<folder>  LN_OUT=<file .txt>      godot --headless --path . res://tests/lang_check.tscn
 
+const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 var _left := {}                             # text -> where it was seen
 var _wide := {}
 var _bangla := RegEx.create_from_string("[\\x{0980}-\\x{09FF}]")
@@ -16,7 +17,9 @@ func _ready() -> void:
 	await get_tree().process_frame
 	Lang.choose(OS.get_environment("LN_LANG") if OS.has_environment("LN_LANG") else "en")
 	var part := OS.get_environment("LN_PART").split("/") if OS.has_environment("LN_PART") else PackedStringArray(["0", "1"])
-	if OS.get_environment("LN_WHAT") == "pages":
+	if OS.get_environment("LN_WHAT") == "switch":
+		await _switch()
+	elif OS.get_environment("LN_WHAT") == "pages":
 		await _pages()
 	else:
 		var j := -1
@@ -36,7 +39,7 @@ func _ready() -> void:
 		check(false, "too wide: \"%s\" (%s)" % [text.replace("\n", " / ").left(90), _wide[text]])
 	for text: String in Lang.missing:
 		check(false, "no English: \"%s\"" % text.replace("\n", " / ").left(140))
-	check(Lang.is_en() or OS.get_environment("LN_LANG") == "bn", "English to the end")
+	check(OS.get_environment("LN_WHAT") == "switch" or Lang.is_en() or OS.get_environment("LN_LANG") == "bn", "English to the end")
 	print("lang_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(mini(1, _failed))
 
@@ -160,3 +163,103 @@ func _pages() -> void:
 		await _shot("certificate_%d" % stage)
 		paper.queue_free()
 		await get_tree().process_frame
+
+
+## All that is kept, but the language itself.
+func _kept() -> String:
+	var all: Dictionary = (SaveManager.get("_data") as Dictionary).duplicate(true)
+	(all.get("settings", {}) as Dictionary).erase("language")
+	for key in ["play_today", "play_log"]:      # (the clock goes on)
+		(all.get("settings", {}) as Dictionary).erase(key)
+	return JSON.stringify(all, "", true)
+
+
+func _words_of(root: Node) -> String:
+	var out := ""
+	for node in root.find_children("*", "Label", true, false):
+		if (node as Label).is_visible_in_tree():
+			out += str(node.tr((node as Label).text) if node.can_auto_translate() else (node as Label).text) + "|"
+	return out
+
+
+## Bangla - English - Bangla at every kind of point: the way a player does it (settings, the round button, a card), and nothing but the language changes.
+func _switch() -> void:
+	get_tree().current_scene = null            # (this test stays when the game opens Home anew)
+	var points := {
+		"a new hero, nothing played": [[0, 0, 0], {}],
+		"in the middle of a level of stage 1": [[4, 0, 0], {"s1_l05": "check"}],
+		"before a check of stage 1": [[9, 0, 0], {"s1_l10": "check"}],
+		"stage 1 done": [[22, 0, 0], {}],
+		"in the middle of a level of stage 2": [[22, 10, 0], {"s2_l11": "shape_check"}],
+		"stage 2 done": [[22, 24, 0], {}],
+		"in the middle of a level of stage 3": [[22, 24, 13], {"s3_l14": "mk_check"}],
+		"in the great finale": [[22, 24, 31], {"s3_l32": "isle_open"}],
+		"all done, a revision waits": [[22, 24, 32], {}],
+		"with a time limit": [[22, 5, 0], {}],
+		"with sounds turned down and pictures on low": [[22, 5, 0], {}],
+		"after a new beginning": [[0, 0, 0], {}],
+	}
+	Lang.choose("bn")
+	for point: String in points:
+		Past.fresh()
+		Past.give(points[point][0], 0.85, [5])
+		for id: String in points[point][1]:
+			Journey.keep_place(id, points[point][1][id], {"check": {"rounds": 6, "mistakes": 1, "stars": 2}})
+		preload("res://scripts/story/play_time.gd").set_limit_minutes(20 if point.contains("limit") else 0)
+		if point.contains("low"):
+			SaveManager.set_setting("graphics_quality", "low")
+			AudioManager.set_voice_volume(0.4)
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+		await get_tree().create_timer(1.2).timeout
+		var before := _kept()
+		var first := _words_of(get_tree().current_scene)
+		for code: String in ["en", "bn"]:
+			var hub := get_tree().current_scene.find_child("HomeHub", true, false)
+			hub.call("_open_settings")
+			await get_tree().create_timer(0.5).timeout
+			(hub.find_child("Language", true, false) as BaseButton).pressed.emit()
+			await get_tree().create_timer(0.4).timeout
+			(hub.find_child("Lang_" + code, true, false) as BaseButton).pressed.emit()
+			await get_tree().create_timer(1.4).timeout
+			check(Lang.code() == code and str(SaveManager.get_setting("language")) == code, "%s: %s is chosen and kept" % [point, code])
+			check(_kept() == before, "%s: nothing else changes with %s" % [point, code])
+			var now := _words_of(get_tree().current_scene)
+			check((_bangla.search(now) == null) == (code == "en"), "%s: Home speaks %s" % [point, code], now.left(80))
+			get_tree().current_scene.queue_free()
+			get_tree().current_scene = null
+			SaveManager.save_now()
+			SaveManager.call("_load_from_disk")        # (closed and opened again)
+			Lang.start()
+			check(Lang.code() == code, "%s: %s also after opening the game again" % [point, code])
+			get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+			await get_tree().create_timer(1.0).timeout
+	check(VoiceLines.text("right_1") == "দারুণ!", "Bangla is as it was", VoiceLines.text("right_1"))
+	# the first start: a new player is asked, a player from before is not
+	for old: bool in [false, true]:
+		Past.fresh()
+		SaveManager.get("_data")["settings"].erase("language")
+		if old:
+			preload("res://scripts/story/hero_profile.gd").save_profile("bd_panjabi", 0, "")
+		else:
+			SaveManager.set_setting("hero_profile", {})
+		Lang.start()
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+		await get_tree().create_timer(1.2).timeout
+		var asked := get_tree().current_scene.find_child("LanguagePopup", true, false)
+		check((asked == null) == old and Lang.code() == "bn", "who played before stays in Bangla and is not asked" if old else "a new player is asked for the language first")
+		if asked:
+			(asked.find_child("Lang_en", true, false) as BaseButton).pressed.emit()
+			await get_tree().create_timer(1.0).timeout
+			var maker := get_tree().current_scene.find_child("HeroCreator", true, false)
+			check(maker != null and Lang.is_en() and _bangla.search(_words_of(maker)) == null, "then the hero is made, in English")
+			Lang.choose("bn")
+	# no Bangla voice in English, the Arabic letters in both
+	Lang.choose("en")
+	check(VoiceLines.play("right_1") > 1.0 and not (get_tree().root.get_node_or_null("DoelVoice") as AudioStreamPlayer).playing and VoiceLines.is_playing(), "English without a recording: the words stand there, no Bangla is heard")
+	VoiceLines.stop()
+	check(not VoiceLines.is_playing(), "and can be broken off")
+	check(ListenManager.play_letter_sound("01_alif"), "the Arabic letters are heard in English too")
+	Lang.choose("bn")
+	for line: Array in VoiceLines.all_lines():
+		if str(line[0]).begins_with("letter_") and ListenManager.get_letter(str(line[0]).trim_prefix("letter_")).is_empty():
+			check(VoiceLines._path(str(line[0])).contains(str(line[0]) + "."), "%s has its own voice" % line[0])

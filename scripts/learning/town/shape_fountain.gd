@@ -109,7 +109,7 @@ func _leap(from: Vector2, to: Vector2, high: float, f: float, wide: float) -> vo
 	_water.draw_polyline(way, WATER, wide, true)
 	for k in 3:
 		var g := fmod(k / 3.0 + _t * 0.9, 1.0) * f
-		_water.draw_circle(from.lerp(to, g) - Vector2(0, high * 4.0 * g * (1.0 - g)), wide * 0.62, Color.WHITE, true, -1.0, true)
+		SmallShapes.circle(_water, from.lerp(to, g) - Vector2(0, high * 4.0 * g * (1.0 - g)), wide * 0.62, Color.WHITE)
 
 
 func _draw_water() -> void:
@@ -119,7 +119,7 @@ func _draw_water() -> void:
 		for k in 34:
 			var a := PI + PI * k / 33.0
 			var far := (180.0 + 260.0 * (k % 3) / 2.0) * (1.0 if part_ < 2 else 0.6)
-			_water.draw_circle(c + Vector2(cos(a) * far * _wave, sin(a) * 200.0 * _wave + 190.0 * _wave * _wave), 9.0 * (1.0 - _wave) + 2.0, Color(0.85, 0.97, 1.0, 1.0 - _wave), true, -1.0, true)
+			SmallShapes.circle(_water, c + Vector2(cos(a) * far * _wave, sin(a) * 200.0 * _wave + 190.0 * _wave * _wave), 9.0 * (1.0 - _wave) + 2.0, Color(0.85, 0.97, 1.0, 1.0 - _wave))
 	var part := func(n: float) -> float: return clampf((_full - (n - 1.0)), 0.0, 1.0)
 	var rim := 474.0
 	if _full > 0.0:                      # the water in the long basin

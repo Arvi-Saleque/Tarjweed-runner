@@ -105,6 +105,6 @@ static func draw_picture(ci: CanvasItem, letter_id: String, rect: Rect2) -> void
 	ci.draw_texture_rect_region(_kept[letter_id], rect, Rect2((from - part) * 0.5, part))
 	var s := rect.size.y / 200.0
 	var at := Vector2(rect.end.x - 42.0 * s, rect.end.y - 40.0 * s)
-	ci.draw_circle(at, 36.0 * s, Color("E3A41E"), true, -1.0, true)
-	ci.draw_circle(at, 32.0 * s, Color("FFF9E9"), true, -1.0, true)
+	SmallShapes.circle(ci, at, 36.0 * s, Color("E3A41E"))
+	SmallShapes.circle(ci, at, 32.0 * s, Color("FFF9E9"))
 	StoryArt.letter_glyph(ci, str(ListenManager.get_letter(letter_id).get("letter", "")), at + Vector2(0, -2) * s, 44.0 * s, Color("12392B"))

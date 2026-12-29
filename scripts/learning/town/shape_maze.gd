@@ -42,11 +42,11 @@ func _build_board() -> void:              # (no tray: the answers are gates on t
 	_ball.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ball.draw.connect(func() -> void:
 		var c := _ball.size * 0.5
-		_ball.draw_circle(c + Vector2(5, 9), 33.0, Color(0, 0, 0, 0.28), true, -1.0, true)
-		_ball.draw_circle(c, 33.0, Color("9A5F08"), true, -1.0, true)
-		_ball.draw_circle(c, 30.0, Color("F2B63C"), true, -1.0, true)
-		_ball.draw_circle(c - Vector2(5, 6), 20.0, Color("FFD978"), true, -1.0, true)
-		_ball.draw_circle(c - Vector2(10, 12), 8.0, Color("FFFBE6"), true, -1.0, true))
+		SmallShapes.circle(_ball, c + Vector2(5, 9), 33.0, Color(0, 0, 0, 0.28))
+		SmallShapes.circle(_ball, c, 33.0, Color("9A5F08"))
+		SmallShapes.circle(_ball, c, 30.0, Color("F2B63C"))
+		SmallShapes.circle(_ball, c - Vector2(5, 6), 20.0, Color("FFD978"))
+		SmallShapes.circle(_ball, c - Vector2(10, 12), 8.0, Color("FFFBE6")))
 	board.add_child(_ball)
 
 
@@ -60,13 +60,13 @@ func _way(i: int, f: float) -> Vector2:
 func _draw_ways() -> void:
 	for wide: Array in [[74.0, Color("5A3218")], [58.0, Color("8A5630")], [44.0, Color("744524")]]:
 		_ways.draw_line(Vector2(TOP.x, AT.position.y + 26.0), TOP, wide[1], wide[0], true)
-		_ways.draw_circle(TOP, wide[0] * 0.5, wide[1], true, -1.0, true)
+		SmallShapes.circle(_ways, TOP, wide[0] * 0.5, wide[1])
 		for i in 3:
 			var line := PackedVector2Array()
 			for k in 41:
 				line.append(_way(i, k / 40.0))
 			_ways.draw_polyline(line, wide[1], wide[0], true)
-			_ways.draw_circle(line[-1], wide[0] * 0.5, wide[1], true, -1.0, true)
+			SmallShapes.circle(_ways, line[-1], wide[0] * 0.5, wide[1])
 
 
 func _start_round(question: Dictionary) -> void:

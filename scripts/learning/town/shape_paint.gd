@@ -145,7 +145,7 @@ func _draw_sign(on: Control, i: int) -> void:
 				return
 			on.draw_colored_polygon(line, c)
 			if i == 2:
-				on.draw_circle(Vector2.ZERO, 8.0, Color("FFFBEA"), true, -1.0, true)
+				SmallShapes.circle(on, Vector2.ZERO, 8.0, Color("FFFBEA"))
 
 
 func _clay() -> ShaderMaterial:

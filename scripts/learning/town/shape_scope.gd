@@ -43,7 +43,7 @@ func _build_board() -> void:
 	hole.position = AT - Vector2(HOLE, HOLE)
 	hole.size = Vector2(HOLE, HOLE) * 2.0
 	hole.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	hole.draw.connect(func() -> void: hole.draw_circle(hole.size * 0.5, HOLE, Color("0B1238"), true, -1.0, true))
+	hole.draw.connect(func() -> void: SmallShapes.circle(hole, hole.size * 0.5, HOLE, Color("0B1238")))
 	hole.gui_input.connect(_on_hole)
 	board.add_child(hole)
 	_pan = Control.new()
@@ -59,7 +59,7 @@ func _build_board() -> void:
 			var from := Vector2(300.0 + fmod(floorf(_t / 7.0) * 613.0, 1200.0), 60.0)
 			var at := from + Vector2(330.0, 120.0) * g
 			for k in 10:
-				falling.draw_circle(at - Vector2(13.0, 4.7) * k, 5.0 - 0.45 * k, Color(1.0, 0.96, 0.78, (1.0 - k / 10.0) * (1.0 - g)), true, -1.0, true))
+				SmallShapes.circle(falling, at - Vector2(13.0, 4.7) * k, 5.0 - 0.45 * k, Color(1.0, 0.96, 0.78, (1.0 - k / 10.0) * (1.0 - g))))
 	_pan.add_child(falling)
 	_falling = falling
 	add_picture(EYE, Rect2(AT - Vector2(350, 350), Vector2(700, 700)))
@@ -98,17 +98,17 @@ func _draw_night() -> void:
 	dice.seed = 7
 	for k in 26:                         # a pale band right across, thick with small stars
 		var g := k / 25.0
-		_pan.draw_circle(Vector2(LAND.x * g, 430.0 - 330.0 * g + 40.0 * sin(k * 0.9)), 92.0 + 26.0 * sin(k * 1.7), Color(0.62, 0.66, 1.0, 0.035), true, -1.0, true)
+		SmallShapes.circle(_pan, Vector2(LAND.x * g, 430.0 - 330.0 * g + 40.0 * sin(k * 0.9)), 92.0 + 26.0 * sin(k * 1.7), Color(0.62, 0.66, 1.0, 0.035))
 	for k in 170:
 		var g := dice.randf()
-		_pan.draw_circle(Vector2(LAND.x * g, 430.0 - 330.0 * g + dice.randfn(0.0, 58.0)), dice.randf_range(0.8, 1.9), Color(0.86, 0.90, 1.0, dice.randf_range(0.25, 0.75)), true, -1.0, true)
+		SmallShapes.circle(_pan, Vector2(LAND.x * g, 430.0 - 330.0 * g + dice.randfn(0.0, 58.0)), dice.randf_range(0.8, 1.9), Color(0.86, 0.90, 1.0, dice.randf_range(0.25, 0.75)))
 	for k in 150:
 		var tint: Color = [Color(1, 1, 0.92), Color(0.78, 0.88, 1.0), Color(1.0, 0.86, 0.70)][k % 3]
-		_pan.draw_circle(Vector2(dice.randf() * LAND.x, dice.randf() * 520.0), dice.randf_range(1.2, 3.8), Color(tint, dice.randf_range(0.35, 0.95)), true, -1.0, true)
+		SmallShapes.circle(_pan, Vector2(dice.randf() * LAND.x, dice.randf() * 520.0), dice.randf_range(1.2, 3.8), Color(tint, dice.randf_range(0.35, 0.95)))
 	for k in 11:
 		Lamp.star_at(_pan, Vector2(90.0 + 177.0 * k, 70.0 + fmod(k * 271.0, 380.0)), 13.0, Color("FFE9A0"))
-	_pan.draw_circle(Vector2(1460, 120), 58.0, Color("FFF2C8"), true, -1.0, true)
-	_pan.draw_circle(Vector2(1434, 108), 50.0, Color("111A4A"), true, -1.0, true)
+	SmallShapes.circle(_pan, Vector2(1460, 120), 58.0, Color("FFF2C8"))
+	SmallShapes.circle(_pan, Vector2(1434, 108), 50.0, Color("111A4A"))
 	for one: Array in [[Color("26357A"), 540.0, 70.0, 0.0042], [Color("1C2860"), 610.0, 54.0, 0.0071], [Color("141D49"), 690.0, 26.0, 0.012]]:
 		var hills := PackedVector2Array([Vector2(0, LAND.y)])
 		for k in 77:
@@ -120,7 +120,7 @@ func _draw_night() -> void:
 		var tall := 60.0 + fmod(k * 37.0, 50.0)
 		_pan.draw_rect(Rect2(x - 34, 680.0 - tall, 68, tall + 100), Color("2D3B80"))
 		if k % 3 == 0:
-			_pan.draw_circle(Vector2(x, 680.0 - tall), 34.0, Color("2C8E9C"), true, -1.0, true)
+			SmallShapes.circle(_pan, Vector2(x, 680.0 - tall), 34.0, Color("2C8E9C"))
 			_pan.draw_line(Vector2(x, 646.0 - tall), Vector2(x, 622.0 - tall), Color("F2B63C"), 4.0)
 		for w in 2:
 			_pan.draw_rect(Rect2(x - 20 + 26 * w, 696.0 - tall, 13, 22), Color("FFD36A"))

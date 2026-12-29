@@ -185,5 +185,5 @@ class Fireflies extends Control:
 			var s := float(k) * 1.618
 			var p := Vector2(fposmod(0.23 * s + 0.03 * sin(t * 0.25 + s), 1.0) * size.x, (0.42 + 0.40 * fposmod(0.37 * s, 1.0) + 0.02 * sin(t * 0.6 + s * 2.0)) * size.y)
 			var a := 0.45 + 0.45 * sin(t * 1.4 + s * 3.0)
-			draw_circle(p, size.y * 0.014, Color(1.0, 0.92, 0.42, a * 0.28), true, -1.0, true)
-			draw_circle(p, size.y * 0.0042, Color(1.0, 0.98, 0.72, a), true, -1.0, true)
+			SmallShapes.circle(self, p, size.y * 0.014, Color(1.0, 0.92, 0.42, a * 0.28))
+			SmallShapes.circle(self, p, size.y * 0.0042, Color(1.0, 0.98, 0.72, a))

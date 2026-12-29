@@ -60,5 +60,5 @@ func _build_board() -> void:
 	glow.show_behind_parent = true
 	glow.draw.connect(func() -> void:
 		for k in 6:
-			glow.draw_circle(_rag.size * 0.5, 60.0 + 22.0 * k, Color(0.45, 0.82, 1.0, 0.09), true, -1.0, true))
+			SmallShapes.circle(glow, _rag.size * 0.5, 60.0 + 22.0 * k, Color(0.45, 0.82, 1.0, 0.09)))
 	_rag.add_child(glow)

@@ -321,7 +321,7 @@ func _draw_lines(ci: Node2D, t: float) -> void:
 		var long := curve.get_baked_length()
 		var step := 0.0
 		while step < long:
-			ci.draw_circle(curve.sample_baked(step), 6.5, Color(1.0, 0.98, 0.86, 0.85 if _drawing else 0.4), true, -1.0, true)
+			SmallShapes.circle(ci, curve.sample_baked(step), 6.5, Color(1.0, 0.98, 0.86, 0.85 if _drawing else 0.4))
 			step += 28.0
 	var done := PackedVector2Array()
 	for i in _next_dot:

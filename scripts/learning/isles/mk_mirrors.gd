@@ -276,7 +276,7 @@ class Grip extends Control:
 	func _draw() -> void:
 		for s: int in [-1, 1]:
 			var c := Vector2(size.x * (0.5 + 0.30 * s), size.y * 0.84)
-			draw_circle(c, 40.0, Color(1, 1, 1, 0.92), true, -1.0, true)
+			SmallShapes.circle(self, c, 40.0, Color(1, 1, 1, 0.92))
 			draw_circle(c, 40.0, Color("E8A92B"), false, 6.0, true)
 			var pts := PackedVector2Array()
 			for k in 15:

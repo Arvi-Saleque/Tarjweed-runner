@@ -98,10 +98,10 @@ func _show(what: String) -> void:
 				land.draw_line(at.position + Vector2(0, 452), at.position + Vector2(800.0 * far, 452), Color("C98A3C"), 12.0, true)
 				for i in 9:
 					if far >= i / 8.0:
-						land.draw_circle(at.position + Vector2(100.0 * i, 452), 11.0, Color("8A4A10"), true, -1.0, true)
+						SmallShapes.circle(land, at.position + Vector2(100.0 * i, 452), 11.0, Color("8A4A10"))
 				for i in 4:
 					if shown > 0.62 + 0.1 * i:
-						land.draw_circle(at.position + Vector2(100.0 + 200.0 * i, 200), 58.0, Color("FFFBEA"), true, -1.0, true))
+						SmallShapes.circle(land, at.position + Vector2(100.0 + 200.0 * i, 200), 58.0, Color("FFFBEA")))
 			var run := create_tween()
 			run.tween_method(func(k: float) -> void:
 				f[0] = k

@@ -97,10 +97,10 @@ func _draw_wall() -> void:
 			for k in 14:
 				var g := fmod(k / 14.0 + _clock * 0.12, 1.0)
 				if g < f:
-					_wall.draw_circle(from.lerp(Vector2(at.position.x + 60.0, y), g), 3.6, Color(1, 1, 1, 0.9), true, -1.0, true)
+					SmallShapes.circle(_wall, from.lerp(Vector2(at.position.x + 60.0, y), g), 3.6, Color(1, 1, 1, 0.9))
 			for k in 5:                    # it leaps out at the end
 				var g := fmod(k / 5.0 + _clock * 0.9, 1.0) * f
-				_wall.draw_circle(Vector2(at.position.x + 60.0 - 44.0 * g, y - 60.0 * g * (1.0 - g) + 26.0 * g * g), 5.0, Color("BDEBF7"), true, -1.0, true)
+				SmallShapes.circle(_wall, Vector2(at.position.x + 60.0 - 44.0 * g, y - 60.0 * g * (1.0 - g) + 26.0 * g * g), 5.0, Color("BDEBF7"))
 
 
 ## A sheet from the archive: its painted border is faded, and with every row that is known a part of it has its colours again.
@@ -109,7 +109,7 @@ func _draw_sheet() -> void:
 	_wall.draw_style_box(KidUI.make_style(Color("C9A66B"), Color("8A6234"), 6, 14, 0), at)
 	_wall.draw_style_box(KidUI.make_style(Color("F3E3BC"), Color("D8BC82"), 3, 8, 0), at.grow(-12.0))
 	for k in 30:                           # age spots
-		_wall.draw_circle(at.position + Vector2(40.0 + fmod(k * 397.0, at.size.x - 80.0), 40.0 + fmod(k * 211.0, at.size.y - 80.0)), 5.0 + fmod(k * 7.0, 22.0), Color(0.72, 0.52, 0.28, 0.06), true, -1.0, true)
+		SmallShapes.circle(_wall, at.position + Vector2(40.0 + fmod(k * 397.0, at.size.x - 80.0), 40.0 + fmod(k * 211.0, at.size.y - 80.0)), 5.0 + fmod(k * 7.0, 22.0), Color(0.72, 0.52, 0.28, 0.06))
 	var faded := Color(0.62, 0.50, 0.34, 0.30)
 	for r in _rows.size():
 		var f: float = _known[r] if r < _known.size() else 0.0
@@ -122,7 +122,7 @@ func _draw_sheet() -> void:
 			for k in 2:                    # a leaf above and below, joined by a stem
 				var way := -1.0 if k == 0 else 1.0
 				_wall.draw_line(c + Vector2(0, 40.0 * way), c + Vector2(0, (_box * 0.5 + 3.0) * way), faded.lerp(Color("2F7A46"), f), 4.0, true)
-				_wall.draw_circle(c + Vector2(17.0 * side * way, 43.0 * way), 6.0, faded.lerp(Color("2F7A46"), f), true, -1.0, true)
+				SmallShapes.circle(_wall, c + Vector2(17.0 * side * way, 43.0 * way), 6.0, faded.lerp(Color("2F7A46"), f))
 		_wall.draw_line(Vector2(at.position.x + 150.0, y + _box * 0.5 + 2.5), Vector2(at.end.x - 150.0, y + _box * 0.5 + 2.5), faded.lerp(Color("C99A3A"), f), 2.0, true)
 	var whole := float(_known.size()) / _rows.size()
 	for i in 17:                           # the line of little stars along the foot

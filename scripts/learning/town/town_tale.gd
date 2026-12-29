@@ -444,15 +444,15 @@ class KidsCard extends Control:
 		_person(Vector2(176, ground), 128.0, Color("2A9D8F"))
 		_person(Vector2(262, ground), 92.0, Color("8E5BD0"))
 		_line([Vector2(190, ground - 70), Vector2(222, ground - 52), Vector2(252, ground - 48)], Color("5A3A28"))
-		draw_circle(Vector2(292, 128), 15.0, Color("2B2B33"), true, -1.0, true)      # Doel
-		draw_circle(Vector2(296, 134), 8.0, Color.WHITE, true, -1.0, true)
+		SmallShapes.circle(self, Vector2(292, 128), 15.0, Color("2B2B33"))      # Doel
+		SmallShapes.circle(self, Vector2(296, 134), 8.0, Color.WHITE)
 		_line([Vector2(278, 128), Vector2(256, 114)], Color("2B2B33"), 7.0)
 		_line([Vector2(306, 126), Vector2(316, 129)], Color("F4A71D"), 5.0)
 		for x: float in [96.0, 306.0]:
 			_line([Vector2(x, ground), Vector2(x, ground - 30)], Color("3E9B4F"), 4.0)
 			for k in 5:
-				draw_circle(Vector2(x, ground - 38) + Vector2.from_angle(TAU * k / 5.0) * 9.0, 6.0, Color("E8508A"), true, -1.0, true)
-			draw_circle(Vector2(x, ground - 38), 5.0, Color("F4C21D"), true, -1.0, true)
+				SmallShapes.circle(self, Vector2(x, ground - 38) + Vector2.from_angle(TAU * k / 5.0) * 9.0, 6.0, Color("E8508A"))
+			SmallShapes.circle(self, Vector2(x, ground - 38), 5.0, Color("F4C21D"))
 
 
 func _process(delta: float) -> void:

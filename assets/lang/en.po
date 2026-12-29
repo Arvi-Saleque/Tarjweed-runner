@@ -9217,7 +9217,7 @@ msgstr "Seal maker"
 #. stage2.star_uncle
 #: scripts/learning/town/town_tales.gd
 msgid "তারা চাচা"
-msgstr "Star uncle"
+msgstr "Star Uncle"
 
 #. stage2.postman
 #: scripts/learning/town/town_tales.gd
@@ -19337,7 +19337,7 @@ msgstr "Shapes known well"
 #. certificate.known_well_grows_when_you_play_on_diff
 #: scripts/ui/certificate_card.gd
 msgid "ভালো চেনে (আলাদা দিনে খেললে বাড়ে)"
-msgstr "Known well (grows when you play on different days)"
+msgstr "Known well"
 
 #. certificate.has_completed_stage_1_the_trail_of_tin
 #: scripts/ui/certificate_card.gd

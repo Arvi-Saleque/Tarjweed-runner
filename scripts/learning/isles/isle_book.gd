@@ -35,9 +35,9 @@ class Sea extends Control:
 	var mine: Array = []
 	func _draw() -> void:
 		var c := size * 0.5
-		draw_circle(c, 88.0, Color("BFE9E6"), true, -1.0, true)
-		draw_circle(c, 80.0, Color("8ED3D2"), true, -1.0, true)
-		draw_circle(c + Vector2(0, 26), 46.0, Color("D9C08A"), true, -1.0, true)
+		SmallShapes.circle(self, c, 88.0, Color("BFE9E6"))
+		SmallShapes.circle(self, c, 80.0, Color("8ED3D2"))
+		SmallShapes.circle(self, c + Vector2(0, 26), 46.0, Color("D9C08A"))
 		# the great machine in the middle: a shut book with a star for the key; whole and golden when all eight parts are there
 		var gold := Color("E8A92B")
 		draw_colored_polygon(PackedVector2Array([c + Vector2(-46, -30), c + Vector2(46, -30), c + Vector2(52, 34), c + Vector2(-52, 34)]), Color("2A4FA8") if mine.size() < 8 else Color("2F66D8"))
@@ -46,7 +46,7 @@ class Sea extends Control:
 			var a := TAU * k / 8.0
 			var on := k < mine.size()
 			draw_colored_polygon(PackedVector2Array([c + Vector2.from_angle(a - 0.39) * 9.0, c + Vector2.from_angle(a) * 24.0, c + Vector2.from_angle(a + 0.39) * 9.0]), gold if on else Color(1, 1, 1, 0.30))
-		draw_circle(c, 8.0, gold, true, -1.0, true)
+		SmallShapes.circle(self, c, 8.0, gold)
 
 
 func _ready() -> void:
@@ -169,9 +169,9 @@ func _draw_slot(slot: Control, i: int) -> void:
 			slot.draw_texture_rect(slot.get_meta("own"), Rect2(Vector2(-3, -3), Vector2(136, 136)), false)
 			return
 		slot.draw_texture_rect(COG, box, false)
-		slot.draw_circle(Vector2(65, 65), 25.0, Color("17877F"), true, -1.0, true)
-		slot.draw_circle(Vector2(65, 65), 19.0, Color("35C9BD"), true, -1.0, true)
-		slot.draw_circle(Vector2(59, 58), 6.0, Color(1, 1, 1, 0.7), true, -1.0, true)
+		SmallShapes.circle(slot, Vector2(65, 65), 25.0, Color("17877F"))
+		SmallShapes.circle(slot, Vector2(65, 65), 19.0, Color("35C9BD"))
+		SmallShapes.circle(slot, Vector2(59, 58), 6.0, Color(1, 1, 1, 0.7))
 		return
 	slot.draw_texture_rect(COG, box, false, Color(0.30, 0.26, 0.24, 0.20))
 	slot.draw_arc(Vector2(65, 65), 58.0, 0.0, TAU, 40, Color(0.45, 0.32, 0.16, 0.55), 4.0, true)

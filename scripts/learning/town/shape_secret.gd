@@ -45,13 +45,13 @@ func _build_board() -> void:
 	_lamps.draw.connect(func() -> void:
 		for i in rounds:
 			var at := Vector2(AT.position.x + 425.0 + (i - 2.5) * 62.0, 868.0)
-			_lamps.draw_circle(at, 20.0, Color("8A5A14"), true, -1.0, true)
-			_lamps.draw_circle(at, 15.0, Color("FFD75A") if i < _built else Color("5A4636"), true, -1.0, true)
+			SmallShapes.circle(_lamps, at, 20.0, Color("8A5A14"))
+			SmallShapes.circle(_lamps, at, 15.0, Color("FFD75A") if i < _built else Color("5A4636"))
 		if _shut:
 			return
 		for i in _built:                     # with every riddle one more star shines on the lid
 			var at := Vector2(AT.position.x + (99.0 if i % 2 == 0 else 751.0), AT.position.y + [54.0, 262.0, 108.0][i / 2])
-			_lamps.draw_circle(at, 30.0, Color(1.0, 0.85, 0.4, 0.25 + 0.12 * sin(_clock * 3.0 + i)), true, -1.0, true)
+			SmallShapes.circle(_lamps, at, 30.0, Color(1.0, 0.85, 0.4, 0.25 + 0.12 * sin(_clock * 3.0 + i)))
 			_lamps.draw_colored_polygon(Table._star(at, 21.0), Color("FFD75A"))
 			_lamps.draw_colored_polygon(Table._star(at, 11.0), Color("FFF6D0"))
 		if _shine > 0.0:

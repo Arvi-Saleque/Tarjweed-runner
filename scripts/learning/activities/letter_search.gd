@@ -370,16 +370,16 @@ func _place_buttons() -> void:
 
 
 func _draw_board(ci: Control, t: float) -> void:
-	ci.draw_circle(WHEEL, 104.0, Color(1.0, 1.0, 1.0, 0.24), true, -1.0, true)
+	SmallShapes.circle(ci, WHEEL, 104.0, Color(1.0, 1.0, 1.0, 0.24))
 	ci.draw_arc(WHEEL, 104.0, 0.0, TAU, 48, Color(1.0, 1.0, 1.0, 0.65), 5.0, true)
-	ci.draw_circle(WHEEL + _stick * 66.0, 46.0, Color(1.0, 0.98, 0.90, 0.88), true, -1.0, true)
+	SmallShapes.circle(ci, WHEEL + _stick * 66.0, 46.0, Color(1.0, 0.98, 0.90, 0.88))
 	for one in _here:
 		if one.get("out", false) and not _round_locked:
 			var at: Vector2 = one["at"]
 			var way := (at - Vector2(800, 480)).normalized()
 			var side := way.orthogonal()
 			at += way * 8.0 * sin(t * 5.0)
-			ci.draw_circle(at, 52.0, Color(1.0, 0.98, 0.90, 0.92), true, -1.0, true)
+			SmallShapes.circle(ci, at, 52.0, Color(1.0, 0.98, 0.90, 0.92))
 			ci.draw_colored_polygon(PackedVector2Array([at + way * 34.0, at - way * 18.0 + side * 27.0, at - way * 18.0 - side * 27.0]), Color("E8A21C"))
 	if _walked < 0.8 and _still > 2.0 and not _round_locked and not _moving_on:   # how one walks
 		var at: Vector2 = stage.call("project", _hero.position + Vector3(1.6, 0.0, -1.6))

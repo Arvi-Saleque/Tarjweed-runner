@@ -167,8 +167,8 @@ func _draw_row() -> void:
 		return
 	if lights == "star":
 		var at_ := Vector2(MID, 622.0)
-		_row.draw_circle(at_, 62.0, Color("5E3E22"), true, -1.0, true)
-		_row.draw_circle(at_, 55.0, Color("FFF6DC"), true, -1.0, true)
+		SmallShapes.circle(_row, at_, 62.0, Color("5E3E22"))
+		SmallShapes.circle(_row, at_, 55.0, Color("FFF6DC"))
 		_row.draw_line(at_ - Vector2(0, 62), at_ - Vector2(0, 74), Color("E8A92B"), 9.0, true)
 		for i in many:                        # (from the top on to the right side round, as one writes it)
 			var a := -PI * 0.5 - TAU * i / many + (_turned if _next == many else 0.0)
@@ -186,10 +186,10 @@ func _draw_row() -> void:
 		var c := Vector2(MID + ((many - 1) * 0.5 - i) * 104.0, 616.0)
 		var on := i < _next
 		if on:
-			_row.draw_circle(c, 50.0, Color(1.0, 0.84, 0.36, 0.35), true, -1.0, true)
-		_row.draw_circle(c, 39.0, Color("9A6A1E"), true, -1.0, true)
-		_row.draw_circle(c - Vector2(0, 3), 35.0, Color("FFD75E") if on else Color("C99A44"), true, -1.0, true)
-		_row.draw_circle(c - Vector2(0, 3), 25.0, Color("FFF3B8") if on else Color("DDB667"), true, -1.0, true)
+			SmallShapes.circle(_row, c, 50.0, Color(1.0, 0.84, 0.36, 0.35))
+		SmallShapes.circle(_row, c, 39.0, Color("9A6A1E"))
+		SmallShapes.circle(_row, c - Vector2(0, 3), 35.0, Color("FFD75E") if on else Color("C99A44"))
+		SmallShapes.circle(_row, c - Vector2(0, 3), 25.0, Color("FFF3B8") if on else Color("DDB667"))
 		for k in 8:
 			_row.draw_line(c - Vector2(0, 3) + Vector2.from_angle(TAU * k / 8.0) * 9.0, c - Vector2(0, 3) + Vector2.from_angle(TAU * k / 8.0) * 19.0, Color("B57A12"), 4.0, true)
 		if on and lights == "flies":
@@ -214,14 +214,14 @@ func _draw_cloth(many: int) -> void:
 				low.reverse()
 				_row.draw_colored_polygon(top + low, hue)
 			else:
-				_row.draw_circle(c + Vector2(-58, -14), 17.0, hue.darkened(0.25), true, -1.0, true)
-				_row.draw_circle(c + Vector2(-58, -14), 8.0, hue.lightened(0.2), true, -1.0, true)
+				SmallShapes.circle(_row, c + Vector2(-58, -14), 17.0, hue.darkened(0.25))
+				SmallShapes.circle(_row, c + Vector2(-58, -14), 8.0, hue.lightened(0.2))
 		else:
 			var long := 118.0 if on else 24.0
 			_row.draw_rect(Rect2(c + Vector2(-60, -20), Vector2(long, 46)), hue)
 			for k in 3:
 				_row.draw_rect(Rect2(c + Vector2(-60, -14 + 14 * k), Vector2(long, 5)), hue.lightened(0.28))
-			_row.draw_circle(c + Vector2(-60, 3), 27.0, hue.darkened(0.18), true, -1.0, true)
+			SmallShapes.circle(_row, c + Vector2(-60, 3), 27.0, hue.darkened(0.18))
 			for r: float in [19.0, 11.0]:
 				_row.draw_arc(c + Vector2(-60, 3), r, 0.0, TAU, 26, hue.lightened(0.25), 4.0, true)
 

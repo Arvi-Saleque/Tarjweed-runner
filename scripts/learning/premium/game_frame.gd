@@ -184,7 +184,7 @@ class Medal extends Control:
 	func _draw() -> void:
 		if glow.a > 0.0:
 			for k in 4:
-				draw_circle(size * 0.5, radius * (1.12 + 0.16 * float(k) + 0.03 * sin(t * 3.0)), Color(glow, glow.a / float(k + 1.5)), true, -1.0, true)
+				SmallShapes.circle(self, size * 0.5, radius * (1.12 + 0.16 * float(k) + 0.03 * sin(t * 3.0)), Color(glow, glow.a / float(k + 1.5)))
 		FrameRef.medallion(self, size * 0.5, radius, t)
 
 
@@ -273,5 +273,5 @@ class Beads extends Control:
 		var gap := minf(30.0, (size.x - 80.0) / float(total))
 		for i in total:
 			var at := Vector2(size.x * 0.5 + gap * (float(i) - float(total - 1) * 0.5), size.y * 0.5)
-			draw_circle(at, 11.0, Color("B9780A"), true, -1.0, true)
-			draw_circle(at, 8.5, Color("FFC533") if i < _seen.y else (Color("0E9A60") if i == _seen.y else Color("FFF8E4")), true, -1.0, true)
+			SmallShapes.circle(self, at, 11.0, Color("B9780A"))
+			SmallShapes.circle(self, at, 8.5, Color("FFC533") if i < _seen.y else (Color("0E9A60") if i == _seen.y else Color("FFF8E4")))

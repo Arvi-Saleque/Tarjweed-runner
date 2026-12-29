@@ -269,10 +269,10 @@ class HandsMark extends Control:
 				var to := c + Vector2(side * size.x * 0.40, 0.0)
 				draw_line(c, to, Color("7A4A08"), 9.0, true)
 				draw_line(c, to, Color("FFE39A"), 5.0, true)
-				draw_circle(to, 7.0, Color("7A4A08"), true, -1.0, true)
-				draw_circle(to, 4.8, Color("FFE39A"), true, -1.0, true)
-		draw_circle(c, 11.0, Color("7A4A08"), true, -1.0, true)
-		draw_circle(c, 8.4, Color("FFFDF0"), true, -1.0, true)
+				SmallShapes.circle(self, to, 7.0, Color("7A4A08"))
+				SmallShapes.circle(self, to, 4.8, Color("FFE39A"))
+		SmallShapes.circle(self, c, 11.0, Color("7A4A08"))
+		SmallShapes.circle(self, c, 8.4, Color("FFFDF0"))
 
 
 ## A room of the table with its name under it.

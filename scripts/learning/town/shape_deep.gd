@@ -83,8 +83,8 @@ func _start_round(question: Dictionary) -> void:
 		heap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		heap.draw.connect(func() -> void:
 			heap.draw_set_transform(Vector2(89, 176), 0.0, Vector2(1.0, 0.16))
-			heap.draw_circle(Vector2.ZERO, 112.0, Color("A9B386"), true, -1.0, true)
-			heap.draw_circle(Vector2(0, 14), 96.0, Color("C3C896"), true, -1.0, true))
+			SmallShapes.circle(heap, Vector2.ZERO, 112.0, Color("A9B386"))
+			SmallShapes.circle(heap, Vector2(0, 14), 96.0, Color("C3C896")))
 		tile.add_child(heap)
 		tile.hop()
 	_claw.move_to_front()

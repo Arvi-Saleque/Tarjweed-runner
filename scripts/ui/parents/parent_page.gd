@@ -65,7 +65,7 @@ class StatusMark extends Control:
 		if status == "new":
 			draw_arc(c, r * 0.80, 0.0, TAU, 32, color, r * 0.28, true)
 			return
-		draw_circle(c, r, color, true, -1.0, true)
+		SmallShapes.circle(self, c, r, color)
 		if status == "good":
 			draw_polyline([c + Vector2(-0.42, 0.04) * r, c + Vector2(-0.10, 0.36) * r, c + Vector2(0.46, -0.30) * r], Color.WHITE, r * 0.26, true)
 		else:

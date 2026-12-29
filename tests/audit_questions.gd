@@ -33,6 +33,8 @@ func check(ok: bool, what: String, got: Variant = "") -> void:
 
 func _ready() -> void:
 	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)
+	if OS.has_environment("AQ_LANG"):          # (the same seed in both languages must give the same questions)
+		Lang.use(OS.get_environment("AQ_LANG"))
 	many = int(OS.get_environment("AQ_N")) if OS.has_environment("AQ_N") else 5000
 	opens = int(OS.get_environment("AQ_OPEN")) if OS.has_environment("AQ_OPEN") else 6
 	var part := OS.get_environment("AQ_PART").split("/") if OS.has_environment("AQ_PART") else PackedStringArray(["0", "1"])

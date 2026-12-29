@@ -57,7 +57,7 @@ func _build_board() -> void:
 	_trail.draw.connect(func() -> void:
 		for i in _past.size():
 			var f := 1.0 - float(i) / 22.0
-			_trail.draw_circle(_past[i] + Vector2(7.0 * sin(i * 1.9 + _t * 4.0), 5.0 * i), 9.0 * f, Color(1.0, 0.86, 0.45, 0.5 * f), true, -1.0, true))
+			SmallShapes.circle(_trail, _past[i] + Vector2(7.0 * sin(i * 1.9 + _t * 4.0), 5.0 * i), 9.0 * f, Color(1.0, 0.86, 0.45, 0.5 * f)))
 	board.add_child(_trail)
 
 

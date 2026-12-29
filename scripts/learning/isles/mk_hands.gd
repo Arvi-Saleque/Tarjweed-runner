@@ -238,15 +238,15 @@ func _draw_marks() -> void:
 		var near := _right if side > 0.0 else _left
 		var at_ := mid + Vector2(side * lerpf(420.0, 268.0, near), 24.0)
 		var held := near > 0.98
-		_marks.draw_circle(at_, 62.0, Color("FFFBEA"), true, -1.0, true)
+		SmallShapes.circle(_marks, at_, 62.0, Color("FFFBEA"))
 		_marks.draw_arc(at_, 62.0, 0.0, TAU, 40, GOLDEN if held else REST, 7.0, true)
 		for e: float in [-18.0, 18.0]:       # two eyes and a smile: only a friend, no letter
-			_marks.draw_circle(at_ + Vector2(e, -8.0), 6.0, Kit.INK, true, -1.0, true)
+			SmallShapes.circle(_marks, at_ + Vector2(e, -8.0), 6.0, Kit.INK)
 		_marks.draw_arc(at_ + Vector2(0, 4), 20.0, 0.35, PI - 0.35, 14, Kit.INK, 5.0, true)
 		var hand := at_ - Vector2(side * 62.0, -8.0)
 		var to := mid + Vector2(side * (112.0 if held else 176.0), 32.0)
 		_marks.draw_line(hand, to, GOLDEN if held else REST, 20.0, true)
-		_marks.draw_circle(to, 14.0, GOLDEN if held else REST, true, -1.0, true)
+		SmallShapes.circle(_marks, to, 14.0, GOLDEN if held else REST)
 	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
 	var ink := MkWord.LessonCard.ink_of(font, letter_text(_shown), 230)
 	_marks.draw_string(font, mid - ink.get_center() + Vector2(0, font.get_ascent(230)), letter_text(_shown), HORIZONTAL_ALIGNMENT_LEFT, -1, 230, MkWord.INK)

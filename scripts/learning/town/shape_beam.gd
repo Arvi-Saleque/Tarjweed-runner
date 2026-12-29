@@ -137,13 +137,13 @@ func right_move() -> Array:
 
 func _draw_beam() -> void:
 	for k in 5:
-		_beam.draw_circle(TO, 120.0 + 34.0 * k, Color(1.0, 0.95, 0.75, 0.085 * _bright), true, -1.0, true)
+		SmallShapes.circle(_beam, TO, 120.0 + 34.0 * k, Color(1.0, 0.95, 0.75, 0.085 * _bright))
 	# The ways the light could take, as pale dots: lamp, mirror, moon.
 	for x: float in X:
 		for one: Array in [[FROM, Vector2(x, Y)], [Vector2(x, Y), TO]]:
 			for k in 11:
 				var g := fmod(k / 11.0 + _t * 0.05, 1.0)
-				_beam.draw_circle((one[0] as Vector2).lerp(one[1], g), 3.4, Color(1.0, 0.93, 0.66, 0.26), true, -1.0, true)
+				SmallShapes.circle(_beam, (one[0] as Vector2).lerp(one[1], g), 3.4, Color(1.0, 0.93, 0.66, 0.26))
 	if _run <= 0.0:
 		return
 	var mid := Vector2(X[_on], Y)
@@ -155,9 +155,9 @@ func _draw_beam() -> void:
 			for k in 6:                    # sparks that run along it
 				var g := fmod(k / 6.0 + _t * 1.3, 1.0)
 				if g < float(one[2]):
-					_beam.draw_circle((one[0] as Vector2).lerp(one[1], g), 9.0, Color(1, 1, 0.92, 0.95), true, -1.0, true)
+					SmallShapes.circle(_beam, (one[0] as Vector2).lerp(one[1], g), 9.0, Color(1, 1, 0.92, 0.95))
 	if _run > 1.0:
-		_beam.draw_circle(mid, 60.0, Color(1.0, 0.95, 0.70, 0.45), true, -1.0, true)
+		SmallShapes.circle(_beam, mid, 60.0, Color(1.0, 0.95, 0.70, 0.45))
 
 
 func _process(delta: float) -> void:

@@ -8,9 +8,9 @@ const BASKET := preload("res://assets/premium/ui/play/T_IsleBasket.webp")
 class Fruit extends Control:
 	var hue := Color("FF9A2E")
 	func _draw() -> void:
-		draw_circle(Vector2(24, 26), 23.0, hue.darkened(0.12), true, -1.0, true)
-		draw_circle(Vector2(23, 24), 20.0, hue, true, -1.0, true)
-		draw_circle(Vector2(16, 17), 6.0, Color(1, 1, 1, 0.45), true, -1.0, true)
+		SmallShapes.circle(self, Vector2(24, 26), 23.0, hue.darkened(0.12))
+		SmallShapes.circle(self, Vector2(23, 24), 20.0, hue)
+		SmallShapes.circle(self, Vector2(16, 17), 6.0, Color(1, 1, 1, 0.45))
 		draw_colored_polygon(PackedVector2Array([Vector2(24, 5), Vector2(40, -3), Vector2(33, 9)]), Color("4C9A3F"))
 
 

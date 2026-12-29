@@ -89,8 +89,8 @@ func _feel(sign_: String, color: Color, glad: bool) -> void:
 	mark_.scale = Vector2.ONE * 0.2
 	mark_.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark_.draw.connect(func() -> void:
-		mark_.draw_circle(Vector2.ZERO, 44.0, Color("7A4A08"), true, -1.0, true)
-		mark_.draw_circle(Vector2.ZERO, 38.0, color, true, -1.0, true)
+		SmallShapes.circle(mark_, Vector2.ZERO, 44.0, Color("7A4A08"))
+		SmallShapes.circle(mark_, Vector2.ZERO, 38.0, color)
 		mark_.draw_string(Kit.font(), Vector2(-60, 20), sign_, HORIZONTAL_ALIGNMENT_CENTER, 120, 58, Color("5A3A08")))
 	board.add_child(mark_)
 	var show_ := create_tween()

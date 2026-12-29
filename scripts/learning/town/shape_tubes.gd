@@ -62,8 +62,8 @@ func _draw_pipes() -> void:
 	run.call(Vector2(X[0], y), Vector2(306, y), 26.0)
 	run.call(Vector2(306, y - 12.0), Vector2(306, 470), 26.0)
 	for x: float in X:
-		_water.draw_circle(Vector2(x, y), 27.0, Color("8A5A14"), true, -1.0, true)
-		_water.draw_circle(Vector2(x, y), 22.0, Color("F2B63C"), true, -1.0, true)
+		SmallShapes.circle(_water, Vector2(x, y), 27.0, Color("8A5A14"))
+		SmallShapes.circle(_water, Vector2(x, y), 22.0, Color("F2B63C"))
 	_water.draw_style_box(KidUI.make_style(Color("D97A46"), Color("8A4420"), 7, 46, 0), Rect2(222, 452, 168, 226))
 	_water.draw_rect(Rect2(226, 496, 160, 14), Color("F2B63C"))
 	_water.draw_rect(Rect2(226, 620, 160, 14), Color("F2B63C"))
@@ -77,7 +77,7 @@ func _draw_pipes() -> void:
 				var long: float = 470.0 - y + X[i] - 306.0
 				var d: float = g * long
 				var at := Vector2(306, 470.0 - d) if d < 470.0 - y else Vector2(306.0 + d - (470.0 - y), y)
-				_water.draw_circle(at, 7.0, Color(0.74, 0.94, 1.0, 0.95 * _run_[i]), true, -1.0, true)
+				SmallShapes.circle(_water, at, 7.0, Color(0.74, 0.94, 1.0, 0.95 * _run_[i]))
 
 
 ## The water in a pipe that stands at `at`; `f` of it is full.
@@ -99,7 +99,7 @@ static func pour(on: Control, at: Rect2, f: float, color: Color, t: float) -> vo
 		var g := fmod(k * 0.37 + t * (0.32 + 0.05 * k), 1.0)
 		var at_y := lerpf(inner.end.y - 8.0, y + 12.0, g)
 		if at_y < inner.end.y - 6.0:
-			on.draw_circle(Vector2(inner.position.x + inner.size.x * (0.2 + 0.6 * fmod(k * 0.61, 1.0)) + 4.0 * sin(t * 3.0 + k), at_y), 3.0 + k % 3 * 2.0, Color(1, 1, 1, 0.7), true, -1.0, true)
+			SmallShapes.circle(on, Vector2(inner.position.x + inner.size.x * (0.2 + 0.6 * fmod(k * 0.61, 1.0)) + 4.0 * sin(t * 3.0 + k), at_y), 3.0 + k % 3 * 2.0, Color(1, 1, 1, 0.7))
 
 
 func _start_round(question: Dictionary) -> void:

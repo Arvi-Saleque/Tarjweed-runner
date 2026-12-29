@@ -86,7 +86,7 @@ func _turn_key(i: int) -> void:
 				papers.draw_set_transform(at, [-0.16, 0.20, -0.08][k] * (1.0 if i % 2 == 0 else -1.0), Vector2.ONE)
 				papers.draw_rect(Rect2(-2, -10, 58, 21), Color("C9AE78"))
 				papers.draw_rect(Rect2(-2, -10, 58, 9), Color("F6E8C4"))
-				papers.draw_circle(Vector2(56, 0.5), 10.5, Color("E4CC96"), true, -1.0, true)
+				SmallShapes.circle(papers, Vector2(56, 0.5), 10.5, Color("E4CC96"))
 				papers.draw_arc(Vector2(56, 0.5), 5.5, 0.0, TAU, 16, Color("9A7440"), 2.0, true)
 				papers.draw_rect(Rect2(22, -11, 8, 23), [Color("B4442E"), Color("1F8A80"), Color("6B4FA8")][(k + i) % 3])
 			papers.draw_set_transform(Vector2.ZERO))

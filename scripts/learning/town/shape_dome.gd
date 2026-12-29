@@ -77,7 +77,7 @@ func _draw_sky() -> void:
 		for k in 5:
 			Lamp.star_at(_sky, at_(i, some[k].x, some[k].y), (11.0 + 2.5 * sin(_t * 2.5 + k + i)) * f, Color("FFE58A"))
 		for k in 14:
-			_sky.draw_circle(at_(i, fmod(k * 0.37 + i * 0.13, 1.0), 0.28 + fmod(k * 0.23 + i * 0.31, 0.68)), 1.6 + k % 2, Color(1, 1, 0.92, 0.7 * f), true, -1.0, true)
+			SmallShapes.circle(_sky, at_(i, fmod(k * 0.37 + i * 0.13, 1.0), 0.28 + fmod(k * 0.23 + i * 0.31, 0.68)), 1.6 + k % 2, Color(1, 1, 0.92, 0.7 * f))
 
 
 func _grow(i: int, from: Vector2) -> void:
@@ -112,7 +112,7 @@ func _draw_above() -> void:
 	if g < 1.0 and _shown_lines > 0.5:
 		var at := Vector2(420.0 + 380.0 * fmod(floorf(_t / 2.6) * 0.61, 1.0), 120.0) + Vector2(420.0, 170.0) * g
 		for k in 11:
-			_lines.draw_circle(at - Vector2(14.0, 5.6) * k, 6.5 - 0.55 * k, Color(1.0, 0.97, 0.82, (1.0 - k / 11.0) * (1.0 - g)), true, -1.0, true)
+			SmallShapes.circle(_lines, at - Vector2(14.0, 5.6) * k, 6.5 - 0.55 * k, Color(1.0, 0.97, 0.82, (1.0 - k / 11.0) * (1.0 - g)))
 
 
 func _all_done() -> float:

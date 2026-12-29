@@ -162,6 +162,7 @@ func _has_page() -> bool:
 
 func _ready() -> void:
 	GraphicsSettings.settle()
+	UITheme.forget_letters()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# The living village (3D), filling the screen behind everything.
 	_stage = Stage3DScript.new()

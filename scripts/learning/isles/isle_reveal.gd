@@ -86,16 +86,16 @@ func _draw_map() -> void:
 			for k in range(3, many - 2):
 				if float(k) / many < on:
 					var p := a.lerp(b, float(k) / many) + (b - a).orthogonal().normalized() * 26.0 * sin(PI * k / many)
-					_map.draw_circle(p, 7.0, Color("C98A1E"), true, -1.0, true)
-					_map.draw_circle(p, 4.6, Color("FFD75E"), true, -1.0, true)
+					SmallShapes.circle(_map, p, 7.0, Color("C98A1E"))
+					SmallShapes.circle(_map, p, 4.6, Color("FFD75E"))
 		var hue := Color(Plan.ISLANDS[i][1]) if i < 7 else Color("8A93A8")
 		if i < 7:
-			_map.draw_circle(PLACES[i], 66.0, Color(hue, 0.18 + 0.30 * on), true, -1.0, true)
+			SmallShapes.circle(_map, PLACES[i], 66.0, Color(hue, 0.18 + 0.30 * on))
 			_map.draw_arc(PLACES[i], 66.0, 0.0, TAU, 48, Color(Color("E8A92B"), on), 6.0, true)
 		elif on > 0.0:                      # (the eighth: a shape in the mist, no more)
 			var glow := 0.5 + 0.12 * sin(_t * 2.4)
-			_map.draw_circle(PLACES[7], 104.0 * on, Color(1.0, 0.88, 0.5, 0.30 * glow), true, -1.0, true)
+			SmallShapes.circle(_map, PLACES[7], 104.0 * on, Color(1.0, 0.88, 0.5, 0.30 * glow))
 			var c := PLACES[7] + Vector2(0, 30)
 			_map.draw_colored_polygon(PackedVector2Array([c + Vector2(-84, 0), c + Vector2(-52, -34), c + Vector2(-30, -30), c + Vector2(-8, -72), c + Vector2(16, -52), c + Vector2(34, -60), c + Vector2(62, -22), c + Vector2(86, 0)]), Color(hue, 0.85 * on))
 			for k in 4:
-				_map.draw_circle(c + Vector2(-66 + 44 * k, 4), 24.0, Color(1, 1, 1, 0.75 * on), true, -1.0, true)
+				SmallShapes.circle(_map, c + Vector2(-66 + 44 * k, 4), 24.0, Color(1, 1, 1, 0.75 * on))

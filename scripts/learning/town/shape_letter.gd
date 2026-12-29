@@ -87,8 +87,8 @@ func _all_done() -> float:
 		for k in n:
 			var f := k / 25.0 * 3.0
 			var at: Vector2 = (points[mini(2, int(f))] as Vector2).lerp(points[mini(2, int(f)) + 1], f - mini(2, int(f))) * _map.size
-			way.draw_circle(at, 10.0, Color("8A4A10"), true, -1.0, true)
-			way.draw_circle(at, 7.0, Color("FFC93C"), true, -1.0, true))
+			SmallShapes.circle(way, at, 10.0, Color("8A4A10"))
+			SmallShapes.circle(way, at, 7.0, Color("FFC93C")))
 	open.tween_method(func(f: float) -> void:
 		gone[0] = f
 		way.queue_redraw(), 0.0, 1.0, 1.6)

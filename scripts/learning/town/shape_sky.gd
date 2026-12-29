@@ -49,18 +49,18 @@ static func paint(on: Control, size_: Vector2, f: float, t: float) -> void:
 	dice.seed = 11
 	for k in 110:
 		var at := Vector2(dice.randf(), dice.randf() * 0.86) * size_
-		on.draw_circle(at, dice.randf_range(1.2, 3.4), Color(1, 1, 0.9, f * (0.6 + 0.35 * sin(t * 1.5 + k))), true, -1.0, true)
+		SmallShapes.circle(on, at, dice.randf_range(1.2, 3.4), Color(1, 1, 0.9, f * (0.6 + 0.35 * sin(t * 1.5 + k))))
 	if t > 0.0:                          # alive: a falling star now and then, fireflies over the land
 		var g := fmod(t, 6.0) / 0.9
 		if g < 1.0 and f > 0.5:
 			var at := Vector2(0.15 + 0.5 * fmod(floorf(t / 6.0) * 0.37, 1.0), 0.10) * size_ + Vector2(0.26, 0.16) * size_ * g
 			for k in 9:
-				on.draw_circle(at - Vector2(0.011, 0.0068) * size_ * k, (4.6 - 0.45 * k) * size_.x / 932.0, Color(1.0, 0.96, 0.78, (1.0 - k / 9.0) * (1.0 - g)), true, -1.0, true)
+				SmallShapes.circle(on, at - Vector2(0.011, 0.0068) * size_ * k, (4.6 - 0.45 * k) * size_.x / 932.0, Color(1.0, 0.96, 0.78, (1.0 - k / 9.0) * (1.0 - g)))
 		for k in 7:
 			var at := Vector2(fmod(k * 0.157 + 0.03 * sin(t * 0.7 + k), 1.0), 0.80 + 0.07 * sin(t * 0.9 + k * 2.0)) * size_
 			var glow := f * (0.45 + 0.45 * sin(t * 2.2 + k * 1.7))
-			on.draw_circle(at, 11.0 * size_.x / 932.0, Color(0.85, 1.0, 0.45, 0.20 * glow), true, -1.0, true)
-			on.draw_circle(at, 4.0 * size_.x / 932.0, Color(0.92, 1.0, 0.55, glow), true, -1.0, true)
+			SmallShapes.circle(on, at, 11.0 * size_.x / 932.0, Color(0.85, 1.0, 0.45, 0.20 * glow))
+			SmallShapes.circle(on, at, 4.0 * size_.x / 932.0, Color(0.92, 1.0, 0.55, glow))
 	var land := PackedVector2Array([Vector2(0, size_.y)])
 	for k in 33:
 		land.append(Vector2(size_.x * k / 32.0, size_.y - 26.0 - 12.0 * sin(k * 0.5) - 5.0 * sin(k * 1.7)))

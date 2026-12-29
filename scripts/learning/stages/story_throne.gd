@@ -128,4 +128,4 @@ static func light_line(ci: Control, from: Vector2, at: Vector2, t: float, strong
 		ci.draw_line(from, at, Color(1.0, 0.86, 0.36, [0.16, 0.38, 1.0][k] * strong), [30.0, 16.0, 6.0][k], true)
 	var glow := 0.75 + 0.25 * sin(t * 9.0)
 	for k in 3:
-		ci.draw_circle(at, [34.0, 20.0, 9.0][k] * glow, Color(1.0, 0.94, 0.55, [0.20, 0.45, 1.0][k] * strong), true, -1.0, true)
+		SmallShapes.circle(ci, at, [34.0, 20.0, 9.0][k] * glow, Color(1.0, 0.94, 0.55, [0.20, 0.45, 1.0][k] * strong))

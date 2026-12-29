@@ -47,9 +47,9 @@ func _build_thing() -> void:
 				var way := (keyhole - lamp(i)).normalized()
 				var wide := Vector2(-way.y, way.x)
 				_lamps.draw_polygon(PackedVector2Array([lamp(i), keyhole + wide * 26.0, keyhole - wide * 26.0]), PackedColorArray([Color(1.0, 0.9, 0.5, 0.75), Color(1.0, 0.86, 0.4, 0.10 + 0.5 * _beam), Color(1.0, 0.86, 0.4, 0.10 + 0.5 * _beam)]))
-			_lamps.draw_circle(lamp(i), 38.0, Color(1.0, 0.86, 0.4, 0.35), true, -1.0, true)
-			_lamps.draw_circle(lamp(i), 21.0, Color("FFE27A"), true, -1.0, true)
-			_lamps.draw_circle(lamp(i), 11.0, Color("FFF8DA"), true, -1.0, true))
+			SmallShapes.circle(_lamps, lamp(i), 38.0, Color(1.0, 0.86, 0.4, 0.35))
+			SmallShapes.circle(_lamps, lamp(i), 21.0, Color("FFE27A"))
+			SmallShapes.circle(_lamps, lamp(i), 11.0, Color("FFF8DA")))
 	board.add_child(_lamps)
 
 
@@ -141,4 +141,4 @@ class Shine extends Control:
 		for k in 26:
 			var age := fposmod(_t * 0.28 + k * 0.618, 1.0)
 			var at := Vector2.from_angle(-PI * (0.08 + 0.84 * fposmod(k * 0.381, 1.0))) * (70.0 + 420.0 * age) + Vector2(18.0 * sin(_t * 1.3 + k), 120.0 - 40.0 * age)
-			draw_circle(at, 3.0 + 3.0 * absf(sin(k * 1.7)), Color(1.0, 0.90, 0.52, sin(PI * age) * 0.9 * much), true, -1.0, true)
+			SmallShapes.circle(self, at, 3.0 + 3.0 * absf(sin(k * 1.7)), Color(1.0, 0.90, 0.52, sin(PI * age) * 0.9 * much))

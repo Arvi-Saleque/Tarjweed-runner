@@ -173,12 +173,12 @@ func _draw_hooks() -> void:
 	for i in _held.size():
 		var c := _hook(i)
 		if _coupling:
-			_hooks.draw_circle(c, 50.0 + 3.0 * sin(_clock * 4.0), Color(1.0, 0.98, 0.88, 0.92), true, -1.0, true)
+			SmallShapes.circle(_hooks, c, 50.0 + 3.0 * sin(_clock * 4.0), Color(1.0, 0.98, 0.88, 0.92))
 			_hooks.draw_arc(c, 50.0, 0.0, TAU, 40, Color("E8A92B") if _held[i] else Color("A98A5C"), 6.0, true)
 		if _held[i]:
 			_hooks.draw_line(c - Vector2(30, 0), c + Vector2(30, 0), Color("B57A12"), 22.0, true)
 			_hooks.draw_line(c - Vector2(30, 0), c + Vector2(30, 0), Color("F2B93A"), 14.0, true)
-			_hooks.draw_circle(c, 13.0, Color("B57A12"), true, -1.0, true)
+			SmallShapes.circle(_hooks, c, 13.0, Color("B57A12"))
 		else:
 			for side: float in [-1.0, 1.0]:
 				_hooks.draw_line(c + Vector2(side * 36, 0), c + Vector2(side * 18, 0), Color("8C6A33"), 13.0, true)

@@ -19,8 +19,8 @@ class Fish extends Control:
 		draw_colored_polygon(body, hue)
 		draw_line(Vector2(6, -13), Vector2(6, 13), Color.WHITE, 6.0, true)
 		draw_line(Vector2(-12, -12), Vector2(-12, 12), Color.WHITE, 5.0, true)
-		draw_circle(Vector2(18, -3), 4.4, Color.WHITE, true, -1.0, true)
-		draw_circle(Vector2(19, -3), 2.6, Color("22242C"), true, -1.0, true)
+		SmallShapes.circle(self, Vector2(18, -3), 4.4, Color.WHITE)
+		SmallShapes.circle(self, Vector2(19, -3), 2.6, Color("22242C"))
 
 
 func _ready() -> void:

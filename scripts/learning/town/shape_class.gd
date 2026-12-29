@@ -35,7 +35,7 @@ func _build_board() -> void:
 		if _round_locked or _round == 0:
 			return
 		var at: Vector2 = board.get_transform().affine_inverse() * (stage.call("project", (PUPILS[_who][1] as Vector3) + Vector3(0.0, 1.75, 0.0)) as Vector2) + Vector2(0, 8.0 * sin(_t * 5.0))
-		_hands.draw_circle(at, 30.0, Color("FFD75A"), true, -1.0, true)
+		SmallShapes.circle(_hands, at, 30.0, Color("FFD75A"))
 		_hands.draw_string(Kit.font(), at + Vector2(-13, 16), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color("5A3A08")))
 	board.add_child(_hands)
 	super._build_board()

@@ -106,13 +106,13 @@ func _draw_clock(ink: Control) -> void:
 			ink.draw_colored_polygon(wet, Color(0.30, 0.68, 0.90, 0.75 * _far(one[0])))
 	ink.draw_line(Vector2(460, 294), Vector2(460, 314), _hue(1), 13.0, true)
 	for k in 3:
-		ink.draw_circle(Vector2(460, 330 + 22 * k), 6.0, Color(Color("3FA9DC"), lerpf(0.15, 1.0, _far(1))), true, -1.0, true)
+		SmallShapes.circle(ink, Vector2(460, 330 + 22 * k), 6.0, Color(Color("3FA9DC"), lerpf(0.15, 1.0, _far(1))))
 	ink.draw_line(Vector2(410, 414), Vector2(510, 414), Color(Color("E0A02A"), lerpf(0.18, 1.0, _far(3))), 17.0, true)
 	ink.draw_line(Vector2(500, 410), Vector2(500, 350), Color(Color("E0A02A"), lerpf(0.18, 1.0, _far(3))), 7.0, true)
 	var d := Vector2(760, 300)
 	ink.draw_arc(d, 82.0, 0.0, TAU, 44, _hue(4), 9.0, true)
 	for k in 12:
-		ink.draw_circle(d + Vector2.from_angle(TAU * k / 12.0) * 62.0, 4.5, _hue(4), true, -1.0, true)
+		SmallShapes.circle(ink, d + Vector2.from_angle(TAU * k / 12.0) * 62.0, 4.5, _hue(4))
 	ink.draw_line(d, d + Vector2.from_angle(-PI * 0.5 + _far(4) * 1.1) * 52.0, _hue(4), 9.0, true)
 
 
@@ -139,4 +139,4 @@ func _draw_plan(ink: Control) -> void:
 	var c := Vector2(300, 400)                 # the winch
 	ink.draw_arc(c + Vector2(-170, 92), 44.0, 0.0, TAU, 30, _hue(4), 9.0, true)
 	ink.draw_line(c + Vector2(-170, 92), c + Vector2(-170 + 62.0 * cos(_far(4) * TAU), 92 + 62.0 * sin(_far(4) * TAU)), _hue(4), 9.0, true)
-	ink.draw_circle(c + Vector2(-170, 92), 9.0, _hue(4), true, -1.0, true)
+	SmallShapes.circle(ink, c + Vector2(-170, 92), 9.0, _hue(4))

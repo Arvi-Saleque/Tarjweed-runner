@@ -54,8 +54,8 @@ func _build_board() -> void:
 	_over.draw.connect(func() -> void:
 		for k in 24:                       # brass studs and a bright edge
 			var a := TAU * k / 24.0 + _turn
-			_over.draw_circle(AT + Vector2.from_angle(a) * 318.0, 6.5, Color("8A5A14"), true, -1.0, true)
-			_over.draw_circle(AT + Vector2.from_angle(a) * 318.0 - Vector2(1.5, 2.0), 4.0, Color("FFE9A8"), true, -1.0, true)
+			SmallShapes.circle(_over, AT + Vector2.from_angle(a) * 318.0, 6.5, Color("8A5A14"))
+			SmallShapes.circle(_over, AT + Vector2.from_angle(a) * 318.0 - Vector2(1.5, 2.0), 4.0, Color("FFE9A8"))
 		_over.draw_arc(AT, 306.0, -2.5, -0.9, 40, Color(1.0, 0.97, 0.80, 0.55), 8.0, true)
 		_draw_lights())
 	board.add_child(_over)
@@ -71,7 +71,7 @@ func _draw_lights() -> void:
 	for k in 6:                            # a light on the inner ring for every round that is done
 		var at := AT + Vector2.from_angle(-PI * 0.5 + TAU * k / 6.0 + _t * 0.15) * 155.0
 		if k < _built:
-			_over.draw_circle(at, 22.0, Color(1.0, 0.86, 0.4, 0.35), true, -1.0, true)
+			SmallShapes.circle(_over, at, 22.0, Color(1.0, 0.86, 0.4, 0.35))
 		Lamp.star_at(_over, at, 15.0, Color("FFD75A") if k < _built else Color(0.45, 0.52, 0.80))
 
 

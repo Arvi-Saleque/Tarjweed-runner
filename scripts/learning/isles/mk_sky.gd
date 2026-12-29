@@ -82,7 +82,7 @@ func _build_board() -> void:
 	sign_.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sign_.draw.connect(func() -> void:
 		sign_.draw_circle(_home.size * 0.5, 24.0, Color("1E6E5C"), false, 8.0, true)
-		sign_.draw_circle(_home.size * 0.5, 9.0, Color("1E6E5C"), true, -1.0, true))
+		SmallShapes.circle(sign_, _home.size * 0.5, 9.0, Color("1E6E5C")))
 	(_home.get("face") as Control).add_child(sign_)
 	_home.modulate.a = 0.82
 	_home.pressed.connect(func() -> void: _look_to(Vector2.ZERO))

@@ -101,7 +101,7 @@ func _burst(at: Vector2, many: int, far: float) -> void:
 		drops.draw_arc(Vector2.ZERO, far * (0.75 + 0.35 * k), 0.0, TAU, 40, Color(0.75, 0.94, 1.0, 0.7 * (1.0 - k)), 7.0 * (1.0 - k) + 1.0, true)
 		for i in many:
 			var way := Vector2.from_angle(TAU * i / many + 0.3 * sin(i * 5.0)) * far * (0.7 + 0.5 * absf(sin(i * 2.3)))
-			drops.draw_circle(way * (0.6 + 0.7 * k) + Vector2(0, 210.0 * k * k), (4.0 + 5.0 * absf(sin(i * 1.7))) * (1.0 - 0.6 * k), Color(0.62, 0.88, 0.98, 1.0 - k), true, -1.0, true))
+			SmallShapes.circle(drops, way * (0.6 + 0.7 * k) + Vector2(0, 210.0 * k * k), (4.0 + 5.0 * absf(sin(i * 1.7))) * (1.0 - 0.6 * k), Color(0.62, 0.88, 0.98, 1.0 - k)))
 	var run := create_tween()
 	run.tween_method(func(k: float) -> void:
 		f[0] = k

@@ -271,5 +271,5 @@ class Pen extends Control:
 			return
 		var room: Rect2 = card.get("_room")
 		var at := Vector2(room.end.x - room.size.x * f, room.get_center().y + sin(f * 14.0) * room.size.y * 0.12)
-		draw_circle(at, 15.0, Color(1.0, 0.82, 0.25, 0.40), true, -1.0, true)
-		draw_circle(at, 6.5, Color(1.0, 0.95, 0.6, 0.95), true, -1.0, true)
+		SmallShapes.circle(self, at, 15.0, Color(1.0, 0.82, 0.25, 0.40))
+		SmallShapes.circle(self, at, 6.5, Color(1.0, 0.95, 0.6, 0.95))

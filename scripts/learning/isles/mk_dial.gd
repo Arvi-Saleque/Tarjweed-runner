@@ -30,14 +30,14 @@ func _build_scene() -> void:
 func _draw_plan() -> void:
 	_plan.draw_texture_rect(PAGE_, Rect2(0, 0, 400, 270), false)
 	var c := Vector2(200, 138)
-	_plan.draw_circle(c, 104.0, Color("E8A92B"), true, -1.0, true)
-	_plan.draw_circle(c, 95.0, Color("FFF8E6"), true, -1.0, true)
+	SmallShapes.circle(_plan, c, 104.0, Color("E8A92B"))
+	SmallShapes.circle(_plan, c, 95.0, Color("FFF8E6"))
 	for k in 3:
 		var r := 82.0 - 24.0 * k
 		_plan.draw_arc(c, r, 0.0, TAU, 60, Color(HUES[k], 0.55), 21.0, true)
 		var sun := c - Vector2(0.0, r)
-		_plan.draw_circle(sun, 10.5, Color("2466B2"), true, -1.0, true)
-		_plan.draw_circle(sun, 7.5, Color("FFD652"), true, -1.0, true)
+		SmallShapes.circle(_plan, sun, 10.5, Color("2466B2"))
+		SmallShapes.circle(_plan, sun, 7.5, Color("FFD652"))
 	_plan.draw_colored_polygon(PackedVector2Array([c + Vector2(-9, -112), c + Vector2(9, -112), c + Vector2(0, -96)]), Color("C2262A"))
 	_plan.draw_arc(c, 82.0 - 24.0 * (_round - 1), 0.0, TAU, 60, Color("2FC2A8"), 5.0, true)
 

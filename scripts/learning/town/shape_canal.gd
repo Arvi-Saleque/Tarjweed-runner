@@ -83,7 +83,7 @@ func _draw_ground() -> void:
 	for one: Array in _plants:
 		var wet := smoothstep(float(one[1]), float(one[1]) + 0.10, _run)
 		if wet > 0.0:
-			_ground.draw_circle(one[0], minf(74.0, _to_edge(one[0]) - 9.0) * wet, Color(0.49, 0.73, 0.29, 0.62), true, -1.0, true)
+			SmallShapes.circle(_ground, one[0], minf(74.0, _to_edge(one[0]) - 9.0) * wet, Color(0.49, 0.73, 0.29, 0.62))
 	for i in _plants.size():
 		var p: Vector2 = _plants[i][0]
 		var wet := smoothstep(float(_plants[i][1]) + 0.04, float(_plants[i][1]) + 0.16, _run)
@@ -96,15 +96,15 @@ func _draw_ground() -> void:
 			var c: Color = [Color("F06AA8"), Color("FFC93C"), Color("FF7F50"), Color("8E6BE8")][i % 4]
 			var head := p + Vector2(sway, -30.0)
 			for k in 5:
-				_ground.draw_circle(head + Vector2.from_angle(TAU * k / 5.0 + i) * 8.0 * wet, 6.5 * wet, c, true, -1.0, true)
-			_ground.draw_circle(head, 5.0 * wet, Color("FFF4C2"), true, -1.0, true)
+				SmallShapes.circle(_ground, head + Vector2.from_angle(TAU * k / 5.0 + i) * 8.0 * wet, 6.5 * wet, c)
+			SmallShapes.circle(_ground, head, 5.0 * wet, Color("FFF4C2"))
 	if _run > 0.95:                        # butterflies come
 		for k in 3:
 			var at := Vector2(820, 420) + Vector2(sin(_t * 0.6 + k * 2.1) * 380.0, cos(_t * 0.9 + k * 1.7) * 130.0)
 			var flap := absf(sin(_t * 9.0 + k)) * 13.0 + 3.0
 			for side: float in [-1.0, 1.0]:
-				_ground.draw_circle(at + Vector2(side * flap, -5), 10.0, [Color("FF9A3C"), Color("6BB8F0"), Color("F06AA8")][k], true, -1.0, true)
-				_ground.draw_circle(at + Vector2(side * flap * 0.8, 7), 7.0, [Color("FFC93C"), Color("A8DBFA"), Color("FFB3D2")][k], true, -1.0, true)
+				SmallShapes.circle(_ground, at + Vector2(side * flap, -5), 10.0, [Color("FF9A3C"), Color("6BB8F0"), Color("F06AA8")][k])
+				SmallShapes.circle(_ground, at + Vector2(side * flap * 0.8, 7), 7.0, [Color("FFC93C"), Color("A8DBFA"), Color("FFB3D2")][k])
 			_ground.draw_line(at - Vector2(0, 10), at + Vector2(0, 11), Color("3A2A1A"), 4.0, true)
 	var from := 0.0
 	var pieces: Array = []
@@ -132,9 +132,9 @@ func _draw_ground() -> void:
 		for k in 40:                       # light that runs along on it
 			var f := fmod(k * 0.05 + _t * 0.05, 1.0)
 			if f < _run:
-				_ground.draw_circle(_point(f) + Vector2(sin(k * 2.0) * 7.0, cos(k * 3.0) * 7.0), 4.5, Color(1, 1, 1, 0.75), true, -1.0, true)
-	_ground.draw_circle(PATH[0] - Vector2(6, 0), 52.0, Color("A98A5C"), true, -1.0, true)
-	_ground.draw_circle(PATH[0] - Vector2(6, 0), 44.0, Color("5CC3E0"), true, -1.0, true)
+				SmallShapes.circle(_ground, _point(f) + Vector2(sin(k * 2.0) * 7.0, cos(k * 3.0) * 7.0), 4.5, Color(1, 1, 1, 0.75))
+	SmallShapes.circle(_ground, PATH[0] - Vector2(6, 0), 52.0, Color("A98A5C"))
+	SmallShapes.circle(_ground, PATH[0] - Vector2(6, 0), 44.0, Color("5CC3E0"))
 
 
 func _to_edge(p: Vector2) -> float:
