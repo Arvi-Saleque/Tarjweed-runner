@@ -75,10 +75,17 @@ func _hang() -> void:
 		if not done.has(k + 1):              # (on a narrow screen they come close: what waits lies on top)
 			medal.set_meta("waits", true)
 	for medal in _medals:
-		if medal.has_meta("waits"):
-			medal.move_to_front()
-		else:
+		if not medal.has_meta("waits"):
 			medal.add_child(Kit.pic("star", Vector2(48, 48), Vector2(118, -4)))
+			medal.gui_input.connect(func(_event: InputEvent) -> void: _waiting_up.call_deferred())
+	_waiting_up()
+
+
+## What is touched comes to the front; a medallion that shines already must not stay there, over the middle of one that still waits.
+func _waiting_up() -> void:
+	for medal in _medals:
+		if is_instance_valid(medal) and medal.has_meta("waits"):
+			medal.move_to_front()
 
 
 ## The murakkab a medallion asks: two of its island, the one that sits least firmly first, none of the names that belong only on clean leaves.

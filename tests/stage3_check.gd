@@ -306,6 +306,24 @@ func _the_end() -> void:
 	SaveManager.set_setting("stage3_memories", [3, 1.0, 5])
 	check(Memories.call("kept") == [3, 1, 5], "memories that shine are kept")
 	check((Memories.get_script_constant_map()["GAMES"] as Array).size() == 7, "seven memories, each with its game")
+	# a medallion that shines, touched on the wall, must not come to lie over the middle of one that waits
+	for waits: int in [5, 6]:
+		SaveManager.set_setting("stage3_memories", range(1, 8).filter(func(n: int) -> bool: return n != waits))
+		var wall := Control.new()
+		wall.set_script(Memories)
+		wall.set("pool_override", [] as Array[String])
+		wall.set("mission_mode", true)
+		add_child(wall)
+		await get_tree().create_timer(1.2).timeout
+		var medals: Array = wall.get("_medals")
+		for medal: Control in medals.duplicate():
+			if int(medal.get_meta("k")) + 1 != waits:
+				_act(wall, ["tap", medal.call("middle"), Vector2.ZERO])
+				await get_tree().process_frame
+		_act(wall, wall.call("right_move"))
+		check(int(wall.get("_at")) == waits - 1, "after touches on all that shine, memory %d is still opened by its middle (%s)" % [waits, wall.get("_at")])
+		wall.queue_free()
+		await get_tree().process_frame
 	SaveManager.set_setting("stage3_memories", [])
 	SaveManager.set_setting(IslePlan.PARTS_KEY, [])
 
@@ -318,7 +336,7 @@ func _games_of_all() -> void:
 		if not just.is_empty() and entry["id"] != just or OS.has_environment("S3_TO") and int(str(entry["id"]).right(2)) > int(OS.get_environment("S3_TO")) or OS.has_environment("S3_FROM") and int(str(entry["id"]).right(2)) < int(OS.get_environment("S3_FROM")):
 			continue
 		for step: String in entry["steps"]:
-			if MissionScreen.ACTIVITIES.has(step):
+			if MissionScreen.ACTIVITIES.has(step) and OS.get_environment("S3_STEP") in ["", step]:
 				k += 1
 				if k % int(part[1]) == int(part[0]):
 					preload("res://scripts/learning/mission_session.gd").active = entry

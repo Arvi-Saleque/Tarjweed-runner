@@ -244,6 +244,11 @@ func _clumsy(entry: Dictionary, step: String) -> void:
 	_wrong += int((_result as Dictionary).get("mistakes", 0)) if _result != null else 0
 	if _result == null and is_instance_valid(game):
 		print("it waits for %s: round %s, solving %s, locked %s" % [game.call("right_move"), game.get("_round"), game.get("_solving"), game.get("_round_locked")])
+		if is_instance_valid(game.get("_game")):
+			var inner: Control = game.get("_game")
+			print("  in it %s: round %s of %s, locked %s, busy %s, kept %s" % [inner.get_script().resource_path.get_file(), inner.get("_round"), inner.get("rounds_total"), inner.get("_round_locked"), inner.get("_busy"), game.call("kept")])
+		elif game.has_method("kept"):
+			print("  at the wall: busy %s, kept %s" % [game.get("_busy"), game.call("kept")])
 	check(_result != null, "%s comes to its end under clumsy hands (%d turns)" % [what, turns])
 	if is_instance_valid(game) and not game.is_queued_for_deletion():
 		game.queue_free()

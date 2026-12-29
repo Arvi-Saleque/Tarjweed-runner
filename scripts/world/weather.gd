@@ -37,32 +37,40 @@ func _ready() -> void:
 	GameManager.game_over_triggered.connect(_on_game_over)
 	if GameManager.is_playing() and not extreme_driven:
 		_apply(ListenManager.run_weather)
+		_maybe_shower()
 
 
 func _on_game_started() -> void:
 	if extreme_driven:
 		return
 	_apply.call_deferred(ListenManager.run_weather)
-	if WeatherChoice.in_breeze() and ListenManager.run_weather == WeatherChoice.SUN and WeatherChoice.get_choice() == WeatherChoice.AUTO:
-		_shower.call_deferred()
+	_maybe_shower.call_deferred()
+
+
+var _showered := false
+
+
+func _maybe_shower() -> void:
+	if not _showered and WeatherChoice.in_breeze() and ListenManager.run_weather == WeatherChoice.SUN and WeatherChoice.get_choice() == WeatherChoice.AUTO:
+		_showered = true
+		_shower()
 
 
 ## A short shower on the way (3.17): it is sunny; clouds draw up, a little rain falls, and it grows clear again. Everything softly: no picture ever jumps.
-const SHOWER := [5.0, 8.0]                 # after so many seconds, so long
+const SHOWER := [3.0, 8.0]                 # after so many seconds, so long
 
 
 func _shower() -> void:
 	var env_fx := get_tree().get_first_node_in_group("environment_effects")
 	var sky := func(f: float) -> void:
 		if is_instance_valid(env_fx):
-			env_fx.call("set_weather", 0.26 * f, 1.0 + 0.12 * f)
+			env_fx.call("set_weather", 0.38 * f, 1.0 + 0.18 * f)
 	var go := create_tween()
 	go.tween_interval(SHOWER[0])
 	go.tween_method(sky, 0.0, 1.0, 3.0)
 	go.tween_callback(func() -> void:
 		_build_rain(false)
 		_rain.preprocess = 0.0             # (the first drops fall from above, they do not stand in the air at once)
-		_rain.amount = maxi(40, _rain.amount / 2)
 		_rain.direction = Vector3(0.30, -1.0, 0.15)
 		_sound.volume_db = -40.0
 		create_tween().tween_property(_sound, "volume_db", -15.0, 1.6))
