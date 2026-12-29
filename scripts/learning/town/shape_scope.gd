@@ -28,6 +28,7 @@ func _ready() -> void:
 	kinds = ["room"]
 	first_line = "sh_scope"
 	answer_size = Vector2(150, 150)
+	fixed_places = true
 	super._ready()
 
 

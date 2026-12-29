@@ -33,7 +33,7 @@ var _plan: Array = []                  # [kind, item]
 var _built := 0
 ## Set by _grow when the child has something to do before it goes on (turn a wheel); the game itself then calls _round_done.
 var hold := false
-## The answers stand at three places of the thing itself (gates, pipes): never a fourth.
+## The answers stand at three places of the thing itself (gates, pipes, rings): always three.
 var fixed_places := false
 
 
@@ -105,7 +105,7 @@ func _start_round(question: Dictionary) -> void:
 		_face.still = true
 		_face.hop()
 	var choices: Array[String] = []
-	var want := 3 if graded() else Support.choices(_help, _round * 2 > rounds_total, 4 if not fixed_places and tray_at.size.x / 4.0 >= answer_size.x + 8.0 else 3)
+	var want := 3 if graded() or fixed_places else Support.choices(_help, _round * 2 > rounds_total, 4 if tray_at.size.x / 4.0 >= answer_size.x + 8.0 else 3)
 	match kind:
 		"where":
 			_retask("এটা কোন ঘরে বসে?")

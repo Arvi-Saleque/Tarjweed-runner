@@ -24,6 +24,7 @@ func _ready() -> void:
 	kinds = ["room"]
 	first_line = "sh_deep"
 	answer_size = Vector2(178, 178)
+	fixed_places = true
 	super._ready()
 
 

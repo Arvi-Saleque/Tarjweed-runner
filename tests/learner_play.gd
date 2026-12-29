@@ -135,7 +135,7 @@ func _process(delta: float) -> void:
 		_end()
 		return
 	var game: Variant = screen.get("_activity")
-	if MissionSession.step not in [step, "look_again", "celebrate", "mk_exam_2", "mk_exam_3", "mk_key_frame", "mk_key_gems", "mk_key_shaft"]:      # (what lies between the check and the stars is not wanted here)
+	if MissionSession.step not in [step, "look_again", "celebrate", "mk_exam_2", "mk_exam_3", "mk_exam_4", "mk_key_frame", "mk_key_gems", "mk_key_shaft"]:      # (what lies between the check and the stars is not wanted here)
 		if is_instance_valid(game):
 			(game as Node).queue_free()
 			screen.set("_activity", null)

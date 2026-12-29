@@ -364,7 +364,15 @@ static func standing(letter_id: String) -> String:
 	var st := state(letter_id)
 	if st == STATE_WEAK or int(recent[-1]) == 0:
 		return "revise"
+	if st in [STATE_MASTERED, STATE_GOOD] and long_ago(int(rec.get("box", 0)), today() - int(rec.get("due", today()))):
+		return "revise"
 	return {STATE_MASTERED: "steady", STATE_GOOD: "recognised"}.get(st, "developing")
+
+
+## Its day went by so long ago (as long again as it was to wait, two weeks at least) that nobody can say whether it is still known. Only the page for the grown-ups says so (standing); what the child
+## has in gold stays gold.
+static func long_ago(box: int, waited: int) -> bool:
+	return waited > maxi(14, BOX_DAYS[clampi(box, 0, BOX_DAYS.size() - 1)])
 
 
 ## Pronunciation is checked by a grown-up (or teacher) by ear and kept apart

@@ -24,6 +24,7 @@ func _ready() -> void:
 	answer_size = Vector2(250, 250)
 	show_at = Vector2(190, 470)
 	show_size = 180.0
+	fixed_places = true
 	super._ready()
 
 

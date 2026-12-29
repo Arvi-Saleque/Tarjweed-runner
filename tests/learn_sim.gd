@@ -203,6 +203,10 @@ func _level(entry: Dictionary) -> bool:
 			continue
 		all += 1
 		good += int(_ask(id, Positions.pick(id, range(Murakkab.letters(id).size())) if Murakkab.is_item(id) else -1, ["see", "hear"][k % 2], 3))
+	var old: Array = Array(Curriculum.mission_letters(entry)).filter(func(id: String) -> bool: return not (entry["new"] as Array).has(id) and not ListenManager.get_letter(id).is_empty())
+	old.shuffle()
+	for id: String in old.slice(0, 8):         # (in the games of a level those from before stand among the new ones)
+		_ask(id, Positions.pick(id, range(Murakkab.letters(id).size())) if Murakkab.is_item(id) else -1, ["see", "hear"][randi() % 2], 3)
 	var stars := 3 if all == 0 or good >= all * 0.85 else (2 if good >= all * 0.6 else 1)
 	Journey.complete(entry, stars)
 	return stars >= 2 or world.is_empty()
@@ -276,11 +280,11 @@ func _measure(name_: String, age: String, seed_: int, from: int, d: int, next: i
 			var wait := Mastery.today() - int(rec["due"])
 			late += int(wait > 14)
 			most = maxi(most, wait)
-		var state := Mastery.state(id)
-		if state in ["good", "mastered"]:
+		var state := Mastery.standing(id)
+		if state in ["recognised", "steady"]:
 			good += 1
 			false_good += int(know < 0.35)
-		if state == "mastered":
+		if state == "steady":
 			top += 1
 			false_top += int(know < 0.35)
 	var spots := 0
@@ -294,7 +298,7 @@ func _measure(name_: String, age: String, seed_: int, from: int, d: int, next: i
 			var st := Positions.state(id, i)
 			alone_spots += int(st in ["right", "wrong"])
 			weak_open += int(st == "wrong")
-			if Positions.steady(id, i):
+			if Positions.standing(id, i) == "steady":
 				steady += 1
 				false_steady += int(_knows(id, i) < 0.35)
 	var size := 0

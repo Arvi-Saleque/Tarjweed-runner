@@ -19,6 +19,7 @@ func _ready() -> void:
 	rounds = 6
 	kinds = ["room"]
 	first_line = "sh_orbs"
+	fixed_places = true
 	super._ready()
 
 

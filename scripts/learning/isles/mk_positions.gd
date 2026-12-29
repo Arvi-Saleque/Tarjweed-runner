@@ -236,7 +236,10 @@ static func standing(id: String, spot: int) -> String:
 		"shown": return "introduced"
 		"helped": return "practising"
 		"wrong": return "revise"
-		"right": return "steady" if steady(id, spot) else ("recognised" if firm(id, spot) else "developing")
+		"right":
+			if Mastery.long_ago(of(id, spot)[DAYS], waited(id, spot)):
+				return "revise"
+			return "steady" if steady(id, spot) else ("recognised" if firm(id, spot) else "developing")
 	return ""
 
 

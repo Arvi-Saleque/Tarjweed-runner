@@ -5,7 +5,7 @@ extends RefCounted
 ## What comes is read from what is kept anyway: the days of every letter, shape and murakkab (Mastery) and of every single letter inside a murakkab (MkPositions). Seven reasons, the strongest first:
 ##   1 missed alone the last time   2 mostly missed lately   3 its day has come   4 often taken for another   5 a middle or last letter of a murakkab never found alone
 ##   6 found only with help so far  7 known well, its far day has come
-## So that nothing is forgotten behind what is hard: at most half of what is asked comes from 1 and 2, whatever waits longer weighs more every day, and what came yesterday steps back.
+## So that nothing is forgotten behind what is hard: at most half of what is asked comes from 1 and 2, one place always belongs to what has waited longest, and what came yesterday steps back.
 ## A child that stayed away for weeks finds the same few minutes, never a heap; it is not told how much waits.
 ##
 ## Kept in the setting "learning_daily": {"day": day of the one that is open, "entry": it, "step", "at": questions answered in this step, "done": day it was last finished, "last": [world, games],
@@ -151,6 +151,14 @@ static func choose(rows: Array[Dictionary], many: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var hard := 0
 	var names := {}
+	# One place belongs to what has waited longest, whatever the reason.
+	var oldest: Dictionary = {}
+	for row in rows:
+		if int(row["why"]) in [3, 4, 5, 6, 7] and (oldest.is_empty() or int(row["waited"]) > int(oldest["waited"])):
+			oldest = row
+	if not oldest.is_empty():
+		out.append(oldest)
+		names[ListenManager.base_id(str(oldest["id"]))] = true
 	for turn in 2:
 		for row in rows:
 			if out.size() >= many:

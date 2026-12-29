@@ -26,6 +26,7 @@ func _ready() -> void:
 	rounds = 6
 	kinds = ["room"]
 	first_line = "sh_dials"
+	fixed_places = true
 	super._ready()
 
 

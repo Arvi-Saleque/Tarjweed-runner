@@ -26,6 +26,7 @@ func _ready() -> void:
 	gap = 270.0
 	first_line = "sh_maze"
 	done_wait = 1.9
+	fixed_places = true
 	super._ready()
 
 

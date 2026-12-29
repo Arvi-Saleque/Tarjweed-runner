@@ -31,6 +31,8 @@ func _ready() -> void:
 
 
 func _shot_home() -> void:
+	preload("res://scripts/learning/isles/isle_home.gd").shown = true
+	preload("res://scripts/learning/town/town_home.gd").shown = true
 	var home: Node = load("res://scenes/main_menu.tscn").instantiate()
 	add_child(home)
 	await _shot("home", 5.0)

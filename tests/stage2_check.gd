@@ -208,7 +208,20 @@ var _games := 0
 ## How often a game is touched before it counts as one that never ends.
 var _patience := 900
 
+## S_AGE=5-6 S_STEP=-1: all games with most help; S_AGE=9-10 S_STEP=1: with least (Support). Fixed anew for every game, so that the clumsy child does not change it itself.
+func _pin() -> void:
+	if not OS.has_environment("S_AGE"):
+		return
+	preload("res://scripts/learning/age_preset.gd").set_age(OS.get_environment("S_AGE"))
+	var all := {}
+	for world in ["letters", "joined", "murakkab"]:
+		for kind: String in preload("res://scripts/learning/skills.gd").KINDS:
+			all["%s:%s" % [world, kind]] = {"s": int(OS.get_environment("S_STEP")), "r": "", "i": [], "up": -1, "d": Mastery.today()}
+	SaveManager.set_setting("learning_support", all)
+
+
 func _clumsy(entry: Dictionary, step: String) -> void:
+	_pin()
 	GameFrame.level = int(str(entry["id"]).get_slice("_l", 1))
 	_result = null
 	var game := Control.new()

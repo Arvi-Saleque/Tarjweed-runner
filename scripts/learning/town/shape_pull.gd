@@ -23,6 +23,7 @@ func _ready() -> void:
 	answer_size = Vector2(158, 204)
 	letter_at = Vector2(0.455, 0.555)
 	letter_room = Vector2(0.62, 0.52)
+	fixed_places = true
 	super._ready()
 
 

@@ -23,6 +23,7 @@ func _ready() -> void:
 	show_size = 160.0
 	gap = 340.0
 	tray_at = Rect2(420, 460, 820, 220)     # (no tray is drawn: here they float)
+	fixed_places = true
 	super._ready()
 
 

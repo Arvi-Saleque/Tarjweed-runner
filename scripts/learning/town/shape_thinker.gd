@@ -20,6 +20,7 @@ func _ready() -> void:
 	kinds = ["room"]
 	answer_size = Vector2(140, 140)
 	show_at = Vector2(-900, 0)
+	fixed_places = true
 	super._ready()
 	var wrong := [true, false, true, true, false, false]
 	wrong.shuffle()

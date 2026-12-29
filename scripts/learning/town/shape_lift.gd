@@ -24,6 +24,7 @@ func _ready() -> void:
 	first_line = "sh_lift"
 	show_at = Vector2(-900, 0)
 	letters.erase("29_hamza")            # (which seat hamza takes at which place is no question of this book)
+	fixed_places = true
 	super._ready()
 	_plan = _plan.filter(func(one: Array) -> bool: return one[0] == "where")
 	rounds_total = mini(rounds, _plan.size())

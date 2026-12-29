@@ -27,6 +27,7 @@ func _ready() -> void:
 	rounds = 6
 	kinds = ["room"]
 	done_wait = 1.8
+	fixed_places = true
 	super._ready()
 	var hamza: Array = []
 	var plain: Array = []
