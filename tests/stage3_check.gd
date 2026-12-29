@@ -245,7 +245,7 @@ func _games_of_all() -> void:
 	var part := OS.get_environment("S3_PART").split("/") if OS.has_environment("S3_PART") else PackedStringArray(["0", "1"])
 	var k := 0
 	for entry in Curriculum.STAGE3:
-		if not just.is_empty() and entry["id"] != just or OS.has_environment("S3_TO") and int(str(entry["id"]).right(2)) > int(OS.get_environment("S3_TO")):
+		if not just.is_empty() and entry["id"] != just or OS.has_environment("S3_TO") and int(str(entry["id"]).right(2)) > int(OS.get_environment("S3_TO")) or OS.has_environment("S3_FROM") and int(str(entry["id"]).right(2)) < int(OS.get_environment("S3_FROM")):
 			continue
 		for step: String in entry["steps"]:
 			if MissionScreen.ACTIVITIES.has(step):
@@ -254,6 +254,6 @@ func _games_of_all() -> void:
 					preload("res://scripts/learning/mission_session.gd").active = entry
 					_patience = 2400 if step == "mk_memories" else 900      # (seven games in one)
 					await _clumsy(entry, step)
-	check(_looked > 0 or k == 0 or _games == 0 or not just.is_empty(), "questions were looked at before they were answered")
+	check(_looked > 0 or _games < 12, "questions were looked at before they were answered")
 	print("%d writings looked at before the answer" % _looked)
 	print("the clumsy child made %d mistakes in %d games" % [_wrong, _games])
