@@ -259,7 +259,7 @@ func _add_today() -> void:
 			card.add_child(value)
 			card.add_child(Page.words(str(facts[i][0]), 23, Rect2(at + Vector2(74, 52), Vector2(206, 36)), Page.SOFT))
 	else:
-		var none := Page.words("আজ এখনো খেলা হয়নি। খেললে এখানে আজকের হিসাব আসবে।", 34, Rect2(40, 176, wide - 80.0, 60), Page.SOFT, false)
+		var none := Page.words("আজ এখনো খেলা হয়নি। খেললে এখানে আজকের হিসাব আসবে।", 31, Rect2(40, 176, wide - 80.0, 60), Page.SOFT, false)
 		none.name = "Nothing"
 		card.add_child(none)
 	var care := Facts.attention(1)

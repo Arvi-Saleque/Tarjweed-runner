@@ -123,6 +123,7 @@ func _middle() -> void:
 		Mastery.record("02_ba", "audio", false, false, "03_ta", true, "x")
 	for id: String in ["05_jim", "06_hha", "07_kha", "08_dal", "10_ra"]:
 		Mastery.record(id, "audio", true, false, "", true, "today")
+	_used(float(PlayLog.day(PlayLog.today())["all"]))
 
 
 func _used(seconds: float) -> void:

@@ -22,4 +22,13 @@ Never test a reset on the owner's real save: only profiles of its own. Never cha
 
 | Phase | State |
 |---|---|
-| 5A - 5J | open |
+| 5A | done: found one clock instead of three, days counted twice after a restart, keys left over by the wipe, older Worlds in the way |
+| 5B, 5C, 5D | done: `parent_facts.gd`, `path_page`, `care_page`, `history_page`, `together_page`; tests `parents_check`, `parents_p3` (four screen shapes) |
+| 5E, 5F | done: `play_time.gd`, `play_log.gd`, `play_clock.gd`, `goodbye_card.gd`, `time_note.gd`; tests `time_check`, `rest_check` |
+| 5G | done: no flags needed; test `way_check` |
+| 5H | done: `progress_store.gd` (67 keys in three lists), `wipe_popup.gd`; test `save_check` |
+| 5I | done: `long_use` (180 days: 188 KB, page 59 ms on this computer) |
+| 5J | 59 of 59 parts clean; one play of all 78 levels in a row is left to Batch 06 |
+| ZIP | done: `art_source/tajweed-runner-batch05_2026-12-30.zip` |
+
+Found on the way: the little adventure (Batch 04) opened an empty class from the maps of the town and the islands. Corrected, tested from all four places.
