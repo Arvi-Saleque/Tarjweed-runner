@@ -180,15 +180,15 @@ const TALES := {
 		"beats": [
 			{"t": 1.2, "do": [["person", "rayhan", "wave"], ["hero", "Wave", 1.4]]},
 			{"who": "রায়হান", "says": "c7_far", "t": 4.0, "glide": 2.6, "view": [Vector3(14.6, 6.6, 3.0), Vector3(17.6, 2.4, -7.2), 48.0], "do": [["person", "rayhan", "talk"]]},
-			{"doel": "c7_two", "t": 3.8, "glide": 1.8, "view": [Vector3(10.8, 5.6, 2.4), Vector3(13.2, 3.2, -5.0), 46.0], "do": [["hero", "Celebrate", 1.6], ["person", "rayhan", "wave"]]},
+			{"doel": "c7_two", "t": 3.8, "glide": 1.8, "view": [Vector3(11.6, 5.4, 2.6), Vector3(13.8, 4.4, -5.0), 48.0], "do": [["hero", "Celebrate", 1.6], ["person", "rayhan", "wave"]]},
 		]},
 	# 3.8: what one sees from the cliff: the middle of the bridge lies in the gorge.
 	"c08_low": {"area": "bamboo", "lift": 1, "state": {"cable": 1, "bridge": 0}, "hero": Vector3(13.0, 2.5, -4.5), "hero_turn": 2.0, "doel": Vector3(14.0, 2.5, -3.8), "doel_turn": 0.8,
-		"view": [Vector3(11.0, 6.2, 3.0), Vector3(14.0, 3.0, -5.6), 46.0],
+		"view": [Vector3(12.0, 5.6, 2.6), Vector3(14.8, 4.5, -5.6), 48.0],
 		"folk": [["rayhan", Vector3(11.8, 2.5, -4.0), "stay", {"face": 80, "size": 1.42, "clips": ["talk", "look", "wave"]}, true]],
 		"beats": [
 			{"who": "রায়হান", "says": "c8_low", "t": 4.0, "glide": 2.4, "view": [Vector3(16.4, 6.2, 1.8), Vector3(18.0, 1.2, -7.4), 46.0], "do": [["person", "rayhan", "talk"]]},
-			{"doel": "c8_ropes", "t": 3.6, "glide": 1.6, "view": [Vector3(11.0, 6.2, 3.0), Vector3(14.0, 3.0, -5.6), 46.0], "do": [["hero", "Celebrate", 1.4]]},
+			{"doel": "c8_ropes", "t": 3.6, "glide": 1.6, "view": [Vector3(12.0, 5.6, 2.6), Vector3(14.8, 4.5, -5.6), 48.0], "do": [["hero", "Celebrate", 1.4]]},
 		]},
 	# 3.8, end: the first people go over; the mist goes away, and there are falls, a rainbow and a great wheel that stands still.
 	"c08_falls": {"area": "bamboo", "lift": 1, "state": {"cable": 1, "bridge": 1, "far": 1}, "hero": Vector3(13.4, 2.5, -4.2), "hero_turn": 1.9, "doel": Vector3(14.3, 2.5, -3.5), "doel_turn": 0.9,
@@ -216,11 +216,11 @@ const TALES := {
 			{"doel": "c9_wheel", "t": 3.6, "do": [["face", -2.3, 0.4], ["hero", "Celebrate", 1.6]]},
 		]},
 	# 3.10: at the great wheel. Half of its vessels are gone.
-	"c10_mill": {"area": "falls", "state": {"bed": 1, "wheel": 0, "water": 0}, "hero": Vector3(-3.0, 0.0, 1.4), "hero_turn": -2.0, "doel": Vector3(-2.0, 0.0, 2.6), "doel_turn": -2.2,
+	"c10_mill": {"area": "falls", "state": {"bed": 1, "wheel": 0, "water": 0}, "hero": Vector3(-3.0, 0.0, 1.4), "hero_turn": -2.0, "doel": Vector3(-4.3, 0.0, 0.9), "doel_turn": -2.2,
 		"view": [Vector3(-1.0, 4.0, 9.2), Vector3(-6.8, 2.5, -1.8), 46.0],
 		"beats": [
 			{"doel": "c10_stands", "t": 3.6, "do": [["hero", "LookAround", 2.2]]},
-			{"doel": "c10_missing", "t": 3.6, "glide": 2.0, "view": [Vector3(-3.6, 3.4, 4.8), Vector3(-7.4, 2.4, -1.8), 46.0], "do": [["fly", Vector3(-5.6, 3.4, 0.8), 1.6]]},
+			{"doel": "c10_missing", "t": 3.6, "glide": 2.0, "view": [Vector3(-5.0, 3.3, 4.6), Vector3(-7.8, 2.4, -1.8), 46.0], "do": [["fly", Vector3(-5.0, 1.5, 1.5), 1.6]]},
 		]},
 	# 3.10, end: turned by hand it goes, and stops again: there is no water. Doel looks for where it should come from.
 	"c10_cave": {"area": "falls", "state": {"bed": 1, "wheel": 1, "water": 0}, "hero": Vector3(-3.0, 0.0, 1.2), "hero_turn": -2.0, "doel": Vector3(-2.0, 0.0, 2.4), "doel_turn": -2.2,
@@ -326,7 +326,7 @@ const TALES := {
 			{"doel": "c15_gone", "t": 3.8, "glide": 2.2, "view": [Vector3(12.6, 3.9, 5.0), Vector3(15.6, 3.0, -4.2), 44.0], "do": [["fly", Vector3(15.6, 3.4, -1.8), 1.8]]},
 		]},
 	# 3.15, end: before the clock tower. Its hands do not move.
-	"c15_tower": {"area": "gears", "state": {"gate": 1, "giant": 1, "tower": 0}, "hero": Vector3(8.6, 0.0, -3.6), "hero_turn": 2.8, "doel": Vector3(9.6, 0.0, -3.0), "doel_turn": 2.9,
+	"c15_tower": {"area": "gears", "state": {"gate": 1, "giant": 1, "tower": 0}, "hero": Vector3(8.6, 0.0, -3.6), "hero_turn": 2.8, "doel": Vector3(7.5, 0.0, -3.9), "doel_turn": 2.2,
 		"view": [Vector3(5.4, 3.2, 3.4), Vector3(10.0, 3.2, -9.0), 48.0],
 		"beats": [
 			{"doel": "c15_there", "t": 3.0, "do": [["hero", "Celebrate", 1.6]]},

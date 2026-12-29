@@ -158,6 +158,8 @@ var _told := {}
 
 
 func _before_answer(game: Control, what: String) -> void:
+	if game.get("_round_locked"):          # (answered: now one turns the tap or lets the water run)
+		return
 	var words: Array = []
 	var known := 0                         # (the lamps: letters already found may shine)
 	if game is MkCheck:
