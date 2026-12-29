@@ -3,8 +3,8 @@ extends "res://scripts/learning/activities/medals.gd"
 ## name: it is carried (or sent with a touch) into the basket of that letter.
 
 const Garden = preload("res://scripts/learning/activities/garden_stage.gd")
-const VIEW := [Vector3(0.0, 3.5, 19.6), Vector3(0.0, 1.15, 11.6), 37.0]
-const START := Vector3(0.0, 0.05, 14.7)
+const VIEW := [Vector3(0.0, 3.5, 19.6), Vector3(0.0, 0.62, 11.6), 39.0]
+const START := Vector3(0.0, 0.05, 14.35)
 
 var _mango: Node3D
 var _drag: bool = false
@@ -42,7 +42,7 @@ func _medal_size() -> float:
 
 
 func _spot(i: int, n: int) -> Transform3D:
-	return Transform3D(Basis(), Vector3((0.5 * (n - 1) - i) * 2.15, 0.04, 12.1))
+	return Transform3D(Basis(), Vector3((0.5 * (n - 1) - i) * 2.15, 0.04, 11.75))
 
 
 func _carry(node: Node3D, _i: int, id: String) -> Node3D:

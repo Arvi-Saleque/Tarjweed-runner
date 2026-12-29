@@ -20,7 +20,8 @@ func _ready() -> void:
 	items.shuffle()
 	items.sort_custom(func(a: String, b: String) -> bool: return Mastery.score(a) < Mastery.score(b))
 	rounds_total = 6
-	var wrong := [true, false, true, true, false, true]
+	var wrong := [true, true, true, false, false, randf() < 0.5]      # (in another order every time)
+	wrong.shuffle()
 	for i in rounds_total:
 		var item: String = items[i % items.size()]
 		var put := item

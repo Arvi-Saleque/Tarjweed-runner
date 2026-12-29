@@ -104,7 +104,7 @@ static func pour(on: Control, at: Rect2, f: float, color: Color, t: float) -> vo
 
 func _start_round(question: Dictionary) -> void:
 	super(question)
-	stand_where_needed(X, 768.0, _wet, 2)
+	stand_anywhere(X, 768.0)
 
 
 func _keeps_tile() -> bool:
@@ -118,14 +118,18 @@ func _grow(_i: int, from: Vector2) -> void:
 	go.tween_property(_valves[i], "rotation", _valves[i].rotation + TAU, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	go.parallel().tween_callback(func() -> void: AudioManager.play_ui_sound(AudioManager.ui_open))
 	go.tween_callback(func() -> void: _run_[i] = 1.0)
-	go.tween_method(func(f: float) -> void: _level[i] = f, _level[i], _wet[i] * 0.5, 0.9).set_trans(Tween.TRANS_SINE)
+	go.tween_method(func(f: float) -> void: _level[i] = f, _level[i], minf(1.0, _wet[i] * 0.5), 0.9).set_trans(Tween.TRANS_SINE)
 	go.tween_callback(func() -> void: create_tween().tween_method(func(f: float) -> void: _run_[i] = f, 1.0, 0.0, 0.5))
 	go.tween_callback(func() -> void: joy(Vector2(X[i], 400)))
 
 
 func _all_done() -> float:
 	var on := create_tween()
-	on.tween_interval(1.8)
+	on.tween_interval(1.4)
+	on.tween_callback(func() -> void:      # (every pipe gets what it still wants)
+		for i in _level.size():
+			create_tween().tween_method(func(f: float) -> void: _level[i] = f, _level[i], 1.0, 0.7))
+	on.tween_interval(0.4)
 	on.tween_callback(func() -> void: _doel.call("say", "sh_tubes_done", "", 3.0))
 	return 2.6
 

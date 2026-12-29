@@ -627,6 +627,13 @@ func _fits_choice(candidate: String, choices: Array[String], by_sound: bool = tr
 func _pick_correct() -> String:
 	if not just.is_empty():
 		return str(just[(_round - 1) % just.size()])
+	if _pool.size() == 2:      # (of two never strictly in turn: "now the other one" would always be right. Three times running the same one never comes)
+		var same: bool = _recent.size() == 2 and _recent[0] == _recent[1]
+		var one: String = _pool[1 - _pool.find(_recent[0])] if same else str(_pool.pick_random())
+		_recent.append(one)
+		if _recent.size() > 2:
+			_recent.pop_front()
+		return one
 	var picked: String = Mastery.pick(_pool if not known_only else MissionSession.fresh(_pool), _recent)
 	_recent.append(picked)
 	while _recent.size() > mini(2, _pool.size() - 1):

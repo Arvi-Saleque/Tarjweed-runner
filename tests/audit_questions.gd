@@ -12,12 +12,13 @@ const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const MissionScreen = preload("res://scripts/learning/mission_screen.gd")
 const MiniGame = preload("res://scripts/ui/mini_games/mini_game.gd")
 const ShapeGame = preload("res://scripts/learning/town/shape_game.gd")
+const Murakkab = preload("res://scripts/learning/isles/murakkab.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
 ## Here several of one kind lie there and the one that is different is looked for.
 const ODD: Array[String] = ["odd_one", "shape_odd"]
 var many := 5000
 var opens := 6
-var rows: Array[String] = ["level,step,script,way,questions,answers_least,answers_most,different_right_ones,most_frequent_right_pct,fair_share_pct,right_place_1,right_place_2,right_place_3,right_place_4,random_right_pct,cue_has_a_twin_pct,cue_not_asked_lately_pct,twice_the_same,looks_the_same,sounds_the_same,right_one_missing,untaught_right,untaught_wrong,note"]
+var rows: Array[String] = ["level,step,script,way,questions,answers_least,answers_most,different_right_ones,most_frequent_right_pct,fair_share_pct,right_place_1,right_place_2,right_place_3,right_place_4,random_right_pct,cue_has_a_twin_pct,cue_not_asked_before_pct,twice_the_same,looks_the_same,sounds_the_same,right_one_missing,untaught_right,untaught_wrong,cue_place_least_used_pct,cue_place_not_the_last_pct"]
 var _passed := 0
 var _failed := 0
 var screen: Control
@@ -95,13 +96,13 @@ func _look_at(entry: Dictionary, step: String) -> void:
 	var name_ := "%s:%s" % [entry["id"], step]
 	var game := await _open(entry, step)
 	if game == null:
-		rows.append("%s,%s,,no game (a story or a page)%s" % [entry["id"], step, ",".repeat(20)])
+		rows.append("%s,%s,,no game (a story or a page)%s" % [entry["id"], step, ",".repeat(21)])
 		return
 	var file: String = (game.get_script() as Script).resource_path.get_file().get_basename()
 	if not game is MiniGame:
-		rows.append("%s,%s,%s,a scene%s" % [entry["id"], step, file, ",".repeat(20)])
+		rows.append("%s,%s,%s,a scene%s" % [entry["id"], step, file, ",".repeat(21)])
 		return
-	var s := {"n": 0, "least": 99, "most": 0, "right": {}, "place": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "random": 0.0, "twin": 0.0, "late": 0.0, "double": 0, "looks": 0, "sounds": 0, "missing": 0, "new_right": {}, "new_wrong": {}}
+	var s := {"n": 0, "least": 99, "most": 0, "right": {}, "place": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "random": 0.0, "twin": 0.0, "late": 0.0, "double": 0, "looks": 0, "sounds": 0, "missing": 0, "least_used": 0.0, "not_last": 0.0, "used": {}, "last": -1, "before": [], "new_right": {}, "new_wrong": {}}
 	var way := ""
 	if not game is ShapeGame and game.has_method("_make_question"):
 		# made from chance? then thousands of them can be made without playing
@@ -109,15 +110,23 @@ func _look_at(entry: Dictionary, step: String) -> void:
 		var before: Array = []
 		var total := maxi(1, int(game.get("rounds_total")))
 		var tried := 0
+		var dots: Array = (game.get("dot_asks") as Array).duplicate(true)
 		for k in many:
 			game.set("_round", k % total + 1)
+			if k % total == 0:             # (another play begins)
+				before.clear()
+				s["used"] = {}
+				s["last"] = -1
+				MissionSession.asked = []
+				(game.get("_recent") as Array).clear()
+				game.set("dot_asks", dots.duplicate(true))
 			var q: Variant = game.call("_make_question", game.call("_choice_count"))
 			if not q is Dictionary or not (q as Dictionary).get("choices") is Array or (q["choices"] as Array).size() < 2 or not q["choices"][0] is String:
 				break
 			tried += 1
 			_note(s, str(q["correct"]), q["choices"], before, taught, str(game.get("skill")) == "audio" and (game.get("_dot_ask") as Array).is_empty() and (game.get("asks") as Dictionary).is_empty())
 			before.push_front(str(q["correct"]))
-			before.resize(mini(before.size(), 2))
+			MissionSession.asked.append(str(q["correct"]))
 		if tried == 0:
 			way = ""
 	if way.is_empty():                     # a plan, or answers that lie on tiles: opened again and again
@@ -130,6 +139,9 @@ func _look_at(entry: Dictionary, step: String) -> void:
 			var total := int(game.get("rounds_total"))
 			if int(game.get("_round")) == 0:
 				await get_tree().process_frame
+			s["used"] = {}
+			s["last"] = -1
+			s["before"] = []
 			for r in mini(total, 12):
 				if not is_instance_valid(game) or game.is_queued_for_deletion():
 					break
@@ -139,12 +151,12 @@ func _look_at(entry: Dictionary, step: String) -> void:
 				if r + 1 < total:
 					game.call("_next_round")
 	if s["n"] == 0:
-		rows.append("%s,%s,%s,%s: no answers to choose from (done with the hand)%s" % [entry["id"], step, file, way, ",".repeat(20)])
+		rows.append("%s,%s,%s,%s: no answers to choose from (done with the hand)%s" % [entry["id"], step, file, way, ",".repeat(21)])
 		return
 	var n := float(s["n"])
 	var often: int = (s["right"] as Dictionary).values().max()
 	rows.append(",".join([entry["id"], step, file, way, s["n"], s["least"], s["most"], s["right"].size(), snappedf(100.0 * often / n, 0.1), snappedf(100.0 / s["right"].size(), 0.1)] + s["place"].slice(0, 4).map(func(x: int) -> float: return snappedf(100.0 * x / n, 0.1))
-		+ [snappedf(100.0 * s["random"] / n, 0.1), snappedf(100.0 * s["twin"] / n, 0.1), snappedf(100.0 * s["late"] / n, 0.1), s["double"], s["looks"], s["sounds"], s["missing"], " ".join(s["new_right"].keys()), " ".join(s["new_wrong"].keys().slice(0, 12)), ""]))
+		+ [snappedf(100.0 * s["random"] / n, 0.1), snappedf(100.0 * s["twin"] / n, 0.1), snappedf(100.0 * s["late"] / n, 0.1), s["double"], s["looks"], s["sounds"], s["missing"], " ".join(s["new_right"].keys()), " ".join(s["new_wrong"].keys().slice(0, 12)), snappedf(100.0 * s["least_used"] / n, 0.1), snappedf(100.0 * s["not_last"] / n, 0.1)]))
 	check(s["double"] == 0 or file in ODD, "%s: an answer lies there twice (%d of %d)" % [name_, s["double"], s["n"]])
 	check(s["looks"] == 0, "%s: two answers look the same (%d of %d)" % [name_, s["looks"], s["n"]])
 	check(s["sounds"] == 0, "%s: asked by the ear, and two answers have the same name (%d of %d)" % [name_, s["sounds"], s["n"]])
@@ -163,6 +175,14 @@ func _note(s: Dictionary, right: String, those: Array, before: Array, taught: Di
 		s["missing"] += 1
 	else:
 		s["place"][mini(9, place)] += 1
+		var least := 999                   # (two more: the place that was right most seldom so far; any place but the last right one)
+		for i in those.size():
+			least = mini(least, int(s["used"].get(i, 0)))
+		var seldom := range(those.size()).filter(func(i: int) -> bool: return int(s["used"].get(i, 0)) == least)
+		s["least_used"] += 1.0 / seldom.size() if seldom.has(place) else 0.0
+		s["not_last"] += 1.0 / those.size() if s["last"] < 0 or s["last"] >= those.size() else (1.0 / (those.size() - 1) if place != s["last"] else 0.0)
+		s["used"][place] = int(s["used"].get(place, 0)) + 1
+		s["last"] = place
 	var ids := {}
 	var looks := {}
 	var sounds := {}
@@ -175,7 +195,7 @@ func _note(s: Dictionary, right: String, those: Array, before: Array, taught: Di
 	s["double"] += int(ids.size() != those.size())
 	s["looks"] += int(ids.size() == those.size() and looks.size() != those.size())
 	s["sounds"] += int(by_ear and sounds.size() != those.size())
-	# two ways round: take one of two that look alike; never take what was asked just now
+	# two ways round: take one of two that look alike; never take what was asked before in this play
 	var twins := those.filter(func(id: String) -> bool: return those.any(func(other: String) -> bool: return other != id and Mastery.confusable(id).has(other)))
 	s["twin"] += (1.0 / twins.size() if twins.has(right) else 0.0) if not twins.is_empty() else 1.0 / those.size()
 	var fresh := those.filter(func(id: String) -> bool: return not before.has(id))
@@ -204,7 +224,16 @@ func _on_tiles(s: Dictionary, game: Control, taught: Dictionary) -> void:
 			best = i
 	if (tiles[best].call("middle") as Vector2).distance_to(move[1]) > 90.0:
 		return
-	_note(s, _what(tiles[best]), tiles.map(_what), [], taught, false, best)
+	var right := _what(tiles[best])
+	var those: Array = tiles.map(_what)
+	var item := str((game.get("_current") as Dictionary).get("correct", ""))
+	if Murakkab.is_item(item):             # (a murakkab with a letter twice needs its tile twice)
+		for i in range(those.size() - 1, -1, -1):
+			if i != best and those.count(those[i]) > 1 and Murakkab.letters(item).count(those[i]) >= those.count(those[i]):
+				those.remove_at(i)
+				best -= int(i < best)
+	_note(s, right, those, s["before"], taught, false, best)
+	s["before"].append(right)
 
 
 func _what(tile: Control) -> String:

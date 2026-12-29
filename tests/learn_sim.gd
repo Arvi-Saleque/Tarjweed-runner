@@ -26,7 +26,8 @@ const WHO := {
 	"hint_dependent": {"learn": 0.5, "hint": 0.8}, "ear_strong": {"ear": 1.0, "eye": 0.45}, "eye_strong": {"ear": 0.45, "eye": 1.0}, "weak_inside": {"inner": 0.35, "last": 0.6}, "recovering": {"sick": 21},
 	"long_away": {"away": [20, 50]}, "once_a_day": {}, "three_a_day": {"plays": 3}, "skips": {"plays": 0}, "ten_minutes": {"budget": 45},
 	# (Batch 06)
-	"same_mistake": {"stuck": true}, "weak_last": {"last": 0.3}, "mixes_alike": {"alike": 0.4}, "away_7": {"away": [20, 27]}, "partial": {"part": 0.7}, "every_other_day": {"skip_day": 0.5}}
+	"same_mistake": {"stuck": true}, "weak_last": {"last": 0.3}, "mixes_alike": {"alike": 0.4}, "away_7": {"away": [20, 27]}, "partial": {"part": 0.7}, "every_other_day": {"skip_day": 0.5},
+	"rapid_tapper": {"guess": "random", "quick": 0.7}, "slow": {"learn": 0.35}, "reopens": {"reopens": true}}
 const MARKS := [1, 3, 7, 14, 30, 60, 90, 180, 365]
 const SECONDS := 13.0                    # (a question with its joy, as measured in the films)
 
@@ -163,7 +164,7 @@ func _ask(id: String, spot: int, way: String, lie: int, kind: String = "", exam:
 	help = help and not exam                   # (in a check nobody helps)
 	var right := randf() < know + (1.0 - know) / lie or help
 	var few := lie < 3 and world != "letters"
-	Mastery.record(id, kind + (":ear" if way == "hear" and kind != Skills.AUDIO else ""), right, help, "", true, "sim%d" % (answers % 4), false, few)
+	Mastery.record(id, kind + (":ear" if way == "hear" and kind != Skills.AUDIO else ""), right, help, "", true, "sim%d" % (answers % 4), randf() < float(who.get("quick", 0.0)), few)
 	if mk and spot >= 0:
 		Positions.note(id, spot, right, not help and not few, way == "hear")
 	alone += int(right and not help and not few)
@@ -214,6 +215,11 @@ func _level(entry: Dictionary) -> bool:
 
 
 func _adventure(name_: String, age: String, seed_: int) -> void:
+	if who.has("reopens"):                 # (the game was closed: everything is read from the file again; the adventure was begun and left)
+		Daily.open()
+		SaveManager.save_now()
+		SaveManager.call("_load_from_disk")
+		Mastery.reload()
 	var t := Time.get_ticks_usec()
 	var entry := Daily.open()
 	var ms := (Time.get_ticks_usec() - t) / 1000.0

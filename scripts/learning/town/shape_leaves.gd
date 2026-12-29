@@ -75,7 +75,7 @@ func _start_round(question: Dictionary) -> void:
 		var from := BOOK_SMALL.get_center() - LEAF * 0.5
 		leaf.position = from
 		leaf.scale = Vector2.ONE * 0.2
-		var fly := create_tween()
+		var fly := leaf.create_tween()      # (it ends with its leaf)
 		fly.tween_interval(0.05 * i)
 		fly.tween_method(func(f: float) -> void:
 			leaf.position = from.lerp(leaf.home, f) + Vector2(sin(f * TAU) * 120.0, -sin(f * PI) * 130.0)

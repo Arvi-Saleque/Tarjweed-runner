@@ -114,7 +114,7 @@ func _draw_all_guests() -> void:
 
 func _start_round(question: Dictionary) -> void:
 	super(question)
-	stand_where_needed(X, GATE_Y + 48.0, _wet, 2)
+	stand_anywhere(X, GATE_Y + 48.0)
 
 
 func _keeps_tile() -> bool:
@@ -130,7 +130,7 @@ func _grow(_i: int, from: Vector2) -> void:
 	go.tween_property(board_, "position:y", shut - 92.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	go.tween_callback(func() -> void: AudioManager.play_ui_sound(AudioManager.ui_open))
 	go.tween_method(func(f: float) -> void: _flow[i] = f, 0.0, 1.0, 0.5)
-	go.tween_method(func(f: float) -> void: _show[i] = f, _show[i], _wet[i] * 0.5, 0.9)
+	go.tween_method(func(f: float) -> void: _show[i] = f, _show[i], minf(1.0, _wet[i] * 0.5), 0.9)
 	go.tween_callback(func() -> void:
 		joy(_beds[i].position + Vector2(130, 150)))
 	go.tween_method(func(f: float) -> void: _flow[i] = f, 1.0, 0.0, 0.3)
@@ -139,7 +139,11 @@ func _grow(_i: int, from: Vector2) -> void:
 
 func _all_done() -> float:
 	var on := create_tween()
-	on.tween_interval(2.2)
+	on.tween_interval(1.9)
+	on.tween_callback(func() -> void:      # (all beds get what they still want)
+		for i in _show.size():
+			create_tween().tween_method(func(f: float) -> void: _show[i] = f, _show[i], 1.0, 0.7))
+	on.tween_interval(0.3)
 	on.tween_callback(func() -> void:
 		_doel.call("say", "sh_gates_done", "", 3.0)
 		joy(Vector2(830, 640)))

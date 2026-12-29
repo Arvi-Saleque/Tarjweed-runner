@@ -156,11 +156,10 @@ func _start_round(question: Dictionary) -> void:
 		_answers.append(tile)
 
 
-## The answers stand at fixed places (gates, pipes): the right one at a place that still needs it, so that all are filled in turn.
-func stand_where_needed(xs: Array, y: float, filled: Array[int], cap: int) -> void:
-	var needy := range(xs.size()).filter(func(i: int) -> bool: return filled[i] < cap)
-	needy.sort_custom(func(a: int, b: int) -> bool: return filled[a] < filled[b])
-	var at: int = needy[0] if filled[needy[0]] < filled[needy[-1]] else needy.pick_random()
+## The answers stand at fixed places (gates, pipes): the right one at any of them. (Once it stood where water was still wanted: then "the dry one" was always right, and nobody had to read. What is left dry
+## fills at the end, see _all_done of the games.)
+func stand_anywhere(xs: Array, y: float) -> void:
+	var at := randi() % xs.size()
 	var right := 0
 	for k in _answers.size():
 		if _right(_answers[k]):
