@@ -31,6 +31,7 @@ func _ready() -> void:
 	_positions_come_back()
 	_choice()
 	_fair()
+	_missed_comes_back()
 	_goes_on()
 	_old_saves()
 	Past.fresh()
@@ -241,6 +242,38 @@ func _good(entry: Dictionary, world: String, many: int) -> void:
 	var sorted := asked.duplicate()
 	sorted.sort()
 	check(told == sorted, "%s: every chosen thing is asked in one of the games %s %s" % [world, told, sorted])
+
+
+## What was missed comes back within a few days, also when much else is due (seen in a film: it did not).
+func _missed_comes_back() -> void:
+	var back := 0
+	var all := 0
+	for k in 12:
+		Past.fresh()
+		seed(100 + k)
+		Past.give([22, 24, 14], 1.0, [6, 3])
+		var first := Daily.open("murakkab")
+		var missed := {}
+		for one: Dictionary in first["asked"].slice(0, 2):
+			missed[one["id"]] = maxi(0, int(one["spot"]))
+			Mastery.record(one["id"], "place", false, false, "", true, "daily")
+			Positions.note(one["id"], missed[one["id"]], false, true, false)
+		for one: Dictionary in first["asked"].slice(2):
+			Mastery.record(one["id"], "place", true, false, "", true, "daily")
+		Daily.finish(first)
+		var seen := {}
+		for day in [1, 2]:
+			Mastery.day_offset = day
+			var next := Daily.open("murakkab")
+			for one: Dictionary in next["asked"]:
+				if missed.has(one["id"]):
+					seen[one["id"]] = int(one["spot"]) == missed[one["id"]]
+				Mastery.record(one["id"], "place", true, false, "", true, "daily")
+			Daily.finish(next)
+		all += missed.size()
+		back += seen.values().count(true)
+	check(back >= all * 0.9, "missed letters come back within two days, the very same letter (%d of %d)" % [back, all])
+	Past.fresh()
 
 
 func _fair() -> void:

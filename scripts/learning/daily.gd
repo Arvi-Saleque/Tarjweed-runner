@@ -138,7 +138,7 @@ static func waiting(world: String, free: bool = false) -> Array[Dictionary]:
 			row["weight"] = float(day - int(Mastery.get_record(id).get("last", day))) + randf()
 			rest.append(row)
 			continue
-		row["weight"] = (8 - int(why[0])) * 8.0 + minf(40.0, 1.5 * float(why[1])) + clampf(day - seen, 0.0, 14.0) - (12.0 if seen >= day - 1 else 0.0) + randf() * 3.0
+		row["weight"] = (8 - int(why[0])) * 8.0 + minf(20.0, 0.5 * float(why[1])) + clampf(day - seen, 0.0, 6.0) - (4.0 if seen >= day - 1 else 0.0) + randf() * 3.0      # (the reason first; what waits long has its own place, see choose)
 		out.append(row)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["weight"] > b["weight"])
 	if out.is_empty() and free:
