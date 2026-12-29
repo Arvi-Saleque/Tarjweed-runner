@@ -130,15 +130,15 @@ func _fill() -> void:
 	_slide(y + 200.0, "i_mic", "দোয়েলের আওয়াজ", "DoelSound", AudioManager.get_doel_volume(), AudioManager.set_doel_volume, func() -> void:
 		VoiceLines.play("right_1"))
 	var picture := _row(y + 300.0, "i_photo", "গ্রাফিক্স")
-	var level: Control = Kit.Segments.new().setup(470, ["low", "medium", "high"], ["কম", "মাঝারি", "বেশি"], GraphicsSettings.get_level(), 80.0, 34)
+	var level: Control = Kit.Segments.new().setup(570, ["auto", "low", "medium", "high"], ["অটো", "কম", "মাঝারি", "বেশি"], GraphicsSettings.get_choice(), 80.0, 32)
 	level.name = "Graphics"
-	level.position = Vector2(ROW.x - 490, 2)
+	level.position = Vector2(ROW.x - 590, 2)
 	level.connect("picked", func(id: String) -> void:
 		AudioManager.play_ui_sound(AudioManager.ui_switch)
 		GraphicsSettings.set_level(id)
-		GraphicsSettings.apply_rendering(get_viewport(), id)
+		GraphicsSettings.apply_rendering(get_viewport())
 		SaveManager.save_now()
-		_hint.text = "ফোন ধীরে চললে \"কম\" ভালো। পুরো বদল পরের খেলায় দেখা যাবে।")
+		_hint.text = "অটো: ফোন ধীর হলে গেম নিজেই ছবি হালকা করে নেয়।" if id == "auto" else "ফোন ধীরে চললে \"কম\" ভালো। পুরো বদল পরের খেলায় দেখা যাবে।")
 	picture.add_child(level)
 	var help := _way(Rect2(50, y + 400.0, ROW.x, ROW.y), "Help", "s_help", "কীভাবে খেলব")
 	help.pressed.connect(func() -> void:

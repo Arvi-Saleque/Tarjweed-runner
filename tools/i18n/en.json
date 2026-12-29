@@ -3692,7 +3692,7 @@
 "কাঠমিস্ত্রি চাচা": "Carpenter",
 "কুমোর চাচা": "Potter",
 "সিলমোহর চাচা": "Seal maker",
-"তারা চাচা": "Star uncle",
+"তারা চাচা": "Star Uncle",
 "ডাকপিয়ন": "Postman",
 "কলম": "Pen",
 "খাতা": "Notebook",
@@ -3867,7 +3867,7 @@
 "হরফ ভালো করে চেনে": "Letters known well",
 "লেভেল শেষ": "Levels finished",
 "চেহারা ভালো করে চেনে": "Shapes known well",
-"ভালো চেনে (আলাদা দিনে খেললে বাড়ে)": "Known well (grows when you play on different days)",
+"ভালো চেনে (আলাদা দিনে খেললে বাড়ে)": "Known well",
 "স্টেজ ১, \"ছোট্ট পায়ের পথ\" সম্পন্ন করেছে।": "has completed Stage 1, \"The Trail of Tiny Footsteps\".",
 "স্টেজ ২, \"জ্ঞানের নগরী\" সম্পন্ন করেছে।": "has completed Stage 2, \"The City of Knowledge\".",
 "\"%s\" শেষ করেছে: শব্দের শুরু, মাঝে আর শেষে অক্ষর চিনতে পারে।": "has finished \"%s\" and knows letters at the beginning, in the middle and at the end.",
@@ -4381,5 +4381,7 @@
 "সমুদ্র সৈকত": "Beach",
 "স্টেজ অনুযায়ী": "By stage",
 "%s হরফ কোনটা?": "Which is the %s letter?",
-"%s হরফ": "%s letters"
+"%s হরফ": "%s letters",
+"অটো": "Auto",
+"অটো: ফোন ধীর হলে গেম নিজেই ছবি হালকা করে নেয়।": "Auto: if the phone is slow, the game makes its pictures lighter by itself."
 }

@@ -21754,6 +21754,11 @@ msgstr "Doyel's voice"
 msgid "গ্রাফিক্স"
 msgstr "Graphics"
 
+#. settings.auto
+#: scripts/ui/settings_popup.gd
+msgid "অটো"
+msgstr "Auto"
+
 #. settings.low
 #: scripts/ui/settings_popup.gd
 msgid "কম"
@@ -21763,6 +21768,11 @@ msgstr "Low"
 #: scripts/ui/settings_popup.gd
 msgid "বেশি"
 msgstr "High"
+
+#. settings.auto_if_the_phone_is_slow_the_game_mak
+#: scripts/ui/settings_popup.gd
+msgid "অটো: ফোন ধীর হলে গেম নিজেই ছবি হালকা করে নেয়।"
+msgstr "Auto: if the phone is slow, the game makes its pictures lighter by itself."
 
 #. settings.if_the_phone_is_slow_choose_low_the_fu
 #: scripts/ui/settings_popup.gd

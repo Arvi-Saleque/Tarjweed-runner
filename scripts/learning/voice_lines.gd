@@ -1795,7 +1795,7 @@ static func text(id: String, letter_id: String = "") -> String:
 ## Doel only says "এটা হলো" for a letter: its name comes right after, in the
 ## owner's own voice (assets/Audio/letters). The bubble shows the whole line.
 static func _path(id: String, dir: String = DIR) -> String:
-	if id.begins_with("letter_"):
+	if id.begins_with("letter_") and not ListenManager.get_letter(id.trim_prefix("letter_")).is_empty():      # ("letter_learn", "letter_1" are lines of the letter's story)
 		id = "letter_this"
 	for ext in EXTENSIONS:
 		var path := "%s%s.%s" % [dir, id, ext]

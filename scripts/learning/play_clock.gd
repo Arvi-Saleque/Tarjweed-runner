@@ -4,6 +4,7 @@ extends Node
 ## waiting time stands still, and a story may be watched longer without a touch.
 
 const PlayLog = preload("res://scripts/learning/play_log.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const PlayTime = preload("res://scripts/story/play_time.gd")
 
 ## Learning (levels, games, the little adventure), or play all the same (runs outside a level, maps, the village).
@@ -43,6 +44,7 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if _away or counts.is_valid() and not counts.call():
 		return
+	GraphicsSettings.watch(delta)
 	if not (ListenManager.doel_voice_left() > 0.0 or ListenManager.is_letter_playing()):
 		_idle += delta
 	if _idle < (float(patience.call()) if patience.is_valid() else PlayLog.IDLE_AFTER):

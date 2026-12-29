@@ -32,6 +32,7 @@ const Kit = preload("res://scripts/ui/kit/kit.gd")
 const ExitPopupScript = preload("res://scripts/ui/exit_popup.gd")
 const WorldMapScript = preload("res://scripts/ui/world_map.gd")
 const MyBagScript = preload("res://scripts/ui/my_bag.gd")
+const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const LanguagePopup = preload("res://scripts/ui/language_popup.gd")
 const SettingsPopup = preload("res://scripts/ui/settings_popup.gd")
 const HelpPopup = preload("res://scripts/ui/help_popup.gd")
@@ -160,6 +161,7 @@ func _has_page() -> bool:
 
 
 func _ready() -> void:
+	GraphicsSettings.settle()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# The living village (3D), filling the screen behind everything.
 	_stage = Stage3DScript.new()

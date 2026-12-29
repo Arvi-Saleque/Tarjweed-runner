@@ -273,8 +273,9 @@ func _whole_done() -> void:
 		await say(line + "_done", 2.8)
 
 
-func _ask_repeat() -> void:
-	if _round >= 1 and not _busy:
+## The sound button: only the letter that is asked for, never all nine or ten.
+func _ask_again() -> void:
+	if _round >= 1 and not _busy and (_hole >= 0 or _group < _cut().size()):
 		name_it(_ids()[_hole if _hole >= 0 else _from(_group) + _next])
 
 

@@ -1,9 +1,9 @@
 extends RefCounted
 ## GraphicsSettings — Low / Medium / High graphics quality.
 ##
-## The level is saved in SaveManager settings ("graphics_quality"). On the very
-## first launch it is picked from the device: desktop gets High, phones are
-## picked by RAM (2-3 GB -> Low, 4-5 GB -> Medium, 6 GB+ -> High).
+## The choice is saved in SaveManager settings ("graphics_quality"): one of the
+## three, or "auto" (also while nobody has chosen): desktop gets High, phones Low
+## or Medium by memory and processor, and lower when it runs badly (watch, settle).
 ##
 ## Assets are shared by every phone (one Play Store app), so High on a phone
 ## brings back shadows, glow, view distance and the road detail maps, but not
@@ -16,6 +16,14 @@ extends RefCounted
 
 const SETTING_KEY: String = "graphics_quality"
 const LEVELS: Array[String] = ["low", "medium", "high"]
+const AUTO := "auto"
+const AUTO_KEY := "graphics_auto"          # (what auto has found out about this device)
+static var watch_here := false              # (tests: also on a computer)
+static var _auto := ""
+static var _seen := 0.0
+static var _frames := 0
+static var _slow := 0
+static var _bad := 0
 
 const GIB: float = 1024.0 * 1024.0 * 1024.0
 const LOW_RAM_LIMIT_GIB: float = 4.0     # below this: Low (2-3 GB phones)
@@ -81,19 +89,56 @@ const PROFILES: Dictionary = {
 }
 
 
+## What is used now. Chosen by hand: that. Otherwise ("auto", also before anybody chose): what this device is thought to manage, corrected by what was seen (watch).
 static func get_level() -> String:
 	var saved: String = str(SaveManager.get_setting(SETTING_KEY, ""))
 	if LEVELS.has(saved):
 		return saved
-	var detected: String = detect_default_level()
-	SaveManager.set_setting(SETTING_KEY, detected)
-	return detected
+	if not LEVELS.has(_auto):
+		var kept := str(SaveManager.get_setting(AUTO_KEY, ""))
+		_auto = kept if LEVELS.has(kept) else detect_default_level()
+	return _auto
+
+
+## What stands in the settings: "auto", or the level somebody chose.
+static func get_choice() -> String:
+	var saved: String = str(SaveManager.get_setting(SETTING_KEY, ""))
+	return saved if LEVELS.has(saved) else AUTO
+
+
+## Auto looks at how the game really runs: PlayClock tells every frame of play. A stretch of 20 s in which one frame in four took longer than 1/24 s is a slow one; two such stretches after each other, and the
+## level below is used from the next time Home opens (settle), never in the middle of something. Auto only goes down: a frame of a phone never tells how much more it could do, and going up and down
+## again would be worse than either. A grown-up can choose more by hand. Loading (over half a second) does not count, nor does a computer (there one looks at it oneself).
+static func watch(delta: float) -> void:
+	if delta > 0.5 or get_choice() != AUTO or not (watch_here or OS.has_feature("mobile") or OS.has_feature("web")):
+		return
+	_seen += delta
+	_frames += 1
+	if delta > 1.0 / 24.0:
+		_slow += 1
+	if _seen < 20.0:
+		return
+	_bad = _bad + 1 if _slow * 4 > _frames else 0
+	_seen = 0.0
+	_frames = 0
+	_slow = 0
+
+
+## Home opens: now the pictures may change, nobody is in the middle of anything.
+static func settle() -> void:
+	if _bad < 2 or get_choice() != AUTO:
+		return
+	_bad = 0
+	var now := LEVELS.find(get_level())
+	if now <= 0:
+		return
+	_auto = LEVELS[now - 1]
+	SaveManager.set_setting(AUTO_KEY, _auto)
 
 
 static func set_level(level: String) -> void:
-	if not LEVELS.has(level):
-		return
-	SaveManager.set_setting(SETTING_KEY, level)
+	if LEVELS.has(level) or level == AUTO:
+		SaveManager.set_setting(SETTING_KEY, level)
 
 
 static func get_profile(level: String = "") -> Dictionary:
@@ -119,7 +164,7 @@ static func detect_default_level() -> String:
 	if physical <= 0.0:
 		return "low"
 	var gib: float = physical / GIB
-	if gib < LOW_RAM_LIMIT_GIB:
+	if gib < LOW_RAM_LIMIT_GIB or OS.get_processor_count() < 6:      # (little memory, or an old processor with much of it)
 		return "low"
 	return "medium"
 

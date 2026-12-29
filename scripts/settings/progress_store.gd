@@ -16,7 +16,7 @@ const ADVENTURE: Array[String] = ["letters_progress", "listen_stage_progress", "
 	"garage_car", "garage_bike", "garage_boat", "garage_plane", "extreme_plane", "extreme_plane_color",
 	"my_kite", "my_library", "my_plates", "my_shapes", "my_sky", "my_pot", "my_book", "my_seal", "my_six_keys", "stage2_farewell_seen",
 	"stage3_parts", "stage3_memories", "stage3_memories_sum", "stage3_gem", "stage3_sail", "festival_seen", "festival_gifts"]
-const GLOBAL: Array[String] = ["hero_profile", "language", "learning_age", "learning_arabic_level", "play_limit_minutes", "play_today", "play_difficulty", "graphics_quality", "control_bindings", "weather_choice", "scene_place",
+const GLOBAL: Array[String] = ["hero_profile", "language", "learning_age", "learning_arabic_level", "play_limit_minutes", "play_today", "play_difficulty", "graphics_quality", "graphics_auto", "control_bindings", "weather_choice", "scene_place",
 	"adventure_mode", "festival_override", "music_enabled", "sfx_enabled", "music_volume", "sfx_volume", "voice_volume", "doel_volume", "background_sound", "pronun_server_ip"]
 ## Keys with a name of their own at the end ("adventure_place_boat").
 const GLOBAL_BEGINS: Array[String] = ["adventure_place_"]

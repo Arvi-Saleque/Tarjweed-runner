@@ -4368,8 +4368,10 @@ settings.lesson_sound,পাঠের আওয়াজ,Lesson sound,,,scripts/
 settings.game_sound,খেলার আওয়াজ,Game sound,,,scripts/ui/settings_popup.gd
 settings.doyel_s_voice,দোয়েলের আওয়াজ,Doyel's voice,,,scripts/ui/settings_popup.gd
 settings.graphics,গ্রাফিক্স,Graphics,,,scripts/ui/settings_popup.gd
+settings.auto,অটো,Auto,,,scripts/ui/settings_popup.gd
 settings.low,কম,Low,,,scripts/ui/settings_popup.gd
 settings.high,বেশি,High,,,scripts/ui/settings_popup.gd
+settings.auto_if_the_phone_is_slow_the_game_mak,অটো: ফোন ধীর হলে গেম নিজেই ছবি হালকা করে নেয়।,"Auto: if the phone is slow, the game makes its pictures lighter by itself.",,,scripts/ui/settings_popup.gd
 settings.if_the_phone_is_slow_choose_low_the_fu,"ফোন ধীরে চললে ""কম"" ভালো। পুরো বদল পরের খেলায় দেখা যাবে।","If the phone is slow, choose ""Low"". The full change shows in the next game.",,,scripts/ui/settings_popup.gd
 settings.how_to_play,কীভাবে খেলব,How to play,,,scripts/ui/settings_popup.gd
 shelf_page.s_pages,%sটা পাতা,%s pages,,yes,scripts/ui/shelf_page.gd
