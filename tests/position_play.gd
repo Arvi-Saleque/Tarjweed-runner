@@ -6,7 +6,7 @@ extends Control
 ##   front      finds the first letter, and always fails in the middle and at the end
 ##   random     touches anything
 ## right_move() is asked only when no question is open (a handle, a mirror, a word that wants to be opened, reading aloud); how often is printed. A game without eyes here fails the test.
-## godot --headless --path . res://tests/position_play.tscn -- --stage3     PP_LEVELS=26,27 PP_TIMES=3 PP_BOT=expert PP_SEED=1 PP_OUT=<file> PP_SPEED=10 PP_KEEP=1 (goes on with the save that is there)
+## godot --headless --path . res://tests/position_play.tscn -- --stage3     PP_LEVELS=26,27 PP_TIMES=3 PP_BOT=expert PP_SEED=1 PP_OUT=<file> PP_SPEED=10 PP_KEEP=1 (goes on with the save that is there) PP_SHOW=2 (the second play slowly, to film it)
 
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const MissionScreen = preload("res://scripts/learning/mission_screen.gd")
@@ -63,6 +63,10 @@ func _begin() -> void:
 		_end()
 		return
 	_now = _todo.pop_front()
+	if OS.has_environment("PP_SHOW"):
+		if _now[0] == int(env("PP_SHOW", "2")) and Engine.time_scale > 1.0:
+			print("SHOW|frame %d" % Engine.get_frames_drawn())
+			Engine.time_scale = 1.0
 	var level: Dictionary = _now[1].duplicate(true)
 	var step: String = _now[2]
 	GameFrame.level = Curriculum.STAGE3.find(_now[1]) + 1
@@ -79,6 +83,11 @@ func _begin() -> void:
 	game.set("activity_id", step)
 	for key: String in level["set"].get(step, {}):
 		game.set(key, level["set"][step][key])
+	game.set("frame_title", str(level["title"]))
+	var steps: Array[String] = []
+	steps.assign(level["steps"])
+	game.set("frame_steps", steps)
+	game.set("frame_step", step)
 	game.connect("finished", _over)
 	add_child(game)
 
@@ -122,7 +131,7 @@ func _process(delta: float) -> void:
 		game = null
 		_begin.call_deferred()
 		return
-	_wait = 0.4
+	_wait = 0.4 if Engine.time_scale > 1.0 else 1.3
 	if int(game.get("_round")) < 1:
 		return
 	if _closed():
@@ -238,7 +247,7 @@ func _touch(seen: Dictionary) -> void:
 	var spot: int = seen["spot"]
 	var tiles: Array = seen["tiles"]
 	var says: Array = seen["says"]
-	var key := "%s %s %d" % [game.get("_round"), seen["kind"], spot]
+	var key := "%s %s %d %s" % [game.get("_round"), seen["kind"], spot, game.get("_hole")]
 	var gone: Array = _tried.get(key, [])
 	_questions += 1
 	if seen["kind"] == "where":
@@ -263,8 +272,10 @@ func _touch(seen: Dictionary) -> void:
 		return
 	var good := left.filter(func(i: int) -> bool: return _true_for_it(seen, i))
 	var take: int = (good if not good.is_empty() else left).pick_random()
-	if seen["kind"] in ["letter", "wrong"]:
-		_tried[key] = gone + [says[take]] if seen["kind"] == "letter" and str(says[take]) != str(ids[spot]) else gone
+	_tried[key] = gone + [says[take]]          # (what was in vain is not touched again)
+	if game.get("_pegs") is Array:
+		game.call("_touch", (game.get("_pegs") as Array).find(tiles[take]))
+		return
 	tiles[take].emit_signal("pressed")
 
 
