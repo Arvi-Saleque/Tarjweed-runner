@@ -17,7 +17,7 @@ const SHED := [Vector3(-0.5, 2.7, -6.6), Vector3(-2.9, 1.5, -0.6), 52.0]
 const LIKE := Questions.LIKE
 
 ## The names of Allah (also عزيز and مهيمن, which are among them) and of His prophets: they stand only on clean leaves, in the book or on a panel, never on things that are carried, trodden on or broken.
-const CLEAN := ["mk_17_7_2", "mk_18_3_3", "mk_18_5_3", "mk_18_7_1", "mk_16_7_2", "mk_17_1_1", "mk_17_1_2", "mk_17_1_3", "mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4"]
+const CLEAN := Murakkab.CLEAN
 ## "First" to "tenth", and how many there are.
 const NTH: Array[String] = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম"]
 const MANY: Array[String] = ["", "একটা", "দুটো", "তিনটা", "চারটা", "পাঁচটা", "ছয়টা", "সাতটা", "আটটা", "নয়টা", "দশটা"]

@@ -32,11 +32,7 @@ var _current: int = 1
 
 ## The first level of `stage` without stars yet, else the last open one.
 static func default_level_for(stage: int) -> int:
-	var open := ListenManager.get_unlocked_level_in(stage)
-	for lv in range(1, open + 1):
-		if ListenManager.get_stage_level_stars(stage, lv) == 0:
-			return lv
-	return maxi(1, open)
+	return ListenManager.default_level_for(stage)
 
 
 func _ready() -> void:

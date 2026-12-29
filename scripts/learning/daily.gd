@@ -27,7 +27,7 @@ const WHY := {1: "missed last time", 2: "missed often lately", 3: "its day has c
 const LONG: Array[int] = [3, 4, 5, 6, 6]
 const KEEP_SERVED := 400
 ## The names on clean leaves only are never taken apart, put together, hidden or shown wrong (MkGame.CLEAN).
-const CLEAN: Array = preload("res://scripts/learning/isles/mk_game.gd").CLEAN
+const CLEAN: Array = Murakkab.CLEAN
 ## From this level of stage 3 on the island of fire flies is known.
 const GLOW_FROM := 21
 

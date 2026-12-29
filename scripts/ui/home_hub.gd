@@ -29,45 +29,47 @@ const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const Stage3DScript = preload("res://scripts/learning/stage/stage3d.gd")
 const HomeVillageScript = preload("res://scripts/ui/premium/home_village.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
-const ExitPopupScript = preload("res://scripts/ui/exit_popup.gd")
-const WorldMapScript = preload("res://scripts/ui/world_map.gd")
-const MyBagScript = preload("res://scripts/ui/my_bag.gd")
+const ExitPopupScript := "res://scripts/ui/exit_popup.gd"
+const WorldMapScript := "res://scripts/ui/world_map.gd"
+const MyBagScript := "res://scripts/ui/my_bag.gd"
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
-const LanguagePopup = preload("res://scripts/ui/language_popup.gd")
-const SettingsPopup = preload("res://scripts/ui/settings_popup.gd")
-const HelpPopup = preload("res://scripts/ui/help_popup.gd")
-const RewardsPopup = preload("res://scripts/ui/rewards_popup.gd")
-const RidePopup = preload("res://scripts/ui/ride_popup.gd")
-const PlayCornerScript = preload("res://scripts/ui/mini_games/play_corner.gd")
-const HeroCreatorScript = preload("res://scripts/ui/hero_creator.gd")
-const StorySceneScript = preload("res://scripts/ui/story_scene.gd")
+const LanguagePopup := "res://scripts/ui/language_popup.gd"
+const SettingsPopup := "res://scripts/ui/settings_popup.gd"
+const HelpPopup := "res://scripts/ui/help_popup.gd"
+const RewardsPopup := "res://scripts/ui/rewards_popup.gd"
+const RidePopup := "res://scripts/ui/ride_popup.gd"
+const PlayCornerScript := "res://scripts/ui/mini_games/play_corner.gd"
+const HeroCreatorScript := "res://scripts/ui/hero_creator.gd"
+const StorySceneScript := "res://scripts/ui/story_scene.gd"
 const FestivalBadgeScript = preload("res://scripts/ui/festival_badge.gd")
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const LetterPictures = preload("res://scripts/story/letter_pictures.gd")
 const DoelNest = preload("res://scripts/story/doel_nest.gd")
 const FamilyPlay = preload("res://scripts/family/family_play.gd")
 const Festival = preload("res://scripts/family/festival.gd")
-const GarageScreenScript = preload("res://scripts/ui/garage_screen.gd")
+const GarageScreenScript := "res://scripts/ui/garage_screen.gd"
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
-const WorldSelectScript = preload("res://scripts/ui/world_select.gd")
+const WorldSelectScript := "res://scripts/ui/world_select.gd"
 const JourneyMapScript = preload("res://scripts/learning/journey_map.gd")
 const PlayTime = preload("res://scripts/story/play_time.gd")
 const PlayClock = preload("res://scripts/learning/play_clock.gd")
 const GoodbyeCard = preload("res://scripts/ui/goodbye_card.gd")
-const GrownUpCorner = preload("res://scripts/ui/grown_up_corner.gd")
+const GrownUpCorner := "res://scripts/ui/grown_up_corner.gd"
 const Daily = preload("res://scripts/learning/daily.gd")
 const DailyButton = preload("res://scripts/learning/premium/daily_button.gd")
-const TownHomeScript = preload("res://scripts/learning/town/town_home.gd")
-const IsleHomeScript = preload("res://scripts/learning/isles/isle_home.gd")
-const MissionScreenScript = preload("res://scripts/learning/mission_screen.gd")
-const CollectionScreenScript = preload("res://scripts/learning/collection_screen.gd")
-const MyVillageScript = preload("res://scripts/ui/my_village.gd")
+const TownHomeScript := "res://scripts/learning/town/town_home.gd"
+const IsleHomeScript := "res://scripts/learning/isles/isle_home.gd"
+const MissionScreenScript := "res://scripts/learning/mission_screen.gd"
+const CollectionScreenScript := "res://scripts/learning/collection_screen.gd"
+const MyVillageScript := "res://scripts/ui/my_village.gd"
 const Journey = preload("res://scripts/learning/journey.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
-const CoachOverlayScript = preload("res://scripts/ui/coach_overlay.gd")
+const CoachOverlayScript := "res://scripts/ui/coach_overlay.gd"
+## The pages above that are only paths are not needed to show Home (they took two thirds of the time till it stood there): they are fetched behind it, one after the other, and are there when a finger comes.
+const SOON: Array[String] = [MissionScreenScript, TownHomeScript, IsleHomeScript, WorldMapScript, MyBagScript, SettingsPopup, MyVillageScript, GarageScreenScript, CollectionScreenScript, PlayCornerScript, WorldSelectScript, HeroCreatorScript, StorySceneScript, RewardsPopup, HelpPopup]
 
 const PLAY_CENTER := Vector2(752, 736)
 ## The places in the village the child can open: [place, colour, picture, name].
@@ -160,7 +162,28 @@ func _has_page() -> bool:
 	return false
 
 
+static var _fetched := false
+
+
+## (A page that is wanted before its turn is simply loaded: load() waits for what is under way.)
+func _fetch_pages() -> void:
+	if _fetched or OS.has_feature("web") or DisplayServer.get_name() == "headless":
+		return
+	_fetched = true
+	for path in SOON:
+		await get_tree().create_timer(0.35).timeout
+		if ResourceLoader.has_cached(path) or ResourceLoader.load_threaded_request(path) != OK:
+			continue
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		_kept.append(ResourceLoader.load_threaded_get(path))
+
+
+static var _kept: Array = []               # (a script nobody holds is let go again)
+
+
 func _ready() -> void:
+	_fetch_pages.call_deferred()
 	GraphicsSettings.settle()
 	UITheme.forget_letters()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -194,9 +217,9 @@ func _ready() -> void:
 		# "মানচিত্র" of the pause menu.
 		_open_map.call_deferred(false, GameManager.open_journey_map_on_menu)
 		GameManager.open_journey_map_on_menu = ""
-	elif Curriculum.stage3_asked() and not IsleHomeScript.shown:   # (the preview of stage 3 begins on its islands)
+	elif Curriculum.stage3_asked() and not load(IsleHomeScript).get("shown"):   # (the preview of stage 3 begins on its islands)
 		_open_map.call_deferred(false, Curriculum.WORLD_MURAKKAB)
-	elif Curriculum.stage2_asked() and not TownHomeScript.shown:   # (the preview of stage 2 begins in its town)
+	elif Curriculum.stage2_asked() and not load(TownHomeScript).get("shown"):   # (the preview of stage 2 begins in its town)
 		_open_map.call_deferred(false, Curriculum.WORLD_JOINED)
 	elif GameManager.open_stage_map_on_menu:
 		# Back from a level: show where the child is on the map.
@@ -217,7 +240,7 @@ func _ready() -> void:
 func start_home_tour(first: bool = false) -> Control:
 	if has_node("CoachOverlay"):
 		return get_node("CoachOverlay")
-	var tour := CoachOverlayScript.new()
+	var tour: Variant = load(CoachOverlayScript).new()
 	tour.name = "CoachOverlay"
 	tour.tour_id = "home"
 	# The first time only a welcome and where to press: the rest is learnt on the way. The
@@ -394,7 +417,7 @@ func _corner(button_name: String, sign_name: String, action: Callable, color: St
 ## "খেলা থেকে বের হবে?": the ✕ and the phone's Back.
 func _ask_exit() -> void:
 	if not has_node("ExitPopup"):
-		add_child(ExitPopupScript.new())
+		add_child(load(ExitPopupScript).new())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -553,7 +576,7 @@ func _toggle_rides() -> void:
 	if has_node("RidePopup"):
 		return
 	AudioManager.play_ui_sound(AudioManager.ui_open)
-	var rides := RidePopup.new()
+	var rides: Variant = load(RidePopup).new()
 	rides.picked.connect(_pick_mode)
 	rides.garage_wanted.connect(_open_garage)
 	add_child(rides)
@@ -582,7 +605,7 @@ func _refresh() -> void:
 	_next_stage = clampi(ListenManager.get_reached_stage(), 1, ListenManager.get_stage_count())
 	if not ListenManager.is_stage_unlocked(_next_stage):
 		_next_stage = ListenManager.get_unlocked_stage()
-	_next_level = WorldMapScript.default_level_for(_next_stage)
+	_next_level = ListenManager.default_level_for(_next_stage)
 	var mode := AdventureMode.get_mode()
 	# The next mission's letters under the ▶ (or nothing for a revision).
 	var next: Dictionary = Journey.recommended()
@@ -741,7 +764,7 @@ func _with_grown_ups() -> bool:
 func _open_corner() -> void:
 	if has_node("GrownUpCorner"):
 		return
-	var corner: Control = GrownUpCorner.new()
+	var corner: Control = load(GrownUpCorner).new()
 	corner.name = "GrownUpCorner"
 	corner.set("sum_done", true)
 	corner.connect("changed", _refresh)
@@ -759,7 +782,7 @@ func _open_worlds(world: String = "") -> void:
 	if has_node("Worlds"):
 		return
 	AudioManager.play_ui_sound(AudioManager.ui_open)
-	var page := WorldSelectScript.new()
+	var page: Variant = load(WorldSelectScript).new()
 	page.name = "Worlds"
 	page.first_world = world
 	page.closed.connect(_refresh)
@@ -775,7 +798,7 @@ func _open_map(with_sound: bool = true, world: String = "") -> void:
 		AudioManager.play_ui_sound(AudioManager.ui_open)
 	var map := Control.new()
 	map.name = "JourneyMap"
-	map.set_script(IsleHomeScript if world == Curriculum.WORLD_MURAKKAB else (JourneyMapScript if not (world == Curriculum.WORLD_JOINED and Curriculum.stage2_on()) else TownHomeScript))
+	map.set_script(load(IsleHomeScript) if world == Curriculum.WORLD_MURAKKAB else (JourneyMapScript if not (world == Curriculum.WORLD_JOINED and Curriculum.stage2_on()) else load(TownHomeScript)))
 	map.set("world_id", world)
 	map.connect("closed", _refresh)
 	map.connect("back_requested", _open_worlds)
@@ -796,7 +819,7 @@ func _open_mission(entry: Dictionary) -> Control:
 		old.free()
 	var screen := Control.new()
 	screen.name = "Mission"
-	screen.set_script(MissionScreenScript)
+	screen.set_script(load(MissionScreenScript))
 	screen.set("mission", entry)
 	screen.set("show_level", true)
 	screen.connect("closed", _on_mission_closed)
@@ -877,7 +900,7 @@ func _open_village() -> void:
 		return
 	var village := Control.new()
 	village.name = "MyVillage"
-	village.set_script(MyVillageScript)
+	village.set_script(load(MyVillageScript))
 	village.connect("closed", _refresh)
 	village.connect("map_requested", func() -> void: _open_map.call_deferred())
 	add_child(village)
@@ -887,7 +910,7 @@ func _open_village() -> void:
 func _open_collection() -> void:
 	var screen := Control.new()
 	screen.name = "Collection"
-	screen.set_script(CollectionScreenScript)
+	screen.set_script(load(CollectionScreenScript))
 	screen.connect("closed", _refresh)
 	add_child(screen)
 
@@ -901,7 +924,7 @@ func _open_stage_map(with_sound: bool = true) -> void:
 		AudioManager.play_ui_sound(AudioManager.ui_open)
 	var map := Control.new()
 	map.name = "WorldMap"
-	map.set_script(WorldMapScript)
+	map.set_script(load(WorldMapScript))
 	map.connect("closed", _refresh)
 	map.connect("start_requested", func(s: int, l: int) -> void:
 		if not _time_is_over():
@@ -928,7 +951,7 @@ func _first_start() -> void:
 	if Lang.is_chosen():
 		_open_hero_creator()
 		return
-	var page := LanguagePopup.new()
+	var page: Variant = load(LanguagePopup).new()
 	page.closed.connect(func() -> void:
 		if not Lang.is_chosen():               # (closed without a choice: the game goes on in Bangla)
 			Lang.choose("bn")
@@ -943,7 +966,7 @@ func _open_hero_creator() -> void:
 		return
 	var creator := Control.new()
 	creator.name = "HeroCreator"
-	creator.set_script(HeroCreatorScript)
+	creator.set_script(load(HeroCreatorScript))
 	creator.connect("done", func() -> void:
 		_refresh()
 		if Tutorial.due("home"):
@@ -957,7 +980,7 @@ func _open_bag() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	var bag := Control.new()
 	bag.name = "MyBag"
-	bag.set_script(MyBagScript)
+	bag.set_script(load(MyBagScript))
 	bag.connect("closed", _refresh)
 	add_child(bag)
 
@@ -981,7 +1004,7 @@ func _open_garage() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	var garage := Control.new()
 	garage.name = "Garage"
-	garage.set_script(GarageScreenScript)
+	garage.set_script(load(GarageScreenScript))
 	var mode := AdventureMode.get_mode()
 	garage.set("start_mode", mode if mode != AdventureMode.RUNNER and mode != AdventureMode.PLANE else AdventureMode.CAR)
 	garage.connect("closed", _refresh)
@@ -995,13 +1018,13 @@ func _open_play_corner() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	var corner := Control.new()
 	corner.name = "PlayCorner"
-	corner.set_script(PlayCornerScript)
+	corner.set_script(load(PlayCornerScript))
 	corner.connect("closed", _refresh)
 	add_child(corner)
 
 
 func _open_settings() -> void:
-	var page := SettingsPopup.new()
+	var page: Variant = load(SettingsPopup).new()
 	page.name = "SettingsPopup"
 	page.closed.connect(_refresh)
 	page.changed.connect(_refresh)
@@ -1020,7 +1043,7 @@ func _open_settings() -> void:
 func _open_help() -> void:
 	if has_node("HelpPopup"):
 		return
-	var page := HelpPopup.new()
+	var page: Variant = load(HelpPopup).new()
 	page.tour_wanted.connect(start_home_tour)
 	add_child(page)
 
@@ -1029,7 +1052,7 @@ func _open_rewards() -> void:
 	if has_node("RewardsPopup"):
 		return
 	AudioManager.play_ui_sound(AudioManager.ui_open)
-	var page := RewardsPopup.new()
+	var page: Variant = load(RewardsPopup).new()
 	page.all_wanted.connect(_open_collection)
 	add_child(page)
 
@@ -1043,7 +1066,7 @@ func _maybe_show_festival_story() -> void:
 		return
 	var story := Control.new()
 	story.name = "FestivalStory"
-	story.set_script(StorySceneScript)
+	story.set_script(load(StorySceneScript))
 	story.set("pages", Festival.get_pages(kind))
 	story.set("last_button_text", "ঠিক আছে")
 	story.connect("finished", func() -> void:

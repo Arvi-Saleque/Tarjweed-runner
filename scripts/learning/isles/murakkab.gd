@@ -17,6 +17,8 @@ const SIGNS := {"03_ta@round": "ة", "28_ya@short": "ى", "29_hamza@seat": "ئ",
 ## Those that do not hold the hand of the letter on their left (the six; a hamza that stands alone holds nobody's).
 const OPEN := ["01_alif", "08_dal", "09_dhal", "10_ra", "11_zay", "26_waw", "29_hamza", "29_hamza@alif", "29_hamza@low", "29_hamza@waw", "03_ta@round", "28_ya@short"]
 
+## Names on clean leaves only: never taken apart, put together, hidden or shown wrong.
+const CLEAN := ["mk_17_7_2", "mk_18_3_3", "mk_18_5_3", "mk_18_7_1", "mk_16_7_2", "mk_17_1_1", "mk_17_1_2", "mk_17_1_3", "mk_17_2_1", "mk_17_2_2", "mk_17_2_3", "mk_17_2_4"]
 static var _cache: Dictionary = {}
 static var _cache_code := ""
 static var _by_char: Dictionary = {}

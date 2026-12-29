@@ -743,6 +743,15 @@ func is_stage_unlocked(stage: int) -> bool:
 	return stage >= 1 and stage <= get_unlocked_stage()
 
 
+## The first open level of a stage without a star.
+func default_level_for(stage: int) -> int:
+	var open := get_unlocked_level_in(stage)
+	for lv in range(1, open + 1):
+		if get_stage_level_stars(stage, lv) == 0:
+			return lv
+	return maxi(1, open)
+
+
 ## Highest level the child may start inside a stage (0 when the stage is locked).
 func get_unlocked_level_in(stage: int) -> int:
 	if not is_stage_unlocked(stage):
