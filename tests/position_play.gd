@@ -23,6 +23,7 @@ var _now: Array = []
 var _t := 0.0
 var _wait := 0.0
 var _tried := {}
+var _items := {}             # round -> its murakkab
 var _turns := 0
 var _pushes := 0
 var _questions := 0
@@ -74,6 +75,7 @@ func _begin() -> void:
 	MissionSession.step = step
 	_t = 0.0
 	_tried.clear()
+	_items.clear()
 	_questions = 0
 	game = Control.new()
 	game.set_script(load(MissionScreen.ACTIVITIES[step]))
@@ -94,7 +96,7 @@ func _begin() -> void:
 
 func _over(result: Dictionary) -> void:
 	game = null
-	_lines.append("STEP|%s|%d|%s|%s|%.1f s|%d touches|%s mistakes|%s hints|%s rounds|%s" % [bot, _now[0], _now[1]["id"], _now[2], _t, _questions, result.get("mistakes"), result.get("hints"), result.get("rounds"), " ".join(MissionSession.asked.map(func(id: String) -> String: return Murakkab.text(id)))])
+	_lines.append("STEP|%s|%d|%s|%s|%.1f s|%d touches|%s mistakes|%s hints|%s rounds|%s" % [bot, _now[0], _now[1]["id"], _now[2], _t, _questions, result.get("mistakes"), result.get("hints"), result.get("rounds"), " ".join(_items.values())])
 	if _todo.is_empty() or _todo[0][0] != _now[0]:
 		_keep(_now[0])
 	_begin.call_deferred()
@@ -134,6 +136,7 @@ func _process(delta: float) -> void:
 	_wait = 0.4 if Engine.time_scale > 1.0 else 1.3
 	if int(game.get("_round")) < 1:
 		return
+	_items[int(game.get("_round"))] = Murakkab.text(str((game.get("_current") as Dictionary).get("correct", "")))
 	if _closed():
 		_push()
 		return

@@ -161,12 +161,15 @@ static func begun(id: String) -> bool:
 
 
 ## When a level is played again: a murakkab whose letters were all answered makes room for one of `others` that wants it more. As many as before; the first time nothing changes.
-## `soon`: it makes room as soon as one letter was answered (a game that asks but one letter of each).
+## `soon` (a game that opens murakkab and asks but one letter of each): it makes room as soon as one letter was answered, and those that were never opened come before all others.
 static func rotate(items: Array, others: Array, soon: bool = false) -> Array:
+	var how := {}
+	for id: String in items + others:
+		how[id] = need(id) + (6.0 if soon and of(id, 0)[SHOWN] == 0 else 0.0)
 	var out := items.duplicate()
 	var free := others.filter(func(id: String) -> bool: return not items.has(id))
-	free.sort_custom(func(a: String, b: String) -> bool: return need(a) > need(b))
+	free.sort_custom(func(a: String, b: String) -> bool: return how[a] > how[b])
 	for i in out.size():
-		if not free.is_empty() and (begun(out[i]) if soon else practised(out[i])) and need(free[0]) > need(out[i]) + (0.05 if soon else 0.5):
+		if not free.is_empty() and (begun(out[i]) if soon else practised(out[i])) and how[free[0]] > how[out[i]] + (0.05 if soon else 0.5):
 			out[i] = free.pop_front()
 	return out
