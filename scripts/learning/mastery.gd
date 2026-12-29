@@ -306,7 +306,7 @@ static func score(letter_id: String) -> int:
 	return clampi(int(round(value * depth * 100.0)), 0, 100)
 
 
-## Good or mastered needs proof, not luck: right answers found alone in at
+## Good or mastered needs proof, not luck: three answers or more, right answers found alone in at
 ## least two different activities, and (for mastered) on two different
 ## days, besides the recent accuracy and the revision box.
 static func state(letter_id: String) -> String:
@@ -326,7 +326,7 @@ static func state(letter_id: String) -> String:
 	# soon) does not make it unknown.
 	if recent.size() >= 6 and acc >= 0.85 and acts >= 2 and days >= 2:
 		return STATE_GOOD
-	if box >= 2 and acc >= 0.7 and (acts >= 2 or int(rec.get("ic", 0)) == 0 and recent.size() >= 5):
+	if box >= 2 and acc >= 0.7 and recent.size() >= 3 and (acts >= 2 or int(rec.get("ic", 0)) == 0 and recent.size() >= 5):
 		return STATE_GOOD
 	return STATE_LEARNING
 

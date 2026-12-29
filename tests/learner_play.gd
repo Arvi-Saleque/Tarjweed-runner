@@ -87,11 +87,11 @@ func _caption(text: String) -> void:
 		add_child(layer)
 		_words = Label.new()
 		_words.add_theme_font_override("font", preload("res://fonts/Baloo_Da_2/BalooDa2-SemiBold.ttf"))
-		_words.add_theme_font_size_override("font_size", 27)
+		_words.add_theme_font_size_override("font_size", 40)
 		_words.add_theme_color_override("font_color", Color.WHITE)
 		var back := StyleBoxFlat.new()
 		back.bg_color = Color(0.05, 0.12, 0.2, 0.86)
-		back.set_content_margin_all(8)
+		back.set_content_margin_all(5)
 		_words.add_theme_stylebox_override("normal", back)
 		_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		layer.add_child(_words)
@@ -147,6 +147,7 @@ func _process(delta: float) -> void:
 		var page: Variant = screen.get("_lesson")
 		if is_instance_valid(page) and (page as Node).is_inside_tree() and not (page as Node).is_queued_for_deletion():
 			_caption("যাচাইয়ের পরে: যে দুটো গুলিয়েছিল, পাশাপাশি দেখা আর শোনা")
+			_shoot("3_shodhrano", 3.0)
 			if Engine.time_scale > 1.0 or _tried.get("page", 0) >= 4:      # (it looks and listens for a while)
 				_tried["page"] = 0
 				hand.call("_tap_control", page.get("go_button"))
@@ -181,6 +182,8 @@ func _look(game: Control) -> Dictionary:
 		if (game.get("_marks") as Array).any(func(one: Dictionary) -> bool: return one["busy"]):
 			return {}
 		if game.get("_part") == "meet":
+			_caption("যাচাইয়ের পরে: ভুল হওয়া হরফগুলো আবার দেখা আর শোনা")
+			_shoot("3_shodhrano", 2.0)
 			for one: Dictionary in game.get("_marks"):
 				if not one["heard"]:
 					hand.call("_tap_control", one["button"])
@@ -263,7 +266,7 @@ func _act(game: Control) -> void:
 		if game.has_method("right_move") and (game.get("_choosing") != null or game.get("crank_handle") != null):      # (answered: a stone wants to be laid, a handle turned; no question is open)
 			hand.call("play", "", game)
 		return
-	if game.has_method("too_quick") and float(game.get("_clock")) - float(game.get("_round_started")) < 0.6:      # (it looks first)
+	if game.get("_asked") is Array and game.get("board") != null and float(game.get("_clock")) - float(game.get("_round_started")) < 0.6:      # (it looks first)
 		return
 	var seen := _look(game)
 	if seen.has("push"):                           # (a page to look at, or to read aloud: a button, no question)
@@ -273,6 +276,8 @@ func _act(game: Control) -> void:
 			_tried["look"] = int(_tried.get("look", 0)) + 1
 			return
 		_tried["look"] = 0
+		if game.get("errors") is Array:
+			_shoot("3_shodhrano", 0.0)
 		if game.has_method("right_move"):
 			hand.call("play", "", game)
 		return
@@ -304,6 +309,7 @@ func _act(game: Control) -> void:
 			_caption("ভুল থেকে শিখি: অন্যভাবে আবার প্রশ্ন। ঠিক হলেও \"সাহায্যে পেরেছে\" লেখা হবে")
 		elif bad:
 			_caption("এবার ইচ্ছা করে ভুল উত্তর")
+			_shoot("1_age", 1.2)
 		elif back:
 			_caption("আগের ভুলটা আবার এসেছে")
 		else:
@@ -328,8 +334,11 @@ func _act(game: Control) -> void:
 			var good: bool = says[take] == str(seen["right"])
 			if not good:
 				_missed_once[_what(seen)] = true
+				_shoot("2_vul", 0.5)
 				_caption("খাতায় লেখা হলো: নিজে পারেনি। তারা থেকেও একটা প্রশ্ন গেল")
 			elif _missed_once.has(_what(seen)):
+				if _play > 1:
+					_shoot("4_nije", 0.5)
 				_caption("এবার নিজে পেরেছে: খাতায় লেখা হলো \"নিজে পেরেছে\", আগের ভুলও থাকল")
 		say("ASK|%s|%s|play %d|%s|%s|%s%s|taken %s|%s%s" % [level, bot, _play, "mend" if mend else "check", seen["kind"], seen["item"], " " + str(seen["spot"]) if seen.has("spot") else "", says[take], "right" if says[take] == str(seen["right"]) else "wrong", " (first question)" if number == 1 else ""])
 
@@ -338,6 +347,20 @@ func _act(game: Control) -> void:
 
 func _num(rec: Variant, key: String) -> int:
 	return int((rec as Dictionary).get(key, 0)) if rec is Dictionary else 0
+
+
+## The four steps of a mistake, one picture of each (LP_SHOTS=<folder>).
+var _shot := {}
+
+
+func _shoot(name_: String, after: float) -> void:
+	if not OS.has_environment("LP_SHOTS") or _shot.has(name_):
+		return
+	_shot[name_] = true
+	if after > 0.0:
+		await get_tree().create_timer(after).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg(OS.get_environment("LP_SHOTS").path_join("%s_%s.jpg" % [level, name_]), 0.86)
 
 
 func _picture() -> void:

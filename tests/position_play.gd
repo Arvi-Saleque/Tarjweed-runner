@@ -144,6 +144,9 @@ func _process(delta: float) -> void:
 	if seen.is_empty():
 		_push()
 		return
+	if float(game.get("_clock")) - float(game.get("_round_started")) < 0.5:      # (it looks first: a touch at once would count for nothing)
+		_wait = 0.1
+		return
 	_touch(seen)
 
 

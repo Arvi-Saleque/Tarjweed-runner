@@ -543,6 +543,16 @@ Advice: stay with Godot.
 - `celebrate` need not be the last step of a level (3.32): `MissionScreen` goes on after it, keeps the place, and ends the level after the real last step.
 - Before a camera is moved back look for what stands behind it: before the great book it is the gate (z 9.6).
 
+## ভুল, সাহায্য আর প্রমাণ (Batch 03)
+
+- **"পারে" কথাটা আসে শেষের কয়েকটা উত্তর থেকে, মোট সংখ্যা থেকে নয়।** মোট গুনলে আর গোনার সীমা থাকলে (৯) পুরনো ভুল শিশুকে চিরকাল আটকে রাখে।
+- নতুন খেলা বানালে `scripts/learning/skills.gd: OF`-এ লিখতে হবে সে কী মাপে (`audio`, `context`, `place`, `sequence`, `joining`, `error`; কান লাগলে `:ear`)। `tests/skill_list.tscn` না চিনলে ফেল করে।
+- উত্তর দেখানোর পরের ঠিক উত্তর সব সময় "সাহায্যে"। `_round_hinted = true` রাখলেই `Mastery` সেটা বোঝে।
+- যাচাইয়ের ভেতরে উত্তর দেখানো হয় না (পরের প্রশ্ন নষ্ট হয়); দেখানো হয় শেষে, তারা দেওয়ার পরে।
+- তারা দুই জায়গায় হিসাব হয় (`_show_celebrate` আর `_save_early`): দুটোই `_stars_won()` ডাকে। একটা বদলে অন্যটা ভুললে ৩.৩২-এর শেষ পাতা হারিয়ে যায়।
+- নতুন লেখা যোগ করলে `tools/godot/voice_list.tscn` আর `art_source/session_tools/tsv.py` চালাতে হবে।
+- ভিডিও আর মাপ আলাদা কপি থেকে চালাও: চলার সময় কোড বদলালে Godot মাঝপথে ভেঙে যায়।
+
 ## প্রতিটা হরফের হিসাব (Batch 02)
 
 - উত্তর লেখার একটাই পথ: `mk_game.gd: answered(item, spot, right, ear, help)`। নতুন হরফ-ধরে খেলা বানালে এটা ডাকতে হবে, আর `tests/position_play.gd: _look()`-এ তার চোখ দিতে হবে।

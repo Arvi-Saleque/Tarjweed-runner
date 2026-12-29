@@ -392,6 +392,16 @@ func _kinds() -> void:
 	Mastery.record(id, "audio", false, false, "", true, "game1")
 	check(Mastery.standing(id) == "revise", "missed: to be looked at again")
 	Mastery.day_offset = 0
+	# two lucky touches are no proof
+	_fresh_save()
+	for day in 2:
+		Mastery.day_offset = [0, 1][day]
+		Mastery.record("02_ba", "audio", true, false, "", true, "game%d" % day)
+	check(Mastery.state("02_ba") == "learning", "right twice, in two games, on two days: still learning")
+	Mastery.day_offset = 4
+	Mastery.record("02_ba", "audio", true, false, "", true, "game1")
+	check(Mastery.state("02_ba") == "good", "three times: good")
+	Mastery.day_offset = 0
 	# ten wrong, then right
 	_fresh_save()
 	for _k in 10:
