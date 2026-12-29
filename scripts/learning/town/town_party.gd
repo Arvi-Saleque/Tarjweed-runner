@@ -30,6 +30,8 @@ func _fill() -> void:
 	view = VIEW
 	view_in = [CLOSE[0], CLOSE[1], 42.0]
 	var town := TownArea.new()
+	if area == "invent" and preload("res://scripts/learning/premium/game_frame.gd").level == 32:
+		town.state = {"night": 1}     # (the great ending of 3.32 is over: it stays night)
 	town.setup(stage, area)
 	if polished():
 		town.own["held"] = true       # (no cabin and no tram goes through the picture)

@@ -537,3 +537,6 @@ Advice: stay with Godot.
 - `S3_FROM`, `S3_TO`, `S3_LEVEL`, `S3_STEP` limit `stage3_check`. `mk_memories` (seven games in one) needs three to four minutes alone. `--fixed-fps 20` is much quicker, but the voice still runs in real time, so a game that waits for it can seem to stand still.
 - A test that fails is run again several times at once before it is called slow: the covered medallion of 3.29 showed itself in one run out of three.
 - Never `git stash` here: it takes along the owner's own files that are not committed.
+- A new village model shows only when its name stands in `PremiumMeshes` (`scripts/world/premium_meshes.gd`) and it was imported; otherwise nothing is seen and nothing complains.
+- A memory of another place is a picture made from the real scene and seen with the child's own eyes (`tools/godot/memory_shot.gd`): it fits every hero, and no second world is loaded.
+- A tale can have beats before the handle (`"first"`), and the finger can turn the thing itself (`"crank": {"on": place}`).

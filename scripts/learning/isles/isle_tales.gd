@@ -659,7 +659,7 @@ const TALES := {
 		"props": {"box": ["isle_toolbox", Vector3(-2.7, 0.0, 5.2), 0.9, 0.4]},
 		"beats": [
 			{"doel": "c32_have", "t": 4.0, "do": [["spark", Vector3(-2.7, 1.2, 5.2)], ["sound", "sparkle"], ["hero", "LookAround", 1.8]]},
-			{"doel": "c32_finish", "t": 3.6, "glide": 2.6, "view": [Vector3(0.6, 4.6, 8.4), Vector3(0.0, 1.8, -3.0), 52.0], "do": [["hero", "Celebrate", 1.6]]},
+			{"doel": "c32_finish", "t": 3.6, "glide": 2.6, "view": [Vector3(0.6, 4.6, 8.4), Vector3(0.0, 1.8, -3.0), 52.0], "do": [["walk", Vector3(-1.8, 1.21, 1.7), 2.4], ["fly", Vector3(1.8, 1.21, 1.6), 2.2]]},
 		]},
 	# 3.32: the parts begin to go, a golden light runs into the lock; the child turns the key it made, and the book opens.
 	"c32_key": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 1, "alive": 0, "parts": 7}, "hero": Vector3(-2.9, 1.21, -0.5), "hero_turn": 2.3, "doel": Vector3(2.5, 1.21, 0.2), "doel_turn": -2.6,
@@ -706,10 +706,10 @@ const TALES := {
 			{"doel": "c32_inventor", "t": 4.6, "do": [["picture", "isle_inventor", Vector2(800, 520), 360, 3.4], ["sound", "coin"]]},
 		]},
 	# 3.32, the last of all: night in the library; a breeze turns a leaf of the blue book, and on the new page something shines that nobody knows yet.
-	"c32_next": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 1, "alive": 1, "parts": 7, "night": 1}, "hero": Vector3(7.3, 0.0, 2.0), "hero_turn": 2.4, "doel": Vector3(11.8, 0.0, 1.9), "doel_turn": -2.4,
+	"c32_next": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 1, "alive": 1, "parts": 7, "night": 1}, "hero": Vector3(7.3, 0.0, 2.0), "hero_turn": 2.4, "doel": Vector3(12.3, 0.0, 1.9), "doel_turn": -2.4,
 		"view": [Vector3(10.0, 3.1, 5.4), Vector3(10.0, 1.6, -1.0), 48.0],
 		"beats": [
-			{"t": 2.6, "do": [["noise", "ambience/night_water", true], ["walk", Vector3(8.7, 0.0, -0.2), 2.3], ["fly", Vector3(11.95, 1.0, -0.98), 2.2], ["leaf", 0.0, 0.16, 1.2]]},
+			{"t": 2.6, "do": [["noise", "ambience/night_water", true], ["walk", Vector3(8.7, 0.0, -0.2), 2.3], ["fly", Vector3(11.8, 1.0, -0.88), 2.2], ["leaf", 0.0, 0.16, 1.2]]},
 			{"t": 1.4, "glide": 2.2, "view": [Vector3(10.3, 2.6, 0.55), Vector3(10.87, 1.74, -1.15), 44.0], "do": [["face", 2.3, 0.4], ["leaf", 0.16, 0.05, 0.9], ["noise", "Gameplay/rpg_audio/cloth3", false]]},
 			{"t": 2.6, "do": [["leaf", 0.05, 1.0, 2.4], ["noise", "Gameplay/rpg_audio/cloth1", false]]},
 			{"t": 2.6, "do": [["glow", Vector3(10.98, 1.62, -0.98), 1.1, "FFD75E"], ["signs", 5.6], ["sound", "sparkle"]]},
