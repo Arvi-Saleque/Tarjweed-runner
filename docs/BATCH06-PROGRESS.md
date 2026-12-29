@@ -28,6 +28,7 @@ Begins by itself when Batch 05 is finished; after it: STOP (07 optimising, 08 En
 | 6G | fixed: 56 last lines of Doel were silent; first touch after 9 s |
 | 6H | done: `tests/monkey_check.gd`, `tests/edge_check.gd`: no level stands still |
 | 6I, 6J | done: `parents_check`, `time_check`, `rest_check`, `save_check`, `old_saves` (real saves of six older versions) |
-| 6K | done: pictures of all steps; fixed: the mango of 1.11 lay below the screen; other shapes of screen running |
-| 6L, 6M | reports |
-| 6N | `tests/whole_way.gd` (78 levels in one go) running; then the 59 parts |
+| 6K | done: pictures of all steps in 16:9, 20:9 and 4:3; fixed: the mango of 1.11 lay below the screen, small buttons of 2.17 and 3.27 |
+| 6L, 6M | done: reports 14 to 17 and 20 |
+| 6N | done: whole way 312 / 0; 59 parts and ten more clean (two false alarms explained in report 18) |
+| ZIP | `art_source/tajweed-runner-batch06_2026-12-30.zip` |
