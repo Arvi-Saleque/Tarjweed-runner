@@ -26,7 +26,7 @@ func _build() -> void:
 	stage.call("look", Vector3(-2.4, 3.4, 6.4), Vector3(-3.6, 1.8, 0.6), 41.0)
 	place.hero.position = Vector3(-6.0, 0.0, 1.9)
 	place.hero.rotation.y = 0.9
-	place.doel.position = Vector3(-5.2, 0.0, 3.0)
+	place.doel.position = Vector3(-1.9, 0.0, 1.2)
 	place.put("low_table", Vector3(AT.x, 0.0, AT.z), 2.0)
 	place.put("town_open_book", AT + Vector3(0.55, 0.0, -0.45), 0.78, 0.25)
 	_machine = Node3D.new()

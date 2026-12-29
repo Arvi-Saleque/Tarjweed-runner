@@ -21,6 +21,8 @@ const TRACK: Array[Vector2] = [Vector2(12.6, 2.2), Vector2(15.6, 3.6), Vector2(1
 ## Where the tram stands while nothing moves it: at the turn, beside the giant wheel.
 const REST := 0.115
 const JETS: Array[Vector3] = [Vector3(7.4, 0.5, 1.6), Vector3(-10.4, 0.5, -2.6)]
+## Small wheels on the edge of the workshop's roof: [place, size, turn].
+const SMALL := [[Vector3(-3.66, 4.56, -3.5), 0.80, 0.0], [Vector3(-2.72, 4.56, -3.5), 0.80, 0.314], [Vector3(-1.78, 4.56, -3.5), 0.80, 0.0]]
 const LAMPS: Array[Vector3] = [Vector3(-16.8, 0.0, 7.8), Vector3(-6.9, 0.0, 6.4), Vector3(-0.4, 0.0, -7.0), Vector3(5.4, 0.0, -4.6), Vector3(18.6, 0.0, 6.6), Vector3(8.4, 1.2, -8.0), Vector3(14.6, 1.2, -8.0)]
 const WAY: Array = [Vector3(-11.6, 0.03, 8.6), Vector3(-11.6, 0.03, 4.0), Vector3(-10.6, 0.03, 0.0), Vector3(-7.0, 0.03, -1.8), Vector3(-3.0, 0.03, -2.2), Vector3(0.2, 0.03, -1.2), Vector3(2.6, 0.06, -0.6), Vector3(5.4, 0.03, 0.4), Vector3(9.0, 0.03, 0.6), Vector3(9.2, 0.03, -3.4), Vector3(10.0, 0.3, -6.2), Vector3(11.0, 1.24, -8.0)]
 const THINGS := [
@@ -71,6 +73,13 @@ static func set_up(place: Node3D) -> void:
 	doors(place, 1.0 if _done(place, "gate", "s3_l13") else 0.0)
 	for k in 4 if _done(place, "gate", "s3_l13") else 0:
 		light(place, k)
+	place.own["small"] = []
+	for one: Array in SMALL:
+		var cog := place.put("gear_small", one[0], one[1]) as Node3D
+		cog.rotation.z = one[2]
+		place.own["small"].append(cog)
+	place.own["shop"] = _done(place, "shop", "s3_l14")
+	place.own["open"] = _done(place, "gate", "s3_l13")
 	place.own["big"] = place.put("gear_big", AXLE_BIG, 1.0)
 	place.own["mid"] = place.put("gear_mid", AXLE_MID, 1.0)
 	place.own["lever"] = place.put("gear_lever", BOX + Vector3(0.0, 0.95, 0.0), 1.0)
@@ -155,6 +164,12 @@ static func town(place: Node3D, f: float) -> void:
 static func live(place: Node3D, t: float) -> void:
 	if not place.own.has("town"):
 		return
+	if bool(place.own["shop"]):               # (each drives the next: they go against each other)
+		for k in 3:
+			(place.own["small"][k] as Node3D).rotation.z = float(SMALL[k][2]) + t * 0.6 * (1.0 if k % 2 == 0 else -1.0)
+	if bool(place.own["open"]) and not place.own.has("held"):
+		for k in 2:
+			(place.own["cog%d" % k] as Node3D).rotation.z = t * (0.4 if k == 0 else -0.4)
 	if float(place.own["town"]) >= 1.0:
 		clock(place, 1.12 + t * 0.02)
 	if (bool(place.own["runs"]) or float(place.own["town"]) >= 4.0) and not place.own.has("held"):

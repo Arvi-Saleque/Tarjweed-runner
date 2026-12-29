@@ -7,6 +7,7 @@ var side: String = "first"
 var _word: Control
 var _shut := true
 var _tiles: Array[Tile] = []
+var _dots: Array[Panel] = []
 signal _opened
 
 
@@ -65,6 +66,9 @@ func _play() -> void:
 	await name_all(_word)
 	if not is_inside_tree():
 		return
+	for dot in _dots:
+		dot.queue_free()
+	_dots.clear()
 	await (_word.call("join", 0.5) as Tween).finished
 	var item := str(_current["correct"])
 	var ids := Murakkab.letters(item)
@@ -80,6 +84,24 @@ func _play() -> void:
 		_tiles.append(tile)
 	_round_started = _clock
 	_busy = false
+
+
+## Four letters and more: a small number comes under each as it is named, ১ at the right, so that one sees from where one counts. Gone before the question.
+func _on_name(node: Control, i: int) -> void:
+	if not IslePlan.polished() or (node.get("letters") as Array).size() < 4:
+		return
+	var dot := Panel.new()
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dot.add_theme_stylebox_override("panel", KidUI.make_style(Kit.GREEN, Kit.GOLD, 3, 27))
+	dot.size = Vector2(54, 54)
+	dot.pivot_offset = dot.size * 0.5
+	dot.position = Vector2(node.position.x + (node.call("middle_of", i) as Vector2).x, 594.0) - dot.pivot_offset
+	var digit := Kit.label(KidUI.bn(i + 1), 34, Color.WHITE)
+	digit.size = dot.size
+	dot.add_child(digit)
+	board.add_child(dot)
+	KidUI.pop_in(dot)
+	_dots.append(dot)
 
 
 func _pick(tile: Tile) -> void:

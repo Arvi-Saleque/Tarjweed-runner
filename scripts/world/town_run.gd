@@ -73,8 +73,41 @@ static func on_coast() -> bool:
 	return bool(look(preload("res://scripts/adventure/adventure_mode.gd").town()).get("coast", false))
 
 
+## What the storm and the people have left along the beach: every level of the coral island has its own things, and no two pieces of the way are alike. Only one or two of them stand
+## in a piece (a kind is one draw). [model, away from the way, turn, size, height]; on foot they stand on the sand at the left, by boat in the shallow water on both sides.
+const SHORE := {
+	1: [["isle_wreck", 13.0, 0.5, 0.8, -0.7], ["isle_plank", 7.6, 0.4, 1.1, -0.06], ["isle_arches", 24.0, 1.3, 0.55, -0.6], ["fishing_macha", 12.5, 0.6, 1.0, -0.4]],
+	2: [["town_rowboat", 7.6, 0.5, 0.75, -0.05], ["fish_basket", 5.6, 0.0, 1.3, 0.0], ["isle_toolbox", 5.4, 0.7, 0.7, 0.0], ["fish_trap", 6.0, 0.4, 1.2, 0.0]],
+	3: [["isle_wreck", 11.6, 0.9, 0.75, -0.1], ["isle_boards", 6.6, 0.6, 0.8, 0.0], ["wood_logs", 6.2, -0.4, 0.8, 0.0], ["isle_plank", 5.4, 1.1, 0.9, 0.05]],
+	4: [["isle_cart", 6.6, 0.5, 0.85, 0.0], ["town_timber", 6.6, 0.4, 0.9, 0.0], ["bamboo", 8.4, 0.0, 1.2, 0.0], ["isle_boards", 6.4, -0.5, 0.8, 0.0]],
+}
+
+
+static func _shore(plan_of: Dictionary, rng: RandomNumberGenerator, chunk_index: int, chunk_length: float, boat: bool) -> void:
+	var id := str(preload("res://scripts/learning/mission_session.gd").active.get("id", ""))
+	var things: Array = SHORE.get(int(id.get_slice("_l", 1)) if id.begins_with("s3_l") else 0, [])
+	if things.is_empty():
+		return
+	var one: Array = things[posmod(chunk_index, things.size())]
+	var side := -1.0 if not boat or posmod(chunk_index, 2) == 0 else 1.0
+	_add(plan_of, one[0], Vector3(side * float(one[1]), float(one[4]), -chunk_length * 0.72), float(one[2]) * side, float(one[3]))
+	if boat:
+		return
+	match posmod(chunk_index, 4):              # (and the green beside it changes: flowers, stones, an open place, a grove)
+		0:
+			for k in 3:
+				_add(plan_of, "flower_yellow" if chunk_index % 8 else "flower_pink", Vector3(-5.6 - 0.5 * k, 0.0, -chunk_length * (0.16 + 0.05 * k)), k * 2.0, 1.3)
+		1:
+			_add(plan_of, "kit_rock_large_a", Vector3(-6.4, -0.15, -chunk_length * 0.22), rng.randf() * TAU, 0.7)
+		2:
+			_add(plan_of, "banana", Vector3(-7.4, 0.0, -chunk_length * 0.2), rng.randf() * TAU, 1.2)
+		3:
+			_add(plan_of, "kit_palm_bend", Vector3(-6.6, 0.0, -chunk_length * 0.2), 1.4, 1.05)
+
+
 static func _coast(plan_of: Dictionary, rng: RandomNumberGenerator, chunk_index: int, chunk_length: float, level: String, boat: bool) -> void:
 	var palms: Array[String] = ["kit_palm_tall", "kit_palm_bend"]
+	_shore(plan_of, rng, chunk_index, chunk_length, boat)
 	for side: float in [-1.0, 1.0]:
 		var sea := boat or side > 0.0           # (on foot the land is on the left, the water on the right)
 		if not sea:

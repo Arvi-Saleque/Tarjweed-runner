@@ -20,6 +20,7 @@ func _build_scene() -> void:
 	TownArea.next_state = {"cable": 1, "bridge": 0}
 	super._build_scene()
 	place.own["held"] = true
+	place.hero.scale *= 0.80                   # (the whole face under the roof of straw)
 	_go(FROM)
 
 
@@ -36,7 +37,10 @@ func _go(f: float) -> void:
 	place.hero.rotation.y = lerp_angle(atan2(way.x, way.z), atan2(in_.x, in_.z), 0.62)      # (one sees its face)
 	place.doel.position = cabin.position + way * 2.6 + in_ * 0.9 + Vector3(0.0, -2.6 + 0.25 * sin(_clock * 2.2), 0.0)
 	place.doel.rotation.y = atan2(way.x, way.z)
-	stage.call("look", cabin.position + in_ * 7.7 - way * 1.4 + Vector3(0.0, -1.7, 0.0), cabin.position + way * 0.8 + Vector3(0.0, -1.95, 0.0), 53.0)
+	var from := cabin.position + in_ * 7.7 - way * 1.4 + Vector3(0.0, -2.3, 0.0)
+	var near := Vector2(from.x - BambooIsle.STATION.x, from.z - BambooIsle.STATION.z).length()
+	from.y += (1.0 - smoothstep(2.8, 4.3, near)) * maxf(0.0, 5.4 - from.y)      # (over the red roof of the station, not through it)
+	stage.call("look", from, cabin.position + way * 0.8 + Vector3(0.0, -2.05, 0.0), 53.0)
 
 
 func _process(delta: float) -> void:

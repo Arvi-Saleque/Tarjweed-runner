@@ -530,3 +530,6 @@ Advice: stay with Godot.
 - Film every level and look at all the sheets one after the other: the child cut off at the edge, a hedge or a pillar before the eye, a bird in the lens, Doel's old words beside a new question were all missed by the tests.
 - Where the child stands at a place: about 0.7 of the half breadth to the left of the middle, 7 to 9 m before the eye; then face and feet are in the picture beside the paper.
 - `S1_FROM` in a film gives the parts of the islands before it too (`stage1_bot.gd`), else the blue book shows 1/8 on the fourth island.
+- `place.put` builds village models only; for plants (`flower_*`, `grass_*`, `bush_*`) call `stage.add_nature`, else nothing is seen and nothing complains.
+- A camera that goes along with something must be looked at over its whole way in short steps (`P_EVERY=0.5`): one frame inside a roof or a lantern is missed otherwise.
+- `S3_FROM`, `S3_TO` limit `stage3_check` to some levels; `mk_memories` (seven games in one) needs up to four minutes alone.

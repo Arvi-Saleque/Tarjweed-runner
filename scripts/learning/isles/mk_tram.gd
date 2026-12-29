@@ -18,7 +18,7 @@ func _build_scene() -> void:
 	TownArea.next_state = {"gate": 1, "giant": 1, "tower": 0}
 	super._build_scene()
 	place.own["held"] = true
-	place.hero.scale *= 0.80                   # (so the face is seen under the roof)
+	place.hero.scale *= 0.74                   # (so the face is seen under the roof)
 	_go(_f)
 
 
@@ -29,9 +29,9 @@ func _go(f: float) -> void:
 	place.hero.position = car.transform * Vector3(0.35, 0.62, 0.1)
 	var way := car.transform.basis.x
 	place.hero.rotation.y = lerp_angle(atan2(way.x, way.z), 0.0, 0.55)      # (one always looks from the front: the town lies behind the tram)
-	place.doel.position = car.transform * Vector3(1.75, 1.45, 0.55 if way.x > 0.0 else -0.55)
+	place.doel.position = car.transform * Vector3(1.45, 1.45, 0.62 if way.x > 0.0 else -0.62)
 	place.doel.rotation.y = atan2(way.x, way.z)
-	stage.call("look", car.position + Vector3(0.6, 2.7, 8.8), car.position + Vector3(0.0, 1.75, 0.0), 45.0)
+	stage.call("look", car.position + Vector3(0.6, 2.05, 8.4), car.position + Vector3(0.0, 2.45, 0.0), 45.0)      # (the eye is lower than the edge of the roof)
 
 
 func _process(delta: float) -> void:

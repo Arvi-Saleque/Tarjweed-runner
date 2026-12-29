@@ -5,6 +5,11 @@ extends "res://tests/stage2_check.gd"
 
 const Murakkab = preload("res://scripts/learning/isles/murakkab.gd")
 const MkWord = preload("res://scripts/learning/isles/mk_word.gd")
+const MkCheck = preload("res://scripts/learning/isles/mk_check.gd")
+const MkOpen = preload("res://scripts/learning/isles/mk_open.gd")
+const MkPick = preload("res://scripts/learning/isles/mk_pick.gd")
+const MkLamps = preload("res://scripts/learning/isles/mk_lamps.gd")
+const LessonCard = preload("res://scripts/learning/premium/lesson_card.gd")
 const IslePlan = preload("res://scripts/learning/isles/isle_plan.gd")
 const IsleTales = preload("res://scripts/learning/isles/isle_tales.gd")
 ## The four rows as the names of their letters, written down apart from the game's own text.
@@ -28,6 +33,7 @@ func _ready() -> void:
 	_data()
 	_levels()
 	_names_stay_whole()
+	_all_on_the_leaf()
 	_choices()
 	_saves()
 	Engine.time_scale = 8.0
@@ -146,6 +152,56 @@ func _names_stay_whole() -> void:
 	game.queue_free()
 
 
+## Nothing shines before it is answered: neither in the writing one is asked about nor on the leaves to choose from.
+var _looked := 0
+var _told := {}
+
+
+func _before_answer(game: Control, what: String) -> void:
+	if game.get("_round_locked"):          # (answered: now one turns the tap or lets the water run)
+		return
+	var words: Array = []
+	var known := 0                         # (the lamps: letters already found may shine)
+	if game is MkCheck:
+		words = (game.get("board") as Control).find_children("*", "Control", true, false).filter(func(one: Node) -> bool: return one is MkWord)
+	elif game is MkOpen and not (game.get("_tiles") as Array).is_empty() or game is MkLamps:
+		words = [game.get("_word")]
+		known = int(game.get("_next")) if game is MkLamps else 0
+	elif game is MkPick:
+		words = (game.get("_things") as Array).filter(func(one: Variant) -> bool: return is_instance_valid(one) and (one as Node).has_node("Word")).map(func(one: Node) -> Node: return one.get_node("Word"))
+	for word: Variant in words:
+		if not is_instance_valid(word) or (word as Node).is_queued_for_deletion():
+			continue
+		_looked += 1
+		for i in range(known, (word.get("_hue") as Array).size()):
+			if word.get("_hue")[i] == MkWord.SHINE and not _told.has(what):
+				_told[what] = true
+				check(false, "%s: letter %d of %s shines before the answer" % [what, i, word.get("item")])
+
+
+## Every murakkab of the first fifteen levels lies whole on its leaf, joined and apart, and its letters keep off each other.
+func _all_on_the_leaf() -> void:
+	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
+	for entry: Dictionary in Curriculum.STAGE3.slice(0, 15):
+		for id: String in entry["new"]:
+			var n := Murakkab.letters(id).size()
+			var word: Control = MkWord.new().setup(id, Vector2(480, 250), 260.0)      # (as MkOpen shows it: on a leaf of 900 x 400)
+			word.set("gap", minf(330.0, 780.0 / n))
+			var ink := LessonCard.ink_of(font, Murakkab.text(id), int(word.get("big")))
+			check(ink.size.x <= 482.0 and ink.size.y <= 252.0, "%s fits on its leaf (%s)" % [id, ink.size])
+			word.call("set_apart", 1.0)
+			if float(word.get("k")) == 1.0:
+				var last := INF
+				for i in n:
+					var alone := (word.get("_alone") as Array)[i] as Label
+					var own := LessonCard.ink_of(font, alone.text, int(word.get("big")))
+					var box := Rect2(alone.position + own.position * alone.scale.x, own.size * alone.scale.x)
+					check(box.position.x > -210.0 and box.end.x < 690.0 and box.position.y > -75.0 and box.end.y < 325.0, "%s, letter %d stays on the leaf (%s)" % [id, i, box])
+					check(box.end.x < last, "%s, letter %d stands left of the one before" % [id, i])
+					last = box.position.x
+			word.free()
+
+
 ## What the last island chooses (Revision), and the light of the mirrors.
 func _choices() -> void:
 	var Revision: GDScript = load("res://scripts/learning/isles/revision.gd")
@@ -189,7 +245,7 @@ func _games_of_all() -> void:
 	var part := OS.get_environment("S3_PART").split("/") if OS.has_environment("S3_PART") else PackedStringArray(["0", "1"])
 	var k := 0
 	for entry in Curriculum.STAGE3:
-		if not just.is_empty() and entry["id"] != just:
+		if not just.is_empty() and entry["id"] != just or OS.has_environment("S3_TO") and int(str(entry["id"]).right(2)) > int(OS.get_environment("S3_TO")) or OS.has_environment("S3_FROM") and int(str(entry["id"]).right(2)) < int(OS.get_environment("S3_FROM")):
 			continue
 		for step: String in entry["steps"]:
 			if MissionScreen.ACTIVITIES.has(step):
@@ -198,4 +254,6 @@ func _games_of_all() -> void:
 					preload("res://scripts/learning/mission_session.gd").active = entry
 					_patience = 2400 if step == "mk_memories" else 900      # (seven games in one)
 					await _clumsy(entry, step)
+	check(_looked > 0 or _games < 12, "questions were looked at before they were answered")
+	print("%d writings looked at before the answer" % _looked)
 	print("the clumsy child made %d mistakes in %d games" % [_wrong, _games])

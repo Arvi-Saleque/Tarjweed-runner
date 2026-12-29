@@ -7,7 +7,7 @@ const CoralIsle = preload("res://scripts/learning/isles/coral_isle.gd")
 const LONG := 21.0
 ## The way of the boat: from far out to near the jetty.
 const FROM := Vector3(3.0, 0.0, 46.0)
-const TO := Vector3(-3.4, 0.0, 21.5)
+const TO := Vector3(-2.2, 0.0, 27.5)       # (the last piece one rows oneself: the run)
 const NIGHT := {"top": Color("0B1638"), "low": Color("22305A"), "sun": Color("8FA6E8"), "sun_e": 0.28, "amb": Color(0.34, 0.42, 0.78), "amb_e": 0.50, "deep": Color("0A2145"), "shallow": Color("1D4272")}
 const DAWN := {"top": Color("6C86D8"), "low": Color("FFC9B0"), "sun": Color("FFD2A8"), "sun_e": 0.9, "amb": Color(0.92, 0.82, 0.86), "amb_e": 0.85, "deep": Color("1F6A93"), "shallow": Color("7CC4CC")}
 
@@ -19,6 +19,7 @@ var _mist: Array[MeshInstance3D] = []
 var _lamp: MeshInstance3D
 var _stars: Node3D
 var _day: Dictionary = {}
+var _clouds: Material
 var _sail := 0.0
 
 
@@ -30,6 +31,11 @@ func _build() -> void:
 	var env: Environment = stage.env
 	_day = {"top": stage._sky_material.sky_top_color, "low": stage._sky_material.sky_horizon_color, "sun": stage.sun.light_color, "sun_e": stage.sun.light_energy, "amb": env.ambient_light_color, "amb_e": env.ambient_light_energy, "deep": CoralIsle.DEEP, "shallow": CoralIsle.SHALLOW}
 	_water = place.sea
+	for entry: Array in stage._drifters:
+		var cloud := entry[0] as MeshInstance3D
+		if _clouds == null:
+			_clouds = (cloud.material_override if cloud.material_override else cloud.get_active_material(0)).duplicate()
+		cloud.material_override = _clouds
 	_boat = Node3D.new()
 	stage.world.add_child(_boat)
 	var hull := place.put("town_rowboat", Vector3.ZERO, 1.0, 0.0, _boat) as Node3D
@@ -74,11 +80,12 @@ func _set_light(f: float) -> void:
 		_water.set_shader_parameter("shallow", light)
 		_water.set_shader_parameter("sky", stage._sky_material.sky_horizon_color)
 	_stars.visible = f < 0.8
+	(_clouds as BaseMaterial3D).albedo_color = Color("3A4672").lerp(Color("FFD9C4"), f) if f < 1.0 else Color("FFD9C4").lerp(Color.WHITE, u)
 	for i in _mist.size():
 		var gone := smoothstep(0.7, 1.8, f)
 		_mist[i].visible = gone < 0.98
 		_mist[i].scale = Vector3.ONE * (1.0 + 0.9 * gone)
-		_fade(_mist[i], 0.8 * (1.0 - gone))
+		_fade(_mist[i], lerpf(0.34, 0.72, smoothstep(0.1, 1.0, f)) * (1.0 - gone))
 	_fade(_lamp, 1.0 - 0.75 * smoothstep(0.9, 1.9, f))
 
 
@@ -104,7 +111,7 @@ func _process(delta: float) -> void:
 		return
 	_sail += delta
 	_go(_sail)
-	_set_light(2.0 * smoothstep(0.16, 0.74, _sail / LONG))
+	_set_light(2.0 * lerpf(clampf((_sail / LONG - 0.08) / 0.80, 0.0, 1.0), smoothstep(0.08, 0.88, _sail / LONG), 0.5))
 
 
 func _play() -> void:

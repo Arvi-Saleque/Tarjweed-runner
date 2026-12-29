@@ -37,6 +37,9 @@ const THINGS := [
 	["nature", "banana", -13.6, -5.6, 1.4, 0.0], ["nature", "banana", 16.6, -5.4, 1.4, 1.0], ["nature", "banana", 1.8, -6.6, 1.3, 2.0],
 	["nature", "tree_round", -5.0, -9.4, 1.5, 0.0, 2.6], ["nature", "tree_round", 1.4, -10.6, 1.6, 1.0, 3.2], ["nature", "tree_round", 15.4, -14.0, 1.7, 2.0, 4.9], ["nature", "tree_round", -17.0, -7.0, 1.6, 3.0],
 ]
+## In the garden when its water is there, [model, x, z, size]: small bushes and flowers beside the plants of vale_green.
+const MORE := [["bush_pink", -5.1, 5.7, 0.62], ["bush_pink", 1.9, 5.2, 0.60], ["bush_pink", -2.9, 7.7, 0.55], ["bush_hibiscus", -3.1, 3.9, 0.50], ["flower_yellow", -4.4, 5.1, 2.4], ["flower_pink", -1.5, 4.2, 2.4], ["flower_red", 1.1, 4.4, 2.4], ["flower_purple", 0.4, 5.6, 2.2],
+	["flower_yellow", 1.0, 8.0, 2.2], ["flower_red", -4.2, 6.9, 2.4], ["flower_purple", -2.2, 5.9, 2.2], ["flower_pink", -0.9, 8.1, 2.2], ["grass_a", -3.9, 6.0, 1.2], ["grass_a", 0.2, 4.8, 1.1], ["flower_yellow", -7.4, 4.6, 2.0], ["flower_pink", 4.4, 7.4, 2.0]]
 const SPOTS := [[Vector3(-8.2, 0, 5.4), 1.0], [Vector3(-3.6, 0, 1.0), 1.0], [Vector3(3.4, 0, 1.4), 1.0], [Vector3(6.6, 5.05, -7.4), 1.0]]
 const FOLK := [
 	["butterfly", Vector3(2.0, 1.4, 2.0), "flit", {"size": 1.7, "flowers": [Vector3(3.4, 1.2, -3.0), Vector3(0.8, 1.2, -4.0), Vector3(-4.2, 1.2, -0.2)]}, false],
@@ -67,6 +70,11 @@ static func set_up(place: Node3D) -> void:
 	place.own["control"] = control(place, GATE + Vector3(-3.6, 0.0, 1.5), 3 if _done(place, "spokes", "s3_l12") else int(place.state.get("spoke", 0)))
 	for name_: String in ["vale_run", "vale_dry", "vale_green"]:
 		place.own[name_] = place.put(name_, Vector3.ZERO, 1.0)
+	var more := Node3D.new()                  # flowers and grass that come up with the water
+	place.add_child(more)
+	place.own["more"] = more
+	for one: Array in MORE:
+		(stage.call("add_nature", one[0], Vector3(one[1], 0.10, one[2]), one[3], one[1] * 1.7, more) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var rill := place.put("vale_rill", FLUME, 1.0, FLUME_TURN) as Node3D
 	rill.scale.x *= FLUME_LONG
 	place.own["vale_rill"] = rill
@@ -155,6 +163,8 @@ static func water(place: Node3D, f: float) -> void:
 	(place.own["vale_dry"] as Node3D).scale.y = maxf(0.05, 1.0 - grown * 1.6)
 	(place.own["vale_green"] as Node3D).visible = grown > 0.0
 	(place.own["vale_green"] as Node3D).scale.y = maxf(0.05, grown)
+	(place.own["more"] as Node3D).visible = grown > 0.2
+	(place.own["more"] as Node3D).scale.y = maxf(0.05, smoothstep(0.2, 1.0, grown))
 
 
 static func _rainbow(place: Node3D, strong: float) -> void:
@@ -184,6 +194,10 @@ static func _city(place: Node3D) -> void:
 
 
 static func live(place: Node3D, t: float) -> void:
+	if not place.own.has("seen"):            # (no butterflies come to a garden without flowers)
+		place.own["seen"] = true
+		if float(place.own.get("water", 0.0)) < 3.0:
+			place.send_away("butterfly")
 	if place.own.has("hub") and float(place.own.get("water", 0.0)) >= 2.0:
 		(place.own["hub"] as Node3D).rotation.z = t * 0.55
 

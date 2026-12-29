@@ -63,6 +63,8 @@ func _ready() -> void:
 	_doel = Control.new()
 	_doel.set_script(DoelHelperScript)
 	_root.add_child(_doel)
+	if preload("res://scripts/learning/isles/isle_plan.gd").polished():
+		_doel.call("show_name")
 	_buttons()
 	_veil = ColorRect.new()
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

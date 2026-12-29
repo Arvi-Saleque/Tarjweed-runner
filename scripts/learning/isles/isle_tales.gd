@@ -110,10 +110,12 @@ const TALES := {
 			{"t": 0.8},
 		]},
 	# 3.5: over the bridge of 3.4 into the wood; from somewhere comes a knocking.
-	"c05_enter": {"area": "bamboo", "lift": 0, "hero": Vector3(-14.2, 0.35, 7.4), "hero_turn": 1.8, "doel": Vector3(-12.8, 0.0, 7.4), "doel_turn": 0.0,
-		"view": [Vector3(-20.6, 3.4, 13.0), Vector3(-10.0, 1.8, 3.4), 44.0],
+	"c05_enter": {"area": "bamboo", "lift": 0, "hero": Vector3(-18.6, 1.02, 9.1), "hero_turn": 1.93, "doel": Vector3(-17.0, 1.55, 8.9), "doel_turn": 0.0,
+		"view": [Vector3(-24.4, 4.3, 12.6), Vector3(-13.0, 1.7, 6.0), 44.0],
+		"folk": [["butterfly", Vector3(-14.0, 1.7, 7.0), "flit", {"size": 1.8, "flowers": [Vector3(-14.0, 1.6, 7.0), Vector3(-11.4, 1.5, 4.6), Vector3(-10.8, 1.3, 3.4)]}, true]],
 		"beats": [
-			{"t": 2.4, "do": [["walk", Vector3(-11.2, 0.0, 5.9), 2.4], ["fly", Vector3(-10.0, 0.0, 5.8), 2.0]]},
+			{"t": 2.0, "do": [["walk", Vector3(-15.0, 0.62, 7.75), 2.0], ["fly", Vector3(-13.4, 0.3, 6.6), 2.0]]},
+			{"t": 2.2, "glide": 2.6, "view": [Vector3(-20.6, 3.4, 13.0), Vector3(-10.0, 1.8, 3.4), 44.0], "do": [["walk", Vector3(-11.2, 0.0, 5.9), 2.2], ["fly", Vector3(-10.0, 0.0, 5.8), 2.0]]},
 			{"doel": "c5_sound", "t": 3.6, "glide": 3.0, "view": [Vector3(-14.4, 3.0, 11.4), Vector3(-7.4, 2.6, 0.4), 44.0], "do": [["sound", "impact"], ["hero", "LookAround", 2.2]]},
 			{"t": 0.7, "do": [["sound", "impact"]]},
 			{"doel": "c5_find", "t": 2.8, "do": [["sound", "impact"], ["hero", "Celebrate", 1.4]]},
@@ -178,15 +180,15 @@ const TALES := {
 		"beats": [
 			{"t": 1.2, "do": [["person", "rayhan", "wave"], ["hero", "Wave", 1.4]]},
 			{"who": "রায়হান", "says": "c7_far", "t": 4.0, "glide": 2.6, "view": [Vector3(14.6, 6.6, 3.0), Vector3(17.6, 2.4, -7.2), 48.0], "do": [["person", "rayhan", "talk"]]},
-			{"doel": "c7_two", "t": 3.8, "glide": 1.8, "view": [Vector3(10.8, 5.6, 2.4), Vector3(13.2, 3.2, -5.0), 46.0], "do": [["hero", "Celebrate", 1.6], ["person", "rayhan", "wave"]]},
+			{"doel": "c7_two", "t": 3.8, "glide": 1.8, "view": [Vector3(11.6, 5.4, 2.6), Vector3(13.8, 4.4, -5.0), 48.0], "do": [["hero", "Celebrate", 1.6], ["person", "rayhan", "wave"]]},
 		]},
 	# 3.8: what one sees from the cliff: the middle of the bridge lies in the gorge.
 	"c08_low": {"area": "bamboo", "lift": 1, "state": {"cable": 1, "bridge": 0}, "hero": Vector3(13.0, 2.5, -4.5), "hero_turn": 2.0, "doel": Vector3(14.0, 2.5, -3.8), "doel_turn": 0.8,
-		"view": [Vector3(11.0, 6.2, 3.0), Vector3(14.0, 3.0, -5.6), 46.0],
+		"view": [Vector3(12.0, 5.6, 2.6), Vector3(14.8, 4.5, -5.6), 48.0],
 		"folk": [["rayhan", Vector3(11.8, 2.5, -4.0), "stay", {"face": 80, "size": 1.42, "clips": ["talk", "look", "wave"]}, true]],
 		"beats": [
 			{"who": "রায়হান", "says": "c8_low", "t": 4.0, "glide": 2.4, "view": [Vector3(16.4, 6.2, 1.8), Vector3(18.0, 1.2, -7.4), 46.0], "do": [["person", "rayhan", "talk"]]},
-			{"doel": "c8_ropes", "t": 3.6, "glide": 1.6, "view": [Vector3(11.0, 6.2, 3.0), Vector3(14.0, 3.0, -5.6), 46.0], "do": [["hero", "Celebrate", 1.4]]},
+			{"doel": "c8_ropes", "t": 3.6, "glide": 1.6, "view": [Vector3(12.0, 5.6, 2.6), Vector3(14.8, 4.5, -5.6), 48.0], "do": [["hero", "Celebrate", 1.4]]},
 		]},
 	# 3.8, end: the first people go over; the mist goes away, and there are falls, a rainbow and a great wheel that stands still.
 	"c08_falls": {"area": "bamboo", "lift": 1, "state": {"cable": 1, "bridge": 1, "far": 1}, "hero": Vector3(13.4, 2.5, -4.2), "hero_turn": 1.9, "doel": Vector3(14.3, 2.5, -3.5), "doel_turn": 0.9,
@@ -194,8 +196,9 @@ const TALES := {
 		"folk": [["rayhan", Vector3(12.4, 2.5, -3.6), "stay", {"face": 90, "size": 1.42, "clips": ["wave", "look", "wave"]}, true], ["mother", Vector3(14.2, 2.35, -6.75), "stay", {"face": 95, "size": 1.42, "clips": ["look"]}, true], ["student_boy", Vector3(13.4, 2.45, -6.6), "stay", {"face": 95, "size": 1.36, "clips": ["wave"]}, true]],
 		"beats": [
 			{"t": 3.4, "do": [["dash", "mother", Vector3(20.6, 1.85, -7.5), 6.0], ["dash", "student_boy", Vector3(18.4, 1.68, -7.2), 5.0], ["hero", "Wave", 1.6], ["person", "rayhan", "wave"], ["sound", "coin"]]},
-			{"t": 4.2, "glide": 3.4, "view": [Vector3(15.6, 6.6, 1.0), Vector3(34.0, 5.2, -22.0), 46.0], "do": [["clear", 2.6], ["sound", "sparkle"], ["face", 2.2, 0.6]]},
-			{"doel": "c8_go", "t": 4.0, "do": [["hero", "Celebrate", 1.8], ["fly", Vector3(19.6, 5.4, -4.6), 2.6]]},
+			{"t": 4.2, "glide": 3.4, "view": [Vector3(15.6, 6.8, 1.0), Vector3(40.0, 3.6, -19.0), 46.0], "do": [["clear", 2.6], ["sound", "sparkle"], ["face", 2.2, 0.6]]},
+			{"doel": "c8_dry", "t": 4.4, "glide": 2.8, "view": [Vector3(24.0, 8.0, -4.8), Vector3(44.6, 1.8, -20.8), 40.0]},
+			{"doel": "c8_near", "t": 2.6, "do": [["hero", "Celebrate", 1.8], ["fly", Vector3(21.6, 5.6, -8.4), 2.0]]},
 		]},
 	# 3.9: over the hanging bridge into the valley: water everywhere, and one garden that withers.
 	"c09_dry": {"area": "falls", "state": {"bed": 0, "wheel": 0, "water": 0}, "hero": Vector3(-14.2, 0.5, 9.0), "hero_turn": 1.7, "doel": Vector3(-12.8, 0.1, 8.8), "doel_turn": 0.0,
@@ -213,11 +216,11 @@ const TALES := {
 			{"doel": "c9_wheel", "t": 3.6, "do": [["face", -2.3, 0.4], ["hero", "Celebrate", 1.6]]},
 		]},
 	# 3.10: at the great wheel. Half of its vessels are gone.
-	"c10_mill": {"area": "falls", "state": {"bed": 1, "wheel": 0, "water": 0}, "hero": Vector3(-3.0, 0.0, 1.4), "hero_turn": -2.0, "doel": Vector3(-2.0, 0.0, 2.6), "doel_turn": -2.2,
+	"c10_mill": {"area": "falls", "state": {"bed": 1, "wheel": 0, "water": 0}, "hero": Vector3(-3.0, 0.0, 1.4), "hero_turn": -2.0, "doel": Vector3(-4.3, 0.0, 0.9), "doel_turn": -2.2,
 		"view": [Vector3(-1.0, 4.0, 9.2), Vector3(-6.8, 2.5, -1.8), 46.0],
 		"beats": [
 			{"doel": "c10_stands", "t": 3.6, "do": [["hero", "LookAround", 2.2]]},
-			{"doel": "c10_missing", "t": 3.6, "glide": 2.0, "view": [Vector3(-3.6, 3.4, 4.8), Vector3(-7.4, 2.4, -1.8), 46.0], "do": [["fly", Vector3(-5.6, 3.4, 0.8), 1.6]]},
+			{"doel": "c10_missing", "t": 3.6, "glide": 2.0, "view": [Vector3(-5.0, 3.3, 4.6), Vector3(-7.8, 2.4, -1.8), 46.0], "do": [["fly", Vector3(-5.0, 1.5, 1.5), 1.6]]},
 		]},
 	# 3.10, end: turned by hand it goes, and stops again: there is no water. Doel looks for where it should come from.
 	"c10_cave": {"area": "falls", "state": {"bed": 1, "wheel": 1, "water": 0}, "hero": Vector3(-3.0, 0.0, 1.2), "hero_turn": -2.0, "doel": Vector3(-2.0, 0.0, 2.4), "doel_turn": -2.2,
@@ -244,7 +247,7 @@ const TALES := {
 			{"doel": "c11_vest", "t": 3.8, "do": [["spark", Vector3(-3.4, 0.6, 1.4)], ["hero", "Celebrate", 1.6]]},
 		]},
 	# 3.11, end: the landing; a wheel of brass without spokes, and steps up to the light.
-	"c11_wheel": {"area": "cave", "state": {"spoke": 0}, "hero": Vector3(37.2, 0.05, -1.4), "hero_turn": 2.4, "doel": Vector3(38.4, 0.05, -0.8), "doel_turn": 2.6,
+	"c11_wheel": {"area": "cave", "state": {"spoke": 0}, "hero": Vector3(37.2, 0.05, -1.4), "hero_turn": 2.4, "doel": Vector3(38.7, 0.05, -3.4), "doel_turn": 2.2,
 		"view": [Vector3(38.0, 3.6, 6.0), Vector3(40.4, 1.8, -4.4), 48.0],
 		"beats": [
 			{"doel": "c11_wheel", "t": 3.8, "glide": 2.4, "view": [Vector3(38.2, 2.8, 2.6), Vector3(39.8, 1.6, -4.6), 46.0], "do": [["walk", Vector3(37.3, 0.05, -3.0), 1.4], ["spark", Vector3(39.4, 1.7, -4.2)]]},
@@ -275,6 +278,13 @@ const TALES := {
 			{"doel": "c12_clock", "t": 4.4, "glide": 3.0, "view": [Vector3(11.0, 11.0, -3.0), Vector3(34.0, 11.4, -44.0), 40.0], "do": [["hero", "LookAround", 2.0]]},
 			{"doel": "c12_town", "t": 3.6, "do": [["hero", "Celebrate", 1.6], ["fly", Vector3(13.6, 6.8, -10.0), 2.0]]},
 		]},
+	# 3.13, before the run: on the hill over the valley; there lies the town, and one sets out for it.
+	"c13_far": {"area": "falls", "hide": ["tree_round", "wood_falls", "bush_pink"], "state": {"bed": 1, "wheel": 1, "spokes": 1, "water": 1, "clock": 1}, "hero": Vector3(11.6, 5.0, -6.4), "hero_turn": 2.5, "doel": Vector3(13.4, 5.6, -7.4), "doel_turn": 0.6,
+		"view": [Vector3(11.6, 7.8, -0.8), Vector3(26.0, 8.0, -40.0), 46.0],
+		"beats": [
+			{"doel": "c13_there", "t": 3.4, "glide": 3.2, "view": [Vector3(12.6, 7.7, -2.2), Vector3(28.0, 8.8, -42.0), 44.0], "do": [["walk", Vector3(12.5, 5.0, -8.2), 1.8], ["fly", Vector3(14.9, 6.4, -9.4), 1.8]]},
+			{"doel": "c13_quiet", "t": 3.8, "do": [["hero", "Think", 2.0]]},
+		]},
 	# 3.13: over the bridge from the valley to a town whose great gate is shut.
 	"c13_gate": {"area": "gears", "state": {"gate": 0, "giant": 0, "tower": 0}, "hero": Vector3(-13.6, 0.0, 8.6), "hero_turn": 2.7, "doel": Vector3(-12.2, 0.0, 8.8), "doel_turn": 2.9,
 		"view": [Vector3(-9.0, 5.2, 16.4), Vector3(-6.0, 3.6, -2.0), 48.0],
@@ -291,7 +301,7 @@ const TALES := {
 			{"doel": "c13_shop", "t": 3.8, "do": [["face", 2.4, 0.5], ["hero", "LookAround", 1.8]]},
 		]},
 	# 3.14: in the workshop the blue book opens at a leaf one has not seen yet: a clock that goes with water.
-	"c14_book": {"area": "gears", "state": {"gate": 1, "giant": 0, "tower": 0}, "hero": Vector3(-5.2, 0.0, -2.9), "hero_turn": 1.3, "doel": Vector3(-1.5, 0.0, -1.6), "doel_turn": -1.0,
+	"c14_book": {"area": "gears", "state": {"gate": 1, "giant": 0, "tower": 0}, "hero": Vector3(-5.2, 0.0, -2.9), "hero_turn": 1.3, "doel": Vector3(-1.45, 0.0, -2.9), "doel_turn": -1.0,
 		"view": [Vector3(-3.0, 3.2, 3.6), Vector3(-3.4, 1.7, -3.4), 46.0],
 		"props": {"table": ["low_table", Vector3(-3.3, 0.0, -2.3), 1.75], "book": ["town_open_book", Vector3(-3.3, 0.98, -2.4), 0.9, 0.0]},
 		"beats": [
@@ -300,11 +310,12 @@ const TALES := {
 			{"doel": "c14_water", "t": 4.4, "do": [["hero", "Celebrate", 1.6]]},
 		]},
 	# 3.14, end: over the canal something huge stands still, a wheel, an empty axle, a small red tram.
-	"c14_wheel": {"area": "gears", "state": {"gate": 1, "giant": 0, "tower": 0}, "hero": Vector3(-2.6, 0.0, -1.6), "hero_turn": 1.5, "doel": Vector3(-1.4, 0.0, -0.8), "doel_turn": 1.4,
-		"view": [Vector3(-3.4, 3.6, 4.4), Vector3(-1.0, 1.7, -2.0), 46.0],
+	"c14_wheel": {"area": "gears", "state": {"gate": 1, "shop": 1, "giant": 0, "tower": 0}, "hero": Vector3(-1.5, 0.0, -1.5), "hero_turn": -1.1, "doel": Vector3(-0.5, 0.0, -0.9), "doel_turn": PI,
+		"view": [Vector3(-2.0, 2.9, 3.2), Vector3(-2.6, 1.7, -2.4), 46.0],
+		"props": {"table": ["low_table", Vector3(-3.6, 0.0, -2.3), 1.75], "stand": ["gear_stand", Vector3(-3.6, 0.98, -2.3), 1.15], "top": ["gear_bowl", Vector3(-3.6, 2.61, -2.3), 1.15], "low": ["gear_bowl", Vector3(-3.6, 1.69, -2.3), 1.15], "water": ["gear_water", Vector3(-3.6, 1.60, -2.3), 1.05], "float": ["gear_float", Vector3(-3.6, 1.66, -2.3), 1.15, 0.0, "bob"], "hand": ["gear_hand_h", Vector3(-2.47, 2.13, -2.15), 0.48]},
 		"beats": [
-			{"t": 2.8, "glide": 3.0, "view": [Vector3(0.4, 4.4, 6.6), Vector3(12.0, 2.3, -3.0), 50.0], "do": [["fly", Vector3(3.6, 3.4, 0.4), 2.6]]},
-			{"doel": "c14_still", "t": 3.8},
+			{"doel": "c14_works", "t": 3.0, "do": [["spin", "hand", Vector3.FORWARD, 0.9], ["hero", "Clap", 1.8]]},
+			{"doel": "c14_still", "t": 4.4, "glide": 3.0, "view": [Vector3(0.4, 4.4, 6.6), Vector3(12.0, 2.3, -3.0), 50.0], "do": [["face", 1.5, 0.6], ["fly", Vector3(3.6, 3.4, 0.4), 2.6]]},
 			{"doel": "c14_go", "t": 3.4, "do": [["hero", "Celebrate", 1.4]]},
 		]},
 	# 3.15: by the tram. One wheel is missing.
@@ -315,7 +326,7 @@ const TALES := {
 			{"doel": "c15_gone", "t": 3.8, "glide": 2.2, "view": [Vector3(12.6, 3.9, 5.0), Vector3(15.6, 3.0, -4.2), 44.0], "do": [["fly", Vector3(15.6, 3.4, -1.8), 1.8]]},
 		]},
 	# 3.15, end: before the clock tower. Its hands do not move.
-	"c15_tower": {"area": "gears", "state": {"gate": 1, "giant": 1, "tower": 0}, "hero": Vector3(8.6, 0.0, -3.6), "hero_turn": 2.8, "doel": Vector3(9.6, 0.0, -3.0), "doel_turn": 2.9,
+	"c15_tower": {"area": "gears", "state": {"gate": 1, "giant": 1, "tower": 0}, "hero": Vector3(8.6, 0.0, -3.6), "hero_turn": 2.8, "doel": Vector3(7.5, 0.0, -3.9), "doel_turn": 2.2,
 		"view": [Vector3(5.4, 3.2, 3.4), Vector3(10.0, 3.2, -9.0), 48.0],
 		"beats": [
 			{"doel": "c15_there", "t": 3.0, "do": [["hero", "Celebrate", 1.6]]},

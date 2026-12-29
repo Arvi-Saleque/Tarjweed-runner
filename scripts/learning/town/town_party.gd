@@ -6,6 +6,15 @@ const TownArea = preload("res://scripts/learning/town/town_area.gd")
 var area: String = "port"
 
 
+static func polished() -> bool:
+	return preload("res://scripts/learning/isles/isle_plan.gd").polished()
+
+
+## Doel's round of joy goes over the child, never before its face.
+func rejoice(around: Vector3) -> void:
+	super(around + Vector3(-0.3, 1.25, -0.5) if polished() else around)
+
+
 static func build_town(into: Control, in_area: String) -> Node3D:
 	var here := new() as Node3D
 	here.name = "Place"
@@ -22,6 +31,8 @@ func _fill() -> void:
 	view_in = [CLOSE[0], CLOSE[1], 42.0]
 	var town := TownArea.new()
 	town.setup(stage, area)
+	if polished():
+		town.own["held"] = true       # (no cabin and no tram goes through the picture)
 	town.hero.visible = false
 	town.doel.visible = false
 	town.doel.position.y = -60.0      # (one Doel at a party)
