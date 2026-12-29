@@ -23,14 +23,16 @@ func _fill() -> void:
 		var face := card.get("face") as Control
 		card.add_child(face)
 		face.add_child(Kit.patch("row", card.size + Vector2(14, 12), Vector2(-7, -4)))
-		for one: Array in [[LOOK[code][0], 190, Rect2(0, 10, 480, 210), LOOK[code][2]], [LOOK[code][1], 44, Rect2(0, 212, 480, 60), Color("8A5A10")], [Lang.NAMES[code], 64, Rect2(0, 274, 480, 90), Kit.INK]]:
+		for one: Array in [[LOOK[code][0], 150, Rect2(0, 0, 480, 200), LOOK[code][2]], [LOOK[code][1], 44, Rect2(0, 206, 480, 60), Color("8A5A10")], [Lang.NAMES[code], 64, Rect2(0, 274, 480, 90), Kit.INK]]:
 			var word := Kit.label(one[0], one[1], one[3])
 			word.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 			word.position = one[2].position
 			word.size = one[2].size
 			face.add_child(word)
 		if Lang.code() == code:
-			face.add_child(Kit.pic("s_check", Vector2(74, 74), Vector2(392, 14)))
+			var tick := Kit.pic("s_check", Vector2(74, 74), Vector2(392, 14))
+			tick.modulate = Kit.GREEN
+			face.add_child(tick)
 		card.pressed.connect(func() -> void:
 			AudioManager.play_ui_sound(AudioManager.ui_click)
 			Lang.choose(code)

@@ -130,9 +130,9 @@ func _fill() -> void:
 	_slide(y + 200.0, "i_mic", "দোয়েলের আওয়াজ", "DoelSound", AudioManager.get_doel_volume(), AudioManager.set_doel_volume, func() -> void:
 		VoiceLines.play("right_1"))
 	var picture := _row(y + 300.0, "i_photo", "গ্রাফিক্স")
-	var level: Control = Kit.Segments.new().setup(570, ["auto", "low", "medium", "high"], ["অটো", "কম", "মাঝারি", "বেশি"], GraphicsSettings.get_choice(), 80.0, 32)
+	var level: Control = Kit.Segments.new().setup(544, ["auto", "low", "medium", "high"], ["অটো", "কম", "মাঝারি", "বেশি"], GraphicsSettings.get_choice(), 80.0, 32)
 	level.name = "Graphics"
-	level.position = Vector2(ROW.x - 590, 2)
+	level.position = Vector2(ROW.x - 562, 2)
 	level.connect("picked", func(id: String) -> void:
 		AudioManager.play_ui_sound(AudioManager.ui_switch)
 		GraphicsSettings.set_level(id)

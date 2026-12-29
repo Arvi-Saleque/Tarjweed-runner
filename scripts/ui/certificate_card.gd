@@ -212,10 +212,10 @@ func _lay_numbers(area: Rect2) -> void:
 		number.position = Vector2(4, 14)
 		number.size = Vector2(wide - 8.0, 72)
 		tile.add_child(number)
-		var words := Kit.label(all[i][2], 28, BROWN)
+		var words := Kit.label(all[i][2], 28 if str(all[i][2]).length() < 28 else 20, BROWN)
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		words.add_theme_constant_override("line_spacing", -12)
+		words.add_theme_constant_override("line_spacing", -12 if str(all[i][2]).length() < 28 else -8)
 		words.position = Vector2(8, 88)
 		words.custom_minimum_size = Vector2(wide - 16.0, 92)
 		words.size = Vector2(wide - 16.0, 92)

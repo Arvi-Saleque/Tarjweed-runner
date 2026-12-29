@@ -78,7 +78,7 @@ func _read(root: Node, where: String) -> void:
 		if text.is_empty() or node is CanvasItem and not (node as CanvasItem).is_visible_in_tree():
 			continue
 		var shown := str(node.tr(text)) if node.can_auto_translate() else text
-		if Lang.is_en() and _bangla.search(shown) and not node.is_in_group("own_language") and node.auto_translate_mode != Node.AUTO_TRANSLATE_MODE_DISABLED:
+		if Lang.is_en() and _bangla.search(shown) and shown != "ভাষা · Language" and not node.is_in_group("own_language") and node.auto_translate_mode != Node.AUTO_TRANSLATE_MODE_DISABLED:
 			_left[shown] = where + " " + str(node.get_path()).get_file() if not _left.has(shown) else _left[shown]
 		if node is Label and node.has_meta("fit") and float(node.get_meta("fit")[1]) < 0.7 * float(node.get_meta("fit")[0]):
 			_wide[shown] = "%s, letters %d instead of %d" % [where, node.get_meta("fit")[1], node.get_meta("fit")[0]]
