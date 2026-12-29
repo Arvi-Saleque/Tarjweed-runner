@@ -106,7 +106,7 @@ func _take(chip: Tile) -> void:
 		return
 	var item := str(_current["correct"])
 	var ids := Murakkab.letters(item)
-	answered(item, _next, chip.item == ids[_next], true)
+	answered(item, _next, chip.item == ids[_next], true, false, chip.item)
 	if chip.item != ids[_next]:
 		mark(item, false, "")
 		chip.go_home()

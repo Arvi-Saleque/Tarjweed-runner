@@ -5,6 +5,7 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ##
 ## Items are ListenManager's: "02_ba" and "02_ba@initial" ...; what was found out is kept for every shape by itself (Mastery).
 
+const Skills = preload("res://scripts/learning/skills.gd")
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const TownArea = preload("res://scripts/learning/town/town_area.gd")
 const HandArt = preload("res://scripts/ui/hand_art.gd")
@@ -24,6 +25,7 @@ const ROOM_X := {"isolated": 1252.0, "initial": 1000.0, "medial": 660.0, "final"
 const ROOM_Y := 298.0
 
 ## The quarter of the town behind the game.
+var _last_wrong: Array = ["", ""]        # [asked, taken] of the last miss
 var area: String = ""
 var stage: Control
 var place: Node3D
@@ -315,15 +317,18 @@ func rope(y: float, from: float = ROOM_X["final"], to: float = ROOM_X["initial"]
 
 ## The child's answer about one shape. `chosen`: what was taken instead. `side`: what was asked, "name" (whose is it?) or
 ## "place" (where does it sit?); the book asks both, so both are kept apart (Mastery.note_side).
-func mark(item: String, right: bool, chosen: String = "", side: String = "") -> void:
+## `as_`: what this answer shows, when it is not what the game asks as a rule (Skills).
+func mark(item: String, right: bool, chosen: String = "", side: String = "", as_: String = "") -> void:
+	var shows := as_ if not as_.is_empty() else (Skills.PLACE if side == "place" else skill_now())
+	_last_wrong = [item, chosen]
 	if not side.is_empty() and (not right or not _round_missed) and not _round_hinted:
 		Mastery.note_side(item, side, right)
 	if right:
-		if not _round_missed:
+		if not _round_missed and Skills.proves(shows):
 			_count(ListenManager.base_id(item), true)
-		Mastery.record(item, "visual" if not _round_missed else Mastery.SKILL_PRACTICE, true, _round_hinted, "", not _round_missed, activity_id)
+		Mastery.record(item, shows if not _round_missed else Mastery.SKILL_PRACTICE, true, _round_hinted, "", not _round_missed, activity_id)
 		return
-	Mastery.record(item, "visual" if not _round_missed else Mastery.SKILL_PRACTICE, false, _round_hinted, chosen, not _round_missed, activity_id)
+	Mastery.record(item, shows if not _round_missed else Mastery.SKILL_PRACTICE, false, _round_hinted, chosen, not _round_missed, activity_id)
 	if not _round_missed:
 		wrong_pairs.append([item, chosen if not chosen.is_empty() else item])
 		_round_missed = true
@@ -331,6 +336,19 @@ func mark(item: String, right: bool, chosen: String = "", side: String = "") -> 
 		_count(ListenManager.base_id(item), false)
 	_round_misses += 1
 	stage.call("act", _child3d, "Think", 1.6)
+
+
+## What the question that is open now asks of the child.
+func skill_now() -> String:
+	return Skills.of_script(get_script())
+
+
+## After a letter was taken for another: where do the two differ? Letters with one body differ by their dots; else the dots say nothing, and one looks at the body.
+func dots_line() -> String:
+	var asked := ListenManager.base_id(str(_last_wrong[0]))
+	var taken := ListenManager.base_id(str(_last_wrong[1]))
+	var same_body := taken.is_empty() or ListenManager.LOOK_ALIKE_GROUPS.any(func(group: Array) -> bool: return group.has(asked) and group.has(taken) and not group[0] in ["22_kaf", "24_mim"])
+	return "sh_look_dots" if same_body else "sh_look_body"
 
 
 func joy(at: Vector2 = Vector2(800, 480)) -> void:

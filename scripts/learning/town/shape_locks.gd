@@ -140,7 +140,7 @@ func _try(tile: Tile, form: String) -> void:
 		lock.shake()
 		if ListenManager.base_id(tile.item) != ListenManager.base_id(want):
 			name_it(tile.item)
-			_doel.call("say", "sh_look_dots", "", 2.6)
+			_doel.call("say", dots_line(), "", 2.6)
 		else:
 			_doel.call("say", "sh_look_arm", "", 2.8)
 		if _round_misses >= 2:

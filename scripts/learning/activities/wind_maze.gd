@@ -127,6 +127,7 @@ func _choice_count() -> int:
 
 func _start_round(question: Dictionary) -> void:
 	var closed := _round > 2
+	skill = Mastery.SKILL_AUDIO if closed else (Mastery.SKILL_VISUAL if _round == 2 else Mastery.SKILL_PRACTICE)      # (the first card knows one way only)
 	_retask("একই হরফের ঘরে নাও" if not closed else "নাম শুনে ঠিক ঘরে নাও")
 	if _round == 2:
 		_doel.call("say", "wm_same", "", 3.4)

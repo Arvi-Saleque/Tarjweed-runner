@@ -22,6 +22,8 @@ const TARGET := Rect2(672, 322, 256, 200)
 
 ## What was mixed up here, each pair once: [the letter asked for, the one touched].
 var mixed: Array = []
+## The same with the kind of question, for what comes after the check: {kind, item, taken}.
+var errors_made: Array = []
 var _kind_now: String = "listen"
 var _right_first: int = 0
 var _target_card: Control
@@ -178,6 +180,7 @@ func _answer(letter_id: String) -> bool:
 		rounds_total += 1
 	elif not right and not mixed.has([correct, letter_id]) and not mixed.has([letter_id, correct]):
 		mixed.append([correct, letter_id])
+		errors_made.append({"kind": _kind_now, "item": correct, "taken": letter_id})
 	return right
 
 

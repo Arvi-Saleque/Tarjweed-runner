@@ -94,6 +94,8 @@ var _round_misses: int = 0
 var _round_started: float = 0.0
 var _help_offered: bool = false
 var _hints_total: int = 0
+## Rounds that were right at the first touch, but only after Doel had shown the way.
+var helped_rounds: int = 0
 var _clock: float = 0.0
 
 var _root: Control
@@ -474,6 +476,7 @@ func _round_done() -> void:
 func _next_round() -> void:
 	if not is_inside_tree():
 		return
+	helped_rounds += int(_round > 0 and _round_hinted and not _round_missed)
 	if _round >= rounds_total:
 		_finish()
 		return
@@ -602,7 +605,7 @@ func _finish() -> void:
 		stars = 2
 	if mission_mode:
 		SaveManager.save_now()
-		finished.emit({"stars": stars, "mistakes": _mistakes, "hints": _hints_total, "rounds": _round, "slips": _slips})
+		finished.emit({"stars": stars, "mistakes": _mistakes, "hints": _hints_total, "rounds": _round, "slips": _slips, "helped": helped_rounds})
 		queue_free()
 		return
 	_show_end_panel(stars)

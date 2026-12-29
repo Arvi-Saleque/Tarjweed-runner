@@ -190,6 +190,8 @@ func _pick(tile: Tile) -> void:
 		return
 	_busy = true
 	name_it(tile.item)
+	if not _round_missed:                  # (kept with the letter as the rule it is, not as a letter that is known)
+		Mastery.note_rule(tile.item, Skills.JOINING, SIX.has(tile.item))
 	if not SIX.has(tile.item):             # (nothing is noted of a letter here: this is about the rule)
 		_round_misses += 1
 		if not _round_missed:

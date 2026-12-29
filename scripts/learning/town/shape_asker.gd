@@ -113,7 +113,7 @@ func _take_answer(tile: Tile) -> void:
 	if tile.item != item:
 		mark(item, false, tile.item)
 		tile.shake()
-		_doel.call("say", "sh_look_arm" if ListenManager.base_id(tile.item) == _letter else "sh_look_dots", "", 2.6)
+		_doel.call("say", "sh_look_arm" if ListenManager.base_id(tile.item) == _letter else dots_line(), "", 2.6)
 		return
 	mark(item, true)
 	name_it(item)
@@ -171,7 +171,7 @@ func _judge(yes: bool) -> void:
 	if yes != (_said == item):
 		mark(item, false, _said if _said != item else "")
 		_tiles[0].shake()
-		_doel.call("say", "sh_look_dots" if ListenManager.base_id(_said) != _letter else "sh_look_arm", "", 2.6)
+		_doel.call("say", dots_line() if ListenManager.base_id(_said) != _letter else "sh_look_arm", "", 2.6)
 		return
 	_round_locked = true
 	_doel.call("hide_help")

@@ -111,6 +111,7 @@ func _start_round(question: Dictionary) -> void:
 	_posting = false
 	_seal = ""
 	var ids: Array = question["choices"]
+	skill = Mastery.SKILL_VISUAL if _is_last() else Mastery.SKILL_AUDIO
 	_set_boxes(ids)
 	_new_paper()
 	if not _is_last():

@@ -48,7 +48,7 @@ func _pick(tile: Tile) -> void:
 	if tile != _odd:
 		mark(item, false, tile.item)
 		tile.shake()
-		_doel.call("say", "sh_look_dots", "", 2.6)
+		_doel.call("say", dots_line(), "", 2.6)
 		if _round_misses >= 2:
 			_give_hint()
 		return

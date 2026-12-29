@@ -75,7 +75,7 @@ func _give(tile: Tile) -> void:
 		tile.go_home()
 		tile.shake()
 		var same := ListenManager.base_id(tile.item) == ListenManager.base_id(item)
-		_doel.call("say", "sh_look_arm" if same else "sh_look_dots", "", 2.6)
+		_doel.call("say", "sh_look_arm" if same else dots_line(), "", 2.6)
 		if _round_misses >= 2:
 			_give_hint()
 		return

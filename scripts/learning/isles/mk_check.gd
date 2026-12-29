@@ -27,6 +27,8 @@ var personal: Array = []
 var practice := false
 var practice_line := "mk_store"
 var _asked: Array = []
+## Every miss, for what comes after the check: {kind, item, spot, taken}.
+var errors_made: Array = []
 var _tiles: Array[Tile] = []
 var _show: Array = []
 var _missed: Array[String] = []
@@ -377,6 +379,10 @@ func _row_tile(ids: Array, at: Vector2) -> Tile:
 	return tile
 
 
+func skill_now() -> String:
+	return Skills.OF_KIND.get(_asked[_round - 1][0], Skills.VISUAL)
+
+
 func _answer_now() -> String:
 	var ids := Murakkab.letters(str(_asked[_round - 1][1]))
 	match str(_asked[_round - 1][0]):
@@ -459,6 +465,7 @@ func _pick(tile: Tile) -> void:
 		await _right_one(tile)
 	else:
 		_missed.append(item)
+		errors_made.append({"kind": _asked[_round - 1][0], "item": item, "spot": _hole, "taken": taken})
 		if Murakkab.is_item(taken):
 			mixed.append([item, taken])
 		AudioManager.play_ui_sound(AudioManager.ui_release)
@@ -473,7 +480,7 @@ func _note(taken: String, right: bool) -> void:
 	var ids := Murakkab.letters(item)
 	match str(_asked[_round - 1][0]):
 		"first", "last", "middle", "missing", "wrong":
-			answered(item, _hole, right, _asked[_round - 1][0] == "missing")
+			answered(item, _hole, right, _asked[_round - 1][0] == "missing", false, taken if _asked[_round - 1][0] != "wrong" else "")
 		"twice":
 			for i in ids.size():
 				if ids[i] == twins(item)[0]:
@@ -493,7 +500,7 @@ func _note(taken: String, right: bool) -> void:
 
 func _finish() -> void:
 	SaveManager.save_now()
-	finished.emit({"stars": 3 if _mistakes == 0 else (2 if _mistakes < 3 else 1), "mistakes": _mistakes, "hints": _hints_total, "rounds": maxi(1, rounds_total - _asked.filter(func(one: Array) -> bool: return one[0] == "read").size()), "slips": _slips, "missed": _missed, "mixed": mixed})
+	finished.emit({"stars": 3 if _mistakes == 0 else (2 if _mistakes < 3 else 1), "mistakes": _mistakes, "hints": _hints_total, "helped": helped_rounds, "rounds": maxi(1, rounds_total - _asked.filter(func(one: Array) -> bool: return one[0] == "read").size()), "slips": _slips, "missed": _missed, "mixed": mixed, "errors": errors_made})
 	queue_free()
 
 

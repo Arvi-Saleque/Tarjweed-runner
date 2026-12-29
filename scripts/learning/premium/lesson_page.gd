@@ -55,12 +55,35 @@ func setup_pair(pair: Array, doel: Control, room: Node3D) -> Control:
 	word.size = Vector2(96, 90)
 	disc.add_child(word)
 	add_child(Kit.patch("pill_cream", Vector2(600, 88), Vector2(500, 193)))
-	var line := Kit.label("এ দুটো আলাদা, ছুঁয়ে শোনো", 40)
+	var differ := difference(items[0], items[1])
+	var line := Kit.label(differ[0], 40)
 	line.name = "PairLine"
 	line.position = Vector2(500, 192)
 	line.size = Vector2(600, 78)
 	add_child(line)
+	for i in 2:                            # (beside each name what makes it different)
+		var says := cards[i].get("_name") as Label
+		if says and not str(differ[i + 1]).is_empty():
+			says.text = "%s · %s" % [says.text, differ[i + 1]]
+			says.add_theme_color_override("font_color", Kit.GREEN)
 	return self
+
+
+const DOTS := {"none": "নুকতা নেই", "1a": "উপরে ১টা", "2a": "উপরে ২টা", "3a": "উপরে ৩টা", "1b": "নিচে ১টা", "2b": "নিচে ২টা"}
+
+
+## Where two that were mixed up differ: [the line above them, what stands under the first, under the second]. Two shapes of one letter: that they have other rooms. Two letters with one body: their dots. Else only
+## that they are two (nothing is said that is not so).
+static func difference(a: String, b: String) -> Array[String]:
+	var one := ListenManager.base_id(a)
+	var two := ListenManager.base_id(b)
+	var marks: Dictionary = preload("res://scripts/learning/activities/letter_detective.gd").MARKS
+	if a.contains("@") and b.contains("@") and one == two:
+		return ["একই হরফ, আলাদা ঘর", "", ""]      # (the room stands on the card already)
+	var brothers := ListenManager.LOOK_ALIKE_GROUPS.any(func(group: Array) -> bool: return group.has(one) and group.has(two)) and marks.has(one) and marks.has(two)
+	if brothers and one != two:
+		return ["দেখতে এক, নুকতা আলাদা", DOTS[marks[one]], DOTS[marks[two]]]
+	return ["এ দুটো আলাদা, ছুঁয়ে শোনো", "", ""]
 
 
 static func _shape_of(id: String) -> float:

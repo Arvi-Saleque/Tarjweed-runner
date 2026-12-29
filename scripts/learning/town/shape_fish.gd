@@ -107,7 +107,7 @@ func _on_fish(i: int) -> void:
 		mark(item, false, one["item"])
 		(one["tile"] as Tile).shake()
 		name_it(one["item"])
-		_doel.call("say", "sh_look_dots", "", 2.4)
+		_doel.call("say", dots_line(), "", 2.4)
 		var dip := create_tween()
 		dip.tween_method(func(f: float) -> void: one["up"] = 1.0 - 0.35 * sin(PI * f), 0.0, 1.0, 0.8)
 		if _round_misses >= 2:

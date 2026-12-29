@@ -321,7 +321,7 @@ func _ask_again() -> void:
 	if _at == 0 and _round == 1 and not _round_missed:
 		ask("sh_table", "", 3.2)
 	elif _round_missed:
-		ask("sh_look_arm" if _place_asked else "sh_look_dots", "", 2.6)
+		ask("sh_look_arm" if _place_asked else dots_line(), "", 2.6)
 
 
 func _pick(right: bool, tile: Tile, taken: String) -> void:

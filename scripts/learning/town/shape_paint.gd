@@ -241,7 +241,7 @@ func _on_field(tile: Tile) -> void:
 		tile.shake()
 		if ListenManager.base_id(tile.item) != ListenManager.base_id(item):
 			name_it(tile.item)
-			_doel.call("say", "sh_look_dots", "", 2.4)
+			_doel.call("say", dots_line(), "", 2.4)
 		else:
 			_doel.call("say", "sh_look_arm", "", 2.6)
 		if _round_misses >= 2:

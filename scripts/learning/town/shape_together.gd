@@ -95,7 +95,7 @@ func _lay(cell: Tile) -> void:
 		_card.shake()
 		if not same_row:
 			name_it(item)
-		_doel.call("say", "sh_look_arm" if same_row else "sh_look_dots", "", 2.6)
+		_doel.call("say", "sh_look_arm" if same_row else dots_line(), "", 2.6)
 		return
 	_round_locked = true
 	mark(item, true)
