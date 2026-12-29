@@ -43,6 +43,8 @@ const DIFFICULTY_NOTES := {
 	"hard": "আরো জোরে, অনেক বাধা আর লাফ",
 }
 
+## The grown-up has done the sum a moment ago (from the goodbye).
+var sum_done: bool = false
 var _hall: Control
 var _hall_wait: int = 0
 var _left: Control
@@ -58,6 +60,9 @@ func _init() -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	if sum_done:
+		_build()
+		return
 	var gate := Control.new()
 	gate.name = "Gate"
 	gate.set_script(ParentGateScript)
@@ -310,8 +315,8 @@ func _exit_tree() -> void:
 
 
 ## A page whose answers count at once; the cards show them when it closes.
-func _choose(page_title: String, groups: Array) -> void:
-	var page: Control = ChoicePopup.new(page_title, groups)
+func _choose(page_title: String, groups: Array, intro: String = "") -> void:
+	var page: Control = ChoicePopup.new(page_title, groups, intro)
 	page.name = "Choice"
 	page.connect("closed", func() -> void:
 		_refresh()
@@ -323,8 +328,8 @@ func _open_time() -> void:
 	var names: Array = []
 	for minutes in PlayTime.OPTIONS:
 		names.append(PlayTime.get_option_label(minutes))
-	_choose("খেলার সময়", [{"title": "একবারে কতক্ষণ খেলবে?", "ids": PlayTime.OPTIONS.map(func(m: int) -> String: return str(m)), "names": names,
-		"chosen": str(PlayTime.get_limit_minutes()), "set": func(id: String) -> void: PlayTime.set_limit_minutes(int(id))}])
+	_choose("খেলার সময়", [{"title": "দিনে কতক্ষণ খেলবে?", "ids": PlayTime.OPTIONS.map(func(m: int) -> String: return str(m)), "names": names,
+		"chosen": str(PlayTime.get_limit_minutes()), "set": func(id: String) -> void: PlayTime.set_limit_minutes(int(id))}], "গল্প, খেলা, দৌড়, গ্রাম: সব মিলিয়ে হিসাব। বড়দের পাতা ধরা হয় না।")
 
 
 func _open_speed() -> void:

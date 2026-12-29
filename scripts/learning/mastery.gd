@@ -116,6 +116,11 @@ static func get_record(letter_id: String) -> Dictionary:
 	return (rec as Dictionary) if rec is Dictionary else {}
 
 
+## So many things were met for the first time on this day.
+static func met_on(day: int) -> int:
+	return all_records().values().filter(func(rec: Variant) -> bool: return rec is Dictionary and int((rec as Dictionary).get("first", -1)) == day).size()
+
+
 static func all_records() -> Dictionary:
 	return _data().get("letters", {})
 

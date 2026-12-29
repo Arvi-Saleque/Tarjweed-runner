@@ -50,6 +50,10 @@ const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
 const WorldSelectScript = preload("res://scripts/ui/world_select.gd")
 const JourneyMapScript = preload("res://scripts/learning/journey_map.gd")
+const PlayTime = preload("res://scripts/story/play_time.gd")
+const PlayClock = preload("res://scripts/learning/play_clock.gd")
+const GoodbyeCard = preload("res://scripts/ui/goodbye_card.gd")
+const GrownUpCorner = preload("res://scripts/ui/grown_up_corner.gd")
 const Daily = preload("res://scripts/learning/daily.gd")
 const DailyButton = preload("res://scripts/learning/premium/daily_button.gd")
 const TownHomeScript = preload("res://scripts/learning/town/town_home.gd")
@@ -91,6 +95,8 @@ var _left: Control    # the buttons of the four edges (see _fit)
 var _right: Control
 var _low_left: Control
 var _daily_edge: Control      # (bottom right)
+var _said_goodbye: bool = false
+var _look_at_clock: float = 1.0
 var _low: Control
 var _shield: Control  # takes every tap while the camera walks
 var _going: bool = false
@@ -164,6 +170,9 @@ func _ready() -> void:
 	add_child(_village)
 	_village.call("setup", _stage)
 	_root = KidUI.make_screen(self, Color(0.05, 0.10, 0.03, 0.0))
+	var clock := PlayClock.new(false)        # (the village, the maps, the garage: play, but no learning)
+	clock.counts = func() -> bool: return not _with_grown_ups()
+	add_child(clock)
 	resized.connect(_fit)
 	_build()
 	_fit()
@@ -436,8 +445,12 @@ func _build_places() -> void:
 	_place_badges()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_update_cover()
+	_look_at_clock -= delta
+	if _look_at_clock <= 0.0:
+		_look_at_clock = 1.0
+		_watch_time()
 	if _root.visible:
 		_place_badges()
 
@@ -675,7 +688,7 @@ func _show_toast(text: String) -> void:
 ## letters are due). Playing together (পরিবার) keeps the stage levels.
 func _on_play_pressed() -> void:
 	if FamilyPlay.is_together():
-		if not ListenManager.is_level_unlocked(_next_stage, _next_level):
+		if not ListenManager.is_level_unlocked(_next_stage, _next_level) or _time_is_over():
 			return
 		AudioManager.play_ui_sound(AudioManager.ui_click)
 		start_requested.emit(_next_stage, _next_level)
@@ -690,6 +703,50 @@ func _on_play_pressed() -> void:
 		_open_mission(next)
 	else:
 		_open_map(false, Curriculum.world_of(next))
+
+
+## Is today's time over? Then the goodbye comes before anything new to play (the pages for looking and for grown-ups stay open). true: it stands there now.
+func _time_is_over() -> bool:
+	if not PlayTime.is_time_up():
+		return false
+	if has_node("Goodbye"):
+		return true
+	var card := Control.new()
+	card.set_script(GoodbyeCard)
+	card.name = "Goodbye"
+	card.connect("corner_requested", func() -> void: _open_corner())
+	card.connect("closed", func(_more: bool) -> void: _refresh())
+	add_child(card)
+	return true
+
+
+## On Home and the maps, while no level is open: when the time runs out there, the goodbye comes by itself, once.
+func _watch_time() -> void:
+	if _said_goodbye != PlayTime.is_time_up() and not has_node("Mission") and not _with_grown_ups():
+		_said_goodbye = PlayTime.is_time_up()
+		if _said_goodbye:
+			_time_is_over()
+
+
+## A page of the grown-ups lies over Home: that is no play.
+func _with_grown_ups() -> bool:
+	return has_node("GrownUpCorner") or has_node("SettingsPopup") or has_node("Goodbye") or has_node("HelpPopup")
+
+
+## The corner for grown-ups straight from the goodbye (the sum has been done there).
+func _open_corner() -> void:
+	if has_node("GrownUpCorner"):
+		return
+	var corner: Control = GrownUpCorner.new()
+	corner.name = "GrownUpCorner"
+	corner.set("sum_done", true)
+	corner.connect("changed", _refresh)
+	corner.connect("closed", _refresh)
+	corner.connect("practice_requested", func(entry: Dictionary) -> void:
+		corner.queue_free()
+		JourneyMapScript.return_to = ""
+		_open_mission.call_deferred(entry))
+	add_child(corner)
 
 
 ## "পথ": the map of the Learning World (হরফের রাজ্য).
@@ -727,6 +784,8 @@ func _open_map(with_sound: bool = true, world: String = "") -> void:
 
 ## A mission of the Learning World, on top of everything.
 func _open_mission(entry: Dictionary) -> Control:
+	if _time_is_over():
+		return null
 	JourneyMapScript.left_for(entry)
 	var old := get_node_or_null("Mission")
 	if old:
@@ -786,6 +845,9 @@ func _go_on(entry: Dictionary) -> void:
 
 func _resume_mission() -> void:
 	var screen := _open_mission(MissionSession.active)
+	if screen == null:                       # (today's time is over: the level waits on the map)
+		MissionSession.clear()
+		return
 	screen.call("on_run_returned")
 
 
@@ -803,6 +865,8 @@ func _on_mission_closed() -> void:
 
 
 func _open_village() -> void:
+	if _time_is_over():
+		return
 	var village := Control.new()
 	village.name = "MyVillage"
 	village.set_script(MyVillageScript)
@@ -831,7 +895,9 @@ func _open_stage_map(with_sound: bool = true) -> void:
 	map.name = "WorldMap"
 	map.set_script(WorldMapScript)
 	map.connect("closed", _refresh)
-	map.connect("start_requested", func(s: int, l: int) -> void: start_requested.emit(s, l))
+	map.connect("start_requested", func(s: int, l: int) -> void:
+		if not _time_is_over():
+			start_requested.emit(s, l))
 	add_child(map)
 
 
@@ -889,7 +955,7 @@ func _pick_mode(mode: String) -> void:
 
 
 func _open_garage() -> void:
-	if has_node("Garage"):
+	if has_node("Garage") or _time_is_over():
 		return
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	var garage := Control.new()
@@ -903,6 +969,8 @@ func _open_garage() -> void:
 
 
 func _open_play_corner() -> void:
+	if _time_is_over():
+		return
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	var corner := Control.new()
 	corner.name = "PlayCorner"
