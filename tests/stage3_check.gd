@@ -38,6 +38,8 @@ func _ready() -> void:
 	_saves()
 	Engine.time_scale = 8.0
 	await _games_of_all()
+	if not OS.has_environment("S3_PART") or OS.get_environment("S3_PART").begins_with("0/"):      # (last: it does the whole stage at once)
+		await _the_end()
 	print("stage3_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(mini(_failed, 1))
 
@@ -179,14 +181,14 @@ func _before_answer(game: Control, what: String) -> void:
 				check(false, "%s: letter %d of %s shines before the answer" % [what, i, word.get("item")])
 
 
-## Every murakkab of the first fifteen levels lies whole on its leaf, joined and apart, and its letters keep off each other.
+## Every murakkab of the stage lies whole on its leaf, joined and apart, and its letters keep off each other.
 func _all_on_the_leaf() -> void:
 	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
-	for entry: Dictionary in Curriculum.STAGE3.slice(0, 15):
+	for entry: Dictionary in Curriculum.STAGE3:
 		for id: String in entry["new"]:
 			var n := Murakkab.letters(id).size()
 			var word: Control = MkWord.new().setup(id, Vector2(480, 250), 260.0)      # (as MkOpen shows it: on a leaf of 900 x 400)
-			word.set("gap", minf(330.0, 780.0 / n))
+			word.set("gap", minf(330.0, (780.0 if n < 6 else 920.0) / n))
 			var ink := LessonCard.ink_of(font, Murakkab.text(id), int(word.get("big")))
 			check(ink.size.x <= 482.0 and ink.size.y <= 252.0, "%s fits on its leaf (%s)" % [id, ink.size])
 			word.call("set_apart", 1.0)
@@ -196,7 +198,7 @@ func _all_on_the_leaf() -> void:
 					var alone := (word.get("_alone") as Array)[i] as Label
 					var own := LessonCard.ink_of(font, alone.text, int(word.get("big")))
 					var box := Rect2(alone.position + own.position * alone.scale.x, own.size * alone.scale.x)
-					check(box.position.x > -210.0 and box.end.x < 690.0 and box.position.y > -75.0 and box.end.y < 325.0, "%s, letter %d stays on the leaf (%s)" % [id, i, box])
+					check(box.position.x > (-210.0 if n < 6 else -260.0) and box.end.x < (690.0 if n < 6 else 740.0) and box.position.y > -75.0 and box.end.y < 325.0, "%s, letter %d stays on the leaf (%s)" % [id, i, box])
 					check(box.end.x < last, "%s, letter %d stands left of the one before" % [id, i])
 					last = box.position.x
 			word.free()
@@ -240,6 +242,92 @@ func _saves() -> void:
 	SaveManager.set_setting(IslePlan.PARTS_KEY, [])
 
 
+## The end of the stage: what is won, what is counted, what is kept when somebody is called away (the owner's list of 2026-12-29: 7/8 parts were shown at the end).
+func _the_end() -> void:
+	var Session: GDScript = preload("res://scripts/learning/mission_session.gd")
+	var Done: GDScript = load("res://scripts/learning/isles/isle_done.gd")
+	var all := {}
+	for entry: Dictionary in Curriculum.STAGE3:
+		for id: String in entry["new"]:
+			check(not all.has(id), "%s is new only once" % id)
+			all[id] = true
+	check(all.size() == 162 and Murakkab.all().size() == 162 and Murakkab.all().all(func(id: String) -> bool: return all.has(id)), "all 162 murakkab are taught, each in one level")
+	for island: int in IslePlan.PART_LEVELS:
+		var level: Dictionary = Curriculum.STAGE3[int(IslePlan.PART_LEVELS[island]) - 1]
+		check(level["steps"].has("isle_part") and int(level["set"]["isle_part"]["island"]) == island, "the part of island %d comes at the end of %s" % [island, level["id"]])
+	# nothing done yet: nothing is counted
+	Session.active = {}
+	SaveManager.set_setting(IslePlan.PARTS_KEY, [])
+	var before: Array = Done.call("progress")
+	check(int(before[3]) == 0 and int(before[1]) < 32, "at the start no part is counted (%s)" % [before])
+	# 3.30 is played: whoever goes on with the arrow at once has the star key all the same
+	var key_level: Dictionary = Curriculum.STAGE3[29]
+	Session.call("start", key_level, [] as Array[String])
+	var scene := Control.new()
+	scene.set_script(load("res://scripts/learning/isles/isle_part.gd"))
+	scene.set("island", 8)
+	add_child(scene)
+	await get_tree().process_frame
+	check(IslePlan.parts() == [8], "the key is kept as soon as its scene begins (%s)" % [IslePlan.parts()])
+	scene.queue_free()
+	await get_tree().process_frame
+	# an older save has lost it: the level that is passed gives it back, but not while that level is being played
+	SaveManager.set_setting(IslePlan.PARTS_KEY, [])
+	Journey.complete(key_level, 3)
+	check(IslePlan.parts() == [], "while 3.30 is played its part is not yet there")
+	Session.active = {}
+	check(IslePlan.parts() == [8], "a passed level has given its part")
+	# all of it, then once more
+	for entry: Dictionary in Curriculum.STAGE3:
+		Journey.complete(entry, 3)
+		for id: String in entry["new"]:
+			Mastery.record(id, "audio", true)
+	var full: Array = Done.call("progress")
+	check(full == [96, 32, 8, 8, 162], "everything done: 96 stars, 32 levels, 8 islands, 8 parts, 162 murakkab (%s)" % [full])
+	Journey.complete(Curriculum.STAGE3[31], 1)
+	check(Done.call("progress") == full, "done once more, and worse: nothing gets less")
+	# 3.32 is saved before its first film begins, and who is called away goes on there
+	check(MissionScreen.SAVE_FIRST.has("isle_open_b") and MissionScreen.SAVE_FIRST.has("isle_finale"), "saved before the films of the end")
+	var steps: Array = Curriculum.STAGE3[31]["steps"]
+	check(steps.find("isle_open_b") == steps.find("mk_install") + 1, "right after the child's last work")
+	Journey.keep_place("s3_l32", "isle_living", {"saved": {"stars": 3}})
+	check(str(Journey.place("s3_l32").get("step", "")) == "isle_living" and (Journey.place("s3_l32")["results"] as Dictionary).has("saved"), "the place in the film is kept")
+	Journey.forget_place("s3_l32")
+	# the sail of 3.18 goes along: the boat of 3.19, the mill of 3.20
+	var Sails: GDScript = load("res://scripts/learning/isles/sails_isle.gd")
+	for kind: String in ["waves", "stripes", "sun"]:
+		Sails.call("choose", kind)
+		SaveManager.save_now()
+		check(str(SaveManager.get_setting("stage3_sail", "")) == kind and Sails.call("design") == kind, "the sail with %s is kept" % kind)
+	SaveManager.set_setting("stage3_sail", "nothing")
+	check(Sails.call("design") == "sun", "a spoiled save still has a sail")
+	# the seven memories of 3.29
+	var Memories: GDScript = load("res://scripts/learning/isles/mk_memories.gd")
+	SaveManager.set_setting("stage3_memories", [3, 1.0, 5])
+	check(Memories.call("kept") == [3, 1, 5], "memories that shine are kept")
+	check((Memories.get_script_constant_map()["GAMES"] as Array).size() == 7, "seven memories, each with its game")
+	# a medallion that shines, touched on the wall, must not come to lie over the middle of one that waits
+	for waits: int in [5, 6]:
+		SaveManager.set_setting("stage3_memories", range(1, 8).filter(func(n: int) -> bool: return n != waits))
+		var wall := Control.new()
+		wall.set_script(Memories)
+		wall.set("pool_override", [] as Array[String])
+		wall.set("mission_mode", true)
+		add_child(wall)
+		await get_tree().create_timer(1.2).timeout
+		var medals: Array = wall.get("_medals")
+		for medal: Control in medals.duplicate():
+			if int(medal.get_meta("k")) + 1 != waits:
+				_act(wall, ["tap", medal.call("middle"), Vector2.ZERO])
+				await get_tree().process_frame
+		_act(wall, wall.call("right_move"))
+		check(int(wall.get("_at")) == waits - 1, "after touches on all that shine, memory %d is still opened by its middle (%s)" % [waits, wall.get("_at")])
+		wall.queue_free()
+		await get_tree().process_frame
+	SaveManager.set_setting("stage3_memories", [])
+	SaveManager.set_setting(IslePlan.PARTS_KEY, [])
+
+
 func _games_of_all() -> void:
 	var just := OS.get_environment("S3_LEVEL")
 	var part := OS.get_environment("S3_PART").split("/") if OS.has_environment("S3_PART") else PackedStringArray(["0", "1"])
@@ -248,7 +336,7 @@ func _games_of_all() -> void:
 		if not just.is_empty() and entry["id"] != just or OS.has_environment("S3_TO") and int(str(entry["id"]).right(2)) > int(OS.get_environment("S3_TO")) or OS.has_environment("S3_FROM") and int(str(entry["id"]).right(2)) < int(OS.get_environment("S3_FROM")):
 			continue
 		for step: String in entry["steps"]:
-			if MissionScreen.ACTIVITIES.has(step):
+			if MissionScreen.ACTIVITIES.has(step) and OS.get_environment("S3_STEP") in ["", step]:
 				k += 1
 				if k % int(part[1]) == int(part[0]):
 					preload("res://scripts/learning/mission_session.gd").active = entry

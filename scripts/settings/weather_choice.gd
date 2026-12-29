@@ -35,11 +35,18 @@ static func get_choice_name(choice: String = "") -> String:
 	return str(NAMES.get(choice, NAMES[AUTO]))
 
 
+## The run of 3.17, on the island where the wind blows: its weather changes on the way.
+static func in_breeze() -> bool:
+	return str(preload("res://scripts/learning/mission_session.gd").active.get("id", "")) == "s3_l17"
+
+
 ## The weather for the run that is starting now.
 static func pick_for_run() -> String:
 	var choice := get_choice()
 	if choice != AUTO:
 		return choice
+	if in_breeze():                          # (3.17: the shower comes and goes by itself, see Weather)
+		return SUN
 	var roll := randf()
 	match PlayDifficulty.get_id():
 		PlayDifficulty.MEDIUM:

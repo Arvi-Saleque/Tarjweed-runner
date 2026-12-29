@@ -153,7 +153,7 @@ func _start_round(_question: Dictionary) -> void:
 			rows.append(third if kind == "parts" else other)
 			rows.shuffle()
 			for i in rows.size():
-				_add(_row_tile(rows[i], Vector2(MID, (582.0 if kind == "parts" else 400.0) + (112.0 if kind == "parts" else 150.0) * i) if long else Vector2(MID + (1 - i) * 340.0, 766.0 if kind == "parts" else 560.0)), ",".join(rows[i]))
+				_add(_row_tile(rows[i], Vector2(MID, (574.0 if kind == "parts" else 394.0) + (124.0 if kind == "parts" else 164.0) * i) if long else Vector2(MID + (1 - i) * 340.0, 766.0 if kind == "parts" else 560.0)), ",".join(rows[i]))
 		"wrong":
 			task("কোন হরফটা ভুল? ছোঁও")
 			_show.append(word(item, Vector2(MID, 424), Vector2(820 if ids.size() > 6 else 560, 250), 260.0))
@@ -182,7 +182,7 @@ func _start_round(_question: Dictionary) -> void:
 				ways = [fit, ways[0], ways[1]]
 				ways.shuffle()
 				for k in 3:
-					_add(_hands_tile(ids, ways[k], Vector2(MID, 582.0 + 112.0 * k)), str(ways[k]))
+					_add(_hands_tile(ids, ways[k], Vector2(MID, 574.0 + 124.0 * k)), str(ways[k]))
 			for i in 0 if long else ids.size():             # (the ways it could be: open after the first letter, after the second ..., nowhere)
 				_add(_hands_tile(ids, i, Vector2(MID + ((ids.size() - 1) * 0.5 - i) * 340.0, 766.0)), str(i))
 		"first", "last", "missing", "middle":
@@ -212,8 +212,44 @@ func _add(tile: Tile, answer: String) -> void:
 	_tiles.append(tile)
 
 
-## The letters alone in a row with their hands: a golden band where two hold each other, a gap where they do not (after letter `open`; the last number: nowhere).
+## The letters in a row, and who holds whom: letters that hold hands stand on one golden ribbon, close together; where a hand is not taken the ribbon ends, there is a wide gap, and a red
+## broken line stands in it (after letter `open`; the last number: nowhere).
 func _hands_tile(ids: Array, open: int, at: Vector2) -> Tile:
+	if GameFrame.level <= 15:                # (3.1 to 3.15 are approved as they are)
+		return _hands_tile_first(ids, open, at)
+	var many := ids.size()
+	var wide := Vector2(330, 150) if many < 5 else Vector2(740, 104)
+	var tile := Tile.new().setup(PAPER, wide)
+	tile.put(at)
+	var gap := 0.0 if open >= many - 1 else (58.0 if many < 5 else 84.0)
+	var step := (wide.x - 34.0 - gap) / many
+	var spot := func(i: int) -> float: return wide.x * 0.5 + (step * many + gap) * 0.5 - step * (i + 0.5) - (gap if i > open else 0.0)      # (the first at the right)
+	var band := Control.new()
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.draw.connect(func() -> void:
+		var ribbon := StyleBoxFlat.new()
+		ribbon.bg_color = Color("FFDF8C")
+		ribbon.border_color = Color("D08A12")
+		ribbon.set_border_width_all(4)
+		ribbon.set_corner_radius_all(20)
+		for part: Array in ([[0, many - 1]] if gap == 0.0 else [[0, open], [open + 1, many - 1]]):
+			var left: float = spot.call(part[1]) - step * 0.5 + 3.0
+			var right: float = spot.call(part[0]) + step * 0.5 - 3.0
+			band.draw_style_box(ribbon, Rect2(left, 17.0, right - left, wide.y - 34.0))
+		if gap > 0.0:
+			var x: float = (float(spot.call(open)) + float(spot.call(open + 1))) * 0.5
+			for k in 4:
+				var y := lerpf(26.0, wide.y - 26.0, (k + 0.5) / 4.0)
+				band.draw_line(Vector2(x, y - 7.0), Vector2(x, y + 7.0), Color("C2392B"), 8.0, true))
+	tile.add_child(band)
+	for i in many:
+		tile.add_child(make_letter(letter_text(ids[i]), Vector2(spot.call(i), wide.y * 0.5), Vector2(minf(84.0, step * 0.86), wide.y - 56.0), Kit.INK))
+	board.add_child(tile)
+	return tile
+
+
+## As it is seen up to 3.15: a golden band between two that hold each other, two short ends where they do not.
+func _hands_tile_first(ids: Array, open: int, at: Vector2) -> Tile:
 	var tile := _row_tile(ids, at)
 	var foot := tile.size.y - (18.0 if ids.size() < 5 else 12.0)
 	var band := Control.new()

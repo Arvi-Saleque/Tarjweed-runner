@@ -56,6 +56,7 @@ func _play() -> void:
 		return
 	stage.queue_free()
 	_props.clear()
+	_riders.clear()
 	tale = on
 	_build()
 	move_child(stage, 0)

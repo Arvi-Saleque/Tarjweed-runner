@@ -145,6 +145,43 @@ static func ribbon(place: Node3D, k: int) -> void:
 	place.own["ribbons"].append(flag)
 
 
+## Pale streaks that fly where the wind blows, round `middle`: one draw. The same wind turns the flags, the arrow of the dial and the small boat.
+const STREAKS := 12
+
+
+static func breeze(place: Node3D, middle: Vector3, strong: float = 0.5) -> void:
+	if not place.own.has("streaks"):
+		var row := MultiMeshInstance3D.new()
+		row.multimesh = MultiMesh.new()
+		row.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		var card := QuadMesh.new()
+		card.size = Vector2(1.5, 0.045)
+		row.multimesh.mesh = card
+		row.multimesh.instance_count = STREAKS
+		var paint := StandardMaterial3D.new()
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+		row.material_override = paint
+		row.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		row.custom_aabb = AABB(Vector3(-40, -4, -40), Vector3(80, 24, 80))
+		place.add_child(row)
+		place.own["streaks"] = row
+	place.own["breeze_at"] = middle
+	((place.own["streaks"] as MultiMeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1, strong)
+
+
+static func _blow_streaks(place: Node3D, t: float) -> void:
+	if not place.own.has("streaks"):
+		return
+	var middle: Vector3 = place.own["breeze_at"]
+	var way := 1.0 if cos(float(place.own.get("wind", WIND))) >= 0.0 else -1.0
+	for k in STREAKS:
+		var f := fposmod(t * (0.20 + 0.03 * (k % 3)) + k * 0.37, 1.0)
+		var at := middle + Vector3((f - 0.5) * 15.0 * way, -1.4 + 4.2 * fposmod(k * 0.618, 1.0) + 0.18 * sin(f * 9.0 + k), -2.2 + 3.6 * fposmod(k * 0.414, 1.0))
+		(place.own["streaks"] as MultiMeshInstance3D).multimesh.set_instance_transform(k, Transform3D(Basis(Vector3.BACK, 0.10 * sin(f * 9.0 + k)).scaled(Vector3(sin(PI * f) + 0.01, 1.0, 1.0)), at))
+
+
 static func lantern(place: Node3D, k: int) -> void:
 	place.own["lamps"].append(place.add_glow(FRAME + Vector3(0.25, 2.62, [1.05, 0.35, -0.35, -1.05][k]), Vector2(1.5, 1.5), Color("FFC65A"), false, null, 0.95))
 
@@ -197,7 +234,10 @@ static func live(place: Node3D, t: float) -> void:
 	var sway := (1.0 - float(place.own["tight"])) * 0.16 * sin(t * 1.5)
 	place.own["sway"] = sway
 	(place.own["deck"] as Node3D).position = BRIDGE + Vector3(0.0, sway, 0.10 * (1.0 - float(place.own["tight"])) * sin(t * 1.1))
-	place.own["turned"] = float(place.own.get("turned", 0.0)) + float(place.own["pace"]) * 0.010
+	_blow_streaks(place, t)
+	var last := float(place.own.get("last", t))      # (by the clock, not by the picture: a slow phone turns it as fast)
+	place.own["last"] = t
+	place.own["turned"] = float(place.own.get("turned", 0.0)) + float(place.own["pace"]) * 0.6 * (t - last)
 	(place.own["hub"] as Node3D).rotation.z = -float(place.own["turned"])
 	if _done(place, "toy", "s3_l18") and not place.own.has("held"):
 		(place.own["toy"] as Node3D).position = COURSE[-1] + Vector3(0.0, 0.03 * sin(t * 1.6), 0.0)

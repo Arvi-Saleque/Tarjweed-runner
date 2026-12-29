@@ -25,7 +25,7 @@ func _build_scene() -> void:
 func _start_round(_question: Dictionary) -> void:
 	_busy = false
 	task("যন্ত্রাংশটা ছোঁও")
-	add_picture(preload("res://assets/premium/ui/play/T_TownTray.webp"), Rect2(250, 716, 1160, 172))
+	add_picture(preload("res://assets/premium/ui/play/T_TownTray.webp"), Rect2(250, 716, 1160, 172)).name = "Tray"
 	for k in 7:
 		var tile := Tile.new().setup(CHIP, Vector2(142, 142))
 		tile.put(Vector2(1300.0 - 156.0 * k, 802))
@@ -53,6 +53,8 @@ func _set_part(tile: Tile) -> void:
 	var k: int = tile.get_meta("k")
 	tile.still = true
 	_chips.erase(tile)
+	if _chips.is_empty():
+		create_tween().tween_property(board.get_node("Tray"), "modulate:a", 0.0, 0.4).set_delay(0.3)
 	var fly := tile.create_tween().set_parallel()
 	fly.tween_property(tile, "position", _socket_on(k) - tile.size * 0.5, 0.6).set_trans(Tween.TRANS_CUBIC)
 	fly.tween_property(tile, "scale", Vector2.ONE * 0.6, 0.6)

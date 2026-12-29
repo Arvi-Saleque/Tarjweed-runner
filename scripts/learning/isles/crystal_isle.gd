@@ -41,7 +41,16 @@ static func set_up(place: Node3D) -> void:
 
 
 static func light(place: Node3D, k: int) -> void:
-	place.own["points"].append(place.add_glow(POINTS[k] + Vector3(0.0, 0.9, 0.5), Vector2(4.6, 4.6), Color("9BE8FF"), false, null, 0.95))
+	var glow := place.add_glow(POINTS[k] + Vector3(0.0, 0.9, 0.5), Vector2(4.6, 4.6), Color("9BE8FF"), false, null, 0.95) as MeshInstance3D
+	place.own["points"].append(glow)
+	glow.scale = Vector3.ONE * 0.2
+	place.add_glow(POINTS[k] + Vector3(0.0, 1.1, 0.7), Vector2(1.7, 1.9), Color("FFFFFF"), false, null, 0.8)      # (its heart is white)
+	place.add_glow(Vector3(POINTS[k].x * 0.62, WATER + 0.05, POINTS[k].z + 1.3), Vector2(4.4, 5.6), Color("7FD8FF"), true, null, 0.55)      # (it lies on the water)
+	place.add_glow(Vector3(signf(POINTS[k].x) * 5.6, 2.2, POINTS[k].z - 0.6), Vector2(4.4, 5.2), BLUE, false, null, 0.45)      # (and on the rock behind it)
+	if place.is_inside_tree():
+		glow.create_tween().tween_property(glow, "scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		glow.scale = Vector3.ONE
 	if k == POINTS.size() - 1:             # (and with the last one the way out)
 		place.add_glow(EXIT + Vector3(0.0, 1.6, -0.6), Vector2(5.4, 5.0), Color("FFD48A"), false, null, 0.95)
 

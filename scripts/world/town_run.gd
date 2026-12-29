@@ -21,7 +21,7 @@ const QUARTERS := {
 	"library": {"time": "afternoon", "shops": ["town_binder_stall", "town_scrolls", "town_ink_stall"], "small": ["town_book_pile", "town_open_book", "town_blooms"]},
 	# (stage 3, the first island: no street but a sandy way along the sea; for the boat the open water)
 	"coral": {"time": "morning", "shops": [], "small": [], "coast": true},
-	"cloud": {"time": "morning", "shops": [], "small": [], "coast": true, "wood": true, "green": true, "open": true},
+	"cloud": {"time": "morning", "shops": [], "small": [], "coast": true, "wood": true, "green": true, "mountain": true},
 	"invent": {"time": "evening", "shops": ["town_star_globe", "town_astrolabe", "town_star_globe"], "small": ["town_blooms", "town_starlamp"]},
 	"glow": {"time": "evening", "shops": [], "small": [], "coast": true},
 	"sails": {"time": "morning", "shops": [], "small": [], "coast": true},
@@ -66,6 +66,40 @@ static func _wood(plan_of: Dictionary, rng: RandomNumberGenerator, chunk_index: 
 				_add(plan_of, "banana", Vector3(side * 7.0, 0.0, -chunk_length * 0.2), rng.randf() * TAU, 1.2)
 			2:
 				_add(plan_of, "wood_fruit", Vector3(side * 5.2, 0.0, -chunk_length * 0.5), rng.randf() * TAU, 1.2)
+
+
+## The road up the mountain of clouds (3.25): on the left the rock wall with ledges, pines and pink flowers, here and there a fall; on the right a railing, and behind it nothing but
+## clouds and far peaks. On Low it has half of the small things.
+static var _white: StandardMaterial3D
+
+
+static func _mountain(plan_of: Dictionary, root: Node3D, rng: RandomNumberGenerator, chunk_index: int, chunk_length: float, level: String) -> void:
+	var low := level == "low"
+	if _white == null:
+		_white = StandardMaterial3D.new()
+		_white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_white.albedo_color = Color("E3EBF5")
+	PlaceScenery._add_plane(root, "Clouds", 7.4, 48.0, chunk_length, 0.03, _white)      # (the meadow ends at the rail: there the sea of clouds begins)
+	for i in 3:                                # the wall: big rocks close together, of changing height
+		var z := -chunk_length * (i + 0.5) / 3.0
+		_add(plan_of, "kit_rock_large_c" if (i + chunk_index) % 2 else "kit_rock_large_a", Vector3(-rng.randf_range(11.0, 12.4), -0.6, z), rng.randf() * TAU, rng.randf_range(2.3, 3.2))
+		if i % 2 == chunk_index % 2 or not low:
+			_add(plan_of, "bush_pink" if (i + chunk_index) % 3 else "fern", Vector3(-rng.randf_range(6.6, 7.6), 0.0, z + 2.0), rng.randf() * TAU, rng.randf_range(1.1, 1.5))
+	_add(plan_of, "cloud_pine", Vector3(-rng.randf_range(7.6, 8.8), 0.0, -chunk_length * 0.30), rng.randf() * TAU, rng.randf_range(1.2, 1.6))
+	if posmod(chunk_index, 3) == 1:
+		_add(plan_of, "wood_falls", Vector3(-16.5, -0.6, -chunk_length * 0.6), PI * 0.5, 0.9)
+	elif posmod(chunk_index, 3) == 2:
+		_add(plan_of, "cloud_sign", Vector3(-5.6, 0.0, -chunk_length * 0.7), 0.5, 0.85)
+	var rails := 6 if low else 9               # the open side: a rail along the edge
+	for i in rails:
+		_add(plan_of, "fence", Vector3(6.4, 0.0, -chunk_length * (i + 0.5) / rails), PI * 0.5, 1.1)
+	for i in 1 if low else 2:                  # and below it the clouds
+		_add(plan_of, ["kit_cloud_a", "kit_cloud_b", "kit_cloud_c", "kit_cloud_d"][(i + chunk_index) % 4], Vector3(rng.randf_range(12.0, 19.0), rng.randf_range(-1.0, -0.2), -chunk_length * (i + rng.randf()) / 2.0), rng.randf() * TAU, rng.randf_range(1.4, 2.0))
+	if posmod(chunk_index, 2) == 0:
+		_add(plan_of, "cloud_spire", Vector3(rng.randf_range(30.0, 36.0), -3.0, -chunk_length * 0.5), rng.randf() * TAU, rng.randf_range(1.0, 1.4))
+	else:
+		_add(plan_of, "bush_pink", Vector3(5.8, 0.0, -chunk_length * 0.4), rng.randf() * TAU, 1.0)
+	_add(plan_of, "flower_pink" if chunk_index % 2 else "flower_purple", Vector3(4.9, 0.0, -chunk_length * rng.randf()), 0.0, 1.6)
 
 
 ## The run goes along the coast of an island now, or through its wood, not through the town.
@@ -146,6 +180,9 @@ static func plan(plan_of: Dictionary, root: Node3D, chunk_index: int, chunk_leng
 		it = look(next)
 	plan_of["clear"].append(PlaceScenery._rect(-44.0, 44.0, 1.0, -chunk_length - 1.0))
 	if it.get("coast", false):
+		if it.get("mountain", false):
+			_mountain(plan_of, root, rng, chunk_index, chunk_length, level)
+			return
 		if it.get("wood", false):
 			_wood(plan_of, rng, chunk_index, chunk_length, level, it.get("open", false))
 			return

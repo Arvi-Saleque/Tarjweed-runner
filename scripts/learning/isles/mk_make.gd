@@ -99,7 +99,7 @@ func _put_away(tray: bool, alpha: float) -> void:
 	if not IslePlan.polished():
 		return
 	for one in board.get_children():
-		if one is TextureRect and ((one as TextureRect).texture == TRAY) == tray:
+		if one is TextureRect and (one as TextureRect).texture == (TRAY if tray else PAPER):
 			create_tween().tween_property(one, "modulate:a", alpha, 0.25)
 
 

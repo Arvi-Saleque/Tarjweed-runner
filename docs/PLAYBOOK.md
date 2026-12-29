@@ -532,4 +532,8 @@ Advice: stay with Godot.
 - `S1_FROM` in a film gives the parts of the islands before it too (`stage1_bot.gd`), else the blue book shows 1/8 on the fourth island.
 - `place.put` builds village models only; for plants (`flower_*`, `grass_*`, `bush_*`) call `stage.add_nature`, else nothing is seen and nothing complains.
 - A camera that goes along with something must be looked at over its whole way in short steps (`P_EVERY=0.5`): one frame inside a roof or a lantern is missed otherwise.
-- `S3_FROM`, `S3_TO` limit `stage3_check` to some levels; `mk_memories` (seven games in one) needs up to four minutes alone.
+- What is won in a scene is saved when the scene begins, not at its best moment: a child presses the arrow. And a list of things won is healed from the levels that are passed.
+- `ShapeGame.Tile` comes to the front when touched. Where tiles may overlap, bring back to the front what is still to be done, or its middle is covered and the touch does nothing.
+- `S3_FROM`, `S3_TO`, `S3_LEVEL`, `S3_STEP` limit `stage3_check`. `mk_memories` (seven games in one) needs three to four minutes alone. `--fixed-fps 20` is much quicker, but the voice still runs in real time, so a game that waits for it can seem to stand still.
+- A test that fails is run again several times at once before it is called slow: the covered medallion of 3.29 showed itself in one run out of three.
+- Never `git stash` here: it takes along the owner's own files that are not committed.

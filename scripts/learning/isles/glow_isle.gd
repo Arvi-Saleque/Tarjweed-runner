@@ -152,7 +152,7 @@ static func bloom(place: Node3D, k: int) -> void:
 	var fresh := place.put("glow_lily", old.position, old.scale.x, old.rotation.y) as Node3D
 	var full := fresh.scale
 	fresh.scale = Vector3(full.x * 0.3, full.y * 1.6, full.z * 0.3)
-	fresh.create_tween().tween_property(fresh, "scale", full, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	fresh.create_tween().tween_property(fresh, "scale", full, 1.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	place.add_glow(old.position + Vector3(0.0, 0.4, 0.1), Vector2(1.6, 1.6), Color("FFD98A"), false, null, 0.5)
 	place.sparkle(old.position + Vector3(0.0, 0.6, 0.0), 8)
 	old.queue_free()

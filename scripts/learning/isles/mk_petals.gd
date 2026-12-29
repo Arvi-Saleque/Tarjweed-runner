@@ -40,34 +40,69 @@ func _light_slot() -> void:
 		_ink.queue_redraw()
 
 
-## A petal behind every place; it gets its full colour when the letter is there.
+## A petal behind every place; it gets its full colour when the letter is there, and unfolds while it does.
+var _open_f: Array[float] = []             # how far petal i is open
+
+
+func _petal(c: Vector2, lean: float, f: float, size_: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for k in 41:
+		var t := TAU * k / 40.0
+		var tip := 1.0 if sin(t) > 0.0 else 1.0 + 0.55 * pow(-sin(t), 6.0)
+		pts.append(c + Vector2(96.0 * cos(t) * lerpf(0.78, 1.0, f), 118.0 * sin(t) * tip) .rotated(lean) * size_)
+	return pts
+
+
 func _draw_petals() -> void:
 	for i in _slots.size():
 		if not is_instance_valid(_slots[i]) or _busy and _next == 0:
 			return
 		var c := _slots[i].middle()
 		var lean := (i - (_slots.size() - 1) * 0.5) * -0.16
-		var pts := PackedVector2Array()
-		for k in 41:
-			var t := TAU * k / 40.0
-			var tip := 1.0 if sin(t) > 0.0 else 1.0 + 0.55 * pow(-sin(t), 6.0)
-			pts.append(c + Vector2(96.0 * cos(t), 118.0 * sin(t) * tip).rotated(lean))
-		var hue := Color("FF8CC0") if i < _next else Color("FFD3E6")
-		_ink.draw_colored_polygon(pts, hue)
-		_ink.draw_polyline(pts, Color("E0609C") if i < _next else Color("F0A8C8"), 5.0, true)
+		var f: float = _open_f[i] if i < _open_f.size() else 0.0
+		var pts := _petal(c, lean, f, 1.0)
+		var soft := PackedVector2Array()
+		for p in pts:
+			soft.append(p + Vector2(0, 9))
+		_ink.draw_colored_polygon(soft, Color(0.35, 0.10, 0.25, 0.16))
+		var dark := Color("FFC2DD").lerp(Color("F0559E"), f)      # (dark at the foot, light at the tip)
+		var light := Color("FFEAF3").lerp(Color("FFC4E0"), f)
+		var hues := PackedColorArray()
+		for p in pts:
+			hues.append(dark.lerp(light, clampf((c.y + 118.0 - p.y) / 290.0, 0.0, 1.0)))
+		_ink.draw_polygon(pts, hues)
+		for v in 5:                            # veins from the foot to the tip
+			var x := (v - 2) * 30.0
+			_ink.draw_line(c + Vector2(x * 0.35, 104.0).rotated(lean), c + Vector2(x, -86.0 + 9.0 * absf(v - 2)).rotated(lean), Color(1, 1, 1, 0.20 + 0.16 * f), 5.0, true)
+		_ink.draw_polyline(pts, Color("F0A8C8").lerp(Color("D8468C"), f), 5.0, true)
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	var moved := false
+	for i in _slots.size():
+		if i >= _open_f.size():
+			_open_f.append(0.0)
+		var to := 1.0 if i < _next else 0.0
+		if absf(_open_f[i] - to) > 0.002:
+			_open_f[i] = move_toward(_open_f[i], to, delta * 2.4)
+			moved = true
+	if moved and _ink:
+		_ink.queue_redraw()
 
 
 func _done(_item: String) -> void:
 	create_tween().tween_property(_made, "modulate:a", 0.0, 0.3)
 	_slots.map(func(one: Tile) -> void: one.modulate.a = 0.0)
 	create_tween().tween_property(_ink, "modulate:a", 0.0, 0.3)
-	_flower.scale = Vector2(0.25, 0.6)
-	_flower.modulate.a = 1.0
+	_flower.scale = Vector2(0.16, 0.42)
+	_flower.modulate.a = 0.0
+	create_tween().tween_property(_flower, "modulate:a", 1.0, 0.35)
 	AudioManager.play_ui_sound(AudioManager.ui_open)
-	create_tween().tween_property(_flower, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	create_tween().tween_property(_flower, "scale", Vector2.ONE, 1.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	for k in 2:
 		GlowIsle.bloom(place, (2 * _round + k) % 8)
-	await wait(1.5)
+	await wait(1.9)
 	create_tween().tween_property(_ink, "modulate:a", 1.0, 0.1).set_delay(1.2)
 
 

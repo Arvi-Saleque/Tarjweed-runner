@@ -156,12 +156,13 @@ func _group_done() -> void:
 		return
 	joy(Vector2(MID, 600))
 	# its letters lie down in a strip that can be heard again
-	var wide := 300.0
-	var strip := Tile.new().setup(PAPER, Vector2(wide, 112))
-	strip.put(Vector2(MID + ((_cut().size() - 1) * 0.5 - _group) * (wide + 24.0), 566))
+	var one_ := minf(112.0, (1060.0 - 18.0 * (_cut().size() - 1)) / ids.size())      # (every letter gets as much room as there is: all leaves together are as broad as the long one above)
+	var wide := one_ * many
+	var strip := Tile.new().setup(PAPER, Vector2(wide, 146))
+	strip.put(Vector2(MID + (one_ * ids.size() + 18.0 * (_cut().size() - 1)) * 0.5 - one_ * from - 18.0 * _group - wide * 0.5, 578))
 	for i in many:
-		var step := (wide - 40.0) / many
-		strip.add_child(make_letter(letter_text(ids[from + i]), Vector2(wide * 0.5 + ((many - 1) * 0.5 - i) * step, 56), Vector2(minf(74.0, step * 0.9), 76), Kit.INK))
+		var step := (wide - 24.0) / many
+		strip.add_child(make_letter(letter_text(ids[from + i]), Vector2(wide * 0.5 + ((many - 1) * 0.5 - i) * step, 73), Vector2(step * 0.94, 112), Kit.INK))
 	board.add_child(strip)
 	strip.hop()
 	strip.pressed.connect(_repeat.bind(from, many))

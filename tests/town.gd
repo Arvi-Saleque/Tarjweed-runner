@@ -23,9 +23,6 @@ func _ready() -> void:
 			for item: String in preload("res://scripts/learning/curriculum.gd").STAGE3[n - 1]["new"]:
 				for k in 1 + hash(item) % 3:
 					preload("res://scripts/learning/mastery.gd").record(item, "visual", true, false, "", true, "t%d" % k)
-		for n: int in done:
-			if n % 4 == 0:
-				preload("res://scripts/learning/isles/isle_plan.gd").win_part(n / 4)
 	add_child(page)
 	await get_tree().create_timer(1.0).timeout
 	if OS.has_environment("T_TAP"):

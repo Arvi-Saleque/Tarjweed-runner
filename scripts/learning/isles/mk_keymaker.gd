@@ -134,6 +134,7 @@ func _right_one(_tile: Tile) -> void:
 			await wait(0.8)
 	if not is_inside_tree():
 		return
+	task("সুন্দর হয়েছে!")
 	if last:
 		joy(HEAD)
 		if part == "shaft":
@@ -141,7 +142,7 @@ func _right_one(_tile: Tile) -> void:
 			await say("c30_yours", 3.2)
 		else:
 			await say("mk_key_%s_done" % part, 2.6)
-	_show_key.visible = false
+	# (it stays on the bench until the next question: there is never an empty workshop under words that tell to do something)
 
 
 ## Which stones? Three colours; the island keeps the choice, and the great book is opened with it.
@@ -166,6 +167,7 @@ func _choose() -> void:
 		_swatches.append(tile)
 	await _chosen
 	clear(_swatches)
+	_doel.call("hush")
 
 
 ## The next stones lie in the bowl; a touch (or the hand) brings each to its place in the star.
@@ -183,6 +185,7 @@ func _place_stones(many: int) -> void:
 		_bowl.append(tile)
 	while not _bowl.is_empty() and is_inside_tree():
 		await _placed
+	task("সুন্দর হয়েছে!")
 	await wait(0.4)
 
 
@@ -206,6 +209,7 @@ func _set_stone(tile: Tile) -> void:
 
 func _start_round(question: Dictionary) -> void:
 	_paper.modulate.a = 1.0
+	_show_key.visible = false
 	super._start_round(question)
 
 

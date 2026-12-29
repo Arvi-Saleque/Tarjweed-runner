@@ -680,7 +680,7 @@ func _show_step(step: String) -> void:
 
 ## A long farewell comes after the last question: the level is saved before it begins, so that whoever is called away in the middle has lost nothing. What
 ## was won is kept with the place, and the celebration shows it afterwards (it saves nothing a second time).
-const SAVE_FIRST := ["town_farewell", "isle_finale", "isle_living"]
+const SAVE_FIRST := ["town_farewell", "isle_finale", "isle_open_b", "isle_living"]      # ("isle_open_b": the key in the great lock, 3.32)
 
 
 func _save_early() -> void:
