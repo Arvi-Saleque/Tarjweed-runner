@@ -79,6 +79,7 @@ func _touch(i: int) -> void:
 		return
 	var item := str(_current["correct"])
 	var right := int(_asked[_round - 1][1])
+	answered(item, right, i == right, true)
 	if i != right:
 		mark(item, false, "")
 		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)

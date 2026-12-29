@@ -348,6 +348,7 @@ func _pick(tile: Tile) -> void:
 		return
 	if practice and str(tile.get_meta("answer")) != _answer_now():
 		var other := str(tile.get_meta("answer"))
+		_note(other, false)
 		mark(_asked[_round - 1][1], false, other if Murakkab.is_item(other) else "")
 		tile.shake()
 		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
@@ -359,6 +360,7 @@ func _pick(tile: Tile) -> void:
 	var item: String = _asked[_round - 1][1]
 	var taken := str(tile.get_meta("answer"))
 	var right := taken == _answer_now()
+	_note(taken, right)
 	mark(item, right, taken if Murakkab.is_item(taken) else "")
 	if right:
 		AudioManager.play_coin_sound()
@@ -373,6 +375,28 @@ func _pick(tile: Tile) -> void:
 	tile.hop()
 	await wait(1.1)
 	_round_done()
+
+
+## What this answer says about single letters. One letter was asked: that one. A row of letters: only where the rows were not alike, and never as proof. A whole murakkab, or the hands: nothing.
+func _note(taken: String, right: bool) -> void:
+	var item: String = _asked[_round - 1][1]
+	var ids := Murakkab.letters(item)
+	match str(_asked[_round - 1][0]):
+		"first", "last", "middle", "missing", "wrong":
+			answered(item, _hole, right, _asked[_round - 1][0] == "missing")
+		"twice":
+			for i in ids.size():
+				if ids[i] == twins(item)[0]:
+					answered(item, i, right, false, true)
+		"parts", "order":
+			var ear: bool = _asked[_round - 1][0] == "order"
+			for tile in _tiles:
+				var row_ := str(tile.get_meta("answer")).split(",")
+				if not right and ",".join(row_) != taken:
+					continue
+				for i in ids.size():
+					if row_[i] != ids[i]:
+						answered(item, i, right, ear, true)
 
 
 func _finish() -> void:

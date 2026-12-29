@@ -120,6 +120,7 @@ func _pick(tile: Tile) -> void:
 		_pick_hole(tile)
 		return
 	var want := ids[_from(_group) + _next]
+	answered(item, _from(_group) + _next, tile.item == want, true, true)      # (its group was named a moment ago)
 	if tile.item != want:
 		_wrong(tile, item)
 		return
@@ -222,6 +223,7 @@ func _ask_hole() -> void:
 
 func _pick_hole(tile: Tile) -> void:
 	var item := str(_current["correct"])
+	answered(item, _hole, tile.item == _ids()[_hole], true, true)
 	if tile.item != _ids()[_hole]:
 		_wrong(tile, item)
 		return

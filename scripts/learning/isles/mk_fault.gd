@@ -85,6 +85,7 @@ func _put_right(tile: Tile) -> void:
 		return
 	var item := str(_current["correct"])
 	var ids := Murakkab.letters(item)
+	answered(item, _wrong, tile.item == ids[_wrong], false, _round_missed)      # (alone only when the false one was found at once too)
 	if tile.item != ids[_wrong]:
 		mark(item, false, "")
 		tile.shake()

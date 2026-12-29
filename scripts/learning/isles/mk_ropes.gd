@@ -102,6 +102,7 @@ func _touch(i: int) -> void:
 		peg.shake()
 		_doel.call("say", "mk_right_first", "", 2.4)
 		return
+	answered(item, due, peg.item == ids[due], true)
 	if peg.item != ids[due]:
 		mark(item, false, "")
 		_finger = Vector2.INF
