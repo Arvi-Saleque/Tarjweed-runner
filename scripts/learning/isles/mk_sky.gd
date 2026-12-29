@@ -75,12 +75,15 @@ func _build_board() -> void:
 		key.modulate.a = 0.82
 		key.pressed.connect(func() -> void: _look_to(_turned + Vector2(-float(one[3]), 0.0)))
 		board.add_child(key)
-	_home = Kit.RoundButton.new().setup("cream", 84.0, "", 0.6)
+	_home = Kit.RoundButton.new().setup("cream", 104.0, "", 0.6)
 	_home.name = "Home"
-	_home.position = Vector2(1380, 610)
-	_home.draw.connect(func() -> void:
-		_home.draw_circle(_home.size * 0.5, 20.0, Color("1E6E5C"), false, 7.0, true)
-		_home.draw_circle(_home.size * 0.5, 7.0, Color("1E6E5C"), true, -1.0, true))
+	_home.position = Vector2(1370, 604)
+	var sign_ := Control.new()             # (over the face of the button: what the button itself draws lies behind it)
+	sign_.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sign_.draw.connect(func() -> void:
+		sign_.draw_circle(_home.size * 0.5, 24.0, Color("1E6E5C"), false, 8.0, true)
+		sign_.draw_circle(_home.size * 0.5, 9.0, Color("1E6E5C"), true, -1.0, true))
+	(_home.get("face") as Control).add_child(sign_)
 	_home.modulate.a = 0.82
 	_home.pressed.connect(func() -> void: _look_to(Vector2.ZERO))
 	board.add_child(_home)

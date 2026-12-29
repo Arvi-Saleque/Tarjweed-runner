@@ -55,7 +55,7 @@ func _start_round(question: Dictionary) -> void:
 		_windows[k].modulate = Color.WHITE if k == _now() else (Color(0.80, 1.0, 0.82) if k < _now() else Color(0.62, 0.60, 0.62))
 	var x := _windows[_now()].position.x + _windows[_now()].size.x * 0.5
 	for a in 2:
-		_arrows[a].put(Vector2(x + 150.0 * (1 if a == 0 else -1), 440.0))
+		_arrows[a].put(Vector2(x + 164.0 * (1 if a == 0 else -1), 440.0))
 		_arrows[a].move_to_front()
 
 
@@ -118,12 +118,12 @@ func _make_lock(many: int) -> void:
 		_windows.append(window)
 		_drums.append(drum)
 	for a in 2:                              # one step on, one step back
-		var arrow := new_tile("", Vector2.ZERO, 76.0, CHIP)
+		var arrow := new_tile("", Vector2.ZERO, 104.0, CHIP)
 		var sign_ := Control.new()
 		sign_.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sign_.draw.connect(func() -> void:
 			var up := -1.0 if a == 0 else 1.0
-			sign_.draw_colored_polygon(PackedVector2Array([Vector2(38, 38 + 17 * up), Vector2(20, 38 - 12 * up), Vector2(56, 38 - 12 * up)]), Kit.GREEN))
+			sign_.draw_colored_polygon(PackedVector2Array([Vector2(52, 52 + 23 * up), Vector2(27, 52 - 16 * up), Vector2(77, 52 - 16 * up)]), Kit.GREEN))
 		arrow.add_child(sign_)
 		arrow.pressed.connect(func() -> void: _step(1 if a == 0 else -1))
 		_arrows.append(arrow)
