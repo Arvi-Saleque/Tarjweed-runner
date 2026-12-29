@@ -462,7 +462,7 @@ func _stage2_shut() -> void:
 	Mastery.reload()
 	for i in Curriculum.STAGE1.size():
 		Journey.complete(Curriculum.STAGE1[i], 3 if i in [0, 21] else 2)
-	for day in [0, 1]:
+	for day in [0, 1, 4]:                 # (since Batch 03 two right answers are not enough)
 		Mastery.day_offset = day
 		for id: String in ["01_alif", "02_ba", "29_hamza"]:
 			Mastery.record(id, "audio", true, false, "", true, "a%d" % day)

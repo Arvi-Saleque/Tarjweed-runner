@@ -101,6 +101,8 @@ func _caption(text: String) -> void:
 
 
 func _what(seen: Dictionary) -> String:
+	if level.begins_with("s1_"):
+		return str(seen["item"])
 	return "%s %s %s" % [seen["item"], "place" if seen["skill"] == "place" else seen["kind"], seen.get("spot", "")]
 
 
@@ -276,7 +278,7 @@ func _act(game: Control) -> void:
 			_tried["look"] = int(_tried.get("look", 0)) + 1
 			return
 		_tried["look"] = 0
-		if game.get("errors") is Array:
+		if game.get("errors") is Array and game.find_child("Go", true, false):
 			_shoot("3_shodhrano", 0.0)
 		if game.has_method("right_move"):
 			hand.call("play", "", game)

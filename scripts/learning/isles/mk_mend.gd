@@ -147,7 +147,7 @@ func _look_at(error: Dictionary) -> void:
 				right.put(Vector2(MID, 766))
 	_show.append(right)
 	right.still = true
-	right.glow = 1.0
+	right.glow = 1.0 if right.size.x < 400.0 else 0.0      # (the light of a broad row would lie over the writing)
 	right.queue_redraw()
 	if other:
 		_show.append(other)

@@ -398,6 +398,11 @@ func _kinds() -> void:
 		Mastery.day_offset = [0, 1][day]
 		Mastery.record("02_ba", "audio", true, false, "", true, "game%d" % day)
 	check(Mastery.state("02_ba") == "learning", "right twice, in two games, on two days: still learning")
+	var was: Dictionary = Mastery.get_record("02_ba").duplicate(true)
+	was.erase("sk")
+	SaveManager.set_setting(Mastery.KEY, {"version": 1, "letters": {"02_ba": was}})
+	Mastery.reload()
+	check(Mastery.state("02_ba") == "good", "in an older save the same two answers were good, and stay so")
 	Mastery.day_offset = 4
 	Mastery.record("02_ba", "audio", true, false, "", true, "game1")
 	check(Mastery.state("02_ba") == "good", "three times: good")
