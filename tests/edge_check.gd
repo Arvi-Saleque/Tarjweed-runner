@@ -79,7 +79,7 @@ func _back_everywhere(entry: Dictionary) -> void:
 	for step: String in entry["steps"]:
 		if step in ["run", "celebrate"]:
 			continue
-		await _screen(entry, step, {})
+		await _screen(entry, step, {"check": {"rounds": 6, "mistakes": 0, "stars": 3}})      # (the ends of 2.24 and 3.32 are for whoever has passed)
 		if not is_instance_valid(screen) or MissionSession.step != step:
 			check(false, "%s:%s opens" % [id, step])
 			continue
@@ -96,7 +96,7 @@ func _back_everywhere(entry: Dictionary) -> void:
 		check(saved or Journey.total_stars() == stars and not Journey.is_done(id), "%s:%s: Back gives no star" % [id, step])
 		var place := Journey.place(id)
 		check(place.is_empty() or (entry["steps"] as Array).has(place.get("step", "")), "%s:%s: the place that is kept is one of the level" % [id, step], place)
-		await _screen(entry, step, {})
+		await _screen(entry, step, {"check": {"rounds": 6, "mistakes": 0, "stars": 3}})      # (the ends of 2.24 and 3.32 are for whoever has passed)
 		var game: Variant = screen.get("_activity")
 		check(MissionSession.step == step and (is_instance_valid(game) or screen.find_child("Go", true, false) != null), "%s:%s: opened again, and there is something to do" % [id, step], MissionSession.step)
 	if is_instance_valid(screen):

@@ -21,4 +21,13 @@ Begins by itself when Batch 05 is finished; after it: STOP (07 optimising, 08 En
 
 | Phase | State |
 |---|---|
-| 6A - 6N | open |
+| 6A, 6B | done: `tests/level_list.gd` (766 steps: 327 games, 86 checks, 237 stories, 37 runs) |
+| 6C | done: all 162 murakkab read again from the owner's scan (pages 15 to 18): no difference; `tests/audit_arabic.gd` 1,936 checks |
+| 6D | done: `tests/audit_questions.gd` (387,000 questions of all 78 levels); fixed 2.10, 2.12, stage 1 with two letters, 2.23 |
+| 6E, 6F | done: `tests/learn_sim.gd`, 23 learners, a year; fixed: a stage without a turn, one thing that took all turns |
+| 6G | fixed: 56 last lines of Doel were silent; first touch after 9 s |
+| 6H | done: `tests/monkey_check.gd`, `tests/edge_check.gd`: no level stands still |
+| 6I, 6J | done: `parents_check`, `time_check`, `rest_check`, `save_check`, `old_saves` (real saves of six older versions) |
+| 6K | done: pictures of all steps; fixed: the mango of 1.11 lay below the screen; other shapes of screen running |
+| 6L, 6M | reports |
+| 6N | `tests/whole_way.gd` (78 levels in one go) running; then the 59 parts |
