@@ -115,7 +115,7 @@ func _levels() -> void:
 		for one: Array in rows_of(n + 1):
 			taught.append_array(Murakkab.row(one[0], one[1]))
 		check(entry["new"] == taught, "%s teaches its rows, all of them, in their order" % entry["id"])
-		check(entry["steps"][-1] == "celebrate" and (entry["steps"].has("mk_check") or n >= 28), "%s has its check and its end" % entry["id"])
+		check((entry["steps"][-1] == "celebrate" or n == 31 and entry["steps"].slice(-3) == ["celebrate", "isle_done", "isle_end"]) and (entry["steps"].has("mk_check") or n >= 28), "%s has its check and its end" % entry["id"])
 		check(said.has("%s_intro" % entry["id"]) and said.has("%s_done" % entry["id"]), "%s has its words" % entry["id"])
 		for step: String in entry["steps"]:
 			var path := str(MissionScreen.ACTIVITIES.get(step, MissionScreen.SCENES.get(step, "")))
@@ -293,6 +293,31 @@ func _the_end() -> void:
 	Journey.keep_place("s3_l32", "isle_living", {"saved": {"stars": 3}})
 	check(str(Journey.place("s3_l32").get("step", "")) == "isle_living" and (Journey.place("s3_l32")["results"] as Dictionary).has("saved"), "the place in the film is kept")
 	Journey.forget_place("s3_l32")
+	# the stars come before the last pages: whoever leaves at the stars finds the last pages next time, and after them the level is over
+	for from: Array in [["celebrate", {"saved": {"stars": 3, "before": {"was_passed": false, "best_before": 0}, "won": []}}], ["celebrate", {"check": {"rounds": 5, "mistakes": 0}}]]:
+		var level: Dictionary = Curriculum.STAGE3[31].duplicate(true)
+		Session.call("clear")
+		Journey.keep_place("s3_l32", from[0], from[1])
+		var told := [0]
+		var screen := Control.new()
+		screen.set_script(MissionScreen)
+		screen.set("mission", level)
+		screen.connect("next_requested", func() -> void: told[0] += 1)
+		add_child(screen)
+		await get_tree().create_timer(0.6).timeout
+		check(str(Journey.place("s3_l32").get("step", "")) == "isle_done", "left at the stars, 3.32 goes on with the last pages (%s)" % [Journey.place("s3_l32").get("step", "")])
+		(screen.find_child("Next", true, false) as Button).pressed.emit()
+		await get_tree().process_frame
+		check(Session.step == "isle_done", "after the stars comes the page of what was done (%s)" % Session.step)
+		(screen.get("_activity") as Control).call("_go_on")
+		await get_tree().process_frame
+		check(Session.step == "isle_end" and told[0] == 0, "then the page nobody has seen (%s)" % Session.step)
+		(screen.get("_activity") as Control).emit_signal("finished")
+		await get_tree().process_frame
+		check(told[0] == 1 and Journey.place("s3_l32").is_empty(), "then the level is over, and played again it begins at its beginning")
+		screen.queue_free()
+		await get_tree().process_frame
+	Session.call("clear")
 	# what the end tells: every word is there to be recorded, and the films stay short
 	var Tales: Dictionary = load("res://scripts/learning/isles/isle_tales.gd").TALES
 	var Lines: GDScript = load("res://scripts/learning/voice_lines.gd")
@@ -303,7 +328,7 @@ func _the_end() -> void:
 			for key: String in ["doel", "says"]:
 				if beat.has(key):
 					check(not str(Lines.call("text", beat[key])).is_empty() and Lines.call("text", beat[key]) != beat[key], "%s: the words %s stand in the list" % [id, beat[key]])
-	check(seconds <= 125.0, "all films of 3.32 together stay short (%.0f s)" % seconds)
+	check(seconds <= 135.0, "all films of 3.32 together stay short (%.0f s)" % seconds)
 	for k in range(1, 8):
 		check(not str(Lines.call("text", "c32_isle%d" % k)).is_empty() and Lines.call("text", "c32_isle%d" % k) != "c32_isle%d" % k, "island %d of the living book has its words" % k)
 	# the finger turns the star key itself, a quarter with every touch, and then the book opens

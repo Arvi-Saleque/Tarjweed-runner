@@ -701,6 +701,12 @@ func current_step() -> String:
 
 func _next_step() -> void:
 	var i := _steps.find(MissionSession.step)
+	if i == _steps.size() - 1 and MissionSession.step != "celebrate":      # (3.32: the stars came before the last pages; now it is over)
+		Journey.forget_place(str(mission.get("id", "")))
+		SaveManager.save_now()
+		_finish_session()
+		next_requested.emit()
+		return
 	_show_step(_steps[mini(i + 1, _steps.size() - 1)])
 
 
@@ -1262,6 +1268,9 @@ func _show_celebrate() -> void:
 		SaveManager.save_now()
 	else:
 		_new_rewards = Journey.complete(mission, _stars, MissionSession.weak_before)
+	if _steps[-1] != "celebrate" and Journey.is_passed(id):      # (3.32: more is told after the stars; whoever goes now finds it next time)
+		Journey.keep_place(id, _steps[_steps.find("celebrate") + 1], MissionSession.results)
+		SaveManager.save_now()
 	if _steps.has("light_final") and not Journey.is_passed(id):   # (next time only the lanterns, not the whole story)
 		Journey.keep_place(id, "light_final", {})
 	var mixed: Array = (MissionSession.results.get("check", {}) as Dictionary).get("mixed", [])
@@ -1372,6 +1381,10 @@ func _show_party() -> void:
 		"revision": revision, "mission": mission, "village": has_village}))
 	_content.add_child(page)
 	page.connect("next", func() -> void:
+		if _steps[-1] != "celebrate" and passed:
+			_doel.call("hush")
+			_next_step()
+			return
 		_finish_session()
 		next_requested.emit())
 	page.connect("village", func() -> void:
