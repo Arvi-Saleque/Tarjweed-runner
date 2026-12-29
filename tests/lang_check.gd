@@ -37,6 +37,7 @@ func _ready() -> void:
 		check(false, "still Bangla: \"%s\" (%s)" % [text.replace("\n", " / ").left(120), _left[text]])
 	for text: String in _wide:
 		check(false, "too wide: \"%s\" (%s)" % [text.replace("\n", " / ").left(90), _wide[text]])
+	Lang.missing.erase("ভাষা · Language")       # (both on purpose)
 	for text: String in Lang.missing:
 		check(false, "no English: \"%s\"" % text.replace("\n", " / ").left(140))
 	check(OS.get_environment("LN_WHAT") == "switch" or Lang.is_en() or OS.get_environment("LN_LANG") == "bn", "English to the end")
@@ -171,7 +172,7 @@ func _kept() -> String:
 	(all.get("settings", {}) as Dictionary).erase("language")
 	for key in ["play_today", "play_log"]:      # (the clock goes on)
 		(all.get("settings", {}) as Dictionary).erase(key)
-	return JSON.stringify(all, "", true)
+	return JSON.stringify(JSON.parse_string(JSON.stringify(all)), "", true)      # (1 and 1.0 are the same)
 
 
 func _words_of(root: Node) -> String:
@@ -222,7 +223,11 @@ func _switch() -> void:
 			(hub.find_child("Lang_" + code, true, false) as BaseButton).pressed.emit()
 			await get_tree().create_timer(1.4).timeout
 			check(Lang.code() == code and str(SaveManager.get_setting("language")) == code, "%s: %s is chosen and kept" % [point, code])
-			check(_kept() == before, "%s: nothing else changes with %s" % [point, code])
+			var now_kept := _kept()
+			var at := 0
+			while at < mini(now_kept.length(), before.length()) and now_kept[at] == before[at]:
+				at += 1
+			check(now_kept == before, "%s: nothing else changes with %s" % [point, code], "" if now_kept == before else "%s | %s" % [before.substr(maxi(0, at - 60), 140), now_kept.substr(maxi(0, at - 60), 140)])
 			var now := _words_of(get_tree().current_scene)
 			check((_bangla.search(now) == null) == (code == "en"), "%s: Home speaks %s" % [point, code], now.left(80))
 			get_tree().current_scene.queue_free()
@@ -255,7 +260,7 @@ func _switch() -> void:
 			Lang.choose("bn")
 	# no Bangla voice in English, the Arabic letters in both
 	Lang.choose("en")
-	check(VoiceLines.play("right_1") > 1.0 and not (get_tree().root.get_node_or_null("DoelVoice") as AudioStreamPlayer).playing and VoiceLines.is_playing(), "English without a recording: the words stand there, no Bangla is heard")
+	check(VoiceLines.play("right_1") > 1.0 and not (get_tree().root.has_node("DoelVoice") and get_tree().root.get_node("DoelVoice").get("playing")) and VoiceLines.is_playing(), "English without a recording: the words stand there, no Bangla is heard")
 	VoiceLines.stop()
 	check(not VoiceLines.is_playing(), "and can be broken off")
 	check(ListenManager.play_letter_sound("01_alif"), "the Arabic letters are heard in English too")

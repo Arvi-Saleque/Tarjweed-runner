@@ -13282,7 +13282,7 @@ msgstr "The queen entered the palace and thought the floor was water. She was to
 #. voice.glass_2
 #: scripts/learning/voice_lines.gd
 msgid "তখন রানি নিজের ভুল বুঝলেন। তিনি সুলাইমান আলাইহিস সালামের সাথে সারা জগতের রব আল্লাহর কাছে আত্মসমর্পণ করলেন।"
-msgstr "Then the queen understood her mistake. Together with Sulaiman, peace be upon him, she gave herself to Allah, Lord of all the worlds."
+msgstr "Then the queen understood her mistake. Together with Sulaiman, peace be upon him, she submitted to Allah, Lord of all the worlds."
 
 #. voice.s118_open
 #: scripts/learning/voice_lines.gd

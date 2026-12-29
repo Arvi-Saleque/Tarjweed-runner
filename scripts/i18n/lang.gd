@@ -24,6 +24,8 @@ static var missing := {}
 ## Called once by SaveManager, when the save has been read.
 static func start() -> void:
 	var kept := str(SaveManager.get_setting(KEY, ""))
+	if OS.is_debug_build() and CODES.has(OS.get_environment("TAJWEED_LANG")):      # (films and tests)
+		kept = OS.get_environment("TAJWEED_LANG")
 	use(kept if CODES.has(kept) else "bn")
 
 
@@ -92,8 +94,9 @@ static func f(template: String, args: Variant) -> String:
 	if out.contains("%1$s") or out.contains("%2$s"):       # (another language, another order: "%2$s of %1$s")
 		for i in parts.size():
 			out = out.replace("%%%d$s" % (i + 1), str(parts[i]))
-		return out
-	return out % parts
+	else:
+		out = out % parts
+	return out[0].to_upper() + out.substr(1) if template.begins_with("%") and not out.is_empty() and str(parts[0]) != _child() else out      # ("five letters" -> "Five letters")
 
 
 static func _arg(value: Variant) -> Variant:
