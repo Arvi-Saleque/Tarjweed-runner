@@ -19,7 +19,7 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_EXIT_TREE]:
 		_save_to_disk()
 
 
@@ -144,10 +144,19 @@ func save_now() -> void:
 	_save_to_disk()
 
 
+## What changes is written together, two seconds after the first change (an answer changes five things, and the whole file is written each time: a cheap phone feels it). Whoever has something that must not
+## wait calls save_now(); and nothing waits when the app goes to the background or closes.
+const WRITE_AFTER := 2.0
+var writes: int = 0                      # (for the tests)
+
+
 func _mark_dirty() -> void:
-	if not _dirty:
-		_dirty = true
-		# Defer save to batch multiple writes in the same frame
+	if _dirty:
+		return
+	_dirty = true
+	if is_inside_tree():
+		get_tree().create_timer(WRITE_AFTER, true, false, true).timeout.connect(_save_to_disk)
+	else:
 		_save_to_disk.call_deferred()
 
 
@@ -155,6 +164,7 @@ func _save_to_disk() -> void:
 	if not _dirty:
 		return
 	_dirty = false
+	writes += 1
 
 	# Safe write: write a temp file, check it reads back, keep the last good
 	# save as a backup, then swap the temp file in. A crash or power cut in

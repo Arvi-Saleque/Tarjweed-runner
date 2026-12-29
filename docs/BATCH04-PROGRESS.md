@@ -5,11 +5,14 @@ Order: 4A baseline, 4B age bands, 4C adaptive help, 4D spaced revision, 4E daily
 
 | Phase | State |
 |---|---|
-| 4A | baseline of the frozen copy (scratchpad b04/old) running; both questions answered (below) |
-| 4B, 4C | WRITTEN, not tested: `scripts/learning/age_preset.gd` (bands), `scripts/learning/support.gd` (new), fed by `Mastery.record`; used in mini_game, shape_build, shape_blot, shape_boxes, mk_game (`offered`), mk_check, mk_lamps, mk_pick, mk_open, mk_groups, mk_make. `just` = what the daily adventure asks |
-| 4D | WRITTEN, not tested: `Mastery.come` (clock), `MkPositions.due/waited` (days of single letters) |
-| 4E, 4F | `scripts/learning/daily.gd` written (choice, build, resume). STILL TO DO: `just` in glow_find (no meeting), lantern_find, three_fish, dot_fix, dot_board, shape_seal (must not overwrite `my_seal`), mission_screen (daily: no level card, no Journey.keep_place, no question when leaving, own end page, Daily.keep/finish), GameFrame.daily, IslePlan.polished for daily, PlayLog.add, ProgressStore.KEYS + learning_daily + learning_support, buttons on Home and the three maps, home_hub._go_on for daily, voice line daily_find and others |
-| 4G - 4I | open |
+| 4A | done: baseline 59 of 59 parts, 74,520 position checks, age tables; both questions answered (below) |
+| 4B, 4C | done: `age_preset.gd` (three bands, old choices kept), `support.gd` (five levels of help, one step by what is done alone) |
+| 4D | done: `Mastery.come`, `long_ago`, `MkPositions.due/waited` |
+| 4E, 4F | done: `daily.gd`, button on Home and the three maps, end page, goes on after a restart |
+| 4G | done: lines daily_find, daily_lamps, daily_lamps_done without a recording yet |
+| 4H | `tests/learn_sim.gd`; second round of 15 learners running (scratchpad b04/sim_b) |
+| 4I | 59 of 59 clean on tag `batch04-code`; all games with most and least help running (b04/ages_young.log, ages_old.log) |
+| ZIP | open: ten films (tests/daily_play.tscn with DP_CAPTION), documents, tables |
 
 ## 4A: the two questions about the reports of Batch 03
 - **3.31 "12 graded" against "16 graded + 4 read by oneself"**: the level has five parts of four: `mk_exam_1..3` (questions, 12), `mk_exam_4` (four murakkab put together, graded: 16) and `mk_exam_5` (four read by oneself, not graded).

@@ -24,6 +24,8 @@ signal closed
 ## The red cross in a mission: all the way home.
 signal home_requested
 signal finished(result: Dictionary)
+## Today's time has been over for a while (PlayTime.is_long_over): the game stops between two questions. What was answered is kept.
+signal time_over
 
 const Mastery = preload("res://scripts/learning/mastery.gd")
 const AgePreset = preload("res://scripts/learning/age_preset.gd")
@@ -34,6 +36,7 @@ const VoiceLinesScript = preload("res://scripts/learning/voice_lines.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const PlayClock = preload("res://scripts/learning/play_clock.gd")
+const PlayTime = preload("res://scripts/story/play_time.gd")
 const FirstTime = preload("res://scripts/ui/first_time.gd")
 const LessonSound = preload("res://scripts/ui/lesson_sound.gd")
 
@@ -507,6 +510,13 @@ func _round_done() -> void:
 
 func _next_round() -> void:
 	if not is_inside_tree():
+		return
+	if mission_mode and _round > 0 and _round < rounds_total and PlayTime.is_long_over() and not time_over.get_connections().is_empty():
+		ListenManager.record_letter_results(_results)
+		_results = {}
+		SaveManager.save_now()
+		time_over.emit()
+		queue_free()
 		return
 	helped_rounds += int(_round > 0 and _round_hinted and not _round_missed)
 	if _round >= rounds_total:

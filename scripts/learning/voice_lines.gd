@@ -43,6 +43,8 @@ const COMMON: Array = [
 	["daily_find", "চলো, পুরনো বন্ধুদের একটু দেখে আসি!", "আজকের ছোট্ট অভিযান: শুরু"],
 	["daily_lamps", "ডান দিক থেকে একটা একটা করে হরফ খুঁজে দাও। আলো জ্বলবে!", "আজকের ছোট্ট অভিযান: আলো"],
 	["daily_lamps_done", "সব আলো জ্বলে গেছে!", "আজকের ছোট্ট অভিযান: আলো, শেষ"],
+	["time_soon", "বন্ধু, আজকের অভিযান আর একটু পরেই শেষ হবে।", "আজকের খেলার সময় শেষ হওয়ার দুই মিনিট আগে"],
+	["time_rest", "আজ তুমি অনেক সুন্দর চেষ্টা করেছ! আবার দেখা হবে, ইনশাআল্লাহ।", "আজকের খেলার সময় শেষ হলে"],
 	["revision_done", "পুরনো বন্ধুদের সাথে দেখা হলো, খুব ভালো!", "রিভিশন শেষে"],
 	["weak_improved", "{letter} এখন তোমার পাকা বন্ধু!", "দুর্বল হরফ ভালো হলে"],
 	["chapter_done", "এই এলাকার সব হরফ তুমি চিনে ফেলেছ!", "অধ্যায় শেষে"],
@@ -1739,11 +1741,11 @@ const STAGE3_STORY := {
 }
 
 
-## Written for stage 1 and not recorded yet: they show as words (docs/stages/STAGE-01-recordings.md).
 ## Lines of the common list that were written after its recordings were made.
-const COMING: Array[String] = ["daily_find", "daily_lamps", "daily_lamps_done"]
+const COMING: Array[String] = ["daily_find", "daily_lamps", "daily_lamps_done", "time_soon", "time_rest"]
 
 
+## Written for stage 1 and not recorded yet: they show as words (docs/stages/STAGE-01-recordings.md).
 static func to_record() -> Array[String]:
 	var out: Array[String] = []
 	for row: Array in STAGE1 + STAGE2 + STAGE3:

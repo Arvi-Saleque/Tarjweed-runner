@@ -48,6 +48,8 @@ const LessonPage = preload("res://scripts/learning/premium/lesson_page.gd")
 const GameFrame = preload("res://scripts/learning/premium/game_frame.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
 const PlayClock = preload("res://scripts/learning/play_clock.gd")
+const PlayTime = preload("res://scripts/story/play_time.gd")
+const GoodbyeCard = preload("res://scripts/ui/goodbye_card.gd")
 const ConfirmPopup = preload("res://scripts/ui/confirm_popup.gd")
 const LessonSound = preload("res://scripts/ui/lesson_sound.gd")
 
@@ -482,7 +484,9 @@ func _ready() -> void:
 			var kept := Journey.place(str(mission["id"]))
 			MissionSession.step = str(kept.get("step", ""))
 			MissionSession.results = kept.get("results", {})
-	add_child(PlayClock.new())
+	var clock := PlayClock.new()
+	clock.patience = func() -> float: return 150.0 if SCENES.has(MissionSession.step) else 45.0      # (a story is watched)
+	add_child(clock)
 	_steps = ["intro", "practice"]
 	if not _at_home():
 		_steps.append("run")
@@ -718,7 +722,35 @@ func _next_step() -> void:
 		_finish_session()
 		next_requested.emit()
 		return
-	_show_step(_steps[mini(i + 1, _steps.size() - 1)])
+	var next: String = _steps[mini(i + 1, _steps.size() - 1)]
+	if PlayTime.is_time_up() and next != "celebrate" and (not SCENES.has(next) or PlayTime.is_long_over()):
+		_rest(next)
+		return
+	_show_step(next)
+
+
+## Today's time is over. Between two parts of a level is the place for the goodbye: the level goes on at the next part, tomorrow or as soon as a grown-up gives more time. (A told ending is still told, and
+## the stars are always given.)
+func _rest(next: String) -> void:
+	MissionSession.step = next
+	if _daily():
+		Daily.keep(next, 0)
+	elif mission.has("steps"):
+		Journey.keep_place(str(mission["id"]), next, MissionSession.results)
+	SaveManager.save_now()
+	_clear()
+	var card := Control.new()
+	card.set_script(GoodbyeCard)
+	card.name = "Goodbye"
+	card.connect("closed", func(more_time: bool) -> void:
+		if more_time:
+			_show_step(next)
+			return
+		MissionSession.clear()
+		home_requested.emit()
+		closed.emit()
+		queue_free())
+	add_child(card)
 
 
 # =============================================================================
@@ -1245,6 +1277,10 @@ func _frame_game(game: Control, step: String) -> void:
 		_activity = null
 		_show_step(step)   # (whoever stays finds the step's card)
 		_go_home())
+	if game.has_signal("time_over"):
+		game.connect("time_over", func() -> void:
+			_activity = null
+			_rest(step))
 	_activity = game
 	add_child(game)
 

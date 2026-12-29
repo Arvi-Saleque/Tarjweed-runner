@@ -230,6 +230,10 @@ static func record(letter_id: String, skill: String, correct: bool, hinted: bool
 				recent.pop_front()
 			rec["recent"] = recent
 			PlayLog.answer(correct, day)
+			if correct and int(rec.get("box", 0)) > 0 and come(rec, day):
+				PlayLog.add("back", 1, day)
+		elif correct:
+			PlayLog.add("mend" if activity in ["mend", "look_again"] else "helped", 1, day)
 		_move_box(rec, correct, hinted, day)
 	letters[letter_id] = rec
 	data["letters"] = letters

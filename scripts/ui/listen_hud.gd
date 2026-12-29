@@ -275,8 +275,6 @@ func _on_intro_finished() -> void:
 
 
 func _process(delta: float) -> void:
-	if GameManager.is_playing() and not get_tree().paused:
-		PlayTime.add(delta)
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
 		return

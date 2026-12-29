@@ -1,4 +1,4 @@
-# Lines of Doel made on 2026-12-30 with a Cartesia Free plan. Cartesia: commercial use needs a paid plan. Before the game is sold: make them again (art_source/stage1/awaj/make.py, same voice).
+# Lines of Doel made on 2026-12-30 with a Cartesia Free plan (non-commercial use). The game is non-profit (owner, 2026-12-30), so they stay. Only if ads or sales ever come: make them again under a paid plan (art_source/stage1/awaj/make.py, same voice).
 mk_star_done
 mk_signals
 mk_ask_twice
