@@ -127,7 +127,9 @@ func _ready() -> void:
 	check(_bye() != null and Journey.place("s3_l32").get("step", "") == "mk_teach", "3.32 long over: it waits at the next part", Journey.place("s3_l32"))
 	# the little adventure
 	_time(0)
-	var entry := Daily.open("letters")
+	Past.give([22, 0, 0], 0.7, [4, 2])
+	var entry := Daily.open()
+	check(not entry.is_empty(), "there is a little adventure")
 	if is_instance_valid(screen):
 		screen.queue_free()
 	MissionSession.clear()

@@ -28,6 +28,7 @@ func _ready() -> void:
 					continue
 				PlayLog.add("sec", 300 + (day * 97) % 420, on)
 				PlayLog.add("all", 420 + (day * 131) % 500, on)
+			(SaveManager.get_setting(PlayLog.KEY) as Dictionary)["since"] = Mastery.today() - 21
 			for k in 4:                          # (two letters that are taken for each other)
 				Mastery.record("02_ba", "audio", false, false, "03_ta", true, "x")
 			for id in Murakkab.all().slice(40, 70):

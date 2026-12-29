@@ -397,3 +397,8 @@ sh_judge_end
 sh_judge_thanks
 end_1
 end_2
+daily_find
+daily_lamps
+daily_lamps_done
+time_soon
+time_rest

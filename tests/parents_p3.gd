@@ -490,7 +490,7 @@ func _fit() -> void:
 	_frame = SubViewport.new()
 	_frame.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_frame)
-	for box: Vector2i in [Vector2i(1600, 900), Vector2i(2400, 1080), Vector2i(1440, 1080)]:
+	for box: Vector2i in ([Vector2i(1600, 900), Vector2i(2400, 1080), Vector2i(1440, 1080)] if _env("PAR_BOX", "").is_empty() else [str_to_var("Vector2i(%s)" % _env("PAR_BOX", ""))]):
 		_frame.size = box
 		for kind in ["mistakes", "new", "full"]:
 			_child(kind)
@@ -499,10 +499,15 @@ func _fit() -> void:
 			_look_over("%s %s corner" % [box, kind])
 			if kind == "mistakes" and OS.has_environment("PAR_DIR"):
 				await _shot("fit_%dx%d" % [box.x, box.y])
-			for page in ["_open_lessons", "_open_trouble", "_open_history", "_open_tools"]:
+			for page in ["_open_path", "_open_care", "_open_lessons", "_open_trouble", "_open_history", "_open_tools", "_ask_wipe", "_open_time"]:
 				_page.call(page)
 				await _wait(0.45)
 				_look_over("%s %s %s" % [box, kind, page])
+				if page == "_open_path":
+					for world: String in ["joined", "murakkab"]:
+						_top().call("show_stage", world)
+						await _wait(0.2)
+						_look_over("%s %s stage %s" % [box, kind, world])
 				_top().free()
 
 

@@ -1742,7 +1742,7 @@ const STAGE3_STORY := {
 
 
 ## Lines of the common list that were written after its recordings were made.
-const COMING: Array[String] = ["daily_find", "daily_lamps", "daily_lamps_done", "time_soon", "time_rest"]
+const COMING: Array[String] = []
 
 
 ## Written for stage 1 and not recorded yet: they show as words (docs/stages/STAGE-01-recordings.md).

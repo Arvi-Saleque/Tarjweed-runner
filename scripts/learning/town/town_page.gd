@@ -93,7 +93,7 @@ func _area_done() -> void:
 
 
 func _open_mission(entry: Dictionary) -> void:
-	super(Curriculum.mission(str(entry["id"])))
+	super(entry if bool(entry.get("daily", false)) else Curriculum.mission(str(entry["id"])))      # (a place on this map holds only a part of its level)
 
 
 func _can_play(i: int) -> bool:

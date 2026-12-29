@@ -146,6 +146,27 @@ func _in_the_game() -> void:
 			check(mission != null and str(mission.get("mission").get("id", "")) == row[2] or _map_kind() == {"s2_l01": "town_home", "s3_l01": "isle_home"}.get(row[2], "-"), "%s: Play begins %s" % [row[0], row[2]], [_map_kind(), mission.get("mission").get("id", "") if mission else ""])
 		await _shot("play_%d_%d_%d" % row[0])
 		await _close_home()
+	# the little adventure from Home and from the map of every stage
+	for row: Array in [[[8, 0, 0], ""], [[8, 0, 0], "letters"], [[22, 9, 0], "joined"], [[22, 24, 9], "murakkab"]]:
+		Past.fresh()
+		Past.give(row[0], 0.7, [5, 2])
+		await _open_home()
+		var from: Node = _hub()
+		if not str(row[1]).is_empty():
+			_hub().call("_open_map", false, row[1])
+			await get_tree().create_timer(2.5).timeout
+			from = _hub().get_node("JourneyMap")
+			if row[1] == "joined":      # (the whole town first, then a quarter of it)
+				from.call("open_area", preload("res://scripts/learning/town/town_plan.gd").area_now())
+				await get_tree().create_timer(2.0).timeout
+		var daily := from.find_children("Daily", "Button", true, false).filter(func(one: Button) -> bool: return one.is_visible_in_tree())
+		check(daily.size() == 1, "one button of the little adventure on %s" % [row[1]], daily.size())
+		if not daily.is_empty():
+			(daily[0] as Button).pressed.emit()
+			await get_tree().create_timer(2.5).timeout
+			var opened := _hub().get_node_or_null("Mission")
+			check(opened != null and MissionSession.active.get("id", "") == "daily" and (str(row[1]).is_empty() or MissionSession.active.get("world", "") == row[1]) and is_instance_valid(opened.get("_activity")), "it opens from '%s', with a game in it" % row[1], [MissionSession.active.get("id", ""), MissionSession.step])
+		await _close_home()
 	# after the last level of a stage
 	for row: Array in [["s1_l22", [22, 0, 0], "Worlds"], ["s2_l24", [22, 24, 0], "JourneyMap"], ["s3_l32", [22, 24, 32], "JourneyMap"]]:
 		Past.fresh()
