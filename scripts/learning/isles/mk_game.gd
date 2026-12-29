@@ -94,7 +94,7 @@ const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], 
 	"shore": [Vector3(-6.6, 0.30, -2.4), 0.8, Vector3(-0.9, 0.30, -3.0)], "crystal": [Vector3(-3.5, 0.07, 1.8), 0.8, Vector3(4.0, 0.9, 0.6)], "lantern": [Vector3(-3.9, 0.0, 1.4), 0.7, Vector3(4.3, 0.0, 1.0)],
 	"cloud_dock": [Vector3(-12.7, 0.32, 7.4), 0.7, Vector3(-5.8, 0.0, 5.0)], "cloud_yard": [Vector3(-0.2, 0.0, 3.2), 0.6, Vector3(10.8, 0.0, 2.6)],
 	"cloud_station": [Vector3(-6.9, 8.0, -2.7), 0.6, Vector3(0.9, 8.0, -4.0)], "cloud_top": [Vector3(11.7, 13.3, -12.2), 0.6, Vector3(18.4, 13.3, -12.8)],
-	"wall": [Vector3(-10.9, 0.0, 13.2), 0.6, Vector3(-3.6, 0.0, 11.6)], "workshop": [Vector3(-12.6, 0.0, 1.4), 0.8, Vector3(-7.5, 0.0, -1.2)], "reading": [Vector3(6.0, 0.0, -0.4), 0.6, Vector3(12.6, 0.0, 1.0)],
+	"wall": [Vector3(-10.9, 0.0, 13.2), 0.6, Vector3(-3.6, 0.0, 11.6)], "workshop": [Vector3(-11.8, 0.0, 1.5), 0.6, Vector3(-7.5, 0.0, -1.2)], "reading": [Vector3(6.0, 0.0, -0.4), 0.6, Vector3(13.2, 0.0, 0.6)],
 	"great_book": [Vector3(-5.4, 0.0, 1.4), 1.9, Vector3(6.0, 0.0, 1.9)], "great_book_front": [Vector3(-3.4, 0.0, 4.9), 0.7, Vector3(-2.2, 0.0, 6.4)],
 	"lift": [Vector3(-2.5, 4.72, -2.5), 0.9, Vector3(-3.9, 5.58, -1.55)]}
 ## Where the island is seen from (told by the game).

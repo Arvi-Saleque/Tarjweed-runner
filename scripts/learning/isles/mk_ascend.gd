@@ -20,8 +20,8 @@ func _ready() -> void:
 func _build_scene() -> void:
 	TownArea.next_state = {"path": 1, "lift": 0, "car": 0, "compass": 0, "water": 1.0, "cage": 0.0}
 	super._build_scene()
-	for one: Array in [[Vector3(-3.4, 5.2, 1.4), 6.0], [Vector3(4.6, 5.8, 1.0), 6.4], [Vector3(0.8, 5.4, 2.4), 5.0], [Vector3(-7.0, 5.8, 2.4), 7.0], [Vector3(8.6, 5.2, 2.2), 7.0], [Vector3(1.6, 6.6, 1.6), 6.0]]:
-		CloudIsle.puff(place, one[0], Vector2(one[1], one[1] * 0.6))
+	for one: Array in [[Vector3(-3.8, 5.2, -1.4), 6.0, 0.72], [Vector3(5.4, 5.8, -1.0), 6.4, 0.72], [Vector3(-7.6, 5.8, 1.6), 6.4, 0.60], [Vector3(9.2, 5.2, 1.6), 6.4, 0.60], [Vector3(1.6, 7.0, -1.9), 6.0, 0.66], [Vector3(0.8, 4.7, 2.2), 4.4, 0.26]]:
+		CloudIsle.puff(place, one[0], Vector2(one[1], one[1] * 0.6), one[2])      # (behind the lift and beside it; only a thin veil goes before the child)
 	place.hero.scale *= 0.82
 	_go(0.0)
 	create_tween().tween_method(func(k: float) -> void: CloudIsle.gate(place, k), 0.0, 1.0, 1.4)
@@ -33,7 +33,7 @@ func _go(f: float) -> void:
 	var floor_ := (place.own["cage"] as Node3D).position
 	place.hero.position = floor_ + Vector3(-0.3, 0.02, 0.1)
 	place.hero.rotation.y = 0.25
-	place.doel.position = floor_ + Vector3(0.52, 0.98, 0.72)
+	place.doel.position = floor_ + Vector3(0.70, 0.98, 0.10)
 	place.doel.rotation.y = 0.0
 	stage.call("look", floor_ + _view[0], floor_ + _view[1], _view[2])
 

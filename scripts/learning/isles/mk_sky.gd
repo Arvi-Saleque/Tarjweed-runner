@@ -94,8 +94,41 @@ func _look_to(to: Vector2) -> void:
 	create_tween().tween_property(self, "_turned", Vector2(clampf(to.x, -0.55, 0.55), clampf(to.y, -0.22, 0.22)), 0.4).set_trans(Tween.TRANS_SINE)
 
 
+## For a moment one sees the red car itself, as it goes along its cable over the clouds; then one sits in it again.
+var _out := false
+var _outer: Array[Node3D] = []
+
+
+func _from_outside(yes: bool) -> void:
+	_out = yes
+	if yes and _outer.is_empty():
+		var gondola := Node3D.new()
+		place.add_child(gondola)
+		place.put("cloud_gondola", Vector3.ZERO, 1.0, 0.4, gondola)
+		_outer.append(gondola)
+		_outer.append(CloudIsle.rope(place, 0.05, Color("5C5660")))
+		for one: Array in [[Vector3(-7.0, -4.6, -5.0), 2.2], [Vector3(3.0, -5.4, -7.0), 2.8], [Vector3(10.0, -4.4, -4.0), 2.0], [Vector3(-1.0, -5.6, 1.0), 1.8], [Vector3(-14.0, -4.0, -10.0), 3.0], [Vector3(15.0, -3.6, -12.0), 3.0]]:
+			var cloud := stage.call("add_kit", ["kit_cloud_a", "kit_cloud_b", "kit_cloud_c", "kit_cloud_d"][_outer.size() % 4], _here + one[0], one[1], one[0].x, place) as MeshInstance3D
+			cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_outer.append(cloud)
+	for one in _outer:
+		one.visible = yes
+	_car.visible = not yes
+	for key: String in ["Left", "Right"]:
+		(board.get_node(key) as Control).visible = not yes
+	_home.visible = not yes
+
+
 ## The car with its window to what there is to see, and the eye in it behind the child.
 func _seat() -> void:
+	if _out:
+		var on := _here + Vector3(0.0, 4.0, 0.0)
+		(_outer[0] as Node3D).position = on + Vector3(0.0, 0.06 * sin(_clock * 1.1), 0.0)
+		var along := ((LEGS[4][0] as Vector3) - (LEGS[3][0] as Vector3)).normalized()
+		place.CoralIsle.stretch(_outer[1], on - along * 30.0, on + along * 30.0)
+		var side := along.cross(Vector3.UP).normalized()
+		stage.call("look", _here - side * 10.5 + along * 3.0 + Vector3(0.0, 2.6, 0.0), _here + Vector3(0.0, 2.8, 0.0), 46.0)
+		return
 	var way := _aim - _here
 	_car.position = _here + Vector3(0.0, 0.06 * sin(_clock * 1.1), 0.0)
 	_car.rotation = Vector3(0.0, atan2(-way.x, -way.z), 0.018 * sin(_clock * 0.9))
@@ -146,13 +179,19 @@ func _taken(id: String, tile: Tile) -> void:
 	await _ride(3, 6.0)
 	if not is_inside_tree():
 		return
-	create_tween().tween_property(_white, "color:a", 0.82, 2.2)
+	create_tween().tween_property(_white, "color:a", 0.42, 1.8)      # (white all round, but one still sees the child and the window)
 	_doel.call("say", "c27_in", "", 3.4)
-	await _ride(4, 6.0)
+	_ride(4, 6.0)
+	await wait(3.0)
 	if not is_inside_tree():
 		return
 	CloudIsle.hour(place, 1.0)
-	create_tween().tween_property(_white, "color:a", 0.0, 2.6)
+	create_tween().tween_property(_white, "color:a", 0.0, 1.2)
+	_from_outside(true)
+	await wait(4.6)
+	if not is_inside_tree():
+		return
+	_from_outside(false)
 	_doel.call("say", "c27_over", "", 3.4)
 	await wait(4.2)
 	_look_to(Vector2.ZERO)

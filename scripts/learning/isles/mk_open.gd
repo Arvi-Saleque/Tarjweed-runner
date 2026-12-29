@@ -21,7 +21,12 @@ func _ready() -> void:
 
 
 func _build_board() -> void:
-	sheet(Rect2(380, 236, 900, 400))
+	sheet(Rect2(380, 236, 900, 400) if not _long() else Rect2(330, 236, 1000, 400))
+
+
+## Six letters and more (the island of clouds): the leaf is broader, and the letters stand further apart.
+func _long() -> bool:
+	return items.any(func(id: String) -> bool: return Murakkab.letters(id).size() > 5)
 
 
 func _asked() -> int:
@@ -42,7 +47,7 @@ func _start_round(question: Dictionary) -> void:
 	_busy = true
 	_shut = true
 	_word = word(str(question["correct"]), Vector2(MID, 430), Vector2(480, 250), 260.0)
-	_word.set("gap", minf(330.0, 780.0 / (_word.get("letters") as Array).size()))
+	_word.set("gap", minf(330.0, (780.0 if not _long() else 920.0) / (_word.get("letters") as Array).size()))
 	_word.connect("touched", func(_i: int) -> void:
 		if _shut:
 			_shut = false

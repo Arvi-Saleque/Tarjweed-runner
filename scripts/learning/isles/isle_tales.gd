@@ -607,8 +607,10 @@ const TALES := {
 		"beats": [
 			{"t": 0.3, "do": [["board", "boat", ["hero", "bird"]]]},
 			{"t": 4.8, "glide": 4.6, "view": [Vector3(-1.6, 5.4, 28.4), Vector3(0.0, 2.6, 0.0), 48.0], "do": [["move", "boat", Vector3(-1.6, -0.55, 19.0), 5.0]]},
-			{"doel": "c29_big", "t": 4.0, "glide": 3.0, "view": [Vector3(0.0, 8.4, 9.6), Vector3(0.0, 1.8, -4.0), 48.0]},
-			{"doel": "c29_know", "t": 3.8, "glide": 3.0, "view": [Vector3(-4.8, 3.4, 21.4), Vector3(-7.6, 2.5, 11.4), 44.0], "do": [["spark", Vector3(-7.8, 3.0, 12.0)], ["sound", "sparkle"]]},
+			{"t": 1.7, "glide": 1.7, "view": [Vector3(-0.4, 12.0, 18.6), Vector3(0.0, 2.2, -2.0), 48.0]},      # (over the gate and its flowers, not through them)
+			{"doel": "c29_big", "t": 3.6, "glide": 1.7, "view": [Vector3(0.0, 8.8, 9.4), Vector3(0.0, 1.8, -4.0), 48.0]},
+			{"t": 1.7, "glide": 1.7, "view": [Vector3(-2.4, 12.4, 17.6), Vector3(-5.4, 2.4, 6.0), 48.0]},
+			{"doel": "c29_know", "t": 3.8, "glide": 1.9, "view": [Vector3(-4.8, 3.4, 21.4), Vector3(-7.6, 2.5, 11.4), 44.0], "do": [["spark", Vector3(-7.8, 3.0, 12.0)], ["sound", "sparkle"]]},
 			{"doel": "c29_where", "t": 3.8, "do": [["hero", "Think", 2.4]]},
 		]},
 	# 3.29, end: all seven shine, and the workshop opens.
@@ -616,15 +618,16 @@ const TALES := {
 		"view": [Vector3(-3.4, 3.8, 20.8), Vector3(-5.6, 2.4, 11.0), 46.0],
 		"beats": [
 			{"doel": "c29_all", "t": 3.8, "do": [["hero", "Celebrate", 1.8], ["sound", "coin"]]},
-			{"doel": "c29_open", "t": 4.4, "glide": 3.2, "view": [Vector3(-5.4, 4.0, 8.6), Vector3(-10.2, 2.4, -1.0), 48.0], "do": [["glow", Vector3(-10.3, 3.4, 0.0), 4.4, "FFC65A"], ["glow", Vector3(-11.2, 2.8, 1.6), 3.0, "FFC65A"], ["sound", "open"]]},
+			{"t": 1.7, "glide": 1.7, "view": [Vector3(-6.8, 12.8, 12.6), Vector3(-9.0, 2.2, 0.0), 48.0]},
+			{"doel": "c29_open", "t": 4.4, "glide": 1.9, "view": [Vector3(-5.4, 4.0, 8.6), Vector3(-10.2, 2.4, -1.0), 48.0], "do": [["glow", Vector3(-10.3, 3.4, 0.0), 4.4, "FFC65A"], ["glow", Vector3(-11.2, 2.8, 1.6), 3.0, "FFC65A"], ["sound", "open"]]},
 		]},
 	# 3.30: in the workshop: seven parts, one empty place, and a drawing of a key.
-	"c30_shop": {"area": "invent", "state": {"memories_all": 1, "key": 0, "steps": 0, "alive": 0}, "hero": Vector3(-11.8, 0.0, 1.5), "hero_turn": 2.7, "doel": Vector3(-7.6, 0.0, 1.8), "doel_turn": 3.8,
+	"c30_shop": {"area": "invent", "state": {"memories_all": 1, "key": 0, "steps": 0, "alive": 0}, "hero": Vector3(-11.8, 0.0, 1.5), "hero_turn": 2.7, "doel": Vector3(-8.3, 0.0, 0.3), "doel_turn": 3.8,
 		"view": [Vector3(-6.0, 3.2, 7.4), Vector3(-10.0, 2.0, -1.0), 46.0],
 		"props": {"box": ["isle_toolbox", Vector3(-10.9, 1.05, -0.9), 0.62, 0.55], "open": ["town_open_book", Vector3(-10.0, 1.05, -1.4), 0.36, 0.55]},
 		"beats": [
 			{"t": 3.4, "do": [["parts", 3.4], ["sound", "open"]]},
-			{"doel": "c30_seven", "t": 3.8, "glide": 2.4, "view": [Vector3(-7.6, 2.8, 4.2), Vector3(-10.2, 1.6, -1.2), 42.0], "do": [["spark", Vector3(-10.9, 1.8, -0.7)], ["hero", "LookAround", 1.8]]},
+			{"doel": "c30_seven", "t": 3.8, "glide": 2.4, "view": [Vector3(-7.4, 3.0, 5.8), Vector3(-10.2, 1.7, -1.0), 44.0], "do": [["spark", Vector3(-10.9, 1.8, -0.7)], ["hero", "LookAround", 1.8]]},
 			{"doel": "c30_self", "t": 4.2, "do": [["picture", "isle_key", Vector2(1180, 430), 320, 3.2], ["glow", Vector3(-10.0, 1.8, -1.1), 2.2, "8FD8FF"], ["sound", "sparkle"], ["hero", "Celebrate", 1.8]]},
 		]},
 	# 3.30, end: the key throws its light on the shut book; over there a library is lit.
@@ -632,7 +635,8 @@ const TALES := {
 		"view": [Vector3(-9.6, 3.4, 8.2), Vector3(-1.6, 1.8, 0.4), 48.0],
 		"beats": [
 			{"doel": "c30_done", "t": 4.0, "glide": 2.4, "view": [Vector3(-9.0, 3.8, 7.4), Vector3(0.0, 1.9, -2.0), 48.0], "do": [["key", Vector3(-4.7, 2.7, 4.6), 0.5], ["glow", Vector3(-4.7, 2.7, 4.7), 2.0, "FFF1B0"], ["glow", Vector3(0.0, 2.6, -1.6), 4.6, "FFE9A0"], ["sound", "sparkle"], ["hero", "Celebrate", 1.8]]},
-			{"doel": "c30_there", "t": 4.4, "glide": 3.0, "view": [Vector3(-0.6, 3.9, 6.2), Vector3(10.2, 2.4, -1.0), 42.0], "do": [["glow", Vector3(10.3, 3.4, 0.0), 4.4, "FFC65A"], ["glow", Vector3(9.0, 2.8, 1.4), 3.0, "FFC65A"], ["sound", "open"]]},
+			{"t": 1.4, "glide": 1.4, "view": [Vector3(-5.0, 6.6, 8.8), Vector3(4.6, 1.9, -2.0), 46.0]},
+			{"doel": "c30_there", "t": 4.4, "glide": 1.8, "view": [Vector3(-0.6, 3.9, 6.2), Vector3(10.2, 2.4, -1.0), 42.0], "do": [["glow", Vector3(10.3, 3.4, 0.0), 4.4, "FFC65A"], ["glow", Vector3(9.0, 2.8, 1.4), 3.0, "FFC65A"], ["sound", "open"]]},
 		]},
 	# 3.31: into the last library.
 	"c31_library": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 0, "alive": 0}, "hero": Vector3(4.6, 0.0, 4.8), "hero_turn": 2.0, "doel": Vector3(3.4, 0.0, 5.6), "doel_turn": 2.0,
@@ -642,11 +646,12 @@ const TALES := {
 			{"doel": "c31_alone", "t": 4.0, "glide": 2.0, "view": [Vector3(6.4, 3.2, 7.4), Vector3(9.8, 2.1, -0.8), 46.0], "do": [["hero", "Celebrate", 1.6]]},
 		]},
 	# 3.31, end: the steps to the great book light up.
-	"c31_steps": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 0, "alive": 0}, "hero": Vector3(5.4, 0.0, 5.0), "hero_turn": 4.0, "doel": Vector3(6.6, 0.0, 5.6), "doel_turn": 4.0,
+	"c31_steps": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 0, "alive": 0}, "hero": Vector3(5.4, 0.0, 5.0), "hero_turn": 4.0, "doel": Vector3(4.0, 0.0, 4.3), "doel_turn": 4.0,
 		"view": [Vector3(9.4, 3.2, 8.2), Vector3(4.4, 1.8, 2.4), 46.0],
 		"beats": [
 			{"doel": "c31_once", "t": 4.2, "do": [["pulse", [Vector3(-7.4, 4.0, 11.8), Vector3(-8.4, 4.0, 11.6), Vector3(-6.9, 3.0, 12.0), Vector3(-7.9, 3.0, 11.8), Vector3(-9.0, 3.0, 11.5), Vector3(-7.4, 2.0, 11.8), Vector3(-8.4, 2.0, 11.6)], 1.2, "FFC65A", 0.2]]},
-			{"doel": "c31_now", "t": 4.4, "glide": 3.0, "view": [Vector3(2.4, 4.0, 8.0), Vector3(0.0, 1.9, -2.4), 50.0], "do": [["steps"], ["sound", "open"], ["hero", "Celebrate", 1.8]]},
+			{"t": 1.4, "glide": 1.4, "view": [Vector3(6.2, 6.4, 9.8), Vector3(1.8, 1.8, -0.6), 48.0]},
+			{"doel": "c31_now", "t": 4.4, "glide": 1.8, "view": [Vector3(2.4, 4.0, 8.0), Vector3(0.0, 1.9, -2.4), 50.0], "do": [["steps"], ["sound", "open"], ["hero", "Celebrate", 1.8]]},
 		]},
 	# 3.32: before the great book, with everything that was won.
 	"c32_all": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 1, "alive": 0, "parts": 0}, "hero": Vector3(-1.2, 0.0, 5.4), "hero_turn": 3.3, "doel": Vector3(0.6, 0.0, 5.8), "doel_turn": 3.2,

@@ -39,10 +39,22 @@ const THINGS := [
 	["village", "cloud_rails", 1.2, -0.9, 1.0, 0.0, 0.06], ["village", "cloud_station", -5.0, -6.4, 1.0, 0.0, 8.0], ["village", "cloud_panel", -3.4, -3.4, 0.9, 0.2, 8.0],
 	["village", "cloud_mast", 10.6, -10.9, 1.0, 0.42, 12.4], ["village", "cloud_hall", 15.0, -14.0, 0.88, 0.0, 13.3], ["village", "cloud_book", 12.6, -11.6, 1.0, 0.5, 13.28],
 	["village", "cloud_spire", -27.0, -10.0, 1.1, 0.3, -1.2], ["village", "cloud_spire", 33.0, -16.0, 1.3, 1.2, -1.2], ["village", "cloud_spire", -18.0, -34.0, 1.6, 2.2, -1.2], ["village", "cloud_spire", 12.0, -46.0, 2.0, 0.8, -1.2], ["village", "cloud_spire", 46.0, -44.0, 2.1, 3.0, -1.2],
+	["village", "cloud_pine", -13.0, -3.6, 1.0, 1.6, 7.7], ["village", "cloud_pine", 2.2, -11.4, 1.5, 0.8, 7.9], ["village", "cloud_pine", -4.6, -13.2, 1.6, 2.6, 7.9], ["village", "cloud_pine", 18.4, -3.4, 1.5, 1.2, 0.0], ["village", "cloud_pine", 19.8, -15.4, 1.3, 0.6, 12.4], ["village", "cloud_pine", 12.6, -17.6, 1.4, 2.2, 12.4],
+	["village", "wood_falls", -16.6, -8.4, 0.62, 0.9, 0.2], ["village", "wood_falls", 21.6, -9.6, 0.60, -0.8, 0.0], ["village", "wood_falls", 14.4, -5.2, 0.42, -0.1, 0.1],
+	["village", "town_hills", 6.0, -96.0, 2.3, 0.0, -1.0], ["village", "town_hills", -58.0, -74.0, 1.6, 0.5, -1.0], ["village", "town_hills", 74.0, -78.0, 1.7, -0.5, -1.0],
 	["village", "glow_tree", -62.0, -56.0, 1.0, 0.0, -1.0],
 	["village", "cloud_pine", -11.4, -4.4, 1.2, 0.4, 7.9], ["village", "cloud_pine", 0.6, -9.6, 1.3, 2.4, 7.9], ["village", "cloud_pine", -9.0, -11.4, 1.4, 1.0, 7.9], ["village", "cloud_pine", 19.6, -11.6, 1.1, 3.2, 12.4], ["village", "cloud_pine", 10.0, -14.2, 1.2, 0.2, 12.4], ["village", "cloud_pine", -16.0, 1.2, 1.3, 0.0, 0.0], ["village", "cloud_pine", 15.4, -0.4, 1.4, 2.0, 0.0],
 	["nature", "bush_pink", -7.4, 0.2, 1.4, 0.0], ["nature", "bush_pink", -14.6, 3.4, 1.2, 1.0], ["nature", "bush_pink", 12.6, 0.8, 1.4, 2.0], ["nature", "bush_pink", -2.6, 0.2, 1.2, 3.0], ["nature", "bush_pink", -8.6, -3.8, 1.3, 4.0, 7.9], ["nature", "bush_pink", 1.8, -5.6, 1.2, 5.0, 7.9],
 	["nature", "fern", -11.0, 1.6, 1.4, 0.0], ["nature", "fern", -5.4, 0.4, 1.4, 1.0], ["nature", "fern", 10.0, 2.0, 1.3, 2.0], ["nature", "fern", -0.4, 0.6, 1.2, 3.0], ["nature", "bush", -15.4, 0.0, 1.5, 0.0], ["nature", "bush", 13.8, -1.8, 1.6, 1.0],
+]
+## What grows on the cliffs, [model, x, z, size, turn, height]: on the ledge half way up, hanging over the edge of the plateau and of the summit, flowers along the path (places reckoned
+## from the height of cloud_land, tools/blender/village/cloud.py). They are joined into a few meshes with everything else that stands still.
+const GREEN := [
+	["bush_pink", -11.0, -1.9, 1.0, 0.0, 3.0], ["fern", -9.4, -1.6, 1.4, 1.0, 3.2], ["bush", -8.0, -1.5, 0.9, 2.0, 3.0], ["bush_pink", -6.2, -1.45, 1.1, 3.0, 3.0], ["fern", -4.8, -1.5, 1.4, 4.0, 3.2], ["bush_pink", -3.0, -1.4, 0.95, 5.0, 3.0], ["bush", -1.2, -1.7, 0.9, 0.4, 3.0],
+	["bush", -11.6, -2.7, 1.1, 0.0, 6.9], ["bush_pink", -9.8, -2.4, 1.0, 1.0, 6.9], ["fern", -8.4, -2.2, 1.6, 2.0, 7.1], ["bush", -5.9, -2.0, 0.9, 3.0, 6.9], ["bush_pink", -4.4, -2.0, 0.9, 4.0, 6.8], ["fern", -2.8, -2.0, 1.6, 5.0, 7.1], ["bush_pink", -0.6, -2.3, 0.9, 0.5, 6.9],
+	["bush_pink", 11.4, -8.3, 1.2, 0.0, 7.4], ["fern", 13.0, -8.0, 1.6, 1.0, 8.2], ["bush", 14.6, -8.2, 1.1, 2.0, 7.6], ["bush_pink", 16.6, -8.6, 1.3, 3.0, 7.4], ["bush", 18.2, -9.0, 1.2, 4.0, 7.6], ["bush_pink", 13.4, -8.3, 0.9, 5.0, 11.0], ["fern", 15.6, -8.7, 1.5, 0.0, 11.5], ["bush", 17.4, -9.1, 1.0, 1.0, 11.2], ["bush_pink", 19.2, -10.4, 1.1, 2.0, 11.2],
+	["flower_pink", -6.4, 0.6, 1.8, 0.0, 0.0], ["flower_purple", -4.2, 0.3, 1.8, 1.0, 0.0], ["flower_pink", -0.8, 0.9, 1.6, 2.0, 0.0], ["flower_yellow", -13.4, 2.4, 1.8, 3.0, 0.0], ["flower_purple", 11.4, 1.8, 1.8, 4.0, 0.0], ["flower_pink", 13.8, 0.6, 1.8, 5.0, 0.0],
+	["flower_pink", -9.4, -3.9, 1.8, 0.0, 8.0], ["flower_purple", -0.2, -5.2, 1.8, 1.0, 8.0], ["flower_yellow", 1.6, -6.8, 1.8, 2.0, 8.0], ["flower_pink", 18.6, -11.6, 1.8, 3.0, 12.5], ["flower_purple", 11.2, -12.4, 1.8, 4.0, 12.5],
 ]
 const SPOTS := [[Vector3(-10.6, 0, 4.0), 1.0], [Vector3(2.8, 0, 2.2), 1.0], [Vector3(-2.2, 8.0, -4.2), 1.0], [Vector3(13.2, 12.6, -9.4), 1.0]]
 ## The way of the egrets: behind the mountains, so that they never fly close before the eye.
@@ -73,6 +85,10 @@ static func set_up(place: Node3D) -> void:
 		stage.call("bob", place.put("town_rowboat", DOCK + Vector3(2.8, -0.42, 5.4), 0.95, 1.4), 0.05, 0.9)
 	for one: Array in CLOUDS:
 		(stage.call("add_kit", ["kit_cloud_a", "kit_cloud_b", "kit_cloud_c", "kit_cloud_d"][CLOUDS.find(one) % 4], one[0], one[1], one[2], place) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for one: Array in GREEN:
+		(stage.call("add_nature", one[0], Vector3(one[1], one[5], one[2]), one[3], one[4], place) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for one: Array in [[-30.0, 5.0, -48.0, 46.0, 13.0], [34.0, 6.0, -56.0, 52.0, 15.0], [2.0, 4.0, -66.0, 70.0, 15.0]]:      # (thin mist between the rows of mountains: that is what makes them far)
+		puff(place, Vector3(one[0], one[1], one[2]), Vector2(one[3], one[4]), 0.42)
 	place.add_glow(Vector3(-62.0, 9.0, -50.0), Vector2(14.0, 14.0), Color("FFD36E"), false, null, 0.8)      # (the great lantern of the island before)
 	# the guide post and the mist (3.25)
 	place.own["arrow"] = place.put("cloud_arrow", SIGN + Vector3(0.0, 2.72, 0.0), 1.0, 0.0)
@@ -137,22 +153,24 @@ static func set_up(place: Node3D) -> void:
 		mark(place)
 
 
-## The time of day: 0 sunrise .. 1 bright morning.
+## The time of day: 0 sunrise .. 0.5 a clear day .. 1 the golden late afternoon (the cable car and the summit).
 static func hour(place: Node3D, f: float) -> void:
 	var stage: Control = place.stage
 	stage.call("set_mood", "morning")
-	stage.sun.rotation_degrees = Vector3(-38.0, 38.0, 0.0)
+	stage.sun.rotation_degrees = Vector3(-38.0, 38.0, 0.0).lerp(Vector3(-30.0, 46.0, 0.0), clampf(f * 2.0 - 1.0, 0.0, 1.0))
+	var of := func(dawn: String, day: String, gold: String) -> Color:
+		return Color(dawn).lerp(Color(day), f * 2.0) if f < 0.5 else Color(day).lerp(Color(gold), f * 2.0 - 1.0)
 	var sky: ProceduralSkyMaterial = stage.get("_sky_material")
-	sky.sky_top_color = Color("8E9BE0").lerp(Color("4C93E0"), f)
-	sky.sky_horizon_color = Color("FFC9BE").lerp(Color("DFF0F6"), f)
+	sky.sky_top_color = of.call("8E9BE0", "5A98E0", "5E86D2")
+	sky.sky_horizon_color = of.call("FFC9BE", "E6EEF0", "FFD9A6")
 	sky.ground_horizon_color = sky.sky_horizon_color
-	sky.ground_bottom_color = Color("C9C4DC").lerp(Color("BFDCE8"), f)
-	stage.sun.light_color = Color("FFE0C0").lerp(Color("FFF6E0"), f)
-	stage.sun.light_energy = lerpf(1.0, 1.1, f)
+	sky.ground_bottom_color = of.call("C9C4DC", "BFDCE8", "E8CDB4")
+	stage.sun.light_color = of.call("FFE0C0", "FFF6E0", "FFD49A")
+	stage.sun.light_energy = lerpf(1.0, 1.22, f)
 	var env: Environment = stage.env
-	env.ambient_light_color = Color(0.86, 0.78, 0.88).lerp(Color(0.78, 0.84, 0.92), f)
+	env.ambient_light_color = of.call("DBC7E0", "CBD8EA", "E6D2CC")
 	env.ambient_light_energy = 0.82
-	env.fog_light_color = Color("F6CFCB").lerp(Color("DDEBF2"), f)
+	env.fog_light_color = of.call("F6CFCB", "DDEBF2", "FFDDB8")
 
 
 static func rope(place: Node3D, thick: float, hue: Color = Color("D9B679")) -> MeshInstance3D:
@@ -176,19 +194,20 @@ static func mist(place: Node3D, f: float) -> void:
 	for k in all.size():
 		var one := all[k] as MeshInstance3D
 		var here := clampf(f * all.size() - (all.size() - 1 - k), 0.0, 1.0)
-		(one.material_override as StandardMaterial3D).albedo_color.a = 0.94 * here
+		(one.material_override as StandardMaterial3D).albedo_color.a = 0.80 * here
 		one.position.y = float(one.get_meta("y")) + 1.4 * (1.0 - here)
 		one.visible = here > 0.01
 
 
 ## A soft patch of mist that looks to the front.
-static func puff(place: Node3D, at: Vector3, size: Vector2) -> MeshInstance3D:
+static func puff(place: Node3D, at: Vector3, size: Vector2, thick: float = 0.94) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var card := QuadMesh.new()
 	card.size = size
 	node.mesh = card
 	var paint := StandardMaterial3D.new()
 	paint.albedo_texture = PUFF
+	paint.albedo_color.a = thick
 	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	paint.disable_fog = true
