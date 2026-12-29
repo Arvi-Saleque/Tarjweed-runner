@@ -35,6 +35,7 @@ func _fresh_save() -> void:
 
 
 func _ready() -> void:
+	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)      # (the clock of a test runs fast: no goodbye in the middle)
 	var root_seed := int(OS.get_environment("PC_SEED")) if OS.has_environment("PC_SEED") else 1
 	var part := OS.get_environment("PC_PART").split("/") if OS.has_environment("PC_PART") else PackedStringArray(["0", "1"])
 	seed(root_seed)

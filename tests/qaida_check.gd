@@ -48,6 +48,7 @@ func _pool_for(id: String) -> Array:
 
 
 func _ready() -> void:
+	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)      # (the clock of a test runs fast: no goodbye in the middle)
 	_shots = OS.get_environment("W2_SHOTS")
 	if not _shots.is_empty():
 		DirAccess.make_dir_recursive_absolute(_shots)

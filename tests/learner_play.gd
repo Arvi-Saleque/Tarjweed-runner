@@ -55,6 +55,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _ready() -> void:
+	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)      # (the clock of a test runs fast: no goodbye in the middle)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	bot = env("LP_BOT", "expert")
 	level = env("LP_LEVEL", "s3_l26")

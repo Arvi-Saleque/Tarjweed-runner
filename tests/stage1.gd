@@ -25,6 +25,7 @@ var _done := false
 
 
 func _ready() -> void:
+	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)      # (the clock of a test runs fast: no goodbye in the middle)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	GraphicsSettings.set_level(OS.get_environment("S1_LEVEL") if OS.has_environment("S1_LEVEL") else "high")
 	HeroProfile.save_profile(OS.get_environment("S1_HERO") if OS.has_environment("S1_HERO") else "bd_salwar", 1, "")

@@ -30,6 +30,7 @@ func _done(stage: Array, many: int = 99, stars: int = 3) -> void:
 
 
 func _ready() -> void:
+	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)      # (the clock of a test runs fast: no goodbye in the middle)
 	check(not OS.get_cmdline_user_args().has("--stage2") and not OS.get_cmdline_user_args().has("--stage3") and not OS.has_environment("STAGE2") and not OS.has_environment("STAGE3"), "run without any flag")
 	check(Curriculum.stage2_on() and Curriculum.stage3_on() and not Curriculum.stage2_open() and not Curriculum.stage3_open(), "stages 2 and 3 are in the game, and nothing is open by itself")
 	_books()

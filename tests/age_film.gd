@@ -17,6 +17,7 @@ var _wait := 2.5
 
 
 func _ready() -> void:
+	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)      # (the clock of a test runs fast: no goodbye in the middle)
 	OS.set_environment("S1_SLOW", "1")
 	seed(int(OS.get_environment("AF_SEED")) if OS.has_environment("AF_SEED") else 1)
 	preload("res://scripts/story/hero_profile.gd").save_profile("bd_salwar", 0, "")

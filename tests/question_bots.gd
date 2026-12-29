@@ -39,6 +39,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _ready() -> void:
+	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)      # (the clock of a test runs fast: no goodbye in the middle)
 	many = int(OS.get_environment("QB_N")) if OS.has_environment("QB_N") else 1000
 	old = OS.has_environment("QB_OLD")
 	var root_seed := int(OS.get_environment("QB_SEED")) if OS.has_environment("QB_SEED") else 1

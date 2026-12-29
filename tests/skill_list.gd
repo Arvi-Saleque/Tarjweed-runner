@@ -10,6 +10,7 @@ const NOTHING := ["shape_ink", "shape_carve", "shape_tinker", "shape_mybook", "s
 
 
 func _ready() -> void:
+	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)      # (the clock of a test runs fast: no goodbye in the middle)
 	var rows: Array[String] = ["level,step,script,question,shows,ear_needed,column,proves_alone"]
 	var failed := 0
 	for entry: Dictionary in Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3:

@@ -16,6 +16,7 @@ const Bot = preload("res://tests/stage1_bot.gd")
 
 
 func _ready() -> void:
+	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)      # (the clock of a test runs fast: no goodbye in the middle)
 	if not HeroProfile.is_created():
 		HeroProfile.save_profile("bd_salwar", 0, "")
 	if not OS.has_environment("S1_BOT"):

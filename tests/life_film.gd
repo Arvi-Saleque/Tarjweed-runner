@@ -23,6 +23,7 @@ func _arg(name: String, fallback: String) -> String:
 
 
 func _ready() -> void:
+	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)      # (the clock of a test runs fast: no goodbye in the middle)
 	_start.call_deferred()
 
 

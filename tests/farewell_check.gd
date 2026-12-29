@@ -27,6 +27,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _ready() -> void:
+	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)      # (the clock of a test runs fast: no goodbye in the middle)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	GraphicsSettings.set_level("low")
 	HeroProfile.save_profile("bd_salwar", 0, "")

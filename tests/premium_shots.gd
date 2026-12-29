@@ -21,6 +21,7 @@ var _perf: Array[String] = []
 
 
 func _ready() -> void:
+	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)      # (the clock of a test runs fast: no goodbye in the middle)
 	_dir = OS.get_environment("PREMIUM_SHOTS")
 	if _dir.is_empty():
 		_dir = "/tmp/premium_shots"

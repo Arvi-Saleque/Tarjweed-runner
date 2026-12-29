@@ -6,6 +6,7 @@ const Tutorial = preload("res://scripts/learning/tutorial.gd")
 
 
 func _ready() -> void:
+	preload("res://scripts/story/play_time.gd").set_limit_minutes(0)      # (the clock of a test runs fast: no goodbye in the middle)
 	seed(4)
 	preload("res://scripts/story/hero_profile.gd").save_profile("bd_salwar", 0, "")
 	for tour in ["home", "mission", "run", "map"]:
