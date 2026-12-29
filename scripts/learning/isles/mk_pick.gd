@@ -31,7 +31,7 @@ func _start_round(question: Dictionary) -> void:
 	clear(_things)
 	var item := str(question["correct"])
 	var bag: Array[String] = [item]
-	bag.append_array(rival_words(item, spots.size() - 1))
+	bag.append_array(rival_words(item, spots.size() - 1, _round == 1 and isle.is_empty()))      # (the first round is easy; not when it is asked for the stars, 3.29)
 	bag.shuffle()
 	for i in bag.size():
 		var thing := _thing(bag[i], spots[i])

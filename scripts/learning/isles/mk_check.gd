@@ -34,6 +34,12 @@ func _ready() -> void:
 	clean_board = true
 	assessment = not practice
 	super._ready()
+	choose_questions()
+
+
+## Which question about which murakkab (no scene is needed for it: tests/question_bots.gd asks the same).
+func choose_questions() -> void:
+	_asked.clear()
 	var pool: Array[String] = fresh.duplicate()
 	pool.shuffle()
 	pool.sort_custom(func(a: String, b: String) -> bool: return Mastery.score(a) < Mastery.score(b))
@@ -72,10 +78,13 @@ func _ready() -> void:
 		take.shuffle()
 	for i in kinds.size():
 		var one: String = take[i]
-		if kinds[i] == "gap" and Murakkab.gaps(one).size() != 1:
-			var open_ones := (fresh + known).filter(func(id: String) -> bool: return Murakkab.gaps(id).size() == 1 and Murakkab.letters(id).size() > 2)
-			one = open_ones.pick_random() if not open_ones.is_empty() else one
 		var kind: String = kinds[i]
+		if kind == "gap":                  # (also murakkab in which all hold hands; not the one of the last time)
+			var held := Questions.gap_word(met_words().filter(func(id: String) -> bool: return not CLEAN.has(id)), one, _asked.map(func(q: Array) -> String: return q[1]))
+			if held.is_empty():
+				kind = "first"
+			else:
+				one = held
 		if kind == "twice" and twins(one).is_empty():
 			var many := (fresh + known).filter(func(id: String) -> bool: return not twins(id).is_empty())
 			one = many.pick_random() if not many.is_empty() else one
@@ -103,6 +112,31 @@ static func twins(id: String) -> Array:
 
 func _make_question(_count: int) -> Dictionary:
 	return {"correct": _asked[_round - 1][1], "choices": []}
+
+
+## What is offered for a question, the right one first: murakkab, rows of letters, letters, or (gap) behind which letter the hand is not taken. Sets _hole, the letter that is asked for.
+func offers(kind: String, item: String) -> Array:
+	var ids := Murakkab.letters(item)
+	match kind:
+		"whole":
+			return [item] + rival_words(item, 2)
+		"parts", "order":
+			return Questions.rows(ids, kind == "order")
+		"gap":
+			return Questions.gap_ways(ids, Murakkab.gaps(item))
+		"wrong":                           # (the letter that takes the place of the right one)
+			_hole = randi() % ids.size()
+			return [rivals(ids[_hole], ids, 1)[0]]
+		"twice":
+			var bag: Array = [twins(item)[0]]
+			for one: String in ids:
+				if bag.size() < 3 and not bag.has(one) and ids.count(one) == 1:
+					bag.append(one)
+			return bag
+		"first", "last", "missing", "middle":
+			_hole = 0 if kind == "first" else (ids.size() - 1 if kind == "last" else (1 + randi() % (ids.size() - 2) if kind == "middle" and ids.size() > 2 else randi() % ids.size()))
+			return Questions.letters_for(ids, _hole, kind == "missing")
+	return []
 
 
 func _build_board() -> void:
@@ -133,8 +167,7 @@ func _start_round(_question: Dictionary) -> void:
 			_tiles.append(ear)
 		"whole":
 			task("যেটা শুনছ, সেটা ছোঁও")
-			var bag: Array[String] = [item]
-			bag.append_array(rival_words(item, 2))
+			var bag := offers(kind, item)
 			bag.shuffle()
 			for i in bag.size():
 				_add(word_tile(bag[i], Vector2(MID + (1 - i) * (350.0 if long else 300.0), 520), Vector2(330, 240) if long else Vector2(250, 250), TILE if not long else PAPER, Vector2(0.66, 0.56) if not long else Vector2(0.76, 0.70)), bag[i])
@@ -142,51 +175,33 @@ func _start_round(_question: Dictionary) -> void:
 			task("ভেতরে কোন কোন হরফ?" if kind == "parts" else "শোনো, কোন সারিটা ঠিক?")
 			if kind == "parts":
 				_show.append(word(item, Vector2(MID, 366 if long else 424), Vector2(560, 200) if long else Vector2(420, 260), 260.0))
-			var rows: Array = [ids.duplicate()]
-			var back := ids.duplicate()
-			back.reverse()
-			var other := ids.duplicate()
-			other[0] = rivals(ids[0], ids, 1)[0]
-			var third := ids.duplicate()
-			third[-1] = rivals(ids[-1], ids, 1)[0]
-			rows.append(other if kind == "parts" else back)
-			rows.append(third if kind == "parts" else other)
+			var rows := offers(kind, item)
 			rows.shuffle()
 			for i in rows.size():
 				_add(_row_tile(rows[i], Vector2(MID, (574.0 if kind == "parts" else 394.0) + (124.0 if kind == "parts" else 164.0) * i) if long else Vector2(MID + (1 - i) * 340.0, 766.0 if kind == "parts" else 560.0)), ",".join(rows[i]))
 		"wrong":
 			task("কোন হরফটা ভুল? ছোঁও")
 			_show.append(word(item, Vector2(MID, 424), Vector2(820 if ids.size() > 6 else 560, 250), 260.0))
-			_hole = randi() % ids.size()
+			var false_one: String = offers(kind, item)[0]
 			var room := minf(186.0, 1000.0 / ids.size())
 			for i in ids.size():
-				_add(new_tile(rivals(ids[_hole], ids, 1)[0] if i == _hole else ids[i], Vector2(MID + ((ids.size() - 1) * 0.5 - i) * room, 766), room - 14.0), str(i))
+				_add(new_tile(false_one if i == _hole else ids[i], Vector2(MID + ((ids.size() - 1) * 0.5 - i) * room, 766), room - 14.0), str(i))
 		"twice":
 			task("কোন হরফটা একবারের বেশি আছে?")
 			_show.append(word(item, Vector2(MID, 424), Vector2(760 if long else 420, 260), 260.0))
-			var bag: Array = [_answer_now()]
-			for one: String in ids:
-				if bag.size() < 3 and not bag.has(one) and ids.count(one) == 1:
-					bag.append(one)
+			var bag := offers(kind, item)
 			bag.shuffle()
 			for i in bag.size():
 				_add(new_tile(bag[i], Vector2(MID + ((bag.size() - 1) * 0.5 - i) * 270.0, 766), 196.0), bag[i])
 		"gap":
-			task("হাত ধরেনি কোথায়?")
+			task("কোন সারিতে হাত ধরা ঠিক?")
 			_show.append(word(item, Vector2(MID, 366 if long else 424), Vector2(560, 200) if long else Vector2(420, 260), 260.0))
-			if long:                         # (three of the ways are enough)
-				var ways := range(ids.size())
-				var fit := int(_answer_now())
-				ways.erase(fit)
-				ways.shuffle()
-				ways = [fit, ways[0], ways[1]]
-				ways.shuffle()
-				for k in 3:
-					_add(_hands_tile(ids, ways[k], Vector2(MID, 574.0 + 124.0 * k)), str(ways[k]))
-			for i in 0 if long else ids.size():             # (the ways it could be: open after the first letter, after the second ..., nowhere)
-				_add(_hands_tile(ids, i, Vector2(MID + ((ids.size() - 1) * 0.5 - i) * 340.0, 766.0)), str(i))
+			var ways := offers(kind, item)     # (open after the first letter, after the second ..., nowhere; long ones: three of the ways are enough)
+			ways.shuffle()
+			for i in ways.size():
+				_add(_hands_tile(ids, ways[i], Vector2(MID, 574.0 + 124.0 * i) if long else Vector2(MID + ((ways.size() - 1) * 0.5 - i) * 340.0, 766.0)), str(ways[i]))
 		"first", "last", "missing", "middle":
-			_hole = 0 if kind == "first" else (ids.size() - 1 if kind == "last" else (1 + randi() % (ids.size() - 2) if kind == "middle" and ids.size() > 2 else randi() % ids.size()))
+			var bag := offers(kind, item)
 			task({"middle": "মাঝের হরফ কোনটা?" if ids.size() == 3 else NTH[_hole] + " হরফ কোনটা?", "first": "প্রথম হরফ কোনটা?", "last": "শেষ হরফ কোনটা?", "missing": "কোন হরফটা নেই?"}[kind])
 			var face := word(item, Vector2(MID, 424), Vector2(820 if ids.size() > 6 else (620 if long else 420), 260), 260.0)
 			_show.append(face)
@@ -197,10 +212,6 @@ func _start_round(_question: Dictionary) -> void:
 				ask.position = face.position + (face.call("middle_of", _hole) as Vector2) - Vector2(60, 90)
 				board.add_child(ask)
 				_show.append(ask)
-			var bag: Array[String] = [ids[_hole]]
-			bag.append_array(rivals(ids[_hole], ids, 1 if kind != "missing" else 2))
-			if kind != "missing":              # (the other letter of it stands there too)
-				bag.append(ids[(_hole + 1) % ids.size()])
 			bag.shuffle()
 			for i in bag.size():
 				_add(new_tile(bag[i], Vector2(MID + (1 - i) * 270.0, 766), 196.0), bag[i])

@@ -542,3 +542,11 @@ Advice: stay with Godot.
 - A tale can have beats before the handle (`"first"`), and the finger can turn the thing itself (`"crank": {"on": place}`).
 - `celebrate` need not be the last step of a level (3.32): `MissionScreen` goes on after it, keeps the place, and ends the level after the real last step.
 - Before a camera is moved back look for what stands behind it: before the great book it is the gate (z 9.6).
+
+## প্রশ্ন বানানোর নিয়ম (Batch 01)
+
+- ভুল উত্তর এমন হবে যে তাকে বাদ দিতে **পড়তে বা শুনতে** হয়। একটা মাত্র চিহ্ন (প্রথম নাম, শেষ নাম, দৈর্ঘ্য, "বাকি দুটোর সাথে মেলে", "এটাই শুধু শুনলাম") যেন ঠিকটা ধরিয়ে না দেয়।
+- তিনটা সারির ঠিকটা যদি সব সময় বাকি দুটোর মাঝামাঝি হয়, সেটাই ফাঁস। তাই একেকবার একেকটা মাঝে থাকে।
+- এক হরফের প্রশ্নে তিন উত্তর: ঠিকটা, ওই মুরাক্কাবেরই আরেকটা, আর বাইরের একটা যেটা ওই দুটোর কোনো একটার মতো দেখতে বা শুনতে।
+- উত্তর বানানোর কোড দৃশ্য ছাড়া চলে (`mk_questions.gd`, `mk_check.gd: offers()`), তাই গেম আর টেস্ট একই জিনিস চালায়। নতুন ধরনের প্রশ্ন এলে `tests/question_bots.gd`-তে তার সঠিকতার নিয়ম (`_is_right`) লিখতে হবে।
+- মাপার বট কখনো `right_move()` ডাকে না; না চেনা খেলা পেলে UNSUPPORTED বলে থামে। অনেক রান একসাথে চালালে শেষে গুনতে হবে **কতগুলো রান সত্যিই শেষ হয়েছে**, শুধু "0 failed" খোঁজা নয়: একবার বট `mk_open`-এ শব্দ না খুলে দাঁড়িয়ে ছিল, আর সেটা প্রায় চোখ এড়িয়ে যাচ্ছিল।
