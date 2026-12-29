@@ -77,7 +77,7 @@ static func get_hero_name() -> String:
 ## What the doel calls the hero: the name, or "বন্ধু".
 static func get_call_name() -> String:
 	var hero_name := get_hero_name()
-	return hero_name if not hero_name.is_empty() else DEFAULT_CALL_NAME
+	return hero_name if not hero_name.is_empty() else Lang.t(DEFAULT_CALL_NAME)
 
 
 ## "সাবাশ, আয়েশা!" with a name, plain "সাবাশ!" without one.
@@ -85,9 +85,10 @@ static func get_praise() -> String:
 	var hero_name := get_hero_name()
 	if hero_name.is_empty():
 		return "সাবাশ!"
-	return "সাবাশ, %s!" % hero_name
+	return Lang.f("সাবাশ, %s!", hero_name)
 
 
 ## Puts the hero's name into a story line ("{name}").
 static func fill_name(text: String) -> String:
-	return text.replace("{name}", get_call_name())
+	var out := Lang.t(text).replace("{name}", get_call_name())
+	return out if get_call_name() != "my friend" else out.replace("My friend, my friend", "My friend")

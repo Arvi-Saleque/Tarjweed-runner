@@ -973,7 +973,7 @@ static func fit_arabic_size(text: String, size: int, max_width_ratio: float = 1.
 	if text.length() <= 1 or text.contains(" "):
 		return size
 	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var width := font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var room := float(size) * max_width_ratio
 	if width <= room or width <= 0.0:
 		return size
@@ -1029,8 +1029,4 @@ func letter_text(letter_id: String) -> String:
 
 
 func _bn(value: int) -> String:
-	var text := str(value)
-	var out := ""
-	for ch in text:
-		out += BN_DIGITS[int(ch)] if ch >= "0" and ch <= "9" else ch
-	return out
+	return Lang.num(value)

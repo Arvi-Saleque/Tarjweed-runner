@@ -274,7 +274,7 @@ func _choose(i: int, at_once: bool = false) -> void:
 	_bar.visible = open
 	_hint.visible = not open
 	if not open:
-		_hint.text = "আগে “%s” শেষ করো" % Curriculum.world(_worlds[i - 1])["name"] if Curriculum.is_world_available(id) and not Journey.world_done(_worlds[i - 1]) else "এই জগৎ শিগগিরই আসছে"
+		_hint.text = Lang.f("আগে “%s” শেষ করো", Curriculum.world(_worlds[i - 1])["name"]) if Curriculum.is_world_available(id) and not Journey.world_done(_worlds[i - 1]) else "এই জগৎ শিগগিরই আসছে"
 	(_go.get("face").get_node("tab_on") as Control).visible = open
 	(_go.get("face").get_node("tab_off") as Control).visible = not open
 	(_go.get("face").get_node("Sign") as TextureRect).texture = Kit.piece("s_arrow" if open else "s_lock")

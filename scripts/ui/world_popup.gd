@@ -30,11 +30,11 @@ func _fill() -> void:
 	var rows: Array = [["কী শেখে", str(info.get("topic", ""))]]
 	var lesson: Dictionary = _journey.call("_lesson_of", _id)
 	if not lesson.is_empty():
-		rows.append(["কায়দা", "সবক %s, পাতা %s" % [KidUI.bn(int(lesson["num"])), _journey.call("_bn_text", str(lesson["pages"]))]])
+		rows.append(["কায়দা", Lang.f("সবক %s, পাতা %s", [KidUI.bn(int(lesson["num"])), _journey.call("_bn_text", str(lesson["pages"]))])])
 	var missions := Curriculum.missions_of(_id)
 	var made := str(info.get("status", "")) == Curriculum.STATUS_PLAYABLE and not missions.is_empty()
 	if made:
-		rows.append(["অভিযান", "%sটার মধ্যে %sটা শেষ" % [KidUI.bn(missions.size()), KidUI.bn(Journey.done_count(_id))]])
+		rows.append(["অভিযান", Lang.f("%sটার মধ্যে %sটা শেষ", [KidUI.bn(missions.size()), KidUI.bn(Journey.done_count(_id))])])
 	else:
 		rows.append(["অবস্থা", "এই রাজ্য এখনো তৈরি হচ্ছে।"])
 	if str(status[3]) == "closed":
@@ -55,9 +55,9 @@ func _fill() -> void:
 		panel.add_child(text)
 	var next := Journey.next_mission_id(_id) if made else ""
 	var after := Curriculum.WORLDS.find_custom(func(w: Dictionary) -> bool: return str(w["id"]) == _id) + 1
-	var line := "এর পরে: %s" % str(Curriculum.WORLDS[after]["name"]) if after < Curriculum.WORLDS.size() else "এটাই কায়দার শেষ সবক।"
+	var line := Lang.f("এর পরে: %s", str(Curriculum.WORLDS[after]["name"])) if after < Curriculum.WORLDS.size() else "এটাই কায়দার শেষ সবক।"
 	if not next.is_empty() and Journey.world_unlocked(_id):
-		line = "পরের অভিযান: %s   ·   %s" % [str(Curriculum.mission(next).get("title", "")), line]
+		line = Lang.f("পরের অভিযান: %s   ·   %s", [str(Curriculum.mission(next).get("title", "")), line])
 	var foot := _journey.call("line", line, 32, Rect2(50, 616, 1140, 60), Color("1E7D3A"), false) as Label
 	foot.name = "Next"
 	panel.add_child(foot)

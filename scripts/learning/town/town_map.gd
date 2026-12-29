@@ -99,7 +99,7 @@ func _build() -> void:
 		_root.add_child(node)
 		_nodes[id] = node
 		var words := str(one["name"])
-		var wide := Kit.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x + 56.0
+		var wide := Kit.font().get_string_size(Lang.t(words), HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x + 56.0
 		var pill := Kit.patch("pill_cream", Vector2(wide, 74), Vector2(57.0 - wide * 0.5, 104))
 		node.add_child(pill)
 		node.move_child(pill, 0)

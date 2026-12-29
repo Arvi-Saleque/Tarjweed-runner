@@ -334,7 +334,7 @@ func _build_lessons() -> void:
 			var back := Kit.patch("pill_green" if on else "pill_cream", button.size + Vector2(12, 14), Vector2(-6, -4))
 			back.name = "On" if on else "Off"
 			face.add_child(back)
-		var title := Kit.label("সবক %s" % KidUI.bn(num), 38)
+		var title := Kit.label(Lang.f("সবক %s", KidUI.bn(num)), 38)
 		title.name = "Title"
 		title.position = Vector2(10, 2)
 		title.size = Vector2(208, 54)
@@ -444,7 +444,7 @@ func _show_lesson(num: int, keep: int = -1) -> void:
 		most = maxi(most, (row["cells"] as Array).size())
 		for cell: Dictionary in row["cells"]:
 			var one := LessonCard.ink_of(font, str(cell["text"]), 100)
-			longest = maxf(longest, maxf(one.size.x, font.get_string_size(str(cell["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x))
+			longest = maxf(longest, maxf(one.size.x, font.get_string_size(Lang.t(str(cell["text"])), HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x))
 			ink = one if ink.size == Vector2.ZERO else ink.merge(one)
 	var tall := maxf(114.0, ink.size.y * font_size / 100.0 + 34.0)
 	var top := (tall - 6.0 - ink.size.y * font_size / 100.0) * 0.5 - ink.position.y * font_size / 100.0
@@ -514,7 +514,7 @@ func _page_mark(page: int, y: float) -> float:
 		line.position = Vector2(20.0 + 580.0 * float(side), y + 22.0)
 		line.size = Vector2(400, 2)
 		_rows_box.add_child(line)
-	var word := Kit.label("পাতা %s" % KidUI.bn(page), 28, Color("8A5A10"))
+	var word := Kit.label(Lang.f("পাতা %s", KidUI.bn(page)), 28, Color("8A5A10"))
 	word.position = Vector2(420, y)
 	word.size = Vector2(180, 42)
 	_rows_box.add_child(word)
@@ -541,16 +541,16 @@ func _show_state() -> void:
 	var pages := str(info.get("pages", ""))
 	for d in 10:
 		pages = pages.replace(str(d), KidUI.bn(d))
-	_banner.text = "সবক %s · %s · পাতা %s" % [KidUI.bn(lesson), str(info.get("book", "")), pages]
+	_banner.text = Lang.f("সবক %s · %s · পাতা %s", [KidUI.bn(lesson), str(info.get("book", "")), pages])
 	_state_label.text = ""
 	if is_verified(lesson):
 		var days := maxi(0, Mastery.today() - int((setting("verified", {}) as Dictionary)[str(lesson)]))
-		_state_label.text = "শিক্ষক শুনেছেন · %s" % ("আজ" if days == 0 else "%s দিন আগে" % KidUI.bn(days))
+		_state_label.text = Lang.f("শিক্ষক শুনেছেন · %s", ("আজ" if days == 0 else Lang.f("%s দিন আগে", KidUI.bn(days))))
 	elif lesson_status(lesson) == "preview":
 		_state_label.text = "প্রিভিউ: আওয়াজ যাচাই বাকি"
 	# A long name gives way to what stands right of it.
-	var room := 1110.0 - (Kit.font().get_string_size(_state_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 30.0 if not _state_label.text.is_empty() else 0.0)
-	var long := Kit.font().get_string_size(_banner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
+	var room := 1110.0 - (Kit.font().get_string_size(Lang.t(_state_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 30.0 if not _state_label.text.is_empty() else 0.0)
+	var long := Kit.font().get_string_size(Lang.t(_banner.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
 	_banner.add_theme_font_size_override("font_size", int(minf(38.0, 38.0 * room / maxf(long, 1.0))))
 
 

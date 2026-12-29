@@ -72,7 +72,7 @@ func _fill() -> void:
 		var fill := Kit.patch("fill", Vector2(50, 40), Vector2(97, 189))
 		panel.add_child(fill)
 		fill.create_tween().tween_property(fill, "size:x", maxf(50.0, 926.0 * part) * Kit.R.SCALE, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).set_delay(0.2)
-	var goal := Kit.label("সব বাহন খোলা!" if next.is_empty() else "আর %sটা তারা পেলে খুলবে: %s" % [KidUI.bn(int(next["stars"]) - stars), next["name"]], 34, Color("8A5A10"))
+	var goal := Kit.label("সব বাহন খোলা!" if next.is_empty() else Lang.f("আর %sটা তারা পেলে খুলবে: %s", [KidUI.bn(int(next["stars"]) - stars), next["name"]]), 34, Color("8A5A10"))
 	goal.name = "Goal"
 	goal.position = Vector2(90, 238)
 	goal.size = Vector2(940, 52)
@@ -99,7 +99,7 @@ func _fill() -> void:
 			spot.add_child(thing)
 		else:
 			spot.add_child(Kit.pic("s_lock", Vector2(104, 104), Vector2((MEDAL.x - 104.0) * 0.5, 44)))
-		var what := Kit.label(Rewards.name_of(id) if item["got"] else "মিশন %s" % KidUI.bn(Curriculum.mission_index(Rewards.mission_of(id)) + 1), 32, Kit.INK if item["got"] else Color("6A6E69"))
+		var what := Kit.label(Rewards.name_of(id) if item["got"] else Lang.f("মিশন %s", KidUI.bn(Curriculum.mission_index(Rewards.mission_of(id)) + 1)), 32, Kit.INK if item["got"] else Color("6A6E69"))
 		what.position = Vector2(-18, 232)
 		what.size = Vector2(MEDAL.x + 36, 50)
 		spot.add_child(what)

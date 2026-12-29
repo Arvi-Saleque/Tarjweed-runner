@@ -32,6 +32,7 @@ const Kit = preload("res://scripts/ui/kit/kit.gd")
 const ExitPopupScript = preload("res://scripts/ui/exit_popup.gd")
 const WorldMapScript = preload("res://scripts/ui/world_map.gd")
 const MyBagScript = preload("res://scripts/ui/my_bag.gd")
+const LanguagePopup = preload("res://scripts/ui/language_popup.gd")
 const SettingsPopup = preload("res://scripts/ui/settings_popup.gd")
 const HelpPopup = preload("res://scripts/ui/help_popup.gd")
 const RewardsPopup = preload("res://scripts/ui/rewards_popup.gd")
@@ -115,8 +116,8 @@ var _ride_button: Button
 
 ## Pages that hide the whole home, and pages that hide its buttons (the
 ## village stays, still, at the edges of a wide phone).
-const PAGES_OVER_ALL: Array[String] = ["Mission", "HeroCreator", "Worlds", "SettingsPopup", "MyBag", "Collection", "MyQaida", "PlayCorner"]
-const PAGES_OVER_BUTTONS: Array[String] = ["Mission", "HeroCreator", "Worlds", "SettingsPopup", "MyBag", "JourneyMap", "MyVillage", "MyQaida", "Collection", "PlayCorner"]
+const PAGES_OVER_ALL: Array[String] = ["Mission", "HeroCreator", "LanguagePopup", "Worlds", "SettingsPopup", "MyBag", "Collection", "MyQaida", "PlayCorner"]
+const PAGES_OVER_BUTTONS: Array[String] = ["Mission", "HeroCreator", "LanguagePopup", "Worlds", "SettingsPopup", "MyBag", "JourneyMap", "MyVillage", "MyQaida", "Collection", "PlayCorner"]
 
 
 ## What lies under a page is not drawn again and again: before this the
@@ -178,7 +179,7 @@ func _ready() -> void:
 	_fit()
 	_refresh()
 	if not HeroProfile.is_created():
-		_open_hero_creator.call_deferred()
+		_first_start.call_deferred()
 	elif MissionSession.awaiting_run:
 		# Back from a mission's run: the mission goes on where it was (or,
 		# after the play-time goodbye, waits on the map for next time).
@@ -345,7 +346,7 @@ func _build_top_bar() -> void:
 	var call_name := HeroProfile.get_call_name()
 	var hello := "আসসালামু আলাইকুম!"
 	if not call_name.is_empty():
-		hello = "আসসালামু আলাইকুম, %s!" % call_name
+		hello = Lang.f("আসসালামু আলাইকুম, %s!", call_name)
 	bubble.add_child(Kit.label(hello, 32))
 	_root.add_child(bubble)
 	_hello = bubble
@@ -917,6 +918,19 @@ func _toggle_sound() -> void:
 	else:
 		_show_toast("শব্দ বন্ধ")
 	_refresh()
+
+
+## A new player: the language first (once), then the hero.
+func _first_start() -> void:
+	if Lang.is_chosen():
+		_open_hero_creator()
+		return
+	var page := LanguagePopup.new()
+	page.closed.connect(func() -> void:
+		if not Lang.is_chosen():               # (closed without a choice: the game goes on in Bangla)
+			Lang.choose("bn")
+		_open_hero_creator())
+	add_child(page)
 
 
 ## "তোমার হিরো বানাও": boy or girl, outfit, colour and name.

@@ -49,14 +49,14 @@ func lines() -> Array[String]:
 		var right := int(rec.get(one[1], 0))
 		var wrong := int(rec.get(one[2], 0))
 		if right + wrong > 0:
-			out.append("%s: ঠিক %s, ভুল %s" % [one[0], KidUI.bn(right), KidUI.bn(wrong)])
+			out.append(Lang.f("%s: ঠিক %s, ভুল %s", [one[0], KidUI.bn(right), KidUI.bn(wrong)]))
 	var alone := Mastery.alone_and_helped(id)
 	if alone.x + alone.y > 0:
-		out.append("নিজে নিজে ঠিক %s, সাহায্য নিয়ে %s" % [KidUI.bn(alone.x), KidUI.bn(alone.y)])
+		out.append(Lang.f("নিজে নিজে ঠিক %s, সাহায্য নিয়ে %s", [KidUI.bn(alone.x), KidUI.bn(alone.y)]))
 	var other := Mastery.top_confusion(id)
 	if not other.is_empty():
-		out.append("গুলিয়ে ফেলে: %s" % Report.name_of(other))
+		out.append(Lang.f("গুলিয়ে ফেলে: %s", Report.name_of(other)))
 	if not (rec.get("recent", []) as Array).is_empty():
 		var days := int(rec.get("due", 0)) - Mastery.today()
-		out.append("আবার ঝালাই: %s" % ("আজ" if days <= 0 else "%s দিন পরে" % KidUI.bn(days)))
+		out.append(Lang.f("আবার ঝালাই: %s", ("আজ" if days <= 0 else Lang.f("%s দিন পরে", KidUI.bn(days)))))
 	return out

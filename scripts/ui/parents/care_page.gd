@@ -37,7 +37,7 @@ func _fill() -> void:
 			row.add_child(Kit.pic(str(one["icon"]), Vector2(100, 100), Vector2(142, 24)))
 		for k in mini(3, items.size()):
 			var id: String = items[k]
-			var note := "%s নম্বর" % KidUI.bn(int(one["spots"][k]) + 1) if one.has("spots") else ""
+			var note := Lang.f("%s নম্বর", KidUI.bn(int(one["spots"][k]) + 1)) if one.has("spots") else ""
 			var card: Button = ItemCard.new().setup(id, Vector2(118, 126), note, "", false)
 			card.position = Vector2(x + 126.0 * (mini(3, items.size()) - 1 - k), 11)      # (the first at the right)
 			card.pressed.connect(func() -> void: ListenManager.play_letter_sound(id))

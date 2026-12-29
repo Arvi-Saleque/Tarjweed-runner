@@ -52,7 +52,7 @@ func _build_board() -> void:
 		var sign_ := add_picture(load("res://assets/premium/ui/rewards/R_%s.png" % SIGNS[i]), Rect2(32, 32, 126, 126), desk)
 		sign_.name = "Sign"
 		_show_trouble(desk, i)
-		var wide := Kit.font().get_string_size(NAMES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 48.0
+		var wide := Kit.font().get_string_size(Lang.t(NAMES[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 48.0
 		desk.add_child(Kit.patch("pill_cream", Vector2(wide, 62), Vector2(95.0 - wide * 0.5, 168)))
 		var word := Kit.label(NAMES[i], 30, Kit.GREEN)
 		word.position = Vector2(95.0 - wide * 0.5, 172)

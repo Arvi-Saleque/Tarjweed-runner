@@ -411,7 +411,7 @@ func _num(n: int) -> String:
 
 func _metres(n: int) -> String:
 	if GameManager.is_learning_mode():
-		return "%s মি." % KidUI.bn(n)
+		return Lang.f("%s মি.", KidUI.bn(n))
 	return "%dm" % n
 
 

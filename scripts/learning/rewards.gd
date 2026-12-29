@@ -364,7 +364,7 @@ static func kind_of(id: String) -> String:
 static func name_of(id: String) -> String:
 	if id.begins_with(STAR_PREFIX):
 		var letter: Dictionary = ListenManager.get_letter(id.substr(STAR_PREFIX.length()))
-		return "%s-এর সোনালি তারা" % str(letter.get("bangla", ""))
+		return Lang.f("%s-এর সোনালি তারা", str(letter.get("bangla", "")))
 	return str((DEFS.get(id, ["", id, "", ""]) as Array)[1])
 
 

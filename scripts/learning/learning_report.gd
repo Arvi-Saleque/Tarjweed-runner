@@ -283,10 +283,10 @@ static func advice(count: int = 4) -> Array[Dictionary]:
 		return [{"icon": "i_book", "text": "প্রথম মিশনটা শিশুর পাশে বসে একসাথে খেলুন। কয়েকটা হরফ শেখা হলে এখানে তার জন্য পরামর্শ আসবে।", "items": []}]
 	for pair in mixed_pairs(1):
 		out.append({"icon": "i_family", "items": [pair["a"], pair["b"]],
-			"text": "আপনার শিশু %s আর %s মাঝে মাঝে গুলিয়ে ফেলছে। আজ এই দুটি একসাথে পাশাপাশি অনুশীলন করাতে পারেন।" % [name_of(pair["a"]), name_of(pair["b"])]})
+			"text": Lang.f("আপনার শিশু %s আর %s মাঝে মাঝে গুলিয়ে ফেলছে। আজ এই দুটি একসাথে পাশাপাশি অনুশীলন করাতে পারেন।", [name_of(pair["a"]), name_of(pair["b"])])})
 	var weak: Array = Mastery.weak_letters(PRACTICE_MOST, practice_world()).filter(func(id: String) -> bool: return right_wrong(id).y > 0).slice(0, 3)
 	if not weak.is_empty():
-		out.append({"icon": "i_pencil", "items": weak, "text": "%s এখনো পাকা হয়নি। \"আজকের অনুশীলন\"-এ এগুলো আছে, ৩ থেকে ৫ মিনিট লাগবে।" % _and(weak.map(func(id: String) -> String: return name_of(id)))})
+		out.append({"icon": "i_pencil", "items": weak, "text": Lang.f("%s এখনো পাকা হয়নি। \"আজকের অনুশীলন\"-এ এগুলো আছে, ৩ থেকে ৫ মিনিট লাগবে।", _and(weak.map(func(id: String) -> String: return name_of(id))))})
 	match harder_sense():
 		"ear":
 			out.append({"icon": "i_sound", "items": [], "text": "দেখে চিনতে পারে, কিন্তু শুনে চিনতে একটু কষ্ট হয়। হরফ শুনিয়ে জিজ্ঞেস করুন, কোনটা বলা হলো?"})
@@ -295,16 +295,17 @@ static func advice(count: int = 4) -> Array[Dictionary]:
 	var today := Mastery.today()
 	var played := PlayLog.days_played(PlayLog.days(7, today))
 	if today - PlayLog.since() >= 6 and played <= 2:
-		out.append({"icon": "i_clock", "items": [], "text": "গত ৭ দিনে %s দিন খেলা হয়েছে। রোজ অল্প করে, ১০ মিনিট হলেও, বেশি মনে থাকে।" % KidUI.bn(played)})
+		out.append({"icon": "i_clock", "items": [], "text": Lang.f("গত ৭ দিনে %s দিন খেলা হয়েছে। রোজ অল্প করে, ১০ মিনিট হলেও, বেশি মনে থাকে।", KidUI.bn(played))})
 	if PlayLog.trend(today) == "better":
 		out.append({"icon": "star", "items": [], "text": "এই সপ্তাহে আগের সপ্তাহের চেয়ে বেশি উত্তর ঠিক হয়েছে। শিশুকে বলুন, খুব ভালো হচ্ছে!"})
 	if out.is_empty():
 		var next := Journey.next_mission_id(Journey.current_world())
-		out.append({"icon": "star", "items": [], "text": "এখন কোনো হরফে বাড়তি অনুশীলন লাগছে না।" + (" পরের মিশন: %s।" % str(Curriculum.mission(next).get("title", "")) if not next.is_empty() else " শেখা হরফগুলো মাঝে মাঝে ঝালাই করান।")})
+		out.append({"icon": "star", "items": [], "text": Lang.t("এখন কোনো হরফে বাড়তি অনুশীলন লাগছে না।") + (Lang.f(" পরের মিশন: %s।", str(Curriculum.mission(next).get("title", ""))) if not next.is_empty() else Lang.t(" শেখা হরফগুলো মাঝে মাঝে ঝালাই করান।"))})
 	return out.slice(0, count)
 
 
 static func _and(names: Array) -> String:
+	names = names.map(func(one: Variant) -> String: return Lang.t(str(one)))
 	if names.size() < 2:
 		return "".join(names)
-	return "%s আর %s" % [", ".join(names.slice(0, -1)), names[-1]]
+	return Lang.f("%s আর %s", [", ".join(names.slice(0, -1)), names[-1]])

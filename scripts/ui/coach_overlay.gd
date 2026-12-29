@@ -366,7 +366,7 @@ class Shade extends Control:
 			cs.set_border_width_all(4)
 			cs.set_corner_radius_all(18)
 			draw_style_box(cs, card)
-			var w := font.get_string_size(glyphs[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x
+			var w := font.get_string_size(Lang.t(glyphs[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x
 			draw_string(font, card.get_center() + Vector2(-w * 0.5, 22), glyphs[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 58, Color("1E3A2A"))
 
 

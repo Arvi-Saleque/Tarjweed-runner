@@ -26,11 +26,11 @@ func _page() -> GDScript:
 
 func _fill() -> void:
 	var info := QaidaBook.lesson(lesson)
-	_text("সবক %s · %s" % [KidUI.bn(lesson), str(info.get("book", ""))], 44, Rect2(60, 70, 960, 60)).name = "Lesson"
+	_text(Lang.f("সবক %s · %s", [KidUI.bn(lesson), str(info.get("book", ""))]), 44, Rect2(60, 70, 960, 60)).name = "Lesson"
 	var note := str(QaidaBook.BOOK_NOTES.get(lesson, ""))
 	var y := 140.0
 	if not note.is_empty():
-		var said := _text("বইয়ের নির্দেশ: " + note, 29, Rect2(60, y, 960, 170), Color("6B4E2E"))
+		var said := _text(Lang.t("বইয়ের নির্দেশ: ") + Lang.t(note), 29, Rect2(60, y, 960, 170), Color("6B4E2E"))
 		said.name = "BookNote"
 		y += 176.0
 	var ready := 0
@@ -41,7 +41,7 @@ func _fill() -> void:
 			ready += 1 if bool(cell.get("ready", false)) else 0
 	var lines: Array[String] = ["একটা ঘর ছুঁলে সেটাই শোনা যায়, ডানের গোল বোতামে পুরো সারি।",
 		"প্রতিটা ১, ৩ বা ৭ বার শোনানো যায়। শিশু সাথে সাথে পড়বে।",
-		"রেকর্ডিং আছে: %sটি ঘরের মধ্যে %sটির।" % [KidUI.bn(all), KidUI.bn(ready)]]
+		Lang.f("রেকর্ডিং আছে: %sটি ঘরের মধ্যে %sটির।", [KidUI.bn(all), KidUI.bn(ready)])]
 	for one in lines:
 		_text(one, 31, Rect2(60, y, 960, 48))
 		y += 50.0

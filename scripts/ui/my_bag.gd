@@ -125,7 +125,7 @@ func _refresh() -> void:
 	var hero_name := HeroProfile.get_hero_name()
 	var title := _tiles["hero"].find_child("Title", true, false) as Label
 	title.text = hero_name if not hero_name.is_empty() else "আমার হিরো"
-	title.add_theme_font_size_override("font_size", int(minf(42.0, 42.0 * (CARD.x - 30.0) / maxf(1.0, Kit.font().get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 42).x))))
+	title.add_theme_font_size_override("font_size", int(minf(42.0, 42.0 * (CARD.x - 30.0) / maxf(1.0, Kit.font().get_string_size(Lang.t(title.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 42).x))))
 	# The hero as it is dressed now (taken once).
 	var look := "%s %d" % [HeroProfile.get_outfit(), HeroProfile.get_color_index()]
 	if look == _hero_look:

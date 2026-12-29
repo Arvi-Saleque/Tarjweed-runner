@@ -657,10 +657,10 @@ func _font() -> Font:
 func _text(ci: CanvasItem, text: String, center: Vector2, size: int, color: Color, max_w: float = 800.0) -> float:
 	var font := _font()
 	var fs := size
-	var ts := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	var ts := font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	if ts.x > max_w:
 		fs = int(float(fs) * max_w / ts.x)
-		ts = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		ts = font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	ci.draw_string(font, center + Vector2(-ts.x * 0.5, font.get_ascent(fs) - ts.y * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
 	return ts.x
 
@@ -712,7 +712,7 @@ func _draw_gap(ci: Control, t: float) -> void:
 		ci.draw_string(font, Vector2(gap.end.x + 6.0, gap.get_center().y + font.get_ascent(fs) * 0.5 - 20.0), right_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
 	if not after.is_empty():
 		var left_text := (tw if ListenManager.is_connector(_word[_spot]) else "") + ListenManager.joined_text(after)
-		var w2 := font.get_string_size(left_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w2 := font.get_string_size(Lang.t(left_text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		ci.draw_string(font, Vector2(gap.position.x - 6.0 - w2, gap.get_center().y + font.get_ascent(fs) * 0.5 - 20.0), left_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
 	# The gap: a glowing dashed box; morph shows the plain letter above it,
 	# turning into its shape as it drops in.

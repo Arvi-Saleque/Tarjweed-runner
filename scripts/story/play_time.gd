@@ -124,8 +124,4 @@ static func give_more(minutes: int = 5) -> void:
 static func get_option_label(minutes: int) -> String:
 	if minutes <= 0:
 		return "সীমা নেই"
-	const DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
-	var out := ""
-	for ch in str(minutes):
-		out += DIGITS[int(ch)]
-	return "%s মিনিট" % out
+	return Lang.f("%s মিনিট", Lang.num(minutes))

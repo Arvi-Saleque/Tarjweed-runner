@@ -168,7 +168,7 @@ func _act(act: Array) -> void:
 			label.modulate.a = 0.0
 			create_tween().tween_property(label, "modulate:a", 1.0, 0.8)
 		"words":                       # ["words", text, y]: a line of joy on a cream pill, it stays
-			var wide: float = Kit.font().get_string_size(act[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 54).x + 120.0
+			var wide: float = Kit.font().get_string_size(Lang.t(act[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 54).x + 120.0
 			var pill := Control.new()
 			pill.position = Vector2(800.0 - wide * 0.5, act[2])
 			pill.mouse_filter = Control.MOUSE_FILTER_IGNORE

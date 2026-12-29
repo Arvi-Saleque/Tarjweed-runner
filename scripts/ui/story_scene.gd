@@ -98,7 +98,7 @@ func _build() -> void:
 	_prev.pressed.connect(turn.bind(-1))
 	_next = _arrow("Next", false, Vector2(WORDS.end.x - 44.0, 680))
 	_next.pressed.connect(turn.bind(1))
-	var words_wide := Kit.font().get_string_size(last_button_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
+	var words_wide := Kit.font().get_string_size(Lang.t(last_button_text), HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
 	_end = Kit.PillButton.new().setup(last_button_text, "green", Vector2(maxf(300.0, words_wide + 110.0), 98), 44)
 	_end.name = "End"
 	_end.position = Vector2(WORDS.end.x - _end.size.x + 40.0, WORDS.end.y - 46.0)
@@ -136,7 +136,7 @@ func _show_page(index: int) -> void:
 		(_dots.get_child(i) as TextureRect).texture = Kit.piece("dot_on" if i == _index else "dot_off")
 	# A long page is written a little smaller.
 	var size_now := 42
-	while size_now > 30 and Kit.font().get_multiline_string_size(_text_label.text, HORIZONTAL_ALIGNMENT_CENTER, _text_label.size.x, size_now).y - 16.0 * float(_text_label.get_line_count() - 1) > _text_label.size.y:
+	while size_now > 30 and Kit.font().get_multiline_string_size(Lang.t(_text_label.text), HORIZONTAL_ALIGNMENT_CENTER, _text_label.size.x, size_now).y - 16.0 * float(_text_label.get_line_count() - 1) > _text_label.size.y:
 		size_now -= 2
 	_text_label.add_theme_font_size_override("font_size", size_now)
 

@@ -101,14 +101,14 @@ func setup(id: String, box: Vector2) -> Button:
 	_name.name = "Name"
 	_name.position = Vector2(8, box.y - name_high - 10.0)
 	_name.size = Vector2(box.x - 16.0, name_high)
-	var wide := Kit.font().get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(name_high * 0.72)).x
+	var wide := Kit.font().get_string_size(Lang.t(_name.text), HORIZONTAL_ALIGNMENT_LEFT, -1, int(name_high * 0.72)).x
 	if wordy:
 		# The spelling of a word, for the grown-up beside the child: one or two
 		# small lines. On a small card only the word itself.
 		var small := int(name_high * 0.42)
 		var lines := 1
 		while small >= 13:
-			lines = ceili(Kit.font().get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x * 1.12 / (box.x - 22.0))
+			lines = ceili(Kit.font().get_string_size(Lang.t(_name.text), HORIZONTAL_ALIGNMENT_LEFT, -1, small).x * 1.12 / (box.x - 22.0))
 			if (float(lines) * 1.22 + 0.45) * float(small) <= name_high + 2.0:
 				break
 			small -= 1

@@ -48,7 +48,7 @@ func _ready() -> void:
 
 func _build() -> void:
 	var title := str(info.get("title", ""))
-	var ribbon := Kit.ribbon(title, 860.0, int(minf(58.0, 58.0 * 640.0 / maxf(1.0, Kit.font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x))))
+	var ribbon := Kit.ribbon(title, 860.0, int(minf(58.0, 58.0 * 640.0 / maxf(1.0, Kit.font().get_string_size(Lang.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x))))
 	ribbon.name = "Ribbon"
 	ribbon.position = Vector2(370, 6)
 	_root.add_child(ribbon)
@@ -77,11 +77,11 @@ func _words(node_name: String, text: String, size_now: int, area: Rect2, color: 
 		node.text_direction = Control.TEXT_DIRECTION_LTR
 		node.add_theme_constant_override("line_spacing", -int(size_now * 0.36))
 		var small := size_now
-		while small > 20 and Kit.font().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, area.size.x, small).y * 0.80 > area.size.y:
+		while small > 20 and Kit.font().get_multiline_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_CENTER, area.size.x, small).y * 0.80 > area.size.y:
 			small -= 1
 		node.add_theme_font_size_override("font_size", small)
 	else:
-		var wide := Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_now).x
+		var wide := Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size_now).x
 		node.add_theme_font_size_override("font_size", int(minf(float(size_now), float(size_now) * area.size.x / maxf(wide, 1.0))))
 	_root.add_child(node)
 	return node
@@ -119,11 +119,11 @@ func _build_score(y: float) -> float:
 	_score.size = Vector2(370, 150)   # (the red "নতুন রেকর্ড!" is on its right)
 	_root.add_child(_score)
 	var goal := int(score.get("value", 0))
-	_score.add_theme_font_size_override("font_size", int(minf(104.0, 104.0 * 350.0 / Kit.font().get_string_size(KidUI.bn(goal), HORIZONTAL_ALIGNMENT_LEFT, -1, 104).x)))
+	_score.add_theme_font_size_override("font_size", int(minf(104.0, 104.0 * 350.0 / Kit.font().get_string_size(Lang.t(KidUI.bn(goal)), HORIZONTAL_ALIGNMENT_LEFT, -1, 104).x)))
 	var count := create_tween()
 	count.tween_interval(0.4)
 	count.tween_method(func(v: float) -> void: _score.text = KidUI.bn(int(v)), 0.0, float(goal), clampf(float(goal) / 500.0, 0.5, 2.0))
-	var best := "সবচেয়ে বেশি: %s" % KidUI.bn(int(score.get("best", 0)))
+	var best := Lang.f("সবচেয়ে বেশি: %s", KidUI.bn(int(score.get("best", 0))))
 	_words("Best", best, 32, Rect2(PANEL.position.x + 40.0, y + 122.0, PANEL.size.x - 80.0, 46), Color("8A5A10"))
 	if bool(score.get("new", false)):
 		var tag := Kit.badge("নতুন রেকর্ড!", 34)
@@ -141,7 +141,7 @@ func _build_chips(y: float) -> float:
 	var rows: Array = [[]]
 	var wide: Array[float] = [0.0]
 	for chip: Array in chips:
-		var need := Kit.font().get_string_size(str(chip[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 52.0
+		var need := Kit.font().get_string_size(Lang.t(str(chip[0])), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 52.0
 		if wide[-1] > 0.0 and wide[-1] + need + 12.0 > PANEL.size.x - 40.0 and rows.size() < 2:
 			rows.append([])
 			wide.append(0.0)
@@ -215,7 +215,7 @@ func _build_letters(y: float) -> void:
 		letters.size = Vector2(wide, room - 30.0)
 		var font := letters.get_theme_font("font")
 		var size_now := 48
-		while size_now > 18 and font.get_multiline_string_size(letters.text, HORIZONTAL_ALIGNMENT_CENTER, wide - 20.0, size_now).y > room - 26.0:
+		while size_now > 18 and font.get_multiline_string_size(Lang.t(letters.text), HORIZONTAL_ALIGNMENT_CENTER, wide - 20.0, size_now).y > room - 26.0:
 			size_now -= 2
 		letters.add_theme_font_size_override("font_size", size_now)
 		_root.add_child(letters)

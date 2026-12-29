@@ -54,7 +54,7 @@ static func get_date_bn(stage: int) -> String:
 	if parts.size() != 3:
 		return _bn(text)
 	var month := clampi(int(parts[1]), 1, 12)
-	return "%s %s %s" % [_bn(str(int(parts[2]))), BN_MONTHS[month - 1], _bn(parts[0])]
+	return "%s %s %s" % [_bn(str(int(parts[2]))), Lang.t(BN_MONTHS[month - 1]), _bn(parts[0])]
 
 
 static func get_finished_stages() -> Array[int]:
@@ -82,6 +82,8 @@ static func add_teacher_session(letters_taught: int) -> void:
 
 
 static func _bn(text: String) -> String:
+	if Lang.is_en():
+		return text
 	const DIGITS := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 	var out := ""
 	for ch in text:

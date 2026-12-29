@@ -51,7 +51,7 @@ static func next_turn() -> void:
 static func get_mode_label() -> String:
 	match mode:
 		TURNS:
-			return "দুজনে: %s" % partner
+			return Lang.f("দুজনে: %s", partner)
 		GROWNUP_SAYS:
 			return "বড়রা বলবে"
 	return ""

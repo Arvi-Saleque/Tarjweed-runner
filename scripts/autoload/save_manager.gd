@@ -16,6 +16,7 @@ var _main_is_good: bool = false   # true when save_data.json is known to read fi
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_from_disk()
+	Lang.start.call_deferred()
 
 
 func _notification(what: int) -> void:

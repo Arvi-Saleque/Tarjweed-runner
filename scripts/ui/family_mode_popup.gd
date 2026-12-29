@@ -55,7 +55,7 @@ func _fill() -> void:
 		var word := Kit.label(str(way[1]), 33)
 		word.position = Vector2(8, 162)
 		word.size = Vector2(CARD.x - 16.0, 50)
-		word.add_theme_font_size_override("font_size", int(minf(33.0, 33.0 * (CARD.x - 30.0) / Kit.font().get_string_size(word.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 33).x)))
+		word.add_theme_font_size_override("font_size", int(minf(33.0, 33.0 * (CARD.x - 30.0) / Kit.font().get_string_size(Lang.t(word.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 33).x)))
 		face.add_child(word)
 		var under := Kit.label(str(way[2]), 24, Color("8A5A10"))
 		under.position = Vector2(8, 212)

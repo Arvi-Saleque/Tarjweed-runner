@@ -130,7 +130,7 @@ static func badge(text: String = "নতুন!", font_size: int = 30) -> Contro
 	look.shadow_offset = Vector2(0, 3)
 	node.add_theme_stylebox_override("panel", look)
 	node.add_child(label(text, font_size, Color.WHITE))
-	node.custom_minimum_size = Vector2(font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 44.0, font_size * 1.7)
+	node.custom_minimum_size = Vector2(font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 44.0, font_size * 1.7)
 	node.size = node.custom_minimum_size
 	KidUI.breathe(node, 0.07, 1.1)
 	return node
@@ -286,7 +286,7 @@ class PillButton extends PressButton:
 		face.add_child(word)
 		if not sign_name.is_empty():
 			var wide := font_size * 1.55
-			var text_wide := Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			var text_wide := Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 			var left := (box.x - wide - text_wide - 6.0) * 0.5
 			word.size.x = text_wide + 4.0
 			word.position.x = left if after else left + wide + 4.0

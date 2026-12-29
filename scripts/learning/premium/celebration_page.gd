@@ -111,7 +111,7 @@ static func headline(what: String, stars: int, revision: bool, new_thing: String
 ## and the medal holds something else, the medal's thing is named.
 static func told(text: String, what: String, new_thing: String, medal: Array) -> String:
 	if what == "unlock" and Rewards.kind_of(new_thing) == "village" and not medal.is_empty():
-		return Rewards.name_of(str(medal[-1])) + " পেলে!"
+		return Lang.t(Rewards.name_of(str(medal[-1]))) + Lang.t(" পেলে!")
 	return text
 
 
@@ -188,7 +188,7 @@ func _build_panel(text: String) -> void:
 	var line := Kit.label(text, 50)
 	line.name = "Headline"
 	var room := WIDE - 44.0
-	var wide := Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x
+	var wide := Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x
 	if wide > room:
 		line.add_theme_font_size_override("font_size", int(50.0 * room / wide))
 	line.position = Vector2(22, 150)
@@ -273,9 +273,9 @@ func _turn_up(k: int) -> void:
 		child.queue_free()
 	var text := Rewards.name_of(id)
 	var big := 34
-	while big > 20 and Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 380.0:
+	while big > 20 and Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 380.0:
 		big -= 1
-	var wide := maxf(210.0, Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x + 64.0)
+	var wide := maxf(210.0, Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x + 64.0)
 	var plate := Kit.patch("pill_cream", Vector2(wide + 16.0, 66), Vector2(-wide * 0.5 - 8.0, -5))
 	plate.self_modulate = Color(1.0, 0.90, 0.62)
 	_plate.add_child(plate)

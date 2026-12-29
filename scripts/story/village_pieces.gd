@@ -86,9 +86,8 @@ static func get_lock_text(id: String) -> String:
 		return ""
 	if int(PIECES[id][1]) < 0:
 		return Rewards.why_of(id)
-	var digits := ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"]
 	var stage := clampi(int(PIECES[id][1]), 0, 9)
-	return "স্টেজ %s শেষে" % digits[stage]
+	return Lang.f("স্টেজ %s শেষে", Lang.num(stage))
 
 
 ## Width and height of a piece at s = 1 (for taps and drag hits).

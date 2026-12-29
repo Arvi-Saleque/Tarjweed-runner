@@ -144,7 +144,7 @@ static func why_shut(world: String) -> String:
 	var index := all.find(world)
 	if index < 1 or not Curriculum.is_world_available(world):
 		return "এই পাঠ এখনো শিশুদের জন্য খোলেনি।"
-	return "আগে “%s” শেষ হলে খুলবে।" % str(Curriculum.world(all[index - 1]).get("name", ""))
+	return Lang.f("আগে “%s” শেষ হলে খুলবে।", str(Curriculum.world(all[index - 1]).get("name", "")))
 
 
 ## Stage 2 stood open to this child in an older version: it had finished World 1 as it was then, or

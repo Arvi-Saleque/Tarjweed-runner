@@ -82,7 +82,7 @@ func _show_group() -> void:
 	var many := int(_cut()[_group])
 	for i in ids.size():
 		_word.call("paint", i, MkWord.INK if i >= from and i < from + many else PALE)
-	task("এই %s দেখো" % MANY[many])
+	task(Lang.f("এই %s দেখো", MANY[many]))
 	var step := 212.0 if many < 4 else 190.0
 	for i in many:
 		var tile := new_tile(ids[from + i], Vector2(MID + ((many - 1) * 0.5 - i) * step, 762), step - 24.0)

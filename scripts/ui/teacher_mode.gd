@@ -140,7 +140,7 @@ func _show_letter() -> void:
 	var letter: Dictionary = _letters[_index]
 	_letter_label.text = str(letter.get("letter", ""))
 	_name_label.text = ""
-	_grown_up_label.text = "বড়দের জন্য: এর নাম \"%s\"। শিশু নাম বললে \"ঠিক বলেছে\" চাপুন" % str(letter.get("bangla", ""))
+	_grown_up_label.text = Lang.f("বড়দের জন্য: এর নাম \"%s\"। শিশু নাম বললে \"ঠিক বলেছে\" চাপুন", str(letter.get("bangla", "")))
 	_count_label.text = "%s / %s" % [KidUI.bn(_index + 1), KidUI.bn(_letters.size())]
 	_right_button.disabled = false
 	_right_button.modulate.a = 1.0
@@ -166,8 +166,8 @@ func _on_right() -> void:
 	_taught += 1
 	_right_button.disabled = true
 	_right_button.modulate.a = 0.55
-	_name_label.text = "%s শিখিয়ে দিলে!" % HeroProfile.get_praise()
-	_name_label.add_theme_font_size_override("font_size", int(minf(46.0, 46.0 * 500.0 / maxf(1.0, Kit.font().get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x))))
+	_name_label.text = Lang.f("%s শিখিয়ে দিলে!", HeroProfile.get_praise())
+	_name_label.add_theme_font_size_override("font_size", int(minf(46.0, 46.0 * 500.0 / maxf(1.0, Kit.font().get_string_size(Lang.t(_name_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x))))
 	_room.call("play", "glad")
 	var now := _index
 	var tween := create_tween()
@@ -193,7 +193,7 @@ func _show_thanks() -> void:
 	_board.visible = false
 	_buttons.visible = false
 	_room.call("play", "feast")
-	var line := "আজ তুমি বড়দের %sটা অক্ষর শেখালে, %s!" % [KidUI.bn(_taught), HeroProfile.get_call_name()]
+	var line := Lang.f("আজ তুমি বড়দের %sটা অক্ষর শেখালে, %s!", [KidUI.bn(_taught), HeroProfile.get_call_name()])
 	if _taught == 0:
 		line = "আজ অক্ষরগুলো একসাথে দেখলে। কাল আবার শিক্ষক হবে!"
 	else:

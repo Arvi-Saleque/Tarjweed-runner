@@ -85,7 +85,7 @@ func _play() -> void:
 	var item := str(_current["correct"])
 	var ids := Murakkab.letters(item)
 	var right := ids[_asked()]
-	task(("প্রথমে কোন হরফ?" if _asked() == 0 else NTH[_asked()] + " হরফ কোনটা?") if _asked() < ids.size() - 1 else "শেষে কোন হরফ?")
+	task(("প্রথমে কোন হরফ?" if _asked() == 0 else Lang.f("%s হরফ কোনটা?", NTH[_asked()])) if _asked() < ids.size() - 1 else "শেষে কোন হরফ?")
 	_doel.call("say", _asks(), "", 2.2)
 	var bag := Questions.letters_for(ids, _asked(), true)      # (its names were all heard just now: another letter of it is among the answers)
 	if _round == 1:                        # (the first round is easy)

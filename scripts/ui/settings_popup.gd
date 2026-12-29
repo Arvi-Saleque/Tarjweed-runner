@@ -16,6 +16,7 @@ const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const HeroRoom = preload("res://scripts/ui/hero_room.gd")
 const GrownUpCornerScript = preload("res://scripts/ui/grown_up_corner.gd")
+const LanguagePopup = preload("res://scripts/ui/language_popup.gd")
 const MoreSettingsScript = preload("res://scripts/ui/settings.gd")
 const AboutPopup = preload("res://scripts/ui/about_popup.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
@@ -62,6 +63,19 @@ func _open_panel() -> void:
 	back.position = Vector2(22, 18)
 	back.pressed.connect(close)
 	_left.add_child(back)
+	var language: Button = Kit.RoundButton.new().setup("cream", 100.0, "", 0.72)
+	language.name = "Language"
+	language.position = Vector2(1478, 18)
+	language.pressed.connect(func() -> void:
+		AudioManager.play_ui_sound(AudioManager.ui_click)
+		over(LanguagePopup.new()).connect("chosen", func(_code: String) -> void:
+			get_tree().change_scene_to_file.call_deferred("res://scenes/main_menu.tscn")))
+	var letters := Kit.label("অ A", 38, Kit.INK)
+	letters.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	letters.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	letters.size = Vector2(100, 96)
+	language.add_child(letters)
+	_root.add_child(language)
 	resized.connect(_fit)
 	_fit()
 	KidUI.open_screen(self, _root)

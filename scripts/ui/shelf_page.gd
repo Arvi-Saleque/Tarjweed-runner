@@ -36,7 +36,7 @@ static func stories() -> Control:
 		if story_pages(stage).is_empty():
 			continue
 		var open := ListenManager.is_stage_unlocked(stage)
-		list.append({"id": str(stage), "picture": story_picture(stage), "name": str(ListenManager.get_stage_info(stage).get("place", "")), "under": "%sটা পাতা" % KidUI.bn(story_pages(stage).size()) if open else "এখনো বন্ধ", "locked": not open})
+		list.append({"id": str(stage), "picture": story_picture(stage), "name": str(ListenManager.get_stage_info(stage).get("place", "")), "under": Lang.f("%sটা পাতা", KidUI.bn(story_pages(stage).size())) if open else "এখনো বন্ধ", "locked": not open})
 	page.set("items", list)
 	page.connect("picked", func(id: String) -> void:
 		var story := Control.new()
@@ -164,7 +164,7 @@ func _make_card(item: Dictionary) -> Button:
 		face.add_child(Kit.pic("i_lock", Vector2(110, 110), frame.get_center() - Vector2(55, 55)))
 	var words: Array = [["Title", str(item["name"]), 42, Rect2(12, 212, CARD.x - 24.0, 56), Kit.INK], ["Under", str(item["under"]), 28, Rect2(12, 260, CARD.x - 24.0, 40), Color("8A5A10")]]
 	for one: Array in words:
-		var wide := Kit.font().get_string_size(one[1], HORIZONTAL_ALIGNMENT_LEFT, -1, one[2]).x
+		var wide := Kit.font().get_string_size(Lang.t(one[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, one[2]).x
 		var label := Kit.label(one[1], int(minf(float(one[2]), float(one[2]) * (CARD.x - 34.0) / maxf(wide, 1.0))), one[4])
 		label.name = one[0]
 		label.position = (one[3] as Rect2).position

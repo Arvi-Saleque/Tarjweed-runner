@@ -118,7 +118,7 @@ func _head(text: String, x: float, wide: float = 520.0) -> void:
 func _islands() -> void:
 	_head("আটটি দ্বীপ", 490)
 	var parts: Array = Plan.parts().filter(func(n: int) -> bool: return n != hide_part)
-	_head("মহাযন্ত্রের অংশ  %s/৮" % KidUI.bn(parts.size()), 1112)
+	_head(Lang.f("মহাযন্ত্রের অংশ  %s/৮", KidUI.bn(parts.size())), 1112)
 	var sea := Sea.new()
 	sea.mine = parts
 	sea.size = Vector2(200, 200)
@@ -195,7 +195,7 @@ func land_part(island: int) -> void:
 		AudioManager.play_impact()
 		for one in _leaf.get_children():
 			if one is Label and (one as Label).text.begins_with("মহাযন্ত্রের"):
-				(one as Label).text = "মহাযন্ত্রের অংশ  %s/৮" % KidUI.bn(Plan.parts().size()))
+				(one as Label).text = Lang.f("মহাযন্ত্রের অংশ  %s/৮", KidUI.bn(Plan.parts().size())))
 
 
 ## The leaves of the murakkab, as far as one has come (the first is always there).
@@ -214,7 +214,7 @@ func _leaves() -> Array:
 func _words() -> void:
 	var leaf: Array = _leaves()[mini(leaf_no, _leaves().size() - 1)]
 	_head("মুরাক্কাব", 490)
-	_head("কায়দার পাতা %s" % KidUI.bn(leaf[0]), 1112)
+	_head(Lang.f("কায়দার পাতা %s", KidUI.bn(leaf[0])), 1112)
 	var seen := 0
 	var well := 0
 	var tall := 92.0 if leaf[0] == 15 else 112.0
@@ -251,7 +251,7 @@ func _words() -> void:
 				tile.pressed.connect(func() -> void:
 					word.call("hop")
 					ListenManager.play_letter_sound(ids[i]))
-	var sum := Kit.label("দেখা হয়েছে %sটা · ভালো চিনি %sটা" % [KidUI.bn(seen), KidUI.bn(well)], 32, Color("6B4A1E"))
+	var sum := Kit.label(Lang.f("দেখা হয়েছে %sটা · ভালো চিনি %sটা", [KidUI.bn(seen), KidUI.bn(well)]), 32, Color("6B4A1E"))
 	sum.position = Vector2(500, 706)
 	sum.size = Vector2(600, 50)
 	_leaf.add_child(sum)

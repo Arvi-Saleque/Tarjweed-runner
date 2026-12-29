@@ -57,11 +57,11 @@ func _build() -> void:
 	_root.add_child(ribbon)
 	var words := Rect2(260, 500, 1080, 226)
 	_root.add_child(Kit.patch("panel", words.size + Vector2(44, 44), words.position - Vector2(22, 14)))
-	var line := Kit.label("আজ তুমি অনেক সুন্দর চেষ্টা করেছ, %s!" % HeroProfile.get_call_name(), 46)
+	var line := Kit.label(Lang.f("আজ তুমি অনেক সুন্দর চেষ্টা করেছ, %s!", HeroProfile.get_call_name()), 46)
 	line.name = "Line"
 	line.position = words.position + Vector2(24, 6)
 	line.size = Vector2(words.size.x - 48.0, 78)
-	var wide := Kit.font().get_string_size(line.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
+	var wide := Kit.font().get_string_size(Lang.t(line.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
 	line.add_theme_font_size_override("font_size", int(minf(46.0, 46.0 * line.size.x / maxf(wide, 1.0))))
 	_root.add_child(line)
 	var sub := Kit.label("দোয়েল এখন ঘুমাতে যাচ্ছে। আবার দেখা হবে, ইনশাআল্লাহ।" if night else "আবার দেখা হবে, ইনশাআল্লাহ। এবার একটু বিশ্রাম নাও, বাইরে খেলো!", 32, Color("8A5A10"))
@@ -98,11 +98,11 @@ static func today() -> Array:
 	var out: Array = []
 	var new_ := Mastery.met_on(day)
 	if new_ > 0:
-		out.append(["i_book", "নতুন বন্ধু %sটা" % KidUI.bn(new_)])
+		out.append(["i_book", Lang.f("নতুন বন্ধু %sটা", KidUI.bn(new_))])
 	if int(row["right"]) > 0:
-		out.append(["star", "নিজে পেরেছ %sটা" % KidUI.bn(int(row["right"]))])
+		out.append(["star", Lang.f("নিজে পেরেছ %sটা", KidUI.bn(int(row["right"])))])
 	if int(row["back"]) > 0:
-		out.append(["i_book2", "ঝালাই হলো %sটা" % KidUI.bn(int(row["back"]))])
+		out.append(["i_book2", Lang.f("ঝালাই হলো %sটা", KidUI.bn(int(row["back"])))])
 	return out
 
 

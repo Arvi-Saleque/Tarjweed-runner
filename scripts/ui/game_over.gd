@@ -31,7 +31,7 @@ func _on_game_over() -> void:
 	_page = RunResult.new().setup({
 		"title": "দারুণ চেষ্টা!", "glad": false, "praise": "আরেকবার দৌড়ালেই পারবে!",
 		"score": {"value": score, "best": SaveManager.get_high_score(), "new": score > GameManager.previous_high_score and score > 0},
-		"chips": [["মুদ্রা: %s" % KidUI.bn(GameManager.coins), Color("D99A1E")], ["পথ: %s মিটার" % KidUI.bn(int(GameManager.distance)), Color("3F7FA8")]],
+		"chips": [[Lang.f("মুদ্রা: %s", KidUI.bn(GameManager.coins)), Color("D99A1E")], [Lang.f("পথ: %s মিটার", KidUI.bn(int(GameManager.distance))), Color("3F7FA8")]],
 		"revise": revise, "learned": right,
 		"main": ["আবার খেলি", _on_retry_pressed], "home": _on_menu_pressed,
 	})

@@ -92,7 +92,7 @@ func _numbers() -> void:
 		style.content_margin_left = 30
 		style.content_margin_right = 30
 		tag.add_theme_stylebox_override("panel", style)
-		tag.add_child(Kit.label(["পরিচয় হয়েছে: %s/২৯" % KidUI.bn(_met), "ভালো করে চিনি: %s/২৯" % KidUI.bn(_well)][k], 38, [Kit.GREEN, WELL][k]))
+		tag.add_child(Kit.label([Lang.f("পরিচয় হয়েছে: %s/২৯", KidUI.bn(_met)), Lang.f("ভালো করে চিনি: %s/২৯", KidUI.bn(_well))][k], 38, [Kit.GREEN, WELL][k]))
 		tag.name = ["Met", "Well"][k]
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(tag)

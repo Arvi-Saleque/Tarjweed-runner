@@ -47,7 +47,7 @@ func _seat() -> void:
 
 func _start_round(question: Dictionary) -> void:
 	super._start_round(question)
-	_retask("%s: শুনে হরফ ছোঁও" % BridgeSpan.NAMES[_round - 1])
+	_retask(Lang.f("%s: শুনে হরফ ছোঁও", BridgeSpan.NAMES[_round - 1]))
 	if _ghost:
 		_ghost.queue_free()
 	_ghost = BridgeSpan.ghost(place, _span, _round - 1)

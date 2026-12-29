@@ -48,7 +48,7 @@ func _story() -> void:
 		await name_all(_word)
 	else:
 		_word.call("set_apart", 1.0)
-		task(MANY[(_word.get("letters") as Array).size()] + " হরফ")
+		task(Lang.f("%s হরফ", MANY[(_word.get("letters") as Array).size()]))
 		_word.call("hop")
 		await say(line, 2.8)
 		await name_all(_word)

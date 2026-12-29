@@ -78,7 +78,7 @@ static func glyph_ink(text: String, font: Font, font_size: int) -> Rect2:
 		box = rect if first else box.merge(rect)
 		first = false
 	if first:
-		var fallback := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+		var fallback := font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 		return Rect2(Vector2(0, -font.get_ascent(font_size)), fallback)
 	return box
 

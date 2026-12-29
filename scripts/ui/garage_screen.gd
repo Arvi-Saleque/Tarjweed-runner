@@ -231,7 +231,7 @@ func _show_ride(change: bool = true) -> void:
 		look["mode"] = _mode
 	_room.show_ride(look, not open, change)
 	_name.text = str(info.get("name", ""))
-	_note.text = "" if open else "আরও %sটা তারা পেলে খুলবে। হরফ শিখলেই তারা!" % KidUI.bn(VehicleCatalog.stars_needed(_mode, _shown))
+	_note.text = "" if open else Lang.f("আরও %sটা তারা পেলে খুলবে। হরফ শিখলেই তারা!", KidUI.bn(VehicleCatalog.stars_needed(_mode, _shown)))
 
 
 func _build_rows() -> void:

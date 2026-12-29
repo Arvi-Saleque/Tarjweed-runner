@@ -60,7 +60,7 @@ func _build() -> void:
 	_root.add_child(ribbon)
 	var subtitle := str(intro.get("subtitle", ""))
 	if not subtitle.is_empty():
-		var wide := minf(1300.0, Kit.font().get_string_size(subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 90.0)
+		var wide := minf(1300.0, Kit.font().get_string_size(Lang.t(subtitle), HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 90.0)
 		_root.add_child(Kit.patch("pill_cream", Vector2(wide, 72), Vector2(800.0 - wide * 0.5, 130)))
 		var words := Kit.label(subtitle, 32, Color("8A5A10"))
 		words.name = "Subtitle"

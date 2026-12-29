@@ -31,7 +31,7 @@ static func bn(n: int) -> String:
 static func minutes(seconds: float) -> String:
 	if seconds <= 0.0:
 		return "০ মিনিট"
-	return "১ মিনিটের কম" if seconds < 60.0 else "%s মিনিট" % bn(int(seconds / 60.0))
+	return "১ মিনিটের কম" if seconds < 60.0 else Lang.f("%s মিনিট", bn(int(seconds / 60.0)))
 
 
 # Today ------------------------------------------------------------------------------------------------------------------
@@ -158,7 +158,7 @@ static func _is_hard(n: Vector2i) -> bool:
 
 
 static func _of(n: Vector2i) -> String:
-	return "%s বারে %s বার নিজে পেরেছে" % [bn(n.x + n.y), bn(n.x)]
+	return Lang.f("%s বারে %s বার নিজে পেরেছে", [bn(n.x + n.y), bn(n.x)])
 
 
 ## At most `many` of {kind, icon, text, why, items, help}: the clearest first. Never from one mistake: a pair from the third mix-up on, a kind of question from eight answers on. Kind words, no judgement of the child.
@@ -168,26 +168,26 @@ static func attention(many: int = 4) -> Array[Dictionary]:
 		if int(pair["times"]) >= 3 and out.size() < 2:
 			var a := Report.name_of(pair["a"])
 			var b := Report.name_of(pair["b"])
-			out.append({"kind": "mixed", "icon": "i_family", "items": [pair["a"], pair["b"]], "text": "%s আর %s মাঝে মাঝে গুলিয়ে যায়।" % [a, b], "why": "%s বার একটার জায়গায় আরেকটা নিয়েছে" % bn(int(pair["times"])),
+			out.append({"kind": "mixed", "icon": "i_family", "items": [pair["a"], pair["b"]], "text": Lang.f("%s আর %s মাঝে মাঝে গুলিয়ে যায়।", [a, b]), "why": Lang.f("%s বার একটার জায়গায় আরেকটা নিয়েছে", bn(int(pair["times"]))),
 				"help": "দুটো পাশাপাশি রেখে জিজ্ঞেস করুন, “কোথায় আলাদা?” শিশুকে নিজে খুঁজে বলতে দিন।"})
 	var place := by_place()
 	for where: String in ["middle", "last"]:
 		if _is_hard(place[where]):
 			var those := hard_positions(40).filter(func(one: Dictionary) -> bool: return (int(one["spot"]) == Murakkab.letters(one["id"]).size() - 1) == (where == "last") and int(one["spot"]) > 0)
 			out.append({"kind": where, "icon": "i_photo", "items": those.slice(0, 3).map(func(one: Dictionary) -> String: return one["id"]), "spots": those.slice(0, 3).map(func(one: Dictionary) -> int: return one["spot"]),
-				"text": "মুরাক্কাবের %s হরফ চিনতে আরেকটু অনুশীলন লাগবে।" % ("ভেতরের" if where == "middle" else "শেষের"), "why": _of(place[where]),
+				"text": Lang.f("মুরাক্কাবের %s হরফ চিনতে আরেকটু অনুশীলন লাগবে।", ("ভেতরের" if where == "middle" else "শেষের")), "why": _of(place[where]),
 				"help": "ডান দিক থেকে আঙুল রেখে একটা একটা করে হরফের নাম বলতে দিন।"})
 			break
 	match Report.harder_sense():
 		"ear":
-			out.append({"kind": "ear", "icon": "i_sound", "items": [], "text": "দেখে চিনতে পারে, নাম শুনে খুঁজে পেতে একটু সময় লাগে।", "why": "শুনে: %s" % _of(Report.ear_and_eye()["ear"]), "help": "ওস্তাদের আওয়াজ একসাথে শুনুন, তারপর বইয়ের পাতায় হরফটা খুঁজতে বলুন।"})
+			out.append({"kind": "ear", "icon": "i_sound", "items": [], "text": "দেখে চিনতে পারে, নাম শুনে খুঁজে পেতে একটু সময় লাগে।", "why": Lang.f("শুনে: %s", _of(Report.ear_and_eye()["ear"])), "help": "ওস্তাদের আওয়াজ একসাথে শুনুন, তারপর বইয়ের পাতায় হরফটা খুঁজতে বলুন।"})
 		"eye":
-			out.append({"kind": "eye", "icon": "i_photo", "items": [], "text": "শুনে চিনতে পারে, দেখে মেলাতে একটু সময় লাগে।", "why": "দেখে: %s" % _of(Report.ear_and_eye()["eye"]), "help": "কায়দার পাতায় একই হরফ কয়টা আছে, আঙুল দিয়ে গুনতে বলুন।"})
+			out.append({"kind": "eye", "icon": "i_photo", "items": [], "text": "শুনে চিনতে পারে, দেখে মেলাতে একটু সময় লাগে।", "why": Lang.f("দেখে: %s", _of(Report.ear_and_eye()["eye"])), "help": "কায়দার পাতায় একই হরফ কয়টা আছে, আঙুল দিয়ে গুনতে বলুন।"})
 	var shapes := forms()
 	for form: String in shapes:
 		if _is_hard(shapes[form]["alone"]):
 			var weak: Array = (shapes[form]["items"] as Array).filter(func(id: String) -> bool: return Mastery.standing(id) == "revise")
-			out.append({"kind": form, "icon": "i_book2", "items": weak.slice(0, 3), "text": "হরফের %s চিনতে আরেকটু অনুশীলন লাগবে।" % FORM_NAMES[form], "why": _of(shapes[form]["alone"]), "help": "একই হরফ একা আর জোড়া অবস্থায় পাশাপাশি দেখান: “হাতটা কোন দিকে?”"})
+			out.append({"kind": form, "icon": "i_book2", "items": weak.slice(0, 3), "text": Lang.f("হরফের %s চিনতে আরেকটু অনুশীলন লাগবে।", FORM_NAMES[form]), "why": _of(shapes[form]["alone"]), "help": "একই হরফ একা আর জোড়া অবস্থায় পাশাপাশি দেখান: “হাতটা কোন দিকে?”"})
 			break
 	var hands := alone_in(Report.items_of("murakkab") + Report.items_of("joined"), [Skills.JOINING])
 	if _is_hard(hands):
@@ -197,7 +197,7 @@ static func attention(many: int = 4) -> Array[Dictionary]:
 		weak_letters.append_array(Mastery.weak_letters(3, world).filter(func(id: String) -> bool: return Report.right_wrong(id).y >= 2))
 	if not weak_letters.is_empty():
 		var three := weak_letters.slice(0, 3)
-		out.append({"kind": "weak", "icon": "i_pencil", "items": three, "text": "এগুলো আরেকটু দেখা দরকার।", "why": "কদিন ধরে নিজে নিজে পারার চেয়ে ভুল বেশি হয়েছে", "help": "আজ এই %s একসাথে দেখুন, ছুঁয়ে আওয়াজ শুনুন।" % ("একটা" if three.size() == 1 else ("দুটো" if three.size() == 2 else "তিনটা"))})
+		out.append({"kind": "weak", "icon": "i_pencil", "items": three, "text": "এগুলো আরেকটু দেখা দরকার।", "why": "কদিন ধরে নিজে নিজে পারার চেয়ে ভুল বেশি হয়েছে", "help": Lang.f("আজ এই %s একসাথে দেখুন, ছুঁয়ে আওয়াজ শুনুন।", ("একটা" if three.size() == 1 else ("দুটো" if three.size() == 2 else "তিনটা")))})
 	return out.slice(0, many)
 
 

@@ -670,7 +670,7 @@ func _picture(button: Button, look: String, wide: float) -> void:
 
 
 func _name_plate(button: Button, text: String) -> void:
-	var wide := Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 40.0
+	var wide := Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 40.0
 	var plate := Kit.patch("pill_cream", Vector2(wide + 12.0, 52), Vector2((button.size.x - wide) * 0.5 - 6.0, button.size.y - 22.0))
 	button.add_child(plate)
 	var word := Kit.label(text, 28)
@@ -732,13 +732,13 @@ func _set_time(kind: String) -> void:
 func _build_line() -> void:
 	var world: String = str(Journey.current_world())
 	var coming: Array = VillageWorldScript.next_milestone(int(Journey.done_count(world)), world)
-	var text := "পুরো গ্রাম সেজে উঠেছে!" if coming.is_empty() else "আরও %sটা মিশন শেষে আসবে: %s" % [KidUI.bn(int(coming[1])), str(coming[0])]
+	var text := "পুরো গ্রাম সেজে উঠেছে!" if coming.is_empty() else Lang.f("আরও %sটা মিশন শেষে আসবে: %s", [KidUI.bn(int(coming[1])), str(coming[0])])
 	_line = _pill("NextMilestone", text, 30, 128.0)
 	_line.create_tween().tween_property(_line, "modulate:a", 0.0, 0.6).set_delay(6.0)
 
 
 func _pill(pill_name: String, text: String, big: int, y: float) -> Control:
-	var wide := Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x + 60.0
+	var wide := Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x + 60.0
 	var pill := Control.new()
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.position = Vector2(800.0 - wide * 0.5, y)
@@ -914,14 +914,14 @@ func _change_page(step: int) -> void:
 func _on_tile_pressed(id: String) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	if not VillagePieces.is_open(id):
-		_set_hint("এটা %s খুলবে" % VillagePieces.get_lock_text(id))
+		_set_hint(Lang.f("এটা %s খুলবে", VillagePieces.get_lock_text(id)))
 		return
 	_selected = "" if _selected == id else id
 	_view.selected_id = _selected
 	if _selected.is_empty():
 		_set_hint("একটা জিনিস বেছে নাও, তারপর মাঠে ছুঁয়ে বসাও")
 	else:
-		_set_hint("এবার মাঠে যেখানে খুশি ছুঁয়ে %s বসাও" % VillagePieces.get_name_bn(id))
+		_set_hint(Lang.f("এবার মাঠে যেখানে খুশি ছুঁয়ে %s বসাও", VillagePieces.get_name_bn(id)))
 	_show_page()
 
 
@@ -965,7 +965,7 @@ func _on_empty_tapped() -> void:
 
 
 func _update_count() -> void:
-	_count.text = "জিনিস: %s / %s" % [KidUI.bn(_view.pieces.size()), KidUI.bn(MAX_PIECES)]
+	_count.text = Lang.f("জিনিস: %s / %s", [KidUI.bn(_view.pieces.size()), KidUI.bn(MAX_PIECES)])
 
 
 func _set_hint(text: String) -> void:

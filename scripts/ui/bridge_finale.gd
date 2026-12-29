@@ -200,7 +200,7 @@ func _build() -> void:
 
 func _tell(text: String) -> void:
 	_say_label.text = text
-	var wide := Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+	var wide := Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
 	_say_label.add_theme_font_size_override("font_size", int(minf(34.0, 34.0 * 930.0 / maxf(wide, 1.0))))
 
 
@@ -264,11 +264,11 @@ func _say_current() -> void:
 		return
 	var answer := _round_ids[_round]
 	var letter: Dictionary = ListenManager.get_letter(answer)
-	var start := "%s নদী পার হতে চায়। " % _friend_name() if _round == 0 else ""
+	var start := Lang.f("%s নদী পার হতে চায়। ", _friend_name()) if _round == 0 else ""
 	if ListenManager.play_letter_sound(answer):
-		_tell("%sসাঁকো %s / %s · শোনো, কোন অক্ষর?" % [start, KidUI.bn(_round + 1), KidUI.bn(ROUNDS)])
+		_tell(Lang.f("%sসাঁকো %s / %s · শোনো, কোন অক্ষর?", [start, KidUI.bn(_round + 1), KidUI.bn(ROUNDS)]))
 	else:
-		_tell("%sসাঁকো %s / %s · খোঁজো: %s" % [start, KidUI.bn(_round + 1), KidUI.bn(ROUNDS), str(letter.get("bangla", ""))])
+		_tell(Lang.f("%sসাঁকো %s / %s · খোঁজো: %s", [start, KidUI.bn(_round + 1), KidUI.bn(ROUNDS), str(letter.get("bangla", ""))]))
 
 
 func _on_pick(letter_id: String, card: Button) -> void:
@@ -278,7 +278,7 @@ func _on_pick(letter_id: String, card: Button) -> void:
 	if letter_id == answer:
 		_busy = true
 		_add_result(answer, true)
-		_tell(HeroProfile.get_praise() + " একটা কাঠ বসল!")
+		_tell(Lang.t(HeroProfile.get_praise()) + Lang.t(" একটা কাঠ বসল!"))
 		(card.get("face") as Control).modulate = Color(1.0, 0.94, 0.66)
 		_lay_plank()
 		var tween := create_tween()
@@ -337,7 +337,7 @@ func _complete() -> void:
 	_results.clear()
 	_clear_choices()
 	_speaker.visible = false
-	_tell("সাঁকো তৈরি! %s আর %s নদী পার হলো!" % [HeroProfile.get_call_name(), _friend_name()])
+	_tell(Lang.f("সাঁকো তৈরি! %s আর %s নদী পার হলো!", [HeroProfile.get_call_name(), _friend_name()]))
 	AudioManager.play_coin_sound()
 	_wake(12.0)
 	var go := func(who: Node3D, x: float, z: float) -> void: who.position = Vector3(x, height_at(x), z)

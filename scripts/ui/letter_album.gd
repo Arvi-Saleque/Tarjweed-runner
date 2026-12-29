@@ -226,8 +226,8 @@ func _show_words() -> void:
 	var opened := 0
 	for letter_id: String in LetterPictures.PICTURES:
 		opened += 1 if LetterPictures.is_unlocked(letter_id) else 0
-	_count.text = "রঙিন %s / ২৮" % KidUI.bn(opened)
-	say("পাতা %s / ৪ · ছবি ছুঁয়ে হরফ শোনো" % KidUI.bn(page))
+	_count.text = Lang.f("রঙিন %s / ২৮", KidUI.bn(opened))
+	say(Lang.f("পাতা %s / ৪ · ছবি ছুঁয়ে হরফ শোনো", KidUI.bn(page)))
 	for one: Array in [[_next, page < PAGE_COUNT], [_prev, page > 1]]:
 		(one[0] as Button).disabled = not one[1]
 		(one[0] as Button).modulate.a = 1.0 if one[1] else 0.35
@@ -235,7 +235,7 @@ func _show_words() -> void:
 
 func say(text: String) -> void:
 	_hint.text = text
-	var wide := Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+	var wide := Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
 	_hint.add_theme_font_size_override("font_size", int(minf(32.0, 32.0 * 710.0 / maxf(wide, 1.0))))
 
 
@@ -303,7 +303,7 @@ func _colour_new(delay: float) -> void:
 			var stars := StarBurst.new()
 			_root.add_child(stars)
 			stars.burst(photo.position + photo.pivot_offset, 16)
-			say("নতুন ছবি! %s" % LetterPictures.get_caption(letter_id)))
+			say(Lang.f("নতুন ছবি! %s", LetterPictures.get_caption(letter_id))))
 		i += 1
 
 
@@ -325,10 +325,10 @@ func _on_photo(photo: Button) -> void:
 		LetterPhoto.SKETCH:
 			if _new_ids.has(letter_id):
 				return
-			say("%s আর একবার ঠিক ধরলেই ছবিতে রং আসবে" % letter_name)
+			say(Lang.f("%s আর একবার ঠিক ধরলেই ছবিতে রং আসবে", letter_name))
 			photo.call("bounce")
 		_:
-			say("খেলায় %s ঠিক ধরলে এই ছবি আসবে" % letter_name)
+			say(Lang.f("খেলায় %s ঠিক ধরলে এই ছবি আসবে", letter_name))
 			photo.call("shake")
 	if not ListenManager.play_letter_sound(letter_id):
 		AudioManager.play_ui_sound(AudioManager.ui_click)

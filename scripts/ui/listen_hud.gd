@@ -533,9 +533,9 @@ func _on_question_changed(question: Dictionary) -> void:
 	if FamilyPlay.mode == FamilyPlay.GROWNUP_SAYS:
 		# The grown-up reads the name and says it aloud.
 		var said: Dictionary = question.get("correct_letter", {})
-		_name_label.text = "জোরে বলুন: %s" % str(said.get("bangla", ""))
+		_name_label.text = Lang.f("জোরে বলুন: %s", str(said.get("bangla", "")))
 		if not form_bn.is_empty():
-			_name_label.text += " (শব্দের %s)" % form_bn
+			_name_label.text += Lang.f(" (শব্দের %s)", form_bn)
 		_name_label.visible = true
 		_prompt("বড়রা নাম বলবে, তুমি সেই পথে যাও")
 		_pulse(_name_label)
@@ -544,7 +544,7 @@ func _on_question_changed(question: Dictionary) -> void:
 	_name_label.visible = not has_audio
 	if has_audio:
 		if not form_bn.is_empty():
-			task = "শব্দের %s কেমন দেখায়?" % form_bn
+			task = Lang.f("শব্দের %s কেমন দেখায়?", form_bn)
 	else:
 		# No recording yet for this letter: show its Bangla name instead.
 		_name_label.text = str(correct_entry.get("bangla", ""))
@@ -552,7 +552,7 @@ func _on_question_changed(question: Dictionary) -> void:
 	if FamilyPlay.mode == FamilyPlay.TURNS:
 		# Only the child's own turns go into the learning report.
 		ListenManager.record_letter_stats = not FamilyPlay.partner_turn
-		task = "এবার পালা: %s" % FamilyPlay.get_turn_name(HeroProfile.get_call_name())
+		task = Lang.f("এবার পালা: %s", FamilyPlay.get_turn_name(HeroProfile.get_call_name()))
 	_prompt(task)
 	_pulse(_speaker_btn if has_audio else _name_label)
 	if has_audio and get_node_or_null("SoundOn") == null:
@@ -578,7 +578,7 @@ func _on_answer_result(correct: bool, chosen_lane: int, correct_lane: int) -> vo
 		_celebrate_card(correct_lane)
 		var praise := HeroProfile.get_praise()
 		if FamilyPlay.mode == FamilyPlay.TURNS:
-			praise = "সাবাশ, %s!" % FamilyPlay.get_turn_name(HeroProfile.get_call_name())
+			praise = Lang.f("সাবাশ, %s!", FamilyPlay.get_turn_name(HeroProfile.get_call_name()))
 		_show_feedback(praise, COL_CORRECT)
 	FamilyPlay.next_turn()
 	_set_cards_visible(false, true)
@@ -592,10 +592,10 @@ func _on_wrong_answer_letter(letter: Dictionary) -> void:
 	_hide_message(_banner, _banner_tween)
 	_hide_message(_feedback_label, _feedback_tween)
 	_write_letter(_hint_letter, str(letter.get("letter", "")), Vector2(190, 118), Vector2(124, 116))
-	_hint_name.text = "এটা ছিল %s" % str(letter.get("bangla", ""))
+	_hint_name.text = Lang.f("এটা ছিল %s", str(letter.get("bangla", "")))
 	var form_bn: String = str(letter.get("form_bn", ""))
 	if not form_bn.is_empty() and str(letter.get("form", "")) != ListenManager.FORM_ISOLATED:
-		_hint_name.text = "এটা ছিল %s, শব্দের %s" % [str(letter.get("bangla", "")), form_bn]
+		_hint_name.text = Lang.f("এটা ছিল %s, শব্দের %s", [str(letter.get("bangla", "")), form_bn])
 	_hint_panel.pivot_offset = _hint_panel.size * 0.5
 	if _hint_tween and _hint_tween.is_valid():
 		_hint_tween.kill()
@@ -1055,33 +1055,33 @@ func _go_mission_home() -> void:
 func _show_level_panel(level: int, stars: int, is_stage_complete: bool) -> void:
 	var stage: int = GameManager.current_listen_stage
 	var is_last_stage: bool = stage >= ListenManager.get_stage_count()
-	var info := {"title": "লেভেল %s শেষ!" % _bn(level), "stars": stars, "praise": HeroProfile.get_praise()}
+	var info := {"title": Lang.f("লেভেল %s শেষ!", _bn(level)), "stars": stars, "praise": HeroProfile.get_praise()}
 	if is_stage_complete:
-		info["title"] = "অভিনন্দন! সব স্টেজ শেষ!" if is_last_stage else "অভিনন্দন! স্টেজ %s শেষ!" % _bn(stage)
+		info["title"] = "অভিনন্দন! সব স্টেজ শেষ!" if is_last_stage else Lang.f("অভিনন্দন! স্টেজ %s শেষ!", _bn(stage))
 		# A natural place to stop for today; no pressure to keep going.
 		info["praise"] = "আজকের মতো দারুণ খেলেছ!"
 		info["write"] = _copybook(stage)
 	elif level == 3:
 		# A small thing to find at home ("ঘরে খুঁজে দেখো").
-		info["note"] = "ঘরে খুঁজে দেখো: %s" % str(HomeHunt.pick().get("text", ""))
+		info["note"] = Lang.f("ঘরে খুঁজে দেখো: %s", str(HomeHunt.pick().get("text", "")))
 
 	# What this level brought.
 	var chips: Array = []
 	var caught: int = FireflyPickups.caught_this_run
 	if caught > 0:
 		var butterflies: int = FireflyPickups.butterflies_this_run
-		var firefly_text := "জোনাকি ধরেছ: %s" % _bn(caught - butterflies)
+		var firefly_text := Lang.f("জোনাকি ধরেছ: %s", _bn(caught - butterflies))
 		if FireflyPickups.golden_this_run > 0:
-			firefly_text += " · সোনালি %s" % _bn(FireflyPickups.golden_this_run)
+			firefly_text += Lang.f(" · সোনালি %s", _bn(FireflyPickups.golden_this_run))
 		if butterflies > 0:
-			firefly_text += " · প্রজাপতি %s" % _bn(butterflies)
+			firefly_text += Lang.f(" · প্রজাপতি %s", _bn(butterflies))
 		chips.append([firefly_text, Color("E3A41E")])
 	var new_pictures := LetterPictures.get_new_unlocked()
 	if not new_pictures.is_empty():
-		chips.append(["অ্যালবামে %sটা নতুন ছবি!" % _bn(new_pictures.size()), Color("2F5D8A")])
+		chips.append([Lang.f("অ্যালবামে %sটা নতুন ছবি!", _bn(new_pictures.size())), Color("2F5D8A")])
 	# A first-time finished level brings something for the doel's nest.
 	if DoelNest.get_pending_count() > 0:
-		chips.append(["বাসার জন্য %s! ঝুলিতে আছে" % DoelNest.item_name(DoelNest.get_next_kind()), Color("8A5A2B")])
+		chips.append([Lang.f("বাসার জন্য %s! ঝুলিতে আছে", DoelNest.item_name(DoelNest.get_next_kind())), Color("8A5A2B")])
 	info["chips"] = chips
 
 	# The letters missed in this run, to hear them once more.
@@ -1149,9 +1149,4 @@ func _go_to_map() -> void:
 # =============================================================================
 
 func _bn(value: int) -> String:
-	var digits := str(value)
-	var result := ""
-	for ch in digits:
-		var idx := "0123456789".find(ch)
-		result += BN_DIGITS[idx] if idx >= 0 else ch
-	return result
+	return Lang.num(value)

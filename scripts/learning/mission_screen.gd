@@ -537,7 +537,7 @@ func _level_card() -> void:
 	number.size = Vector2(270, 200)
 	disc.add_child(number)
 	board.add_child(disc)
-	for line: Array in [["লেভেল %s" % KidUI.bn(GameFrame.level), 96, 396.0, Color("FFE08A")], [str(mission.get("title", "")), 58, 520.0, Color.WHITE]]:
+	for line: Array in [[Lang.f("লেভেল %s", KidUI.bn(GameFrame.level)), 96, 396.0, Color("FFE08A")], [str(mission.get("title", "")), 58, 520.0, Color.WHITE]]:
 		var text := Kit.label(line[0], line[1], line[3], Color(0, 0.16, 0.10, 0.6))
 		text.position = Vector2(100, line[2])
 		text.size = Vector2(1400, 130)
@@ -834,7 +834,7 @@ func _add_story_goal(id: String, world: String) -> void:
 	style.content_margin_left = 20
 	style.content_margin_right = 20
 	pill.add_theme_stylebox_override("panel", style)
-	var story := Kit.label("এবার গ্রামে আসবে:\n%s" % str(step[2]), 24)
+	var story := Kit.label(Lang.f("এবার গ্রামে আসবে:\n%s", str(step[2])), 24)
 	story.name = "StoryGoal"
 	story.add_theme_constant_override("line_spacing", -8)
 	pill.add_child(story)
@@ -1114,7 +1114,7 @@ func _show_run_card() -> void:
 		_doel.call("say", "run_%s" % kind, "", 4.0)
 	_open_classroom()
 	var panel := _make_panel(Rect2(330, 214, 940, 646))
-	var title := Kit.label("অভিযান: %s" % str(Curriculum.KIND_NAMES.get(kind, "")), 54)
+	var title := Kit.label(Lang.f("অভিযান: %s", str(Curriculum.KIND_NAMES.get(kind, ""))), 54)
 	title.position = Vector2(20, 26)
 	title.size = Vector2(900, 72)
 	panel.add_child(title)
@@ -1400,7 +1400,7 @@ func _thank_for_today() -> void:
 	var free := 660.0
 	for one: Dictionary in mission.get("asked", []):
 		var text := str(ListenManager.get_letter(str(one["id"])).get("letter", ""))
-		var box := clampf(44.0 + UITheme.font_arabic.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x, 96.0, 320.0)
+		var box := clampf(44.0 + UITheme.font_arabic.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x, 96.0, 320.0)
 		if box > free:
 			if rows.size() == 2:
 				break
@@ -1541,7 +1541,7 @@ func _show_party() -> void:
 		var at := ribbon.get_index()
 		var high: float = ribbon.position.y
 		ribbon.free()
-		ribbon = GameFrame.ribbon("লেভেল %s শেষ!" % KidUI.bn(GameFrame.level))
+		ribbon = GameFrame.ribbon(Lang.f("লেভেল %s শেষ!", KidUI.bn(GameFrame.level)))
 		ribbon.position.y = high
 		_root.add_child(ribbon)
 		_root.move_child(ribbon, at)
@@ -1627,7 +1627,7 @@ func _sure(then: Callable) -> void:
 		return
 	if has_node("ConfirmPopup"):
 		return
-	var ask := ConfirmPopup.new("এখন চলে যাব?", "অভিযানটা এখনো শেষ হয়নি। %s যা শেখা হয়েছে তা থাকবে।" % ("পরে এলে এখান থেকেই শুরু হবে।" if mission.has("steps") else "পরে এলে আবার প্রথম থেকে শুরু হবে।"), "চলে যাই")
+	var ask := ConfirmPopup.new("এখন চলে যাব?", Lang.f("অভিযানটা এখনো শেষ হয়নি। %s যা শেখা হয়েছে তা থাকবে।", ("পরে এলে এখান থেকেই শুরু হবে।" if mission.has("steps") else "পরে এলে আবার প্রথম থেকে শুরু হবে।")), "চলে যাই")
 	ask.no = "খেলতে থাকি"
 	ask.agreed.connect(then)
 	add_child(ask)

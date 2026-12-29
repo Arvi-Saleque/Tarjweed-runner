@@ -80,7 +80,7 @@ static func ribbon(text: String, number: int = 0) -> Control:
 	if number > 0:
 		title.position.x += 26.0   # (clear of the disc)
 	var big := 54
-	while big > 28 and Kit.font().get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > (570.0 if number <= 0 else 520.0):
+	while big > 28 and Kit.font().get_string_size(Lang.t(title.text), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > (570.0 if number <= 0 else 520.0):
 		big -= 2
 	title.add_theme_font_size_override("font_size", big)
 	made.position = Vector2(420, 8)
@@ -206,10 +206,10 @@ class TaskPill extends Kit.PressButton:
 	## Other words in the same room.
 	func say(text: String) -> void:
 		var big := 40
-		var need: float = KitRef.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 150.0
+		var need: float = KitRef.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x + 150.0
 		if need > size.x and _paper:         # (wide enough for the words, up to a little more than the ribbon)
 			_widen(minf(780.0, need))
-		while big > 22 and KitRef.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > size.x - 128.0:
+		while big > 22 and KitRef.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > size.x - 128.0:
 			big -= 1
 		_word.text = text
 		_word.add_theme_font_size_override("font_size", big)
@@ -229,7 +229,7 @@ class TaskPill extends Kit.PressButton:
 		beads.queue_redraw()
 
 	func setup(text: String, game: Object) -> Button:
-		var wide := maxf(300.0, KitRef.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 176.0)
+		var wide := maxf(300.0, KitRef.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 176.0)
 		size = Vector2(wide, TALL)
 		custom_minimum_size = size
 		pivot_offset = size * 0.5

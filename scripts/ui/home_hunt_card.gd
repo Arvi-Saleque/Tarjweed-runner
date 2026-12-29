@@ -107,7 +107,7 @@ func _say(text: String, color: Color) -> void:
 	_text_label.text = text
 	_text_label.add_theme_color_override("font_color", color)
 	var size_now := 38
-	while size_now > 26 and Kit.font().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, _text_label.size.x, size_now).y * 0.82 > _text_label.size.y:
+	while size_now > 26 and Kit.font().get_multiline_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_CENTER, _text_label.size.x, size_now).y * 0.82 > _text_label.size.y:
 		size_now -= 2
 	_text_label.add_theme_font_size_override("font_size", size_now)
 
@@ -119,7 +119,7 @@ func _on_found() -> void:
 	AudioManager.play_coin_sound()
 	_found_button.disabled = true
 	_found_button.modulate.a = 0.55
-	_say("%s খুঁজে পেয়েছ! আরেকটা খুঁজবে?" % HeroProfile.get_praise(), Kit.GREEN)
+	_say(Lang.f("%s খুঁজে পেয়েছ! আরেকটা খুঁজবে?", HeroProfile.get_praise()), Kit.GREEN)
 	KidUI.pop_in(_text_label, false)
 	KidUI.add_confetti(_root, 60)
 	_room.call("play", "glad")

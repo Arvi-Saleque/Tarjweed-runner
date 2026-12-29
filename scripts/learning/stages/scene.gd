@@ -206,7 +206,7 @@ func _caption(who: String, id: String, seconds: float) -> void:
 	_hush_teller()
 	_doel.call("hush")
 	var words := VoiceLines.text(id)
-	var wide := minf(1360.0, Kit.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 130.0)
+	var wide := minf(1360.0, Kit.font().get_string_size(Lang.t(words), HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 130.0)
 	_teller = Control.new()
 	_teller.size = Vector2(wide, 104)
 	_teller.position = Vector2(800.0 - wide * 0.5, 772)

@@ -15,7 +15,7 @@ func _init() -> void:
 static func minutes(seconds: int) -> String:
 	if seconds > 0 and seconds < 60:
 		return "১ মিনিটের কম"
-	return "%s মিনিট" % KidUI.bn(int(roundf(float(seconds) / 60.0)))
+	return Lang.f("%s মিনিট", KidUI.bn(int(roundf(float(seconds) / 60.0))))
 
 
 static func trend_text(today: int) -> String:
@@ -32,10 +32,10 @@ static func trend_text(today: int) -> String:
 func _fill() -> void:
 	var now := Facts.week()
 	var week: Array = now["rows"]
-	var before := "আগের ৭ দিনে %s" % minutes(int(now["before_sec"])) if int(now["known"]) >= 14 else "আগের সপ্তাহের হিসাব নেই"
-	var share := "%s বারে %s বার" % [KidUI.bn(int(now["all"])), KidUI.bn(int(now["right"]))] if int(now["all"]) > 0 else "এখনো উত্তর নেই"
-	var facts := [["i_clock", "আজ খেলেছে", minutes(int(week[6]["all"])), "শেখায় %s" % minutes(int(week[6]["sec"]))], ["i_chart", "গত ৭ দিনে", minutes(int(now["sec"])), before],
-		["star", "খেলেছে কত দিন", "৭ দিনের %s দিন" % KidUI.bn(int(now["days"])), "রোজ অল্প করে খেলাই ভালো"], ["i_pencil", "নিজে নিজে ঠিক", share, "প্রথম ছোঁয়ায়, সাহায্য ছাড়া"]]
+	var before := Lang.f("আগের ৭ দিনে %s", minutes(int(now["before_sec"]))) if int(now["known"]) >= 14 else "আগের সপ্তাহের হিসাব নেই"
+	var share := Lang.f("%s বারে %s বার", [KidUI.bn(int(now["all"])), KidUI.bn(int(now["right"]))]) if int(now["all"]) > 0 else "এখনো উত্তর নেই"
+	var facts := [["i_clock", "আজ খেলেছে", minutes(int(week[6]["all"])), Lang.f("শেখায় %s", minutes(int(week[6]["sec"])))], ["i_chart", "গত ৭ দিনে", minutes(int(now["sec"])), before],
+		["star", "খেলেছে কত দিন", Lang.f("৭ দিনের %s দিন", KidUI.bn(int(now["days"]))), "রোজ অল্প করে খেলাই ভালো"], ["i_pencil", "নিজে নিজে ঠিক", share, "প্রথম ছোঁয়ায়, সাহায্য ছাড়া"]]
 	for i in facts.size():
 		var at := Vector2(34.0 + 325.0 * float(i), 58)
 		panel.add_child(Kit.patch("row", Vector2(326, 150), at - Vector2(5, 4)))
@@ -118,6 +118,6 @@ func _fill() -> void:
 	panel.add_child(trend)
 	var from := Time.get_date_dict_from_unix_time(PlayLog.since() * 86400)
 	const MONTHS := ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"]
-	var note := words("হিসাব শুরু %s %s থেকে; তার আগের সময় জানা নেই। খেলা থামানো থাকলে বা কেউ না ছুঁলে ধরা হয় না।" % [KidUI.bn(int(from["day"])), MONTHS[int(from["month"]) - 1]], 22, Rect2(40, 706, box.x - 80.0, 38), SOFT, false)
+	var note := words(Lang.f("হিসাব শুরু %s %s থেকে; তার আগের সময় জানা নেই। খেলা থামানো থাকলে বা কেউ না ছুঁলে ধরা হয় না।", [KidUI.bn(int(from["day"])), MONTHS[int(from["month"]) - 1]]), 22, Rect2(40, 706, box.x - 80.0, 38), SOFT, false)
 	note.name = "Since"
 	panel.add_child(note)

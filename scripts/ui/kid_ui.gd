@@ -45,7 +45,7 @@ static func make_arabic_label(text: String, size: int, color: Color) -> Label:
 	var fit := size
 	if text.length() > 1 and not text.contains(" "):
 		var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
-		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var width := font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if width > float(size) * 1.25:
 			fit = int(maxf(float(size) * 0.45, float(size) * 1.25 * float(size) / width))
 	label.add_theme_font_size_override("font_size", fit)
@@ -151,11 +151,7 @@ static func fit_root(owner: Control, root: Control) -> void:
 
 
 static func bn(value: int) -> String:
-	var text := str(value)
-	var out := ""
-	for ch in text:
-		out += BN_DIGITS[int(ch)] if ch >= "0" and ch <= "9" else ch
-	return out
+	return Lang.num(value)
 
 
 ## Grows a control in from 80% with a little bounce.

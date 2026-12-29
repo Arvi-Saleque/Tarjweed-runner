@@ -15,6 +15,8 @@ extends RefCounted
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const DIR := "res://assets/Audio/voice_bn/"
+const DIR_EN := "res://assets/Audio/voice_en/"
+static var _quiet_until := 0              # (English without a recording: till then a line is being read)
 const EXTENSIONS: Array[String] = ["ogg", "wav", "mp3"]
 
 ## Lines that are the same for every mission. [id, text, when it plays]
@@ -1772,23 +1774,31 @@ static func all_lines() -> Array:
 	return out
 
 
+static var _index := {}                    # id -> Bangla text (made once: 1,900 lines are not to be put together for every word Doel says)
+
+
 static func text(id: String, letter_id: String = "") -> String:
-	for row in all_lines():
-		if str(row[0]) == id:
-			var line := HeroProfile.fill_name(str(row[1]))
-			if not letter_id.is_empty():
-				line = line.replace("{letter}", str(ListenManager.get_letter(letter_id).get("bangla", "")))
-			return line
-	return ""
+	if _index.is_empty():
+		for row in all_lines():
+			if not _index.has(str(row[0])):
+				_index[str(row[0])] = str(row[1])
+	if not _index.has(id):
+		return ""
+	if Lang.is_en() and id.begins_with("letter_") and not ListenManager.get_letter(id.trim_prefix("letter_")).is_empty():
+		return Lang.f("এটা হলো %s।", str(ListenManager.get_letter(id.trim_prefix("letter_")).get("bangla", "")))
+	var line := HeroProfile.fill_name(_index[id])
+	if not letter_id.is_empty():
+		line = line.replace("{letter}", Lang.t(str(ListenManager.get_letter(letter_id).get("bangla", ""))))
+	return line
 
 
 ## Doel only says "এটা হলো" for a letter: its name comes right after, in the
 ## owner's own voice (assets/Audio/letters). The bubble shows the whole line.
-static func _path(id: String) -> String:
+static func _path(id: String, dir: String = DIR) -> String:
 	if id.begins_with("letter_"):
 		id = "letter_this"
 	for ext in EXTENSIONS:
-		var path := "%s%s.%s" % [DIR, id, ext]
+		var path := "%s%s.%s" % [dir, id, ext]
 		if ResourceLoader.exists(path):
 			return path
 	return ""
@@ -1802,6 +1812,12 @@ static func has_audio(id: String) -> bool:
 ## seconds (0.0 when there is no recording and only the text shows).
 static func play(id: String) -> float:
 	var path := _path(id)
+	if Lang.is_en():                       # (Bangla voices are not heard in English. A recording in voice_en is; till there is one the words stand there as long as one reads them)
+		path = _path(id, DIR_EN)
+		if path.is_empty():
+			var seconds := Lang.reading_time(text(id))
+			_quiet_until = Time.get_ticks_msec() + int(seconds * 1000.0 / maxf(Engine.time_scale, 0.1))
+			return seconds
 	if path.is_empty():
 		return 0.0
 	var stream := load(path) as AudioStream
@@ -1813,7 +1829,7 @@ static func play(id: String) -> float:
 
 ## True while one of Doel's recorded lines is playing.
 static func is_playing() -> bool:
-	return _player != null and is_instance_valid(_player) and _player.playing
+	return _player != null and is_instance_valid(_player) and _player.playing or Time.get_ticks_msec() < _quiet_until
 
 
 ## Plays a stream on Doel's voice player (also used by the tests).
@@ -1832,6 +1848,7 @@ static func play_stream(stream: AudioStream) -> void:
 
 
 static func stop() -> void:
+	_quiet_until = 0
 	if _player != null and is_instance_valid(_player):
 		_player.stop()
 

@@ -326,7 +326,7 @@ func _refresh() -> void:
 func _gift_line(index: int) -> String:
 	for gift: String in Festival.GIFT_COLOR_INDEX:
 		if int(Festival.GIFT_COLOR_INDEX[gift]) == index:
-			return "এই রং %s উপহার পাবে!" % GIFT_DAYS[gift]
+			return Lang.f("এই রং %s উপহার পাবে!", GIFT_DAYS[gift])
 	return ""
 
 

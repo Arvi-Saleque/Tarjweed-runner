@@ -65,7 +65,7 @@ func _more() -> void:
 		key.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		spot.add_child(key)
 		var words := str(PLACES[i][1])
-		var wide := Kit.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 48.0
+		var wide := Kit.font().get_string_size(Lang.t(words), HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 48.0
 		spot.add_child(Kit.patch("pill_cream", Vector2(wide, 62), Vector2(66.0 - wide * 0.5, 118)))
 		var label := Kit.label(words, 30)
 		label.position = Vector2(66.0 - wide * 0.5, 122)
@@ -173,8 +173,8 @@ func _won(i: int) -> void:
 	key.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(key)
 	# Whose key it is, and how many there are now.
-	var words := "%s: %s/৬ চাবি" % [PLACES[i][1], ["০", "১", "২", "৩", "৪", "৫", "৬"][_got.size()]]
-	var wide := Kit.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x + 110.0
+	var words := Lang.f("%s: %s/৬ চাবি", [PLACES[i][1], Lang.num(_got.size())])
+	var wide := Kit.font().get_string_size(Lang.t(words), HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x + 110.0
 	var pill := Control.new()
 	pill.position = Vector2(800.0 - wide * 0.5, 690)
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE

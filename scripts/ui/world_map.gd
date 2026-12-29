@@ -204,7 +204,7 @@ func _greet() -> void:
 		var pop := here.create_tween()
 		pop.tween_property(here, "scale", Vector2.ONE * 1.25, 0.2)
 		pop.tween_property(here, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_show_toast("নতুন জায়গা খুলেছে: %s!" % str(ListenManager.get_stage_info(_current).get("place", ""))))
+		_show_toast(Lang.f("নতুন জায়গা খুলেছে: %s!", str(ListenManager.get_stage_info(_current).get("place", "")))))
 
 
 func _show_toast(text: String) -> void:

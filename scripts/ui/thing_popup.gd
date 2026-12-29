@@ -47,11 +47,11 @@ func _fill() -> void:
 	name_label.position = Vector2(30, 470)
 	name_label.size = Vector2(box.x - 60.0, 88)
 	panel.add_child(name_label)
-	var from := Kit.label("%s, মিশন %s: %s" % [world.get("name", ""), KidUI.bn(Curriculum.mission_index(Rewards.mission_of(_id)) + 1), mission.get("title", "")], 32, Color("8A5A10"))
+	var from := Kit.label(Lang.f("%s, মিশন %s: %s", [world.get("name", ""), KidUI.bn(Curriculum.mission_index(Rewards.mission_of(_id)) + 1), mission.get("title", "")]), 32, Color("8A5A10"))
 	from.name = "From"
 	from.position = Vector2(30, 556)
 	from.size = Vector2(box.x - 60.0, 52)
-	var wide := Kit.font().get_string_size(from.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+	var wide := Kit.font().get_string_size(Lang.t(from.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
 	if wide > from.size.x:
 		from.add_theme_font_size_override("font_size", int(32.0 * from.size.x / wide))
 	panel.add_child(from)

@@ -114,7 +114,7 @@ func _build() -> void:
 	var title := (_root.get_node("Ribbon") as Control).get_node("Title") as Label
 	title.text = str(plan.area(area)["name"])
 	var big := 58
-	while big > 36 and Kit.font().get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 450.0:      # (it stays on the ribbon)
+	while big > 36 and Kit.font().get_string_size(Lang.t(title.text), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 450.0:      # (it stays on the ribbon)
 		big -= 2
 	title.add_theme_font_size_override("font_size", big)
 	_close_button.visible = false     # (one way back: the arrow, to the whole town)
@@ -141,14 +141,14 @@ func _place_nodes() -> void:
 
 func _show_selected() -> void:
 	super()
-	_number.text = "লেভেল %s" % KidUI.bn(_first + _selected + 1)
+	_number.text = Lang.f("লেভেল %s", KidUI.bn(_first + _selected + 1))
 
 
 func _show_letters(entry: Dictionary) -> void:
 	if entry.has("new"):
 		super(entry)
 		return
-	var page := Kit.label("কায়দার\nপাতা %s" % KidUI.bn(int(entry["page"])), 34)
+	var page := Kit.label(Lang.f("কায়দার\nপাতা %s", KidUI.bn(int(entry["page"]))), 34)
 	page.add_theme_constant_override("line_spacing", -14)
 	page.size = LETTERS
 	_letters.add_child(page)
@@ -157,7 +157,7 @@ func _show_letters(entry: Dictionary) -> void:
 func _what_opens(i: int) -> String:
 	if preview.is_empty() and Curriculum.mission(str(_missions[i]["id"])).is_empty() and (i == 0 or _stars(i - 1) >= Journey.PASS_STARS):
 		return "এই লেভেলটা বানানো হচ্ছে"
-	return "আগে লেভেল %s শেষ করো" % KidUI.bn(_first + i)
+	return Lang.f("আগে লেভেল %s শেষ করো", KidUI.bn(_first + i))
 
 
 func _back() -> void:

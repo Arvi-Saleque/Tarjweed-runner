@@ -106,7 +106,7 @@ class ItemCard extends Kit.PressButton:
 		if not note.is_empty():
 			# (A long name grows smaller; one nobody could read is left out: a tap tells it.)
 			var small := int(22.0 * grow)
-			var wide := Kit.font().get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x
+			var wide := Kit.font().get_string_size(Lang.t(note), HORIZONTAL_ALIGNMENT_LEFT, -1, small).x
 			small = mini(small, int(float(small) * (box.x - 18.0) / wide))
 			if small >= 15:
 				var under := Kit.label(note, small, SOFT)

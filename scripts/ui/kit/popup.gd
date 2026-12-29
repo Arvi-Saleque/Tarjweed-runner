@@ -38,7 +38,7 @@ func _open_panel() -> void:
 	panel.add_child(Kit.patch("panel", box + Vector2(44, 44), Vector2(-22, -14)))
 	if not title.is_empty():
 		panel.position.y += 26.0
-		var text_wide := Kit.font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+		var text_wide := Kit.font().get_string_size(Lang.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
 		var wide := clampf(text_wide + 270.0, 520.0, box.x - 170.0)
 		var ribbon := Kit.ribbon(title, wide, int(minf(56.0, 56.0 * (wide - 190.0) / text_wide)))
 		ribbon.name = "Ribbon"

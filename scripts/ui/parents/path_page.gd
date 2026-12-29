@@ -47,7 +47,7 @@ func show_stage(id: String) -> void:
 			old.free()
 		var on := key == id
 		face.add_child(Kit.patch("pill_green" if on else "pill_cream", TAB + Vector2(14, 30 if on else 18), Vector2(-7, -8 if on else -5)))
-		var word := Kit.label("স্টেজ %s: %s" % [KidUI.bn(n), WHAT[key]], 34, Color.WHITE if on else Kit.INK)
+		var word := Kit.label(Lang.f("স্টেজ %s: %s", [KidUI.bn(n), WHAT[key]]), 34, Color.WHITE if on else Kit.INK)
 		word.size = TAB - Vector2(0, 6)
 		face.add_child(word)
 	if _page:
@@ -77,11 +77,11 @@ func show_stage(id: String) -> void:
 	var stars := 0
 	for entry: Dictionary in Curriculum.missions_of(id):
 		stars += Journey.stars(str(entry["id"]))
-	var game := words("গেমে এগিয়েছে: লেভেল %s / %s, তারা %s" % [KidUI.bn(Journey.done_count(id)), KidUI.bn(Curriculum.missions_of(id).size()), KidUI.bn(stars)], 30, Rect2(90, 494, 590, 50))
+	var game := words(Lang.f("গেমে এগিয়েছে: লেভেল %s / %s, তারা %s", [KidUI.bn(Journey.done_count(id)), KidUI.bn(Curriculum.missions_of(id).size()), KidUI.bn(stars)]), 30, Rect2(90, 494, 590, 50))
 	game.name = "Game"
 	_page.add_child(game)
 	_page.add_child(words("তারা মানে খেলা শেষ হয়েছে। কতটা শিখেছে, সেটা উপরে।", 23, Rect2(90, 542, 590, 40), SOFT))
-	var all: Button = Kit.PillButton.new().setup("সব %s একটা একটা করে" % WHAT[id], "green", Vector2(690, 96), 36, "s_arrow", true)
+	var all: Button = Kit.PillButton.new().setup(Lang.f("সব %s একটা একটা করে", WHAT[id]), "green", Vector2(690, 96), 36, "s_arrow", true)
 	all.name = "All"
 	all.position = Vector2(724, 496)
 	all.pressed.connect(func() -> void:
@@ -94,7 +94,7 @@ func show_stage(id: String) -> void:
 
 ## The six steps: one bar for all, and a line for each with its number (never by the colour alone).
 func _steps_block(area: Rect2, all: int, steps: Dictionary, what: String) -> Control:
-	var b := block(area, "%s: %sটার মধ্যে %sটা দেখেছে" % [what, KidUI.bn(all), KidUI.bn(all - int(steps[""]))], "i_book")
+	var b := block(area, Lang.f("%s: %sটার মধ্যে %sটা দেখেছে", [what, KidUI.bn(all), KidUI.bn(all - int(steps[""]))]), "i_book")
 	b.name = "Steps"
 	var wide := area.size.x - 56.0
 	var x := 28.0
@@ -139,7 +139,7 @@ func _line(into: Control, y: float, text: String, n: Vector2i) -> void:
 		return
 	into.add_child(Kit.patch("groove", Vector2(190, 32), Vector2(286, y + 8)))
 	into.add_child(Kit.patch("fill", Vector2(maxf(28.0, 180.0 * float(n.x) / all), 22), Vector2(291, y + 13)))
-	into.add_child(words("%s বারে %s" % [KidUI.bn(all), KidUI.bn(n.x)], 25, Rect2(486, y + 3, 198, 42), BROWN))
+	into.add_child(words(Lang.f("%s বারে %s", [KidUI.bn(all), KidUI.bn(n.x)]), 25, Rect2(486, y + 3, 198, 42), BROWN))
 
 
 func _letters(items: Array[String]) -> void:
@@ -153,10 +153,10 @@ func _letters(items: Array[String]) -> void:
 	var dots := Facts.mixed_by_dots()
 	b.add_child(words("নুকতা", 29, Rect2(26, 194, 260, 46)))
 	var asked := Facts.ear(items) + Facts.eye(items)
-	b.add_child(words("ভাই-হরফ গুলিয়েছে %s বার" % KidUI.bn(dots) if dots > 0 else ("নুকতার ভাইদের গোলায়নি" if asked.x + asked.y > 0 else "এখনো জিজ্ঞেস করা হয়নি"), 26, Rect2(286, 196, 390, 44), BROWN))
+	b.add_child(words(Lang.f("ভাই-হরফ গুলিয়েছে %s বার", KidUI.bn(dots)) if dots > 0 else ("নুকতার ভাইদের গোলায়নি" if asked.x + asked.y > 0 else "এখনো জিজ্ঞেস করা হয়নি"), 26, Rect2(286, 196, 390, 44), BROWN))
 	var pen := Facts.writing()
 	b.add_child(words("লেখার খেলা", 29, Rect2(26, 250, 260, 46)))
-	b.add_child(words("%sটার মধ্যে %sটা শেষ" % [KidUI.bn(pen.y), KidUI.bn(pen.x)], 26, Rect2(286, 252, 390, 44), BROWN))
+	b.add_child(words(Lang.f("%sটার মধ্যে %sটা শেষ", [KidUI.bn(pen.y), KidUI.bn(pen.x)]), 26, Rect2(286, 252, 390, 44), BROWN))
 	b.add_child(words("(হাতের লেখা কেমন, সেটা গেম বিচার করে না।)", 23, Rect2(26, 296, 640, 40), SOFT))
 	_again(b, items, 344)
 	_page.add_child(b)
@@ -203,7 +203,7 @@ func _murakkab(items: Array[String]) -> void:
 	b.add_child(right_)
 	var p := Facts.positions()
 	var facts := [["নিজে পেরেছে", p["alone"]], ["সাহায্যে", p["helped"]], ["ভুল হয়েছে", p["wrong"]], ["বাকি", p["untouched"] + p["revise"]]]
-	b.add_child(words("১৬২টা মুরাক্কাবের ভেতরে মোট %sটা হরফ, একটা একটা করে:" % KidUI.bn(p["of"]), 25, Rect2(26, 68, 650, 42), SOFT))
+	b.add_child(words(Lang.f("১৬২টা মুরাক্কাবের ভেতরে মোট %sটা হরফ, একটা একটা করে:", KidUI.bn(p["of"])), 25, Rect2(26, 68, 650, 42), SOFT))
 	for i in facts.size():
 		var x := 20.0 + 165.0 * i
 		b.add_child(Kit.patch("pill_cream", Vector2(160, 84), Vector2(x, 112)))
@@ -221,7 +221,7 @@ func _murakkab(items: Array[String]) -> void:
 		b.add_child(words("ভেতরের\nকঠিন হরফ", 26, Rect2(26, 366, 190, 90), BROWN, true, true))
 		var x := 200.0
 		for one in hard.slice(0, 4):
-			var card: Button = ItemCard.new().setup(one["id"], Vector2(114, 108), "%s নম্বর" % KidUI.bn(int(one["spot"]) + 1), "", false)
+			var card: Button = ItemCard.new().setup(one["id"], Vector2(114, 108), Lang.f("%s নম্বর", KidUI.bn(int(one["spot"]) + 1)), "", false)
 			card.position = Vector2(x, 354)
 			card.pressed.connect(func() -> void: ListenManager.play_letter_sound(one["id"]))
 			b.add_child(card)

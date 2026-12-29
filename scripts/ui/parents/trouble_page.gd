@@ -15,7 +15,7 @@ func _fill() -> void:
 	var missed := Report.most_missed(5)
 	var a := block(Rect2(40, 62, 770, 244), "যেগুলোয় বেশি ভুল হয়েছে", "i_pencil")
 	a.name = "Missed"
-	_cards(a, missed.map(func(row: Dictionary) -> Array: return [row["id"], "ভুল %s, ঠিক %s" % [KidUI.bn(row["wrong"]), KidUI.bn(row["right"])]]), "এখনো কোনো ভুল জমেনি।")
+	_cards(a, missed.map(func(row: Dictionary) -> Array: return [row["id"], Lang.f("ভুল %s, ঠিক %s", [KidUI.bn(row["wrong"]), KidUI.bn(row["right"])])]), "এখনো কোনো ভুল জমেনি।")
 	panel.add_child(a)
 
 	var b := block(Rect2(40, 320, 770, 212), "যেগুলো গুলিয়ে ফেলে", "i_family")
@@ -31,7 +31,7 @@ func _fill() -> void:
 			card.position = Vector2(left + 10.0 + 122.0 * float(1 - k), 66)
 			card.pressed.connect(func() -> void: ListenManager.play_letter_sound(str(card.get("id"))))
 			b.add_child(card)
-		b.add_child(words("%s বার" % KidUI.bn(int(pair["times"])), 24, Rect2(left + 10.0, 172, 222, 34), BROWN, false))
+		b.add_child(words(Lang.f("%s বার", KidUI.bn(int(pair["times"]))), 24, Rect2(left + 10.0, 172, 222, 34), BROWN, false))
 	panel.add_child(b)
 
 	var c := block(Rect2(40, 542, 770, 188), "শুনে আর দেখে", "i_sound")
@@ -48,7 +48,7 @@ func _fill() -> void:
 		var d := block(Rect2(right, 62, 630, 214), "যেসব শব্দে ভুল হয়েছে", "i_book")
 		d.name = "Words"
 		for card in line_of_cards(missed_words, Rect2(18, 76, 594, 120), Vector2(190, 122), 12.0, func(row: Dictionary) -> Control:
-				return ItemCard.new().setup(str(row["id"]), Vector2(190, 122), "ভুল %s, ঠিক %s" % [KidUI.bn(row["wrong"]), KidUI.bn(row["right"])])):
+				return ItemCard.new().setup(str(row["id"]), Vector2(190, 122), Lang.f("ভুল %s, ঠিক %s", [KidUI.bn(row["wrong"]), KidUI.bn(row["right"])]))):
 			d.add_child(card)
 		panel.add_child(d)
 		top = 292.0
@@ -59,7 +59,7 @@ func _fill() -> void:
 	for tip in Report.advice(2 if top > 100.0 else 3):
 		e.add_child(Kit.pic(str(tip["icon"]), Vector2(64, 64), Vector2(18, y + 14)))
 		var text := str(tip["text"])
-		var tall := 46.0 * ceilf(Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x / 480.0) + 14.0
+		var tall := 46.0 * ceilf(Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x / 480.0) + 14.0
 		var line := words(text, 29, Rect2(98, y, 512, tall), Kit.INK, true, true)
 		line.name = "Tip"
 		e.add_child(line)
@@ -85,4 +85,4 @@ func _bar(into: Control, y: float, text: String, n: Vector2i) -> void:
 	into.add_child(Kit.patch("groove", Vector2(270, 32), Vector2(210, y + 7)))
 	var share := float(n.x) / float(all)
 	into.add_child(Kit.patch("fill", Vector2(maxf(30.0, 260.0 * share), 22), Vector2(215, y + 12)))
-	into.add_child(words("%s বারে %s বার ঠিক" % [KidUI.bn(all), KidUI.bn(n.x)], 25, Rect2(490, y, 272, 46), BROWN))
+	into.add_child(words(Lang.f("%s বারে %s বার ঠিক", [KidUI.bn(all), KidUI.bn(n.x)]), 25, Rect2(490, y, 272, 46), BROWN))

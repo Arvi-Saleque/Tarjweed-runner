@@ -168,7 +168,7 @@ func _build() -> void:
 	var ribbon := Kit.ribbon(str(Curriculum.world(world_id).get("name", "")), 660, 58)
 	ribbon.name = "Ribbon"
 	var title := ribbon.get_node("Title") as Label
-	if Kit.font().get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x > 470.0:
+	if Kit.font().get_string_size(Lang.t(title.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x > 470.0:
 		title.add_theme_font_size_override("font_size", 48)
 	(ribbon.get_node("Title") as Control).position.y = 1.0
 	ribbon.position = Vector2(470, 10)
@@ -431,10 +431,10 @@ func _show_selected() -> void:
 		(_order[k] as MapNode).mark(k == _selected)
 	var entry := _missions[_selected]
 	var open := _can_play(_selected)
-	_number.text = "লেভেল %s" % KidUI.bn(_selected + 1)
+	_number.text = Lang.f("লেভেল %s", KidUI.bn(_selected + 1))
 	_title.text = str(entry.get("title", ""))
 	var big := 34
-	while big > 20 and Kit.font().get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > _title.size.x - 6.0:
+	while big > 20 and Kit.font().get_string_size(Lang.t(_title.text), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > _title.size.x - 6.0:
 		big -= 1
 	_title.add_theme_font_size_override("font_size", big)
 	for tile in _letters.get_children():
@@ -500,7 +500,7 @@ func _show_letters(entry: Dictionary) -> void:
 
 
 static func _tile_width(font: Font, text: String, big: int) -> float:
-	return maxf(62.0, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x + 28.0)
+	return maxf(62.0, font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x + 28.0)
 
 
 func _what_opens(i: int) -> String:
@@ -508,8 +508,8 @@ func _what_opens(i: int) -> String:
 		return "আগের জগৎ শেষ করলে খুলবে"
 	var before := str(_missions[i - 1]["id"])
 	if Journey.is_done(before):
-		return "লেভেল %s-এ %sটি তারা পেলে খুলবে" % [KidUI.bn(i), KidUI.bn(Journey.PASS_STARS)]
-	return "আগে লেভেল %s শেষ করো" % KidUI.bn(i)
+		return Lang.f("লেভেল %s-এ %sটি তারা পেলে খুলবে", [KidUI.bn(i), KidUI.bn(Journey.PASS_STARS)])
+	return Lang.f("আগে লেভেল %s শেষ করো", KidUI.bn(i))
 
 
 func _on_go() -> void:
@@ -651,7 +651,7 @@ func _celebrate(earned: Dictionary) -> void:
 		(_order[open] as MapNode).show_state("locked")
 	# What is done, in large letters; the panel comes with the next level.
 	_low.visible = false
-	_banner = Kit.ribbon("লেভেল %s শেষ!" % KidUI.bn(at + 1), 900, 78)
+	_banner = Kit.ribbon(Lang.f("লেভেল %s শেষ!", KidUI.bn(at + 1)), 900, 78)
 	_banner.name = "Banner"
 	_banner.position = Vector2(350, 690)
 	_root.add_child(_banner)

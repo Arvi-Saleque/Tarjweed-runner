@@ -66,7 +66,7 @@ func _show_letter() -> void:
 	var text := str(_letters[_index].get("letter", ""))
 	var big := 236
 	var font: Font = UITheme.font_arabic if UITheme.font_arabic else ThemeDB.fallback_font
-	while big > 90 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > BOARD.size.x - 70.0:
+	while big > 90 and font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > BOARD.size.x - 70.0:
 		big -= 8
 	_letter_label.add_theme_font_size_override("font_size", big)
 	var name_ := str(_letters[_index].get("bangla", ""))
@@ -77,7 +77,7 @@ func _show_letter() -> void:
 		says = ["শিশুকে বলুন: ডান দিক থেকে একটা একটা করে হরফের নাম বলো", "এবার শিশুই শিক্ষক: আঙুল রেখে আপনাকে হরফগুলো দেখাক"][_index % 2]
 	_grown_up_label.text = "%s  (%s)" % [says, name_]
 	var small := 30
-	while small > 20 and Kit.font().get_string_size(_grown_up_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x > 930.0:
+	while small > 20 and Kit.font().get_string_size(Lang.t(_grown_up_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, small).x > 930.0:
 		small -= 1
 	_grown_up_label.add_theme_font_size_override("font_size", small)
 	_room.call("play", ["listen", "teach"][_index % 2])
@@ -125,8 +125,8 @@ func _show_thanks() -> void:
 	var said: Array[String] = []
 	for how: String in ["ok", "more", "later"]:
 		if int(_marks[how]) > 0:
-			said.append("%s %sটা" % [Facts.FAMILY_NAMES[how], KidUI.bn(int(_marks[how]))])
-	var sum := Kit.label("আপনার চোখে: %s" % ", ".join(said), 32, Color("8A5A10"))
+			said.append(Lang.f("%s %sটা", [Facts.FAMILY_NAMES[how], KidUI.bn(int(_marks[how]))]))
+	var sum := Kit.label(Lang.f("আপনার চোখে: %s", ", ".join(said)), 32, Color("8A5A10"))
 	sum.name = "Sum"
 	sum.position = Vector2(330, 592)
 	sum.size = Vector2(940, 60)

@@ -57,7 +57,7 @@ func _start_round(question: Dictionary) -> void:
 func _ask_letter() -> void:
 	clear(_tiles)
 	var ids := Murakkab.letters(str(_current["correct"]))
-	task(NTH[_next] + " হরফ কোনটা?")
+	task(Lang.f("%s হরফ কোনটা?", NTH[_next]))
 	_told = false
 	var bag: Array[String] = [ids[_next]]
 	bag.append_array(rivals(ids[_next], [], 2))

@@ -152,7 +152,7 @@ func _process(_delta: float) -> void:
 	var left := float(Engine.get_meta(REST_UNTIL, 0.0)) - _now()
 	if left > 0.0:
 		_question.modulate.a = 0.35
-		_note.text = "একটু পরে আবার চেষ্টা করুন: %s" % KidUI.bn(ceili(left))
+		_note.text = Lang.f("একটু পরে আবার চেষ্টা করুন: %s", KidUI.bn(ceili(left)))
 	elif _question.modulate.a < 1.0:
 		_question.modulate.a = 1.0
 		_note.text = "উত্তরটা লিখুন"

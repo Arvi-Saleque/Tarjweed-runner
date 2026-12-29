@@ -196,7 +196,7 @@ func _add_child_card() -> void:
 	world.name = "World"
 	card.add_child(world)
 	var stage_ := Facts.today()
-	var missions := Page.words("স্টেজ %s: %sটা লেভেলের %sটা শেষ" % [KidUI.bn(int(stage_["stage"])), KidUI.bn(int(now["of"])), KidUI.bn(int(now["done"]))], 32, Rect2(20, 312, 430, 46), Kit.INK, false)
+	var missions := Page.words(Lang.f("স্টেজ %s: %sটা লেভেলের %sটা শেষ", [KidUI.bn(int(stage_["stage"])), KidUI.bn(int(now["of"])), KidUI.bn(int(now["done"]))]), 32, Rect2(20, 312, 430, 46), Kit.INK, false)
 	missions.name = "Missions"
 	card.add_child(missions)
 	card.add_child(Kit.patch("groove", Vector2(400, 38), Vector2(35, 358)))
@@ -212,16 +212,16 @@ func _add_child_card() -> void:
 		value.name = "Fact_%d" % i
 		card.add_child(value)
 		card.add_child(Page.words(str(facts[i][2]), 24, Rect2(x, 446, 138, 34), Page.SOFT, false))
-	var lines: Array[String] = ["%sখেলায় পাওয়া তারা %s" % ["%s: " % hero_name if not hero_name.is_empty() else "", KidUI.bn(VehicleCatalog.total_stars())]]
+	var lines: Array[String] = [Lang.f("%sখেলায় পাওয়া তারা %s", ["%s: " % hero_name if not hero_name.is_empty() else "", KidUI.bn(VehicleCatalog.total_stars())])]
 	if not str(now["mission"]).is_empty():
-		lines.append("এখনকার লেভেল %s: %s" % [KidUI.bn(int(stage_["level"])), now["mission"]])
+		lines.append(Lang.f("এখনকার লেভেল %s: %s", [KidUI.bn(int(stage_["level"])), now["mission"]]))
 	if not str(now["last"]).is_empty():
-		lines.append("শেষ খেলা লেভেল: %s" % now["last"])
+		lines.append(Lang.f("শেষ খেলা লেভেল: %s", now["last"]))
 	for i in lines.size():
 		var line := Page.words(lines[i], 24, Rect2(16, 488.0 + 38.0 * float(i), 438, 40), Page.BROWN, false)
 		line.name = "Line_%d" % i
 		var big := 24
-		while big > 17 and Kit.font().get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 436.0:      # (a long name of a level)
+		while big > 17 and Kit.font().get_string_size(Lang.t(lines[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 436.0:      # (a long name of a level)
 			big -= 1
 		line.add_theme_font_size_override("font_size", big)
 		line.clip_text = true
@@ -236,15 +236,15 @@ func _add_today() -> void:
 	card.add_child(Page.words("আজ", 50, Rect2(34, 8, 200, 70)))
 	var limit := int(now["limit_min"])
 	var played := float(now["played_sec"])
-	var time := Page.words("খেলেছে %s" % Facts.minutes(played), 38, Rect2(150, 16, 500, 58), Kit.GREEN)
+	var time := Page.words(Lang.f("খেলেছে %s", Facts.minutes(played)), 38, Rect2(150, 16, 500, 58), Kit.GREEN)
 	time.name = "Played"
 	card.add_child(time)
-	card.add_child(Page.words("এর মধ্যে শেখায় %s" % Facts.minutes(float(now["learned_sec"])), 25, Rect2(36, 74, 420, 40), Page.SOFT))
+	card.add_child(Page.words(Lang.f("এর মধ্যে শেখায় %s", Facts.minutes(float(now["learned_sec"]))), 25, Rect2(36, 74, 420, 40), Page.SOFT))
 	card.add_child(Kit.patch("groove", Vector2(470, 40), Vector2(418, 74)))
 	var share := clampf(played / maxf(1.0, float(limit) * 60.0), 0.0, 1.0) if limit > 0 else 0.0
 	if share > 0.0:
 		card.add_child(Kit.patch("fill", Vector2(maxf(34.0, 458.0 * share), 28), Vector2(424, 80)))
-	var left := Page.words("দিনে %s, বাকি %s" % [PlayTime.get_option_label(limit), Facts.minutes(float(now["left_sec"]))] if limit > 0 else "সময়ের সীমা দেওয়া নেই", 27, Rect2(418, 28, 470, 44), Page.BROWN)
+	var left := Page.words(Lang.f("দিনে %s, বাকি %s", [PlayTime.get_option_label(limit), Facts.minutes(float(now["left_sec"]))]) if limit > 0 else "সময়ের সীমা দেওয়া নেই", 27, Rect2(418, 28, 470, 44), Page.BROWN)
 	left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	left.name = "Left"
 	card.add_child(left)
@@ -267,7 +267,7 @@ func _add_today() -> void:
 	var heart := Kit.pic("s_heart", Vector2(54, 54), Vector2(42, 368))
 	heart.modulate = Kit.CORAL
 	card.add_child(heart)
-	var first: String = str(care[0]["text"]) if not care.is_empty() else ("%sটা জিনিস আবার দেখার দিন এসেছে।" % KidUI.bn(int(now["waiting"])) if int(now["waiting"]) > 0 else "এখন আলাদা করে যত্ন লাগছে, এমন কিছু দেখা যাচ্ছে না।")
+	var first: String = str(care[0]["text"]) if not care.is_empty() else (Lang.f("%sটা জিনিস আবার দেখার দিন এসেছে।", KidUI.bn(int(now["waiting"]))) if int(now["waiting"]) > 0 else "এখন আলাদা করে যত্ন লাগছে, এমন কিছু দেখা যাচ্ছে না।")
 	var then: String = str(care[0]["help"]) if not care.is_empty() else ("“আজকের ছোট্ট অভিযান” খেললেই অল্প অল্প করে ঝালাই হয়ে যায়।" if int(now["waiting"]) > 0 else "যেমন চলছে, রোজ অল্প করে চলুক।")
 	var tip := Page.words(first, 31, Rect2(112, 338, wide - 160.0, 50))
 	tip.name = "Tip"
@@ -417,8 +417,8 @@ func _ask_wipe() -> void:
 ## Once more, with the name of the child: nobody wipes by a slip of the finger.
 func _ask_sure(only_learning: bool) -> void:
 	var who := HeroProfile.get_hero_name()
-	var of := "%s-এর " % who if not who.is_empty() else ""
-	var sure: Control = ConfirmPopup.new("%sশেখার হিসাব মুছবেন?" % of if only_learning else "%sপুরো অভিযান মুছবেন?" % of,
+	var of := Lang.f("%s-এর ", who) if not who.is_empty() else ""
+	var sure: Control = ConfirmPopup.new(Lang.f("%sশেখার হিসাব মুছবেন?", of) if only_learning else Lang.f("%sপুরো অভিযান মুছবেন?", of),
 		"লেভেল আর তারা থাকবে, শুধু শেখার হিসাব নতুন করে শুরু হবে।" if only_learning else "সব লেভেল, তারা, পুরস্কার আর সনদ মুছে গিয়ে একদম প্রথম থেকে শুরু হবে।", "মুছুন")
 	sure.connect("agreed", func() -> void: _start_again(ProgressStore.wipe_learning() if only_learning else ProgressStore.wipe()))
 	over(sure)

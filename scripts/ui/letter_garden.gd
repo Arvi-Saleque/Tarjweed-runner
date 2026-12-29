@@ -277,8 +277,8 @@ func _show_words() -> void:
 	var open := 0
 	for entry in _letters:
 		open += 1 if Plants.growth(str(entry["id"])) >= Plants.BLOOM else 0
-	_count.text = "ফুটেছে %s / ২৮" % KidUI.bn(open)
-	say("সব ফুল ফুটেছে! কী সুন্দর বাগান!" if open == _letters.size() else "বাগান %s / ৪ · ঠিক ধরলে গাছ বাড়ে" % KidUI.bn(corner + 1))
+	_count.text = Lang.f("ফুটেছে %s / ২৮", KidUI.bn(open))
+	say("সব ফুল ফুটেছে! কী সুন্দর বাগান!" if open == _letters.size() else Lang.f("বাগান %s / ৪ · ঠিক ধরলে গাছ বাড়ে", KidUI.bn(corner + 1)))
 	for one: Array in [[_next, corner < CORNERS - 1], [_prev, corner > 0]]:
 		(one[0] as Button).disabled = not one[1]
 		(one[0] as Button).modulate.a = 1.0 if one[1] else 0.35
@@ -286,7 +286,7 @@ func _show_words() -> void:
 
 func say(text: String) -> void:
 	_hint.text = text
-	var wide := Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+	var wide := Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
 	_hint.add_theme_font_size_override("font_size", int(minf(32.0, 32.0 * 710.0 / maxf(wide, 1.0))))
 
 
@@ -341,11 +341,11 @@ func _grow(i: int) -> void:
 	var letter_name := str(_letters[int(one["index"])].get("bangla", ""))
 	if grown >= Plants.BLOOM:
 		AudioManager.play_coin_sound()
-		say("%s-এর গাছে %s ফুটেছে!" % [letter_name, Plants.NAMES[Plants.kind_of(int(one["index"]))]])
+		say(Lang.f("%s-এর গাছে %s ফুটেছে!", [letter_name, Plants.NAMES[Plants.kind_of(int(one["index"]))]]))
 		_call_doel(i)
 	else:
 		AudioManager.play_ui_sound(AudioManager.ui_open)
-		say("%s-এর গাছ বড় হয়েছে" % letter_name)
+		say(Lang.f("%s-এর গাছ বড় হয়েছে", letter_name))
 
 
 func _sparkle(at: Vector3, count: int) -> void:
@@ -384,9 +384,9 @@ func _on_plant(i: int) -> void:
 	var letter_name := str(_letters[int(one["index"])].get("bangla", ""))
 	var left := Plants.left_to_bloom(id)
 	if left == 0:
-		say("%s-এর ফুল: %s" % [letter_name, Plants.NAMES[Plants.kind_of(int(one["index"]))]])
+		say(Lang.f("%s-এর ফুল: %s", [letter_name, Plants.NAMES[Plants.kind_of(int(one["index"]))]]))
 	else:
-		say("%s আর %s বার ঠিক ধরলে ফুল ফুটবে" % [letter_name, KidUI.bn(left)])
+		say(Lang.f("%s আর %s বার ঠিক ধরলে ফুল ফুটবে", [letter_name, KidUI.bn(left)]))
 
 
 ## Doel flies to a plant and sits on its board.

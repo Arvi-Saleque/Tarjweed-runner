@@ -291,7 +291,7 @@ func _start_round(_question: Dictionary) -> void:
 			var bag := offers(kind, item, spot)
 			bag = offered(bag, one_more(ids[_hole], ids, bag))
 			var tinted := kind == "middle" and ids.size() > MOST_COUNTED
-			task({"middle": "রঙিন হরফটা কোনটা?" if tinted else ("মাঝের হরফ কোনটা?" if ids.size() == 3 else NTH[_hole] + " হরফ কোনটা?"), "first": "প্রথম হরফ কোনটা?", "last": "শেষ হরফ কোনটা?", "missing": "কোন হরফটা নেই?"}[kind])
+			task({"middle": "রঙিন হরফটা কোনটা?" if tinted else ("মাঝের হরফ কোনটা?" if ids.size() == 3 else Lang.f("%s হরফ কোনটা?", NTH[_hole])), "first": "প্রথম হরফ কোনটা?", "last": "শেষ হরফ কোনটা?", "missing": "কোন হরফটা নেই?"}[kind])
 			var face := word(item, Vector2(MID, 424), Vector2(820 if ids.size() > 6 else (620 if long else 420), 260), 260.0)
 			_show.append(face)
 			if tinted:

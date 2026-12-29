@@ -29,7 +29,7 @@ func _fill() -> void:
 	what.position = Vector2(50, 136)
 	what.size = Vector2(box.x - 100, 50)
 	panel.add_child(what)
-	var version := Kit.label("সংস্করণ %s" % "".join(Array(VERSION.split("")).map(func(c: String) -> String: return KidUI.bn(int(c)) if c.is_valid_int() else c)), 28, Color("8A5A10"))
+	var version := Kit.label(Lang.f("সংস্করণ %s", "".join(Array(VERSION.split("")).map(func(c: String) -> String: return KidUI.bn(int(c)) if c.is_valid_int() else c))), 28, Color("8A5A10"))
 	version.name = "Version"
 	version.position = Vector2(50, 184)
 	version.size = Vector2(box.x - 100, 42)

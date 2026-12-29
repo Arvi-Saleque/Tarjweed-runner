@@ -76,7 +76,7 @@ func _build() -> void:
 		_lay_numbers(Rect2(446, 532, 712, 194))
 	else:
 		_lay_letters(Rect2(452, 532, 700, 194))
-	_word("তারিখ: %s" % Certificates.get_date_bn(stage), 32, Rect2(500, 742, 600, 50), BROWN).name = "Date"
+	_word(Lang.f("তারিখ: %s", Certificates.get_date_bn(stage)), 32, Rect2(500, 742, 600, 50), BROWN).name = "Date"
 
 	# The child's own hero, glad, and Doel; taken once.
 	var hero: Control = Kit.Portrait.new().setup(Vector2(400, 600), false)
@@ -142,7 +142,7 @@ func _word(text: String, size_now: int, area: Rect2, color: Color) -> Label:
 
 
 func _shrink(label: Label, size_now: int, room: float) -> void:
-	var wide := Kit.font().get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_now).x
+	var wide := Kit.font().get_string_size(Lang.t(label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, size_now).x
 	label.add_theme_font_size_override("font_size", int(minf(float(size_now), float(size_now) * room / maxf(wide, 1.0))))
 
 
@@ -231,10 +231,10 @@ func _stage_line() -> String:
 		return "স্টেজ ২, \"জ্ঞানের নগরী\" সম্পন্ন করেছে।"
 	var stage_name := ListenManager.get_stage_name(stage)
 	if ListenManager.is_forms_stage(stage):
-		return "\"%s\" শেষ করেছে: শব্দের শুরু, মাঝে আর শেষে অক্ষর চিনতে পারে।" % stage_name
+		return Lang.f("\"%s\" শেষ করেছে: শব্দের শুরু, মাঝে আর শেষে অক্ষর চিনতে পারে।", stage_name)
 	if bool(ListenManager.get_stage_info(stage).get("review", false)):
-		return "\"%s\" শেষ করেছে: কাছাকাছি শব্দের অক্ষরগুলো আলাদা করে চিনতে পারে।" % stage_name
-	return "স্টেজ %s, \"%s\" শেষ করেছে। এই অক্ষরগুলো শুনে চিনতে পারে:" % [KidUI.bn(stage), stage_name]
+		return Lang.f("\"%s\" শেষ করেছে: কাছাকাছি শব্দের অক্ষরগুলো আলাদা করে চিনতে পারে।", stage_name)
+	return Lang.f("স্টেজ %s, \"%s\" শেষ করেছে। এই অক্ষরগুলো শুনে চিনতে পারে:", [KidUI.bn(stage), stage_name])
 
 
 ## The first time: the letters come one by one, then the seal is pressed on.

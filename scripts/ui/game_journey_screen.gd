@@ -193,9 +193,9 @@ func _fill_path() -> void:
 	if done > 0:
 		now.add_child(Kit.patch("fill", Vector2(maxf(36.0, 378.0 * float(done) / float(maxi(all, 1))), 28), Vector2(166, 398)))
 	var next := Journey.next_mission_id(here)
-	var words := "এখন শিখছে: %s" % str(info.get("topic", ""))
+	var words := Lang.f("এখন শিখছে: %s", str(info.get("topic", "")))
 	now.add_child(line(words, 28, Rect2(20, 440, 540, 44), SOFT, false))
-	now.add_child(line("পরের অভিযান: %s" % str(Curriculum.mission(next).get("title", "")) if not next.is_empty() else "এই রাজ্যের সব অভিযান শেষ!", 28, Rect2(20, 484, 540, 44), BROWN, false))
+	now.add_child(line(Lang.f("পরের অভিযান: %s", str(Curriculum.mission(next).get("title", ""))) if not next.is_empty() else "এই রাজ্যের সব অভিযান শেষ!", 28, Rect2(20, 484, 540, 44), BROWN, false))
 	# All seventeen.
 	var scroll := ScrollContainer.new()
 	scroll.name = "Scroll"
@@ -286,7 +286,7 @@ static func line(text: String, size_px: int, area: Rect2, color: Color = Kit.INK
 	node.size = area.size
 	if left:
 		node.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var wide := Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+	var wide := Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 	if not wrap and wide > area.size.x - 4.0:   # (a long line grows smaller, it is never cut)
 		node.add_theme_font_size_override("font_size", int(float(size_px) * (area.size.x - 4.0) / wide))
 	if wrap:
@@ -304,13 +304,13 @@ func _status(id: String) -> Array:
 	if str(info.get("status", "")) != Curriculum.STATUS_PLAYABLE or missions.is_empty():
 		return ["শীঘ্রই", "এই রাজ্য এখনো তৈরি হচ্ছে।", Color("7A7466"), "soon"]
 	var done := Journey.done_count(id)
-	var progress := "%s/%sটা অভিযান শেষ" % [KidUI.bn(done), KidUI.bn(missions.size())]
+	var progress := Lang.f("%s/%sটা অভিযান শেষ", [KidUI.bn(done), KidUI.bn(missions.size())])
 	if Curriculum.is_world_available(id) and not Journey.world_unlocked(id):
 		return ["তালা", Journey.why_shut(id), Color("7A7466"), "closed"]
 	if Curriculum.is_world_open(id):
-		return ["খোলা", "খোলা · %s" % progress, Color("1E7D3A"), "done" if done >= missions.size() else "open"]
+		return ["খোলা", Lang.f("খোলা · %s", progress), Color("1E7D3A"), "done" if done >= missions.size() else "open"]
 	if Curriculum.is_world_preview(id):
-		return ["প্রিভিউ", "রেকর্ডিং যাচাই বাকি · %s" % progress, Color("B9770E"), "done" if done >= missions.size() else "open"]
+		return ["প্রিভিউ", Lang.f("রেকর্ডিং যাচাই বাকি · %s", progress), Color("B9770E"), "done" if done >= missions.size() else "open"]
 	return ["যাচাই বাকি", "রেকর্ডিং যাচাই হলে খুলবে", Color("B9770E"), "closed"]
 
 
@@ -331,7 +331,7 @@ func _games_of(missions: Array[Dictionary]) -> Array[String]:
 	if out.size() > 8:
 		var more := out.size() - 7
 		out = out.slice(0, 7)
-		out.append("আরও %sটা" % KidUI.bn(more))
+		out.append(Lang.f("আরও %sটা", KidUI.bn(more)))
 	return out
 
 
@@ -360,7 +360,7 @@ func _fill_steps() -> void:
 		card.add_child(badge)
 		card.add_child(line("%s. %s" % [KidUI.bn(i + 1), step[1]], 34, Rect2(222, 78, 222, 56)))
 		card.add_child(line(str(step[2]), 25, Rect2(18, 138, CARD.x - 36.0, 84), SOFT, true, true))
-		card.add_child(line("শেখে: %s" % step[3], 24, Rect2(18, 222, CARD.x - 36.0, 38), BROWN))
+		card.add_child(line(Lang.f("শেখে: %s", step[3]), 24, Rect2(18, 222, CARD.x - 36.0, 38), BROWN))
 
 
 # =============================================================================
@@ -409,7 +409,7 @@ func _fill_tips() -> void:
 		if open:
 			for text: String in tip[2]:
 				var shown := text.replace("@@REV@@", _revision_days())
-				var rows := ceilf(Kit.font().get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x * 1.06 / 1230.0)
+				var rows := ceilf(Kit.font().get_string_size(Lang.t(shown), HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x * 1.06 / 1230.0)
 				var tall := 46.0 * rows + 8.0
 				var dot := Kit.pic("dot_on", Vector2(26, 26), Vector2(66, y + 13.0))
 				list.add_child(dot)
@@ -429,7 +429,7 @@ static func _revision_days() -> String:
 	for day in preload("res://scripts/learning/mastery.gd").BOX_DAYS:
 		if day > 0:
 			days.append(KidUI.bn(day))
-	return "একই দিনে, তারপর %s আর %s দিন পরে" % [", ".join(days.slice(0, -1)), days[-1]]
+	return Lang.f("একই দিনে, তারপর %s আর %s দিন পরে", [", ".join(days.slice(0, -1)), days[-1]])
 
 
 static func _bn_text(text: String) -> String:
@@ -449,7 +449,7 @@ func _show_tours_again() -> void:
 	if is_instance_valid(_toast):
 		_toast.free()
 	var text := "ঠিক আছে! হোম, মানচিত্র, প্রথম অভিযান আর প্রতিটা খেলায় দোয়েল আবার দেখিয়ে দেবে।"
-	var wide := Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 90.0
+	var wide := Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 90.0
 	_toast = Control.new()
 	_toast.name = "Toast"
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -102,7 +102,7 @@ func _build() -> void:
 		title.size = Vector2(CARD.x - 16.0, 64)
 		face.add_child(title)
 		var now := str(info[0]) == "together" and FamilyPlay.is_together()
-		var under := Kit.label("এখন: %s" % FamilyPlay.get_mode_label() if now else str(info[2]), 27, Kit.GREEN if now else Color("8A5A10"))
+		var under := Kit.label(Lang.f("এখন: %s", FamilyPlay.get_mode_label()) if now else str(info[2]), 27, Kit.GREEN if now else Color("8A5A10"))
 		under.name = "Under"
 		under.position = Vector2(8, 508)
 		under.size = Vector2(CARD.x - 16.0, 44)

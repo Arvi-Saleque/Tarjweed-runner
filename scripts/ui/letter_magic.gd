@@ -52,7 +52,7 @@ func play(letter_id: String) -> void:
 		return
 	_letter_id = letter_id
 	_glyph = str(ListenManager.get_letter(letter_id).get("letter", ""))
-	_caption.text = "জাদু! %s" % LetterPictures.get_caption(letter_id)
+	_caption.text = Lang.f("জাদু! %s", LetterPictures.get_caption(letter_id))
 	_caption.modulate.a = 0.0
 	_t = 0.0
 	modulate.a = 1.0

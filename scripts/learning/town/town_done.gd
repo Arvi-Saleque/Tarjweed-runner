@@ -275,7 +275,7 @@ func _look_round() -> void:
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		spot.add_child(icon)
 		var words := str(Keys.PLACES[i][1])
-		var wide := Kit.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 44.0
+		var wide := Kit.font().get_string_size(Lang.t(words), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 44.0
 		spot.add_child(Kit.patch("pill_cream", Vector2(wide, 58), Vector2(60.0 - wide * 0.5, 108)))
 		var label := Kit.label(words, 28)
 		label.position = Vector2(60.0 - wide * 0.5, 112)

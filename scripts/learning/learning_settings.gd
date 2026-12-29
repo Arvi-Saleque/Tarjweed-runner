@@ -33,5 +33,5 @@ static func _age_notes() -> Dictionary:
 	var out := AGE_NOTES.duplicate()
 	var old := str(AgePreset.OLD_NAMES.get(AgePreset.get_age(), ""))
 	if not old.is_empty():
-		out[AgePreset.shown_age()] = "আগে বাছা ছিল %s বছর, সাহায্য সেভাবেই চলছে। বয়স মিলিয়ে নিন" % old
+		out[AgePreset.shown_age()] = Lang.f("আগে বাছা ছিল %s বছর, সাহায্য সেভাবেই চলছে। বয়স মিলিয়ে নিন", old)
 	return out

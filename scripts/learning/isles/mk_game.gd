@@ -274,7 +274,7 @@ func met_words() -> Array[String]:
 
 
 func names_of(id: String) -> String:
-	return str(Murakkab.entry(id).get("bangla", ""))
+	return Lang.t(str(Murakkab.entry(id).get("bangla", "")))
 
 
 func wait(seconds: float) -> void:

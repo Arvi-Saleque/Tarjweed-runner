@@ -135,7 +135,7 @@ func _say_below(text: String) -> void:
 	var old := _root.get_node_or_null("FootPill")
 	if old:
 		old.free()
-	var wide := Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 31).x + 80.0
+	var wide := Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 31).x + 80.0
 	var pill := Kit.patch("pill_cream", Vector2(wide, 88), Vector2(800.0 - wide * 0.5, 811))
 	pill.name = "FootPill"
 	_root.add_child(pill)
@@ -209,7 +209,7 @@ func _fill() -> void:
 
 func _fill_things() -> void:
 	var won := _things.filter(func(id: String) -> bool: return Rewards.has(id)).size()
-	_say_below("%sটার মধ্যে %sটা পেয়েছ   ·   পাতা %s / %s" % [KidUI.bn(_things.size()), KidUI.bn(won), KidUI.bn(page + 1), KidUI.bn(pages())])
+	_say_below(Lang.f("%sটার মধ্যে %sটা পেয়েছ   ·   পাতা %s / %s", [KidUI.bn(_things.size()), KidUI.bn(won), KidUI.bn(page + 1), KidUI.bn(pages())]))
 	for k in PER_PAGE:
 		var i := page * PER_PAGE + k
 		if i >= _things.size():
@@ -226,11 +226,11 @@ func _fill_things() -> void:
 		face.add_child(back)
 		var art := _picture(Rewards.look_of(id), Vector2(196, 176), Vector2((CARD.x - 196.0) * 0.5, 14))
 		face.add_child(art)
-		var title := Kit.label(Rewards.name_of(id) if got else "মিশন %s" % KidUI.bn(mission_number(id)), 36, Kit.INK if got else Color("5D5647"))
+		var title := Kit.label(Rewards.name_of(id) if got else Lang.f("মিশন %s", KidUI.bn(mission_number(id))), 36, Kit.INK if got else Color("5D5647"))
 		title.name = "Title"
 		title.position = Vector2(8, 194)
 		title.size = Vector2(CARD.x - 16.0, 56)
-		title.add_theme_font_size_override("font_size", int(minf(36.0, 36.0 * (CARD.x - 28.0) / maxf(1.0, Kit.font().get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x))))
+		title.add_theme_font_size_override("font_size", int(minf(36.0, 36.0 * (CARD.x - 28.0) / maxf(1.0, Kit.font().get_string_size(Lang.t(title.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x))))
 		face.add_child(title)
 		if not got:
 			back.modulate = Color(0.86, 0.84, 0.78)
@@ -274,7 +274,7 @@ static func _picture(look: String, box: Vector2, at: Vector2) -> TextureRect:
 func _fill_stars() -> void:
 	var letters := _letters()
 	var won := letters.filter(func(id: String) -> bool: return Rewards.has(Rewards.STAR_PREFIX + id)).size()
-	_say_below("%sটা সোনালি তারা   ·   কঠিন হরফ ভালো করে শিখলে তার তারা আসে" % KidUI.bn(won))
+	_say_below(Lang.f("%sটা সোনালি তারা   ·   কঠিন হরফ ভালো করে শিখলে তার তারা আসে", KidUI.bn(won)))
 	_shelf()
 	for i in letters.size():
 		var id := letters[i]

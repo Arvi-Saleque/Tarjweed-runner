@@ -224,7 +224,7 @@ func _begin_rebind(action: String) -> void:
 		return
 	_listening_action = action
 	var names: Array = ACTION_NAMES_BN.get(action, [action, ""])
-	_set_hint("\"%s\"-এর জন্য কিবোর্ডের একটা বাটন চাপো..." % str(names[0]))
+	_set_hint(Lang.f("\"%s\"-এর জন্য কিবোর্ডের একটা বাটন চাপো...", str(names[0])))
 	_refresh_binding_buttons()
 
 
@@ -259,7 +259,7 @@ func _input(event: InputEvent) -> void:
 			return
 		ControlsManager.set_binding(_listening_action, keycode)
 		var names: Array = ACTION_NAMES_BN.get(_listening_action, [_listening_action, ""])
-		_set_hint("\"%s\" এখন %s বাটনে।" % [str(names[0]), ControlsManager.get_binding_display(_listening_action)])
+		_set_hint(Lang.f("\"%s\" এখন %s বাটনে।", [str(names[0]), ControlsManager.get_binding_display(_listening_action)]))
 		_listening_action = ""
 		_refresh_binding_buttons()
 		AudioManager.play_ui_sound(AudioManager.ui_click)

@@ -232,14 +232,14 @@ func _refresh() -> void:
 		if i == 0:
 			KidUI.breathe(card, 0.04, 1.3)
 	if pending > 0:
-		var more := " (আরো %sটা আছে)" % KidUI.bn(pending - 1) if pending > 1 else ""
-		say("নতুন %s! বাসার যেখানে খুশি ছুঁয়ে বসাও%s" % [DoelNest.item_name(DoelNest.get_next_kind()), more])
+		var more := Lang.f(" (আরো %sটা আছে)", KidUI.bn(pending - 1)) if pending > 1 else ""
+		say(Lang.f("নতুন %s! বাসার যেখানে খুশি ছুঁয়ে বসাও%s", [DoelNest.item_name(DoelNest.get_next_kind()), more]))
 	elif done:
 		say("বাসা পুরো তৈরি! দোয়েল খুব খুশি")
 	elif placed == 0:
 		say("লেভেল শেষ করলে বাসার জন্য খড়, পাতা, পালক আসবে")
 	else:
-		say("বাসায় %sটা জিনিস · নতুন লেভেল শেষ করলে আরো আসবে" % KidUI.bn(placed))
+		say(Lang.f("বাসায় %sটা জিনিস · নতুন লেভেল শেষ করলে আরো আসবে", KidUI.bn(placed)))
 
 
 func _picture(kind: String, at: Vector2) -> TextureRect:
@@ -257,7 +257,7 @@ func _picture(kind: String, at: Vector2) -> TextureRect:
 
 func say(text: String) -> void:
 	_hint.text = text
-	var wide := Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+	var wide := Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
 	_hint.add_theme_font_size_override("font_size", int(minf(32.0, 32.0 * 850.0 / maxf(wide, 1.0))))
 
 

@@ -75,7 +75,7 @@ func show_world(id: String) -> void:
 		return
 	var items := Report.items_of(id)
 	var counts := Report.counts(items)
-	var done := words("মিশন %s / %s" % [KidUI.bn(Journey.done_count(id)), KidUI.bn(Curriculum.missions_of(id).size())], 36, Rect2(_page.size.x - 330.0, 4, 320, 56), BROWN)
+	var done := words(Lang.f("মিশন %s / %s", [KidUI.bn(Journey.done_count(id)), KidUI.bn(Curriculum.missions_of(id).size())]), 36, Rect2(_page.size.x - 330.0, 4, 320, 56), BROWN)
 	done.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	done.name = "Missions"
 	_page.add_child(done)
@@ -88,7 +88,7 @@ func show_world(id: String) -> void:
 		var word := words(text, 30, Rect2(x + 44.0, 108, 400, 48))
 		word.name = "Count_%s" % state
 		_page.add_child(word)
-		x += 76.0 + Kit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+		x += 76.0 + Kit.font().get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
 	_page.add_child(_grid(items, Rect2(-8, 166, _page.size.x + 16.0, _page.size.y - 166.0)))
 
 
