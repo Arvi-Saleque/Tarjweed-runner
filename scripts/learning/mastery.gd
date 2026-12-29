@@ -87,7 +87,7 @@ static func _mend(data: Dictionary) -> void:
 
 
 ## Forget the cached copy (after a test or a save reset).
-static func reload() -> void:
+static func forget() -> void:      # (not "reload": that is a function of every Script, and it would win)
 	_loaded = false
 	_cache = {}
 

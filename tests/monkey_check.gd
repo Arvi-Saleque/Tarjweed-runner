@@ -118,11 +118,13 @@ func _wild(entry: Dictionary, step: String, name_: String) -> void:
 		check(false, "%s: nothing opens" % name_)
 		return
 	var wild := float(OS.get_environment("MC_WILD")) if OS.has_environment("MC_WILD") else 8.0
-	await _go_wild(wild)
+	if wild > 0.0:
+		await _go_wild(wild)
 	if MissionSession.step == step:            # left, and opened again at the same place
 		game = await _open(entry, step)
 		check(game != null, "%s: opens again after it was left" % name_)
-		await _go_wild(wild * 0.5)
+		if wild > 0.0:
+			await _go_wild(wild * 0.5)
 	var t := 0.0
 	while t < 260.0 and is_instance_valid(screen) and MissionSession.step == step:
 		await _wait(0.4)

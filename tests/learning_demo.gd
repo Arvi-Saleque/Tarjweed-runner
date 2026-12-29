@@ -19,7 +19,7 @@ func _run() -> void:
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
 	SaveManager.set_setting(Journey.KEY, {})
 	SaveManager.set_setting(Rewards.KEY, {})
-	Mastery.reload()
+	Mastery.forget()
 	MissionSession.clear()
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 	await _seconds(2.5)

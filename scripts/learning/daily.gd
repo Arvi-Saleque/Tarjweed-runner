@@ -25,7 +25,7 @@ const WORLDS: Array[String] = ["letters", "joined", "murakkab"]
 const WHY := {1: "missed last time", 2: "missed often lately", 3: "its day has come", 4: "taken for another", 5: "middle or last letter not found alone yet", 6: "only with help so far", 7: "known, checked after a long time", 8: "free practice"}
 ## So many questions, by how much help the child gets (Support.overall).
 const LONG: Array[int] = [3, 4, 5, 6, 6]
-const KEEP_SERVED := 150
+const KEEP_SERVED := 400
 ## The names on clean leaves only are never taken apart, put together, hidden or shown wrong (MkGame.CLEAN).
 const CLEAN: Array = preload("res://scripts/learning/isles/mk_game.gd").CLEAN
 ## From this level of stage 3 on the island of fire flies is known.
@@ -132,6 +132,7 @@ static func waiting(world: String, free: bool = false) -> Array[Dictionary]:
 			if spot < 0 and why[0] in [3, 7, 1, 2]:      # (asking for one letter of it says more than asking for the whole: the one that is wanted most)
 				spot = Positions.pick(id, range(Murakkab.letters(id).size())) if randf() < 0.6 else -1
 		var seen := int(served.get(id, -1000))
+		why[1] = mini(int(why[1]), day - seen)      # (it waits since it was asked here the last time, also when it was found with help only: else one thing would be the oldest for ever and take the turn of all others)
 		var row := {"id": id, "spot": spot, "why": why[0], "waited": why[1], "weight": 0.0}
 		if why[0] == 0 or seen >= day:
 			row["why"] = 8
@@ -222,6 +223,7 @@ static func best_world() -> String:
 	var best := ""
 	var most := -1.0
 	var last := str((_data().get("last", ["", []]) as Array)[0]) if _data().get("last", []) is Array and not (_data().get("last", []) as Array).is_empty() else ""
+	var days: Dictionary = _data().get("turns", {}) if _data().get("turns", {}) is Dictionary else {}
 	for world in WORLDS:
 		if not can(world):
 			continue
@@ -230,6 +232,7 @@ static func best_world() -> String:
 			sum += float(row["weight"])
 		if world == last:
 			sum *= 0.7
+		sum *= 1.0 + minf(3.0, 0.12 * float(Mastery.today() - int(days.get(world, Mastery.today()))))      # (and a stage that has had no turn for long gets one, however much waits in the others)
 		if sum >= most:
 			most = sum
 			best = world
@@ -414,6 +417,10 @@ static func finish(entry: Dictionary) -> void:
 		served.erase(id)
 	data["served"] = served
 	data["done"] = day
+	var turns: Dictionary = (data.get("turns", {}) as Dictionary).duplicate() if data.get("turns", {}) is Dictionary else {}
+	for world in WORLDS:
+		turns[world] = Mastery.today() if world == entry["world"] else int(turns.get(world, Mastery.today()))
+	data["turns"] = turns
 	data["last"] = [entry["world"], (entry["steps"] as Array).filter(func(step: String) -> bool: return step != "celebrate")]
 	for key: String in ["entry", "step", "at", "day"]:
 		data.erase(key)

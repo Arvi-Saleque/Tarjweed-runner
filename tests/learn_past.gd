@@ -13,7 +13,7 @@ static func fresh() -> void:
 	for key in ["learning_journey", "learning_mastery", "learning_support", "learning_daily", "stage3_positions", "play_log", "learning_age", "learning_arabic_level"]:
 		SaveManager.clear_setting(key)
 	Mastery.day_offset = 0
-	Mastery.reload()
+	Mastery.forget()
 
 
 ## So many levels of each stage are done; `right`: how often what was asked went well; `ago`: the days on which it was asked (each thing once on each).

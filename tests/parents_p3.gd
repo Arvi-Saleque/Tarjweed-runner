@@ -74,7 +74,7 @@ func _shot(shot_name: String) -> void:
 func _clean() -> void:
 	for key in ProgressStore.keys():
 		SaveManager.clear_setting(key)
-	Mastery.reload()
+	Mastery.forget()
 	Mastery.day_offset = 0
 
 
@@ -127,7 +127,7 @@ func _child(kind: String) -> void:
 				counts[id] = {"right": 6, "wrong": 1}
 			ListenManager.record_letter_results(counts)
 			SaveManager.set_setting(Journey.KEY, {"missions": {"w1_m01": {"best": 3, "stars": 3, "plays": 1}}})
-			Mastery.reload()
+			Mastery.forget()
 
 
 ## Seconds of the last seven days (today last), and a start eight days ago.

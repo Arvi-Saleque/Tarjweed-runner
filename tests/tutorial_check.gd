@@ -55,7 +55,7 @@ func _fresh() -> void:
 	SaveManager.set_setting(Journey.KEY, {})
 	SaveManager.set_setting(Rewards.KEY, {})
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
-	Mastery.reload()
+	Mastery.forget()
 	MissionSession.clear()
 	Tutorial.reset_all()
 
@@ -81,7 +81,7 @@ func _run() -> void:
 	VoiceLines.stop()
 	for key in _keep.keys():
 		SaveManager.set_setting(str(key), _keep[key])
-	Mastery.reload()
+	Mastery.forget()
 	print("tutorial_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 

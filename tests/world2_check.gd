@@ -55,7 +55,7 @@ func _ready() -> void:
 	SaveManager.set_setting(Journey.KEY, saved_journey)
 	SaveManager.set_setting(Rewards.KEY, saved_rewards)
 	SaveManager.set_setting(Mastery.KEY, saved_mastery)
-	Mastery.reload()
+	Mastery.forget()
 	print("world2_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -214,7 +214,7 @@ func _check_journey() -> void:
 	SaveManager.set_setting(Journey.KEY, {})
 	SaveManager.set_setting(Rewards.KEY, {})
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
-	Mastery.reload()
+	Mastery.forget()
 	var unlock_all := ListenManager.is_all_unlocked()
 	_check("journey: World 2 waits until World 1 is done", unlock_all or not Journey.is_unlocked("w2_m01"))
 	var data := {"missions": {}}

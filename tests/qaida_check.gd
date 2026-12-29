@@ -77,7 +77,7 @@ func _ready() -> void:
 		await _check_q_screens()
 	for key in keep.keys():
 		SaveManager.set_setting(str(key), keep[key])
-	Mastery.reload()
+	Mastery.forget()
 	QaidaBook.force_preview = -1
 	print("qaida_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
@@ -234,7 +234,7 @@ func _clean_record() -> void:
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
 	SaveManager.set_setting(Journey.KEY, {})
 	SaveManager.set_setting(Rewards.KEY, {})
-	Mastery.reload()
+	Mastery.forget()
 
 
 func _pass_world(world: String) -> void:
@@ -312,7 +312,7 @@ func _check_saves() -> void:
 	SaveManager.set_setting(Journey.KEY, old_journey)
 	SaveManager.set_setting(Rewards.KEY, {"got": ["m_bridge", "m2_boats", "m2_gate", "c_w2_m15"], "new": []})
 	SaveManager.set_setting(Mastery.KEY, {"letters": {"02_ba": {"right": 9, "wrong": 1}, "02_ba@initial": {"right": 4, "wrong": 0}}, "version": 1})
-	Mastery.reload()
+	Mastery.forget()
 	_check("saves: World 1 and World 2 progress is kept", Journey.done_count("letters") == 17 and Journey.done_count("joined") == 15 and Journey.stars("w2_m15") == 2)
 	_check("saves: rewards already earned are kept (the gate too)", Rewards.has("m2_gate") and Rewards.has("c_w2_m15") and Rewards.has("m_bridge"))
 	_check("saves: mastery records are kept", int(Mastery.get_record("02_ba").get("right", 0)) == 9 and int(Mastery.get_record("02_ba@initial").get("right", 0)) == 4)

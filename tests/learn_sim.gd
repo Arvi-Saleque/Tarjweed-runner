@@ -219,7 +219,7 @@ func _adventure(name_: String, age: String, seed_: int) -> void:
 		Daily.open()
 		SaveManager.save_now()
 		SaveManager.call("_load_from_disk")
-		Mastery.reload()
+		Mastery.forget()
 	var t := Time.get_ticks_usec()
 	var entry := Daily.open()
 	var ms := (Time.get_ticks_usec() - t) / 1000.0

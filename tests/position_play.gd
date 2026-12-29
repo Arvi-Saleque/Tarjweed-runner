@@ -46,7 +46,7 @@ func _ready() -> void:
 		SaveManager.clear_setting("stage3_positions")
 		SaveManager.clear_setting("stage3_revision")
 		SaveManager.clear_setting(Mastery.KEY)
-		Mastery.reload()
+		Mastery.forget()
 	for play in int(env("PP_TIMES", "1")):
 		for number in env("PP_LEVELS", "26").split(","):
 			var entry: Dictionary = Curriculum.STAGE3[int(number) - 1]

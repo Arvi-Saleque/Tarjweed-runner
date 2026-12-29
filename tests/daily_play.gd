@@ -258,7 +258,7 @@ func _close_and_come_back(game: Control) -> void:
 		await get_tree().create_timer(3.0).timeout
 	screen.queue_free()
 	MissionSession.clear()
-	Mastery.reload()
+	Mastery.forget()
 	await get_tree().process_frame
 	var again := Daily.open(world)
 	check(again["asked"] == asked, "%s: after a restart it is the same adventure" % world)

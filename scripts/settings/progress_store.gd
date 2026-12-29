@@ -103,7 +103,7 @@ static func _put(data: Dictionary) -> void:
 static func _forget() -> void:
 	MissionSession.clear()
 	MissionSession.results = {}
-	Mastery.reload()
+	Mastery.forget()
 	(load("res://scripts/learning/isles/mk_positions.gd") as GDScript).get("_read").clear()
 	var maps: GDScript = load("res://scripts/learning/journey_map.gd")
 	(maps.get("_seen") as Dictionary).clear()

@@ -101,7 +101,7 @@ func _ready() -> void:
 		await _check_567_screens()
 	for key in keep.keys():
 		SaveManager.set_setting(str(key), keep[key])
-	Mastery.reload()
+	Mastery.forget()
 	QaidaBook.force_preview = -1
 	print("qaida567_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)

@@ -32,7 +32,7 @@ func _ready() -> void:
 			continue
 		for s in Murakkab.letters(id).size():
 			SaveManager.get("_data")["settings"] = whole.duplicate(true)
-			Mastery.reload()
+			Mastery.forget()
 			Positions.note(id, s, false, true, false)
 			var kinds := {}
 			var tries := 0

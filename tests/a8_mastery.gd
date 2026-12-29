@@ -21,7 +21,7 @@ func _ready() -> void:
 			for child in 6:
 				seed(1000 + child)
 				SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
-				Mastery.reload()
+				Mastery.forget()
 				for row: Array in rows:
 					Mastery.day_offset = levels.find(row[0]) / a_day
 					var q: Array = row[1]

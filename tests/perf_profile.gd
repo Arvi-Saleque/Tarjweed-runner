@@ -75,7 +75,7 @@ func _run() -> void:
 	SaveManager.set_setting(Journey.KEY, {})
 	SaveManager.set_setting(Rewards.KEY, {})
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
-	Mastery.reload()
+	Mastery.forget()
 	# A village half grown: ten missions done.
 	for i in 10:
 		Journey.complete(Curriculum.MISSIONS[i], 3)

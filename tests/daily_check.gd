@@ -310,7 +310,7 @@ func _goes_on() -> void:
 		var many: int = (entry["set"][first].get("just", entry["set"][first].get("items")) as Array).size()
 		Daily.keep(first, 1)
 		SaveManager.save_now()
-		Mastery.reload()
+		Mastery.forget()
 		var again := Daily.open(world)
 		check(again["asked"] == entry["asked"], "%s: left and opened again: the same adventure" % world)
 		if many > 1:
@@ -338,7 +338,7 @@ func _old_saves() -> void:
 		Journey.complete(entry, 3)
 	SaveManager.set_setting("learning_mastery", {"version": 1, "letters": {"02_ba": {"ar": 6, "aw": 1, "vr": 2, "vw": 0, "pr": 0, "h": 0, "conf": {}, "recent": [1, 1, 1, 1, 0, 1], "box": 2, "due": Mastery.today() - 3, "last": Mastery.today() - 9},
 		"03_ta": {"ar": 3, "aw": 0, "recent": [1, 1, 1], "box": 1, "due": Mastery.today() - 1}, "04_tha": {"ar": 3, "aw": 3, "recent": [1, 0, 1, 0, 0], "box": 0, "due": Mastery.today()}, "05_jim": {"ar": 1}}})
-	Mastery.reload()
+	Mastery.forget()
 	var state := Mastery.state("02_ba")
 	var entry := Daily.open("letters")
 	check(not entry.is_empty() and entry["asked"].size() >= 3, "an old save has its adventure")

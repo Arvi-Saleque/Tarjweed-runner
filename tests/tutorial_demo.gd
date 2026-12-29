@@ -25,7 +25,7 @@ func _run() -> void:
 	SaveManager.set_setting(Journey.KEY, {})
 	SaveManager.set_setting(Rewards.KEY, {})
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
-	Mastery.reload()
+	Mastery.forget()
 	MissionSession.clear()
 	Tutorial.reset_all()
 	Tutorial.force_on = true
@@ -108,7 +108,7 @@ func _run() -> void:
 func _finish(keep: Dictionary) -> void:
 	for key in keep.keys():
 		SaveManager.set_setting(str(key), keep[key])
-	Mastery.reload()
+	Mastery.forget()
 	print("tutorial_demo: done")
 	get_tree().quit()
 

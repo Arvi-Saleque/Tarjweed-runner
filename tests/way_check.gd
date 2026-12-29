@@ -189,7 +189,7 @@ func _in_the_game() -> void:
 	Journey.keep_place("s3_l10", "mk_whirl", {"kept": 1})
 	SaveManager.save_now()
 	SaveManager.call("_load_from_disk")
-	Mastery.reload()
+	Mastery.forget()
 	await _open_home()
 	hand.call("_tap_control", _hub().find_child("Play", true, false))
 	await get_tree().create_timer(3.0).timeout

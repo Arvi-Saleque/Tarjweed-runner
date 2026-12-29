@@ -271,7 +271,7 @@ func _numbers() -> void:
 	for stars: int in [2, 3]:
 		_child(stars)
 		SaveManager.set_setting(Mastery.KEY, {})
-		Mastery.reload()
+		Mastery.forget()
 		var scene := _show()
 		await _wait(0.5)
 		_press(scene, "Skip")
@@ -281,7 +281,7 @@ func _numbers() -> void:
 		check((scene.get("_root") as Control).has_node("Better"), "with nothing known firmly there is an invitation to play again")
 		check(Certificate.progress()[1] == 0, "(nothing is known firmly)")
 		await _end(scene)
-	Mastery.reload()
+	Mastery.forget()
 
 
 func _children() -> void:

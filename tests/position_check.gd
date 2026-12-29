@@ -31,7 +31,7 @@ func check(ok: bool, what: String) -> void:
 func _fresh_save() -> void:
 	SaveManager.clear_setting(Positions.KEY)
 	SaveManager.clear_setting(Mastery.KEY)
-	Mastery.reload()
+	Mastery.forget()
 
 
 func _ready() -> void:
@@ -244,7 +244,7 @@ func _saves() -> void:
 	SaveManager.save_now()
 	var before := JSON.stringify(SaveManager.get_setting(Positions.KEY))
 	SaveManager.call("_load_from_disk")
-	Mastery.reload()
+	Mastery.forget()
 	check(JSON.stringify(SaveManager.get_setting(Positions.KEY)) == JSON.stringify(JSON.parse_string(before)), "after closing and opening the game all is there")
 	check(Positions.state("mk_16_1_1", 1) == "right" and Positions.of("mk_16_1_1", 1)[Positions.RIGHT] == 1, "and reads the same")
 	Positions.note("mk_16_1_1", 1, true, true, false)
@@ -402,7 +402,7 @@ func _kinds() -> void:
 	var was: Dictionary = Mastery.get_record("02_ba").duplicate(true)
 	was.erase("sk")
 	SaveManager.set_setting(Mastery.KEY, {"version": 1, "letters": {"02_ba": was}})
-	Mastery.reload()
+	Mastery.forget()
 	check(Mastery.state("02_ba") == "good", "in an older save the same two answers were good, and stay so")
 	Mastery.day_offset = 4
 	Mastery.record("02_ba", "audio", true, false, "", true, "game1")

@@ -156,7 +156,7 @@ func _run() -> void:
 	SaveManager.set_setting(Journey.KEY, {})
 	SaveManager.set_setting(Rewards.KEY, {})
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
-	Mastery.reload()
+	Mastery.forget()
 	for i in 3:
 		Journey.complete(Curriculum.MISSIONS[i], 3 - (i % 2))
 	MissionSession.clear()
@@ -221,7 +221,7 @@ func _run() -> void:
 	MissionSession.clear()
 	for key in keep.keys():
 		SaveManager.set_setting(str(key), keep[key])
-	Mastery.reload()
+	Mastery.forget()
 	print("premium_demo: done")
 	get_tree().quit()
 

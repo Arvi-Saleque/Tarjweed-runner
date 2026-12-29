@@ -18,7 +18,7 @@ func _run() -> void:
 	SaveManager.set_setting(Journey.KEY, {})
 	SaveManager.set_setting(Rewards.KEY, {})
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
-	Mastery.reload()
+	Mastery.forget()
 	MissionSession.clear()
 	# 1 Home, then the map: "আসসালামু আলাইকুম..."
 	var menu := (load("res://scenes/main_menu.tscn") as PackedScene).instantiate()
@@ -83,6 +83,6 @@ func _run() -> void:
 	qaida.queue_free()
 	for key in keep.keys():
 		SaveManager.set_setting(str(key), keep[key])
-	Mastery.reload()
+	Mastery.forget()
 	print("voice_demo: done")
 	get_tree().quit()

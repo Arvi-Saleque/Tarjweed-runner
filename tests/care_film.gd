@@ -261,7 +261,7 @@ func _resume() -> void:
 	MissionSession.clear()
 	await _rest(0.5)
 	SaveManager.call("_load_from_disk")
-	Mastery.reload()
+	Mastery.forget()
 	_say("গেম আবার খোলা হলো: সেভ ফাইল থেকে পড়া")
 	await _go_home()
 	await _tap("Play", 3.5)

@@ -59,7 +59,7 @@ func _stars_once(entry: Dictionary) -> void:
 	check(Journey.total_stars() == had + Journey.stars(id) and Journey.stars(id) >= 2, "%s: its stars are there as soon as they are shown" % id)
 	SaveManager.save_now()
 	SaveManager.call("_load_from_disk")      # (the phone went dark here)
-	Mastery.reload()
+	Mastery.forget()
 	var stars := Journey.total_stars()
 	await _screen(entry, "celebrate", good)
 	check(Journey.total_stars() == stars, "%s: opened again at the stars: no star twice" % id)

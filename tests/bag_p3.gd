@@ -88,7 +88,7 @@ func _back_key() -> void:
 func _save(kind: String) -> void:
 	for key in ProgressStore.keys():
 		SaveManager.clear_setting(key)
-	Mastery.reload()
+	Mastery.forget()
 	Mastery.day_offset = 0
 	if kind == "empty":
 		return

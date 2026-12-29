@@ -54,7 +54,7 @@ func _run() -> void:
 	VoiceLines.stop()
 	for key in keep.keys():
 		SaveManager.set_setting(str(key), keep[key])
-	Mastery.reload()
+	Mastery.forget()
 	print("voice_tour: part %d done, %d lines" % [_part, _said.size()])
 	get_tree().quit()
 
@@ -63,7 +63,7 @@ func _fresh_saves() -> void:
 	SaveManager.set_setting(Journey.KEY, {})
 	SaveManager.set_setting(Rewards.KEY, {})
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
-	Mastery.reload()
+	Mastery.forget()
 	MissionSession.clear()
 
 

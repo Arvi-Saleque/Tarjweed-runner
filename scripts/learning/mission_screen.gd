@@ -1037,7 +1037,7 @@ func _launch_activity(step: String, activity: String) -> void:
 		elif activity == "light_final":    # (the check of its level)
 			MissionSession.results["check"] = result.merged({"missed": game.call("to_see_again")})
 		elif activity == "look_again":
-			MissionSession.results["check"]["fixed"] = int(game.get("fixed"))
+			MissionSession.results["check"] = (MissionSession.results.get("check", {}) as Dictionary).merged({"fixed": int(game.get("fixed"))}, true)
 		_activity = null
 		_next_step())
 	game.connect("closed", func() -> void:

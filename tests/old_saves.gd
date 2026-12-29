@@ -38,7 +38,7 @@ func _read(text: String) -> void:
 	FileAccess.open("user://save_data.json", FileAccess.WRITE).store_string(text)
 	SaveManager.call("_load_from_disk")
 	Mastery.day_offset = 0
-	Mastery.reload()
+	Mastery.forget()
 
 
 func _ready() -> void:
@@ -68,7 +68,7 @@ func _ready() -> void:
 		Journey.complete(Curriculum.mission("s3_l13"), 3)
 		SaveManager.save_now()
 		SaveManager.call("_load_from_disk")
-		Mastery.reload()
+		Mastery.forget()
 		check(_tries().x == before + 1 and Journey.total_stars() == int(want["stars"]) + 3, "%s: played on and opened again" % file, [_tries().x - before, Journey.total_stars()])
 		check((Mastery.get_record("02_ba")["days"] as Array).count(Mastery.today()) <= 1, "%s: today counts once" % file, Mastery.get_record("02_ba")["days"])
 		# one field after the other spoiled

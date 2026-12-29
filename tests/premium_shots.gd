@@ -61,7 +61,7 @@ func _run() -> void:
 	SaveManager.set_setting(Journey.KEY, {})
 	SaveManager.set_setting(Rewards.KEY, {})
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
-	Mastery.reload()
+	Mastery.forget()
 	# Three missions done: the map shows finished, current and later ones.
 	for i in 3:
 		Journey.complete(Curriculum.MISSIONS[i], 3 - (i % 2))
@@ -89,7 +89,7 @@ func _run() -> void:
 	f.close()
 	for key in keep.keys():
 		SaveManager.set_setting(str(key), keep[key])
-	Mastery.reload()
+	Mastery.forget()
 	Graphics.call("set_level", level_before)
 	print("premium_shots: done")
 	get_tree().quit()

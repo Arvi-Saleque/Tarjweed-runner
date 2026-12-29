@@ -95,7 +95,7 @@ func _run() -> void:
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
 	SaveManager.set_setting(Journey.KEY, {})
 	SaveManager.set_setting(Rewards.KEY, {})
-	Mastery.reload()
+	Mastery.forget()
 	if "unit" in parts:
 		_check_curriculum()
 		_check_mastery()
@@ -216,11 +216,11 @@ func _check_mastery() -> void:
 	var before: Dictionary = ListenManager.get_letter_stats().duplicate(true)
 	var saved: Variant = SaveManager.get_setting(Mastery.KEY, {})
 	SaveManager.set_setting(Mastery.KEY, {})
-	Mastery.reload()
+	Mastery.forget()
 	Mastery.get_record("01_alif")
 	_check("mastery: seeding keeps the old letter stats as they were", ListenManager.get_letter_stats() == before)
 	SaveManager.set_setting(Mastery.KEY, saved)
-	Mastery.reload()
+	Mastery.forget()
 
 
 ## Doel's queued line waits for the line she is saying, and an answer's
@@ -477,7 +477,7 @@ func _check_activities() -> void:
 func _check_verification() -> void:
 	var save_m: Variant = SaveManager.get_setting(Mastery.KEY, {})
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
-	Mastery.reload()
+	Mastery.forget()
 	var id := "24_mim"
 	Mastery.record(id, Mastery.SKILL_AUDIO, true, true, "", true, "fishing")
 	Mastery.record(id, Mastery.SKILL_AUDIO, true, false, "", false, "fishing")
@@ -498,7 +498,7 @@ func _check_verification() -> void:
 	Mastery.set_pron(id, "ok")
 	_check("proof: pronunciation kept apart from recognition", Mastery.pron(id) == "ok" and Mastery.state(id) == Mastery.STATE_MASTERED)
 	SaveManager.set_setting(Mastery.KEY, save_m if save_m is Dictionary else {})
-	Mastery.reload()
+	Mastery.forget()
 	# Pass gate: one star does not open the next mission or its prize.
 	var save_j: Variant = SaveManager.get_setting(Journey.KEY, {})
 	var save_r: Variant = SaveManager.get_setting(Rewards.KEY, {})

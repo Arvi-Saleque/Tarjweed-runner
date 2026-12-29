@@ -321,7 +321,7 @@ func _answerable() -> void:
 	var kept: Variant = SaveManager.get_setting(Mastery.KEY, {})
 	for days in [1, 2]:
 		SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
-		Mastery.reload()
+		Mastery.forget()
 		for k in 8:
 			Mastery.day_offset = k * (days - 1) / 4
 			Mastery.record("08_dal", "audio", true, false, "", true, ["a", "b"][k % 2])
@@ -330,7 +330,7 @@ func _answerable() -> void:
 		check((Mastery.state("08_dal") == Mastery.STATE_GOOD) == (days == 2) and Mastery.due_letters().has("08_dal"), "then one slip: %s, and it comes back today" % Mastery.state("08_dal"))
 	Mastery.day_offset = 0
 	SaveManager.set_setting(Mastery.KEY, kept)
-	Mastery.reload()
+	Mastery.forget()
 
 
 func _misses(id: String) -> void:
@@ -460,7 +460,7 @@ func _stage2_shut() -> void:
 	var known: Variant = SaveManager.get_setting(Mastery.KEY, {})
 	SaveManager.set_setting(Mastery.KEY, {"letters": {}, "version": 1})
 	SaveManager.set_setting(Journey.KEY, {"missions": {}})
-	Mastery.reload()
+	Mastery.forget()
 	for i in Curriculum.STAGE1.size():
 		Journey.complete(Curriculum.STAGE1[i], 3 if i in [0, 21] else 2)
 	for day in [0, 1, 4]:                 # (since Batch 03 two right answers are not enough)
@@ -475,7 +475,7 @@ func _stage2_shut() -> void:
 	card.free()
 	Mastery.day_offset = 0
 	SaveManager.set_setting(Mastery.KEY, known)
-	Mastery.reload()
+	Mastery.forget()
 	SaveManager.set_setting(Certificates.KEY, {})
 	# A child with 1.21 done before stage 2 was shut, and one that has played in World 2.
 	SaveManager.set_setting(Journey.KEY, {"missions": {"s1_l17": {"best": 2, "stars": 2, "plays": 1, "day": 1, "v": 2}}})

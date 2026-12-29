@@ -160,7 +160,7 @@ func _files() -> void:
 	for part in [0.0, 0.3, 0.97]:
 		_write("user://save_data.json", good.left(int(good.length() * part)))
 		SaveManager.call("_load_from_disk")
-		Mastery.reload()
+		Mastery.forget()
 		check(Journey.done_count() >= 4, "a file cut at %d %%: the last good one is read" % int(part * 100), Journey.done_count())
 		SaveManager.call("_mark_dirty")
 		SaveManager.save_now()
@@ -176,7 +176,7 @@ func _files() -> void:
 	for file in ["user://save_data.json", "user://save_data.backup.json", "user://save_data.tmp.json"]:
 		_write(file, "{ broken")
 	SaveManager.call("_load_from_disk")
-	Mastery.reload()
+	Mastery.forget()
 	check(Journey.done_count() == 0 and FileAccess.file_exists("user://save_data.corrupt.json"), "nothing can be read: a new beginning, and the broken file is kept")
 	SaveManager.save_now()
 	# numbers stay what they were
@@ -185,12 +185,12 @@ func _files() -> void:
 	Mastery.record("02_ba", "audio", false)
 	SaveManager.save_now()
 	SaveManager.call("_load_from_disk")
-	Mastery.reload()
+	Mastery.forget()
 	Mastery.record("02_ba", "visual", true)
 	check(Mastery.evidence("02_ba").y == 1, "closed and opened on one day: it is still one day", Mastery.evidence("02_ba").y)
 	check((Mastery.get_record("02_ba")["recent"] as Array).has(0), "and what went wrong is still seen")
 	SaveManager.set_setting("learning_mastery", {"version": 1, "letters": {"02_ba": {"recent": [1, 1, 1], "days": [20812.0, 20812, 20813.0], "ar": 3}, "03_ta": 5}})
-	Mastery.reload()
+	Mastery.forget()
 	check(Mastery.evidence("02_ba").y == 2 and Mastery.attempts("03_ta") == 0, "a book in which a day stands twice is put right")
 	Past.fresh()
 	# writing together
@@ -213,11 +213,11 @@ func _broken_fields() -> void:
 			continue
 		for bad: Variant in ["?", 7, [], {"letters": 3, "p": 4, "missions": "x", "days": [], "stages": 1, "v": "q"}, null]:
 			SaveManager.get("_data")["settings"] = whole.duplicate(true)
-			Mastery.reload()
+			Mastery.forget()
 			var stars := Journey.total_stars()
 			var known := Mastery.attempts("02_ba")
 			SaveManager.set_setting(key, bad)
-			Mastery.reload()
+			Mastery.forget()
 			Journey.recommended()
 			Journey.current_world()
 			Daily.open()
@@ -256,7 +256,7 @@ func _everything_done() -> void:
 		IslePlan.win_part(i)
 	SaveManager.save_now()
 	SaveManager.call("_load_from_disk")
-	Mastery.reload()
+	Mastery.forget()
 	var stars := 0
 	for entry: Dictionary in Curriculum.STAGE3:
 		stars += Journey.stars(str(entry["id"]))
