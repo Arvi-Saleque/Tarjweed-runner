@@ -49,7 +49,7 @@ func _fill() -> void:
 	var games: Array = _journey.call("_games_of", missions) if made else []
 	if not games.is_empty():
 		panel.add_child(_journey.call("line", "খেলা", 28, Rect2(50, 404, 300, 40), Color("8A5A10")))
-		var text := _journey.call("line", ", ".join(games), 30, Rect2(50, 440, 1140, 130), Kit.INK, true, true) as Label
+		var text := _journey.call("line", ", ".join(games.map(func(one: Variant) -> String: return Lang.t(str(one)))), 30, Rect2(50, 440, 1140, 130), Kit.INK, true, true) as Label
 		text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		text.name = "Games"
 		panel.add_child(text)

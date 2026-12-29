@@ -371,7 +371,7 @@ static func hijje_bn(text: String) -> String:
 		else:
 			name = str(ListenManager.get_letter(base).get("bangla", ""))
 		var mark := str(c["mark"])
-		parts.append(name if mark.is_empty() else "%s %s" % [name, str(MARK_NAMES_BN.get(mark, ""))])
+		parts.append(Lang.t(name) if mark.is_empty() else "%s %s" % [Lang.t(name), Lang.t(str(MARK_NAMES_BN.get(mark, "")))])
 	return ", ".join(parts)
 
 

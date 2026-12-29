@@ -45,7 +45,7 @@ func _init() -> void:
 
 func _fill() -> void:
 	ControlsManager.ensure_controls_ready()
-	var words := ["শব্দ", "খেলার জায়গা"]
+	var words := ["Sound" if Lang.is_en() else "শব্দ", "খেলার জায়গা"]
 	if _has_keys_page():
 		words.append("কিবোর্ড")
 	_tabs = Kit.Segments.new().setup(300.0 * float(words.size()), range(words.size()), words, "0", 82.0, 38)

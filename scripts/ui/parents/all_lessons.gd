@@ -84,7 +84,7 @@ func show_world(id: String) -> void:
 		var sign := mark(state, 34.0)
 		sign.position = Vector2(x, 116)
 		_page.add_child(sign)
-		var text := "%s: %s" % [Report.STATUS_NAMES[state], KidUI.bn(int(counts[state]))]
+		var text := "%s: %s" % [Lang.t(Report.STATUS_NAMES[state]), KidUI.bn(int(counts[state]))]
 		var word := words(text, 30, Rect2(x + 44.0, 108, 400, 48))
 		word.name = "Count_%s" % state
 		_page.add_child(word)

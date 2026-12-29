@@ -347,7 +347,7 @@ game.listen_and_find_the_letter_2,শুনে হরফটা খোঁজো,L
 game.listen_and_fill_the_empty_box,শুনে খালি ঘরে বসাও,Listen and fill the empty box,,,scripts/learning/activities/qaida_page.gd
 game.read_it_then_touch_it,"নিজে পড়ো, তারপর ছোঁও","Read it, then touch it",,,scripts/learning/activities/qaida_page.gd
 game.touch_any_one_you_like,যেটা ইচ্ছা ছোঁও,Touch any one you like,,,scripts/learning/activities/qaida_page.gd
-game.let_s_go,চলো,Let's go,,,scripts/learning/activities/qaida_page.gd scripts/learning/journey_map.gd scripts/learning/mission_screen.gd scripts/learning/premium/celebration_page.gd
+game.let_s_go,চলো,Go!,,,scripts/learning/activities/qaida_page.gd scripts/learning/journey_map.gd scripts/learning/mission_screen.gd scripts/learning/premium/celebration_page.gd
 game.no_stretch,টান নেই,No stretch,,,scripts/learning/activities/qaida_page.gd
 game.a_little_stretch,সামান্য টান,A little stretch,,,scripts/learning/activities/qaida_page.gd
 game.a_long_stretch,বেশি টান,A long stretch,,,scripts/learning/activities/qaida_page.gd
@@ -378,7 +378,7 @@ game.my_own_shop,নিজের দোকান,My Own Shop,,,scripts/learning/
 game.look_at_the_card_touch_the_jar,কার্ড দেখে বয়াম ছোঁও,"Look at the card, touch the jar",,,scripts/learning/activities/sweet_shop.gd
 game.hand_over_the_box,বাক্সটা দাও,Hand over the box,,,scripts/learning/activities/sweet_shop.gd
 game.doyel_s_wrong_marks,দোয়েলের ভুল হরকত,Doyel's Wrong Marks,,,scripts/learning/activities/teacher.gd scripts/learning/curriculum.gd
-game.today_you_are_the_teacher,আজ তুমি শিক্ষক,Today You Are the Teacher,,,scripts/learning/activities/teacher.gd scripts/learning/curriculum.gd scripts/ui/family_corner.gd scripts/ui/teacher_mode.gd
+game.today_you_are_the_teacher,আজ তুমি শিক্ষক,You Are the Teacher,,,scripts/learning/activities/teacher.gd scripts/learning/curriculum.gd scripts/ui/family_corner.gd scripts/ui/teacher_mode.gd
 game.joined_right_or_wrong,"ঠিক জুড়েছে, না ভুল?",Joined right or wrong?,,,scripts/learning/activities/teacher.gd
 game.is_the_mark_right_or_wrong,"হরকত ঠিক, না ভুল?",Is the mark right or wrong?,,,scripts/learning/activities/teacher.gd
 game.put_the_right_one_on_the_board,ঠিকটা বোর্ডে দাও,Put the right one on the board,,,scripts/learning/activities/teacher.gd
@@ -413,7 +413,7 @@ collection_screen.things,জিনিস,Things,,,scripts/learning/collection_sc
 collection_screen.golden_stars,সোনালি তারা,Golden stars,,,scripts/learning/collection_screen.gd
 collection_screen.letter_friends,অক্ষর বন্ধুরা,Letter friends,,,scripts/learning/collection_screen.gd
 collection_screen.my_collection,আমার সংগ্রহ,My Collection,,,scripts/learning/collection_screen.gd scripts/learning/journey_map.gd
-collection_screen.you_have_s_of_s_page_s_s,%sটার মধ্যে %sটা পেয়েছ   ·   পাতা %s / %s,You have %s of %s   ·   Page %s / %s,,yes,scripts/learning/collection_screen.gd
+collection_screen.you_have_s_of_s_page_s_s,%sটার মধ্যে %sটা পেয়েছ   ·   পাতা %s / %s,You have %2$s of %1$s   ·   Page %3$s / %4$s,,yes,scripts/learning/collection_screen.gd
 collection_screen.mission_s,মিশন %s,Mission %s,,yes,scripts/learning/collection_screen.gd scripts/ui/rewards_popup.gd
 collection_screen.s_golden_stars_learn_a_hard_letter_wel,%sটা সোনালি তারা   ·   কঠিন হরফ ভালো করে শিখলে তার তারা আসে,%s golden stars   ·   Learn a hard letter well to win its star,,yes,scripts/learning/collection_screen.gd
 collection_screen.the_more_leaves_the_better_you_know_th,"পাতা যত বেশি, হরফটা তত চেনা   ·   ছুঁলে নাম শোনা যায়","The more leaves, the better you know the letter   ·   Touch to hear its name",,,scripts/learning/collection_screen.gd
@@ -1003,11 +1003,11 @@ mission_screen.the_adventure_is_not_finished_yet_s_wh,অভিযানটা �
 mission_screen.next_time_you_start_right_here,পরে এলে এখান থেকেই শুরু হবে।,Next time you start right here.,,,scripts/learning/mission_screen.gd
 mission_screen.next_time_you_start_from_the_beginning,পরে এলে আবার প্রথম থেকে শুরু হবে।,Next time you start from the beginning.,,,scripts/learning/mission_screen.gd
 mission_screen.leave,চলে যাই,Leave,,,scripts/learning/mission_screen.gd
-mission_screen.keep_playing,খেলতে থাকি,Keep playing,,,scripts/learning/mission_screen.gd scripts/ui/exit_popup.gd
+mission_screen.keep_playing,খেলতে থাকি,Play on,,,scripts/learning/mission_screen.gd scripts/ui/exit_popup.gd
 my_qaida.times,বার,times,,,scripts/learning/my_qaida.gd
 my_qaida.coloured,রঙিন,Coloured,,,scripts/learning/my_qaida.gd
 my_qaida.lesson_s,সবক %s,Lesson %s,,yes,scripts/learning/my_qaida.gd
-my_qaida.preview,প্রিভিউ,Preview,,,scripts/learning/my_qaida.gd scripts/ui/game_journey_screen.gd
+my_qaida.preview,প্রিভিউ,Soon,,,scripts/learning/my_qaida.gd scripts/ui/game_journey_screen.gd
 my_qaida.teacher_s_guide,শিক্ষক গাইড,Teacher's guide,,,scripts/learning/my_qaida.gd scripts/ui/qaida_guide.gd
 my_qaida.this_lesson_is_still_being_made,এই সবক এখনো তৈরি হচ্ছে,This lesson is still being made,,,scripts/learning/my_qaida.gd
 my_qaida.the_sound_of_this_lesson_is_being_chec,এই সবকের আওয়াজ যাচাই হচ্ছে,The sound of this lesson is being checked,,,scripts/learning/my_qaida.gd
@@ -1022,7 +1022,7 @@ parents.has_seen,দেখেছে,Has seen,,,scripts/learning/parent_facts.gd
 parents.0_minutes,০ মিনিট,0 minutes,,,scripts/learning/parent_facts.gd
 parents.less_than_1_minute,১ মিনিটের কম,less than 1 minute,,,scripts/learning/parent_facts.gd scripts/ui/parents/history_page.gd
 parents.s_min,%s মিনিট,%s min,,yes,scripts/learning/parent_facts.gd scripts/story/play_time.gd scripts/ui/parents/history_page.gd
-parents.of_s_tries_s_right_alone,%s বারে %s বার নিজে পেরেছে,"of %s tries, %s right alone",,yes,scripts/learning/parent_facts.gd
+parents.of_s_tries_s_right_alone,%s বারে %s বার নিজে পেরেছে,%2$s right alone in %1$s tries,,yes,scripts/learning/parent_facts.gd
 parents.s_and_s_are_sometimes_mixed_up,%s আর %s মাঝে মাঝে গুলিয়ে যায়।,%s and %s are sometimes mixed up.,,yes,scripts/learning/parent_facts.gd
 parents.took_one_for_the_other_s_times,%s বার একটার জায়গায় আরেকটা নিয়েছে,took one for the other %s times,,yes,scripts/learning/parent_facts.gd
 parents.put_the_two_side_by_side_and_ask_where,"দুটো পাশাপাশি রেখে জিজ্ঞেস করুন, “কোথায় আলাদা?” শিশুকে নিজে খুঁজে বলতে দিন।",Put the two side by side and ask: “Where are they different?” Let your child find it and say it.,,,scripts/learning/parent_facts.gd
@@ -3848,7 +3848,7 @@ about_popup.the_name_the_learning_record_and_the_s,"নাম, শেখার �
 about_popup.no_account_is_needed_there_are_no_ads,"কোনো account লাগে না। বিজ্ঞাপন নেই, গেমের ভেতরে কিছু কেনাও নেই।","No account is needed. There are no ads, and nothing to buy inside the game.",,,scripts/ui/about_popup.gd
 about_popup.your_child_s_voice_is_not_recorded_the,শিশুর কথা রেকর্ড করা হয় না। ক্যামেরা বা মাইক ব্যবহার হয় না।,Your child's voice is not recorded. The camera and the microphone are not used.,,,scripts/ui/about_popup.gd
 about_popup.to_delete_the_record_parents_corner_se,"হিসাব মুছতে চাইলে: অভিভাবক কর্নার, বড়দের সেটিংস। গেম মুছে দিলে সব মুছে যায়।","To delete the record: Parents' Corner, settings for grown-ups. Deleting the game deletes everything.",,,scripts/ui/about_popup.gd
-about_popup.about_the_game,গেম সম্পর্কে,About the Game,,,scripts/ui/about_popup.gd scripts/ui/settings_popup.gd
+about_popup.about_the_game,গেম সম্পর্কে,About,,,scripts/ui/about_popup.gd scripts/ui/settings_popup.gd
 about_popup.tajweed_runner,তাজবীদ রানার,Tajweed Runner,,,scripts/ui/about_popup.gd
 about_popup.a_game_for_learning_arabic_letters_and,নূরানী কায়দা ধরে আরবি হরফ আর পড়া শেখার খেলা,"A game for learning Arabic letters and reading, following the Noorani Qaida",,,scripts/ui/about_popup.gd
 about_popup.version_s,সংস্করণ %s,Version %s,,yes,scripts/ui/about_popup.gd
@@ -3882,7 +3882,7 @@ confirm_popup.yes,হ্যাঁ,Yes,,,scripts/ui/confirm_popup.gd
 confirm_popup.no_keep_it,"না, থাক","No, keep it",,,scripts/ui/confirm_popup.gd
 credits_popup.models_of_animals_things_and_vehicles,"প্রাণী, জিনিস আর বাহনের মডেল (বদলে নেওয়া)","Models of animals, things and vehicles (adapted)",,,scripts/ui/credits_popup.gd
 credits_popup.more_models_and_pictures,আরও মডেল আর ছবি,More models and pictures,,,scripts/ui/credits_popup.gd
-credits_popup.sounds_of_nature,প্রকৃতির শব্দ,Sounds of nature,,,scripts/ui/credits_popup.gd scripts/ui/settings.gd
+credits_popup.sounds_of_nature,প্রকৃতির শব্দ,Nature sounds,,,scripts/ui/credits_popup.gd scripts/ui/settings.gd
 credits_popup.fonts,লেখার হরফ,Fonts,,,scripts/ui/credits_popup.gd
 credits_popup.game_engine,গেম ইঞ্জিন,Game engine,,,scripts/ui/credits_popup.gd
 credits_popup.thank_you_to_everyone_whose_work_helpe,"যাঁদের কাজ দিয়ে এই গেম বানানো, সবাইকে ধন্যবাদ!",Thank you to everyone whose work helped to make this game!,,,scripts/ui/credits_popup.gd
@@ -3912,7 +3912,7 @@ family_mode_popup.grown_ups_say_the_letter_you_take_that,"বড়রা হর
 family_mode_popup.how_will_you_play,কীভাবে খেলবে?,How will you play?,,,scripts/ui/family_mode_popup.gd scripts/ui/help_popup.gd
 family_mode_popup.with_whom,কার সাথে?,With whom?,,,scripts/ui/family_mode_popup.gd
 family_mode_popup.press_play_on_the_home_screen_to_play,"হোমে ""খেলি"" চাপলেই এভাবে খেলা হবে। গেম বন্ধ করলে আবার একা খেলা।","Press ""Play"" on the home screen to play this way. When you close the game, it goes back to playing alone.",,,scripts/ui/family_mode_popup.gd
-game_journey_screen.the_way_through_the_kingdoms,রাজ্যের পথ,The Way through the Kingdoms,,,scripts/ui/game_journey_screen.gd
+game_journey_screen.the_way_through_the_kingdoms,রাজ্যের পথ,The Kingdoms,,,scripts/ui/game_journey_screen.gd
 game_journey_screen.six_steps,ছয় ধাপ,Six Steps,,,scripts/ui/game_journey_screen.gd
 game_journey_screen.advice,পরামর্শ,Advice,,,scripts/ui/game_journey_screen.gd
 game_journey_screen.doyel_shows_the_new_letters_and_lets_y,দোয়েল নতুন হরফ দেখায় আর শোনায়। কার্ড ছুঁলে আবার শোনা যায়।,Doyel shows the new letters and lets you hear them. Touch a card to hear it again.,,,scripts/ui/game_journey_screen.gd
@@ -4013,10 +4013,10 @@ parents.even_faster_many_jumps,"আরো জোরে, অনেক বাধ�
 parents.learning_path,শেখার পথ,Learning Path,,,scripts/ui/grown_up_corner.gd scripts/ui/parents/path_page.gd
 parents.care_and_advice,যত্ন আর পরামর্শ,Care and Advice,,,scripts/ui/grown_up_corner.gd scripts/ui/parents/care_page.gd
 parents.this_week,এই সপ্তাহ,This Week,,,scripts/ui/grown_up_corner.gd scripts/ui/parents/history_page.gd
-parents.stage_s_of_s_levels_s_done,স্টেজ %s: %sটা লেভেলের %sটা শেষ,"Stage %s: of %s levels, %s done",,yes,scripts/ui/grown_up_corner.gd
+parents.stage_s_of_s_levels_s_done,স্টেজ %s: %sটা লেভেলের %sটা শেষ,Stage %1$s: %3$s of %2$s levels done,,yes,scripts/ui/grown_up_corner.gd
 parents.letters,হরফ চেনে,letters,,,scripts/ui/grown_up_corner.gd
 parents.shapes,রূপ চেনে,shapes,,,scripts/ui/grown_up_corner.gd
-parents.sstars_won_in_games_s,%sখেলায় পাওয়া তারা %s,%sstars won in games: %s,,yes,scripts/ui/grown_up_corner.gd
+parents.sstars_won_in_games_s,%sখেলায় পাওয়া তারা %s,%sstars from games: %s,,yes,scripts/ui/grown_up_corner.gd
 parents.level_now_s_s,এখনকার লেভেল %s: %s,"Level now, %s: %s",,yes,scripts/ui/grown_up_corner.gd
 parents.last_level_played_s,শেষ খেলা লেভেল: %s,Last level played: %s,,yes,scripts/ui/grown_up_corner.gd
 parents.played_s,খেলেছে %s,played %s,,yes,scripts/ui/grown_up_corner.gd
@@ -4191,7 +4191,7 @@ parents.there_were_a_few_more_mistakes_in_thes,"এই ৭ দিনে এক�
 parents.after_a_few_more_days_of_playing_we_ca,"আগের চেয়ে ভালো হচ্ছে কি না, আরও কয়েক দিন খেললে বলা যাবে।",After a few more days of playing we can say if it is getting better.,,,scripts/ui/parents/history_page.gd
 parents.7_days_before_s,আগের ৭ দিনে %s,7 days before: %s,,yes,scripts/ui/parents/history_page.gd
 parents.no_record_of_the_week_before,আগের সপ্তাহের হিসাব নেই,No record of the week before,,,scripts/ui/parents/history_page.gd
-parents.of_s_s_right,%s বারে %s বার,"of %s, %s right",,yes,scripts/ui/parents/history_page.gd
+parents.of_s_s_right,%s বারে %s বার,%2$s of %1$s right,,yes,scripts/ui/parents/history_page.gd
 parents.no_answers_yet,এখনো উত্তর নেই,No answers yet,,,scripts/ui/parents/history_page.gd
 parents.played_today,আজ খেলেছে,Played today,,,scripts/ui/parents/history_page.gd
 parents.learning_s,শেখায় %s,learning: %s,,yes,scripts/ui/parents/history_page.gd
@@ -4206,7 +4206,7 @@ parents.review_this_week,এ সপ্তাহে ঝালাই,Review this w
 parents.found_alone_again_on_their_day,দিন হলে আবার নিজে পেরেছে,found alone again on their day,,,scripts/ui/parents/history_page.gd
 parents.little_adventures_done,ছোট্ট অভিযান শেষ,little adventures done,,,scripts/ui/parents/history_page.gd
 parents.practice_with_grown_ups,বড়দের সাথে অনুশীলন,practice with grown-ups,,,scripts/ui/parents/history_page.gd
-parents.getting_better,ভালো হচ্ছে,Getting better,,,scripts/ui/parents/history_page.gd
+parents.getting_better,ভালো হচ্ছে,Improving,,,scripts/ui/parents/history_page.gd
 parents.letters_that_were_missed_before_and_ar,"আগে ভুল হতো, এখন পরপর তিনবার নিজে পারলে এখানে আসে।",Letters that were missed before and are now found alone three times in a row appear here.,,,scripts/ui/parents/history_page.gd
 parents.more_care,আরও যত্ন,More care,,,scripts/ui/parents/history_page.gd
 parents.nothing_special_now,এখন আলাদা কিছু নেই।,Nothing special now.,,,scripts/ui/parents/history_page.gd
@@ -4235,28 +4235,28 @@ parents.stage_s_s,স্টেজ %s: %s,Stage %s: %s,,yes,scripts/ui/parents/pa
 parents.in_the_game_level_s_s_stars_s,"গেমে এগিয়েছে: লেভেল %s / %s, তারা %s","In the game: level %s / %s, stars %s",,yes,scripts/ui/parents/path_page.gd
 parents.stars_mean_that_games_were_finished_ho,"তারা মানে খেলা শেষ হয়েছে। কতটা শিখেছে, সেটা উপরে।",Stars mean that games were finished. How much was learned stands above.,,,scripts/ui/parents/path_page.gd
 parents.all_s_one_by_one,সব %s একটা একটা করে,"All %s, one by one",,yes,scripts/ui/parents/path_page.gd
-parents.s_of_s_s_seen,%s: %sটার মধ্যে %sটা দেখেছে,"%s: of %s, %s seen",,yes,scripts/ui/parents/path_page.gd
+parents.s_of_s_s_seen,%s: %sটার মধ্যে %sটা দেখেছে,%1$s: %3$s of %2$s seen,,yes,scripts/ui/parents/path_page.gd
 parents.has_found_it_alone_on_several_days,কয়েক দিন ধরে নিজে পারছে,has found it alone on several days,,,scripts/ui/parents/path_page.gd
 parents.has_found_it_alone_a_few_times,কয়েকবার নিজে পেরেছে,has found it alone a few times,,,scripts/ui/parents/path_page.gd
 parents.has_begun_to_find_it_alone,নিজে পারতে শুরু করেছে,has begun to find it alone,,,scripts/ui/parents/path_page.gd
 parents.finds_it_with_help,সাহায্য নিয়ে পারে,finds it with help,,,scripts/ui/parents/path_page.gd
 parents.has_only_seen_it,শুধু দেখেছে,has only seen it,,,scripts/ui/parents/path_page.gd
-parents.missed_it_or_has_not_seen_it_for_long,"ভুলেছে, বা অনেক দিন দেখেনি","missed it, or has not seen it for long",,,scripts/ui/parents/path_page.gd
+parents.missed_it_or_has_not_seen_it_for_long,"ভুলেছে, বা অনেক দিন দেখেনি","missed, or long not seen",,,scripts/ui/parents/path_page.gd
 parents.not_asked_yet,এখনো জিজ্ঞেস করা হয়নি,Not asked yet,,,scripts/ui/parents/path_page.gd
-parents.of_s_s,%s বারে %s,"of %s, %s",,yes,scripts/ui/parents/path_page.gd
+parents.of_s_s,%s বারে %s,%2$s of %1$s,,yes,scripts/ui/parents/path_page.gd
 parents.how_they_know_them,কীভাবে চেনে,How they know them,,,scripts/ui/parents/path_page.gd
 parents.tries_and_right_alone,কতবারে কতবার নিজে,"tries, and right alone",,,scripts/ui/parents/path_page.gd
 parents.dots,নুকতা,Dots,,,scripts/ui/parents/path_page.gd
 parents.mixed_up_brother_letters_s_times,ভাই-হরফ গুলিয়েছে %s বার,mixed up brother letters %s times,,yes,scripts/ui/parents/path_page.gd
 parents.has_not_mixed_up_letters_by_their_dots,নুকতার ভাইদের গোলায়নি,has not mixed up letters by their dots,,,scripts/ui/parents/path_page.gd
 parents.writing_games,লেখার খেলা,Writing games,,,scripts/ui/parents/path_page.gd
-parents.of_s_s_finished,%sটার মধ্যে %sটা শেষ,"of %s, %s finished",,yes,scripts/ui/parents/path_page.gd scripts/ui/world_popup.gd
+parents.of_s_s_finished,%sটার মধ্যে %sটা শেষ,%2$s of %1$s finished,,yes,scripts/ui/parents/path_page.gd scripts/ui/world_popup.gd
 parents.the_game_does_not_judge_how_well_a_let,"(হাতের লেখা কেমন, সেটা গেম বিচার করে না।)",(The game does not judge how well a letter is written.),,,scripts/ui/parents/path_page.gd
 parents.nothing_needs_a_special_review_now,এখন কোনোটা আলাদা করে ঝালাই লাগছে না।,Nothing needs a special review now.,,,scripts/ui/parents/path_page.gd
 parents.needs_another_look,"আবার
 দেখা দরকার","Needs
 another look",,,scripts/ui/parents/path_page.gd
-parents.how_well_each_shape_is_known,কোন রূপ কেমন চেনে,How well each shape is known,,,scripts/ui/parents/path_page.gd
+parents.how_well_each_shape_is_known,কোন রূপ কেমন চেনে,How well it is known,,,scripts/ui/parents/path_page.gd
 parents.alif_dal_dhal_ra_zay_and_waw_don_t_hol_2,"আলিফ, দাল, যাল, রা, যা আর ওয়াও পরেরটার হাত ধরে না।","Alif, Dal, Dhal, Ra, Zay and Waw don't hold the hand of the next letter.",,,scripts/ui/parents/path_page.gd
 parents.the_letters_inside,ভেতরের হরফগুলো,The letters inside,,,scripts/ui/parents/path_page.gd
 parents.with_help,সাহায্যে,With help,,,scripts/ui/parents/path_page.gd
@@ -4291,12 +4291,12 @@ parents.by_ear_and_by_eye,শুনে আর দেখে,By ear and by eye,,,s
 parents.words_that_were_missed,যেসব শব্দে ভুল হয়েছে,Words that were missed,,,scripts/ui/parents/trouble_page.gd
 parents.what_you_can_do,আপনি যা করতে পারেন,What you can do,,,scripts/ui/parents/trouble_page.gd
 parents.not_played_yet,এখনো খেলা হয়নি,Not played yet,,,scripts/ui/parents/trouble_page.gd
-parents.of_s_s_right_2,%s বারে %s বার ঠিক,"of %s, %s right",,yes,scripts/ui/parents/trouble_page.gd
+parents.of_s_s_right_2,%s বারে %s বার ঠিক,%2$s of %1$s right,,yes,scripts/ui/parents/trouble_page.gd
 parents.only_the_learning_record,শুধু শেখার হিসাব,Only the learning record,,,scripts/ui/parents/wipe_popup.gd
 parents.goes_how_firm_each_letter_is_review_da,"যাবে: কোন হরফ কতটা পাকা, রিভিশনের দিন, খেলার হিসাব।
 থাকবে: লেভেল, তারা, গ্রাম, সনদ, নিজের বানানো সব।","Goes: how firm each letter is, review days, the play record.
 Stays: levels, stars, village, certificates, everything they made.",,,scripts/ui/parents/wipe_popup.gd
-parents.the_whole_adventure_from_the_start,"পুরো অভিযান, শুরু থেকে","The whole adventure, from the start",,,scripts/ui/parents/wipe_popup.gd
+parents.the_whole_adventure_from_the_start,"পুরো অভিযান, শুরু থেকে",The whole adventure,,,scripts/ui/parents/wipe_popup.gd
 parents.goes_levels_stars_rewards_certificates,"যাবে: লেভেল, তারা, পুরস্কার, সনদ, নিজের বই, পাল, চাবি, শেখার হিসাবও।
 থাকবে: নাম, হিরো আর সব সেটিংস।","Goes: levels, stars, rewards, certificates, own book, sail, key, the learning record too.
 Stays: name, hero and all settings.",,,scripts/ui/parents/wipe_popup.gd
@@ -4316,7 +4316,7 @@ qaida_guide.lesson_s_s,সবক %s · %s,Lesson %s · %s,,yes,scripts/ui/qaida_
 qaida_guide.from_the_book,বইয়ের নির্দেশ: ,From the book: ,,,scripts/ui/qaida_guide.gd
 qaida_guide.touch_a_box_to_hear_it_the_round_butto,"একটা ঘর ছুঁলে সেটাই শোনা যায়, ডানের গোল বোতামে পুরো সারি।",Touch a box to hear it; the round button on the right plays the whole row.,,,scripts/ui/qaida_guide.gd
 qaida_guide.each_one_can_be_played_1_3_or_7_times,"প্রতিটা ১, ৩ বা ৭ বার শোনানো যায়। শিশু সাথে সাথে পড়বে।","Each one can be played 1, 3 or 7 times. The child reads along.",,,scripts/ui/qaida_guide.gd
-qaida_guide.recordings_of_s_boxes_s_have_one,রেকর্ডিং আছে: %sটি ঘরের মধ্যে %sটির।,"Recordings: of %s boxes, %s have one.",,yes,scripts/ui/qaida_guide.gd
+qaida_guide.recordings_of_s_boxes_s_have_one,রেকর্ডিং আছে: %sটি ঘরের মধ্যে %sটির।,Recordings: %2$s of %1$s boxes have one.,,yes,scripts/ui/qaida_guide.gd
 qaida_guide.a_teacher_has_listened_to_this_lesson,শিক্ষক এই সবক শুনেছেন,A teacher has listened to this lesson,,,scripts/ui/qaida_guide.gd
 qaida_guide.listen_to_your_child_read_then_mark_it,শিশুর পড়া শুনে এখানে জানান,"Listen to your child read, then mark it here",,,scripts/ui/qaida_guide.gd
 qaida_guide.take_the_mark_away,যাচাই তুলে নিন,Take the mark away,,,scripts/ui/qaida_guide.gd

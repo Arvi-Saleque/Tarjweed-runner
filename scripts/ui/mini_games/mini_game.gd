@@ -990,7 +990,7 @@ func make_bangla_label(text: String, size: int, color: Color) -> Label:
 		label.add_theme_font_override("font", UITheme.font_bangla)
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
-	return label
+	return Lang.fit(label)
 
 
 func make_button(text: String, size: int, min_size: Vector2) -> Button:

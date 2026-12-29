@@ -71,11 +71,11 @@ func _show_letter() -> void:
 	_letter_label.add_theme_font_size_override("font_size", big)
 	var name_ := str(_letters[_index].get("bangla", ""))
 	if id.contains("@"):
-		name_ += ", %s" % str(_letters[_index].get("form_bn", ""))
+		name_ = Lang.t(name_) + ", %s" % Lang.t(str(_letters[_index].get("form_bn", "")))
 	var says: String = ["শিশুকে বলুন: এর নাম কী?", "এবার শিশুই শিক্ষক: “আমাকে শেখাও, এটা কী করে চিনলে?”"][_index % 2]
 	if Murakkab.is_item(id):
 		says = ["শিশুকে বলুন: ডান দিক থেকে একটা একটা করে হরফের নাম বলো", "এবার শিশুই শিক্ষক: আঙুল রেখে আপনাকে হরফগুলো দেখাক"][_index % 2]
-	_grown_up_label.text = "%s  (%s)" % [says, name_]
+	_grown_up_label.text = "%s  (%s)" % [Lang.t(says), Lang.t(name_)]
 	var small := 30
 	while small > 20 and Kit.font().get_string_size(Lang.t(_grown_up_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, small).x > 930.0:
 		small -= 1

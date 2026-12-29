@@ -245,7 +245,7 @@ func _saves() -> void:
 	var before := JSON.stringify(SaveManager.get_setting(Positions.KEY))
 	SaveManager.call("_load_from_disk")
 	Mastery.forget()
-	check(JSON.stringify(SaveManager.get_setting(Positions.KEY)) == JSON.stringify(JSON.parse_string(before)), "after closing and opening the game all is there")
+	check(JSON.stringify(JSON.parse_string(JSON.stringify(SaveManager.get_setting(Positions.KEY)))) == JSON.stringify(JSON.parse_string(before)), "after closing and opening the game all is there")
 	check(Positions.state("mk_16_1_1", 1) == "right" and Positions.of("mk_16_1_1", 1)[Positions.RIGHT] == 1, "and reads the same")
 	Positions.note("mk_16_1_1", 1, true, true, false)
 	check(Positions.firm("mk_16_1_1", 1), "and goes on from there")

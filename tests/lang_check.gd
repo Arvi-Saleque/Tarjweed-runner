@@ -76,6 +76,8 @@ func _read(root: Node, where: String) -> void:
 		var shown := str(node.tr(text)) if node.can_auto_translate() else text
 		if Lang.is_en() and _bangla.search(shown) and not node.is_in_group("own_language") and node.auto_translate_mode != Node.AUTO_TRANSLATE_MODE_DISABLED:
 			_left[shown] = where + " " + str(node.get_path()).get_file() if not _left.has(shown) else _left[shown]
+		if node is Label and node.has_meta("fit") and float(node.get_meta("fit")[1]) < 0.7 * float(node.get_meta("fit")[0]):
+			_wide[shown] = "%s, letters %d instead of %d" % [where, node.get_meta("fit")[1], node.get_meta("fit")[0]]
 		if node is Label and (node as Label).autowrap_mode == TextServer.AUTOWRAP_OFF and (node as Label).size.x > 40.0:
 			var label := node as Label
 			var wide: float = label.get_theme_font("font").get_multiline_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
@@ -143,7 +145,7 @@ func _pages() -> void:
 	corner.queue_free()
 	await get_tree().process_frame
 	for card: Array in [[load("res://scripts/ui/goodbye_card.gd").new(), "goodbye"], [load("res://scripts/ui/time_note.gd").new(), "time_note"], [load("res://scripts/ui/parents/wipe_popup.gd").new(), "wipe"], [load("res://scripts/ui/about_popup.gd").new(), "about"]]:
-		add_child(card[0])
+		get_tree().root.add_child(card[0])
 		await get_tree().create_timer(1.2).timeout
 		_read(card[0], card[1])
 		await _shot(str(card[1]))
@@ -152,7 +154,7 @@ func _pages() -> void:
 	for stage in [1, 2, 3, 4, 5]:
 		var paper: Control = load("res://scripts/ui/certificate_card.gd").new()
 		paper.set("stage", stage)
-		add_child(paper)
+		get_tree().root.add_child(paper)
 		await get_tree().create_timer(0.8).timeout
 		_read(paper, "certificate %d" % stage)
 		await _shot("certificate_%d" % stage)

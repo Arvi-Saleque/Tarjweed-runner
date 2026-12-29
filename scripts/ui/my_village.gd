@@ -937,7 +937,7 @@ func _on_view_changed() -> void:
 func _on_letter_tapped(letter_id: String) -> void:
 	ListenManager.play_letter_sound(letter_id)
 	var letter: Dictionary = ListenManager.get_letter(letter_id)
-	var text := "%s: %s" % [str(letter.get("bangla", "")), VillagePieces.get_name_bn(VillagePieces.LETTER_PREFIX + letter_id)]
+	var text := "%s: %s" % [Lang.t(str(letter.get("bangla", ""))), Lang.t(VillagePieces.get_name_bn(VillagePieces.LETTER_PREFIX + letter_id))]
 	if _view.arranging:
 		_set_hint(text)
 	else:

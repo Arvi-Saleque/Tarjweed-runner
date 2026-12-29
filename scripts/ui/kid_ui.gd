@@ -29,7 +29,7 @@ static func make_label(text: String, size: int, color: Color) -> Label:
 		label.add_theme_font_override("font", UITheme.font_bangla)
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
-	return label
+	return Lang.fit(label)
 
 
 static func make_arabic_label(text: String, size: int, color: Color) -> Label:

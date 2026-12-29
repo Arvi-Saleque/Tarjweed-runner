@@ -45,7 +45,7 @@ static func text_of(id: String) -> String:
 static func name_of(id: String) -> String:
 	var entry: Dictionary = ListenManager.get_letter(id)
 	var form := str(entry.get("form_bn", ""))
-	return str(entry.get("bangla", "")) + (" (%s)" % form if id.contains("@") and not form.is_empty() else "")
+	return Lang.t(str(entry.get("bangla", ""))) + (" (%s)" % Lang.t(form) if id.contains("@") and not form.is_empty() else "")
 
 
 static func right_wrong(id: String) -> Vector2i:

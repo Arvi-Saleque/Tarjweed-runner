@@ -100,7 +100,7 @@ static func label(text: String, size: int, color: Color = INK, shade: Color = Co
 		node.add_theme_constant_override("shadow_offset_x", 0)
 		node.add_theme_constant_override("shadow_offset_y", maxi(2, size / 16))
 		node.add_theme_constant_override("shadow_outline_size", maxi(2, size / 14))
-	return node
+	return Lang.fit(node)
 
 
 ## The emerald ribbon with a title, `width` with its tails.

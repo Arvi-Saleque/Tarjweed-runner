@@ -233,7 +233,7 @@ func _add_today() -> void:
 	var card := _panel(TODAY, "Today")
 	var now := Facts.today()
 	var wide := TODAY.size.x
-	card.add_child(Page.words("আজ", 50, Rect2(34, 8, 200, 70)))
+	card.add_child(Page.words("আজ", 50, Rect2(34, 8, 112, 70)))
 	var limit := int(now["limit_min"])
 	var played := float(now["played_sec"])
 	var time := Page.words(Lang.f("খেলেছে %s", Facts.minutes(played)), 38, Rect2(150, 16, 500, 58), Kit.GREEN)

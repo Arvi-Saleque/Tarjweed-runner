@@ -87,9 +87,13 @@ static func t(text: String) -> String:
 static func f(template: String, args: Variant) -> String:
 	if _words == null:
 		return template % args
-	if args is Array:
-		return t(template) % (args as Array).map(_arg)
-	return t(template) % _arg(args)
+	var out := t(template)
+	var parts: Array = (args as Array if args is Array else [args]).map(_arg)
+	if out.contains("%1$s") or out.contains("%2$s"):       # (another language, another order: "%2$s of %1$s")
+		for i in parts.size():
+			out = out.replace("%%%d$s" % (i + 1), str(parts[i]))
+		return out
+	return out % parts
 
 
 static func _arg(value: Variant) -> Variant:
@@ -125,3 +129,53 @@ static func _is_bangla(text: String) -> bool:
 ## So long one needs to read this, in seconds (a small child reads slowly; there is no English voice yet).
 static func reading_time(text: String) -> float:
 	return clampf(1.0 + text.length() / 14.0, 1.6, 9.0)
+
+
+## The places were measured for the Bangla words. In another language a label keeps the place it was given and its letters become smaller till the words fit (Bangla is not touched at all).
+static func fit(label: Label) -> Label:
+	if _now != "bn":
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR      # (so that the label does not grow with its text)
+		label.draw.connect(_fit.bind(label))
+	return label
+
+
+static func _fit(label: Label) -> void:
+	if label.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING or label.text.is_empty():
+		return
+	var wraps := label.autowrap_mode != TextServer.AUTOWRAP_OFF
+	if label.size.x <= 2.0 or wraps and label.size.y <= 2.0:             # (nobody gave it a place: it is as large as its text)
+		label.set_deferred("text_overrun_behavior", TextServer.OVERRUN_NO_TRIMMING)
+		return
+	var now := label.get_theme_font_size("font_size")
+	var kept: Array = label.get_meta("fit", [0, 0, "", Vector2.ZERO])       # (as it was meant, as it is, for which text and place)
+	if now == kept[1] and label.text == kept[2] and label.size == kept[3]:
+		if label.get_visible_line_count() < label.get_line_count():       # (still too much: better a line below its place than words cut off)
+			label.set_deferred("text_overrun_behavior", TextServer.OVERRUN_NO_TRIMMING)
+		return
+	var meant: int = kept[0] if now == kept[1] else now
+	var words := str(label.tr(label.text)) if label.can_auto_translate() else label.text
+	var font := label.get_theme_font("font")
+	var small := meant
+	if wraps:
+		var between := label.get_theme_constant("line_spacing")
+		while small > meant * 0.65:
+			var tall := font.get_multiline_string_size(words, label.horizontal_alignment, label.size.x, small)
+			if tall.y + between * (tall.y / maxf(1.0, font.get_height(small)) - 1.0) <= label.size.y and _longest_word(font, words, small) <= label.size.x:
+				break
+			small -= 1
+	else:
+		var wide := font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, meant).x
+		if wide > label.size.x - 1.0:
+			small = maxi(int(meant * 0.5), int(floorf(meant * 0.985 * label.size.x / wide)))
+	label.set_meta("fit", [meant, small, label.text, label.size])
+	if small != now:
+		label.add_theme_font_size_override.call_deferred("font_size", small)
+	else:
+		label.queue_redraw.call_deferred()          # (looked at once more: do all lines show?)
+
+
+static func _longest_word(font: Font, words: String, size: int) -> float:
+	var out := 0.0
+	for word in words.split(" "):
+		out = maxf(out, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	return out

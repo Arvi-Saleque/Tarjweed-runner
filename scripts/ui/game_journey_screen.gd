@@ -233,7 +233,7 @@ func _world_row(info: Dictionary, y: float, here: bool) -> Button:
 		mint.add_theme_stylebox_override("panel", KidUI.make_style(Color("CFF3D6"), Color("2FA45C"), 4, 26))
 		face.add_child(mint)
 	face.add_child(world_picture(id, Vector2(118, 74), Vector2(14, 10)))
-	face.add_child(line("%s. %s" % [KidUI.bn(int(info["num"])), info["name"]], 33, Rect2(148, 2, 440, 54)))
+	face.add_child(line("%s. %s" % [KidUI.bn(int(info["num"])), Lang.t(str(info["name"]))], 33, Rect2(148, 2, 440, 54)))
 	var status := _status(id)
 	var under := line(str(status[1]), 22, Rect2(148, 50, 440, 38), status[2])
 	under.name = "Status"
@@ -358,7 +358,7 @@ func _fill_steps() -> void:
 		badge.custom_minimum_size = Vector2(60, 60)
 		badge.position = Vector2(222, 16)
 		card.add_child(badge)
-		card.add_child(line("%s. %s" % [KidUI.bn(i + 1), step[1]], 34, Rect2(222, 78, 222, 56)))
+		card.add_child(line("%s. %s" % [KidUI.bn(i + 1), Lang.t(str(step[1]))], 34, Rect2(222, 78, 222, 56)))
 		card.add_child(line(str(step[2]), 25, Rect2(18, 138, CARD.x - 36.0, 84), SOFT, true, true))
 		card.add_child(line(Lang.f("শেখে: %s", step[3]), 24, Rect2(18, 222, CARD.x - 36.0, 38), BROWN))
 

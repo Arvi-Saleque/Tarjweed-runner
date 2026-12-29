@@ -267,7 +267,7 @@ func _build_rows() -> void:
 		var trims: Array = VehicleCatalog.TRIMS[_mode]
 		var x := 26.0
 		if _mode != AdventureMode.BOAT or _shown == "sail":
-			_chooser("Trim", "পাল" if _mode == AdventureMode.BOAT else "চাকা", str(trims[look["trim"]]).trim_suffix(" চাকা").trim_suffix(" পাল"), x, open, func() -> void: _on_look("trim", (int(look["trim"]) + 1) % trims.size()))
+			_chooser("Trim", "পাল" if _mode == AdventureMode.BOAT else "চাকা", Lang.t(str(trims[look["trim"]])).trim_suffix(" চাকা").trim_suffix(" পাল").trim_suffix(" wheels").trim_suffix(" sail"), x, open, func() -> void: _on_look("trim", (int(look["trim"]) + 1) % trims.size()))
 			x += 208.0
 		var next_sticker := VehicleCatalog.STICKERS[(VehicleCatalog.STICKERS.find(look["sticker"]) + 1) % VehicleCatalog.STICKERS.size()]
 		_chooser("Sticker", "স্টিকার", str(VehicleCatalog.STICKER_NAMES[look["sticker"]]), x, open, func() -> void: _on_look("sticker", next_sticker))

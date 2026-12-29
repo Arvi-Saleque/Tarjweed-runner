@@ -18,6 +18,7 @@ const SIGNS := {"03_ta@round": "ة", "28_ya@short": "ى", "29_hamza@seat": "ئ",
 const OPEN := ["01_alif", "08_dal", "09_dhal", "10_ra", "11_zay", "26_waw", "29_hamza", "29_hamza@alif", "29_hamza@low", "29_hamza@waw", "03_ta@round", "28_ya@short"]
 
 static var _cache: Dictionary = {}
+static var _cache_code := ""
 static var _by_char: Dictionary = {}
 
 
@@ -43,6 +44,9 @@ static func all() -> Array[String]:
 
 ## {id, letter (the text), letters (ids, right to left), bangla (their names), kind, page, row, place}; {} when there is none.
 static func entry(id: String) -> Dictionary:
+	if _cache_code != Lang.code():         # (the names in it are in the language of the game)
+		_cache_code = Lang.code()
+		_cache = {}
 	if _cache.has(id):
 		return _cache[id]
 	var part := id.trim_prefix(PREFIX).split("_")
@@ -55,7 +59,7 @@ static func entry(id: String) -> Dictionary:
 	var ids := letters_of(text)
 	var names: Array[String] = []
 	for one in ids:
-		names.append(str(ListenManager.get_letter(ListenManager.base_id(one)).get("bangla", "")))
+		names.append(Lang.t(str(ListenManager.get_letter(ListenManager.base_id(one)).get("bangla", ""))))
 	_cache[id] = {"id": id, "letter": text, "letters": ids, "bangla": ", ".join(names), "kind": "murakkab", "page": int(part[0]), "row": int(part[1]), "place": int(part[2])}
 	return _cache[id]
 

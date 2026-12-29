@@ -97,7 +97,7 @@ func setup(id: String, box: Vector2) -> Button:
 			bar.size = Vector2(box.x * 0.18, 9)
 			bar.position = Vector2(box.x * (0.63 - 0.22 * float(k)), box.y - name_high - 26.0)
 			_face.add_child(bar)
-	_name = Kit.label("%s%s" % [entry.get("bangla", ""), " · %s" % entry["form_bn"] if joined and entry.has("form_bn") else ""], int(name_high * 0.72), Color("6E6148"))
+	_name = Kit.label("%s%s" % [Lang.t(str(entry.get("bangla", ""))), " · %s" % Lang.t(str(entry["form_bn"])) if joined and entry.has("form_bn") else ""], int(name_high * 0.72), Color("6E6148"))
 	_name.name = "Name"
 	_name.position = Vector2(8, box.y - name_high - 10.0)
 	_name.size = Vector2(box.x - 16.0, name_high)
