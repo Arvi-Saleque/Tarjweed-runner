@@ -384,6 +384,8 @@ func offered(bag: Array, more: Array = []) -> Array:
 	for one: Variant in more:
 		if out.size() < 4 and not out.has(one):
 			out.append(one)
+	if bag.size() > 3:                      # (five things that float round: one or two fewer, never down to two)
+		return out.slice(0, maxi(3, bag.size() - maxi(0, 2 - _help)))
 	out = out.slice(0, Support.choices(_help, _round * 2 > rounds_total, out.size()))
 	_few = out.size() < mini(3, bag.size())
 	return out

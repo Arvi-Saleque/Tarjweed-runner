@@ -1740,12 +1740,17 @@ const STAGE3_STORY := {
 
 
 ## Written for stage 1 and not recorded yet: they show as words (docs/stages/STAGE-01-recordings.md).
+## Lines of the common list that were written after its recordings were made.
+const COMING: Array[String] = ["daily_find", "daily_lamps", "daily_lamps_done"]
+
+
 static func to_record() -> Array[String]:
 	var out: Array[String] = []
 	for row: Array in STAGE1 + STAGE2 + STAGE3:
 		out.append(str(row[0]))
 	for id: String in STAGE1_STORY.keys() + STAGE2_STORY.keys() + STAGE3_STORY.keys():
 		out.append_array(["%s_intro" % id, "%s_done" % id])
+	out.append_array(COMING)
 	return out.filter(func(id: String) -> bool: return not has_audio(id))
 
 

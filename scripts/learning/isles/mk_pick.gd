@@ -35,7 +35,7 @@ func _start_round(question: Dictionary) -> void:
 	bag.assign(offered(bag))
 	bag.shuffle()
 	for i in bag.size():
-		var thing := _thing(bag[i], spots[i if bag.size() == spots.size() else i * (spots.size() - 1)])      # (two: the outer places)
+		var thing := _thing(bag[i], spots[i if bag.size() == spots.size() else roundi(i * (spots.size() - 1.0) / (bag.size() - 1.0))])      # (fewer than there are places: the outer ones first)
 		thing.pressed.connect(_pick.bind(thing))
 		thing.dropped.connect(func(_at: Vector2) -> void: _pick(thing))
 		_things.append(thing)

@@ -339,7 +339,7 @@ func _the_end() -> void:
 	var waited := 0.0
 	while not is_instance_valid(turning.get("_handle")) and waited < 40.0:
 		await get_tree().create_timer(0.25).timeout
-		waited += 0.25
+		waited += 0.25 * int(not Lines.call("is_playing"))      # (a recording is heard in real time, however fast the clock of the test runs)
 	check(is_instance_valid(turning.get("_handle")), "the key waits for the finger (%.1f s)" % waited)
 	for k in 4:
 		var on: Vector2 = (turning.get("_root") as Control).get_global_transform() * (turning.call("touch_here") as Vector2)
