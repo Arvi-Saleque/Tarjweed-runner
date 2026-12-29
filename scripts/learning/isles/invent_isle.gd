@@ -39,6 +39,8 @@ const FOLK := [
 ]
 const CLANK := preload("res://assets/Audio/Gameplay/train/clank.ogg")
 const SIGNS := preload("res://assets/premium/ui/play/T_NewSigns.webp")
+const VillageMeshes = preload("res://scripts/world/village_meshes.gd")
+const FAR := ["isle_misty", "cloud_spire"]
 const NO_SHADOW := ["inv_land", "cloud_spire", "isle_misty"]
 
 
@@ -163,6 +165,20 @@ static func night(place: Node3D, f: float) -> void:
 	sea.set_shader_parameter("middle", deep.lerp(pale, 0.38))
 	sea.set_shader_parameter("shallow", pale)
 	sea.set_shader_parameter("sky", sky.sky_horizon_color)
+	if not place.own.has("far"):              # (what stands far out is nearly white: at night it goes into a blue haze)
+		place.own["far"] = []
+		for one: Node in stage.world.find_children("*", "MeshInstance3D", true, false):
+			var far := one as MeshInstance3D
+			if (far.global_position * Vector3(1, 0, 1)).length() > 40.0 and far.mesh and far.mesh in FAR.map(func(kind: String) -> Mesh: return VillageMeshes.get_mesh(kind)):
+				place.tint(far, Color.WHITE)
+				place.own["far"].append(far.material_override)
+				var haze := place.add_glow(far.global_position + Vector3(0.0, 3.0, 5.0), Vector2(62.0, 22.0), Color("5C74C8"), false, null, 0.0) as MeshInstance3D
+				place.own["far"].append(haze.material_override)
+	for look: Material in place.own["far"]:
+		if look is BaseMaterial3D:
+			(look as BaseMaterial3D).albedo_color = Color.WHITE.lerp(Color(0.24, 0.32, 0.58), f)
+		else:
+			(look as ShaderMaterial).set_shader_parameter("strong", 0.34 * f)
 	if f > 0.0 and not place.own.has("heaven"):
 		var heaven := Node3D.new()
 		heaven.position = Vector3(0.0, 0.0, -34.0)

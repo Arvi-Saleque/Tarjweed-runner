@@ -79,7 +79,7 @@ const SEEN_FROM := {
 	"workshop": [Vector3(-6.9, 3.3, 5.6), Vector3(-10.0, 2.5, -1.0), 47.0],
 	"reading": [Vector3(6.9, 3.4, 5.8), Vector3(10.0, 2.6, -1.0), 47.0],
 	"great_book": [Vector3(0.0, 7.6, 8.8), Vector3(0.0, 2.0, -2.6), 48.0],
-	"great_book_front": [Vector3(0.4, 3.6, 9.2), Vector3(0.2, 2.5, 0.0), 54.0],
+	"great_book_front": [Vector3(0.35, 3.6, 9.1), Vector3(0.0, 2.5, 0.0), 60.0],
 	"lift": [Vector3(3.4, 8.2, 5.6), Vector3(-1.7, 6.1, -3.0), 48.0],
 }
 const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], "bridge": [Vector3(13.0, 0.0, -0.2), 0.3, Vector3(15.3, 0.0, 0.2)],
@@ -95,7 +95,7 @@ const STANDS := {"cove": [Vector3(1.6, 0.0, 5.2), 0.5, Vector3(9.4, 0.3, 5.2)], 
 	"cloud_dock": [Vector3(-12.7, 0.32, 7.4), 0.7, Vector3(-5.8, 0.0, 5.0)], "cloud_yard": [Vector3(-0.2, 0.0, 3.2), 0.6, Vector3(10.8, 0.0, 2.6)],
 	"cloud_station": [Vector3(-6.9, 8.0, -2.7), 0.6, Vector3(0.9, 8.0, -4.0)], "cloud_top": [Vector3(11.7, 13.3, -12.2), 0.6, Vector3(18.4, 13.3, -12.8)],
 	"wall": [Vector3(-10.9, 0.0, 13.2), 0.6, Vector3(-3.6, 0.0, 11.6)], "workshop": [Vector3(-11.8, 0.0, 1.5), 0.6, Vector3(-7.5, 0.0, -1.2)], "reading": [Vector3(6.0, 0.0, -0.4), 0.6, Vector3(13.2, 0.0, 0.6)],
-	"great_book": [Vector3(-5.4, 0.0, 1.4), 1.9, Vector3(6.0, 0.0, 1.9)], "great_book_front": [Vector3(-3.4, 0.0, 4.9), 0.7, Vector3(-2.2, 0.0, 6.4)],
+	"great_book": [Vector3(-5.4, 0.0, 1.4), 1.9, Vector3(6.0, 0.0, 1.9)], "great_book_front": [Vector3(-3.6, 0.0, 3.7), 0.7, Vector3(-2.2, 0.0, 6.4)],
 	"lift": [Vector3(-2.5, 4.72, -2.5), 0.9, Vector3(-3.9, 5.58, -1.55)]}
 ## Where the island is seen from (told by the game).
 var eye: Array = [Vector3(-3.0, 5.2, 17.0), Vector3(-5.6, 0.8, 6.4), 40.0]

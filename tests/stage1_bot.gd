@@ -131,6 +131,12 @@ func _process(delta: float) -> void:
 		if screen == null:
 			_next -= delta
 			var map := hub.get_node_or_null("JourneyMap") if hub else null
+			if _last_pages and map:
+				_last_pages = false
+				_passed()
+				_going_on = true
+				_ending = 0.01
+				return
 			if map and _going_on:   # the stars land, the lock opens, the hero walks; then "চলো"
 				_map_seen += delta
 				if OS.has_environment("S1_OUT") and int(_map_seen * 2.0) != int((_map_seen - delta) * 2.0):
@@ -212,6 +218,23 @@ var _reviewed := 0
 var _step_at := 0.0
 
 
+var _last_pages := false
+
+
+## What must be true when a level is over.
+func _passed() -> void:
+	var id := _levels[0]
+	var steps: Array = Curriculum.mission(id)["steps"]
+	if not _seen.has("look_again"):   # (nothing went wrong)
+		steps = steps.filter(func(one: String) -> bool: return one != "look_again")
+	check(_seen == steps, "%s: every step, in order (%s)" % [id, ", ".join(_seen)])
+	check((Journey.is_passed(id) and Journey.stars(id) == 3) or OS.has_environment("S1_MISS"), "%s is saved with %d stars" % [id, Journey.stars(id)])
+	var known := 0
+	for letter in Curriculum.mission_letters(Curriculum.mission(id)):
+		known += int(Mastery.state(letter) != "new")
+	check(known == Curriculum.mission_letters(Curriculum.mission(id)).size(), "%s: all its letters are in the book of what is known (%d)" % [id, known])
+
+
 func _celebrated() -> void:
 	var look_back: Variant = screen.get("_lesson")   # what was mixed up, side by side: heard, then on
 	if is_instance_valid(look_back) and (look_back as Node).is_inside_tree() and not (look_back as Node).is_queued_for_deletion():
@@ -224,16 +247,12 @@ func _celebrated() -> void:
 	if _party < 6.0:
 		return
 	_party = 0.0
+	if Curriculum.mission(_levels[0])["steps"][-1] != "celebrate":      # (3.32: the stars come first, then the last pages)
+		_tap_control(screen.find_child("Next", true, false))
+		_last_pages = true
+		return
+	_passed()
 	var id := _levels[0]
-	var steps: Array = Curriculum.mission(id)["steps"]
-	if not _seen.has("look_again"):   # (nothing went wrong)
-		steps = steps.filter(func(one: String) -> bool: return one != "look_again")
-	check(_seen == steps, "%s: every step, in order (%s)" % [id, ", ".join(_seen)])
-	check((Journey.is_passed(id) and Journey.stars(id) == 3) or OS.has_environment("S1_MISS"), "%s is saved with %d stars" % [id, Journey.stars(id)])
-	var known := 0
-	for letter in Curriculum.mission_letters(Curriculum.mission(id)):
-		known += int(Mastery.state(letter) != "new")
-	check(known == Curriculum.mission_letters(Curriculum.mission(id)).size(), "%s: all its letters are in the book of what is known (%d)" % [id, known])
 	print("  won: %s" % [screen.call("get_new_rewards")])
 	_levels.pop_front()
 	if OS.has_environment("S1_HOME") and not _levels.is_empty():

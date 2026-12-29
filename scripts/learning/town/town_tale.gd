@@ -264,6 +264,9 @@ func _act(act: Array) -> void:
 			create_tween().tween_method(func(f: float) -> void: TownArea.InventIsle.leaf(place, f), float(act[1]), float(act[2]), act[3]).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		"signs":                       # ["signs", seconds]: on its new page
 			TownArea.InventIsle.signs(place, act[1])
+		"hush":                        # nobody speaks: the bubble and the panel go
+			_doel.call("hush")
+			_hush_teller()
 		"memory":                      # ["memory", picture, seconds, (keepsake)]: something of long ago, over the whole picture, warm and soft at its edge
 			_remember(act[1], act[2], str(act[3]) if act.size() > 3 else "")
 		"noise":                       # ["noise", file under assets/Audio, loops]

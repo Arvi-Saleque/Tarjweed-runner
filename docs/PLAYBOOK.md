@@ -540,3 +540,5 @@ Advice: stay with Godot.
 - A new village model shows only when its name stands in `PremiumMeshes` (`scripts/world/premium_meshes.gd`) and it was imported; otherwise nothing is seen and nothing complains.
 - A memory of another place is a picture made from the real scene and seen with the child's own eyes (`tools/godot/memory_shot.gd`): it fits every hero, and no second world is loaded.
 - A tale can have beats before the handle (`"first"`), and the finger can turn the thing itself (`"crank": {"on": place}`).
+- `celebrate` need not be the last step of a level (3.32): `MissionScreen` goes on after it, keeps the place, and ends the level after the real last step.
+- Before a camera is moved back look for what stands behind it: before the great book it is the gate (z 9.6).

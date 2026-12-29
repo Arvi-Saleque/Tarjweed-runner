@@ -695,14 +695,16 @@ const TALES := {
 		"beats": [
 			{"doel": "c32_uncle", "t": 3.0, "do": [["hero", "Think", 2.4]]},
 			{"t": 2.2, "do": [["noise", "ambience/night_water", true], ["memory", "res://assets/premium/ui/play/T_Memory_quay.webp", 3.2]]},
-			{"who": "বই চাচা", "says": "fw_teach", "t": 4.0, "do": [["memory", "res://assets/premium/ui/play/T_Memory_uncle.webp", 4.8, "letter"]]},
+			{"who": "বই চাচা", "says": "fw_teach", "t": 4.2, "do": [["memory", "res://assets/premium/ui/play/T_Memory_uncle.webp", 7.4, "letter"]]},
+			{"t": 2.6, "do": [["hush"]]},      # (his words stay in the air: only the water is heard)
 			{"doel": "c32_kept", "t": 3.8, "do": [["hero", "Celebrate", 1.8], ["person", "student_girl", "wave"], ["person", "student_boy", "wave"]]},
-			{"t": 1.2},
+			{"t": 1.8, "do": [["hush"]]},
 			{"t": 4.2, "glide": 4.0, "view": [Vector3(0.0, 4.9, 7.6), Vector3(0.0, 2.0, -4.0), 50.0], "do": [["night", 5.0], ["walk", Vector3(-1.6, 1.21, 1.5), 2.6], ["fly", Vector3(-3.0, 1.21, 0.9), 2.6], ["dash", "student_girl", Vector3(1.0, 1.21, 1.6), 2.6, 3.2], ["dash", "student_boy", Vector3(2.4, 1.21, 1.2), 2.8, 3.3]]},
-			{"t": 4.4, "do": [["face", 3.0, 0.5], ["alight", 0, 6, 0.55]]},
+			{"t": 5.6, "do": [["face", 3.0, 0.5], ["alight", 0, 6, 0.6]]},
 			{"doel": "c32_came", "t": 3.6},
-			{"t": 1.8, "glide": 1.9, "view": [Vector3(0.0, 13.0, 13.5), Vector3(0.0, 2.6, -4.0), 48.0], "do": [["alight", 7, 7, 0.1]]},      # (up over the gate, then away from it)
-			{"doel": "c32_learned_all", "t": 4.2, "glide": 4.6, "view": [Vector3(0.0, 15.4, 33.0), Vector3(0.0, 4.6, -4.0), 48.0]},
+			{"t": 1.8, "glide": 1.9, "view": [Vector3(0.0, 13.0, 13.5), Vector3(0.0, 2.6, -4.0), 48.0], "do": [["hush"], ["alight", 7, 7, 0.1]]},      # (up over the gate, then away from it)
+			{"t": 4.4, "glide": 6.4, "view": [Vector3(0.0, 15.4, 33.0), Vector3(0.0, 4.6, -4.0), 48.0]},      # (all eight shine: nobody speaks)
+			{"doel": "c32_learned_all", "t": 4.4},
 			{"doel": "c32_inventor", "t": 4.6, "do": [["picture", "isle_inventor", Vector2(800, 520), 360, 3.4], ["sound", "coin"]]},
 		]},
 	# 3.32, the last of all: night in the library; a breeze turns a leaf of the blue book, and on the new page something shines that nobody knows yet.
