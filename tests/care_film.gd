@@ -1,5 +1,5 @@
 extends Node
-## The films of Batch 05, played in the real screens with a visible finger. CF=dashboard|together|time_up|more_time|one_two|two_three|resume|all_done|wipe
+## The films of Batch 05, played in the real screens with a visible finger. CF=language|first_start|dashboard|together|time_up|more_time|one_two|two_three|resume|all_done|wipe
 ## Real minutes are not waited for: the time that is used up is written into the book, and the foot of the picture says so.
 ## godot --path . res://tests/care_film.tscn
 
@@ -48,14 +48,14 @@ func _ready() -> void:
 	PlayTime.set_limit_minutes(15)
 	for tour in ["home", "mission", "run", "map"]:
 		Tutorial.mark(tour)
-	HeroProfile.save_profile("bd_salwar", 0, "আয়েশা")
+	HeroProfile.save_profile("bd_salwar", 0, "Aisha" if Lang.is_en() else "আয়েশা")
 	await call("_" + OS.get_environment("CF"))
 	print("care_film: 0 failed")
 	get_tree().quit()
 
 
 func _say(text: String) -> void:
-	_foot.text = text
+	_foot.text = "Example: the record of a child in the middle of stage 3" if Lang.is_en() else text
 	_foot.reset_size()
 	_foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE)
 	_foot.modulate.a = 1.0
@@ -300,3 +300,29 @@ func _wipe() -> void:
 	await _tap("Yes", 5.0)
 	_say("সব নতুন: তারা ০, নাম আর সেটিংস আছে। ভুল হলে “অগ্রগতি ফেরান” আছে")
 	await _rest(5.0)
+
+
+## Bangla - English - Bangla, by the way a player takes; the stars and the hero stay.
+func _language() -> void:
+	Lang.choose("bn")
+	_middle()
+	await _go_home()
+	await _tap("Settings", 1.6)
+	await _tap("Language", 1.6)
+	await _tap("Lang_en", 3.4)
+	await _tap("Map", 4.0)
+	await _tap("Back", 2.0)
+	await _tap("Settings", 2.0)
+	await _tap("Language", 1.4)
+	await _tap("Lang_bn", 3.4)
+
+
+## The first start: which language, then the hero.
+func _first_start() -> void:
+	SaveManager.get("_data")["settings"].erase("language")
+	SaveManager.set_setting("hero_profile", {})
+	Lang.start()
+	await _go_home()
+	await _tap("Lang_en", 3.0)
+	await _tap("Girl", 1.5)
+	await _rest(3.0)

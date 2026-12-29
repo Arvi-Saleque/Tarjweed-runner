@@ -726,7 +726,7 @@ doel_helper.show_me,দেখিয়ে দাও?,Show me?,,,scripts/learning
 doel_helper.doyel,দোয়েল,Doyel,,,scripts/learning/doel_helper.gd scripts/learning/isles/isle_blueprint.gd scripts/learning/isles/isle_part.gd scripts/learning/isles/isle_reveal.gd
 stage3.uncle_hakim,হাকিম চাচা,Uncle Hakim,,,scripts/learning/isles/isle_blueprint.gd scripts/learning/isles/isle_part.gd scripts/learning/isles/isle_tales.gd scripts/learning/isles/shed_play.gd
 stage3.eight_islands,আটটি দ্বীপ,Eight Islands,,,scripts/learning/isles/isle_book.gd
-stage3.parts_of_the_great_machine_s_8,মহাযন্ত্রের অংশ  %s/৮,Parts of the Great Machine  %s/8,,yes,scripts/learning/isles/isle_book.gd
+stage3.parts_of_the_great_machine_s_8,মহাযন্ত্রের অংশ  %s/৮,Parts of the Machine  %s/8,,yes,scripts/learning/isles/isle_book.gd
 stage3.great_machine,মহাযন্ত্রের,Great Machine,,,scripts/learning/isles/isle_book.gd
 stage3.murakkab,মুরাক্কাব,Murakkab,,,scripts/learning/isles/isle_book.gd scripts/learning/learning_report.gd scripts/ui/grown_up_corner.gd scripts/ui/parents/path_page.gd
 stage3.qaida_page_s,কায়দার পাতা %s,Qaida page %s,,yes,scripts/learning/isles/isle_book.gd

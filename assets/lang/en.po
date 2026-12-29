@@ -3637,7 +3637,7 @@ msgstr "Eight Islands"
 #. stage3.parts_of_the_great_machine_s_8
 #: scripts/learning/isles/isle_book.gd
 msgid "মহাযন্ত্রের অংশ  %s/৮"
-msgstr "Parts of the Great Machine  %s/8"
+msgstr "Parts of the Machine  %s/8"
 
 #. stage3.great_machine
 #: scripts/learning/isles/isle_book.gd

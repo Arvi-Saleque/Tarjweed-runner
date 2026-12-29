@@ -1,7 +1,7 @@
 extends "res://tests/audit_questions.gd"
 ## Batch 08: is everything a player sees in English when English is chosen, and does it fit? Every step of the 78 levels and every page of Home, the corner, the maps ... is opened in the language LN_LANG (en). A label that still
 ## shows a Bangla letter fails, and so does a text that is wider than its place; what had no English at all is listed.
-##   LN_PART=0/20  LN_LANG=en|bn  LN_WHAT=levels|pages|switch  LN_SHOTS=<folder>  LN_OUT=<file .txt>      godot --headless --path . res://tests/lang_check.tscn
+##   LN_PART=0/20  LN_LANG=en|bn  LN_WHAT=levels|pages|switch  LN_ONLY=s1_l01:signs,...  LN_SHOTS=<folder>  LN_OUT=<file .txt>      godot --headless --path . res://tests/lang_check.tscn
 
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 var _left := {}                             # text -> where it was seen
@@ -29,7 +29,7 @@ func _ready() -> void:
 					continue
 				j += 1
 				var name_ := "%s:%s" % [entry["id"], step]
-				if j % int(part[1]) != int(part[0]) or OS.has_environment("LN_ONLY") and name_ != OS.get_environment("LN_ONLY"):
+				if j % int(part[1]) != int(part[0]) or OS.has_environment("LN_ONLY") and not name_ in OS.get_environment("LN_ONLY").split(","):
 					continue
 				seed(j)
 				await _one(entry, step, name_)
@@ -148,7 +148,7 @@ func _pages() -> void:
 	await _shot("corner_together")
 	corner.queue_free()
 	await get_tree().process_frame
-	for card: Array in [[load("res://scripts/ui/goodbye_card.gd").new(), "goodbye"], [load("res://scripts/ui/time_note.gd").new(), "time_note"], [load("res://scripts/ui/parents/wipe_popup.gd").new(), "wipe"], [load("res://scripts/ui/about_popup.gd").new(), "about"]]:
+	for card: Array in [[load("res://scripts/ui/goodbye_card.gd").new(), "goodbye"], [load("res://scripts/ui/time_note.gd").new(), "time_note"], [load("res://scripts/ui/parents/wipe_popup.gd").new(), "wipe"], [load("res://scripts/ui/about_popup.gd").new(), "about"], [load("res://scripts/ui/language_popup.gd").new(), "language"]]:
 		get_tree().root.add_child(card[0])
 		await get_tree().create_timer(1.2).timeout
 		_read(card[0], card[1])

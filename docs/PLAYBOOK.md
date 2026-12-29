@@ -543,6 +543,17 @@ Advice: stay with Godot.
 - `celebrate` need not be the last step of a level (3.32): `MissionScreen` goes on after it, keeps the place, and ends the level after the real last step.
 - Before a camera is moved back look for what stands behind it: before the great book it is the gate (z 9.6).
 
+## Speed, memory and two languages (Batches 07, 08, 2026-12-30)
+
+- **Look at the picture, not only at the number.** The first lighter grass had half the triangles and a perfect table, and stood in front of the question. (The alpha of the colour, which hides it, was lost in the export.) Same place, before and after, side by side, always.
+- **A font keeps every size it ever drew.** 60 sizes of the Arabic font were 300 MB. `UITheme.forget_letters()` throws them away between two steps. Do not make new sizes without need.
+- **Never `draw_circle` in a loop.** Each is a drawing of its own; `SmallShapes.circle / star` come from one picture and are one. 855 -> 182.
+- **`preload` in Home costs the first start.** Pages are paths there (`home_hub.gd`), fetched behind Home. A new page: add its path to `SOON`, not a preload.
+- **A function nobody calls fails silently.** 3.28 had `_ask_repeat`, the button calls `_ask_again`. When you override, grep the name in the base.
+- **An id that begins like another kind of id** (`letter_learn` like `letter_05_jim`) played the wrong voice for weeks. A list made from the other side (every file: does a line use it?) found it in a second.
+- **Places were measured for Bangla.** In English `Lang.fit` makes the letters smaller till the words fit and never cuts a word. Order of words: `"%2$s of %1$s"` works in `en.json`.
+- **Name what is not there.** English has text, no voices: say "English text", never "full English".
+
 ## ভুল, সাহায্য আর প্রমাণ (Batch 03)
 
 - **"পারে" কথাটা আসে শেষের কয়েকটা উত্তর থেকে, মোট সংখ্যা থেকে নয়।** মোট গুনলে আর গোনার সীমা থাকলে (৯) পুরনো ভুল শিশুকে চিরকাল আটকে রাখে।
