@@ -85,7 +85,10 @@ static func set_up(place: Node3D) -> void:
 		stage.call("bob", place.put("town_rowboat", DOCK + Vector3(2.8, -0.42, 5.4), 0.95, 1.4), 0.05, 0.9)
 	for one: Array in CLOUDS:
 		(stage.call("add_kit", ["kit_cloud_a", "kit_cloud_b", "kit_cloud_c", "kit_cloud_d"][CLOUDS.find(one) % 4], one[0], one[1], one[2], place) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for one: Array in GREEN:
+	for k in GREEN.size():
+		if place._low and k % 2 == 1:         # (a weak phone: every second one)
+			continue
+		var one: Array = GREEN[k]
 		(stage.call("add_nature", one[0], Vector3(one[1], one[5], one[2]), one[3], one[4], place) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for one: Array in [[-30.0, 5.0, -48.0, 46.0, 13.0], [34.0, 6.0, -56.0, 52.0, 15.0], [2.0, 4.0, -66.0, 70.0, 15.0]]:      # (thin mist between the rows of mountains: that is what makes them far)
 		puff(place, Vector3(one[0], one[1], one[2]), Vector2(one[3], one[4]), 0.42)

@@ -409,7 +409,7 @@ const TALES := {
 	"c20_inside": {"area": "mill", "state": {"still": 1}, "hero": Vector3(1.4, 0.0, -0.9), "hero_turn": 1.8, "doel": Vector3(4.4, 0.0, -0.4), "doel_turn": -2.0,
 		"view": [Vector3(-0.6, 3.2, 7.8), Vector3(0.6, 2.1, -1.6), 48.0],
 		"beats": [
-			{"doel": "c20_boat", "t": 3.6, "glide": 2.2, "view": [Vector3(2.4, 2.8, 5.2), Vector3(2.8, 1.75, -1.4), 44.0], "do": [["hero", "LookAround", 1.8]]},
+			{"doel": "c20_boat", "t": 3.6, "glide": 2.2, "view": [Vector3(1.6, 2.8, 5.2), Vector3(2.0, 1.75, -1.4), 44.0], "do": [["hero", "LookAround", 1.8]]},
 			{"doel": "c20_went", "t": 3.6, "do": [["spark", Vector3(3.3, 1.7, -1.2)]]},
 			{"doel": "c20_try", "t": 3.6, "glide": 1.8, "view": [Vector3(-0.6, 3.0, 6.8), Vector3(0.0, 2.0, -1.4), 46.0], "do": [["hero", "Celebrate", 1.4]]},
 		]},
@@ -456,7 +456,7 @@ const TALES := {
 	"c22_lily": {"area": "glow", "state": {"walk": 1, "lake": 0, "crystals": 0, "lantern": 0}, "hero": Vector3(4.4, 0.43, 4.0), "hero_turn": 3.5, "doel": Vector3(3.0, 0.43, 4.2), "doel_turn": 3.2,
 		"view": [Vector3(-1.4, 3.0, 7.4), Vector3(4.2, 1.2, 2.0), 48.0],
 		"beats": [
-			{"doel": "c22_pretty", "t": 3.6, "glide": 3.0, "view": [Vector3(6.0, 3.6, 7.8), Vector3(1.6, 0.6, -0.4), 48.0], "do": [["hero", "LookAround", 2.0]]},
+			{"doel": "c22_pretty", "t": 3.6, "glide": 3.0, "view": [Vector3(0.4, 3.6, 9.8), Vector3(2.4, 1.3, 0.0), 48.0], "do": [["hero", "LookAround", 2.0]]},
 			{"doel": "c22_go", "t": 3.4, "do": [["hero", "Celebrate", 1.4], ["sound", "sparkle"]]},
 		]},
 	# 3.22, end: at the landing of the cave; the mirror throws a little light.
@@ -584,11 +584,11 @@ const TALES := {
 			{"doel": "c28_shows", "t": 4.0, "glide": 2.2, "view": [Vector3(16.0, 16.1, -4.9), Vector3(14.8, 15.6, -14.2), 46.0], "do": [["hero", "Celebrate", 1.6]]},
 		]},
 	# 3.28: the compass awakes; the needle comes to rest, the mark for the eighth island lights up.
-	"c28_wakes": {"area": "cloud", "state": {"path": 1, "lift": 1, "car": 1, "compass": 0, "hour": 1.0, "rings": 1}, "hero": Vector3(13.3, 13.3, -12.7), "hero_turn": 2.3, "doel": Vector3(16.9, 13.3, -12.4), "doel_turn": -2.4,
+	"c28_wakes": {"area": "cloud", "state": {"path": 1, "lift": 1, "car": 1, "compass": 0, "hour": 1.0, "rings": 1}, "hero": Vector3(13.3, 13.3, -12.7), "hero_turn": 2.3, "doel": Vector3(17.2, 13.3, -13.6), "doel_turn": -2.4,
 		"view": [Vector3(15.0, 15.8, -9.7), Vector3(15.0, 15.3, -14.2), 60.0],
 		"crank": {"line": "c28_lever", "turns": 6, "act": ["wake", 0.0, 0.6]},
 		"beats": [
-			{"t": 3.4, "glide": 2.2, "view": [Vector3(15.0, 15.9, -10.2), Vector3(15.0, 15.6, -14.2), 56.0], "do": [["wake", 1.0, 2.6], ["sound", "sparkle"]]},
+			{"t": 3.4, "glide": 2.2, "view": [Vector3(14.8, 15.9, -9.7), Vector3(14.8, 15.4, -14.2), 60.0], "do": [["wake", 1.0, 2.6], ["sound", "sparkle"]]},
 			{"doel": "c28_mark", "t": 4.2, "do": [["mark"], ["sound", "impact"], ["spark", Vector3(16.6, 16.4, -13.6)], ["hero", "Celebrate", 1.8]]},
 		]},
 	# 3.28, the last look: the clouds part, and there it lies.

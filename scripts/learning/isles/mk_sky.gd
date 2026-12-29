@@ -107,13 +107,26 @@ func _from_outside(yes: bool) -> void:
 		place.put("cloud_gondola", Vector3.ZERO, 1.0, 0.4, gondola)
 		_outer.append(gondola)
 		_outer.append(CloudIsle.rope(place, 0.05, Color("5C5660")))
-		for one: Array in [[Vector3(-7.0, -4.6, -5.0), 2.2], [Vector3(3.0, -5.4, -7.0), 2.8], [Vector3(10.0, -4.4, -4.0), 2.0], [Vector3(-1.0, -5.6, 1.0), 1.8], [Vector3(-14.0, -4.0, -10.0), 3.0], [Vector3(15.0, -3.6, -12.0), 3.0]]:
-			var cloud := stage.call("add_kit", ["kit_cloud_a", "kit_cloud_b", "kit_cloud_c", "kit_cloud_d"][_outer.size() % 4], _here + one[0], one[1], one[0].x, place) as MeshInstance3D
+		var along := ((LEGS[4][0] as Vector3) - (LEGS[3][0] as Vector3)).normalized()
+		var off := along.cross(Vector3.UP).normalized() * -1.0
+		var middle := (LEGS[3][0] as Vector3).lerp(LEGS[4][0], 0.8)
+		for k in 8 if place._low else 12:      # (a bed of clouds under the car, up to the mountain behind it)
+			var where := middle + along * (float(k % 4) * 8.0 - 13.0) + off * (float(k / 4) * 8.0 - 3.0) + Vector3(0.0, -4.4 - 0.9 * (k / 4) + 0.5 * (k % 2), 0.0)
+			var cloud := stage.call("add_kit", ["kit_cloud_a", "kit_cloud_b", "kit_cloud_c", "kit_cloud_d"][k % 4], where, 2.4 + 0.3 * (k % 3), k * 1.7, place) as MeshInstance3D
 			cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_outer.append(cloud)
 	for one in _outer:
 		one.visible = yes
 	_car.visible = not yes
+	for who: Array in [[place.hero, Vector3(-0.15, -3.95, 0.0), 0.85], [place.doel, Vector3(1.55, -2.5, -1.55), 1.0]]:      # (the child in it, Doel flies before it)
+		var one := who[0] as Node3D
+		if yes:
+			one.set_meta("seat", one.transform)
+			one.reparent(_outer[0], false)
+			one.transform = Transform3D(Basis(Vector3.UP, 0.9).scaled(one.scale * float(who[2])), who[1])
+		elif one.has_meta("seat"):
+			one.reparent(_car, false)
+			one.transform = one.get_meta("seat")
 	for key: String in ["Left", "Right"]:
 		(board.get_node(key) as Control).visible = not yes
 	_home.visible = not yes
@@ -127,7 +140,7 @@ func _seat() -> void:
 		var along := ((LEGS[4][0] as Vector3) - (LEGS[3][0] as Vector3)).normalized()
 		place.CoralIsle.stretch(_outer[1], on - along * 30.0, on + along * 30.0)
 		var side := along.cross(Vector3.UP).normalized()
-		stage.call("look", _here - side * 10.5 + along * 3.0 + Vector3(0.0, 2.6, 0.0), _here + Vector3(0.0, 2.8, 0.0), 46.0)
+		stage.call("look", _here + side * 10.5 + along * 2.0 + Vector3(0.0, 2.9, 0.0), _here + Vector3(0.0, 2.8, 0.0), 46.0)
 		return
 	var way := _aim - _here
 	_car.position = _here + Vector3(0.0, 0.06 * sin(_clock * 1.1), 0.0)
