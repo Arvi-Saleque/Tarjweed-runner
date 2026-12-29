@@ -16,6 +16,7 @@ var _word: Control
 var _tiles: Array[Tile] = []
 var _row: Control
 var _next := 0
+var _told := false                       # the letter that is asked was named
 var _turned := 0.0                       # how far the star still stands askew
 
 
@@ -24,6 +25,7 @@ func _ready() -> void:
 		game_title = "আলোর রহস্য"
 	clean_board = true
 	super._ready()
+	items = Positions.rotate(items, fresh)      # (played again: those whose letters were not all asked yet)
 	rounds_total = items.size()
 
 
@@ -56,6 +58,7 @@ func _ask_letter() -> void:
 	clear(_tiles)
 	var ids := Murakkab.letters(str(_current["correct"]))
 	task(NTH[_next] + " হরফ কোনটা?")
+	_told = false
 	var bag: Array[String] = [ids[_next]]
 	bag.append_array(rivals(ids[_next], [], 2))
 	bag.shuffle()
@@ -71,6 +74,7 @@ func _pick(tile: Tile) -> void:
 		return
 	var item := str(_current["correct"])
 	var ids := Murakkab.letters(item)
+	answered(item, _next, tile.item == ids[_next], false, _told)
 	if tile.item != ids[_next]:
 		mark(item, false, "")
 		tile.shake()
@@ -229,6 +233,7 @@ func _process(delta: float) -> void:
 
 func _ask_again() -> void:
 	if _round >= 1 and not _busy:
+		_told = true
 		name_it(Murakkab.letters(str(_current.get("correct", "")))[_next])
 
 

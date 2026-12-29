@@ -3,6 +3,7 @@ extends Node
 ##   random    touches anything
 ##   shortcut  knows the ways round that the audit of 2026-12-29 found (first name heard, the row most like the others, any letter that was named, "somewhere there is a gap")
 ##   partial   knows 70 % of the letters, by eye and by ear, and leaves out what cannot be
+##   first_two knows only the first two letters of every murakkab (Batch 02); what it has not among them it guesses
 ##   expert    knows all; it says too whether exactly one answer is right
 ## None of them is ever told the right answer: they get what a child sees and hears (`seen`), the test compares afterwards.
 ##
@@ -11,12 +12,13 @@ extends Node
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Murakkab = preload("res://scripts/learning/isles/murakkab.gd")
 const Questions = preload("res://scripts/learning/isles/mk_questions.gd")
+const Positions = preload("res://scripts/learning/isles/mk_positions.gd")
 const MkCheck = preload("res://scripts/learning/isles/mk_check.gd")
 const Before = preload("res://tests/question_bots_before.gd")
 const MkGame = preload("res://scripts/learning/isles/mk_game.gd")
 const MissionScreen = preload("res://scripts/learning/mission_screen.gd")
 const GameFrame = preload("res://scripts/learning/premium/game_frame.gd")
-const BOTS: Array[String] = ["random", "shortcut", "partial", "expert"]
+const BOTS: Array[String] = ["random", "shortcut", "first_two", "partial", "expert"]
 const CUES: Array[String] = ["first", "first2", "last", "count", "about_as_long", "middle_row", "heard", "not_seen", "heard_pair", "has_gap"]
 ## Games in which a murakkab one hears is found: how many answers lie there (else three).
 const WIDE := {"mk_lake": 2, "mk_tunnel": 2, "mk_whirl": 5}
@@ -104,7 +106,7 @@ func _level(level: int, entry: Dictionary) -> Array[String]:
 		_known.clear()                     # (another child: other letters it knows)
 		for letter: Dictionary in ListenManager.get_all_letters() + ([ListenManager.HAMZA] as Array[Dictionary]):
 			_known[str(letter["id"])] = randf() < 0.7
-		var misses := {"random": 0, "shortcut": 0, "partial": 0, "expert": 0}
+		var misses := {"random": 0, "shortcut": 0, "first_two": 0, "partial": 0, "expert": 0}
 		rounds = 0
 		for g: Control in graded:
 			for one: Dictionary in _ask_all(level, g, "check"):
@@ -139,7 +141,7 @@ func _ask_all(level: int, g: Control, prefix: String) -> Array:
 	for one: Array in g.get("_asked"):
 		if one[0] == "read":               # (nobody hears the child: nothing to be right or wrong)
 			continue
-		var offered: Array = g.call("offers", one[0], one[1])
+		var offered: Array = g.call("offers", one[0], one[1], one[2])
 		out.append(_question(level, one[0], one[1], offered, int(g.get("_hole"))))
 	return out
 
@@ -162,7 +164,7 @@ func _opening(level: int, entry: Dictionary, told: Dictionary) -> void:
 	for k in many:
 		var i := k % items.size()
 		var ids := Murakkab.letters(items[i])
-		var spot := 0 if side == "first" else (ids.size() - 1 if side == "last" else i % ids.size())
+		var spot := 0 if side == "first" else (ids.size() - 1 if side == "last" else Positions.pick(items[i], range(ids.size())))
 		var plain: Array = [ids[spot]] + g.call("rivals", ids[spot], ids, 2)
 		_question(level, "open" if i > 0 else "open_easy", items[i], plain if old or i == 0 else Questions.letters_for(ids, spot, true), spot)
 	g.free()
@@ -173,7 +175,7 @@ func _holes(level: int, told: Dictionary) -> void:
 	for k in many:
 		var id: String = told["items"][k % (told["items"] as Array).size()]
 		var ids := Murakkab.letters(id)
-		var spot := randi() % (ids.size() / 2) + (ids.size() / 2 if k % 2 else 0)
+		var spot := Positions.pick(id, range(ids.size() / 2, ids.size()) if k % 2 else range(ids.size() / 2))
 		_question(level, "groups", id, [ids[spot]] + g.call("rivals", ids[spot], [], 2) if old else Questions.letters_for(ids, spot, true), spot)
 	g.free()
 
@@ -182,6 +184,8 @@ func _holes(level: int, told: Dictionary) -> void:
 
 func _question(level: int, kind: String, item: String, offered: Array, hole: int, step: String = "") -> Dictionary:
 	var ids := Murakkab.letters(item)
+	if kind == "chunk":                    # (three letters of it: they are all there is to tell apart)
+		ids = ids.slice(hole, hole + 3)
 	var right: Variant = offered[0]
 	var lie := offered.duplicate()
 	if kind == "wrong":                    # (here one touches a place in the row)
@@ -192,8 +196,8 @@ func _question(level: int, kind: String, item: String, offered: Array, hole: int
 	if kind == "wrong":
 		row[hole] = offered[0]
 	var ear := kind in ["whole", "order", "missing", "pick", "pick_easy", "open", "open_easy", "groups"]
-	var eye := kind in ["parts", "first", "last", "middle", "gap", "twice", "wrong", "missing", "groups"]
-	var seen := {"kind": kind, "lie": lie, "heard": ids if ear else [], "shown": ids if eye else [], "hidden": hole if kind in ["missing", "groups"] else -1, "spot": hole, "row": row, "item": item}
+	var eye := kind in ["parts", "first", "last", "middle", "gap", "twice", "wrong", "missing", "groups", "chunk"]
+	var seen := {"ids": ids, "kind": kind, "lie": lie, "heard": ids if ear else [], "shown": ids if eye else [], "hidden": hole if kind in ["missing", "groups"] else -1, "spot": hole, "row": row, "item": item}
 	var key := [level, kind]
 	if not _sums.has(key):
 		_sums[key] = {"n": 0, "options": 0.0, "double": 0, "unclear": 0, "place": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "cues": {}, "bots": {}, "items": {}, "answers": {}, "kept": {}}
@@ -233,11 +237,11 @@ func _face(kind: String, one: Variant) -> String:
 
 ## Is this answer true? Reckoned from the murakkab itself, not from what the maker said.
 func _is_right(seen: Dictionary, one: Variant) -> bool:
-	var ids := Murakkab.letters(seen["item"])
+	var ids: Array = seen["ids"]
 	match str(seen["kind"]):
 		"whole", "pick", "pick_easy":
 			return Questions.names(Murakkab.letters(one)) == Questions.names(ids)
-		"parts", "order":
+		"parts", "order", "chunk":
 			return Questions.names(one) == Questions.names(ids)
 		"gap":
 			var gaps := Murakkab.gaps(seen["item"])
@@ -258,7 +262,7 @@ func _names(kind: String, one: Variant) -> Array:
 func _left_by(cue: String, seen: Dictionary) -> Array:
 	var kind: String = seen["kind"]
 	var lie: Array = seen["lie"]
-	var rows := kind in ["whole", "pick", "pick_easy", "order", "parts"]
+	var rows := kind in ["whole", "pick", "pick_easy", "order", "parts", "chunk"]
 	var one_letter := kind in ["missing", "groups", "open", "open_easy", "first", "last", "middle"]
 	var told: Array = (seen["heard"] if not (seen["heard"] as Array).is_empty() else seen["shown"]).map(func(l: String) -> String: return Questions.base(l))
 	match cue:
@@ -308,12 +312,30 @@ func _takes(bot: String, seen: Dictionary) -> Variant:
 	var left: Array = lie
 	match bot:
 		"shortcut":
-			left = _left_by({"whole": "first", "pick": "first", "pick_easy": "first", "order": "first", "parts": "middle_row", "gap": "has_gap"}.get(seen["kind"], "heard"), seen)
+			left = _left_by({"whole": "first", "pick": "first", "pick_easy": "first", "order": "first", "parts": "middle_row", "chunk": "middle_row", "gap": "has_gap"}.get(seen["kind"], "heard"), seen)
+		"first_two":
+			left = lie.filter(func(o: Variant) -> bool: return _begins(seen, o))
 		"partial":
 			left = lie.filter(func(o: Variant) -> bool: return _may_be(seen, o))
 		"expert":
 			left = lie.filter(func(o: Variant) -> bool: return _is_right(seen, o))
 	return (left if not left.is_empty() else lie).pick_random()
+
+
+## Whoever knows the first two letters and nothing else: what may this answer be for it?
+func _begins(seen: Dictionary, one: Variant) -> bool:
+	var ids: Array = seen["ids"]
+	var spot: int = seen["spot"]
+	match str(seen["kind"]):
+		"whole", "pick", "pick_easy", "parts", "order":
+			return _names(seen["kind"], one).slice(0, 2) == ids.slice(0, 2).map(func(l: String) -> String: return Questions.base(l))
+		"chunk":                           # (it may begin with the second letter)
+			return spot != 1 or Questions.base(one[0]) == Questions.base(ids[0])
+		"wrong":
+			return int(one) >= 2 or seen["row"][one] != ids[one]
+		"gap", "twice":
+			return true
+	return Questions.base(one) == Questions.base(ids[spot]) if spot < 2 else not range(2).any(func(k: int) -> bool: return Questions.base(ids[k]) == Questions.base(one))
 
 
 func _knows(letter: String) -> bool:
@@ -326,9 +348,9 @@ func _same_for_it(a: String, b: String) -> bool:
 
 
 func _may_be(seen: Dictionary, one: Variant) -> bool:
-	var ids := Murakkab.letters(seen["item"])
+	var ids: Array = seen["ids"]
 	match str(seen["kind"]):
-		"whole", "pick", "pick_easy", "parts", "order":
+		"whole", "pick", "pick_easy", "parts", "order", "chunk":
 			var row: Array = Murakkab.letters(one) if one is String else one
 			return row.size() == ids.size() and range(ids.size()).all(func(i: int) -> bool: return _same_for_it(row[i], ids[i]))
 		"gap":                             # (it sees the join when it knows the letter before it)
@@ -350,7 +372,7 @@ func _made(bot: String, id: String) -> bool:
 	var ids := Murakkab.letters(id)
 	var chips := ids.size() + 2
 	for i in ids.size():
-		var sure := bot == "expert" or bot == "partial" and _knows(ids[i]) or bot == "shortcut" and i == 0
+		var sure := bot == "expert" or bot == "partial" and _knows(ids[i]) or bot == "shortcut" and i == 0 or bot == "first_two" and i < 2
 		if not sure and randi() % (chips - i) != 0:
 			return false
 	return true
@@ -359,7 +381,7 @@ func _made(bot: String, id: String) -> bool:
 # The tables ------------------------------------------------------------------------------------------------------------
 
 func _report(plays: Array[String]) -> void:
-	var rows: Array[String] = ["mode,level,kind,questions,options," + ",".join(CUES.map(func(c: String) -> String: return "cue_" + c)) + ",strongest_cue,random,shortcut,partial,expert,twice_the_same,not_one_right,place_1,place_2,place_3,place_4,different_murakkab,most_frequent_murakkab_pct,answer_nowhere_pct"]
+	var rows: Array[String] = ["mode,level,kind,questions,options," + ",".join(CUES.map(func(c: String) -> String: return "cue_" + c)) + ",strongest_cue,random,shortcut,first_two,partial,expert,twice_the_same,not_one_right,place_1,place_2,place_3,place_4,different_murakkab,most_frequent_murakkab_pct,answer_nowhere_pct"]
 	for key: Array in _sums:
 		var s: Dictionary = _sums[key]
 		var n := float(s["n"])

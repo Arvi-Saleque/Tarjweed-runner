@@ -35,6 +35,8 @@ func _ready() -> void:
 	if game_title.is_empty():
 		game_title = "হাত ধরো বন্ধু"
 	super._ready()
+	if activity_id == "mk_make":           # (the plain game: its sisters build something of their own out of what the level tells them)
+		items = Positions.rotate(items, fresh.filter(func(id: String) -> bool: return not CLEAN.has(id)))
 	rounds_total = items.size()
 
 
@@ -122,6 +124,7 @@ func _take(chip: Tile) -> void:
 		return
 	var item := str(_current["correct"])
 	var ids := Murakkab.letters(item)
+	answered(item, _next, chip.item == ids[_next], true, _whole or is_instance_valid(_model))      # (a picture of the whole can be copied)
 	if chip.item != ids[_next]:
 		mark(item, false, _with_letter(ids, chip.item))
 		chip.go_home()

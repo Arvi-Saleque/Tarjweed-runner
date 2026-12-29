@@ -99,6 +99,7 @@ func _try() -> void:
 	var ids := Murakkab.letters(item)
 	var wrong := -1
 	for i in ids.size():
+		answered(item, i, _shown(i) == ids[i], true, true)      # (a disc says the name of what it shows: that is help)
 		if _shown(i) != ids[i] and wrong < 0:
 			wrong = i
 	if wrong >= 0:

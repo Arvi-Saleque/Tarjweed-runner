@@ -22,6 +22,7 @@ func _ready() -> void:
 		game_title = "বইয়ের সংকেত"
 	clean_board = true
 	super._ready()
+	items = Positions.rotate(items, fresh.filter(func(id: String) -> bool: return CUTS.has(Murakkab.letters(id).size()) and not CLEAN.has(id)))
 	rounds_total = items.size()
 
 
@@ -120,6 +121,7 @@ func _pick(tile: Tile) -> void:
 		_pick_hole(tile)
 		return
 	var want := ids[_from(_group) + _next]
+	answered(item, _from(_group) + _next, tile.item == want, true, true)      # (its group was named a moment ago)
 	if tile.item != want:
 		_wrong(tile, item)
 		return
@@ -202,7 +204,7 @@ func _ask_hole() -> void:
 	clear(_tiles)
 	clear(_marks)
 	var ids := _ids()
-	_hole = randi() % (ids.size() / 2) + (ids.size() / 2 if _holes_left == 1 else 0)
+	_hole = Positions.pick(str(_current["correct"]), range(ids.size() / 2, ids.size()) if _holes_left == 1 else range(ids.size() / 2))      # (one in each half; the last one too)
 	task("কোন হরফটা নেই?")
 	_word.call("show_letter", _hole, false)
 	var ask := Kit.label("?", 110, Color("C2571A"))
@@ -222,6 +224,7 @@ func _ask_hole() -> void:
 
 func _pick_hole(tile: Tile) -> void:
 	var item := str(_current["correct"])
+	answered(item, _hole, tile.item == _ids()[_hole], true, true)
 	if tile.item != _ids()[_hole]:
 		_wrong(tile, item)
 		return

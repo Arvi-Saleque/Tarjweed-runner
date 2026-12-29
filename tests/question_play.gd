@@ -164,7 +164,7 @@ func _look(round_: int) -> Dictionary:
 	for i in tiles.size():
 		var said := str(tiles[i].get_meta("answer", tiles[i].get("item")))
 		match kind:
-			"parts", "order":
+			"parts", "order", "chunk":
 				lie.append(Array(said.split(",")))
 			"gap":
 				lie.append(int(said))
@@ -173,5 +173,7 @@ func _look(round_: int) -> Dictionary:
 				row[int(said)] = str(tiles[i].get("item"))
 			_:
 				lie.append(said)
-	return {"kind": kind, "tiles": tiles, "lie": lie, "all": lie.duplicate(), "item": item, "spot": spot, "row": row, "hidden": spot if kind == "missing" else -1,
-		"heard": ids if kind in ["whole", "order", "missing", "pick", "open"] else [], "shown": ids if kind in ["parts", "first", "last", "middle", "gap", "twice", "wrong", "missing"] else []}
+	if kind == "chunk":                    # (three dark letters: only these are asked)
+		ids = ids.slice(spot, spot + 3)
+	return {"ids": ids, "kind": kind, "tiles": tiles, "lie": lie, "all": lie.duplicate(), "item": item, "spot": spot, "row": row, "hidden": spot if kind == "missing" else -1,
+		"heard": ids if kind in ["whole", "order", "missing", "pick", "open"] else [], "shown": ids if kind in ["parts", "first", "last", "middle", "gap", "twice", "wrong", "missing", "chunk"] else []}

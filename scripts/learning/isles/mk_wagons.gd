@@ -21,6 +21,7 @@ var _made: Control
 func _ready() -> void:
 	game_title = "হরফের ছোট্ট ট্রেন"
 	super._ready()
+	items = Positions.rotate(items, fresh.filter(func(id: String) -> bool: return Murakkab.letters(id).size() == 3 and not CLEAN.has(id)))
 	rounds_total = items.size()
 
 
@@ -105,6 +106,7 @@ func _take(chip: Tile) -> void:
 		return
 	var item := str(_current["correct"])
 	var ids := Murakkab.letters(item)
+	answered(item, _next, chip.item == ids[_next], true)
 	if chip.item != ids[_next]:
 		mark(item, false, "")
 		chip.go_home()

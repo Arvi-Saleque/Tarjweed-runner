@@ -9,6 +9,7 @@ const GlowIsle = preload("res://scripts/learning/isles/glow_isle.gd")
 const CoralIsle = preload("res://scripts/learning/isles/coral_isle.gd")
 const IslePlan = preload("res://scripts/learning/isles/isle_plan.gd")
 const Questions = preload("res://scripts/learning/isles/mk_questions.gd")
+const Positions = preload("res://scripts/learning/isles/mk_positions.gd")
 const CurriculumScript = preload("res://scripts/learning/curriculum.gd")
 const PAPER := preload("res://assets/premium/ui/play/T_PaperBed.webp")
 const PLANK := preload("res://assets/premium/ui/play/T_IslePlank.webp")
@@ -104,9 +105,12 @@ var fresh: Array[String] = []            # new in this level
 var known: Array[String] = []            # from the levels before
 var _open := false
 var _met: Array[String] = []
+var _touched := {}                       # letters of this round that were tried already
+var _pointed := false                    # Doel showed the way to the one that is asked now
 
 
 func _ready() -> void:
+	Positions.open()
 	area = isle if not isle.is_empty() else IslePlan.area_of(maxi(1, GameFrame.level))
 	if at.begins_with("cave"):
 		area = "cave"
@@ -327,6 +331,7 @@ func name_all(node: Control) -> void:
 		await hear(node.get("letters")[i])
 	await wait(0.2)
 	if is_instance_valid(node):
+		Positions.show_all(str(node.get("item")))
 		for i in (node.get("letters") as Array).size():
 			node.call("paint", i, MkWord.INK)
 
@@ -343,6 +348,23 @@ func _word_rects() -> Array[Rect2]:
 		if one is MkWord and (one as Control).visible:
 			out.append(board.get_transform() * Rect2((one as Control).position, (one as Control).size))
 	return out
+
+
+## The child answered which letter stands at `spot` of `item` (MkPositions). `ear`: it had to be heard. `help`: the answer was named or can be copied. Only a first touch without any help counts as
+## found (or missed) alone; what comes after a miss is found with help.
+func answered(item: String, spot: int, right: bool, ear: bool = false, help: bool = false) -> void:
+	var key := "%d %s %d" % [_round, item, spot]
+	var first := not _touched.has(key)
+	_touched[key] = true
+	if right or first:
+		Positions.note(item, spot, right, first and not help and not _pointed, ear)
+	if right:
+		_pointed = false
+
+
+func _give_hint() -> void:
+	super()
+	_pointed = not assessment
 
 
 ## The words of the pill under the title.

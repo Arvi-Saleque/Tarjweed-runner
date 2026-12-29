@@ -1,6 +1,6 @@
 extends Control
 ## Pictures of single questions of stage 3, as they are now or as they were before Batch 01 (the same murakkab, the same kind).
-## godot --path . res://tests/question_shots.tscn -- --stage3      QS_LEVEL=s3_l26 QS_ASK="parts:mk_18_6_2,missing:mk_18_6_1" QS_OUT=<folder> QS_OLD=1 QS_SEED=3
+## godot --path . res://tests/question_shots.tscn -- --stage3      QS_LEVEL=s3_l26 QS_ASK="parts:mk_18_6_2,missing:mk_18_6_1:3" (the last number: which letter, from 0) QS_OUT=<folder> QS_OLD=1 QS_SEED=3
 ## What is offered is written beside the picture (<name>.txt), the right answer first in the line.
 
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
@@ -36,7 +36,7 @@ func _ready() -> void:
 		if told.has(key):
 			game.set(key, told[key])
 	add_child(game)
-	game.set("_asked", _asks.map(func(one: Array) -> Array: return [one[0], one[1]]))
+	game.set("_asked", _asks.map(func(one: Array) -> Array: return [one[0], one[1], int(one[2]) if one.size() > 2 else int(game.call("_spot_for", one[0], one[1]))]))
 	game.set("rounds_total", _asks.size())
 	_go.call_deferred()
 
@@ -46,7 +46,7 @@ func _go() -> void:
 		while int(game.get("_round")) < i + 1 or bool(game.get("_round_locked")):
 			await get_tree().process_frame
 		await get_tree().create_timer(1.6).timeout
-		var name_ := "%s_%s_%s_%s" % [OS.get_environment("QS_LEVEL"), _asks[i][0], _asks[i][1], "1_age" if OS.has_environment("QS_OLD") else "2_ekhon"]
+		var name_ := "%s_%s_%s_%s" % [OS.get_environment("QS_LEVEL"), _asks[i][0], "-".join(_asks[i].slice(1)), "1_age" if OS.has_environment("QS_OLD") else "2_ekhon"]
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg(OS.get_environment("QS_OUT").path_join(name_ + ".jpg"), 0.86)
 		var line: Array[String] = []

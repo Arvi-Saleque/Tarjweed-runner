@@ -35,9 +35,7 @@ func _start_round(question: Dictionary) -> void:
 	var ids := Murakkab.letters(item)
 	task("কোন হরফটা ভুল? ছোঁও")
 	_word = word(item, Vector2(MID, 357), Vector2(640, 200), 240.0)
-	_wrong = randi() % ids.size()
-	if _wrong == _last:
-		_wrong = (_wrong + 1) % ids.size()
+	_wrong = Positions.pick(item, range(ids.size()), [_last])
 	_last = _wrong
 	var step := minf(170.0, 940.0 / ids.size())
 	var other := rivals(ids[_wrong], ids, 1)[0]
@@ -85,6 +83,7 @@ func _put_right(tile: Tile) -> void:
 		return
 	var item := str(_current["correct"])
 	var ids := Murakkab.letters(item)
+	answered(item, _wrong, tile.item == ids[_wrong], false, _round_missed)      # (alone only when the false one was found at once too)
 	if tile.item != ids[_wrong]:
 		mark(item, false, "")
 		tile.shake()
