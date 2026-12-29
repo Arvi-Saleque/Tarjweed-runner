@@ -1,0 +1,40 @@
+extends Node
+## Run inside an OLDER version of the game: a child that is in the middle of stage 3, written by that version's own books.
+const Curriculum = preload("res://scripts/learning/curriculum.gd")
+const Journey = preload("res://scripts/learning/journey.gd")
+const Mastery = preload("res://scripts/learning/mastery.gd")
+func _ready() -> void:
+	seed(4)
+	preload("res://scripts/story/hero_profile.gd").save_profile("bd_salwar", 0, "আয়েশা")
+	for stage: Array in [Curriculum.STAGE1, Curriculum.STAGE2, Curriculum.STAGE3.slice(0, 12)]:
+		for i in stage.size():
+			Journey.complete(stage[i], 3 if i % 3 else 2)
+	Journey.keep_place("s3_l13", "mk_lock", {})
+	for day in [-9, -4, -1, 0]:
+		Mastery.day_offset = day
+		for stage: Array in [Curriculum.STAGE1, Curriculum.STAGE2, Curriculum.STAGE3.slice(0, 12)]:
+			for entry: Dictionary in stage:
+				for id: String in entry["new"]:
+					if randf() < 0.6 and not ListenManager.get_letter(id).is_empty():
+						Mastery.record(id, "audio" if randf() < 0.5 else "visual", randf() < 0.8)
+	Mastery.day_offset = 0
+	var C = load("res://scripts/family/certificates.gd")
+	C.remember_stage(C.STAGE1)
+	SaveManager.set_setting("play_limit_minutes", 20)
+	SaveManager.set_setting("learning_age", "6-7")
+	var log: GDScript = load("res://scripts/learning/play_log.gd")
+	SaveManager.set_setting("play_log", {"since": log.today() - 9, "days": {str(log.today() - 1): {"sec": 600, "right": 20, "wrong": 5}}})
+	var out := {"stars": Journey.total_stars(), "done": Journey.done_count(), "tries": 0, "wrong": 0}
+	for id: String in Mastery.all_records():
+		var r: Dictionary = Mastery.all_records()[id]
+		out["tries"] += int(r.get("ar", 0)) + int(r.get("aw", 0)) + int(r.get("vr", 0)) + int(r.get("vw", 0))
+		out["wrong"] += int(r.get("aw", 0)) + int(r.get("vw", 0))
+	FileAccess.open(OS.get_environment("OS_OUT") + ".facts.json", FileAccess.WRITE).store_string(JSON.stringify(out))
+	if SaveManager.has_method("save_now"):
+		SaveManager.save_now()
+	else:
+		SaveManager.call("_save_to_disk")
+	await get_tree().create_timer(0.5).timeout
+	DirAccess.copy_absolute(ProjectSettings.globalize_path("user://save_data.json"), OS.get_environment("OS_OUT") + ".json")
+	print("make_save: ", out)
+	get_tree().quit()

@@ -24,11 +24,11 @@ var _failed := 0
 var screen: Control
 
 
-func check(ok: bool, what: String) -> void:
+func check(ok: bool, what: String, got: Variant = "") -> void:
 	_passed += int(ok)
 	_failed += int(not ok)
 	if not ok:
-		print("FAIL ", what)
+		print("FAIL ", what, "" if str(got).is_empty() else " got %s" % [got])
 
 
 func _ready() -> void:
