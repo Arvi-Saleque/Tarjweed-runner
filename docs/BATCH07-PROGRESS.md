@@ -13,4 +13,16 @@ Real work, measured before and after; what looks worse or brings nothing is take
 
 | Phase | State |
 |---|---|
-| 7A - 7P | open |
+| 7A, 7B | done: `tests/level_perf.gd`, all 651 steps on low, 40 heavy places with times on low and high, before and after |
+| 7C | done: Auto, Low, Medium, High (`graphics_settings.gd`, `play_clock.gd`), 15 checks |
+| 7D | done: `SmallShapes`, 855 -> 182 in 2.13; over 150 drawings: 53 -> 16 steps |
+| 7E | done: lighter copies of the ants' land for low (`tools/blender/lighter.py`) |
+| 7F - 7H | measured, nothing else needed; fonts see 7J |
+| 7I | done: 3.74 -> 1.77 ms for the slowest place (PC) |
+| 7J | done: fonts forget old sizes (387 -> 224 MB after all levels); 30 rounds: no growth |
+| 7K | done: Home 2.9 -> 1.2 s (PC), pages fetched behind it |
+| 7L | done: 3.28 and 3.25 say one letter again; the five lines of the letter story (1.13) have their own voice back |
+| 7M | done: test APK `art_source/TajweedTest_batch07_2026-12-30.apk`, own package, test key; NOT run on a phone |
+| 7N | 279 MB, over the 200 MB we want; ways to get there in report 15, need the owner's yes |
+| 7O, 7P | done: pictures side by side, 59 of 59 parts and all newer tests clean |
+| ZIP | `art_source/tajweed-runner-batch07_2026-12-30.zip` |
