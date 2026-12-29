@@ -79,7 +79,8 @@ func _one(entry: Dictionary, step: String, most: float) -> void:
 			break
 		var now: Variant = screen.get("_activity")
 		if is_instance_valid(now) and (now as Node).is_inside_tree() and not (now as Node).is_queued_for_deletion():
-			hand.call("play", step, now)
+			if not OS.has_environment("SF_WATCH"):      # (a tale by itself: nobody touches)
+				hand.call("play", step, now)
 		elif step != "celebrate":
 			var go := screen.find_child("Go", true, false) as BaseButton
 			if go and go.is_visible_in_tree():

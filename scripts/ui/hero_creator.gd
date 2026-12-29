@@ -212,9 +212,9 @@ func _tab(girl: bool) -> Button:
 
 
 func _build_dyes() -> void:
-	var word := Kit.label("রং", 46)
-	word.position = Vector2(30, 396)
-	word.size = Vector2(76, 78)
+	var word := Kit.label("রং", 46 if not Lang.is_en() else 32)      # ("Colour" is longer)
+	word.position = Vector2(30 if not Lang.is_en() else 14, 396)
+	word.size = Vector2(76 if not Lang.is_en() else 96, 78)
 	_panel.add_child(word)
 	# Back to the outfit's own colour; only there when another one is on.
 	_first_dye = Kit.RoundButton.new().setup("cream", 66.0, "i_restore", 0.70)
