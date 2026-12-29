@@ -293,6 +293,37 @@ func _the_end() -> void:
 	Journey.keep_place("s3_l32", "isle_living", {"saved": {"stars": 3}})
 	check(str(Journey.place("s3_l32").get("step", "")) == "isle_living" and (Journey.place("s3_l32")["results"] as Dictionary).has("saved"), "the place in the film is kept")
 	Journey.forget_place("s3_l32")
+	# what the end tells: every word is there to be recorded, and the films stay short
+	var Tales: Dictionary = load("res://scripts/learning/isles/isle_tales.gd").TALES
+	var Lines: GDScript = load("res://scripts/learning/voice_lines.gd")
+	var seconds := 14.0                      # (the islands rising out of the book)
+	for id: String in ["c32_all", "c32_key", "c32_jazari", "c32_friends", "c32_next"]:
+		for beat: Dictionary in (Tales[id].get("first", []) as Array) + (Tales[id]["beats"] as Array):
+			seconds += float(beat["t"])
+			for key: String in ["doel", "says"]:
+				if beat.has(key):
+					check(not str(Lines.call("text", beat[key])).is_empty() and Lines.call("text", beat[key]) != beat[key], "%s: the words %s stand in the list" % [id, beat[key]])
+	check(seconds <= 125.0, "all films of 3.32 together stay short (%.0f s)" % seconds)
+	for k in range(1, 8):
+		check(not str(Lines.call("text", "c32_isle%d" % k)).is_empty() and Lines.call("text", "c32_isle%d" % k) != "c32_isle%d" % k, "island %d of the living book has its words" % k)
+	# the finger turns the star key itself, a quarter with every touch, and then the book opens
+	var turning := Control.new()
+	turning.set_script(load("res://scripts/learning/isles/isle_finale.gd"))
+	turning.set("tale", "c32_key")
+	add_child(turning)
+	var waited := 0.0
+	while not is_instance_valid(turning.get("_handle")) and waited < 40.0:
+		await get_tree().create_timer(0.25).timeout
+		waited += 0.25
+	check(is_instance_valid(turning.get("_handle")), "the key waits for the finger (%.1f s)" % waited)
+	for k in 4:
+		var on: Vector2 = (turning.get("_root") as Control).get_global_transform() * (turning.call("touch_here") as Vector2)
+		_press(on, true)
+		_press(on, false)
+		await get_tree().process_frame
+	check(int(turning.get("_turned")) == 4, "four touches on the key turn it round (%s)" % turning.get("_turned"))
+	turning.queue_free()
+	await get_tree().process_frame
 	# the sail of 3.18 goes along: the boat of 3.19, the mill of 3.20
 	var Sails: GDScript = load("res://scripts/learning/isles/sails_isle.gd")
 	for kind: String in ["waves", "stripes", "sun"]:

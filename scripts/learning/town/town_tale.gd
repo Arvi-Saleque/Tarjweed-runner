@@ -68,7 +68,16 @@ func _play() -> void:
 	_doel.call("set_home", Vector2(800, 330))
 	_doel.set("bubble_offset", Vector2(-210, -190))
 	_doel.call("set_bubble_width", 460.0)
-	for beat: Dictionary in tales[tale]["beats"]:
+	await _beats(tales[tale]["beats"])
+	if _over or not is_inside_tree():
+		return
+	_hush_teller()
+	_end(finished)
+
+
+## One beat after the other; ends early when the scene is left.
+func _beats(list: Array) -> void:
+	for beat: Dictionary in list:
 		if _over or not is_inside_tree():
 			return
 		if beat.has("view"):
@@ -88,10 +97,6 @@ func _play() -> void:
 			_calls_at = beat["touch"]
 			await _wait_for_touch()
 			_calls_at = Vector3.INF
-	if _over or not is_inside_tree():
-		return
-	_hush_teller()
-	_end(finished)
 
 
 ## ["show"|"hide", prop] ["move", prop, to, seconds, (hop)] ["turn", prop, angle, seconds] ["person", who, clip] ["hero"|"bird", clip, seconds]
@@ -244,6 +249,36 @@ func _act(act: Array) -> void:
 		"minis":                       # ["minis", seconds between]: the seven islands rise out of the book
 			for k in 7:
 				create_tween().tween_method(func(f: float) -> void: TownArea.InventIsle.mini_isle(place, k, f), 0.0, 1.0, 0.8).set_delay(0.01 + k * float(act[1])).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		"machine":                     # ["machine", pace, seconds]: the seven parts before the great book turn (InventIsle.live)
+			create_tween().tween_method(func(f: float) -> void: place.own["pace"] = f, float(place.own["pace"]), float(act[1]), act[2])
+		"chain":                       # ["chain", seconds]: a golden light runs from part to part into the lock
+			TownArea.InventIsle.chain(place, act[1])
+		"night":                       # ["night", seconds]: the evening of the last island becomes night
+			create_tween().tween_method(func(f: float) -> void: TownArea.InventIsle.night(place, f), 0.0, 1.0, act[1])
+		"alight":                      # ["alight", first, last, seconds between]: the eight lights (InventIsle.alight)
+			for k in range(int(act[1]), int(act[2]) + 1):
+				create_tween().tween_callback(func() -> void:
+					TownArea.InventIsle.alight(place, k)
+					AudioManager.play_ui_sound(AudioManager.ui_sparkle)).set_delay(0.02 + (k - int(act[1])) * float(act[3]))
+		"leaf":                        # ["leaf", from, to, seconds]: the loose leaf of the blue book
+			create_tween().tween_method(func(f: float) -> void: TownArea.InventIsle.leaf(place, f), float(act[1]), float(act[2]), act[3]).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		"signs":                       # ["signs", seconds]: on its new page
+			TownArea.InventIsle.signs(place, act[1])
+		"memory":                      # ["memory", picture, seconds, (keepsake)]: something of long ago, over the whole picture, warm and soft at its edge
+			_remember(act[1], act[2], str(act[3]) if act.size() > 3 else "")
+		"noise":                       # ["noise", file under assets/Audio, loops]
+			var noise := AudioStreamPlayer.new()
+			var stream := load("res://assets/Audio/%s.ogg" % act[1]).duplicate() as AudioStreamOggVorbis
+			stream.loop = act[2]
+			noise.stream = stream
+			noise.bus = AudioManager.BUS_SFX
+			noise.volume_db = -13.0
+			add_child(noise)
+			if AudioManager.is_sfx_enabled():
+				noise.play()
+		"fade":                        # ["fade", colour, seconds]: the picture goes out
+			_veil.color = Color(Color(act[1]), _veil.color.a)
+			create_tween().tween_property(_veil, "color:a", 1.0, act[2])
 		"steps":                       # the steps to the great book light up (InventIsle.steps)
 			TownArea.InventIsle.steps(place)
 		"cave":                        # ["cave", k]: crystal k of the cave lights up (CrystalIsle.light)
@@ -286,8 +321,50 @@ func _act(act: Array) -> void:
 			match act[1]:
 				"impact": AudioManager.play_impact()
 				"coin": AudioManager.play_coin_sound()
+				"clank": AudioManager.play_sfx(TownArea.InventIsle.CLANK, 0.2)
 				"open": AudioManager.play_ui_sound(AudioManager.ui_open)
 				_: AudioManager.play_ui_sound(AudioManager.ui_sparkle)
+
+
+## A memory: a picture that fills the screen, comes softly, moves a little, and goes again. The words stay over it.
+func _remember(picture: String, seconds: float, keepsake: String) -> void:
+	var frame := Control.new()
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.clip_contents = true
+	add_child(frame)
+	move_child(frame, _root.get_index())
+	var image := TextureRect.new()
+	image.texture = load(picture)
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(image)
+	image.pivot_offset = size * 0.5
+	var edge := ColorRect.new()
+	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var look := ShaderMaterial.new()
+	look.shader = Shader.new()
+	look.shader.code = """
+shader_type canvas_item;
+void fragment() {
+	float d = length((UV - 0.5) * vec2(1.9, 1.75));
+	COLOR = vec4(1.0, 0.93, 0.74, 0.10 + 0.86 * smoothstep(0.62, 1.12, d));
+}
+"""
+	edge.material = look
+	frame.add_child(edge)
+	if not keepsake.is_empty():              # (the parcel that was given then)
+		_act(["picture", keepsake, Vector2(470, 470), 210, seconds - 1.6])
+	frame.modulate.a = 0.0
+	create_tween().tween_property(image, "scale", Vector2.ONE * 1.07, seconds)
+	var go := create_tween()
+	go.tween_property(frame, "modulate:a", 1.0, 0.8)
+	go.tween_interval(maxf(0.1, seconds - 1.7))
+	go.tween_property(frame, "modulate:a", 0.0, 0.9)
+	go.tween_callback(frame.queue_free)
 
 
 func _show_card(at: Vector2, seconds: float) -> void:

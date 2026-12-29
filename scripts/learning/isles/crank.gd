@@ -10,6 +10,8 @@ var _last := 0.0
 var _sum := 0.0
 var _far := 0.0
 var _t := 0.0
+## No wooden handle is drawn: the finger turns something that stands there itself (the star key, 3.32); only rings call for it.
+var bare := false
 
 
 func setup(box: float) -> Control:
@@ -23,12 +25,22 @@ func setup(box: float) -> Control:
 	_art.size = size
 	_art.pivot_offset = size * 0.5
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_art.visible = not bare
 	add_child(_art)
 	return self
 
 
+func _draw() -> void:
+	if bare and not _held:
+		for k in 2:
+			var f := fmod(_t * 0.6 + 0.5 * k, 1.0)
+			draw_arc(size * 0.5, size.x * (0.34 + 0.18 * f), 0.0, TAU, 48, Color(1.0, 0.86, 0.32, 0.9 * (1.0 - f)), 7.0, true)
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	if bare:
+		queue_redraw()
 	_art.rotation = lerp_angle(_art.rotation, angle, minf(1.0, delta * 9.0))
 	scale = Vector2.ONE * (1.0 if _held else 1.0 + 0.04 * sin(_t * 4.0))
 

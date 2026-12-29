@@ -89,8 +89,10 @@ func _name_one(i: int) -> void:
 		return
 	await (_word.call("join", 0.6) as Tween).finished
 	place.act("student_girl", "wave")
+	place.act("student_boy", "wave")
+	stage.call("act", place.doel, "WingCelebrate", 1.8)
 	joy(Vector2(MID, 420))
-	await say("c32_can", 3.0)
+	await say("c32_i_can", 3.0)
 	_round_done()
 
 

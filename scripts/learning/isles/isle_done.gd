@@ -38,14 +38,14 @@ static func progress() -> Array:
 
 func _build() -> void:
 	stage = _stage()
-	TownArea.next_state = {"memories_all": 1, "key": 1, "steps": 1, "alive": 1, "parts": 7}
+	TownArea.next_state = {"memories_all": 1, "key": 1, "steps": 1, "alive": 1, "parts": 7, "night": 1}
 	place = TownArea.new()
 	place.setup(stage, "invent")
 	place.hero.position = Vector3(-1.2, 0.0, 6.4)
 	place.hero.rotation.y = PI - 0.3
 	place.doel.position = Vector3(0.6, 0.0, 6.8)
 	place.doel.rotation.y = PI + 0.3
-	stage.call("look", Vector3(0.0, 12.4, 21.0), Vector3(0.0, 3.6, -3.0), 46.0)
+	stage.call("look", Vector3(0.0, 15.4, 33.0), Vector3(0.0, 4.6, -4.0), 48.0)
 
 
 func _play() -> void:
@@ -81,7 +81,7 @@ func _show_page() -> void:
 	create_tween().tween_property(badge, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var done := progress()
 	var levels := Curriculum.STAGE3.size()
-	var all := [["star", done[0], levels * 3, "তারা"], ["isle_compass", done[1], levels, "লেভেল"], ["isle_rose", done[2], Plan.AREAS.size(), "দ্বীপ"], ["isle_part1", done[3], 8, "যন্ত্রাংশ"], ["isle_book", done[4], Murakkab.all().size(), "মুরাক্কাব দেখা"]]
+	var all := [["star", done[0], levels * 3, "অর্জিত তারা"], ["isle_compass", done[1], levels, "সম্পন্ন লেভেল"], ["isle_rose", done[2], Plan.AREAS.size(), "আবিষ্কৃত দ্বীপ"], ["isle_part1", done[3], 8, "সংগৃহীত যন্ত্রাংশ"], ["isle_book", done[4], Murakkab.all().size(), "পরিচিত মুরাক্কাব"]]
 	for i in all.size():
 		var card := Panel.new()
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -101,7 +101,7 @@ func _show_page() -> void:
 		number.position = Vector2(0, 106)
 		number.size = Vector2(232, 60)
 		card.add_child(number)
-		var words := Kit.label(all[i][3], 28, Color("6B4A1E"))
+		var words := Kit.label(all[i][3], 25, Color("6B4A1E"))
 		words.position = Vector2(0, 168)
 		words.size = Vector2(232, 44)
 		card.add_child(words)

@@ -7,7 +7,7 @@ from coral import rock, tie, PLANK, ROPE
 from gears import BRASS
 from cloud import plate, rose, lotus, IVORY, MARBLE, RED
 
-ALL = ["inv_land", "inv_gate", "inv_shop", "inv_library", "inv_arcade", "inv_tower", "inv_wall", "inv_half", "inv_cover", "inv_lock", "inv_dish", "inv_sea", "inv_press", "inv_key", "inv_gems", "inv_keyframe", "inv_shaft", "inv_socket", "inv_bench"]
+ALL = ["inv_land", "inv_gate", "inv_shop", "inv_library", "inv_arcade", "inv_tower", "inv_wall", "inv_half", "inv_cover", "inv_lock", "inv_dish", "inv_sea", "inv_press", "inv_key", "inv_gems", "inv_keyframe", "inv_shaft", "inv_socket", "inv_bench", "inv_bluebook", "inv_leaf"]
 STONE = [(.66, .60, .74), (.58, .53, .68), (.74, .68, .80), (.54, .50, .66)]; BLUE = (.16, .24, .62); BLUE_L = (.26, .38, .78); PURPLE = [(.66, .42, .90), (.78, .56, .96), (.56, .34, .82)]; WARM = (1.0, .82, .44); NAVY = (.10, .15, .42)
 
 
@@ -200,3 +200,35 @@ def inv_shaft(): m = Model("inv_shaft"); shaft(m); m.baked = True; return m
 def inv_key():
     """The golden part of the star key, whole: head and shaft, 2.4 m high, its star's middle at the origin (the stones are inv_gems, in the colour the child chose)."""
     m = Model("inv_key"); head(m, False, True); shaft(m); m.baked = True; return m
+
+
+PAPER = (.99, .95, .84); INK = (.62, .48, .30)
+
+
+def _leaf_z(t):
+    """How high the paper lies, 0 at the spine .. 1 at the edge."""
+    return .16 * math.sin(math.pi * min(1, t * 1.15) ** .7) + .02
+
+
+def inv_bluebook():
+    """The blue book of the child on its stand, open: on the left the eight islands as golden dots round a star, on the right nothing yet. Its leaves lie at (0, -.22, .80), tilted .95. 2.35 m wide."""
+    m = Model("inv_bluebook"); m.box((0, .10, .38), (1.8, .75, .62), "wood", OAK, .04, u_m=1.6); m.box((0, .10, .05), (2.0, .9, .10), "wood", OAK_D, .02); m.box((0, .10, .72), (2.0, .9, .10), "wood", mul(OAK, 1.12), .02)
+    m.push((0, -.22, .80), rx=.95); m.box((0, .72, -.05), (2.40, 1.54, .06), "white", BLUE, .02); [m.box((s * 1.10, .72 + q * .68, -.045), (.20, .18, .075), "white", GOLD, .02) for s in (-1, 1) for q in (-1, 1)]; n = 7
+    for s in (-1, 1):
+        for i in range(n):
+            f, g = i / n, (i + 1) / n; z = _leaf_z; q = [(s * 1.10 * f, .05, z(f)), (s * 1.10 * g, .05, z(g)), (s * 1.10 * g, 1.40, z(g)), (s * 1.10 * f, 1.40, z(f))]; m.face(q if s > 0 else q[::-1], Q4, "white", mix(PAPER, (.88, .76, .56), .45 * (1 - f) ** 3)); e = [(s * 1.10 * f, .05, -.02), (s * 1.10 * g, .05, -.02), (s * 1.10 * g, .05, z(g)), (s * 1.10 * f, .05, z(f))]; m.face(e if s > 0 else e[::-1], Q4, "white", mul(PAPER, .88))
+    zz = lambda x: _leaf_z(abs(x) / 1.10) + .012
+    for k in range(8):
+        a = math.tau * k / 8; x, y = -.56 + .33 * math.cos(a), .73 + .42 * math.sin(a); m.face([(x + .065 * math.cos(math.tau * i / 10), y + .065 * math.sin(math.tau * i / 10), zz(x + .065 * math.cos(math.tau * i / 10)) + .004) for i in range(10)], [(.5, .5)] * 10, "white", (.93, .66, .20))
+    star(m, (-.56, .73, zz(-.56) + .012), (1, 0, 0), (0, 1, 0), .17, BLUE_L, GOLD); m.pop(); return m
+
+
+def inv_leaf():
+    """One leaf of that book by itself: the spine at the origin, it lies to the right (x), its foot at y .05; both sides are paper, on the upper one a few small drawings."""
+    m = Model("inv_leaf"); n = 9
+    for i in range(n):
+        f, g = i / n, (i + 1) / n; z = lambda t: _leaf_z(t) + .012; q = [(1.09 * f, .055, z(f)), (1.09 * g, .055, z(g)), (1.09 * g, 1.395, z(g)), (1.09 * f, 1.395, z(f))]; c = mix(PAPER, (.88, .76, .56), .45 * (1 - f) ** 3); m.face(q, Q4, "white", c); m.face([(x, y, w - .004) for x, y, w in q][::-1], Q4, "white", mul(c, .97))
+    zz = lambda x: _leaf_z(x / 1.10) + .022
+    for x, y, r in ((.34, 1.02, .13), (.76, 1.02, .13), (.55, .58, .17)): star(m, (x, y, zz(x) + .006), (1, 0, 0), (0, 1, 0), r, GOLD, BLUE_L)
+    for x0, x1, y in ((.22, .90, .30), (.22, .74, .22)): [m.box(((x0 + (x1 - x0) * (i + .5) / 6), y, zz(x0 + (x1 - x0) * (i + .5) / 6)), ((x1 - x0) / 7.4, .016, .005), "white", INK, 0) for i in range(6)]
+    return m
