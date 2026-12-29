@@ -23,6 +23,7 @@ func _build_scene() -> void:
 	for k in 4:
 		SailsIsle.ribbon(place, k)
 	place.own["wind"] = 0.0
+	SailsIsle.breeze(place, SailsIsle.DIAL + Vector3(1.6, 3.0, 0.6))
 
 
 func _build_board() -> void:

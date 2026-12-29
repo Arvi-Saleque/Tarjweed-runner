@@ -51,6 +51,7 @@ func _build() -> void:
 
 func _play() -> void:
 	var gift: Dictionary = GIFTS[island]
+	var fresh := Plan.win_part(island)     # (saved before anything is shown: whoever leaves now, or goes on with →, has it)
 	_doel.set("show_bird", false)
 	for who: Dictionary in place.life.get("list"):
 		if who["kind"] == gift["who"] and not str(gift["who"]).is_empty():
@@ -81,7 +82,6 @@ func _play() -> void:
 		_hush_teller()
 	if _over or not is_inside_tree():
 		return
-	var fresh := Plan.win_part(island)     # (saved before it is shown: whoever leaves now has it)
 	_wheel.visible = false
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	var book := IsleBook.new()

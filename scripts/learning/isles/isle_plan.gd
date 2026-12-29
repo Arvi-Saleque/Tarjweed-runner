@@ -77,21 +77,36 @@ static func area_of(number: int) -> String:
 	return str(AREAS[-1]["id"])
 
 
-## The levels 3.1 to 3.15 after the owner's second look (2026-12-29). What later levels share with them stays as it was until those are looked at too.
+## A level of stage 3 is played now (what it shares with the older stages stays there as it was).
 static func polished() -> bool:
-	var id := str(preload("res://scripts/learning/mission_session.gd").active.get("id", ""))
-	return id.begins_with("s3_l") and int(id.get_slice("_l", 1)) <= 15
+	return str(preload("res://scripts/learning/mission_session.gd").active.get("id", "")).begins_with("s3_l")
 
 
-## The parts of the great bridge one has: [1, 3 ...] (the number of the island each came from).
-static func parts() -> Array:
+## Island -> the level that ends with its part.
+const PART_LEVELS := {1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 7: 28, 8: 30}
+
+
+static func _kept_parts() -> Array:
 	var kept: Variant = SaveManager.get_setting(PARTS_KEY, [])
 	return (kept as Array).map(func(n: Variant) -> int: return int(n)) if kept is Array else []
 
 
+## The parts of the great machine one has: [1, 3 ...] (the number of the island each came from). A level that is passed has given its part, also when an older save has lost it
+## (until 2026-12-29 whoever went on with → before the part had come out went without it); not while that level is being played: there it is won before one's eyes.
+static func parts() -> Array:
+	var out := _kept_parts()
+	var now := str(preload("res://scripts/learning/mission_session.gd").active.get("id", ""))
+	for island: int in PART_LEVELS:
+		var id := level_id(PART_LEVELS[island])
+		if not out.has(island) and id != now and preload("res://scripts/learning/journey.gd").is_passed(id):
+			out.append(island)
+	out.sort()
+	return out
+
+
 ## The part of an island is won once, however often one plays. true: it is new.
 static func win_part(island: int) -> bool:
-	var had := parts()
+	var had := _kept_parts()
 	if had.has(island):
 		return false
 	had.append(island)

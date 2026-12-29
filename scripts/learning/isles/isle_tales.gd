@@ -333,7 +333,7 @@ const TALES := {
 			{"doel": "c15_still", "t": 4.0, "glide": 2.4, "view": [Vector3(7.0, 5.0, 0.6), Vector3(11.4, 8.6, -10.4), 46.0], "do": [["fly", Vector3(10.6, 5.6, -6.0), 2.2]]},
 		]},
 	# 3.16: inside the tower.
-	"c16_hall": {"area": "clock", "state": {"still": 1}, "hero": Vector3(-3.6, 0.0, 3.4), "hero_turn": 2.4, "doel": Vector3(-2.4, 0.0, 4.0), "doel_turn": 2.6,
+	"c16_hall": {"area": "clock", "state": {"still": 1}, "hero": Vector3(-2.7, 0.0, 1.9), "hero_turn": 2.4, "doel": Vector3(-1.6, 0.0, 2.3), "doel_turn": 2.6,
 		"view": [Vector3(-1.0, 3.6, 9.6), Vector3(0.0, 3.6, -2.0), 50.0],
 		"beats": [
 			{"doel": "c16_big", "t": 3.4, "glide": 2.8, "view": [Vector3(0.4, 3.4, 8.2), Vector3(0.2, 4.2, -3.0), 50.0], "do": [["hero", "LookAround", 2.4]]},
@@ -367,7 +367,7 @@ const TALES := {
 		"props": {"boat": ["town_rowboat", Vector3(-25.0, -0.42, 19.4), 1.0, 0.52]},
 		"beats": [
 			{"t": 0.3, "do": [["board", "boat", ["hero", "bird"]]]},
-			{"doel": "c17_wind", "t": 4.4, "glide": 4.4, "view": [Vector3(-10.4, 3.8, 19.4), Vector3(-10.4, 1.8, 5.0), 48.0], "do": [["move", "boat", Vector3(-9.9, -0.42, 11.6), 5.0]]},
+			{"doel": "c17_wind", "t": 4.4, "glide": 4.4, "view": [Vector3(-10.4, 3.8, 19.4), Vector3(-10.4, 1.8, 5.0), 48.0], "do": [["breeze", Vector3(-9.0, 3.6, 6.0), 0.5], ["move", "boat", Vector3(-9.9, -0.42, 11.6), 5.0]]},
 			{"doel": "c17_fly", "t": 3.8, "glide": 2.0, "view": [Vector3(-11.4, 3.2, 14.6), Vector3(-9.6, 2.4, 4.8), 46.0], "do": [["hero", "Celebrate", 1.6]]},
 		]},
 	# 3.17, end: the ribbons lead to a house full of cloth.
@@ -378,10 +378,10 @@ const TALES := {
 			{"doel": "c17_see", "t": 3.4, "do": [["face", 2.6, 0.4], ["hero", "Celebrate", 1.4]]},
 		]},
 	# 3.18: on the bench there is a small boat with a mast and no sail.
-	"c18_toy": {"area": "sails", "state": {"dial": 1, "toy": 0, "tight": 0, "mill": 0}, "hero": Vector3(-6.2, 0.25, 0.4), "hero_turn": 2.3, "doel": Vector3(-3.0, 0.25, 0.6), "doel_turn": -2.4,
+	"c18_toy": {"area": "sails", "state": {"dial": 1, "toy": 0, "tight": 0, "mill": 0}, "hero": Vector3(-6.1, 0.25, -0.3), "hero_turn": 2.0, "doel": Vector3(-3.0, 0.25, -0.5), "doel_turn": -2.4,
 		"view": [Vector3(-4.2, 3.2, 6.8), Vector3(-4.6, 1.7, -1.4), 46.0],
 		"beats": [
-			{"doel": "c18_none", "t": 3.6, "glide": 2.2, "view": [Vector3(-3.6, 2.8, 3.8), Vector3(-4.5, 1.7, -1.4), 42.0], "do": [["spark", Vector3(-4.7, 2.0, -1.0)], ["hero", "LookAround", 1.8]]},
+			{"doel": "c18_none", "t": 3.6, "glide": 2.2, "view": [Vector3(-4.0, 2.8, 4.6), Vector3(-4.5, 1.85, -1.4), 44.0], "do": [["spark", Vector3(-4.7, 2.0, -1.0)], ["hero", "LookAround", 1.8]]},
 			{"doel": "c18_make", "t": 3.4, "do": [["hero", "Celebrate", 1.6]]},
 		]},
 	# 3.18, end: the boat lies at the foot of the bridge, and that swings in the wind.
@@ -392,11 +392,11 @@ const TALES := {
 			{"doel": "c18_swing", "t": 3.6, "do": [["hero", "LookAround", 1.8]]},
 		]},
 	# 3.19: one's own boat again, and the slack bridge.
-	"c19_boat": {"area": "sails", "state": {"dial": 1, "toy": 1, "tight": 0, "mill": 0}, "hero": Vector3(-2.6, 3.42, -5.2), "hero_turn": 1.5, "doel": Vector3(-3.4, 3.42, -4.4), "doel_turn": 1.4,
+	"c19_boat": {"area": "sails", "state": {"dial": 1, "toy": 1, "tight": 0, "mill": 0}, "hero": Vector3(-3.0, 3.42, -8.2), "hero_turn": 1.5, "doel": Vector3(-0.5, 3.42, -4.9), "doel_turn": 1.4,
 		"view": [Vector3(5.8, 2.2, 1.6), Vector3(3.9, 0.3, -4.6), 44.0],
 		"beats": [
 			{"doel": "c19_ours", "t": 3.6, "do": [["spark", Vector3(3.9, 0.8, -4.2)]]},
-			{"doel": "c19_swings", "t": 4.0, "glide": 3.0, "view": [Vector3(-6.4, 6.4, -2.4), Vector3(1.6, 4.4, -7.8), 48.0], "do": [["hero", "LookAround", 2.0]]},
+			{"doel": "c19_swings", "t": 4.0, "glide": 3.0, "view": [Vector3(-6.4, 6.6, -3.9), Vector3(2.0, 5.5, -8.8), 50.0], "do": [["hero", "LookAround", 2.0]]},
 		]},
 	# 3.19, end: at the mill; so much wind, and its arms are rolled up.
 	"c19_mill": {"area": "sails", "state": {"dial": 1, "toy": 1, "tight": 1, "mill": 0}, "hero": Vector3(12.0, 3.42, -6.8), "hero_turn": 2.4, "doel": Vector3(13.2, 3.42, -6.2), "doel_turn": 2.8,
@@ -406,10 +406,10 @@ const TALES := {
 			{"doel": "c19_in", "t": 3.2, "glide": 1.8, "view": [Vector3(12.0, 5.4, -1.4), Vector3(14.8, 5.0, -9.4), 46.0], "do": [["walk", Vector3(14.6, 3.42, -6.8), 2.0]]},
 		]},
 	# 3.20: inside the mill; the small boat on the bench gives the idea.
-	"c20_inside": {"area": "mill", "state": {"still": 1}, "hero": Vector3(1.7, 0.0, -0.1), "hero_turn": 2.2, "doel": Vector3(0.6, 0.0, 0.9), "doel_turn": 2.2,
+	"c20_inside": {"area": "mill", "state": {"still": 1}, "hero": Vector3(1.4, 0.0, -0.9), "hero_turn": 1.8, "doel": Vector3(4.4, 0.0, -0.4), "doel_turn": -2.0,
 		"view": [Vector3(-0.6, 3.2, 7.8), Vector3(0.6, 2.1, -1.6), 48.0],
 		"beats": [
-			{"doel": "c20_boat", "t": 3.6, "glide": 2.2, "view": [Vector3(3.0, 2.7, 4.4), Vector3(3.1, 1.5, -1.4), 44.0], "do": [["hero", "LookAround", 1.8]]},
+			{"doel": "c20_boat", "t": 3.6, "glide": 2.2, "view": [Vector3(2.4, 2.8, 5.2), Vector3(2.8, 1.75, -1.4), 44.0], "do": [["hero", "LookAround", 1.8]]},
 			{"doel": "c20_went", "t": 3.6, "do": [["spark", Vector3(3.3, 1.7, -1.2)]]},
 			{"doel": "c20_try", "t": 3.6, "glide": 1.8, "view": [Vector3(-0.6, 3.0, 6.8), Vector3(0.0, 2.0, -1.4), 46.0], "do": [["hero", "Celebrate", 1.4]]},
 		]},
@@ -420,11 +420,12 @@ const TALES := {
 			{"t": 3.0, "glide": 2.2, "view": [Vector3(-0.8, 3.2, 5.0), Vector3(-1.4, 3.6, -2.0), 48.0], "do": [["pace", 1.0, 2.0], ["sound", "impact"], ["hero", "Celebrate", 1.8]]},
 		]},
 	"c20_out": {"area": "sails", "state": {"dial": 1, "toy": 1, "tight": 1, "mill": 0, "arms": 4}, "hero": Vector3(12.6, 3.42, -5.8), "hero_turn": 2.6, "doel": Vector3(13.8, 3.42, -5.4), "doel_turn": 2.8,
-		"view": [Vector3(11.4, 5.4, 3.4), Vector3(14.8, 8.6, -8.4), 48.0],
+		"view": [Vector3(14.2, 9.4, 1.2), Vector3(15.2, 10.6, -7.7), 46.0],
 		"beats": [
-			{"doel": "c20_design", "t": 4.4, "do": [["blow", 0.7, 3.0], ["sound", "open"]]},
-			{"doel": "c20_goes", "t": 4.4, "glide": 3.0, "view": [Vector3(10.6, 6.0, 3.6), Vector3(14.8, 8.2, -8.6), 52.0], "do": [["blow", 1.6, 2.4], ["hero", "Celebrate", 2.0], ["sound", "coin"]]},
-			{"t": 4.0, "glide": 4.0, "view": [Vector3(1.4, 15.0, 26.0), Vector3(1.8, 3.2, -3.0), 46.0], "do": [["sound", "sparkle"]]},
+			{"t": 2.4, "do": [["breeze", Vector3(14.6, 9.8, -5.6), 0.65], ["blow", 0.35, 1.6], ["sound", "impact"], ["spark", Vector3(15.2, 10.7, -7.0)]]},
+			{"doel": "c20_design", "t": 4.2, "do": [["blow", 1.0, 2.6], ["sound", "open"], ["glow", Vector3(15.2, 10.7, -8.4), 9.0, "FFE9A0"]]},
+			{"doel": "c20_goes", "t": 4.4, "glide": 3.0, "view": [Vector3(10.6, 6.0, 3.6), Vector3(14.8, 8.2, -8.6), 52.0], "do": [["blow", 2.4, 2.4], ["hero", "Celebrate", 2.0], ["bird", "HappyJump", 1.8], ["sound", "coin"], ["spark", Vector3(12.8, 9.4, -7.0)], ["spark", Vector3(17.6, 9.4, -7.0)], ["spark", Vector3(15.2, 13.2, -7.0)]]},
+			{"t": 4.0, "glide": 4.0, "view": [Vector3(1.4, 15.0, 26.0), Vector3(1.8, 3.2, -3.0), 46.0], "do": [["breeze", Vector3(4.0, 8.0, 2.0), 0.6], ["sound", "sparkle"]]},
 		]},
 	# 3.20, the last look: evening over the sea, and somewhere a soft light.
 	"c20_sea": {"area": "sails", "state": {"dial": 1, "toy": 1, "tight": 1, "mill": 1}, "mood": "evening", "hero": Vector3(18.6, 3.42, -6.0), "hero_turn": 1.9, "doel": Vector3(19.4, 3.42, -5.0), "doel_turn": 1.9,
@@ -468,7 +469,7 @@ const TALES := {
 		]},
 	# 3.23: the mirror before the cave: turn it, and the light goes elsewhere.
 	"c23_mirror": {"area": "glow", "state": {"walk": 1, "lake": 1, "crystals": 0, "lantern": 0}, "hero": Vector3(-4.4, 0.30, -2.7), "hero_turn": 1.7, "doel": Vector3(-5.6, 0.30, -2.0), "doel_turn": 1.6,
-		"view": [Vector3(-3.8, 2.6, 2.6), Vector3(-3.6, 1.4, -3.6), 46.0],
+		"view": [Vector3(-3.8, 2.7, 3.6), Vector3(-3.6, 2.0, -3.6), 48.0],
 		"beats": [
 			{"doel": "c23_turn", "t": 3.6, "do": [["hero", "LookAround", 1.8], ["glow", Vector3(-2.6, 1.4, -2.9), 1.8, "FFF1B0"]], "touch": Vector3(-2.7, 1.4, -3.2)},
 			{"doel": "c23_went", "t": 3.8, "glide": 1.8, "view": [Vector3(-3.6, 2.9, 3.4), Vector3(-5.2, 1.8, -5.6), 48.0], "do": [["glow", Vector3(-5.7, 1.2, -7.6), 3.4, "9BE8FF"], ["spark", Vector3(-5.7, 1.6, -7.0)], ["sound", "sparkle"], ["face", 2.7, 0.5]]},
@@ -482,10 +483,14 @@ const TALES := {
 		]},
 	# 3.24: up the stair round the giant tree; below lie the lagoon, the lit walk, the pavilion, the cave.
 	"c24_climb": {"area": "glow", "state": {"walk": 1, "lake": 1, "crystals": 1, "lantern": 0}, "hero": Vector3(6.75, 5.2, -9.9), "hero_turn": 0.4, "doel": Vector3(6.2, 7.0, -7.6), "doel_turn": 0.6, "then": "c24_room",
+		"props": {"ship": ["glow_boat", Vector3(-40.0, -0.62, 27.0), 1.0, 0.42]},
+		"folk": [["visitor_man", Vector3(-41.0, -0.10, 27.4), "stay", {"face": 30, "size": 1.42, "clips": ["look", "look", "idle"]}, true]],
 		"view": [Vector3(1.2, 6.4, 0.6), Vector3(8.6, 6.4, -9.0), 48.0],
 		"beats": [
-			{"t": 2.6, "do": [["walk", Vector3(7.6, 7.1, -7.2), 2.5], ["fly", Vector3(8.6, 9.0, -5.6), 2.4]]},
+			{"t": 2.6, "do": [["board", "ship", ["visitor_man"]], ["walk", Vector3(7.6, 7.1, -7.2), 2.5], ["fly", Vector3(8.6, 9.0, -5.6), 2.4]]},
 			{"doel": "c24_down", "t": 4.6, "glide": 3.2, "view": [Vector3(11.6, 12.6, -8.6), Vector3(-1.0, 0.0, 3.0), 50.0], "do": [["sound", "sparkle"]]},
+			{"doel": "c24_who", "t": 3.6, "glide": 2.2, "view": [Vector3(-33.6, 2.7, 32.0), Vector3(-40.0, 1.5, 27.0), 42.0], "do": [["person", "visitor_man", "look"], ["turn", "ship", 0.05, 3.0]]},
+			{"who": "যাত্রী", "says": "c24_lost", "t": 3.8, "do": [["turn", "ship", 0.70, 3.4], ["person", "visitor_man", "look"]]},
 		]},
 	# 3.24: up in the round room stands the great lantern.
 	"c24_room": {"area": "lantern", "state": {"dark": 1}, "hero": Vector3(-2.8, 0.0, 2.4), "hero_turn": 2.5, "doel": Vector3(-1.4, 0.0, 3.0), "doel_turn": 2.8,

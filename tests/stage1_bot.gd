@@ -34,8 +34,6 @@ func _ready() -> void:
 			Journey.complete(Curriculum.mission(before), 3)
 			for letter: String in Curriculum.mission(before)["new"]:   # (who has done them has met their letters)
 				Mastery.record(letter, "audio", true)
-			if before.begins_with("s3_l") and int(before.get_slice("_l", 1)) % 4 == 0:      # (.. and has won the part of each island)
-				preload("res://scripts/learning/isles/isle_plan.gd").win_part(int(before.get_slice("_l", 1)) / 4)
 		if OS.get_environment("S1_FROM") in ["s1_l16", "s1_l17", "s1_l22"]:   # (it has built its reading room in 1.19)
 			SaveManager.set_setting("my_library", [1, 2, 0])
 		_levels = _levels.slice(_levels.find(OS.get_environment("S1_FROM")))

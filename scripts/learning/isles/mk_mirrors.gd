@@ -29,6 +29,7 @@ var _mirrors: Array = []                 # [node, place on the floor (x, z), its
 var _goal := Vector2.ZERO
 var _lamp: Array = []                    # [place, way of the light]
 var _beam: Array[MeshInstance3D] = []
+var _glints: Array[MeshInstance3D] = []
 var _solving := false
 var _hit := false
 var _crystal: Node3D
@@ -79,6 +80,9 @@ func _right_one(_tile: Tile) -> void:
 		_doel.call("say", "mk_mirror_turn" if _round == 1 else "mk_mirror_again", "", 3.2)
 	elif at == "lantern" and _round == 1:
 		_doel.call("say", "mk_reflect", "", 3.2)
+	if at == "crystal":                    # (nobody stands before a mirror)
+		place.hero.visible = false
+		place.doel.visible = false
 	if at == "lantern":                    # (out of the way of the light)
 		place.hero.position = Vector3(-1.9, 0.0, 0.2)
 		place.doel.position = Vector3(1.9, 0.0, 0.3)
@@ -90,7 +94,12 @@ func _right_one(_tile: Tile) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_open)
 	joy(Vector2(800, 520))
 	var end := Vector3(_goal.x, float(PLACES[at]["goal"]), _goal.y)
-	_set.append(place.add_glow(end + Vector3(0.0, 0.2, 0.4), Vector2(3.6, 3.6), Color("9BE8FF"), false, null, 0.95))
+	var flash := place.add_glow(end + Vector3(0.0, 0.2, 0.4), Vector2(3.6, 3.6), Color("9BE8FF"), false, null, 0.95) as MeshInstance3D
+	flash.scale = Vector3.ONE * 0.2
+	flash.create_tween().tween_property(flash, "scale", Vector3.ONE * 1.25, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_set.append(flash)
+	_set.append(place.add_glow(end + Vector3(0.0, 0.3, 0.6), Vector2(1.5, 1.5), Color.WHITE, false, null, 0.9))
+	_set.append(place.add_glow(Vector3(end.x, float((PLACES[at]["from"] as Vector3).y) + 0.06, end.z + 0.9), Vector2(3.6, 3.0), Color("7FD8FF") if at == "crystal" else Color("FFD98A"), true, null, 0.6))      # (on the water, or on the floor)
 	place.sparkle(end + Vector3(0.0, 0.5, 0.0), 16)
 	for one: Array in _mirrors:
 		(one[3] as Control).queue_free()
@@ -146,6 +155,7 @@ func _open_puzzle(told: Dictionary) -> void:
 		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		place.add_child(ray)
 		_beam.append(ray)
+		_glints.append(place.add_glow(Vector3.ZERO, Vector2(1.1, 1.1), Color("FFF3B8"), false, null, 0.9))
 	_shine_on()
 
 
@@ -156,12 +166,15 @@ func _on_screen(p: Vector3) -> Vector2:
 
 
 func _shut_puzzle() -> void:
-	for one in _set + _beam:
+	for one in _set + _beam + _glints:
 		if is_instance_valid(one):
 			(one as Node).queue_free()
 	_set.clear()
 	_beam.clear()
+	_glints.clear()
 	_mirrors.clear()
+	place.hero.visible = true
+	place.doel.visible = true
 	place.hero.position = hero_at
 	place.doel.position = doel_at
 	stage.call("look", eye[0], eye[1], eye[2])
@@ -192,10 +205,15 @@ func _shine_on() -> void:
 	var beam: float = PLACES[at]["beam"]
 	for k in _beam.size():
 		_beam[k].visible = k < way.size() - 1
+		if k < _glints.size():
+			_glints[k].visible = false
 		if not _beam[k].visible:
 			continue
 		var a := Vector3(way[k].x, beam, way[k].y)
 		var b := Vector3(way[k + 1].x, float(PLACES[at]["goal"]) if way[k + 1] == _goal else beam, way[k + 1].y)
+		if k < _glints.size():                # (a glint on every mirror the light leaves again)
+			_glints[k].visible = k > 0
+			_glints[k].position = a + Vector3(0.0, 0.0, 0.25)
 		_beam[k].position = (a + b) * 0.5
 		_beam[k].basis = Basis.looking_at((b - a).normalized()) * Basis.from_scale(Vector3(1.0, 1.0, a.distance_to(b)))
 

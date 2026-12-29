@@ -9,6 +9,7 @@ var after: String = ""
 var shows := -1
 var count := false
 var _word: Control
+var _guides: Array[TextureRect] = []     # the fire flies of 3.21: one for every letter
 var _want := ""                          # "open" | "join": what the finger is to do now
 signal _did
 
@@ -64,10 +65,39 @@ func _story() -> void:
 			_word.call("paint", posmod(shows, (_word.get("letters") as Array).size()), MkWord.SHINE)
 		await say(after, 3.2)
 	await hear(item)
+	for guide in _guides:
+		guide.create_tween().tween_property(guide, "modulate:a", 0.0, 0.5)
 	if is_inside_tree():
 		joy(Vector2(MID, 520))
 		await wait(1.3)
 		_round_done()
+
+
+## On the island of the fire flies (five letters for the first time): one of them sits down over each letter as it is named, from the right to the left, and stays. When the letters come
+## together they fly along; when all is joined they go.
+const FLY := preload("res://assets/premium/ui/play/T_GlowFly.webp")
+
+
+func _on_name(node: Control, i: int) -> void:
+	if area != "glow" or GameFrame.level != 21:
+		return
+	if _guides.size() != (node.get("letters") as Array).size():
+		for k in (node.get("letters") as Array).size():
+			var fly := add_picture(FLY, Rect2(MID + 560.0, 250.0 + 40.0 * k, 116, 116))
+			fly.modulate.a = 0.0
+			_guides.append(fly)
+	var guide := _guides[i]
+	guide.modulate = Color.WHITE
+	var go := guide.create_tween()
+	go.tween_property(guide, "position", _over(node, i), 0.45).set_trans(Tween.TRANS_SINE)
+	if i == 0:
+		for k in range(1, _guides.size()):
+			_guides[k].modulate = Color(1, 1, 1, 0.45)
+			_guides[k].create_tween().tween_property(_guides[k], "position", _over(node, k) - Vector2(0, 26), 0.6).set_trans(Tween.TRANS_SINE)
+
+
+func _over(node: Control, i: int) -> Vector2:
+	return node.position + (node.call("middle_of", i) as Vector2) - Vector2(58, 226)
 
 
 func _joined() -> void:
@@ -110,6 +140,9 @@ func _on_touch(_i: int) -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
+	for i in _guides.size():                 # (they stay over their letters, also while these move, and tremble a little)
+		if is_instance_valid(_word) and _guides[i].modulate.a > 0.9:
+			_guides[i].position = _guides[i].position.lerp(_over(_word, i) + Vector2(5.0 * sin(_clock * 2.3 + i), 6.0 * sin(_clock * 3.1 + i * 1.7)), minf(1.0, delta * 5.0))
 	if is_instance_valid(_word) and not _want.is_empty():      # (it breathes: it can be touched)
 		_word.scale = Vector2.ONE * (1.0 + 0.03 * sin(_clock * 4.0))
 

@@ -5,6 +5,8 @@ extends "res://scripts/learning/isles/mk_game.gd"
 const InventIsle = preload("res://scripts/learning/isles/invent_isle.gd")
 const Revision = preload("res://scripts/learning/isles/revision.gd")
 const KEY := "stage3_memories"
+## What was asked and missed so far, kept with them: whoever comes back goes on counting where it was.
+const SUM_KEY := "stage3_memories_sum"
 const PICTURES: Array[Texture2D] = [preload("res://assets/premium/ui/play/T_Memo1.webp"), preload("res://assets/premium/ui/play/T_Memo2.webp"), preload("res://assets/premium/ui/play/T_Memo3.webp"), preload("res://assets/premium/ui/play/T_Memo4.webp"), preload("res://assets/premium/ui/play/T_Memo5.webp"), preload("res://assets/premium/ui/play/T_Memo6.webp"), preload("res://assets/premium/ui/play/T_Memo7.webp")]
 ## The game of each medallion: [island, script, rows it asks from [page, first, last], what else is told to it, letters at least and at most].
 const GAMES := [
@@ -43,8 +45,15 @@ func _build_scene() -> void:
 
 func _start_round(_question: Dictionary) -> void:
 	_busy = false
-	if kept().size() >= 7:                 # (played again after it was finished: from the beginning)
-		SaveManager.set_setting(KEY, [])
+	if kept().size() >= 7:
+		if not preload("res://scripts/learning/journey.gd").is_passed("s3_l29"):      # (all shone, and one was called away before the end: nothing is asked twice)
+			_hang()
+			_round_locked = true
+			_round_done.call_deferred()
+			return
+		SaveManager.set_setting(KEY, [])      # (played again after it was finished: from the beginning)
+		SaveManager.set_setting(SUM_KEY, {})
+	_sum.merge(SaveManager.get_setting(SUM_KEY, {}) as Dictionary, true)
 	task("একটা স্মৃতি ছোঁও")
 	_hang()
 	_doel.call("say", "mk_memories" if kept().is_empty() else "mk_memories_more", "", 3.4)
@@ -134,6 +143,7 @@ func _back(result: Dictionary, k: int) -> void:
 	if not done.has(k + 1):
 		done.append(k + 1)
 	SaveManager.set_setting(KEY, done)
+	SaveManager.set_setting(SUM_KEY, {"mistakes": _sum["mistakes"], "hints": _sum["hints"], "slips": _sum["slips"], "rounds": _sum["rounds"]})
 	SaveManager.save_now()
 	_hang()
 	_medals[k].hop()

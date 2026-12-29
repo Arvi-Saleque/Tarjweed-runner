@@ -104,6 +104,13 @@ func _act(act: Array) -> void:
 			(_props[act[1]] as Node3D).visible = act[0] == "show"
 		"move":
 			_glide_to(_props[act[1]], act[2], act[3], act[4] if act.size() > 4 else 0.0)
+			if act[1] in ["boat", "ship"] and tale.begins_with("c"):      # (rings behind it on the water)
+				var wake := create_tween().set_loops(maxi(1, int(float(act[3]) / 0.25)))
+				wake.tween_interval(0.25)
+				var hull_: Node3D = _props[act[1]]
+				wake.tween_callback(func() -> void:
+					if is_instance_valid(hull_) and is_instance_valid(place):
+						place.ring(hull_.position - ((act[2] as Vector3) - hull_.position).normalized() * 1.7, 1.5, 1.8))
 		"turn":
 			create_tween().tween_property(_props[act[1]], "rotation:y", act[2], act[3])
 		"rise":                        # ["rise", prop, seconds]: it unfolds upward (the sails go up)
@@ -198,6 +205,8 @@ func _act(act: Array) -> void:
 			preload("res://scripts/learning/stage/stage_life.gd").add(place.life, act[1])
 		"blow":                        # ["blow", pace, seconds]: the wind mill of the island of sails goes that fast
 			create_tween().tween_method(func(f: float) -> void: place.own["pace"] = f, float(place.own["pace"]), float(act[1]), act[2])
+		"breeze":                      # ["breeze", middle, how strong]: one sees the wind there (SailsIsle.breeze)
+			TownArea.SailsIsle.breeze(place, act[1], act[2])
 		"pace":                        # ["pace", how fast, seconds]: the wheels inside it (MillIsle.works)
 			create_tween().tween_method(func(f: float) -> void: TownArea.MillIsle.works(place, f), float(place.own["pace"]), float(act[1]), act[2])
 		"doors":                       # ["doors", how far, seconds]: the gate of the town of machines (GearsIsle.doors)
