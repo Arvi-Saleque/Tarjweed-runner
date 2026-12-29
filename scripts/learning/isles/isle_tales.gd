@@ -659,47 +659,62 @@ const TALES := {
 		"props": {"box": ["isle_toolbox", Vector3(-2.7, 0.0, 5.2), 0.9, 0.4]},
 		"beats": [
 			{"doel": "c32_have", "t": 4.0, "do": [["spark", Vector3(-2.7, 1.2, 5.2)], ["sound", "sparkle"], ["hero", "LookAround", 1.8]]},
-			{"doel": "c32_finish", "t": 3.6, "glide": 2.6, "view": [Vector3(0.6, 4.6, 8.4), Vector3(0.0, 1.8, -3.0), 52.0], "do": [["hero", "Celebrate", 1.6]]},
+			{"doel": "c32_finish", "t": 3.6, "glide": 2.6, "view": [Vector3(0.6, 4.6, 8.4), Vector3(0.0, 1.8, -3.0), 52.0], "do": [["walk", Vector3(-1.8, 1.21, 1.7), 2.4], ["fly", Vector3(1.8, 1.21, 1.6), 2.2]]},
 		]},
-	# 3.32: the star key in the lock; the child turns it, and the book opens.
-	"c32_key": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 1, "alive": 0, "parts": 7}, "hero": Vector3(-1.7, 1.21, 0.4), "hero_turn": 2.8, "doel": Vector3(1.9, 1.21, 0.6), "doel_turn": -2.6,
-		"view": [Vector3(0.0, 3.5, 4.4), Vector3(0.0, 2.1, -2.0), 48.0], "then": "",
-		"starts": [["key", Vector3(0.0, 1.95, -1.2), 0.62]],
-		"crank": {"line": "c32_yours", "turns": 4, "act": ["turnkey", 0.0, 1.0]},
+	# 3.32: the parts begin to go, a golden light runs into the lock; the child turns the key it made, and the book opens.
+	"c32_key": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 1, "alive": 0, "parts": 7}, "hero": Vector3(-2.9, 1.21, -0.5), "hero_turn": 2.3, "doel": Vector3(2.5, 1.21, 0.2), "doel_turn": -2.6,
+		"view": [Vector3(0.0, 6.4, 9.6), Vector3(0.0, 1.8, -2.6), 50.0], "then": "",
+		"first": [
+			{"t": 3.4, "glide": 3.4, "view": [Vector3(0.0, 4.4, 6.0), Vector3(0.0, 1.9, -2.4), 50.0], "do": [["machine", 1.1, 2.0], ["chain", 3.0], ["hero", "LookAround", 2.0]]},
+			{"doel": "c32_made_key", "t": 3.6, "glide": 2.0, "view": [Vector3(0.0, 3.3, 4.6), Vector3(0.0, 2.2, -2.0), 48.0], "do": [["key", Vector3(0.0, 3.1, 0.6), 0.62], ["spark", Vector3(0.0, 3.2, 0.8)], ["sound", "sparkle"]]},
+			{"doel": "c32_opens_all", "t": 3.4, "do": [["keyto", Vector3(0.0, 1.95, -1.2), 1.5]]},
+		],
+		"crank": {"line": "c32_turn", "on": Vector3(0.0, 1.95, -1.2), "turns": 4, "act": ["turnkey", 0.0, 4.0], "each": [["sound", "clank"], ["spark", Vector3(0.0, 2.0, -1.0)]]},
 		"beats": [
-			{"t": 1.6, "do": [["glow", Vector3(0.0, 1.95, -1.3), 4.0, "FFE9A0"], ["sound", "impact"], ["spark", Vector3(0.0, 2.2, -1.0)]]},
-			{"doel": "c32_opens", "t": 5.2, "glide": 4.0, "view": [Vector3(0.0, 7.0, 7.4), Vector3(0.0, 2.0, -4.4), 48.0], "do": [["nokey"], ["book", 1.0, 4.6], ["sound", "open"], ["glow", Vector3(0.0, 2.2, -4.4), 9.0, "FFE2A0"], ["hero", "Celebrate", 2.0]]},
+			{"t": 1.7, "do": [["glow", Vector3(0.0, 1.95, -1.3), 4.0, "FFE9A0"], ["sound", "impact"], ["machine", 4.0, 1.2], ["chain", 1.4]]},
+			{"t": 1.0},
+			{"doel": "c32_opens", "t": 5.0, "glide": 4.4, "view": [Vector3(0.0, 7.0, 7.4), Vector3(0.0, 2.0, -4.4), 48.0], "do": [["nokey"], ["machine", 0.6, 3.0], ["book", 1.0, 4.6], ["noise", "Gameplay/rpg_audio/cloth1", false], ["glow", Vector3(0.0, 2.2, -4.4), 9.0, "FFE2A0"], ["hero", "Celebrate", 2.0]]},
 		]},
-	# 3.32: the blue book once more, and the engineer whose drawings one has learned from (he is only told about).
-	"c32_jazari": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 1, "alive": 1, "parts": 7}, "hero": Vector3(8.4, 0.0, 1.4), "hero_turn": 2.4, "doel": Vector3(12.0, 0.0, 1.4), "doel_turn": -2.6,
-		"view": [Vector3(8.8, 2.8, 5.0), Vector3(10.4, 2.35, -0.8), 48.0],
-		"props": {"wheel": ["town_wheel", Vector3(9.9, 2.5, -0.8), 0.16, -0.55, "hidden"], "clock": ["vale_trough", Vector3(11.1, 1.9, -0.8), 0.36, -0.55, "hidden"], "cog": ["gear_big", Vector3(10.5, 2.9, -1.0), 0.20, -0.55, "hidden"]},
+	# 3.32: back in the workshop: the engineer whose drawings one has learned from (he is only told about), and what the child has made itself.
+	"c32_jazari": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 1, "alive": 1, "parts": 7}, "hero": Vector3(-11.6, 0.0, 0.5), "hero_turn": 2.2, "doel": Vector3(-8.2, 0.0, -0.5), "doel_turn": 3.8,
+		"view": [Vector3(-8.5, 2.6, 3.0), Vector3(-10.0, 1.75, -1.2), 46.0],
+		"props": {"open": ["town_open_book", Vector3(-10.25, 1.05, -1.25), 0.40, 0.55], "wheel": ["town_wheel", Vector3(-11.25, 1.72, -0.75), 0.17, 0.55, "hidden"], "clock": ["gear_tower", Vector3(-9.45, 1.05, -1.75), 0.11, 0.55, "hidden"], "cog": ["gear_big", Vector3(-8.72, 1.50, -2.05), 0.22, 0.55, "hidden"]},
 		"beats": [
-			{"doel": "c32_remember", "t": 3.6, "do": [["glow", Vector3(10.4, 1.9, -0.9), 3.0, "8FD8FF"], ["hero", "LookAround", 1.6]]},
-			{"doel": "c32_machines", "t": 4.0, "do": [["grow", "wheel", 0.8], ["spin", "wheel", Vector3.BACK, 1.1], ["grow", "clock", 0.9], ["grow", "cog", 1.0], ["spin", "cog", Vector3.BACK, -0.8], ["sound", "sparkle"]]},
-			{"doel": "c32_learned", "t": 3.8},
-			{"doel": "c32_made", "t": 4.2, "glide": 2.6, "view": [Vector3(4.6, 5.6, 8.6), Vector3(0.0, 2.2, -3.6), 48.0]},
-			{"doel": "c32_you", "t": 4.4, "do": [["picture", "isle_inventor", Vector2(1130, 440), 420, 3.6], ["sound", "coin"], ["hero", "Celebrate", 2.0]]},
-			{"t": 2.6, "glide": 2.4, "view": [Vector3(-1.4, 2.9, 15.4), Vector3(0.2, 1.7, 7.4), 46.0], "do": [["folk", ["student_girl", Vector3(-0.8, 0.0, 12.0), "stay", {"face": 170, "size": 1.3, "clips": ["look", "wave"]}, true]], ["folk", ["student_boy", Vector3(0.8, 0.0, 12.6), "stay", {"face": 180, "size": 1.35, "clips": ["look", "wave"]}, true]], ["dash", "student_girl", Vector3(-0.6, 0.0, 7.6), 2.4, 3.0], ["dash", "student_boy", Vector3(1.4, 0.0, 7.8), 2.4, 3.2]]},
-			{"who": "ছোট বন্ধু", "says": "c32_teach_me", "t": 3.6, "do": [["person", "student_girl", "talk"]]},
+			{"doel": "c32_remember", "t": 3.2, "do": [["glow", Vector3(-10.1, 1.7, -0.9), 2.6, "8FD8FF"], ["hero", "LookAround", 1.6]]},
+			{"doel": "c32_helped", "t": 4.4, "do": [["grow", "wheel", 0.8], ["spin", "wheel", Vector3.BACK, 1.1], ["grow", "clock", 0.9], ["grow", "cog", 1.0], ["spin", "cog", Vector3.BACK, -0.8], ["sound", "sparkle"]]},
+			{"doel": "c32_you_too", "t": 4.4, "glide": 2.8, "view": [Vector3(-9.6, 4.2, 6.4), Vector3(-1.2, 2.0, -3.2), 48.0], "do": [["walk", Vector3(-6.6, 0.0, 2.8), 2.2], ["fly", Vector3(-7.6, 0.0, 1.4), 1.8]]},
+			{"t": 1.2, "do": [["face", 2.2, 0.5], ["hero", "Celebrate", 1.8]]},
+			{"t": 1.3, "glide": 1.3, "view": [Vector3(-4.8, 11.5, 13.0), Vector3(-0.4, 1.6, 6.4), 48.0]},      # (over the gate and its flowers, not through them)
+			{"t": 2.4, "glide": 1.7, "view": [Vector3(-1.4, 2.9, 15.4), Vector3(0.2, 1.7, 7.4), 46.0], "do": [["folk", ["student_girl", Vector3(-0.8, 0.0, 12.0), "stay", {"face": 170, "size": 1.3, "clips": ["look", "wave"]}, true]], ["folk", ["student_boy", Vector3(0.8, 0.0, 12.6), "stay", {"face": 180, "size": 1.35, "clips": ["look", "wave"]}, true]], ["dash", "student_girl", Vector3(-0.6, 0.0, 7.6), 2.4, 3.0], ["dash", "student_boy", Vector3(1.4, 0.0, 7.8), 2.4, 3.2]]},
+			{"who": "ছোট বন্ধু", "says": "c32_teach_too", "t": 3.6, "do": [["person", "student_girl", "talk"]]},
 		]},
-	# 3.32: what Book Uncle said, and everybody round the living book.
+	# 3.32: what Book Uncle said on the quay at night (stage 2); then it grows dark, and the eight islands light up one after the other, with everybody looking on.
 	"c32_friends": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 1, "alive": 1, "parts": 7}, "hero": Vector3(-1.7, 0.0, 5.2), "hero_turn": 1.2, "doel": Vector3(-3.0, 0.0, 5.8), "doel_turn": 1.0,
 		"folk": [["student_girl", Vector3(0.3, 0.0, 5.2), "stay", {"face": -60, "size": 1.3, "clips": ["wave", "look"]}, true], ["student_boy", Vector3(1.8, 0.0, 4.9), "stay", {"face": -40, "size": 1.45, "clips": ["look", "wave"]}, true]],
 		"view": [Vector3(0.6, 3.0, 9.1), Vector3(-0.5, 1.5, 3.0), 54.0],
 		"beats": [
-			{"doel": "c32_uncle", "t": 3.6, "do": [["hero", "LookAround", 1.6]]},
-			{"who": "বই চাচা", "says": "fw_teach", "t": 4.0, "do": [["glow", Vector3(-0.8, 2.6, 4.4), 3.0, "FFE2A0"], ["sound", "sparkle"]]},
-			{"doel": "c32_really", "t": 4.0, "do": [["hero", "Celebrate", 1.8], ["person", "student_girl", "wave"], ["person", "student_boy", "wave"]]},
-			{"t": 4.6, "glide": 4.4, "view": [Vector3(-3.6, 5.6, 6.6), Vector3(0.0, 2.2, -4.0), 48.0], "do": [["dash", "student_girl", Vector3(2.2, 1.21, 0.4), 2.2, 3.6], ["dash", "student_boy", Vector3(3.2, 1.21, -0.4), 2.4, 3.9], ["walk", Vector3(-2.6, 1.21, 0.2), 2.4]]},
-			{"t": 5.0, "glide": 4.8, "view": [Vector3(0.0, 19.0, 31.0), Vector3(0.0, 1.4, -1.0), 44.0], "do": [["sound", "coin"], ["pulse", [Vector3(-9.0, 7.0, -9.0), Vector3(0.0, 8.0, -12.0), Vector3(9.0, 7.0, -9.0)], 2.4, "FFD98A", 0.4]]},
-			{"t": 2.0},
+			{"doel": "c32_uncle", "t": 3.0, "do": [["hero", "Think", 2.4]]},
+			{"t": 2.2, "do": [["noise", "ambience/night_water", true], ["memory", "res://assets/premium/ui/play/T_Memory_quay.webp", 3.2]]},
+			{"who": "বই চাচা", "says": "fw_teach", "t": 4.0, "do": [["memory", "res://assets/premium/ui/play/T_Memory_uncle.webp", 4.8, "letter"]]},
+			{"doel": "c32_kept", "t": 3.8, "do": [["hero", "Celebrate", 1.8], ["person", "student_girl", "wave"], ["person", "student_boy", "wave"]]},
+			{"t": 1.2},
+			{"t": 4.2, "glide": 4.0, "view": [Vector3(0.0, 4.9, 7.6), Vector3(0.0, 2.0, -4.0), 50.0], "do": [["night", 5.0], ["walk", Vector3(-1.6, 1.21, 1.5), 2.6], ["fly", Vector3(-3.0, 1.21, 0.9), 2.6], ["dash", "student_girl", Vector3(1.0, 1.21, 1.6), 2.6, 3.2], ["dash", "student_boy", Vector3(2.4, 1.21, 1.2), 2.8, 3.3]]},
+			{"t": 4.4, "do": [["face", 3.0, 0.5], ["alight", 0, 6, 0.55]]},
+			{"doel": "c32_came", "t": 3.6},
+			{"t": 1.8, "glide": 1.9, "view": [Vector3(0.0, 13.0, 13.5), Vector3(0.0, 2.6, -4.0), 48.0], "do": [["alight", 7, 7, 0.1]]},      # (up over the gate, then away from it)
+			{"doel": "c32_learned_all", "t": 4.2, "glide": 4.6, "view": [Vector3(0.0, 15.4, 33.0), Vector3(0.0, 4.6, -4.0), 48.0]},
+			{"doel": "c32_inventor", "t": 4.6, "do": [["picture", "isle_inventor", Vector2(800, 520), 360, 3.4], ["sound", "coin"]]},
 		]},
-	# 3.32, the last of all: the blue book has more pages.
-	"c32_next": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 1, "alive": 1, "parts": 7}, "hero": Vector3(7.8, 0.0, 1.0), "hero_turn": 2.0, "doel": Vector3(12.2, 0.0, 1.2), "doel_turn": -2.4,
-		"view": [Vector3(8.0, 3.2, 5.8), Vector3(10.4, 1.8, -0.8), 44.0],
+	# 3.32, the last of all: night in the library; a breeze turns a leaf of the blue book, and on the new page something shines that nobody knows yet.
+	"c32_next": {"area": "invent", "state": {"memories_all": 1, "key": 1, "steps": 1, "alive": 1, "parts": 7, "night": 1}, "hero": Vector3(7.3, 0.0, 2.0), "hero_turn": 2.4, "doel": Vector3(12.3, 0.0, 1.9), "doel_turn": -2.4,
+		"view": [Vector3(10.0, 3.1, 5.4), Vector3(10.0, 1.6, -1.0), 48.0],
 		"beats": [
-			{"doel": "c32_pages", "t": 4.2, "glide": 2.6, "view": [Vector3(9.4, 2.9, 2.6), Vector3(10.7, 1.7, -1.0), 40.0], "do": [["glow", Vector3(10.8, 1.7, -0.8), 1.8, "FFF1B0"], ["pulse", [Vector3(10.5, 1.55, -0.7), Vector3(10.65, 1.65, -0.7), Vector3(10.8, 1.6, -0.75), Vector3(10.95, 1.7, -0.8), Vector3(11.1, 1.66, -0.85)], 0.55, "FFD75E", 0.25], ["glow", Vector3(11.0, 1.75, -0.75), 0.8, "FFD75E"], ["sound", "sparkle"]]},
-			{"doel": "c32_what", "t": 4.2, "do": [["hero", "Think", 2.6]]},
+			{"t": 2.6, "do": [["noise", "ambience/night_water", true], ["walk", Vector3(8.7, 0.0, -0.2), 2.3], ["fly", Vector3(11.8, 1.0, -0.88), 2.2], ["leaf", 0.0, 0.16, 1.2]]},
+			{"t": 1.4, "glide": 2.2, "view": [Vector3(10.3, 2.6, 0.55), Vector3(10.87, 1.74, -1.15), 44.0], "do": [["face", 2.3, 0.4], ["leaf", 0.16, 0.05, 0.9], ["noise", "Gameplay/rpg_audio/cloth3", false]]},
+			{"t": 2.6, "do": [["leaf", 0.05, 1.0, 2.4], ["noise", "Gameplay/rpg_audio/cloth1", false]]},
+			{"t": 2.6, "do": [["glow", Vector3(10.98, 1.62, -0.98), 1.1, "FFD75E"], ["signs", 5.6], ["sound", "sparkle"]]},
+			{"doel": "c32_new_page", "t": 3.4, "glide": 0.01, "view": [Vector3(11.9, 2.35, -2.1), Vector3(9.35, 2.0, 0.4), 54.0], "do": [["hero", "LookAround", 1.8]]},
+			{"doel": "c32_waits", "t": 3.6, "glide": 0.01, "view": [Vector3(10.3, 2.6, 0.55), Vector3(10.87, 1.74, -1.15), 44.0], "do": [["signs", 4.4]]},
+			{"t": 1.8, "glide": 1.9, "view": [Vector3(10.62, 2.25, -0.10), Vector3(10.98, 1.62, -1.1), 36.0], "do": [["fade", "0B1230", 1.5]]},
 		]},
 }

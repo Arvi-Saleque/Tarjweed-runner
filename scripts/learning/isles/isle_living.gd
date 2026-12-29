@@ -14,6 +14,9 @@ var _pad: Control
 var _name: Control
 var _ready_to_play := false
 var _woken := 0
+var _far := 1.0                          # how far the eye is, 1: from here one plays
+## What one hears of each island when it wakes.
+const SOUNDS := ["pond/splash_small", "rpg_audio/cloth3", "pond/splash", "train/clank", "rpg_audio/cloth1", "", "train/clank"]
 
 
 func _build() -> void:
@@ -21,17 +24,18 @@ func _build() -> void:
 	TownArea.next_state = {"memories_all": 1, "key": 1, "steps": 1, "alive": 0, "parts": 7}
 	place = TownArea.new()
 	place.setup(stage, "invent")
-	place.hero.position = Vector3(-3.3, 1.21, 0.4)
-	place.hero.rotation.y = PI - 0.7
-	place.doel.position = Vector3(3.0, 1.21, 0.6)
+	place.hero.position = Vector3(-4.9, 1.21, -4.4)
+	place.hero.rotation.y = 1.35
+	place.doel.position = Vector3(4.9, 1.21, -3.2)
 	place.doel.rotation.y = PI + 0.4
 	InventIsle.book(place, 1.0)
-	_watch(0.0)
+	_far = 1.0 if free else 0.72
+	_watch(0.0 if free else 0.62)
 
 
 func _watch(turn: float) -> void:
 	_turn = turn
-	var out := Vector3(0.0, 5.0, 8.4).rotated(Vector3.UP, turn)
+	var out := Vector3(0.0, 5.0, 8.4).rotated(Vector3.UP, turn) * _far
 	stage.call("look", InventIsle.BOOK + out, InventIsle.BOOK + Vector3(0.0, 0.9, 0.0), 46.0)
 
 
@@ -41,23 +45,54 @@ func _play() -> void:
 	_doel.set("bubble_offset", Vector2(-210, -190))
 	place.add_glow(InventIsle.BOOK + Vector3(0.0, 1.0, 0.0), Vector2(9.0, 5.0), Color("FFE2A0"), false, null, 0.45)
 	if not free:
+		create_tween().tween_method(func(f: float) -> void:      # (the eye goes round the book and back, until all of it is seen)
+			_far = lerpf(0.72, 1.06, f)
+			_watch(lerpf(0.62, 0.0, f)), 0.0, 1.0, 8.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		await _wait(0.6)
 	for k in 7:
 		if _over or not is_inside_tree():
 			return
 		create_tween().tween_method(func(f: float) -> void: InventIsle.mini_isle(place, k, f), 0.0, 1.0, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		if not free:
-			AudioManager.play_ui_sound(AudioManager.ui_open)
-			place.sparkle(InventIsle.BOOK + Vector3(0.0, 1.6, 0.0), 8)
-			await _wait(0.75)
+			_sound(k)
+			var isle := InventIsle.mini_isle(place, k, 0.03)
+			isle.set_meta("lively", 4.0)
+			place.sparkle(isle.global_position + Vector3(0.0, 0.8, 0.0), 8)
+			await _wait(0.95)
 	if not free:
-		await _say("c32_alive", 3.4)
+		stage.call("act", place.hero, "Celebrate", 2.2)
+		_fly_round(7.0)
+		await _say("c32_seven", 3.2)
+		await _say("c32_live_again", 3.6)
 	if _over or not is_inside_tree():
 		return
 	_tools()
 	_say("c32_touch", 3.4)
 	_ready_to_play = true
 	_can_touch = true
+
+
+func _sound(k: int) -> void:
+	if str(SOUNDS[k]).is_empty():
+		AudioManager.play_ui_sound(AudioManager.ui_sparkle)
+	else:
+		AudioManager.play_sfx(load("res://assets/Audio/Gameplay/%s.ogg" % SOUNDS[k]), 0.12)
+
+
+## Doel flies once round the small islands and comes back to its place.
+func _fly_round(seconds: float) -> void:
+	var bird: Node3D = place.doel
+	var home := bird.position
+	var turn := bird.rotation.y
+	var a0 := atan2(home.z - InventIsle.BOOK.z, home.x - InventIsle.BOOK.x)
+	stage.call("act", bird, "Fly", seconds)
+	var go := create_tween()
+	go.tween_method(func(f: float) -> void:
+		var a := a0 - TAU * f
+		var up := sin(PI * f)
+		bird.position = Vector3(InventIsle.BOOK.x + lerpf(home.distance_to(Vector3(InventIsle.BOOK.x, home.y, InventIsle.BOOK.z)), 3.9, up) * cos(a), home.y + 1.7 * up, InventIsle.BOOK.z + lerpf(home.distance_to(Vector3(InventIsle.BOOK.x, home.y, InventIsle.BOOK.z)), 3.3, up) * sin(a))
+		bird.rotation.y = -a + PI * 0.5, 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	go.tween_property(bird, "rotation:y", turn, 0.3)
 
 
 func _tools() -> void:
@@ -129,7 +164,8 @@ func _wake(k: int) -> void:
 	isle.scale = full * 1.22
 	isle.create_tween().tween_property(isle, "scale", full, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	place.sparkle(isle.global_position + Vector3(0.0, 1.0, 0.0), 12)
-	AudioManager.play_ui_sound(AudioManager.ui_sparkle)
+	_sound(k)
+	_doel.call("say", "c32_isle%d" % (k + 1), "", 3.0)
 	if is_instance_valid(_name):
 		_name.queue_free()
 	_name = Control.new()

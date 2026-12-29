@@ -1,6 +1,7 @@
 extends "res://scripts/learning/isles/isle_tale.gd"
 ## IsleFinale - the end of an island: the child turns a handle (or pulls a lever, touch by touch), and what it has mended in four levels begins to go, one thing after the other. The
 ## level is saved before this begins (MissionScreen.SAVE_FIRST); → skips it, and whoever plays the level again sees it again.
+## "first": beats before the handle is there. "crank" with "on": the thing at that place is turned itself, without a handle.
 ## The tale says what the handle does: "crank": {"line", "turns", "act": [act name, from, to]}: the act is told its share after every quarter turn.
 
 const Crank = preload("res://scripts/learning/isles/crank.gd")
@@ -18,9 +19,14 @@ func _play() -> void:
 		_doel.call("set_home", Vector2(800, 330))
 		_doel.set("bubble_offset", Vector2(-210, -190))
 		_doel.call("set_bubble_width", 460.0)
+		await _beats((tales[tale] as Dictionary).get("first", []))
+		if _over or not is_inside_tree():
+			return
 		_doel.call("say", str(_told["line"]), "", 3.0)
-		_handle = Crank.new().setup(240.0)
-		_handle.position = Vector2(680, 600)
+		_handle = Crank.new()
+		_handle.set("bare", _told.has("on"))
+		_handle.call("setup", 380.0 if _told.has("on") else 240.0)
+		_handle.position = _on_board(stage, _told["on"]) - _handle.size * 0.5 if _told.has("on") else Vector2(680, 600)
 		_root.add_child(_handle)
 		_handle.connect("quarter", _on_quarter)
 		_can_touch = true
@@ -40,18 +46,7 @@ func _play() -> void:
 	_doel.set("show_bird", false)
 	_doel.call("set_home", Vector2(800, 330))
 	_doel.set("bubble_offset", Vector2(-210, -190))
-	for beat: Dictionary in tales[tale]["beats"]:      # (the first half here, the second in the other place)
-		if _over or not is_inside_tree():
-			return
-		if beat.has("view"):
-			_look(stage, _view, beat["view"], float(beat.get("glide", 2.2)))
-			_view = beat["view"]
-		for act: Array in beat.get("do", []):
-			_act(act)
-		if beat.has("doel"):
-			await _say(beat["doel"], float(beat.get("t", 3.0)))
-		else:
-			await _wait(float(beat.get("t", 3.0)))
+	await _beats(tales[tale]["beats"])      # (the first half here, the second in the other place)
 	if _over or not is_inside_tree():
 		return
 	stage.queue_free()
@@ -68,6 +63,8 @@ func _on_quarter() -> void:
 		return
 	_turned += 1
 	AudioManager.play_ui_sound(AudioManager.ui_click)
+	for also: Array in _told.get("each", []):      # (what else happens with every quarter)
+		_act(also)
 	var act: Array = _told["act"]
 	_act([act[0], lerpf(act[1], act[2], float(_turned) / int(_told["turns"])), 0.45])
 
