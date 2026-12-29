@@ -20,7 +20,7 @@ enum {SHOWN, HELPED, SLIPS, RIGHT, WRONG, LAST, WAY}
 
 const NAMES := {"new": "চর্চা হয়নি", "unknown": "আগের খেলা, জানা নেই", "shown": "দেখানো হয়েছে", "helped": "সাহায্যে পেরেছে", "right": "নিজে পেরেছে", "wrong": "নিজে পারেনি"}
 ## How much a letter wants to be asked. (None is ever nought: every place can come.)
-const WANTS := {"new": 6.0, "unknown": 6.0, "shown": 6.0, "helped": 4.0, "wrong": 8.0, "right": 1.2}
+const WANTS := {"new": 6.0, "unknown": 6.0, "shown": 6.0, "helped": 4.0, "wrong": 8.0, "right": 0.6}
 ## Letters that differ only by their dots (or a loop) once they are joined.
 const JOINED_ALIKE := ["02_ba", "03_ta", "04_tha", "25_nun", "28_ya", "05_jim", "06_hha", "07_kha", "12_sin", "13_shin", "14_sad", "15_dad", "16_taa", "17_zaa", "18_ain", "19_ghain", "20_fa", "21_qaf", "29_hamza@seat"]
 
@@ -114,7 +114,7 @@ static func wants(id: String, spot: int) -> float:
 	if now[SLIPS] > 0 and now[LAST] == 0:
 		out += 1.5
 	if firm(id, spot):
-		out = 0.4
+		out = 0.2
 	if spot > 0 and ids.size() > 2:        # (the middle and the end are passed over most easily)
 		out *= 1.25
 	if JOINED_ALIKE.has(ids[spot]) and Murakkab.forms(id)[spot] in ["medial", "initial"]:
@@ -138,13 +138,16 @@ static func pick(id: String, spots: Array, but: Array = []) -> int:
 	return left[-1]
 
 
-## How much a whole murakkab still wants to be asked (its letters, on the average).
+## How much a whole murakkab still wants to be asked: its letters on the average, and more when there is one that was never asked by itself.
 static func need(id: String) -> float:
 	var many := Murakkab.letters(id).size()
 	var sum := 0.0
+	var most := 0.0
 	for s in many:
-		sum += float(WANTS[state(id, s)]) if not firm(id, s) else 0.4
-	return sum / maxi(1, many)
+		var one := float(WANTS[state(id, s)]) if not firm(id, s) else 0.2
+		sum += one
+		most = maxf(most, one)
+	return (sum / maxi(1, many) + most) * 0.5
 
 
 ## Every letter of it was answered at least once, with help or alone.

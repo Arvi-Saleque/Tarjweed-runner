@@ -18,9 +18,12 @@ func _ready() -> void:
 	super._ready()
 	var mine := items.duplicate()
 	mine.shuffle()
-	for i in 5:                            # (first letter, last letter in no fixed turn, so that it is no pattern)
-		var many := Murakkab.letters(mine[i % mine.size()]).size()
-		_asked.append([mine[i % mine.size()], [0, 1, 0, 0, 1][i] if many == 2 else i % many])
+	var gone := {}
+	for i in 5:                            # (in no fixed turn, so that it is no pattern; a letter that was not asked yet comes first)
+		var one: String = mine[i % mine.size()]
+		var spot := Positions.pick(one, range(Murakkab.letters(one).size()), gone.get(one, []))
+		gone[one] = gone.get(one, []) + [spot]
+		_asked.append([one, spot])
 	_asked.shuffle()
 	rounds_total = _asked.size()
 

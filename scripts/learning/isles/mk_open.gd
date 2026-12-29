@@ -2,8 +2,9 @@ extends "res://scripts/learning/isles/mk_game.gd"
 ## ভেতরে কে আছে? - a joined word lies there whole; a touch opens it and its letters are named from the right. Then it closes again, and the child says which
 ## letter came first (or last).
 
-## Told by the level: "first", "last" or "turn" (they take turns).
+## Told by the level: "first", "last" or "turn" (any letter: the one this child knows least comes most often, MkPositions).
 var side: String = "first"
+var _spot := 0
 var _word: Control
 var _shut := true
 var _tiles: Array[Tile] = []
@@ -30,8 +31,12 @@ func _long() -> bool:
 
 
 func _asked() -> int:
-	var many := Murakkab.letters(str(_current["correct"])).size()
-	return 0 if side == "first" else (many - 1 if side == "last" else (_round - 1) % many)
+	return _spot
+
+
+func _choose_spot(item: String) -> void:
+	var many := Murakkab.letters(item).size()
+	_spot = 0 if side == "first" else (many - 1 if side == "last" else Positions.pick(item, range(many), [_spot] if many > 2 and _round > 1 else []))
 
 
 ## The line that asks for it.
@@ -46,6 +51,7 @@ func _start_round(question: Dictionary) -> void:
 		_word.queue_free()
 	_busy = true
 	_shut = true
+	_choose_spot(str(question["correct"]))
 	_word = word(str(question["correct"]), Vector2(MID, 430), Vector2(480, 250), 260.0)
 	_word.set("gap", minf(330.0, (780.0 if not _long() else 920.0) / (_word.get("letters") as Array).size()))
 	_word.connect("touched", func(_i: int) -> void:

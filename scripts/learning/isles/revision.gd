@@ -6,6 +6,7 @@ extends RefCounted
 
 const Murakkab = preload("res://scripts/learning/isles/murakkab.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
+const Positions = preload("res://scripts/learning/isles/mk_positions.gd")
 const KEY := "stage3_revision"
 
 
@@ -38,7 +39,11 @@ static func pick(many: int) -> Array[String]:
 	var a := hard.slice(0, ceili(many * 0.5))
 	var b := with_help.slice(0, ceili(many * 0.25))
 	var c: Array[String] = []
-	# the rest evenly from the four pages, short and long ones
+	# the rest evenly from the four pages, short and long ones; first those with letters that were never found alone
+	var need := {}
+	for id in rest:
+		need[id] = Positions.need(id)
+	rest.sort_custom(func(x: String, y: String) -> bool: return need[x] > need[y])
 	var pages := [15, 16, 17, 18]
 	var k := 0
 	while a.size() + b.size() + c.size() < many and not rest.is_empty():

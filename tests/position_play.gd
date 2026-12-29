@@ -174,6 +174,7 @@ func _look() -> Dictionary:
 		out["tiles"] = _alive(game.get("_tiles"))
 		out["says"] = out["tiles"].map(func(t: Control) -> String: return str(t.get_meta("answer")))
 		out["spot"] = int(game.get("_hole"))
+		out["from"] = int(game.get("_hole"))      # (chunk: seen, those letters are dark)
 		if kind == "wrong":
 			out["faces"] = out["tiles"].map(func(t: Control) -> String: return t.get("item"))
 	elif game.get("_ring") is Array:           # discs: each is turned until it shows what one wants, then all are tried

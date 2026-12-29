@@ -35,9 +35,7 @@ func _start_round(question: Dictionary) -> void:
 	var ids := Murakkab.letters(item)
 	task("কোন হরফটা ভুল? ছোঁও")
 	_word = word(item, Vector2(MID, 357), Vector2(640, 200), 240.0)
-	_wrong = randi() % ids.size()
-	if _wrong == _last:
-		_wrong = (_wrong + 1) % ids.size()
+	_wrong = Positions.pick(item, range(ids.size()), [_last])
 	_last = _wrong
 	var step := minf(170.0, 940.0 / ids.size())
 	var other := rivals(ids[_wrong], ids, 1)[0]

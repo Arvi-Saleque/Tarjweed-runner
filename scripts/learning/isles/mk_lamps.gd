@@ -25,6 +25,7 @@ func _ready() -> void:
 		game_title = "আলোর রহস্য"
 	clean_board = true
 	super._ready()
+	items = Positions.rotate(items, fresh)      # (played again: those whose letters were not all asked yet)
 	rounds_total = items.size()
 
 

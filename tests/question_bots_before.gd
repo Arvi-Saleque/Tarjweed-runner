@@ -1,5 +1,6 @@
 extends "res://scripts/learning/isles/mk_check.gd"
 ## Test only: how the questions of stage 3 were made before Batch 01 (commit 5bff235), word for word, so that before and after are measured by the same rule.
+## (Since Batch 02 the choice of the murakkab and of the letter is the new one here too: only the answers beside the right one are the old ones.)
 
 
 func rival_words(id: String, many: int, _easy: bool = false) -> Array[String]:
@@ -28,7 +29,7 @@ func choose_questions() -> void:
 			one[1] = open_ones.pick_random()
 
 
-func offers(kind: String, item: String) -> Array:
+func offers(kind: String, item: String, spot: int = -1) -> Array:
 	var ids := Murakkab.letters(item)
 	match kind:
 		"parts", "order":
@@ -46,10 +47,10 @@ func offers(kind: String, item: String) -> Array:
 			ways.shuffle()
 			return [fit] + ways.slice(0, 2 if ids.size() > 4 else ways.size())
 		"first", "last", "missing", "middle":
-			super(kind, item)              # (sets _hole)
+			super(kind, item, spot)              # (sets _hole)
 			var bag: Array[String] = [ids[_hole]]
 			bag.append_array(rivals(ids[_hole], ids, 1 if kind != "missing" else 2))
 			if kind != "missing":
 				bag.append(ids[(_hole + 1) % ids.size()])
 			return bag
-	return super(kind, item)
+	return super(kind, item, spot)

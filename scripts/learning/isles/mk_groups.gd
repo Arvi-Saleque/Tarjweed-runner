@@ -22,6 +22,7 @@ func _ready() -> void:
 		game_title = "বইয়ের সংকেত"
 	clean_board = true
 	super._ready()
+	items = Positions.rotate(items, fresh.filter(func(id: String) -> bool: return CUTS.has(Murakkab.letters(id).size()) and not CLEAN.has(id)))
 	rounds_total = items.size()
 
 
@@ -203,7 +204,7 @@ func _ask_hole() -> void:
 	clear(_tiles)
 	clear(_marks)
 	var ids := _ids()
-	_hole = randi() % (ids.size() / 2) + (ids.size() / 2 if _holes_left == 1 else 0)
+	_hole = Positions.pick(str(_current["correct"]), range(ids.size() / 2, ids.size()) if _holes_left == 1 else range(ids.size() / 2))      # (one in each half; the last one too)
 	task("কোন হরফটা নেই?")
 	_word.call("show_letter", _hole, false)
 	var ask := Kit.label("?", 110, Color("C2571A"))
