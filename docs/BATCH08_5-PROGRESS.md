@@ -54,3 +54,5 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 - Regression: 59 of 59 parts clean. Newer tests so far: parents 269, time 61, rest 26, save 397, Arabic 1,936, old saves 473, daily 3,390, clock 42, batch07 15, future stage 121, skills 669, way 294, positions 74,520: all 0 failed.
 - Film taken again (54 s): the first one showed that the test's finger missed; in the new one the keys of 2.21 go in when touched beside them, and the made-up level is played to its three stars.
 - Queued one after the other: every step in English (`enl2.sh`), the whole way of 78 levels (`ww2.sh`, windows), then the frame times alone (`p7t.sh ... p85b`). Reports 18, 19 and the lists for phone, children, alim written.
+- Report 13 written (times still to be filled in at @@TIMES@@).
+- Reports 01 written (the line of the tests at @@TESTS@@ still to be filled in). Own changes read once more: nothing found. A test APK is being built out of the copy `new` to see that no test stage gets into it.
