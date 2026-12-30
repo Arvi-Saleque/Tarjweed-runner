@@ -1257,6 +1257,30 @@ func _launch_run() -> void:
 	var chapter := Curriculum.chapter(int(mission.get("chapter", 1)))
 	var stage: int = clampi(int(chapter.get("stage", 1)), 1, 5)
 	run_requested.emit(stage, 1)
+	_watch_the_run()
+
+
+## Seconds after which a run that has not begun is offered once more. (Its scene takes the place of this one long before; loading holds the clock still.)
+const RUN_WAITS := 5.0
+
+
+## The run could not be opened (a file that did not come, a phone without memory): never an empty screen. A card stands there with "try again"; ← and ✕ lead out as always. Nothing is counted as done.
+func _watch_the_run() -> void:
+	if not SceneManager.change_failed.is_connected(_run_did_not_come):
+		SceneManager.change_failed.connect(_run_did_not_come)
+	create_tween().tween_callback(func() -> void:      # (a tween goes with this screen, a timer would outlive it)
+		if not SceneManager.is_transitioning():
+			_run_did_not_come()).set_delay(RUN_WAITS)
+
+
+func _run_did_not_come(_scene: String = "") -> void:
+	if not is_inside_tree() or MissionSession.step != "run" or not MissionSession.awaiting_run:
+		return
+	MissionSession.awaiting_run = false
+	push_warning("MissionScreen: the run of %s did not open; it is offered again" % str(mission.get("id", "")))
+	_clear()
+	var card := _make_step_card(Kit.pic("i_field", Vector2(210, 210), Vector2(215, 40)), "অভিযান", "দৌড়টা খুলতে পারেনি। আরেকবার চেষ্টা করি।")
+	(card.find_child("Go", true, false) as Button).pressed.connect(_launch_run)
 
 
 ## Back from the run (called by the home screen).

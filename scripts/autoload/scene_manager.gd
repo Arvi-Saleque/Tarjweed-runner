@@ -7,6 +7,7 @@ signal transition_started
 signal transition_midpoint   # Emitted at the darkest point (old scene gone, new loading)
 signal transition_finished
 signal _change_now
+signal change_failed(scene_path: String)   # the old scene is still there: it must offer to try again
 
 const FADE_DURATION: float = 0.25
 const CURTAIN := Color("0B5B43")
@@ -14,6 +15,8 @@ const CURTAIN := Color("0B5B43")
 var _overlay: Control
 var _tween: Tween
 var _is_transitioning: bool = false
+var _going_to: String = ""
+var _then_to: String = ""
 
 
 func _ready() -> void:
@@ -44,8 +47,13 @@ func _input(event: InputEvent) -> void:
 
 func change_scene(scene_path: String) -> void:
 	if _is_transitioning:
+		# Two taps on one button ask for the same scene: once is enough. Another scene, asked for while the curtain still goes up (Home that leads straight on into a run), comes right after: it was forgotten
+		# without a word before, and the child stood before an empty screen for ever (level 3.05, 2026-12-30).
+		if scene_path != _going_to:
+			_then_to = scene_path
 		return
 	_is_transitioning = true
+	_going_to = scene_path
 	transition_started.emit()
 
 	# The curtain comes down
@@ -68,6 +76,8 @@ func change_scene(scene_path: String) -> void:
 		push_error("SceneManager: Failed to change scene to %s: %s" % [scene_path, error_string(err)])
 		_is_transitioning = false
 		_overlay.visible = false
+		change_failed.emit(scene_path)
+		_go_on()
 		return
 
 	# Wait one frame for the new scene to initialize
@@ -85,6 +95,17 @@ func change_scene(scene_path: String) -> void:
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_transitioning = false
 	transition_finished.emit()
+	_go_on()
+
+
+## What was asked for in the meantime.
+func _go_on() -> void:
+	_going_to = ""
+	if _then_to.is_empty():
+		return
+	var next := _then_to
+	_then_to = ""
+	change_scene(next)
 
 
 ## The old scene leaves the tree when the change is asked for, and is freed later in a frame. Asked for by a tween (they come last in a frame) a whole frame lies between the two: whatever in the old scene waits
@@ -128,6 +149,7 @@ func change_scene_to_packed(scene: PackedScene) -> void:
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_transitioning = false
 	transition_finished.emit()
+	_go_on()
 
 
 func is_transitioning() -> bool:

@@ -29,6 +29,7 @@ func _ready() -> void:
 	shown = true
 	_open_island(last_area if not last_area.is_empty() else _where())
 	if first_time:
+		JourneyMap.return_to = Curriculum.WORLD_MURAKKAB      # (whoever leaves it half-way comes back to these islands, not to the letters)
 		mission_requested.emit.call_deferred(Curriculum.mission("s3_l01"))
 
 

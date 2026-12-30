@@ -47,5 +47,7 @@ func _on_retry_pressed() -> void:
 
 func _on_menu_pressed() -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
+	# Home means Home (as in the pause menu). The level waits at its run (Journey.keep_place).
+	preload("res://scripts/learning/mission_session.gd").clear()
 	GameManager.go_to_menu()
 	SceneManager.change_scene("res://scenes/main_menu.tscn")

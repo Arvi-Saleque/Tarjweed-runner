@@ -24,7 +24,7 @@ func _ready() -> void:
 
 
 func _start_from_stage_map(stage: int, level: int) -> void:
-	if _start_in_progress:
+	if _start_in_progress and SceneManager.is_transitioning():      # (two taps; a start that came to nothing may be tried again)
 		return
 	_start_in_progress = true
 	GameManager.current_listen_stage = stage
