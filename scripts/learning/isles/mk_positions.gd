@@ -77,6 +77,17 @@ static func _whole() -> Dictionary:
 	return kept if kept is Dictionary and (kept as Dictionary).get("p") is Dictionary else {}
 
 
+## (Journey.start_anew, for testing.)
+static func forget_things(ids: Array) -> void:
+	var data := _whole().duplicate(true)
+	if data.is_empty():
+		return
+	for id: Variant in ids:
+		(data["p"] as Dictionary).erase(str(id))
+		_read.erase(str(id))
+	SaveManager.set_setting(KEY, data)
+
+
 static func _digits(id: String) -> String:
 	var many := Murakkab.letters(id).size()
 	var whole := _whole()

@@ -97,6 +97,13 @@ static func _save() -> void:
 	SaveManager.set_setting(KEY, _cache.duplicate(true))
 
 
+## (Journey.start_anew, for testing.)
+static func forget_things(ids: Array) -> void:
+	for id: Variant in ids:
+		(_data()["letters"] as Dictionary).erase(str(id))
+	_save()
+
+
 ## First run: start from the counts the game already saved.
 static func _seed(data: Dictionary) -> void:
 	var letters := {}

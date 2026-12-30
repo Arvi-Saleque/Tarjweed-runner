@@ -92,6 +92,11 @@ static func _kept_parts() -> Array:
 	return (kept as Array).map(func(n: Variant) -> int: return int(n)) if kept is Array else []
 
 
+## (Journey.start_anew, for testing: the part this level gave.)
+static func lose_part_of(id: String) -> void:
+	SaveManager.set_setting(PARTS_KEY, _kept_parts().filter(func(n: int) -> bool: return not PART_LEVELS.has(n) or level_id(PART_LEVELS[n]) != id))
+
+
 ## The parts of the great machine one has: [1, 3 ...] (the number of the island each came from). A level that is passed has given its part, also when an older save has lost it
 ## (until 2026-12-29 whoever went on with → before the part had come out went without it); not while that level is being played: there it is won before one's eyes.
 static func parts() -> Array:

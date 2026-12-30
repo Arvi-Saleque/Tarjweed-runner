@@ -71,6 +71,7 @@ var _letters: Control
 var _hint: Label
 var _go: Button
 var _go_word: Label
+var _anew: Button            # only with "--open", for testing
 var _held: bool = false
 var _moved: float = 0.0
 var _pull: float = 0.0        # the finger's speed, pixels a second
@@ -188,6 +189,7 @@ func _build() -> void:
 	_build_doors()
 	_build_daily()
 	_build_way_back()
+	_build_anew()
 
 
 func _edge() -> Control:
@@ -253,6 +255,28 @@ func _build_panel() -> void:
 	_go.pressed.connect(_on_go)
 	panel.add_child(_go)
 	KidUI.breathe(_go, 0.02, 2.2)
+
+
+## For whoever tests the game (all levels open, "--open"): plays the chosen level as if for the first time. A child never sees it.
+func _build_anew() -> void:
+	if not Curriculum.stage3_open():
+		return
+	_anew = Kit.PillButton.new().setup("নতুন করে", "blue", Vector2(250, 84), 40)
+	_anew.name = "Anew"
+	_anew.position = Vector2(1190, 24)
+	_anew.pressed.connect(func() -> void:
+		var entry := Curriculum.mission(str(_missions[_selected]["id"]))
+		if _leaving or entry.is_empty():
+			return
+		Journey.start_anew(entry)
+		_forget_shown(str(entry["id"]))
+		_open_mission(_missions[_selected]))
+	_right.add_child(_anew)
+
+
+## (The stars this map has shown of a level that begins anew.)
+func _forget_shown(_id: String) -> void:
+	pass
 
 
 ## A small arrow at the edge where the chosen mission is, when the road was moved
@@ -441,6 +465,9 @@ func _show_selected() -> void:
 		tile.free()
 	_letters.visible = open
 	_hint.visible = not open
+	if _anew:
+		var picked := str(entry.get("id", ""))
+		_anew.visible = Journey.is_done(picked) or not Journey.place(picked).is_empty()
 	if open:
 		_show_letters(entry)
 	else:

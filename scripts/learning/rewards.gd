@@ -332,6 +332,14 @@ static func grant(id: String) -> bool:
 	return true
 
 
+## (Journey.start_anew, for testing: a child never loses anything.)
+static func take_back(id: String) -> void:
+	var data := _data()
+	(data["got"] as Array).erase(id)
+	(data["new"] as Array).erase(id)
+	SaveManager.set_setting(KEY, data)
+
+
 ## Opens every village area the missions done so far have earned (also for
 ## saves from before the areas existed). Returns the new ones.
 static func grant_milestones() -> Array[String]:

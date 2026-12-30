@@ -320,6 +320,25 @@ static func forget_place(id: String) -> void:
 		_save(data)
 
 
+## Only for looking at the game ("--open", the button of JourneyMap): the level is again as if nobody had played it. Its stars, its place, what it gave and what is known of its new things go;
+## all other levels stay.
+static func start_anew(entry: Dictionary) -> void:
+	var id := str(entry.get("id", ""))
+	forget_place(id)
+	var data := _data()
+	(data["missions"] as Dictionary).erase(id)
+	_save(data)
+	for reward in _mission_rewards(entry):
+		Rewards.take_back(reward)
+	Mastery.forget_things(entry.get("new", []))
+	(load("res://scripts/learning/isles/mk_positions.gd") as GDScript).call("forget_things", entry.get("new", []))
+	(load("res://scripts/learning/isles/isle_plan.gd") as GDScript).call("lose_part_of", id)
+	var session := load("res://scripts/learning/mission_session.gd") as GDScript
+	if str((session.get("active") as Dictionary).get("id", "")) == id:
+		session.call("clear")
+	SaveManager.save_now()
+
+
 ## The child finished a mission. Saves its stars and returns the rewards
 ## that are new: [ids].
 static func complete(entry: Dictionary, result_stars: int, weak_before: Array[String] = []) -> Array[String]:

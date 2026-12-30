@@ -120,6 +120,7 @@ W=C:/Users/Arvi_Salek/AppData/Local/Temp/tajweed_b
 | `level_perf`, `batch07_check` | 07 |
 | `lang_check` (`LN_WHAT=levels`, `pages`, `switch`) | 08 |
 | `future_stage_check` (নকল স্টেজ আসল গেমে), `stage_validator` (`SV_SELF=1`, `SV_TRY=`), `clock_check` (নিজের ঘড়ি), `slow_walk_check` (১.১৮, ধীর ফোন) | 08.5 |
+| `anew_check` (`-- --stage2 --stage3 --open`, আর এগুলো ছাড়া একবার) | "নতুন করে" বোতাম (`Journey.start_anew`), শুধু পরীক্ষার পাতায় |
 
 গেম ছাড়া চলে: `py -3 -X utf8 tools/check_language.py` (লেখা, কণ্ঠ, আরবির সিল; ৪৫ সেকেন্ড), `py -3 -X utf8 tools/asset_report.py <folder> [apk]`। সব পরীক্ষা একসাথে: `reg085.sh`। এক বছরের নকল শিশু: `simall.sh`, তুলনা `cmp.py`।
 

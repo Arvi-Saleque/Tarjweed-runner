@@ -481,7 +481,7 @@
 
 **নতুন লিংক, মালিক আর বন্ধুদের জন্য (৩০ ডিসেম্বর ২০২৬):** তিন স্টেজ, ৭৮ লেভেল, দুই ভাষা।
 - https://arvi-saleque.github.io/tajweed-runner-web/ (শিশু যেভাবে পায়, লেভেল একটার পর একটা খোলে)
-- https://arvi-saleque.github.io/tajweed-runner-web/open.html (সব লেভেল খোলা, সেভ আলাদা)
+- https://arvi-saleque.github.io/tajweed-runner-web/open.html (মালিকের পরীক্ষার পাতা: সব লেভেল খোলা, সেভ আলাদা; মানচিত্রে লেভেল বাছলে উপরে "নতুন করে" বোতাম, তাতে শুধু ওই লেভেলের তারা, পুরস্কার আর নতুন হরফের হিসাব মুছে প্রথমবারের মতো শুরু হয়)
 - থাকে আলাদা repo `tajweed-runner-web`-এ, সেখানে শুধু তৈরি গেম। প্রথমবার প্রায় ২১০ MB নামে, তারপর ব্রাউজারে জমা থাকে।
 - আবার বানাতে `art_source/session_tools/batch/web.sh`, নিজে খেলে দেখে মালিকের হ্যাঁ পেলে `web_up.sh`। ফাইল ভাগ করা আর `open.html`: `.github/scripts/web_share.py`।
 - `art_source/web_stage3/` এর আগের ভারী কপি, আর লাগে না।
