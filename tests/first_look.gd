@@ -2,7 +2,7 @@ extends "res://tests/look_check.gd"
 ## Batch 08.7: every activity of the 78 levels as a child meets it that has never played and does nothing. Tours and "the hand of the first time" are on. Two pictures (after 3 and after 12 seconds of the game), and what
 ## was there to be seen, heard and touched. The pictures are looked at by a person or by Claude; the numbers only point to where to look first.
 ##   FL_PART=0/10 FL_OUT=<folder> FL_ONLY=s3_l05:mk_leaves      godot --path . --resolution 1280x720 res://tests/first_look.tscn
-##   list: name, script, task in the pill, last words of Doel, things to touch, the smallest, a hand at 3 s, a hand at 12 s, help offered at 12 s, how it is played (read from the script)
+##   list: name, script, task in the pill, last words of Doel, things to touch, the smallest, a hand at 3 s, a hand at 12 s, help offered at 12 s, how it is played (read from the script), places the hand of the first time goes to ("-": no such hand here), what the help or the words lie on
 
 
 func _ready() -> void:
@@ -52,7 +52,7 @@ func _ready() -> void:
 				least = minf(least, minf(c.get_global_rect().size.x, c.get_global_rect().size.y) / (get_viewport().get_visible_rect().size.y / 900.0))
 			var path: String = (game.get_script() as Script).resource_path if is_instance_valid(game) else ""
 			rows.append("|".join([name_, path.get_file(), words.strip_edges(), str(doel.get("last_line")) if is_instance_valid(doel) else "", str(things.size()), "%.0f" % (least if things.size() > 0 else 0.0), early, late,
-				str(bool(game.get("_help_offered"))) if is_instance_valid(game) else "", _played_by(path)]))
+				str(game.get("_help_offered") == true) if is_instance_valid(game) else "", _played_by(path), _hand_sees(game), _lies_on(game)]))
 	FileAccess.open(out.path_join("list_%s.txt" % part[0]), FileAccess.WRITE).store_string("\n".join(rows) + "\n")
 	print("first_look: %d looked at" % rows.size())
 	get_tree().quit()
@@ -63,6 +63,28 @@ func _picture(out: String, j: int, entry: Dictionary, step: String, which: Strin
 	var picture := get_viewport().get_texture().get_image()
 	picture.resize(640, 360)
 	picture.save_jpg(out.path_join("%03d_%s_%s_%s.jpg" % [j, entry["id"], step, which]), 0.8)
+
+
+func _hand_sees(game: Variant) -> String:
+	if not is_instance_valid(game) or not is_instance_valid(game.get("_first_hand")):
+		return "-"
+	return str((game.call("_first_places") as Array).size())
+
+
+## Doel's words and "দেখিয়ে দাও?" may lie on nothing that is played with.
+func _lies_on(game: Variant) -> String:
+	if not is_instance_valid(game) or not is_instance_valid(game.get("_doel")) or not game.has_method("_word_rects"):
+		return ""
+	var out: Array[String] = []
+	for name_: String in ["_help", "_bubble"]:
+		var one: Control = game.get("_doel").get(name_)
+		if one == null or not one.visible:
+			continue
+		var at: Rect2 = game.call("_on_board", one)
+		for zone: Rect2 in game.call("_word_rects"):
+			if at.intersection(zone).get_area() > 400.0:
+				out.append("%s %.0f%%" % [name_, 100.0 * at.intersection(zone).get_area() / at.get_area()])
+	return " ".join(out)
 
 
 func _hand(game: Variant) -> String:

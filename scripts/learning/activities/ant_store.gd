@@ -190,7 +190,7 @@ func _finish() -> void:
 
 
 func _draw_hand(ci: Control, t: float) -> void:
-	if _round != 1 or _round_locked or _still < 5.0 or _marks.size() < 2:
+	if _round != 1 or _round_locked or _still < 5.0 or _marks.size() < 2 or is_instance_valid(_first_hand):   # (one hand at a time)
 		return
 	var button: Button = _marks[int(t * 0.6) % 2]["button"]   # (either house: which is for the child to find)
 	var at := button.position + button.size * 0.5

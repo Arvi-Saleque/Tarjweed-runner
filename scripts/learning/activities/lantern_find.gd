@@ -132,3 +132,7 @@ func _give_hint() -> void:
 func _draw_hand(ci: Control, t: float) -> void:
 	if _round == 1 and not _touched_once and _clock > 3.0:
 		HandArt.draw(ci, _light + Vector2(0, 30.0 + 6.0 * sin(t * 3.0)), 1.0, 1.0, 0.0)
+
+
+func _teaches_itself() -> bool:
+	return true   # (its own hand carries the light)

@@ -388,3 +388,7 @@ func _avoid_controls() -> Array[Control]:
 	for one in _cards:
 		out.append(one["button"])
 	return out
+
+
+func _teaches_itself() -> bool:
+	return true   # (its own hand moves the lens)

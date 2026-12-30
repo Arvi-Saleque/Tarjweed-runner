@@ -17,7 +17,7 @@ func _build() -> void:
 	_isles = Isles.new()
 	add_child(_isles)
 	_isles.call("setup", _river)
-	for i in range(1, 7):
+	for i in range(1, preload("res://scripts/learning/stage_book.gd").ids().size()):
 		_isles.call("set_state", i, "locked")
 	_isles.call("set_state", 0, "done")
 	_isles.call("select", 0, true)

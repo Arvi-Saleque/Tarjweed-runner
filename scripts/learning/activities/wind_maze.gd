@@ -351,3 +351,7 @@ func _avoid_controls() -> Array[Control]:
 	for one in _signs:
 		out.append(one["button"])
 	return out
+
+
+func _teaches_itself() -> bool:
+	return true   # (its own hand blows the wind)

@@ -127,12 +127,45 @@ func offer_help() -> void:
 	if _pointing:
 		go_home()  # offer help from Doel's own corner, never over an answer
 	say("hint_offer")
+	_help.position = _help_place()
 	_help.visible = true
-	_help.position = _target + Vector2(-20, -214)
 
 
 func hide_help() -> void:
 	_help.visible = false
+
+
+## Near Doel, where it lies on nothing that is played with and not on her words. It stays there: a button that moves is hard to hit.
+func _help_place() -> Vector2:
+	var box := _help.size * _help.scale
+	var under := Vector2(_bubble.position.x + _bubble.size.x - box.x, _bubble.position.y + _bubble.size.y + 8.0)
+	var over := Vector2(under.x, _bubble.position.y - box.y - 34.0)   # (her name stands on her words)
+	var spots: Array[Vector2] = [_target + Vector2(-20, -214), under, over, _target + Vector2(-20, 70), _target + Vector2(-box.x - 90.0, -40)]
+	for y: float in [230.0, 330.0, 430.0, 530.0, 630.0, 730.0, 800.0]:
+		spots.append(Vector2(1588.0 - box.x, y))
+		spots.append(Vector2(12.0, y))
+	return _best(spots, box, _avoid() + [Rect2(_bubble.position, _bubble.size).grow_side(SIDE_TOP, 24.0)], 12.0, 130.0)
+
+
+func _avoid() -> Array:
+	return avoid_source.call() if avoid_source.is_valid() else []
+
+
+## The first of `spots` where a thing of this size lies on none of `avoid`, else the one where it covers least.
+func _best(spots: Array[Vector2], box: Vector2, avoid: Array, side: float, top: float) -> Vector2:
+	var best := Vector2.ZERO
+	var best_overlap := INF
+	for spot in spots:
+		var p := Vector2(clampf(spot.x, side, KidUI.BASE_SIZE.x - box.x - side), clampf(spot.y, top, KidUI.BASE_SIZE.y - box.y - side))
+		var overlap := 0.0
+		for a: Rect2 in avoid:
+			overlap += Rect2(p, box).intersection(a.grow(10.0)).get_area()
+		if overlap < best_overlap - 1.0:
+			best_overlap = overlap
+			best = p
+		if overlap <= 0.0:
+			break
+	return best
 
 
 ## Flies to `at` (in this control's coordinates) and points there.
@@ -205,30 +238,15 @@ func _place_bubble() -> void:
 	spots.append(_pos + Vector2(-size.x * 0.5, 120.0))
 	spots.append(Vector2(KidUI.BASE_SIZE.x * 0.5 - size.x * 0.5, KidUI.BASE_SIZE.y - size.y - 30.0))
 	spots.append(Vector2(230.0, KidUI.BASE_SIZE.y - size.y - 30.0))
-	var avoid: Array[Rect2] = []
-	if avoid_source.is_valid():
-		avoid.assign(avoid_source.call())
+	var avoid := _avoid()
+	if _help.visible:
+		avoid.append(Rect2(_help.position, _help.size * _help.scale))
 	if _pointing:
 		# Doel's words never sit on the bird itself or on what it points at.
 		avoid.append(Rect2(_target - Vector2(70, 55), Vector2(140, 105)))
 		if _aim != Vector2.INF:
 			avoid.append(Rect2(_aim - Vector2(70, 70), Vector2(140, 140)))
-	var best := Vector2.ZERO
-	var best_overlap := INF
-	for spot in spots:
-		var p := spot
-		p.x = clampf(p.x, 20.0, KidUI.BASE_SIZE.x - size.x - 20.0)
-		p.y = clampf(p.y, 110.0, KidUI.BASE_SIZE.y - size.y - 20.0)
-		var r := Rect2(p, size)
-		var overlap := 0.0
-		for a in avoid:
-			var cut := r.intersection(a.grow(10.0))
-			overlap += cut.get_area()
-		if overlap < best_overlap - 1.0:
-			best_overlap = overlap
-			best = p
-		if overlap <= 0.0:
-			break
+	var best := _best(spots, size, avoid, 20.0, 110.0)
 	_bubble.position = best
 	if _tag:
 		_tag.position = best + Vector2(16, -_tag.size.y * 0.86)
@@ -254,12 +272,6 @@ func _process(delta: float) -> void:
 			_bubble.visible = false
 			if _pointing and _t > _talk_until + 0.6:
 				go_home()
-	if _help.visible:
-		_help.position = _target + Vector2(-20, -214)
-		_help.position.x = clampf(_help.position.x, 12.0, 1588.0 - _help.size.x * _help.scale.x)   # (whole on the board)
-		var words := Rect2(_bubble.position, _bubble.size)
-		if _bubble.visible and words.intersects(Rect2(_help.position, _help.size)):
-			_help.position.y = words.end.y + 8.0   # (never on her words)
 	queue_redraw()
 
 

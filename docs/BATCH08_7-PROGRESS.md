@@ -28,3 +28,9 @@ Begun 2026-12-30, 18:5x. Branch `stage3/daily-25`, tag `batch08_7-start`. Local,
 - Web link brought up to date 2026-12-30 (web repo commit 19810c0, build f07a6ed82a): the files online are the files of the build. Same two links.
 - Next: `tests/first_look` over all parts (`FL_PART=0/10`), look at the pictures, table of findings.
 - Stage 4 to 6 texts and pictures so far (01 to 08, Phase 05 too, in `art_source/plans/stage4/INDEX.md`), with `NOTES.md` (what does not agree with the Quran in the children's book, open questions) and `QAIDA_19-25.md`.
+- First look, all 651 activities and tales (`tests/first_look`, 1,302 pictures, every one of the later ones looked at). Found:
+  - P1, stages 2 and 3: the hand of the first time showed the speaker and then nothing, though Doel says "watch the hand" (the games did not tell which things can be touched). Mended in one place, `ShapeGame._first_places`: it goes to every tile in turn, never to the right one alone.
+  - P1, 1.04, 1.07, 1.18, 1.20: two hands at once, pointing at two things. One hand now.
+  - P1: "দেখিয়ে দাও?" lay on letters (1.17 to 1.20, tables of stage 2, 2.21) or half under "এড়িয়ে যাই" (1.19, 1.20), and Doel's words under it (`shape_gap`, `shape_locks`, `shape_find`, `mk_hide`, `mk_crate`). `DoelHelper` now looks for a free place for both, and the button stays where it is.
+  - P2, 1.22: the last picture still asked for seven islands (script error, not to be seen). Mine, from the new map; it is in the web build that is online, harmless there.
+  - Not faults: the writing games show the way of the finger first; the dark picture after `isle_open` in 3.02, 3.09, 3.17 is the run that the test does not open; empty book pages are waiting for Doel's words.

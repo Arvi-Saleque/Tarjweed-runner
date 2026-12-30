@@ -184,6 +184,18 @@ func _build_header() -> void:
 		_doel.call("set_bubble_width", 360.0)).call_deferred()
 
 
+## The hand of the first time goes to every tile that can be touched, and to a writing, in turn: never to the right one alone.
+func _first_places() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for one: Control in board.find_children("*", "Control", true, false):
+		if not one.is_visible_in_tree() or one.modulate.a < 0.5 or one.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			continue
+		var touched := "pressed" if one.has_signal("pressed") else "touched"
+		if one.has_signal(touched) and not one.get_signal_connection_list(touched).is_empty() and one.get("still") != true:
+			out.append(_on_board(one))
+	return out
+
+
 ## Doel's words never lie on a letter.
 func _word_rects() -> Array[Rect2]:
 	var out := super._word_rects()

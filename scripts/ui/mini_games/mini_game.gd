@@ -434,7 +434,10 @@ func _avoid_rects() -> Array[Rect2]:
 
 ## The same for Doel's words, which may have more to keep off than her perch.
 func _word_rects() -> Array[Rect2]:
-	return _avoid_rects()
+	var out := _avoid_rects()
+	if is_instance_valid(_first_hand):   # (nor under "এড়িয়ে যাই")
+		out.append(_on_board(_first_hand.skip))
+	return out
 
 
 func _avoid_controls() -> Array[Control]:
