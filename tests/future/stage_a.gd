@@ -77,3 +77,12 @@ func rewards() -> Dictionary:
 
 func words_file() -> String:
 	return "res://tests/future/words_%s.po"
+
+
+## (A second of silence of its own: these signs are asked by ear, and no recording of the game may be used for them.)
+func sound(id: String) -> AudioStream:
+	var still := AudioStreamWAV.new()
+	still.format = AudioStreamWAV.FORMAT_16_BITS
+	still.data = PackedByteArray()
+	still.data.resize(44100)
+	return still if SIGNS.has(id) else null

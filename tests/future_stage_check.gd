@@ -279,7 +279,7 @@ func _voices() -> void:
 	check(VoiceLines.play("zzb_hello") > 1.0, "in English they stand there as long as one reads them")
 	VoiceLines.stop()
 	Lang.use("bn")
-	check(not ListenManager.play_letter_sound("zza:1"), "a thing without a recording stays silent and nothing breaks")
+	check(not ListenManager.play_letter_sound("zzb:1") and ListenManager.play_letter_sound("zza:1"), "a thing without a recording stays silent and nothing breaks")
 	VoiceLines._index = {}
 
 

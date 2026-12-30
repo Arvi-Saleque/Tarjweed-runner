@@ -25,6 +25,10 @@ static func _fill() -> void:
 			continue
 		_later.append(one)
 	_later.append_array(_tests)
+	for one: RefCounted in _later.duplicate():      # (a second stage of the same name would ask itself for its levels for ever)
+		if _all.any(func(made: RefCounted) -> bool: return made.world() == one.world()):
+			push_error("StageBook: there is a stage \"%s\" already" % one.world())
+			_later.erase(one)
 	_all.append_array(_later)
 	_all.sort_custom(func(a: RefCounted, b: RefCounted) -> bool: return a.order() < b.order())
 

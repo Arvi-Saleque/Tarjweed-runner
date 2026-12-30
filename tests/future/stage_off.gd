@@ -20,3 +20,35 @@ func item_prefix() -> String:
 
 func is_ready() -> bool:
 	return false
+
+
+func levels() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for entry in super():
+		out.append(str_to_var(var_to_str(entry).replace("zza", "zzo").replace("test_a", "test_off")))
+	return out
+
+
+func aims() -> Dictionary:
+	return {"zzo_l01": "nothing yet", "zzo_l02": "nothing yet", "zzo_l03": "nothing yet"}
+
+
+func item(id: String) -> Dictionary:
+	var out := super(id.replace("zzo", "zza"))
+	if not out.is_empty():
+		out["id"] = id
+	return out
+
+
+func sound(id: String) -> AudioStream:
+	return super(id.replace("zzo", "zza"))
+
+
+func alike(id: String) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(super(id.replace("zzo", "zza")).map(func(one: String) -> String: return one.replace("zza", "zzo")))
+	return out
+
+
+func rewards() -> Dictionary:
+	return {}
