@@ -161,3 +161,9 @@ func right_move() -> Array:
 		2: return ["drag", c + Vector2(60, 40), c + Vector2(330, 40)]
 		3: return ["drag", c + Vector2(300, -110), c + Vector2(60, -110)]
 	return ["tap", _done.position + _done.size * 0.5, Vector2.ZERO]
+
+
+## The hand pulls the clay as Doel says.
+func _first_stroke() -> PackedVector2Array:
+	var move := right_move()
+	return PackedVector2Array([move[1], move[2]]) if str(move[0]) == "drag" else PackedVector2Array()

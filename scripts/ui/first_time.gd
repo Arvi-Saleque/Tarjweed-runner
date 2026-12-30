@@ -5,7 +5,9 @@ extends Control
 ## The hand goes to every choice in turn, never to the right one: it teaches how, not what.
 ##
 ##   parts   [{"at": Callable -> Array[Rect2] (this control's own places), "move": "tap" / "swipe",
-##            "seconds": how long before the next part (the last one stays)}]
+##            "seconds": how long before the next part (the last one stays),
+##            "stroke": Callable -> PackedVector2Array, a way the finger goes (rubbing, pulling); empty: "at" is tapped,
+##            "till_touched": true: it goes as soon as the child touches one of these things or makes such a stroke}]
 ## "এড়িয়ে যাই" ends it. What was shown is remembered in Tutorial under `id`.
 
 ## Shown to the end, or skipped.
@@ -22,6 +24,7 @@ var _part: int = 0
 var _t: float = 0.0
 var _all: float = 0.0
 var _shown: float = 0.0
+var _pressed_at := Vector2.INF
 
 
 ## Puts the hand over `host` when this way of playing is new, else does nothing (null).
@@ -74,6 +77,25 @@ func part() -> int:
 	return _part
 
 
+## The child does it: the hand has done its work.
+func _input(event: InputEvent) -> void:
+	if not parts[-1].get("till_touched", false) or not (event is InputEventMouse) or skip == null:
+		return
+	var at := get_global_transform().affine_inverse() * (event as InputEventMouse).position
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and not skip.get_global_rect().has_point((event as InputEventMouse).position):
+		_pressed_at = at
+		if (parts[-1]["at"] as Callable).call().any(func(r: Rect2) -> bool: return r.grow(12.0).has_point(at)):
+			done.call_deferred()
+	elif event is InputEventMouseButton:
+		_pressed_at = Vector2.INF
+	elif _pressed_at != Vector2.INF and at.distance_to(_pressed_at) > 90.0 and not _stroke(parts[-1]).is_empty():
+		done.call_deferred()
+
+
+func _stroke(one: Dictionary) -> PackedVector2Array:
+	return (one["stroke"] as Callable).call() if one.has("stroke") else PackedVector2Array()
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	_all += delta
@@ -100,6 +122,10 @@ func pointed() -> Rect2:
 
 
 func _draw() -> void:
+	var way := _stroke(parts[_part])
+	if way.size() > 1:
+		_draw_stroke(way)
+		return
 	var at := pointed()
 	if at.size.x <= 2.0:
 		return
@@ -126,3 +152,17 @@ func _draw() -> void:
 	if cycle > 0.42:
 		HandArt.draw_ripple(self, c, clampf((cycle - 0.42) / 0.55, 0.0, 1.0), 1.0)
 	HandArt.draw(self, c + Vector2(18.0, 36.0) * (1.0 - press) + Vector2(0, 4), 0.95, _shown, press)
+
+
+## The finger goes along `way`, a light line behind it, and begins anew.
+func _draw_stroke(way: PackedVector2Array) -> void:
+	var f := fmod(_t, 2.6) / 2.6
+	var k := smoothstep(0.12, 0.86, f) * (way.size() - 1)
+	var i := mini(int(k), way.size() - 2)
+	var tip := way[i].lerp(way[i + 1], k - i)
+	var seen := _shown * (1.0 - smoothstep(0.90, 1.0, f))
+	var line := way.slice(0, i + 1)
+	line.append(tip)
+	if k > 0.02:
+		draw_polyline(line, Color(1.0, 0.86, 0.36, 0.75 * seen), 18.0, true)
+	HandArt.draw(self, tip + Vector2(8, 18), 1.0, seen, 1.0)

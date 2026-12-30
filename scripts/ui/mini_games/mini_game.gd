@@ -153,7 +153,7 @@ func _teaches_itself() -> bool:
 func _show_first_time() -> void:
 	if assessment or _teaches_itself() or Tutorial.seen("game_" + activity_id):
 		return
-	var parts := [{"at": _listen_place, "seconds": 3.2}, {"at": _first_places}]
+	var parts := [{"at": _listen_place, "seconds": 3.2}, {"at": _first_places, "stroke": _first_stroke, "till_touched": true}]
 	_first_hand = FirstTime.offer(_root, way(), parts, Vector2(1372, 134))
 	if _first_hand == null:
 		return
@@ -183,6 +183,11 @@ func _first_places() -> Array[Rect2]:
 		if is_instance_valid(one) and one is Control and (one as Control).is_visible_in_tree():
 			out.append(_on_board(one))
 	return out
+
+
+## Where nothing is tapped but rubbed or pulled: the way the finger goes, on the board (empty: things are tapped).
+func _first_stroke() -> PackedVector2Array:
+	return PackedVector2Array()
 
 
 func _on_board(control: Control) -> Rect2:

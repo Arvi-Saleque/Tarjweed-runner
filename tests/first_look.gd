@@ -68,7 +68,7 @@ func _picture(out: String, j: int, entry: Dictionary, step: String, which: Strin
 func _hand_sees(game: Variant) -> String:
 	if not is_instance_valid(game) or not is_instance_valid(game.get("_first_hand")):
 		return "-"
-	return str((game.call("_first_places") as Array).size())
+	return "stroke" if (game.call("_first_stroke") as PackedVector2Array).size() > 1 else str((game.call("_first_places") as Array).size())
 
 
 ## Doel's words and "দেখিয়ে দাও?" may lie on nothing that is played with.

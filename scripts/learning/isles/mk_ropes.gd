@@ -182,3 +182,12 @@ func right_move() -> Array:
 		return ["", Vector2.ZERO, Vector2.ZERO]
 	var peg := _choice_control("") as Tile
 	return ["tap", peg.middle(), Vector2.ZERO] if peg else ["", Vector2.ZERO, Vector2.ZERO]
+
+
+## The whole board listens, not the posts: first those on the right, then those on the left.
+func _first_places() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for i in _pegs.size():
+		if is_instance_valid(_pegs[i]) and (i < 3) == (_from < 0):
+			out.append(_on_board(_pegs[i]))
+	return out

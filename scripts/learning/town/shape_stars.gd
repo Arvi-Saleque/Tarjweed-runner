@@ -191,3 +191,7 @@ func right_move() -> Array:
 			if str(room.get_meta("form")) == ListenManager.form_of(str(_current["correct"])):
 				return ["tap", room.middle(), Vector2.ZERO]
 	return ["tap", _stars[_got][0], Vector2.ZERO] if not _busy and not _round_locked and _got < _stars.size() else ["", Vector2.ZERO, Vector2.ZERO]
+
+
+func _teaches_itself() -> bool:
+	return true   # (its own hand goes to the first star)

@@ -6,9 +6,9 @@ Begun 2026-12-30, 18:5x. Branch `stage3/daily-25`, tag `batch08_7-start`. Local,
 - [x] 2. All 37 runs (3 + 23 + 11, counted: right) played from the first gate to the next step, and left by the button after too many bumps: 518 checks, 0 failed (`tests/run_way`, `RW_WAYS=play,bumps_home`). `level_perf` can measure them now (`LP7_RUNS=1`)
 - [x] 3. World map: stage 2 as the town of books, stage 3 as the invention isles (`StageDef.isle`, `world_isles.gd`, `world_select.gd`)
 - [x] 4. Later stages: clouds and a small lock; nothing of them is named, shown or loaded; no fixed seven (`tests/worlds_check`, 68/0; pictures `tests/worlds_look`)
-- [ ] 5. All 78 levels as a player sees them, P0 to P3; coverage table
+- [x] 5. All 78 levels as a player sees them (651 activities and tales looked at, P1s mended, see Diary); the coverage table goes into the ZIP
 - [ ] 6. Mouse and touch alike
-- [ ] 7. Guidance where one cannot know what to do
+- [x] 7. Guidance where one cannot know what to do (the hand of the first time, stages 2 and 3)
 - [ ] 8. A player who is stuck
 - [ ] 9. A fresh web build in a real browser (not published without the owner's yes)
 - [ ] 10. Regression, ZIP, documents
@@ -34,3 +34,5 @@ Begun 2026-12-30, 18:5x. Branch `stage3/daily-25`, tag `batch08_7-start`. Local,
   - P1: "দেখিয়ে দাও?" lay on letters (1.17 to 1.20, tables of stage 2, 2.21) or half under "এড়িয়ে যাই" (1.19, 1.20), and Doel's words under it (`shape_gap`, `shape_locks`, `shape_find`, `mk_hide`, `mk_crate`). `DoelHelper` now looks for a free place for both, and the button stays where it is.
   - P2, 1.22: the last picture still asked for seven islands (script error, not to be seen). Mine, from the new map; it is in the web build that is online, harmless there.
   - Not faults: the writing games show the way of the finger first; the dark picture after `isle_open` in 3.02, 3.09, 3.17 is the run that the test does not open; empty book pages are waiting for Doel's words.
+- Second look at all 651 with the mended code: no script error, help and words lie on nothing (one bubble touches a tile by 3 %, 1.09 families). Then the games where one rubs or pulls (2.04, 2.08, 2.15, 2.18): the hand shows the stroke; 3.08 the posts; 2.13 its own hand only.
+- The hand goes for good at the first touch of a thing or the first stroke (before, in stages 2 and 3 it would have stayed for all rounds). `tests/first_hand_check` (real touches, every game that has the hand): 347 passed, 0 failed.

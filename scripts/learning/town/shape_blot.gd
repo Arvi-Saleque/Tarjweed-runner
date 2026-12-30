@@ -327,3 +327,11 @@ func right_move() -> Array:
 		return ["drag", INK_AT.position + Vector2(420, 40), INK_AT.position + Vector2(420, 370)]
 	var tile := _choice_control(str(_current["correct"])) as Tile
 	return ["tap", tile.middle(), Vector2.ZERO] if tile else ["", Vector2.ZERO, Vector2.ZERO]
+
+
+## The hand rubs to and fro.
+func _first_stroke() -> PackedVector2Array:
+	if not _wet or _busy:
+		return PackedVector2Array()
+	var c := INK_AT.get_center()
+	return PackedVector2Array([c + Vector2(-230, -70), c + Vector2(230, -40), c + Vector2(-230, 20), c + Vector2(230, 60)])
