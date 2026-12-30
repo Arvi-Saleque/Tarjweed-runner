@@ -102,7 +102,7 @@ def main() -> None:
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(page)
     page = page.replace(NAME, NAME + " (সব লেভেল খোলা)")
-    page = once(r'"args":\[\]', '"args":["--","--stage2","--stage3","--open"]', page)
+    page = once(r'"args":\[\]', '"args":["--","--open"]', page)
     page = once(r'<script src="index\.js"></script>', OWN_SAVE + '<script src="index.js"></script>', page)
     with open(os.path.join(folder, "open.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(page)

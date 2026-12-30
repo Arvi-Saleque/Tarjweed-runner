@@ -1,6 +1,6 @@
 extends Node
 ## "নতুন করে" on the maps (only with "--open"): one level is as if never played, all others stay.
-## godot --headless --path . res://tests/anew_check.tscn -- --stage2 --stage3 --open       (without the three: no button anywhere)       AN_DIR=<folder>: pictures (needs a window)
+## godot --headless --path . res://tests/anew_check.tscn -- --open       (without it: no button anywhere)       AN_DIR=<folder>: pictures (needs a window)
 
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
@@ -27,6 +27,8 @@ func _ready() -> void:
 func _run() -> void:
 	var all: Array = Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3
 	check(all.size() == 78, "78 levels")
+	for world: String in ["letters", "joined", "murakkab"]:
+		check(Journey.world_unlocked(world) == (world == "letters" or Curriculum.stage3_open()), world + " open or shut for one who has just begun")
 	for entry: Dictionary in all:
 		Journey.complete(entry, 3)
 		for id: String in entry["new"]:

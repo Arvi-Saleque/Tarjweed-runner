@@ -113,9 +113,9 @@ static func world_unlocked(world: String) -> bool:
 static func _stage_open(world: String) -> bool:
 	match world:
 		Curriculum.WORLD_JOINED:
-			return Curriculum.stage2_asked() or ListenManager.is_all_unlocked() or was_open_before() or world_done(Curriculum.WORLD_LETTERS)
+			return Curriculum.stage2_asked() or Curriculum.stage2_open() or ListenManager.is_all_unlocked() or was_open_before() or world_done(Curriculum.WORLD_LETTERS)
 		Curriculum.WORLD_MURAKKAB:
-			return Curriculum.stage3_asked() or Curriculum.stage3_on() and (ListenManager.is_all_unlocked() or _played_in(world) or world_done(Curriculum.WORLD_JOINED))
+			return Curriculum.stage3_asked() or Curriculum.stage3_open() or Curriculum.stage3_on() and (ListenManager.is_all_unlocked() or _played_in(world) or world_done(Curriculum.WORLD_JOINED))
 	if StageBook.has(world):               # (a later stage says itself what comes before it; "open everything" opens it too)
 		var one := StageBook.of(world)
 		return ListenManager.is_all_unlocked() or _played_in(world) or one.may_open() and (one.after().is_empty() or world_done(one.after()))
