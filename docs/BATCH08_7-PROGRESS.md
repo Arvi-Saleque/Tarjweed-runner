@@ -23,6 +23,8 @@ Begun 2026-12-30, 18:5x. Branch `stage3/daily-25`, tag `batch08_7-start`. Local,
 - Paused 19:1x: the owner is sending stage 4 (pictures and texts), all kept in `art_source/plans/stage4/`.
 - 37 runs by the real screens: `tests/run_way`. The older Worlds that some saves know (harakat ...) are no islands any more, they would tell what comes; what was learned there stays in the save.
 - `art_source` cleaned at the owner's word: 1,716 finished films, pictures, old ZIPs and APKs (16 GB), list in `art_source/MUCHE_FELA_TALIKA_2026-12-30.txt`. Recordings, plans, models, notes untouched. Not touched and still to be asked: `share/` (2.7 GB), `backups/` (1.3 GB), `promo/` (1.6 GB), `D:/3 - 2/_film_copy` (2.3 GB).
-- The owner wants the web link brought up to date once all is right (said 2026-12-30): built and played in a browser (map, clouds, back from 3.01 to the islands, 3.05's run), waits for the last checks, then `web_up.sh`.
+- The owner wants the web link brought up to date once all is right (said 2026-12-30): built and played in a browser (map, clouds, back from 3.01 to the islands, 3.05's run), put online after the last checks.
+- Longer checks before that: way 294, adventure 99, game feel 14, stage 1 part 334, save 397, all 0 failed; stage validator 0/0.
+- Web link brought up to date 2026-12-30 (web repo commit 19810c0, build f07a6ed82a): the files online are the files of the build. Same two links.
 - Next: `tests/first_look` over all parts (`FL_PART=0/10`), look at the pictures, table of findings.
-- Stage 4 to 6 texts and pictures so far (01 to 07 in `art_source/plans/stage4/INDEX.md`), with `NOTES.md` (what does not agree with the Quran in the children's book, open questions) and `QAIDA_19-25.md`.
+- Stage 4 to 6 texts and pictures so far (01 to 08, Phase 05 too, in `art_source/plans/stage4/INDEX.md`), with `NOTES.md` (what does not agree with the Quran in the children's book, open questions) and `QAIDA_19-25.md`.
