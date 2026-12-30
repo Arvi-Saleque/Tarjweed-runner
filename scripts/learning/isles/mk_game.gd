@@ -357,9 +357,22 @@ func answered(item: String, spot: int, right: bool, ear: bool = false, help: boo
 	var first := not _touched.has(key)
 	_touched[key] = true
 	if (right or first) and not too_quick():
-		Positions.note(item, spot, right, first and not help and not _pointed and not _few, ear, taken)
+		var by_itself := first and not help and not _pointed and not _few
+		Positions.note(item, spot, right, by_itself, ear, taken)
+		if right and by_itself:
+			_seen_inside(item, spot, not ear)
 	if right:
 		_pointed = false
+
+
+## The letter that was found, and the shape it has there when that was seen, need not be asked by themselves so soon.
+func _seen_inside(item: String, spot: int, shape: bool) -> void:
+	var bases: Array = Murakkab.letters(item).map(func(one: String) -> String: return ListenManager.base_id(one))
+	if spot < 0 or spot >= bases.size() or CLEAN.has(item):
+		return
+	Mastery.found_inside(bases[spot])
+	if shape:
+		Mastery.found_inside(ListenManager.form_item(bases[spot], ListenManager.forms_in_word(bases)[spot]))
 
 
 func _give_hint() -> void:

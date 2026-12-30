@@ -303,6 +303,22 @@ static func come(rec: Dictionary, day: int) -> bool:
 	return due <= day or due > day + BOX_DAYS[clampi(int(rec.get("box", 0)), 0, BOX_DAYS.size() - 1)]
 
 
+## The child found this letter alone inside something bigger (in a murakkab, or behind a shape). That is no answer about the letter by itself: nothing is counted, no box moves, no star of knowing is won.
+## It is only kept that it was seen today, so that the little adventure need not ask for it by itself so soon (Daily.reason) and has room for what nobody has seen for long. Only for what was met before.
+static func found_inside(letter_id: String) -> void:
+	var rec := get_record(letter_id)
+	if rec.is_empty() or int(rec.get("in", -1)) == today():
+		return
+	rec["in"] = today()
+	_save()
+
+
+## Days until its turn comes, counted from when it was seen inside something: 0 when that is no reason to wait.
+static func rests(rec: Dictionary, day: int) -> int:
+	var ago := day - int(rec.get("in", -1000))
+	return maxi(0, BOX_DAYS[clampi(int(rec.get("box", 0)), 0, BOX_DAYS.size() - 1)] - ago) if ago >= 0 else 0
+
+
 static func _move_box(rec: Dictionary, correct: bool, hinted: bool, day: int) -> void:
 	var box := int(rec.get("box", 0))
 	if not correct:
@@ -395,7 +411,10 @@ static func standing(letter_id: String) -> String:
 	var st := state(letter_id)
 	if st == STATE_WEAK or int(recent[-1]) == 0:
 		return "revise"
-	if st in [STATE_MASTERED, STATE_GOOD] and long_ago(int(rec.get("box", 0)), today() - int(rec.get("due", today()))):
+	var ago := today() - int(rec.get("due", today()))
+	if int(rec.get("in", -1)) >= 0:              # (found inside a murakkab since: its turn was put off till then)
+		ago = mini(ago, today() - int(rec["in"]) - BOX_DAYS[clampi(int(rec.get("box", 0)), 0, BOX_DAYS.size() - 1)])
+	if st in [STATE_MASTERED, STATE_GOOD] and long_ago(int(rec.get("box", 0)), ago):
 		return "revise"
 	return {STATE_MASTERED: "steady", STATE_GOOD: "recognised"}.get(st, "developing")
 

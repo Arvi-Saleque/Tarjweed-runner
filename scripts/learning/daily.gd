@@ -93,7 +93,7 @@ static func reason(id: String, day: int) -> Array:
 		return [1, maxi(0, day - last)]
 	if Mastery.state(id) == Mastery.STATE_WEAK:
 		return [2, maxi(0, day - last)]
-	if Mastery.come(rec, day):
+	if Mastery.come(rec, day) and Mastery.rests(rec, day) == 0:      # (found inside a murakkab a few days ago: it was seen, its turn can wait)
 		return [7 if int(rec.get("box", 0)) >= 4 else 3, maxi(0, day - int(rec.get("due", day)))]
 	var other := Mastery.top_confusion(id)
 	if not other.is_empty() and int((rec["conf"] as Dictionary)[other]) >= 2 and int(rec.get("box", 0)) < 3 and last < day:
@@ -158,14 +158,16 @@ static func choose(rows: Array[Dictionary], many: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var hard := 0
 	var names := {}
-	# One place belongs to what has waited longest, whatever the reason.
-	var oldest: Dictionary = {}
-	for row in rows:
-		if int(row["why"]) in [3, 4, 5, 6, 7] and (oldest.is_empty() or int(row["waited"]) > int(oldest["waited"])):
-			oldest = row
-	if not oldest.is_empty():
-		out.append(oldest)
-		names[ListenManager.base_id(str(oldest["id"]))] = true
+	# One place belongs to what has waited longest, whatever the reason (what went wrong long ago would drown among all that went wrong lately); when more waits than a week can ask, a second one.
+	for place in (2 if many > 3 and rows.size() > many * 7 else 1):
+		var oldest: Dictionary = {}
+		for row in rows:
+			if int(row["why"]) < 8 and not names.has(ListenManager.base_id(str(row["id"]))) and (oldest.is_empty() or int(row["waited"]) > int(oldest["waited"])):
+				oldest = row
+		if not oldest.is_empty():
+			hard += int(int(oldest["why"]) <= 2)
+			out.append(oldest)
+			names[ListenManager.base_id(str(oldest["id"]))] = true
 	for turn in 2:
 		for row in rows:
 			if out.size() >= many:
