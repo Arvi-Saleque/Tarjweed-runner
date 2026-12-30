@@ -97,6 +97,8 @@ var _round_hinted: bool = false
 var _round_misses: int = 0
 var _round_started: float = 0.0
 var _help_offered: bool = false
+## Touches of this round that met nothing (they fall through to the game itself).
+var _empty_taps: int = 0
 var _hints_total: int = 0
 ## Rounds that were right at the first touch, but only after Doel had shown the way.
 var helped_rounds: int = 0
@@ -501,8 +503,23 @@ func _process(delta: float) -> void:
 	if assessment or _round_locked or _help_offered or _current.is_empty() or _end_panel != null:
 		return
 	if _clock - _round_started > Support.HINTS[_help]:
-		_help_offered = true
-		_doel.call("offer_help")
+		_offer_help()
+
+
+func _offer_help() -> void:
+	_help_offered = true
+	_doel.call("offer_help")
+
+
+## A child who taps where nothing is does not know what to do: after some of that Doel offers help without waiting longer. (Rubbing and pulling fall through too: those are no empty touches.)
+func _gui_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton) or not (event as InputEventMouseButton).pressed or (event as InputEventMouseButton).button_index != MOUSE_BUTTON_LEFT:
+		return
+	if assessment or _round_locked or _help_offered or _current.is_empty() or _end_panel != null or not _first_stroke().is_empty():
+		return
+	_empty_taps += 1
+	if _empty_taps >= 4:
+		_offer_help()
 
 
 ## The beads on the pill that are gold already.
@@ -539,6 +556,7 @@ func _next_round() -> void:
 	_round_hinted = false
 	_round_misses = 0
 	_help_offered = false
+	_empty_taps = 0
 	_letter_said = false
 	_open_at = _clock
 	_round_started = _clock

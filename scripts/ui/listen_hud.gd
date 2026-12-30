@@ -42,6 +42,7 @@ const GoodbyeCardScript = preload("res://scripts/ui/goodbye_card.gd")
 const PathSurprisesScript = preload("res://scripts/world/path_surprises.gd")
 const MissionTrackerScript = preload("res://scripts/learning/mission_tracker.gd")
 const MissionSessionScript = preload("res://scripts/learning/mission_session.gd")
+const TesterBar = preload("res://scripts/learning/tester_bar.gd")
 const FirstTime = preload("res://scripts/ui/first_time.gd")
 const LessonSound = preload("res://scripts/ui/lesson_sound.gd")
 const VoiceLinesScript = preload("res://scripts/learning/voice_lines.gd")
@@ -166,6 +167,16 @@ func _ready() -> void:
 	_set_cards_visible(false, true)
 	_add_path_surprises.call_deferred()
 	_add_start_cover()
+	if ListenManager.is_mission_run() and MissionSessionScript.is_active():
+		TesterBar.put(self, MissionSessionScript.active.get("steps", []), _leave_run_to)
+
+
+## Only for whoever looks through the game (TesterBar): the run is over as if it had been won, and the level goes on at `step`.
+func _leave_run_to(step: String) -> void:
+	TesterBar.wanted = step
+	ListenManager.mission_result = {"stars": 3, "right": 6, "wrong": 0}
+	get_tree().paused = false
+	SceneManager.change_scene("res://scenes/main_menu.tscn")
 
 
 ## A soft cover over the first moments of a level, so the child never sees

@@ -52,6 +52,7 @@ const PlayClock = preload("res://scripts/learning/play_clock.gd")
 const PlayTime = preload("res://scripts/story/play_time.gd")
 const GoodbyeCard = preload("res://scripts/ui/goodbye_card.gd")
 const ConfirmPopup = preload("res://scripts/ui/confirm_popup.gd")
+const TesterBar = preload("res://scripts/learning/tester_bar.gd")
 const LessonSound = preload("res://scripts/ui/lesson_sound.gd")
 
 const ACTIVITIES := {
@@ -499,6 +500,7 @@ func _ready() -> void:
 
 	_root = KidUI.make_screen(self, Color(0.04, 0.1, 0.05, 0.12))
 	_build_frame()
+	TesterBar.put(self, _steps, jump)
 	resized.connect(_fit)
 	_fit()
 	var first := not _steps.has(MissionSession.step) or MissionSession.step == _steps[0]
@@ -729,6 +731,33 @@ func _next_step() -> void:
 		_rest(next)
 		return
 	_show_step(next)
+
+
+## Only for whoever looks through the game (TesterBar): out of what is on now, whatever it is, and to that part of the level ("": the level is over, on to the next).
+func jump(step: String) -> void:
+	VoiceLines.stop()
+	ListenManager.hush_letter()
+	for child in get_children():
+		if child == _activity or child.name in ["ConfirmPopup", "Goodbye", "LevelCard", "CoachOverlay"]:
+			remove_child(child)
+			child.queue_free()
+	_activity = null
+	if step.is_empty():
+		if not Journey.is_done(str(mission.get("id", ""))):
+			MissionSession.results["check"] = _as_if_passed()
+			Journey.complete(mission, 3, MissionSession.weak_before)
+			SaveManager.save_now()
+		_finish_session()
+		next_requested.emit()
+		return
+	if (_steps.find(step) >= _steps.find("celebrate") or SAVE_FIRST.has(step)) and not MissionSession.results.has("check"):
+		MissionSession.results["check"] = _as_if_passed()
+	MissionSession.awaiting_run = false
+	_show_step(step)
+
+
+func _as_if_passed() -> Dictionary:
+	return {"stars": 3, "mistakes": 0, "rounds": 6, "hints": 0, "slips": 0, "helped": 0, "mixed": [], "errors": [], "missed": []}
 
 
 ## Today's time is over. Between two parts of a level is the place for the goodbye: the level goes on at the next part, tomorrow or as soon as a grown-up gives more time. (A told ending is still told, and
@@ -1293,6 +1322,11 @@ func on_run_returned() -> void:
 		_show_step("run")
 		return
 	MissionSession.results["run"] = result
+	if not TesterBar.wanted.is_empty():
+		var to := TesterBar.wanted
+		TesterBar.wanted = ""
+		_show_step(to)
+		return
 	var i := _steps.find("run")
 	_show_step(_steps[i + 1])
 

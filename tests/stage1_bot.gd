@@ -348,7 +348,30 @@ func _tap(at: Vector2) -> void:
 		event.position = at
 		event.global_position = at
 		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		_send(event)
+
+
+## BOT_TOUCH=1: a finger on glass instead of a mouse (as Android and a phone's browser send it; the engine makes of it what it makes there).
+func _send(event: InputEventMouse) -> void:
+	if not OS.has_environment("BOT_TOUCH"):
 		get_viewport().push_input(event, true)
+		return
+	var at := get_viewport().get_final_transform() * event.position
+	if event is InputEventMouseButton:
+		var touch := InputEventScreenTouch.new()
+		touch.pressed = (event as InputEventMouseButton).pressed
+		touch.position = at
+		Input.parse_input_event(touch)
+	else:
+		var drag := InputEventScreenDrag.new()
+		drag.position = at
+		drag.relative = at - _finger_was
+		Input.parse_input_event(drag)
+	_finger_was = at
+	Input.flush_buffered_events()
+
+
+var _finger_was := Vector2.ZERO
 
 
 ## A finger along points.
@@ -372,7 +395,7 @@ func _stroke(points: PackedVector2Array, from: Vector2, k: float) -> void:
 		event.position = at
 		event.global_position = at
 		event.button_mask = MOUSE_BUTTON_MASK_LEFT if i < points.size() else 0
-		get_viewport().push_input(event, true)
+		_send(event)
 		if OS.has_environment("S1_SLOW"):
 			_show_finger(at)
 			await get_tree().process_frame

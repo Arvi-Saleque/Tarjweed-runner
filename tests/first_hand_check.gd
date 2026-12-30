@@ -73,6 +73,14 @@ func _touch_it(name_: String, game: Control) -> void:
 	for k in 4:
 		await get_tree().process_frame
 	check(not is_instance_valid(game) or not is_instance_valid(game.get("_first_hand")), "%s: the hand stays though the child has done it" % name_)
+	# Tapping about where nothing is: Doel offers her help at once.
+	if not is_instance_valid(game) or bool(game.get("assessment")) or bool(game.get("_round_locked")) or game.get("_help_offered") == true or stroke.size() > 1:
+		return
+	for k in 4:
+		_mouse(game, Vector2(800, 60), true)
+		_mouse(game, Vector2(800, 60), false)
+	await get_tree().process_frame
+	check(not is_instance_valid(game) or game.get("_help_offered") == true, "%s: four empty taps and no help" % name_)
 
 
 func _mouse(game: Control, at: Vector2, down: bool, moves: bool = false) -> void:
