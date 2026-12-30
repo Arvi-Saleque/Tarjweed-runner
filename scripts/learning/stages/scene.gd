@@ -195,6 +195,8 @@ func _heard(seconds: float, line: Array = []) -> void:
 	var again := _root.get_node_or_null("SayAgain") as Control
 	if again:
 		again.visible = not line.is_empty()
+		if not line.is_empty() and not VoiceLines.has_audio(line[1]):      # (nobody has recorded it yet: the words stand at least as long as a child needs to read them, two seconds more at most)
+			seconds = maxf(seconds, Lang.reading_time(VoiceLines.text(line[1])))
 	await _wait(seconds)
 	while not _over and is_inside_tree() and (VoiceLines.is_playing() or _t < _stay):
 		await get_tree().process_frame
