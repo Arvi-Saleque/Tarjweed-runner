@@ -234,9 +234,15 @@ static var _undrawn: Array[Sky] = []
 ## Godot 4.6.3 (Compatibility): a sky that is freed before it was drawn once leaves its two pictures of light in the graphics memory for ever. A stage can be gone that soon: the writing games build the
 ## maktab and take their own place instead in the same moment, every time one opens. So each new sky is held until one picture was drawn.
 static func _keep_until_drawn(sky: Sky) -> void:
-	if _undrawn.is_empty():
-		RenderingServer.frame_post_draw.connect(func() -> void: _undrawn.clear(), CONNECT_ONE_SHOT)
+	if DisplayServer.get_name() == "headless":      # (nothing is ever drawn there)
+		return
+	if _undrawn.is_empty() and not RenderingServer.frame_post_draw.is_connected(_drawn):
+		RenderingServer.frame_post_draw.connect(_drawn, CONNECT_ONE_SHOT)      # (never a lambda here: when the game ends before the next picture, one that still waits breaks the end)
 	_undrawn.append(sky)
+
+
+static func _drawn() -> void:
+	_undrawn.clear()
 
 
 func _build_sky_and_light() -> void:
