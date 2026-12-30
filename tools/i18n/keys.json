@@ -4390,5 +4390,6 @@
 "%s হরফ": "stage3.s_letters",
 "অ A": "settings.text",
 "অটো": "settings.auto",
-"অটো: ফোন ধীর হলে গেম নিজেই ছবি হালকা করে নেয়।": "settings.auto_if_the_phone_is_slow_the_game_mak"
+"অটো: ফোন ধীর হলে গেম নিজেই ছবি হালকা করে নেয়।": "settings.auto_if_the_phone_is_slow_the_game_mak",
+"স্টেজ %s": "parents.stage_s"
 }

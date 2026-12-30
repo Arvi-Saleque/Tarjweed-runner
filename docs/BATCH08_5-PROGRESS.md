@@ -9,12 +9,14 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 | 1 audit | list of stage-specific places made; matrix still to be written |
 | 2 registry | done, committed (StageDef, StageBook, hooks) |
 | 3 educational | with 2: `const TEACHES` in a game, `Skills.declared`; to be written down |
-| 4 revision | running |
-| 5 ages | the 21 are explained, table to be measured anew |
+| 4 revision | done, measured with 26 learner-years; synthetic growth to be measured |
+| 5 ages | done: the 21 were a fault of the table |
 | 6 child | say-again button, guard, keys: built, to be tested |
 | 7 | open |
 | 8 parents, clock | clock done; pages for small screens open |
-| 9 - 11 | open |
+| 9 saves | open |
+| 10 words and voices | command done |
+| 11 performance | open |
 | 12 proof | done: `tests/future_stage_check.tscn` 115 checks, 0 failed |
 | 13 validator | done: 37 of 37 broken examples caught |
 | 14, 15 | open |
@@ -34,3 +36,6 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 - Validator done: the game as it is 0 errors, 0 warnings, 1 thing for people (the list of protected names); 37 deliberately broken stages are all caught. StageBook now refuses a later stage with the name of one that is there (it asked itself for its levels for ever).
 - CORRECTION on the 21 activities: the first explanation was only half right, the tool still read 9 s after the change, because these games put their "meet the letters" part into `_next_round`. The level they ask for does differ by age (0 / 2 / 4). Now the robot of stage 1 plays them for the youngest and the oldest and notes the help at the real first question (S1_AGE in `tests/stage1_bot.gd`).
 - Phase 8, the clock: `tests/clock_check` (new, a stopwatch of its own, 42/0). The 590 for 600 of Batch 05 is no fault of counting: ten times the app was killed, and each time what is under one whole second is lost (at most 1 s a visit, always in the child's favour; only the background: 600.0 of 600.0). A crash without warning loses at most 15 s. Nothing changed in the game.
+- Revision confirmed with all 26 learner-years (same seeds, before > now, after a year, mean of all kinds of learners): longest wait of a murakkab 257 > 141 days, of a shape 148 > 117, of a letter 94 > 82; seen within 90 days: murakkab 85 > 97, shapes 57 > 60; known in the model 50 > 55; what grown-ups see as known 31 > 39, wrongly so 1.7 > 1.0. Worse: letters missed inside a murakkab 99 > 114. No longer: a little adventure is as short as before (0.9 min). Whoever never opens it (skips) gets nothing back: 266 of 266 wait. Three a day: nothing is left untouched for 60 days.
+- The 21, settled: at their real first question the youngest get help after 6 s where the table said 9 s (1.1 and 1.2 signs, 1.3 three_fish, 1.5 water_leaves). The game was right, the table was wrong. (Where the robot has answered well before, 9 s: that is the adaptive help.)
+- Phase 10: `py -3 -X utf8 tools/check_language.py`, one command for texts, voices and the seal over the 378 Arabic recordings (45 s, 0 errors). Numbers against Batch 08: all the same, only 4,384 texts now (one new: the short tab name "Stage %s"), so 4,389 entries. A changed Arabic file is caught (tried with a copy, put back).

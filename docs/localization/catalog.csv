@@ -727,7 +727,7 @@ doel_helper.doyel,দোয়েল,Doyel,,,scripts/learning/doel_helper.gd scr
 stage3.uncle_hakim,হাকিম চাচা,Uncle Hakim,,,scripts/learning/isles/isle_blueprint.gd scripts/learning/isles/isle_part.gd scripts/learning/isles/isle_tales.gd scripts/learning/isles/shed_play.gd
 stage3.eight_islands,আটটি দ্বীপ,Eight Islands,,,scripts/learning/isles/isle_book.gd
 stage3.parts_of_the_great_machine_s_8,মহাযন্ত্রের অংশ  %s/৮,Parts of the Machine  %s/8,,yes,scripts/learning/isles/isle_book.gd
-stage3.murakkab,মুরাক্কাব,Murakkab,,,scripts/learning/isles/isle_book.gd scripts/learning/learning_report.gd scripts/ui/grown_up_corner.gd scripts/ui/parents/path_page.gd
+stage3.murakkab,মুরাক্কাব,Murakkab,,,scripts/learning/isles/isle_book.gd scripts/learning/learning_report.gd scripts/learning/stage_defs/murakkab.gd
 stage3.qaida_page_s,কায়দার পাতা %s,Qaida page %s,,yes,scripts/learning/isles/isle_book.gd
 stage3.seen_s_known_well_s,দেখা হয়েছে %sটা · ভালো চিনি %sটা,Seen: %s · Known well: %s,,yes,scripts/learning/isles/isle_book.gd
 stage3.mashaallah,মাশাআল্লাহ!,MashaAllah!,,,scripts/learning/isles/isle_done.gd scripts/learning/mission_screen.gd scripts/learning/town/town_done.gd
@@ -1551,6 +1551,12 @@ bridge_span.middle_boards,মাঝের পাটাতন,Middle boards,,,scr
 bridge_span.last_boards,শেষ পাটাতন,Last boards,,,scripts/learning/stage/bridge_span.gd
 bridge_span.railings_on_both_sides,দুই পাশের রেলিং,Railings on both sides,,,scripts/learning/stage/bridge_span.gd
 bridge_span.flower_garland,ফুলের মালা,Flower garland,,,scripts/learning/stage/bridge_span.gd
+parents.by_ear,শুনে,By ear,,,scripts/learning/stage_def.gd scripts/ui/parents/path_page.gd
+parents.by_eye,দেখে,By eye,,,scripts/learning/stage_def.gd scripts/ui/parents/path_page.gd
+parents.joined_shapes,জোড়া রূপ,Joined shapes,,,scripts/learning/stage_defs/joined.gd
+parents.shapes,রূপ চেনে,shapes,,,scripts/learning/stage_defs/joined.gd
+parents.letters_2,হরফ,Letters,,,scripts/learning/stage_defs/letters.gd
+parents.letters,হরফ চেনে,letters,,,scripts/learning/stage_defs/letters.gd
 stage1.builder,মিস্ত্রি,Builder,,,scripts/learning/stages/boat_end.gd scripts/learning/stages/bridge_end.gd scripts/learning/stages/bridge_open.gd scripts/learning/stages/feast_fair.gd
 stage1.let_s_build_it,চলো বানাই!,Let's build it!,,,scripts/learning/stages/bridge_open.gd
 stage1.mashaallah_stage_1_complete,মাশাআল্লাহ! স্টেজ ১ শেষ!,MashaAllah! Stage 1 complete!,,,scripts/learning/stages/fair_lights.gd
@@ -4012,8 +4018,6 @@ parents.learning_path,শেখার পথ,Learning Path,,,scripts/ui/grown_up
 parents.care_and_advice,যত্ন আর পরামর্শ,Care and Advice,,,scripts/ui/grown_up_corner.gd scripts/ui/parents/care_page.gd
 parents.this_week,এই সপ্তাহ,This Week,,,scripts/ui/grown_up_corner.gd scripts/ui/parents/history_page.gd
 parents.stage_s_of_s_levels_s_done,স্টেজ %s: %sটা লেভেলের %sটা শেষ,Stage %1$s: %3$s of %2$s levels done,,yes,scripts/ui/grown_up_corner.gd
-parents.letters,হরফ চেনে,letters,,,scripts/ui/grown_up_corner.gd
-parents.shapes,রূপ চেনে,shapes,,,scripts/ui/grown_up_corner.gd
 parents.sstars_won_in_games_s,%sখেলায় পাওয়া তারা %s,%sstars from games: %s,,yes,scripts/ui/grown_up_corner.gd
 parents.level_now_s_s,এখনকার লেভেল %s: %s,"Level now, %s: %s",,yes,scripts/ui/grown_up_corner.gd
 parents.last_level_played_s,শেষ খেলা লেভেল: %s,Last level played: %s,,yes,scripts/ui/grown_up_corner.gd
@@ -4227,9 +4231,8 @@ parents.now_all_are_open,এখন সব খোলা,Now all are open,,,script
 parents.now_step_by_step,এখন ধাপে ধাপে,Now step by step,,,scripts/ui/parents/parent_tools.gd
 parents.close_the_steps_again,সব ধাপ বন্ধ করুন,Close the steps again,,,scripts/ui/parents/parent_tools.gd
 parents.nothing_is_kept,রাখা কিছু নেই,Nothing is kept,,,scripts/ui/parents/parent_tools.gd
-parents.letters_2,হরফ,Letters,,,scripts/ui/parents/path_page.gd
-parents.joined_shapes,জোড়া রূপ,Joined shapes,,,scripts/ui/parents/path_page.gd
 parents.stage_s_s,স্টেজ %s: %s,Stage %s: %s,,yes,scripts/ui/parents/path_page.gd
+parents.stage_s,স্টেজ %s,Stage %s,,yes,scripts/ui/parents/path_page.gd
 parents.in_the_game_level_s_s_stars_s,"গেমে এগিয়েছে: লেভেল %s / %s, তারা %s","In the game: level %s / %s, stars %s",,yes,scripts/ui/parents/path_page.gd
 parents.stars_mean_that_games_were_finished_ho,"তারা মানে খেলা শেষ হয়েছে। কতটা শিখেছে, সেটা উপরে।",Stars mean that games were finished. How much was learned stands above.,,,scripts/ui/parents/path_page.gd
 parents.all_s_one_by_one,সব %s একটা একটা করে,"All %s, one by one",,yes,scripts/ui/parents/path_page.gd
@@ -4261,8 +4264,6 @@ parents.with_help,সাহায্যে,With help,,,scripts/ui/parents/path_p
 parents.missed,ভুল হয়েছে,Missed,,,scripts/ui/parents/path_page.gd
 parents.to_come,বাকি,To come,,,scripts/ui/parents/path_page.gd
 parents.all_s_letters_inside_the_162_murakkab,"১৬২টা মুরাক্কাবের ভেতরে মোট %sটা হরফ, একটা একটা করে:","All %s letters inside the 162 Murakkab, one by one:",,yes,scripts/ui/parents/path_page.gd
-parents.by_ear,শুনে,By ear,,,scripts/ui/parents/path_page.gd
-parents.by_eye,দেখে,By eye,,,scripts/ui/parents/path_page.gd
 parents.put_together,নিজে সাজানো,Put together,,,scripts/ui/parents/path_page.gd
 parents.hard_letters_inside,"ভেতরের
 কঠিন হরফ","Hard letters

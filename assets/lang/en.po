@@ -7749,6 +7749,36 @@ msgstr "Railings on both sides"
 msgid "ফুলের মালা"
 msgstr "Flower garland"
 
+#. parents.by_ear
+#: scripts/learning/stage_def.gd
+msgid "শুনে"
+msgstr "By ear"
+
+#. parents.by_eye
+#: scripts/learning/stage_def.gd
+msgid "দেখে"
+msgstr "By eye"
+
+#. parents.joined_shapes
+#: scripts/learning/stage_defs/joined.gd
+msgid "জোড়া রূপ"
+msgstr "Joined shapes"
+
+#. parents.shapes
+#: scripts/learning/stage_defs/joined.gd
+msgid "রূপ চেনে"
+msgstr "shapes"
+
+#. parents.letters_2
+#: scripts/learning/stage_defs/letters.gd
+msgid "হরফ"
+msgstr "Letters"
+
+#. parents.letters
+#: scripts/learning/stage_defs/letters.gd
+msgid "হরফ চেনে"
+msgstr "letters"
+
 #. stage1.builder
 #: scripts/learning/stages/boat_end.gd
 msgid "মিস্ত্রি"
@@ -20034,16 +20064,6 @@ msgstr "This Week"
 msgid "স্টেজ %s: %sটা লেভেলের %sটা শেষ"
 msgstr "Stage %1$s: %3$s of %2$s levels done"
 
-#. parents.letters
-#: scripts/ui/grown_up_corner.gd
-msgid "হরফ চেনে"
-msgstr "letters"
-
-#. parents.shapes
-#: scripts/ui/grown_up_corner.gd
-msgid "রূপ চেনে"
-msgstr "shapes"
-
 #. parents.sstars_won_in_games_s
 #: scripts/ui/grown_up_corner.gd
 msgid "%sখেলায় পাওয়া তারা %s"
@@ -21094,20 +21114,15 @@ msgstr "Close the steps again"
 msgid "রাখা কিছু নেই"
 msgstr "Nothing is kept"
 
-#. parents.letters_2
-#: scripts/ui/parents/path_page.gd
-msgid "হরফ"
-msgstr "Letters"
-
-#. parents.joined_shapes
-#: scripts/ui/parents/path_page.gd
-msgid "জোড়া রূপ"
-msgstr "Joined shapes"
-
 #. parents.stage_s_s
 #: scripts/ui/parents/path_page.gd
 msgid "স্টেজ %s: %s"
 msgstr "Stage %s: %s"
+
+#. parents.stage_s
+#: scripts/ui/parents/path_page.gd
+msgid "স্টেজ %s"
+msgstr "Stage %s"
 
 #. parents.in_the_game_level_s_s_stars_s
 #: scripts/ui/parents/path_page.gd
@@ -21253,16 +21268,6 @@ msgstr "To come"
 #: scripts/ui/parents/path_page.gd
 msgid "১৬২টা মুরাক্কাবের ভেতরে মোট %sটা হরফ, একটা একটা করে:"
 msgstr "All %s letters inside the 162 Murakkab, one by one:"
-
-#. parents.by_ear
-#: scripts/ui/parents/path_page.gd
-msgid "শুনে"
-msgstr "By ear"
-
-#. parents.by_eye
-#: scripts/ui/parents/path_page.gd
-msgid "দেখে"
-msgstr "By eye"
 
 #. parents.put_together
 #: scripts/ui/parents/path_page.gd

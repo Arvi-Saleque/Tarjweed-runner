@@ -1,0 +1,19 @@
+{
+ "arabic_folders": [
+  "assets/Audio/letters",
+  "assets/Audio/qaida",
+  "assets/Audio/words"
+ ],
+ "counts": {
+  "texts_translated": 4384,
+  "texts_on_purpose_bangla": 5,
+  "voice_ids": 1894,
+  "english_needed": 1566,
+  "deferred": 300,
+  "bangla_missing": 130,
+  "bangla_there": 1680,
+  "english_there": 0,
+  "arabic_approved": 378,
+  "lines_that_speak_of_religion": 79
+ }
+}
