@@ -194,7 +194,7 @@ func land_part(island: int) -> void:
 	fly.tween_callback(func() -> void:
 		AudioManager.play_impact()
 		for one in _leaf.get_children():
-			if one is Label and (one as Label).text.begins_with("মহাযন্ত্রের"):
+			if one is Label and (one as Label).text.begins_with(Lang.f("মহাযন্ত্রের অংশ  %s/৮", "").left(8)):
 				(one as Label).text = Lang.f("মহাযন্ত্রের অংশ  %s/৮", KidUI.bn(Plan.parts().size())))
 
 

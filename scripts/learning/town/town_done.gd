@@ -147,7 +147,7 @@ func _celebrate() -> void:
 	head.position = Vector2(200, 22)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(Kit.patch("pill_cream", Vector2(1200, 176), Vector2.ZERO))
-	for one: Array in [["মাশাআল্লাহ!", 62, 4.0, Color("B7791F")], [VoiceLines.text("town_done").trim_prefix("মাশাআল্লাহ! "), 46, 80.0, Kit.GREEN]]:
+	for one: Array in [["মাশাআল্লাহ!", 62, 4.0, Color("B7791F")], [VoiceLines.text("town_done").trim_prefix(Lang.t("মাশাআল্লাহ!") + " "), 46, 80.0, Kit.GREEN]]:
 		var line := Kit.label(one[0], one[1], one[3])
 		line.position = Vector2(0, one[2])
 		line.size = Vector2(1200, 84)
