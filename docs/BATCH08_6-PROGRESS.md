@@ -6,7 +6,7 @@ Hard limits: no redesign, no change of what is taught, no Arabic audio, no story
 - [x] 1. MultiMesh error: cause proven, mended
 - [x] 2. What is left over at the end: causes, mended, in and out again and again
 - [x] 3. Ages: old names 4-5, 6-7, 8-10; the 21 games at their first question
-- [ ] 4. Regression with the raw logs read, 78 levels, speed before and after
+- [ ] 4. (59 of 59 parts and the newer tests clean; 78 levels, speed and old logs running: `after086.log` in Temp) Regression with the raw logs read, 78 levels, speed before and after
 - [ ] 5. ZIP, HANDOFF, SESSION-GUIDE, PLAYBOOK, PROGRESS
 
 ## Diary

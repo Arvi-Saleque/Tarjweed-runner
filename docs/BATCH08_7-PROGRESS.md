@@ -1,0 +1,23 @@
+# BATCH 08.7 - world map, the black screen of 3.05, real player audit (progress)
+
+Begun 2026-12-30, 18:5x. Branch `stage3/daily-25`, tag `batch08_7-start`. Local, no push. Prompt word for word: `art_source/plans/batches/BATCH08_7-prompt.md`, the owner's two pictures beside it. ZIP to make: `art_source/tajweed-runner-batch08_7_2026-12-30.zip` (15 files, see the prompt).
+
+- [x] 1. Level 3.05, activity 2 (black screen): cause proven, mended (commit 82d20445). Still to do: the same in a browser with a fresh web build; old save, languages, graphics levels
+- [ ] 2. All 37 runs (3 + 23 + 11, counted: right): `tests/run_way.tscn` with `RW_WAYS=play,bumps_home` and `RW_PART=0/5`; add the runs to `level_perf`
+- [ ] 3. World map: stage 2 as the town of books, stage 3 as the invention isles (`scripts/learning/premium/world_isles.gd`, `scripts/ui/world_select.gd`)
+- [ ] 4. Later stages: clouds, fog, a small lock; nothing of them is shown or loaded. The look of a stage comes from its StageDef, no fixed seven
+- [ ] 5. All 78 levels as a player sees them, P0 to P3; coverage table
+- [ ] 6. Mouse and touch alike
+- [ ] 7. Guidance where one cannot know what to do
+- [ ] 8. A player who is stuck
+- [ ] 9. A fresh web build in a real browser (not published without the owner's yes)
+- [ ] 10. Regression, ZIP, documents
+
+## Diary
+
+- 3.05: too many bumps in the run > the page "দারুণ চেষ্টা!" > its button "বাড়ি". The mission was not cleared there, so Home went back into the level, the level started its run at once (stage 3 has no card before a run), but the curtain was still going up and `SceneManager.change_scene` threw the wish away without a word. Title, Doel, dark, for ever. Same for all 11 runs of stage 3. Shown with the real button on the old code (`tests/run_way`, `bumps_home`), gone on the new code.
+- Mended: a wish made behind the curtain is done right after it; that button means Home and the level waits at its run; a run that does not open within 5 s is offered again on a card. Not the cause: beginning at 3.05 without the levels before (tried in a browser).
+- Also mended: whoever leaves 3.01 the first time comes back to the islands, not to the map of stage 1.
+- Seen, open: with nothing done yet, stage 3 begins 3.01 by itself every time the page is loaded anew.
+- Tools: `$W/new3` (`sync3.sh`) is the copy for this batch; `pw/act.sh` plays the web build by mouse or touch without a window.
+- Paused 19:1x: the owner is sending stage 4 (pictures and texts), all kept in `art_source/plans/stage4/`.
