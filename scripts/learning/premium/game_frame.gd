@@ -127,7 +127,7 @@ static func fill_steps(row: HBoxContainer, steps: Array, current: String, whole:
 		row.add_child(dot)
 		if here:
 			reached = false
-	row.position.x = 800.0 - row.get_combined_minimum_size().x * 0.5
+	row.position.x = 800.0 - Lang.room_of(row).x * 0.5
 
 
 static func steps_row() -> HBoxContainer:

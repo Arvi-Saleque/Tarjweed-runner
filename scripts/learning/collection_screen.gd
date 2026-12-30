@@ -245,7 +245,7 @@ func _fill_things() -> void:
 			face.add_child(where)
 		elif Rewards.is_new(id):
 			var tag := Kit.badge()
-			tag.position = Vector2(CARD.x - tag.get_combined_minimum_size().x + 1.0, -12.0)
+			tag.position = Vector2(CARD.x - Lang.room_of(tag).x + 1.0, -12.0)
 			face.add_child(tag)
 		card.pressed.connect(func() -> void:
 			AudioManager.play_ui_sound(AudioManager.ui_open)

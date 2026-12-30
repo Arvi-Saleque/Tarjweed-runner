@@ -310,7 +310,7 @@ func _language() -> void:
 	await _tap("Settings", 1.6)
 	await _tap("Language", 1.6)
 	await _tap("Lang_en", 3.4)
-	await _tap("Map", 4.0)
+	await _tap("Place_road", 4.0)
 	await _tap("Back", 2.0)
 	await _tap("Settings", 2.0)
 	await _tap("Language", 1.4)

@@ -127,7 +127,7 @@ func _build_score(y: float) -> float:
 	_words("Best", best, 32, Rect2(PANEL.position.x + 40.0, y + 122.0, PANEL.size.x - 80.0, 46), Color("8A5A10"))
 	if bool(score.get("new", false)):
 		var tag := Kit.badge("নতুন রেকর্ড!", 34)
-		tag.position = Vector2(PANEL.end.x - tag.get_combined_minimum_size().x - 14.0, y - 4.0)
+		tag.position = Vector2(PANEL.end.x - Lang.room_of(tag).x - 14.0, y - 4.0)
 		_root.add_child(tag)
 		KidUI.add_confetti(_root, 90)
 	return y + 168.0

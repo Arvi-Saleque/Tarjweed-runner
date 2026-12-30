@@ -6,6 +6,7 @@ extends "res://tests/audit_questions.gd"
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 var _left := {}                             # text -> where it was seen
 var _wide := {}
+var _doubt: Array = []
 var _bangla := RegEx.create_from_string("[\\x{0980}-\\x{09FF}]")
 
 
@@ -60,6 +61,7 @@ func _one(entry: Dictionary, step: String, name_: String) -> void:
 	for k in 6:
 		await get_tree().create_timer(1.6).timeout
 		_read(screen, name_)
+		await _settle()
 	Engine.time_scale = 1.0
 	await _shot(name_.replace(":", "_"))
 
@@ -80,17 +82,34 @@ func _read(root: Node, where: String) -> void:
 		var shown := str(node.tr(text)) if node.can_auto_translate() else text
 		if Lang.is_en() and _bangla.search(shown) and shown != "ভাষা · Language" and not node.is_in_group("own_language") and node.auto_translate_mode != Node.AUTO_TRANSLATE_MODE_DISABLED:
 			_left[shown] = where + " " + str(node.get_path()).get_file() if not _left.has(shown) else _left[shown]
-		if node is Label and node.has_meta("fit") and float(node.get_meta("fit")[1]) < 0.7 * float(node.get_meta("fit")[0]):
-			_wide[shown] = "%s, letters %d instead of %d" % [where, node.get_meta("fit")[1], node.get_meta("fit")[0]]
-		if node is Label and (node as Label).autowrap_mode == TextServer.AUTOWRAP_OFF and (node as Label).size.x > 40.0:
-			var label := node as Label
-			var wide: float = label.get_theme_font("font").get_multiline_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
-			if wide > label.size.x * 1.03 + 4.0:
-				_wide[shown] = "%s, %d of %d" % [where, wide, label.size.x]
-		elif node is Label and (node as Label).autowrap_mode != TextServer.AUTOWRAP_OFF and (node as Label).size.x > 40.0:
-			var label := node as Label
-			if label.get_line_count() * label.get_line_height() + (label.get_line_count() - 1) * label.get_theme_constant("line_spacing") > maxf(label.custom_minimum_size.y, label.size.y) * 1.02 + 6.0:
-				_wide[shown] = "%s, too high" % where
+		if node is Label and not _too_big(node, shown).is_empty():
+			_doubt.append([node, shown, where])
+
+
+## What did not fit is looked at once more a moment later: a bubble is measured by the first drawing of it.
+func _settle() -> void:
+	if _doubt.is_empty():
+		return
+	await get_tree().create_timer(0.5).timeout
+	for one: Array in _doubt:
+		if is_instance_valid(one[0]) and (one[0] as Label).is_inside_tree() and (one[0] as Label).is_visible_in_tree():
+			var label := one[0] as Label
+			var shown := str(label.tr(label.text)) if label.can_auto_translate() else label.text
+			var how := _too_big(label, shown)
+			if shown == one[1] and not how.is_empty():
+				_wide[shown] = "%s, %s" % [one[2], how]
+	_doubt.clear()
+
+
+func _too_big(label: Label, shown: String) -> String:
+	if label.has_meta("fit") and float(label.get_meta("fit")[1]) < 0.7 * float(label.get_meta("fit")[0]):
+		return "letters %d instead of %d" % [label.get_meta("fit")[1], label.get_meta("fit")[0]]
+	if label.size.x <= 40.0:
+		return ""
+	if label.autowrap_mode == TextServer.AUTOWRAP_OFF:
+		var wide: float = label.get_theme_font("font").get_multiline_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+		return "%d of %d" % [wide, label.size.x] if wide > label.size.x * 1.03 + 4.0 else ""
+	return "too high" if label.get_line_count() * label.get_line_height() + (label.get_line_count() - 1) * label.get_theme_constant("line_spacing") > maxf(label.custom_minimum_size.y, label.size.y) * 1.02 + 6.0 else ""
 
 
 func _pages() -> void:
@@ -100,6 +119,7 @@ func _pages() -> void:
 	get_tree().root.add_child(home)
 	await get_tree().create_timer(3.0).timeout
 	_read(home, "home")
+	await _settle()
 	await _shot("home")
 	var hub := home.find_child("HomeHub", true, false)
 	for one: Array in [["_open_map", [false, "letters"], "JourneyMap"], ["_open_map", [false, "joined"], "JourneyMap"], ["_open_map", [false, "murakkab"], "JourneyMap"], ["_open_worlds", [], "Worlds"], ["_open_village", [], "MyVillage"], ["_open_garage", [], "Garage"],
@@ -111,6 +131,7 @@ func _pages() -> void:
 		hub.callv(one[0], one[1])
 		await get_tree().create_timer(2.0).timeout
 		_read(hub, one[2])
+		await _settle()
 		await _shot("page_%s%s" % [one[2], str(one[1][1]) if (one[1] as Array).size() > 1 else ""])
 		preload("res://scripts/learning/journey_map.gd").return_to = ""
 		var page := hub.get_node_or_null(str(one[2]))
@@ -120,6 +141,7 @@ func _pages() -> void:
 					page.call("show_lesson", k + 1)
 					await get_tree().process_frame
 					_read(page, "MyQaida %d" % (k + 1))
+					await _settle()
 			hub.remove_child(page)
 			page.queue_free()
 		await get_tree().process_frame
@@ -127,24 +149,28 @@ func _pages() -> void:
 	await get_tree().create_timer(1.5).timeout
 	var corner := hub.get_node("GrownUpCorner")
 	_read(corner, "corner")
+	await _settle()
 	await _shot("corner")
 	for open: String in ["_open_path", "_open_care", "_open_history", "_open_lessons", "_open_trouble", "_open_tools", "_open_time", "_open_speed", "_open_learning_settings", "_open_settings", "_open_family", "_open_game_journey", "_ask_wipe"]:
 		var many := corner.get_child_count()
 		corner.call(open)
 		await get_tree().create_timer(1.0).timeout
 		_read(corner, "corner " + open)
+		await _settle()
 		await _shot("corner" + open)
 		if open == "_open_path":
 			for world: String in ["letters", "joined"]:
 				corner.get_child(-1).call("show_stage", world)
 				await get_tree().create_timer(0.4).timeout
 				_read(corner, "corner path " + world)
+				await _settle()
 				await _shot("corner_path_" + world)
 		while corner.get_child_count() > many:
 			corner.get_child(-1).free()
 	(corner.find_child("Start", true, false) as Button).pressed.emit()
 	await get_tree().create_timer(1.5).timeout
 	_read(corner, "together")
+	await _settle()
 	await _shot("corner_together")
 	corner.queue_free()
 	await get_tree().process_frame
@@ -152,6 +178,7 @@ func _pages() -> void:
 		get_tree().root.add_child(card[0])
 		await get_tree().create_timer(1.2).timeout
 		_read(card[0], card[1])
+		await _settle()
 		await _shot(str(card[1]))
 		card[0].queue_free()
 		await get_tree().process_frame
@@ -161,6 +188,7 @@ func _pages() -> void:
 		get_tree().root.add_child(paper)
 		await get_tree().create_timer(0.8).timeout
 		_read(paper, "certificate %d" % stage)
+		await _settle()
 		await _shot("certificate_%d" % stage)
 		paper.queue_free()
 		await get_tree().process_frame

@@ -150,7 +150,7 @@ func _set_new(card: Button, show: bool, text: String) -> void:
 		old.free()
 	if show:
 		var tag := Kit.badge(text)
-		tag.position = Vector2(CARD.x - tag.get_combined_minimum_size().x + 12.0, -16.0)
+		tag.position = Vector2(CARD.x - Lang.room_of(tag).x + 12.0, -16.0)
 		face.add_child(tag)
 
 

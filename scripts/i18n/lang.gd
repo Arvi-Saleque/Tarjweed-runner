@@ -142,6 +142,15 @@ static func fit(label: Label) -> Label:
 	return label
 
 
+## How large a thing is that is as large as its words (a note, a bubble, a small tag): asked before it was drawn for the first time.
+static func room_of(thing: Control) -> Vector2:
+	if _now != "bn":
+		for label: Label in thing.find_children("*", "Label", true, false) + ([thing] if thing is Label else []):
+			label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+			label.update_minimum_size()
+	return thing.get_combined_minimum_size()
+
+
 static func _fit(label: Label) -> void:
 	if label.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING or label.text.is_empty():
 		return

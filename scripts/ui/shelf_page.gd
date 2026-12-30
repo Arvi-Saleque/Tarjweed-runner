@@ -172,7 +172,7 @@ func _make_card(item: Dictionary) -> Button:
 		face.add_child(label)
 	if bool(item.get("new", false)):
 		var tag := Kit.badge()
-		tag.position = Vector2(CARD.x - tag.get_combined_minimum_size().x + 12.0, -16.0)
+		tag.position = Vector2(CARD.x - Lang.room_of(tag).x + 12.0, -16.0)
 		face.add_child(tag)
 	card.pressed.connect(func() -> void:
 		AudioManager.play_ui_sound(AudioManager.ui_click if shut else AudioManager.ui_open)

@@ -119,7 +119,7 @@ var _ride_button: Button
 
 ## Pages that hide the whole home, and pages that hide its buttons (the
 ## village stays, still, at the edges of a wide phone).
-const PAGES_OVER_ALL: Array[String] = ["Mission", "HeroCreator", "LanguagePopup", "Worlds", "SettingsPopup", "MyBag", "Collection", "MyQaida", "PlayCorner"]
+const PAGES_OVER_ALL: Array[String] = ["Mission", "HeroCreator", "Worlds", "SettingsPopup", "MyBag", "Collection", "MyQaida", "PlayCorner"]
 const PAGES_OVER_BUTTONS: Array[String] = ["Mission", "HeroCreator", "LanguagePopup", "Worlds", "SettingsPopup", "MyBag", "JourneyMap", "MyVillage", "MyQaida", "Collection", "PlayCorner"]
 
 
@@ -377,7 +377,7 @@ func _build_top_bar() -> void:
 	_root.add_child(bubble)
 	_hello = bubble
 	var at: Vector2 = _village.call("hero_screen")
-	bubble.position = Vector2(minf(at.x + 40.0, KidUI.BASE_SIZE.x - 24.0 - bubble.get_combined_minimum_size().x), at.y - 292.0)
+	bubble.position = Vector2(minf(at.x + 40.0, KidUI.BASE_SIZE.x - 24.0 - Lang.room_of(bubble).x), at.y - 292.0)
 	KidUI.pop_in(bubble, false)
 	var fade := bubble.create_tween()
 	fade.tween_interval(4.5)
@@ -696,7 +696,7 @@ func _picture(button: Button, what: String, mode: String = "") -> void:
 
 func _show_toast(text: String) -> void:
 	(_toast.get_child(0) as Label).text = text
-	_toast.size = _toast.get_combined_minimum_size()
+	_toast.size = Lang.room_of(_toast)
 	_toast.position = Vector2((KidUI.BASE_SIZE.x - _toast.size.x) * 0.5, 262)
 	if _toast_tween and _toast_tween.is_valid():
 		_toast_tween.kill()
