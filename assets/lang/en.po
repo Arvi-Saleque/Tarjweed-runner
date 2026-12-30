@@ -20857,7 +20857,7 @@ msgstr "no. %s"
 #. parents.see_all_numbers_what_was_missed_how_of
 #: scripts/ui/parents/care_page.gd
 msgid "কোথায় কতবার ভুল, সব সংখ্যা দেখুন"
-msgstr "See all numbers: what was missed, how often"
+msgstr "All numbers: missed how often"
 
 #. parents.thu
 #: scripts/ui/parents/history_page.gd
@@ -21132,7 +21132,7 @@ msgstr "In the game: level %s / %s, stars %s"
 #. parents.stars_mean_that_games_were_finished_ho
 #: scripts/ui/parents/path_page.gd
 msgid "তারা মানে খেলা শেষ হয়েছে। কতটা শিখেছে, সেটা উপরে।"
-msgstr "Stars mean that games were finished. How much was learned stands above."
+msgstr "Stars: games finished. What was learned stands above."
 
 #. parents.all_s_one_by_one
 #: scripts/ui/parents/path_page.gd
@@ -21147,17 +21147,17 @@ msgstr "%1$s: %3$s of %2$s seen"
 #. parents.has_found_it_alone_on_several_days
 #: scripts/ui/parents/path_page.gd
 msgid "কয়েক দিন ধরে নিজে পারছে"
-msgstr "has found it alone on several days"
+msgstr "alone, on several days"
 
 #. parents.has_found_it_alone_a_few_times
 #: scripts/ui/parents/path_page.gd
 msgid "কয়েকবার নিজে পেরেছে"
-msgstr "has found it alone a few times"
+msgstr "alone, a few times"
 
 #. parents.has_begun_to_find_it_alone
 #: scripts/ui/parents/path_page.gd
 msgid "নিজে পারতে শুরু করেছে"
-msgstr "has begun to find it alone"
+msgstr "begins to find it alone"
 
 #. parents.finds_it_with_help
 #: scripts/ui/parents/path_page.gd

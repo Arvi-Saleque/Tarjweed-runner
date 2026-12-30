@@ -94,6 +94,10 @@ func _live(name_: String, age: String, seed_: int, days: int, from: int) -> void
 	_sum_ms = 0.0
 	_opens = 0
 	var levels: Array = Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3
+	if OS.has_environment("SIM_GROW"):         # (a made-up stage of so many things behind the three)
+		var grow: RefCounted = load("res://tests/future/stage_grow.gd").new()
+		load("res://scripts/learning/stage_book.gd").use_for_test([grow])
+		levels.append_array(grow.levels())
 	for entry: Dictionary in levels.slice(0, from):
 		Journey.complete(entry, 3)
 	if from > 0:
@@ -354,21 +358,22 @@ func _measure(name_: String, age: String, seed_: int, from: int, d: int, next: i
 
 
 ## HEAD of the table (SIM_OUT has no head: the first 30 columns are those of Batch 04 to 06).
-const HEAD := "learner,age,seed,from,day,levels,met,due,late,worst_due,good,top,false_good,false_top,truly,spots,alone_spots,steady,false_steady,weak_open,answers,alone,helped,sessions,repeats,steps_changed,min_a_day,save_bytes,ms_mean,ms_worst,met_1,met_2,met_3,seen30_1,seen30_2,seen30_3,seen90_1,seen90_2,seen90_3,oldest_1,oldest_2,oldest_3,asked_1,asked_2,asked_3,top10_pct,most_asked,neglected,forgotten,session_min,session_longest"
+const HEAD := "learner,age,seed,from,day,levels,met,due,late,worst_due,good,top,false_good,false_top,truly,spots,alone_spots,steady,false_steady,weak_open,answers,alone,helped,sessions,repeats,steps_changed,min_a_day,save_bytes,ms_mean,ms_worst,met_1,met_2,met_3,seen30_1,seen30_2,seen30_3,seen90_1,seen90_2,seen90_3,oldest_1,oldest_2,oldest_3,asked_1,asked_2,asked_3,top10_pct,most_asked,neglected,forgotten,session_min,session_longest,met_4,seen90_4,oldest_4,asked_4"
 
 ## For every stage: how many of its things were met, how many were asked (or found inside something) in the last 30 and 90 days, how long the one that waits longest has waited, how many the little adventure has
 ## asked at all; then how much of it went to the ten things asked most, how often the one asked most, how many things nobody touched for more than 60 days, and how many the learner of the model does not know any
 ## more; how long a little adventure takes in minutes, on the average and at most.
 func _coverage() -> Array:
-	var met := [0, 0, 0]
-	var in30 := [0, 0, 0]
-	var in90 := [0, 0, 0]
-	var oldest := [0, 0, 0]
-	var asked_ := [0, 0, 0]
+	var met := [0, 0, 0, 0]
+	var in30 := [0, 0, 0, 0]
+	var in90 := [0, 0, 0, 0]
+	var oldest := [0, 0, 0, 0]
+	var asked_ := [0, 0, 0, 0]
 	var neglected := 0
 	var forgotten := 0
 	for id: String in Mastery.all_records():
 		var k := ["letters", "joined", "murakkab"].find(Mastery.world_of(id))
+		k = 3 if k < 0 and id.begins_with("zzg:") else k
 		if k < 0 or k == 1 and not ListenManager.form_of(id) in ["initial", "medial", "final"]:
 			continue
 		var gone := day - int(_touched_on.get(id, day))
@@ -390,4 +395,4 @@ func _coverage() -> Array:
 	var sum: int = counts.reduce(func(a: int, b: int) -> int: return a + b, 0)
 	var ten: int = counts.slice(0, 10).reduce(func(a: int, b: int) -> int: return a + b, 0)
 	var long_: int = _session_asks.reduce(func(a: int, b: int) -> int: return a + b, 0)
-	return met + in30 + in90 + oldest + asked_ + ["%.0f" % (100.0 * ten / maxi(1, sum)), counts[0] if not counts.is_empty() else 0, neglected, forgotten, "%.1f" % (long_ * SECONDS / 60.0 / maxi(1, _session_asks.size())), "%.1f" % ((_session_asks.max() if not _session_asks.is_empty() else 0) * SECONDS / 60.0)]
+	return met.slice(0, 3) + in30.slice(0, 3) + in90.slice(0, 3) + oldest.slice(0, 3) + asked_.slice(0, 3) + ["%.0f" % (100.0 * ten / maxi(1, sum)), counts[0] if not counts.is_empty() else 0, neglected, forgotten, "%.1f" % (long_ * SECONDS / 60.0 / maxi(1, _session_asks.size())), "%.1f" % ((_session_asks.max() if not _session_asks.is_empty() else 0) * SECONDS / 60.0), met[3], in90[3], oldest[3], asked_[3]]

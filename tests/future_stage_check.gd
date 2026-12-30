@@ -268,6 +268,7 @@ func _save() -> void:
 func _languages() -> void:
 	Lang.use("en")
 	check(Lang.t("পরীক্ষার ধাপ ক") == "Test stage A" and Lang.t("হরফের রাজ্য") == "The Kingdom of Letters" and Lang.t("পরীক্ষার সারি") == "test rows", "a stage may bring its words along; the others stay", Lang.t("পরীক্ষার ধাপ ক"))
+	check(str(TranslationServer.translate("পরীক্ষার ধাপ ক")) == "Test stage A" and str(TranslationServer.translate("নতুন দেখেছে")) != "নতুন দেখেছে", "the engine knows them as well (labels translate themselves)", [TranslationServer.get_locale(), TranslationServer.translate("পরীক্ষার ধাপ ক"), TranslationServer.translate("নতুন দেখেছে"), Lang.t("নতুন দেখেছে")])
 	Lang.use("bn")
 	check(Lang.t("পরীক্ষার ধাপ ক") == "পরীক্ষার ধাপ ক", "Bangla is the text itself")
 

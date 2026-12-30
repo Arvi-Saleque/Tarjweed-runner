@@ -4179,7 +4179,7 @@ parents.this_lesson_is_still_being_made,এই পাঠ এখনো তৈর�
 parents.mission_s_s,মিশন %s / %s,Mission %s / %s,,yes,scripts/ui/parents/all_lessons.gd
 parents.when_there_are_enough_answers_to_say_s,কিছু বলার মতো যথেষ্ট উত্তর জমলে এখানে আসবে। একটা-দুটো ভুল থেকে কিছু বলা হয় না।,"When there are enough answers to say something, it appears here. One or two mistakes mean nothing.",,,scripts/ui/parents/care_page.gd
 parents.no_s,%s নম্বর,no. %s,,yes,scripts/ui/parents/care_page.gd scripts/ui/parents/path_page.gd
-parents.see_all_numbers_what_was_missed_how_of,"কোথায় কতবার ভুল, সব সংখ্যা দেখুন","See all numbers: what was missed, how often",,,scripts/ui/parents/care_page.gd
+parents.see_all_numbers_what_was_missed_how_of,"কোথায় কতবার ভুল, সব সংখ্যা দেখুন",All numbers: missed how often,,,scripts/ui/parents/care_page.gd
 parents.thu,বৃহঃ,Thu,,,scripts/ui/parents/history_page.gd
 parents.fri,শুক্র,Fri,,,scripts/ui/parents/history_page.gd
 parents.sat,শনি,Sat,,,scripts/ui/parents/history_page.gd
@@ -4234,12 +4234,12 @@ parents.nothing_is_kept,রাখা কিছু নেই,Nothing is kept,,,sc
 parents.stage_s_s,স্টেজ %s: %s,Stage %s: %s,,yes,scripts/ui/parents/path_page.gd
 parents.stage_s,স্টেজ %s,Stage %s,,yes,scripts/ui/parents/path_page.gd
 parents.in_the_game_level_s_s_stars_s,"গেমে এগিয়েছে: লেভেল %s / %s, তারা %s","In the game: level %s / %s, stars %s",,yes,scripts/ui/parents/path_page.gd
-parents.stars_mean_that_games_were_finished_ho,"তারা মানে খেলা শেষ হয়েছে। কতটা শিখেছে, সেটা উপরে।",Stars mean that games were finished. How much was learned stands above.,,,scripts/ui/parents/path_page.gd
+parents.stars_mean_that_games_were_finished_ho,"তারা মানে খেলা শেষ হয়েছে। কতটা শিখেছে, সেটা উপরে।",Stars: games finished. What was learned stands above.,,,scripts/ui/parents/path_page.gd
 parents.all_s_one_by_one,সব %s একটা একটা করে,"All %s, one by one",,yes,scripts/ui/parents/path_page.gd
 parents.s_of_s_s_seen,%s: %sটার মধ্যে %sটা দেখেছে,%1$s: %3$s of %2$s seen,,yes,scripts/ui/parents/path_page.gd
-parents.has_found_it_alone_on_several_days,কয়েক দিন ধরে নিজে পারছে,has found it alone on several days,,,scripts/ui/parents/path_page.gd
-parents.has_found_it_alone_a_few_times,কয়েকবার নিজে পেরেছে,has found it alone a few times,,,scripts/ui/parents/path_page.gd
-parents.has_begun_to_find_it_alone,নিজে পারতে শুরু করেছে,has begun to find it alone,,,scripts/ui/parents/path_page.gd
+parents.has_found_it_alone_on_several_days,কয়েক দিন ধরে নিজে পারছে,"alone, on several days",,,scripts/ui/parents/path_page.gd
+parents.has_found_it_alone_a_few_times,কয়েকবার নিজে পেরেছে,"alone, a few times",,,scripts/ui/parents/path_page.gd
+parents.has_begun_to_find_it_alone,নিজে পারতে শুরু করেছে,begins to find it alone,,,scripts/ui/parents/path_page.gd
 parents.finds_it_with_help,সাহায্য নিয়ে পারে,finds it with help,,,scripts/ui/parents/path_page.gd
 parents.has_only_seen_it,শুধু দেখেছে,has only seen it,,,scripts/ui/parents/path_page.gd
 parents.missed_it_or_has_not_seen_it_for_long,"ভুলেছে, বা অনেক দিন দেখেনি","missed, or long not seen",,,scripts/ui/parents/path_page.gd

@@ -38,6 +38,8 @@ func _ready() -> void:
 				Mastery.record(id, "audio", randf() < 0.8, false, "", true, "today")
 				Mastery.record(id, "audio", true, true, "", true, "today")
 			SaveManager.set_setting("play_today", {"day": PlayLog.today(), "sec": 742, "last": PlayLog.unix(), "extra": 0, "told": true})
+	if OS.has_environment("PS_STAGES"):        # (two made-up stages behind the three: does the page hold more of them?)
+		preload("res://scripts/learning/stage_book.gd").use_for_test([load("res://tests/future/stage_a.gd").new(), load("res://tests/future/stage_b.gd").new()])
 	var corner := Corner.new()
 	corner.sum_done = true
 	add_child(corner)
@@ -50,7 +52,7 @@ func _ready() -> void:
 	corner.call("_open_path")
 	await get_tree().create_timer(0.8).timeout
 	var path := corner.find_child("PathPage", true, false)
-	for world in ["letters", "joined", "murakkab"]:
+	for world: String in preload("res://scripts/learning/stage_book.gd").ids():
 		path.call("show_stage", world)
 		await _shot(who + "_2_path_" + world, 0.8)
 	path.call("close")
