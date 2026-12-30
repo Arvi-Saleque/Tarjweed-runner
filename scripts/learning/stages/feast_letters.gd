@@ -5,7 +5,6 @@ extends "res://scripts/learning/stages/letters29.gd"
 
 const Fair = preload("res://scripts/learning/activities/fair_stage.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
-const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
 const WELL := Color("B9770A")
 

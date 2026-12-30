@@ -45,6 +45,7 @@ func _start_round(_question: Dictionary) -> void:
 		key.set_meta("lock", order[i])
 		key.put(Vector2(1230 - 160 * i, 800))
 		key.carries = true
+		key.reach = Vector2(36, 10)           # (84 wide is little for a small finger; the keys lie 160 apart)
 		key.pressed.connect(_use.bind(key))
 		key.dropped.connect(func(_at: Vector2) -> void: _use(key))
 		board.add_child(key)

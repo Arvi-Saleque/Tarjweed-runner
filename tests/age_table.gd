@@ -44,6 +44,8 @@ func _ready() -> void:
 				game.set(key, told[key])
 			add_child(game)
 			await get_tree().create_timer(2.5 if OS.has_environment("AGE_STEP") else 0.5).timeout
+			if int(game.get("_round")) == 0:      # (still showing its letters: how much help there is is settled when the first question comes. Batch 04 read 21 games before that and wrote the same 9 s for every age)
+				game.call("_next_round")
 			var now: Variant = game.get("_current")
 			var lie := 0
 			for name_ in ["_answers", "_tiles", "_things"]:

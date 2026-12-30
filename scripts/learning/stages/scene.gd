@@ -16,6 +16,9 @@ const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 const HandArt = preload("res://scripts/ui/hand_art.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
+const Curriculum = preload("res://scripts/learning/curriculum.gd")
+const MissionSession = preload("res://scripts/learning/mission_session.gd")
+const NOT_YET := 0.7           # seconds in which » does nothing
 
 var _root: Control
 var _doel: Control
@@ -30,6 +33,8 @@ var _eye_on: Control           # the stage whose camera moves
 var _t: float = 0.0
 var _over: bool = false
 var _can_touch: bool = false
+var _line: Array = []          # [who speaks ("doel" or a teller), id of the line, its seconds] while one stands there
+var _stay: float = 0.0         # the scene waits till then for a line that is said again
 signal _touched(at: Vector2)
 
 
@@ -109,6 +114,8 @@ func _fit() -> void:
 	var spare := _root.position / _root.scale.x
 	(_root.get_node("Back") as Control).position = Vector2(22, 18) - spare
 	(_root.get_node("Skip") as Control).position = Vector2(1478.0 + spare.x, 18.0 - spare.y)
+	if _root.has_node("SayAgain"):
+		(_root.get_node("SayAgain") as Control).position = Vector2(1486.0 + spare.x, 134.0 - spare.y)
 
 
 func _stage() -> Control:
@@ -126,8 +133,36 @@ func _buttons() -> void:
 	_root.add_child(back)
 	var skip: Button = Kit.RoundButton.new().setup("green", 100.0, "s_arrow", 0.62)
 	skip.name = "Skip"
-	skip.pressed.connect(func() -> void: _end(finished))
+	skip.pressed.connect(func() -> void:
+		if _t > NOT_YET:                     # (the finger that opened this place may still be tapping)
+			_end(finished))
 	_root.add_child(skip)
+	if not _is_farewell():
+		var again: Button = Kit.RoundButton.new().setup("cream", 84.0, "s_again", 0.62)
+		again.name = "SayAgain"
+		again.visible = false
+		again.pressed.connect(say_again)
+		_root.add_child(again)
+
+
+## The last level of a stage is approved as it is, second by second: no button of ours stands in it.
+func _is_farewell() -> bool:
+	var level: Dictionary = MissionSession.active
+	var all: Array = Curriculum.missions_of(Curriculum.world_of(level)) if not level.is_empty() else []
+	return not all.is_empty() and all[-1]["id"] == level.get("id")
+
+
+## The line that stands there once more, from its beginning; the scene waits for it. Without a recording the words simply stay as long again, so that somebody can read them to the child.
+## Nobody has to: untouched, a scene goes on just as it always did.
+func say_again() -> void:
+	if _line.is_empty() or _over:
+		return
+	AudioManager.play_ui_sound(AudioManager.ui_click)
+	if _line[0] == "doel":
+		_doel.call("say", _line[1], "", _line[2])
+	else:
+		VoiceLines.play(_line[1])
+	_stay = _t + float(_line[2])
 
 
 func _end(what: Signal) -> void:
@@ -153,13 +188,20 @@ func _say(id: String, seconds: float, begin: Callable = Callable()) -> void:
 	_doel.call("say", id, "", seconds)
 	if begin.is_valid():
 		begin.call()
-	await _heard(seconds)
+	await _heard(seconds, ["doel", id, seconds])
 
 
-func _heard(seconds: float) -> void:
+func _heard(seconds: float, line: Array = []) -> void:
+	_line = line
+	var again := _root.get_node_or_null("SayAgain") as Control
+	if again:
+		again.visible = not line.is_empty()
 	await _wait(seconds)
-	while not _over and is_inside_tree() and VoiceLines.is_playing():
+	while not _over and is_inside_tree() and (VoiceLines.is_playing() or _t < _stay):
 		await get_tree().process_frame
+	_line = []
+	if is_instance_valid(again):
+		again.visible = false
 
 
 ## A teller's words on the cream panel (who: "ইমাম"); the recording plays when there is one. So
@@ -196,7 +238,7 @@ func _tell(who: String, id: String, seconds: float) -> void:
 	_teller.modulate.a = 0.0
 	create_tween().tween_property(_teller, "modulate:a", 1.0, 0.25)
 	VoiceLines.play(id)
-	await _heard(seconds)
+	await _heard(seconds, ["teller", id, seconds])
 
 
 ## Words low on the picture, on a slim pill, so that the faces stay free: for scenes that move. Goes on when it was heard (or read).
@@ -230,7 +272,7 @@ func _caption(who: String, id: String, seconds: float) -> void:
 	_teller.modulate.a = 0.0
 	create_tween().tween_property(_teller, "modulate:a", 1.0, 0.25)
 	VoiceLines.play(id)
-	await _heard(seconds)
+	await _heard(seconds, ["teller", id, seconds])
 
 
 func _hush_teller() -> void:

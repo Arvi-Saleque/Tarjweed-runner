@@ -52,6 +52,7 @@ class Tile extends Control:
 	var carries: bool = false
 	var still: bool = false
 	var glow: float = 0.0
+	var reach := Vector2.ZERO          # room around it that takes the finger too (for narrow things)
 	var _grip := Vector2.INF
 	var _far := 0.0
 
@@ -89,7 +90,7 @@ class Tile extends Control:
 
 	## What has faded away takes no touch: once touched it would come to the front, unseen, and lie over what is played next.
 	func _has_point(point: Vector2) -> bool:
-		return modulate.a > 0.1 and Rect2(Vector2.ZERO, size).has_point(point)
+		return modulate.a > 0.1 and Rect2(-reach, size + reach * 2.0).has_point(point)
 
 	func _gui_input(event: InputEvent) -> void:
 		if still:
@@ -327,6 +328,8 @@ func mark(item: String, right: bool, chosen: String = "", side: String = "", as_
 		if not _round_missed and Skills.proves(shows):
 			_count(ListenManager.base_id(item), true)
 		Mastery.record(item, shows if not _round_missed else Mastery.SKILL_PRACTICE, true, _round_hinted, "", not _round_missed, activity_id, too_quick(), _few)
+		if side == "name" and not _round_missed and not _round_hinted and not _few and not too_quick():
+			Mastery.found_inside(ListenManager.base_id(item))
 		return
 	Mastery.record(item, shows if not _round_missed else Mastery.SKILL_PRACTICE, false, _round_hinted, chosen, not _round_missed, activity_id, too_quick(), _few)
 	if not _round_missed:
