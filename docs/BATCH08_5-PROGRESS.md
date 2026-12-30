@@ -5,21 +5,21 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 
 | Phase | State |
 |---|---|
-| 0 baseline | done: 59/59 regression parts clean on the untouched code; 26 learner-years with the revision as it was |
-| 1 audit | list of stage-specific places made; matrix still to be written |
-| 2 registry | done, committed (StageDef, StageBook, hooks) |
-| 3 educational | with 2: `const TEACHES` in a game, `Skills.declared`; to be written down |
-| 4 revision | done, measured with 26 learner-years; synthetic growth to be measured |
-| 5 ages | done: the 21 were a fault of the table |
-| 6 child | say-again button, guard, keys: built, to be tested |
-| 7 | open |
-| 8 parents, clock | clock done; pages for small screens open |
-| 9 saves | open |
-| 10 words and voices | command done |
-| 11 performance | open |
-| 12 proof | done: `tests/future_stage_check.tscn` 115 checks, 0 failed |
-| 13 validator | done: 37 of 37 broken examples caught |
-| 14, 15 | open |
+| 0 baseline, 1 audit, 2 registry, 3 educational | done |
+| 4 revision, 5 ages, 6 child, 7 holy names | done |
+| 8 parents and clock, 9 saves, 10 words and voices | done |
+| 11 performance | counts and memory done; frame times to be measured alone |
+| 12 proof, 13 validator, 15 handbook | done |
+| 14 regression | 59/59 clean, 15 newer tests clean; languages, random touches, questions still running |
+| ZIP | open |
+
+## If the work stops here: what is left, in this order
+
+1. `cat C:/Users/Arvi_Salek/AppData/Local/Temp/tajweed_b/reg085_more.log`: each line must say 0 failed. If that folder is gone: `bash art_source/session_tools/batch/setup.sh`, then `reg085.sh` (about an hour).
+2. Alone, nothing else running: `p7t.sh <copy> p85 low`; compare with `art_source/batch07_2026-12-30/data/heavy_places_low_before_after.csv`.
+3. Write the reports 13, 16, 18, 19, 01 into `art_source/batch08_5_2026-12-30/` (all others are there), add the diary, the validation scripts (`tools/`), a patch of the code (`git diff batch08_5-start -- scripts tests tools`).
+4. ZIP with `zipit.py` as `art_source/tajweed-runner-batch08_5_2026-12-30.zip`; tag `batch08_5-code`.
+5. Delete the Temp folder `tajweed_b`. No push.
 
 ## Diary (every piece of work, the newest last)
 
@@ -50,3 +50,6 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 - Phase 6: 95 lines of the tales have no Bangla voice yet; 33 of them went away before a slow reader is through (1.9 s at most). `scene.gd` now lets a line without a recording stand as long as reading takes; lines with a voice and the last level of each stage keep their time. Reports 02 to 06 written.
 - Reports 02 to 12, 14, 15, 17, 20 written; HANDOFF, SESSION-GUIDE, PLAYBOOK, PROGRESS brought up to date. Still to come: 13 (memory with the same division), 16 (regression), 18, 19, 01, films, ZIP, Temp cleaned.
 - Film of what is new (100 s, `tests/batch085_film`), pictures of the say-again button and the keys. Regression: 57 of the 59 parts clean so far.
+- Memory settled: with the same division of the levels the texture memory of old and new code is the same to the tenth (114.8 and 139.0 MB in two of the five parts), draw calls too. Nothing of Batch 07 was lost.
+- Regression: 59 of 59 parts clean. Newer tests so far: parents 269, time 61, rest 26, save 397, Arabic 1,936, old saves 473, daily 3,390, clock 42, batch07 15, future stage 121, skills 669, way 294, positions 74,520: all 0 failed.
+- Film taken again (54 s): the first one showed that the test's finger missed; in the new one the keys of 2.21 go in when touched beside them, and the made-up level is played to its three stars.

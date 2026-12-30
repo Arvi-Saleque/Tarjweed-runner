@@ -29,7 +29,7 @@ func _ready() -> void:
 		_hand.draw_arc(_at, 24.0, 0.0, TAU, 32, Color.WHITE, 3.0, true))
 	over.add_child(_hand)
 	_sign = Kit.label("", 34, Color.WHITE, Color("123A2A"))
-	_sign.position = Vector2(20, 846)
+	_sign.position = Vector2(20, 142)
 	_sign.size = Vector2(1560, 50)
 	over.add_child(_sign)
 	await get_tree().create_timer(0.3).timeout
@@ -50,7 +50,7 @@ func _tap(at: Vector2) -> void:
 		event.pressed = down
 		event.position = at
 		event.global_position = at
-		Input.parse_input_event(event)
+		get_viewport().push_input(event, true)
 		await get_tree().create_timer(0.12).timeout
 
 
