@@ -60,3 +60,4 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 - Whole way: 308 passed, 4 failed, all four in 1.18 (`s1_l20`, `letter_search` stood still, part 17 of 26). Being looked into: a chance of the robot, or a fault?
 - 1.18, found by the whole way: a real fault, older than this batch. When a frame takes 0.1 s or longer (a very slow phone, or the quick time of a test) the hero stepped past the card and to and fro for ever. `letter_search.gd`: never past the goal. New test `slow_walk_check`: old code 10 of 45 ways fail, new code 45 / 0. The other walkers (cart, village, boats) already stop at their goal.
 - Frame times alone, old and new code one after the other: new 0.99 ms, Batch 07 0.96 ms (the first minutes of a run are slower on this computer whatever runs). All reports filled in. Left: ZIP, tag, Temp.
+- The test APK was built anew after 1.18 was mended (277 MB, nothing from `tests/`). ZIP made, Temp cleaned. Batch 08.5 is finished.
