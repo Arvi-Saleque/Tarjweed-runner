@@ -16,6 +16,7 @@ extends RefCounted
 ## "new": [ids not seen yet]}.
 
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 const KEY := "learning_rewards"
 
 ## id -> [kind, Bangla name, why (shown on a locked piece), look (a picture of tools/ui/rewards.py; for a village area a village piece)]
@@ -248,12 +249,33 @@ const DEFS := {
 const STAGE1_KEEPSAKES: Array[String] = ["04", "10", "06", "11", "15", "01", "13", "07", "12", "02", "14", "08", "05", "09", "16", "03", "17"]
 
 
+## One prize: ours, or one a later stage brings along; []: there is none of this name.
+static func _def(id: String) -> Array:
+	if DEFS.has(id):
+		return DEFS[id]
+	for one: RefCounted in StageBook.later():
+		if one.rewards().has(id):
+			return one.rewards()[id]
+	return []
+
+
+static func _or(one: Array, other: Array) -> Array:
+	return one if not one.is_empty() else other
+
+
+static func _later_ids() -> Array:
+	var out: Array = []
+	for one: RefCounted in StageBook.later():
+		out.append_array(one.rewards().keys())
+	return out
+
+
 ## What a mission leaves in the child's bag ("" for none).
 static func keepsake(mission_id: String) -> String:
 	if mission_id.begins_with("s1_l"):
 		var n := int(mission_id.right(2))
 		return "c_w1_m" + STAGE1_KEEPSAKES[n - 1] if n <= STAGE1_KEEPSAKES.size() else "c_" + mission_id
-	return "c_" + mission_id if DEFS.has("c_" + mission_id) else ""
+	return "c_" + mission_id if not _def("c_" + mission_id).is_empty() else ""
 
 
 ## The mission or level that leaves this thing (stage 1 gives World 1's old keepsakes in its own order).
@@ -358,32 +380,32 @@ static func mark_seen(kind: String = "") -> void:
 static func kind_of(id: String) -> String:
 	if id.begins_with(STAR_PREFIX):
 		return "collect"
-	return str((DEFS.get(id, ["", "", "", ""]) as Array)[0])
+	return str((_or(_def(id), ["", "", "", ""]) as Array)[0])
 
 
 static func name_of(id: String) -> String:
 	if id.begins_with(STAR_PREFIX):
 		var letter: Dictionary = ListenManager.get_letter(id.substr(STAR_PREFIX.length()))
 		return Lang.f("%s-এর সোনালি তারা", str(letter.get("bangla", "")))
-	return str((DEFS.get(id, ["", id, "", ""]) as Array)[1])
+	return str((_or(_def(id), ["", id, "", ""]) as Array)[1])
 
 
 static func why_of(id: String) -> String:
 	if id.begins_with(STAR_PREFIX):
 		return "দুর্বল হরফ পাকা হলে"
-	return str((DEFS.get(id, ["", "", "", ""]) as Array)[2])
+	return str((_or(_def(id), ["", "", "", ""]) as Array)[2])
 
 
 static func look_of(id: String) -> String:
 	if id.begins_with(STAR_PREFIX):
 		return "star"
-	return str((DEFS.get(id, ["", "", "", ""]) as Array)[3])
+	return str((_or(_def(id), ["", "", "", ""]) as Array)[3])
 
 
 ## Collection order: every mission item (got or not), then letter stars.
 static func collection_ids() -> Array[String]:
 	var out: Array[String] = []
-	for id in DEFS.keys():
+	for id in DEFS.keys() + _later_ids():
 		if str(id).begins_with("c_") and (Curriculum.stage1_on() or not str(id).begins_with("c_s1_")) and (Curriculum.stage2_on() or has(str(id)) or not str(id).begins_with("c_s2_")) and (Curriculum.stage3_on() or has(str(id)) or not str(id).begins_with("c_s3_")):
 			if has(str(id)) or not Curriculum.stage2_on() or Curriculum.is_stage(Curriculum.world_of_id(mission_of(str(id)))) and Curriculum.mission_index(mission_of(str(id))) >= 0:      # (keepsakes of the older Worlds: only who has won one sees it)
 				out.append(str(id))

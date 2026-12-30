@@ -67,8 +67,24 @@ static func use(code_: String) -> void:
 			push_error("Lang: no words for %s" % code_)
 			_now = "bn"
 		else:
+			_more_words(code_)
 			TranslationServer.add_translation(_words)
 	TranslationServer.set_locale(_now)
+
+
+## A later stage may bring its words in a file of its own (StageDef.words_file): they are put beside the others when the language is chosen. In the end this is how a language, or a stage, could come as a pack.
+static func _more_words(code_: String) -> void:
+	for one: RefCounted in (load("res://scripts/learning/stage_book.gd") as GDScript).call("later"):
+		if one.words_file().is_empty():
+			continue
+		var more := load(one.words_file() % code_) as Translation
+		if more == null:
+			push_error("Lang: %s has no words for %s" % [one.world(), code_])
+			continue
+		if _words.resource_path == FILE % code_:       # (the file's own copy stays as it is)
+			_words = _words.duplicate()
+		for text in more.get_message_list():
+			_words.add_message(text, more.get_message(text))
 
 
 static func t(text: String) -> String:

@@ -37,6 +37,7 @@ const FamilyPlayScript = preload("res://scripts/family/family_play.gd")
 const MasteryScript = preload("res://scripts/learning/mastery.gd")
 const AgePresetScript = preload("res://scripts/learning/age_preset.gd")
 const QaidaBookScript = preload("res://scripts/learning/qaida_book.gd")
+const StageBookScript = preload("res://scripts/learning/stage_book.gd")
 const MurakkabScript = preload("res://scripts/learning/isles/murakkab.gd")
 const AUDIO_DIR := "res://assets/Audio/letters/"
 const AUDIO_EXTENSIONS: Array[String] = ["ogg", "wav", "mp3"]
@@ -535,6 +536,9 @@ func get_correct_count() -> int:
 
 
 func get_letter(letter_id: String) -> Dictionary:
+	var own := StageBookScript.of_item(letter_id)      # (a thing of a stage after the third)
+	if own:
+		return own.item(letter_id)
 	if letter_id.contains(ITEM_SEP):
 		return _form_item(letter_id)
 	if letter_id.begins_with("mk_"):       # (joined letters of the Qaida's exercises, stage 3)
@@ -542,6 +546,11 @@ func get_letter(letter_id: String) -> Dictionary:
 	if letter_id.contains(MARK_SEP) or letter_id.begins_with("mq_") or letter_id.begins_with("wd_"):
 		return _qaida_item(letter_id)
 	return _letter_by_id.get(letter_id, {})
+
+
+## (Tests that put a stage in or take it out again.)
+func forget_sounds() -> void:
+	_audio_cache.clear()
 
 
 ## The recording of a letter (null when there is none).
@@ -612,11 +621,17 @@ func mark_of(item_id: String) -> String:
 ## What an item sounds like: two answers may not sound the same. A shape
 ## sounds like its letter; a marked letter and a muqatta'at are their own.
 func sound_id(item_id: String) -> String:
+	var own := StageBookScript.of_item(item_id)
+	if own:
+		return own.sound_id(item_id)
 	return base_id(item_id) if item_id.contains(ITEM_SEP) else item_id
 
 
 ## "letter", "form", "harakat" (any mark), "muqattaat" or "word".
 func item_kind(item_id: String) -> String:
+	var own := StageBookScript.of_item(item_id)
+	if own:
+		return str(own.item(item_id).get("kind", own.world()))
 	if item_id.begins_with("wd_"):
 		return "word"
 	if item_id.begins_with("mk_"):
@@ -1415,6 +1430,10 @@ func _get_letter_stream(letter_id: String) -> AudioStream:
 	if letter_id.is_empty():
 		return null
 	if _audio_cache.has(letter_id):
+		return _audio_cache[letter_id]
+	var own := StageBookScript.of_item(letter_id)
+	if own:
+		_audio_cache[letter_id] = own.sound(letter_id)
 		return _audio_cache[letter_id]
 	if letter_id.begins_with("mk_"):       # (its letters' names, one after the other)
 		_audio_cache[letter_id] = MurakkabScript.sound(letter_id)

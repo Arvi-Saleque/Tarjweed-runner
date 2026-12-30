@@ -7,6 +7,7 @@ const PlayLog = preload("res://scripts/learning/play_log.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 
 const SOFT := Color("4C6A5E")
 const BROWN := Color("8A5A10")

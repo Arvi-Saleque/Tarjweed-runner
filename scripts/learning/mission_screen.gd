@@ -31,6 +31,7 @@ const Mastery = preload("res://scripts/learning/mastery.gd")
 const Daily = preload("res://scripts/learning/daily.gd")
 const AgePreset = preload("res://scripts/learning/age_preset.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
@@ -485,7 +486,7 @@ func _ready() -> void:
 			MissionSession.step = str(kept.get("step", ""))
 			MissionSession.results = kept.get("results", {})
 	var clock := PlayClock.new()
-	clock.patience = func() -> float: return 150.0 if SCENES.has(MissionSession.step) else 45.0      # (a story is watched)
+	clock.patience = func() -> float: return 150.0 if not scene_of(MissionSession.step).is_empty() else 45.0      # (a story is watched)
 	add_child(clock)
 	_steps = ["intro", "practice"]
 	if not _at_home():
@@ -688,7 +689,7 @@ func _show_step(step: String) -> void:
 			else:
 				_launch_activity(step, step)
 		_:
-			if SCENES.has(step):
+			if not scene_of(step).is_empty():
 				_show_scene(step)
 			else:
 				_launch_activity(step, step)   # (in a stage one thing leads to the next, without a card)
@@ -724,7 +725,7 @@ func _next_step() -> void:
 		next_requested.emit()
 		return
 	var next: String = _steps[mini(i + 1, _steps.size() - 1)]
-	if PlayTime.is_time_up() and next != "celebrate" and (not SCENES.has(next) or PlayTime.is_long_over()):
+	if PlayTime.is_time_up() and next != "celebrate" and (scene_of(next).is_empty() or PlayTime.is_long_over()):
 		_rest(next)
 		return
 	_show_step(next)
@@ -1001,7 +1002,7 @@ func _mission_letters() -> Array[String]:
 
 func _launch_activity(step: String, activity: String) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
-	var path := str(ACTIVITIES.get(activity, ACTIVITIES["firefly"]))
+	var path := path_of(activity)
 	var game := Control.new()
 	game.set_script(load(path))
 	game.set("pool_override", _mission_letters())
@@ -1037,6 +1038,8 @@ func _launch_activity(step: String, activity: String) -> void:
 			MissionSession.results["check"] = sum
 		elif activity == "light_final":    # (the check of its level)
 			MissionSession.results["check"] = result.merged({"missed": game.call("to_see_again")})
+		elif _own_checks().has(activity):      # (a later stage says itself which of its steps ask for the stars; several are added up)
+			MissionSession.results["check"] = added(MissionSession.results.get("check", {}) if _own_checks().find(activity) > 0 and MissionSession.results.has("check") else {}, result)
 		elif activity == "look_again":
 			MissionSession.results["check"] = (MissionSession.results.get("check", {}) as Dictionary).merged({"fixed": int(game.get("fixed"))}, true)
 		_activity = null
@@ -1052,7 +1055,40 @@ func _launch_activity(step: String, activity: String) -> void:
 		game.set(key, told[key])
 	if activity == "look_again":
 		game.set("letters", _to_see_again())
+	if _own_checks().has(activity):           # (asked for the stars: alike for every child of one age, and without Doel's help)
+		game.set("assessment", true)
 	_frame_game(game, step)
+
+
+## The script of a game: one of ours, or one a later stage brings along.
+static func path_of(activity: String) -> String:
+	if ACTIVITIES.has(activity):
+		return ACTIVITIES[activity]
+	var own := StageBook.script_of(activity, "games")
+	return own if not own.is_empty() else ACTIVITIES["firefly"]
+
+
+## The script of a told part, "" when this step is none.
+static func scene_of(step: String) -> String:
+	return SCENES[step] if SCENES.has(step) else StageBook.script_of(step, "scenes")
+
+
+## The steps of this level that ask for the stars, as its stage says (in the order of the level).
+func _own_checks() -> Array:
+	var stage := StageBook.of(Curriculum.world_of(mission)) if StageBook.has(Curriculum.world_of(mission)) else null
+	return _steps.filter(func(step: String) -> bool: return stage.checks().has(step)) if stage else []
+
+
+## Two parts of one check together.
+static func added(before: Dictionary, result: Dictionary) -> Dictionary:
+	if before.is_empty():
+		return result.duplicate(true)
+	var sum := before.duplicate(true)
+	for key: String in ["mistakes", "rounds", "hints", "slips", "helped"]:
+		sum[key] = int(sum.get(key, 0)) + int(result.get(key, 0))
+	for key: String in ["mixed", "missed", "errors"]:
+		sum[key] = (sum.get(key, []) as Array) + (result.get(key, []) as Array)
+	return sum
 
 
 func _to_see_again() -> Array:
@@ -1062,7 +1098,7 @@ func _to_see_again() -> Array:
 ## A told part of a stage: it fills the screen and leads on by itself.
 func _show_scene(step: String) -> void:
 	var scene := Control.new()
-	scene.set_script(load(SCENES[step]))
+	scene.set_script(load(scene_of(step)))
 	var told: Dictionary = (mission.get("set", {}) as Dictionary).get(step, {})
 	for key: String in told:
 		scene.set(key, told[key])

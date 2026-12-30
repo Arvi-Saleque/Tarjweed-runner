@@ -12,6 +12,7 @@ const PlayLog = preload("res://scripts/learning/play_log.gd")
 const PlayTime = preload("res://scripts/story/play_time.gd")
 const Positions = preload("res://scripts/learning/isles/mk_positions.gd")
 const Murakkab = preload("res://scripts/learning/isles/murakkab.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 const Report = preload("res://scripts/learning/learning_report.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 
@@ -193,7 +194,7 @@ static func attention(many: int = 4) -> Array[Dictionary]:
 	if _is_hard(hands):
 		out.append({"kind": "joining", "icon": "i_family", "items": ["01_alif", "08_dal", "10_ra", "26_waw"], "text": "কোন হরফ পরেরটার হাত ধরে না, সেটা আরেকবার দেখা ভালো।", "why": _of(hands), "help": "আলিফ, দাল, যাল, রা, যা আর ওয়াও: এরা পরের হরফের হাত ধরে না। একসাথে নামগুলো বলুন।"})
 	var weak_letters: Array = []
-	for world: String in ["letters", "joined", "murakkab"]:
+	for world: String in StageBook.ids():
 		weak_letters.append_array(Mastery.weak_letters(3, world).filter(func(id: String) -> bool: return Report.right_wrong(id).y >= 2))
 	if not weak_letters.is_empty():
 		var three := weak_letters.slice(0, 3)

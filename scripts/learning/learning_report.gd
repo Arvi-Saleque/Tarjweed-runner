@@ -5,6 +5,7 @@ extends RefCounted
 
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 const Murakkab = preload("res://scripts/learning/isles/murakkab.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
 const PlayLog = preload("res://scripts/learning/play_log.gd")
@@ -71,6 +72,8 @@ static func items_of(world: String) -> Array[String]:
 		return out
 	if world == Curriculum.WORLD_MURAKKAB:
 		return Murakkab.all()
+	if StageBook.has(world):
+		return StageBook.of(world).items()
 	if world in [Curriculum.WORLD_JOINED, Curriculum.WORLD_LETTERS] and Curriculum.is_stage(world):      # (what its levels teach, each once: 29 letters, the hamza too)
 		for entry: Dictionary in Curriculum.missions_of(world):
 			for id: String in entry["new"]:

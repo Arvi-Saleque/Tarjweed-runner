@@ -95,7 +95,7 @@ func _fill() -> void:
 	panel.add_child(b)
 	var better := Facts.better(3)
 	var worse: Array = []
-	for world: String in ["letters", "joined", "murakkab"]:
+	for world: String in StageBook.ids():
 		worse.append_array(Mastery.weak_letters(2, world))
 	for side: Array in [["ভালো হচ্ছে", better, 34.0, "আগে ভুল হতো, এখন পরপর তিনবার নিজে পারলে এখানে আসে।"], ["আরও যত্ন", worse.slice(0, 3), 688.0, "এখন আলাদা কিছু নেই।"]]:
 		var part := block(Rect2(side[2], 502, 640, 152), str(side[0]), "star" if side[2] < 100.0 else "s_heart")

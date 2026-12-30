@@ -184,7 +184,7 @@ func _choice() -> void:
 	check(Daily.sign_for("") == "" and Daily.open().is_empty(), "a child that has done nothing sees no button")
 	seed(11)
 	Past.give([22, 24, 32], 0.8, [9, 4])
-	for world in Daily.WORLDS:
+	for world in Daily.worlds():
 		for age in AgePreset.AGES:
 			AgePreset.set_age(age)
 			for k in 30:
@@ -304,7 +304,7 @@ func _goes_on() -> void:
 	Past.give([22, 24, 32], 0.8, [9, 4])
 	var stars := Journey.total_stars()
 	Journey.keep_place("s3_l05", "mk_open", {"x": 1})
-	for world in Daily.WORLDS:
+	for world in Daily.worlds():
 		var entry := Daily.open(world)
 		var first: String = entry["steps"][0]
 		var many: int = (entry["set"][first].get("just", entry["set"][first].get("items")) as Array).size()

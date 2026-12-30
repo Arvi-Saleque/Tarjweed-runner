@@ -64,6 +64,7 @@ const MissionScreenScript := "res://scripts/learning/mission_screen.gd"
 const CollectionScreenScript := "res://scripts/learning/collection_screen.gd"
 const MyVillageScript := "res://scripts/ui/my_village.gd"
 const Journey = preload("res://scripts/learning/journey.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const Tutorial = preload("res://scripts/learning/tutorial.gd")
@@ -798,7 +799,8 @@ func _open_map(with_sound: bool = true, world: String = "") -> void:
 		AudioManager.play_ui_sound(AudioManager.ui_open)
 	var map := Control.new()
 	map.name = "JourneyMap"
-	map.set_script(load(IsleHomeScript) if world == Curriculum.WORLD_MURAKKAB else (JourneyMapScript if not (world == Curriculum.WORLD_JOINED and Curriculum.stage2_on()) else load(TownHomeScript)))
+	var stage := StageBook.of(world)               # (an older World has none: the road map)
+	map.set_script(load(stage.map_script()) if stage else JourneyMapScript)
 	map.set("world_id", world)
 	map.connect("closed", _refresh)
 	map.connect("back_requested", _open_worlds)

@@ -27,6 +27,7 @@ const QaidaBook = preload("res://scripts/learning/qaida_book.gd")
 const PlayLog = preload("res://scripts/learning/play_log.gd")
 const Skills = preload("res://scripts/learning/skills.gd")
 const Support = preload("res://scripts/learning/support.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 const KEY := "learning_mastery"
 const SKILL_AUDIO := "audio"
 const SKILL_VISUAL := "visual"
@@ -463,7 +464,7 @@ static func due_letters(day: int = -999999, world: String = "letters") -> Array[
 	var rows: Array = []
 	var letters := all_records()
 	for letter_id in letters.keys():
-		if world != "*" and world_of(str(letter_id)) != world:
+		if world != "*" and world_of(str(letter_id)) != world or ListenManager.get_letter(str(letter_id)).is_empty():      # (of a stage this version does not know: kept, but not asked)
 			continue
 		var rec: Dictionary = letters[letter_id]
 		if (rec.get("recent", []) as Array).is_empty():
@@ -483,7 +484,7 @@ static func weak_letters(count: int = 5, world: String = "letters") -> Array[Str
 	var rows: Array = []
 	var letters := all_records()
 	for letter_id in letters.keys():
-		if world != "*" and world_of(str(letter_id)) != world:
+		if world != "*" and world_of(str(letter_id)) != world or ListenManager.get_letter(str(letter_id)).is_empty():
 			continue
 		var rec: Dictionary = letters[letter_id]
 		if (rec.get("recent", []) as Array).size() < 2:
@@ -517,6 +518,14 @@ static func top_confusion(letter_id: String) -> String:
 ## Look-alike or sound-alike partners worth putting next to `letter_id`:
 ## the child's own mix-ups first, then the game's look-alike groups.
 static func confusable(letter_id: String, pool: Array[String] = []) -> Array[String]:
+	var own := StageBook.of_item(letter_id)
+	if own:
+		var those: Array[String] = []
+		var mixed: Variant = get_record(letter_id).get("conf", {})
+		for other: Variant in ((mixed as Dictionary).keys() if mixed is Dictionary else []) + Array(own.alike(letter_id)):
+			if str(other) != letter_id and not those.has(str(other)) and (pool.is_empty() or pool.has(str(other))):
+				those.append(str(other))
+		return those
 	if letter_id.contains("@"):
 		return _confusable_form(letter_id, pool)
 	if letter_id.contains("^") or letter_id.begins_with("mq_") or letter_id.begins_with("wd_"):
@@ -634,6 +643,9 @@ static func met_shape(letter_id: String) -> String:
 ## "tanween", "mashq_harakat" (words) and "khari" for Worlds 3-7, else
 ## "letters".
 static func world_of(id: String) -> String:
+	var own := StageBook.of_item(id)
+	if own:
+		return own.world()
 	if id.contains("@"):
 		return "joined"
 	if id.begins_with("mk_"):

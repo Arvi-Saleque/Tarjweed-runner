@@ -31,7 +31,24 @@ const OF_KIND := {"whole": AUDIO, "order": "sequence:ear", "parts": SEQUENCE, "c
 	"room": CONTEXT, "where": PLACE, "who": CONTEXT}
 
 
+## A game of a later stage says in its own script what it asks: const TEACHES := "audio" (one of the kinds above, ":ear" when the ear is needed), or NONE when it asks nothing that could be judged (looking, drawing,
+## building). tests/stage_validator.gd wants it to be said.
+const NONE := "none"
+
+
+static func declared(script: Script) -> String:
+	while script != null:
+		var those := script.get_script_constant_map()
+		if those.has("TEACHES"):
+			return str(those["TEACHES"])
+		script = script.get_base_script()
+	return ""
+
+
 static func of_script(script: Script) -> String:
+	var said := declared(script)
+	if not said.is_empty():
+		return PRACTICE if said == NONE else said
 	while script != null:
 		var name_ := script.resource_path.get_file().get_basename()
 		if OF.has(name_):

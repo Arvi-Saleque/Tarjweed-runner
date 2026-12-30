@@ -6,11 +6,11 @@ const Facts = preload("res://scripts/learning/parent_facts.gd")
 const AllLessons = preload("res://scripts/ui/parents/all_lessons.gd")
 const Positions = preload("res://scripts/learning/isles/mk_positions.gd")
 const TAB := Vector2(410, 74)
-const WHAT := {"letters": "হরফ", "joined": "জোড়া রূপ", "murakkab": "মুরাক্কাব"}
 
 var world: String = ""
 var _page: Control
 var _tabs: Dictionary = {}
+var _tab: Vector2 = TAB
 
 
 func _init() -> void:
@@ -21,11 +21,13 @@ func _init() -> void:
 
 func _fill() -> void:
 	var i := 0
-	for id: String in ["letters", "joined", "murakkab"]:
+	var ids := StageBook.ids()
+	_tab = Vector2(minf(TAB.x, (1280.0 - 25.0 * (ids.size() - 1)) / ids.size()), TAB.y)      # (more stages: narrower tabs in the same row)
+	for id: String in ids:
 		var tab: Button = Kit.PressButton.new()
 		tab.name = "Tab_%s" % id
-		tab.size = TAB
-		tab.position = Vector2(110.0 + (TAB.x + 25.0) * i, 52)
+		tab.size = _tab
+		tab.position = Vector2(110.0 + (_tab.x + 25.0) * i, 52)
 		tab.add_child(tab.get("face"))
 		tab.pressed.connect(func() -> void:
 			AudioManager.play_ui_sound(AudioManager.ui_click)
@@ -46,9 +48,9 @@ func show_stage(id: String) -> void:
 		for old in face.get_children():
 			old.free()
 		var on := key == id
-		face.add_child(Kit.patch("pill_green" if on else "pill_cream", TAB + Vector2(14, 30 if on else 18), Vector2(-7, -8 if on else -5)))
-		var word := Kit.label(Lang.f("স্টেজ %s: %s", [KidUI.bn(n), WHAT[key]]), 34, Color.WHITE if on else Kit.INK)
-		word.size = TAB - Vector2(0, 6)
+		face.add_child(Kit.patch("pill_green" if on else "pill_cream", _tab + Vector2(14, 30 if on else 18), Vector2(-7, -8 if on else -5)))
+		var word := Kit.label(Lang.f("স্টেজ %s: %s", [KidUI.bn(n), StageBook.of(key).things()]) if ids_fit() else Lang.f("স্টেজ %s", KidUI.bn(n)), 34, Color.WHITE if on else Kit.INK)
+		word.size = _tab - Vector2(0, 6)
 		face.add_child(word)
 	if _page:
 		_page.queue_free()
@@ -67,11 +69,12 @@ func show_stage(id: String) -> void:
 		return
 	var items := Report.items_of(id)
 	var steps := Facts.steps_of(items)
-	_page.add_child(_steps_block(Rect2(0, 0, 690, 470), items.size(), steps, WHAT[id]))
+	_page.add_child(_steps_block(Rect2(0, 0, 690, 470), items.size(), steps, StageBook.of(id).things()))
 	match id:
 		"letters": _letters(items)
 		"joined": _joined(items)
 		"murakkab": _murakkab(items)
+		_: _other_stage(id, items)
 	_page.add_child(Kit.patch("row", Vector2(704, 122), Vector2(-7, 484)))
 	_page.add_child(Kit.pic("star", Vector2(56, 56), Vector2(20, 512)))
 	var stars := 0
@@ -81,7 +84,7 @@ func show_stage(id: String) -> void:
 	game.name = "Game"
 	_page.add_child(game)
 	_page.add_child(words("তারা মানে খেলা শেষ হয়েছে। কতটা শিখেছে, সেটা উপরে।", 23, Rect2(90, 542, 590, 40), SOFT))
-	var all: Button = Kit.PillButton.new().setup(Lang.f("সব %s একটা একটা করে", WHAT[id]), "green", Vector2(690, 96), 36, "s_arrow", true)
+	var all: Button = Kit.PillButton.new().setup(Lang.f("সব %s একটা একটা করে", StageBook.of(id).things()), "green", Vector2(690, 96), 36, "s_arrow", true)
 	all.name = "All"
 	all.position = Vector2(724, 496)
 	all.pressed.connect(func() -> void:
@@ -159,6 +162,26 @@ func _letters(items: Array[String]) -> void:
 	b.add_child(words(Lang.f("%sটার মধ্যে %sটা শেষ", [KidUI.bn(pen.y), KidUI.bn(pen.x)]), 26, Rect2(286, 252, 390, 44), BROWN))
 	b.add_child(words("(হাতের লেখা কেমন, সেটা গেম বিচার করে না।)", 23, Rect2(26, 296, 640, 40), SOFT))
 	_again(b, items, 344)
+	_page.add_child(b)
+
+
+## Is there room for the word of the stage beside its number?
+func ids_fit() -> bool:
+	return _tab.x >= 300.0
+
+
+## A stage after the third: the lines it gives itself (StageDef.facts), and what wants to be looked at again.
+func _other_stage(id: String, items: Array[String]) -> void:
+	var b := block(Rect2(724, 0, 690, 470), "কীভাবে চেনে", "i_sound")
+	b.name = "How"
+	var right_ := words("কতবারে কতবার নিজে", 22, Rect2(440, 20, 236, 38), SOFT)
+	right_.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	b.add_child(right_)
+	var y := 82.0
+	for line: Array in StageBook.of(id).facts().slice(0, 5):
+		_line(b, y, line[0], line[1])
+		y += 52.0
+	_again(b, items, 350)
 	_page.add_child(b)
 
 

@@ -14,6 +14,7 @@ extends RefCounted
 
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 const DIR := "res://assets/Audio/voice_bn/"
 const DIR_EN := "res://assets/Audio/voice_en/"
 static var _quiet_until := 0              # (English without a recording: till then a line is being read)
@@ -1768,6 +1769,8 @@ static func all_lines() -> Array:
 		var title := str(Curriculum.mission(str(mission_id)).get("title", ""))
 		out.append(["%s_intro" % mission_id, pair[0], "মিশন শুরু: %s" % title])
 		out.append(["%s_done" % mission_id, pair[1], "মিশন শেষ: %s" % title])
+	for one: RefCounted in StageBook.later():
+		out.append_array(one.lines())
 	for letter: Dictionary in ListenManager.get_all_letters() + ([ListenManager.HAMZA] as Array[Dictionary]):
 		out.append(["letter_%s" % letter["id"], "এটা হলো %s।" % letter["bangla"],
 			"পরিচয়ে %s দেখালে (হরফের আরবি উচ্চারণের আগে)" % letter["letter"]])

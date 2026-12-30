@@ -36,6 +36,7 @@ const PathPage = preload("res://scripts/ui/parents/path_page.gd")
 const CarePage = preload("res://scripts/ui/parents/care_page.gd")
 const TogetherPage = preload("res://scripts/ui/parents/together_page.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 const VehicleCatalog = preload("res://scripts/adventure/vehicle_catalog.gd")
 const HeroProfile = preload("res://scripts/story/hero_profile.gd")
 const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
@@ -204,7 +205,9 @@ func _add_child_card() -> void:
 	if share > 0.0:
 		card.add_child(Kit.patch("fill", Vector2(maxf(36.0, 388.0 * share), 27), Vector2(41, 364)))
 	var knows := func(world_: String) -> int: return Report.items_of(world_).filter(func(id: String) -> bool: return Mastery.standing(id) in ["steady", "recognised"]).size()
-	var facts := [["i_book", knows.call("letters"), "হরফ চেনে"], ["i_book2", knows.call("joined"), "রূপ চেনে"], ["i_photo", knows.call("murakkab"), "মুরাক্কাব"]]      # (known alone, not only played)
+	var those := StageBook.ids()                # (three find room: with more stages the one the child is in and its neighbours)
+	var from := clampi(those.find(Journey.current_world()) - 1, 0, maxi(0, those.size() - 3))
+	var facts := those.slice(from, from + 3).map(func(id: String) -> Array: return [StageBook.of(id).picture(), knows.call(id), StageBook.of(id).known_words()])      # (known alone, not only played)
 	for i in facts.size():
 		var x := 24.0 + 142.0 * float(i)
 		card.add_child(Kit.pic(str(facts[i][0]), Vector2(46, 46), Vector2(x + 14, 404)))

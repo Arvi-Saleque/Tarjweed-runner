@@ -24,9 +24,10 @@ const GLOBAL_BEGINS: Array[String] = ["adventure_place_"]
 
 ## All that is the child's.
 static func keys() -> Array[String]:
-	return LEARNING + ADVENTURE
+	return LEARNING + ADVENTURE + StageBook.save_keys("learning") + StageBook.save_keys("adventure")
 
 
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
 const MissionSession = preload("res://scripts/learning/mission_session.gd")
@@ -57,7 +58,7 @@ static func wipe_learning() -> bool:
 	if not (_write(_now()) and _keep()):
 		return false
 	var left := _now()
-	for key in LEARNING:
+	for key in LEARNING + StageBook.save_keys("learning"):
 		left.erase(key)
 	left["learning_mastery"] = {"version": 1, "letters": {}}      # (else it would be filled again from the old counts, see Mastery._seed)
 	if left.get("letters_progress") is Dictionary:

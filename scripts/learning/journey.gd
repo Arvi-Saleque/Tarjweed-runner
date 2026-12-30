@@ -13,6 +13,7 @@ extends RefCounted
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 
 const KEY := "learning_journey"
 const REVISION_MIN_LETTERS: int = 3
@@ -115,6 +116,9 @@ static func _stage_open(world: String) -> bool:
 			return Curriculum.stage2_asked() or ListenManager.is_all_unlocked() or was_open_before() or world_done(Curriculum.WORLD_LETTERS)
 		Curriculum.WORLD_MURAKKAB:
 			return Curriculum.stage3_asked() or Curriculum.stage3_on() and (ListenManager.is_all_unlocked() or _played_in(world) or world_done(Curriculum.WORLD_JOINED))
+	if StageBook.has(world):               # (a later stage says itself what comes before it; "open everything" opens it too)
+		var one := StageBook.of(world)
+		return ListenManager.is_all_unlocked() or _played_in(world) or one.may_open() and (one.after().is_empty() or world_done(one.after()))
 	return _played_in(world)
 
 
@@ -129,6 +133,8 @@ static func worlds() -> Array[String]:
 	var out: Array[String] = [Curriculum.WORLD_LETTERS, Curriculum.WORLD_JOINED]
 	if Curriculum.stage3_on():
 		out.append(Curriculum.WORLD_MURAKKAB)
+	for one: RefCounted in StageBook.later():
+		out.append(one.world())
 	for world in Curriculum.MISSION_WORLDS.slice(2):
 		if _played_in(world) and Curriculum.is_world_available(world):
 			out.append(world)
@@ -204,6 +210,8 @@ static func world_done(world: String = "letters") -> bool:
 		return true   # (levels that came in between later do not shut again what was open)
 	if world == Curriculum.WORLD_JOINED and Curriculum.stage2_on() and is_passed(str(Curriculum.W2_MISSIONS[-1]["id"])):
 		return true   # (a child from before stage 2 keeps what World 2 had opened)
+	if StageBook.has(world):
+		return StageBook.of(world).is_done()
 	return next_mission_id(world).is_empty()
 
 
@@ -344,7 +352,8 @@ static func complete(entry: Dictionary, result_stars: int, weak_before: Array[St
 			for reward in _mission_rewards(entry):
 				if Rewards.grant(reward):
 					new_rewards.append(reward)
-			if not id.begins_with("s2_") and not id.begins_with("s3_"):   # (the village grows with the levels of the village)
+			var own := StageBook.of_level(id)
+			if own.grows_village() if own else not id.begins_with("s2_") and not id.begins_with("s3_"):   # (the village grows with the levels of the village)
 				new_rewards.append_array(Rewards.grant_milestones())
 	# A letter that was weak before and is good now earns its golden star.
 	for letter_id in weak_before:

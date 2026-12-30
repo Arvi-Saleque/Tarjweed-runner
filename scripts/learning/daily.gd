@@ -19,9 +19,9 @@ const PlayLog = preload("res://scripts/learning/play_log.gd")
 const Rewards = preload("res://scripts/learning/rewards.gd")
 const Positions = preload("res://scripts/learning/isles/mk_positions.gd")
 const Murakkab = preload("res://scripts/learning/isles/murakkab.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 const KEY := "learning_daily"
 const TITLE := "আজকের ছোট্ট অভিযান"
-const WORLDS: Array[String] = ["letters", "joined", "murakkab"]
 const WHY := {1: "missed last time", 2: "missed often lately", 3: "its day has come", 4: "taken for another", 5: "middle or last letter not found alone yet", 6: "only with help so far", 7: "known, checked after a long time", 8: "free practice"}
 ## So many questions, by how much help the child gets (Support.overall).
 const LONG: Array[int] = [3, 4, 5, 6, 6]
@@ -52,13 +52,18 @@ static func levels_done(world: String) -> int:
 static func _levels(world: String) -> Array:
 	match world:
 		"letters": return Curriculum.missions_of("letters")
-		"joined": return Curriculum.STAGE2 if Curriculum.stage2_on() else []
-		"murakkab": return Curriculum.STAGE3 if Curriculum.stage3_on() else []
-	return []
+	return Curriculum.missions_of(world) if Curriculum.is_stage(world) else []
+
+
+## The stages there can be a little adventure from.
+static func worlds() -> Array[String]:
+	return StageBook.ids()
 
 
 ## Can there be a little adventure from this stage? One level of it must be done, and three things of it must have been answered.
 static func can(world: String) -> bool:
+	if StageBook.has(world) and not StageBook.of(world).has_daily():
+		return false
 	return levels_done(world) > 0 and met(world).size() >= 3
 
 
@@ -224,7 +229,7 @@ static func best_world() -> String:
 	var most := -1.0
 	var last := str((_data().get("last", ["", []]) as Array)[0]) if _data().get("last", []) is Array and not (_data().get("last", []) as Array).is_empty() else ""
 	var days: Dictionary = _data().get("turns", {}) if _data().get("turns", {}) is Dictionary else {}
-	for world in WORLDS:
+	for world in worlds():
 		if not can(world):
 			continue
 		var sum := 0.0
@@ -264,6 +269,9 @@ static func build(world: String = "") -> Dictionary:
 		"letters": _letters(entry, those, old)
 		"joined": _joined(entry, those, old)
 		"murakkab": _murakkab(entry, those, old)
+		_: StageBook.of(world).daily(entry, those, old)
+	if (entry["steps"] as Array).is_empty():      # (a stage without games for it)
+		return {}
 	entry["steps"].append("celebrate")
 	return entry
 
@@ -418,7 +426,7 @@ static func finish(entry: Dictionary) -> void:
 	data["served"] = served
 	data["done"] = day
 	var turns: Dictionary = (data.get("turns", {}) as Dictionary).duplicate() if data.get("turns", {}) is Dictionary else {}
-	for world in WORLDS:
+	for world in worlds():
 		turns[world] = Mastery.today() if world == entry["world"] else int(turns.get(world, Mastery.today()))
 	data["turns"] = turns
 	data["last"] = [entry["world"], (entry["steps"] as Array).filter(func(step: String) -> bool: return step != "celebrate")]
@@ -440,7 +448,7 @@ static func done_today() -> bool:
 
 ## For the button: "" (not to be seen yet), "due" (something would be glad to be seen), "calm" (done today, or nothing waits: free practice).
 static func sign_for(world: String = "") -> String:
-	var those: Array = WORLDS.filter(can) if world.is_empty() else ([world] if can(world) else [])
+	var those: Array = worlds().filter(can) if world.is_empty() else ([world] if can(world) else [])
 	if those.is_empty():
 		return ""
 	if done_today():

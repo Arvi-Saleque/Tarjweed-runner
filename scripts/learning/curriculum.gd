@@ -22,6 +22,7 @@ extends RefCounted
 ##   check    - how many untimed, hint-free questions the learning check asks
 
 const QaidaBook = preload("res://scripts/learning/qaida_book.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")      # (stages after the third)
 const WORLD_LETTERS := "letters"
 const STATUS_PLAYABLE := "playable"
 const STATUS_PLANNED := "planned"
@@ -620,7 +621,7 @@ static func stage3_on() -> bool:
 
 ## Is this World one of the three stages, with levels of its own and the little adventure for revision?
 static func is_stage(world_id: String) -> bool:
-	return world_id == WORLD_LETTERS and stage1_on() or world_id == WORLD_JOINED and stage2_on() or world_id == WORLD_MURAKKAB and stage3_on()
+	return world_id == WORLD_LETTERS and stage1_on() or world_id == WORLD_JOINED and stage2_on() or world_id == WORLD_MURAKKAB and stage3_on() or StageBook.has(world_id)
 
 
 static func stage3_open() -> bool:
@@ -1107,6 +1108,8 @@ static func world_of(entry: Dictionary) -> String:
 
 ## A World's missions in order.
 static func missions_of(world_id: String) -> Array[Dictionary]:
+	if StageBook.has(world_id):
+		return StageBook.of(world_id).levels()
 	match world_id:
 		WORLD_JOINED:
 			return STAGE2 if stage2_on() else W2_MISSIONS
@@ -1126,6 +1129,8 @@ static func missions_of(world_id: String) -> Array[Dictionary]:
 
 
 static func chapters_of(world_id: String) -> Array[Dictionary]:
+	if StageBook.has(world_id):
+		return StageBook.of(world_id).chapters()
 	match world_id:
 		WORLD_JOINED:
 			return W2_CHAPTERS
@@ -1150,7 +1155,7 @@ const MISSION_WORLDS: Array[String] = ["letters", "joined", "harakat", "tanween"
 
 ## Every World's missions, World 1 first.
 static func all_mission_lists() -> Array:
-	return [STAGE1 if stage1_on() else MISSIONS, STAGE2 if stage2_on() else W2_MISSIONS, W4_MISSIONS, W5_MISSIONS, W6_MISSIONS, W7_MISSIONS, W3_MISSIONS] + ([STAGE3] if stage3_on() else [])
+	return [STAGE1 if stage1_on() else MISSIONS, STAGE2 if stage2_on() else W2_MISSIONS, W4_MISSIONS, W5_MISSIONS, W6_MISSIONS, W7_MISSIONS, W3_MISSIONS] + ([STAGE3] if stage3_on() else []) + StageBook.later().map(func(one: RefCounted) -> Array: return one.levels())
 
 
 static func revision_template(world_id: String) -> Dictionary:
@@ -1189,6 +1194,9 @@ static func revision_activities(world_id: String) -> Array[String]:
 
 ## The World of a mission id ("w2_m03" -> "joined").
 static func world_of_id(id: String) -> String:
+	var own := StageBook.of_level(id)
+	if own:
+		return own.world()
 	if id.begins_with("w2_") or id.begins_with("s2_") or id == "revision_w2":
 		return WORLD_JOINED
 	if id.begins_with("s3_"):
@@ -1277,6 +1285,8 @@ const STAGE_INFO := {
 
 
 static func world(id: String) -> Dictionary:
+	if StageBook.has(id):
+		return StageBook.of(id).info()
 	if STAGE_INFO.has(id) and is_stage(id):
 		return STAGE_INFO[id]
 	for entry in WORLDS:
@@ -1309,6 +1319,10 @@ static func chapter(num: int) -> Dictionary:
 	for entry in CHAPTERS + W2_CHAPTERS + W3_CHAPTERS + W4_CHAPTERS + W5_CHAPTERS + W6_CHAPTERS + W7_CHAPTERS + MURAKKAB_CHAPTERS:
 		if int(entry["num"]) == num:
 			return entry
+	for one: RefCounted in StageBook.later():
+		for entry: Dictionary in one.chapters():
+			if int(entry["num"]) == num:
+				return entry
 	return {}
 
 
@@ -1373,6 +1387,11 @@ static func letters_met_through(index: int, world_id: String = WORLD_LETTERS) ->
 static func world_items(id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var letters: Array[Dictionary] = ListenManager.get_all_letters()
+	if StageBook.has(id):
+		for item_id: String in StageBook.of(id).items():
+			var heard: bool = ListenManager.has_letter_audio(item_id)
+			out.append({"id": item_id, "type": id, "text": str(ListenManager.get_letter(item_id).get("letter", "")), "audio": "", "verified": true, "has_audio": heard})
+		return out
 	match id:
 		WORLD_LETTERS:
 			for letter in letters:
@@ -1420,6 +1439,8 @@ static func _qaida_item(world_id: String, item_id: String) -> Dictionary:
 ## A World opens for children only when it is marked playable and every one
 ## of its items is verified with a recording in the game.
 static func is_world_open(id: String) -> bool:
+	if StageBook.has(id):
+		return true
 	if not _open_worlds.has(id):      # (files of the game: the same as long as it runs)
 		_open_worlds[id] = _look_if_open(id)
 	return _open_worlds[id]
@@ -1443,6 +1464,8 @@ static func _look_if_open(id: String) -> bool:
 static func is_world_available(id: String) -> bool:
 	if id == WORLD_MURAKKAB:
 		return stage3_on()
+	if StageBook.has(id):
+		return true
 	if is_world_open(id):
 		return true
 	var info := world(id)
