@@ -33,6 +33,20 @@ func _ready() -> void:
 	_sign.size = Vector2(1560, 50)
 	over.add_child(_sign)
 	await get_tree().create_timer(0.3).timeout
+	if OS.has_environment("B85_SCENES"):       # (pictures of the button in told parts: B85_SCENES=s1_l04:story_book,s3_l05:isle_open)
+		for one: String in OS.get_environment("B85_SCENES").split(","):
+			var screen := _level(one.get_slice(":", 0), one.get_slice(":", 1))
+			for k in 160:
+				await _wait(0.1)
+				var again := screen.find_child("SayAgain", true, false) as Control
+				if again and again.visible:
+					break
+			await _wait(1.2)
+			await _shot(one.replace(":", "_"))
+			screen.free()
+			MissionSession.clear()
+		get_tree().quit()
+		return
 	for part: String in ["1", "2", "3", "4"]:
 		if not OS.has_environment("B85_ONLY") or OS.get_environment("B85_ONLY") == part:
 			await call("_part" + part)
