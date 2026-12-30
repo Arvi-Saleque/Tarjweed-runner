@@ -149,7 +149,7 @@ W=C:/Users/Arvi_Salek/AppData/Local/Temp/tajweed_b
 ## 8. যা বাকি
 
 **মালিক বা মানুষের কাজ**
-1. APK সস্তা ফোনে (৩ থেকে ৪ GB): `art_source/TajweedTest_batch07_2026-12-30.apk`, কীভাবে `art_source/batch07_2026-12-30/20-PHYSICAL-DEVICE-TEST-GUIDE.md`।
+1. APK সস্তা ফোনে (৩ থেকে ৪ GB): `art_source/TajweedTest_batch08_5_2026-12-30.apk`, কীভাবে `art_source/batch07_2026-12-30/20-PHYSICAL-DEVICE-TEST-GUIDE.md`।
 2. শিশু ৫ জন, কায়দার শিক্ষক, দুজন অভিভাবক: `art_source/batch06_2026-12-30/HUMAN-CHECKLIST.md`।
 3. আলিম: ১২৭টা লেখা (`art_source/batch08_2026-12-30/RELIGIOUS-REVIEW-CHECKLIST.csv`), ৩.১৩-তে শিশু محمد-এর হরফ সাজায়, আল-খাওয়ারিজমির দশ টুকরা।
 4. অন্য চরিত্রদের কণ্ঠ বাছা। "Book Uncle" নামটা ঠিক কি না।

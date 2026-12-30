@@ -56,3 +56,5 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 - Queued one after the other: every step in English (`enl2.sh`), the whole way of 78 levels (`ww2.sh`, windows), then the frame times alone (`p7t.sh ... p85b`). Reports 18, 19 and the lists for phone, children, alim written.
 - Report 13 written (times still to be filled in at @@TIMES@@).
 - Reports 01 written (the line of the tests at @@TESTS@@ still to be filled in). Own changes read once more: nothing found. A test APK is being built out of the copy `new` to see that no test stage gets into it.
+- New test APK `art_source/TajweedTest_batch08_5_2026-12-30.apk` (277 MB, own package name, for the phone test): 8,828 files, none from `tests/`, no made-up stage. HANDOFF and guide point to it now.
+- Random touches (monkey), parts 0 to 5 and 7: only games where one writes with the finger stand still, as in Batch 08 (they need a window); to be played in a window afterwards.
