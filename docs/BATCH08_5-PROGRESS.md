@@ -53,3 +53,4 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 - Memory settled: with the same division of the levels the texture memory of old and new code is the same to the tenth (114.8 and 139.0 MB in two of the five parts), draw calls too. Nothing of Batch 07 was lost.
 - Regression: 59 of 59 parts clean. Newer tests so far: parents 269, time 61, rest 26, save 397, Arabic 1,936, old saves 473, daily 3,390, clock 42, batch07 15, future stage 121, skills 669, way 294, positions 74,520: all 0 failed.
 - Film taken again (54 s): the first one showed that the test's finger missed; in the new one the keys of 2.21 go in when touched beside them, and the made-up level is played to its three stars.
+- Queued one after the other: every step in English (`enl2.sh`), the whole way of 78 levels (`ww2.sh`, windows), then the frame times alone (`p7t.sh ... p85b`). Reports 18, 19 and the lists for phone, children, alim written.
