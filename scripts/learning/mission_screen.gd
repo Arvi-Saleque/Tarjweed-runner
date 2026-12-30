@@ -750,7 +750,7 @@ func jump(step: String) -> void:
 		_finish_session()
 		next_requested.emit()
 		return
-	if (_steps.find(step) >= _steps.find("celebrate") or SAVE_FIRST.has(step)) and not MissionSession.results.has("check"):
+	if (_steps.find(step) >= _steps.find("celebrate") or SAVE_FIRST.has(step) or step.ends_with("certificate")) and not MissionSession.results.has("check"):
 		MissionSession.results["check"] = _as_if_passed()
 	MissionSession.awaiting_run = false
 	_show_step(step)
