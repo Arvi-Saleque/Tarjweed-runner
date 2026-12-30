@@ -60,3 +60,4 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 - Random touches (monkey), parts 0 to 5 and 7: only games where one writes with the finger stand still, as in Batch 08 (they need a window); to be played in a window afterwards.
 - Random touches complete: 10 parts; the 19 writing games that cannot be played without a window were played in one: 38 passed, 0 failed. Now running: questions in both languages with two seeds (12 parts).
 - Questions: 94,283 from two seeds, Bangla and English the same to the byte, nothing wrong. Report 16 written; the rows for every English step and the whole way (@@REST@@) follow.
+- Every step in English: 9 of 10 parts done, 0 failed. Next: the whole way in windows.
