@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "পরীক্ষার ধাপ ক"
+msgstr "Test stage A"
+
+msgid "পরীক্ষার ধাপ খ"
+msgstr "Test stage B"
+
+msgid "পরীক্ষার চিহ্ন"
+msgstr "test signs"
+
+msgid "পরীক্ষার সারি"
+msgstr "test rows"
+
+msgid "পরীক্ষার লেভেল এক"
+msgstr "Test level one"
+
+msgid "পরীক্ষার লেভেল দুই"
+msgstr "Test level two"
+
+msgid "পরীক্ষার লেভেল তিন"
+msgstr "Test level three"
+
+msgid "পরীক্ষার অধ্যায়"
+msgstr "Test chapter"
+
+msgid "পরীক্ষার পাথর"
+msgstr "Test stone"
+
+msgid "পরীক্ষার কথা।"
+msgstr "A test line."
