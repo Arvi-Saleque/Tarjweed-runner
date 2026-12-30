@@ -16,8 +16,6 @@ const VoiceLines = preload("res://scripts/learning/voice_lines.gd")
 const HandArt = preload("res://scripts/ui/hand_art.gd")
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const Kit = preload("res://scripts/ui/kit/kit.gd")
-const Curriculum = preload("res://scripts/learning/curriculum.gd")
-const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const NOT_YET := 0.7           # seconds in which » does nothing
 
 var _root: Control
@@ -147,7 +145,8 @@ func _buttons() -> void:
 
 ## The last level of a stage is approved as it is, second by second: no button of ours stands in it.
 func _is_farewell() -> bool:
-	var level: Dictionary = MissionSession.active
+	var Curriculum: GDScript = load("res://scripts/learning/curriculum.gd")      # (not preloaded: scripts that preload each other in a ring cost six megabytes for ever)
+	var level: Dictionary = load("res://scripts/learning/mission_session.gd").active
 	var all: Array = Curriculum.missions_of(Curriculum.world_of(level)) if not level.is_empty() else []
 	return not all.is_empty() and all[-1]["id"] == level.get("id")
 

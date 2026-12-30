@@ -112,6 +112,7 @@ func _played() -> void:
 		screen.set("show_level", true)
 		add_child(screen)
 		var seen: Array[String] = []
+		var missed := false
 		var limit := Time.get_ticks_msec() + 40000
 		while Time.get_ticks_msec() < limit and MissionSession.step != "celebrate" or seen.is_empty():
 			await get_tree().create_timer(0.5).timeout
@@ -121,6 +122,10 @@ func _played() -> void:
 			if is_instance_valid(game) and (game as Node).is_inside_tree() and (game as Node).has_method("_choice_control") and not game.get("_round_locked") and not (game.get("_current") as Dictionary).is_empty():
 				if float(game.get("_clock")) - maxf(float(game.get("_sound_at")), float(game.get("_round_started"))) < 2.0 or game.call("_waiting_for_sound"):
 					continue                        # (a tap before one can have listened is not counted: the hand waits like a child)
+				if MissionSession.step == "check" and not missed:      # (once wrong on purpose: then the level lets one look at it again)
+					missed = true
+					game.call("_answer", str((game.get("_current")["choices"] as Array).filter(func(one: Variant) -> bool: return str(one) != str(game.get("_current")["correct"]))[0]))
+					continue
 				var control: Control = game.call("_choice_control", str(game.get("_current")["correct"]))
 				if control is BaseButton:
 					(control as BaseButton).pressed.emit()
@@ -131,6 +136,9 @@ func _played() -> void:
 				if go and go.is_visible_in_tree():
 					go.pressed.emit()
 		check(seen.has("celebrate"), "%s is played to its stars" % id, seen)
+		if missed:
+			check(int((MissionSession.results.get("check", {}) as Dictionary).get("mistakes", 0)) >= 1, "%s: what was missed on purpose stands in its result" % id, [seen, MissionSession.results.get("check")])
+			print("   after a miss: ", seen)
 		await get_tree().create_timer(1.0).timeout
 		check(Journey.is_passed(id), "%s is passed" % id, [Journey.stars(id), MissionSession.results])
 		if id == "zzb_l01":
@@ -321,6 +329,8 @@ func _memory() -> void:
 		MissionSession.clear()
 		await get_tree().process_frame
 	check(Performance.get_monitor(Performance.OBJECT_NODE_COUNT) <= nodes + 2 and Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) <= orphans, "six levels opened and left: nothing of them stays", [Performance.get_monitor(Performance.OBJECT_NODE_COUNT) - nodes, Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) - orphans])
+	for path in ["res://scripts/learning/stages/scene.gd", "res://scripts/ui/mini_games/mini_game.gd"]:      # (Batch 08.5: one preload here made a ring of scripts, and 6.6 MB never came back)
+		check(not FileAccess.get_file_as_string(path).contains("preload(\"res://scripts/learning/curriculum.gd\")") and not FileAccess.get_file_as_string(path).contains("preload(\"res://scripts/learning/stage_book.gd\")"), "%s does not hold the whole curriculum" % path.get_file())
 	for path in Book.MADE:
 		check(not FileAccess.get_file_as_string(path).contains("preload("), "%s loads nothing for being listed" % path.get_file())
 

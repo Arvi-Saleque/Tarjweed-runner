@@ -1372,8 +1372,11 @@ func _show_celebrate() -> void:
 	if _steps.has("light_final") and not Journey.is_passed(id):   # (next time only the lanterns, not the whole story)
 		Journey.keep_place(id, "light_final", {})
 	var some := to_mend((MissionSession.results.get("check", {}) as Dictionary).get("errors", []))
-	if some.is_empty() or MissionSession.results.has("mend"):
+	var later := StageBook.has(Curriculum.world_of(mission))      # (a later stage shows a miss again in a game of its own, "mend" in its games(), or not at all: the cards here know letters and shapes)
+	if some.is_empty() or MissionSession.results.has("mend") or later and StageBook.script_of("mend", "games").is_empty():
 		_show_party()
+	elif later:
+		_mend(some, StageBook.script_of("mend", "games"))
 	elif str(some[0]["item"]).begins_with("mk_"):
 		_mend(some, "res://scripts/learning/isles/mk_mend.gd")
 	else:
