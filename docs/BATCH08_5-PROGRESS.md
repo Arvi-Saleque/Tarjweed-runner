@@ -63,3 +63,4 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 - Every step in English: 9 of 10 parts done, 0 failed. Next: the whole way in windows.
 - The say-again button looked at in nine told parts on a wide screen: covers nothing; not there in 3.32, as wanted.
 - Every step in English: 10 parts, pages, switching: 0 failed. The whole way of 78 levels runs now (26 parts, 4 windows), then the frame times alone.
+- Whole way: 308 passed, 4 failed, all four in 1.18 (`s1_l20`, `letter_search` stood still, part 17 of 26). Being looked into: a chance of the robot, or a fault?
