@@ -37,12 +37,22 @@ const NONE := "none"
 
 
 static func declared(script: Script) -> String:
+	return str(says(script, "TEACHES", ""))
+
+
+## What a game says of itself in a constant of its own or of the script it stands on.
+static func says(script: Script, what: String, else_: Variant) -> Variant:
 	while script != null:
 		var those := script.get_script_constant_map()
-		if those.has("TEACHES"):
-			return str(those["TEACHES"])
+		if those.has(what):
+			return those[what]
 		script = script.get_base_script()
-	return ""
+	return else_
+
+
+## const BREAKS := true: this game takes its things apart, hides, mixes, throws or shows them wrong. Then what is protected (StageBook.is_protected) never gets into it, whatever the level says.
+static func breaks(script: Script) -> bool:
+	return bool(says(script, "BREAKS", false))
 
 
 static func of_script(script: Script) -> String:

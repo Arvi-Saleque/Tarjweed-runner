@@ -2,6 +2,7 @@ extends "res://scripts/learning/stage_def.gd"
 ## TEST ONLY, no lesson: a stage of five levels whose things are rows of signs that are put in their order ("B1 B2 B3"). Another number of levels, another kind of question, games, a told part and a map of its own,
 ## two steps that ask for the stars, a key of its own in the save, one thing that must stay whole.
 
+var bad := false                        # (for the checking tool: a protected thing given to a game that takes things apart)
 const ROWS := {"zzb:1": ["B1", "B2"], "zzb:2": ["B2", "B3"], "zzb:3": ["B1", "B2", "B3"], "zzb:4": ["B3", "B1", "B2"], "zzb:5": ["B4", "B1"], "zzb:whole": ["B9", "B9"]}
 
 
@@ -41,7 +42,7 @@ func levels() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for i in 5:
 		out.append({"id": "zzb_l%02d" % (i + 1), "world": "test_b", "chapter": 920, "title": "পরীক্ষার সারি", "kind": "bridge", "new": ["zzb:%d" % (i + 1)], "review": ["zzb:%d" % maxi(1, i)], "ride": "runner", "check": 0, "scene": "river",
-			"steps": ["zzb_told", "zzb_watch", "zzb_order", "zzb_order_two", "celebrate"], "set": {"zzb_order": {"rounds_total": 2}, "zzb_order_two": {"rounds_total": 2}}})
+			"steps": ["zzb_told", "zzb_watch", "zzb_order", "zzb_order_two", "celebrate"], "set": {"zzb_order": {"rounds_total": 2, "just": ["zzb:whole"]} if bad else {"rounds_total": 2}, "zzb_order_two": {"rounds_total": 2}}})
 	return out
 
 

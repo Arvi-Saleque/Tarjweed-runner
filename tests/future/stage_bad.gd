@@ -7,7 +7,7 @@ const BROKEN := {
 	"level-world": "ERROR level-world", "aim": "ERROR no-aim", "end": "ERROR no-end", "step": "ERROR unknown-step", "script": "ERROR no-script", "thing": "ERROR unknown-thing", "deep": "ERROR unknown-thing",
 	"untracked": "ERROR untracked", "skill": "ERROR unknown-skill", "sound": "ERROR no-sound", "english": "ERROR no-english", "line-twice": "ERROR line-twice", "save-kind": "ERROR save-kind",
 	"save-key-twice": "ERROR save-key-twice", "revision": "ERROR unknown-step", "revision-empty": "ERROR revision", "facts": "ERROR facts", "picture": "ERROR picture", "early": "ERROR done-too-early",
-	"never-done": "ERROR never-done", "no-levels": "ERROR no-levels", "no-check": "WARNING no-check", "no-daily": "WARNING no-revision", "holy": "HUMAN holy-name", "prize": "ERROR prize-twice"}
+	"never-done": "ERROR never-done", "no-levels": "ERROR no-levels", "no-check": "WARNING no-check", "no-daily": "WARNING no-revision", "holy": "HUMAN holy-name", "prize": "ERROR prize-twice", "protected-broken": "ERROR protected-broken"}
 var bad := ""
 
 

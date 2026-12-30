@@ -2,6 +2,7 @@ extends "res://scripts/ui/mini_games/mini_game.gd"
 ## TEST ONLY: the signs of a row lie mixed; they are touched from the right in their order. The least a game of its own needs: pieces (_start_round), what a touch means, the way for Doel's hand (_choice_control).
 
 const TEACHES := "sequence"
+const BREAKS := true                    # (the row lies in pieces)
 var _pieces: Array[Button] = []
 var _next := 0
 

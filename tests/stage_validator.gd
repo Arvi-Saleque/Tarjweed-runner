@@ -219,9 +219,27 @@ func _levels(one: RefCounted, name_: String, later: bool, others: Array) -> void
 			_note("ERROR", "untracked", name_, path.get_file(), "the game does not say what an answer shows", "const TEACHES := one of %s, or \"none\" when it asks nothing" % [Skills.KINDS])
 		elif Skills.declared(load(path)) != Skills.NONE and not Skills.KINDS.has(Skills.kind(Skills.declared(load(path)))) and not Skills.declared(load(path)) in ["practice", "self", "shown"]:
 			_note("ERROR", "unknown-skill", name_, path.get_file(), "there is no kind \"%s\"" % Skills.declared(load(path)), "use one of %s" % [Skills.KINDS])
+		if one.protected_items().is_empty():
+			continue
+		var said: Variant = Skills.says(load(path), "BREAKS", null)
+		if said == null:
+			_note("WARNING", "breaks", name_, path.get_file(), "the stage has protected things, and this game does not say whether it takes things apart or shows them wrong", "const BREAKS := true or false")
+		elif said and one.levels().any(func(l: Dictionary) -> bool: return (l["steps"] as Array).has(step) and _names(l.get("set", {}).get(step, {})).any(func(id: String) -> bool: return one.protected_items().has(id))):
+			_note("ERROR", "protected-broken", name_, path.get_file(), "a level gives it something protected by name", "take it out of \"set\"")
 	for step: String in one.games():
 		if not steps.has(step) and not one.daily_games().has(step):
 			_note("WARNING", "game-unused", name_, "games()", "no level has the step \"%s\"" % step, "take it out or use it")
+
+
+## Every id that stands somewhere in the settings of a step.
+func _names(what: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if what is String:
+		out.append(what)
+	elif what is Array or what is Dictionary:
+		for v: Variant in (what if what is Array else (what as Dictionary).values()):
+			out.append_array(_names(v))
+	return out
 
 
 func _thing_is(one: RefCounted, name_: String, where: String, id: String, list: String) -> void:
@@ -421,6 +439,10 @@ func _self() -> void:
 		var more: Array = [one]
 		if what in ["circle", "line-twice", "save-key-twice"]:
 			more.append(load("res://tests/future/stage_b.gd").new())
+		if what == "protected-broken":
+			one = load("res://tests/future/stage_b.gd").new()
+			one.bad = true
+			more = [one]
 		if what == "before-shut":
 			more.append(load("res://tests/future/stage_off.gd").new())
 		if what == "circle":

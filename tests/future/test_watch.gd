@@ -5,6 +5,7 @@ signal finished(result: Dictionary)
 signal closed
 signal home_requested
 const TEACHES := "none"
+const BREAKS := false
 
 
 func _ready() -> void:

@@ -46,7 +46,7 @@ func _ready() -> void:
 	Past.fresh()
 	Past.give([22, 24, 32], 0.9, [4])
 	Book.use_for_test([load("res://tests/future/stage_a.gd").new(), load("res://tests/future/stage_b.gd").new(), load("res://tests/future/stage_off.gd").new()])
-	for part: String in ["registration", "way", "levels", "played", "known", "help", "adventure", "grown_ups", "clock", "save", "languages", "voices", "done", "memory", "switched_off"]:
+	for part: String in ["registration", "way", "levels", "played", "known", "help", "adventure", "grown_ups", "clock", "save", "languages", "voices", "done", "whole", "memory", "switched_off"]:
 		_part = part
 		await call("_" + part)
 		print("PART %s: %d passed, %d failed so far" % [part, _passed, _failed])
@@ -293,6 +293,16 @@ func _done() -> void:
 	check(Journey.done_count("") == 78 + 8, "all levels are counted", Journey.done_count(""))
 	check(Rewards.collection_ids().has("c_zza_l01"), "its prize stands among the others")
 	check(Book.is_protected("zzb:whole") and not Book.is_protected("zzb:1") and Book.is_protected("mk_17_1_1"), "what must stay whole is known for all stages in one place")
+
+
+func _whole() -> void:
+	for one: Array in [["future/test_order.gd", false], ["future/test_wrong_skill.gd", true]]:
+		var game := Control.new()
+		game.set_script(load("res://tests/%s" % one[0]))
+		game.set("pool_override", ["zzb:1", "zzb:2", "zzb:whole"] as Array[String])
+		add_child(game)
+		check((game.get("_pool") as Array).has("zzb:whole") == one[1], "%s: what is protected %s" % [one[0], "may be looked at" if one[1] else "never gets into a game that takes things apart"], game.get("_pool"))
+		game.free()
 
 
 func _memory() -> void:

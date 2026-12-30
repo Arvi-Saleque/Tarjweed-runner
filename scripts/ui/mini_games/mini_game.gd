@@ -38,6 +38,7 @@ const MissionSession = preload("res://scripts/learning/mission_session.gd")
 const PlayClock = preload("res://scripts/learning/play_clock.gd")
 const PlayTime = preload("res://scripts/story/play_time.gd")
 const FirstTime = preload("res://scripts/ui/first_time.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 const LessonSound = preload("res://scripts/ui/lesson_sound.gd")
 
 const KidUI = preload("res://scripts/ui/kid_ui.gd")
@@ -198,6 +199,8 @@ func _ready() -> void:
 	add_child(PlayClock.new())
 	dot_asks = dot_asks.duplicate()   # (a level's own list is not to be used up)
 	_pool = pool_override.duplicate() if not pool_override.is_empty() else ListenManager.get_reached_letter_ids()
+	if SkillsScript.breaks(get_script()):
+		_pool.assign(_pool.filter(func(id: String) -> bool: return not StageBook.is_protected(id)))
 	if activity_id.is_empty():
 		activity_id = str(get_script().resource_path.get_file().get_basename())
 
