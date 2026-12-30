@@ -12,9 +12,11 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 | 4 revision | running |
 | 5 ages | the 21 are explained, table to be measured anew |
 | 6 child | say-again button, guard, keys: built, to be tested |
-| 7 - 11 | open |
+| 7 | open |
+| 8 parents, clock | clock done; pages for small screens open |
+| 9 - 11 | open |
 | 12 proof | done: `tests/future_stage_check.tscn` 115 checks, 0 failed |
-| 13 validator | runs, being mended |
+| 13 validator | done: 37 of 37 broken examples caught |
 | 14, 15 | open |
 
 ## Diary (every piece of work, the newest last)
@@ -29,3 +31,6 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 - Third and fourth idea for the revision: the place for what waited longest is open to every reason, also to what went wrong long ago (it drowned before). Taken: the fourth (both places). Six learner-years, before > now, after a year: known in the model 77 > 86; longest wait of a murakkab 250 > 123 days, of a shape 119 > 87, of a letter 63 > 46; untouched for 60 days 88 > 75; what grown-ups see as known 48 > 62, wrongly so 2.0 > 1.2. Slightly worse: letters missed inside a murakkab 114 > 124. To be confirmed with all 26 learner-years.
 - Phase 6: told parts have a "say it again" button while a line stands there (`scene.gd`, not in the last level of a stage, which is approved as it is); without a recording the words stay as long again. » does nothing in the first 0.7 s (a finger still tapping). The keys of 2.21 take the finger 36 px further on both sides (84 > 156 wide), they look the same.
 - Phase 13: `tests/stage_validator` runs; being mended.
+- Validator done: the game as it is 0 errors, 0 warnings, 1 thing for people (the list of protected names); 37 deliberately broken stages are all caught. StageBook now refuses a later stage with the name of one that is there (it asked itself for its levels for ever).
+- CORRECTION on the 21 activities: the first explanation was only half right, the tool still read 9 s after the change, because these games put their "meet the letters" part into `_next_round`. The level they ask for does differ by age (0 / 2 / 4). Now the robot of stage 1 plays them for the youngest and the oldest and notes the help at the real first question (S1_AGE in `tests/stage1_bot.gd`).
+- Phase 8, the clock: `tests/clock_check` (new, a stopwatch of its own, 42/0). The 590 for 600 of Batch 05 is no fault of counting: ten times the app was killed, and each time what is under one whole second is lost (at most 1 s a visit, always in the child's favour; only the background: 600.0 of 600.0). A crash without warning loses at most 15 s. Nothing changed in the game.

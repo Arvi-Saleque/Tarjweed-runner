@@ -29,6 +29,8 @@ func _ready() -> void:
 		Engine.time_scale = float(OS.get_environment("S1_SPEED"))
 	for entry in Curriculum.STAGE1 + (Curriculum.STAGE2 if Curriculum.stage2_on() else []) + (Curriculum.STAGE3 if Curriculum.stage3_on() else []):
 		_levels.append(str(entry["id"]))
+	if OS.has_environment("S1_AGE"):         # (S1_AGE=4-5|6-7|8-10: writes down how much help every game gives at its first question)
+		preload("res://scripts/learning/age_preset.gd").set_age(OS.get_environment("S1_AGE"))
 	if OS.has_environment("S1_FROM"):
 		for before in _levels.slice(0, _levels.find(OS.get_environment("S1_FROM"))):
 			Journey.complete(Curriculum.mission(before), 3)
@@ -200,6 +202,9 @@ func _process(delta: float) -> void:
 		return
 	var game: Control = screen.get("_activity")
 	if game and is_instance_valid(game) and game.is_inside_tree():
+		if OS.has_environment("S1_AGE") and game.get("_help") != null and int(game.get("_round")) > 0 and not _help_told.has(_levels[0] + step):
+			_help_told[_levels[0] + step] = true
+			print("HELPAT|%s|%s|%s|%.0f" % [_levels[0], step, OS.get_environment("S1_AGE"), preload("res://scripts/learning/support.gd").HINTS[int(game.get("_help"))]])
 		play(step, game)
 		return
 	var go := screen.find_child("Go", true, false) as Button
@@ -211,6 +216,7 @@ func _process(delta: float) -> void:
 			_tap_control(on)
 
 
+var _help_told := {}
 var _party := 0.0
 var _touched_letters := 0
 var _looked := 0.0
