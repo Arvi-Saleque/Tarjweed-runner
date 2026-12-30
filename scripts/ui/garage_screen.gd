@@ -284,9 +284,9 @@ static func _plane_color(id: String) -> Color:
 
 
 func _word(text: String, at: Vector2) -> void:
-	var label := Kit.label(text, 40)
-	label.position = at
-	label.size = Vector2(62, 60)
+	var label := Kit.label(text, 40 if not Lang.is_en() else 26)      # ("Colour" is longer)
+	label.position = at if not Lang.is_en() else at - Vector2(10, 0)
+	label.size = Vector2(62 if not Lang.is_en() else 78, 60)
 	_rows.add_child(label)
 
 
