@@ -4,6 +4,7 @@ extends "res://tests/monkey_check.gd"
 ##   WW_PART=0/20      godot --path . --resolution 1280x720 res://tests/whole_way.tscn
 
 var _runs := 0
+var _held: Array = []
 
 
 func _ready() -> void:
@@ -73,3 +74,9 @@ func _level(entry: Dictionary, next: Dictionary) -> void:
 	if is_instance_valid(screen):
 		screen.free()
 	MissionSession.clear()
+	# Batch 08.6: the level is gone, so must be the scripts of its games (one that is still there is held by somebody, for ever).
+	await _wait(16.0)
+	var held: Array = steps.filter(func(s: String) -> bool: return MissionScreen.ACTIVITIES.has(s) or MissionScreen.SCENES.has(s)).map(func(s: String) -> String: return str(MissionScreen.ACTIVITIES.get(s, MissionScreen.SCENES.get(s)))).filter(
+		func(path: String) -> bool: return path.ends_with(".gd") and ResourceLoader.has_cached(path) and not _held.has(path))
+	_held.append_array(held)
+	check(held.is_empty(), "%s is let go" % id, held)

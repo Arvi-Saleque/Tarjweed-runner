@@ -101,6 +101,7 @@ var door := Vector3.ZERO
 var _sun := Vector3(0.6, -0.7, 0.4)
 var _sugar: MultiMeshInstance3D
 var _carriers: Array[Dictionary] = []
+var _walkers: Array[Dictionary] = []     # those that walk() leads
 var _motes: MultiMeshInstance3D
 var _t: float = 0.0
 
@@ -339,6 +340,7 @@ func add_ant(at: Vector3, size: float = 1.0, yaw: float = 0.0, clip: String = "i
 	ant["live"] = _led.bind()
 	ant["way"] = []
 	ant["rest"] = clip
+	_walkers.append(ant)
 	if sugar:
 		_carriers.append(ant)
 		_more_sugar()
@@ -384,8 +386,18 @@ func _led(one: Dictionary, delta: float) -> void:
 	one["pos"] = Vector3(here.x, lerpf(pos.y, _ground_of(one, here), 1.0 - exp(-14.0 * delta)), here.y)
 	if here.distance_to(to) < 0.02:
 		way.pop_front()
-		if way.is_empty() and (one["then"] as Callable).is_valid():
-			(one["then"] as Callable).call()
+		if way.is_empty():
+			var then: Callable = one["then"]
+			one["then"] = Callable()      # (what follows mostly knows the ant itself: kept in it, the two would hold each other for ever, and with them the script of the game)
+			if then.is_valid():
+				then.call()
+
+
+## The place is left while somebody still walks: see _led.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for ant in _walkers:
+			ant["then"] = Callable()
 
 
 ## A game may lay something over the ground (a stick over a rut): lift(x, z) -> height or NAN.

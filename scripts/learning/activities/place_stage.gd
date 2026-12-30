@@ -319,14 +319,8 @@ void fragment() {
 	_rings.custom_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, 10, 40))
 	_rings.multimesh.visible_instance_count = 0
 	add_child(_rings)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = model("drop", "res://assets/premium/fishing/")
-	mm.instance_count = MOST_DROPS
-	mm.visible_instance_count = 0
 	_drops = MultiMeshInstance3D.new()
-	_drops.multimesh = mm
+	_drops.multimesh = _many(model("drop", "res://assets/premium/fishing/"))
 	_drops.custom_aabb = _rings.custom_aabb
 	_drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var look := StandardMaterial3D.new()
@@ -335,8 +329,7 @@ void fragment() {
 	_drops.material_override = look
 	add_child(_drops)
 	_stars = _drops.duplicate() as MultiMeshInstance3D
-	_stars.multimesh = mm.duplicate() as MultiMesh
-	_stars.multimesh.mesh = model("star", "res://assets/premium/places/")
+	_stars.multimesh = _many(model("star", "res://assets/premium/places/"))
 	add_child(_stars)
 	var cloud := MultiMesh.new()
 	cloud.transform_format = MultiMesh.TRANSFORM_3D
@@ -365,6 +358,18 @@ void fragment() {
 }
 """)
 	add_child(_puffs)
+
+
+## Room for MOST_DROPS of `mesh`, none of them seen yet. (Never MultiMesh.duplicate(): that copies the list of places too, and fetches it from the graphics chip for it; without a window there is none, and
+## Godot reports "a buffer of a different size".)
+func _many(mesh: Mesh) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = MOST_DROPS
+	mm.visible_instance_count = 0
+	return mm
 
 
 func ring(at: Vector3, size: float = 1.0, seconds: float = 1.3) -> void:

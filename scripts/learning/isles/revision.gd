@@ -83,7 +83,7 @@ static func exam() -> Array[String]:
 		size.call(3, 3), hamza, size.call(5, 5), twice,
 		lam_alif, size.call(3, 3), size.call(5, 5), size.call(6, 7),
 		size.call(3, 3), size.call(4, 4), size.call(6, 7), size.call(9, 10)]
-	var clean: Array = preload("res://scripts/learning/isles/mk_game.gd").CLEAN
+	var clean: Array = Murakkab.CLEAN      # (mk_game.gd preloads this script: never the other way round as well)
 	var out: Array[String] = []
 	for k in wants.size():
 		var fit := all.filter(func(id: String) -> bool: return (wants[k] as Callable).call(id) and not out.has(id) and (id != "mk_15_1_6" or k == 12) and (not clean.has(id) or k < 8 or k > 15))      # (lam-alif is kept for its own place)
