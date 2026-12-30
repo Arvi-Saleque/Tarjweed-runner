@@ -1,10 +1,10 @@
 extends "res://tests/monkey_check.gd"
 ## Batch 06: all 78 levels from their first step to their stars, one after the other in one screen, played by a hand (which is told what is right: this shows that every level can be finished and passes on to the next one,
 ## not that a child learns). The run in the 3D world is another scene and is stepped over; it is counted. Needs a window (writing is measured in the picture).
-##   WW_PART=0/20      godot --path . --resolution 1280x720 res://tests/whole_way.tscn
+##   WW_PART=0/20  or  WW_ONLY=s1_l04,s1_l17      godot --path . --resolution 1280x720 res://tests/whole_way.tscn
 
 var _runs := 0
-var _held: Array = []
+var _probes: Array = []      # [weak reference, who and where]
 
 
 func _ready() -> void:
@@ -19,8 +19,9 @@ func _ready() -> void:
 	Engine.time_scale = 8.0
 	var part := OS.get_environment("WW_PART").split("/") if OS.has_environment("WW_PART") else PackedStringArray(["0", "1"])
 	var all: Array = Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3
+	var only := OS.get_environment("WW_ONLY").split(",", false)
 	for i in all.size():
-		if i % int(part[1]) == int(part[0]):
+		if only.has(str(all[i]["id"])) or only.is_empty() and i % int(part[1]) == int(part[0]):
 			seed(i)
 			Past.fresh()
 			for k in i:
@@ -49,6 +50,7 @@ func _level(entry: Dictionary, next: Dictionary) -> void:
 		t += 0.4
 		if not MissionSession.is_active():
 			break
+		_mark()
 		if seen.is_empty() or seen[-1] != MissionSession.step:
 			seen.append(MissionSession.step)
 			still = 0.0
@@ -74,9 +76,20 @@ func _level(entry: Dictionary, next: Dictionary) -> void:
 	if is_instance_valid(screen):
 		screen.free()
 	MissionSession.clear()
-	# Batch 08.6: the level is gone, so must be the scripts of its games (one that is still there is held by somebody, for ever).
+	# Batch 08.6: the level is gone, so must be the books of all animals and people in it (one that holds itself, or two that hold each other, stay for ever, and with them the script of the game).
 	await _wait(16.0)
-	var held: Array = steps.filter(func(s: String) -> bool: return MissionScreen.ACTIVITIES.has(s) or MissionScreen.SCENES.has(s)).map(func(s: String) -> String: return str(MissionScreen.ACTIVITIES.get(s, MissionScreen.SCENES.get(s)))).filter(
-		func(path: String) -> bool: return path.ends_with(".gd") and ResourceLoader.has_cached(path) and not _held.has(path))
-	_held.append_array(held)
-	check(held.is_empty(), "%s is let go" % id, held)
+	var held := {}
+	for one: Array in _probes:
+		if (one[0] as WeakRef).get_ref():
+			held[one[1]] = int(held.get(one[1], 0)) + 1
+	check(held.is_empty(), "%s: all who moved in it (%d) are let go" % [id, _probes.size()], held)
+	_probes.clear()
+
+
+func _mark() -> void:
+	for node: Node in screen.find_children("*", "Node3D", true, false):
+		if node.get_script() and (node.get_script() as Script).resource_path.ends_with("world/animals.gd"):
+			for one: Dictionary in node.get("list"):
+				if not one.has("probe"):
+					one["probe"] = RefCounted.new()
+					_probes.append([weakref(one["probe"]), "%s (%s) in %s" % [one["kind"], one["do"], MissionSession.step]])

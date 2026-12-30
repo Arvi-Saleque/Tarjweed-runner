@@ -570,6 +570,13 @@ func _roam(one: Dictionary, delta: float) -> void:
 	one["going"] = _is_free(one, one["to"])
 
 
+## Whoever leaves while two are looking at each other: each stands in the book of the other, so neither would ever be let go.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for one in list:
+			one.erase("friend")
+
+
 ## Two that stand near each other turn, look at each other for a while, and go on.
 func _greet(one: Dictionary) -> bool:
 	for other in list:

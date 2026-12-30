@@ -228,11 +228,23 @@ func metres_of(length: float, metres: float) -> float:
 # Sky, light, ground, water
 # =============================================================================
 
+static var _undrawn: Array[Sky] = []
+
+
+## Godot 4.6.3 (Compatibility): a sky that is freed before it was drawn once leaves its two pictures of light in the graphics memory for ever. A stage can be gone that soon: the writing games build the
+## maktab and take their own place instead in the same moment, every time one opens. So each new sky is held until one picture was drawn.
+static func _keep_until_drawn(sky: Sky) -> void:
+	if _undrawn.is_empty():
+		RenderingServer.frame_post_draw.connect(func() -> void: _undrawn.clear(), CONNECT_ONE_SHOT)
+	_undrawn.append(sky)
+
+
 func _build_sky_and_light() -> void:
 	_sky_material = ProceduralSkyMaterial.new()
 	_sky_material.sky_curve = 0.12
 	_sky_material.sun_angle_max = 20.0
 	var sky := Sky.new()
+	_keep_until_drawn(sky)
 	sky.sky_material = _sky_material
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY

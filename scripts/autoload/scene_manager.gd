@@ -6,6 +6,7 @@ extends Node
 signal transition_started
 signal transition_midpoint   # Emitted at the darkest point (old scene gone, new loading)
 signal transition_finished
+signal _change_now
 
 const FADE_DURATION: float = 0.25
 const CURTAIN := Color("0B5B43")
@@ -61,6 +62,7 @@ func change_scene(scene_path: String) -> void:
 	transition_midpoint.emit()
 
 	# Actually switch scene
+	await _before_the_change()
 	var err: Error = get_tree().change_scene_to_file(scene_path)
 	if err != OK:
 		push_error("SceneManager: Failed to change scene to %s: %s" % [scene_path, error_string(err)])
@@ -85,6 +87,14 @@ func change_scene(scene_path: String) -> void:
 	transition_finished.emit()
 
 
+## The old scene leaves the tree when the change is asked for, and is freed later in a frame. Asked for by a tween (they come last in a frame) a whole frame lies between the two: whatever in the old scene waits
+## for `process_frame` woke up without a tree ("process_frame on null"). Asked for from here, just after that signal, the scene is gone before the next one.
+func _before_the_change() -> void:
+	await get_tree().process_frame
+	_change_now.emit.call_deferred()
+	await _change_now
+
+
 func change_scene_to_packed(scene: PackedScene) -> void:
 	if _is_transitioning or not scene:
 		return
@@ -103,6 +113,7 @@ func change_scene_to_packed(scene: PackedScene) -> void:
 
 	transition_midpoint.emit()
 
+	await _before_the_change()
 	get_tree().change_scene_to_packed(scene)
 	await get_tree().process_frame
 

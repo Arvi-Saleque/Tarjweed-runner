@@ -64,4 +64,9 @@ func _leave() -> void:
 	_closing = true
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	SaveManager.save_now()
+	# The click is heard, then all is silent before the end: a sound that still plays is not let go by the engine.
+	await get_tree().create_timer(0.12).timeout
+	for player: Node in get_tree().root.find_children("*", "AudioStreamPlayer", true, false):
+		(player as AudioStreamPlayer).stop()
+	await get_tree().create_timer(0.08).timeout
 	get_tree().quit()

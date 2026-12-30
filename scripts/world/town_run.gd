@@ -84,7 +84,7 @@ static func _mountain(plan_of: Dictionary, root: Node3D, rng: RandomNumberGenera
 		var z := -chunk_length * (i + 0.5) / 3.0
 		_add(plan_of, "kit_rock_large_c" if (i + chunk_index) % 2 else "kit_rock_large_a", Vector3(-rng.randf_range(11.0, 12.4), -0.6, z), rng.randf() * TAU, rng.randf_range(2.3, 3.2))
 		if i % 2 == chunk_index % 2 or not low:
-			_add(plan_of, "bush_pink" if (i + chunk_index) % 3 else "fern", Vector3(-rng.randf_range(6.6, 7.6), 0.0, z + 2.0), rng.randf() * TAU, rng.randf_range(1.1, 1.5))
+			_add(plan_of, "kit_bush_a" if (i + chunk_index) % 3 else "fern", Vector3(-rng.randf_range(6.6, 7.6), 0.0, z + 2.0), rng.randf() * TAU, rng.randf_range(1.1, 1.5))
 	_add(plan_of, "cloud_pine", Vector3(-rng.randf_range(7.6, 8.8), 0.0, -chunk_length * 0.30), rng.randf() * TAU, rng.randf_range(1.2, 1.6))
 	if posmod(chunk_index, 3) == 1:
 		_add(plan_of, "wood_falls", Vector3(-16.5, -0.6, -chunk_length * 0.6), PI * 0.5, 0.9)
@@ -98,8 +98,8 @@ static func _mountain(plan_of: Dictionary, root: Node3D, rng: RandomNumberGenera
 	if posmod(chunk_index, 2) == 0:
 		_add(plan_of, "cloud_spire", Vector3(rng.randf_range(30.0, 36.0), -3.0, -chunk_length * 0.5), rng.randf() * TAU, rng.randf_range(1.0, 1.4))
 	else:
-		_add(plan_of, "bush_pink", Vector3(5.8, 0.0, -chunk_length * 0.4), rng.randf() * TAU, 1.0)
-	_add(plan_of, "flower_pink" if chunk_index % 2 else "flower_purple", Vector3(4.9, 0.0, -chunk_length * rng.randf()), 0.0, 1.6)
+		_add(plan_of, "kit_bush_a", Vector3(5.8, 0.0, -chunk_length * 0.4), rng.randf() * TAU, 1.0)
+	_add(plan_of, "kit_flower_pink" if chunk_index % 2 else "kit_flower_purple", Vector3(4.9, 0.0, -chunk_length * rng.randf()), 0.0, 1.6 / 1.25)      # (1.25: what these names add to the size)
 
 
 ## The run goes along the coast of an island now, or through its wood, not through the town.
@@ -130,7 +130,7 @@ static func _shore(plan_of: Dictionary, rng: RandomNumberGenerator, chunk_index:
 	match posmod(chunk_index, 4):              # (and the green beside it changes: flowers, stones, an open place, a grove)
 		0:
 			for k in 3:
-				_add(plan_of, "flower_yellow" if chunk_index % 8 else "flower_pink", Vector3(-5.6 - 0.5 * k, 0.0, -chunk_length * (0.16 + 0.05 * k)), k * 2.0, 1.3)
+				_add(plan_of, "kit_flower_yellow" if chunk_index % 8 else "kit_flower_pink", Vector3(-5.6 - 0.5 * k, 0.0, -chunk_length * (0.16 + 0.05 * k)), k * 2.0, 1.3 / 1.25)
 		1:
 			_add(plan_of, "kit_rock_large_a", Vector3(-6.4, -0.15, -chunk_length * 0.22), rng.randf() * TAU, 0.7)
 		2:
