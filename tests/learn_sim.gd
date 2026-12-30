@@ -5,6 +5,8 @@ extends Node
 ## What a learner knows is a number s (0..1) for every letter, shape and letter of a murakkab. It grows when the thing is met, more when it is found alone, and fades with the days (slower after every time it was
 ## found again). These are ASSUMPTIONS, made to try the machine, not to foretell what a child learns:
 ##   met: s += (1-s)*0.35    found alone: s += (1-s)*0.5, and it lasts 1.7 times longer    fades with exp(-days/lasts), lasts begins with 6 days
+##   a letter that is found inside a shape or a murakkab is a letter that was found (and so is its shape): both are refreshed, as much as if they had been asked by themselves (Batch 08.5; the same for every
+##   way of choosing that is compared)
 ##   chance of a right answer = s*sense + (1 - s*sense) * 1/answers
 ## godot --headless --path . res://tests/learn_sim.tscn -- --stage2 --stage3   SIM_WHO=beginner,strong  SIM_AGE=7-8  SIM_SEED=1  SIM_DAYS=90  SIM_FROM=0|46 (levels done before)  SIM_OUT=<csv>  SIM_LOG=<csv>
 
@@ -49,6 +51,9 @@ var _worst_ms := 0.0
 var _sum_ms := 0.0
 var _opens := 0
 var sessions := 0
+var _times := {}                         # id -> how often the little adventure asked it
+var _touched_on := {}                    # id -> day it was asked, seen or refreshed last
+var _session_asks: Array[int] = []
 
 
 func _ready() -> void:
@@ -75,6 +80,9 @@ func _live(name_: String, age: String, seed_: int, days: int, from: int) -> void
 	s.clear()
 	_step_was.clear()
 	_served.clear()
+	_times.clear()
+	_touched_on.clear()
+	_session_asks.clear()
 	_last_asked.clear()
 	answers = 0
 	alone = 0
@@ -178,7 +186,34 @@ func _ask(id: String, spot: int, way: String, lie: int, kind: String = "", exam:
 	if mk and spot < 0:
 		for i in many:
 			_touch(id, i, false)
+	_touched_on[id] = day
+	if right and not help and (mk and spot >= 0 or id.contains("@") and kind == "context"):      # (its letter was found among letters; in a murakkab its shape as well)
+		var letter: String = Murakkab.letters(id)[spot] if mk else id
+		var base := ListenManager.base_id(letter)
+		if ListenManager.get_letter(base).size() > 0 and s.has(base):
+			_touch(base, -1, true)
+			_touched_on[base] = day
+			if _book_knows:
+				_book.call("found_inside", base)
+		if mk:
+			var shape := _shape_at(id, spot)
+			if s.has(shape):
+				_touch(shape, -1, true)
+				_touched_on[shape] = day
+				if _book_knows:
+					_book.call("found_inside", shape)
 	return right and not help
+
+
+var _shapes := {}
+var _book: GDScript = load("res://scripts/learning/mastery.gd")
+var _book_knows: bool = _book.get_script_method_list().any(func(one: Dictionary) -> bool: return one["name"] == "found_inside")
+
+func _shape_at(id: String, spot: int) -> String:
+	if not _shapes.has(id):
+		var bases: Array = Murakkab.letters(id).map(func(one: String) -> String: return ListenManager.base_id(one))
+		_shapes[id] = ListenManager.forms_in_word(bases)
+	return ListenManager.form_item(ListenManager.base_id(Murakkab.letters(id)[spot]), _shapes[id][spot])
 
 
 ## A level: what is new is met, practised and asked for the stars. Not enough stars: it comes again the next day.
@@ -229,6 +264,7 @@ func _adventure(name_: String, age: String, seed_: int) -> void:
 	if entry.is_empty():
 		return
 	sessions += 1
+	var began := answers
 	var asked: Array = []
 	for step: String in entry["steps"].slice(0, -1):
 		var told: Dictionary = entry["set"][step]
@@ -250,7 +286,9 @@ func _adventure(name_: String, age: String, seed_: int) -> void:
 				var id: String = one[1] if one is Array else one
 				asked.append(id)
 				_ask(id, -1, "hear" if step in ["glow_find", "lantern_find", "three_fish", "shape_seal"] else "see", Support.choices(Support.level(entry["world"], "context"), later, 4))
+	_session_asks.append(answers - began)
 	for id: String in asked:
+		_times[id] = int(_times.get(id, 0)) + 1
 		repeats += int(_last_asked.has(id))
 		_served[id] = day
 	_last_asked = asked
@@ -311,5 +349,45 @@ func _measure(name_: String, age: String, seed_: int, from: int, d: int, next: i
 	var size := 0
 	for key in ["learning_mastery", "stage3_positions", "learning_support", "learning_daily", "learning_journey", "play_log"]:
 		size += JSON.stringify(SaveManager.get_setting(key, {})).length()
-	out.append(",".join([name_, age, seed_, from, d, next, met, due, late, most, good, top, false_good, false_top, truly, spots, alone_spots, steady, false_steady, weak_open, answers, alone, helped, sessions, repeats, steps_changed,
-		"%.1f" % (answers * SECONDS / 60.0 / d), size, "%.1f" % (_sum_ms / maxi(1, _opens)), "%.1f" % _worst_ms].map(func(v: Variant) -> String: return str(v))))
+	out.append(",".join(([name_, age, seed_, from, d, next, met, due, late, most, good, top, false_good, false_top, truly, spots, alone_spots, steady, false_steady, weak_open, answers, alone, helped, sessions, repeats, steps_changed,
+		"%.1f" % (answers * SECONDS / 60.0 / d), size, "%.1f" % (_sum_ms / maxi(1, _opens)), "%.1f" % _worst_ms] + _coverage()).map(func(v: Variant) -> String: return str(v))))
+
+
+## HEAD of the table (SIM_OUT has no head: the first 30 columns are those of Batch 04 to 06).
+const HEAD := "learner,age,seed,from,day,levels,met,due,late,worst_due,good,top,false_good,false_top,truly,spots,alone_spots,steady,false_steady,weak_open,answers,alone,helped,sessions,repeats,steps_changed,min_a_day,save_bytes,ms_mean,ms_worst,met_1,met_2,met_3,seen30_1,seen30_2,seen30_3,seen90_1,seen90_2,seen90_3,oldest_1,oldest_2,oldest_3,asked_1,asked_2,asked_3,top10_pct,most_asked,neglected,forgotten,session_min,session_longest"
+
+## For every stage: how many of its things were met, how many were asked (or found inside something) in the last 30 and 90 days, how long the one that waits longest has waited, how many the little adventure has
+## asked at all; then how much of it went to the ten things asked most, how often the one asked most, how many things nobody touched for more than 60 days, and how many the learner of the model does not know any
+## more; how long a little adventure takes in minutes, on the average and at most.
+func _coverage() -> Array:
+	var met := [0, 0, 0]
+	var in30 := [0, 0, 0]
+	var in90 := [0, 0, 0]
+	var oldest := [0, 0, 0]
+	var asked_ := [0, 0, 0]
+	var neglected := 0
+	var forgotten := 0
+	for id: String in Mastery.all_records():
+		var k := ["letters", "joined", "murakkab"].find(Mastery.world_of(id))
+		if k < 0 or k == 1 and not ListenManager.form_of(id) in ["initial", "medial", "final"]:
+			continue
+		var gone := day - int(_touched_on.get(id, day))
+		met[k] += 1
+		in30[k] += int(gone <= 30)
+		in90[k] += int(gone <= 90)
+		oldest[k] = maxi(oldest[k], gone)
+		asked_[k] += int(_times.has(id))
+		neglected += int(gone > 60)
+		var know := _knows(id, -1)
+		if k == 2:
+			know = 0.0
+			for i in Murakkab.letters(id).size():
+				know += _knows(id, i) / Murakkab.letters(id).size()
+		forgotten += int(know < 0.35)
+	var counts: Array = _times.values()
+	counts.sort()
+	counts.reverse()
+	var sum: int = counts.reduce(func(a: int, b: int) -> int: return a + b, 0)
+	var ten: int = counts.slice(0, 10).reduce(func(a: int, b: int) -> int: return a + b, 0)
+	var long_: int = _session_asks.reduce(func(a: int, b: int) -> int: return a + b, 0)
+	return met + in30 + in90 + oldest + asked_ + ["%.0f" % (100.0 * ten / maxi(1, sum)), counts[0] if not counts.is_empty() else 0, neglected, forgotten, "%.1f" % (long_ * SECONDS / 60.0 / maxi(1, _session_asks.size())), "%.1f" % ((_session_asks.max() if not _session_asks.is_empty() else 0) * SECONDS / 60.0)]
