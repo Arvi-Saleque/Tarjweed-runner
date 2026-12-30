@@ -3639,11 +3639,6 @@ msgstr "Eight Islands"
 msgid "মহাযন্ত্রের অংশ  %s/৮"
 msgstr "Parts of the Machine  %s/8"
 
-#. stage3.great_machine
-#: scripts/learning/isles/isle_book.gd
-msgid "মহাযন্ত্রের"
-msgstr "Great Machine"
-
 #. stage3.murakkab
 #: scripts/learning/isles/isle_book.gd
 msgid "মুরাক্কাব"
@@ -9103,11 +9098,6 @@ msgstr "We learned so much,"
 #: scripts/learning/town/town_album.gd
 msgid "কত বন্ধু পেলাম!"
 msgstr "we made so many friends!"
-
-#. stage2.mashaallah
-#: scripts/learning/town/town_done.gd
-msgid "মাশাআল্লাহ! "
-msgstr "MashaAllah! "
 
 #. stage2.levels
 #: scripts/learning/town/town_done.gd

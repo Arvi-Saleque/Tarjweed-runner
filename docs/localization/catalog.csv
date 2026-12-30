@@ -727,7 +727,6 @@ doel_helper.doyel,দোয়েল,Doyel,,,scripts/learning/doel_helper.gd scr
 stage3.uncle_hakim,হাকিম চাচা,Uncle Hakim,,,scripts/learning/isles/isle_blueprint.gd scripts/learning/isles/isle_part.gd scripts/learning/isles/isle_tales.gd scripts/learning/isles/shed_play.gd
 stage3.eight_islands,আটটি দ্বীপ,Eight Islands,,,scripts/learning/isles/isle_book.gd
 stage3.parts_of_the_great_machine_s_8,মহাযন্ত্রের অংশ  %s/৮,Parts of the Machine  %s/8,,yes,scripts/learning/isles/isle_book.gd
-stage3.great_machine,মহাযন্ত্রের,Great Machine,,,scripts/learning/isles/isle_book.gd
 stage3.murakkab,মুরাক্কাব,Murakkab,,,scripts/learning/isles/isle_book.gd scripts/learning/learning_report.gd scripts/ui/grown_up_corner.gd scripts/ui/parents/path_page.gd
 stage3.qaida_page_s,কায়দার পাতা %s,Qaida page %s,,yes,scripts/learning/isles/isle_book.gd
 stage3.seen_s_known_well_s,দেখা হয়েছে %sটা · ভালো চিনি %sটা,Seen: %s · Known well: %s,,yes,scripts/learning/isles/isle_book.gd
@@ -1822,7 +1821,6 @@ stage2.i_taught_my_friends,বন্ধুদের শেখালাম,I taug
 stage2.my,আমার,My,,,scripts/learning/town/town_album.gd
 stage2.we_learned_so_much,"কত কিছু শিখলাম,","We learned so much,",,,scripts/learning/town/town_album.gd
 stage2.we_made_so_many_friends,কত বন্ধু পেলাম!,we made so many friends!,,,scripts/learning/town/town_album.gd
-stage2.mashaallah,মাশাআল্লাহ! ,MashaAllah! ,,,scripts/learning/town/town_done.gd
 stage2.levels,লেভেল,Levels,,,scripts/learning/town/town_done.gd
 stage2.shapes_met,চেহারার সঙ্গে পরিচয়,Shapes met,,,scripts/learning/town/town_done.gd scripts/ui/certificate_card.gd
 stage2.see_the_farewell_again,বিদায়ের মুহূর্ত আবার দেখি,See the farewell again,,,scripts/learning/town/town_done.gd scripts/learning/town/town_map.gd

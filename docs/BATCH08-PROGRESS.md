@@ -20,4 +20,14 @@ All 78 levels must be understood in English from the first screen to the end of 
 
 | Phase | State |
 |---|---|
-| 8A - 8N | open |
+| 8A, 8B | done: `scripts/i18n/lang.gd`, `tools/i18n/`, 4,383 texts with lasting keys (`docs/localization/catalog.csv`) |
+| 8C | done: two cards at the first start, "অ A" in the settings; players from before stay in Bangla; 109 checks at twelve points |
+| 8D, 8E | done: English of every text (draft of Claude, nobody has read it over yet); glossary `docs/localization/GLOSSARY.md` |
+| 8F | done: list of 127 texts for an alim (English drafts); nothing added to them |
+| 8G | done: 729 steps and all pages open in English without a Bangla letter and without a cut word |
+| 8H | done: English is text only; Arabic as before; `assets/Audio/voice_en/` is looked at when there are files |
+| 8I, 8J | done: `tools/voice/inventory.py`, `check_recordings.py`; sheets per speaker (1,680 Bangla lines recorded, 130 missing; 1,566 English to record) |
+| 8K, 8L | done: `tools/i18n/audit.py`, `tests/lang_check.gd`; 47,139 questions the same in both languages |
+| 8M | done: pictures side by side, 14 films in English |
+| 8N | done: 70 ms and 2 MB when English is chosen, nothing in Bangla (PC) |
+| ZIP | `art_source/tajweed-runner-batch08_2026-12-30.zip`, `art_source/tajweed-runner-voice-recording_2026-12-30.zip` |
