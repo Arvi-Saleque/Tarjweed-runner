@@ -58,3 +58,4 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 - Reports 01 written (the line of the tests at @@TESTS@@ still to be filled in). Own changes read once more: nothing found. A test APK is being built out of the copy `new` to see that no test stage gets into it.
 - New test APK `art_source/TajweedTest_batch08_5_2026-12-30.apk` (277 MB, own package name, for the phone test): 8,828 files, none from `tests/`, no made-up stage. HANDOFF and guide point to it now.
 - Random touches (monkey), parts 0 to 5 and 7: only games where one writes with the finger stand still, as in Batch 08 (they need a window); to be played in a window afterwards.
+- Random touches complete: 10 parts; the 19 writing games that cannot be played without a window were played in one: 38 passed, 0 failed. Now running: questions in both languages with two seeds (12 parts).
