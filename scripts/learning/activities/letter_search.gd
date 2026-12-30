@@ -314,10 +314,13 @@ func _walk(delta: float) -> void:
 		way = Vector3.ZERO
 	if way != Vector3.ZERO:
 		var before := _hero.position
-		_hero.position = _on_land(_free(before + way * SPEED * delta))
+		var far := SPEED * delta
+		if _goal != Vector3.INF:                 # (never past it: on a slow phone one step was longer than what was left, and the hero went to and fro for ever)
+			far = minf(far, Vector2(_goal.x - before.x, _goal.z - before.z).length())
+		_hero.position = _on_land(_free(before + way * far))
 		var gone := before.distance_to(_hero.position)
 		_walked += gone
-		if gone < SPEED * delta * 0.15 and _goal != Vector3.INF:   # it cannot go on: that is as near as one gets
+		if gone < far * 0.15 and _goal != Vector3.INF:   # it cannot go on: that is as near as one gets
 			_goal = _hero.position
 		_face = atan2(way.x, way.z)
 		_still = 0.0

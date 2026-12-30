@@ -64,3 +64,4 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 - The say-again button looked at in nine told parts on a wide screen: covers nothing; not there in 3.32, as wanted.
 - Every step in English: 10 parts, pages, switching: 0 failed. The whole way of 78 levels runs now (26 parts, 4 windows), then the frame times alone.
 - Whole way: 308 passed, 4 failed, all four in 1.18 (`s1_l20`, `letter_search` stood still, part 17 of 26). Being looked into: a chance of the robot, or a fault?
+- 1.18, found by the whole way: a real fault, older than this batch. When a frame takes 0.1 s or longer (a very slow phone, or the quick time of a test) the hero stepped past the card and to and fro for ever. `letter_search.gd`: never past the goal. New test `slow_walk_check`: old code 10 of 45 ways fail, new code 45 / 0. The other walkers (cart, village, boats) already stop at their goal.
