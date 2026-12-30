@@ -1,6 +1,7 @@
 extends "res://tests/audit_questions.gd"
 ## Batch 07: what every step of the 78 levels costs. Counts (draw calls, objects, triangles, textures, nodes) are the same on every computer; times are of this one (never of a phone).
 ##   LP7_PART=0/5  LP7_LEVEL=low|medium|high  LP7_OUT=<file .csv>  LP7_FRAMES=90  LP7_ONLY=s3_l10:mk_whirl,...  LP7_SHOTS=<folder>  LP7_TIMES=1 (vsync off, frame times: run it alone)
+##   LP7_RUNS=1 also the 37 runs in the 3D world (they were left out until Batch 08.7)
 ##   LP7_SCENES=1 also the pages that are not levels (Home, maps, corner for grown-ups)
 ## godot --rendering-method gl_compatibility --path . --resolution 1600x720 res://tests/level_perf.tscn
 
@@ -28,6 +29,8 @@ func _ready() -> void:
 	var only := OS.get_environment("LP7_ONLY").split(",") if OS.has_environment("LP7_ONLY") else PackedStringArray()
 	if OS.has_environment("LP7_SCENES"):
 		await _pages(level)
+	if OS.has_environment("LP7_RUNS"):
+		await _all_runs(level, int(part[0]), int(part[1]))
 	var j := -1
 	for entry: Dictionary in Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3:
 		for step: String in entry["steps"]:
@@ -121,4 +124,39 @@ func _pages(level: String) -> void:
 			page.queue_free()
 		await get_tree().process_frame
 	home.queue_free()
+	await get_tree().process_frame
+
+
+## The runs: each in its own place with its own ride, eight seconds into the way.
+func _all_runs(level: String, part: int, parts: int) -> void:
+	get_tree().current_scene = null
+	var k := -1
+	for entry: Dictionary in Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3:
+		if not (entry["steps"] as Array).has("run"):
+			continue
+		k += 1
+		if k % parts != part:
+			continue
+		seed(k)
+		Past.fresh()
+		SaveManager.set_setting("letters_tutorial_done", true)
+		Journey.keep_place(str(entry["id"]), "run", {})
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+		await get_tree().create_timer(1.5).timeout
+		var t := Time.get_ticks_usec()
+		get_tree().root.find_child("HomeHub", true, false).call("_open_mission", entry)
+		for i in 60:
+			await get_tree().create_timer(0.2).timeout
+			var scene := get_tree().current_scene
+			if scene and scene.scene_file_path.ends_with("game.tscn"):
+				break
+			var go := get_tree().root.find_child("Go", true, false) as BaseButton
+			if go and go.is_visible_in_tree():
+				go.pressed.emit()
+		var ms := (Time.get_ticks_usec() - t) / 1000.0
+		await get_tree().create_timer(8.0).timeout
+		await _measure("%s:run" % entry["id"], level, ms)
+		get_tree().paused = false
+	if get_tree().current_scene:
+		get_tree().current_scene.free()
 	await get_tree().process_frame

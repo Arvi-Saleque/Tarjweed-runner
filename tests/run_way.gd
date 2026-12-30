@@ -25,6 +25,9 @@ func check(ok: bool, what: String) -> bool:
 
 
 func _ready() -> void:
+	for one in OS.get_cmdline_user_args():      # (in a browser there is no environment: "-- RW_LEVELS=s3_l05 RW_WAYS=play")
+		if one.begins_with("RW_") and "=" in one:
+			OS.set_environment(one.get_slice("=", 0), one.get_slice("=", 1))
 	_run.call_deferred()
 
 
