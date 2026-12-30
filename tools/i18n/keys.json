@@ -4391,5 +4391,7 @@
 "অ A": "settings.text",
 "অটো": "settings.auto",
 "অটো: ফোন ধীর হলে গেম নিজেই ছবি হালকা করে নেয়।": "settings.auto_if_the_phone_is_slow_the_game_mak",
-"স্টেজ %s": "parents.stage_s"
+"স্টেজ %s": "parents.stage_s",
+"দৌড়টা খুলতে পারেনি। আরেকবার চেষ্টা করি।": "mission_screen.the_run_could_not_open_let_s_try_once",
+"রহস্যময় জগৎ": "world_select.a_secret_world"
 }

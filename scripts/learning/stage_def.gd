@@ -89,6 +89,13 @@ func map_script() -> String:
 	return "res://scripts/learning/journey_map.gd"
 
 
+## Its island on the map of all stages ("শেখার জগৎ", WorldIsles): {"lands": [[model of the land, its rim, x, z, size], ...], "num": where its number is, "things": [[model, x, z, size, turn, height over the
+## grass], ...], "tufts": grass along the edge}. A "~" before a name: a plant, a "+": not on Low. {}: green land with some trees. Names only: nothing is loaded before the map is opened, and of a stage that is
+## not ready nothing is asked at all (it lies in the clouds).
+func isle() -> Dictionary:
+	return {}
+
+
 # What it teaches -------------------------------------------------------------------------------------------------------------
 
 ## Every id of a thing it teaches that no other stage has begins with it ("zz1:"). "": it teaches only things that are known already.

@@ -1,9 +1,13 @@
 extends Control
-## WorldSelect - "শেখার জগৎ": the seven Worlds as seven islands in the river
+## WorldSelect - "শেখার জগৎ": every stage an island in the river
 ## (WorldIsles, one 3D picture). Home's map picture opens it. Tapping an
 ## island (or its number) chooses it: Doel flies there, the panel below shows
 ## its name and how many missions are done, and "চলো" opens the mission map of
 ## that World.
+##
+## Two kinds of locks: a stage that waits for the one before it (its island is seen, a little pale, with number and lock), and what is not made yet: soft clouds with a small golden lock, no number, no
+## name. Those are only places (WorldIsles.count); no save, no star and no "open everything" can open them, because there is nothing here that they could open. A new stage takes the first of them by itself
+## as soon as its StageDef says is_ready().
 ##
 ## What is open, done and next comes from Journey and Curriculum; nothing is
 ## counted or saved here.
@@ -17,13 +21,14 @@ const Stage3D = preload("res://scripts/learning/stage/stage3d.gd")
 const WorldIsles = preload("res://scripts/learning/premium/world_isles.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Journey = preload("res://scripts/learning/journey.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 
 const PANEL := Rect2(330, 728, 940, 156)
 const BAR := 400.0
 const GO := Vector2(322, 112)
 
-## The Worlds this child sees (Journey.worlds): the three stages, and older ones it has played in.
-var _worlds: Array[String] = Journey.worlds()
+## The stages, in their order. (The older Worlds that some saves know, harakat and so on, are not islands any more: they would tell what is still to come. What was learned there stays in the save.)
+var _worlds: Array[String] = StageBook.ids() if Curriculum.stage2_on() else Journey.worlds()
 ## The World to show first ("" = the one the child is in): back from its map.
 var first_world: String = ""
 
@@ -55,13 +60,13 @@ func _ready() -> void:
 	add_child(_stage)
 	_isles = WorldIsles.new()
 	add_child(_isles)
-	_isles.setup(_stage)
+	_isles.setup(_stage, _worlds)
 	_root = KidUI.make_screen(self, Color.TRANSPARENT)
 	_build()
 	resized.connect(_fit)
 	_fit()
-	for i in 7:                                # (an island without a World lies pale in the distance, without a number or a name)
-		_isles.set_state(i, state_of(i) if i < _worlds.size() else "locked")
+	for i in _worlds.size():
+		_isles.set_state(i, state_of(i))
 	_choose(maxi(0, _worlds.find(first_world if not first_world.is_empty() else Journey.current_world())), true)
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.2)
@@ -69,6 +74,8 @@ func _ready() -> void:
 
 ## "locked", "open", "current" (the one to go on with) or "done".
 func state_of(i: int) -> String:
+	if i >= _worlds.size():
+		return "locked"
 	var id := _worlds[i]
 	if not Journey.world_unlocked(id):
 		return "locked"
@@ -90,8 +97,8 @@ func _build() -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			_tap(event.position + taps.position))
 	_root.add_child(taps)
-	for i in _worlds.size():
-		_root.add_child(_number(i))
+	for i in _isles.count():
+		_root.add_child(_number(i) if i < _worlds.size() else _secret(i))
 
 	var ribbon := Kit.ribbon("শেখার জগৎ", 660, 62)
 	_low = Control.new()
@@ -159,6 +166,19 @@ func _number(i: int) -> Button:
 		pill.add_child(count)
 		(button.get("face") as Control).add_child(pill)
 	_badges.append(badge)
+	return button
+
+
+## The lock in the clouds: a small golden one on a cream disc, no number and no name. It breathes a little.
+func _secret(i: int) -> Button:
+	var d := 78.0 if i < 4 else 66.0
+	var button: Button = Kit.RoundButton.new().setup("cream", d)
+	button.name = "Secret_%d" % (i + 1 - _worlds.size())
+	button.pivot_offset = Vector2(d, d) * 0.5
+	(button.get("face") as Control).add_child(Kit.pic("i_lock", Vector2(d, d) * 0.60, Vector2(d * 0.20, d * 0.13)))
+	button.pressed.connect(_choose.bind(i))
+	KidUI.breathe(button, 0.035, 2.6 + 0.3 * (i % 3))
+	_numbers.append(button)
 	return button
 
 
@@ -268,6 +288,9 @@ func _choose(i: int, at_once: bool = false) -> void:
 		return
 	_chosen = i
 	_isles.select(i, at_once)
+	if i >= _worlds.size():
+		_choose_secret()
+		return
 	var id := _worlds[i]
 	var open := Journey.world_unlocked(id)
 	_name.text = str(Curriculum.world(id)["name"])
@@ -291,11 +314,21 @@ func _choose(i: int, at_once: bool = false) -> void:
 		_numbers[i].create_tween().tween_property(_numbers[i], "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## In the clouds: what is there stays a secret.
+func _choose_secret() -> void:
+	_name.text = "রহস্যময় জগৎ"
+	_bar.visible = false
+	_hint.visible = true
+	_hint.text = "এই জগৎ শিগগিরই আসছে"
+	(_go.get("face").get_node("tab_on") as Control).visible = false
+	(_go.get("face").get_node("tab_off") as Control).visible = true
+	(_go.get("face").get_node("Sign") as TextureRect).texture = Kit.piece("s_lock")
+
+
 func _on_go() -> void:
 	if _leaving:
 		return
-	var id := _worlds[_chosen]
-	if not Journey.world_unlocked(id):
+	if _chosen >= _worlds.size() or not Journey.world_unlocked(_worlds[_chosen]):
 		# Still closed: the line says how it opens; it nods at the child.
 		AudioManager.play_ui_sound(AudioManager.ui_release)
 		_hint.pivot_offset = _hint.size * 0.5

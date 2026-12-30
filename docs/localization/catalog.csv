@@ -931,6 +931,7 @@ stage3.which_way_does_the_wind_go,বাতাস কোন দিকে?,Which 
 stage3.turn_the_arrow_to_match,তীরটা ঘুরিয়ে মেলাও,Turn the arrow to match,,,scripts/learning/isles/mk_wind.gd
 journey.this_lesson_is_not_open_for_children_y,এই পাঠ এখনো শিশুদের জন্য খোলেনি।,This lesson is not open for children yet.,,,scripts/learning/journey.gd
 journey.it_opens_when_s_is_finished,আগে “%s” শেষ হলে খুলবে।,It opens when “%s” is finished.,,yes,scripts/learning/journey.gd
+stage2.start_again,নতুন করে,Start again,,,scripts/learning/journey_map.gd scripts/learning/town/shape_potter.gd scripts/ui/pause_menu.gd
 journey_map.my_village,আমার গ্রাম,My Village,,,scripts/learning/journey_map.gd scripts/ui/my_bag.gd scripts/ui/my_village.gd
 journey_map.running_field,দৌড়ের মাঠ,Running field,,,scripts/learning/journey_map.gd
 journey_map.my_qaida,আমার কায়দা,My Qaida,,,scripts/learning/journey_map.gd scripts/learning/my_qaida.gd
@@ -990,6 +991,7 @@ mission_screen.adventure_s,অভিযান: %s,Adventure: %s,,yes,scripts/lea
 mission_screen.how_will_you_travel,কীসে চড়ে যাবে?,How will you travel?,,,scripts/learning/mission_screen.gd
 mission_screen.doyel_says,দোয়েল বলে,Doyel says,,,scripts/learning/mission_screen.gd
 mission_screen.let_s_go,চলো যাই,Let's go,,,scripts/learning/mission_screen.gd
+mission_screen.the_run_could_not_open_let_s_try_once,দৌড়টা খুলতে পারেনি। আরেকবার চেষ্টা করি।,The run could not open. Let's try once more.,,,scripts/learning/mission_screen.gd
 mission_screen.now_doyel_will_only_watch_take_all_the,এবার দোয়েল চুপ করে দেখবে। যত সময় লাগে নাও।,Now Doyel will only watch. Take all the time you need.,,,scripts/learning/mission_screen.gd
 mission_screen.you_met_your_old_friends_again,পুরনো বন্ধুদের সাথে আবার দেখা হলো,You met your old friends again,,,scripts/learning/mission_screen.gd
 mission_screen.to_the_story,গল্পে চলো,To the story,,,scripts/learning/mission_screen.gd
@@ -1755,7 +1757,6 @@ stage2.bring_the_end_one_to_the_front,শেষেরটা সামনে আ�
 stage2.touch_a_colour,একটা রং ছোঁও,Touch a colour,,,scripts/learning/town/shape_paint.gd
 stage2.matching_pages,পাতার জোড়া,Matching Pages,,,scripts/learning/town/shape_pairs.gd
 stage2.i_shape_my_own_pot,নিজের পাত্র গড়ি,I Shape My Own Pot,,,scripts/learning/town/shape_potter.gd
-stage2.start_again,নতুন করে,Start again,,,scripts/learning/town/shape_potter.gd scripts/ui/pause_menu.gd
 stage2.slide_your_finger_up,আঙুল উপরে টানো,Slide your finger up,,,scripts/learning/town/shape_potter.gd
 stage2.slide_to_the_side_to_make_it_wide,পাশে টেনে চওড়া করো,Slide to the side to make it wide,,,scripts/learning/town/shape_potter.gd
 stage2.at_the_top_pull_inwards,উপরে ভেতরের দিকে টানো,"At the top, pull inwards",,,scripts/learning/town/shape_potter.gd
@@ -4400,5 +4401,6 @@ world_popup.next_adventure_s_s,পরের অভিযান: %s   ·   %s,Nex
 world_select.worlds_of_learning,শেখার জগৎ,Worlds of Learning,,,scripts/ui/world_select.gd
 world_select.first_finish_s,আগে “%s” শেষ করো,First finish “%s”,,yes,scripts/ui/world_select.gd
 world_select.this_world_is_coming_soon,এই জগৎ শিগগিরই আসছে,This world is coming soon,,,scripts/ui/world_select.gd
+world_select.a_secret_world,রহস্যময় জগৎ,A secret world,,,scripts/ui/world_select.gd
 place_scenery.beach,সমুদ্র সৈকত,Beach,,,scripts/world/place_scenery.gd scripts/world/scene_place.gd
 scene_place.by_stage,স্টেজ অনুযায়ী,By stage,,,scripts/world/scene_place.gd

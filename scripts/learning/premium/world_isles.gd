@@ -1,6 +1,6 @@
 extends Node
-## WorldIsles - the river with the seven islands of "শেখার জগৎ" (WorldSelect
-## lays the page over it). One 3D picture for all seven; every island is
+## WorldIsles - the river with the islands of "শেখার জগৎ" (WorldSelect lays the page over it): one for each stage that is given to children, built from what the stage says of itself (StageDef.isle), and
+## behind them soft clouds with a little lock for what is still to come. What lies in the clouds is not known here: nothing of it is named, shown or loaded. One 3D picture for all; every island is
 ## joined into two or three meshes, so the whole river costs a few dozen draws.
 ##
 ##   select(i)      island i grows a little, glows, and Doel flies to it
@@ -16,6 +16,7 @@ const PlaceStage = preload("res://scripts/learning/activities/place_stage.gd")
 const Animals = preload("res://scripts/world/animals.gd")
 const StageLife = preload("res://scripts/learning/stage/stage_life.gd")
 const GraphicsSettings = preload("res://scripts/settings/graphics_settings.gd")
+const StageBook = preload("res://scripts/learning/stage_book.gd")
 
 const EYE := Vector3(0.0, 11.0, 31.0)
 const LOOK := Vector3(0.0, 3.8, 1.0)
@@ -23,40 +24,14 @@ const FOV := 36.0
 const GRASS := 1.1            # the islands' top (tools/blender/village/places.py)
 const SELECTED := 1.07
 
-## Every island: where it lies, its size, its turn, where its number is
-## (x, y, z on the island), and what stands on it:
-## [model, x, z, size, turn, height over the grass]. "~name" is a plant,
-## "+name" only on Medium and High.
-const ISLES: Array[Dictionary] = [
-	{"at": Vector3(-13.7, 0, -1.0), "size": 0.535, "turn": 0.0, "num": Vector3(-1.5, 0.5, 6.2), "things": [
-		["mosque", 1.2, -1.6, 1.0, 0.0], ["maktab", -5.2, -1.4, 0.62, 0.25], ["jetty", 4.6, 3.3, 1.0, 0.12, -0.55],
-		["~coconut", -6.6, 1.0, 1.05, 0.4], ["~coconut_b", -3.4, -4.0, 1.25, 2.0], ["~coconut", 6.3, -1.6, 1.1, 3.6], ["~banana", 7.0, 0.8, 0.8, 1.0], ["~bush", 5.4, -3.2, 1.2, 0.0], ["~bush_hibiscus", -7.0, 2.4, 0.85, 1.0],
-		["~bush_pink", -5.2, 3.4, 0.8, 0.0], ["~bush", -7.4, -1.6, 1.0, 2.0], ["~bush", -1.0, -5.0, 1.3, 0.5], ["~bush_hibiscus", 3.2, 2.0, 0.6, 2.0], ["~fern", -3.9, 4.4, 0.9, 0.0], ["~fern", 6.6, 2.6, 1.0, 1.0], ["~flower_pink", -6.2, 3.0, 2.0, 0.0], ["~flower_red", 2.6, 4.7, 2.0, 0.0], ["~flower_yellow", 1.5, 5.0, 2.0, 1.0]]},
-	{"at": Vector3(-4.5, 0, -0.6), "size": 0.535, "turn": 0.0, "num": Vector3(-1.9, 0.5, 5.9), "things": [
-		["house_mud_a", -4.8, -1.3, 0.80, 0.20], ["house_mud_b", 5.2, -1.4, 0.84, -0.18], ["bridge_bamboo", 0.4, 1.35, 0.72, 0.0, 0.55],
-		["~banana", 0.2, -3.4, 1.35, 0.4], ["~coconut_b", 7.6, -2.6, 0.95, 1.0], ["~mango", -7.0, -3.2, 0.72, 0.0], ["~bush", -7.6, 0.4, 1.1, 0.0], ["~bush_pink", -7.2, 2.2, 0.85, 1.0], ["~bush_hibiscus", 7.7, 1.0, 0.85, 0.0],
-		["~bush", 2.6, -3.0, 1.1, 1.0], ["~bush", -2.0, -3.6, 1.1, 2.0], ["~taro", 6.6, 3.0, 1.1, 0.0], ["~fern", -6.0, 3.6, 1.1, 0.0], ["~fern", 4.0, 3.4, 1.0, 0.0], ["~flower_pink", -5.6, 4.1, 2.1, 0.0], ["~flower_yellow", 5.6, 3.6, 2.1, 0.0], ["~flower_pink", 7.4, 2.4, 2.0, 0.0]]},
-	{"at": Vector3(4.7, 0, -0.8), "size": 0.535, "turn": 0.0, "num": Vector3(-0.2, 0.5, 6.3), "things": [
-		["library", 0.0, -0.9, 0.98, 0.0], ["flower_bed", -5.0, 3.3, 0.9, 0.3], ["flower_bed", 5.0, 3.3, 0.9, -0.3], ["+tall_flowers", -3.2, 4.4, 1.0, 0.0], ["+tall_flowers", 3.4, 4.4, 1.0, 0.0],
-		["~krishnachura", -4.9, -1.8, 1.12, 0.0], ["~tree_round", 5.2, -1.8, 1.25, 0.0], ["~bush_pink", -6.6, 1.4, 1.15, 0.0], ["~bush_hibiscus", 6.8, 1.4, 1.1, 1.0], ["~bush", -7.2, -0.6, 1.1, 0.0], ["~bush", 7.3, -0.8, 1.1, 2.0],
-		["~bush_pink", 3.9, 1.9, 0.6, 1.0], ["~bush_hibiscus", -3.9, 1.9, 0.6, 1.0], ["~bush", 0.0, -5.0, 1.4, 0.0], ["~flower_red", -6.6, 3.0, 2.1, 0.0], ["~flower_purple", 6.6, 3.0, 2.1, 0.0], ["~flower_yellow", -1.9, 4.9, 2.1, 0.0], ["~flower_pink", 1.9, 4.9, 2.1, 0.0], ["~flower_red", 3.4, 5.0, 2.0, 0.0], ["~flower_purple", -3.4, 5.0, 2.0, 0.0], ["~bush_pink", -5.6, 4.0, 0.7, 0.0], ["~bush_pink", 5.6, 4.0, 0.7, 2.0]]},
-	{"at": Vector3(13.9, 0, -1.0), "size": 0.535, "turn": 0.0, "num": Vector3(-0.6, 0.5, 5.7), "things": [
-		["lighthouse", 2.0, -0.9, 1.08, 0.0],
-		["~coconut", -5.6, -1.8, 0.95, 0.4], ["~coconut_b", -1.2, -3.6, 1.35, 2.4], ["~coconut_b", 5.6, -2.4, 1.05, 4.0], ["~pandan", 5.2, 0.6, 1.1, 0.0], ["~bush", -5.8, 1.0, 1.0, 0.0], ["~bush", 0.6, -3.6, 1.2, 0.0],
-		["~bush_hibiscus", -4.6, 2.6, 0.75, 0.0], ["~fern", 1.6, 2.4, 1.0, 0.0], ["~grass_b", 2.6, 2.8, 1.6, 0.0], ["~grass_b", -3.0, 3.6, 1.6, 0.0], ["~flower_yellow", -2.2, 3.4, 2.1, 0.0]]},
-	{"at": Vector3(28.0, 0, -52.0), "size": 1.44, "turn": 0.0, "num": Vector3(-0.6, 0.5, 6.4), "things": [
-		["tea_mound", -0.4, -0.7, 1.0, 0.0, -0.05],
-		["~shade_tree", -4.9, -2.9, 0.40, 0.0, 2.2], ["~shade_tree", -1.0, -2.2, 0.38, 1.0, 4.4], ["~shade_tree", 1.9, -2.4, 0.42, 2.0, 3.6], ["~shade_tree", -7.4, 0.6, 0.48, 0.0], ["~tree_round", 7.2, -1.0, 0.72, 0.0], ["~bush", 7.4, 1.2, 1.0, 0.0],
-		["~bush", 1.9, 3.6, 1.0, 0.0], ["~bush", -6.6, 3.2, 0.9, 1.0], ["~bush_hibiscus", -4.0, 4.5, 0.8, 0.0], ["~bush", -2.4, 5.0, 0.8, 0.0], ["~fern", 1.4, 5.0, 1.1, 0.0], ["~fern", 5.8, 4.4, 1.0, 0.0]]},
-	{"at": Vector3(1.4, 0, -52.0), "size": 1.44, "turn": 0.0, "num": Vector3(-0.4, 0.5, 6.4), "things": [
-		["station", -1.6, -2.6, 0.92, 0.0], ["car_coach_blue", 3.3, -0.1, 1.42, 0.0, 0.18], ["car_coach_red", 5.6, -0.1, 1.42, 0.0, 0.18], ["signal_post", 2.0, 1.1, 1.25, 0.0], ["signal_arm", 2.0, 1.1, 1.25, 0.0, 3.55],
-		["~mango", -7.4, -2.4, 0.72, 0.0], ["~mango", -3.6, -5.0, 1.05, 1.0], ["~mango", 1.6, -5.2, 1.1, 2.0], ["~mango", 5.6, -3.6, 0.95, 3.0], ["~tree_round", 8.0, -1.8, 0.75, 0.0], ["~bush", -8.2, 0.2, 0.9, 0.0], ["~bush", 8.4, 0.6, 0.8, 0.0], ["~fern", -4.6, 5.0, 1.0, 0.0], ["~fern", 4.4, 5.1, 1.0, 0.0]]},
-	{"at": Vector3(-26.6, 0, -52.0), "size": 1.44, "turn": 0.0, "num": Vector3(-0.6, 0.5, 6.3), "things": [
-		["windmill", -2.1, -0.9, 1.0, 0.18], ["stall", 3.6, -0.7, 0.95, -0.12],
-		["fence", -3.4, 3.6, 0.95, 0.28], ["fence", -5.8, 2.6, 0.95, 0.55], ["fence", 2.4, 3.8, 0.95, -0.1], ["fence", 4.9, 3.2, 0.95, -0.42],
-		["~mango", -6.4, -1.9, 0.86, 0.0], ["~tree_round", 6.6, -1.9, 0.86, 0.0], ["~mango", 1.2, -4.6, 0.70, 1.0], ["~bush_pink", -6.9, 1.4, 1.15, 0.0], ["~bush_hibiscus", -5.0, 4.0, 1.0, 0.0], ["~bush_pink", 6.9, 1.6, 1.15, 0.0],
-		["~bush", 5.4, 4.2, 0.8, 0.0], ["~bush_hibiscus", 0.6, 0.7, 0.55, 0.0], ["~flower_pink", -4.0, 2.4, 2.7, 0.0], ["~flower_red", -2.9, 2.7, 2.7, 0.0], ["~flower_yellow", 3.0, 2.6, 2.7, 0.0], ["~flower_purple", 4.2, 2.2, 2.7, 0.0], ["~flower_pink", 2.0, 5.0, 2.7, 0.0]]},
+## Where an island may lie: place, size, and where its number is when the stage does not say it. The stages take them in their order; what is left over lies in the clouds (_mist).
+const SPOTS: Array[Dictionary] = [
+	{"at": Vector3(-13.7, 0, -1.0), "size": 0.535}, {"at": Vector3(-4.5, 0, -0.6), "size": 0.535}, {"at": Vector3(4.7, 0, -0.8), "size": 0.535}, {"at": Vector3(13.9, 0, -1.0), "size": 0.535},
+	{"at": Vector3(28.0, 0, -52.0), "size": 1.44}, {"at": Vector3(1.4, 0, -52.0), "size": 1.44}, {"at": Vector3(-26.6, 0, -52.0), "size": 1.44},
 ]
+const NUM := Vector3(-0.5, 0.5, 6.0)
+## A stage that says nothing about its island (StageDef.isle): green land with some trees.
+const PLAIN := {"things": [["~mango", -4.6, -1.8, 0.9, 0.0], ["~coconut", 4.8, -1.6, 1.0, 1.0], ["~coconut_b", 0.4, -3.4, 1.2, 2.0], ["~bush_hibiscus", -2.0, 0.6, 1.0, 0.0], ["~bush", 2.6, 0.8, 1.1, 1.0], ["~flower_yellow", 0.4, 3.4, 2.1, 0.0], ["~fern", 5.4, 2.6, 1.0, 0.0]]}
 ## The golden way from number to number (a, b, how it bends: x, z).
 const WAY := [Vector2(0.0, 1.3), Vector2(0.0, 1.0), Vector2(0.0, 1.3), Vector2(5.0, 3.0), Vector2(0.0, 3.0), Vector2(0.0, 3.0)]
 ## Far villages on their low green land: [x, z, size, turn].
@@ -141,15 +116,48 @@ void fragment() {
 	ALBEDO = pow(c, vec3(2.2)) * 1.7;
 }
 """
+## The clouds over what is to come: painted cards in one draw, each with its own quarter of the picture, breathing slowly.
+const MIST_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, fog_disabled, cull_disabled;
+uniform sampler2D clouds : source_color, filter_linear_mipmap;
+varying vec2 at;
+varying flat float light;
+void vertex() {
+	at = UV * 0.5 + INSTANCE_CUSTOM.xy;
+	light = INSTANCE_CUSTOM.w;
+	float w = INSTANCE_CUSTOM.z * 6.283;
+	VERTEX.x += sin(TIME * 0.32 + w) * 0.42;
+	VERTEX.y += sin(TIME * 0.45 + w * 1.7) * 0.14;
+}
+void fragment() {
+	if (light > 0.5) {
+		// A soft glow behind the lock, and haze on the water: something is there.
+		float r = length((UV - 0.5) * 2.0);
+		ALBEDO = COLOR.rgb * 1.25;
+		ALPHA = COLOR.a * pow(max(0.0, 1.0 - r), 1.4) * (0.86 + 0.14 * sin(TIME * 0.8));
+	} else {
+		vec4 c = texture(clouds, at);
+		ALBEDO = mix(c.rgb, vec3(1.0), 0.16) * COLOR.rgb * 1.34;
+		ALPHA = c.a * COLOR.a * smoothstep(0.80, 0.50, UV.y);      // (no straight lower edge: it melts into the haze)
+	}
+}
+"""
+## One bank of clouds, from the back to the front: [x, y, z, size, quarter of the picture (-1: light or haze), colour].
+const MIST := [
+	[0.0, 2.2, -3.0, 2.15, -1, "FFF2C8E6"], [-3.2, 3.6, -2.6, 1.00, 0, "E9E2FB"], [3.4, 3.4, -2.4, 1.05, 1, "DDEBFC"], [0.3, 4.9, -2.0, 1.05, 2, "FDEDF1"], [-4.9, 1.9, -1.0, 1.00, 3, "E0F1FC"], [5.0, 1.8, -0.8, 1.02, 0, "EEE6FB"],
+	[-1.6, 2.9, -0.4, 1.12, 1, "F8F3FE"], [2.0, 2.6, -0.2, 1.12, 3, "F6F6FF"], [0.0, 1.3, 0.4, 1.30, 0, "FFFFFF"], [-3.7, 0.6, 1.2, 1.12, 2, "F4EDFD"], [3.9, 0.5, 1.4, 1.15, 1, "E8F3FD"],
+	[0.0, -1.6, 2.0, 2.00, -1, "F4F8FFD0"], [-1.6, 0.0, 2.4, 1.10, 3, "FFFFFF"], [2.0, -0.1, 2.6, 1.12, 2, "FFFFFF"],
+]
 ## A locked island: its own colours, a little faded into the river's haze.
 const FADE := "\n\tfloat grey = dot(ALBEDO, vec3(0.30, 0.59, 0.11));\n\tALBEDO = mix(mix(vec3(grey), ALBEDO, 0.80) * 0.95, vec3(0.42, 0.58, 0.62), 0.07);\n"
 
 var stage: Control
 var doel: Node3D
+var _isles: Array[Dictionary] = []     # what each stage says of its island
+var _more: int = 0                     # so many places lie in the clouds
 var _roots: Array[Node3D] = []
 var _glows: Array[ShaderMaterial] = []
-var _sails: MeshInstance3D
-var _kites: Array[Node3D] = []
 var _boat: Node3D
 var _way: MultiMeshInstance3D
 var _corners: Array[Node3D] = []
@@ -161,8 +169,14 @@ var _faded: Dictionary = {}   # material -> its faded twin
 var _t: float = 0.0
 
 
-func setup(new_stage: Control) -> void:
+## `worlds`: the stages to show, in their order (else all that are given to children).
+func setup(new_stage: Control, worlds: Array[String] = StageBook.ids()) -> void:
 	stage = new_stage
+	for world in worlds:
+		var one := StageBook.of(world)
+		var said: Dictionary = one.isle() if one else {}
+		_isles.append((said if not said.is_empty() else PLAIN).merged(spot(_isles.size())))
+	_more = maxi(1, SPOTS.size() - _isles.size())      # (there is always something still to come)
 	_low = GraphicsSettings.get_level() == "low"
 	stage.call("set_mood", "clear")
 	stage.env.fog_density = 0.0010
@@ -178,8 +192,9 @@ func setup(new_stage: Control) -> void:
 	stage.sun.directional_shadow_max_distance = 105.0
 	_water()
 	_shores()
-	for i in ISLES.size():
+	for i in _isles.size():
 		_island(i)
+	_mist()
 	_beads()
 	_life()
 	doel = stage.call("add_doel", Vector3.ZERO, 3.4, 0.0)
@@ -196,6 +211,15 @@ func frame(box: Vector2) -> void:
 	var half := tan(deg_to_rad(fov * 0.5)) * box.x / box.y
 	for side in 2:
 		_corners[side].position.x = (half * 21.0 - 1.1) * (-1.0 if side == 0 else 1.0)
+
+
+## Place and size of the island (or bank of clouds) number i. There is no last one: beyond SPOTS they go on in rows, further and further out.
+static func spot(i: int) -> Dictionary:
+	if i < SPOTS.size():
+		return SPOTS[i]
+	var row := (i - SPOTS.size()) / 3
+	var k := (i - SPOTS.size()) % 3
+	return {"at": Vector3((-1.0 if row % 2 == 0 else 1.0) * (40.0 - 40.0 * k), 0.0, -96.0 - 42.0 * row), "size": 2.2 + 0.9 * row}
 
 
 # =============================================================================
@@ -259,14 +283,18 @@ func _shores() -> void:
 
 
 func _island(i: int) -> void:
-	var isle := ISLES[i]
+	var isle := _isles[i]
 	var root := Node3D.new()
 	root.name = "Isle_%d" % (i + 1)
 	root.position = isle["at"]
 	root.scale = Vector3.ONE * float(isle["size"])
 	stage.world.add_child(root)
 	_roots.append(root)
-	stage.call("add_village", "isle_%d" % (i + 1), Vector3.ZERO, 1.0, 0.0, root)
+	# [the land, its rim in the water, x, z, size]: one, or some that lie together.
+	var lands: Array = isle.get("lands", [["isle_3", "isle_rim_3", 0.0, 0.0, 1.0]])
+	for land: Array in lands:
+		if str(land[0]).begins_with("isle_"):
+			stage.call("add_village", land[0], Vector3(land[2], 0.0, land[3]), land[4], 0.0, root)
 	for thing: Array in isle["things"]:
 		var kind := str(thing[0])
 		if kind.begins_with("+"):
@@ -278,41 +306,61 @@ func _island(i: int) -> void:
 			stage.call("add_nature", kind.substr(1), at, thing[3], thing[4], root)
 		else:
 			stage.call("add_village", kind, at, thing[3], thing[4], root)
-	if i == 5:
-		for k in 5:
-			stage.call("add_village", "track", Vector3(-7.4 + 2.0 * 1.42 * k + 1.0, GRASS, -0.1), 1.42, 0.0, root).scale.z = 0.95
-		# The golden field.
-		for row in 4:
-			for k in 6 - row / 2:
-				var rice := stage.call("add_nature", "rice_b", Vector3(-6.6 + 2.35 * k + 0.7 * (row % 2) + 0.5 * row, GRASS - 0.06 * row, 2.3 + 0.95 * row), 1.35, 0.1 * (k % 3), root) as MeshInstance3D
-				rice.mesh = ripe_rice()
-	if not _low:
+	if not _low and bool(isle.get("tufts", true)):
 		# Tufts along the edge, so the grass does not end like a plate.
 		var rnd := RandomNumberGenerator.new()
 		rnd.seed = i + 3
 		for k in 26:
 			var a := TAU * k / 26.0
-			stage.call("add_nature", "grass_a" if k % 3 else "grass_b", Vector3(cos(a) * 7.3, GRASS - 0.12, sin(a) * 5.3) * Vector3(1, 1, 1) * Vector3(rnd.randf_range(0.86, 0.98), 1, rnd.randf_range(0.86, 0.98)), rnd.randf_range(1.2, 1.9), a, root) if i != 1 else null
+			stage.call("add_nature", "grass_a" if k % 3 else "grass_b", Vector3(cos(a) * 7.3, GRASS - 0.12, sin(a) * 5.3) * Vector3(rnd.randf_range(0.86, 0.98), 1, rnd.randf_range(0.86, 0.98)), rnd.randf_range(1.2, 1.9), a, root)
 	StaticBatch.bake(root)
-	if i == 4:
-		var fall := stage.call("add_village", "tea_fall", Vector3(-0.4, GRASS - 0.05, -0.7), 1.0, 0.0, root) as MeshInstance3D
-		_still(fall).material_override = fall_material()
-	if i == 6:
-		var hub := Vector3(-2.1, GRASS + 4.75, -0.9) + Vector3(0, 0, 1.62).rotated(Vector3.UP, 0.18)
-		_sails = stage.call("add_village", "windmill_sails", hub, 1.0, 0.18, root)
-		stage.call("spin", _sails, Vector3.BACK, 0.55)
-		for k in (1 if _low else 2):
-			var kite := stage.call("add_village", ["kite_gold", "kite_red"][k], Vector3(3.4 + 2.0 * k, 8.0 - 1.6 * k, -0.5), 2.1 - 0.7 * k, -0.2, root) as Node3D
-			_kites.append(kite)
-	var foam := stage.call("add_village", "isle_rim_%d" % (i + 1), Vector3.ZERO, 1.0, 0.0, root) as MeshInstance3D
-	_still(foam).material_override = PlaceStage.made(RIM_HEAD % "blend_mix" + FOAM_SHADER)
-	var rim := stage.call("add_village", "isle_rim_%d" % (i + 1), Vector3(0, 0.02, 0), 1.0, 0.0, root) as MeshInstance3D
 	var glow := PlaceStage.made(RIM_HEAD % "blend_mix" + GLOW_SHADER) as ShaderMaterial
 	glow.set_shader_parameter("glow", 0.0)
-	_still(rim).material_override = glow
-	rim.visible = false
-	rim.name = "Rim"
+	var rims := Node3D.new()
+	rims.name = "Rim"
+	rims.visible = false
+	root.add_child(rims)
+	for land: Array in lands:
+		var at := Vector3(land[2], 0.0, land[3])
+		_still(stage.call("add_village", land[1], at, land[4], 0.0, root)).material_override = PlaceStage.made(RIM_HEAD % "blend_mix" + FOAM_SHADER)
+		if land == lands[0]:
+			_still(stage.call("add_village", land[1], at + Vector3(0, 0.02, 0), land[4], 0.0, rims)).material_override = glow
 	_glows.append(glow)
+
+
+## Soft clouds where later stages will lie. Nothing of those stages is asked for.
+func _mist() -> void:
+	var card := QuadMesh.new()
+	card.size = Vector2(8.4, 4.2)
+	card.center_offset = Vector3(0.0, 1.3, 0.0)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = card
+	mm.instance_count = _more * MIST.size()
+	var order := range(_more)
+	order.sort_custom(func(a: int, b: int) -> bool: return (spot(_isles.size() + a)["at"] as Vector3).z < (spot(_isles.size() + b)["at"] as Vector3).z)      # (from the back to the front)
+	var k := 0
+	for n: int in order:
+		var at := spot(_isles.size() + n)
+		for one: Array in MIST:
+			var size := float(at["size"])
+			mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * size * float(one[3])), (at["at"] as Vector3) + Vector3(one[0], one[1], one[2]) * size))
+			mm.set_instance_color(k, Color(str(one[5])))
+			var part := maxi(0, int(one[4]))
+			mm.set_instance_custom_data(k, Color(0.5 * (part % 2), 0.5 * (part / 2), fmod(k * 0.37, 1.0), 1.0 if int(one[4]) < 0 else 0.0))
+			k += 1
+	var look := ShaderMaterial.new()
+	look.shader = Shader.new()
+	look.shader.code = MIST_SHADER
+	look.set_shader_parameter("clouds", load(NatureMeshes.DIR + "T_Clouds.png"))
+	var node := MultiMeshInstance3D.new()
+	node.name = "Mist"
+	node.multimesh = mm
+	node.material_override = look
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.world.add_child(node)
 
 
 static func fall_material() -> ShaderMaterial:
@@ -334,17 +382,27 @@ static func ripe_rice() -> ArrayMesh:
 	return _gold_rice
 
 
+## Where the number of an island is, or the lock in the clouds.
 func _num_at(i: int) -> Vector3:
-	return (ISLES[i]["at"] as Vector3) + (ISLES[i]["num"] as Vector3) * float(ISLES[i]["size"])
+	var at := _isles[i] if i < _isles.size() else spot(i)
+	return (at["at"] as Vector3) + (at.get("num", NUM) if i < _isles.size() else Vector3(0.0, 2.9, 3.0)) * float(at["size"])
 
 
-## Golden beads on the water from number to number.
+## So many places are there, islands and clouds.
+func count() -> int:
+	return _isles.size() + _more
+
+
+## Golden beads on the water from number to number; the last ones grow small and are lost in the clouds.
 func _beads() -> void:
 	var spots: Array[Transform3D] = []
-	for i in WAY.size():
+	for i in _isles.size():
 		var a := _num_at(i)
 		var b := _num_at(i + 1)
-		var bend := Vector3(WAY[i].x, 0.0, WAY[i].y)
+		var lost := i == _isles.size() - 1
+		if lost:
+			b.y = a.y
+		var bend := Vector3(WAY[i % WAY.size()].x, 0.0, WAY[i % WAY.size()].y)
 		var c := (a + b) * 0.5 + bend * 2.0
 		var curve := Curve3D.new()
 		for k in 25:
@@ -353,14 +411,17 @@ func _beads() -> void:
 		# As far from each other for the eye, near and far.
 		var last := Vector3.ZERO
 		var walked := 0.0
-		while walked < curve.get_baked_length():
+		var long := curve.get_baked_length()
+		while walked < long:
 			var p := curve.sample_baked(walked)
 			var r := 0.0052 * p.distance_to(EYE)
 			p.y = 0.10 + r * 0.6
 			var way := (p - EYE).normalized()
 			if way.distance_to(last) > 0.0052 * 3.5:
 				last = way
-				spots.append(Transform3D(Basis.from_scale(Vector3.ONE * r), p))
+				var left := 1.0 - smoothstep(0.30, 0.86, walked / long) if lost else 1.0
+				if left > 0.12:
+					spots.append(Transform3D(Basis.from_scale(Vector3.ONE * r * left), p))
 			walked += 0.05
 	var ball := SphereMesh.new()
 	ball.radius = 1.0
@@ -400,7 +461,7 @@ func set_state(i: int, state: String) -> void:
 	if state == "locked":
 		for node: Node in _roots[i].get_children():
 			var mesh := node as MeshInstance3D
-			if mesh and mesh.material_override and mesh.name != &"Rim":
+			if mesh and mesh.material_override:
 				mesh.material_override = _fade(mesh.material_override)
 	_glows[i].set_shader_parameter("run", 1.0 if state == "current" else 0.0)
 	_glows[i].set_meta("current", state == "current")
@@ -437,12 +498,12 @@ func select(i: int, at_once: bool = false) -> void:
 	var before := _chosen
 	_chosen = i
 	for k in [before, i]:
-		if k < 0 or (k == before and before == i):
+		if k < 0 or k >= _isles.size() or (k == before and before == i):      # (clouds stay as they are; the page moves the lock)
 			continue
 		var on: bool = k == i
 		var rim := _roots[k].get_node("Rim") as Node3D
 		var glow := _glows[k]
-		var size := float(ISLES[k]["size"]) * (SELECTED if on else 1.0)
+		var size := float(_isles[k]["size"]) * (SELECTED if on else 1.0)
 		rim.visible = true
 		if at_once:
 			_roots[k].scale = Vector3.ONE * size
@@ -476,15 +537,16 @@ func anchor(i: int) -> Vector2:
 	return stage.call("project", _num_at(i))
 
 
-## The middle of the island, and how far a finger may be from it.
+## The middle of the island (or of the clouds), for a finger.
 func middle(i: int) -> Vector2:
-	return stage.call("project", _roots[i].position + Vector3(0, 2.4, 0) * float(ISLES[i]["size"]))
+	var at := spot(i)
+	return stage.call("project", (at["at"] as Vector3) + Vector3(0, 2.4, 0) * float(at["size"]))
 
 
 ## The eye flies down to island i.
 func fly_in(i: int, seconds: float) -> Tween:
-	var size := float(ISLES[i]["size"])
-	var to := (ISLES[i]["at"] as Vector3) + Vector3(0.0, 6.2, 15.0) * size
+	var size := float(_isles[i]["size"])
+	var to := (_isles[i]["at"] as Vector3) + Vector3(0.0, 6.2, 15.0) * size
 	var tween := create_tween().set_parallel()
 	tween.tween_property(stage.camera, "position", to, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_property(stage.camera, "rotation:x", -0.24, seconds)
@@ -507,6 +569,3 @@ func _process(delta: float) -> void:
 		if u >= 1.0:
 			_flight.clear()
 	_boat.position.x = wrapf(_boat.position.x + delta * 0.55, -30.0, 30.0)
-	for k in _kites.size():
-		_kites[k].rotation.z = 0.35 + 0.16 * sin(_t * 0.9 + k * 2.0)
-		_kites[k].position.x = 3.4 + 2.0 * k + 0.35 * sin(_t * 0.6 + k)

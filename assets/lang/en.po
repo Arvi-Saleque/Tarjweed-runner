@@ -4659,6 +4659,11 @@ msgstr "This lesson is not open for children yet."
 msgid "আগে “%s” শেষ হলে খুলবে।"
 msgstr "It opens when “%s” is finished."
 
+#. stage2.start_again
+#: scripts/learning/journey_map.gd
+msgid "নতুন করে"
+msgstr "Start again"
+
 #. journey_map.my_village
 #: scripts/learning/journey_map.gd
 msgid "আমার গ্রাম"
@@ -4943,6 +4948,11 @@ msgstr "Doyel says"
 #: scripts/learning/mission_screen.gd
 msgid "চলো যাই"
 msgstr "Let's go"
+
+#. mission_screen.the_run_could_not_open_let_s_try_once
+#: scripts/learning/mission_screen.gd
+msgid "দৌড়টা খুলতে পারেনি। আরেকবার চেষ্টা করি।"
+msgstr "The run could not open. Let's try once more."
 
 #. mission_screen.now_doyel_will_only_watch_take_all_the
 #: scripts/learning/mission_screen.gd
@@ -8768,11 +8778,6 @@ msgstr "Matching Pages"
 #: scripts/learning/town/shape_potter.gd
 msgid "নিজের পাত্র গড়ি"
 msgstr "I Shape My Own Pot"
-
-#. stage2.start_again
-#: scripts/learning/town/shape_potter.gd
-msgid "নতুন করে"
-msgstr "Start again"
 
 #. stage2.slide_your_finger_up
 #: scripts/learning/town/shape_potter.gd
@@ -21913,6 +21918,11 @@ msgstr "First finish “%s”"
 #: scripts/ui/world_select.gd
 msgid "এই জগৎ শিগগিরই আসছে"
 msgstr "This world is coming soon"
+
+#. world_select.a_secret_world
+#: scripts/ui/world_select.gd
+msgid "রহস্যময় জগৎ"
+msgstr "A secret world"
 
 #. place_scenery.beach
 #: scripts/world/place_scenery.gd
