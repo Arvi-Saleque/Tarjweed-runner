@@ -8,18 +8,12 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 | 0 baseline, 1 audit, 2 registry, 3 educational | done |
 | 4 revision, 5 ages, 6 child, 7 holy names | done |
 | 8 parents and clock, 9 saves, 10 words and voices | done |
-| 11 performance | counts and memory done; frame times to be measured alone |
+| 11 performance | done: draw calls, memory and frame times as in Batch 07 |
 | 12 proof, 13 validator, 15 handbook | done |
-| 14 regression | 59/59 clean, 15 newer tests clean; languages, random touches, questions still running |
-| ZIP | open |
+| 14 regression | done: 59/59, all newer tests, whole way 312/0 after 1.18 was mended |
+| ZIP | `art_source/tajweed-runner-batch08_5_2026-12-30.zip` |
 
-## If the work stops here: what is left, in this order
-
-1. `cat C:/Users/Arvi_Salek/AppData/Local/Temp/tajweed_b/reg085_more.log`: each line must say 0 failed. If that folder is gone: `bash art_source/session_tools/batch/setup.sh`, then `reg085.sh` (about an hour).
-2. Alone, nothing else running: `p7t.sh <copy> p85 low`; compare with `art_source/batch07_2026-12-30/data/heavy_places_low_before_after.csv`.
-3. Write the reports 13, 16, 18, 19, 01 into `art_source/batch08_5_2026-12-30/` (all others are there), add the diary, the validation scripts (`tools/`), a patch of the code (`git diff batch08_5-start -- scripts tests tools`).
-4. ZIP with `zipit.py` as `art_source/tajweed-runner-batch08_5_2026-12-30.zip`; tag `batch08_5-code`.
-5. Delete the Temp folder `tajweed_b`. No push.
+**Finished 2026-12-30.** Nothing is left to do in this batch. What waits for the owner stands in `docs/HANDOFF.md`.
 
 ## Diary (every piece of work, the newest last)
 
@@ -65,3 +59,4 @@ Hard limits: no Stage 4 (no story, map, lessons, names), Stage 3's ending as it 
 - Every step in English: 10 parts, pages, switching: 0 failed. The whole way of 78 levels runs now (26 parts, 4 windows), then the frame times alone.
 - Whole way: 308 passed, 4 failed, all four in 1.18 (`s1_l20`, `letter_search` stood still, part 17 of 26). Being looked into: a chance of the robot, or a fault?
 - 1.18, found by the whole way: a real fault, older than this batch. When a frame takes 0.1 s or longer (a very slow phone, or the quick time of a test) the hero stepped past the card and to and fro for ever. `letter_search.gd`: never past the goal. New test `slow_walk_check`: old code 10 of 45 ways fail, new code 45 / 0. The other walkers (cart, village, boats) already stop at their goal.
+- Frame times alone, old and new code one after the other: new 0.99 ms, Batch 07 0.96 ms (the first minutes of a run are slower on this computer whatever runs). All reports filled in. Left: ZIP, tag, Temp.

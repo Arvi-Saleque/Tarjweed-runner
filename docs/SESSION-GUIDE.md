@@ -118,7 +118,7 @@ W=C:/Users/Arvi_Salek/AppData/Local/Temp/tajweed_b
 | `audit_arabic`, `audit_questions`, `question_bots`, `monkey_check`, `edge_check`, `whole_way`, `look_check`, `old_saves`, `learn_sim`, `level_list` | 06 |
 | `level_perf`, `batch07_check` | 07 |
 | `lang_check` (`LN_WHAT=levels`, `pages`, `switch`) | 08 |
-| `future_stage_check` (নকল স্টেজ আসল গেমে), `stage_validator` (`SV_SELF=1`, `SV_TRY=`), `clock_check` (নিজের ঘড়ি) | 08.5 |
+| `future_stage_check` (নকল স্টেজ আসল গেমে), `stage_validator` (`SV_SELF=1`, `SV_TRY=`), `clock_check` (নিজের ঘড়ি), `slow_walk_check` (১.১৮, ধীর ফোন) | 08.5 |
 
 গেম ছাড়া চলে: `py -3 -X utf8 tools/check_language.py` (লেখা, কণ্ঠ, আরবির সিল; ৪৫ সেকেন্ড), `py -3 -X utf8 tools/asset_report.py <folder> [apk]`। সব পরীক্ষা একসাথে: `reg085.sh`। এক বছরের নকল শিশু: `simall.sh`, তুলনা `cmp.py`।
 

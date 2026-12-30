@@ -593,3 +593,4 @@ Advice: stay with Godot.
 - A checking tool is only believed when it has caught something: every rule has one broken example (`tests/future/stage_bad.gd`).
 - In a test `Lang.use()` in `_ready` is undone by the deferred `Lang.start()`: use TAJWEED_LANG.
 - The test's hand must wait like a child: a tap within 0.35 s is not counted.
+- Whatever walks to a goal takes the smaller of its step and what is left. A test at 8 times the speed is a slow phone: a level that stands still there is not "only the robot".
