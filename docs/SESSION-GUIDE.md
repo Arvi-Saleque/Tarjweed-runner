@@ -105,6 +105,7 @@ W=C:/Users/Arvi_Salek/AppData/Local/Temp/tajweed_b
 | ভিডিও | `bash $W/film.sh "নাম\|SF_PLAYS=s3_l28:mk_groups:30 TAJWEED_LANG=en\|res://tests/show_film.tscn"` |
 | গতি, আগে আর পরে | `p7.sh`, `p7t.sh`, তারপর `tools/perf_compare.py` |
 | পরীক্ষার APK | `bash $W/apk.sh` |
+| ওয়েব বানানো (২ মি.), তারপর তোলা | `bash $W/web.sh`, মালিকের হ্যাঁ পেলে `bash $W/web_up.sh` |
 | ZIP | `py -3 $W/zipit.py <folder> <out.zip> <ভেতরের নাম>` (গোপন কিছু থাকলে থামে) |
 
 কোড বদলানোর পর কপিতে নিতে `sync.sh` (new) বা `sync2.sh` (new2)। কপিতে চালালে কাজ করতে করতেও পরীক্ষা চলে।

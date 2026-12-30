@@ -11,6 +11,8 @@
 
 **কোথায় আছি:** ৭৮ লেভেল (স্টেজ ১, ২, ৩) বানানো, শেখার মান, অভিভাবকের পাতা, গতি, ইংরেজি আর নতুন স্টেজ নেওয়ার ভিত্তি শেষ (Batch 01 থেকে 08.5)। **নতুন স্টেজ কীভাবে যোগ করতে হয়: `docs/FUTURE-STAGES.md`।** **এখন মালিক ZIP দেখছেন। তাঁর কথা না আসা পর্যন্ত নতুন Batch বা স্টেজ ৪ শুরু নয়।**
 
+**ওয়েবে খেলা যায়:** লিংক আর নিয়ম নিচে "Web version"-এ।
+
 **শাখা `stage3/daily-25`, শুধু এই PC-তে।** Batch 04 থেকে 08-এর prompt-এ "Do not push" লেখা, তাই push বা PR হয়নি। মালিক বললে: push, তারপর `stage3/feedback-24`-এর উপর draft PR।
 
 | Batch | কী | ZIP (`art_source/`) |
@@ -475,7 +477,16 @@
 ৬. জযম আর তাশদীদের পাঠ।
 ৭. Scene 14: শেষ অপ্টিমাইজেশন, লাইসেন্স মেলানো, phone-এ মাপা (`art_source/p3_refs/14_spec.md`)।
 
-## Web version (শিক্ষক আর বাবা-মায়ের পরীক্ষার জন্য)
+## Web version
+
+**নতুন লিংক, মালিক আর বন্ধুদের জন্য (৩০ ডিসেম্বর ২০২৬):** তিন স্টেজ, ৭৮ লেভেল, দুই ভাষা।
+- https://arvi-saleque.github.io/tajweed-runner-web/ (শিশু যেভাবে পায়, লেভেল একটার পর একটা খোলে)
+- https://arvi-saleque.github.io/tajweed-runner-web/open.html (সব লেভেল খোলা, সেভ আলাদা)
+- থাকে আলাদা repo `tajweed-runner-web`-এ, সেখানে শুধু তৈরি গেম। প্রথমবার প্রায় ২১০ MB নামে, তারপর ব্রাউজারে জমা থাকে।
+- আবার বানাতে `art_source/session_tools/batch/web.sh`, নিজে খেলে দেখে মালিকের হ্যাঁ পেলে `web_up.sh`। ফাইল ভাগ করা আর `open.html`: `.github/scripts/web_share.py`।
+- `art_source/web_stage3/` এর আগের ভারী কপি, আর লাগে না।
+
+**পুরোনো লিংক (শিক্ষক আর বাবা-মায়ের পরীক্ষার জন্য), এখনো শুধু `main`-এর গেম:**
 
 https://arvi-saleque.github.io/Tarjweed-runner/ , `main`-এ merge হলে নিজে নিজে বসে (`.github/workflows/web-pages.yml`)। মালিক এটা শিক্ষক আর বাবা-মাকে পাঠাতে চান, তাই `main` সবসময় দেখানোর মতো অবস্থায় রাখতে হবে।
 - `.github/scripts/web_texture_limit.py` শুধু 3D ছবি ছোট করে। `assets/premium/ui/` কখনো না: বোতামের ছবি pixel মেপে কাটা, ছোট করলে সব ভেঙে যায় (২৫ ডিসেম্বর পর্যন্ত link-এ এটাই ভাঙা ছিল)।
