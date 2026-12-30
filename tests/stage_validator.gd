@@ -25,7 +25,7 @@ const Past = preload("res://tests/learn_past.gd")
 const OWN_STEPS := ["run", "check", "celebrate"]
 const MAP_SIGNALS := ["closed", "back_requested", "mission_requested"]
 ## Names no game may take apart, hide or show wrong. If one stands in a thing of a new stage, the stage has to say whether it is protected; whether the list is complete is for an alim.
-const HOLY := ["الله", "محمد", "احمد", "رحمن", "رحيم", "قرآن", "قرءان"]
+const HOLY := ["الله", "محمد", "احمد", "أحمد", "ابراهيم", "إبراهيم", "اسمعيل", "إسماعيل", "رحمن", "رحيم", "قرآن", "قرءان"]
 const LEVELS := {"letters": 22, "joined": 24, "murakkab": 32}
 
 var found: Array[Dictionary] = []

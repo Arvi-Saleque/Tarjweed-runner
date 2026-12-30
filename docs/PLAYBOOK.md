@@ -580,3 +580,16 @@ Advice: stay with Godot.
 - এক হরফের প্রশ্নে তিন উত্তর: ঠিকটা, ওই মুরাক্কাবেরই আরেকটা, আর বাইরের একটা যেটা ওই দুটোর কোনো একটার মতো দেখতে বা শুনতে।
 - উত্তর বানানোর কোড দৃশ্য ছাড়া চলে (`mk_questions.gd`, `mk_check.gd: offers()`), তাই গেম আর টেস্ট একই জিনিস চালায়। নতুন ধরনের প্রশ্ন এলে `tests/question_bots.gd`-তে তার সঠিকতার নিয়ম (`_is_right`) লিখতে হবে।
 - মাপার বট কখনো `right_move()` ডাকে না; না চেনা খেলা পেলে UNSUPPORTED বলে থামে। অনেক রান একসাথে চালালে শেষে গুনতে হবে **কতগুলো রান সত্যিই শেষ হয়েছে**, শুধু "0 failed" খোঁজা নয়: একবার বট `mk_open`-এ শব্দ না খুলে দাঁড়িয়ে ছিল, আর সেটা প্রায় চোখ এড়িয়ে যাচ্ছিল।
+
+## Batch 08.5: ready for later stages
+
+- A list of names in the code ("letters", "joined", "murakkab") is a promise that there will never be a fourth. Ask the registry (`StageBook`).
+- Scripts that `preload` each other in a ring stay in memory with all their text: one line cost 6.6 MB. In a base script use `load()` inside the function. How it was found: the same places measured with the old and the new code, both from a fresh start.
+- Memory numbers of level_perf grow with the number of levels one window has seen. Compare only runs with the same division.
+- Frame times are only worth something when nothing else runs. Never run a test beside `p7t.sh`.
+- A tool that reads a game right after opening it reads its starting values (the 21 "equal" hint times of Batch 04).
+- A first explanation is a guess until it was measured again. Twice in this batch the second measurement corrected it.
+- "Whatever the reason" in a comment, and a list without two of the reasons in the code: read both.
+- A checking tool is only believed when it has caught something: every rule has one broken example (`tests/future/stage_bad.gd`).
+- In a test `Lang.use()` in `_ready` is undone by the deferred `Lang.start()`: use TAJWEED_LANG.
+- The test's hand must wait like a child: a tap within 0.35 s is not counted.
