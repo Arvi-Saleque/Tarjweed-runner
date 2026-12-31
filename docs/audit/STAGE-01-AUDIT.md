@@ -1,6 +1,6 @@
-# Audit of stage 1: start here
+# Audit of stage 1
 
-Written for a reviewer who has never seen this game. Everything you need is in this branch.
+Written for a reviewer who has never seen this game. More on the branch, the rules and how to get the game to run: `docs/audit/README.md`.
 
 - Repo: https://github.com/Arvi-Saleque/Tarjweed-runner, branch **`audit/stage1`** (made 2027-01-01 from the newest finished code; `main` is older, do not audit `main`).
 - Play it in a browser, every level open: https://arvi-saleque.github.io/tajweed-runner-web/open.html (build of 2026-12-31; "open.html" also has a skip bar that children do not get). As a child gets it: https://arvi-saleque.github.io/tajweed-runner-web/
@@ -86,12 +86,9 @@ What a step is told (which letters, how many) stands in `STAGE1` in `scripts/lea
 
 ## 6. How to run it
 
-Godot **4.6.3 stable** is needed. Work in your own clone, never in the owner's folder, and with an empty save folder of your own (on Windows set `APPDATA` and `LOCALAPPDATA`, on Linux `XDG_DATA_HOME`), so that no real save is touched.
+First the part "Getting it to run" of `docs/audit/README.md`. Then:
 
 ```
-git clone --depth 1 --branch audit/stage1 https://github.com/Arvi-Saleque/Tarjweed-runner.git tajweed-audit
-cd tajweed-audit
-godot --headless --path . --import                                        # once, takes some minutes
 godot --headless --path . res://tests/script_check.tscn                   # do all scripts load?
 godot --headless --path . res://tests/stage1_check.tscn -- --stage1       # rules of stage 1
 godot --headless --path . res://tests/audit_arabic.tscn                   # the Arabic against a table typed anew
