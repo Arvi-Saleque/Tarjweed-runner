@@ -452,7 +452,7 @@ func _pick(tile: Tile) -> void:
 		_note(other, false)
 		mark(_asked[_round - 1][1], false, other if Murakkab.is_item(other) else "")
 		tile.shake()
-		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
+		_doel.call("say", _miss_line(), "", 1.6)
 		if _round_misses >= help_after():
 			_give_hint()
 		return

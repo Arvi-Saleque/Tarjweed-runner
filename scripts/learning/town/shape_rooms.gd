@@ -1,6 +1,7 @@
 extends "res://scripts/learning/town/shape_game.gd"
 ## হরফের চার ঘর (level 2.1 and wherever new letters come) - first the child carries the plain letter from room to room and sees
 ## how it changes; then the shapes lie mixed in front of the rooms and each has to go home.
+## Owner, 2027-01-01: the four faces are one letter, so its name is heard once, when all sit there; whoever wants it sooner or again touches the speaker, or a room that is taken already.
 ## The rope ties the three joined rooms together: a shape stretches its arm to the rope on the side where a neighbour is.
 
 const TRAY_Y := 760.0
@@ -15,6 +16,7 @@ var _carried: Tile
 var _picked: Tile
 var _plan: Array = []                  # [letter, "meet" | "place"]
 var _t := 0.0
+var _asked := 0                         # the round whose question was said already
 
 
 func _ready() -> void:
@@ -79,17 +81,14 @@ func _tile_for(item: String, at: Vector2) -> Tile:
 
 
 func _ask_again() -> void:
-	var letter := str(_current.get("correct", ""))
-	if not _teach.is_empty():
-		ask("sh_carry", letter, 3.4)
-	else:
-		ask("sh_place", letter, 3.4)
+	var letter := str(_current.get("correct", "")) if _asked == _round else ""
+	_asked = _round
+	ask("sh_place" if _teach.is_empty() else "sh_carry", letter, 3.4)
 
 
 func _on_tile(tile: Tile) -> void:
 	if _busy or _round_locked:
 		return
-	name_it(tile.item)
 	if not _teach.is_empty():          # (a tap is enough: it goes to the room that calls)
 		_visit(_teach[0])
 		return
@@ -104,6 +103,8 @@ func _on_room(form: String) -> void:
 		_visit(form)
 	elif _picked:
 		_try(_picked, form)
+	elif not (_rooms[form] as Tile).item.is_empty():
+		name_it((_rooms[form] as Tile).item)
 
 
 func _on_drop(at: Vector2, tile: Tile) -> void:
@@ -136,9 +137,8 @@ func _visit(form: String) -> void:
 		letter_on(room, ListenManager.form_item(letter, form))
 		room.hop()
 		AudioManager.play_ui_sound(AudioManager.ui_sparkle)
-		_doel.call("say", {"isolated": "sh_is_alone", "initial": "sh_is_start", "medial": "sh_is_middle", "final": "sh_is_end"}[form], "", 2.2)
-		name_it(letter))
-	go.tween_interval(1.9 if ListenManager.has_letter_audio(letter) else 1.2)
+		_doel.call("say", {"isolated": "sh_is_alone", "initial": "sh_is_start", "medial": "sh_is_middle", "final": "sh_is_end"}[form], "", 2.2))
+	go.tween_interval(1.9)
 	go.tween_callback(func() -> void:
 		_teach.pop_front()
 		_busy = false
@@ -173,12 +173,11 @@ func _try(tile: Tile, form: String) -> void:
 		letter_on(room, item)
 		room.hop()
 		AudioManager.play_impact()
-		name_it(item)
 		if _tiles.is_empty():
 			_all_home(str(_current["correct"])))
 
 
-## Four faces, one letter: they are named once more, right to left.
+## Four faces, one letter: now it is named, once.
 func _all_home(letter: String) -> void:
 	if _round_locked:
 		return

@@ -72,7 +72,6 @@ func _on_leaf(leaf: Tile) -> void:
 	mark(leaf.item, true)
 	leaf.still = true
 	_left.erase(leaf.item)
-	name_it(leaf.item)
 	var slot := _slots[_slots.size() - _left.size() - 1]
 	var go := create_tween()
 	go.tween_property(leaf, "position", slot.middle() - leaf.size * 0.5, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
@@ -90,6 +89,7 @@ func _on_leaf(leaf: Tile) -> void:
 		done.tween_interval(0.8)
 		done.tween_callback(func() -> void:
 			_doel.call("say", "sh_all_one", "", 2.6)
+			name_it(letter)                # (all its faces are found: now its name, once)
 			joy(Vector2(MID, 360)))
 		done.tween_interval(2.4)
 		done.tween_callback(_round_done)

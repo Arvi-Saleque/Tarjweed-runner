@@ -80,7 +80,7 @@ func _fit() -> void:
 	KidUI.fit_root(self, _root)
 	if _root.scale.x <= 0.0:
 		return
-	var spare := _root.position / _root.scale.x
+	var spare: Vector2 = KidUI.room(_root)
 	_right.position = Vector2(spare.x, -spare.y)
 	# (The arrows go a little out on a wide screen, not to its very edge.)
 	_back.position.x = 18.0 - minf(spare.x, 110.0)
@@ -359,7 +359,7 @@ static func _glyph(text: String, room: Vector2, at: Vector2, color: Color) -> La
 
 func _say(cell: Button, id: String) -> void:
 	_quiet()
-	if not ListenManager.play_letter_sound(id):
+	if not ListenManager.play_letter_sound(id, true):
 		return
 	_lit = cell
 	var light := Panel.new()

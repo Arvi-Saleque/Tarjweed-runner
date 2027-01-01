@@ -78,6 +78,11 @@ func _point(i: int) -> void:
 	_round_started = _clock
 
 
+## The row are the letters of the murakkab in their order: it never moves. Only the three that may take the place of the false one do.
+func _mix_answers() -> int:
+	return super() if _found else 0
+
+
 func _put_right(tile: Tile) -> void:
 	if _busy or _round_locked:
 		return
@@ -88,7 +93,7 @@ func _put_right(tile: Tile) -> void:
 		mark(item, false, "")
 		tile.shake()
 		name_it(tile.item)
-		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
+		_doel.call("say", _miss_line(), "", 1.6)
 		if _round_misses >= help_after():
 			_give_hint()
 		return

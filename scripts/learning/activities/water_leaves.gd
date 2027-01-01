@@ -321,3 +321,9 @@ func _avoid_controls() -> Array[Control]:
 	for one in _leaves:
 		out.append(one["button"])
 	return out
+
+
+func _mix_answers() -> int:
+	if _part == "meet" or _leaves.size() < 2 or _leaves.any(func(one: Dictionary) -> bool: return one["busy"]):
+		return 0
+	return _mix_things(_leaves, ["spot"])

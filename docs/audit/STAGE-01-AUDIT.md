@@ -2,8 +2,8 @@
 
 Written for a reviewer who has never seen this game. More on the branch, the rules and how to get the game to run: `docs/audit/README.md`.
 
-- Repo: https://github.com/Arvi-Saleque/Tarjweed-runner, branch **`audit/stage1`** (made 2027-01-01 from the newest finished code; `main` is older, do not audit `main`).
-- Play it in a browser, every level open: https://arvi-saleque.github.io/tajweed-runner-web/open.html (build of 2026-12-31; "open.html" also has a skip bar that children do not get). As a child gets it: https://arvi-saleque.github.io/tajweed-runner-web/
+- Repo: https://github.com/Arvi-Saleque/Tarjweed-runner, branch **`audit/stage1-2-fixed`** (made 2027-01-01 from the newest finished code; `main` is older, do not audit `main`).
+- Play it in a browser, every level open: https://arvi-saleque.github.io/tajweed-runner-web/open.html (build of 2026-12-31, older than this branch; "open.html" also has a skip bar that children do not get). As a child gets it: https://arvi-saleque.github.io/tajweed-runner-web/
 
 ## 1. Your task
 
@@ -17,7 +17,7 @@ The game: Godot 4.6.3, for children of about 5 to 7 who learn the Arabic letters
 2. Arabic is heard only in the owner's own recordings, never from a machine.
 3. No picture, shadow or voice of a prophet. The story of Sulayman (peace be upon him) is told in words, with places and ants to look at.
 4. The dots of the letters are square (diamonds) as in the Qaida, never round.
-5. No red cross, no lost life, no clock against the child. After the first miss no help, after two Doel (the magpie robin) points. "Read quickly" of page 7 is left out on purpose.
+5. No red cross, no lost life, no clock against the child. Doel (the magpie robin) never shows an answer that was not asked for: after a while she offers help, and only the help button makes her point. "Read quickly" of page 7 is left out on purpose.
 6. Level 1.22 is a feast: nothing new, nothing asked, its stars are not counted.
 
 You may still say that a decision seems wrong to you, but in a list of its own.
@@ -25,6 +25,7 @@ You may still say that a decision seems wrong to you, but in a list of its own.
 ## 3. What is known already (do not count it as a discovery)
 
 - The size of the APK (279 MB, wanted under 200), and that speed was never measured on a real phone.
+- What was found and mended on 2027-01-01: `docs/audit/WHAT-IS-FIXED.md`.
 - 128 lines of other people (Book Uncle and so on) have no voice yet, mostly in later stages.
 - The stories have not all been seen by a scholar yet; a list for him is ready.
 - `docs/stages/STAGE-01-JACHAI.md` has the last check of 2026-12-28 and, at its end, what was not checked.
@@ -93,6 +94,9 @@ godot --headless --path . res://tests/script_check.tscn                   # do a
 godot --headless --path . res://tests/stage1_check.tscn -- --stage1       # rules of stage 1
 godot --headless --path . res://tests/audit_arabic.tscn                   # the Arabic against a table typed anew
 AQ_PART=0/8 godot --headless --path . res://tests/audit_questions.tscn    # is every question fair? (parts 0/8 to 7/8; one step: AQ_ONLY=s1_l05:check)
+VC_ONLY=s1_l05 VC_WHO=errs VC_SPEED=4 godot --path . --resolution 960x540 res://tests/voice_check.tscn     # needs a screen; does a voice lie on another, is one cut off, is an answered letter said again? (who: quick normal slow errs curious idle)
+MI_ONLY=s1_l05:duck_cross godot --headless --path . res://tests/mix_check.tscn         # after a miss the answers change places
+MI_ONLY=s1_l05:duck_cross godot --headless --path . res://tests/help_check.tscn        # no answer is shown unasked; the help button shows something
 FH_PART=0/5 godot --headless --path . --resolution 1600x900 res://tests/first_hand_check.tscn
 MC_ONLY=s1_l05:check godot --headless --path . res://tests/monkey_check.tscn          # a child that touches everything
 ```

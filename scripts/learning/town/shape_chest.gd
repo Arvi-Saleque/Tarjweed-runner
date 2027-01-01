@@ -41,7 +41,7 @@ func _start_round(_question: Dictionary) -> void:
 	var order := range(6)
 	order.shuffle()
 	for i in 6:
-		var key := Tile.new().setup(KEYS[order[i]], Vector2(84, 153))
+		var key := Tile.new().setup(KEYS[order[i]], Vector2(97, 177))
 		key.set_meta("lock", order[i])
 		key.put(Vector2(1230 - 160 * i, 800))
 		key.carries = true

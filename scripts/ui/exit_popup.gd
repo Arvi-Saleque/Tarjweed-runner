@@ -29,15 +29,15 @@ func _fill() -> void:
 	ask.position = Vector2(404, 62)
 	ask.size = Vector2(500, 250)
 	panel.add_child(ask)
-	var stay: Button = Kit.PillButton.new().setup("খেলতে থাকি", "green", Vector2(262, 116), 46)
+	var stay: Button = Kit.PillButton.new().setup("খেলতে থাকি", "green", Vector2(276, 116), 38, "s_play")
 	stay.name = "Stay"
-	stay.position = Vector2(394, 368)
+	stay.position = Vector2(388, 368)
 	stay.pressed.connect(close)
 	panel.add_child(stay)
 	KidUI.breathe(stay, 0.03, 1.8)
-	var leave: Button = Kit.PillButton.new().setup("বের হই", "red", Vector2(232, 116), 46)
+	var leave: Button = Kit.PillButton.new().setup("বের হই", "red", Vector2(218, 116), 38, "s_leave")
 	leave.name = "Leave"
-	leave.position = Vector2(678, 368)
+	leave.position = Vector2(688, 368)
 	leave.pressed.connect(_leave)
 	panel.add_child(leave)
 

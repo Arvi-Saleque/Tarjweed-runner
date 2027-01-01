@@ -107,7 +107,7 @@ func _touch(i: int) -> void:
 		mark(item, false, "")
 		_finger = Vector2.INF
 		peg.shake()
-		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
+		_doel.call("say", _miss_line(), "", 1.6)
 		name_it(ids[due])
 		if _round_misses >= help_after():
 			_give_hint()

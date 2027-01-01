@@ -248,6 +248,22 @@ func _change_places() -> void:
 	get_tree().create_timer(0.8).timeout.connect(func() -> void: _round_locked = false)
 
 
+## After a miss: the pieces in the grass, or the signs on their posts, change places. (A piece keeps its number's place; which letter lies there is another.)
+func _mix_answers() -> int:
+	if _plates.any(func(one: Dictionary) -> bool: return one["busy"]):
+		return 0
+	var those := range(_plates.size()).filter(func(i: int) -> bool: return (int(_plates[i]["post"]) < 0) == (_part == "place"))
+	if _part == "meet" or those.size() < 2:
+		return 0
+	var what: Array = those.map(func(i: int) -> Dictionary: return {"id": _plates[i]["id"], "node": _plates[i]["node"], "heard": _plates[i]["heard"]})
+	var new_ := mix_order(those.size())
+	for k in those.size():
+		_plates[those[new_[k]]].merge(what[k], true)
+	for i: int in those:
+		_home(i)
+	return those.size()
+
+
 func _pick(i: int) -> void:
 	if _part == "meet":
 		_hear(i)

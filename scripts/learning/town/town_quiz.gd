@@ -107,13 +107,25 @@ func _pick(i: int) -> void:
 	var no := create_tween()
 	for a: float in [0.25, -0.25, 0.12, 0.0]:
 		no.tween_property(node, "rotation:z", a, 0.09)
-	_doel.call("say", VoiceLines.pick_try_again(), "", 1.8)
+	_doel.call("say", "try_again_2", "", 1.8)
+	no.tween_callback(_change_seats)
 
 
-## After two misses the right one is shown.
-func _draw_touch(ci: Control, t: float) -> void:
-	if _can_touch and _misses >= 2 and _names.has(_right):
-		_draw_call(ci, _on_board(stage, Vector3(SEATS[_names.find(_right)], 1.3, 0.8)), t, 60.0)
+## After a miss the three things hop to other boxes: whoever only touches one after the other gets nowhere.
+func _change_seats() -> void:
+	if _right.is_empty():
+		return
+	var things := _things.duplicate()
+	var names := _names.duplicate()
+	var new_ := preload("res://scripts/ui/mini_games/mini_game.gd").mix_order(3)
+	_can_touch = false
+	for i in 3:
+		_things[new_[i]] = things[i]
+		_names[new_[i]] = names[i]
+		var node: Node3D = things[i]
+		var from := node.position
+		create_tween().tween_method(func(f: float) -> void: node.position = Vector3(lerpf(from.x, SEATS[new_[i]], f), from.y + 0.7 * sin(PI * f), from.z + 0.5 * (i - 1) * sin(PI * f)), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_SINE)
+	get_tree().create_timer(0.5).timeout.connect(func() -> void: _can_touch = not _right.is_empty())
 
 
 ## (For the bot of the tests: where the right one stands, on the board.)

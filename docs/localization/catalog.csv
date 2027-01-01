@@ -1,5 +1,5 @@
 ﻿key,bangla,english,spoken_line,places_for_words,where
-adventure_mode.running,দৌড়,Running,,,scripts/adventure/adventure_mode.gd
+adventure_mode.running,দৌড়,Running,,,scripts/adventure/adventure_mode.gd scripts/learning/tester_bar.gd
 adventure_mode.car,গাড়ি,Car,,,scripts/adventure/adventure_mode.gd scripts/ui/garage_screen.gd
 adventure_mode.bike,বাইক,Bike,,,scripts/adventure/adventure_mode.gd scripts/ui/garage_screen.gd
 adventure_mode.boat,নৌকা,Boat,,,scripts/adventure/adventure_mode.gd scripts/story/village_pieces.gd scripts/ui/garage_screen.gd
@@ -44,7 +44,7 @@ garage.purple,বেগুনি,Purple,,,scripts/adventure/vehicle_catalog.gd s
 garage.white,সাদা,White,,,scripts/adventure/vehicle_catalog.gd scripts/player/player_outfits.gd
 garage.golden,সোনালি,Golden,,,scripts/adventure/vehicle_catalog.gd
 garage.nothing,কিছু না,Nothing,,,scripts/adventure/vehicle_catalog.gd
-garage.star,তারা,Star,,,scripts/adventure/vehicle_catalog.gd scripts/learning/town/town_done.gd scripts/ui/certificate_card.gd
+garage.star,তারা,Star,,,scripts/adventure/vehicle_catalog.gd scripts/learning/tester_bar.gd scripts/learning/town/town_done.gd scripts/ui/certificate_card.gd
 garage.moon,চাঁদ,Moon,,,scripts/adventure/vehicle_catalog.gd
 garage.flower,ফুল,Flower,,,scripts/adventure/vehicle_catalog.gd
 garage.alif,আলিফ,Alif,,,scripts/adventure/vehicle_catalog.gd scripts/autoload/listen_manager.gd
@@ -104,7 +104,7 @@ letter.letter_fair,অক্ষর মেলা,Letter fair,,,scripts/autoload/l
 letter.fair,মেলা,Fair,,,scripts/autoload/listen_manager.gd scripts/world/scene_place.gd
 letter.letter_shapes,অক্ষরের রূপ,Letter shapes,,,scripts/autoload/listen_manager.gd
 letter.beach,সৈকত,Beach,,,scripts/autoload/listen_manager.gd
-letter.meeting,পরিচয়,Meeting,,,scripts/autoload/listen_manager.gd scripts/learning/mission_screen.gd scripts/ui/game_journey_screen.gd
+letter.meeting,পরিচয়,Meeting,,,scripts/autoload/listen_manager.gd scripts/learning/mission_screen.gd scripts/learning/tester_bar.gd scripts/ui/game_journey_screen.gd
 letter.new_friends,নতুন বন্ধু,New friends,,,scripts/autoload/listen_manager.gd
 letter.the_whole_group,পুরো দল,The whole group,,,scripts/autoload/listen_manager.gd
 letter.catch_the_twins,যমজ ধরো,Catch the twins,,,scripts/autoload/listen_manager.gd
@@ -283,7 +283,7 @@ game.which_name_is_stretched_longer,কোনটার নাম বেশি �
 game.doyel_s_home,দোয়েলের বাড়ি,Doyel's Home,,,scripts/learning/activities/guide_doel_home.gd scripts/learning/curriculum.gd
 game.hide_and_seek,লুকোচুরি,Hide-and-Seek,,,scripts/learning/activities/hide_seek.gd scripts/learning/curriculum.gd scripts/learning/town/shape_hide.gd
 game.letters_with_a_brush,তুলির টানে হরফ,Letters with a Brush,,,scripts/learning/activities/ink_trace.gd scripts/learning/curriculum.gd
-game.letter_friendship,হরফের বন্ধুত্ব,Letter Friendship,,,scripts/learning/activities/join_world.gd scripts/learning/curriculum.gd scripts/learning/isles/mk_meet.gd
+game.letter_friendship,হরফের বন্ধুত্ব,Letter Friendship,,,scripts/learning/activities/join_world.gd scripts/learning/curriculum.gd scripts/learning/isles/mk_meet.gd scripts/learning/tester_bar.gd
 game.flying_the_kite,ঘুড়ি ওড়াই,Flying the Kite,,,scripts/learning/activities/kite_fly.gd scripts/learning/curriculum.gd
 game.listen_fly_through_the_right_ring,শুনে ঠিক চাকতিতে ওড়াও,"Listen, fly through the right ring",,,scripts/learning/activities/kite_fly.gd scripts/learning/premium/game_frame.gd
 game.two_letters_in_the_sky,আকাশের দুই হরফ,Two Letters in the Sky,,,scripts/learning/activities/kite_letters.gd scripts/learning/curriculum.gd
@@ -293,12 +293,12 @@ game.light_the_lamps,আলো জ্বালাও,Light the Lamps,,,scripts/l
 game.searching_by_lantern_light,লণ্ঠনের আলোয় খুঁজি,Searching by Lantern Light,,,scripts/learning/activities/lantern_find.gd
 game.find_the_letter_with_the_light,আলো নিয়ে হরফ খোঁজো,Find the letter with the light,,,scripts/learning/activities/lantern_find.gd scripts/learning/premium/game_frame.gd
 game.writing_on_a_leaf,পাতায় লিখি,Writing on a Leaf,,,scripts/learning/activities/leaf_trace.gd scripts/learning/curriculum.gd
-game.by_myself,নিজে নিজে,By Myself,,,scripts/learning/activities/learning_check.gd scripts/learning/isles/mk_check.gd scripts/learning/mission_screen.gd scripts/learning/town/shape_check.gd
+game.by_myself,নিজে নিজে,By Myself,,,scripts/learning/activities/learning_check.gd scripts/learning/isles/mk_check.gd scripts/learning/mission_screen.gd scripts/learning/tester_bar.gd
 game.where_is_one_like_this,এমনটা আর কোথায়?,Where is one like this?,,,scripts/learning/activities/learning_check.gd scripts/learning/activities/light_final.gd
 game.think_of_the_stretch_then_touch,টান বুঝে ছোঁও,"Think of the stretch, then touch",,,scripts/learning/activities/learning_check.gd scripts/learning/activities/light_final.gd
 game.look_at_the_dots_then_touch,নুকতা দেখে ছোঁও,"Look at the dots, then touch",,,scripts/learning/activities/learning_check.gd scripts/learning/activities/light_final.gd
 game.listen_and_touch_the_right_one,শুনে ঠিকটা ছোঁও,Listen and touch the right one,,,scripts/learning/activities/learning_check.gd scripts/learning/isles/mk_ascend.gd scripts/learning/isles/mk_canal.gd scripts/learning/isles/mk_climb.gd
-game.letter_detective,হরফের গোয়েন্দা,Letter Detective,,,scripts/learning/activities/letter_detective.gd scripts/learning/isles/mk_leaves.gd scripts/learning/isles/mk_lens.gd
+game.letter_detective,হরফের গোয়েন্দা,Letter Detective,,,scripts/learning/activities/letter_detective.gd scripts/learning/isles/mk_leaves.gd scripts/learning/isles/mk_lens.gd scripts/learning/tester_bar.gd
 game.find_the_card_that_is_different,আলাদা কার্ডটা খোঁজো,Find the card that is different,,,scripts/learning/activities/letter_detective.gd scripts/learning/premium/game_frame.gd
 game.touch_what_is_different,পার্থক্যের জায়গায় ছোঁও,Touch what is different,,,scripts/learning/activities/letter_detective.gd
 game.listen_and_find_the_letter,কথা শুনে হরফ খোঁজো,Listen and find the letter,,,scripts/learning/activities/letter_detective.gd
@@ -565,7 +565,7 @@ level.the_mountain_in_the_clouds,মেঘে ঢাকা পাহাড়,Th
 level.the_mountain_lift,পাহাড়ি লিফট,The Mountain Lift,,,scripts/learning/curriculum.gd scripts/learning/isles/isle_plan.gd
 level.open_the_way_for_the_water,পানির পথ খুলি,Open the way for the water,,,scripts/learning/curriculum.gd
 level.the_car_in_the_clouds,মেঘের গাড়ি,The Car in the Clouds,,,scripts/learning/curriculum.gd scripts/learning/isles/isle_plan.gd
-level.the_unfinished_plan,অসম্পূর্ণ নকশা,The unfinished plan,,,scripts/learning/curriculum.gd scripts/learning/isles/mk_plan.gd
+level.the_unfinished_plan,অসম্পূর্ণ নকশা,The unfinished plan,,,scripts/learning/curriculum.gd scripts/learning/isles/mk_plan.gd scripts/learning/tester_bar.gd
 level.the_signal_of_the_cable_car,কেবল কারের সংকেত,The signal of the cable car,,,scripts/learning/curriculum.gd
 level.the_compass_that_shows_the_way,দিকনির্দেশক কম্পাস,The Compass That Shows the Way,,,scripts/learning/curriculum.gd scripts/learning/isles/isle_plan.gd
 level.the_mystery_of_the_long_murakkab,বড় মুরাক্কাবের রহস্য,The mystery of the long Murakkab,,,scripts/learning/curriculum.gd
@@ -699,13 +699,13 @@ level.catch_the_butterflies,প্রজাপতি ধরো,Catch the butterf
 level.draw_with_your_finger,আঙুলে আঁকো,Draw with your finger,,,scripts/learning/curriculum.gd scripts/ui/mini_games/letter_trace.gd scripts/ui/mini_games/play_corner.gd
 level.changing_shapes,রূপ বদল,Changing shapes,,,scripts/learning/curriculum.gd
 level.the_train_of_joined_letters,জোড়া হরফের ট্রেন,The train of joined letters,,,scripts/learning/curriculum.gd
-level.the_lost_letter,হারানো হরফ,The lost letter,,,scripts/learning/curriculum.gd
+level.the_lost_letter,হারানো হরফ,The lost letter,,,scripts/learning/curriculum.gd scripts/learning/murakkab/gallery.gd scripts/learning/murakkab/mk_see.gd
 level.take_it_apart,বিচ্ছিন্ন করো,Take it apart,,,scripts/learning/curriculum.gd
 level.the_right_bridge,সঠিক সেতু,The right bridge,,,scripts/learning/curriculum.gd
 level.the_mystery_door,রহস্যের দরজা,The mystery door,,,scripts/learning/curriculum.gd scripts/learning/rewards.gd scripts/learning/village/village_story.gd
 level.stars_in_the_sky,আকাশের তারা,Stars in the sky,,,scripts/learning/curriculum.gd
 level.the_letter_train,হরফের ট্রেন,The letter train,,,scripts/learning/curriculum.gd
-level.the_path_of_light,আলোর পথ,The path of light,,,scripts/learning/curriculum.gd scripts/learning/isles/mk_path.gd
+level.the_path_of_light,আলোর পথ,The path of light,,,scripts/learning/curriculum.gd scripts/learning/isles/mk_path.gd scripts/learning/tester_bar.gd
 level.take_the_letters_apart,হরফ আলাদা করো,Take the letters apart,,,scripts/learning/curriculum.gd
 level.the_workshop_of_marks,হরকতের কারখানা,The workshop of marks,,,scripts/learning/curriculum.gd
 level.the_road_of_sounds,ধ্বনির রাস্তা,The road of sounds,,,scripts/learning/curriculum.gd
@@ -747,18 +747,18 @@ stage3.little_friend,ছোট বন্ধু,Little friend,,,scripts/learning/
 stage3.little_friends,ছোট বন্ধুরা,Little friends,,,scripts/learning/isles/isle_tales.gd scripts/learning/town/town_end.gd scripts/learning/town/town_farewell.gd scripts/learning/town/town_tales.gd
 stage3.traveller,যাত্রী,Traveller,,,scripts/learning/isles/isle_tales.gd
 stage3.book_uncle,বই চাচা,Book Uncle,,,scripts/learning/isles/isle_tales.gd scripts/learning/town/book_gift.gd scripts/learning/town/sage_story.gd scripts/learning/town/town_end.gd
-stage3.i_read_by_myself,আমি নিজেই পড়ি,I Read by Myself,,,scripts/learning/isles/mk_alone.gd
+stage3.i_read_by_myself,আমি নিজেই পড়ি,I Read by Myself,,,scripts/learning/isles/mk_alone.gd scripts/learning/tester_bar.gd
 stage3.listen_and_compare,শুনে মিলিয়ে দেখি,Listen and compare,,,scripts/learning/isles/mk_alone.gd
 stage3.try_again,আবার চেষ্টা করি,Try again,,,scripts/learning/isles/mk_alone.gd
 stage3.i_ve_read_it,পড়া শেষ,I've read it,,,scripts/learning/isles/mk_alone.gd
 stage3.say_the_letter_names_from_the_right,ডান দিক থেকে হরফের নাম বলো,Say the letter names from the right,,,scripts/learning/isles/mk_alone.gd
-stage3.up_to_the_clouds,মেঘের দিকে যাত্রা,Up to the Clouds,,,scripts/learning/isles/mk_ascend.gd
-stage3.the_fruit_baskets,ফলের ঝুড়ি,The Fruit Baskets,,,scripts/learning/isles/mk_baskets.gd
+stage3.up_to_the_clouds,মেঘের দিকে যাত্রা,Up to the Clouds,,,scripts/learning/isles/mk_ascend.gd scripts/learning/tester_bar.gd
+stage3.the_fruit_baskets,ফলের ঝুড়ি,The Fruit Baskets,,,scripts/learning/isles/mk_baskets.gd scripts/learning/tester_bar.gd
 stage3.listen_and_choose_the_basket,শুনে ঝুড়িটা বাছো,Listen and choose the basket,,,scripts/learning/isles/mk_baskets.gd
-stage3.the_little_crane_driver,ছোট্ট ক্রেন অপারেটর,The Little Crane Driver,,,scripts/learning/isles/mk_bridge.gd
+stage3.the_little_crane_driver,ছোট্ট ক্রেন অপারেটর,The Little Crane Driver,,,scripts/learning/isles/mk_bridge.gd scripts/learning/tester_bar.gd
 stage3.turn_the_handle,হাতল ঘোরাও!,Turn the handle!,,,scripts/learning/isles/mk_bridge.gd scripts/learning/isles/mk_cable.gd scripts/learning/isles/mk_crane.gd scripts/learning/isles/mk_crate.gd
-stage3.repairing_the_rope_wheel,দড়ির চাকা মেরামত,Repairing the Rope Wheel,,,scripts/learning/isles/mk_cable.gd
-stage3.the_water_s_way,পানির পথ,The Water's Way,,,scripts/learning/isles/mk_canal.gd scripts/learning/town/shape_canal.gd
+stage3.repairing_the_rope_wheel,দড়ির চাকা মেরামত,Repairing the Rope Wheel,,,scripts/learning/isles/mk_cable.gd scripts/learning/tester_bar.gd
+stage3.the_water_s_way,পানির পথ,The Water's Way,,,scripts/learning/isles/mk_canal.gd scripts/learning/tester_bar.gd scripts/learning/town/shape_canal.gd
 stage3.touch_to_turn_it,ছুঁয়ে ঘোরাও,Touch to turn it,,,scripts/learning/isles/mk_canal.gd
 stage3.say_the_letter_names_yourself,নিজে হরফের নাম বলো,Say the letter names yourself,,,scripts/learning/isles/mk_check.gd
 stage3.touch_the_one_you_hear,"যেটা শুনছ, সেটা ছোঁও",Touch the one you hear,,,scripts/learning/isles/mk_check.gd
@@ -768,33 +768,33 @@ stage3.which_letters_are_in_the_dark_part,গাঢ় অংশে কোন �
 stage3.which_letter_is_wrong_touch_it,কোন হরফটা ভুল? ছোঁও,Which letter is wrong? Touch it,,,scripts/learning/isles/mk_check.gd scripts/learning/isles/mk_fault.gd
 stage3.which_letter_is_there_more_than_once,কোন হরফটা একবারের বেশি আছে?,Which letter is there more than once?,,,scripts/learning/isles/mk_check.gd
 stage3.which_row_holds_hands_the_right_way,কোন সারিতে হাত ধরা ঠিক?,Which row holds hands the right way?,,,scripts/learning/isles/mk_check.gd
-voice.mk_ask_this,রঙিন হরফটা কোনটা?,Which is the coloured letter?,mk_ask_this,,scripts/learning/isles/mk_check.gd scripts/learning/voice_lines.gd
+voice.mk_ask_this,রঙিন হরফটা কোনটা?,Which is the coloured letter?,mk_ask_this,,scripts/learning/isles/mk_check.gd scripts/learning/murakkab/mk_see.gd scripts/learning/voice_lines.gd
 stage3.which_is_the_middle_letter,মাঝের হরফ কোনটা?,Which is the middle letter?,,,scripts/learning/isles/mk_check.gd
 stage3.which_is_the_s_letter,%s হরফ কোনটা?,Which is the %s letter?,,yes,scripts/learning/isles/mk_check.gd scripts/learning/isles/mk_lamps.gd scripts/learning/isles/mk_open.gd
 stage3.which_letter_comes_first,প্রথম হরফ কোনটা?,Which letter comes first?,,,scripts/learning/isles/mk_check.gd
 stage3.which_letter_comes_last,শেষ হরফ কোনটা?,Which letter comes last?,,,scripts/learning/isles/mk_check.gd
-stage3.which_letter_is_missing,কোন হরফটা নেই?,Which letter is missing?,,,scripts/learning/isles/mk_check.gd scripts/learning/isles/mk_groups.gd
-stage3.the_winding_stairs,প্যাঁচানো সিঁড়ি,The Winding Stairs,,,scripts/learning/isles/mk_climb.gd
-stage3.i_build_a_clock,নিজের হাতে ঘড়ি বানাই,I Build a Clock,,,scripts/learning/isles/mk_clock.gd
+stage3.which_letter_is_missing,কোন হরফটা নেই?,Which letter is missing?,,,scripts/learning/isles/mk_check.gd scripts/learning/isles/mk_groups.gd scripts/learning/murakkab/mk_see.gd
+stage3.the_winding_stairs,প্যাঁচানো সিঁড়ি,The Winding Stairs,,,scripts/learning/isles/mk_climb.gd scripts/learning/tester_bar.gd
+stage3.i_build_a_clock,নিজের হাতে ঘড়ি বানাই,I Build a Clock,,,scripts/learning/isles/mk_clock.gd scripts/learning/tester_bar.gd
 stage3.turn_the_tap,কল ঘোরাও!,Turn the tap!,,,scripts/learning/isles/mk_clock.gd
-stage3.saving_the_wood,কাঠ উদ্ধার,Saving the Wood,,,scripts/learning/isles/mk_crane.gd
+stage3.saving_the_wood,কাঠ উদ্ধার,Saving the Wood,,,scripts/learning/isles/mk_crane.gd scripts/learning/tester_bar.gd
 stage3.listen_and_choose_the_plank,শুনে কাঠটা বাছো,Listen and choose the plank,,,scripts/learning/isles/mk_crane.gd
-stage3.lifting_the_box,বাক্সটা ওপরে তুলি,Lifting the Box,,,scripts/learning/isles/mk_crate.gd
+stage3.lifting_the_box,বাক্সটা ওপরে তুলি,Lifting the Box,,,scripts/learning/isles/mk_crate.gd scripts/learning/tester_bar.gd
 stage3.up_and_down,"ওপরে তোলো, নিচে নামাও",Up and down,,,scripts/learning/isles/mk_crate.gd
-stage3.the_bridge_adventure,সেতুর অভিযান,The Bridge Adventure,,,scripts/learning/isles/mk_cross.gd
-stage3.the_lost_way_of_light,হারানো আলোর পথ,The Lost Way of Light,,,scripts/learning/isles/mk_crystals.gd
-stage3.underwater_detective,পানির নিচে গোয়েন্দা,Underwater Detective,,,scripts/learning/isles/mk_deep.gd
+stage3.the_bridge_adventure,সেতুর অভিযান,The Bridge Adventure,,,scripts/learning/isles/mk_cross.gd scripts/learning/tester_bar.gd
+stage3.the_lost_way_of_light,হারানো আলোর পথ,The Lost Way of Light,,,scripts/learning/isles/mk_crystals.gd scripts/learning/tester_bar.gd
+stage3.underwater_detective,পানির নিচে গোয়েন্দা,Underwater Detective,,,scripts/learning/isles/mk_deep.gd scripts/learning/tester_bar.gd
 stage3.listen_and_find_the_plank,শুনে কাঠটা খোঁজো,Listen and find the plank,,,scripts/learning/isles/mk_deep.gd
-stage3.the_compass_wheels,কম্পাসের চাকা,The Compass Wheels,,,scripts/learning/isles/mk_dial.gd
+stage3.the_compass_wheels,কম্পাসের চাকা,The Compass Wheels,,,scripts/learning/isles/mk_dial.gd scripts/learning/tester_bar.gd
 stage3.turn_the_wheels_like_in_the_book,বইয়ের মতো করে চাকা ঘোরাও,Turn the wheels like in the book,,,scripts/learning/isles/mk_dial.gd
-stage3.which_letter_has_changed,কোন হরফটি বদলেছে?,Which Letter Has Changed?,,,scripts/learning/isles/mk_differ.gd
+stage3.which_letter_has_changed,কোন হরফটি বদলেছে?,Which Letter Has Changed?,,,scripts/learning/isles/mk_differ.gd scripts/learning/tester_bar.gd
 stage3.which_letter_differs_first_touch_above,প্রথমে কোন হরফটা আলাদা? উপরে ছোঁও,Which letter differs first? Touch above,,,scripts/learning/isles/mk_differ.gd
-stage3.the_bamboo_puzzle,বাঁশের ধাঁধা,The Bamboo Puzzle,,,scripts/learning/isles/mk_discs.gd
+stage3.the_bamboo_puzzle,বাঁশের ধাঁধা,The Bamboo Puzzle,,,scripts/learning/isles/mk_discs.gd scripts/learning/tester_bar.gd
 stage3.turn_to_match_the_letters,ঘুরিয়ে হরফ মেলাও,Turn to match the letters,,,scripts/learning/isles/mk_discs.gd
-stage3.the_mystery_of_the_echo,প্রতিধ্বনির রহস্য,The Mystery of the Echo,,,scripts/learning/isles/mk_echo.gd
-stage3.find_the_mistake,ভুল খুঁজে বের করো,Find the Mistake,,,scripts/learning/isles/mk_fault.gd
+stage3.the_mystery_of_the_echo,প্রতিধ্বনির রহস্য,The Mystery of the Echo,,,scripts/learning/isles/mk_echo.gd scripts/learning/tester_bar.gd
+stage3.find_the_mistake,ভুল খুঁজে বের করো,Find the Mistake,,,scripts/learning/isles/mk_fault.gd scripts/learning/tester_bar.gd
 stage3.which_letter_belongs_here,এখানে কোন হরফ হবে?,Which letter belongs here?,,,scripts/learning/isles/mk_fault.gd
-stage3.match_the_gears,গিয়ার মেলাও,Match the Gears,,,scripts/learning/isles/mk_fit.gd
+stage3.match_the_gears,গিয়ার মেলাও,Match the Gears,,,scripts/learning/isles/mk_fit.gd scripts/learning/tester_bar.gd
 stage3.which_one_fits_here,কোনটা এখানে বসবে?,Which one fits here?,,,scripts/learning/isles/mk_fit.gd
 stage3.first,প্রথম,first,,,scripts/learning/isles/mk_game.gd
 stage3.second,দ্বিতীয়,second,,,scripts/learning/isles/mk_game.gd
@@ -816,23 +816,23 @@ stage3.seven,সাতটা,seven,,,scripts/learning/isles/mk_game.gd
 stage3.eight,আটটা,eight,,,scripts/learning/isles/mk_game.gd
 stage3.nine,নয়টা,nine,,,scripts/learning/isles/mk_game.gd
 stage3.ten,দশটা,ten,,,scripts/learning/isles/mk_game.gd
-stage3.the_great_water_gate,মহাজলকপাট,The Great Water Gate,,,scripts/learning/isles/mk_gate.gd
-stage3.the_gear_workshop,গিয়ারের কারখানা,The Gear Workshop,,,scripts/learning/isles/mk_gears.gd scripts/learning/town/shape_gears.gd
-stage3.the_signal_in_the_book,বইয়ের সংকেত,The Signal in the Book,,,scripts/learning/isles/mk_groups.gd
+stage3.the_great_water_gate,মহাজলকপাট,The Great Water Gate,,,scripts/learning/isles/mk_gate.gd scripts/learning/tester_bar.gd
+stage3.the_gear_workshop,গিয়ারের কারখানা,The Gear Workshop,,,scripts/learning/isles/mk_gears.gd scripts/learning/tester_bar.gd scripts/learning/town/shape_gears.gd
+stage3.the_signal_in_the_book,বইয়ের সংকেত,The Signal in the Book,,,scripts/learning/isles/mk_groups.gd scripts/learning/tester_bar.gd
 stage3.so_many_letters,অনেকগুলো হরফ!,So many letters!,,,scripts/learning/isles/mk_groups.gd
 stage3.look_at_these_s,এই %s দেখো,Look at these %s,,yes,scripts/learning/isles/mk_groups.gd
 stage3.touch_them_one_by_one_from_the_right,"ডান দিক থেকে, একটা একটা করে ছোঁও","Touch them one by one, from the right",,,scripts/learning/isles/mk_groups.gd
 stage3.now_all_of_them_together,এবার সবগুলো একসাথে,Now all of them together,,,scripts/learning/isles/mk_groups.gd
-stage3.who_holds_whose_hand,কার হাত কে ধরবে?,Who Holds Whose Hand?,,,scripts/learning/isles/mk_hands.gd
+stage3.who_holds_whose_hand,কার হাত কে ধরবে?,Who Holds Whose Hand?,,,scripts/learning/isles/mk_hands.gd scripts/learning/tester_bar.gd
 stage3.look_who_holds_whose_hand,"দেখো, কে কার হাত ধরে","Look, who holds whose hand",,,scripts/learning/isles/mk_hands.gd
 stage3.where_is_the_gap_touch_it,ফাঁকাটা কোথায়? ছুঁয়ে দেখাও,Where is the gap? Touch it,,,scripts/learning/isles/mk_hands.gd
 stage3.touch_the_six_letters_and_see,ছয়টা হরফ ছুঁয়ে দেখো,Touch the six letters and see,,,scripts/learning/isles/mk_hands.gd
 stage3.who_doesn_t_hold_the_hand_on_its_left,কে বাঁয়ের হাত ধরে না?,Who doesn't hold the hand on its left?,,,scripts/learning/isles/mk_hands.gd
 stage3.the_cable_car,কেবল কার,The Cable Car,,,scripts/learning/isles/mk_haul.gd
-stage3.firefly_hide_and_seek,জোনাকির লুকোচুরি,Firefly Hide-and-Seek,,,scripts/learning/isles/mk_hide.gd
+stage3.firefly_hide_and_seek,জোনাকির লুকোচুরি,Firefly Hide-and-Seek,,,scripts/learning/isles/mk_hide.gd scripts/learning/tester_bar.gd
 stage3.move_the_leaves_put_in_letters,"পাতা সরাও, হরফ বসাও","Move the leaves, put in letters",,,scripts/learning/isles/mk_hide.gd
-stage3.raising_the_sail,পাল তুলি,Raising the Sail,,,scripts/learning/isles/mk_hoist.gd
-stage3.eight_parts,আটটি যন্ত্রাংশ,Eight Parts,,,scripts/learning/isles/mk_install.gd
+stage3.raising_the_sail,পাল তুলি,Raising the Sail,,,scripts/learning/isles/mk_hoist.gd scripts/learning/tester_bar.gd
+stage3.eight_parts,আটটি যন্ত্রাংশ,Eight Parts,,,scripts/learning/isles/mk_install.gd scripts/learning/tester_bar.gd
 stage3.touch_the_part,যন্ত্রাংশটা ছোঁও,Touch the part,,,scripts/learning/isles/mk_install.gd
 stage3.the_plan_of_the_key,চাবির নকশা,The Plan of the Key,,,scripts/learning/isles/mk_keymaker.gd
 stage3.the_golden_frame,সোনালি কাঠামো,The Golden Frame,,,scripts/learning/isles/mk_keymaker.gd
@@ -844,16 +844,16 @@ stage3.the_key_is_coming_together,চাবিটা জুড়ছে,The key 
 stage3.how_beautiful,সুন্দর হয়েছে!,How beautiful!,,,scripts/learning/isles/mk_keymaker.gd
 stage3.choose_the_colour_of_the_gems,পাথরের রং বেছে নাও,Choose the colour of the gems,,,scripts/learning/isles/mk_keymaker.gd
 stage3.put_in_the_gems,পাথর বসাও,Put in the gems,,,scripts/learning/isles/mk_keymaker.gd
-stage3.the_little_boatman,ছোট্ট মাঝি,The Little Boatman,,,scripts/learning/isles/mk_lake.gd scripts/learning/rewards.gd
+stage3.the_little_boatman,ছোট্ট মাঝি,The Little Boatman,,,scripts/learning/isles/mk_lake.gd scripts/learning/rewards.gd scripts/learning/tester_bar.gd
 stage3.which_way_listen_and_touch,কোন পথে যাব? শুনে ছোঁও,Which way? Listen and touch,,,scripts/learning/isles/mk_lake.gd scripts/learning/isles/mk_tunnel.gd scripts/learning/isles/mk_way.gd
-stage3.the_mystery_of_light,আলোর রহস্য,The Mystery of Light,,,scripts/learning/isles/mk_lamps.gd
+stage3.the_mystery_of_light,আলোর রহস্য,The Mystery of Light,,,scripts/learning/isles/mk_lamps.gd scripts/learning/tester_bar.gd
 stage3.turn_the_wheel_to_set_the_star_straigh,চাকা ঘুরিয়ে তারাটা সোজা করো,Turn the wheel to set the star straight,,,scripts/learning/isles/mk_lamps.gd
 stage3.listen_and_find_the_tile,শুনে ফলকটা খোঁজো,Listen and find the tile,,,scripts/learning/isles/mk_leaves.gd
 stage3.where_is_the_letter_touch_it,হরফটা কোথায়? ছুঁয়ে দেখাও,Where is the letter? Touch it,,,scripts/learning/isles/mk_lens.gd
-stage3.repairing_the_bamboo_lift,বাঁশের লিফট মেরামত,Repairing the Bamboo Lift,,,scripts/learning/isles/mk_lift.gd
-stage3.the_gear_lock,গিয়ারের তালা,The Gear Lock,,,scripts/learning/isles/mk_lock.gd
-stage3.hold_hands_friends,হাত ধরো বন্ধু,"Hold Hands, Friends",,,scripts/learning/isles/mk_make.gd
-stage3.the_water_maze,পানির গোলকধাঁধা,The Water Maze,,,scripts/learning/isles/mk_maze.gd
+stage3.repairing_the_bamboo_lift,বাঁশের লিফট মেরামত,Repairing the Bamboo Lift,,,scripts/learning/isles/mk_lift.gd scripts/learning/tester_bar.gd
+stage3.the_gear_lock,গিয়ারের তালা,The Gear Lock,,,scripts/learning/isles/mk_lock.gd scripts/learning/tester_bar.gd
+stage3.hold_hands_friends,হাত ধরো বন্ধু,"Hold Hands, Friends",,,scripts/learning/isles/mk_make.gd scripts/learning/tester_bar.gd
+stage3.the_water_maze,পানির গোলকধাঁধা,The Water Maze,,,scripts/learning/isles/mk_maze.gd scripts/learning/tester_bar.gd
 stage3.touch_the_drop_to_let_the_water_go,ফোঁটাটা ছুঁয়ে পানি ছাড়ো,Touch the drop to let the water go,,,scripts/learning/isles/mk_maze.gd
 stage3.how_many_letters_are_inside,ভেতরে কয়টা হরফ?,How many letters are inside?,,,scripts/learning/isles/mk_meet.gd
 stage3.touch_to_open_it,ছুঁয়ে খুলে দেখো,Touch to open it,,,scripts/learning/isles/mk_meet.gd scripts/learning/isles/mk_open.gd
@@ -861,23 +861,25 @@ stage3.s_letters,%s হরফ,%s letters,,yes,scripts/learning/isles/mk_meet.gd
 stage3.see_what_happens,"দেখো, কী হয়!",See what happens!,,,scripts/learning/isles/mk_meet.gd
 stage3.touch_to_take_it_apart,ছুঁয়ে আলাদা করো,Touch to take it apart,,,scripts/learning/isles/mk_meet.gd
 stage3.join_them_again,আবার জুড়ে দাও,Join them again,,,scripts/learning/isles/mk_meet.gd
-stage3.seven_memories,সাতটি স্মৃতি,Seven Memories,,,scripts/learning/isles/mk_memories.gd
+stage3.seven_memories,সাতটি স্মৃতি,Seven Memories,,,scripts/learning/isles/mk_memories.gd scripts/learning/tester_bar.gd
 stage3.touch_a_memory,একটা স্মৃতি ছোঁও,Touch a memory,,,scripts/learning/isles/mk_memories.gd
 stage3.learning_from_a_mistake,ভুল থেকে শিখি,Learning from a Mistake,,,scripts/learning/isles/mk_mend.gd
 stage3.look_where_they_are_different,"দেখো, কোথায় আলাদা",Look where they are different,,,scripts/learning/isles/mk_mend.gd
 stage3.look_which_letter_is_here,"দেখো, এখানে কোন হরফ",Look which letter is here,,,scripts/learning/isles/mk_mend.gd
 stage3.i_see,বুঝেছি,I see,,,scripts/learning/isles/mk_mend.gd scripts/ui/help_popup.gd
-stage3.the_mystery_of_the_mirrors,আয়নার রহস্য,The Mystery of the Mirrors,,,scripts/learning/isles/mk_mirrors.gd
+stage3.the_mystery_of_the_mirrors,আয়নার রহস্য,The Mystery of the Mirrors,,,scripts/learning/isles/mk_mirrors.gd scripts/learning/tester_bar.gd
 stage3.shine_the_light_on_the_crystal,আলোটা স্ফটিকে ফেলো,Shine the light on the crystal,,,scripts/learning/isles/mk_mirrors.gd
-stage3.mist_detective,কুয়াশার গোয়েন্দা,Mist Detective,,,scripts/learning/isles/mk_mist.gd
+stage3.mist_detective,কুয়াশার গোয়েন্দা,Mist Detective,,,scripts/learning/isles/mk_mist.gd scripts/learning/tester_bar.gd
 stage3.move_the_clouds_touch_the_right_one,"মেঘ সরাও, শুনে ঠিকটা ছোঁও","Move the clouds, touch the right one",,,scripts/learning/isles/mk_mist.gd
-stage3.who_is_inside,ভেতরে কে আছে?,Who Is Inside?,,,scripts/learning/isles/mk_open.gd
+stage3.who_is_inside,ভেতরে কে আছে?,Who Is Inside?,,,scripts/learning/isles/mk_open.gd scripts/learning/tester_bar.gd
 stage3.touch_to_hear_the_letter_names,ছুঁয়ে হরফের নাম শোনো,Touch to hear the letter names,,,scripts/learning/isles/mk_open.gd
 stage3.which_letter_is_first,প্রথমে কোন হরফ?,Which letter is first?,,,scripts/learning/isles/mk_open.gd
 stage3.which_letter_is_last,শেষে কোন হরফ?,Which letter is last?,,,scripts/learning/isles/mk_open.gd
-stage3.the_five_petal_puzzle,পাঁচ পাপড়ির ধাঁধা,The Five-Petal Puzzle,,,scripts/learning/isles/mk_petals.gd
+stage3.the_five_petal_puzzle,পাঁচ পাপড়ির ধাঁধা,The Five-Petal Puzzle,,,scripts/learning/isles/mk_petals.gd scripts/learning/tester_bar.gd
 stage3.find_the_one_you_hear,"যেটা শুনছ, সেটা খোঁজো",Find the one you hear,,,scripts/learning/isles/mk_pick.gd
-stage3.the_little_builder,ছোট্ট নির্মাতা,The Little Builder,,,scripts/learning/isles/mk_planks.gd
+stage3.which_one_do_they_make,জুড়লে কোনটা হয়?,Which one do they make?,,,scripts/learning/isles/mk_pick.gd scripts/ui/listen_hud.gd
+stage3.which_letters_are_inside_2,এর ভেতরে কোন কোন হরফ?,Which letters are inside?,,,scripts/learning/isles/mk_pick.gd scripts/learning/murakkab/mk_see.gd
+stage3.the_little_builder,ছোট্ট নির্মাতা,The Little Builder,,,scripts/learning/isles/mk_planks.gd scripts/learning/tester_bar.gd
 stage3.put_in_the_right_plank,ঠিক তক্তাটা বসাও,Put in the right plank,,,scripts/learning/isles/mk_planks.gd
 stage3.not_practised_yet,চর্চা হয়নি,Not practised yet,,,scripts/learning/isles/mk_positions.gd
 stage3.from_earlier_games_not_known,"আগের খেলা, জানা নেই","From earlier games, not known",,,scripts/learning/isles/mk_positions.gd
@@ -891,43 +893,43 @@ stage3.learning,শিখছে,Learning,,,scripts/learning/isles/mk_positions.g
 stage3.knows_it_alone,নিজে চেনে,Knows it alone,,,scripts/learning/isles/mk_positions.gd scripts/learning/parent_facts.gd
 stage3.firm,পাকা,Firm,,,scripts/learning/isles/mk_positions.gd scripts/learning/mastery.gd scripts/learning/parent_facts.gd
 stage3.needs_another_look,আবার দেখা দরকার,Needs another look,,,scripts/learning/isles/mk_positions.gd scripts/learning/parent_facts.gd
-stage3.four_colourful_ropes,চার রঙের দড়ি,Four Colourful Ropes,,,scripts/learning/isles/mk_pull.gd
+stage3.four_colourful_ropes,চার রঙের দড়ি,Four Colourful Ropes,,,scripts/learning/isles/mk_pull.gd scripts/learning/tester_bar.gd
 stage3.pull_the_rope,দড়িটা টানো,Pull the rope,,,scripts/learning/isles/mk_pull.gd
-stage3.floating_bamboo_rafts,ভাসমান বাঁশের ভেলা,Floating Bamboo Rafts,,,scripts/learning/isles/mk_rafts.gd
+stage3.floating_bamboo_rafts,ভাসমান বাঁশের ভেলা,Floating Bamboo Rafts,,,scripts/learning/isles/mk_rafts.gd scripts/learning/tester_bar.gd
 stage3.listen_and_touch_the_raft,শুনে ভেলাটা ছোঁও,Listen and touch the raft,,,scripts/learning/isles/mk_rafts.gd
-stage3.four_colourful_ribbons,চারটি রঙিন ফিতা,Four Colourful Ribbons,,,scripts/learning/isles/mk_ribbon.gd
-stage3.a_ride_in_the_hanging_cabin,ঝুলন্ত কেবিনে যাত্রা,A Ride in the Hanging Cabin,,,scripts/learning/isles/mk_ride.gd
-stage3.four_golden_wheels,চারটি সোনালি চাকা,Four Golden Wheels,,,scripts/learning/isles/mk_rings.gd
+stage3.four_colourful_ribbons,চারটি রঙিন ফিতা,Four Colourful Ribbons,,,scripts/learning/isles/mk_ribbon.gd scripts/learning/tester_bar.gd
+stage3.a_ride_in_the_hanging_cabin,ঝুলন্ত কেবিনে যাত্রা,A Ride in the Hanging Cabin,,,scripts/learning/isles/mk_ride.gd scripts/learning/tester_bar.gd
+stage3.four_golden_wheels,চারটি সোনালি চাকা,Four Golden Wheels,,,scripts/learning/isles/mk_rings.gd scripts/learning/tester_bar.gd
 stage3.touch_the_wheel_to_turn_it,চাকাটা ছুঁয়ে ঘোরাও,Touch the wheel to turn it,,,scripts/learning/isles/mk_rings.gd
-stage3.the_rope_maze,দড়ির গোলকধাঁধা,The Rope Maze,,,scripts/learning/isles/mk_ropes.gd
+stage3.the_rope_maze,দড়ির গোলকধাঁধা,The Rope Maze,,,scripts/learning/isles/mk_ropes.gd scripts/learning/tester_bar.gd
 stage3.first_the_right_one_then_the_left,"প্রথমে ডানেরটা, তারপর বাঁয়েরটা","First the right one, then the left",,,scripts/learning/isles/mk_ropes.gd
-stage3.my_boat,আমার নৌকা,My Boat,,,scripts/learning/isles/mk_sailing.gd
+stage3.my_boat,আমার নৌকা,My Boat,,,scripts/learning/isles/mk_sailing.gd scripts/learning/tester_bar.gd
 stage3.touch_the_sail_to_turn_it,পালটা ছুঁয়ে ঘোরাও,Touch the sail to turn it,,,scripts/learning/isles/mk_sailing.gd
-stage3.the_lost_parts_of_the_wheel,চাকার হারানো অংশ,The Lost Parts of the Wheel,,,scripts/learning/isles/mk_scoops.gd
+stage3.the_lost_parts_of_the_wheel,চাকার হারানো অংশ,The Lost Parts of the Wheel,,,scripts/learning/isles/mk_scoops.gd scripts/learning/tester_bar.gd
 stage3.listen_and_choose_the_bucket,শুনে পাত্রটা বাছো,Listen and choose the bucket,,,scripts/learning/isles/mk_scoops.gd
-stage3.the_little_maker,ছোট্ট কারিগর,The Little Maker,,,scripts/learning/isles/mk_sew.gd scripts/learning/rewards.gd
+stage3.the_little_maker,ছোট্ট কারিগর,The Little Maker,,,scripts/learning/isles/mk_sew.gd scripts/learning/rewards.gd scripts/learning/tester_bar.gd
 stage3.which_pattern_do_you_like,কোন নকশা চাও?,Which pattern do you like?,,,scripts/learning/isles/mk_sew.gd
-stage3.a_trip_in_the_cloud_car,মেঘের গাড়িতে অভিযান,A Trip in the Cloud Car,,,scripts/learning/isles/mk_sky.gd
+stage3.a_trip_in_the_cloud_car,মেঘের গাড়িতে অভিযান,A Trip in the Cloud Car,,,scripts/learning/isles/mk_sky.gd scripts/learning/tester_bar.gd
 stage3.look_out_of_the_window,জানালা দিয়ে দেখো,Look out of the window,,,scripts/learning/isles/mk_sky.gd
-stage3.three_lost_parts,তিনটি হারানো অংশ,Three Lost Parts,,,scripts/learning/isles/mk_spokes.gd
-stage3.the_secret_stone_path,পাথরের গোপন পথ,The Secret Stone Path,,,scripts/learning/isles/mk_stones.gd
+stage3.three_lost_parts,তিনটি হারানো অংশ,Three Lost Parts,,,scripts/learning/isles/mk_spokes.gd scripts/learning/tester_bar.gd
+stage3.the_secret_stone_path,পাথরের গোপন পথ,The Secret Stone Path,,,scripts/learning/isles/mk_stones.gd scripts/learning/tester_bar.gd
 stage3.listen_and_touch_the_tile,শুনে ফলকটা ছোঁও,Listen and touch the tile,,,scripts/learning/isles/mk_stones.gd
-stage3.the_wood_store,কাঠের গুদাম,The Wood Store,,,scripts/learning/isles/mk_store.gd
-stage3.i_teach_my_friend,আমি শিখিয়ে দিই,I Teach My Friend,,,scripts/learning/isles/mk_teach.gd
+stage3.the_wood_store,কাঠের গুদাম,The Wood Store,,,scripts/learning/isles/mk_store.gd scripts/learning/tester_bar.gd
+stage3.i_teach_my_friend,আমি শিখিয়ে দিই,I Teach My Friend,,,scripts/learning/isles/mk_teach.gd scripts/learning/tester_bar.gd
 stage3.open_it_for_your_friend,বন্ধুকে খুলে দেখাও,Open it for your friend,,,scripts/learning/isles/mk_teach.gd
 stage3.touch_the_letters_to_say_their_names,হরফ ছুঁয়ে নাম শোনাও,Touch the letters to say their names,,,scripts/learning/isles/mk_teach.gd
 stage3.now_your_friend_does_it_alone,এবার বন্ধু নিজে করছে,Now your friend does it alone,,,scripts/learning/isles/mk_teach.gd
-stage3.tightening_the_rope,দড়ি টানটান করি,Tightening the Rope,,,scripts/learning/isles/mk_tight.gd
-stage3.the_tram_adventure,ট্রলির অভিযান,The Tram Adventure,,,scripts/learning/isles/mk_tram.gd
-stage3.by_boat_into_the_cave,গুহার ভেতরে নৌকায়,By Boat into the Cave,,,scripts/learning/isles/mk_tunnel.gd
-stage3.the_little_letter_train,হরফের ছোট্ট ট্রেন,The Little Letter Train,,,scripts/learning/isles/mk_wagons.gd
+stage3.tightening_the_rope,দড়ি টানটান করি,Tightening the Rope,,,scripts/learning/isles/mk_tight.gd scripts/learning/tester_bar.gd
+stage3.the_tram_adventure,ট্রলির অভিযান,The Tram Adventure,,,scripts/learning/isles/mk_tram.gd scripts/learning/tester_bar.gd
+stage3.by_boat_into_the_cave,গুহার ভেতরে নৌকায়,By Boat into the Cave,,,scripts/learning/isles/mk_tunnel.gd scripts/learning/tester_bar.gd
+stage3.the_little_letter_train,হরফের ছোট্ট ট্রেন,The Little Letter Train,,,scripts/learning/isles/mk_wagons.gd scripts/learning/tester_bar.gd
 stage3.listen_and_load_the_letter,শুনে হরফ তোলো,Listen and load the letter,,,scripts/learning/isles/mk_wagons.gd
 stage3.who_holds_whose_hand_touch_to_couple,কে কার হাত ধরবে? ছুঁয়ে জোড়ো,Who holds whose hand? Touch to couple,,,scripts/learning/isles/mk_wagons.gd
-stage3.which_way,কোন পথে যাব?,Which Way?,,,scripts/learning/isles/mk_way.gd
-stage3.the_turning_letters,ঘুরতে থাকা হরফ,The Turning Letters,,,scripts/learning/isles/mk_whirl.gd
-stage3.working_together,একসঙ্গে কাজ করি,Working Together,,,scripts/learning/isles/mk_winch.gd
+stage3.which_way,কোন পথে যাব?,Which Way?,,,scripts/learning/isles/mk_way.gd scripts/learning/tester_bar.gd
+stage3.the_turning_letters,ঘুরতে থাকা হরফ,The Turning Letters,,,scripts/learning/isles/mk_whirl.gd scripts/learning/tester_bar.gd
+stage3.working_together,একসঙ্গে কাজ করি,Working Together,,,scripts/learning/isles/mk_winch.gd scripts/learning/tester_bar.gd
 stage3.turn_the_handle_together,একসাথে হাতল ঘোরাও!,Turn the handle together!,,,scripts/learning/isles/mk_winch.gd
-stage3.which_way_does_the_wind_go,বাতাস কোন দিকে?,Which Way Does the Wind Go?,,,scripts/learning/isles/mk_wind.gd
+stage3.which_way_does_the_wind_go,বাতাস কোন দিকে?,Which Way Does the Wind Go?,,,scripts/learning/isles/mk_wind.gd scripts/learning/tester_bar.gd
 stage3.turn_the_arrow_to_match,তীরটা ঘুরিয়ে মেলাও,Turn the arrow to match,,,scripts/learning/isles/mk_wind.gd
 journey.this_lesson_is_not_open_for_children_y,এই পাঠ এখনো শিশুদের জন্য খোলেনি।,This lesson is not open for children yet.,,,scripts/learning/journey.gd
 journey.it_opens_when_s_is_finished,আগে “%s” শেষ হলে খুলবে।,It opens when “%s” is finished.,,yes,scripts/learning/journey.gd
@@ -981,9 +983,9 @@ mastery.good,ভালো পারে,Good,,,scripts/learning/mastery.gd
 mastery.not_checked_yet,যাচাই বাকি,Not checked yet,,,scripts/learning/mastery.gd scripts/ui/game_journey_screen.gd
 mastery.says_it_well,শুদ্ধ বলে,Says it well,,,scripts/learning/mastery.gd
 mastery.pronunciation_practice,উচ্চারণ অনুশীলন,Pronunciation practice,,,scripts/learning/mastery.gd
-mission_screen.game,খেলা,Game,,,scripts/learning/mission_screen.gd scripts/ui/game_journey_screen.gd scripts/ui/world_popup.gd
+mission_screen.game,খেলা,Game,,,scripts/learning/mission_screen.gd scripts/learning/tester_bar.gd scripts/ui/game_journey_screen.gd scripts/ui/world_popup.gd
 mission_screen.adventure,অভিযান,Adventure,,,scripts/learning/mission_screen.gd scripts/ui/game_journey_screen.gd scripts/ui/world_popup.gd
-mission_screen.challenge,চ্যালেঞ্জ,Challenge,,,scripts/learning/mission_screen.gd scripts/ui/game_journey_screen.gd
+mission_screen.challenge,চ্যালেঞ্জ,Challenge,,,scripts/learning/mission_screen.gd scripts/learning/tester_bar.gd scripts/ui/game_journey_screen.gd
 mission_screen.next_for_your_village_s,"এবার গ্রামে আসবে:
 %s","Next for your village:
 %s",,yes,scripts/learning/mission_screen.gd
@@ -1005,6 +1007,25 @@ mission_screen.next_time_you_start_right_here,পরে এলে এখান �
 mission_screen.next_time_you_start_from_the_beginning,পরে এলে আবার প্রথম থেকে শুরু হবে।,Next time you start from the beginning.,,,scripts/learning/mission_screen.gd
 mission_screen.leave,চলে যাই,Leave,,,scripts/learning/mission_screen.gd
 mission_screen.keep_playing,খেলতে থাকি,Play on,,,scripts/learning/mission_screen.gd scripts/ui/exit_popup.gd
+gallery.apart_to_joined,আলাদা থেকে জোড়া,Apart to Joined,,,scripts/learning/murakkab/gallery.gd
+gallery.joined_to_apart,জোড়া থেকে আলাদা,Joined to Apart,,,scripts/learning/murakkab/gallery.gd
+gallery.the_coloured_letter,রঙিন হরফ,The Coloured Letter,,,scripts/learning/murakkab/gallery.gd scripts/learning/murakkab/mk_see.gd
+gallery.find_the_letter,হরফ খুঁজি,Find the Letter,,,scripts/learning/murakkab/gallery.gd
+gallery.match_the_pairs,জোড়া মেলাই,Match the Pairs,,,scripts/learning/murakkab/gallery.gd scripts/learning/murakkab/mk_cards.gd
+gallery.catch_the_wrong_letter,ভুল হরফ ধরি,Catch the Wrong Letter,,,scripts/learning/murakkab/gallery.gd scripts/learning/murakkab/mk_see.gd
+gallery.the_joining_workshop,জোড়ার কারখানা,The Joining Workshop,,,scripts/learning/murakkab/gallery.gd scripts/learning/murakkab/mk_shop.gd
+gallery.start_middle_end,"শুরু, মাঝে, শেষে","Start, Middle, End",,,scripts/learning/murakkab/gallery.gd scripts/learning/murakkab/mk_see.gd
+gallery.look_and_run,দেখে দৌড়,Look and Run,,,scripts/learning/murakkab/gallery.gd
+gallery.joined_letters_learning_by_eye,মুরাক্কাব: চোখে দেখে শেখা,Joined letters: learning by eye,,,scripts/learning/murakkab/gallery.gd
+mk_cards.which_two_belong_together,কোন দুটো এক? জোড়া মেলাও,Which two belong together?,,,scripts/learning/murakkab/mk_cards.gd
+mk_see.which_one_do_the_letters_make,হরফগুলো জুড়লে কোনটা হয়?,Which one do the letters make?,,,scripts/learning/murakkab/mk_see.gd
+mk_see.where_is_this_letter_inside,ভেতরে এই হরফটা কোথায়?,Where is this letter inside?,,,scripts/learning/murakkab/mk_see.gd
+mk_see.which_letter_below_is_wrong,নিচে কোন হরফটা ভুল?,Which letter below is wrong?,,,scripts/learning/murakkab/mk_see.gd
+mk_see.where_does_the_coloured_letter_sit,রঙিন হরফটা কোথায় বসেছে?,Where does the coloured letter sit?,,,scripts/learning/murakkab/mk_see.gd
+mk_see.what_do_they_make,জুড়লে কী হয়?,What Do They Make?,,,scripts/learning/murakkab/mk_see.gd
+mk_see.who_is_inside,ভেতরে কে কে?,Who Is Inside?,,,scripts/learning/murakkab/mk_see.gd
+mk_see.where_is_it_hiding,হরফ কোথায় লুকিয়ে?,Where Is It Hiding?,,,scripts/learning/murakkab/mk_see.gd
+mk_shop.look_and_place_the_letters,দেখে দেখে হরফ বসাও,Look and place the letters,,,scripts/learning/murakkab/mk_shop.gd
 my_qaida.times,বার,times,,,scripts/learning/my_qaida.gd
 my_qaida.coloured,রঙিন,Coloured,,,scripts/learning/my_qaida.gd
 my_qaida.lesson_s,সবক %s,Lesson %s,,yes,scripts/learning/my_qaida.gd
@@ -1625,6 +1646,9 @@ stage1.frighten_it,ভয় দেখাব,Frighten it,,,scripts/learning/stag
 stage1.go_away,চলে যাব,Go away,,,scripts/learning/stages/story_two.gd
 stage1.dawud_as,দাউদ (আ.),Dawud (AS),,,scripts/learning/stages/story_who.gd
 stage1.nuh_as,নূহ (আ.),Nuh (AS),,,scripts/learning/stages/story_who.gd
+tester_bar.text,তারার চাবি,The Star Key,,,scripts/learning/tester_bar.gd
+teacher_mode.next_one,পরেরটা,Next one,,,scripts/learning/tester_bar.gd scripts/ui/teacher_mode.gd
+stage_sheet.story,গল্প,Story,,,scripts/learning/tester_bar.gd scripts/ui/stage_sheet.gd
 stage2.the_last_door,শেষ দরজা,The Last Door,,,scripts/learning/town/last_door.gd
 stage2.the_river_of_memories,স্মৃতির নদী,The River of Memories,,,scripts/learning/town/last_river.gd
 stage2.the_six_friends_on_stage,ছয় বন্ধু মঞ্চে,The Six Friends on Stage,,,scripts/learning/town/last_six.gd
@@ -1915,6 +1939,26 @@ voice.right_2,ঠিক বলেছ!,That's right!,right_2,,scripts/learning/vo
 voice.right_3,"মাশাআল্লাহ, খুব সুন্দর!","MashaAllah, beautiful!",right_3,,scripts/learning/voice_lines.gd
 voice.try_again_1,আরেকবার শোনো তো।,Listen once more.,try_again_1,,scripts/learning/voice_lines.gd
 voice.try_again_2,কাছাকাছি! আবার চেষ্টা করো।,Close! Let's try again.,try_again_2,,scripts/learning/voice_lines.gd
+voice.miss_ear,আরেকবার মন দিয়ে শোনো।,Listen carefully once more.,miss_ear,,scripts/learning/voice_lines.gd
+voice.miss_eye,আরেকবার ভালো করে দেখো।,Look closely once more.,miss_eye,,scripts/learning/voice_lines.gd
+voice.miss_odd,কোনটা অন্যগুলোর মতো নয়?,Which one is not like the others?,miss_odd,,scripts/learning/voice_lines.gd
+voice.miss_trace,আঙুল দিয়ে দাগ ধরে লেখো।,Follow the line with your finger.,miss_trace,,scripts/learning/voice_lines.gd
+voice.miss_dots,নুকতাটা কোথায় বসবে দেখো।,Look where the dot goes.,miss_dots,,scripts/learning/voice_lines.gd
+voice.miss_murakkab,হরফগুলো কীভাবে জুড়েছে দেখো।,Look how the letters are joined.,miss_murakkab,,scripts/learning/voice_lines.gd
+voice.miss_pairs,কোন কার্ডটার সঙ্গে মিল আছে মনে করো।,Try to remember which card matches.,miss_pairs,,scripts/learning/voice_lines.gd
+voice.miss_drag,ঠিক জায়গায় এনে বসাও।,Bring it to the right place.,miss_drag,,scripts/learning/voice_lines.gd
+voice.miss_puzzle,কোন অংশটা আগে সরাতে হবে ভাবো।,Think which piece has to move first.,miss_puzzle,,scripts/learning/voice_lines.gd
+voice.ml_join,"উপরে আলাদা হরফ। জুড়লে কোনটা হয়, সেটা ছোঁও।",The letters above stand apart. Touch the one they make together.,ml_join,,scripts/learning/voice_lines.gd
+voice.ml_rows,এর ভেতরে কোন কোন হরফ আছে? সেই সারিটা ছোঁও।,Which letters are inside it? Touch that row.,ml_rows,,scripts/learning/voice_lines.gd
+voice.ml_which,রঙিন হরফটা একা থাকলে কেমন দেখায়? সেটা ছোঁও।,What does the coloured letter look like by itself? Touch it.,ml_which,,scripts/learning/voice_lines.gd
+voice.ml_find,উপরের হরফটা নিচে কোথায় লুকিয়ে আছে? ছুঁয়ে দেখাও।,Where is the letter above hiding below? Touch it.,ml_find,,scripts/learning/voice_lines.gd
+voice.ml_wrong,"নিচের একটা হরফ ভুল। কোনটা, খুঁজে ছোঁও।",One letter below is wrong. Find it and touch it.,ml_wrong,,scripts/learning/voice_lines.gd
+voice.ml_form,"রঙিন হরফটা কোথায় বসেছে: শুরুতে, মাঝে, নাকি শেষে?","Where does the coloured letter sit: at the start, in the middle or at the end?",ml_form,,scripts/learning/voice_lines.gd
+voice.ml_gap,নিচে একটা হরফ নেই। কোনটা বসবে?,One letter is missing below. Which one goes there?,ml_gap,,scripts/learning/voice_lines.gd
+voice.ml_shop,উপরেরটা দেখে ডান দিক থেকে হরফগুলো বসাও।,"Look at the one above and place its letters, starting from the right.",ml_shop,,scripts/learning/voice_lines.gd
+voice.ml_cards,"একটা কার্ডে জোড়া হরফ, আরেকটায় আলাদা। কোন দুটো এক?","One card has joined letters, the other has them apart. Which two belong together?",ml_cards,,scripts/learning/voice_lines.gd
+voice.ml_one_each,"একটা জোড়া হরফের কার্ড, আরেকটা আলাদা হরফের কার্ড নাও।",Take one card with joined letters and one with letters apart.,ml_one_each,,scripts/learning/voice_lines.gd
+voice.help_ask,"বন্ধু, একটু সাহায্য লাগবে?","Friend, would you like a little help?",help_ask,,scripts/learning/voice_lines.gd
 voice.hint_offer,আমি একটু দেখিয়ে দিই?,Shall I show you?,hint_offer,,scripts/learning/voice_lines.gd
 voice.hint_point,"এই যে, এখানে!","Look, right here!",hint_point,,scripts/learning/voice_lines.gd
 voice.celebrate,"তুমি মিশন শেষ করেছ, {name}!","You finished the mission, {name}!",celebrate,yes,scripts/learning/voice_lines.gd
@@ -4377,10 +4421,8 @@ settings.how_to_play,কীভাবে খেলব,How to play,,,scripts/ui/se
 shelf_page.s_pages,%sটা পাতা,%s pages,,yes,scripts/ui/shelf_page.gd
 shelf_page.still_closed,এখনো বন্ধ,Still closed,,,scripts/ui/shelf_page.gd
 shelf_page.cross_the_bridge_of_the_first_stage_to,প্রথম স্টেজের সাঁকো পার হলে প্রথম সনদ আসবে,Cross the bridge of the first stage to win the first certificate,,,scripts/ui/shelf_page.gd
-stage_sheet.story,গল্প,Story,,,scripts/ui/stage_sheet.gd
 teacher_mode.listen,শুনে নিই,Listen,,,scripts/ui/teacher_mode.gd
 teacher_mode.that_s_right,ঠিক বলেছে!,That's right!,,,scripts/ui/teacher_mode.gd
-teacher_mode.next_one,পরেরটা,Next one,,,scripts/ui/teacher_mode.gd
 teacher_mode.for_grown_ups_its_name_is_s_when_your,"বড়দের জন্য: এর নাম ""%s""। শিশু নাম বললে ""ঠিক বলেছে"" চাপুন","For grown-ups: its name is ""%s"". When your child says it, press ""That's right!""",,yes,scripts/ui/teacher_mode.gd
 teacher_mode.you_taught_s,%s শিখিয়ে দিলে!,You taught %s!,,yes,scripts/ui/teacher_mode.gd
 teacher_mode.today_you_taught_the_grown_ups_s_lette,"আজ তুমি বড়দের %sটা অক্ষর শেখালে, %s!","Today you taught the grown-ups %s letters, %s!",,yes,scripts/ui/teacher_mode.gd

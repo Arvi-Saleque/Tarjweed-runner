@@ -374,3 +374,7 @@ func _avoid_controls() -> Array[Control]:
 	for one in _pieces:
 		out.append(one["button"])
 	return out
+
+
+func _mix_answers() -> int:
+	return _mix_things(_pieces, ["own"]) if _pieces.all(func(one: Dictionary) -> bool: return one["part"] == _pieces[0]["part"]) else 0

@@ -168,3 +168,13 @@ func _clear_boards() -> void:
 	_ghats.clear()
 	_boards.clear()
 	_board_ids.clear()
+
+
+## (The board that was wrong is as bright again as the others: a grey one would be an answer struck out.)
+func _mix_answers() -> int:
+	var those: Array[Control] = []
+	for board in _boards:
+		if is_instance_valid(board):
+			create_tween().tween_property(board, "modulate", Color.WHITE, MIX_TIME)
+			those.append(board)
+	return _mix_controls(those)

@@ -118,6 +118,7 @@ func _page(corner: Control, open: String, file: String) -> void:
 
 
 func _shot(file: String, after: float) -> void:
+	after += float(OS.get_environment("PS_HOLD"))      # (PS_HOLD=2: so many seconds longer on every page, for a film)
 	await get_tree().create_timer(after).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(OS.get_environment("OUT").path_join(file + ".jpg"), 0.9)

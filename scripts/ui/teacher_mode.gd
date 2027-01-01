@@ -51,7 +51,7 @@ func _ready() -> void:
 func _fit() -> void:
 	KidUI.fit_root(self, _root)
 	if _root.scale.x > 0.0:
-		var spare := _root.position / _root.scale.x
+		var spare: Vector2 = KidUI.room(_root)
 		_right_edge.position = Vector2(spare.x, -spare.y)
 
 
@@ -153,7 +153,7 @@ func _on_hear() -> void:
 	if _index >= _letters.size():
 		return
 	var letter: Dictionary = _letters[_index]
-	if not ListenManager.play_letter_sound(str(letter.get("id", ""))):
+	if not ListenManager.play_letter_sound(str(letter.get("id", "")), true):
 		AudioManager.play_ui_sound(AudioManager.ui_click)
 	_name_label.text = str(letter.get("bangla", ""))
 	_room.call("play", "listen")

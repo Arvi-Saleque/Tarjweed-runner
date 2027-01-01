@@ -28,6 +28,11 @@ const STEP_THINGS := {"town_arrival": "sail", "book_gift": "town_kitab", "shape_
 	"town_end": "bunting", "town_certificate": "bag_certificate", "town_farewell": "town_medal",
 	# stage 3
 	"isle_arrival": "town_boat", "isle_open": "lantern_post", "isle_open_b": "isle_key", "isle_open_c": "isle_book", "isle_open_d": "town_teach", "isle_mid": "lantern_post", "isle_end": "isle_book", "isle_blueprint": "isle_book", "isle_lifter": "isle_book", "isle_finale": "wheel", "isle_part": "isle_part1", "isle_reveal": "compass", "isle_living": "isle_book", "isle_done": "isle_inventor", "shed_play": "isle_mallet", "mk_meet": "isle_link", "mk_make": "isle_planks", "mk_open": "letter_book", "mk_open_b": "letter_book", "mk_planks": "isle_planks", "mk_lens": "magnifier", "mk_gears": "isle_cog", "mk_check": "star", "mk_quiz": "camera", "mk_deep": "fish", "mk_crane": "isle_winch", "mk_store": "library", "mk_bridge": "isle_bridge", "mk_rafts": "stick", "mk_cable": "rope", "mk_ride": "isle_lift", "mk_ropes": "rope", "mk_plan": "page", "mk_winch": "isle_winch", "mk_hands": "town_teach", "mk_canal": "drop", "mk_wagons": "train", "mk_scoops": "isle_wheel", "mk_whirl": "isle_wheel", "mk_stones": "paw", "mk_tunnel": "isle_cave", "mk_echo": "shell", "mk_spokes": "wheel", "mk_maze": "isle_drop", "mk_gate": "key", "mk_lamps": "glow_lamp", "mk_lock": "key", "mk_clock": "isle_clock", "mk_fit": "isle_cog", "mk_tram": "train", "mk_rings": "isle_cog", "mk_fault": "magnifier", "mk_ribbon": "ribbon", "mk_wind": "isle_wind", "mk_sew": "thread", "mk_hoist": "isle_sail", "mk_sailing": "boat", "mk_tight": "isle_rope", "mk_cross": "isle_hang", "mk_pull": "isle_mill", "mk_leaves": "leaf", "mk_discs": "dot_box", "mk_climb": "isle_lift", "mk_baskets": "basket", "mk_lift": "isle_lift", "mk_hide": "firefly", "mk_path": "isle_lantern", "mk_petals": "isle_lily", "mk_lake": "boat", "mk_crystals": "isle_crystal", "mk_mirrors": "isle_crystal", "mk_groups": "letter_book", "mk_mist": "cloud", "mk_way": "compass", "mk_crate": "isle_winch", "mk_differ": "magnifier", "mk_ascend": "isle_lift", "mk_sky": "isle_gondola", "mk_dial": "isle_compass", "mk_memories": "isle_memory", "mk_key_plan": "page", "mk_key_frame": "isle_mallet", "mk_key_gems": "gems3", "mk_key_shaft": "key", "mk_exam_1": "letter_book", "mk_exam_2": "shell", "mk_exam_3": "magnifier", "mk_exam_4": "isle_planks", "mk_exam_5": "isle_reader", "mk_install": "isle_cog", "mk_teach": "town_teach"}
+## The picture of a step; a later stage tells its own (StageDef.pictures).
+static func thing_of(step: String) -> String:
+	return str(STEP_THINGS[step]) if STEP_THINGS.has(step) else preload("res://scripts/learning/stage_book.gd").picture_of(step)
+
+
 ## What the child does in each game, for the pill (Doel says the long line).
 const TASKS := {
 	"firefly": "শুনে জোনাকি ধরো", "boat_race": "শুনে ঘাটে নৌকা নাও", "butterfly": "শুনে প্রজাপতি ধরো", "trace": "শুনে হরফটা আঁকো",
@@ -96,7 +101,7 @@ static func fill_steps(row: HBoxContainer, steps: Array, current: String, whole:
 		child.hide()   # (gone from the row's width at once)
 		child.queue_free()
 	var reached := true
-	var long := steps.size() > 8 and steps.any(func(step: String) -> bool: return STEP_THINGS.has(step))
+	var long := steps.size() > 8 and steps.any(func(step: String) -> bool: return not thing_of(step).is_empty())
 	var at := maxi(0, steps.find(current))
 	if long:
 		var count := Button.new()
@@ -120,7 +125,7 @@ static func fill_steps(row: HBoxContainer, steps: Array, current: String, whole:
 			continue
 		var dot := StepDot.new()
 		dot.kind = str(STEP_ICONS.get(step, "i_book"))
-		dot.thing = str(STEP_THINGS.get(step, ""))
+		dot.thing = thing_of(step)
 		dot.state = "here" if here else ("done" if reached else "later")
 		dot.custom_minimum_size = (Vector2(90, 90) if long and not whole else Vector2(76, 76)) if here else (Vector2(58, 58) if not long or whole else Vector2(54, 54))
 		dot.set_meta("step", step)

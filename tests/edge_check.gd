@@ -18,19 +18,32 @@ func _ready() -> void:
 	var part := OS.get_environment("EC_PART").split("/") if OS.has_environment("EC_PART") else PackedStringArray(["0", "1"])
 	var all: Array = Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3
 	for i in all.size():
-		if i % int(part[1]) == int(part[0]):
+		if i % int(part[1]) == int(part[0]) and not OS.has_environment("EC_LATER"):
 			await _stars_once(all[i])
 	for i in HARD.size():
-		if i % int(part[1]) == int(part[0]):
+		if i % int(part[1]) == int(part[0]) and not OS.has_environment("EC_LATER"):
 			await _back_everywhere(Curriculum.mission(HARD[i]))
+	# A stage of LATER, when it is switched on (its switch=1): every level of it gets both. EC_LATER=1: only that one.
+	for i in _later().size():
+		if i % int(part[1]) == int(part[0]):
+			await _stars_once(_later()[i])
+			await _back_everywhere(_later()[i])
+	if int(part[0]) == 0 and not _later().is_empty():
 	print("edge_check: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(mini(1, _failed))
+
+
+func _later() -> Array:
+	var out: Array = []
+	for id: String in preload("res://scripts/learning/stage_book.gd").ids().slice(3):
+		out.append_array(Curriculum.missions_of(id))
+	return out
 
 
 func _until(entry: Dictionary) -> void:
 	Past.fresh()
 	SaveManager.clear_setting(Rewards.KEY)
-	for stage: Array in [Curriculum.STAGE1, Curriculum.STAGE2, Curriculum.STAGE3]:
+	for stage: Array in [Curriculum.STAGE1, Curriculum.STAGE2, Curriculum.STAGE3, _later()]:
 		for one: Dictionary in stage:
 			if one["id"] == entry["id"]:
 				return

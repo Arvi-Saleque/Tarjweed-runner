@@ -61,6 +61,11 @@ func _build_board() -> void:
 	board.add_child(_ground)
 
 
+## The signs stay on their spots on the moon (the car drives there), only the letters on them go from one to the other.
+func _mix_answers() -> int:
+	return _mix_faces(_answers)
+
+
 func _spot3(tile: Tile) -> Vector3:
 	var spot: Vector2 = tile.get_meta("spot")
 	return Vector3(spot.x, place.ground(spot.x, spot.y), spot.y)

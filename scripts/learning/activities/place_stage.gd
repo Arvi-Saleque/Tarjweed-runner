@@ -688,8 +688,8 @@ func _process(delta: float) -> void:
 		fly.position.y += 0.006 * sin(_t * 3.1 + fly.position.x)
 	if doel:
 		var out: bool = _voice != null and is_instance_valid(_voice) and (bool(_voice.get("_pointing")) or not _voice.visible)
-		doel.visible = not out
-		if _voice != null and is_instance_valid(_voice):
+		if _voice != null and is_instance_valid(_voice):      # (else the game itself says when she is seen: MiniGame, while she points)
+			doel.visible = not out
 			_voice.set("show_bird", out)
 		if not (_dance and _dance.is_running()):
 			doel.call("set_talking", VoiceLines.is_playing())

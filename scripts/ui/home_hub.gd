@@ -172,10 +172,15 @@ func _fetch_pages() -> void:
 		return
 	_fetched = true
 	for path in SOON:
+		if not is_inside_tree():             # (the child went on already: the rest is fetched when Home stands there again)
+			_fetched = false
+			return
 		await get_tree().create_timer(0.35).timeout
 		if ResourceLoader.has_cached(path) or ResourceLoader.load_threaded_request(path) != OK:
 			continue
 		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			if not is_inside_tree():
+				break
 			await get_tree().process_frame
 		_kept.append(ResourceLoader.load_threaded_get(path))
 
@@ -311,14 +316,9 @@ func _fit() -> void:
 	KidUI.fit_root(self, _root)
 	if _left == null or _root.scale.x <= 0.0:
 		return
-	var inset := Vector2.ZERO
-	if OS.has_feature("mobile"):
-		var window := Vector2(DisplayServer.window_get_size())
-		var safe := Rect2(DisplayServer.get_display_safe_area())
-		if window.x > 0.0 and safe.size.x > 0.0:
-			inset = Vector2(maxf(0.0, safe.position.x), maxf(0.0, window.x - safe.end.x)) * get_viewport_rect().size.x / window.x
-	_left.position.x = minf(0.0, (inset.x - _root.position.x) / _root.scale.x)
-	_right.position.x = maxf(0.0, (_root.position.x - inset.y) / _root.scale.x)
+	var room: Vector2 = KidUI.room(_root)
+	_left.position.x = -room.x
+	_right.position.x = room.x
 	var spare := _root.position.y / _root.scale.y
 	_left.position.y = -spare
 	_right.position.y = -spare

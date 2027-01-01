@@ -107,7 +107,7 @@ func show_page(index: int) -> void:
 	_stage.call("play_anim", _hero, _names(info[2]))
 	_stage.call("play_anim", _doel, _names(info[3]))
 	_set_scene(index)
-	VoiceLines.stop()
+	ListenManager.speech.hush()
 	VoiceLines.play(str(info[1]))
 
 

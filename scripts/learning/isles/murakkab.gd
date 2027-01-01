@@ -5,6 +5,10 @@ extends RefCounted
 ## never read as a word: no harakat here.
 
 const PREFIX := "mk_"
+## A later page (letters with a mark): its rows are not part of this snapshot.
+const ZABAR := "zb_"
+const ZABAR_ROWS: Array[String] = []
+const MARK := "\u064E"
 const PAGES := {
 	15: ["با جا سا صا طا لا", "لب فب كب مب هب يب", "تج حج شج ضج ظج غج", "قد كد مد ند هد ئد", "ثر خر سر صر طر عر", "فس كس لس مس هس يس", "بص جص سص صص طص عص", "فغ كغ لغ مغ هغ يغ", "تق حق شق ضك ظك غك", "قم كم مم نه هه ئه"],
 	16: ["بصل برق تين تمر ثمر", "جبل جسر حشر حطب خلق", "سكن سمك شفع شمس صلح", "صبر ضحك ضيف طلب طفل", "ظلم ظمأ علق عمل غسل", "غرق فتح فضل قلم قول", "كسب لله لعن مطر مكر", "نفس نظر هلك يوم يسر"],
@@ -25,7 +29,36 @@ static var _by_char: Dictionary = {}
 
 
 static func is_item(id: String) -> bool:
-	return id.begins_with(PREFIX)
+	return id.begins_with(PREFIX) or id.begins_with(ZABAR)
+
+
+## A written letter or word of page 19 ("بَ") -> its id, "" when it does not stand there.
+static func zabar_id(written: String) -> String:
+	for r in ZABAR_ROWS.size():
+		var at: int = Array((ZABAR_ROWS[r] as String).split(" ")).find(written)
+		if at >= 0:
+			return "%s%d_%d" % [ZABAR, r + 1, at + 1]
+	return ""
+
+
+## Several at once: "بَ تَ" -> their ids.
+static func zabar_ids(written: String) -> Array[String]:
+	var out: Array[String] = []
+	for one in written.split(" ", false):
+		var id := zabar_id(one)
+		if id.is_empty():
+			push_error("Murakkab: \"%s\" does not stand on page 19" % one)
+		else:
+			out.append(id)
+	return out
+
+
+static func _zabar_text(id: String) -> String:
+	var part := id.trim_prefix(ZABAR).split("_")
+	if part.size() != 2 or int(part[0]) < 1 or int(part[0]) > ZABAR_ROWS.size():
+		return ""
+	var words := str(ZABAR_ROWS[int(part[0]) - 1]).split(" ")
+	return words[int(part[1]) - 1] if int(part[1]) >= 1 and int(part[1]) <= words.size() else ""
 
 
 static func row(page: int, number: int) -> Array[String]:
@@ -50,6 +83,16 @@ static func entry(id: String) -> Dictionary:
 		_cache_code = Lang.code()
 		_cache = {}
 	if _cache.has(id):
+		return _cache[id]
+	if id.begins_with(ZABAR):
+		var written := _zabar_text(id)
+		if written.is_empty():
+			return {}
+		var marked := letters_of(written)
+		var said: Array[String] = []
+		for one in marked:
+			said.append(Lang.t(str(ListenManager.get_letter(one).get("bangla", ""))))
+		_cache[id] = {"id": id, "letter": written, "letters": marked, "bangla": ", ".join(said), "kind": "zabar", "page": 19, "row": int(id.get_slice("_", 1)), "place": int(id.get_slice("_", 2))}
 		return _cache[id]
 	var part := id.trim_prefix(PREFIX).split("_")
 	if part.size() != 3 or not PAGES.has(int(part[0])) or int(part[1]) < 1 or int(part[1]) > (PAGES[int(part[0])] as Array).size():
@@ -85,10 +128,15 @@ static func letters_of(written: String) -> Array[String]:
 		for id: String in SIGNS:
 			_by_char[SIGNS[id]] = id
 	var out: Array[String] = []
-	for c in written:
-		if _by_char.has(c):
-			out.append(_by_char[c])
+	for i in written.length():
+		if _by_char.has(written[i]):
+			out.append(str(_by_char[written[i]]) + ("^fatha" if i + 1 < written.length() and written[i + 1] == MARK else ""))
 	return out
+
+
+## Without its mark ("22_kaf^fatha" -> "22_kaf"); a letter written in another way stays as it is.
+static func plain(id: String) -> String:
+	return id.get_slice("^", 0)
 
 
 ## How a letter of a murakkab looks when it stands alone.
@@ -101,8 +149,8 @@ static func forms(id: String) -> Array[String]:
 	var ids := letters(id)
 	var out: Array[String] = []
 	for i in ids.size():
-		var before := i > 0 and not OPEN.has(ids[i - 1]) and ids[i] != "29_hamza"
-		var after := i < ids.size() - 1 and not OPEN.has(ids[i]) and ids[i + 1] != "29_hamza"
+		var before := i > 0 and not OPEN.has(plain(ids[i - 1])) and plain(ids[i]) != "29_hamza"
+		var after := i < ids.size() - 1 and not OPEN.has(plain(ids[i])) and plain(ids[i + 1]) != "29_hamza"
 		out.append("medial" if before and after else ("final" if before else ("initial" if after else "isolated")))
 	return out
 

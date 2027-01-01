@@ -137,6 +137,10 @@ func _ready() -> void:
 
 # The place ---------------------------------------------------------------------
 
+## Told by the level: how the region is in this game ({"hour": 2, "bow": 0.0}).
+var state: Dictionary = {}
+
+
 func _build_scene() -> void:
 	if area.is_empty():
 		area = preload("res://scripts/learning/town/town_plan.gd").area_now()
@@ -145,6 +149,7 @@ func _build_scene() -> void:
 	_root.add_child(stage)
 	place = TownArea.new()
 	place.hide_things = hides
+	place.state = state
 	place.setup(stage, area)
 	stage.call("look", Vector3(0.0, 5.2, 15.4), Vector3(0.0, 1.0, 0.0), 40.0)
 	place.hero.position = Vector3(-5.62, 0.0, 5.2)
@@ -362,6 +367,12 @@ func support_world() -> String:
 	return "joined"
 
 
+## (The question may be another in every round: did the ear have to work?)
+func kind_of_game() -> String:
+	var kind := super()
+	return kind if not kind in ["ear", "eye"] else ("ear" if Skills.by_ear(skill_now()) else "eye")
+
+
 func _skill_asked() -> String:
 	return skill_now() if _round > 0 else Skills.of_script(get_script())
 
@@ -377,6 +388,33 @@ func dots_line() -> String:
 	var taken := ListenManager.base_id(str(_last_wrong[1]))
 	var same_body := taken.is_empty() or ListenManager.LOOK_ALIKE_GROUPS.any(func(group: Array) -> bool: return group.has(asked) and group.has(taken) and not group[0] in ["22_kaf", "24_mim"])
 	return "sh_look_dots" if same_body else "sh_look_body"
+
+
+## The answers of a game of tiles: the right one (it says itself where it lies) and what lies in one row with it, of the same size. Rooms with their names stay in their order.
+func _answers_now() -> Array[Control]:
+	var out: Array[Control] = []
+	var move := right_move()
+	if move.is_empty() or str(move[0]) == "":
+		return out
+	var right: Tile
+	for one in board.find_children("*", "Control", true, false):
+		if one is Tile and _is_answer(one) and Rect2((one as Tile).position, (one as Tile).size).grow(4.0).has_point(move[1]) and (one as Tile).get_parent() == board:
+			right = one
+	if right == null:
+		return out
+	for one in board.get_children():
+		if one is Tile and _is_answer(one) and (one as Tile).size.distance_to(right.size) < 3.0 and absf(_home_of(one).y - _home_of(right).y) < 16.0:
+			out.append(one)
+	return out
+
+
+func _home_of(tile: Tile) -> Vector2:
+	return tile.home if tile.home != Vector2.ZERO else tile.position
+
+
+func _is_answer(tile: Tile) -> bool:
+	return tile.visible and tile.modulate.a > 0.5 and not tile.still and tile.picture != null and tile.picture.visible and tile.picture.texture != ROOM and not tile.has_node("Name") \
+			and (not tile.pressed.get_connections().is_empty() or not tile.dropped.get_connections().is_empty())
 
 
 func joy(at: Vector2 = Vector2(800, 480)) -> void:
@@ -428,3 +466,26 @@ func clear(of: Array) -> void:
 ## Test: every game says what the next right move is: [what, from, to] ("" nothing to do now).
 func right_move() -> Array:
 	return ["", Vector2.ZERO, Vector2.ZERO]
+
+
+func _mix_answers() -> int:
+	return _mix_controls(_answers_now())
+
+
+## Where the game itself says in every frame where a tile hangs, only the letters go from one to the other.
+func _mix_faces(those: Array) -> int:
+	if those.size() < 2 or those.any(func(one: Tile) -> bool: return not is_instance_valid(one) or one.letter == null or one.still):
+		return 0
+	var what: Array = those.map(func(one: Tile) -> Array: return [one.item, one.letter, one.letter.position, one.letter.scale])
+	var new_ := mix_order(those.size())
+	for i in those.size():
+		var to: Tile = those[new_[i]]
+		var letter: Control = what[i][1]
+		letter.reparent(to, true)
+		to.item = what[i][0]
+		to.letter = letter
+		var go := create_tween().set_parallel()
+		go.tween_property(letter, "position", what[i][2], MIX_TIME).set_trans(Tween.TRANS_SINE)
+		go.tween_property(letter, "scale", what[i][3], MIX_TIME)      # (a sail far away is small: on the other one the letter is as large as that one)
+		go.tween_property(letter, "rotation", 0.0, MIX_TIME)
+	return those.size()

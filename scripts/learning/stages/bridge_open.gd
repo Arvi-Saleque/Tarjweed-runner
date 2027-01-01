@@ -64,7 +64,7 @@ func _play() -> void:
 	_free = true
 	_touch.mouse_filter = Control.MOUSE_FILTER_STOP
 	_doel.call("say", "s18_open_2", "", 3.4)
-	await _wait(1.6)
+	await _heard(1.6)
 	if _over:
 		return
 	var go: Button = Kit.PillButton.new().setup("চলো বানাই!", "green", Vector2(440, 122), 56, "s_arrow", true)

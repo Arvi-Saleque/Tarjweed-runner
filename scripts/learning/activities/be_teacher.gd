@@ -398,3 +398,7 @@ func _avoid_controls() -> Array[Control]:
 	for one in _picks:
 		out.append(one["button"])
 	return out
+
+
+func _mix_answers() -> int:
+	return _mix_things(_picks, ["own"])

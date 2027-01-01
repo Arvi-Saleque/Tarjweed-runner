@@ -239,7 +239,7 @@ func _ask_again() -> void:
 
 
 func _right(tile: Tile) -> bool:
-	var item := str(_current["correct"])
+	var item := str(_current.get("correct", ""))
 	match kind_now():
 		"where": return tile.item == ListenManager.form_of(item).get_slice("_", 0)
 		"who": return tile.item == ListenManager.base_id(item)

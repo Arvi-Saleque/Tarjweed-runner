@@ -23,4 +23,4 @@ func _ready() -> void:
 		finished.emit()
 		queue_free())
 	add_child(card)
-	VoiceLines.play("m29_2")
+	VoiceLines.play_next("m29_2")

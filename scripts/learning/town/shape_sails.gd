@@ -178,6 +178,15 @@ func _on_sail(i: int) -> void:
 		_round_done())
 
 
+func _mix_answers() -> int:
+	if _busy:
+		return 0
+	var many := _mix_faces(_sails.map(func(one: Dictionary) -> Tile: return one["tile"]))
+	for one in _sails:
+		one["item"] = (one["tile"] as Tile).item
+	return many
+
+
 ## Where the sail number i lies in the boat, on the board: a row along the side.
 func _pile(i: int) -> Vector2:
 	return stage.call("project", _boat.to_global(Vector3(-1.12 + 0.12 * i, 0.80, -0.7 - 0.5 * i)))

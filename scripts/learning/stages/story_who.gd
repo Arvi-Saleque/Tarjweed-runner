@@ -89,6 +89,7 @@ func _play() -> void:
 	for i in questions.size():
 		if not _over:
 			await _ask(i)
+	await _till_quiet()                      # (the last praise is heard)
 	if not _over:
 		_end(finished)
 

@@ -57,6 +57,19 @@ func _process(delta: float) -> void:
 			_things[i].put(Vector2(on.x + (110.0 if i == 0 else -110.0), maxf(380.0, on.y)))
 
 
+## After a miss the plates change ways (their place in the list says over which way they hang).
+func _mix_answers() -> int:
+	if _things.size() < 2:
+		return 0
+	var before := _things.duplicate()
+	var new_ := mix_order(before.size())
+	for i in before.size():
+		_things[new_[i]] = before[i]
+		before[i].modulate.a = 0.0
+		create_tween().tween_property(before[i], "modulate:a", 1.0, MIX_TIME)
+	return before.size()
+
+
 func _taken(id: String, tile: Tile) -> void:
 	shine(tile)
 	await hear(id)

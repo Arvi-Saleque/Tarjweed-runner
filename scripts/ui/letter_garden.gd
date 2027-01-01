@@ -244,7 +244,7 @@ func _fit() -> void:
 	KidUI.fit_root(self, _root)
 	if _root.scale.x <= 0.0:
 		return
-	var spare := _root.position / _root.scale.x
+	var spare: Vector2 = KidUI.room(_root)
 	_left_edge.position = -spare
 	_right_edge.position = Vector2(spare.x, -spare.y)
 	# On a squarer screen the eye opens wider: both beds stay in sight.
@@ -374,7 +374,7 @@ func _on_plant(i: int) -> void:
 		return
 	var one := _spots[i]
 	var id := str(one["id"])
-	if not ListenManager.play_letter_sound(id):
+	if not ListenManager.play_letter_sound(id, true):
 		AudioManager.play_ui_sound(AudioManager.ui_click)
 	_wake(2.4)
 	var look := (one["node"] as MeshInstance3D).material_override as ShaderMaterial

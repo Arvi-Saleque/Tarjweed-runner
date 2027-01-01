@@ -69,8 +69,18 @@ func _ready() -> void:
 			place.call("frame", stage.size)
 			views = [[Vector3(0.0, 20.5, 32.5), Vector3(0.0, 1.0, -1.0), 41.0], [Vector3(-2.0, 4.0, 24.0), Vector3(-1.0, 3.0, 6.0), 48.0], [Vector3(-5.0, 3.4, 7.4), Vector3(-10.4, 2.0, -1.4), 48.0],
 				[Vector3(5.0, 3.4, 7.4), Vector3(10.4, 2.0, -1.4), 48.0], [Vector3(0.0, 6.6, 4.4), Vector3(0.0, 1.9, -4.6), 48.0], [Vector3(-1.6, 3.6, -0.4), Vector3(0.0, 2.2, -4.4), 44.0]]
+		var seen: Dictionary = (load("res://scripts/learning/town/town_area.gd").ISLES.get(area, load("res://scripts/learning/isles/coral_isle.gd")) as GDScript).get_script_constant_map().get("SEEN", {})
+		if not seen.is_empty():               # (a region as its games and tales see it, and its map)
+			place.call("frame", stage.size)
+			views = [load("res://scripts/learning/town/town_area.gd").ISLES[area].EYE] + seen.values()
+			for one: String in OS.get_environment("LOOK_AT").split(",", false):
+				views = [seen[one]] if views.size() > 1 else views
 		for i in views.size():
 			stage.call("look", views[i][0], views[i][1], views[i][2])
+			if views[i].size() > 5:
+				place.get("hero").position = views[i][3]
+				place.get("hero").rotation.y = views[i][4]
+				place.get("doel").position = views[i][5]
 			await get_tree().create_timer(0.7).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [OS.get_environment("LOOK_DIR"), area, i])

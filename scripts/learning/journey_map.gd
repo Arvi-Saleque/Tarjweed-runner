@@ -308,7 +308,7 @@ func _place_way_back() -> void:
 	_way_back.visible = gone
 	if gone:
 		(_way_back.get("mark") as Control).rotation = 0.0 if far > 0.0 else PI
-		_way_back.position = Vector2(1486.0 + spare_x() if far > 0.0 else 26.0 - spare_x(), 226)
+		_way_back.position = Vector2(1486.0 + KidUI.room(_root).x if far > 0.0 else 26.0 - KidUI.room(_root).x, 226)
 
 
 ## Four small doors at the bottom left, and Doel's revision when it is time.
@@ -369,7 +369,7 @@ func _fit() -> void:
 	var s := _root.scale.x
 	if s <= 0.0:
 		return
-	var spare := _root.position / s
+	var spare: Vector2 = KidUI.room(_root)
 	_left.position = -spare
 	_right.position = Vector2(spare.x, -spare.y)
 	_low.position = Vector2(0, spare.y)

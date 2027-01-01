@@ -147,6 +147,13 @@ func _ready() -> void:
 		items = preload("res://scripts/learning/isles/revision.gd").list(told[0], told[1], int(told[2]) == 0).slice(told[2], int(told[2]) + 4)
 	if items.is_empty():
 		items = fresh.duplicate()
+	if at.contains("."):                   # ("region.place"; the region knows how it is seen, where one stands)
+		area = at.get_slice(".", 0)
+		var seen: Array = TownArea.ISLES[area].SEEN[at.get_slice(".", 1)]
+		eye = seen.slice(0, 3)
+		hero_at = seen[3]
+		hero_turn = seen[4]
+		doel_at = seen[5]
 	if SEEN_FROM.has(at):
 		eye = SEEN_FROM[at]
 		if STANDS.has(at):
@@ -175,6 +182,7 @@ func _build_scene() -> void:
 				who["pos"] = Vector3(-4.3, 0.1, 1.6)
 				who["home"] = who["pos"]
 				who["yaw"] = PI
+	place.hero.visible = place.hero.visible and not place.state.has("no_hero")
 	place.hero.position = hero_at
 	place.hero.rotation.y = hero_turn
 	_doel3d.position = doel_at
@@ -252,12 +260,15 @@ func rivals(letter: String, but: Array, many: int) -> Array[String]:
 		var same := func(other: String) -> bool: return ListenManager.base_id(other) == ListenManager.base_id(one)      # (the same name twice would be no fair question)
 		if out.size() < many and ListenManager.base_id(one) != ListenManager.base_id(letter) and not but.any(same) and not out.any(same):
 			out.append(one)
+	if letter.contains("^"):               # (a letter with a zabar stands among letters with a zabar)
+		for i in out.size():
+			out[i] = ListenManager.base_id(out[i]) + "^" + ListenManager.mark_of(letter)
 	return out
 
 
 ## Other murakkab beside `id` (MkQuestions.words): chosen so that the first name heard does not give the right one away. `easy`: the first round of a game.
 func rival_words(id: String, many: int, easy: bool = false) -> Array[String]:
-	return Questions.words(id, many, met_words(), easy)
+	return Questions.words(id, many, met_words().filter(func(one: String) -> bool: return one == id or ListenManager.sound_id(one) != ListenManager.sound_id(id)), easy)
 
 
 ## All murakkab met by now: those of this level and of the levels before it (without the names that stand on clean leaves only, where the thing they would stand on is none).
@@ -317,8 +328,13 @@ func hear(id: String) -> void:
 	if not is_inside_tree():
 		return
 	name_it(id)
-	var stream := ListenManager.letter_stream(id)
-	await wait((stream.get_length() if stream else 0.8) + 0.15)
+	if ListenManager.letter_stream(id) == null:
+		await wait(0.95)
+		return
+	var until := _clock + ListenManager.doel_voice_left() + 0.8      # (all that is said before it, and itself)
+	while is_inside_tree() and ListenManager.is_letter_playing() and _clock < until:
+		await get_tree().process_frame
+	await wait(0.05)
 
 
 ## One letter after the other is named and shines.
@@ -382,6 +398,11 @@ func _give_hint() -> void:
 
 func support_world() -> String:
 	return "murakkab"
+
+
+func kind_of_game() -> String:
+	var kind := super()
+	return "murakkab" if kind == "eye" else kind
 
 
 ## (The games of the memories in 3.29 are asked for the stars too.)

@@ -200,6 +200,7 @@ func _play() -> void:
 		if _over:
 			return
 		await _ask(i)
+	await _till_quiet()                      # (the last praise is heard)
 	if not _over:
 		_end(finished)
 
@@ -271,6 +272,9 @@ func _ask(number: int) -> void:
 		words.size = Vector2(980, 120)
 	words.name = "Question"
 	page.add_child(words)
+	await _till_quiet()
+	if _over or not is_inside_tree():
+		return
 	VoiceLines.play(line)
 	var many: int = (questions[number] as Array).size() - 1
 	var order := range(1, many + 1)
@@ -312,6 +316,7 @@ func _ask(number: int) -> void:
 		_show_card(page, card, i, one)
 	_asking = true
 	await _answered
+	await _till_quiet()                          # (the praise is heard to its end; then the next question)
 	_cards.clear()
 	page.queue_free()
 
@@ -348,7 +353,20 @@ func _choose(i: int) -> void:
 	var no := create_tween()
 	for a: float in [0.05, -0.05, 0.03, 0.0]:
 		no.tween_property(card, "rotation", a, 0.08)
-	if _misses >= 2:
-		for one in _cards:
-			if bool(one["right"]):
-				KidUI.breathe(one["button"], 0.05, 1.0)
+	_mix()
+	VoiceLines.play_next(str(questions[_question][0]))      # (the question once more; the answer is never shown unasked)
+
+
+## After a miss the cards change their places: whoever only tries one after the other gets nowhere.
+func _mix() -> void:
+	if _cards.size() < 2:
+		return
+	_asking = false
+	var places: Array = _cards.map(func(one: Dictionary) -> Vector2: return (one["button"] as Button).position)
+	places.shuffle()
+	await _wait(0.45)
+	for k in _cards.size():
+		if is_instance_valid(_cards[k]["button"]):
+			create_tween().tween_property(_cards[k]["button"], "position", places[k], 0.32).set_trans(Tween.TRANS_SINE)
+	await _wait(0.36)
+	_asking = not _over and not _cards.is_empty()

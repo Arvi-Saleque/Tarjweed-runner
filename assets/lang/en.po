@@ -4389,6 +4389,16 @@ msgstr "The Five-Petal Puzzle"
 msgid "যেটা শুনছ, সেটা খোঁজো"
 msgstr "Find the one you hear"
 
+#. stage3.which_one_do_they_make
+#: scripts/learning/isles/mk_pick.gd
+msgid "জুড়লে কোনটা হয়?"
+msgstr "Which one do they make?"
+
+#. stage3.which_letters_are_inside_2
+#: scripts/learning/isles/mk_pick.gd
+msgid "এর ভেতরে কোন কোন হরফ?"
+msgstr "Which letters are inside?"
+
 #. stage3.the_little_builder
 #: scripts/learning/isles/mk_planks.gd
 msgid "ছোট্ট নির্মাতা"
@@ -5018,6 +5028,101 @@ msgstr "Leave"
 #: scripts/learning/mission_screen.gd
 msgid "খেলতে থাকি"
 msgstr "Play on"
+
+#. gallery.apart_to_joined
+#: scripts/learning/murakkab/gallery.gd
+msgid "আলাদা থেকে জোড়া"
+msgstr "Apart to Joined"
+
+#. gallery.joined_to_apart
+#: scripts/learning/murakkab/gallery.gd
+msgid "জোড়া থেকে আলাদা"
+msgstr "Joined to Apart"
+
+#. gallery.the_coloured_letter
+#: scripts/learning/murakkab/gallery.gd
+msgid "রঙিন হরফ"
+msgstr "The Coloured Letter"
+
+#. gallery.find_the_letter
+#: scripts/learning/murakkab/gallery.gd
+msgid "হরফ খুঁজি"
+msgstr "Find the Letter"
+
+#. gallery.match_the_pairs
+#: scripts/learning/murakkab/gallery.gd
+msgid "জোড়া মেলাই"
+msgstr "Match the Pairs"
+
+#. gallery.catch_the_wrong_letter
+#: scripts/learning/murakkab/gallery.gd
+msgid "ভুল হরফ ধরি"
+msgstr "Catch the Wrong Letter"
+
+#. gallery.the_joining_workshop
+#: scripts/learning/murakkab/gallery.gd
+msgid "জোড়ার কারখানা"
+msgstr "The Joining Workshop"
+
+#. gallery.start_middle_end
+#: scripts/learning/murakkab/gallery.gd
+msgid "শুরু, মাঝে, শেষে"
+msgstr "Start, Middle, End"
+
+#. gallery.look_and_run
+#: scripts/learning/murakkab/gallery.gd
+msgid "দেখে দৌড়"
+msgstr "Look and Run"
+
+#. gallery.joined_letters_learning_by_eye
+#: scripts/learning/murakkab/gallery.gd
+msgid "মুরাক্কাব: চোখে দেখে শেখা"
+msgstr "Joined letters: learning by eye"
+
+#. mk_cards.which_two_belong_together
+#: scripts/learning/murakkab/mk_cards.gd
+msgid "কোন দুটো এক? জোড়া মেলাও"
+msgstr "Which two belong together?"
+
+#. mk_see.which_one_do_the_letters_make
+#: scripts/learning/murakkab/mk_see.gd
+msgid "হরফগুলো জুড়লে কোনটা হয়?"
+msgstr "Which one do the letters make?"
+
+#. mk_see.where_is_this_letter_inside
+#: scripts/learning/murakkab/mk_see.gd
+msgid "ভেতরে এই হরফটা কোথায়?"
+msgstr "Where is this letter inside?"
+
+#. mk_see.which_letter_below_is_wrong
+#: scripts/learning/murakkab/mk_see.gd
+msgid "নিচে কোন হরফটা ভুল?"
+msgstr "Which letter below is wrong?"
+
+#. mk_see.where_does_the_coloured_letter_sit
+#: scripts/learning/murakkab/mk_see.gd
+msgid "রঙিন হরফটা কোথায় বসেছে?"
+msgstr "Where does the coloured letter sit?"
+
+#. mk_see.what_do_they_make
+#: scripts/learning/murakkab/mk_see.gd
+msgid "জুড়লে কী হয়?"
+msgstr "What Do They Make?"
+
+#. mk_see.who_is_inside
+#: scripts/learning/murakkab/mk_see.gd
+msgid "ভেতরে কে কে?"
+msgstr "Who Is Inside?"
+
+#. mk_see.where_is_it_hiding
+#: scripts/learning/murakkab/mk_see.gd
+msgid "হরফ কোথায় লুকিয়ে?"
+msgstr "Where Is It Hiding?"
+
+#. mk_shop.look_and_place_the_letters
+#: scripts/learning/murakkab/mk_shop.gd
+msgid "দেখে দেখে হরফ বসাও"
+msgstr "Look and place the letters"
 
 #. my_qaida.times
 #: scripts/learning/my_qaida.gd
@@ -8119,6 +8224,21 @@ msgstr "Dawud (AS)"
 msgid "নূহ (আ.)"
 msgstr "Nuh (AS)"
 
+#. tester_bar.text
+#: scripts/learning/tester_bar.gd
+msgid "তারার চাবি"
+msgstr "The Star Key"
+
+#. teacher_mode.next_one
+#: scripts/learning/tester_bar.gd
+msgid "পরেরটা"
+msgstr "Next one"
+
+#. stage_sheet.story
+#: scripts/learning/tester_bar.gd
+msgid "গল্প"
+msgstr "Story"
+
 #. stage2.the_last_door
 #: scripts/learning/town/last_door.gd
 msgid "শেষ দরজা"
@@ -9558,6 +9678,106 @@ msgstr "Listen once more."
 #: scripts/learning/voice_lines.gd
 msgid "কাছাকাছি! আবার চেষ্টা করো।"
 msgstr "Close! Let's try again."
+
+#. voice.miss_ear
+#: scripts/learning/voice_lines.gd
+msgid "আরেকবার মন দিয়ে শোনো।"
+msgstr "Listen carefully once more."
+
+#. voice.miss_eye
+#: scripts/learning/voice_lines.gd
+msgid "আরেকবার ভালো করে দেখো।"
+msgstr "Look closely once more."
+
+#. voice.miss_odd
+#: scripts/learning/voice_lines.gd
+msgid "কোনটা অন্যগুলোর মতো নয়?"
+msgstr "Which one is not like the others?"
+
+#. voice.miss_trace
+#: scripts/learning/voice_lines.gd
+msgid "আঙুল দিয়ে দাগ ধরে লেখো।"
+msgstr "Follow the line with your finger."
+
+#. voice.miss_dots
+#: scripts/learning/voice_lines.gd
+msgid "নুকতাটা কোথায় বসবে দেখো।"
+msgstr "Look where the dot goes."
+
+#. voice.miss_murakkab
+#: scripts/learning/voice_lines.gd
+msgid "হরফগুলো কীভাবে জুড়েছে দেখো।"
+msgstr "Look how the letters are joined."
+
+#. voice.miss_pairs
+#: scripts/learning/voice_lines.gd
+msgid "কোন কার্ডটার সঙ্গে মিল আছে মনে করো।"
+msgstr "Try to remember which card matches."
+
+#. voice.miss_drag
+#: scripts/learning/voice_lines.gd
+msgid "ঠিক জায়গায় এনে বসাও।"
+msgstr "Bring it to the right place."
+
+#. voice.miss_puzzle
+#: scripts/learning/voice_lines.gd
+msgid "কোন অংশটা আগে সরাতে হবে ভাবো।"
+msgstr "Think which piece has to move first."
+
+#. voice.ml_join
+#: scripts/learning/voice_lines.gd
+msgid "উপরে আলাদা হরফ। জুড়লে কোনটা হয়, সেটা ছোঁও।"
+msgstr "The letters above stand apart. Touch the one they make together."
+
+#. voice.ml_rows
+#: scripts/learning/voice_lines.gd
+msgid "এর ভেতরে কোন কোন হরফ আছে? সেই সারিটা ছোঁও।"
+msgstr "Which letters are inside it? Touch that row."
+
+#. voice.ml_which
+#: scripts/learning/voice_lines.gd
+msgid "রঙিন হরফটা একা থাকলে কেমন দেখায়? সেটা ছোঁও।"
+msgstr "What does the coloured letter look like by itself? Touch it."
+
+#. voice.ml_find
+#: scripts/learning/voice_lines.gd
+msgid "উপরের হরফটা নিচে কোথায় লুকিয়ে আছে? ছুঁয়ে দেখাও।"
+msgstr "Where is the letter above hiding below? Touch it."
+
+#. voice.ml_wrong
+#: scripts/learning/voice_lines.gd
+msgid "নিচের একটা হরফ ভুল। কোনটা, খুঁজে ছোঁও।"
+msgstr "One letter below is wrong. Find it and touch it."
+
+#. voice.ml_form
+#: scripts/learning/voice_lines.gd
+msgid "রঙিন হরফটা কোথায় বসেছে: শুরুতে, মাঝে, নাকি শেষে?"
+msgstr "Where does the coloured letter sit: at the start, in the middle or at the end?"
+
+#. voice.ml_gap
+#: scripts/learning/voice_lines.gd
+msgid "নিচে একটা হরফ নেই। কোনটা বসবে?"
+msgstr "One letter is missing below. Which one goes there?"
+
+#. voice.ml_shop
+#: scripts/learning/voice_lines.gd
+msgid "উপরেরটা দেখে ডান দিক থেকে হরফগুলো বসাও।"
+msgstr "Look at the one above and place its letters, starting from the right."
+
+#. voice.ml_cards
+#: scripts/learning/voice_lines.gd
+msgid "একটা কার্ডে জোড়া হরফ, আরেকটায় আলাদা। কোন দুটো এক?"
+msgstr "One card has joined letters, the other has them apart. Which two belong together?"
+
+#. voice.ml_one_each
+#: scripts/learning/voice_lines.gd
+msgid "একটা জোড়া হরফের কার্ড, আরেকটা আলাদা হরফের কার্ড নাও।"
+msgstr "Take one card with joined letters and one with letters apart."
+
+#. voice.help_ask
+#: scripts/learning/voice_lines.gd
+msgid "বন্ধু, একটু সাহায্য লাগবে?"
+msgstr "Friend, would you like a little help?"
 
 #. voice.hint_offer
 #: scripts/learning/voice_lines.gd
@@ -21799,11 +22019,6 @@ msgstr "Still closed"
 msgid "প্রথম স্টেজের সাঁকো পার হলে প্রথম সনদ আসবে"
 msgstr "Cross the bridge of the first stage to win the first certificate"
 
-#. stage_sheet.story
-#: scripts/ui/stage_sheet.gd
-msgid "গল্প"
-msgstr "Story"
-
 #. teacher_mode.listen
 #: scripts/ui/teacher_mode.gd
 msgid "শুনে নিই"
@@ -21813,11 +22028,6 @@ msgstr "Listen"
 #: scripts/ui/teacher_mode.gd
 msgid "ঠিক বলেছে!"
 msgstr "That's right!"
-
-#. teacher_mode.next_one
-#: scripts/ui/teacher_mode.gd
-msgid "পরেরটা"
-msgstr "Next one"
 
 #. teacher_mode.for_grown_ups_its_name_is_s_when_your
 #: scripts/ui/teacher_mode.gd

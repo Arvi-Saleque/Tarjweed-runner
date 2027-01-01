@@ -52,7 +52,7 @@ func setup(id: String, room: Vector2, most: float = 420.0, hue: Color = INK) -> 
 	_line = TextLine.new()
 	_line.direction = TextServer.DIRECTION_RTL
 	_line.add_string(written, font, big)
-	_spans = spans(_line, letters.size())
+	_spans = spans(_line, letters.size(), written)
 	var tall := _line.get_size().y
 	for i in letters.size():
 		var piece := Piece.new()
@@ -84,15 +84,23 @@ func setup(id: String, room: Vector2, most: float = 420.0, hue: Color = INK) -> 
 
 
 ## Where every letter begins and ends in a shaped line, in reading order (a ligature is shared out evenly).
-static func spans(line: TextLine, count: int) -> Array[Vector2]:
+static func spans(line: TextLine, count: int, written: String = "") -> Array[Vector2]:
+	var owner: Array[int] = []           # (which letter a sign of the writing belongs to: a zabar to the one before it)
+	for c in written:
+		owner.append(0 if owner.is_empty() else (owner[-1] if c == Murakkab.MARK else owner[-1] + 1))
 	var out: Array[Vector2] = []
 	for i in count:
 		out.append(Vector2(INF, -INF))
 	var x := 0.0
 	for glyph: Dictionary in TextServerManager.get_primary_interface().shaped_text_get_glyphs(line.get_rid()):
 		var wide := float(glyph["advance"]) * int(glyph["repeat"])
-		var a := clampi(int(glyph["start"]), 0, count - 1)
-		var b := clampi(int(glyph["end"]) - 1, a, count - 1)
+		var first := int(glyph["start"])
+		var last := maxi(first, int(glyph["end"]) - 1)
+		if last < owner.size():
+			first = owner[first]
+			last = owner[last]
+		var a := clampi(first, 0, count - 1)
+		var b := clampi(last, a, count - 1)
 		if wide > 0.0:
 			for i in range(a, b + 1):        # (right to left: the first letter of a ligature has its right part)
 				var part := wide / float(b - a + 1)

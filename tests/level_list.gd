@@ -19,7 +19,10 @@ func _ready() -> void:
 	var out: Array[String] = []
 	var n := -1
 	var number := 0
-	for entry: Dictionary in Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3:
+	var later: Array = []                        # (a stage of LATER, when it is switched on: its switch=1)
+	for id: String in preload("res://scripts/learning/stage_book.gd").ids().slice(3):
+		later.append_array(Curriculum.missions_of(id))
+	for entry: Dictionary in Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3 + later:
 		number += 1
 		var stage := int(str(entry["id"]).substr(1, 1))
 		var steps: Array = entry["steps"]

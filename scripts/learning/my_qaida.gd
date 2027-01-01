@@ -130,6 +130,7 @@ func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	_player.bus = AudioManager.BUS_VOICE
 	add_child(_player)
+	ListenManager.speech.also(_player)
 	add_child(preload("res://scripts/learning/play_clock.gd").new())
 	lesson = clampi(int(_last().get("lesson", 1)), 1, 17)
 	if lesson_status(lesson) in ["soon", "waiting"]:
@@ -144,7 +145,7 @@ func _ready() -> void:
 		return
 	get_tree().create_timer(0.4).timeout.connect(func() -> void:
 		if is_inside_tree() and not _sounding:
-			VoiceLines.play("qaida_hello"))
+			VoiceLines.play_next("qaida_hello"))
 
 
 ## The hall is drawn a few times and then stands still, for nothing.
@@ -152,7 +153,7 @@ func _fit() -> void:
 	KidUI.fit_root(self, _root)
 	if _root.scale.x <= 0.0:
 		return
-	var spare := _root.position / _root.scale.x
+	var spare: Vector2 = KidUI.room(_root)
 	_right.position = Vector2(spare.x, -spare.y)
 	_hall.call("freeze", false)
 	MaktabStage.of(_hall).call("settle")
@@ -663,7 +664,7 @@ func _play_sequence(cells: Array, row: int = -1) -> void:
 	_stop()
 	if missing:
 		_show_toast("এই ঘরের রেকর্ডিং এখনো আসেনি")
-		VoiceLines.play("qaida_no_audio")
+		VoiceLines.play_next("qaida_no_audio")
 
 
 ## Waits; a pause does not count. False: something else has begun, or nothing is to be heard any more.

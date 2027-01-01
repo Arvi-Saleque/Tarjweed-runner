@@ -66,7 +66,7 @@ func _fit() -> void:
 	var k := minf(box.x / KidUI.BASE_SIZE.x, box.y / KidUI.BASE_SIZE.y)
 	_root.scale = Vector2.ONE * k
 	_root.position = (box - KidUI.BASE_SIZE * k) * 0.5
-	var spare := _root.position / k
+	var spare: Vector2 = KidUI.room(_root)
 	var from := 134.0 if get_parent().has_method("jump") else 262.0       # (in a run the stars and coins stand in the corner)
 	(_root.get_node("Before") as Control).position = Vector2(from - spare.x, 26.0 - spare.y)
 	_number.position = Vector2(from + 98.0 - spare.x, 26.0 - spare.y)

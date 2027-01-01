@@ -172,7 +172,7 @@ func _fit() -> void:
 	if wide < 16.0 / 9.0:
 		fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) * 0.5) * (16.0 / 9.0) / wide))
 	_stage.look(EYE[0], EYE[1], fov)
-	var spare := _root.position / maxf(0.001, _root.scale.x)
+	var spare: Vector2 = KidUI.room(_root)
 	(_root.get_node("Back") as Control).position = Vector2(22, 18) - spare
 	(_root.get_node("Ribbon") as Control).position.y = 10.0 - spare.y
 

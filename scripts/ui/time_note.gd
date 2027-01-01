@@ -23,7 +23,7 @@ func _ready() -> void:
 	KidUI.fit_root(page, root)
 	var leaf := Control.new()
 	leaf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	leaf.position = Vector2(18.0 - root.position.x / maxf(root.scale.x, 0.01), 128)
+	leaf.position = Vector2(18.0 - KidUI.room(root).x, 128)
 	root.add_child(leaf)
 	leaf.add_child(Kit.patch("card", Vector2(452, 128), Vector2(-8, -6)))
 	leaf.add_child(Kit.pic("i_clock", Vector2(70, 70), Vector2(16, 20)))
@@ -37,7 +37,7 @@ func _ready() -> void:
 	leaf.add_child(text)
 	leaf.modulate.a = 0.0
 	if VoiceLines.has_audio("time_soon"):
-		VoiceLines.play("time_soon")
+		VoiceLines.play_next("time_soon")
 	var come := create_tween()
 	come.tween_property(leaf, "modulate:a", 1.0, 0.5)
 	come.tween_interval(SHOWN)

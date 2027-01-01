@@ -156,7 +156,7 @@ func _celebrate() -> void:
 	head.scale = Vector2.ONE * 0.3
 	_root.add_child(head)
 	create_tween().tween_property(head, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	VoiceLines.play("town_done")           # (the words stand on the pill already)
+	VoiceLines.play_next("town_done")           # (the words stand on the pill already)
 	_panel = Control.new()
 	_panel.size = Vector2(1120, 250)
 	_panel.position = Vector2(240, 446)

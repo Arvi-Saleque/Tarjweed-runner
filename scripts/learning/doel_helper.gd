@@ -31,14 +31,14 @@ var _bubble_label: Label
 var _tag: PanelContainer
 var _help: Button
 var _pointing: bool = false
+var help_asks: bool = false              # she has asked aloud (the button alone is a quiet offer)
+var _nodding: Tween
 var last_line: String = ""
 ## Rects (board space) the speech bubble keeps clear of: set by the game.
 var avoid_source: Callable
 ## Doel's face: "happy", "cheer" (a right answer: a hop) or "think" (a miss).
 var mood: String = "happy"
 var _mood_until: float = 0.0
-## Lines waiting for Doel's current line to end: [id, letter_id, seconds].
-var _queue: Array = []
 
 
 func _ready() -> void:
@@ -59,7 +59,7 @@ func _ready() -> void:
 	_help = Kit.PillButton.new().setup("দেখিয়ে দাও?", "blue", Vector2(272, 88), 34)
 	_help.visible = false
 	_help.pressed.connect(func() -> void:
-		_help.visible = false
+		hide_help()
 		help_requested.emit())
 	add_child(_help)
 
@@ -80,11 +80,12 @@ func show_name() -> void:
 
 
 ## Says a line now: plays its recording, or shows its text in the bubble.
-## It cuts a line that is still playing and drops the lines in the queue
-## (a right/wrong answer must be heard at once).
+## Whoever speaks now is not cut: it waits for its turn (Speech), in the place of those of her lines that wait already.
 func say(id: String, letter_id: String = "", seconds: float = 3.4) -> void:
-	_queue.clear()
-	_say_now(id, letter_id, seconds)
+	if VoiceLines.text(id, letter_id).is_empty():
+		last_line = id
+		return
+	ListenManager.speech.line(self, id, _say_now.bind(id, letter_id, seconds))
 
 
 ## Says a line after Doel's current line (and the lines queued before it)
@@ -92,20 +93,21 @@ func say(id: String, letter_id: String = "", seconds: float = 3.4) -> void:
 func say_next(id: String, letter_id: String = "", seconds: float = 3.4) -> void:
 	if VoiceLines.text(id, letter_id).is_empty():
 		return
-	_queue.append([id, letter_id, seconds])
+	ListenManager.speech.line(self, id, _say_now.bind(id, letter_id, seconds), true, func() -> bool: return _t > _talk_until - 0.4 or not _bubble.visible)
 
 
 ## True while one of Doel's recordings plays or lines wait in her queue.
 ## Quiet now: no line, nothing waiting (a tour of Doel's takes over).
 func hush() -> void:
-	_queue.clear()
+	ListenManager.speech.drop(self)
+	ListenManager.speech.hushed_at = ListenManager.speech.now()
 	_talk_until = 0.0
 	_bubble.visible = false
 	VoiceLines.stop()
 
 
 func is_busy() -> bool:
-	return not _queue.is_empty() or VoiceLines.is_playing()
+	return ListenManager.speech.waits(self) or VoiceLines.is_playing()
 
 
 func _say_now(id: String, letter_id: String, seconds: float) -> void:
@@ -123,16 +125,39 @@ func _say_now(id: String, letter_id: String, seconds: float) -> void:
 	_place_bubble()
 
 
+## She asks aloud whether she may help, and the button stands there. She shows nothing until it is pressed.
 func offer_help() -> void:
+	nudge_help()
+	help_asks = true
+	say_next("help_ask" if VoiceLines.has_audio("help_ask") else "hint_offer")
+
+
+## The quiet beginning: the button comes, and nods; she tilts her head. No word.
+func nudge_help() -> void:
 	if _pointing:
 		go_home()  # offer help from Doel's own corner, never over an answer
-	say("hint_offer")
+	set_mood("think", 1.6)
+	if _help.visible:
+		return
 	_help.position = _help_place()
+	_help.pivot_offset = _help.size * 0.5
 	_help.visible = true
+	_nod()
+
+
+func _nod() -> void:
+	if _nodding:
+		_nodding.kill()
+	_nodding = _help.create_tween().set_loops(3)
+	_nodding.tween_property(_help, "rotation", 0.05, 0.12)
+	_nodding.tween_property(_help, "rotation", -0.05, 0.18)
+	_nodding.tween_property(_help, "rotation", 0.0, 0.12)
+	_nodding.tween_interval(2.2)
 
 
 func hide_help() -> void:
 	_help.visible = false
+	help_asks = false
 
 
 ## Near Doel, where it lies on nothing that is played with and not on her words. It stays there: a button that moves is hard to hit.
@@ -260,9 +285,6 @@ func set_mood(kind: String, seconds: float = 1.2) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if not _queue.is_empty() and not VoiceLines.is_playing() and (_t > _talk_until - 0.4 or not _bubble.visible):
-		var next: Array = _queue.pop_front()
-		_say_now(str(next[0]), str(next[1]), float(next[2]))
 	_pos = _pos.lerp(_target, minf(1.0, delta * 4.0))
 	if _tag:
 		_tag.visible = _bubble.visible

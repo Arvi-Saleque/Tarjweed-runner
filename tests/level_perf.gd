@@ -32,7 +32,10 @@ func _ready() -> void:
 	if OS.has_environment("LP7_RUNS"):
 		await _all_runs(level, int(part[0]), int(part[1]))
 	var j := -1
-	for entry: Dictionary in Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3:
+	var later: Array = []                        # (a stage of LATER, when it is switched on: its switch=1)
+	for id: String in preload("res://scripts/learning/stage_book.gd").ids().slice(3):
+		later.append_array(Curriculum.missions_of(id))
+	for entry: Dictionary in Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3 + later:
 		for step: String in entry["steps"]:
 			if step in ["run", "celebrate"]:
 				continue

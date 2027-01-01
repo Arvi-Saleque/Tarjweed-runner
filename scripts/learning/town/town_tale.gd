@@ -99,6 +99,12 @@ func _beats(list: Array) -> void:
 			_calls_at = Vector3.INF
 
 
+## The child turns round the short way, in a moment, not within one picture.
+func _turn_hero(to: float, seconds: float = 0.25) -> void:
+	var from: float = place.hero.rotation.y
+	create_tween().tween_property(place.hero, "rotation:y", from + angle_difference(from, to), seconds).set_trans(Tween.TRANS_SINE)
+
+
 ## ["show"|"hide", prop] ["move", prop, to, seconds, (hop)] ["turn", prop, angle, seconds] ["person", who, clip] ["hero"|"bird", clip, seconds]
 ## ["dash", who, to, seconds, (how it stands there)]
 ## ["board", prop, ["hero", "bird", a person ...]]
@@ -152,7 +158,7 @@ func _act(act: Array) -> void:
 			stage.call("act", place.doel, act[1], act[2])
 		"walk":
 			var way: Vector3 = act[1] - place.hero.position
-			place.hero.rotation.y = atan2(way.x, way.z)
+			_turn_hero(atan2(way.x, way.z))
 			Stage3D.play_anim(place.hero, ["Walk"] as Array[String])
 			var go := create_tween()
 			go.tween_property(place.hero, "position", act[1], act[2])

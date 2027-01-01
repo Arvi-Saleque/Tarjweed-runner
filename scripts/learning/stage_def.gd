@@ -62,6 +62,11 @@ func scenes() -> Dictionary:
 	return {}
 
 
+## The picture of each step in the row over the games: step -> keepsake (assets/premium/ui/rewards/R_<name>.png).
+func pictures() -> Dictionary:
+	return {}
+
+
 ## Which of its steps ask for the stars. Several: their answers are added up. (The general "check" always does.)
 func checks() -> Array[String]:
 	return []

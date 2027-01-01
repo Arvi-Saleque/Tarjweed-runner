@@ -192,6 +192,12 @@ func _read_mask(token: int) -> void:
 		_showing = -1.0
 		return
 	_shown_times[id] = 1
+	_show_way()
+
+
+## The shell goes the way of the hand once: when a letter is new, and when the child asks for help.
+func _show_way() -> void:
+	_showing = 0.0
 	var show := create_tween()
 	show.tween_interval(0.4)
 	show.tween_method(func(f: float) -> void: _showing = f, 0.0, 1.0, 1.4 + 0.5 * _dots_at.size() + _long(_way) / 520.0)
@@ -329,6 +335,22 @@ func _check_done() -> void:
 		_ghost.modulate = Color(0, 0, 0, 0)
 		if _child3d and _scene3d:
 			_scene3d.call("act", _child3d, "Celebrate", 1.4)
+
+
+func _give_hint() -> void:
+	if _round_locked or _way.size() < 2 or _showing >= 0.0:
+		return
+	if not _round_hinted:
+		_round_hinted = true
+		_hints_total += 1
+	_wipe()
+	if VoiceLinesScript.has_audio("miss_trace"):
+		_doel.call("say", "miss_trace", "", 2.6)
+	_show_way()
+
+
+func _busy_now() -> bool:
+	return _showing >= 0.0
 
 
 func _teaches_itself() -> bool:

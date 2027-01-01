@@ -154,6 +154,10 @@ static func words(id: String, many: int, pool: Array, easy: bool = false) -> Arr
 			seen[key] = true
 			all.append([one, ids, _cues(mine, ids)])
 	all.shuffle()
+	if mine.size() == 1 or all.any(func(one: Array) -> bool: return one[1].size() == 1):      # (stage 4 mixes single letters with words: beside a word stand words as long as it, one sees at once what is longer)
+		var same := all.filter(func(one: Array) -> bool: return one[1].size() == mine.size())
+		if same.size() >= many:
+			all = same
 	if easy:
 		var plain := all.filter(func(one: Array) -> bool: return not one[2][0])
 		plain.sort_custom(func(a: Array, b: Array) -> bool: return absi(a[1].size() - mine.size()) < absi(b[1].size() - mine.size()))
@@ -193,7 +197,7 @@ static func _ids_of(those: Array) -> Array[String]:
 ## What two murakkab have in common: [the first name, the first two, the last, the length (long ones: about the same)].
 static func _cues(a: Array, b: Array) -> Array[bool]:
 	var first: bool = a[0] == b[0]
-	return [first, first and a[1] == b[1], a[-1] == b[-1], absi(a.size() - b.size()) <= int(a.size() > 3)]
+	return [first, first and a.size() > 1 and b.size() > 1 and a[1] == b[1], a[-1] == b[-1], absi(a.size() - b.size()) <= int(a.size() > 3)]
 
 
 ## How much the single cues tell when these two stand beside it (less is better).

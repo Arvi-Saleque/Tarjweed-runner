@@ -2,8 +2,8 @@
 
 Written for a reviewer (a person or an AI session) who has never seen this game.
 
-- Repo: https://github.com/Arvi-Saleque/Tarjweed-runner, branch **`audit/stage1`**. The name says stage 1, but **stages 1, 2 and 3 are all in it** (78 levels), made 2027-01-01 from the newest finished code. `main` is older: do not audit `main`.
-- Play in a browser, every level open: https://arvi-saleque.github.io/tajweed-runner-web/open.html (build of 2026-12-31; its skip bar is for testers, children do not get it). As a child gets it: https://arvi-saleque.github.io/tajweed-runner-web/
+- Repo: https://github.com/Arvi-Saleque/Tarjweed-runner, branch **`audit/stage1-2-fixed`**. **Stages 1, 2 and 3 are all in it** (78 levels), made 2027-01-01, in the afternoon, from the newest finished code. `main` and `audit/stage1` are older: do not audit them. What is new since `audit/stage1`: [WHAT-IS-FIXED.md](WHAT-IS-FIXED.md). Two reviewers at once: [TWO-REVIEWERS.md](TWO-REVIEWERS.md).
+- Play in a browser, every level open: https://arvi-saleque.github.io/tajweed-runner-web/open.html (**build of 2026-12-31, older than this branch: what WHAT-IS-FIXED.md names is not in it**; its skip bar is for testers, children do not get it). As a child gets it: https://arvi-saleque.github.io/tajweed-runner-web/
 
 ## Which stage?
 
@@ -28,7 +28,7 @@ You were told which stage to audit. Read its guide completely and do what it say
 Godot **4.6.3 stable** is needed (`godot` below stands for its program; on Windows take the `..._console.exe`). Work in a clone of your own, never in the owner's folder.
 
 ```
-git clone --depth 1 --branch audit/stage1 https://github.com/Arvi-Saleque/Tarjweed-runner.git tajweed-audit
+git clone --depth 1 --branch audit/stage1-2-fixed https://github.com/Arvi-Saleque/Tarjweed-runner.git tajweed-audit
 cd tajweed-audit
 godot --headless --path . --import        # once; takes about 10 minutes, let it finish. If it was cut off, start it again: it goes on
 ```
@@ -39,6 +39,6 @@ godot --headless --path . --import        # once; takes about 10 minutes, let it
 - Some tests take minutes (`stage1_check`, `question_bots`, whole runs of `stage2_check` and `stage3_check`): give them time, or take one level or part at a time.
 - At most three or four copies of the game at once.
 
-**False alarms that are not faults of the game:** "Parse Error", "no resource loaders" and "UVs are required" during the very first `--import` (they are gone afterwards), and five changed files under `docs/localization/` after it; "Cannot set a buffer on a Multimesh" without a screen; "ObjectDB instances leaked at exit"; `monkey_check` stands still in the writing games without a screen; script errors inside `tests/stage1_bot.gd`; `save_check` breaks a save on purpose.
+**False alarms that are not faults of the game:** "Parse Error", "no resource loaders" and "UVs are required" during the very first `--import` (they are gone afterwards); "Cannot set a buffer on a Multimesh" without a screen; "ObjectDB instances leaked at exit"; `monkey_check` stands still in the writing games without a screen; script errors inside `tests/stage1_bot.gd`; `voice_check` without a screen stands still in the writing games and calls the last 0.3 s of a voice "cut" (with a screen it does not); `mix_check` once in a while says "nothing stands elsewhere" of a game with two answers only (1.08 `deck_find`): by chance they fell on their old places, run it again; `learning_input_check` needs a screen and `-- --old-world1` behind it, and takes very long in one piece: one game at a time with `INPUT_ONLY=fishing` (treasure train fruit balloon rainbow nest shop cloud home hideseek teacher); `save_check` breaks a save on purpose.
 
 If you cannot run Godot: play the web version, read the code, and say so clearly in the report.

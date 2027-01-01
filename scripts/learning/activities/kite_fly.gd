@@ -35,6 +35,7 @@ func _ready() -> void:
 	many = 5
 	choices = 3
 	task_find = "শুনে ঠিক চাকতিতে ওড়াও"
+	comes_by_itself = true
 	super._ready()
 
 

@@ -111,7 +111,7 @@ func _take(chip: Tile) -> void:
 		mark(item, false, "")
 		chip.go_home()
 		chip.shake()
-		_doel.call("say", "mk_other_place" if ids.has(chip.item) else VoiceLinesScript.pick_try_again(), "", 2.0)
+		_doel.call("say", "mk_other_place" if ids.has(chip.item) else _miss_line(), "", 2.0)
 		name_it(ids[_next])
 		if _round_misses >= help_after():
 			_give_hint()

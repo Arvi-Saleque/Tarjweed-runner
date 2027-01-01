@@ -219,6 +219,19 @@ func _pick(i: int) -> void:
 	walk.tween_callback(_round_done)
 
 
+## After a miss the letters go to the ends of other ways.
+func _mix_answers() -> int:
+	if _part != "find" or _marks.size() < 2 or _drawing:
+		return 0
+	var ways: Array = _marks.map(func(one: Dictionary) -> PackedVector2Array: return one["way"])
+	var new_ := mix_order(_marks.size())
+	for i in _marks.size():
+		_marks[i]["way"] = ways[new_[i]]
+		var button: Button = _marks[i]["button"]
+		create_tween().tween_property(button, "position", (ways[new_[i]] as PackedVector2Array)[-1] - button.size * 0.5 + Vector2(0.0, -10.0), MIX_TIME).set_trans(Tween.TRANS_SINE)
+	return _marks.size()
+
+
 ## The finger draws; where it is let go near a letter, that one is meant.
 func _on_map(event: InputEvent) -> void:
 	if _part != "find" or _round_locked:

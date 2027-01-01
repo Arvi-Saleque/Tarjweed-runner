@@ -605,7 +605,7 @@ func _fit() -> void:
 	KidUI.fit_root(self, _root)
 	if _root.scale.x <= 0.0:
 		return
-	var spare := _root.position / _root.scale.x
+	var spare: Vector2 = KidUI.room(_root)
 	_left.position = -spare
 	_right.position = Vector2(spare.x, -spare.y)
 	_low_left.position = Vector2(-spare.x, spare.y)
@@ -935,7 +935,7 @@ func _on_view_changed() -> void:
 
 
 func _on_letter_tapped(letter_id: String) -> void:
-	ListenManager.play_letter_sound(letter_id)
+	ListenManager.play_letter_sound(letter_id, true)
 	var letter: Dictionary = ListenManager.get_letter(letter_id)
 	var text := "%s: %s" % [Lang.t(str(letter.get("bangla", ""))), Lang.t(VillagePieces.get_name_bn(VillagePieces.LETTER_PREFIX + letter_id))]
 	if _view.arranging:
@@ -991,7 +991,7 @@ func _visit_new() -> void:
 		_view.world.hero.call("guide_to", id)
 		_say(str(VillageStory.entry(id)[2]))
 		_teach())
-	VoiceLines.play("village_new_area")
+	VoiceLines.play_next("village_new_area")
 
 
 ## The first visit: walk, touch, look round. Each is shown until the child has done it.

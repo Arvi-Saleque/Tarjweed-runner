@@ -26,6 +26,7 @@ const KidUI = preload("res://scripts/ui/kid_ui.gd")
 const RidePopup = preload("res://scripts/ui/ride_popup.gd")
 const AdventureMode = preload("res://scripts/adventure/adventure_mode.gd")
 const TownPlan = preload("res://scripts/learning/town/town_plan.gd")
+const MkPilot = preload("res://scripts/learning/murakkab/mk_pilot.gd")
 const Curriculum = preload("res://scripts/learning/curriculum.gd")
 const Mastery = preload("res://scripts/learning/mastery.gd")
 const Daily = preload("res://scripts/learning/daily.gd")
@@ -583,7 +584,7 @@ func _fit() -> void:
 	KidUI.fit_root(self, _root)
 	if _root.scale.x <= 0.0:
 		return
-	var spare := _root.position / _root.scale.x
+	var spare: Vector2 = KidUI.room(_root)
 	_left.position = -spare
 	_right.position = Vector2(spare.x, -spare.y)
 	_root.get_node("Ribbon").position.y = 8.0 - spare.y
@@ -1031,7 +1032,8 @@ func _mission_letters() -> Array[String]:
 
 func _launch_activity(step: String, activity: String) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
-	var path := path_of(activity)
+	var pilot := MkPilot.told(str(mission.get("id", "")), activity)
+	var path := str(pilot.get("script", path_of(activity)))
 	var game := Control.new()
 	game.set_script(load(path))
 	game.set("pool_override", _mission_letters())
@@ -1082,6 +1084,9 @@ func _launch_activity(step: String, activity: String) -> void:
 	var told: Dictionary = (mission.get("set", {}) as Dictionary).get(activity, {})
 	for key: String in told:
 		game.set(key, told[key])
+	for key: String in pilot:
+		if key != "script":
+			game.set(key, pilot[key])
 	if activity == "look_again":
 		game.set("letters", _to_see_again())
 	if _own_checks().has(activity):           # (asked for the stars: alike for every child of one age, and without Doel's help)
@@ -1276,6 +1281,7 @@ func _launch_run() -> void:
 	elif str(mission.get("id", "")).begins_with("s3_"):
 		ListenManager.mission_run["town"] = preload("res://scripts/learning/isles/isle_plan.gd").area_of(int(str(mission["id"]).get_slice("_l", 1)))
 	ListenManager.mission_run["cargo"] = str(mission.get("cargo", ""))
+	ListenManager.mission_run.merge(MkPilot.told(str(mission.get("id", "")), "run"), true)
 	ListenManager.mission_result = {}
 	if _with_bird():
 		ListenManager.mission_run["bird"] = true
@@ -1726,6 +1732,7 @@ func _sure(then: Callable) -> void:
 	if has_node("ConfirmPopup"):
 		return
 	var ask := ConfirmPopup.new("এখন চলে যাব?", Lang.f("অভিযানটা এখনো শেষ হয়নি। %s যা শেখা হয়েছে তা থাকবে।", ("পরে এলে এখান থেকেই শুরু হবে।" if mission.has("steps") else "পরে এলে আবার প্রথম থেকে শুরু হবে।")), "চলে যাই")
+	ask.set("leaving", true)
 	ask.no = "খেলতে থাকি"
 	ask.agreed.connect(then)
 	add_child(ask)

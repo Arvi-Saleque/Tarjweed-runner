@@ -65,9 +65,11 @@ var _player: AudioStreamPlayer
 func _say_word(id: String) -> void:
 	if _player == null:
 		_player = AudioStreamPlayer.new()
+		_player.bus = AudioManager.BUS_VOICE     # (as loud as the other Arabic voices, and the music makes room)
 		add_child(_player)
+		ListenManager.speech.also(_player)
 	_player.stream = load("res://assets/Audio/words/%s.ogg" % id)
-	_player.play()
+	ListenManager.speech.line(self, "word_" + id, _player.play)
 
 
 func _put_out(names: Array) -> void:

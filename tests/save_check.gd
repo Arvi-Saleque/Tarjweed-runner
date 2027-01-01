@@ -80,7 +80,8 @@ func _keys() -> void:
 				(found[key] as Array).append(path.get_file())
 	var rows: Array[String] = ["key,belongs to,wiped with learning only,wiped with the whole adventure,used by"]
 	for key: String in found:
-		var many := int(Store.LEARNING.has(key)) + int(Store.ADVENTURE.has(key)) + int(Store.GLOBAL.has(key) or Store.GLOBAL_BEGINS.any(func(b: String) -> bool: return key.begins_with(b)))
+		var later := preload("res://scripts/learning/stage_book.gd").LATER.filter(func(path: String) -> bool: return (load(path).new().save_keys() as Dictionary).has(key)).size()      # (a stage that is still shut brings its keys along)
+		var many := later + int(Store.LEARNING.has(key)) + int(Store.ADVENTURE.has(key)) + int(Store.GLOBAL.has(key) or Store.GLOBAL_BEGINS.any(func(b: String) -> bool: return key.begins_with(b)))
 		if key.contains("%s"):
 			many = 1
 		check(many == 1, "the key %s stands in one list (%s)" % [key, ", ".join(found[key])], many)

@@ -12,7 +12,6 @@
 | খোলা PR | #160 থেকে #179, সব draft, একটার উপর একটা। #162 আলাদা (`fix/locked-lessons` -> `main`) |
 | শিশুর জন্য খোলা | স্টেজ ১, ২, ৩ তিনটাই (`STAGE2_READY`, `STAGE3_READY` = true); আগেরটা শেষ হলে পরেরটা খোলে, কোনো flag লাগে না |
 | লেভেল | ২২ + ২৪ + ৩২ = ৭৮ |
-| শুরু হয়নি | Batch 09, স্টেজ ৪। মালিক না বললে শুরু নয় |
 
 মালিকের আসল prompt, হুবহু: `art_source/plans/batches/BATCH01-prompt.md` থেকে `BATCH08-prompt.md` (শুধু PC-তে)। ছোট করে আর অবস্থা: `docs/BATCH04-PROGRESS.md` থেকে `docs/BATCH08-PROGRESS.md`। মালিককে দেওয়া রিপোর্ট: `art_source/batch0N_.../` আর একই নামের ZIP।
 
@@ -23,7 +22,7 @@
 - আল্লাহর নাম কখনো ভাঙা, লুকানো, ভুল দেখানো বা টুকরা থেকে বানানো নয় (`Murakkab.CLEAN`, `MkWord.WHOLE`)। নবীদের বা আল-জাযারির ছবি নয়।
 - আরবি শুধু মালিকের নিজের রেকর্ড। AI আরবি কখনো নয়।
 - গেম অলাভজনক, তাই Cartesia-র free plan-এর কণ্ঠ চলে। বিজ্ঞাপন বা বিক্রি এলে `docs/voices-to-remake.txt`-এর লাইনগুলো আবার বানাতে হবে।
-- মালিকের না-তোলা ফাইল commit নয়: `project.godot`, `export_presets.cfg`, `default_bus_layout.tres`, `android/`, `assets/Audio/Gameplay/wind_puff.ogg`, তিনটা License ফাইল। তাই `git add -A` একা নয়, folder ধরে।
+- মালিকের না-তোলা ফাইল commit নয়: `project.godot`, `export_presets.cfg`, `default_bus_layout.tres`, `android/`, তিনটা License ফাইল। তাই `git add -A` একা নয়, folder ধরে।
 - `git stash` নয়। PR merge বা comment মালিকের account থেকে নয়। Extreme আলাদা, ছোঁয়া নয়।
 - Repo সবার জন্য খোলা: key, email, password, ব্যক্তিগত তথ্য কোথাও লেখা নয়।
 - একসাথে ৫ থেকে ৬টার বেশি Godot নয়। মালিকের আসল save কখনো ছোঁয়া নয় (আলাদা `APPDATA`)।
@@ -94,7 +93,6 @@ py -3 -X utf8 tools/i18n/audit.py        # 0 wrong হতে হবে
 Script-গুলো `art_source/session_tools/batch/`-এ (শুধু PC-তে, git-এ নেই)। Session-এর শুরুতে একবার:
 ```
 bash art_source/session_tools/batch/setup.sh      # Temp/tajweed_b, দুটো কপি new আর new2
-W=C:/Users/Arvi_Salek/AppData/Local/Temp/tajweed_b
 ```
 | কাজ | কমান্ড |
 |---|---|

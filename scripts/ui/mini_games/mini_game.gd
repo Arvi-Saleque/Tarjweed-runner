@@ -4,9 +4,10 @@ extends Control
 ##
 ## A game is a few short rounds. Each round a letter's sound plays and the
 ## child finds it. A miss is never punished and the right answer is never
-## coloured in: the letter plays again and the child tries again. After two
-## misses (or a long quiet spell) Doel offers help and, when asked, flies
-## over to point at it; that round then counts as helped. Nothing is timed.
+## coloured in: the letter plays again and the child tries again. After a
+## long quiet spell the help button stands there, then Doel asks once; she shows
+## the way only when the button is pressed, never by herself (docs/VOICE-AND-HELP.md);
+## that round then counts as helped. Nothing is timed.
 ## Letters come from the stages the child has reached (or the mission's own
 ## letters); due and weak letters come up more (Mastery). At the end the
 ## right/wrong counts go to the saved letter stats (letter garden,
@@ -91,17 +92,38 @@ const QUICK_TAP := 0.35
 var _sound_at: float = -10.0
 ## Answers are taken from here on: the round's letter has been heard.
 var _open_at: float = -10.0
+var _letter_twice: bool = false          # (the youngest hear it twice; that is begun once in a round)
 var _letter_said: bool = false
+## What is asked waits until somebody else has ended: "" nothing waits, else the letter or Doel's line that asks. Until it is heard a touch is no answer.
+var _due: String = ""
+## The question of this round was heard once: said again (after a miss, after help, asked for) it holds nobody up.
+var _question_known: bool = false
 var _doel: Control
 var _round_hinted: bool = false
-var _round_misses: int = 0
+var _round_misses: int = 0:
+	set(value):
+		var more := value > _round_misses
+		_round_misses = value
+		if more:
+			_on_miss()
 var _round_started: float = 0.0
+## Help in three steps (docs/VOICE-AND-HELP.md): 0 none yet, 1 the button stands there and nods, 2 Doel has asked aloud (once).
 var _help_offered: bool = false
+var _help_asked: bool = false
+## Seconds in which the child could do something, nobody spoke, and it did nothing.
+var _idle: float = 0.0
+var _finger_from := Vector2.INF
+## A miss after which the right one was found: the next round is a little easier (two answers), after three misses.
+var _easier: bool = false
 ## Touches of this round that met nothing (they fall through to the game itself).
 var _empty_taps: int = 0
 var _hints_total: int = 0
 ## Rounds that were right at the first touch, but only after Doel had shown the way.
 var helped_rounds: int = 0
+## Something that flies or drives brings the answer, long after the finger (kite, cart): when it comes too early, nobody is made to stop.
+var comes_by_itself: bool = false
+## How often the child wanted to hear the question again.
+var replays: int = 0
 var _clock: float = 0.0
 
 var _root: Control
@@ -120,7 +142,12 @@ var _mistakes: int = 0
 ## learning mistake and never in the stars.
 var _slips: int = 0
 var _round_missed: bool = false
-var _round_locked: bool = false
+var _round_locked: bool = false:
+	set(value):
+		if value and not _round_locked and _clock - _round_started > 0.3:
+			_round_locked = true
+			_on_found()
+		_round_locked = value
 var _current: Dictionary = {}   # {"correct": id, "choices": [ids]}
 var _again: Button
 ## Text grows on small screens (a 960x540 phone shows the board at 0.6x,
@@ -203,6 +230,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(PlayClock.new())
+	var finger := Finger.new()
+	finger.game = self
+	add_child(finger)
 	dot_asks = dot_asks.duplicate()   # (a level's own list is not to be used up)
 	_pool = pool_override.duplicate() if not pool_override.is_empty() else ListenManager.get_reached_letter_ids()
 	if SkillsScript.breaks(get_script()):
@@ -222,13 +252,15 @@ func _ready() -> void:
 	_doel.name = "DoelHelper"
 	_doel.set_script(DoelHelperScript)
 	_root.add_child(_doel)
-	_doel.connect("help_requested", _give_hint)
+	_doel.connect("help_requested", _on_help_pressed)
 	_doel.set("avoid_source", _word_rects)
 	if not intro_line.is_empty():
 		_doel.call("say", intro_line)
 	_show_first_time()
 	_layout()
 	resized.connect(_layout)
+	ListenManager.speech.letter_began.connect(_on_heard)
+	ListenManager.speech.line_began.connect(_on_heard)
 	_next_round.call_deferred()
 	_sound_pill = LessonSound.offer(_root, Vector2(800, 262), _say_current)
 
@@ -241,11 +273,12 @@ func _layout() -> void:
 	_root.scale = Vector2(scale_value, scale_value)
 	_root.position = (viewport_size - BASE_SIZE * scale_value) * 0.5
 	spare = _root.position / maxf(scale_value, 0.01)
-	_edge_left.position = -spare
-	_edge_right.position = Vector2(spare.x, -spare.y)
+	var room: Vector2 = KidUI.room(_root)      # (the boards fill the whole screen, the buttons stay beside a camera hole)
+	_edge_left.position = -room
+	_edge_right.position = Vector2(room.x, -room.y)
 	_edge_top.position.y = -spare.y
 	if is_instance_valid(_first_hand):
-		_first_hand.skip.position = Vector2(1372.0 + spare.x, 134.0 - spare.y)
+		_first_hand.skip.position = Vector2(1372.0 + room.x, 134.0 - room.y)
 	for child in _root.get_children():
 		if child.has_method("fill_board"):
 			child.call("fill_board", spare)
@@ -290,6 +323,9 @@ func _choice_count() -> int:
 	count = clampi(count + more, 2, 4)
 	if count == 3 and _round > 3 and more >= 0:
 		count = 4
+	if _easier and not graded():             # (after a round of three misses and more)
+		_easier = false
+		return 2
 	return clampi(count, 2, maxi(2, _pool.size()))
 
 
@@ -311,9 +347,19 @@ func support_level() -> int:
 	return clampi(1 + AgePreset.band_number(), 0, Support.MOST) if graded() else Support.level(support_world(), SkillsScript.kind(_skill_asked()))
 
 
-## So many misses until Doel shows the way.
+## So many misses until Doel shows the way: never by herself, only when the button is pressed (owner, 2027-01-01). Many games ask this after a miss; it stays for them.
 func help_after() -> int:
-	return Support.MISSES[_help]
+	return 1 << 30
+
+
+## So many misses until Doel asks aloud whether she may help (the button shines).
+func asks_after() -> int:
+	return Support.MISSES[_help] + 1
+
+
+## So long (seconds) the child may do nothing before the button stands there: by its age and by what it finds alone (Support), but never less than this kind of game needs.
+func least_quiet() -> float:
+	return QUIET_FOR[kind_of_game()]
 
 
 ## The control showing `letter_id` this round, for Doel to point at.
@@ -337,9 +383,10 @@ func _answer(letter_id: String) -> bool:
 		if asks.is_empty():
 			Mastery.record(correct_id, skill if not _round_missed else Mastery.SKILL_PRACTICE, true, _round_hinted, "", not _round_missed, activity_id, quick)
 		_round_locked = true
+		_on_found()
 		_doel.call("hide_help")
 		_doel.call("set_mood", "cheer", 1.2)
-		if _round_missed or randf() < 0.35:
+		if (_round_missed or randf() < 0.35) and ListenManager.speech.seconds_left() < 0.8:      # (praise that would come late is none)
 			_doel.call("say", VoiceLinesScript.pick_right(), "", 1.6)
 		AudioManager.play_coin_sound()
 	else:
@@ -354,23 +401,57 @@ func _answer(letter_id: String) -> bool:
 		_doel.call("set_mood", "think", 1.4)
 		if _child3d and _scene3d:
 			_scene3d.call("act", _child3d, "Think", 1.6)
-		# Slow down: a short pause, then the right sound again.
+		# Slow down: a short word, then the right sound again.
 		_doel.call("say", _miss_line(), "", 1.8)
 		get_tree().create_timer(0.7).timeout.connect(_say_again_after_miss.bind(_round))
-		if _round_misses >= help_after() and not assessment and not _round_hinted:
-			_give_hint()
 	return is_right
 
 
 ## What Doel says after a miss.
 func _miss_line() -> String:
-	return VoiceLinesScript.pick_try_again()
+	return VoiceLinesScript.after_miss(kind_of_game())
+
+
+## What the child does here: "ear" (hears and picks), "eye" (looks and picks), "odd", "dots", "drag", "trace", "pairs", "puzzle", "murakkab". Doel's word after a miss follows it, and how long a quiet child is left alone.
+const GAME_KINDS := {"letter_trace": "trace", "shape_ink": "trace", "shape_carve": "trace", "memory_match": "pairs", "shape_pairs": "pairs", "odd_one": "odd", "shape_odd": "odd",
+	"dot_board": "dots", "dot_make": "dots", "letter_dots": "dots", "dew_dots": "dots", "sugar_dots": "dots", "dot_wheel": "dots", "shape_dots": "dots", "dot_works": "dots", "dot_fix": "dots",
+	"place_activity": "drag", "bamboo_load": "drag", "ant_store": "drag", "shape_rooms": "drag", "shape_boxes": "drag", "rope_bind": "drag", "bridge_build": "drag",
+	"wood_puzzle": "puzzle", "letter_puzzle": "puzzle", "wind_maze": "puzzle", "guide_doel_home": "puzzle", "shape_maze": "puzzle", "mk_maze": "puzzle", "ant_ways": "puzzle"}
+## So long at least nothing may happen before the help button comes (seconds; the child's age and what it finds alone may make it longer, Support). To be settled with children.
+const QUIET_FOR := {"ear": 6.0, "eye": 6.0, "odd": 6.0, "dots": 8.0, "drag": 8.0, "trace": 10.0, "murakkab": 8.0, "pairs": 11.0, "puzzle": 13.0}
+
+
+func kind_of_game() -> String:
+	if not _dot_ask.is_empty():
+		return "eye"
+	var script: Script = get_script()
+	while script != null:
+		var name_ := script.resource_path.get_file().get_basename()
+		if GAME_KINDS.has(name_):
+			return GAME_KINDS[name_]
+		script = script.get_base_script()
+	return "ear" if asks.is_empty() and skill == Mastery.SKILL_AUDIO else "eye"
 
 
 ## True while the round's letter waits for Doel's line to end (a praise line
 ## can be 3 s long): the child has not heard the letter yet.
 func _waiting_for_sound() -> bool:
-	return _clock < _open_at
+	if not _due.is_empty() and not ListenManager.speech.is_busy():      # (nothing waits any more: it was left out, or there is no recording)
+		_due = ""
+	return not _due.is_empty() or _clock < _open_at
+
+
+## Somebody begins to speak: is it what was waited for? From now on (a little later) a touch is an answer.
+func _on_heard(id: String) -> void:
+	if _due.is_empty() or id != _due:
+		return
+	_due = ""
+	_question_known = true
+	_sound_at = _clock
+	_open_at = _clock + (QUICK_TAP if VoiceLinesScript.text(id).is_empty() else VoiceLinesScript.length(id) * 0.6)      # (a letter is known at once; a question wants to be heard)
+	if VoiceLinesScript.text(id).is_empty() and AgePreset.say_twice() and not _letter_twice:
+		_letter_twice = true
+		get_tree().create_timer(1.7).timeout.connect(_say_twice.bind(str(_current.get("correct", ""))))
 
 
 ## Every pick asks this first. A pick before the letter was heard is not an
@@ -379,11 +460,10 @@ func _waiting_for_sound() -> bool:
 func _too_early() -> bool:
 	if not _waiting_for_sound():
 		return false
-	if _clock < _sound_at and asks.is_empty():
-		_doel.call("hush")
-		ListenManager.play_letter_sound(str(_current.get("correct", "")))
-		_sound_at = _clock
-		_open_at = _clock + QUICK_TAP
+	if not _due.is_empty() and not comes_by_itself:
+		ListenManager.speech.hush()
+		_doel.call("hush")                 # (the finger wants to go on: what asks is said now)
+		_say_current()
 	return true
 
 
@@ -391,7 +471,7 @@ func _too_early() -> bool:
 ## is not a wrong answer (no letter is recorded, no "try again" line).
 func note_slip(_kind: String = "") -> void:
 	_slips += 1
-	_round_started = _clock
+	_at_work()
 	if _doel:
 		_doel.call("set_mood", "think", 0.8)
 
@@ -470,11 +550,11 @@ func _say_again_after_miss(round_at_miss: int) -> void:
 
 
 func _say_twice(correct_id: String) -> void:
-	if is_inside_tree() and str(_current.get("correct", "")) == correct_id and not _round_locked:
+	if is_inside_tree() and str(_current.get("correct", "")) == correct_id and not _round_locked and _finger_from == Vector2.INF:
 		ListenManager.play_letter_sound(correct_id)
 
 
-## Doel points at the right answer (asked for, or after two misses).
+## Doel points at the right answer (asked for).
 func _give_hint() -> void:
 	if assessment or _round_locked or _current.is_empty():
 		return
@@ -485,9 +565,12 @@ func _give_hint() -> void:
 	if target != null and is_instance_valid(target):
 		var rect := target.get_global_rect()
 		_doel.call("perch_at", hint_perch(rect), _to_board(rect.get_center()))
-	else:
-		_doel.call("say", "intro_tap_letter")
-	_say_current()
+	elif has_method("right_move"):         # (no card to choose: she points at what is to be done next)
+		var move: Array = call("right_move")
+		if not move.is_empty() and str(move[0]) != "":
+			var on: Transform2D = (get("board") as Control).get_global_transform()
+			_doel.call("perch_at", hint_perch(on * Rect2((move[1] as Vector2) - Vector2.ONE * 60.0, Vector2.ONE * 120.0)), _to_board(on * (move[1] as Vector2)))
+	_say_current()                         # (nothing to point at: what is asked is said once more)
 
 
 func _process(delta: float) -> void:
@@ -500,25 +583,206 @@ func _process(delta: float) -> void:
 		_doel3d.call("set_talking", VoiceLinesScript.is_playing())
 	if not _along.is_empty():
 		_tick_along()
-	if assessment or _round_locked or _help_offered or _current.is_empty() or _end_panel != null:
+	_watch_quiet(delta)
+
+
+# Help: in three steps, and shown only when it is asked for ----------------------------------------------------------------
+
+## Time runs only while the child could do something: nobody speaks, the question was heard, nothing is being shuffled, no finger is at work.
+func _watch_quiet(delta: float) -> void:
+	if assessment or _round_locked or _help_asked or _current.is_empty() or _end_panel != null or _round_hinted:
 		return
-	if _clock - _round_started > Support.HINTS[_help]:
+	if ListenManager.speech.is_busy() or _waiting_for_sound() or _finger_from != Vector2.INF or _busy_now():
+		return
+	_idle += delta
+	var long_ := maxf(Support.HINTS[_help], least_quiet())
+	if (_round_misses >= asks_after() or _help_offered) and ListenManager.speech.since_finger() < 3.0:
+		return                                # (it still tries, even where nothing is: nobody talks into that)
+	if _round_misses >= asks_after():        # (it has tried often: Doel does not wait so long with her question)
+		if _idle > 3.2:
+			_ask_help()
+	elif not _help_offered and _idle > long_:
 		_offer_help()
+	elif _help_offered and _idle > long_ + 5.0:
+		_ask_help()
 
 
+## Something of the game moves by itself (cards turn, answers change places): that is no waiting.
+func _busy_now() -> bool:
+	var busy: Variant = get("_busy")
+	return busy is bool and busy
+
+
+## The child does something that belongs to the game: it needs no help just now.
+func _at_work() -> void:
+	_idle = 0.0
+
+
+## First step: the button stands there and nods, nobody says a word.
 func _offer_help() -> void:
 	_help_offered = true
+	_doel.call("nudge_help")
+
+
+## Second step: Doel asks, once in a round.
+func _ask_help() -> void:
+	_help_offered = true
+	_help_asked = true
 	_doel.call("offer_help")
+
+
+## Third step: the button was pressed.
+func _on_help_pressed() -> void:
+	_at_work()
+	_help_offered = true
+	_help_asked = true
+	ListenManager.speech.hush()
+	_give_hint()
+
+
+## The right one was found (or the round ends in another way): what waits for this question is not said any more.
+func _on_found() -> void:
+	_due = ""
+	_idle = 0.0
+	if _doel and is_inside_tree():
+		_doel.call("hide_help")
+		if VoiceLinesScript.is_playing() and ListenManager.speech.since_finger() < 1.0:
+			_doel.call("hush")             # (her question is answered: it ends with the touch, not in the middle of the next one)
+		ListenManager.speech.over(_doel, str(_current.get("correct", "")))
+
+
+func _on_miss() -> void:
+	_at_work()
+	if assessment or not is_inside_tree():
+		return
+	if _round_misses >= 3:
+		_easier = true
+	_mix_after_miss()
+
+
+# After a miss the answers change places (owner, 2027-01-01): whoever only taps one after the other gets nowhere --------------------
+
+const MIX_TIME := 0.32
+var _mixing: bool = false
+## Tests: how often the answers were mixed here, and how many there were.
+var mix_book: Array[int] = []
+
+
+## May the answers of this game change places after a miss? Not where the place itself means something (rooms in their order, a maze, cards that are remembered, writing), not in what is asked for the stars, and not in
+## the first two levels of all, where a child meets this kind of play for the first time.
+func mixes() -> bool:
+	return not graded() and not kind_of_game() in ["trace", "pairs"] and not str(MissionSession.active.get("id", "")) in ["s1_l01", "s1_l02"]
+
+
+## The answers change places now, softly (MIX_TIME): so many did (0: this game has nothing to mix, or does not know how). Each family of games says how: _mix_controls (flat things), _mix_things (things of the scene with
+## a button over them), Medals (the letters change their frames).
+func _mix_answers() -> int:
+	return 0
+
+
+## Things of the scene, each {"node", "button", ...}: they change places with their button and with what else tells their place (`keys`).
+func _mix_things(those: Array, keys: Array = []) -> int:
+	those = those.filter(func(one: Dictionary) -> bool: return is_instance_valid(one.get("node")) and is_instance_valid(one.get("button")) and (one["button"] as Control).visible)
+	if those.size() < 2:
+		return 0
+	var places: Array = those.map(func(one: Dictionary) -> Dictionary:
+		var here := {"at": (one["node"] as Node3D).position, "turn": (one["node"] as Node3D).rotation, "middle": (one["button"] as Control).position + (one["button"] as Control).size * 0.5}
+		for key: String in keys:
+			here[key] = one[key]
+		return here)
+	var new_ := mix_order(those.size())
+	for i in those.size():
+		var to: Dictionary = places[new_[i]]
+		var node: Node3D = those[i]["node"]
+		for key: String in keys:
+			those[i][key] = to[key]
+		var go := create_tween().set_parallel()
+		go.tween_property(node, "position", to["at"], MIX_TIME).set_trans(Tween.TRANS_SINE)
+		go.tween_property(node, "rotation", to["turn"], MIX_TIME)
+		(those[i]["button"] as Control).position = (to["middle"] as Vector2) - (those[i]["button"] as Control).size * 0.5
+	return those.size()
+
+
+## These change places among themselves. What knows its home ("home") gets a new one.
+func _mix_controls(those: Array[Control]) -> int:
+	if those.size() < 2:
+		return 0
+	var middles: Array = those.map(func(one: Control) -> Vector2: return (one.get("home") if one.get("home") is Vector2 else one.position) + one.size * 0.5)
+	var new_ := mix_order(those.size())
+	for i in those.size():
+		var to: Vector2 = middles[new_[i]] - those[i].size * 0.5
+		if those[i].get("home") is Vector2:
+			those[i].set("home", to)
+		create_tween().tween_property(those[i], "position", to, MIX_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return those.size()
+
+
+## A new order of n places by chance alone: the right one may stay where it is, so that "it is always another" tells nothing. Only that all stay is not wanted.
+static func mix_order(n: int) -> Array:
+	var out := range(n)
+	for _try in 6:
+		out.shuffle()
+		if out != range(n):
+			break
+	return out
+
+
+func _mix_after_miss() -> void:
+	if _mixing or not mixes():
+		return
+	_mixing = true
+	var round_ := _round
+	await get_tree().create_timer(0.5).timeout       # (first the thing shakes its head and goes home)
+	var tries := 0
+	while is_inside_tree() and _busy_now() and tries < 60:
+		tries += 1
+		await get_tree().process_frame
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	if _round != round_ or _round_locked or _finger_from != Vector2.INF or _round_hinted:
+		_mixing = false
+		return
+	var many := _mix_answers()
+	if many > 1:
+		mix_book.append(many)
+		var still := Control.new()                     # (no finger while they move)
+		still.name = "Mixing"
+		still.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		still.mouse_filter = Control.MOUSE_FILTER_STOP
+		add_child(still)
+		await get_tree().create_timer(MIX_TIME + 0.04).timeout
+		if is_instance_valid(still):
+			still.queue_free()
+	_mixing = false
+
+
+## Every finger: a stroke is work. A tap is work too, unless it met nothing (_gui_input tells). (A node of its own: many games have an _input that would hide this one.)
+class Finger extends Node:
+	var game: Object
+	func _input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			if (event as InputEventMouseButton).pressed:
+				game.set("_finger_from", (event as InputEventMouseButton).position)
+				game.call_deferred("_tap_tells", int(game.get("_empty_taps")))
+			else:
+				game.set("_finger_from", Vector2.INF)
+		elif event is InputEventMouseMotion and game.get("_finger_from") != Vector2.INF and (event as InputEventMouseMotion).position.distance_to(game.get("_finger_from")) > 14.0:
+			game.call("_at_work")
+
+
+func _tap_tells(empty_before: int) -> void:
+	if _empty_taps == empty_before:
+		_at_work()
 
 
 ## A child who taps where nothing is does not know what to do: after some of that Doel offers help without waiting longer. (Rubbing and pulling fall through too: those are no empty touches.)
 func _gui_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton) or not (event as InputEventMouseButton).pressed or (event as InputEventMouseButton).button_index != MOUSE_BUTTON_LEFT:
 		return
+	_empty_taps += 1
 	if assessment or _round_locked or _help_offered or _current.is_empty() or _end_panel != null or not _first_stroke().is_empty():
 		return
-	_empty_taps += 1
-	if _empty_taps >= 4:
+	if _empty_taps >= 4 and not ListenManager.speech.is_busy():
 		_offer_help()
 
 
@@ -556,10 +820,16 @@ func _next_round() -> void:
 	_round_hinted = false
 	_round_misses = 0
 	_help_offered = false
+	_help_asked = false
+	_idle = 0.0
 	_empty_taps = 0
 	_letter_said = false
+	_letter_twice = false
+	_due = ""
+	_question_known = false
 	_open_at = _clock
 	_round_started = _clock
+	ListenManager.speech.next_question()
 	if _doel:
 		_doel.call("go_home")
 		_doel.call("hide_help")
@@ -580,26 +850,29 @@ func _say_current() -> void:
 	if not asks.is_empty():
 		_name_hint.visible = false
 		if asks.has(correct_id):
-			_doel.call("say_next", str(asks[correct_id]), "", 2.6)
+			_ask_by_line(str(asks[correct_id]), 2.6)
 		return
 	if not _dot_ask.is_empty():   # (the letter's name would be the answer)
 		_name_hint.visible = false
-		_doel.call("say_next", str(_dot_ask[0]), "", 3.0)
+		_ask_by_line(str(_dot_ask[0]), 3.0)
 		return
-	# The letter waits for Doel's spoken line; taps before it sounds are not counted.
-	var wait: float = ListenManager.doel_voice_left()
-	_sound_at = _clock + wait
-	var has_audio: bool = ListenManager.play_letter_sound(correct_id)
-	# Only the round's first time: a repeat (after a miss, a hint) never
-	# holds up a child who has heard the letter already.
-	if has_audio and wait > 0.0 and not _letter_said:
-		_open_at = _sound_at + QUICK_TAP
+	# The letter waits until whoever speaks has ended; taps before it sounds are not counted.
+	var has_audio: bool = ListenManager.has_letter_audio(correct_id)
+	if has_audio:
+		_due = ListenManager.sound_id(correct_id) if not _question_known else ""
+		ListenManager.play_letter_sound(correct_id)      # (when it is quiet it begins at once: _on_heard)
 	_letter_said = true
-	if has_audio and AgePreset.say_twice():
-		get_tree().create_timer(1.7 + wait).timeout.connect(_say_twice.bind(correct_id))
 	# No recording: show the letter's Bangla name instead.
 	_name_hint.text = "" if has_audio else str(ListenManager.get_letter(correct_id).get("bangla", ""))
 	_name_hint.visible = not has_audio
+
+
+## A question that is a line of Doel's: a touch before it was heard is no answer.
+func _ask_by_line(line: String, seconds: float) -> void:
+	if VoiceLinesScript.length(line) > 0.0 and not _letter_said:
+		_due = line if not _question_known else ""
+	_letter_said = true
+	_doel.call("say_next", line, "", seconds)
 
 
 ## The next question about dots, when only those are left ({}: not yet).
@@ -687,7 +960,11 @@ func _finish() -> void:
 		stars = 2
 	if mission_mode:
 		SaveManager.save_now()
-		finished.emit({"stars": stars, "mistakes": _mistakes, "hints": _hints_total, "rounds": _round, "slips": _slips, "helped": helped_rounds})
+		_current = {}
+		await ListenManager.speech.quiet(7.0)      # (the last word is heard to its end before the next part comes)
+		if not is_inside_tree() or is_queued_for_deletion():
+			return
+		finished.emit({"stars": stars, "mistakes": _mistakes, "hints": _hints_total, "rounds": _round, "slips": _slips, "helped": helped_rounds, "replays": replays})
 		queue_free()
 		return
 	_show_end_panel(stars)
@@ -722,7 +999,10 @@ func _build_header() -> void:
 	_again.name = "Again"
 	_again.position = _pill_place(_again.size)
 	_again.pressed.connect(func() -> void:
-		VoiceLinesScript.stop()
+		replays += 1
+		ListenManager.speech.hush()
+		_doel.call("hush")
+		_at_work()
 		if is_instance_valid(_first_hand) and _first_hand.part() == 0:
 			_first_hand.go_on()
 		_say_current())
@@ -842,8 +1122,7 @@ func _go_home() -> void:
 
 func _leave(where: Signal) -> void:
 	AudioManager.play_ui_sound(AudioManager.ui_click)
-	VoiceLinesScript.stop()
-	ListenManager.hush_letter()
+	ListenManager.speech.hush()
 	# Counts from an unfinished game still help the garden and the report.
 	ListenManager.record_letter_results(_results)
 	_results = {}

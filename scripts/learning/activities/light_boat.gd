@@ -51,6 +51,8 @@ func _make_question(_count: int) -> Dictionary:
 	var out: Array[String] = []
 	for k in 3:
 		var some: Array = (Page.TABLES["tan"][k][2] as Array).filter(func(id: String) -> bool: return not _used.has(id) or k == 0)
+		if some.is_empty():                  # (all were asked already)
+			some = (Page.TABLES["tan"][k][2] as Array).duplicate()
 		some.shuffle()
 		out.append(str(some[0]))
 		_used.append(str(some[0]))

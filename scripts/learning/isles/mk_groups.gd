@@ -147,7 +147,7 @@ func _wrong(tile: Tile, item: String) -> void:
 	mark(item, false, "")
 	tile.shake()
 	name_it(tile.item)
-	_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
+	_doel.call("say", _miss_line(), "", 1.6)
 	if _round_misses >= help_after():
 		_give_hint()
 

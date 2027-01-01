@@ -82,6 +82,10 @@ func _answer_tile(tile: Tile) -> void:
 	super(tile)
 
 
+func _mix_answers() -> int:
+	return _mix_faces(_answers) if not _busy else 0
+
+
 func _keeps_tile() -> bool:
 	return true
 

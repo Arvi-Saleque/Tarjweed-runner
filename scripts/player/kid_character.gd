@@ -78,6 +78,9 @@ var _player: AnimationPlayer = null
 var _face: MeshInstance3D = null
 var _shape_idx: Dictionary = {}
 var _target: Dictionary = {}
+var _act_no: int = 0            # the gesture that goes on now (see act)
+var _act_clip: String = ""
+var _act_back: String = ""
 var _blink_wait: float = 2.0
 var _blink_t: float = -1.0
 var _forced_face: String = ""
@@ -204,14 +207,22 @@ func set_cloth_color(color: Color) -> void:
 func act(clip: String, seconds: float, back: String = "") -> void:
 	if _player == null or not _player.has_animation(clip) or not is_inside_tree():
 		return
-	var before := back if back != "" else _current_anim()
+	var now := _current_anim()
+	if back == "":                             # (a gesture in the middle of another: afterwards back to what was before both, never to the first one for ever)
+		back = _act_back if now != "" and now == _act_clip else now
+	_act_no += 1
+	_act_clip = clip
+	_act_back = back
 	_player.play(clip, 0.2)
-	get_tree().create_timer(seconds).timeout.connect(_end_act.bind(clip, before))
+	get_tree().create_timer(seconds).timeout.connect(_end_act.bind(_act_no))
 
 
-func _end_act(clip: String, before: String) -> void:
-	if is_instance_valid(_player) and _current_anim() == clip and before != "" and _player.has_animation(before):
-		_player.play(before, 0.25)
+func _end_act(no: int) -> void:
+	if no != _act_no or not is_instance_valid(_player):      # (another gesture has begun since: that one ends by itself)
+		return
+	if _current_anim() == _act_clip and _act_back != "" and _player.has_animation(_act_back):
+		_player.play(_act_back, 0.25)
+	_act_clip = ""
 
 
 ## Doel speaks: its beak moves ("Talk") while it rests; back to the rest

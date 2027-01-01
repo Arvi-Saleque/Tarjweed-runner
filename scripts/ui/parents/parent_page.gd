@@ -124,7 +124,7 @@ class ItemCard extends Kit.PressButton:
 			face.add_child(Kit.pic("s_sound_on", Vector2(34, 34) * grow, Vector2(box.x - 42.0 * grow, 5)))
 		pressed.connect(func() -> void:
 			if speaker:
-				ListenManager.play_letter_sound(id)
+				ListenManager.play_letter_sound(id, true)
 			tapped.emit(id))
 		return self
 

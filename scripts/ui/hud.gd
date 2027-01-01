@@ -39,6 +39,8 @@ func _create_hud() -> void:
 	_root.anchor_bottom = 1.0
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+	_root.offset_left = KidUI.cutout(_root)      # (stars and the pause button stay beside a camera hole)
+	_root.offset_right = -_root.offset_left
 
 	_create_top_bar()
 	_create_lives_panel()

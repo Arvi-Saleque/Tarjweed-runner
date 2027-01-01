@@ -108,7 +108,7 @@ func _fill() -> void:
 			var card: Button = ItemCard.new().setup(id, Vector2(100, 100), "", "", false)
 			x -= 106.0
 			card.position = Vector2(x, 26)
-			card.pressed.connect(func() -> void: ListenManager.play_letter_sound(id))
+			card.pressed.connect(func() -> void: ListenManager.play_letter_sound(id, true))
 			part.add_child(card)
 		if (side[1] as Array).is_empty():
 			part.add_child(words(str(side[3]), 24, Rect2(24, 82, 600, 44), SOFT))

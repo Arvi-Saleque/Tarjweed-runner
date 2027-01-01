@@ -40,6 +40,7 @@ func _ready() -> void:
 	many = 4
 	choices = 3
 	task_find = "শুনে পথ বাছো"
+	comes_by_itself = true
 	super._ready()
 
 
@@ -262,8 +263,8 @@ func _finish() -> void:
 	# To the road of the fair, and the driver's thanks.
 	_busy = true
 	_drive(OxRoad.END, func() -> void:
-		_doel.call("hush")
-		VoiceLinesScript.play("cr_done")
+		ListenManager.speech.drop(_doel)
+		VoiceLinesScript.play_next("cr_done")
 		_life.call("play", _driver, "sit")
 		for k in 4:
 			place.call("sparkle", _cart.position + Vector3(randf_range(-1.0, 1.0), 2.0, randf_range(-1.0, 1.0)), 10)
@@ -272,7 +273,7 @@ func _finish() -> void:
 
 func _thanks() -> void:
 	await get_tree().create_timer(2.0).timeout
-	while is_inside_tree() and VoiceLinesScript.is_playing():
+	while is_inside_tree() and ListenManager.speech.is_busy():
 		await get_tree().process_frame
 	if is_inside_tree():
 		super._finish()

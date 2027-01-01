@@ -88,7 +88,7 @@ func _lay_in_order() -> void:
 	words.size = Vector2(1020, 84)
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	page.add_child(words)
-	VoiceLines.play("order19")
+	VoiceLines.play_next("order19")
 	for k in 3:
 		var slot := Kit.patch("card", Vector2(300, 225), Vector2(290 + 360.0 * k, 262))
 		slot.modulate = Color(1, 1, 1, 0.55)

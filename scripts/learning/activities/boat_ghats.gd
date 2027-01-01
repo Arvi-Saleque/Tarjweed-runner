@@ -190,3 +190,15 @@ func _choice_control(letter_id: String) -> Control:
 
 func _avoid_controls() -> Array[Control]:
 	return [_marks[0]["button"], _marks[1]["button"]] as Array[Control]
+
+
+func _mix_answers() -> int:
+	if randf() < 0.5:                      # (of two they stay or change: neither tells anything)
+		return 0
+	var ids := [str(_marks[0]["id"]), str(_marks[1]["id"])]
+	for i in 2:
+		_write(_marks[i], ids[1 - i])
+		var node: Node3D = _marks[i]["node"]
+		node.scale = Vector3.ONE * 0.4
+		create_tween().tween_property(node, "scale", Vector3.ONE, MIX_TIME).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return 2

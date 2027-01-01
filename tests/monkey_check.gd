@@ -20,9 +20,12 @@ func _ready() -> void:
 	add_child(hand)
 	Engine.time_scale = 8.0
 	var j := -1
-	for entry: Dictionary in Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3:
+	var later: Array = []                        # (a stage of LATER, when it is switched on: its switch=1)
+	for id: String in preload("res://scripts/learning/stage_book.gd").ids().slice(3):
+		later.append_array(Curriculum.missions_of(id))
+	for entry: Dictionary in Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3 + later:
 		for step: String in entry["steps"]:
-			if not (MissionScreen.ACTIVITIES.has(step) or step == "check"):
+			if not (MissionScreen.ACTIVITIES.has(step) or step == "check" or later.has(entry) and step != "celebrate" and step != "run" and MissionScreen.scene_of(step).is_empty()):
 				continue
 			j += 1
 			var name_ := "%s:%s" % [entry["id"], step]

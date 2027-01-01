@@ -8,6 +8,8 @@ var text: String = ""
 var note: String = ""
 var yes: String = "হ্যাঁ"
 var no: String = "না, থাক"
+## Asked of the child itself (leaving a level or a run): a picture on each button, for whoever cannot read yet: go on playing, or out of the door.
+var leaving: bool = false
 
 
 func _init(question: String = "", more: String = "", yes_text: String = "হ্যাঁ") -> void:
@@ -29,12 +31,12 @@ func _fill() -> void:
 	more.position = Vector2(80, 156)
 	more.size = Vector2(box.x - 160, 190)
 	panel.add_child(more)
-	var stay: Button = Kit.PillButton.new().setup(no, "green", Vector2(360, 116), 46)
+	var stay: Button = Kit.PillButton.new().setup(no, "green", Vector2(360, 116), 46, "s_play" if leaving else "")
 	stay.name = "No"
 	stay.position = Vector2(110, 368)
 	stay.pressed.connect(close)
 	panel.add_child(stay)
-	var go: Button = Kit.PillButton.new().setup(yes, "red", Vector2(360, 116), 46)
+	var go: Button = Kit.PillButton.new().setup(yes, "red", Vector2(360, 116), 46, "s_leave" if leaving else "")
 	go.name = "Yes"
 	go.position = Vector2(510, 368)
 	go.pressed.connect(func() -> void:

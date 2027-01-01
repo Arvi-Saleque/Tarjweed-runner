@@ -83,9 +83,7 @@ func _pick(i: int) -> void:
 	if i != 1:
 		_misses += 1
 		_flock.call("play", _others[0 if i == 0 else 1], "flap" if i == 0 else "look")
-		_doel.call("say", VoiceLines.pick_try_again() if _misses < 2 else "know_hint", "", 3.0)
-		if _misses >= 2:
-			_garden_stage.call("act", _hudhud, "CrestOpen", 2.2)
+		_doel.call("say", "try_again_2" if _misses < 2 else "know_hint", "", 3.0)
 		return
 	_asking = false
 	AudioManager.play_coin_sound()
@@ -109,7 +107,7 @@ func _pick(i: int) -> void:
 	_turning = true
 	_touch.mouse_filter = Control.MOUSE_FILTER_PASS
 	_doel.call("say", "know_play", "", 4.0)
-	await _wait(3.0)
+	await _heard(3.0)
 	_go_button()
 
 

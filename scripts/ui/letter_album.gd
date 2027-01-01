@@ -148,7 +148,7 @@ func _fit() -> void:
 	KidUI.fit_root(self, _root)
 	if _root.scale.x <= 0.0:
 		return
-	var spare := _root.position / _root.scale.x
+	var spare: Vector2 = KidUI.room(_root)
 	_left_edge.position = -spare
 	_right_edge.position = Vector2(spare.x, -spare.y)
 	# On a squarer screen the eye opens wider: the whole book stays in sight.
@@ -330,7 +330,7 @@ func _on_photo(photo: Button) -> void:
 		_:
 			say(Lang.f("খেলায় %s ঠিক ধরলে এই ছবি আসবে", letter_name))
 			photo.call("shake")
-	if not ListenManager.play_letter_sound(letter_id):
+	if not ListenManager.play_letter_sound(letter_id, true):
 		AudioManager.play_ui_sound(AudioManager.ui_click)
 
 

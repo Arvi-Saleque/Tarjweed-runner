@@ -39,6 +39,7 @@ const AgePresetScript = preload("res://scripts/learning/age_preset.gd")
 const QaidaBookScript = preload("res://scripts/learning/qaida_book.gd")
 const StageBookScript = preload("res://scripts/learning/stage_book.gd")
 const MurakkabScript = preload("res://scripts/learning/isles/murakkab.gd")
+const MkToolsScript = preload("res://scripts/learning/murakkab/mk_tools.gd")
 const AUDIO_DIR := "res://assets/Audio/letters/"
 const AUDIO_EXTENSIONS: Array[String] = ["ogg", "wav", "mp3"]
 const OLD_PROGRESS_KEY := "listen_stage_progress"   # single 5-level stage (before stages)
@@ -306,6 +307,10 @@ var prompt_voice_enabled: bool = true
 var record_letter_stats: bool = true
 
 var _voice_player: AudioStreamPlayer
+## One voice at a time: all that is spoken goes through it.
+const SpeechScript = preload("res://scripts/learning/speech.gd")
+const VoiceLinesScript = preload("res://scripts/learning/voice_lines.gd")
+var speech: Node
 var _jingle_player: AudioStreamPlayer
 var _music_duck_active: bool = false
 var _music_db_before_duck: float = 0.0
@@ -323,6 +328,9 @@ func _ready() -> void:
 	_voice_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	_voice_player.finished.connect(_on_voice_finished)
 	add_child(_voice_player)
+	speech = SpeechScript.new()
+	speech.name = "Speech"
+	add_child(speech)
 
 	_jingle_player = AudioStreamPlayer.new()
 	_jingle_player.name = "LevelJingle"
@@ -511,7 +519,13 @@ func get_level_speed() -> float:
 
 ## Seconds before a gate when its letter is first called (more after a miss).
 func get_announce_seconds() -> float:
-	return ANNOUNCE_SECONDS + _listen_help
+	return ANNOUNCE_SECONDS + _listen_help + (READ_SECONDS if by_eye() else 0.0)
+
+
+## The run by the eye (murakkab): its letters stand apart on a board, the gates bear murakkab, and nobody says a name before the child has chosen (mission_run "eye").
+const READ_SECONDS := 4.0
+func by_eye() -> bool:
+	return bool(mission_run.get("eye", false))
 
 
 ## True during the very first letter run (the hand shows the way).
@@ -541,7 +555,7 @@ func get_letter(letter_id: String) -> Dictionary:
 		return own.item(letter_id)
 	if letter_id.contains(ITEM_SEP):
 		return _form_item(letter_id)
-	if letter_id.begins_with("mk_"):       # (joined letters of the Qaida's exercises, stage 3)
+	if MurakkabScript.is_item(letter_id):       # (joined letters of the Qaida's exercises, stage 3)
 		return MurakkabScript.entry(letter_id)
 	if letter_id.contains(MARK_SEP) or letter_id.begins_with("mq_") or letter_id.begins_with("wd_"):
 		return _qaida_item(letter_id)
@@ -624,6 +638,8 @@ func sound_id(item_id: String) -> String:
 	var own := StageBookScript.of_item(item_id)
 	if own:
 		return own.sound_id(item_id)
+	if item_id.begins_with("29_hamza^"):      # (an alif with a mark is a hamza, the Qaida says: one sound, one recording)
+		return "01_alif^" + mark_of(item_id)
 	return base_id(item_id) if item_id.contains(ITEM_SEP) else item_id
 
 
@@ -634,8 +650,8 @@ func item_kind(item_id: String) -> String:
 		return str(own.item(item_id).get("kind", own.world()))
 	if item_id.begins_with("wd_"):
 		return "word"
-	if item_id.begins_with("mk_"):
-		return "murakkab"
+	if MurakkabScript.is_item(item_id):
+		return str(MurakkabScript.entry(item_id).get("kind", "murakkab"))
 	if item_id.contains(ITEM_SEP):
 		return "form"
 	if item_id.contains(MARK_SEP):
@@ -861,48 +877,32 @@ func get_reached_letter_ids() -> Array[String]:
 	return result
 
 
-var _letter_ticket: int = 0
 
 
 ## Plays one letter's sound; returns false when the file is missing.
-func play_letter_sound(letter_id: String) -> bool:
+func play_letter_sound(letter_id: String, now: bool = false) -> bool:
 	letter_id = sound_id(letter_id)
 	if not has_letter_audio(letter_id):
 		return false
-	_letter_ticket += 1
-	# Doel finishes her spoken line first, so the two voices never overlap.
-	var wait := doel_voice_left()
-	if wait > 0.0:
-		get_tree().create_timer(wait).timeout.connect(_play_waiting_letter.bind(letter_id, _letter_ticket))
-	else:
-		_play_letter(letter_id)
+	speech.letter(letter_id, now)              # (it waits until whoever speaks has ended; now: a finger touched it only to hear it)
 	return true
 
 
-## True while a letter's recording is heard (or waits for Doel to end).
+## True while a letter's recording is heard (or waits for its turn).
 func is_letter_playing() -> bool:
-	return _voice_player != null and _voice_player.playing
+	return _voice_player != null and _voice_player.playing or speech != null and speech.letter_waits()
 
 
 ## Silence at once; a letter that was still waiting is forgotten too.
 func hush_letter() -> void:
-	_letter_ticket += 1
+	speech.drop_letters()
 	_stop_voice()
 
 
-## A letter that waited for Doel: not played when a newer one came meanwhile.
-func _play_waiting_letter(letter_id: String, ticket: int) -> void:
-	if ticket == _letter_ticket:
-		_play_letter(letter_id)
-
-
-## Seconds until Doel's spoken line ends (plus a short gap), 0 when she is quiet.
+## Seconds until all that is said now, and all that waits, is over (plus a short breath), 0 when it is quiet.
 func doel_voice_left() -> float:
-	var voice := get_tree().root.get_node_or_null("DoelVoice") as AudioStreamPlayer
-	if voice == null or not voice.playing or voice.stream == null:
-		return 0.0
-	var left := voice.stream.get_length() - voice.get_playback_position()
-	return clampf(left, 0.0, 9.0) + 0.2 if left > 0.05 else 0.0
+	var left: float = speech.seconds_left()
+	return left + 0.2 if left > 0.05 else 0.0
 
 
 # =============================================================================
@@ -954,7 +954,9 @@ func create_row_question() -> Dictionary:
 
 	var choice_ids: Array[String] = [correct_id]
 	var similar_chance: float = float(config.get("similar_chance", 0.0))
-	if randf() < similar_chance:
+	if by_eye():                             # (as long as it, and near to it: no single letter gives the right one away)
+		choice_ids.append_array(MkToolsScript.beside(correct_id, lanes - 1, mission_run.get("eye_pool", _pool)))
+	elif randf() < similar_chance:
 		var similar: Array[String] = _get_similar_ids(correct_id, config)
 		similar.shuffle()
 		for candidate in similar:
@@ -1081,14 +1083,16 @@ func _process(_delta: float) -> void:
 	var seconds_left: float = -row_z / speed
 
 	if _announced_at_ms < 0 and seconds_left <= get_announce_seconds() \
-			and Time.get_ticks_msec() >= _hold_announce_until_ms:
+			and Time.get_ticks_msec() >= _hold_announce_until_ms \
+			and (not VoiceLinesScript.is_playing() or seconds_left <= REPLAY_MIN_SECONDS_LEFT + 1.5):
+		VoiceLinesScript.stop()                  # (Doel has ended, or the gate is too near to wait for her)
 		_announce_current_row()
 
 	if _announced_at_ms >= 0 and not _replayed:
 		var since_announce: float = float(Time.get_ticks_msec() - _announced_at_ms) / 1000.0
-		if since_announce >= REPLAY_AFTER_SECONDS and seconds_left >= REPLAY_MIN_SECONDS_LEFT:
+		if since_announce >= REPLAY_AFTER_SECONDS and seconds_left >= REPLAY_MIN_SECONDS_LEFT and not VoiceLinesScript.is_playing():
 			_replayed = true
-			if prompt_voice_enabled:
+			if prompt_voice_enabled and not by_eye():
 				replay_current_letter()
 
 	if row_z >= RESOLVE_Z:
@@ -1129,8 +1133,9 @@ func _announce_current_row() -> void:
 	payload["correct_letter"] = _question_correct_entry(_current_question)
 	payload["level"] = _level
 	payload["stage"] = _stage
+	payload["eye"] = by_eye()
 	question_changed.emit(payload)
-	if prompt_voice_enabled:
+	if prompt_voice_enabled and not by_eye():
 		_play_letter(correct_id)
 
 
@@ -1174,6 +1179,8 @@ func _resolve_current_row() -> void:
 				_tutorial = false
 				SaveManager.set_setting(TUTORIAL_KEY, true)
 		GameManager.reward_right_answer()
+		if by_eye():
+			_play_letter(correct_id)             # (now its names are heard)
 		AudioManager.play_coin_sound()
 	else:
 		_mistakes += 1
@@ -1435,7 +1442,7 @@ func _get_letter_stream(letter_id: String) -> AudioStream:
 	if own:
 		_audio_cache[letter_id] = own.sound(letter_id)
 		return _audio_cache[letter_id]
-	if letter_id.begins_with("mk_"):       # (its letters' names, one after the other)
+	if MurakkabScript.is_item(letter_id):       # (its letters' names, one after the other)
 		_audio_cache[letter_id] = MurakkabScript.sound(letter_id)
 		return _audio_cache[letter_id]
 	var stream: AudioStream = null

@@ -223,8 +223,7 @@ func _check_mastery() -> void:
 	Mastery.forget()
 
 
-## Doel's queued line waits for the line she is saying, and an answer's
-## line (say) cuts in at once.
+## Doel's queued line waits for the line she is saying. An answer's line (say) takes the place of what waits, but cuts nobody (docs/VOICE-AND-HELP.md).
 func _check_doel_queue() -> void:
 	var doel := Control.new()
 	doel.set_script(load("res://scripts/learning/doel_helper.gd"))
@@ -241,8 +240,13 @@ func _check_doel_queue() -> void:
 	_check("voice: the queued line plays after it", str(doel.get("last_line")) == "right_2", "after %.1fs" % waited)
 	doel.call("say_next", "right_3", "", 1.0)
 	doel.call("say", "try_again_1", "", 1.0)
-	await get_tree().create_timer(0.2).timeout
-	_check("voice: an answer's line cuts in and clears the queue", str(doel.get("last_line")) == "try_again_1" and not (doel.get("_queue") as Array).has(["right_3", "", 1.0]))
+	await get_tree().create_timer(0.1).timeout
+	var not_cut: bool = str(doel.get("last_line")) == "right_2"
+	waited = 0.0
+	while str(doel.get("last_line")) == "right_2" and waited < 6.0:
+		await get_tree().create_timer(0.1).timeout
+		waited += 0.1
+	_check("voice: an answer's line takes the place of what waits, and cuts nobody", not_cut and str(doel.get("last_line")) == "try_again_1", str(doel.get("last_line")))
 	VoiceLines.stop()
 	doel.queue_free()
 	await get_tree().process_frame
@@ -710,7 +714,10 @@ func _bot_play(game: Node, id: String, test_misses: bool) -> bool:
 					game.call("_judge", not doel_right)
 					await _seconds(0.9)
 					var doel_t: Node = game.get("_doel")
-					misses_ok = right_button.modulate == before and bool(game.get("_round_hinted")) and doel_t != null and bool(doel_t.get("_pointing"))
+					var unasked: bool = bool(game.get("_round_hinted"))      # (help is shown only when it is asked for: docs/VOICE-AND-HELP.md)
+					game.call("_on_help_pressed")
+					await _seconds(0.3)
+					misses_ok = not unasked and right_button.modulate == before and bool(game.get("_round_hinted")) and doel_t != null and bool(doel_t.get("_pointing"))
 					await shot("hint_teacher")
 				game.call("_judge", doel_right)
 				last_round = round_now
@@ -760,7 +767,10 @@ func _bot_play(game: Node, id: String, test_misses: bool) -> bool:
 					game.call(handler, wrong)
 					await _seconds(0.9)
 					var doel: Node = game.get("_doel")
-					var hinted: bool = bool(game.get("_round_hinted"))
+					var unasked: bool = bool(game.get("_round_hinted"))      # (help is shown only when it is asked for)
+					game.call("_on_help_pressed")
+					await _seconds(0.3)
+					var hinted: bool = not unasked and bool(game.get("_round_hinted"))
 					misses_ok = not lit and hinted and doel != null and bool(doel.get("_pointing"))
 					await shot("hint_%s" % id)
 				game.call(handler, right)

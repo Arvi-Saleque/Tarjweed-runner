@@ -279,7 +279,11 @@ func _judge() -> void:
 	var now := Mastery.all_records()
 	var changed: Array = []
 	for id: String in now:
-		if now[id] != _before.get(id, {}):
+		var was: Dictionary = (_before.get(id, {}) as Dictionary).duplicate()      # ("in": it was only seen inside a murakkab today; that is no answer, Mastery.found_inside)
+		was.erase("in")
+		var is_: Dictionary = (now[id] as Dictionary).duplicate()
+		is_.erase("in")
+		if is_ != was:
 			changed.append(id)
 	var asked: Array = entry["asked"].map(func(one: Dictionary) -> String: return one["id"])
 	for id: String in asked:

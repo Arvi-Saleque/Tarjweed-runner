@@ -125,6 +125,7 @@ func _on_settings_pressed() -> void:
 func _ask(question: String, yes: String, then: Callable) -> void:
 	var more := "এই দৌড়টা এখনো শেষ হয়নি, তাই এর হিসাব থাকবে না। আগে যা শেখা হয়েছে আর জমানো সব তারা থাকবে।"
 	var sure := ConfirmPopup.new(question, more, yes)
+	sure.set("leaving", true)
 	sure.agreed.connect(then)
 	_show_over(sure)
 

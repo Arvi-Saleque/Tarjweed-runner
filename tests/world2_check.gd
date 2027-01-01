@@ -348,7 +348,10 @@ func _play_game(id: String) -> void:
 			await _seconds(0.7)
 			game.call("_on_item_pressed", wrong)
 			await _seconds(0.8)
-			_check("%s: two misses bring Doel's hint" % id, bool(game.get("_round_hinted")))
+			var unasked: bool = bool(game.get("_round_hinted"))      # (help is shown only when it is asked for: docs/VOICE-AND-HELP.md)
+			game.call("_on_help_pressed")
+			await _seconds(0.3)
+			_check("%s: two misses show nothing, the help button does" % id, not unasked and bool(game.get("_round_hinted")))
 			var doel: Node = game.get("_doel")
 			if doel != null and bool(doel.get("_pointing")):
 				var body: Rect2 = game.call("bird_rect", doel.get("_target"))

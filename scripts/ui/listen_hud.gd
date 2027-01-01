@@ -318,7 +318,7 @@ func _update_steer_hint(delta: float, lane: int) -> void:
 	if _steer_hint == null:
 		_steered = true   # (skipped before)
 		return
-	VoiceLinesScript.play("tut_watch_hand")
+	VoiceLinesScript.play_next("tut_watch_hand")
 
 
 ## Where the three letters are now (they come nearer with the gate).
@@ -448,7 +448,7 @@ func _place_cards() -> void:
 	# As soon as there is room for a readable letter in each gate, they hang there.
 	var near := smoothstep(72.0, 118.0, beside)
 	var hung_size := maxf(wide, minf(CARD_FAR, beside * 0.95))
-	var top := 184.0 + CARD_FAR * 0.5   # under the words that can stand below the pill
+	var top := (184.0 if not is_instance_valid(_apart_board) else 246.0) + CARD_FAR * 0.5   # under the words that can stand below the pill
 	for lane in _cards.size():
 		var hung: Node3D = (row.get("_cards") as Array)[lane]
 		var spot := to_here * camera.unproject_position(hung.global_position if hung else row.to_global(Vector3(GameManager.LANE_POSITIONS[lane], ListenGate.BOARD_CENTER_Y + high, 0.0)))
@@ -464,8 +464,8 @@ func _create_hint_panel() -> void:
 	_hint_panel = Control.new()
 	# At the left, beside the road: the next letters may already hang over it.
 	_hint_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_hint_panel.offset_left = 44.0
-	_hint_panel.offset_right = 424.0
+	_hint_panel.offset_left = 44.0 + KidUI.cutout(self)
+	_hint_panel.offset_right = 424.0 + KidUI.cutout(self)
 	_hint_panel.offset_top = 196.0
 	_hint_panel.offset_bottom = 516.0
 	_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -552,6 +552,11 @@ func _on_question_changed(question: Dictionary) -> void:
 		_pulse(_name_label)
 		return
 	var task := "শুনে পথ বাছো"
+	if question.get("eye", false):
+		_show_apart(_last_letter_id)
+		_name_label.visible = false
+		_prompt("জুড়লে কোনটা হয়?")
+		return
 	_name_label.visible = not has_audio
 	if has_audio:
 		if not form_bn.is_empty():
@@ -570,7 +575,39 @@ func _on_question_changed(question: Dictionary) -> void:
 		LessonSound.offer(self, Vector2(size.x * 0.5, 172.0), ListenManager.replay_current_letter)
 
 
+## The run by the eye: a board at the top with the letters of the murakkab, apart, from the right to the left. When the gate is passed they take hands.
+var _apart_board: Control
+
+func _show_apart(id: String) -> void:
+	if is_instance_valid(_apart_board):
+		_apart_board.queue_free()
+	var many: int = (preload("res://scripts/learning/isles/murakkab.gd").letters(id)).size()
+	var box := Vector2(130.0 * many + 110.0, 124)
+	_apart_board = Control.new()
+	_apart_board.name = "Apart"
+	_apart_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_apart_board.size = box
+	_apart_board.position = Vector2((size.x - box.x) * 0.5, 104.0)
+	_apart_board.pivot_offset = box * 0.5
+	_apart_board.add_child(Kit.patch("pill_cream", box + Vector2(16, 18), Vector2(-8, -6)))
+	var word: Control = preload("res://scripts/learning/isles/mk_word.gd").new().setup(id, box - Vector2(60, 34), 84.0)
+	word.name = "Word"
+	word.position = Vector2(30, 13)
+	word.set("gap", 130.0)
+	word.call("set_apart", 1.0)
+	_apart_board.add_child(word)
+	add_child(_apart_board)
+	KidUI.pop_in(_apart_board)
+
+
 func _on_answer_result(correct: bool, chosen_lane: int, correct_lane: int) -> void:
+	if is_instance_valid(_apart_board):
+		var board := _apart_board
+		board.get_node("Word").call("join", 0.6)
+		var away := board.create_tween()
+		away.tween_interval(1.9)
+		away.tween_property(board, "modulate:a", 0.0, 0.4)
+		away.tween_callback(board.queue_free)
 	_result_lanes.clear()
 	_result_lanes[correct_lane] = COL_CORRECT
 	if not correct:
@@ -831,7 +868,7 @@ func _pulse(control: Control) -> void:
 func _create_fun_layer() -> void:
 	# The fireflies caught this run: a small pill under the stars.
 	_jar = Control.new()
-	_jar.position = Vector2(22, 110)
+	_jar.position = Vector2(22.0 + KidUI.cutout(self), 110.0)
 	_jar.size = Vector2(122, 52)
 	_jar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_jar)
@@ -869,9 +906,9 @@ func _create_fun_layer() -> void:
 			push.mark.pivot_offset = push.mark.size * 0.5
 			push.mark.rotation = -PI * 0.5
 		push.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		push.offset_left = -188.0
+		push.offset_left = -188.0 - KidUI.cutout(self)
 		push.offset_top = -224.0
-		push.offset_right = -40.0
+		push.offset_right = -40.0 - KidUI.cutout(self)
 		push.offset_bottom = -76.0
 		var word := Kit.label("বৈঠা" if in_boat else "লাফ", 40, Color.WHITE, Color(0, 0, 0, 0.55))
 		word.position = Vector2(0, 138)
@@ -978,8 +1015,8 @@ func _add_mission_tracker() -> void:
 	# Pinned to the top right corner, under the score.
 	tracker.anchor_left = 1.0
 	tracker.anchor_right = 1.0
-	tracker.offset_left = -350.0
-	tracker.offset_right = -20.0
+	tracker.offset_left = -350.0 - KidUI.cutout(self)
+	tracker.offset_right = -20.0 - KidUI.cutout(self)
 	tracker.offset_top = 122.0
 	tracker.offset_bottom = 272.0
 	tracker.pivot_offset = Vector2(330.0, 0.0)
@@ -991,7 +1028,7 @@ func _on_surprise(kind: String) -> void:
 	if line.is_empty():
 		return
 	_show_banner(VoiceLinesScript.text(line), Color("FFF3C4"))
-	VoiceLinesScript.play(line)
+	VoiceLinesScript.play_next(line)
 
 
 ## The mission's run is done: a short happy card, then back to the mission.

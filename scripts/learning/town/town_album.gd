@@ -97,7 +97,7 @@ func _last_page() -> void:
 		sign_.scale = Vector2.ZERO
 		leaf.add_child(sign_)
 		create_tween().tween_property(sign_, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.2 + 0.12 * i)
-	VoiceLines.play("fw_book")
+	VoiceLines.play_next("fw_book")
 	await _heard(3.8)
 
 

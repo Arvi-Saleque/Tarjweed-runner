@@ -201,11 +201,11 @@ func _say_current() -> void:
 			_open_at = _sound_at + QUICK_TAP
 		return
 	_open_at = _sound_at + 2.6             # (both names first)
-	_say_both(_round, wait)
+	_say_both(_round)
 
 
-func _say_both(round_: int, wait: float) -> void:
-	await get_tree().create_timer(wait + 0.1).timeout
+func _say_both(round_: int) -> void:
+	await ListenManager.speech.quiet()
 	for i in 2:
 		if not is_inside_tree() or _round != round_ or _round_locked or i >= _marks.size():
 			return
@@ -214,7 +214,10 @@ func _say_both(round_: int, wait: float) -> void:
 		var beat := create_tween()
 		beat.tween_property(node, "scale", Vector3.ONE * 1.14, 0.2)
 		beat.tween_property(node, "scale", Vector3.ONE, 0.4)
-		await get_tree().create_timer(1.5).timeout
+		while is_inside_tree() and ListenManager.is_letter_playing():
+			await get_tree().process_frame
+		if is_inside_tree():
+			await get_tree().create_timer(0.3).timeout
 
 
 func _too_early() -> bool:

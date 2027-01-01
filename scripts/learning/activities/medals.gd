@@ -157,6 +157,7 @@ func medal(id: String, size_: float, on: Node3D) -> Node3D:
 	on.add_child(face)
 	place.call("put", "leaf_medal", Vector3.ZERO, size_, 0.0, face)
 	var lay := Node3D.new()
+	lay.name = "Glyph"
 	lay.rotation.x = -PI * 0.5
 	lay.position.y = 0.095 * size_
 	lay.add_child(Letters3D.letter(_glyph(id), Vector2(0.84, 0.78) * size_))
@@ -331,6 +332,33 @@ func _process(delta: float) -> void:
 		var r := maxf(120.0, c.distance_to(edge) + 18.0)
 		(one["button"] as Button).position = c - Vector2(r, r)
 		(one["button"] as Button).size = Vector2(r, r) * 2.0
+
+
+## The letters change their frames: what hangs, floats or drives stays where it is (many games know a place by its number), only the letter on it is another.
+func _mix_answers() -> int:
+	if _part != "find" or _marks.size() < 2:
+		return 0
+	var signs: Array = _marks.map(func(one: Dictionary) -> Node: return (one["face"] as Node).get_node_or_null("Glyph") if is_instance_valid(one["face"]) else null)
+	if signs.any(func(one: Variant) -> bool: return one == null) or _marks.any(func(one: Dictionary) -> bool: return one["busy"]):
+		return 0
+	var ids: Array = _marks.map(func(one: Dictionary) -> String: return one["id"])
+	var new_ := mix_order(_marks.size())             # (the letter of frame i goes to frame new_[i])
+	for i in signs.size():
+		var glyph: Node3D = signs[i]
+		var own := glyph.transform
+		var to: Node3D = _marks[new_[i]]["face"]
+		glyph.name = "Going%d" % i
+		glyph.reparent(to, true)
+		var from := glyph.transform
+		_marks[new_[i]]["id"] = ids[i]
+		var go := create_tween()
+		go.tween_method(func(f: float) -> void:
+			if is_instance_valid(glyph):
+				glyph.transform = from.interpolate_with(own, f)
+				glyph.position.y += 0.45 * sin(PI * f), 0.0, 1.0, MIX_TIME).set_trans(Tween.TRANS_SINE)
+	for glyph: Node3D in signs:
+		glyph.name = "Glyph"
+	return _marks.size()
 
 
 func _teaches_itself() -> bool:

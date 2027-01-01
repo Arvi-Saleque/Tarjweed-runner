@@ -310,6 +310,7 @@ func _the_end() -> void:
 		(screen.find_child("Next", true, false) as Button).pressed.emit()
 		await get_tree().process_frame
 		check(Session.step == "isle_done", "after the stars comes the page of what was done (%s)" % Session.step)
+		ListenManager.speech.set("_finger_at", ListenManager.speech.now())      # (a finger pressed it: nobody waits for the last word)
 		(screen.get("_activity") as Control).call("_go_on")
 		await get_tree().process_frame
 		check(Session.step == "isle_end" and told[0] == 0, "then the page nobody has seen (%s)" % Session.step)

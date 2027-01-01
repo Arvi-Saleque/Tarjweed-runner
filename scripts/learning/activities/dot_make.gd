@@ -76,6 +76,8 @@ func _places(zone: String, count: int) -> Array[Vector3]:
 
 func _settle() -> void:
 	super._settle()
+	if _round > 0 and _doel:
+		ListenManager.speech.drop(_doel)   # ("make another one" need not be said any more: it does so already)
 	_look_at = _clock + 0.75   # (time enough to add another dot before the letter is called)
 
 
@@ -107,7 +109,7 @@ func _find(id: String) -> void:
 	_body.visible = false
 	for gem in _gems:
 		(gem["node"] as Node3D).visible = str(gem["zone"]) == ""
-	_doel.call("hush")
+	ListenManager.speech.drop(_doel)       # (what she still wanted to say is not needed any more; what she says now ends)
 	ListenManager.play_letter_sound(id)
 	place.call("sparkle", _board.position + Vector3(0.0, 0.2, 0.4), 26)
 	stage.call("act", _hero, "Celebrate", 1.5)

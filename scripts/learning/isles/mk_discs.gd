@@ -105,7 +105,7 @@ func _try() -> void:
 	if wrong >= 0:
 		mark(item, false, "")
 		_discs[wrong].shake()
-		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
+		_doel.call("say", _miss_line(), "", 1.6)
 		name_it(item)
 		if _round_misses >= help_after():
 			_give_hint()

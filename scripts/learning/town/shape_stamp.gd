@@ -104,7 +104,7 @@ func _pick(tile: Tile) -> void:
 	if tile.item != item:
 		mark(item, false, tile.item)
 		tile.shake()
-		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.6)
+		_doel.call("say", _miss_line(), "", 1.6)
 		_press_seal(2.4)
 		return
 	mark(item, true)

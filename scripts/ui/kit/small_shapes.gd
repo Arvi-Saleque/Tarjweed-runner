@@ -62,3 +62,35 @@ static func _make() -> void:
 						a += float(Geometry2D.is_point_in_polygon(Vector2(px + (s % 3 + 0.5) / 3.0, py + (s / 3 + 0.5) / 3.0), shape)) / 9.0
 				image.set_pixel(int(_spots[k].position.x) + px, 1 + py, Color(1, 1, 1, a))
 	_sheet = ImageTexture.create_from_image(image)
+
+
+## Large discs and pieces of rings by the hundred (earth that is rubbed away, the stones of a well): laid together, and given to the phone as one drawing. What is laid later lies above.
+class Heap extends RefCounted:
+	var _points := PackedVector2Array()
+	var _colors := PackedColorArray()
+	var _order := PackedInt32Array()
+
+	func disc(at: Vector2, r: float, color: Color, corners: int = 28) -> void:
+		var first := _points.size()
+		_points.append(at)
+		_colors.append(color)
+		for k in corners:
+			_points.append(at + Vector2.from_angle(TAU * k / corners) * r)
+			_colors.append(color)
+			_order.append_array([first, first + 1 + k, first + 1 + (k + 1) % corners])
+
+	func arc(at: Vector2, r: float, from: float, to: float, wide: float, color: Color, steps: int = 8) -> void:
+		var first := _points.size()
+		for k in steps + 1:
+			var way := Vector2.from_angle(lerpf(from, to, float(k) / steps))
+			_points.append(at + way * (r - wide * 0.5))
+			_points.append(at + way * (r + wide * 0.5))
+			_colors.append(color)
+			_colors.append(color)
+			if k < steps:
+				var a := first + 2 * k
+				_order.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
+
+	func draw(on: CanvasItem) -> void:
+		if not _order.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), _order, _points, _colors)

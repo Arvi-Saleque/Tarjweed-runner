@@ -5,7 +5,7 @@ extends "res://scripts/learning/activities/medals.gd"
 
 const Fair = preload("res://scripts/learning/activities/fair_stage.gd")
 const GestureLayer = preload("res://scripts/learning/activities/gesture_layer.gd")
-const VIEW := [Vector3(0.0, 4.9, 6.9), Vector3(0.0, 0.62, 1.28), 41.0]
+const VIEW := [Vector3(0.0, 4.9, 6.9), Vector3(0.0, 0.88, 1.10), 44.0]
 const TOP := 0.72
 const DOUGH := Vector3(-0.35, TOP, 2.45)
 const BOX := Vector3(2.35, TOP, 2.35)

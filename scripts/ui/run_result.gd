@@ -225,7 +225,7 @@ func _build_letters(y: float) -> void:
 
 ## Its recording again; the card is golden while it sounds.
 func _say(i: int, id: String) -> void:
-	if not ListenManager.play_letter_sound(id):
+	if not ListenManager.play_letter_sound(id, true):
 		AudioManager.play_ui_sound(AudioManager.ui_click)
 	if _said:
 		_said.kill()

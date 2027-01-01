@@ -102,7 +102,7 @@ func _ready() -> void:
 func _fit() -> void:
 	KidUI.fit_root(self, _root)
 	if _root.scale.x > 0.0:
-		var spare := _root.position / _root.scale.x
+		var spare: Vector2 = KidUI.room(_root)
 		_right.position = Vector2(spare.x, -spare.y)
 
 

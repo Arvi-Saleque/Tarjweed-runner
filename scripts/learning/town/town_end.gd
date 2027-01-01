@@ -55,12 +55,13 @@ func _thanks() -> void:
 	if _over or not is_inside_tree():
 		return
 	var way := create_tween()                # to the side: there will be the great book
-	place.hero.rotation.y = -PI * 0.42
+	var turn := func(to: float) -> void: create_tween().tween_property(place.hero, "rotation:y", place.hero.rotation.y + angle_difference(place.hero.rotation.y, to), 0.25)
+	turn.call(-PI * 0.42)
 	Stage3D.play_anim(place.hero, ["Walk"] as Array[String])
 	way.tween_property(place.hero, "position", Vector3(-5.15, 0.0, 4.6), 1.7)
 	way.tween_callback(func() -> void:
 		Stage3D.play_anim(place.hero, ["Idle"] as Array[String])
-		place.hero.rotation.y = 0.5)
+		turn.call(0.5))
 	place.send_away("elder")                 # (his place is behind the book)
 	place.doel.position = Vector3(5.6, 0.0, 4.4)
 	place.doel.rotation.y = PI

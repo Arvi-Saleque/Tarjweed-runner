@@ -59,7 +59,7 @@ func _fill() -> void:
 
 
 func say() -> void:
-	if not ListenManager.play_letter_sound(letter_id):
+	if not ListenManager.play_letter_sound(letter_id, true):
 		AudioManager.play_ui_sound(AudioManager.ui_click)
 
 

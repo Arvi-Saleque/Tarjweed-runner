@@ -87,11 +87,13 @@ func _one_letter() -> void:
 	check(game != null and not game.get("_busy"), "3.28 plays")
 	if game == null:
 		return
-	ListenManager.hush_letter()
-	(get_tree().root.get_node_or_null("DoelVoice") as AudioStreamPlayer).stop()
+	ListenManager.speech.hush()             # (as the button does: whoever speaks stops, what waits is forgotten)
 	game.call("_ask_again")
-	await get_tree().process_frame
 	var player: AudioStreamPlayer = ListenManager.get("_voice_player")
+	for i in 120:                           # (one voice at a time: it may have to wait a breath)
+		if player.playing:
+			break
+		await get_tree().process_frame
 	check(player.playing and player.stream.get_length() < 3.0, "the sound button says one letter (%.1f s), not all nine" % (player.stream.get_length() if player.stream else 0.0))
 	screen.free()
 

@@ -150,6 +150,28 @@ static func fit_root(owner: Control, root: Control) -> void:
 	root.position = (viewport_size - BASE_SIZE * scale_value) * 0.5
 
 
+## The room beside (x) and above (y) the 1600x900 board, in units of the board: buttons that go out to the edges of the screen go so far, and not under a camera hole.
+## The same on both sides, so that the page stays even. (TAJWEED_CUTOUT=<pixels> plays a hole on a computer.)
+static func room(root: Control) -> Vector2:
+	var out := root.position / maxf(root.scale.x, 0.001)
+	return Vector2(maxf(0.0, out.x - cutout(root) / maxf(root.scale.x, 0.001)), out.y)
+
+
+## How far a camera hole or a round corner reaches in from the left or the right, in units of the viewport.
+static func cutout(node: Control) -> float:
+	var window := float(DisplayServer.window_get_size().x)
+	if window <= 0.0 or not node.is_inside_tree():
+		return 0.0
+	var hole := 0.0
+	if OS.has_feature("mobile"):
+		var safe := Rect2(DisplayServer.get_display_safe_area())
+		if safe.size.x > 0.0:
+			hole = maxf(safe.position.x, window - safe.end.x)
+	elif OS.has_environment("TAJWEED_CUTOUT"):
+		hole = float(OS.get_environment("TAJWEED_CUTOUT"))
+	return clampf(hole, 0.0, window * 0.12) * node.get_viewport_rect().size.x / window
+
+
 static func bn(value: int) -> String:
 	return Lang.num(value)
 

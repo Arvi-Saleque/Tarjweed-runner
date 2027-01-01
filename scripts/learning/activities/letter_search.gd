@@ -406,3 +406,9 @@ func _avoid_controls() -> Array[Control]:
 
 func _teaches_itself() -> bool:
 	return true   # (its own hand walks)
+
+
+func _mix_answers() -> int:
+	if _fetch >= 0:
+		return 0
+	return _mix_things(_here, ["spot", "stand", "own"])

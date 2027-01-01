@@ -122,7 +122,7 @@ func _gui_input(event: InputEvent) -> void:
 func _fill() -> void:
 	var y := 58.0 if in_run else 34.0
 	_slide(y, "i_sound", "পাঠের আওয়াজ", "Voice", AudioManager.get_voice_volume(), AudioManager.set_voice_volume, func() -> void:
-		ListenManager.play_letter_sound("01_alif"))
+		ListenManager.play_letter_sound("01_alif", true))
 	_slide(y + 100.0, "i_waves", "খেলার আওয়াজ", "Game", AudioManager.get_game_volume(), func(value: float) -> void:
 		AudioManager.set_game_volume(value, not in_run)
 		changed.emit(), func() -> void:

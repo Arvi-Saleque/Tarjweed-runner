@@ -38,6 +38,26 @@ const COMMON: Array = [
 	["right_3", "মাশাআল্লাহ, খুব সুন্দর!", "ঠিক উত্তরে"],
 	["try_again_1", "আরেকবার শোনো তো।", "ভুল উত্তরে"],
 	["try_again_2", "কাছাকাছি! আবার চেষ্টা করো।", "ভুল উত্তরে"],
+	["miss_ear", "আরেকবার মন দিয়ে শোনো।", "ভুলের পরে: শুনে বাছার খেলা"],
+	["miss_eye", "আরেকবার ভালো করে দেখো।", "ভুলের পরে: দেখে বাছার খেলা"],
+	["miss_odd", "কোনটা অন্যগুলোর মতো নয়?", "ভুলের পরে: কোনটা আলাদা"],
+	["miss_trace", "আঙুল দিয়ে দাগ ধরে লেখো।", "আঙুলে লেখার খেলায় সাহায্য"],
+	["miss_dots", "নুকতাটা কোথায় বসবে দেখো।", "ভুলের পরে: নুকতা বসানো"],
+	["miss_murakkab", "হরফগুলো কীভাবে জুড়েছে দেখো।", "ভুলের পরে: মুরাক্কাব দেখে"],
+	["miss_pairs", "কোন কার্ডটার সঙ্গে মিল আছে মনে করো।", "ভুলের পরে: কার্ড মেলানো"],
+	["miss_drag", "ঠিক জায়গায় এনে বসাও।", "ভুলের পরে: টেনে বসানো"],
+	["miss_puzzle", "কোন অংশটা আগে সরাতে হবে ভাবো।", "ভুলের পরে: ধাঁধা"],
+	["ml_join", "উপরে আলাদা হরফ। জুড়লে কোনটা হয়, সেটা ছোঁও।", "মুরাক্কাব দেখে: আলাদা থেকে জোড়া"],
+	["ml_rows", "এর ভেতরে কোন কোন হরফ আছে? সেই সারিটা ছোঁও।", "মুরাক্কাব দেখে: জোড়া থেকে আলাদা"],
+	["ml_which", "রঙিন হরফটা একা থাকলে কেমন দেখায়? সেটা ছোঁও।", "মুরাক্কাব দেখে: রঙিন হরফ"],
+	["ml_find", "উপরের হরফটা নিচে কোথায় লুকিয়ে আছে? ছুঁয়ে দেখাও।", "মুরাক্কাব দেখে: ভেতরে হরফ খোঁজা"],
+	["ml_wrong", "নিচের একটা হরফ ভুল। কোনটা, খুঁজে ছোঁও।", "মুরাক্কাব দেখে: ভুল হরফ"],
+	["ml_form", "রঙিন হরফটা কোথায় বসেছে: শুরুতে, মাঝে, নাকি শেষে?", "মুরাক্কাব দেখে: তিন চেহারা"],
+	["ml_gap", "নিচে একটা হরফ নেই। কোনটা বসবে?", "মুরাক্কাব দেখে: হারানো হরফ"],
+	["ml_shop", "উপরেরটা দেখে ডান দিক থেকে হরফগুলো বসাও।", "মুরাক্কাব দেখে: জোড়ার কারখানা"],
+	["ml_cards", "একটা কার্ডে জোড়া হরফ, আরেকটায় আলাদা। কোন দুটো এক?", "মুরাক্কাব দেখে: জোড়া মেলানো"],
+	["ml_one_each", "একটা জোড়া হরফের কার্ড, আরেকটা আলাদা হরফের কার্ড নাও।", "মুরাক্কাব দেখে: দুটো একই রকম কার্ড খুললে"],
+	["help_ask", "বন্ধু, একটু সাহায্য লাগবে?", "অনেকক্ষণ চুপ থাকলে, বোতাম আসার পরে"],
 	["hint_offer", "আমি একটু দেখিয়ে দিই?", "অনেকক্ষণ চুপ থাকলে বা দুবার ভুল হলে"],
 	["hint_point", "এই যে, এখানে!", "দোয়েল দেখিয়ে দিলে"],
 	["celebrate", "তুমি মিশন শেষ করেছ, {name}!", "উৎসবের পাতায়"],
@@ -1745,7 +1765,7 @@ const STAGE3_STORY := {
 
 
 ## Lines of the common list that were written after its recordings were made.
-const COMING: Array[String] = []
+const COMING: Array[String] = ["miss_ear", "miss_eye", "miss_odd", "miss_trace", "miss_dots", "miss_murakkab", "miss_pairs", "miss_drag", "miss_puzzle", "ml_join", "ml_rows", "ml_which", "ml_find", "ml_wrong", "ml_form", "ml_gap", "ml_shop", "ml_cards", "ml_one_each", "help_ask"]
 
 
 ## Written for stage 1 and not recorded yet: they show as words (docs/stages/STAGE-01-recordings.md).
@@ -1830,6 +1850,25 @@ static func play(id: String) -> float:
 	return maxf(stream.get_length(), 0.1)
 
 
+## How long a line takes to be said (0: nobody has recorded it).
+static func length(id: String) -> float:
+	var path := _path(id, DIR_EN if Lang.is_en() else DIR)
+	if path.is_empty():
+		return Lang.reading_time(text(id)) if Lang.is_en() else 0.0
+	var stream := load(path) as AudioStream
+	return stream.get_length() if stream else 0.0
+
+
+## Seconds for which a line without a recording still stands there to be read (English).
+static func quiet_left() -> float:
+	return maxf(0.0, (_quiet_until - Time.get_ticks_msec()) / 1000.0 * maxf(Engine.time_scale, 0.1))
+
+
+## The same line, but nobody is interrupted: it begins when the others have ended (Speech).
+static func play_next(id: String) -> void:
+	ListenManager.speech.line(null, id, play.bind(id))
+
+
 ## True while one of Doel's recorded lines is playing.
 static func is_playing() -> bool:
 	return _player != null and is_instance_valid(_player) and _player.playing or Time.get_ticks_msec() < _quiet_until
@@ -1847,7 +1886,10 @@ static func play_stream(stream: AudioStream) -> void:
 	if _player.is_inside_tree():
 		_player.play()
 	else:
-		_player.play.call_deferred()
+		(func() -> void:
+			if _quiet_until > 0:           # (nobody has stopped it meanwhile)
+				_player.play()).call_deferred()
+		_quiet_until = Time.get_ticks_msec() + 150     # (the first word of all: it counts as begun already)
 
 
 static func stop() -> void:
@@ -1862,6 +1904,14 @@ static func pick_right() -> String:
 
 static func pick_try_again() -> String:
 	return "try_again_%d" % (randi() % 2 + 1)
+
+
+## The word after a miss that fits the kind of game (MiniGame.kind_of_game). A line nobody has recorded yet is not said by another that does not fit: "listen again" only where something is heard, else the one that fits
+## everywhere ("nearly! try again").
+static func after_miss(kind: String) -> String:
+	if has_audio("miss_" + kind) and (kind != "ear" or randf() < 0.6):
+		return "miss_" + kind
+	return pick_try_again() if kind == "ear" else "try_again_2"
 
 
 ## The recording list as Markdown (docs/voice-lines-bn.md).

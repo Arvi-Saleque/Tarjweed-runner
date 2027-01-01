@@ -47,7 +47,7 @@ func _ready() -> void:
 	# Doel says goodbye after the page has opened.
 	get_tree().create_timer(0.4).timeout.connect(func() -> void:
 		if is_inside_tree():
-			VoiceLines.play("time_rest" if VoiceLines.has_audio("time_rest") else "goodbye"))
+			VoiceLines.play_next("time_rest" if VoiceLines.has_audio("time_rest") else "goodbye"))
 
 
 func _build() -> void:

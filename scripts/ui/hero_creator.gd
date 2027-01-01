@@ -85,9 +85,9 @@ func _fit() -> void:
 	if s <= 0.0:
 		return
 	var beside := _root.position.x / s
-	var above := _root.position.y / s
-	_left.position = Vector2(-beside, -above)
-	_right.position = Vector2(beside, -above)
+	var room: Vector2 = KidUI.room(_root)
+	_left.position = -room
+	_right.position = Vector2(room.x, -room.y)
 	_panel.position = PANEL.position + Vector2(beside * 0.5, 0.0)
 	if _room and _room.size.is_equal_approx(size):
 		return

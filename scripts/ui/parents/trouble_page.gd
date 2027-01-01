@@ -29,7 +29,7 @@ func _fill() -> void:
 		for k in 2:
 			var card: Button = ItemCard.new().setup(str(pair["a"] if k == 0 else pair["b"]), Vector2(100, 96), "", "", false)
 			card.position = Vector2(left + 10.0 + 122.0 * float(1 - k), 66)
-			card.pressed.connect(func() -> void: ListenManager.play_letter_sound(str(card.get("id"))))
+			card.pressed.connect(func() -> void: ListenManager.play_letter_sound(str(card.get("id")), true))
 			b.add_child(card)
 		b.add_child(words(Lang.f("%s বার", KidUI.bn(int(pair["times"]))), 24, Rect2(left + 10.0, 172, 222, 34), BROWN, false))
 	panel.add_child(b)

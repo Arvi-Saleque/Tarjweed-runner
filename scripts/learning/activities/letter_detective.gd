@@ -392,3 +392,7 @@ func _avoid_controls() -> Array[Control]:
 
 func _teaches_itself() -> bool:
 	return true   # (its own hand moves the lens)
+
+
+func _mix_answers() -> int:
+	return _mix_things(_cards.filter(func(one: Dictionary) -> bool: return one["leaf"] == null), ["own"]) if _cards.all(func(one: Dictionary) -> bool: return one["leaf"] == null) else 0

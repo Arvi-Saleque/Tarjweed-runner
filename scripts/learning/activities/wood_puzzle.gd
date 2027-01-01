@@ -250,7 +250,7 @@ func _set_in(i: int) -> void:
 	if not one["right"]:
 		note_slip("piece")
 		_round_misses += 1
-		_doel.call("say", VoiceLinesScript.pick_try_again(), "", 1.8)
+		_doel.call("say", _miss_line(), "", 1.8)
 		var no := create_tween()
 		no.tween_property(node, "position", one["own"], 0.2)
 		for a: float in [0.16, -0.13, 0.07, 0.0]:

@@ -95,6 +95,9 @@ godot --headless --path . res://tests/stage2_check.tscn -- --stage2             
 S2_LEVEL=s2_l05 godot --headless --path . res://tests/stage2_check.tscn -- --stage2      # one level
 AQ_ONLY=s2_l05:shape_check godot --headless --path . res://tests/audit_questions.tscn       # is every question fair? (all steps of all stages: AQ_PART=0/8 to 7/8 instead)
 godot --headless --path . res://tests/audit_arabic.tscn                   # the Arabic against a table typed anew
+VC_ONLY=s2_l05 VC_WHO=errs VC_SPEED=4 godot --path . --resolution 960x540 res://tests/voice_check.tscn     # needs a screen; does a voice lie on another, is one cut off, is an answered letter said again? (who: quick normal slow errs curious idle)
+MI_ONLY=s2_l05:shape_buyers godot --headless --path . res://tests/mix_check.tscn         # after a miss the answers change places
+MI_ONLY=s2_l05:shape_buyers godot --headless --path . res://tests/help_check.tscn        # no answer is shown unasked; the help button shows something
 MC_ONLY=s2_l05:shape_check godot --headless --path . res://tests/monkey_check.tscn          # a child that touches everything
 FL_ONLY=s2_l05:shape_check FL_OUT=/tmp/pics godot --path . --resolution 1280x720 res://tests/first_look.tscn      # pictures: what a child sees that does nothing (needs a screen)
 WW_ONLY=s2_l05 godot --path . --resolution 1280x720 res://tests/whole_way.tscn           # a whole level from its first step to its stars (needs a screen)

@@ -196,7 +196,7 @@ func _again(into: Control, items: Array, y: float) -> void:
 	for id: String in those:
 		var card: Button = ItemCard.new().setup(id, Vector2(108, 104), "", "", false)
 		card.position = Vector2(x, y + 4)
-		card.pressed.connect(func() -> void: ListenManager.play_letter_sound(id))
+		card.pressed.connect(func() -> void: ListenManager.play_letter_sound(id, true))
 		into.add_child(card)
 		x += 117.0
 
@@ -246,7 +246,7 @@ func _murakkab(items: Array[String]) -> void:
 		for one in hard.slice(0, 4):
 			var card: Button = ItemCard.new().setup(one["id"], Vector2(114, 108), Lang.f("%s নম্বর", KidUI.bn(int(one["spot"]) + 1)), "", false)
 			card.position = Vector2(x, 354)
-			card.pressed.connect(func() -> void: ListenManager.play_letter_sound(one["id"]))
+			card.pressed.connect(func() -> void: ListenManager.play_letter_sound(one["id"], true))
 			b.add_child(card)
 			x += 121.0
 	_page.add_child(b)

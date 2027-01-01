@@ -109,7 +109,7 @@ func _fit() -> void:
 	KidUI.fit_root(self, _root)
 	if _root.scale.x <= 0.0:
 		return
-	var spare := _root.position / _root.scale.x
+	var spare: Vector2 = KidUI.room(_root)
 	(_root.get_node("Back") as Control).position = Vector2(22, 18) - spare
 	(_root.get_node("Skip") as Control).position = Vector2(1478.0 + spare.x, 18.0 - spare.y)
 	if _root.has_node("SayAgain"):
@@ -167,6 +167,10 @@ func say_again() -> void:
 func _end(what: Signal) -> void:
 	if _over:
 		return
+	if what == finished and ListenManager.speech.since_finger() > 0.4:      # (it ends by itself: the last word is heard; a finger on » or "চলো" does not wait)
+		await ListenManager.speech.quiet(6.0)
+		if _over or not is_inside_tree():
+			return
 	_over = true
 	AudioManager.play_ui_sound(AudioManager.ui_click)
 	VoiceLines.stop()
@@ -198,16 +202,25 @@ func _heard(seconds: float, line: Array = []) -> void:
 		if not line.is_empty() and not VoiceLines.has_audio(line[1]):      # (nobody has recorded it yet: the words stand at least as long as a child needs to read them, two seconds more at most)
 			seconds = maxf(seconds, Lang.reading_time(VoiceLines.text(line[1])))
 	await _wait(seconds)
-	while not _over and is_inside_tree() and (VoiceLines.is_playing() or _t < _stay):
+	while not _over and is_inside_tree() and (ListenManager.speech.is_busy() or _t < _stay):
 		await get_tree().process_frame
 	_line = []
 	if is_instance_valid(again):
 		again.visible = false
 
 
+## Whoever still speaks ends first (a line of Doel's, a letter).
+func _till_quiet() -> void:
+	if ListenManager.speech.is_busy():
+		await ListenManager.speech.quiet(6.0)
+
+
 ## A teller's words on the cream panel (who: "ইমাম"); the recording plays when there is one. So
 ## long as there is none, the time is enough to read it to the child.
 func _tell(who: String, id: String, seconds: float) -> void:
+	if _over or not is_inside_tree():
+		return
+	await _till_quiet()
 	if _over or not is_inside_tree():
 		return
 	_hush_teller()
@@ -244,6 +257,9 @@ func _tell(who: String, id: String, seconds: float) -> void:
 
 ## Words low on the picture, on a slim pill, so that the faces stay free: for scenes that move. Goes on when it was heard (or read).
 func _caption(who: String, id: String, seconds: float) -> void:
+	if _over or not is_inside_tree():
+		return
+	await _till_quiet()
 	if _over or not is_inside_tree():
 		return
 	_hush_teller()

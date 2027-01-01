@@ -40,7 +40,7 @@ func _fill() -> void:
 			var note := Lang.f("%s নম্বর", KidUI.bn(int(one["spots"][k]) + 1)) if one.has("spots") else ""
 			var card: Button = ItemCard.new().setup(id, Vector2(118, 126), note, "", false)
 			card.position = Vector2(x + 126.0 * (mini(3, items.size()) - 1 - k), 11)      # (the first at the right)
-			card.pressed.connect(func() -> void: ListenManager.play_letter_sound(id))
+			card.pressed.connect(func() -> void: ListenManager.play_letter_sound(id, true))
 			row.add_child(card)
 		var text := words(str(one["text"]), 34, Rect2(424, 6, 980, 54))
 		text.name = "Text"

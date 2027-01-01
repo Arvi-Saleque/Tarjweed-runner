@@ -18,9 +18,12 @@ func _ready() -> void:
 	var tag := OS.get_environment("LC_TAG")
 	var out := OS.get_environment("LC_OUT")
 	var j := -1
-	for entry: Dictionary in Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3:
+	var later: Array = []                        # (a stage of LATER, when it is switched on: its switch=1)
+	for id: String in preload("res://scripts/learning/stage_book.gd").ids().slice(3):
+		later.append_array(Curriculum.missions_of(id))
+	for entry: Dictionary in Curriculum.STAGE1 + Curriculum.STAGE2 + Curriculum.STAGE3 + later:
 		for step: String in entry["steps"]:
-			if not (MissionScreen.ACTIVITIES.has(step) or step == "check"):
+			if not (MissionScreen.ACTIVITIES.has(step) or step == "check" or later.has(entry) and step != "celebrate" and step != "run" and MissionScreen.scene_of(step).is_empty()):
 				continue
 			j += 1
 			var name_ := "%s:%s" % [entry["id"], step]
@@ -79,5 +82,5 @@ func _measure(name_: String, game: Control) -> void:
 		var font := label.get_theme_font("font")
 		var big := label.get_theme_font_size("font_size")
 		if label.autowrap_mode == TextServer.AUTOWRAP_OFF:
-			check(font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x <= maxf(label.size.x, 60.0) * 1.06 + 4.0, "%s: \"%s\" is wider than its place" % [name_, label.text.left(40)])
+			check(font.get_multiline_string_size(label.atr(label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x <= maxf(label.size.x, 60.0) * 1.06 + 4.0, "%s: \"%s\" is wider than its place" % [name_, label.text.left(40)])
 	list.append("%s,%s,%d,%.0f,%d" % [OS.get_environment("LC_TAG"), name_, things.size(), least if not things.is_empty() else 0.0, words])

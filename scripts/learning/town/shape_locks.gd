@@ -106,7 +106,6 @@ func _ask_again() -> void:
 func _on_tile(tile: Tile) -> void:
 	if _busy or _round_locked:
 		return
-	name_it(tile.item)
 	_picked = tile
 	tile.hop()
 
@@ -114,6 +113,8 @@ func _on_tile(tile: Tile) -> void:
 func _on_lock(form: String) -> void:
 	if _picked and is_instance_valid(_picked) and not _busy and not _round_locked:
 		_try(_picked, form)
+	elif not (_locks[form] as Tile).item.is_empty():
+		name_it((_locks[form] as Tile).item)
 
 
 func _on_drop(at: Vector2, tile: Tile) -> void:
@@ -157,8 +158,7 @@ func _try(tile: Tile, form: String) -> void:
 		_dress(lock, true)
 		_on_plate(lock, want, Color("14532D"))
 		lock.hop()
-		AudioManager.play_impact()
-		name_it(want))
+		AudioManager.play_impact())          # (the name comes once, when all four are in: _open)
 	if _left == 0:
 		_round_locked = true
 		_doel.call("hide_help")
@@ -185,6 +185,7 @@ func _open() -> void:
 	up.tween_interval(1.3)
 	up.tween_callback(func() -> void:
 		joy(Vector2(800, 430))
+		name_it(str(_current["correct"]))
 		place.call("cheer", "Celebrate", 1.8)
 		if _round == rounds_total:
 			_doel.call("say", "sh_locks_key", "", 3.0))

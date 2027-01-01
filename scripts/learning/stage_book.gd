@@ -5,7 +5,7 @@ extends RefCounted
 ## Nothing is loaded for being listed: a StageDef is a small script without pictures or sounds; the games, maps and models of a stage are paths in it and come when they are opened.
 
 const MADE: Array[String] = ["res://scripts/learning/stage_defs/letters.gd", "res://scripts/learning/stage_defs/joined.gd", "res://scripts/learning/stage_defs/murakkab.gd"]
-## Stages after the third. (Empty: there are none yet.)
+## Stages after the third. (Empty: this snapshot holds stages 1 to 3.)
 const LATER: Array[String] = []
 
 static var _all: Array = []                 # StageDefs, by order()
@@ -89,6 +89,14 @@ static func script_of(step: String, what: String) -> String:
 		var those: Dictionary = one.call(what)
 		if those.has(step):
 			return str(those[step])
+	return ""
+
+
+## The picture of a step in the row over the game (a keepsake of assets/premium/ui/rewards), "": none.
+static func picture_of(step: String) -> String:
+	for one: RefCounted in later():
+		if (one.pictures() as Dictionary).has(step):
+			return str(one.pictures()[step])
 	return ""
 
 

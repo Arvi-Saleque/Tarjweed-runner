@@ -450,7 +450,7 @@ func setup(new_stage: Control, which: String) -> void:
 	call("_fill_" + area if not ISLES.has(area) else "_fill_isle")
 	if area not in ["stars", "library", "workshop", "bindery", "pottery", "sealery", "hidden", "dome", "invent", "cloud", "glow", "crystal", "lantern"]:
 		stage.call("add_clouds", 5, 26.0, -84.0)
-	add_folk((ISLES[area].FOLK if ISLES.has(area) else FOLK[area] as Array).filter(func(one: Array) -> bool: return garden != 0 or one[0] != "butterfly"))
+	add_folk(((ISLES[area].FOLK if ISLES.has(area) else FOLK[area]) as Array + (own.get("folk", []) as Array)).filter(func(one: Array) -> bool: return garden != 0 or one[0] != "butterfly"))
 	hero = stage.call("add_hero", Vector3.ZERO, 0.0, ["Idle"] as Array[String], HERO_SIZE)
 	doel = stage.call("add_doel", Vector3.ZERO, DOEL_SIZE)
 	stage.call("add_blob_shadow", doel, 0.26, true)
@@ -761,4 +761,6 @@ func _process(delta: float) -> void:
 	_bored -= delta
 	if _bored <= 0.0:
 		_bored = randf_range(7.0, 11.0)
+		if hero.has_method("_current_anim") and hero.call("_current_anim") in ["Walk", "Run"]:      # (a story lets the child walk: no waving while its feet go on)
+			return
 		Stage3D.act(hero, "Wave" if randf() < 0.5 else "LookAround", 2.2, "Idle")

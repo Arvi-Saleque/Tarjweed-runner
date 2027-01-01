@@ -258,7 +258,10 @@ func _fish() -> void:
 		_check("mistake %d: no help before" % (miss + 1), not bool(_game.get("_round_hinted")))
 		_game.call("_on_row_release", wrong)
 		await _wait(1.6)
-	_check("after two mistakes Doel helps", bool(_game.get("_round_hinted")) and int(_game.get("_round_misses")) == 2 and int(_game.get("_mistakes")) == 1)
+	var unasked: bool = bool(_game.get("_round_hinted"))      # (help is shown only when it is asked for: docs/VOICE-AND-HELP.md)
+	_game.call("_on_help_pressed")
+	await _wait(0.3)
+	_check("two mistakes show nothing, the help button does", not unasked and bool(_game.get("_round_hinted")) and int(_game.get("_round_misses")) == 2 and int(_game.get("_mistakes")) == 1)
 	while _game.get("_casting") or not bool((_game.get("gesture") as Control).get("active")):
 		await _wait(0.1)
 	_game.call("_on_row_release", (_game.get("_item_ids") as Array).find(str(_game.get("_current")["correct"])))

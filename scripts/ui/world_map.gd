@@ -125,7 +125,7 @@ func _fit() -> void:
 	KidUI.fit_root(self, _root)
 	if _root.scale.x <= 0.0:
 		return
-	var spare := _root.position / _root.scale.x
+	var spare: Vector2 = KidUI.room(_root)
 	_right_edge.position = Vector2(spare.x, -spare.y)
 	_lay.call_deferred()
 

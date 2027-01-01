@@ -249,7 +249,7 @@ func _fit() -> void:
 	var s := _root.scale.x
 	if s <= 0.0:
 		return
-	var spare := _root.position / s
+	var spare: Vector2 = KidUI.room(_root)
 	_left.position = -spare
 	_right.position = Vector2(spare.x, -spare.y)
 	_low.position = Vector2(0, spare.y)

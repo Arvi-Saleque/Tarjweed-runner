@@ -20,7 +20,7 @@ static var _shown: Dictionary = {}
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	world_id = "joined" if plan == Plan else "murakkab"
+	world_id = "joined" if plan == Plan else str(plan.get_script_constant_map().get("WORLD", "murakkab"))
 	_first = plan.first(area)
 	var number := _first
 	for one: Dictionary in plan.area(area)["levels"]:
